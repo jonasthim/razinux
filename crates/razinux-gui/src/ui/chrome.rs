@@ -364,12 +364,16 @@ pub fn side(ui: &Ui, window: Rect, device: &Device, active: DeviceSection) -> Op
     let mut target = response.clicked().then_some(Route::Page(RailPage::Gear));
     y += s::SIDE_BACK_HEIGHT + m::SIDE_PADDING;
     let art = Rect::from_min_size(Pos2::new(x, y), Vec2::new(width, m::SIDE_ART_HEIGHT));
-    ui.painter().rect_stroke(
-        art,
-        theme::RADIUS_CARD,
-        Stroke::new(m::HAIRLINE, theme::LINE),
-        StrokeKind::Inside,
-    );
+    w::stage_at(ui, art, theme::RADIUS_CARD, theme::CHROME);
+    if let Some(size) = super::art::side_size(device.kind) {
+        super::art::paint(
+            ui,
+            Id::unique(("side-art", device.id)),
+            Rect::from_center_size(art.center(), size),
+            device.kind,
+            theme::accent(ui),
+        );
+    }
     y = art.bottom() + s::SIDE_MODEL_GAP;
     w::text(
         ui,

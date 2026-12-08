@@ -130,10 +130,14 @@ pub fn table_row<R>(
 }
 pub fn stage(ui: &mut Ui, size: Vec2, radius: f32) -> (Rect, Response) {
     let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
+    stage_at(ui, rect, radius, theme::BASE);
+    (rect, response)
+}
+pub fn stage_at(ui: &Ui, rect: Rect, radius: f32, fill: Color32) {
     ui.painter().rect(
         rect,
         radius,
-        theme::BASE,
+        fill,
         Stroke::new(m::HAIRLINE, theme::LINE),
         StrokeKind::Inside,
     );
@@ -152,7 +156,6 @@ pub fn stage(ui: &mut Ui, size: Vec2, radius: f32) -> (Rect, Response) {
         }
         x += m::GRID_PITCH;
     }
-    (rect, response)
 }
 pub fn effect_tile(ui: &mut Ui, id: Id, label: &str, selected: bool, width: f32) -> Response {
     let (rect, _) = ui.allocate_exact_size(Vec2::new(width, m::EFFECT_HEIGHT), Sense::hover());

@@ -1,3 +1,4 @@
+pub mod art;
 pub mod chrome;
 pub mod icons;
 pub mod overlays;

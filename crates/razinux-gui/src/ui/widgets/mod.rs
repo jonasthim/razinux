@@ -70,7 +70,15 @@ pub fn button(
             theme::LINE_STRONG,
             theme::TEXT,
         ),
-        ButtonKind::Primary => (theme::accent(ui), theme::accent(ui), theme::ACCENT_INK),
+        ButtonKind::Primary => (
+            if hovered {
+                theme::accent(ui).gamma_multiply(theme::metrics::PRIMARY_HOVER_BRIGHTNESS)
+            } else {
+                theme::accent(ui)
+            },
+            theme::accent(ui),
+            theme::ACCENT_INK,
+        ),
         ButtonKind::Ghost => (
             if hovered {
                 theme::RAISED

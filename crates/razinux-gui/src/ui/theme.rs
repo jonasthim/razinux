@@ -440,3 +440,16 @@ pub fn dialog_shadow() -> eframe::egui::epaint::Shadow {
 pub fn accent(ui: &eframe::egui::Ui) -> Color32 {
     ui.visuals().hyperlink_color
 }
+
+/// Artwork geometry and displayed sizes transcribed from the supplied SVG/HTML.
+pub mod art {
+    pub const MOUSE_VIEWBOX: [f32; 2] = [400., 340.];
+    pub const KEYBOARD_VIEWBOX: [f32; 2] = [724., 284.];
+    pub const HEADSET_VIEWBOX: [f32; 2] = [400., 340.];
+    pub const HOME_MOUSE: [f32; 2] = [270., 230.];
+    pub const HOME_KEYBOARD: [f32; 2] = [324., 127.];
+    pub const HOME_HEADSET: [f32; 2] = [250., 212.];
+    pub const SIDE_MOUSE: [f32; 2] = [160., 136.];
+    pub const SIDE_KEYBOARD: [f32; 2] = [196., 77.];
+    pub const SIDE_HEADSET: [f32; 2] = [150., 128.];
+}
