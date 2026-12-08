@@ -240,15 +240,13 @@ impl DeviceSettings {
                 Self::Mouse(MouseSettings { polling_hz, .. })
                 | Self::Keyboard(KeyboardSettings { polling_hz, .. }),
                 Capability::PollingRate,
-            ) => {
-                if !limits.polling_hz.contains(polling_hz) {
-                    return Err(bad("Polling rate unavailable"));
-                }
+            ) if !limits.polling_hz.contains(polling_hz) => {
+                return Err(bad("Polling rate unavailable"));
             }
-            (Self::Mouse(s), Capability::LiftOff) => {
-                if !limits.lift_off.contains(&s.sensor.lift_off) {
-                    return Err(bad("Lift-off choice unavailable"));
-                }
+            (Self::Mouse(s), Capability::LiftOff)
+                if !limits.lift_off.contains(&s.sensor.lift_off) =>
+            {
+                return Err(bad("Lift-off choice unavailable"));
             }
             (Self::Mouse(s), Capability::Power) => {
                 let power = s
@@ -293,10 +291,8 @@ impl DeviceSettings {
                     }
                 }
             }
-            (Self::Keyboard(s), Capability::Layout) => {
-                if !limits.layouts.contains(&s.layout) {
-                    return Err(bad("Keyboard layout unavailable"));
-                }
+            (Self::Keyboard(s), Capability::Layout) if !limits.layouts.contains(&s.layout) => {
+                return Err(bad("Keyboard layout unavailable"));
             }
             (Self::Keyboard(_), Capability::GameMode) => {}
             (Self::Headset(s), Capability::Audio) => {
