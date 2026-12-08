@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/razinux-protocol", "crates/razinux-platform", "crates/razinux"]
+members = ["crates/razinux-protocol", "crates/razinux-platform", "crates/razinux", "crates/razinux-core", "crates/razinux-service"]
 resolver = "3"
 
 [workspace.package]

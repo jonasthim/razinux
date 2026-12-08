@@ -21,10 +21,10 @@ IPC version 1 uses a four-byte little-endian length prefix and a bounded JSON bo
 
 ## Task 1: Profile intent and transactional persistence
 
-- [ ] Define a versioned internal `Profile` with stable ID, display name, device-family identity, typed Naga intent and revision. Preserve unsupported vendor data only in separately identified import material; do not imply an internal JSON file is a Synapse-compatible export.
-- [ ] Write literal tests for profile creation, update, independent duplicate, deletion, missing records, duplicate names, revision conflict and reopening persistent storage. Observe RED before implementation.
-- [ ] Use SQLite transactions and prepared parameters. Migrations validate schema version; reject newer unsupported schemas without rewriting them. Bound imported/stored documents.
-- [ ] Do not seed tests past onboarding: initial list is empty; tests call the same creation API used by IPC/UI.
+- [x] Define a versioned internal `Profile` with stable ID, display name, device-family identity, typed Naga intent and revision. Preserve unsupported vendor data only in separately identified import material; do not imply an internal JSON file is a Synapse-compatible export.
+- [x] Write literal tests for profile creation, update, independent duplicate, deletion, missing records, duplicate names, revision conflict and reopening persistent storage. Observe RED before implementation.
+- [x] Use SQLite transactions and prepared parameters. Migrations validate schema version; reject newer unsupported schemas without rewriting them. Bound imported/stored documents.
+- [x] Do not seed tests past onboarding: initial list is empty; tests call the same creation API used by IPC/UI.
 
 ## Task 2: Private IPC and resident lifecycle
 
