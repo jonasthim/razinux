@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Razinux — Map a new device</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+body{margin:0}
+a{color:#A594FF}a:hover{color:#C3B8FF}
+.win{--bg:#09090C;--p0:#0C0C10;--p1:#111116;--p2:#191920;--p3:#23232C;--ln:#1F1F27;--ls:#2E2E39;--tx:#F3F3F6;--mu:#A3A3B2;--ft:#8A8A99;--ok:#5FD9A6;--bad:#FF7B6E;--warn:#FFB547;--ink:#100E1F;
+ background:var(--bg);color:var(--tx);font:13px/1.4 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;position:relative;overflow:hidden}
+.win *{box-sizing:border-box}
+.win h1,.win h2,.win h3,.win p{margin:0}
+.win h1{font:600 24px/1.15 'Space Grotesk',Inter,sans-serif;letter-spacing:-.02em}
+.win h2{font:600 14px/1.3 Inter,sans-serif;letter-spacing:-.005em}
+.win h3{font:600 13px/1.3 Inter,sans-serif}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11.5px;font-variant-numeric:tabular-nums}
+.mu{color:var(--mu)}.sm{font-size:12px}
+.cap{font:500 10.5px 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--ft)}
+.grid{background-image:radial-gradient(#2E2E39 1px,transparent 1px);background-size:16px 16px;background-position:8px 8px}
+.idx{font:500 10.5px 'JetBrains Mono',monospace;color:var(--ft);width:18px}.fi.on .idx{color:var(--acc)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.row{display:flex;align-items:center;gap:10px}.col{display:flex;flex-direction:column;gap:10px}.grow{flex:1 1 0;min-width:0}.sp{justify-content:space-between}
+.tb{height:48px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:0 6px 0 14px;border-bottom:1px solid var(--ln);background:var(--p0)}
+.brand{display:flex;align-items:center;gap:9px;font:600 14px 'Space Grotesk',Inter,sans-serif;letter-spacing:-.01em}
+.kbd{height:20px;padding:0 6px;border-radius:5px;border:1px solid var(--ls);font:500 10.5px 'JetBrains Mono',monospace;color:var(--mu);display:inline-flex;align-items:center}
+.wb{width:34px;height:30px;border:0;border-radius:7px;background:transparent;color:var(--mu);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}.wb:hover{background:var(--p2);color:var(--tx)}
+.shell{display:flex;height:752px}
+.rail{width:68px;flex:none;padding:10px 8px;display:flex;flex-direction:column;gap:4px;border-right:1px solid var(--ln);background:var(--p0)}
+.rail a{display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px 0 7px;border-radius:10px;font-size:10.5px;font-weight:500;color:var(--mu);text-decoration:none}
+.rail a:hover{background:var(--p1);color:var(--tx)}.rail a.on{background:var(--p2);color:var(--tx)}.rail a.on svg{color:var(--acc)}
+.content{flex:1;min-width:0;display:flex;position:relative}
+.side{width:232px;flex:none;border-right:1px solid var(--ln);padding:14px;display:flex;flex-direction:column;gap:14px;background:var(--p0)}
+.side a.fi{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:9px;color:var(--mu);text-decoration:none;font-weight:500}
+.side a.fi:hover{background:var(--p1);color:var(--tx)}.side a.fi.on{background:var(--p2);color:var(--tx)}
+.page{flex:1;min-width:0;padding:24px 28px;display:flex;flex-direction:column;gap:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:32px;padding:0 12px;border-radius:9px;border:1px solid var(--ls);background:var(--p2);color:var(--tx);font:600 12.5px/1 Inter,sans-serif;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:hover{background:var(--p3);color:var(--tx)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--ink)}.btn.pri:hover{filter:brightness(1.06);color:var(--ink)}
+.btn.gh{background:transparent;border-color:transparent;color:var(--mu)}.btn.gh:hover{background:var(--p2);color:var(--tx)}
+.btn.ib{width:32px;padding:0}
+.btn:focus-visible,.wb:focus-visible,.win input:focus-visible,.win select:focus-visible,.win a:focus-visible,.opt:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.card{background:var(--p1);border:1px solid var(--ln);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.bd{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 7px;border-radius:6px;background:var(--p2);font-size:11px;font-weight:600;color:var(--tx);white-space:nowrap}
+.bd.ok{color:var(--ok);background:#12261F}.bd.acc{color:var(--acc);background:#1B1830}.bd.mu{color:var(--mu)}.bd.warn{color:var(--warn);background:#2A200F}.bd.bad{color:var(--bad);background:#2A1614}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ft);flex:none}.dot.ok{background:var(--ok)}.dot.live{background:var(--acc)}.dot.warn{background:var(--warn)}
+.seg{display:inline-flex;padding:3px;gap:2px;background:var(--p0);border:1px solid var(--ln);border-radius:10px}
+.opt{height:26px;padding:0 11px;display:inline-flex;align-items:center;justify-content:center;border-radius:7px;border:0;background:transparent;color:var(--mu);text-decoration:none;font:600 12.5px Inter,sans-serif;cursor:pointer;white-space:nowrap}
+.opt:hover{color:var(--tx)}.opt.on{background:var(--p3);color:var(--tx)}
+.fld{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--mu);font-weight:500}
+.in,.sel select{height:32px;width:100%;padding:0 10px;border-radius:9px;border:1px solid var(--ls);background:var(--p2);color:var(--tx);font:13px Inter,sans-serif}
+.in::placeholder{color:var(--ft)}
+.sel{position:relative;display:block}.sel select{appearance:none;-webkit-appearance:none;padding-right:30px}.sel svg{position:absolute;right:9px;top:8px;color:var(--mu);pointer-events:none}
+.num{display:inline-flex;align-items:center;justify-content:space-between;height:28px;border-radius:8px;border:1px solid var(--ls);background:var(--p2);padding:0 8px;gap:4px;flex:none}
+.num input{width:44px;border:0;background:transparent;color:var(--tx);text-align:right;font:500 11.5px 'JetBrains Mono',ui-monospace,monospace;padding:0}.num input:focus-visible{outline:0}.num:focus-within{outline:2px solid var(--acc);outline-offset:2px}
+.num i{font-style:normal;font-size:10.5px;color:var(--ft)}
+.tg{white-space:nowrap;display:inline-flex;align-items:center;gap:9px;font-weight:600;cursor:pointer;position:relative}
+.tg input{position:absolute;opacity:0;width:32px;height:18px;margin:0}
+.tg input+span{width:32px;height:18px;border-radius:9px;background:var(--ls);position:relative;flex:none}
+.tg input+span:after{content:"";position:absolute;left:3px;top:3px;width:12px;height:12px;border-radius:50%;background:var(--tx)}
+.tg input:checked+span{background:var(--acc)}.tg input:checked+span:after{left:17px;background:var(--ink)}
+.tg input:focus-visible+span{outline:2px solid var(--acc);outline-offset:2px}
+.win input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:14px;margin:0;background:transparent;--p:50%}
+.win input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--acc) var(--p),#2E2E39 var(--p))}
+.win input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#F3F3F6;margin-top:-5px}
+.win input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--acc) var(--p),#2E2E39 var(--p))}
+.win input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:#F3F3F6}
+.sl{display:flex;align-items:center;gap:10px}.sl input[type=range]{flex:1 1 60px;min-width:0}
+.dock{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:7px 7px 7px 14px;border-radius:14px;background:#1C1C24;border:1px solid var(--ls);box-shadow:0 14px 36px rgba(0,0,0,.55);white-space:nowrap}
+.sep{width:1px;height:20px;background:var(--ls);flex:none}
+.li{display:flex;align-items:center;justify-content:space-between;gap:8px;height:36px;padding:0 10px;border-radius:9px;border:0;background:transparent;color:var(--mu);font:500 12.5px Inter,sans-serif;text-align:left;cursor:pointer;width:100%}
+.li:hover{background:var(--p1);color:var(--tx)}.li.on{background:var(--p2);color:var(--tx)}
+.kv{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:38px;border-top:1px solid var(--ln)}
+.tbl{width:100%;border-collapse:collapse}.tbl th{text-align:left;height:30px;padding:0 12px;font-size:10.5px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--ft)}
+.tbl td{height:44px;padding:0 12px;border-top:1px solid var(--ln)}
+.chip{width:22px;height:22px;border-radius:50%;background:var(--p3);color:var(--tx);font:600 11px 'JetBrains Mono',monospace;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.code{font:500 11.5px 'JetBrains Mono',ui-monospace,monospace;background:var(--p0);border:1px solid var(--ln);border-radius:8px;padding:0 10px;height:32px;display:flex;align-items:center;color:var(--tx);flex:1;min-width:0;white-space:nowrap;overflow:hidden}
+.sw{width:30px;height:30px;border-radius:8px;border:2px solid transparent;cursor:pointer;padding:0}.sw.on{border-color:#F3F3F6}
+.fx{height:36px;border-radius:9px;border:1px solid var(--ls);background:var(--p2);color:var(--mu);font:600 12.5px Inter,sans-serif;cursor:pointer}
+.fx.on{border-color:var(--acc);background:#1B1830;color:var(--tx)}
+.btn.dg{background:var(--bad);border-color:var(--bad);color:#1F0B09}
+a.li,a.opt{text-decoration:none}
+.fld>.seg,.card>.seg{align-self:flex-start}
+.scrim{position:absolute;inset:0;background:rgba(5,5,8,.68);display:flex;justify-content:center;align-items:center}
+.modal{background:#15151B;border:1px solid var(--ls);border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.6);display:flex;flex-direction:column}
+.toast{display:flex;align-items:flex-start;gap:10px;padding:12px 10px 12px 14px;border-radius:12px;background:#1C1C24;border:1px solid var(--ls);box-shadow:0 14px 36px rgba(0,0,0,.55)}
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
+</style>
+</head>
+<body>
+<div class="win" style="width: 1280px; height: 800px; --acc: #A594FF">
+<header class="tb"><div class="brand"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22"><rect width="22" height="22" rx="6.5" fill="var(--acc)"/><path d="M7.5 16.5v-11h4a3.2 3.2 0 0 1 0 6.4h-4M11.5 12l3.5 4.5" fill="none" stroke="#100E1F" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>Razinux</div><div class="row" style="gap: 10px"><span class="cap">Profile</span><span class="sel" style="width: 200px"><select aria-label="Active profile"><option>Desktop</option><option>Shooter</option><option>Editing</option></select><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></div><div class="row" style="justify-content: flex-end; gap: 8px"><span class="row sm mu" style="gap: 6px; padding: 0 6px"><span class="dot ok"></span>Daemon</span><button class="btn gh" type="button" style="height: 30px; padding: 0 8px"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Search<span class="kbd">Ctrl K</span></button><span class="sep"></span><span class="row" style="gap: 0"><button class="wb" type="button" aria-label="Minimize"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12h12"/></svg></button><button class="wb" type="button" aria-label="Maximize"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button><button class="wb" type="button" aria-label="Close"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span></div></header>
+<div class="shell"><nav class="rail" aria-label="Main"><a class="" href="Main.html"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>Gear</a><a class="" href="Profiles.html"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4"/><path d="M4 16l8 4 8-4"/></svg>Profiles</a><a class="" href="Macros.html"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 11h.01M11 11h.01M15 11h.01M8 14h8"/></svg>Macros</a><a class="" href="Catalogue.html"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>Devices</a><span class="grow"></span><a class="on" href="Settings.html" aria-current="page"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>Settings</a></nav>
+<div class="content">
+<div class="page" style="padding: 24px 32px"><div class="row sp"><div><h1>Map a new device</h1><p class="mu">Capturing Kraken V3. Nothing leaves this computer until you export the file.</p></div><div class="row"><a class="btn gh" href="Settings.html">Cancel</a><a class="btn pri" href="Settings.html">Stop and save</a></div></div><div class="row" style="align-items: flex-start; gap: 16px"><div class="col" style="width: 420px; flex: none; gap: 16px"><section class="card" style="gap: 14px"><h2>How to capture</h2><div class="row" style="align-items: flex-start; gap: 12px"><span class="chip">1</span><div class="col" style="gap: 2px"><h3>Name the change</h3><span class="sm mu">Type what you are about to change, for example Sidetone up.</span></div></div><div class="row" style="align-items: flex-start; gap: 12px"><span class="chip">2</span><div class="col" style="gap: 2px"><h3>Change one thing</h3><span class="sm mu">Use the control on the device itself. One setting per mark.</span></div></div><div class="row" style="align-items: flex-start; gap: 12px"><span class="chip">3</span><div class="col" style="gap: 2px"><h3>Mark it</h3><span class="sm mu">Razinux tags the reports around that moment.</span></div></div></section><section class="card" style="gap: 0"><h2 style="padding-bottom: 12px">Marks in this capture</h2><div class="kv"><span class="mu">Volume wheel up</span><span class="mono mu">4 reports</span></div><div class="kv"><span class="mu">Microphone muted</span><span class="mono mu">2 reports</span></div></section></div><section class="card grow"><div class="row sp"><h2>Live reports</h2><span class="bd bad"><span class="dot" style="background: #FF7B6E"></span>Capturing · 00:42</span></div><div class="mono" style="background: #0C0C10; border: 1px solid #1F1F27; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 5px; color: #A3A3B2"><span>&gt; 00 1f 00 00 00 06 0f 02 01 05 01 4c 00 00</span><span>&lt; 02 1f 00 00 00 06 0f 02 01 05 01 4c 00 00</span><span>&gt; 00 1f 00 00 00 03 04 85 00 00 00 00 00 00</span><span>&lt; 02 1f 00 00 00 03 04 85 01 02 00 00 00 00</span><span>&gt; 00 1f 00 00 00 02 07 80 00 00 00 00 00 00</span><span>&lt; 02 1f 00 00 00 02 07 80 00 c2 00 00 00 00</span><span>&gt; 00 1f 00 00 00 02 07 80 00 00 00 00 00 00</span><span>&lt; 02 1f 00 00 00 02 07 80 00 c4 00 00 00 00</span><span>&gt; 00 1f 00 00 00 02 07 80 00 00 00 00 00 00</span><span>&lt; 02 1f 00 00 00 02 07 80 00 c6 00 00 00 00</span></div><div class="row" style="gap: 12px; align-items: flex-end"><label class="fld grow">What are you changing next?<input class="in" type="text" value="Sidetone up"></label><button class="btn" type="button">Mark now</button></div><span class="sm mu">10 reports · 2 marks</span></section></div></div>
+</div></div>
+
+</div>
+</body>
+</html>

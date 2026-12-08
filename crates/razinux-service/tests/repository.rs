@@ -42,6 +42,38 @@ fn fresh_install_starts_empty_and_creation_survives_reopen() {
     drop(repo);
     assert_eq!(db.open().get(p.id).unwrap(), p);
 }
+
+#[test]
+fn bounded_pages_visit_each_profile_once_without_overflowing_ipc() {
+    let db = Database::new();
+    let mut repo = db.open();
+    let mut expected = std::collections::BTreeSet::new();
+    for i in 0..11 {
+        expected.insert(
+            repo.create(format!("Profile {i}"), NagaSettings::default())
+                .unwrap()
+                .id,
+        );
+    }
+    let mut after = None;
+    let mut found = std::collections::BTreeSet::new();
+    let mut sizes = vec![];
+    loop {
+        let (profiles, next) = repo.list_page(after, 4).unwrap();
+        sizes.push(profiles.len());
+        for profile in profiles {
+            assert!(found.insert(profile.id));
+        }
+        if next.is_none() {
+            break;
+        }
+        after = next;
+    }
+    assert_eq!(found, expected);
+    assert_eq!(sizes, vec![4, 4, 3]);
+    assert!(matches!(repo.list_page(None, 0), Err(Error::InvalidPage)));
+    assert!(matches!(repo.list_page(None, 51), Err(Error::InvalidPage)));
+}
 #[test]
 fn optimistic_update_rejects_stale_clients_without_losing_saved_intent() {
     let db = Database::new();

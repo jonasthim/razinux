@@ -6,7 +6,7 @@ An independent, open-source Rust reconstruction of Razer Synapse 4 for Linux, dr
 
 ## Build and inspect connected devices
 
-Requires Rust 1.89 or newer for the full workspace. Linux HID access uses hidapi's native Rust backend and basic-udev.
+Requires Rust 1.95 or newer for the full workspace, including egui/eframe 0.38. Linux HID access uses hidapi's native Rust backend and basic-udev.
 
 ```sh
 cargo build --workspace
@@ -19,6 +19,8 @@ cargo clippy --workspace --all-targets -- -D warnings
 Discovery reads Linux USB sysfs and needs no root access. It does not open device nodes, read serial numbers or send hardware commands. Device names are displayed with control characters escaped. `devices --sysfs-root PATH` supports diagnostics against a supplied sysfs tree.
 
 For `naga-status`, see [Linux device access](docs/device-access.md). This separate command sends query requests through the actual USB control interface; it requires device-node access and reports failed operations explicitly. Read-only here means no setting changes, pairing or firmware updates.
+
+The supplied [UI handoff](docs/design/HANDOFF.md) now defines the desktop's appearance and build order. Step 1 provides theme constants, bundled OFL fonts and a native bootstrap window; it does not yet contain the designed screens or device controls. Run it with `cargo run -p razinux-gui`. The GUI crate has no device-transport dependency. The model and mock backend precede screen work; real backend integration follows in step 12. See [implementation status](docs/design/IMPLEMENTATION.md).
 
 ## Reconstruction scope
 
@@ -34,7 +36,8 @@ The pinned reference includes App Engine package 4.0.896; the installed Synapse 
 - `crates/razinux-platform`: native OS integration, initially read-only Linux USB discovery.
 - `crates/razinux`: device inventory and Naga query diagnostics.
 - `crates/razinux-core`: typed profile intent, separate from observations.
-- `crates/razinux-service`: transactional profile storage; resident IPC is being added.
+- `crates/razinux-service`: transactional profile storage and bounded IPC framing; resident IPC remains unfinished.
+- `crates/razinux-gui`: native bootstrap, shared theme and bundled font faces.
 - `docs`: approved design, plans, evidence provenance and compatibility gaps.
 
 Native desktop, background service and further device functionality follow the recovered reference contracts. Tests distinguish static contract checks, runtime comparisons and physical-device acceptance.

@@ -13,6 +13,7 @@ pub enum Error {
     UnsupportedSchema(i64),
     UnrecognizedSchema,
     Corrupt,
+    InvalidPage,
 }
 impl From<rusqlite::Error> for Error {
     fn from(value: rusqlite::Error) -> Self {
@@ -56,6 +57,45 @@ fn document(profile: &Profile) -> Result<String, Error> {
     Ok(data)
 }
 impl Repository {
+    pub fn list_page(
+        &self,
+        after: Option<ProfileId>,
+        limit: u16,
+    ) -> Result<(Vec<Profile>, Option<ProfileId>), Error> {
+        if !(1..=50).contains(&limit) {
+            return Err(Error::InvalidPage);
+        }
+        let mut statement = self.db.prepare(
+            "SELECT id,name,revision,document FROM profiles WHERE id>?1 ORDER BY id LIMIT ?2",
+        )?;
+        let rows = statement.query_map(
+            params![
+                after.map(|id| id.to_string()).unwrap_or_default(),
+                i64::from(limit) + 1
+            ],
+            |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, i64>(2)?,
+                    r.get::<_, String>(3)?,
+                ))
+            },
+        )?;
+        let mut profiles: Vec<Profile> = rows
+            .map(|row| {
+                let (id, name, revision, data) = row?;
+                decode(id, name, revision, data)
+            })
+            .collect::<Result<_, Error>>()?;
+        let next = if profiles.len() > usize::from(limit) {
+            profiles.pop();
+            profiles.last().map(|p| p.id)
+        } else {
+            None
+        };
+        Ok((profiles, next))
+    }
     /// Callers must place this database inside the user's private state tree.
     /// Schema migration is atomic; unknown databases are never adopted silently.
     pub fn open(path: &Path) -> Result<Self, Error> {

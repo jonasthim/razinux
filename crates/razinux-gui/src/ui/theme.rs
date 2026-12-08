@@ -1,0 +1,363 @@
+//! Design tokens and font registration from docs/design/HANDOFF.md.
+//! Custom widgets use these tokens; toolkit defaults are only a baseline.
+use eframe::egui::Color32;
+
+pub const BASE: Color32 = Color32::from_rgb(9, 9, 12); // Window ground
+pub const CHROME: Color32 = Color32::from_rgb(12, 12, 16); // Title bar, rail, side panes, bottom strip, segmented control well, code and log wells
+pub const PANEL: Color32 = Color32::from_rgb(17, 17, 22); // Cards
+pub const RAISED: Color32 = Color32::from_rgb(25, 25, 32); // Controls, selected rows, stage buttons
+pub const HOVER: Color32 = Color32::from_rgb(35, 35, 44); // Hovered control, active segment, number chips
+pub const LINE: Color32 = Color32::from_rgb(31, 31, 39); // 1 px hairlines, card strokes, table rules
+pub const LINE_STRONG: Color32 = Color32::from_rgb(46, 46, 57); // Control strokes, slider rail, dot grid, toggle off
+pub const TEXT: Color32 = Color32::from_rgb(243, 243, 246); // Primary text, slider thumb
+pub const MUTED: Color32 = Color32::from_rgb(163, 163, 178); // Secondary text
+pub const FAINT: Color32 = Color32::from_rgb(138, 138, 153); // Caps labels, units, placeholders
+pub const ACCENT: Color32 = Color32::from_rgb(165, 148, 255); // Primary action, selection, focus ring, active nav icon
+pub const ACCENT_INK: Color32 = Color32::from_rgb(16, 14, 31); // Text and icons on ACCENT
+pub const ACCENT_TINT: Color32 = Color32::from_rgb(27, 24, 48); // Selected tile fill, accent badge fill, recording banner
+pub const OK: Color32 = Color32::from_rgb(95, 217, 166); // Connected, fully mapped, success
+pub const OK_TINT: Color32 = Color32::from_rgb(18, 38, 31); // OK badge fill
+pub const CAUTION: Color32 = Color32::from_rgb(255, 181, 71); // Partly mapped, needs action
+pub const CAUTION_TINT: Color32 = Color32::from_rgb(42, 32, 15); // CAUTION badge fill
+pub const DANGER: Color32 = Color32::from_rgb(255, 123, 110); // Failed writes, recording, destructive button fill
+pub const DANGER_TINT: Color32 = Color32::from_rgb(42, 22, 20); // DANGER badge fill
+pub const DANGER_INK: Color32 = Color32::from_rgb(31, 11, 9); // Text on a DANGER button
+pub const FLOAT: Color32 = Color32::from_rgb(28, 28, 36); // Floating dock, toasts
+pub const MODAL: Color32 = Color32::from_rgb(21, 21, 27); // Dialogs, search palette
+pub const ART_BODY: Color32 = Color32::from_rgb(24, 24, 31); // Device art fill
+pub const ART_STROKE: Color32 = Color32::from_rgb(142, 142, 156); // Device art outline
+pub const ART_DETAIL: Color32 = Color32::from_rgb(90, 90, 104); // Device art inner strokes
+pub const KEY_STROKE: Color32 = Color32::from_rgb(58, 58, 71); // Key outline in the Keys view
+
+pub const TITLE_BAR: f32 = 48.;
+pub const RAIL: f32 = 68.;
+pub const SIDE_PANE: f32 = 232.;
+pub const RADIUS_CONTROL: f32 = 9.;
+pub const RADIUS_CARD: f32 = 12.;
+pub const RADIUS_STAGE: f32 = 14.;
+pub const CONTROL_HEIGHT: f32 = 32.;
+pub const GAP: f32 = 16.;
+
+pub const WINDOW_SIZE: [f32; 2] = [1280., 800.];
+pub const ACCENT_CYAN: Color32 = Color32::from_rgb(92, 225, 230);
+pub const ACCENT_AMBER: Color32 = Color32::from_rgb(255, 181, 71);
+pub const ACCENT_CORAL: Color32 = Color32::from_rgb(255, 122, 89);
+pub const LIGHTING_SWATCHES: [Color32; 7] = [
+    Color32::from_rgb(255, 92, 138),
+    CAUTION,
+    OK,
+    ACCENT_CYAN,
+    Color32::from_rgb(127, 178, 255),
+    ACCENT,
+    TEXT,
+];
+pub const SCRIM_RGB: [u8; 3] = [5, 5, 8];
+pub const SCRIM_ALPHA: u8 = 173;
+pub fn scrim() -> Color32 {
+    Color32::from_rgba_unmultiplied(SCRIM_RGB[0], SCRIM_RGB[1], SCRIM_RGB[2], SCRIM_ALPHA)
+}
+
+pub mod metrics {
+    pub const HAIRLINE: f32 = 1.;
+    pub const FOCUS_WIDTH: f32 = 2.;
+    pub const FOCUS_OFFSET: f32 = 2.;
+    pub const PROFILE_SWITCHER_WIDTH: f32 = 200.;
+    pub const TITLE_GAP: f32 = 12.;
+    pub const RAIL_PAD_X: f32 = 8.;
+    pub const RAIL_PAD_Y: f32 = 10.;
+    pub const RAIL_ITEM_RADIUS: f32 = 10.;
+    pub const RAIL_ICON: f32 = 20.;
+    pub const SIDE_PADDING: f32 = 14.;
+    pub const SIDE_ART_HEIGHT: f32 = 144.;
+    pub const PAGE_PAD_Y: f32 = 24.;
+    pub const PAGE_PAD_X: f32 = 28.;
+    pub const FULL_PAGE_PAD_X: f32 = 32.;
+    pub const CARD_PADDING: f32 = 16.;
+    pub const CARD_GAP: f32 = 12.;
+    pub const BUTTON_PAD_X: f32 = 12.;
+    pub const BUTTON_PAD_Y: f32 = 7.;
+    pub const ICON_BUTTON: f32 = 32.;
+    pub const NUMBER_HEIGHT: f32 = 28.;
+    pub const NUMBER_RADIUS: f32 = 8.;
+    pub const TOGGLE_WIDTH: f32 = 32.;
+    pub const TOGGLE_HEIGHT: f32 = 18.;
+    pub const TOGGLE_KNOB: f32 = 12.;
+    pub const SLIDER_RAIL: f32 = 4.;
+    pub const SLIDER_THUMB: f32 = 14.;
+    pub const SEGMENT_PADDING: f32 = 3.;
+    pub const SEGMENT_RADIUS: f32 = 10.;
+    pub const SEGMENT_HEIGHT: f32 = 26.;
+    pub const SEGMENT_ITEM_RADIUS: f32 = 7.;
+    pub const SEGMENT_PAD_X: f32 = 11.;
+    pub const BADGE_HEIGHT: f32 = 20.;
+    pub const BADGE_RADIUS: f32 = 6.;
+    pub const BADGE_PAD_X: f32 = 7.;
+    pub const LIST_ROW_HEIGHT: f32 = 36.;
+    pub const LIST_ROW_RADIUS: f32 = 9.;
+    pub const TABLE_HEADER: f32 = 30.;
+    pub const TABLE_ROW: f32 = 44.;
+    pub const TABLE_CELL_PAD: f32 = 12.;
+    pub const KEY_VALUE_HEIGHT: f32 = 38.;
+    pub const NUMBER_CHIP: f32 = 22.;
+    pub const GRID_DOT: f32 = 1.;
+    pub const GRID_PITCH: f32 = 16.;
+    pub const GRID_OFFSET: f32 = 8.;
+    pub const DEVICE_STAGE_HEIGHT: f32 = 520.;
+    pub const KEYBOARD_STAGE_HEIGHT: f32 = 304.;
+    pub const HOME_TILE_WIDTH: f32 = 360.;
+    pub const HOME_STAGE_HEIGHT: f32 = 280.;
+    pub const HOME_STAGE_RADIUS: f32 = 16.;
+    pub const HOME_TILE_GAP: f32 = 34.;
+    pub const EFFECT_HEIGHT: f32 = 36.;
+    pub const SWATCH_SIZE: f32 = 30.;
+    pub const SWATCH_RADIUS: f32 = 8.;
+    pub const SWATCH_STROKE: f32 = 2.;
+    pub const SENSITIVITY_STAGE_HEIGHT: f32 = 92.;
+    pub const SENSITIVITY_STAGE_RADIUS: f32 = 10.;
+    pub const KEY_UNIT: f32 = 44.;
+    pub const KEY_SIZE: f32 = 40.;
+    pub const KEY_GAP: f32 = 4.;
+    pub const KEY_RADIUS: f32 = 6.;
+    pub const KEYBOARD_RADIUS: f32 = 14.;
+    pub const KEYBOARD_INSET: f32 = 12.;
+    pub const FLOAT_RADIUS: f32 = 14.;
+    pub const FLOAT_BOTTOM: f32 = 16.;
+    pub const FLOAT_SHADOW_OFFSET: f32 = 14.;
+    pub const FLOAT_SHADOW_BLUR: f32 = 36.;
+    pub const FLOAT_SHADOW_ALPHA: u8 = 140;
+    pub const DIALOG_RADIUS: f32 = 14.;
+    pub const DIALOG_PADDING: f32 = 20.;
+    pub const DIALOG_CONFIRM_WIDTH: f32 = 440.;
+    pub const DIALOG_FORM_WIDTH: f32 = 520.;
+    pub const SEARCH_WIDTH: f32 = 600.;
+    pub const DIALOG_SHADOW_OFFSET: f32 = 24.;
+    pub const DIALOG_SHADOW_BLUR: f32 = 60.;
+    pub const DIALOG_SHADOW_ALPHA: u8 = 153;
+    pub const TOAST_WIDTH: f32 = 380.;
+    pub const TOAST_RADIUS: f32 = 12.;
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Accent {
+    #[default]
+    Lavender,
+    Cyan,
+    Amber,
+    Coral,
+}
+impl Accent {
+    pub const ALL: [Self; 4] = [Self::Lavender, Self::Cyan, Self::Amber, Self::Coral];
+    pub fn color(self) -> Color32 {
+        match self {
+            Self::Lavender => ACCENT,
+            Self::Cyan => ACCENT_CYAN,
+            Self::Amber => ACCENT_AMBER,
+            Self::Coral => ACCENT_CORAL,
+        }
+    }
+}
+#[derive(Debug, Clone, Copy)]
+pub enum FontRole {
+    PageTitle,
+    StageNumber,
+    HomeDeviceName,
+    EmptyTitle,
+    ProfileTitle,
+    DialogTitle,
+    MacroName,
+    OverviewValue,
+    Brand,
+    SectionHeading,
+    Body,
+    Button,
+    Hint,
+    Badge,
+    RailLabel,
+    Caps,
+    Mono,
+}
+impl FontRole {
+    pub fn size(self) -> f32 {
+        match self {
+            Self::PageTitle => 24.,
+            Self::StageNumber => 26.,
+            Self::HomeDeviceName => 22.,
+            Self::EmptyTitle => 20.,
+            Self::ProfileTitle => 17.,
+            Self::DialogTitle | Self::MacroName => 16.,
+            Self::OverviewValue => 15.,
+            Self::Brand | Self::SectionHeading => 14.,
+            Self::Body => 13.,
+            Self::Button => 12.5,
+            Self::Hint => 12.,
+            Self::Badge => 11.,
+            Self::RailLabel | Self::Caps => 10.5,
+            Self::Mono => 11.5,
+        }
+    }
+    pub fn face(self) -> &'static str {
+        match self {
+            Self::PageTitle
+            | Self::StageNumber
+            | Self::HomeDeviceName
+            | Self::EmptyTitle
+            | Self::ProfileTitle
+            | Self::Brand
+            | Self::MacroName => "Space Grotesk SemiBold",
+            Self::Body | Self::Hint => "Inter Regular",
+            Self::RailLabel => "Inter Medium",
+            Self::Caps | Self::Mono => "JetBrains Mono Medium",
+            _ => "Inter SemiBold",
+        }
+    }
+    pub fn id(self) -> eframe::egui::FontId {
+        eframe::egui::FontId::new(
+            self.size(),
+            eframe::egui::FontFamily::Name(self.face().into()),
+        )
+    }
+    pub fn format(self, color: Color32) -> eframe::egui::text::TextFormat {
+        let tracking = match self {
+            Self::PageTitle | Self::HomeDeviceName | Self::EmptyTitle => -0.02,
+            Self::Brand => -0.01,
+            Self::Caps => 0.08,
+            _ => 0.,
+        };
+        eframe::egui::text::TextFormat {
+            font_id: self.id(),
+            color,
+            extra_letter_spacing: self.size() * tracking,
+            line_height: if matches!(self, Self::Body) {
+                Some(self.size() * 1.4)
+            } else {
+                None
+            },
+            ..Default::default()
+        }
+    }
+}
+
+pub fn font_definitions() -> eframe::egui::FontDefinitions {
+    use eframe::egui::epaint::text::{FontTweak, VariationCoords};
+    use eframe::egui::{FontData, FontDefinitions, FontFamily};
+    let mut definitions = FontDefinitions::default();
+    let proportional = definitions
+        .families
+        .get(&FontFamily::Proportional)
+        .cloned()
+        .unwrap_or_default();
+    let mono = definitions
+        .families
+        .get(&FontFamily::Monospace)
+        .cloned()
+        .unwrap_or_default();
+    const INTER: &[u8] = include_bytes!("../../assets/fonts/Inter-Variable.ttf");
+    const SPACE: &[u8] = include_bytes!("../../assets/fonts/SpaceGrotesk-Variable.ttf");
+    const JETBRAINS: &[u8] = include_bytes!("../../assets/fonts/JetBrainsMono-Variable.ttf");
+    for (name, bytes, weight, is_mono) in [
+        ("Inter Regular", INTER, 400., false),
+        ("Inter Medium", INTER, 500., false),
+        ("Inter SemiBold", INTER, 600., false),
+        ("Space Grotesk SemiBold", SPACE, 600., false),
+        ("JetBrains Mono Medium", JETBRAINS, 500., true),
+    ] {
+        let data = FontData::from_static(bytes).tweak(FontTweak {
+            coords: VariationCoords::new([(b"wght", weight)]),
+            ..Default::default()
+        });
+        definitions
+            .font_data
+            .insert(name.into(), std::sync::Arc::new(data));
+        let mut chain = vec![name.to_owned()];
+        chain.extend(if is_mono {
+            mono.clone()
+        } else {
+            proportional.clone()
+        });
+        definitions
+            .families
+            .insert(FontFamily::Name(name.into()), chain);
+    }
+    let mut body = vec!["Inter Regular".into()];
+    body.extend(proportional);
+    definitions.families.insert(FontFamily::Proportional, body);
+    let mut code = vec!["JetBrains Mono Medium".into()];
+    code.extend(mono);
+    definitions.families.insert(FontFamily::Monospace, code);
+    definitions
+}
+pub fn install(ctx: &eframe::egui::Context, accent: Accent) {
+    use eframe::egui::{self, Stroke, TextStyle};
+    ctx.set_fonts(font_definitions());
+    let mut style = egui::Style::default();
+    style
+        .text_styles
+        .insert(TextStyle::Body, FontRole::Body.id());
+    style
+        .text_styles
+        .insert(TextStyle::Button, FontRole::Button.id());
+    style
+        .text_styles
+        .insert(TextStyle::Heading, FontRole::PageTitle.id());
+    style
+        .text_styles
+        .insert(TextStyle::Small, FontRole::Hint.id());
+    style
+        .text_styles
+        .insert(TextStyle::Monospace, FontRole::Mono.id());
+    style.spacing.item_spacing = egui::vec2(GAP, metrics::CARD_GAP);
+    style.spacing.button_padding = egui::vec2(metrics::BUTTON_PAD_X, metrics::BUTTON_PAD_Y);
+    style.spacing.interact_size = egui::vec2(CONTROL_HEIGHT, CONTROL_HEIGHT);
+    style.spacing.slider_rail_height = metrics::SLIDER_RAIL;
+    let mut visuals = egui::Visuals::dark();
+    visuals.override_text_color = Some(TEXT);
+    visuals.weak_text_color = Some(MUTED);
+    visuals.warn_fg_color = CAUTION;
+    visuals.error_fg_color = DANGER;
+    visuals.text_edit_bg_color = Some(RAISED);
+    visuals.panel_fill = BASE;
+    visuals.window_fill = MODAL;
+    visuals.extreme_bg_color = CHROME;
+    visuals.faint_bg_color = PANEL;
+    visuals.code.bg_color = CHROME;
+    visuals.hyperlink_color = accent.color();
+    visuals.selection.bg_fill = ACCENT_TINT;
+    visuals.selection.stroke = Stroke::new(metrics::FOCUS_WIDTH, accent.color());
+    visuals.window_stroke = Stroke::new(metrics::HAIRLINE, LINE_STRONG);
+    visuals.window_corner_radius = egui::CornerRadius::from(metrics::DIALOG_RADIUS);
+    for widget in [
+        &mut visuals.widgets.inactive,
+        &mut visuals.widgets.hovered,
+        &mut visuals.widgets.active,
+        &mut visuals.widgets.open,
+    ] {
+        widget.bg_fill = RAISED;
+        widget.weak_bg_fill = RAISED;
+        widget.bg_stroke = Stroke::new(metrics::HAIRLINE, LINE_STRONG);
+        widget.fg_stroke = Stroke::new(metrics::HAIRLINE, TEXT);
+        widget.corner_radius = egui::CornerRadius::from(RADIUS_CONTROL);
+    }
+    visuals.widgets.hovered.bg_fill = HOVER;
+    visuals.widgets.hovered.weak_bg_fill = HOVER;
+    visuals.widgets.active.bg_fill = HOVER;
+    visuals.widgets.active.weak_bg_fill = HOVER;
+    visuals.widgets.noninteractive.bg_fill = PANEL;
+    visuals.widgets.noninteractive.weak_bg_fill = PANEL;
+    visuals.widgets.noninteractive.bg_stroke = Stroke::new(metrics::HAIRLINE, LINE);
+    visuals.widgets.noninteractive.fg_stroke = Stroke::new(metrics::HAIRLINE, TEXT);
+    visuals.window_shadow = egui::epaint::Shadow {
+        offset: [0, metrics::DIALOG_SHADOW_OFFSET as i8],
+        blur: metrics::DIALOG_SHADOW_BLUR as u8,
+        spread: 0,
+        color: Color32::from_black_alpha(metrics::DIALOG_SHADOW_ALPHA),
+    };
+    visuals.popup_shadow = egui::epaint::Shadow {
+        offset: [0, metrics::FLOAT_SHADOW_OFFSET as i8],
+        blur: metrics::FLOAT_SHADOW_BLUR as u8,
+        spread: 0,
+        color: Color32::from_black_alpha(metrics::FLOAT_SHADOW_ALPHA),
+    };
+    style.visuals = visuals;
+    ctx.set_theme(egui::Theme::Dark);
+    ctx.set_global_style(style);
+}

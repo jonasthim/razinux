@@ -1,0 +1,272 @@
+[
+ {
+  "id": "Main",
+  "title": "Home · Your gear",
+  "group": "Home",
+  "module": "src/ui/screens/home.rs",
+  "render": "docs/design/screens/Main.png",
+  "html": "docs/design/html/Main.html",
+  "notes": "Tile view. One tile per connected device: stage with art, type, name, status line, support badge, Configure. A tile opens that device's Overview. Bottom strip: active profile on the left, the first capability that is not mapped on the right."
+ },
+ {
+  "id": "HomeList",
+  "title": "Home · List view",
+  "group": "Home",
+  "module": "src/ui/screens/home.rs",
+  "render": "docs/design/screens/HomeList.png",
+  "html": "docs/design/html/HomeList.html",
+  "notes": "The same devices as table rows. Remember the Tile/List choice locally."
+ },
+ {
+  "id": "HomeEmpty",
+  "title": "Home · No devices",
+  "group": "Home",
+  "module": "src/ui/screens/home.rs",
+  "render": "docs/design/screens/HomeEmpty.png",
+  "html": "docs/design/html/HomeEmpty.html",
+  "notes": "No supported device found. Check permissions opens First run, Supported devices opens the catalogue, Rescan asks the daemon to enumerate again."
+ },
+ {
+  "id": "Setup",
+  "title": "Home · First run, permissions",
+  "group": "Home",
+  "module": "src/ui/screens/setup.rs",
+  "render": "docs/design/screens/Setup.png",
+  "html": "docs/design/html/Setup.html",
+  "notes": "First run and permission repair. Three checks, each with a status badge and a command with Copy. Check again re-runs the checks. The commands in the render are placeholders: show the project's real ones."
+ },
+ {
+  "id": "Palette",
+  "title": "Search (Ctrl K)",
+  "group": "Home",
+  "module": "src/ui/screens/shell.rs",
+  "render": "docs/design/screens/Palette.png",
+  "html": "docs/design/html/Palette.html",
+  "notes": "Opened with Ctrl K from anywhere. Searches devices, device sections and actions. Up and Down move, Enter opens, Esc closes. The scrim covers the whole window including the title bar."
+ },
+ {
+  "id": "Toasts",
+  "title": "Notices",
+  "group": "Home",
+  "module": "src/ui/screens/shell.rs",
+  "render": "docs/design/screens/Toasts.png",
+  "html": "docs/design/html/Toasts.html",
+  "notes": "Stacked at the bottom right of the window, 380 wide. Dot colour: ACCENT for information, OK for success, CAUTION for a partial apply, DANGER for a failed write. Failures stay until dismissed and offer Try again; the rest time out."
+ },
+ {
+  "id": "MouseOverview",
+  "title": "Mouse · Overview",
+  "group": "Mouse",
+  "module": "src/ui/screens/mouse.rs",
+  "render": "docs/design/screens/MouseOverview.png",
+  "html": "docs/design/html/MouseOverview.html",
+  "notes": "Stage shows the art in the current lighting colour. Each card opens its section. Show the battery card only when the device reports a battery."
+ },
+ {
+  "id": "Mouse",
+  "title": "Mouse · Performance",
+  "group": "Mouse",
+  "module": "src/ui/screens/mouse.rs",
+  "render": "docs/design/screens/Mouse.png",
+  "html": "docs/design/html/Mouse.html",
+  "notes": "Performance. One to five sensitivity stages, one active; the slider edits the selected stage. Polling rates, sensitivity range and lift-off options come from the device's capabilities, not from constants. Show the Power card only for wireless devices."
+ },
+ {
+  "id": "MouseButtons",
+  "title": "Mouse · Buttons",
+  "group": "Mouse",
+  "module": "src/ui/screens/mouse.rs",
+  "render": "docs/design/screens/MouseButtons.png",
+  "html": "docs/design/html/MouseButtons.html",
+  "notes": "Numbers on the diagram match the table rows. Each row is a dropdown of assignment kinds. Base layer / Second layer switch. Left click must stay assigned to at least one button."
+ },
+ {
+  "id": "MouseLighting",
+  "title": "Mouse · Lighting",
+  "group": "Mouse",
+  "module": "src/ui/screens/lighting.rs",
+  "render": "docs/design/screens/MouseLighting.png",
+  "html": "docs/design/html/MouseLighting.html",
+  "notes": "Zone, effect tiles in a 3 column grid, colour swatches with hex field, brightness, period. Show only the fields the chosen effect uses. The stage art takes the chosen colour. Edits are previewed on the device as they happen."
+ },
+ {
+  "id": "MouseDevice",
+  "title": "Mouse · Device",
+  "group": "Mouse",
+  "module": "src/ui/screens/device.rs",
+  "render": "docs/design/screens/MouseDevice.png",
+  "html": "docs/design/html/MouseDevice.html",
+  "notes": "Information, maintenance actions and the per-capability support list. Shared template for every device type."
+ },
+ {
+  "id": "Disconnected",
+  "title": "Device not connected",
+  "group": "Mouse",
+  "module": "src/ui/screens/device.rs",
+  "render": "docs/design/screens/Disconnected.png",
+  "html": "docs/design/html/Disconnected.html",
+  "notes": "Replaces the page when the open device goes away. The side pane stays, dimmed, with Not connected. Edit saved settings opens the pages against the profile."
+ },
+ {
+  "id": "KeyboardOverview",
+  "title": "Keyboard · Overview",
+  "group": "Keyboard",
+  "module": "src/ui/screens/keyboard.rs",
+  "render": "docs/design/screens/KeyboardOverview.png",
+  "html": "docs/design/html/KeyboardOverview.html",
+  "notes": "Same template as the mouse overview, with the keyboard drawn in its current lighting."
+ },
+ {
+  "id": "Keyboard",
+  "title": "Keyboard · Lighting",
+  "group": "Keyboard",
+  "module": "src/ui/screens/lighting.rs",
+  "render": "docs/design/screens/Keyboard.png",
+  "html": "docs/design/html/Keyboard.html",
+  "notes": "Per-key lighting. The preview draws every key in its resulting colour. Layers stack; the top layer wins per key. Click or drag across keys to set which keys the selected layer covers. The right card edits the selected layer."
+ },
+ {
+  "id": "KeyboardKeys",
+  "title": "Keyboard · Keys",
+  "group": "Keyboard",
+  "module": "src/ui/screens/keyboard.rs",
+  "render": "docs/design/screens/KeyboardKeys.png",
+  "html": "docs/design/html/KeyboardKeys.html",
+  "notes": "Click a key to select it. Assignment type, then what it does when tapped and when held. A dot marks remapped keys; the table lists them with a reset button. Base layer / Fn layer switch."
+ },
+ {
+  "id": "KeyboardDevice",
+  "title": "Keyboard · Device",
+  "group": "Keyboard",
+  "module": "src/ui/screens/device.rs",
+  "render": "docs/design/screens/KeyboardDevice.png",
+  "html": "docs/design/html/KeyboardDevice.html",
+  "notes": "Same template as the mouse Device page. Layout and polling rate are dropdowns."
+ },
+ {
+  "id": "Headset",
+  "title": "Headset · Overview, partly mapped",
+  "group": "Headset, a partly mapped device",
+  "module": "src/ui/screens/headset.rs",
+  "render": "docs/design/screens/Headset.png",
+  "html": "docs/design/html/Headset.html",
+  "notes": "Overview of a partly mapped device. Mapped sections look normal; the unmapped one is a CAUTION card. The help card starts a capture."
+ },
+ {
+  "id": "HeadsetLighting",
+  "title": "Headset · Lighting",
+  "group": "Headset, a partly mapped device",
+  "module": "src/ui/screens/lighting.rs",
+  "render": "docs/design/screens/HeadsetLighting.png",
+  "html": "docs/design/html/HeadsetLighting.html",
+  "notes": "The same Lighting component as the mouse, with headset zones."
+ },
+ {
+  "id": "HeadsetAudio",
+  "title": "Headset · Audio, not mapped (template)",
+  "group": "Headset, a partly mapped device",
+  "module": "src/ui/screens/device.rs",
+  "render": "docs/design/screens/HeadsetAudio.png",
+  "html": "docs/design/html/HeadsetAudio.html",
+  "notes": "Template for any section that is not mapped yet, on any device: what is missing and its state, a plain sentence on what still works, and the capture call to action."
+ },
+ {
+  "id": "Profiles",
+  "title": "Profiles",
+  "group": "Profiles",
+  "module": "src/ui/screens/profiles.rs",
+  "render": "docs/design/screens/Profiles.png",
+  "html": "docs/design/html/Profiles.html",
+  "notes": "One card per profile with a summary line per device. The active profile has an ACCENT border and badge. Devices with on-board memory get a slot strip below."
+ },
+ {
+  "id": "ProfilesRules",
+  "title": "Profiles · App switching",
+  "group": "Profiles",
+  "module": "src/ui/screens/profiles.rs",
+  "render": "docs/design/screens/ProfilesRules.png",
+  "html": "docs/design/html/ProfilesRules.html",
+  "notes": "App switching. Rules are checked top to bottom; the last row is the fixed fallback. Pick a window fills the window class from the next window the user clicks."
+ },
+ {
+  "id": "ProfilesEmpty",
+  "title": "Profiles · First profile",
+  "group": "Profiles",
+  "module": "src/ui/screens/profiles.rs",
+  "render": "docs/design/screens/ProfilesEmpty.png",
+  "html": "docs/design/html/ProfilesEmpty.html",
+  "notes": "No profile saved yet."
+ },
+ {
+  "id": "ProfilesImport",
+  "title": "Profiles · Import",
+  "group": "Profiles",
+  "module": "src/ui/screens/profiles.rs",
+  "render": "docs/design/screens/ProfilesImport.png",
+  "html": "docs/design/html/ProfilesImport.html",
+  "notes": "Dialog over Profiles. Lists the devices in the file and whether each is connected, and asks what to do when the name exists."
+ },
+ {
+  "id": "ProfilesDelete",
+  "title": "Profiles · Delete confirmation",
+  "group": "Profiles",
+  "module": "src/ui/screens/profiles.rs",
+  "render": "docs/design/screens/ProfilesDelete.png",
+  "html": "docs/design/html/ProfilesDelete.html",
+  "notes": "Confirmation dialog. Cancel is the default button; Delete profile is DANGER. The text says what happens to app rules and on-board copies."
+ },
+ {
+  "id": "Macros",
+  "title": "Macros",
+  "group": "Macros",
+  "module": "src/ui/screens/macros.rs",
+  "render": "docs/design/screens/Macros.png",
+  "html": "docs/design/html/Macros.html",
+  "notes": "List pane on the left, steps table in the middle, playback options on the right. Assigned to links to the button or key that runs the macro."
+ },
+ {
+  "id": "MacrosRecording",
+  "title": "Macros · Recording",
+  "group": "Macros",
+  "module": "src/ui/screens/macros.rs",
+  "render": "docs/design/screens/MacrosRecording.png",
+  "html": "docs/design/html/MacrosRecording.html",
+  "notes": "While recording: badge with elapsed time, Stop is the primary button, the banner explains what to do, the last table row says it is listening. Other macros in the list are not selectable."
+ },
+ {
+  "id": "MacrosEmpty",
+  "title": "Macros · None yet",
+  "group": "Macros",
+  "module": "src/ui/screens/macros.rs",
+  "render": "docs/design/screens/MacrosEmpty.png",
+  "html": "docs/design/html/MacrosEmpty.html",
+  "notes": "No macros yet."
+ },
+ {
+  "id": "Catalogue",
+  "title": "Supported devices",
+  "group": "Devices and settings",
+  "module": "src/ui/screens/catalogue.rs",
+  "render": "docs/design/screens/Catalogue.png",
+  "html": "docs/design/html/Catalogue.html",
+  "notes": "Supported devices. One row per model with a support word per capability area and an overall status badge. Filter by type and search by name."
+ },
+ {
+  "id": "Settings",
+  "title": "Settings and diagnostics",
+  "group": "Devices and settings",
+  "module": "src/ui/screens/settings.rs",
+  "render": "docs/design/screens/Settings.png",
+  "html": "docs/design/html/Settings.html",
+  "notes": "General toggles, daemon status and permissions, and the entry to capture mode. Carries the not-affiliated line."
+ },
+ {
+  "id": "Capture",
+  "title": "Settings · Capture in progress",
+  "group": "Devices and settings",
+  "module": "src/ui/screens/capture.rs",
+  "render": "docs/design/screens/Capture.png",
+  "html": "docs/design/html/Capture.html",
+  "notes": "A capture in progress. Left: the three steps and the marks made so far. Right: live reports, a field naming the next change, Mark now. Stop and save writes a file; nothing is uploaded."
+ }
+]

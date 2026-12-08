@@ -2,6 +2,8 @@
 
 Implements the approved complete-app design incrementally; it does not reduce its compatibility target. Execute inline with superpowers:executing-plans and the existing isolated worktree. No renewed design-approval gate is required.
 
+**2026-12-08 handoff update:** [HANDOFF.md](../../design/HANDOFF.md) supersedes this plan's UI appearance and execution order. Use its original purple visual design, neutral wording and supplied art. The GUI is `razinux-gui`. Implement against `MockBackend` before connecting a real daemon in handoff step 12. Existing storage, framing and research work remains useful, but the private IPC task below is deferred while following that build order. See [adoption status](../../design/IMPLEMENTATION.md).
+
 ## Decisions and boundaries
 
 Use eframe/egui 0.38 for native rendering. A private layout study compiled and rendered the captured tab/card/slider structure under Xvfb with Glow. The study is excluded from product source and sends no device commands. Its default widgets require custom styling and layout refinement before visual parity; full macro/key-map/lighting/accessibility comparisons remain acceptance work. eframe 0.38 requires Rust 1.95, so the complete native application will require that compiler version. Existing protocol/platform crates remain independently buildable with their earlier MSRV where dependency resolution permits.

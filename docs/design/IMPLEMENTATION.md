@@ -1,0 +1,29 @@
+# Handoff adoption and implementation status
+
+The maintainer supplied `/home/thim/Downloads/razinux-codex-handoff.zip` on 2026-12-08. Archive SHA-256: `6a55f4f35252b12e67e77f7fa65ac97e338298338c7f5dfdf46319dfc8a5ec6b`. Its 99 entries were imported without overwriting existing files.
+
+This handoff is authoritative for the product UI: original neutral wording and art, purple default accent, the 30 screens, reported-capability controls and explicit draft/apply workflows. It supersedes the earlier idea of reproducing the vendor's visual branding. The goal of complete functional compatibility and the prohibition on consulting OpenRazer remain unchanged.
+
+Existing crates and recovered protocol/storage work are preserved. `razinux-gui` uses egui/eframe; the existing `razinux-service` library remains the backend foundation and can expose a `razinuxd` executable. Module paths in the handoff are proposals; its appearance and behaviour rules remain binding.
+
+Build order now follows HANDOFF.md. Step 1 establishes the workspace, theme, bundled font faces and native bootstrap. No designed product screen is claimed complete at this step. Step 2 adds the capability model, `DeviceBackend` abstraction and three sample devices exclusively in `MockBackend`. Real GUI/device integration stays deferred to step 12; tests send no hardware reports.
+
+The handoff defines Save to profile as storing and applying, and Apply to device as applying without saving. The implementation must keep saved intent, acknowledgement and readback distinct and surface partial/failed application honestly. Dock behaviour belongs to its later step.
+
+The added dependency is eframe 0.38, with Glow, X11, Wayland and accessibility support, for the native Rust GUI. Default font support supplies fallback glyphs. The handoff's three OFL font families are bundled separately, pinned to an upstream commit with hashes and licences in `crates/razinux-gui/assets/fonts/`. Their weight axes provide the five requested faces without modifying the font binaries. The full workspace now requires Rust 1.95.
+
+The GUI's native bootstrap intentionally shows an empty base-colour canvas. The custom title bar, shell, widgets and all product screens belong to later steps. Shared widgets must use `FontRole::format` for tracking and line height, alongside the theme's colours and metrics; setting the toolkit's default font ID alone does not apply those typography details.
+
+Prior administrator-authorised device-access setup remains installed. Adopting this handoff performs no additional root operation or device query and does not change host permissions.
+
+## Step 1 verification
+
+- Imported source check: all 92 files in the 99-entry archive match their original bytes; none was overwritten during import. Original reference/licence whitespace and line endings are retained to preserve their hashes.
+- Font provenance check: all six font/licence files match `sources.json` sizes and hashes.
+- `cargo fmt --all -- --check`: passed.
+- `cargo clippy --workspace --all-targets -- -D warnings`: passed.
+- `cargo test --workspace`: 66 tests passed; none failed. Tests do not query or change real hardware.
+- Native bootstrap launched and closed successfully under Xvfb using `--smoke-test`. A separate private font/colour verification fixture rendered at 1280 × 800 and was visually inspected; it is not a designed product screen.
+- Fresh read-only code review: no actionable defects. Its optional suggestion to exercise typography formatting in the automated test is covered visually by the private fixture for this step; widget-level typography checks remain for shared widget work.
+
+Checks ran on Rust 1.98.1. Rust 1.95 is the declared minimum for the GUI and its toolkit, not a separately tested compiler in this checkpoint. The private evidence and verification fixture stay outside the source release.
