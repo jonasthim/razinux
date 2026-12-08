@@ -1,0 +1,35 @@
+# Maintainer: Razinux contributors
+pkgname=razinux-git
+pkgver=0.0.0.r0
+pkgrel=1
+pkgdesc='Independent Rust configuration app for Razer peripherals (development demo)'
+arch=('x86_64' 'aarch64')
+url='https://github.com/jonasthim/razinux'
+license=('MIT')
+depends=('glibc' 'gcc-libs' 'systemd' 'systemd-libs' 'libx11' 'libxkbcommon' 'libxkbcommon-x11' 'wayland' 'libglvnd' 'polkit')
+makedepends=('rust>=1.95' 'cargo' 'git' 'pkgconf')
+provides=('razinux')
+conflicts=('razinux')
+install=razinux.install
+source=('razinux::git+https://github.com/jonasthim/razinux.git')
+sha256sums=('SKIP')
+pkgver() {
+    cd "$srcdir/razinux"
+    printf '0.0.0.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+prepare() {
+    cd "$srcdir/razinux"
+    cargo fetch --locked
+}
+build() {
+    cd "$srcdir/razinux"
+    cargo build --frozen --release --workspace
+}
+check() {
+    cd "$srcdir/razinux"
+    cargo test --frozen --workspace
+}
+package() {
+    cd "$srcdir/razinux"
+    sh packaging/install.sh --binaries "$srcdir/razinux/target/release" --destdir "$pkgdir"
+}

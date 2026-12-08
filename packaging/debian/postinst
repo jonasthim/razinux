@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+case "${1:-}" in
+    configure) razinux-setup install-access ;;
+esac

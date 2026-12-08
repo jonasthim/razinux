@@ -18,6 +18,8 @@ cargo clippy --workspace --all-targets -- -D warnings
 
 Discovery reads Linux USB sysfs and needs no root access. It does not open device nodes, read serial numbers or send hardware commands. Device names are displayed with control characters escaped. `devices --sysfs-root PATH` supports diagnostics against a supplied sysfs tree.
 
+Normal native installation includes device permissions; the app stays unprivileged. Portable installation uses a trusted native-package helper for system integration. See [installer integration](packaging/README.md).
+
 For `naga-status`, see [Linux device access](docs/device-access.md). This separate command sends query requests through the actual USB control interface; it requires device-node access and reports failed operations explicitly. Read-only here means no setting changes, pairing or firmware updates.
 
 The supplied [UI handoff](docs/design/HANDOFF.md) defines the desktop's appearance and build order. The current native build contains the window shell, shared theme/fonts, a capability model and an explicitly labelled demonstration backend. Product screen bodies are being added in order; this is not yet a usable device-control app. Run it with `cargo run -p razinux-gui`. Sample devices do not establish physical support. The GUI depends on the core backend interface and has no device-transport dependency. Real integration follows in step 12. See [implementation status](docs/design/IMPLEMENTATION.md).
@@ -39,6 +41,7 @@ The pinned reference includes App Engine package 4.0.896; the installed Synapse 
 - `crates/razinux`: device inventory and Naga query diagnostics.
 - `crates/razinux-core`: capability model, settings validation, backend interface, demonstration data and typed intent.
 - `crates/razinux-service`: transactional profile storage and bounded IPC framing; resident IPC remains unfinished.
+- `crates/razinux-setup`: fixed installer-only device-access policy staging and administrator integration.
 - `crates/razinux-gui`: native shell, draft/apply state, theme, original SVG icons and bundled font faces.
 - `docs`: approved design, plans, evidence provenance and compatibility gaps.
 

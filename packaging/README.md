@@ -1,0 +1,32 @@
+# Installer integration
+
+Razinux is in development. There is no verified 1.0 or released binary package yet. The Arch recipe and Debian hooks are source packaging infrastructure; their target-distribution installation acceptance is still required before shipping.
+
+The native package owns `/usr/bin/razinux-setup`, installs `70-razinux.rules` under `/usr/lib/udev/rules.d`, and runs `razinux-setup install-access` during configuration and upgrades. That fixed Rust helper reuses the packaged rule, reloads udev, triggers hidraw children of Razer USB parents, and waits up to ten seconds for events. It reports refresh failures and retries even when the file is already installed. Removal hooks refresh access after removing the packaged policy. GUI and future user-session service never run as root.
+
+The independently written rule covers all Razer USB HID product IDs by matching `idVendor=1532` on the USB parent. It does not depend on USB event properties being copied to hidraw. It grants the active seat user access; it does not make devices world-writable. Bluetooth and other transports still require their separate backend integration.
+
+The helper preserves different rules and masks at every udev priority location (`/etc`, `/run`, `/usr/local/lib`, `/usr/lib`), refuses symlink traversal and unsafe ownership/modes, and atomically creates new policy without replacing concurrently created files.
+
+## Portable or source installation
+
+Install the native package through your system software installer first to establish the root-controlled access helper. Then a portable archive, or a full source build, can use:
+
+```sh
+cargo build --locked --workspace
+sh packaging/install.sh --binaries "$PWD/target/debug"
+```
+
+This installs binaries, a launcher, original icon and licence notices under `~/.local`. `--prefix /absolute/path` selects another user-owned prefix. The launcher points to that installation explicitly; prefixes containing reserved desktop Exec escape characters are rejected. The installer invokes only the trusted `/usr/bin/razinux-setup` through the system authentication agent, including refresh retries. It refuses to elevate a binary in the user-writable prefix. A missing native helper or failed authentication is an explicit installation error, never a successful permission setup claim.
+
+## Stage a native package without system changes
+
+```sh
+cargo build --locked --workspace
+stage=$(mktemp -d)
+sh packaging/install.sh --binaries "$PWD/target/debug" --destdir "$stage"
+```
+
+The staging root must be an existing empty private absolute directory. This writes the payload under its `usr` subtree, installs no live system rules, invokes no authentication and never runs the GUI or hardware diagnostics. The helper also offers `stage-access --root ABSOLUTE_DIRECTORY` for policy-only packaging. Automated tests use temporary roots and controlled stand-ins for package-hook external commands.
+
+`arch/PKGBUILD` builds a development VCS package with `makepkg`; `arch/razinux.install` performs normal package-manager integration. `debian/postinst` and `postrm` supply the corresponding configure/remove hooks; Debian artifact generation is a later release task. Do not copy hooks from another project or rely on another application's permission package.

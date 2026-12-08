@@ -1,0 +1,16 @@
+post_install() {
+    /usr/bin/razinux-setup install-access
+}
+post_upgrade() {
+    /usr/bin/razinux-setup install-access
+}
+post_remove() {
+    /usr/bin/udevadm control --reload || return
+    for device in /sys/bus/usb/devices/*; do
+        [ -r "$device/idVendor" ] || continue
+        read -r vendor < "$device/idVendor" || continue
+        [ "$vendor" = 1532 ] || continue
+        /usr/bin/udevadm trigger --action=change --subsystem-match=hidraw --parent-match="$device" || return
+    done
+    /usr/bin/udevadm settle --timeout=10
+}

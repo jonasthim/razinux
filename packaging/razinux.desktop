@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Razinux
+Comment=Independent Razer device configuration (in development)
+Exec=razinux-gui
+Icon=razinux
+Terminal=false
+Categories=Settings;HardwareSettings;
+StartupNotify=true

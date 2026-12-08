@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+case "${1:-}" in
+    remove|purge|disappear)
+        if command -v udevadm >/dev/null 2>&1; then
+            udevadm control --reload
+            for device in /sys/bus/usb/devices/*; do
+                [ -r "$device/idVendor" ] || continue
+                read -r vendor < "$device/idVendor" || continue
+                [ "$vendor" = 1532 ] || continue
+                udevadm trigger --action=change --subsystem-match=hidraw --parent-match="$device"
+            done
+            udevadm settle --timeout=10
+        fi
+        ;;
+esac

@@ -1,0 +1,9 @@
+[package]
+name = "razinux-setup"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+nix = { version = "0.30.1", default-features = false, features = ["fs", "user"] }

@@ -4,9 +4,9 @@ Razinux targets the full Razer device catalogue and feature set across device fa
 
 ## Normal installation
 
-Run Razinux as your ordinary desktop user. If Linux already grants access to a device, no additional permission setup is necessary. Native system packages must install the required device-access integration as part of normal installation. A user-local installer or portable archive cannot silently change system permissions; permission failures belong in diagnostics and repair instructions.
+Run Razinux as your ordinary desktop user. If Linux already grants access to a device, no additional permission setup is necessary. Native system packages must install the required device-access integration as part of normal installation. The native package installs and refreshes the access policy automatically. The portable installer uses the trusted setup helper installed by that package and requests normal administrator authentication; it never elevates the GUI or an executable from a user-writable prefix. Install the native package first when that helper is absent. Permission failures remain explicit.
 
-This repository is still in development and native release packaging is being built. The rule already included in `packaging/70-razinux.rules` applies to every USB Razer HID product reported with vendor ID `1532`; it has no model or product-ID allowlist. It gives the active local desktop user access through the system seat manager. It does not require the GUI or user-session service to run as root.
+This repository is still in development and native release packaging is being built. The rule included in `packaging/70-razinux.rules` applies to every USB Razer HID product with USB parent vendor ID `1532`; it has no model or product-ID allowlist. It gives the active local desktop user access through the system seat manager. It does not require the GUI or user-session service to run as root.
 
 Applications can benefit from permissions installed by other software. For example, on the development workstation, Solaar already supplies a Logitech access rule, so Logilux needs no additional manual rule there. That existing Logitech rule does not grant Razer access. This is an operating-system permission difference, not a Razer-only application requirement.
 
@@ -41,9 +41,16 @@ From the repository root:
 ```sh
 sudo install -m 0644 packaging/70-razinux.rules /etc/udev/rules.d/70-razinux.rules
 sudo udevadm control --reload
-sudo udevadm trigger --action=change --subsystem-match=hidraw --property-match=ID_VENDOR_ID=1532
+for device in /sys/bus/usb/devices/*; do
+  [ -r "$device/idVendor" ] || continue
+  read -r vendor < "$device/idVendor" || continue
+  [ "$vendor" = 1532 ] || continue
+  sudo udevadm trigger --action=change --subsystem-match=hidraw --parent-match="$device"
+done
 sudo udevadm settle
 ```
+
+The installer matches the USB parent attribute directly; it does not depend on USB properties being copied onto hidraw events. It preserves conflicting rules and masks in `/etc`, `/run`, `/usr/local/lib` and `/usr/lib`.
 
 These are administrator repair commands, not commands run by the application. The rule must sort before the system seat-late access rule. Its `uaccess` policy requires an active graphical session managed by logind; headless access needs a separate installation policy. Do not solve an access error by launching the app as root or making all device nodes world-writable.
 
