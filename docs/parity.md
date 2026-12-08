@@ -8,13 +8,13 @@ The target is the complete application. This table records the current boundarie
 | --- | --- | --- |
 | Reference installation | Official App Engine/Synapse 4.0.896 packages acquired; Windows Synapse UI runs and reports frontend 4.0.86.2610281118 | Pin installed frontend/module payloads, complete screen/action inventory |
 | Linux device inventory | Independent Rust sysfs enumeration; fixture and executable tests; live Naga Pro 1532:0090 enumeration | Hotplug monitoring, stable receiver/child identities, capabilities |
-| Protocol 2.5 classification | Independent Rust status/command classification from focused REA evidence; literal fixtures pass | Framing, checksum, transaction correlation, actual transport, physical device comparison |
+| Protocol 2.5 classification | Independent Rust classification, 90-byte encoding, checksum and correlated replies; Naga firmware/DPI/polling operation fixtures pass | Physical packet comparison, complete operation/transport coverage, cancellation and device-family variants |
 | Native desktop and app lifecycle | Approved design; reference UI available | Implement and compare all screens, dialogs, startup/tray, settings, diagnostics and recovery |
 | Background service and storage | Approved architecture | Typed private IPC, persistence/migrations, reconnect and lifecycle acceptance |
 | Profiles and linked applications | Reference navigation observed | Recover and implement schemas, switching, editing, import/export/migration and onboard/software semantics |
-| Assignments and Hypershift | In full scope | Recover and implement assignment types, layers, inter-device and input lifecycle behavior |
-| Macro editor and execution | Reference Macro navigation observed | Recording/editing, timing, repeat/toggle/held semantics, cancellation and profile transitions |
-| Mouse controls | In full scope; Naga Pro discovered only | Model-specific DPI, sensor, report-rate, power, scroll, calibration, mapping and memory paths |
+| Assignments and Hypershift | Editor and module requirements observed; Hypershift constructor statically traced | Recover and implement assignment types, layers, inter-device and input lifecycle behavior |
+| Macro editor and execution | Empty editor and action palette observed; browser payload acquired | Recording/editing, timing, repeat/toggle/held semantics, cancellation and profile transitions |
+| Mouse controls | Naga UI/middleware acquired with REA; Windows device pages captured; Linux control interface discovered and query diagnostic implemented | Linux access setup and physical read comparison; native controls, setting/readback workflows, sensor, power, scroll, calibration, mapping and memory paths |
 | Keyboard/keypad controls | In full scope | Key maps, gaming/analog/actuation controls, Rapid Trigger/Snap Tap and model-specific memory |
 | Chroma | Matching module installer acquired | Reference module install/inventory; effects, maps, layers, sync, studio and integrations |
 | Playback/microphone/spatial/haptic processing | In full scope | Recover hardware/host boundaries and reference algorithms; implement and measure |

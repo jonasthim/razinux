@@ -54,7 +54,7 @@
 - [x] Verify each module against the official manifest's checksum; retain SHA-256 separately.
 - [x] Statically extract App Engine; normalize Windows path components into a separate tree with a per-file provenance manifest.
 - [x] Run focused REA analysis on actual main/preload/service/USB/WebSocket source paths. Retain the package's native ASAR integrity contradictions explicitly; never treat those bytes as trusted code for Linux execution.
-- [ ] Complete Windows installation via official package arguments and verify file/registry versions and running reference.
+- [x] Complete Windows installation via official package arguments and verify file/registry versions and running reference. App Engine/Synapse installed; Chroma companion remains separately pending.
 - [ ] Inspect and record initial/empty/device/profile/macro/module/settings flows.
 - [ ] Acquire the actual Synapse and Chroma application payloads and model packages; distinguish these from the shell and bootstrap.
 - [ ] Trace missing native/managed boundaries with the provider required by their actual artifact formats.
@@ -67,30 +67,30 @@ Task 1 continues alongside the source-backed independent components below; its u
 **Evidence input:** App Engine 4.0.896 `electron/Protocol/protocol25.js` and `electron/Protocol/protocol25Const.js`; retain a separate focused REA record before implementation.
 **Produces:** `get_command_send_status(data: &[u8], command: [u8; 2]) -> CommandStatus`; `is_set_device_mode(data: &[u8]) -> bool`; `is_led_matrix_rgb_effect(data: &[u8]) -> bool`; `is_chroma_effect(data: &[u8]) -> bool`; `is_led_state(data: &[u8]) -> bool`.
 
-- [ ] Write literal tests for 90-byte status/command offsets 0/6/7 and 91 or 65-byte offsets 1/7/8.
-- [ ] Assert status bytes 0,1,2,3,4,5 map to NewCommand, Busy, Success, Failed, Timeout, NotSupported; unknown statuses and unsupported lengths map to Failed.
-- [ ] Assert a mismatched class/command maps to NotSupported regardless of the status byte.
-- [ ] Assert device-mode classification requires payload size 2 at offset 5 (90 bytes) or 6 (prefixed), class 0 and command 4.
-- [ ] Assert lighting classifiers match only [3,10], [15,2] and [3,0] in the corresponding command positions.
-- [ ] Include all short lengths 0..65 and unknown lengths around 90/91; distinguish valid 65 from invalid 64/66.
-- [ ] Run `cargo test -p razinux-protocol` and observe failure before adding the implementation.
-- [ ] Implement the pure Rust contract with one checked layout helper; do not add device writes or claim hardware support.
-- [ ] Run the protocol tests and strict clippy; record reference scope in module documentation.
-- [ ] Commit this independently reviewable component with its tests and provenance note.
+- [x] Write literal tests for 90-byte status/command offsets 0/6/7 and 91 or 65-byte offsets 1/7/8.
+- [x] Assert status bytes 0,1,2,3,4,5 map to NewCommand, Busy, Success, Failed, Timeout, NotSupported; unknown statuses and unsupported lengths map to Failed.
+- [x] Assert a mismatched class/command maps to NotSupported regardless of the status byte.
+- [x] Assert device-mode classification requires payload size 2 at offset 5 (90 bytes) or 6 (prefixed), class 0 and command 4.
+- [x] Assert lighting classifiers match only [3,10], [15,2] and [3,0] in the corresponding command positions.
+- [x] Include all short lengths 0..65 and unknown lengths around 90/91; distinguish valid 65 from invalid 64/66.
+- [x] Run `cargo test -p razinux-protocol` and observe failure before adding the implementation.
+- [x] Implement the pure Rust contract with one checked layout helper; do not add device writes or claim hardware support.
+- [x] Run the protocol tests and strict clippy; record reference scope in module documentation.
+- [x] Commit this independently reviewable component with its tests and provenance note.
 
 ## Task 3: Real Linux device inventory
 
 **Consumes:** Linux sysfs USB device directories.
 **Produces:** `discover_usb(root: &Path) -> io::Result<Vec<UsbDevice>>`, `discover_razer_usb(root: &Path) -> io::Result<Vec<UsbDevice>>`; `UsbDevice { sysfs_name: String, vendor_id: u16, product_id: u16, manufacturer: Option<String>, product: Option<String> }`.
 
-- [ ] Test a mixed-vendor fixture; Razer filter matches vendor 0x1532 only.
-- [ ] Test valid hexadecimal IDs with newlines, malformed IDs, absent optional strings, USB interface directories without IDs, and a disappearing device directory.
-- [ ] Test deterministic ordering and root-level errors. Discovery must not read serials or hardware state unnecessarily.
-- [ ] Observe failing tests before implementation.
-- [ ] Implement std-only read access, handling per-device disappearance without losing healthy siblings.
-- [ ] Run tests, then compare the CLI's actual 1532:0090 observation with the independent host sysfs read.
-- [ ] The output says discovered/untested and does not present unavailable controls.
-- [ ] Commit with README build/run instructions and the open parity ledger.
+- [x] Test a mixed-vendor fixture; Razer filter matches vendor 0x1532 only.
+- [x] Test valid hexadecimal IDs with newlines, malformed IDs, absent optional strings, USB interface directories without IDs, and a disappearing device directory.
+- [x] Test deterministic ordering and root-level errors. Discovery must not read serials or hardware state unnecessarily.
+- [x] Observe failing tests before implementation.
+- [x] Implement std-only read access, handling per-device disappearance without losing healthy siblings.
+- [x] Run tests, then compare the CLI's actual 1532:0090 observation with the independent host sysfs read.
+- [x] The output says discovered/untested and does not present unavailable controls.
+- [x] Commit with README build/run instructions and the open parity ledger.
 
 ## Task 4: Reference-derived desktop and service plan
 
@@ -104,6 +104,33 @@ Task 1 continues alongside the source-backed independent components below; its u
 - [ ] Write the exact persistence/profile/macro/import contracts recovered from the reference, with tests for cancellation and state transitions.
 - [ ] Implement complete vertical paths; retain unimplemented requirements in the ledger.
 - [ ] Review each subsystem against the full approved spec before expanding its plan. Empirical discoveries change implementation details, not the approved full compatibility scope.
+
+## Task 5: Recover protocol 2.5 frames and correlated replies
+
+**Consumes:** Naga middleware build 2611161215; REA `ev_ef8c01a3c421caf3c2620d5b72df53b8283c1ad9fc146600b2001f82a93d9ea8`, selected main/chunk 7846; source-backed local AST projections.
+**Produces:** `Protocol25Encoder::encode(header: [u8; 3], payload: &[u8], packet_size_override: Option<u8>) -> Result<[u8; 90], EncodeError>` and `decode_reply(data: &[u8], sent: &[u8; 90]) -> Result<Reply<'_>, ReplyError>` in `crates/razinux-protocol/src/frame25.rs`.
+
+- [x] Before implementation, test literal 90-byte frame headers, zero padding, payload truncation to the declared size, checksum XOR over bytes 2 through 87, and reserved byte 89.
+- [x] Test transaction sequence 0 through 30 then 0, including rejection without advancing on invalid sizes.
+- [x] Test a positive packet-size override; zero override retains header size. Reject sizes above 80 before encoding.
+- [x] Test 90-byte replies and report-ID-zero-prefixed 91-byte replies; reject other lengths, other report IDs, oversized payloads and corrupt checksums.
+- [x] Test exact transaction/class/command correlation before interpreting status or payload. Preserve busy/failed/unsupported status without promoting it to success.
+- [x] Run tests RED, implement independent Rust, then verify workspace tests and strict Clippy.
+- [x] Document that extra reply validation is deliberate fail-closed behavior; hardware acceptance remains pending.
+
+## Task 6: Naga protocol operations and Linux HID transport
+
+**Consumes:** Task 5 frames, exact Naga middleware operation contracts and actual Linux hidraw/sysfs identity.
+**Produces:** independently encoded firmware/DPI/polling operations, model-aware validation and a bounded read-only diagnostic path before exposed setting controls.
+
+- [x] Retain exact command headers, byte order, raw selector fields, response decoding and command routing evidence before implementation. Complete software/onboard selector state-machine interpretation remains in Task 4.
+- [x] Write literal command/reply fixtures; observe RED then GREEN for firmware, active DPI and profile polling.
+- [x] Discover hidraw entries using USB ancestry and interface identity; never choose a control node from a friendly name alone.
+- [ ] Add Linux feature-report transport with checked lengths, device revalidation and serial command ownership; reject disconnected/replaced nodes. Bounded busy-read attempts are implemented; kernel ioctl cancellation remains open for service isolation.
+- [x] Surface permission errors without claiming device support. Prepare the minimal Linux access setup as a concrete reviewable change if required for physical tests.
+- [ ] Compare actual read-only responses against the pinned Windows reference, recording firmware and transport. Only then validate controlled setting writes and readback.
+
+Tasks 5/6 are additional independently recoverable protocol work while Task 1/4 continue. They do not replace the required native desktop, resident service, persistence, complete feature inventory or other device families.
 
 ## Completion gates for the overall project
 

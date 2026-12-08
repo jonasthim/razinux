@@ -1,0 +1,146 @@
+//! Recovered Naga Pro operations; transport and physical acceptance are separate.
+use crate::{
+    frame25::{EncodeError, Protocol25Encoder, Reply},
+    protocol25::CommandStatus,
+};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PollingRate {
+    Hz125,
+    Hz500,
+    Hz1000,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub enum Command {
+    FirmwareVersion,
+    Dpi { class_id: u8 },
+    SetDpi { class_id: u8, x: u16, y: u16 },
+    ProfilePolling { profile_id: u8 },
+    SetProfilePolling { profile_id: u8, rate: PollingRate },
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum Response {
+    Firmware {
+        major: u8,
+        minor: u8,
+    },
+    Dpi {
+        class_id: u8,
+        x: u16,
+        y: u16,
+        z: u16,
+    },
+    ProfilePolling {
+        profile_id: u8,
+        rate: PollingRate,
+    },
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum Error {
+    Frame(EncodeError),
+    DpiValue(u16),
+    DeviceStatus(CommandStatus),
+    PayloadLength { expected: usize, actual: usize },
+    SelectorMismatch,
+    PollingPeriod(u8),
+}
+
+impl PollingRate {
+    pub fn hertz(self) -> u16 {
+        match self {
+            Self::Hz125 => 125,
+            Self::Hz500 => 500,
+            Self::Hz1000 => 1000,
+        }
+    }
+    fn period(self) -> u8 {
+        match self {
+            Self::Hz125 => 8,
+            Self::Hz500 => 2,
+            Self::Hz1000 => 1,
+        }
+    }
+    fn from_period(value: u8) -> Result<Self, Error> {
+        match value {
+            8 => Ok(Self::Hz125),
+            2 => Ok(Self::Hz500),
+            1 => Ok(Self::Hz1000),
+            other => Err(Error::PollingPeriod(other)),
+        }
+    }
+}
+
+impl Command {
+    /// Encode the operation body. Class/profile selectors are raw protocol IDs;
+    /// choosing a software or onboard context requires separately traced state.
+    pub fn encode(self, encoder: &mut Protocol25Encoder) -> Result<[u8; 90], Error> {
+        let (header, payload) = match self {
+            Self::FirmwareVersion => ([2, 0, 0x81], [0; 7]),
+            Self::Dpi { class_id } => ([7, 4, 0x85], [class_id, 0, 0, 0, 0, 0, 0]),
+            Self::SetDpi { class_id, x, y } => {
+                for value in [x, y] {
+                    if !(100..=20_000).contains(&value) || value % 50 != 0 {
+                        return Err(Error::DpiValue(value));
+                    }
+                }
+                let [xh, xl] = x.to_be_bytes();
+                let [yh, yl] = y.to_be_bytes();
+                ([7, 4, 5], [class_id, xh, xl, yh, yl, 0, 0])
+            }
+            Self::ProfilePolling { profile_id } => ([2, 0, 0x8e], [profile_id, 0, 0, 0, 0, 0, 0]),
+            Self::SetProfilePolling { profile_id, rate } => {
+                ([2, 0, 14], [profile_id, rate.period(), 0, 0, 0, 0, 0])
+            }
+        };
+        encoder.encode(header, &payload, None).map_err(Error::Frame)
+    }
+
+    /// Decode an already correlated successful operation response. A set response
+    /// is an acknowledgement; independent readback is still required to establish
+    /// observed state. Unknown polling periods are rejected, never guessed.
+    pub fn decode(self, reply: Reply<'_>) -> Result<Response, Error> {
+        if reply.status != CommandStatus::Success {
+            return Err(Error::DeviceStatus(reply.status));
+        }
+        let expected = match self {
+            Self::Dpi { .. } | Self::SetDpi { .. } => 7,
+            _ => 2,
+        };
+        if reply.payload.len() != expected {
+            return Err(Error::PayloadLength {
+                expected,
+                actual: reply.payload.len(),
+            });
+        }
+        let data = reply.payload;
+        match self {
+            Self::FirmwareVersion => Ok(Response::Firmware {
+                major: data[0],
+                minor: data[1],
+            }),
+            Self::Dpi { class_id } | Self::SetDpi { class_id, .. } => {
+                if data[0] != class_id {
+                    return Err(Error::SelectorMismatch);
+                }
+                Ok(Response::Dpi {
+                    class_id,
+                    x: u16::from_be_bytes([data[1], data[2]]),
+                    y: u16::from_be_bytes([data[3], data[4]]),
+                    z: u16::from_be_bytes([data[5], data[6]]),
+                })
+            }
+            Self::ProfilePolling { profile_id } | Self::SetProfilePolling { profile_id, .. } => {
+                if data[0] != profile_id {
+                    return Err(Error::SelectorMismatch);
+                }
+                Ok(Response::ProfilePolling {
+                    profile_id,
+                    rate: PollingRate::from_period(data[1])?,
+                })
+            }
+        }
+    }
+}

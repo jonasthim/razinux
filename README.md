@@ -2,20 +2,23 @@
 
 An independent, open-source Rust reconstruction of Razer Synapse 4 for Linux, driven by REA analysis of the shipped application and comparison with a Windows reference.
 
-**Development is underway. Full Synapse compatibility is not implemented.** The current executable enumerates Razer USB devices; it cannot yet configure them. The protocol crate reproduces selected source-backed reply-classification behavior. A discovered device is not a supported device.
+**Development is underway. Full Synapse compatibility is not implemented.** The executable enumerates Razer USB devices and provides a Naga Pro query diagnostic. Setting controls and the native desktop are still being built. A discovered device is not a supported device.
 
 ## Build and inspect connected devices
 
-Requires Rust 1.85 or newer. The implemented components have no external crate dependencies.
+Requires Rust 1.85 or newer. Linux HID access uses hidapi's native Rust backend and basic-udev.
 
 ```sh
 cargo build --workspace
 cargo run -p razinux -- devices
+cargo run -p razinux -- hid-devices
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 ```
 
 Discovery reads Linux USB sysfs and needs no root access. It does not open device nodes, read serial numbers or send hardware commands. Device names are displayed with control characters escaped. `devices --sysfs-root PATH` supports diagnostics against a supplied sysfs tree.
+
+For `naga-status`, see [Linux device access](docs/device-access.md). This separate command sends query requests through the actual USB control interface; it requires device-node access and reports failed operations explicitly. Read-only here means no setting changes, pairing or firmware updates.
 
 ## Reconstruction scope
 

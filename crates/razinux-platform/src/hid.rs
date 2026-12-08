@@ -1,0 +1,341 @@
+//! Linux Naga control-interface discovery and read-only diagnostic sessions.
+use crate::{
+    session_lock::SessionLock,
+    transport25::{ExchangeError, FeatureReports, exchange},
+};
+use hidapi::{BusType, HidApi, HidDevice, HidError};
+use razinux_protocol::{
+    frame25::{Protocol25Encoder, ReplyError, decode_reply},
+    naga_pro::{Command, Error as CommandError, Response},
+};
+use std::{
+    ffi::{CStr, CString},
+    fs, io,
+    os::unix::fs::{FileTypeExt, MetadataExt},
+    path::{Path, PathBuf},
+};
+
+pub fn current_user_id() -> u32 {
+    nix::unistd::geteuid().as_raw()
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Identity {
+    vendor: u16,
+    product: u16,
+    interface: i32,
+    usb: bool,
+}
+
+fn is_naga_control(identity: Identity) -> bool {
+    identity.usb
+        && identity.vendor == 0x1532
+        && matches!(identity.product, 0x008f | 0x0090)
+        && identity.interface == 0
+}
+
+#[derive(Debug, Clone)]
+struct Generation {
+    node: PathBuf,
+    class: PathBuf,
+    sysfs_target: PathBuf,
+    node_identity: (u64, u64, u64),
+    sysfs_identity: (u64, u64),
+}
+impl Generation {
+    fn capture(node: &Path, class: &Path) -> io::Result<Self> {
+        let metadata = fs::symlink_metadata(node)?;
+        let target = fs::canonicalize(class)?;
+        let sysfs = fs::metadata(&target)?;
+        Ok(Self {
+            node: node.into(),
+            class: class.into(),
+            sysfs_target: target,
+            node_identity: (metadata.dev(), metadata.ino(), metadata.rdev()),
+            sysfs_identity: (sysfs.dev(), sysfs.ino()),
+        })
+    }
+    fn validate(&self) -> io::Result<()> {
+        let current = Self::capture(&self.node, &self.class)?;
+        if current.node_identity != self.node_identity
+            || current.sysfs_identity != self.sysfs_identity
+            || current.sysfs_target != self.sysfs_target
+        {
+            return Err(io::Error::new(
+                io::ErrorKind::NotConnected,
+                "HID device generation changed; rediscover before opening a new session",
+            ));
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct ControlDevice {
+    path: CString,
+    identity: Identity,
+    generation: Generation,
+}
+impl ControlDevice {
+    pub fn path(&self) -> &CStr {
+        &self.path
+    }
+    pub fn product_id(&self) -> u16 {
+        self.identity.product
+    }
+}
+
+fn identity(info: &hidapi::DeviceInfo) -> Identity {
+    Identity {
+        vendor: info.vendor_id(),
+        product: info.product_id(),
+        interface: info.interface_number(),
+        usb: matches!(info.bus_type(), BusType::Usb),
+    }
+}
+
+/// Enumerate actual USB Naga control interfaces. A result is a candidate, not a
+/// connected-child identity or a claim that its features have been verified.
+pub fn discover_naga_controls() -> Result<Vec<ControlDevice>, HidError> {
+    let api = HidApi::new()?;
+    let mut devices = Vec::new();
+    for info in api
+        .device_list()
+        .filter(|info| is_naga_control(identity(info)))
+    {
+        let Ok(path) = info.path().to_str() else {
+            continue;
+        };
+        let node = Path::new(path);
+        let Some(name) = node.file_name().and_then(|n| n.to_str()) else {
+            continue;
+        };
+        if node.parent() != Some(Path::new("/dev"))
+            || !name.strip_prefix("hidraw").is_some_and(|suffix| {
+                !suffix.is_empty() && suffix.bytes().all(|b| b.is_ascii_digit())
+            })
+        {
+            continue;
+        }
+        if !fs::symlink_metadata(node).is_ok_and(|m| m.file_type().is_char_device()) {
+            continue;
+        }
+        let Ok(generation) = Generation::capture(node, &Path::new("/sys/class/hidraw").join(name))
+        else {
+            continue;
+        };
+        devices.push(ControlDevice {
+            path: info.path().into(),
+            identity: identity(info),
+            generation,
+        });
+    }
+    devices.sort_by(|a, b| a.path.as_bytes().cmp(b.path.as_bytes()));
+    devices.dedup_by(|a, b| a.path == b.path);
+    Ok(devices)
+}
+
+#[derive(Debug, Clone, Copy)]
+pub enum Query {
+    FirmwareVersion,
+    Dpi { class_id: u8 },
+    ProfilePolling { profile_id: u8 },
+}
+
+#[derive(Debug)]
+pub enum DiagnosticError {
+    Io(io::Error),
+    Hid(HidError),
+    IdentityChanged,
+    Unusable,
+    Exchange(ExchangeError),
+    Frame(ReplyError),
+    Command(CommandError),
+}
+impl From<io::Error> for DiagnosticError {
+    fn from(error: io::Error) -> Self {
+        Self::Io(error)
+    }
+}
+impl From<HidError> for DiagnosticError {
+    fn from(error: HidError) -> Self {
+        Self::Hid(error)
+    }
+}
+
+impl FeatureReports for HidDevice {
+    fn send(&mut self, report: &[u8]) -> io::Result<()> {
+        self.send_feature_report(report)
+            .map_err(|e| io::Error::other(e.to_string()))
+    }
+    fn receive(&mut self, report: &mut [u8]) -> io::Result<usize> {
+        self.get_feature_report(report)
+            .map_err(|e| io::Error::other(e.to_string()))
+    }
+}
+
+/// Owns the advisory lock and pinned device handle. Only query operations are
+/// exposed while the independent setting/readback workflows remain unverified.
+pub struct DiagnosticSession {
+    _lock: SessionLock,
+    device: HidDevice,
+    generation: Generation,
+    encoder: Protocol25Encoder,
+    usable: bool,
+}
+impl DiagnosticSession {
+    pub fn open(candidate: &ControlDevice, runtime: &Path) -> Result<Self, DiagnosticError> {
+        candidate.generation.validate()?;
+        let key = candidate
+            .generation
+            .node
+            .file_name()
+            .and_then(|n| n.to_str())
+            .ok_or(DiagnosticError::IdentityChanged)?;
+        let lock = SessionLock::acquire(runtime, key)?;
+        let api = HidApi::new()?;
+        let device = api.open_path(&candidate.path)?;
+        let actual = device.get_device_info()?;
+        if identity(&actual) != candidate.identity || actual.path() != candidate.path.as_c_str() {
+            return Err(DiagnosticError::IdentityChanged);
+        }
+        candidate.generation.validate()?;
+        Ok(Self {
+            _lock: lock,
+            device,
+            generation: candidate.generation.clone(),
+            encoder: Protocol25Encoder::default(),
+            usable: true,
+        })
+    }
+
+    pub fn query(&mut self, query: Query) -> Result<Response, DiagnosticError> {
+        if !self.usable {
+            return Err(DiagnosticError::Unusable);
+        }
+        let result = (|| {
+            self.generation.validate()?;
+            let command = match query {
+                Query::FirmwareVersion => Command::FirmwareVersion,
+                Query::Dpi { class_id } => Command::Dpi { class_id },
+                Query::ProfilePolling { profile_id } => Command::ProfilePolling { profile_id },
+            };
+            let request = command
+                .encode(&mut self.encoder)
+                .map_err(DiagnosticError::Command)?;
+            let response = exchange(&mut self.device, &request, &mut std::thread::sleep)
+                .map_err(DiagnosticError::Exchange)?;
+            let reply = decode_reply(&response, &request).map_err(DiagnosticError::Frame)?;
+            command.decode(reply).map_err(DiagnosticError::Command)
+        })();
+        if result.is_err() {
+            self.usable = false;
+        }
+        result
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{
+        fs,
+        os::unix::fs::symlink,
+        sync::atomic::{AtomicU64, Ordering},
+    };
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    struct Fixture(PathBuf);
+    impl Fixture {
+        fn new() -> Self {
+            let p = std::env::temp_dir().join(format!(
+                "razinux-hid-test-{}-{}",
+                std::process::id(),
+                NEXT.fetch_add(1, Ordering::Relaxed)
+            ));
+            fs::create_dir(&p).unwrap();
+            fs::write(p.join("node"), "").unwrap();
+            fs::create_dir(p.join("first")).unwrap();
+            fs::create_dir(p.join("second")).unwrap();
+            symlink(p.join("first"), p.join("class")).unwrap();
+            Self(p)
+        }
+        fn capture(&self) -> Generation {
+            Generation::capture(&self.0.join("node"), &self.0.join("class")).unwrap()
+        }
+    }
+    impl Drop for Fixture {
+        fn drop(&mut self) {
+            fs::remove_dir_all(&self.0).unwrap();
+        }
+    }
+
+    #[test]
+    fn selects_only_the_usb_naga_mouse_or_receiver_control_interface() {
+        let base = Identity {
+            vendor: 0x1532,
+            product: 0x0090,
+            interface: 0,
+            usb: true,
+        };
+        assert!(is_naga_control(base));
+        assert!(is_naga_control(Identity {
+            product: 0x008f,
+            ..base
+        }));
+        for id in [
+            Identity {
+                vendor: 0x046d,
+                ..base
+            },
+            Identity {
+                product: 0x0092,
+                ..base
+            },
+            Identity {
+                interface: 1,
+                ..base
+            },
+            Identity {
+                interface: -1,
+                ..base
+            },
+            Identity { usb: false, ..base },
+        ] {
+            assert!(!is_naga_control(id));
+        }
+    }
+
+    #[test]
+    fn unchanged_node_and_sysfs_generation_remain_usable() {
+        let f = Fixture::new();
+        assert!(f.capture().validate().is_ok());
+    }
+
+    #[test]
+    fn replaced_device_node_is_rejected_even_when_its_name_is_reused() {
+        let f = Fixture::new();
+        let generation = f.capture();
+        let _held = fs::File::open(f.0.join("node")).unwrap();
+        fs::remove_file(f.0.join("node")).unwrap();
+        fs::write(f.0.join("node"), "replacement").unwrap();
+        assert!(generation.validate().is_err());
+    }
+
+    #[test]
+    fn retargeted_sysfs_class_link_is_rejected_without_using_a_new_device() {
+        let f = Fixture::new();
+        let generation = f.capture();
+        fs::remove_file(f.0.join("class")).unwrap();
+        symlink(f.0.join("second"), f.0.join("class")).unwrap();
+        assert!(generation.validate().is_err());
+    }
+
+    #[test]
+    fn disconnect_and_missing_nodes_are_errors() {
+        let f = Fixture::new();
+        let generation = f.capture();
+        fs::remove_file(f.0.join("node")).unwrap();
+        assert!(generation.validate().is_err());
+        assert!(Generation::capture(&f.0.join("node"), &f.0.join("class")).is_err());
+    }
+}

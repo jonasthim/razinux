@@ -1,0 +1,175 @@
+use razinux_protocol::{
+    frame25::{Protocol25Encoder, Reply},
+    naga_pro::{Command, Error, PollingRate, Response},
+    protocol25::CommandStatus,
+};
+
+#[test]
+fn encodes_literal_firmware_dpi_and_profile_polling_headers() {
+    let mut encoder = Protocol25Encoder::default();
+    for (command, bytes) in [
+        (Command::FirmwareVersion, vec![2, 0, 0x81, 0, 0]),
+        (
+            Command::Dpi { class_id: 0 },
+            vec![7, 4, 0x85, 0, 0, 0, 0, 0, 0, 0],
+        ),
+        (
+            Command::SetDpi {
+                class_id: 1,
+                x: 1600,
+                y: 3200,
+            },
+            vec![7, 4, 5, 1, 6, 0x40, 0x0c, 0x80, 0, 0],
+        ),
+        (
+            Command::ProfilePolling { profile_id: 1 },
+            vec![2, 0, 0x8e, 1, 0],
+        ),
+    ] {
+        let frame = command.encode(&mut encoder).unwrap();
+        assert_eq!(&frame[5..5 + bytes.len()], bytes.as_slice());
+    }
+}
+
+#[test]
+fn polling_choices_use_wire_period_codes_not_hertz() {
+    for (rate, period) in [
+        (PollingRate::Hz125, 8),
+        (PollingRate::Hz500, 2),
+        (PollingRate::Hz1000, 1),
+    ] {
+        let mut encoder = Protocol25Encoder::default();
+        let frame = Command::SetProfilePolling {
+            profile_id: 3,
+            rate,
+        }
+        .encode(&mut encoder)
+        .unwrap();
+        assert_eq!(&frame[5..10], &[2, 0, 14, 3, period]);
+        assert_eq!(
+            Command::ProfilePolling { profile_id: 3 }.decode(Reply {
+                status: CommandStatus::Success,
+                payload: &[3, period]
+            }),
+            Ok(Response::ProfilePolling {
+                profile_id: 3,
+                rate
+            })
+        );
+    }
+}
+
+#[test]
+fn checks_both_dpi_axes_against_the_model_range_and_step_before_encoding() {
+    for value in [0, 50, 99, 101, 149, 19999, 20001, u16::MAX] {
+        for (x, y) in [(value, 1600), (1600, value)] {
+            let mut encoder = Protocol25Encoder::default();
+            assert_eq!(
+                Command::SetDpi { class_id: 0, x, y }.encode(&mut encoder),
+                Err(Error::DpiValue(value))
+            );
+            assert_eq!(Command::FirmwareVersion.encode(&mut encoder).unwrap()[1], 0);
+        }
+    }
+    for value in [100, 150, 1600, 20000] {
+        assert!(
+            Command::SetDpi {
+                class_id: 0,
+                x: value,
+                y: value
+            }
+            .encode(&mut Protocol25Encoder::default())
+            .is_ok()
+        );
+    }
+}
+
+#[test]
+fn decodes_firmware_and_big_endian_dpi_payloads() {
+    assert_eq!(
+        Command::FirmwareVersion.decode(Reply {
+            status: CommandStatus::Success,
+            payload: &[2, 17]
+        }),
+        Ok(Response::Firmware {
+            major: 2,
+            minor: 17
+        })
+    );
+    assert_eq!(
+        Command::Dpi { class_id: 1 }.decode(Reply {
+            status: CommandStatus::Success,
+            payload: &[1, 6, 0x40, 0x0c, 0x80, 0, 0]
+        }),
+        Ok(Response::Dpi {
+            class_id: 1,
+            x: 1600,
+            y: 3200,
+            z: 0
+        })
+    );
+}
+
+#[test]
+fn rejects_truncated_payloads_wrong_selectors_and_unknown_periods() {
+    for (command, size) in [
+        (Command::FirmwareVersion, 2),
+        (Command::Dpi { class_id: 0 }, 7),
+        (Command::ProfilePolling { profile_id: 0 }, 2),
+    ] {
+        for actual in [0, size - 1, size + 1, 80] {
+            assert_eq!(
+                command.decode(Reply {
+                    status: CommandStatus::Success,
+                    payload: &vec![0; actual]
+                }),
+                Err(Error::PayloadLength {
+                    expected: size,
+                    actual
+                })
+            );
+        }
+    }
+    assert_eq!(
+        Command::Dpi { class_id: 1 }.decode(Reply {
+            status: CommandStatus::Success,
+            payload: &[0; 7]
+        }),
+        Err(Error::SelectorMismatch)
+    );
+    assert_eq!(
+        Command::ProfilePolling { profile_id: 1 }.decode(Reply {
+            status: CommandStatus::Success,
+            payload: &[0, 1]
+        }),
+        Err(Error::SelectorMismatch)
+    );
+    for period in [0, 3, 4, 5, 10, 255] {
+        assert_eq!(
+            Command::ProfilePolling { profile_id: 1 }.decode(Reply {
+                status: CommandStatus::Success,
+                payload: &[1, period]
+            }),
+            Err(Error::PollingPeriod(period))
+        );
+    }
+}
+
+#[test]
+fn failed_or_busy_device_replies_never_become_setting_values() {
+    for status in [
+        CommandStatus::NewCommand,
+        CommandStatus::Busy,
+        CommandStatus::Failed,
+        CommandStatus::Timeout,
+        CommandStatus::NotSupported,
+    ] {
+        assert_eq!(
+            Command::FirmwareVersion.decode(Reply {
+                status,
+                payload: &[1, 2]
+            }),
+            Err(Error::DeviceStatus(status))
+        );
+    }
+}

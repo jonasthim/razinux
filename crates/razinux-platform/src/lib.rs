@@ -1,3 +1,6 @@
 #![forbid(unsafe_code)]
 
 pub mod discovery;
+pub mod hid;
+pub mod session_lock;
+pub mod transport25;
