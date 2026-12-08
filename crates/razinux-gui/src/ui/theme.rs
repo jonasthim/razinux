@@ -502,3 +502,72 @@ pub mod home {
     pub const SETUP_COPY_WIDTH: f32 = 80.;
     pub const SETUP_GAP: f32 = 8.;
 }
+
+/// Mouse-page geometry from the six supplied HTML references.
+pub mod mouse {
+    pub const HEADER_HEIGHT: f32 = 62.;
+    pub const SUBTITLE_Y: f32 = 30.;
+    pub const OVERVIEW_RIGHT: f32 = 360.;
+    pub const OVERVIEW_CARD: f32 = 90.;
+    pub const BATTERY_CARD: f32 = 85.;
+    pub const BATTERY_BAR: f32 = 4.;
+    pub const BATTERY_VALUE_Y: f32 = 27.;
+    pub const BATTERY_BAR_Y: f32 = 54.;
+    pub const CARD_PAD_Y: f32 = 14.;
+    pub const CARD_VALUE_Y: f32 = 23.;
+    pub const CARD_HINT_Y: f32 = 49.;
+    pub const ART_OVERVIEW: [f32; 2] = [400., 340.];
+    pub const ART_BUTTONS: [f32; 2] = [430., 366.];
+    pub const ART_LIGHTING: [f32; 2] = [440., 374.];
+    pub const ART_DISCONNECTED: [f32; 2] = [200., 170.];
+    pub const ART_PROFILE_Y: f32 = 180.;
+    pub const ART_PREVIEW_Y: f32 = 190.;
+    pub const ANCHOR_SCALE: f32 = 1000.;
+    pub const CALL_OUT_RADIUS: f32 = 12.;
+    pub const SENSITIVITY_HEIGHT: f32 = 233.;
+    pub const SENSITIVITY_STAGES_Y: f32 = 51.;
+    pub const SENSITIVITY_SLIDER_Y: f32 = 162.;
+    pub const SENSITIVITY_XY_Y: f32 = 188.;
+    pub const STAGE_GAP: f32 = 10.;
+    pub const STAGE_PADDING: f32 = 12.;
+    pub const STAGE_REMOVE: f32 = 18.;
+    pub const PERFORMANCE_ROW_HEIGHT: f32 = 177.;
+    pub const PERF_XY_WIDTH: f32 = 170.;
+    pub const VALUE_WIDTH: f32 = 72.;
+    pub const DPI_WIDTH: f32 = 92.;
+    pub const FIELD_STEP: f32 = 67.;
+    pub const CONTROL_LABEL_GAP: f32 = 24.;
+    pub const BUTTONS_RIGHT: f32 = 440.;
+    pub const TABLE_PAD_X: f32 = 4.;
+    pub const TABLE_PAD_Y: f32 = 8.;
+    pub const NUMBER_COLUMN: f32 = 46.;
+    pub const NAME_COLUMN: f32 = 120.;
+    pub const KEY_DIALOG_WIDTH: f32 = 440.;
+    pub const LIGHTING_LEFT: f32 = 340.;
+    pub const LIGHTING_EFFECT_GAP: f32 = 6.;
+    pub const LIGHTING_ZONE_Y: f32 = 16.;
+    pub const LIGHTING_EFFECT_Y: f32 = 91.;
+    pub const LIGHTING_COLOUR_Y: f32 = 249.;
+    pub const LIGHTING_HEX_Y: f32 = 307.;
+    pub const LIGHTING_BRIGHTNESS_Y: f32 = 356.;
+    pub const LIGHTING_PERIOD_Y: f32 = 423.;
+    pub const HEX_WIDTH: f32 = 124.;
+    pub const INFO_ROWS: f32 = 5.;
+    pub const INFO_HEADING_HEIGHT: f32 = 32.;
+    pub const LIGHTING_ART_OFFSET: f32 = 10.;
+    pub const MAINTENANCE_ROW: f32 = 56.;
+    pub const SUPPORT_WIDTH: f32 = 360.;
+    pub const EMPTY_WIDTH: f32 = 440.;
+    pub const EMPTY_ART_Y: f32 = -65.;
+    pub const EMPTY_TITLE_Y: f32 = 46.;
+    pub const EMPTY_BODY_Y: f32 = 70.;
+    pub const EMPTY_BUTTON_Y: f32 = 117.;
+    pub const DISCONNECTED_OPACITY: f32 = 0.45;
+}
+
+pub mod device_page {
+    pub const MISSING_HEIGHT: f32 = 224.;
+    pub const HELP_WIDTH: f32 = 380.;
+    pub const HELP_HEIGHT: f32 = 158.;
+    pub const EMPTY_ART_OFFSET: f32 = -65.;
+}

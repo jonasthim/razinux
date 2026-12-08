@@ -65,6 +65,9 @@ impl Range {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ButtonDefinition {
     pub label: String,
+    pub default_assignment: crate::settings::Assignment,
+    /// Callout centre in thousandths of the original device artwork bounds.
+    pub diagram_anchor: Option<[u16; 2]>,
 }
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct KeyDefinition {
@@ -86,6 +89,7 @@ pub struct Limits {
     pub max_stages: usize,
     pub polling_hz: Vec<u16>,
     pub lift_off: Vec<crate::settings::LiftOff>,
+    pub asymmetric_cutoff: bool,
     pub buttons: Vec<ButtonDefinition>,
     pub keys: Vec<KeyDefinition>,
     pub zones: Vec<LightingZone>,

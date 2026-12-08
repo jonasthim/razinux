@@ -322,7 +322,13 @@ pub fn connection_label(device: &Device) -> String {
         None => label.into(),
     }
 }
-pub fn side(ui: &Ui, window: Rect, device: &Device, active: DeviceSection) -> Option<Route> {
+pub fn side(
+    ui: &mut Ui,
+    window: Rect,
+    device: &Device,
+    active: DeviceSection,
+    colour: Option<egui::Color32>,
+) -> Option<Route> {
     let rect = Rect::from_min_max(
         Pos2::new(window.left() + theme::RAIL, window.top() + theme::TITLE_BAR),
         Pos2::new(
@@ -365,16 +371,21 @@ pub fn side(ui: &Ui, window: Rect, device: &Device, active: DeviceSection) -> Op
     let mut target = response.clicked().then_some(Route::Page(RailPage::Gear));
     y += s::SIDE_BACK_HEIGHT + m::SIDE_PADDING;
     let art = Rect::from_min_size(Pos2::new(x, y), Vec2::new(width, m::SIDE_ART_HEIGHT));
-    w::stage_at(ui, art, theme::RADIUS_CARD, theme::CHROME);
-    if let Some(size) = super::art::side_size(device.kind) {
-        super::art::paint(
-            ui,
-            Id::unique(("side-art", device.id)),
-            Rect::from_center_size(art.center(), size),
-            device.kind,
-            theme::accent(ui),
-        );
-    }
+    ui.scope_builder(egui::UiBuilder::new().max_rect(art), |ui| {
+        if !device.connected {
+            ui.set_opacity(theme::mouse::DISCONNECTED_OPACITY);
+        }
+        w::stage_at(ui, art, theme::RADIUS_CARD, theme::CHROME);
+        if let Some(size) = super::art::side_size(device.kind) {
+            super::art::paint(
+                ui,
+                Id::unique(("side-art", device.id)),
+                Rect::from_center_size(art.center(), size),
+                device.kind,
+                colour.unwrap_or_else(|| theme::accent(ui)),
+            );
+        }
+    });
     y = art.bottom() + s::SIDE_MODEL_GAP;
     w::text(
         ui,
@@ -460,7 +471,7 @@ pub fn side(ui: &Ui, window: Rect, device: &Device, active: DeviceSection) -> Op
         Stroke::new(m::HAIRLINE, theme::LINE),
     );
     let line = match device.connection {
-        Connection::Dongle => format!("{} · 2.4 GHz", kind_label(device.kind)),
+        Connection::Dongle => format!("{} · DONGLE", kind_label(device.kind)),
         Connection::Usb => format!("{} · USB", kind_label(device.kind)),
         Connection::Bluetooth => format!("{} · Bluetooth", kind_label(device.kind)),
     };

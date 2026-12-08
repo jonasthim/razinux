@@ -1,0 +1,389 @@
+//! Shared hardware information and disconnected/unmapped templates.
+use super::mouse::*;
+use crate::ui::{
+    art,
+    theme::{self, FontRole, device_page as t, metrics as m, mouse as p, shell as s},
+    widgets as w,
+};
+use eframe::egui::{Id, Pos2, Rect, Ui, Vec2};
+use razinux_core::device::*;
+fn level(level: CapLevel) -> (&'static str, eframe::egui::Color32) {
+    match level {
+        CapLevel::Full => ("Full", theme::OK),
+        CapLevel::Partial => ("Partial", theme::CAUTION),
+        CapLevel::NotYet => ("Not yet", theme::MUTED),
+        CapLevel::Absent => ("—", theme::FAINT),
+    }
+}
+pub fn show(ui: &mut Ui, rect: Rect, data: &PageData<'_>) -> Vec<PageAction> {
+    let d = data.device;
+    let id = Id::unique(("device-details", d.id));
+    header(
+        ui,
+        rect,
+        id,
+        "Device",
+        "Hardware details, maintenance and what Razinux can control.",
+        !d.connected,
+    );
+    let y = rect.top() + p::HEADER_HEIGHT;
+    let right = rect.right() - p::SUPPORT_WIDTH;
+    let width = right - rect.left() - theme::GAP;
+    let info_h = m::CARD_PADDING * 2. + p::INFO_HEADING_HEIGHT + m::KEY_VALUE_HEIGHT * p::INFO_ROWS;
+    let info = Rect::from_min_size(Pos2::new(rect.left(), y), Vec2::new(width, info_h));
+    panel(ui, info);
+    let inner = info.shrink(m::CARD_PADDING);
+    label(
+        ui,
+        id.with("information-title"),
+        inner.min,
+        "Information",
+        FontRole::SectionHeading,
+    );
+    let connection = match d.connection {
+        Connection::Usb => "USB",
+        Connection::Dongle => "Wireless dongle",
+        Connection::Bluetooth => "Bluetooth",
+    };
+    let rows = [
+        ("Model", d.model.clone()),
+        ("Connection", connection.into()),
+        (
+            "Firmware",
+            d.firmware.clone().unwrap_or_else(|| "Unknown".into()),
+        ),
+        (
+            "Dongle firmware",
+            d.receiver_firmware.clone().unwrap_or_else(|| "—".into()),
+        ),
+        (
+            "On-board slots",
+            if d.limits.onboard_slots == 0 {
+                "—".into()
+            } else {
+                format!("{} total · usage unknown", d.limits.onboard_slots)
+            },
+        ),
+    ];
+    scope(
+        ui,
+        Rect::from_min_max(
+            inner.min + Vec2::new(s::ZERO, p::INFO_HEADING_HEIGHT),
+            inner.max,
+        ),
+        id.with("info-rows"),
+        |ui| {
+            for (key, value) in rows {
+                w::key_value(ui, key, &value);
+            }
+        },
+    );
+    let maintenance = Rect::from_min_size(
+        Pos2::new(rect.left(), info.bottom() + theme::GAP),
+        Vec2::new(
+            width,
+            m::CARD_PADDING * 2. + p::INFO_HEADING_HEIGHT + p::MAINTENANCE_ROW * 3.,
+        ),
+    );
+    panel(ui, maintenance);
+    let inside = maintenance.shrink(m::CARD_PADDING);
+    label(
+        ui,
+        id.with("maintenance-title"),
+        inside.min,
+        "Maintenance",
+        FontRole::SectionHeading,
+    );
+    for (i, title, hint_text, button) in [
+        (
+            0,
+            "Surface calibration",
+            "Tunes lift-off distance to your mouse mat.",
+            "Calibrate",
+        ),
+        (
+            1,
+            "Pair with a dongle",
+            "Use when the mouse was paired to another receiver.",
+            "Pair",
+        ),
+        (
+            2,
+            "Reset device",
+            "Returns every setting on the mouse to factory defaults.",
+            "Reset…",
+        ),
+    ] {
+        let r = Rect::from_min_size(
+            inside.min
+                + Vec2::new(
+                    s::ZERO,
+                    p::INFO_HEADING_HEIGHT + i as f32 * p::MAINTENANCE_ROW,
+                ),
+            Vec2::new(inside.width(), p::MAINTENANCE_ROW),
+        );
+        ui.painter().line_segment(
+            [r.left_top(), r.right_top()],
+            eframe::egui::Stroke::new(m::HAIRLINE, theme::LINE),
+        );
+        label(
+            ui,
+            id.with(("maintenance", i)),
+            r.min + Vec2::new(s::ZERO, m::CARD_GAP),
+            title,
+            FontRole::BodyStrong,
+        );
+        hint(
+            ui,
+            id.with(("maintenance-hint", i)),
+            r.min + Vec2::new(s::ZERO, m::CARD_GAP + p::CONTROL_LABEL_GAP),
+            hint_text,
+        );
+        let b = Rect::from_min_size(
+            Pos2::new(
+                r.right() - w::button_width(ui, button),
+                r.top() + (r.height() - theme::CONTROL_HEIGHT) / 2.,
+            ),
+            Vec2::new(w::button_width(ui, button), theme::CONTROL_HEIGHT),
+        );
+        w::button(
+            ui,
+            id.with(("maintenance-button", i)),
+            b,
+            button,
+            w::ButtonKind::Normal,
+            false,
+        )
+        .on_hover_text("Not implemented yet");
+    }
+    let mut caps: Vec<_> = d
+        .capabilities
+        .iter()
+        .filter(|(_, l)| **l != CapLevel::Absent)
+        .collect();
+    caps.sort_by_key(|(cap, _)| match cap {
+        Capability::Sensitivity => 0,
+        Capability::PollingRate => 1,
+        Capability::LiftOff => 2,
+        Capability::Buttons => 3,
+        Capability::Lighting => 4,
+        Capability::Battery => 5,
+        Capability::OnboardProfiles => 6,
+        _ => 7,
+    });
+    let height = m::CARD_PADDING * 2.
+        + p::INFO_HEADING_HEIGHT
+        + m::KEY_VALUE_HEIGHT * caps.len() as f32
+        + p::MAINTENANCE_ROW;
+    let support = Rect::from_min_size(Pos2::new(right, y), Vec2::new(p::SUPPORT_WIDTH, height));
+    panel(ui, support);
+    let inside = support.shrink(m::CARD_PADDING);
+    label(
+        ui,
+        id.with("support-title"),
+        inside.min,
+        "What Razinux can control",
+        FontRole::SectionHeading,
+    );
+    for (i, (&cap, &l)) in caps.iter().copied().enumerate() {
+        let y = inside.top() + p::INFO_HEADING_HEIGHT + i as f32 * m::KEY_VALUE_HEIGHT;
+        let (text, color) = level(l);
+        ui.painter().line_segment(
+            [Pos2::new(inside.left(), y), Pos2::new(inside.right(), y)],
+            eframe::egui::Stroke::new(m::HAIRLINE, theme::LINE),
+        );
+        label(
+            ui,
+            id.with(("cap", i)),
+            Pos2::new(inside.left(), y + m::CARD_GAP),
+            capability_name(cap),
+            FontRole::Body,
+        );
+        let g = w::galley(ui, text, FontRole::BodyStrong, color);
+        w::accessible_galley(
+            ui,
+            id.with(("cap-level", i)),
+            Pos2::new(inside.right() - g.size().x, y + m::CARD_GAP),
+            g,
+            color,
+        );
+    }
+    paragraph(
+        ui,
+        id.with("firmware-note"),
+        Rect::from_min_max(
+            Pos2::new(
+                inside.left(),
+                inside.bottom() - p::MAINTENANCE_ROW + m::CARD_GAP,
+            ),
+            inside.max,
+        ),
+        "Firmware updating is not implemented yet. Use the manufacturer's updater for now.",
+    );
+    vec![]
+}
+fn capability_name(cap: Capability) -> &'static str {
+    match cap {
+        Capability::Sensitivity => "Sensitivity stages",
+        Capability::PollingRate => "Polling rate",
+        Capability::LiftOff => "Lift-off distance",
+        Capability::Buttons => "Button remapping",
+        Capability::Lighting => "Lighting",
+        Capability::Battery => "Battery level",
+        Capability::OnboardProfiles => "On-board profiles",
+        Capability::Power => "Power",
+        Capability::Macros => "Macros",
+        Capability::Keys => "Key remapping",
+        Capability::Audio => "Audio",
+        Capability::GameMode => "Game mode",
+        Capability::Layout => "Layout",
+        Capability::VolumeDial => "Volume dial",
+        Capability::FnLayer => "Fn layer",
+    }
+}
+pub fn disconnected(ui: &mut Ui, content: Rect, data: &PageData<'_>) -> Vec<PageAction> {
+    let d = data.device;
+    let id = Id::unique(("disconnected", d.id));
+    let centre = content.center();
+    let art_rect = Rect::from_center_size(
+        centre + Vec2::new(s::ZERO, t::EMPTY_ART_OFFSET),
+        p::ART_DISCONNECTED.into(),
+    );
+    scope(ui, art_rect, id.with("dim-art"), |ui| {
+        ui.set_opacity(p::DISCONNECTED_OPACITY);
+        art::paint(ui, id.with("art"), art_rect, d.kind, theme::ACCENT);
+    });
+    w::label_center(
+        ui,
+        id.with("title"),
+        centre + Vec2::new(s::ZERO, p::EMPTY_TITLE_Y),
+        &format!("{} is not connected", d.model),
+        FontRole::EmptyTitle,
+        theme::TEXT,
+    );
+    let text = Rect::from_min_size(
+        Pos2::new(centre.x - p::EMPTY_WIDTH / 2., centre.y + p::EMPTY_BODY_Y),
+        Vec2::new(p::EMPTY_WIDTH, p::MAINTENANCE_ROW),
+    );
+    let body = w::centred_wrapped_galley(
+        ui,
+        "Switch the device on or plug in its dongle. Your settings stay saved in the profile. Apply them when the device is connected.",
+        FontRole::Body,
+        theme::MUTED,
+        text.width(),
+    );
+    w::accessible_galley(ui, id.with("body"), text.min, body, theme::MUTED);
+    let a = w::button_width(ui, "Edit saved settings");
+    let b = w::button_width(ui, "Rescan");
+    let start = Pos2::new(
+        centre.x - (a + b + m::CARD_GAP) / 2.,
+        centre.y + p::EMPTY_BUTTON_Y,
+    );
+    let mut actions = vec![];
+    if w::button(
+        ui,
+        Id::unique(("edit-saved", d.id)),
+        Rect::from_min_size(start, Vec2::new(a, theme::CONTROL_HEIGHT)),
+        "Edit saved settings",
+        w::ButtonKind::Normal,
+        true,
+    )
+    .clicked()
+    {
+        actions.push(PageAction::EditSaved)
+    }
+    if w::button(
+        ui,
+        Id::unique(("disconnected-rescan", d.id)),
+        Rect::from_min_size(
+            start + Vec2::new(a + m::CARD_GAP, s::ZERO),
+            Vec2::new(b, theme::CONTROL_HEIGHT),
+        ),
+        "Rescan",
+        w::ButtonKind::Primary,
+        true,
+    )
+    .clicked()
+    {
+        actions.push(PageAction::Rescan)
+    }
+    actions
+}
+pub fn not_mapped(ui: &mut Ui, rect: Rect, data: &PageData<'_>, title: &str) -> Vec<PageAction> {
+    let id = Id::unique(("not-mapped", data.device.id));
+    header(
+        ui,
+        rect,
+        id,
+        title,
+        "These settings are not mapped yet.",
+        !data.device.connected,
+    );
+    let y = rect.top() + p::HEADER_HEIGHT;
+    let right = rect.right() - t::HELP_WIDTH;
+    let missing = Rect::from_min_size(
+        Pos2::new(rect.left(), y),
+        Vec2::new(right - rect.left() - theme::GAP, t::MISSING_HEIGHT),
+    );
+    panel(ui, missing);
+    let inner = missing.shrink(m::CARD_PADDING);
+    label(
+        ui,
+        id.with("missing"),
+        inner.min,
+        "What is missing",
+        FontRole::SectionHeading,
+    );
+    scope(
+        ui,
+        Rect::from_min_max(
+            inner.min + Vec2::new(s::ZERO, p::CONTROL_LABEL_GAP),
+            inner.max,
+        ),
+        id.with("missing-row"),
+        |ui| w::key_value(ui, title, "Not mapped yet"),
+    );
+    let help = Rect::from_min_size(
+        Pos2::new(right, y),
+        Vec2::new(t::HELP_WIDTH, t::HELP_HEIGHT),
+    );
+    panel(ui, help);
+    let inner = help.shrink(m::CARD_PADDING);
+    label(
+        ui,
+        id.with("help"),
+        inner.min,
+        "Help map it",
+        FontRole::SectionHeading,
+    );
+    paragraph(
+        ui,
+        id.with("help-text"),
+        Rect::from_min_max(
+            inner.min + Vec2::new(s::ZERO, p::CONTROL_LABEL_GAP),
+            inner.max,
+        ),
+        "Capture tooling and verified protocol data are needed to add support. The capture workflow is still being built.",
+    );
+    let b = Rect::from_min_size(
+        Pos2::new(inner.left(), inner.bottom() - theme::CONTROL_HEIGHT),
+        Vec2::new(
+            w::button_width(ui, "Start a capture"),
+            theme::CONTROL_HEIGHT,
+        ),
+    );
+    if w::button(
+        ui,
+        id.with("capture"),
+        b,
+        "Start a capture",
+        w::ButtonKind::Primary,
+        true,
+    )
+    .clicked()
+    {
+        vec![PageAction::Capture]
+    } else {
+        vec![]
+    }
+}

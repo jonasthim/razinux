@@ -111,6 +111,7 @@ pub struct Draft {
     saved: DeviceSettings,
     last_applied: Option<DeviceSettings>,
     rollback: Option<DeviceSettings>,
+    preview_active: bool,
     retry_token: razinux_core::ProfileId,
 }
 impl Draft {
@@ -120,8 +121,36 @@ impl Draft {
             saved,
             last_applied: None,
             rollback: None,
+            preview_active: false,
             retry_token: razinux_core::ProfileId::new_v4(),
         }
+    }
+    pub fn has_preview(&self) -> bool {
+        self.preview_active
+    }
+    pub fn preview(
+        &mut self,
+        id: DeviceId,
+        backend: &mut dyn DeviceBackend,
+    ) -> Result<(), BackendError> {
+        self.retry_token = razinux_core::ProfileId::new_v4();
+        if self.edited.lighting() == self.saved.lighting() {
+            return self.stop_preview(id, backend);
+        }
+        backend.preview_lighting(id, self.edited.lighting())?;
+        self.preview_active = true;
+        Ok(())
+    }
+    pub fn stop_preview(
+        &mut self,
+        id: DeviceId,
+        backend: &mut dyn DeviceBackend,
+    ) -> Result<(), BackendError> {
+        if self.preview_active {
+            backend.restore_lighting(id)?;
+            self.preview_active = false;
+        }
+        Ok(())
     }
     pub fn retry_token(&self) -> razinux_core::ProfileId {
         self.retry_token
@@ -131,7 +160,7 @@ impl Draft {
             .saved
             .changed_capabilities(&self.edited)
             .map_or(1, |c| c.len());
-        if changes == 0 && self.rollback.is_none() {
+        if changes == 0 && self.rollback.is_none() && !self.preview_active {
             DockState::Hidden
         } else if changes > 0 && connected && self.last_applied.as_ref() == Some(&self.edited) {
             DockState::AppliedNotSaved
@@ -150,6 +179,7 @@ impl Draft {
         self.retry_token = razinux_core::ProfileId::new_v4();
         self.last_applied = None;
         backend.restore_lighting(id)?;
+        self.preview_active = false;
         let before = backend.read(id)?;
         let report = backend.apply(id, &self.edited)?;
         if self.rollback.is_none()
@@ -197,9 +227,10 @@ impl Draft {
     ) -> Result<(), BackendError> {
         self.retry_token = razinux_core::ProfileId::new_v4();
         match backend.restore_lighting(id) {
-            Err(BackendError::Disconnected) if self.rollback.is_none() => {}
+            Err(BackendError::Disconnected) if self.rollback.is_none() && !self.preview_active => {}
             other => other?,
         }
+        self.preview_active = false;
         if let Some(before) = &self.rollback {
             let report = backend.apply(id, before)?;
             if let Some(failed) = report
@@ -230,6 +261,8 @@ pub enum NoticeKind {
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RetryKind {
+    Preview,
+    StopPreview,
     Apply,
     Save,
     Discard,

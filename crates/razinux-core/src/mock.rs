@@ -276,6 +276,7 @@ fn sample_devices() -> Vec<Entry> {
                 (LiftOff, CapLevel::Full),
                 (Power, CapLevel::Full),
                 (Buttons, CapLevel::Full),
+                (Macros, CapLevel::Full),
                 (Lighting, CapLevel::Full),
                 (Battery, CapLevel::Full),
                 (OnboardProfiles, CapLevel::Partial),
@@ -294,6 +295,7 @@ fn sample_devices() -> Vec<Entry> {
                     crate::settings::LiftOff::Medium,
                     crate::settings::LiftOff::High,
                 ],
+                asymmetric_cutoff: true,
                 buttons: [
                     "Left click",
                     "Right click",
@@ -302,8 +304,27 @@ fn sample_devices() -> Vec<Entry> {
                     "Side front",
                     "Side back",
                 ]
-                .map(|s| ButtonDefinition { label: s.into() })
-                .into(),
+                .into_iter()
+                .enumerate()
+                .map(|(i, s)| ButtonDefinition {
+                    label: s.into(),
+                    default_assignment: if i == 5 {
+                        Assignment::Mouse(MouseAction::Back)
+                    } else {
+                        buttons[i].clone()
+                    },
+                    diagram_anchor: Some(
+                        [
+                            [240, 271],
+                            [760, 271],
+                            [760, 153],
+                            [760, 385],
+                            [210, 485],
+                            [210, 585],
+                        ][i],
+                    ),
+                })
+                .collect(),
                 zones: mouse_zones.clone(),
                 onboard_slots: 5,
                 sleep_minutes: Some(Range {

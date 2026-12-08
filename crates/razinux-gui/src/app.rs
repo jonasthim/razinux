@@ -17,9 +17,12 @@ pub enum RetryError {
 pub enum RetryResult {
     Applied(ApplyReport),
     Discarded,
+    PreviewChanged,
 }
 pub struct DesktopApp {
     pub home: crate::ui::screens::home::HomeState,
+    pub mouse_pages: BTreeMap<DeviceId, crate::ui::screens::mouse::PageState>,
+    pub macros: Vec<razinux_core::workspace::Macro>,
     pub backend: Box<dyn DeviceBackend>,
     pub profiles: Vec<SavedProfile>,
     pub active_profile: razinux_core::ProfileId,
@@ -34,9 +37,12 @@ impl DesktopApp {
     pub fn demo() -> Self {
         let backend = MockBackend::new();
         let profiles = backend.profiles().to_vec();
+        let macros = backend.macros().to_vec();
         let active_profile = backend.active_profile;
         Self {
             home: Default::default(),
+            mouse_pages: BTreeMap::new(),
+            macros,
             backend: Box::new(backend),
             profiles,
             active_profile,
@@ -117,6 +123,14 @@ impl DesktopApp {
         self.home.view = crate::ui::screens::home::HomeView::load(storage);
     }
     pub fn navigate(&mut self, route: Route) {
+        if route != self.route
+            && let Route::Device(id, _) = self.route
+            && let Some(draft) = self.drafts.get_mut(&id)
+            && let Err(error) = draft.stop_preview(id, self.backend.as_mut())
+        {
+            self.preview_failure(id, RetryKind::StopPreview, &error);
+            return;
+        }
         if route == Route::Setup {
             self.home.setup = Some(self.backend.setup_checks());
         }
@@ -135,6 +149,77 @@ impl DesktopApp {
             }
         }
         self.route = route;
+    }
+    pub fn mouse_edit(
+        &mut self,
+        id: DeviceId,
+        edit: crate::ui::screens::mouse_edit::MouseEdit,
+    ) -> Result<bool, BackendError> {
+        let device = self
+            .backend
+            .devices()
+            .into_iter()
+            .find(|d| d.id == id)
+            .ok_or(BackendError::NotFound)?;
+        let draft = self.drafts.get_mut(&id).ok_or(BackendError::NotFound)?;
+        crate::ui::screens::mouse_edit::edit_mouse(&device, &mut draft.edited, edit)
+            .map_err(BackendError::Invalid)
+    }
+    pub fn lighting_edit(
+        &mut self,
+        id: DeviceId,
+        targets: &[String],
+        edit: crate::ui::screens::mouse_edit::LightingEdit,
+    ) -> Result<bool, BackendError> {
+        if self.route != Route::Device(id, DeviceSection::Lighting) {
+            return Err(BackendError::NotFound);
+        }
+        let device = self
+            .backend
+            .devices()
+            .into_iter()
+            .find(|d| d.id == id)
+            .ok_or(BackendError::NotFound)?;
+        let draft = self.drafts.get_mut(&id).ok_or(BackendError::NotFound)?;
+        let changed = crate::ui::screens::mouse_edit::edit_lighting(
+            &device,
+            &mut draft.edited,
+            targets,
+            edit,
+        )
+        .map_err(BackendError::Invalid)?;
+        if changed && device.connected {
+            self.preview_lighting(id)?;
+        }
+        Ok(changed)
+    }
+    pub fn preview_lighting(&mut self, id: DeviceId) -> Result<(), BackendError> {
+        if self.route != Route::Device(id, DeviceSection::Lighting) {
+            return Err(BackendError::PreviewUnavailable);
+        }
+        let draft = self.drafts.get_mut(&id).ok_or(BackendError::NotFound)?;
+        let result = draft.preview(id, self.backend.as_mut());
+        if let Err(error) = &result {
+            self.preview_failure(id, RetryKind::Preview, error)
+        }
+        result
+    }
+    fn preview_failure(&mut self, id: DeviceId, kind: RetryKind, error: &BackendError) {
+        let retry = self.retry_context(id, kind);
+        let notice = self.notices.push(
+            NoticeKind::Failure,
+            if kind == RetryKind::StopPreview {
+                "Could not restore lighting"
+            } else {
+                "Could not preview lighting"
+            }
+            .into(),
+            error.to_string(),
+            self.started.elapsed().as_millis() as u64,
+        );
+        if let Some(n) = self.notices.items.iter_mut().find(|n| n.id == notice) {
+            n.retry = retry
+        }
     }
     pub fn retry_context(&self, id: DeviceId, kind: RetryKind) -> Option<RetryAction> {
         let draft = self.drafts.get(&id)?;
@@ -156,6 +241,19 @@ impl DesktopApp {
             .filter(|d| d.retry_token() == action.draft_token && d.edited == action.settings)
             .ok_or(RetryError::Stale)?;
         match action.kind {
+            RetryKind::Preview => {
+                if self.route != Route::Device(action.device, DeviceSection::Lighting) {
+                    return Err(RetryError::Stale);
+                }
+                draft
+                    .preview(action.device, self.backend.as_mut())
+                    .map(|()| RetryResult::PreviewChanged)
+                    .map_err(RetryError::Backend)
+            }
+            RetryKind::StopPreview => draft
+                .stop_preview(action.device, self.backend.as_mut())
+                .map(|()| RetryResult::PreviewChanged)
+                .map_err(RetryError::Backend),
             RetryKind::Apply => draft
                 .apply(action.device, self.backend.as_mut())
                 .map(RetryResult::Applied)
@@ -278,7 +376,11 @@ impl DesktopApp {
             _ => None,
         };
         let side = if let (Some(device), Route::Device(_, section)) = (&device, self.route) {
-            if let Some(route) = chrome::side(ui, window, device, section) {
+            let colour = self
+                .drafts
+                .get(&device.id)
+                .map(|d| crate::ui::screens::mouse::colour(&d.edited));
+            if let Some(route) = chrome::side(ui, window, device, section, colour) {
                 self.navigate(route);
             }
             theme::SIDE_PANE
@@ -304,6 +406,7 @@ impl DesktopApp {
             Route::Setup => "Give Razinux access to your devices",
             Route::Capture(_) => "Capture mode",
         };
+        let mut mouse_actions = vec![];
         let page_action = match self.route {
             Route::Page(RailPage::Gear) => {
                 let gear = crate::ui::screens::home::inventory(self.backend.as_ref());
@@ -315,6 +418,35 @@ impl DesktopApp {
                 crate::ui::screens::home::show(ui, content, &mut self.home.view, &gear, profile)
             }
             Route::Setup => crate::ui::screens::setup::show(ui, content, self.home.setup.as_ref()),
+            Route::Device(_, section)
+                if device
+                    .as_ref()
+                    .is_some_and(|d| d.kind == razinux_core::device::DeviceKind::Mouse) =>
+            {
+                if let Some(device) = &device
+                    && let Some(draft) = self.drafts.get(&device.id)
+                {
+                    let profile = self
+                        .profiles
+                        .iter()
+                        .find(|p| p.id == self.active_profile)
+                        .map_or("", |p| p.name.as_str());
+                    let data = crate::ui::screens::mouse::PageData {
+                        device,
+                        settings: &draft.edited,
+                        profile,
+                        macros: &self.macros,
+                    };
+                    mouse_actions = crate::ui::screens::mouse::show(
+                        ui,
+                        content,
+                        &data,
+                        section,
+                        self.mouse_pages.entry(device.id).or_default(),
+                    );
+                }
+                None
+            }
             _ => {
                 w::text(
                     ui,
@@ -337,7 +469,41 @@ impl DesktopApp {
         if let Some(action) = page_action {
             self.home_action(action);
         }
-        // Product screen bodies are added in the handoff's subsequent steps.
+        if let Some(device) = &device {
+            use crate::ui::screens::mouse::PageAction;
+            for action in mouse_actions {
+                let result = match action {
+                    PageAction::Open(section) => {
+                        self.navigate(Route::Device(device.id, section));
+                        Ok(false)
+                    }
+                    PageAction::Edit(edit) => self.mouse_edit(device.id, edit),
+                    PageAction::Light(targets, edit) => {
+                        self.lighting_edit(device.id, &targets, edit)
+                    }
+                    PageAction::EditSaved => {
+                        self.mouse_pages.entry(device.id).or_default().edit_saved = true;
+                        Ok(false)
+                    }
+                    PageAction::Rescan => {
+                        self.home_action(crate::ui::screens::home::HomeAction::Rescan);
+                        Ok(false)
+                    }
+                    PageAction::Capture => {
+                        self.navigate(Route::Capture(device.id));
+                        Ok(false)
+                    }
+                };
+                if let Err(BackendError::Invalid(error)) = result {
+                    self.notices.push(
+                        NoticeKind::Failure,
+                        "Could not edit settings".into(),
+                        error.to_string(),
+                        self.started.elapsed().as_millis() as u64,
+                    );
+                }
+            }
+        }
         if let Some(device) = device
             && let Some(draft) = self.drafts.get(&device.id)
         {
@@ -392,6 +558,19 @@ impl DesktopApp {
                     let retry = self.retry_context(action.device, action.kind);
                     self.notice_apply(action.device, Ok(report), retry);
                 }
+                Ok(RetryResult::PreviewChanged) => {
+                    self.notices.push(
+                        NoticeKind::Information,
+                        if action.kind == RetryKind::StopPreview {
+                            "Lighting preview ended"
+                        } else {
+                            "Lighting preview updated"
+                        }
+                        .into(),
+                        "Demonstration backend; no physical device write.".into(),
+                        now,
+                    );
+                }
                 Ok(RetryResult::Discarded) => {
                     self.notices.push(
                         NoticeKind::Information,
@@ -401,8 +580,12 @@ impl DesktopApp {
                     );
                 }
                 Err(RetryError::Backend(error)) => {
-                    let retry = self.retry_context(action.device, action.kind);
-                    self.notice_apply(action.device, Err(error), retry);
+                    if matches!(action.kind, RetryKind::Preview | RetryKind::StopPreview) {
+                        self.preview_failure(action.device, action.kind, &error)
+                    } else {
+                        let retry = self.retry_context(action.device, action.kind);
+                        self.notice_apply(action.device, Err(error), retry);
+                    }
                 }
                 Err(RetryError::Stale) => {
                     self.notices.push(
@@ -449,6 +632,14 @@ impl DesktopApp {
     }
 }
 impl eframe::App for DesktopApp {
+    fn on_exit(&mut self, _: Option<&eframe::glow::Context>) {
+        for (id, draft) in &mut self.drafts {
+            if let Err(error) = draft.stop_preview(*id, self.backend.as_mut()) {
+                eprintln!("Could not restore lighting for {id} on exit: {error}");
+            }
+        }
+    }
+
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
         self.home.view.save(storage);
     }

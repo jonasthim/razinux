@@ -244,7 +244,8 @@ impl DeviceSettings {
                 return Err(bad("Polling rate unavailable"));
             }
             (Self::Mouse(s), Capability::LiftOff)
-                if !limits.lift_off.contains(&s.sensor.lift_off) =>
+                if !limits.lift_off.contains(&s.sensor.lift_off)
+                    || (s.sensor.asymmetric_cutoff && !limits.asymmetric_cutoff) =>
             {
                 return Err(bad("Lift-off choice unavailable"));
             }

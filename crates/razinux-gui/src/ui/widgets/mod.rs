@@ -285,3 +285,17 @@ pub fn dashed_panel_at(ui: &Ui, rect: Rect, radius: f32, color: Color32) {
         theme::home::EMPTY_DASH,
     ));
 }
+
+pub fn centred_wrapped_galley(
+    ui: &Ui,
+    text: &str,
+    role: FontRole,
+    color: Color32,
+    width: f32,
+) -> std::sync::Arc<egui::Galley> {
+    let mut job = egui::text::LayoutJob::default();
+    job.append(text, theme::shell::ZERO, role.format(color));
+    job.wrap.max_width = width;
+    job.halign = egui::Align::Center;
+    ui.painter().layout_job(job)
+}

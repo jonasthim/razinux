@@ -435,3 +435,43 @@ pub fn dropdown<T: PartialEq + Clone>(
     focus(ui, &response, response.rect, theme::RADIUS_CONTROL);
     response.on_hover_text(label)
 }
+
+pub fn hex_field(ui: &mut Ui, id: Id, text: &mut String, width: f32) -> Response {
+    let (rect, _) = ui.allocate_exact_size(Vec2::new(width, theme::CONTROL_HEIGHT), Sense::hover());
+    ui.painter().rect(
+        rect,
+        theme::RADIUS_CONTROL,
+        theme::RAISED,
+        Stroke::new(m::HAIRLINE, theme::LINE_STRONG),
+        StrokeKind::Inside,
+    );
+    super::label_at(
+        ui,
+        id.with("label"),
+        Pos2::new(
+            rect.left() + m::RAIL_PAD_X,
+            rect.center().y - FontRole::Hint.size() / 2.,
+        ),
+        "Hex",
+        FontRole::Hint,
+        theme::MUTED,
+    );
+    let inner = Rect::from_min_max(
+        Pos2::new(rect.center().x, rect.top() + m::BUTTON_PAD_Y),
+        rect.right_bottom() - Vec2::new(m::RAIL_PAD_X, m::BUTTON_PAD_Y),
+    );
+    let response = ui
+        .scope_builder(egui::UiBuilder::new().max_rect(inner), |ui| {
+            ui.add(
+                egui::TextEdit::singleline(text)
+                    .id(id)
+                    .frame(egui::Frame::NONE)
+                    .desired_width(inner.width())
+                    .font(FontRole::Mono.id())
+                    .char_limit(7),
+            )
+        })
+        .inner;
+    focus(ui, &response, rect, theme::RADIUS_CONTROL);
+    response.on_hover_text("Colour as six hexadecimal digits")
+}

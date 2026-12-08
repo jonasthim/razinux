@@ -232,3 +232,16 @@ fn disconnect_cancels_previews_and_refuses_operations_without_touching_other_dev
     assert_eq!(b.read(uuid::Uuid::nil()), Err(BackendError::NotFound));
     assert_eq!(MockBackend::new().read(d.id).unwrap(), original);
 }
+
+#[test]
+fn unadvertised_asymmetric_cutoff_is_rejected_even_when_lift_off_is_mapped() {
+    let b = MockBackend::new();
+    let mut d = mouse(&b);
+    d.limits.asymmetric_cutoff = false;
+    let mut s = b.read(d.id).unwrap();
+    let DeviceSettings::Mouse(v) = &mut s else {
+        panic!()
+    };
+    v.sensor.asymmetric_cutoff = true;
+    assert!(s.validate_capability(&d, Capability::LiftOff).is_err());
+}

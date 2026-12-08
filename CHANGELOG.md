@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- All six mouse screens against demonstration data: capability-driven controls, base/second-layer assignments, zone lighting, offline profile editing and explicit unavailable maintenance.
+- Atomic draft edits, lighting-only preview and restoration on navigation/exit, with persistent failures and stale-retry protection. No physical setting writes added.
+
 ## 0.1.0-alpha.1 — foundation preview
 
 This prerelease is an early development preview, **not full Synapse compatibility or a finished device-control app**.

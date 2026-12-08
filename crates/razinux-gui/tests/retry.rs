@@ -151,3 +151,87 @@ fn a_failed_discard_retries_the_restoration_instead_of_reapplying_the_discarded_
     assert_eq!(app.retry(&action), Ok(RetryResult::Discarded));
     assert_eq!(rate(&app.backend.read(MOUSE_ID).unwrap()), 1000);
 }
+
+#[test]
+fn mouse_edits_are_drafts_and_lighting_edits_preview_only_lighting() {
+    use razinux_gui::ui::screens::mouse_edit::*;
+    let (mut app, control) = setup();
+    let original = control.borrow().read(MOUSE_ID).unwrap();
+    app.mouse_edit(MOUSE_ID, MouseEdit::Polling(500)).unwrap();
+    assert_eq!(control.borrow().read(MOUSE_ID).unwrap(), original);
+    app.navigate(Route::Device(MOUSE_ID, DeviceSection::Lighting));
+    app.lighting_edit(
+        MOUSE_ID,
+        &["logo".into()],
+        LightingEdit::Colour([10, 20, 30]),
+    )
+    .unwrap();
+    let observed = control.borrow().read(MOUSE_ID).unwrap();
+    assert_eq!(rate(&observed), 1000);
+    assert_eq!(observed.lighting().zones[0].color, [10, 20, 30]);
+    assert!(app.drafts[&MOUSE_ID].has_preview());
+    app.navigate(Route::Device(MOUSE_ID, DeviceSection::Buttons));
+    assert_eq!(control.borrow().read(MOUSE_ID).unwrap(), original);
+    assert_eq!(rate(&app.drafts[&MOUSE_ID].edited), 500);
+}
+#[test]
+fn failed_navigation_restore_keeps_the_page_and_offers_a_typed_restore_retry() {
+    use razinux_gui::ui::screens::mouse_edit::*;
+    let (mut app, control) = setup();
+    app.navigate(Route::Device(MOUSE_ID, DeviceSection::Lighting));
+    app.lighting_edit(
+        MOUSE_ID,
+        &["logo".into()],
+        LightingEdit::Colour([10, 20, 30]),
+    )
+    .unwrap();
+    control.borrow_mut().set_connected(MOUSE_ID, false).unwrap();
+    app.navigate(Route::Page(RailPage::Gear));
+    assert_eq!(app.route, Route::Device(MOUSE_ID, DeviceSection::Lighting));
+    let retry = app.notices.items.last().unwrap().retry.clone().unwrap();
+    assert_eq!(retry.kind, RetryKind::StopPreview);
+    control.borrow_mut().set_connected(MOUSE_ID, true).unwrap();
+    app.retry(&retry).unwrap();
+    assert!(!app.drafts[&MOUSE_ID].has_preview());
+    app.navigate(Route::Page(RailPage::Gear));
+    assert_eq!(app.route, Route::Page(RailPage::Gear));
+}
+#[test]
+fn preview_retry_is_stale_after_other_edits_or_leaving_the_lighting_page() {
+    use razinux_gui::ui::screens::mouse_edit::*;
+    let (mut app, control) = setup();
+    app.navigate(Route::Device(MOUSE_ID, DeviceSection::Lighting));
+    control.borrow_mut().set_connected(MOUSE_ID, false).unwrap();
+    // Offline editing keeps intent without pretending a preview was sent.
+    app.lighting_edit(
+        MOUSE_ID,
+        &["logo".into()],
+        LightingEdit::Colour([10, 20, 30]),
+    )
+    .unwrap();
+    assert!(app.preview_lighting(MOUSE_ID).is_err());
+    let retry = app.notices.items.last().unwrap().retry.clone().unwrap();
+    assert_eq!(retry.kind, RetryKind::Preview);
+    control.borrow_mut().set_connected(MOUSE_ID, true).unwrap();
+    app.mouse_edit(MOUSE_ID, MouseEdit::Polling(500)).unwrap();
+    assert_eq!(app.retry(&retry), Err(RetryError::Stale));
+    let retry = app.retry_context(MOUSE_ID, RetryKind::Preview).unwrap();
+    app.navigate(Route::Device(MOUSE_ID, DeviceSection::Buttons));
+    assert_eq!(app.retry(&retry), Err(RetryError::Stale));
+}
+
+#[test]
+fn closing_the_app_restores_owned_lighting_previews() {
+    use razinux_gui::ui::screens::mouse_edit::*;
+    let (mut app, control) = setup();
+    let original = control.borrow().read(MOUSE_ID).unwrap();
+    app.navigate(Route::Device(MOUSE_ID, DeviceSection::Lighting));
+    app.lighting_edit(
+        MOUSE_ID,
+        &["logo".into()],
+        LightingEdit::Colour([10, 20, 30]),
+    )
+    .unwrap();
+    eframe::App::on_exit(&mut app, None);
+    assert_eq!(control.borrow().read(MOUSE_ID).unwrap(), original);
+}

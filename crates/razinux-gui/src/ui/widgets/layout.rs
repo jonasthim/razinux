@@ -73,7 +73,7 @@ pub fn key_value(ui: &mut Ui, label: &str, value: &str) -> Response {
         Stroke::new(m::HAIRLINE, theme::LINE),
     );
     let label = galley(ui, label, FontRole::Body, theme::MUTED);
-    let value = galley(ui, value, FontRole::BodyStrong, theme::TEXT);
+    let value = galley(ui, value, FontRole::Body, theme::TEXT);
     accessible_galley(
         ui,
         response.id.with("label"),
@@ -287,4 +287,88 @@ pub fn badge_icon_at(
         g,
         fg,
     )
+}
+
+/// A sensitivity stage uses the same keyboard/focus contract as other controls.
+pub fn sensitivity_stage(
+    ui: &Ui,
+    id: Id,
+    rect: Rect,
+    index: usize,
+    value: &str,
+    active: bool,
+) -> Response {
+    use crate::ui::theme::mouse as p;
+    let title = format!(
+        "Stage {}{}",
+        index + 1,
+        if active { " · active" } else { "" }
+    );
+    let response = super::interaction(ui, id, rect, &title, true);
+    ui.painter().rect(
+        rect,
+        m::SENSITIVITY_STAGE_RADIUS,
+        if active {
+            theme::ACCENT_TINT
+        } else if response.hovered() {
+            theme::HOVER
+        } else {
+            theme::RAISED
+        },
+        Stroke::new(
+            m::HAIRLINE,
+            if active {
+                theme::accent(ui)
+            } else {
+                theme::LINE_STRONG
+            },
+        ),
+        StrokeKind::Inside,
+    );
+    super::label_at(
+        ui,
+        id.with("label"),
+        rect.min + Vec2::splat(p::STAGE_PADDING),
+        &title,
+        FontRole::Caps,
+        if active { theme::TEXT } else { theme::MUTED },
+    );
+    let value_role = if galley(ui, value, FontRole::StageNumber, theme::TEXT)
+        .size()
+        .x
+        > rect.width() - p::STAGE_PADDING * 2.
+    {
+        FontRole::OverviewValue
+    } else {
+        FontRole::StageNumber
+    };
+    super::label_at(
+        ui,
+        id.with("value"),
+        Pos2::new(
+            rect.left() + p::STAGE_PADDING,
+            rect.bottom() - p::STAGE_PADDING - value_role.size(),
+        ),
+        value,
+        value_role,
+        theme::TEXT,
+    );
+    response
+}
+pub fn diagram_number(ui: &Ui, id: Id, centre: Pos2, index: usize) {
+    let r = crate::ui::theme::mouse::CALL_OUT_RADIUS;
+    ui.painter().circle(
+        centre,
+        r,
+        theme::HOVER,
+        Stroke::new(m::HAIRLINE, theme::FAINT),
+    );
+    super::label_center(
+        ui,
+        id,
+        centre,
+        &(index + 1).to_string(),
+        FontRole::Chip,
+        theme::TEXT,
+    );
 }
