@@ -275,7 +275,20 @@ fn arch_package_is_accepted_by_pacman_with_an_install_script() {
         .iter()
         .find(|p| p.to_string_lossy().ends_with(".pkg.tar.zst"))
         .unwrap();
-    let info = run("pacman", &["-Qip", arch.to_str().unwrap()], &t.0);
+    let database = t.0.join("pacman-db");
+    fs::create_dir(&database).unwrap();
+    let info = run(
+        "pacman",
+        &[
+            "--config",
+            "/dev/null",
+            "--dbpath",
+            database.to_str().unwrap(),
+            "-Qip",
+            arch.to_str().unwrap(),
+        ],
+        &t.0,
+    );
     assert!(info.contains("Install Script"));
     assert!(info.contains("Yes"));
 }

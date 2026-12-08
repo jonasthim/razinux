@@ -58,7 +58,8 @@ jobs:
           dpkg-deb --info dist/*.deb
           dpkg-deb --contents dist/*.deb
           bsdtar -tf dist/*.pkg.tar.zst
-          LC_ALL=C pacman -Qip dist/*.pkg.tar.zst
+          release_db=$(mktemp -d)
+          LC_ALL=C pacman --config /dev/null --dbpath "$release_db" -Qip dist/*.pkg.tar.zst
       - name: Retain verified candidate artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
