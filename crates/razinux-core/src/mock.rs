@@ -111,6 +111,35 @@ impl MockBackend {
     }
 }
 impl DeviceBackend for MockBackend {
+    fn setup_checks(&mut self) -> Result<SetupReport, BackendError> {
+        Ok(SetupReport {
+            demonstration: true,
+            checks: vec![
+                SetupCheck {
+                    kind: SetupKind::UsbPolicy,
+                    state: CheckState::Done,
+                    detail: "Sample result. Native packages install device access automatically."
+                        .into(),
+                    command: Some("razinux-setup check-access".into()),
+                },
+                SetupCheck {
+                    kind: SetupKind::InputAccess,
+                    state: CheckState::NotYet,
+                    detail:
+                        "Session input access for macros and key remapping is not implemented yet."
+                            .into(),
+                    command: None,
+                },
+                SetupCheck {
+                    kind: SetupKind::SessionService,
+                    state: CheckState::NotYet,
+                    detail: "User-session daemon not implemented. Demo settings stay in memory."
+                        .into(),
+                    command: None,
+                },
+            ],
+        })
+    }
     fn devices(&self) -> Vec<Device> {
         self.entries.iter().map(|e| e.device.clone()).collect()
     }

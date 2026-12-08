@@ -14,15 +14,20 @@ pub enum BadgeKind {
     Danger,
     Muted,
 }
+impl BadgeKind {
+    pub(super) fn colours(self, ui: &Ui) -> (Color32, Color32) {
+        match self {
+            Self::Default => (theme::TEXT, theme::RAISED),
+            Self::Ok => (theme::OK, theme::OK_TINT),
+            Self::Accent => (theme::accent(ui), theme::ACCENT_TINT),
+            Self::Caution => (theme::CAUTION, theme::CAUTION_TINT),
+            Self::Danger => (theme::DANGER, theme::DANGER_TINT),
+            Self::Muted => (theme::MUTED, theme::RAISED),
+        }
+    }
+}
 pub fn badge(ui: &mut Ui, label: &str, kind: BadgeKind) -> Response {
-    let (fg, bg) = match kind {
-        BadgeKind::Default => (theme::TEXT, theme::RAISED),
-        BadgeKind::Ok => (theme::OK, theme::OK_TINT),
-        BadgeKind::Accent => (theme::accent(ui), theme::ACCENT_TINT),
-        BadgeKind::Caution => (theme::CAUTION, theme::CAUTION_TINT),
-        BadgeKind::Danger => (theme::DANGER, theme::DANGER_TINT),
-        BadgeKind::Muted => (theme::MUTED, theme::RAISED),
-    };
+    let (fg, bg) = kind.colours(ui);
     let g = galley(ui, label, FontRole::Badge, fg);
     let (rect, response) = ui.allocate_exact_size(
         Vec2::new(g.size().x + 2. * m::BADGE_PAD_X, m::BADGE_HEIGHT),
@@ -241,4 +246,45 @@ pub fn table_header(ui: &mut Ui, columns: &[(&str, f32)]) {
             ui.allocate_exact_size(Vec2::new(ui.available_width(), g.size().y), Sense::hover());
         accessible_galley(ui, response.id, rect.min, g, theme::FAINT);
     });
+}
+
+pub fn badge_icon_at(
+    ui: &Ui,
+    id: Id,
+    pos: Pos2,
+    label: &str,
+    kind: BadgeKind,
+    icon: crate::ui::icons::Icon,
+) -> Response {
+    let (fg, bg) = kind.colours(ui);
+    let g = galley(ui, label, FontRole::Badge, fg);
+    let rect = Rect::from_min_size(
+        pos,
+        Vec2::new(
+            g.size().x + 2. * m::BADGE_PAD_X + m::BADGE_ICON + m::BADGE_GAP,
+            m::BADGE_HEIGHT,
+        ),
+    );
+    ui.painter().rect_filled(rect, m::BADGE_RADIUS, bg);
+    icon.paint(
+        ui,
+        Rect::from_center_size(
+            Pos2::new(
+                rect.left() + m::BADGE_PAD_X + m::BADGE_ICON / 2.,
+                rect.center().y,
+            ),
+            Vec2::splat(m::BADGE_ICON),
+        ),
+        fg,
+    );
+    accessible_galley(
+        ui,
+        id,
+        Pos2::new(
+            rect.left() + m::BADGE_PAD_X + m::BADGE_ICON + m::BADGE_GAP,
+            rect.center().y - g.size().y / 2.,
+        ),
+        g,
+        fg,
+    )
 }

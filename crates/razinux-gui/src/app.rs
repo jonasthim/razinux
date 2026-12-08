@@ -19,6 +19,7 @@ pub enum RetryResult {
     Discarded,
 }
 pub struct DesktopApp {
+    pub home: crate::ui::screens::home::HomeState,
     pub backend: Box<dyn DeviceBackend>,
     pub profiles: Vec<SavedProfile>,
     pub active_profile: razinux_core::ProfileId,
@@ -35,6 +36,7 @@ impl DesktopApp {
         let profiles = backend.profiles().to_vec();
         let active_profile = backend.active_profile;
         Self {
+            home: Default::default(),
             backend: Box::new(backend),
             profiles,
             active_profile,
@@ -76,7 +78,48 @@ impl DesktopApp {
     }
 }
 impl DesktopApp {
+    pub fn home_action(&mut self, action: crate::ui::screens::home::HomeAction) {
+        use crate::ui::screens::home::HomeAction;
+        match action {
+            HomeAction::Configure(id) => self.navigate(Route::Device(id, DeviceSection::Overview)),
+            HomeAction::Setup => self.navigate(Route::Setup),
+            HomeAction::Catalogue => self.navigate(Route::Page(RailPage::Devices)),
+            HomeAction::Manage => self.navigate(Route::Page(RailPage::Profiles)),
+            HomeAction::Capture(id) => self.navigate(Route::Capture(id)),
+            HomeAction::Back => self.navigate(Route::Page(RailPage::Gear)),
+            HomeAction::CheckAgain => self.home.setup = Some(self.backend.setup_checks()),
+            HomeAction::Rescan => {
+                let (kind, title, message) = match self.backend.rescan() {
+                    Ok(devices) => (
+                        NoticeKind::Information,
+                        "Scan complete",
+                        format!(
+                            "{} devices connected",
+                            devices.iter().filter(|d| d.connected).count()
+                        ),
+                    ),
+                    Err(error) => (
+                        NoticeKind::Failure,
+                        "Could not rescan devices",
+                        error.to_string(),
+                    ),
+                };
+                self.notices.push(
+                    kind,
+                    title.into(),
+                    message,
+                    self.started.elapsed().as_millis() as u64,
+                );
+            }
+        }
+    }
+    pub fn restore_preferences(&mut self, storage: Option<&dyn eframe::Storage>) {
+        self.home.view = crate::ui::screens::home::HomeView::load(storage);
+    }
     pub fn navigate(&mut self, route: Route) {
+        if route == Route::Setup {
+            self.home.setup = Some(self.backend.setup_checks());
+        }
         if let Route::Device(id, _) = route
             && !self.drafts.contains_key(&id)
         {
@@ -258,22 +301,42 @@ impl DesktopApp {
                 RailPage::Settings => "Settings and diagnostics",
             },
             Route::Device(_, section) => section.label(),
+            Route::Setup => "Give Razinux access to your devices",
+            Route::Capture(_) => "Capture mode",
         };
-        w::text(
-            ui,
-            content.min
-                + Vec2::new(
-                    if side > s::ZERO {
-                        m::PAGE_PAD_X
-                    } else {
-                        m::FULL_PAGE_PAD_X
-                    },
-                    m::PAGE_PAD_Y,
-                ),
-            title,
-            FontRole::PageTitle,
-            theme::TEXT,
-        );
+        let page_action = match self.route {
+            Route::Page(RailPage::Gear) => {
+                let gear = crate::ui::screens::home::inventory(self.backend.as_ref());
+                let profile = self
+                    .profiles
+                    .iter()
+                    .find(|p| p.id == self.active_profile)
+                    .map_or("", |p| p.name.as_str());
+                crate::ui::screens::home::show(ui, content, &mut self.home.view, &gear, profile)
+            }
+            Route::Setup => crate::ui::screens::setup::show(ui, content, self.home.setup.as_ref()),
+            _ => {
+                w::text(
+                    ui,
+                    content.min
+                        + Vec2::new(
+                            if side > s::ZERO {
+                                m::PAGE_PAD_X
+                            } else {
+                                m::FULL_PAGE_PAD_X
+                            },
+                            m::PAGE_PAD_Y,
+                        ),
+                    title,
+                    FontRole::PageTitle,
+                    theme::TEXT,
+                );
+                None
+            }
+        };
+        if let Some(action) = page_action {
+            self.home_action(action);
+        }
         // Product screen bodies are added in the handoff's subsequent steps.
         if let Some(device) = device
             && let Some(draft) = self.drafts.get(&device.id)
@@ -386,6 +449,9 @@ impl DesktopApp {
     }
 }
 impl eframe::App for DesktopApp {
+    fn save(&mut self, storage: &mut dyn eframe::Storage) {
+        self.home.view.save(storage);
+    }
     fn ui(&mut self, ui: &mut eframe::egui::Ui, _: &mut eframe::Frame) {
         self.show(ui);
     }

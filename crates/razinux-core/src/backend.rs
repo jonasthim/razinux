@@ -39,7 +39,37 @@ pub struct ApplyReport {
     pub device: DeviceId,
     pub capabilities: Vec<CapabilityOutcome>,
 }
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SetupKind {
+    UsbPolicy,
+    InputAccess,
+    SessionService,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CheckState {
+    Done,
+    Needed,
+    NotYet,
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SetupCheck {
+    pub kind: SetupKind,
+    pub state: CheckState,
+    pub detail: String,
+    pub command: Option<String>,
+}
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct SetupReport {
+    pub demonstration: bool,
+    pub checks: Vec<SetupCheck>,
+}
 pub trait DeviceBackend {
+    fn rescan(&mut self) -> Result<Vec<Device>, BackendError> {
+        Ok(self.devices())
+    }
+    fn setup_checks(&mut self) -> Result<SetupReport, BackendError> {
+        Ok(SetupReport::default())
+    }
     fn devices(&self) -> Vec<Device>;
     fn read(&self, id: DeviceId) -> Result<DeviceSettings, BackendError>;
     fn apply(

@@ -9,6 +9,9 @@ struct Desktop {
     smoke: bool,
 }
 impl eframe::App for Desktop {
+    fn save(&mut self, storage: &mut dyn eframe::Storage) {
+        self.app.home.view.save(storage);
+    }
     fn ui(&mut self, ui: &mut egui::Ui, _: &mut eframe::Frame) {
         self.app.show(ui);
         if self.smoke {
@@ -33,8 +36,10 @@ fn main() -> eframe::Result {
         options,
         Box::new(move |cc| {
             DesktopApp::configure(&cc.egui_ctx);
+            let mut app = DesktopApp::demo();
+            app.restore_preferences(cc.storage);
             Ok(Box::new(Desktop {
-                app: DesktopApp::demo(),
+                app,
                 started: Instant::now(),
                 smoke,
             }))

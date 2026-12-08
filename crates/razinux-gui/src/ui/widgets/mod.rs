@@ -161,3 +161,127 @@ mod controls;
 mod layout;
 pub use controls::*;
 pub use layout::*;
+
+pub fn label_at(
+    ui: &Ui,
+    id: Id,
+    pos: Pos2,
+    text: &str,
+    role: FontRole,
+    color: Color32,
+) -> Response {
+    accessible_galley(ui, id, pos, galley(ui, text, role, color), color)
+}
+pub fn label_center(
+    ui: &Ui,
+    id: Id,
+    pos: Pos2,
+    text: &str,
+    role: FontRole,
+    color: Color32,
+) -> Response {
+    let g = galley(ui, text, role, color);
+    accessible_galley(ui, id, pos - g.size() / 2., g, color)
+}
+pub fn panel_at(ui: &Ui, rect: Rect, radius: f32, fill: Color32) {
+    ui.painter().rect(
+        rect,
+        radius,
+        fill,
+        Stroke::new(theme::metrics::HAIRLINE, theme::LINE),
+        StrokeKind::Inside,
+    );
+}
+pub fn badge_at(ui: &mut Ui, id: Id, pos: Pos2, label: &str, kind: BadgeKind) -> Response {
+    let mut child = ui.new_child(
+        egui::UiBuilder::new()
+            .id_salt(id)
+            .max_rect(Rect::from_min_size(
+                pos,
+                egui::Vec2::new(button_width(ui, label), theme::metrics::BADGE_HEIGHT),
+            ))
+            .layout(egui::Layout::left_to_right(egui::Align::Center)),
+    );
+    badge(&mut child, label, kind)
+}
+pub fn icon_button_width(ui: &Ui, label: &str) -> f32 {
+    button_width(ui, label) + theme::home::BUTTON_ICON + theme::home::ICON_GAP
+}
+#[allow(clippy::too_many_arguments)]
+pub fn labelled_icon_button(
+    ui: &Ui,
+    id: Id,
+    rect: Rect,
+    label: &str,
+    icon: Icon,
+    trailing: bool,
+    kind: ButtonKind,
+    enabled: bool,
+) -> Response {
+    let response = button(ui, id, rect, "", kind, enabled);
+    response.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, label));
+    let fg = match kind {
+        ButtonKind::Primary => theme::ACCENT_INK,
+        ButtonKind::Danger => theme::DANGER_INK,
+        ButtonKind::Ghost => theme::MUTED,
+        ButtonKind::Normal => theme::TEXT,
+    };
+    let fg = if enabled {
+        fg
+    } else {
+        fg.gamma_multiply(ui.visuals().disabled_alpha)
+    };
+    let g = galley(ui, label, FontRole::Button, fg);
+    let icon_size = theme::home::BUTTON_ICON;
+    let width = g.size().x + icon_size + theme::home::ICON_GAP;
+    let left = rect.center().x - width / 2.;
+    let (text_x, icon_x) = if trailing {
+        (left, left + g.size().x + theme::home::ICON_GAP)
+    } else {
+        (left + icon_size + theme::home::ICON_GAP, left)
+    };
+    ui.painter()
+        .galley(Pos2::new(text_x, rect.center().y - g.size().y / 2.), g, fg);
+    icon.paint(
+        ui,
+        Rect::from_center_size(
+            Pos2::new(icon_x + icon_size / 2., rect.center().y),
+            egui::Vec2::splat(icon_size),
+        ),
+        fg,
+    );
+    response.on_hover_text(label)
+}
+
+/// Dashed outline used by the handoff's empty-state plug well.
+pub fn dashed_panel_at(ui: &Ui, rect: Rect, radius: f32, color: Color32) {
+    let mut points = vec![];
+    for (center, start) in [
+        (
+            rect.left_top() + egui::vec2(radius, radius),
+            std::f32::consts::PI,
+        ),
+        (
+            rect.right_top() + egui::vec2(-radius, radius),
+            -std::f32::consts::FRAC_PI_2,
+        ),
+        (rect.right_bottom() + egui::vec2(-radius, -radius), 0.),
+        (
+            rect.left_bottom() + egui::vec2(radius, -radius),
+            std::f32::consts::FRAC_PI_2,
+        ),
+    ] {
+        for index in 0..=theme::home::CURVE_SEGMENTS {
+            let angle = start
+                + std::f32::consts::FRAC_PI_2 * index as f32 / theme::home::CURVE_SEGMENTS as f32;
+            points.push(center + egui::Vec2::angled(angle) * radius);
+        }
+    }
+    points.push(points[0]);
+    ui.painter().extend(egui::Shape::dashed_line(
+        &points,
+        Stroke::new(theme::metrics::HAIRLINE, color),
+        theme::home::EMPTY_DASH,
+        theme::home::EMPTY_DASH,
+    ));
+}

@@ -56,6 +56,8 @@ impl DeviceSection {
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Route {
+    Setup,
+    Capture(DeviceId),
     Page(RailPage),
     Device(DeviceId, DeviceSection),
 }

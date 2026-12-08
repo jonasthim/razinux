@@ -331,6 +331,16 @@ pub fn slider_number(
     })
     .inner
 }
+pub fn segmented_width(ui: &Ui, labels: &[&str]) -> f32 {
+    labels
+        .iter()
+        .map(|label| {
+            galley(ui, label, FontRole::Button, theme::TEXT).size().x + m::SEGMENT_PAD_X * 2.
+        })
+        .sum::<f32>()
+        + labels.len().saturating_sub(1) as f32 * s::SIDE_NAV_GAP
+        + (m::SEGMENT_PADDING + m::HAIRLINE) * 2.
+}
 pub fn segmented<T: PartialEq + Clone>(
     ui: &mut Ui,
     id: Id,
@@ -343,9 +353,10 @@ pub fn segmented<T: PartialEq + Clone>(
             galley(ui, label, FontRole::Button, theme::TEXT).size().x + m::SEGMENT_PAD_X * 2.
         })
         .collect();
-    let width = widths.iter().sum::<f32>()
-        + (choices.len().saturating_sub(1)) as f32 * s::SIDE_NAV_GAP
-        + (m::SEGMENT_PADDING + m::HAIRLINE) * 2.;
+    let width = segmented_width(
+        ui,
+        &choices.iter().map(|(_, label)| *label).collect::<Vec<_>>(),
+    );
     let height = m::SEGMENT_HEIGHT + (m::SEGMENT_PADDING + m::HAIRLINE) * 2.;
     let (rect, mut response) = ui.allocate_exact_size(Vec2::new(width, height), Sense::hover());
     ui.painter().rect(

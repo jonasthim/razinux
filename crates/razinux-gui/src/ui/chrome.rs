@@ -215,7 +215,8 @@ pub fn rail(ui: &Ui, window: Rect, route: Route) -> Option<Route> {
     );
     let active = match route {
         Route::Page(p) => p,
-        Route::Device(..) => RailPage::Gear,
+        Route::Device(..) | Route::Setup => RailPage::Gear,
+        Route::Capture(_) => RailPage::Settings,
     };
     let mut target = None;
     for (i, page) in RailPage::ALL.into_iter().enumerate() {

@@ -16,6 +16,8 @@ pub enum Icon {
     Right,
     Check,
     Refresh,
+    Plug,
+    Copy,
 }
 impl Icon {
     fn source(self) -> (&'static str, &'static str) {
@@ -71,6 +73,14 @@ impl Icon {
             Self::Check => (
                 "check",
                 include_str!("../../../../docs/design/assets/icons/check.svg"),
+            ),
+            Self::Plug => (
+                "plug",
+                include_str!("../../../../docs/design/assets/icons/plug.svg"),
+            ),
+            Self::Copy => (
+                "copy",
+                include_str!("../../../../docs/design/assets/icons/copy.svg"),
             ),
             Self::Refresh => (
                 "refresh",

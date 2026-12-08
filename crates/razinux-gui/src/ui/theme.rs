@@ -91,6 +91,8 @@ pub mod metrics {
     pub const SEGMENT_ITEM_RADIUS: f32 = 7.;
     pub const SEGMENT_PAD_X: f32 = 11.;
     pub const BADGE_HEIGHT: f32 = 20.;
+    pub const BADGE_ICON: f32 = 12.;
+    pub const BADGE_GAP: f32 = 5.;
     pub const BADGE_RADIUS: f32 = 6.;
     pub const BADGE_PAD_X: f32 = 7.;
     pub const LIST_ROW_HEIGHT: f32 = 36.;
@@ -171,6 +173,7 @@ pub enum FontRole {
     SectionHeading,
     Body,
     BodyStrong,
+    BodyLarge,
     Button,
     Hint,
     Badge,
@@ -189,7 +192,7 @@ impl FontRole {
             Self::ProfileTitle => 17.,
             Self::DialogTitle | Self::MacroName => 16.,
             Self::OverviewValue => 15.,
-            Self::Brand | Self::SectionHeading => 14.,
+            Self::Brand | Self::SectionHeading | Self::BodyLarge => 14.,
             Self::Body | Self::BodyStrong => 13.,
             Self::Button => 12.5,
             Self::Hint => 12.,
@@ -207,7 +210,7 @@ impl FontRole {
             | Self::ProfileTitle
             | Self::Brand
             | Self::MacroName => "Space Grotesk SemiBold",
-            Self::Body | Self::Hint => "Inter Regular",
+            Self::Body | Self::Hint | Self::BodyLarge => "Inter Regular",
             Self::RailLabel => "Inter Medium",
             Self::Caps | Self::Mono | Self::Chip => "JetBrains Mono Medium",
             _ => "Inter SemiBold",
@@ -230,7 +233,7 @@ impl FontRole {
             font_id: self.id(),
             color,
             extra_letter_spacing: self.size() * tracking,
-            line_height: if matches!(self, Self::Body | Self::BodyStrong) {
+            line_height: if matches!(self, Self::Body | Self::BodyStrong | Self::BodyLarge) {
                 Some(self.size() * 1.4)
             } else {
                 None
@@ -452,4 +455,50 @@ pub mod art {
     pub const SIDE_MOUSE: [f32; 2] = [160., 136.];
     pub const SIDE_KEYBOARD: [f32; 2] = [196., 77.];
     pub const SIDE_HEADSET: [f32; 2] = [150., 128.];
+}
+
+/// Home/first-run geometry from the supplied Main, HomeList, HomeEmpty and Setup HTML.
+pub mod home {
+    pub const HEADER_HEIGHT: f32 = 46.;
+    pub const HEADER_SUBTITLE: f32 = 30.;
+    pub const HEADER_BUTTON_TOP: f32 = 7.;
+    pub const TILE_TOP: f32 = 20.;
+    pub const TILE_HEIGHT: f32 = 414.;
+    pub const TYPE_TOP: f32 = 298.;
+    pub const NAME_TOP: f32 = 318.;
+    pub const STATUS_TOP: f32 = 350.;
+    pub const ACTION_TOP: f32 = 380.;
+    pub const TILE_RADIUS: f32 = 18.;
+    pub const FOOTER_HEIGHT: f32 = 60.;
+    pub const FOOTER_PADDING: f32 = 16.;
+    pub const TABLE_INSET: f32 = 4.;
+    pub const TABLE_WIDTH: f32 = 1140.;
+    pub const TABLE_COLUMNS: [f32; 7] = [76., 205., 160., 103., 274., 191., 131.];
+    pub const TABLE_ROW: f32 = 64.;
+    pub const THUMBNAIL: [f32; 2] = [52., 44.];
+    pub const EMPTY_WIDTH: f32 = 440.;
+    pub const EMPTY_HEIGHT: f32 = 184.;
+    pub const EMPTY_ICON: f32 = 56.;
+    pub const EMPTY_ICON_SIZE: f32 = 22.;
+    pub const EMPTY_RADIUS: f32 = 16.;
+    pub const EMPTY_DASH: f32 = 3.;
+    pub const CURVE_SEGMENTS: usize = 8;
+    pub const EMPTY_TITLE: f32 = 70.;
+    pub const EMPTY_COPY: f32 = 102.;
+    pub const EMPTY_ACTIONS: f32 = 152.;
+    pub const BUTTON_GAP: f32 = 10.;
+    pub const ICON_GAP: f32 = 7.;
+    pub const BUTTON_ICON: f32 = 14.;
+    pub const SETUP_WIDTH: f32 = 640.;
+    pub const SETUP_HEIGHT: f32 = 520.;
+    pub const SETUP_TITLE: f32 = 20.;
+    pub const SETUP_INTRO: f32 = 58.;
+    pub const SETUP_CARD: f32 = 114.;
+    pub const SETUP_ROW: f32 = 118.;
+    pub const SETUP_FOOTER: f32 = 490.;
+    pub const SETUP_CONTENT_INSET: f32 = 53.;
+    pub const SETUP_DESCRIPTION: f32 = 44.;
+    pub const SETUP_COMMAND: f32 = 70.;
+    pub const SETUP_COPY_WIDTH: f32 = 80.;
+    pub const SETUP_GAP: f32 = 8.;
 }
