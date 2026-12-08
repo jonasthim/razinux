@@ -2418,7 +2418,7 @@ checksum = "20675572f6f24e9e76ef639bc5552774ed45f1c30e2951e1e99c59888861c539"
 
 [[package]]
 name = "razinux"
-version = "0.0.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "razinux-platform",
  "razinux-protocol",
@@ -2426,15 +2426,23 @@ dependencies = [
 
 [[package]]
 name = "razinux-core"
-version = "0.0.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "serde",
  "uuid",
 ]
 
 [[package]]
+name = "razinux-dist"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "razinux-setup",
+ "serde_json",
+]
+
+[[package]]
 name = "razinux-gui"
-version = "0.0.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "eframe",
  "egui_extras",
@@ -2443,7 +2451,7 @@ dependencies = [
 
 [[package]]
 name = "razinux-platform"
-version = "0.0.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "hidapi",
  "nix",
@@ -2452,11 +2460,11 @@ dependencies = [
 
 [[package]]
 name = "razinux-protocol"
-version = "0.0.0"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "razinux-service"
-version = "0.0.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "razinux-core",
  "rusqlite",
@@ -2466,7 +2474,7 @@ dependencies = [
 
 [[package]]
 name = "razinux-setup"
-version = "0.0.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "nix",
 ]

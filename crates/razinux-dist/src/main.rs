@@ -1,0 +1,210 @@
+#![forbid(unsafe_code)]
+use razinux_dist::Build;
+use std::{
+    env,
+    ffi::OsString,
+    io,
+    path::{Path, PathBuf},
+    process::{Command, ExitCode, Stdio},
+};
+const USAGE: &str = "Usage: razinux-dist [--output DIRECTORY]\nRun at a clean repository root; the tool builds locked release executables before assembly.\nCreates a foundation prerelease; never installs packages or changes device access.";
+fn command(source: &Path, name: &str, args: &[&str]) -> io::Result<String> {
+    let output = Command::new(name).args(args).current_dir(source).output()?;
+    if !output.status.success() {
+        return Err(io::Error::other(format!(
+            "{name} failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        )));
+    }
+    String::from_utf8(output.stdout).map_err(io::Error::other)
+}
+fn compile(source: &Path, target: &str, metadata: &serde_json::Value) -> io::Result<PathBuf> {
+    const NAMES: [&str; 3] = ["razinux", "razinux-gui", "razinux-setup"];
+    let packages = metadata["packages"]
+        .as_array()
+        .ok_or_else(|| io::Error::other("package metadata missing"))?;
+    let members = metadata["workspace_members"]
+        .as_array()
+        .ok_or_else(|| io::Error::other("workspace identities missing"))?;
+    let mut identities = std::collections::BTreeMap::new();
+    for name in NAMES {
+        let package = packages
+            .iter()
+            .find(|p| p["name"] == name && members.contains(&p["id"]))
+            .ok_or_else(|| io::Error::other("release package is not a workspace member"))?;
+        identities.insert(name, package["id"].clone());
+    }
+    let mut cargo = Command::new("cargo");
+    cargo.current_dir(source).args([
+        "build",
+        "--offline",
+        "--locked",
+        "--release",
+        "--target",
+        target,
+        "--message-format=json-render-diagnostics",
+        "--bins",
+    ]);
+    for name in NAMES {
+        cargo.args(["-p", name]);
+    }
+    let output = cargo
+        .stdout(Stdio::piped())
+        .stderr(Stdio::inherit())
+        .output()?;
+    if !output.status.success() {
+        return Err(io::Error::other(
+            "locked release build failed; see Cargo diagnostics",
+        ));
+    }
+    let mut artifacts = std::collections::BTreeMap::new();
+    for line in output.stdout.split(|b| *b == b'\n') {
+        let Ok(message) = serde_json::from_slice::<serde_json::Value>(line) else {
+            continue;
+        };
+        let Some(name) = message["target"]["name"].as_str() else {
+            continue;
+        };
+        if message["reason"] == "compiler-artifact"
+            && identities.get(name) == Some(&message["package_id"])
+            && message["target"]["kind"]
+                .as_array()
+                .is_some_and(|k| k.iter().any(|v| v == "bin"))
+            && let Some(path) = message["executable"].as_str()
+        {
+            artifacts.insert(name.to_owned(), PathBuf::from(path));
+        }
+    }
+    let mut directory = None;
+    for name in NAMES {
+        let path = artifacts
+            .get(name)
+            .ok_or_else(|| io::Error::other("Cargo did not produce all release executables"))?;
+        let parent = path
+            .parent()
+            .ok_or_else(|| io::Error::other("Cargo executable path has no parent"))?
+            .canonicalize()?;
+        if directory
+            .as_ref()
+            .is_some_and(|previous| previous != &parent)
+        {
+            return Err(io::Error::other(
+                "release executables have different output roots",
+            ));
+        }
+        directory = Some(parent);
+    }
+    directory.ok_or_else(|| io::Error::other("no Cargo output root"))
+}
+fn run(output: PathBuf) -> io::Result<()> {
+    let source = env::current_dir()?.canonicalize()?;
+    let root = command(&source, "git", &["rev-parse", "--show-toplevel"])?;
+    if Path::new(root.trim()).canonicalize()? != source {
+        return Err(io::Error::other("run at the repository root"));
+    }
+    if !command(
+        &source,
+        "git",
+        &["status", "--porcelain", "--untracked-files=normal"],
+    )?
+    .is_empty()
+    {
+        return Err(io::Error::other(
+            "uncommitted source: commit or isolate all source changes before assembling a release",
+        ));
+    }
+    let revision = command(&source, "git", &["rev-parse", "HEAD"])?
+        .trim()
+        .to_owned();
+    let epoch = command(&source, "git", &["log", "-1", "--format=%ct"])?
+        .trim()
+        .parse()
+        .map_err(io::Error::other)?;
+    let target = "x86_64-unknown-linux-gnu";
+    if env::consts::ARCH != "x86_64" || env::consts::OS != "linux" {
+        return Err(io::Error::other(
+            "this release target has not been verified on this host",
+        ));
+    }
+    let metadata: serde_json::Value = serde_json::from_str(&command(
+        &source,
+        "cargo",
+        &[
+            "metadata",
+            "--offline",
+            "--locked",
+            "--format-version",
+            "1",
+            "--filter-platform",
+            target,
+        ],
+    )?)
+    .map_err(io::Error::other)?;
+    let toolchain = razinux_dist::toolchain::Toolchain::installed()?;
+    let binary_root = compile(&source, target, &metadata)?;
+    if command(&source, "git", &["rev-parse", "HEAD"])?.trim() != revision
+        || !command(
+            &source,
+            "git",
+            &["status", "--porcelain", "--untracked-files=normal"],
+        )?
+        .is_empty()
+    {
+        return Err(io::Error::other(
+            "source changed while compiling the release",
+        ));
+    }
+    let output_root = if output.is_absolute() {
+        output
+    } else {
+        source.join(output)
+    };
+    let paths = razinux_dist::build(&Build {
+        source,
+        binaries: binary_root,
+        output: output_root,
+        revision,
+        target: target.into(),
+        epoch,
+        metadata,
+        toolchain,
+    })?;
+    for path in paths {
+        println!("{}", path.display());
+    }
+    Ok(())
+}
+fn main() -> ExitCode {
+    let args: Vec<OsString> = env::args_os().skip(1).collect();
+    if args == [OsString::from("--help")] {
+        println!("{USAGE}");
+        return ExitCode::SUCCESS;
+    }
+    if args == [OsString::from("--version")] {
+        println!("razinux-dist {}", env!("CARGO_PKG_VERSION"));
+        return ExitCode::SUCCESS;
+    }
+    let mut output = PathBuf::from("dist");
+    let mut cursor = 0;
+    while cursor < args.len() {
+        let flag = &args[cursor];
+        let Some(value) = args.get(cursor + 1).filter(|v| !v.is_empty()) else {
+            eprintln!("{USAGE}");
+            return ExitCode::from(2);
+        };
+        if flag == "--output" {
+            output = value.into();
+        } else {
+            eprintln!("{USAGE}");
+            return ExitCode::from(2);
+        }
+        cursor += 2;
+    }
+    match run(output) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("Release assembly failed: {error}");
+            ExitCode::FAILURE
+        }
+    }
+}

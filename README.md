@@ -41,6 +41,7 @@ The pinned reference includes App Engine package 4.0.896; the installed Synapse 
 - `crates/razinux`: device inventory and Naga query diagnostics.
 - `crates/razinux-core`: capability model, settings validation, backend interface, demonstration data and typed intent.
 - `crates/razinux-service`: transactional profile storage and bounded IPC framing; resident IPC remains unfinished.
+- `crates/razinux-dist`: Rust prerelease assembly, dependency notices, native package metadata and provenance.
 - `crates/razinux-setup`: fixed installer-only device-access policy staging and administrator integration.
 - `crates/razinux-gui`: native shell, draft/apply state, theme, original SVG icons and bundled font faces.
 - `docs`: approved design, plans, evidence provenance and compatibility gaps.

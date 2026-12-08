@@ -1,0 +1,11 @@
+[package]
+name = "razinux-dist"
+version.workspace = true
+edition.workspace = true
+rust-version = "1.89"
+license.workspace = true
+publish = false
+
+[dependencies]
+serde_json = "1"
+razinux-setup = { path = "../razinux-setup" }

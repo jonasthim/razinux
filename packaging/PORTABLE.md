@@ -1,0 +1,44 @@
+# Razinux foundation preview
+
+This prerelease contains a Rust desktop demonstration and limited real device diagnostics. **Full Synapse compatibility is unfinished.** The GUI shows fictional sample devices. Device configuration pages and the resident daemon are still being built; the GUI does not write hardware settings.
+
+## Run
+
+Published Linux x86-64 artifacts are built on Ubuntu24.04 with Rust1.95 and require glibc2.39 or newer, X11 or Wayland, libxkbcommon and OpenGL runtime libraries.
+
+From the extracted portable archive:
+
+```sh
+./bin/razinux-gui
+./bin/razinux --help
+```
+
+From a native package, launch `razinux-gui` from the application menu or terminal. Run it as your ordinary desktop user. The Home Tile/List choice is saved locally. Setup checks are explicitly demonstration results and do not inspect the host.
+
+## Install
+
+Install the `.deb` or `.pkg.tar.zst` through your distribution's normal package installer. The package carries the vendor-wide USB HID access policy and configures the root-controlled setup helper. Different administrator overrides are preserved and reported. The policy covers Razer USB HID product IDs; Bluetooth and other transport integration remain in development.
+
+A portable user installation uses that trusted native helper:
+
+```sh
+sh packaging/install.sh
+```
+
+It installs under `~/.local` and requests normal administrator authentication only for the fixed system-access helper. A native package must establish that helper first. Direct archive execution is available for the demonstration. These development packages are unsigned; verify the published SHA-256 sums before installation.
+
+## Diagnostics and limits
+
+`./bin/razinux devices` and `./bin/razinux hid-devices` enumerate OS metadata without sending device reports. A discovered device is not proof of feature support.
+
+The separate `naga-status` command sends getter requests on Naga Pro USB008f/0090 control interfaces. It requires device-node access and does not change settings, pair devices or update firmware. See [device access](docs/device-access.md) before using it.
+
+Mouse/keyboard/headset settings, profiles/macros workflows, host audio processing, integrations, onboard writes, firmware/pairing and complete device coverage are still in development. [The compatibility ledger](docs/parity.md) preserves the full target. Nothing in this preview establishes full hardware parity.
+
+Before1.0, APIs and data formats may change without compatibility adapters. Unreadable user files must be preserved and errors explicit.
+
+## Verify and trace
+
+`SHA256SUMS` beside the downloads verifies the release files. `FILELIST.sha256` verifies extracted portable contents. `release.json` records the exact source revision, target, compiler and support boundary. Third-party licence texts, Rust standard-library copyright notices and their provenance index are in `share/licenses/razinux/third-party`; first-party font notices are under `crates/razinux-gui/assets/fonts`.
+
+Source and issues: [github.com/jonasthim/razinux](https://github.com/jonasthim/razinux). The app is an independent community project and is not made, endorsed or supported by Razer.

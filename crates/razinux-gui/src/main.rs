@@ -22,8 +22,7 @@ impl eframe::App for Desktop {
         }
     }
 }
-fn main() -> eframe::Result {
-    let smoke = std::env::args().skip(1).any(|arg| arg == "--smoke-test");
+fn run(smoke: bool) -> eframe::Result {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size(theme::WINDOW_SIZE)
@@ -45,4 +44,32 @@ fn main() -> eframe::Result {
             }))
         }),
     )
+}
+
+fn main() -> std::process::ExitCode {
+    const USAGE: &str = "Razinux desktop demonstration. Hardware settings controls are not connected yet.\nUsage: razinux-gui [--smoke-test]\n       razinux-gui --help\n       razinux-gui --version";
+    let args: Vec<_> = std::env::args_os().skip(1).collect();
+    let smoke = match args.as_slice() {
+        [] => false,
+        [flag] if flag == "--smoke-test" => true,
+        [flag] if flag == "--help" => {
+            println!("{USAGE}");
+            return std::process::ExitCode::SUCCESS;
+        }
+        [flag] if flag == "--version" => {
+            println!("razinux-gui {}", env!("CARGO_PKG_VERSION"));
+            return std::process::ExitCode::SUCCESS;
+        }
+        _ => {
+            eprintln!("{USAGE}");
+            return std::process::ExitCode::from(2);
+        }
+    };
+    match run(smoke) {
+        Ok(()) => std::process::ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("Could not start Razinux: {error}");
+            std::process::ExitCode::FAILURE
+        }
+    }
 }

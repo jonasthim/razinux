@@ -1,6 +1,6 @@
 # Installer integration
 
-Razinux is in development. There is no verified 1.0 or released binary package yet. The Arch recipe and Debian hooks are source packaging infrastructure; their target-distribution installation acceptance is still required before shipping.
+Razinux is in development. There is no verified1.0. The0.1.0-alpha.1 candidate is a foundation preview. Rust distribution tooling assembles portable, Debian and Arch artifacts; target-distribution installation acceptance is tracked separately from staged assembly and extraction checks.
 
 The native package owns `/usr/bin/razinux-setup`, installs `70-razinux.rules` under `/usr/lib/udev/rules.d`, and runs `razinux-setup install-access` during configuration and upgrades. That fixed Rust helper reuses the packaged rule, reloads udev, triggers hidraw children of Razer USB parents, and waits up to ten seconds for events. It reports refresh failures and retries even when the file is already installed. Removal hooks refresh access after removing the packaged policy. GUI and future user-session service never run as root.
 
@@ -29,4 +29,15 @@ sh packaging/install.sh --binaries "$PWD/target/debug" --destdir "$stage"
 
 The staging root must be an existing empty private absolute directory. This writes the payload under its `usr` subtree, installs no live system rules, invokes no authentication and never runs the GUI or hardware diagnostics. The helper also offers `stage-access --root ABSOLUTE_DIRECTORY` for policy-only packaging. Automated tests use temporary roots and controlled stand-ins for package-hook external commands.
 
-`arch/PKGBUILD` builds a development VCS package with `makepkg`; `arch/razinux.install` performs normal package-manager integration. `debian/postinst` and `postrm` supply the corresponding configure/remove hooks; Debian artifact generation is a later release task. Do not copy hooks from another project or rely on another application's permission package.
+`arch/PKGBUILD` builds a development VCS package with `makepkg`; `arch/razinux.install` performs normal package-manager integration. `debian/postinst` and `postrm` supply the corresponding configure/remove hooks. `razinux-dist` builds the Debian ar/control/data structure and an Arch archive with its package metadata and install hooks. Do not copy hooks from another project or rely on another application's permission package.
+
+## Assemble release candidates
+
+```sh
+cargo fetch --locked --target x86_64-unknown-linux-gnu
+cargo run --locked --release -p razinux-dist
+```
+
+Run at a clean repository root. Required build tools include GNU tar, gzip, zstd, ar and sha256sum. Package validation tests also require pacman, fakeroot and bsdtar (Ubuntu packages pacman-package-manager, fakeroot and libarchive-tools). The production command builds the locked executables itself and consumes Cargo JSON artifact paths, including a custom CARGO_TARGET_DIR. It refuses stale binary versions, non-regular payload files, incomplete dependency notices and existing output names. It never authenticates, installs a native package or changes live permissions. `dist` contains the portable archive, native packages, release manifest and SHA-256 sums. Native package hooks perform access refresh only when a user actually installs the package through the OS package manager.
+
+The VCS recipe assembles a complete candidate during build(), then extracts its native payload during fakeroot package(). Dependency and Rust standard-library notices therefore follow the same path as release packages. Run `makepkg` from `packaging/arch` with its install script present; the initial recipe targets x86_64. No live installer is called under fakeroot.

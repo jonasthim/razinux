@@ -1,9 +1,9 @@
 # Maintainer: Razinux contributors
 pkgname=razinux-git
-pkgver=0.0.0.r0
+pkgver=0.1.0alpha.1.r0
 pkgrel=1
 pkgdesc='Independent Rust configuration app for Razer peripherals (development demo)'
-arch=('x86_64' 'aarch64')
+arch=('x86_64')
 url='https://github.com/jonasthim/razinux'
 license=('MIT')
 depends=('glibc' 'gcc-libs' 'systemd' 'systemd-libs' 'libx11' 'libxkbcommon' 'libxkbcommon-x11' 'wayland' 'libglvnd' 'polkit')
@@ -15,7 +15,10 @@ source=('razinux::git+https://github.com/jonasthim/razinux.git')
 sha256sums=('SKIP')
 pkgver() {
     cd "$srcdir/razinux"
-    printf '0.0.0.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+    local version
+    version=$(awk -F '\"' '/^version = / {print $2; exit}' Cargo.toml)
+    version=${version//-/}
+    printf '%s.r%s.g%s' "$version" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
 }
 prepare() {
     cd "$srcdir/razinux"
@@ -23,7 +26,8 @@ prepare() {
 }
 build() {
     cd "$srcdir/razinux"
-    cargo build --frozen --release --workspace
+    cargo build --frozen --release -p razinux-dist
+    ./target/release/razinux-dist
 }
 check() {
     cd "$srcdir/razinux"
@@ -31,5 +35,10 @@ check() {
 }
 package() {
     cd "$srcdir/razinux"
-    sh packaging/install.sh --binaries "$srcdir/razinux/target/release" --destdir "$pkgdir"
+    local archive
+    archive=(dist/razinux-*-x86_64.pkg.tar.zst)
+    [[ ${#archive[@]} == 1 && -f ${archive[0]} ]] || return 1
+    bsdtar --exclude=.PKGINFO --exclude=.INSTALL -xf "${archive[0]}" -C "$pkgdir"
+    test -f "$pkgdir/usr/share/licenses/razinux/third-party/index.json"
+    test -f "$pkgdir/usr/share/licenses/razinux/third-party/rust-standard-library/COPYRIGHT-library.html"
 }

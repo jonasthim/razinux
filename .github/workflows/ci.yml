@@ -2,14 +2,13 @@ name: Rust checks
 on:
   push:
     branches: [main]
-    tags: ['v*']
   pull_request:
 permissions:
   contents: read
 jobs:
   linux:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       CARGO_BUILD_JOBS: 2
       CARGO_TERM_COLOR: always
@@ -24,10 +23,46 @@ jobs:
       - name: Native build and display dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y pkg-config libudev-dev libx11-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libgl1-mesa-dev xvfb xauth
+          sudo apt-get install -y pkg-config libudev-dev libx11-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libgl1-mesa-dev xvfb xauth binutils zstd libarchive-tools pacman-package-manager fakeroot
+      - run: cargo fetch --locked --target x86_64-unknown-linux-gnu
       - run: cargo fmt --all -- --check
       - run: cargo clippy --locked --workspace --all-targets -- -D warnings
       - run: cargo test --locked --workspace
       - run: cargo build --locked --workspace
       - name: Native desktop smoke test without hardware
         run: xvfb-run -a -s '-screen 0 1600x1000x24' ./target/debug/razinux-gui --smoke-test
+      - name: Build and assemble exact-source candidates without installation
+        run: |
+          export RUSTFLAGS="--remap-path-prefix=${GITHUB_WORKSPACE}=. --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo"
+          ./target/debug/razinux-dist
+      - name: Validate extracted artifacts as an ordinary user
+        run: |
+          set -euo pipefail
+          (cd dist && sha256sum -c SHA256SUMS)
+          release_version=$(./target/debug/razinux-dist --version | cut -d ' ' -f 2)
+          release_root="razinux-${release_version}-x86_64-unknown-linux-gnu"
+          release_test=$(mktemp -d)
+          tar -xzf "dist/${release_root}.tar.gz" -C "$release_test"
+          (cd "$release_test/$release_root" && sha256sum -c FILELIST.sha256)
+          for binary in razinux razinux-gui razinux-setup; do
+            "$release_test/$release_root/bin/$binary" --version
+            "$release_test/$release_root/bin/$binary" --help
+            readelf -h "$release_test/$release_root/bin/$binary" | grep 'Advanced Micro Devices X86-64'
+            if ldd "$release_test/$release_root/bin/$binary" | grep 'not found'; then exit 1; fi
+          done
+          XDG_CONFIG_HOME="$release_test/config" XDG_DATA_HOME="$release_test/data" xvfb-run -a -s '-screen 0 1600x1000x24' "$release_test/$release_root/bin/razinux-gui" --smoke-test
+          release_stage=$(mktemp -d)
+          sh "$release_test/$release_root/packaging/install.sh" --destdir "$release_stage"
+          test -f "$release_stage/usr/lib/udev/rules.d/70-razinux.rules"
+          test -f "$release_stage/usr/share/licenses/razinux/third-party/index.json"
+          dpkg-deb --info dist/*.deb
+          dpkg-deb --contents dist/*.deb
+          bsdtar -tf dist/*.pkg.tar.zst
+          LC_ALL=C pacman -Qip dist/*.pkg.tar.zst
+      - name: Retain verified candidate artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: razinux-linux-x86_64-${{ github.run_attempt }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 14

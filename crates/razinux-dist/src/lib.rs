@@ -1,0 +1,461 @@
+#![forbid(unsafe_code)]
+//! Release assembly only: no installation, authentication or device operations.
+use serde_json::{Value, json};
+use std::{
+    fs,
+    io::{self, Write},
+    os::unix::fs::PermissionsExt,
+    path::{Component, Path, PathBuf},
+    process::{Command, Stdio},
+    sync::atomic::{AtomicU64, Ordering},
+};
+pub mod notices;
+pub mod toolchain;
+const BINARIES: [&str; 3] = ["razinux", "razinux-gui", "razinux-setup"];
+const PAYLOAD: [&str; 12] = [
+    "LICENSE",
+    "README.md",
+    "CHANGELOG.md",
+    "Cargo.lock",
+    "docs/device-access.md",
+    "docs/parity.md",
+    "docs/releases.md",
+    "packaging/install.sh",
+    "packaging/razinux.desktop",
+    "docs/design/assets/logo.svg",
+    "crates/razinux-gui/assets/fonts/inter-OFL.txt",
+    "crates/razinux-gui/assets/fonts/spacegrotesk-OFL.txt",
+];
+static NEXT: AtomicU64 = AtomicU64::new(0);
+pub struct Build {
+    pub source: PathBuf,
+    pub binaries: PathBuf,
+    pub output: PathBuf,
+    pub revision: String,
+    pub target: String,
+    pub epoch: u64,
+    pub metadata: Value,
+    pub toolchain: toolchain::Toolchain,
+}
+struct Scratch(PathBuf);
+impl Scratch {
+    fn create(path: PathBuf) -> io::Result<Self> {
+        use std::os::unix::fs::DirBuilderExt;
+        fs::DirBuilder::new().mode(0o700).create(&path)?;
+        Ok(Self(path))
+    }
+}
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+pub(crate) fn fail(text: impl std::fmt::Display) -> io::Error {
+    io::Error::other(text.to_string())
+}
+pub(crate) fn relative(path: &Path) -> io::Result<()> {
+    if path.as_os_str().is_empty()
+        || path
+            .components()
+            .any(|c| !matches!(c, Component::Normal(_)))
+        || path
+            .to_str()
+            .is_none_or(|s| s.chars().any(|c| c.is_control() || c == '\\'))
+    {
+        return Err(fail("payload paths must be normal relative UTF-8 paths"));
+    }
+    Ok(())
+}
+pub(crate) fn regular(path: &Path) -> io::Result<()> {
+    if !fs::symlink_metadata(path)?.file_type().is_file() {
+        return Err(fail(format!(
+            "refusing non-regular payload file: {}",
+            path.display()
+        )));
+    }
+    Ok(())
+}
+pub(crate) fn write(path: &Path, bytes: &[u8], mode: u32) -> io::Result<()> {
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    let mut file = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(path)?;
+    file.write_all(bytes)?;
+    file.set_permissions(fs::Permissions::from_mode(mode))?;
+    Ok(())
+}
+pub(crate) fn copy(from: &Path, to: &Path, mode: u32) -> io::Result<()> {
+    regular(from)?;
+    write(to, &fs::read(from)?, mode)
+}
+pub(crate) fn checksum(path: &Path) -> io::Result<String> {
+    let out = Command::new("sha256sum").arg("--").arg(path).output()?;
+    if !out.status.success() {
+        return Err(fail("sha256sum failed"));
+    }
+    let text = String::from_utf8(out.stdout).map_err(fail)?;
+    let hash = text.split_whitespace().next().unwrap_or("");
+    if hash.len() != 64 || !hash.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err(fail("invalid sha256sum output"));
+    }
+    Ok(hash.into())
+}
+fn files(root: &Path) -> io::Result<Vec<PathBuf>> {
+    fn walk(base: &Path, root: &Path, out: &mut Vec<PathBuf>) -> io::Result<()> {
+        for entry in fs::read_dir(root)? {
+            let entry = entry?;
+            let kind = entry.file_type()?;
+            if kind.is_symlink() {
+                return Err(fail("symlinks are not permitted in release payloads"));
+            }
+            if kind.is_dir() {
+                walk(base, &entry.path(), out)?;
+            } else if kind.is_file() {
+                let p = entry.path().strip_prefix(base).map_err(fail)?.to_owned();
+                relative(&p)?;
+                out.push(p);
+            } else {
+                return Err(fail("special file in release payload"));
+            }
+        }
+        Ok(())
+    }
+    let mut paths = vec![];
+    walk(root, root, &mut paths)?;
+    paths.sort();
+    Ok(paths)
+}
+fn hashes(root: &Path, names: &[PathBuf]) -> io::Result<Vec<u8>> {
+    let mut text = String::new();
+    for name in names {
+        relative(name)?;
+        text.push_str(&format!(
+            "{}  {}\n",
+            checksum(&root.join(name))?,
+            name.display()
+        ));
+    }
+    Ok(text.into_bytes())
+}
+fn archive(root: &Path, entries: &[&str], output: &Path, epoch: u64, zstd: bool) -> io::Result<()> {
+    let mut tar = Command::new("tar")
+        .args([
+            "--sort=name",
+            "--format=gnu",
+            "--owner=0",
+            "--group=0",
+            "--numeric-owner",
+            "--mode=u=rwX,go=rX",
+        ])
+        .arg(format!("--mtime=@{epoch}"))
+        .args(["-c", "-C"])
+        .arg(root)
+        .arg("--")
+        .args(entries)
+        .stdout(Stdio::piped())
+        .spawn()?;
+    let mut compressor = if zstd {
+        let mut c = Command::new("zstd");
+        c.args(["-q", "-T1", "-10"]);
+        c
+    } else {
+        let mut c = Command::new("gzip");
+        c.arg("-n");
+        c
+    };
+    let destination = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(output)?;
+    destination.set_permissions(fs::Permissions::from_mode(0o644))?;
+    let status = compressor
+        .stdin(Stdio::from(
+            tar.stdout
+                .take()
+                .ok_or_else(|| fail("tar output unavailable"))?,
+        ))
+        .stdout(Stdio::from(destination))
+        .status();
+    drop(compressor);
+    if status.is_err() {
+        let _ = tar.kill();
+    }
+    let tar_status = tar.wait()?;
+    if !status?.success() || !tar_status.success() {
+        return Err(fail("archive compression failed"));
+    }
+    Ok(())
+}
+fn copy_tree(from: &Path, to: &Path) -> io::Result<()> {
+    for name in files(from)? {
+        let source = from.join(&name);
+        let mode = if fs::metadata(&source)?.permissions().mode() & 0o111 != 0 {
+            0o755
+        } else {
+            0o644
+        };
+        copy(&source, &to.join(name), mode)?;
+    }
+    Ok(())
+}
+fn native_payload(portable: &Path, native: &Path) -> io::Result<()> {
+    fs::create_dir(native)?;
+    for binary in BINARIES {
+        copy(
+            &portable.join("bin").join(binary),
+            &native.join("usr/bin").join(binary),
+            0o755,
+        )?;
+    }
+    copy(
+        &portable.join("packaging/razinux.desktop"),
+        &native.join("usr/share/applications/razinux.desktop"),
+        0o644,
+    )?;
+    copy(
+        &portable.join("docs/design/assets/logo.svg"),
+        &native.join("usr/share/icons/hicolor/scalable/apps/razinux.svg"),
+        0o644,
+    )?;
+    copy(
+        &portable.join("LICENSE"),
+        &native.join("usr/share/licenses/razinux/LICENSE"),
+        0o644,
+    )?;
+    for name in [
+        "inter-OFL.txt",
+        "spacegrotesk-OFL.txt",
+        "jetbrainsmono-OFL.txt",
+    ] {
+        copy(
+            &portable.join("crates/razinux-gui/assets/fonts").join(name),
+            &native.join("usr/share/licenses/razinux").join(name),
+            0o644,
+        )?;
+    }
+    copy_tree(
+        &portable.join("share/licenses/razinux/third-party"),
+        &native.join("usr/share/licenses/razinux/third-party"),
+    )?;
+    for name in ["README.md", "release.json"] {
+        copy(
+            &portable.join(name),
+            &native.join("usr/share/doc/razinux").join(name),
+            0o644,
+        )?;
+    }
+    razinux_setup::stage_access(native)?;
+    Ok(())
+}
+pub fn build(input: &Build) -> io::Result<Vec<PathBuf>> {
+    let version = env!("CARGO_PKG_VERSION");
+    if !version.starts_with("0.") || !version.contains('-') {
+        return Err(fail(
+            "this foundation pipeline publishes prereleases only; stable release requires verified parity acceptance",
+        ));
+    }
+    if input.revision.len() != 40
+        || !input.revision.bytes().all(|b| b.is_ascii_hexdigit())
+        || input.epoch == 0
+    {
+        return Err(fail("invalid source provenance"));
+    }
+    let (deb_arch, arch) = match input.target.as_str() {
+        "x86_64-unknown-linux-gnu" => ("amd64", "x86_64"),
+        _ => return Err(fail("unverified release target")),
+    };
+    for name in BINARIES {
+        let path = input.binaries.join(name);
+        regular(&path)?;
+        let output = Command::new(&path)
+            .arg("--version")
+            .env_remove("DISPLAY")
+            .env_remove("WAYLAND_DISPLAY")
+            .output()?;
+        if !output.status.success() || output.stdout != format!("{name} {version}\n").as_bytes() {
+            return Err(fail(format!("{name} version does not match {version}")));
+        }
+    }
+    fs::create_dir_all(&input.output)?;
+    if fs::symlink_metadata(&input.output)?
+        .file_type()
+        .is_symlink()
+    {
+        return Err(fail("output directory must not be a symlink"));
+    }
+    let scratch = Scratch::create(input.output.join(format!(
+        ".razinux-dist-{}-{}",
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::Relaxed)
+    )))?;
+    let stem = format!("razinux-{version}-{}", input.target);
+    let portable = scratch.0.join(&stem);
+    fs::create_dir(&portable)?;
+    for path in PAYLOAD
+        .into_iter()
+        .chain(["crates/razinux-gui/assets/fonts/jetbrainsmono-OFL.txt"])
+    {
+        let source_path = if path == "README.md" {
+            "packaging/PORTABLE.md"
+        } else {
+            path
+        };
+        copy(
+            &input.source.join(source_path),
+            &portable.join(path),
+            if path.ends_with(".sh") { 0o755 } else { 0o644 },
+        )?;
+    }
+    for name in BINARIES {
+        copy(
+            &input.binaries.join(name),
+            &portable.join("bin").join(name),
+            0o755,
+        )?;
+    }
+    let count = notices::collect(
+        &input.source,
+        &portable.join("share/licenses/razinux/third-party"),
+        &input.metadata,
+    )?;
+    input
+        .toolchain
+        .collect(&portable.join("share/licenses/razinux/third-party"))?;
+    let deb_version = version.replacen('-', "~", 1);
+    let arch_version = version.replace('-', "");
+    let manifest = json!({"version":version,"revision":input.revision,"target":input.target,"source_date_epoch":input.epoch,"source_url":format!("https://github.com/jonasthim/razinux/tree/{}",input.revision),"full_synapse_compatibility":false,"gui_backend":"demonstration","hardware_settings_writes":false,"implemented":["Razer USB/HID metadata discovery","Naga Pro 008f/0090 getter diagnostic","Home tile/list/empty/setup demonstration","installer USB access integration"],"rustc":input.toolchain.version,"third_party_packages":count,"deb_version":deb_version,"arch_version":format!("{arch_version}-1"),"limitations":"Device settings pages, resident daemon, other device protocols, firmware/pairing and full feature parity remain in development. See docs/parity.md."});
+    let manifest_bytes = serde_json::to_vec_pretty(&manifest).map_err(fail)?;
+    write(&portable.join("release.json"), &manifest_bytes, 0o644)?;
+    write(
+        &portable.join("FILELIST.sha256"),
+        &hashes(&portable, &files(&portable)?)?,
+        0o644,
+    )?;
+    let outbox = scratch.0.join("artifacts");
+    fs::create_dir(&outbox)?;
+    let archive_name = format!("{stem}.tar.gz");
+    archive(
+        &scratch.0,
+        &[&stem],
+        &outbox.join(&archive_name),
+        input.epoch,
+        false,
+    )?;
+    let native = scratch.0.join("native");
+    native_payload(&portable, &native)?;
+    let debdir = scratch.0.join("deb");
+    fs::create_dir(&debdir)?;
+    let control = scratch.0.join("control");
+    fs::create_dir(&control)?;
+    let text = format!(
+        "Package: razinux\nVersion: {deb_version}\nSection: utils\nPriority: optional\nArchitecture: {deb_arch}\nMaintainer: Razinux contributors\nHomepage: https://github.com/jonasthim/razinux\nDepends: libc6 (>= 2.39), libgcc-s1, libx11-6, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libgl1, udev, pkexec\nDescription: Independent Razer configuration foundation preview\n Demo GUI and limited Naga Pro getter diagnostics; full compatibility unfinished.\n"
+    );
+    write(&control.join("control"), text.as_bytes(), 0o644)?;
+    for hook in ["postinst", "postrm"] {
+        copy(
+            &input.source.join("packaging/debian").join(hook),
+            &control.join(hook),
+            0o755,
+        )?;
+    }
+    archive(
+        &control,
+        &["."],
+        &debdir.join("control.tar.gz"),
+        input.epoch,
+        false,
+    )?;
+    archive(
+        &native,
+        &["usr"],
+        &debdir.join("data.tar.gz"),
+        input.epoch,
+        false,
+    )?;
+    write(&debdir.join("debian-binary"), b"2.0\n", 0o644)?;
+    let deb_name = format!("razinux_{version}_{deb_arch}.deb");
+    let result = Command::new("ar")
+        .arg("crD")
+        .arg(outbox.join(&deb_name))
+        .args(["debian-binary", "control.tar.gz", "data.tar.gz"])
+        .current_dir(&debdir)
+        .status()?;
+    if !result.success() {
+        return Err(fail("Debian ar assembly failed"));
+    }
+    let pkginfo = format!(
+        "pkgname = razinux\npkgbase = razinux\npkgver = {arch_version}-1\npkgdesc = Independent Razer configuration foundation preview\nurl = https://github.com/jonasthim/razinux\nbuilddate = {}\npackager = Razinux contributors\nsize = {}\narch = {arch}\nlicense = MIT\nconflict = razinux-git\ndepend = glibc>=2.39\ndepend = gcc-libs\ndepend = systemd\ndepend = systemd-libs\ndepend = libx11\ndepend = libxkbcommon\ndepend = libxkbcommon-x11\ndepend = wayland\ndepend = libglvnd\ndepend = polkit\n",
+        input.epoch,
+        files(&native)?
+            .iter()
+            .map(|p| fs::metadata(native.join(p)).map(|m| m.len()))
+            .collect::<io::Result<Vec<_>>>()?
+            .iter()
+            .sum::<u64>()
+    );
+    write(&native.join(".PKGINFO"), pkginfo.as_bytes(), 0o644)?;
+    copy(
+        &input.source.join("packaging/arch/razinux.install"),
+        &native.join(".INSTALL"),
+        0o644,
+    )?;
+    let arch_name = format!("razinux-{arch_version}-1-{arch}.pkg.tar.zst");
+    archive(
+        &native,
+        &[".PKGINFO", ".INSTALL", "usr"],
+        &outbox.join(&arch_name),
+        input.epoch,
+        true,
+    )?;
+    write(&outbox.join("release.json"), &manifest_bytes, 0o644)?;
+    let mut names = vec![
+        PathBuf::from(archive_name),
+        deb_name.into(),
+        arch_name.into(),
+        "release.json".into(),
+    ];
+    write(&outbox.join("SHA256SUMS"), &hashes(&outbox, &names)?, 0o644)?;
+    names.push("SHA256SUMS".into());
+    for name in &names {
+        if input.output.join(name).symlink_metadata().is_ok() {
+            return Err(fail(
+                "release artifact already exists; refusing to replace it",
+            ));
+        }
+    }
+    let mut published = vec![];
+    for name in names {
+        let path = input.output.join(&name);
+        if let Err(error) = fs::hard_link(outbox.join(name), &path) {
+            for p in published {
+                let _ = fs::remove_file(p);
+            }
+            return Err(error);
+        }
+        published.push(path);
+    }
+    Ok(published)
+}
+
+#[cfg(test)]
+mod scratch_test {
+    use super::*;
+    #[test]
+    fn failed_exclusive_creation_preserves_the_existing_directory() {
+        let parent =
+            std::env::temp_dir().join(format!("razinux-scratch-regression-{}", std::process::id()));
+        fs::create_dir(&parent).unwrap();
+        let path = parent.join("existing");
+        fs::create_dir(&path).unwrap();
+        fs::write(path.join("sentinel"), "preserve").unwrap();
+        assert!(Scratch::create(path.clone()).is_err());
+        assert_eq!(
+            fs::read_to_string(path.join("sentinel")).unwrap(),
+            "preserve"
+        );
+        fs::remove_dir_all(parent).unwrap();
+    }
+}

@@ -1,0 +1,406 @@
+use razinux_dist::{Build, build, notices};
+use serde_json::json;
+use std::{
+    fs,
+    os::unix::fs::{PermissionsExt, symlink},
+    path::{Path, PathBuf},
+    process::Command,
+    sync::atomic::{AtomicU64, Ordering},
+};
+static NEXT: AtomicU64 = AtomicU64::new(0);
+struct Temp(PathBuf);
+impl Temp {
+    fn new() -> Self {
+        let p = std::env::temp_dir().join(format!(
+            "razinux-dist-test-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        fs::create_dir(&p).unwrap();
+        Self(p)
+    }
+}
+impl Drop for Temp {
+    fn drop(&mut self) {
+        fs::remove_dir_all(&self.0).unwrap();
+    }
+}
+fn source() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()
+        .unwrap()
+}
+fn fixture(t: &Temp) -> Build {
+    let binaries = t.0.join("bin");
+    fs::create_dir(&binaries).unwrap();
+    for name in ["razinux", "razinux-gui", "razinux-setup"] {
+        let p = binaries.join(name);
+        fs::write(
+            &p,
+            format!(
+                "#!/bin/sh\nprintf '%s\\n' '{name} {}'\n",
+                env!("CARGO_PKG_VERSION")
+            ),
+        )
+        .unwrap();
+        fs::set_permissions(&p, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    let package = t.0.join("dependency");
+    fs::create_dir(&package).unwrap();
+    fs::write(
+        package.join("Cargo.toml"),
+        "[package]\nname='fixture-dependency'\nversion='1.0.0'\n",
+    )
+    .unwrap();
+    fs::write(
+        package.join("LICENSE-MIT"),
+        "Copyright Fixture Author\nPermission notice retained verbatim.\n",
+    )
+    .unwrap();
+    Build {
+        source: source(),
+        binaries,
+        output: t.0.join("out"),
+        revision: "0123456789abcdef0123456789abcdef01234567".into(),
+        target: "x86_64-unknown-linux-gnu".into(),
+        epoch: 1796760000,
+        toolchain: razinux_dist::toolchain::Toolchain::installed().unwrap(),
+        metadata: json!({"packages":[{"name":"fixture-dependency","version":"1.0.0","source":"registry+https://github.com/rust-lang/crates.io-index","manifest_path":package.join("Cargo.toml"),"license":"MIT","authors":["Fixture Author"],"repository":"https://example.com/fixture"}]}),
+    }
+}
+fn run(cmd: &str, args: &[&str], cwd: &Path) -> String {
+    let o = Command::new(cmd)
+        .args(args)
+        .current_dir(cwd)
+        .env("LC_ALL", "C")
+        .output()
+        .unwrap();
+    assert!(
+        o.status.success(),
+        "{cmd}: {}",
+        String::from_utf8_lossy(&o.stderr)
+    );
+    String::from_utf8(o.stdout).unwrap()
+}
+// Pins licence selection semantics: OR permits an allowed choice; AND must satisfy every part.
+#[test]
+fn licence_policy_handles_boolean_spdx_and_rejects_restricted_only_or_invalid_expressions() {
+    for text in [
+        "MIT OR Apache-2.0",
+        "(MIT OR Apache-2.0) AND OFL-1.1 AND Ubuntu-font-1.0",
+        "Apache-2.0 OR GPL-2.0-only",
+        "Apache-2.0 WITH LLVM-exception",
+        "MIT/Apache-2.0",
+    ] {
+        assert!(notices::allowed_expression(text), "rejected {text}");
+    }
+    for text in [
+        "GPL-2.0-only",
+        "MIT AND GPL-2.0-only",
+        "MIT OR",
+        "",
+        "(MIT",
+        "MIT WITH unknown-exception",
+    ] {
+        assert!(!notices::allowed_expression(text), "accepted {text}");
+    }
+}
+// Exercises actual tar/deb/Arch archives and checksum verification, never package installation.
+#[test]
+fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
+    let t = Temp::new();
+    let config = fixture(&t);
+    let artifacts = build(&config).unwrap();
+    assert_eq!(artifacts.len(), 5);
+    let archive = config.output.join(format!(
+        "razinux-{}-x86_64-unknown-linux-gnu.tar.gz",
+        env!("CARGO_PKG_VERSION")
+    ));
+    let extracted = t.0.join("extract");
+    fs::create_dir(&extracted).unwrap();
+    run(
+        "tar",
+        &[
+            "-xzf",
+            archive.to_str().unwrap(),
+            "-C",
+            extracted.to_str().unwrap(),
+        ],
+        &t.0,
+    );
+    let root = extracted.join(format!(
+        "razinux-{}-x86_64-unknown-linux-gnu",
+        env!("CARGO_PKG_VERSION")
+    ));
+    assert!(root.join("bin/razinux-gui").is_file());
+    assert!(root.join("packaging/install.sh").is_file());
+    assert!(
+        root.join("crates/razinux-gui/assets/fonts/inter-OFL.txt")
+            .is_file()
+    );
+    assert_eq!(
+        fs::read_to_string(
+            root.join("share/licenses/razinux/third-party/fixture-dependency-1.0.0/LICENSE-MIT")
+        )
+        .unwrap(),
+        "Copyright Fixture Author\nPermission notice retained verbatim.\n"
+    );
+    let manifest: serde_json::Value =
+        serde_json::from_slice(&fs::read(root.join("release.json")).unwrap()).unwrap();
+    assert_eq!(manifest["full_synapse_compatibility"], false);
+    assert_eq!(manifest["revision"], config.revision);
+    assert_eq!(manifest["gui_backend"], "demonstration");
+    assert!(!root.join(".analysis").exists());
+    run("sha256sum", &["-c", "FILELIST.sha256"], &root);
+    run("sha256sum", &["-c", "SHA256SUMS"], &config.output);
+    let installed = t.0.join("installed");
+    fs::create_dir(&installed).unwrap();
+    run(
+        "sh",
+        &[
+            "packaging/install.sh",
+            "--destdir",
+            installed.to_str().unwrap(),
+        ],
+        &root,
+    );
+    assert!(
+        installed
+            .join("usr/share/licenses/razinux/third-party/fixture-dependency-1.0.0/LICENSE-MIT")
+            .is_file(),
+        "portable installer omitted dependency notices"
+    );
+    let deb = artifacts
+        .iter()
+        .find(|p| p.extension().is_some_and(|s| s == "deb"))
+        .unwrap();
+    let debdir = t.0.join("deb");
+    fs::create_dir(&debdir).unwrap();
+    run("ar", &["x", deb.to_str().unwrap()], &debdir);
+    assert_eq!(
+        fs::read_to_string(debdir.join("debian-binary")).unwrap(),
+        "2.0\n"
+    );
+    run("tar", &["-xzf", "data.tar.gz"], &debdir);
+    run("tar", &["-xzf", "control.tar.gz"], &debdir);
+    assert!(
+        debdir
+            .join("usr/lib/udev/rules.d/70-razinux.rules")
+            .is_file()
+    );
+    assert!(
+        fs::read_to_string(debdir.join("postinst"))
+            .unwrap()
+            .contains("install-access")
+    );
+    assert_eq!(
+        fs::metadata(debdir.join("usr/bin/razinux-gui"))
+            .unwrap()
+            .permissions()
+            .mode()
+            & 0o777,
+        0o755
+    );
+    let arch = artifacts
+        .iter()
+        .find(|p| p.to_string_lossy().ends_with(".pkg.tar.zst"))
+        .unwrap();
+    let archdir = t.0.join("arch");
+    fs::create_dir(&archdir).unwrap();
+    run("tar", &["--zstd", "-xf", arch.to_str().unwrap()], &archdir);
+    assert!(archdir.join(".PKGINFO").is_file());
+    assert!(archdir.join(".INSTALL").is_file());
+    assert!(
+        archdir
+            .join("usr/lib/udev/rules.d/70-razinux.rules")
+            .is_file()
+    );
+}
+#[test]
+fn rejects_mismatched_binary_versions() {
+    let t = Temp::new();
+    let config = fixture(&t);
+    fs::write(
+        config.binaries.join("razinux-gui"),
+        "#!/bin/sh\necho razinux-gui 99.0.0\n",
+    )
+    .unwrap();
+    assert!(build(&config).is_err());
+}
+#[test]
+fn rejects_symlinked_binaries() {
+    let t = Temp::new();
+    let config = fixture(&t);
+    let binary = config.binaries.join("razinux-gui");
+    fs::remove_file(&binary).unwrap();
+    symlink(config.binaries.join("razinux"), binary).unwrap();
+    assert!(build(&config).is_err());
+}
+#[test]
+fn existing_artifacts_are_preserved_on_a_repeated_build() {
+    let t = Temp::new();
+    let config = fixture(&t);
+    fs::create_dir(&config.output).unwrap();
+    let file = config.output.join(format!(
+        "razinux-{}-x86_64-unknown-linux-gnu.tar.gz",
+        env!("CARGO_PKG_VERSION")
+    ));
+    fs::write(&file, "preserve release").unwrap();
+    assert!(build(&config).is_err());
+    assert_eq!(fs::read_to_string(file).unwrap(), "preserve release");
+    assert_eq!(fs::read_dir(&config.output).unwrap().count(), 1);
+}
+#[test]
+fn equivalent_inputs_build_identical_archives_across_directories() {
+    let a = Temp::new();
+    let b = Temp::new();
+    let left = build(&fixture(&a)).unwrap();
+    let right = build(&fixture(&b)).unwrap();
+    for (a, b) in left.iter().zip(right) {
+        assert_eq!(a.file_name(), b.file_name());
+        assert_eq!(
+            fs::read(a).unwrap(),
+            fs::read(b).unwrap(),
+            "non-reproducible {}",
+            a.display()
+        );
+    }
+}
+#[test]
+fn arch_package_is_accepted_by_pacman_with_an_install_script() {
+    let t = Temp::new();
+    let artifacts = build(&fixture(&t)).unwrap();
+    let arch = artifacts
+        .iter()
+        .find(|p| p.to_string_lossy().ends_with(".pkg.tar.zst"))
+        .unwrap();
+    let info = run("pacman", &["-Qip", arch.to_str().unwrap()], &t.0);
+    assert!(info.contains("Install Script"));
+    assert!(info.contains("Yes"));
+}
+#[test]
+fn download_names_need_no_github_filename_rewriting() {
+    let t = Temp::new();
+    for path in build(&fixture(&t)).unwrap() {
+        let name = path.file_name().unwrap().to_str().unwrap();
+        assert!(
+            name.bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b)),
+            "unsafe download name {name}"
+        );
+    }
+}
+#[test]
+fn vcs_package_staging_under_fakeroot_retains_dependency_notices() {
+    let t = Temp::new();
+    let artifacts = build(&fixture(&t)).unwrap();
+    let arch = artifacts
+        .iter()
+        .find(|p| p.to_string_lossy().ends_with(".pkg.tar.zst"))
+        .unwrap();
+    let checkout = t.0.join("src/razinux");
+    fs::create_dir_all(checkout.join("dist")).unwrap();
+    fs::create_dir(checkout.join("packaging")).unwrap();
+    fs::copy(
+        source().join("packaging/install.sh"),
+        checkout.join("packaging/install.sh"),
+    )
+    .unwrap();
+    fs::copy(arch, checkout.join("dist").join(arch.file_name().unwrap())).unwrap();
+    let staged = t.0.join("pkg");
+    fs::create_dir(&staged).unwrap();
+    let output = Command::new("fakeroot")
+        .args([
+            "--",
+            "bash",
+            "-c",
+            "source \"$1\"; srcdir=$2; pkgdir=$3; package",
+            "recipe-test",
+        ])
+        .arg(source().join("packaging/arch/PKGBUILD"))
+        .arg(t.0.join("src"))
+        .arg(&staged)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(
+        staged
+            .join("usr/share/licenses/razinux/third-party/index.json")
+            .is_file()
+    );
+    assert!(!staged.join(".PKGINFO").exists());
+}
+#[test]
+fn statically_linked_rust_library_notices_are_included() {
+    let t = Temp::new();
+    let config = fixture(&t);
+    let artifacts = build(&config).unwrap();
+    let archive = artifacts
+        .iter()
+        .find(|p| p.to_string_lossy().ends_with(".tar.gz"))
+        .unwrap();
+    let names = run("tar", &["-tzf", archive.to_str().unwrap()], &t.0);
+    assert!(names.contains("third-party/rust-standard-library/COPYRIGHT-library.html"));
+}
+
+#[test]
+fn missing_licence_text_is_a_release_error() {
+    let t = Temp::new();
+    let config = fixture(&t);
+    fs::remove_file(t.0.join("dependency/LICENSE-MIT")).unwrap();
+    assert!(build(&config).is_err());
+}
+
+#[test]
+fn resolved_target_dependencies_all_have_real_notices_including_font_and_upstream_fallbacks() {
+    let t = Temp::new();
+    let root = source();
+    let result = Command::new("cargo")
+        .args([
+            "metadata",
+            "--offline",
+            "--locked",
+            "--format-version",
+            "1",
+            "--filter-platform",
+            "x86_64-unknown-linux-gnu",
+        ])
+        .current_dir(&root)
+        .output()
+        .unwrap();
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    let metadata: serde_json::Value = serde_json::from_slice(&result.stdout).unwrap();
+    let expected = metadata["packages"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|p| !p["source"].is_null())
+        .count();
+    let count = notices::collect(&root, &t.0.join("notices"), &metadata).unwrap();
+    assert_eq!(count, expected);
+    let index: serde_json::Value =
+        serde_json::from_slice(&fs::read(t.0.join("notices/index.json")).unwrap()).unwrap();
+    assert_eq!(index.as_array().unwrap().len(), expected);
+    for name in ["epaint_default_fonts", "eframe", "basic-udev"] {
+        let package = index
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|p| p["name"] == name)
+            .unwrap();
+        assert!(!package["files"].as_array().unwrap().is_empty());
+    }
+    assert!(
+        t.0.join("notices/epaint_default_fonts-0.38.0/fonts/UFL.txt")
+            .is_file()
+    );
+}

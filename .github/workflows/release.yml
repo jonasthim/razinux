@@ -1,0 +1,45 @@
+name: Publish verified prerelease
+on:
+  push:
+    tags: ['v0.*-*']
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Download successful main CI artifacts for this exact commit
+        run: |
+          set -euo pipefail
+          release_commit=$(git rev-parse HEAD)
+          release_snapshot=$(gh run list --workflow ci.yml --commit "$release_commit" --event push --status success --json databaseId,attempt,headBranch --jq '[.[] | select(.headBranch == "main")][0] | [.databaseId, .attempt] | @tsv')
+          read -r release_run release_attempt <<< "$release_snapshot"
+          [[ "$release_run" =~ ^[0-9]+$ && "$release_attempt" =~ ^[0-9]+$ ]] || { echo 'No successful main CI attempt exists for this commit.' >&2; exit 1; }
+          gh run download "$release_run" --name "razinux-linux-x86_64-$release_attempt" --dir artifacts
+          (cd artifacts && sha256sum -c SHA256SUMS)
+          python3 - "$release_commit" "$RELEASE_TAG" <<'PY'
+          import json, pathlib, sys, tomllib
+          manifest = json.loads(pathlib.Path('artifacts/release.json').read_text())
+          version = tomllib.loads(pathlib.Path('Cargo.toml').read_text())['workspace']['package']['version']
+          assert manifest['revision'] == sys.argv[1]
+          assert sys.argv[2] == 'v' + version == 'v' + manifest['version']
+          assert version.startswith('0.') and '-' in version
+          assert manifest['full_synapse_compatibility'] is False
+          assert manifest['gui_backend'] == 'demonstration'
+          assert manifest['hardware_settings_writes'] is False
+          assert manifest['target'] == 'x86_64-unknown-linux-gnu'
+          PY
+      - name: Publish explicitly labelled prerelease
+        run: |
+          gh release create "$RELEASE_TAG" artifacts/* --verify-tag --prerelease --title "Razinux $RELEASE_TAG — foundation preview" --notes-file CHANGELOG.md

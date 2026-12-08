@@ -60,4 +60,8 @@ install -m 0644 "$source_root/LICENSE" "$prefix/share/licenses/razinux/LICENSE"
 for notice in inter-OFL.txt spacegrotesk-OFL.txt jetbrainsmono-OFL.txt; do
     install -m 0644 "$source_root/crates/razinux-gui/assets/fonts/$notice" "$prefix/share/licenses/razinux/$notice"
 done
+if [ -d "$source_root/share/licenses/razinux/third-party" ]; then
+    install -d "$prefix/share/licenses/razinux/third-party"
+    cp -R "$source_root/share/licenses/razinux/third-party/." "$prefix/share/licenses/razinux/third-party/"
+fi
 printf 'Razinux installed in %s\n' "$prefix"

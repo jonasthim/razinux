@@ -1,0 +1,16 @@
+# Changelog
+
+## 0.1.0-alpha.1 — foundation preview
+
+This prerelease is an early development preview, **not full Synapse compatibility or a finished device-control app**.
+
+- Rust native desktop with the supplied original theme, artwork and fonts.
+- Home tiles/list/empty/setup, keyboard-accessible navigation, clipboard checks and remembered view choice. The GUI uses fictional demonstration devices; device configuration page bodies are still being built.
+- Capability/settings model, mock backend, draft/apply/rollback state and bounded profile/IPC foundations.
+- Real Razer USB/HID metadata discovery across product IDs. The separate Naga Pro `008f`/`0090` diagnostic sends getter requests only. No settings writes, pairing or firmware updates are exposed.
+- Native package access policy and installer helper, with staged integration tests. Different administrator overrides are preserved. Portable installation requires the trusted helper from a native package; direct archive execution remains available for the demonstration.
+- Portable archive, Debian and Arch package assembly with complete resolved-target dependency/font notices, checksums and source provenance. Publication requires successful CI and extracted-artifact validation.
+
+The resident daemon, remaining designed screens, profiles/macros workflows, Bluetooth and other device protocols, hardware writes, audio processing/integrations, pairing/firmware and complete device coverage remain in development. See [the full compatibility ledger](docs/parity.md).
+
+Before 1.0, internal APIs and file formats may change without compatibility adapters. Unreadable user files must be preserved and errors explicit.
