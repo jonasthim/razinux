@@ -1,0 +1,475 @@
+//! Fixed window chrome from the supplied Main/Mouse HTML references.
+use super::{
+    icons::{self, Icon},
+    state::{DeviceSection, RailPage, Route, sections},
+    theme::{self, FontRole, metrics as m, shell as s},
+    widgets as w,
+};
+use eframe::egui::{self, Id, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, Vec2};
+use razinux_core::{
+    device::{Connection, Device, DeviceKind, Support},
+    workspace::SavedProfile,
+};
+#[derive(Default)]
+pub struct Action {
+    pub route: Option<Route>,
+    pub profile: Option<razinux_core::ProfileId>,
+    pub search: bool,
+}
+pub fn title(
+    ui: &mut Ui,
+    window: Rect,
+    profiles: &[SavedProfile],
+    active: razinux_core::ProfileId,
+) -> Action {
+    let rect = Rect::from_min_size(window.min, Vec2::new(window.width(), theme::TITLE_BAR));
+    let p = ui.painter();
+    p.rect_filled(rect, egui::CornerRadius::ZERO, theme::CHROME);
+    p.line_segment(
+        [
+            rect.left_bottom() - Vec2::new(s::ZERO, m::HAIRLINE / 2.),
+            rect.right_bottom() - Vec2::new(s::ZERO, m::HAIRLINE / 2.),
+        ],
+        Stroke::new(m::HAIRLINE, theme::LINE),
+    );
+    let drag = ui.interact(rect, Id::unique("window-drag"), Sense::click_and_drag());
+    if drag.drag_started() {
+        ui.ctx().send_viewport_cmd(egui::ViewportCommand::StartDrag);
+    }
+    if drag.double_clicked() {
+        let max = ui.input(|i| i.viewport().maximized.unwrap_or(false));
+        ui.ctx()
+            .send_viewport_cmd(egui::ViewportCommand::Maximized(!max));
+    }
+    let logo = Rect::from_center_size(
+        Pos2::new(rect.left() + s::TITLE_LEFT + s::LOGO / 2., rect.center().y),
+        Vec2::splat(s::LOGO),
+    );
+    icons::logo(ui, logo, theme::ACCENT);
+    let brand_pos = Pos2::new(
+        logo.right() + s::BRAND_GAP,
+        rect.center().y - FontRole::Brand.size() / 2.,
+    );
+    w::text(ui, brand_pos, "Razinux", FontRole::Brand, theme::TEXT);
+    let label = w::galley(ui, "PROFILE", FontRole::Caps, theme::FAINT);
+    let form_width = label.size().x + s::PROFILE_LABEL_GAP + m::PROFILE_SWITCHER_WIDTH;
+    let label_pos = Pos2::new(
+        rect.center().x + (s::TITLE_LEFT - s::TITLE_RIGHT) / 2. - form_width / 2.,
+        rect.center().y - label.size().y / 2.,
+    );
+    ui.painter().galley(label_pos, label.clone(), theme::FAINT);
+    let profile_rect = Rect::from_min_size(
+        Pos2::new(
+            label_pos.x + label.size().x + s::PROFILE_LABEL_GAP,
+            rect.center().y - theme::CONTROL_HEIGHT / 2.,
+        ),
+        Vec2::new(m::PROFILE_SWITCHER_WIDTH, theme::CONTROL_HEIGHT),
+    );
+    let mut action = Action::default();
+    let name = profiles
+        .iter()
+        .find(|p| p.id == active)
+        .map_or("", |p| p.name.as_str());
+    ui.scope_builder(egui::UiBuilder::new().max_rect(profile_rect), |ui| {
+        egui::ComboBox::from_id_salt("active-profile")
+            .icon(|ui, rect, _visuals, _open| Icon::Down.paint(ui, rect, theme::MUTED))
+            .width(m::PROFILE_SWITCHER_WIDTH)
+            .selected_text(egui::RichText::new(name).font(FontRole::Body.id()))
+            .show_ui(ui, |ui| {
+                for profile in profiles {
+                    if ui
+                        .selectable_label(profile.id == active, &profile.name)
+                        .clicked()
+                    {
+                        action.profile = Some(profile.id);
+                    }
+                }
+            })
+            .response
+            .on_hover_text("Active profile");
+    });
+    let mut x = rect.right() - s::TITLE_RIGHT - s::WINDOW_BUTTON_WIDTH * 3.;
+    for (i, (icon, label, size)) in [
+        (Icon::Minimize, "Minimize", s::WINDOW_ICON),
+        (Icon::Maximize, "Maximize", s::MAXIMIZE_ICON),
+        (Icon::Close, "Close", s::WINDOW_ICON),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let button = Rect::from_center_size(
+            Pos2::new(x + s::WINDOW_BUTTON_WIDTH / 2., rect.center().y),
+            Vec2::new(s::WINDOW_BUTTON_WIDTH, s::WINDOW_BUTTON_HEIGHT),
+        );
+        if w::icon_button(ui, Id::unique(("window", i)), button, label, icon, size).clicked() {
+            match i {
+                0 => ui
+                    .ctx()
+                    .send_viewport_cmd(egui::ViewportCommand::Minimized(true)),
+                1 => {
+                    let max = ui.input(|i| i.viewport().maximized.unwrap_or(false));
+                    ui.ctx()
+                        .send_viewport_cmd(egui::ViewportCommand::Maximized(!max));
+                }
+                _ => ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close),
+            }
+        }
+        x += s::WINDOW_BUTTON_WIDTH;
+    }
+    let divider_x = rect.right() - s::TITLE_RIGHT - s::WINDOW_BUTTON_WIDTH * 3. - s::ROW_GAP;
+    ui.painter().line_segment(
+        [
+            Pos2::new(divider_x, rect.center().y - s::DOCK_SEPARATOR_HEIGHT / 2.),
+            Pos2::new(divider_x, rect.center().y + s::DOCK_SEPARATOR_HEIGHT / 2.),
+        ],
+        Stroke::new(m::HAIRLINE, theme::LINE_STRONG),
+    );
+    let search = Rect::from_center_size(
+        Pos2::new(
+            divider_x - s::ROW_GAP - s::SEARCH_WIDTH / 2.,
+            rect.center().y,
+        ),
+        Vec2::new(s::SEARCH_WIDTH, s::WINDOW_BUTTON_HEIGHT),
+    );
+    let response = w::interaction(ui, Id::unique("search"), search, "Search (Ctrl K)", true);
+    if response.hovered() {
+        ui.painter()
+            .rect_filled(search, theme::RADIUS_CONTROL, theme::RAISED);
+    }
+    action.search = response.clicked();
+    let icon = Rect::from_center_size(
+        Pos2::new(
+            search.left() + s::ROW_GAP + s::SEARCH_ICON / 2.,
+            rect.center().y,
+        ),
+        Vec2::splat(s::SEARCH_ICON),
+    );
+    Icon::Search.paint(ui, icon, theme::MUTED);
+    w::text(
+        ui,
+        Pos2::new(
+            icon.right() + s::DOCK_GAP,
+            rect.center().y - FontRole::Button.size() / 2.,
+        ),
+        "Search",
+        FontRole::Button,
+        theme::MUTED,
+    );
+    let hint = Rect::from_center_size(
+        Pos2::new(
+            search.right() - s::ROW_GAP - s::KEY_HINT_WIDTH / 2.,
+            rect.center().y,
+        ),
+        Vec2::new(s::KEY_HINT_WIDTH, s::KEY_HINT_HEIGHT),
+    );
+    ui.painter().rect_stroke(
+        hint,
+        s::KEY_HINT_RADIUS,
+        Stroke::new(m::HAIRLINE, theme::LINE_STRONG),
+        StrokeKind::Inside,
+    );
+    w::text_center(ui, hint.center(), "Ctrl K", FontRole::Caps, theme::MUTED);
+    let status_x = search.left() - s::ROW_GAP - s::STATUS_WIDTH;
+    ui.painter().circle_filled(
+        Pos2::new(
+            status_x + s::TITLE_RIGHT + s::STATUS_DOT / 2.,
+            rect.center().y,
+        ),
+        s::STATUS_DOT / 2.,
+        theme::CAUTION,
+    );
+    w::text(
+        ui,
+        Pos2::new(
+            status_x + s::TITLE_RIGHT + s::STATUS_DOT + s::STATUS_DOT_GAP,
+            rect.center().y - FontRole::Hint.size() / 2.,
+        ),
+        "Demo",
+        FontRole::Hint,
+        theme::MUTED,
+    );
+    ui.interact(
+        Rect::from_min_size(
+            Pos2::new(status_x, rect.top()),
+            Vec2::new(s::STATUS_WIDTH, rect.height()),
+        ),
+        Id::unique("backend-status"),
+        Sense::hover(),
+    )
+    .on_hover_text("Demonstration data; no daemon or device is connected");
+    action
+}
+pub fn rail(ui: &Ui, window: Rect, route: Route) -> Option<Route> {
+    let rect = Rect::from_min_max(
+        Pos2::new(window.left(), window.top() + theme::TITLE_BAR),
+        Pos2::new(window.left() + theme::RAIL, window.bottom()),
+    );
+    ui.painter()
+        .rect_filled(rect, egui::CornerRadius::ZERO, theme::CHROME);
+    ui.painter().line_segment(
+        [
+            rect.right_top() - Vec2::new(m::HAIRLINE / 2., s::ZERO),
+            rect.right_bottom() - Vec2::new(m::HAIRLINE / 2., s::ZERO),
+        ],
+        Stroke::new(m::HAIRLINE, theme::LINE),
+    );
+    let active = match route {
+        Route::Page(p) => p,
+        Route::Device(..) => RailPage::Gear,
+    };
+    let mut target = None;
+    for (i, page) in RailPage::ALL.into_iter().enumerate() {
+        let y = if page == RailPage::Settings {
+            rect.bottom() - m::RAIL_PAD_Y - s::RAIL_ITEM_HEIGHT
+        } else {
+            rect.top() + m::RAIL_PAD_Y + i as f32 * (s::RAIL_ITEM_HEIGHT + s::RAIL_ITEM_GAP)
+        };
+        let item = Rect::from_min_size(
+            Pos2::new(rect.left() + m::RAIL_PAD_X, y),
+            Vec2::new(theme::RAIL - m::RAIL_PAD_X * 2., s::RAIL_ITEM_HEIGHT),
+        );
+        let response = w::interaction(ui, Id::unique(("rail", i)), item, page.label(), true);
+        if active == page || response.hovered() {
+            ui.painter().rect_filled(
+                item,
+                m::RAIL_ITEM_RADIUS,
+                if active == page {
+                    theme::RAISED
+                } else {
+                    theme::PANEL
+                },
+            );
+        }
+        let icon = match page {
+            RailPage::Gear => Icon::Gear,
+            RailPage::Profiles => Icon::Profiles,
+            RailPage::Macros => Icon::Macros,
+            RailPage::Devices => Icon::Devices,
+            RailPage::Settings => Icon::Settings,
+        };
+        icon.paint(
+            ui,
+            Rect::from_min_size(
+                Pos2::new(
+                    item.center().x - m::RAIL_ICON / 2.,
+                    item.top() + s::RAIL_ICON_TOP,
+                ),
+                Vec2::splat(m::RAIL_ICON),
+            ),
+            if active == page {
+                theme::ACCENT
+            } else {
+                theme::MUTED
+            },
+        );
+        let label = w::galley(
+            ui,
+            page.label(),
+            FontRole::RailLabel,
+            if active == page {
+                theme::TEXT
+            } else {
+                theme::MUTED
+            },
+        );
+        ui.painter().galley(
+            Pos2::new(
+                item.center().x - label.size().x / 2.,
+                item.top() + s::RAIL_LABEL_TOP,
+            ),
+            label,
+            theme::TEXT,
+        );
+        if response.clicked() {
+            target = Some(Route::Page(page));
+        }
+    }
+    target
+}
+pub fn support_badge(ui: &Ui, pos: Pos2, support: Support) {
+    let (label, fg, bg) = match support {
+        Support::FullyMapped => ("Fully mapped", theme::OK, theme::OK_TINT),
+        Support::PartlyMapped => ("Partly mapped", theme::CAUTION, theme::CAUTION_TINT),
+        Support::RecognisedOnly => ("Recognised only", theme::MUTED, theme::RAISED),
+    };
+    let width = w::galley(ui, label, FontRole::Badge, fg).size().x + m::BADGE_PAD_X * 2.;
+    let rect = Rect::from_min_size(pos, Vec2::new(width, m::BADGE_HEIGHT));
+    ui.painter().rect_filled(rect, m::BADGE_RADIUS, bg);
+    w::text_center(ui, rect.center(), label, FontRole::Badge, fg);
+}
+pub fn kind_label(kind: DeviceKind) -> &'static str {
+    match kind {
+        DeviceKind::Mouse => "Mouse",
+        DeviceKind::Keyboard => "Keyboard",
+        DeviceKind::Headset => "Headset",
+        DeviceKind::Mat => "Mat",
+        DeviceKind::Dock => "Dock",
+        DeviceKind::Other => "Other",
+    }
+}
+pub fn connection_label(device: &Device) -> String {
+    if !device.connected {
+        return "Not connected".into();
+    }
+    let label = match device.connection {
+        Connection::Usb => "USB connected",
+        Connection::Dongle => "Wireless dongle",
+        Connection::Bluetooth => "Bluetooth",
+    };
+    match device.battery_pct {
+        Some(p) => format!("{label} · {p} %"),
+        None => label.into(),
+    }
+}
+pub fn side(ui: &Ui, window: Rect, device: &Device, active: DeviceSection) -> Option<Route> {
+    let rect = Rect::from_min_max(
+        Pos2::new(window.left() + theme::RAIL, window.top() + theme::TITLE_BAR),
+        Pos2::new(
+            window.left() + theme::RAIL + theme::SIDE_PANE,
+            window.bottom(),
+        ),
+    );
+    ui.painter()
+        .rect_filled(rect, egui::CornerRadius::ZERO, theme::CHROME);
+    ui.painter().line_segment(
+        [
+            rect.right_top() - Vec2::new(m::HAIRLINE / 2., s::ZERO),
+            rect.right_bottom() - Vec2::new(m::HAIRLINE / 2., s::ZERO),
+        ],
+        Stroke::new(m::HAIRLINE, theme::LINE),
+    );
+    let x = rect.left() + m::SIDE_PADDING;
+    let width = rect.width() - 2. * m::SIDE_PADDING - m::HAIRLINE;
+    let mut y = rect.top() + m::SIDE_PADDING;
+    let back = Rect::from_min_size(Pos2::new(x, y), Vec2::new(width, s::SIDE_BACK_HEIGHT));
+    let response = w::interaction(ui, Id::unique("all-gear"), back, "All gear", true);
+    Icon::Left.paint(
+        ui,
+        Rect::from_center_size(
+            Pos2::new(x + s::SEARCH_ICON / 2., back.center().y),
+            Vec2::splat(s::SEARCH_ICON),
+        ),
+        theme::MUTED,
+    );
+    w::text(
+        ui,
+        Pos2::new(
+            x + s::SEARCH_ICON + s::ROW_GAP,
+            back.center().y - FontRole::Hint.size() / 2.,
+        ),
+        "All gear",
+        FontRole::Hint,
+        theme::MUTED,
+    );
+    let mut target = response.clicked().then_some(Route::Page(RailPage::Gear));
+    y += s::SIDE_BACK_HEIGHT + m::SIDE_PADDING;
+    let art = Rect::from_min_size(Pos2::new(x, y), Vec2::new(width, m::SIDE_ART_HEIGHT));
+    ui.painter().rect_stroke(
+        art,
+        theme::RADIUS_CARD,
+        Stroke::new(m::HAIRLINE, theme::LINE),
+        StrokeKind::Inside,
+    );
+    y = art.bottom() + s::SIDE_MODEL_GAP;
+    w::text(
+        ui,
+        Pos2::new(x, y),
+        &device.model,
+        FontRole::OverviewValue,
+        theme::TEXT,
+    );
+    y += s::SIDE_MODEL_HEIGHT + s::RAIL_ITEM_GAP;
+    ui.painter().circle_filled(
+        Pos2::new(x + s::STATUS_DOT / 2., y + s::SIDE_CONNECTION_HEIGHT / 2.),
+        s::STATUS_DOT / 2.,
+        if device.connected {
+            theme::OK
+        } else {
+            theme::FAINT
+        },
+    );
+    w::text(
+        ui,
+        Pos2::new(x + s::STATUS_DOT + s::STATUS_DOT_GAP, y),
+        &connection_label(device),
+        FontRole::Hint,
+        theme::MUTED,
+    );
+    y += s::SIDE_CONNECTION_HEIGHT + s::SIDE_NAV_TOP;
+    for (i, section) in sections(device).into_iter().enumerate() {
+        let item = Rect::from_min_size(Pos2::new(x, y), Vec2::new(width, m::LIST_ROW_HEIGHT));
+        let response = w::interaction(
+            ui,
+            Id::unique(("device-section", device.id, i)),
+            item,
+            section.label(),
+            true,
+        );
+        if active == section || response.hovered() {
+            ui.painter().rect_filled(
+                item,
+                m::LIST_ROW_RADIUS,
+                if active == section {
+                    theme::RAISED
+                } else {
+                    theme::PANEL
+                },
+            );
+        }
+        w::text(
+            ui,
+            Pos2::new(
+                x + s::SIDE_NAV_INSET,
+                y + (m::LIST_ROW_HEIGHT - FontRole::Caps.size()) / 2.,
+            ),
+            &format!("{:02}", i + 1),
+            FontRole::Caps,
+            if active == section {
+                theme::ACCENT
+            } else {
+                theme::FAINT
+            },
+        );
+        w::text(
+            ui,
+            Pos2::new(
+                x + s::SIDE_NAV_INSET + s::SIDE_INDEX_WIDTH + s::PROFILE_LABEL_GAP,
+                y + (m::LIST_ROW_HEIGHT - FontRole::Body.size()) / 2.,
+            ),
+            section.label(),
+            FontRole::Body,
+            if active == section {
+                theme::TEXT
+            } else {
+                theme::MUTED
+            },
+        );
+        if response.clicked() {
+            target = Some(Route::Device(device.id, section));
+        }
+        y += m::LIST_ROW_HEIGHT + s::SIDE_NAV_GAP;
+    }
+    let foot_y = rect.bottom() - m::SIDE_PADDING - s::SIDE_FOOTER_HEIGHT;
+    ui.painter().line_segment(
+        [Pos2::new(x, foot_y), Pos2::new(x + width, foot_y)],
+        Stroke::new(m::HAIRLINE, theme::LINE),
+    );
+    let line = match device.connection {
+        Connection::Dongle => format!("{} · 2.4 GHz", kind_label(device.kind)),
+        Connection::Usb => format!("{} · USB", kind_label(device.kind)),
+        Connection::Bluetooth => format!("{} · Bluetooth", kind_label(device.kind)),
+    };
+    w::text(
+        ui,
+        Pos2::new(x, foot_y + s::SIDE_FOOTER_TOP),
+        &line.to_uppercase(),
+        FontRole::Caps,
+        theme::FAINT,
+    );
+    support_badge(
+        ui,
+        Pos2::new(x, rect.bottom() - m::SIDE_PADDING - m::BADGE_HEIGHT),
+        device.support(),
+    );
+    target
+}

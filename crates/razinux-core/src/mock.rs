@@ -140,7 +140,7 @@ impl DeviceBackend for MockBackend {
             let outcome = if entry.device.level(capability) != CapLevel::Full {
                 ApplyOutcome::NotMapped
             } else if let Err(error) = settings.validate_capability(&entry.device, capability) {
-                ApplyOutcome::Failed(format!("{error:?}"))
+                ApplyOutcome::Failed(error.to_string())
             } else {
                 entry
                     .settings

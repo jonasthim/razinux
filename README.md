@@ -20,7 +20,9 @@ Discovery reads Linux USB sysfs and needs no root access. It does not open devic
 
 For `naga-status`, see [Linux device access](docs/device-access.md). This separate command sends query requests through the actual USB control interface; it requires device-node access and reports failed operations explicitly. Read-only here means no setting changes, pairing or firmware updates.
 
-The supplied [UI handoff](docs/design/HANDOFF.md) now defines the desktop's appearance and build order. Step 1 provides theme constants, bundled OFL fonts and a native bootstrap window; it does not yet contain the designed screens or device controls. Run it with `cargo run -p razinux-gui`. The GUI crate has no device-transport dependency. The model and mock backend precede screen work; real backend integration follows in step 12. See [implementation status](docs/design/IMPLEMENTATION.md).
+The supplied [UI handoff](docs/design/HANDOFF.md) defines the desktop's appearance and build order. The current native build contains the window shell, shared theme/fonts, a capability model and an explicitly labelled demonstration backend. Product screen bodies are being added in order; this is not yet a usable device-control app. Run it with `cargo run -p razinux-gui`. Sample devices do not establish physical support. The GUI depends on the core backend interface and has no device-transport dependency. Real integration follows in step 12. See [implementation status](docs/design/IMPLEMENTATION.md).
+
+Development continues through 1.0 with prereleases at usable milestones. APIs and data formats may change freely before 1.0; see [release policy](docs/releases.md). Public source and releases: [jonasthim/razinux](https://github.com/jonasthim/razinux).
 
 ## Reconstruction scope
 
@@ -35,9 +37,9 @@ The pinned reference includes App Engine package 4.0.896; the installed Synapse 
 - `crates/razinux-protocol`: independently reconstructed wire-behavior contracts.
 - `crates/razinux-platform`: native OS integration, initially read-only Linux USB discovery.
 - `crates/razinux`: device inventory and Naga query diagnostics.
-- `crates/razinux-core`: typed profile intent, separate from observations.
+- `crates/razinux-core`: capability model, settings validation, backend interface, demonstration data and typed intent.
 - `crates/razinux-service`: transactional profile storage and bounded IPC framing; resident IPC remains unfinished.
-- `crates/razinux-gui`: native bootstrap, shared theme and bundled font faces.
+- `crates/razinux-gui`: native shell, draft/apply state, theme, original SVG icons and bundled font faces.
 - `docs`: approved design, plans, evidence provenance and compatibility gaps.
 
 Native desktop, background service and further device functionality follow the recovered reference contracts. Tests distinguish static contract checks, runtime comparisons and physical-device acceptance.

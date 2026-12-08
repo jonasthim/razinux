@@ -419,3 +419,13 @@ fn validate_lighting(light: &LightingSettings, device: &Device) -> Result<(), Se
     }
     Ok(())
 }
+
+impl std::fmt::Display for SettingsError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::WrongKind => f.write_str("Settings belong to a different device type"),
+            Self::Invalid(_, message) => f.write_str(message),
+        }
+    }
+}
+impl std::error::Error for SettingsError {}

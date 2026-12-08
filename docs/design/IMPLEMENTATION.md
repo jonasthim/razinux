@@ -35,3 +35,15 @@ The maintainer requested an active development loop through 1.0, releases at usa
 Step 2 adds the capability/limits model, typed multi-device settings, workspace/profile/macro/capture data shapes and the DeviceBackend interface. MockBackend supplies the three original reference devices and sample settings, profiles, rules and macros with no OS or transport dependency. This is demonstration data, not a physical support database. The sample mouse is Partly mapped because its on-board capability is Partial; that follows the handoff's definition of support despite its inconsistent Fully mapped badge in the render.
 
 Nine new behavioural tests cover advertised ranges, honest support, per-capability partial application, required left click, key/zone validation, temporary lighting preview/restore and disconnection. Existing Naga-specific storage is replaced when the multi-device profile workflow reaches persistence; no old-format adapter is planned. No dependencies were added in step 2.
+
+## Step 3 — Window shell
+
+The native GUI now draws the custom title bar, window buttons, navigation rail, capability-driven device side pane, draft dock, notice stack and reusable confirmation modal. The profile selector applies sample profiles through DeviceBackend, and refuses a switch while unsaved drafts remain. Product screen bodies, full search results and device art remain in their later handoff steps. The search modal is currently a shell container only.
+
+The dock distinguishes edited, temporarily applied, saved and disconnected intent. Save validates and stores intent before application, preserving it when a device is offline. Discard restores preview and the observed baseline from before any temporary applications, including partial applications. Failed writes generate persistent failure notices; unmapped capabilities generate partial notices. Unknown or invalid settings cannot silently appear saved. Offline restoration/reconnect behaviour remains part of the disconnected screen and real daemon acceptance.
+
+The status says Demo with a caution dot while this build uses sample data. This deliberate state difference from the connected Daemon render avoids implying a real service or hardware connection. Mouse support continues to derive from its Partial on-board capability. The dock uses the HTML content container, including the side pane, as its centring reference.
+
+Dependencies added: the existing razinux-core crate for the backend boundary, and egui_extras 0.38 with only its SVG loader enabled to render the handoff's original assets. No OS/USB dependency enters the GUI.
+
+Native shell, side-pane/dock and modal fixtures were inspected at 1280 × 800. The default destructive-dialog action is Cancel, verified by pressing Enter in a headless UI test. All prior checks still apply; screen completion is not inferred from shell completion.

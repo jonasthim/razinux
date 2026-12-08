@@ -17,7 +17,7 @@ impl std::fmt::Display for BackendError {
             Self::NotFound => f.write_str("Device not found"),
             Self::Disconnected => f.write_str("Device not connected"),
             Self::WrongKind => f.write_str("Settings belong to a different device type"),
-            Self::Invalid(e) => write!(f, "Invalid settings: {e:?}"),
+            Self::Invalid(e) => write!(f, "Invalid settings: {e}"),
             Self::PreviewUnavailable => f.write_str("Lighting preview unavailable"),
         }
     }

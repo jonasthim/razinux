@@ -169,6 +169,7 @@ pub enum FontRole {
     Brand,
     SectionHeading,
     Body,
+    BodyStrong,
     Button,
     Hint,
     Badge,
@@ -187,7 +188,7 @@ impl FontRole {
             Self::DialogTitle | Self::MacroName => 16.,
             Self::OverviewValue => 15.,
             Self::Brand | Self::SectionHeading => 14.,
-            Self::Body => 13.,
+            Self::Body | Self::BodyStrong => 13.,
             Self::Button => 12.5,
             Self::Hint => 12.,
             Self::Badge => 11.,
@@ -227,7 +228,7 @@ impl FontRole {
             font_id: self.id(),
             color,
             extra_letter_spacing: self.size() * tracking,
-            line_height: if matches!(self, Self::Body) {
+            line_height: if matches!(self, Self::Body | Self::BodyStrong) {
                 Some(self.size() * 1.4)
             } else {
                 None
@@ -360,4 +361,75 @@ pub fn install(ctx: &eframe::egui::Context, accent: Accent) {
     style.visuals = visuals;
     ctx.set_theme(egui::Theme::Dark);
     ctx.set_global_style(style);
+}
+
+/// Additional shell metrics transcribed from the exact HTML reference.
+pub mod shell {
+    pub const ZERO: f32 = 0.;
+    pub const TITLE_LEFT: f32 = 14.;
+    pub const TITLE_RIGHT: f32 = 6.;
+    pub const BRAND_GAP: f32 = 9.;
+    pub const LOGO: f32 = 22.;
+    pub const PROFILE_LABEL_GAP: f32 = 10.;
+    pub const ROW_GAP: f32 = 8.;
+    pub const WINDOW_BUTTON_WIDTH: f32 = 34.;
+    pub const WINDOW_BUTTON_HEIGHT: f32 = 30.;
+    pub const WINDOW_BUTTON_RADIUS: f32 = 7.;
+    pub const WINDOW_ICON: f32 = 15.;
+    pub const MAXIMIZE_ICON: f32 = 13.;
+    pub const SEARCH_WIDTH: f32 = 138.;
+    pub const STATUS_WIDTH: f32 = 72.;
+    pub const STATUS_DOT: f32 = 7.;
+    pub const STATUS_DOT_GAP: f32 = 6.;
+    pub const SEARCH_ICON: f32 = 14.;
+    pub const KEY_HINT_WIDTH: f32 = 51.;
+    pub const KEY_HINT_HEIGHT: f32 = 20.;
+    pub const KEY_HINT_RADIUS: f32 = 5.;
+    pub const RAIL_ITEM_HEIGHT: f32 = 56.;
+    pub const RAIL_ITEM_GAP: f32 = 4.;
+    pub const RAIL_ICON_TOP: f32 = 9.;
+    pub const RAIL_LABEL_TOP: f32 = 34.;
+    pub const SIDE_BACK_HEIGHT: f32 = 24.;
+    pub const SIDE_MODEL_GAP: f32 = 14.;
+    pub const SIDE_MODEL_HEIGHT: f32 = 18.;
+    pub const SIDE_CONNECTION_HEIGHT: f32 = 17.;
+    pub const SIDE_NAV_GAP: f32 = 2.;
+    pub const SIDE_NAV_TOP: f32 = 14.;
+    pub const SIDE_NAV_INSET: f32 = 10.;
+    pub const SIDE_INDEX_WIDTH: f32 = 18.;
+    pub const SIDE_FOOTER_HEIGHT: f32 = 55.;
+    pub const SIDE_FOOTER_TOP: f32 = 14.;
+    pub const DOCK_PADDING: f32 = 7.;
+    pub const DOCK_LEFT_PADDING: f32 = 14.;
+    pub const DOCK_GAP: f32 = 8.;
+    pub const DOCK_LABEL_GAP: f32 = 9.;
+    pub const DOCK_SEPARATOR_HEIGHT: f32 = 20.;
+    pub const DOCK_SEPARATOR_MARGIN: f32 = 4.;
+    pub const DOCK_HEIGHT: f32 = 48.;
+    pub const TOAST_RIGHT: f32 = 20.;
+    pub const TOAST_BOTTOM: f32 = 20.;
+    pub const TOAST_GAP: f32 = 10.;
+    pub const TOAST_PADDING_X: f32 = 14.;
+    pub const TOAST_PADDING_Y: f32 = 12.;
+    pub const TOAST_CLOSE: f32 = 22.;
+    pub const TOAST_LINE_HEIGHT: f32 = 17.;
+    pub const BODY_LINE_HEIGHT: f32 = 18.2;
+    pub const DIALOG_GAP: f32 = 16.;
+    pub const DIALOG_ACTION_GAP: f32 = 10.;
+}
+pub fn float_shadow() -> eframe::egui::epaint::Shadow {
+    eframe::egui::epaint::Shadow {
+        offset: [0, metrics::FLOAT_SHADOW_OFFSET as i8],
+        blur: metrics::FLOAT_SHADOW_BLUR as u8,
+        spread: 0,
+        color: Color32::from_black_alpha(metrics::FLOAT_SHADOW_ALPHA),
+    }
+}
+pub fn dialog_shadow() -> eframe::egui::epaint::Shadow {
+    eframe::egui::epaint::Shadow {
+        offset: [0, metrics::DIALOG_SHADOW_OFFSET as i8],
+        blur: metrics::DIALOG_SHADOW_BLUR as u8,
+        spread: 0,
+        color: Color32::from_black_alpha(metrics::DIALOG_SHADOW_ALPHA),
+    }
 }
