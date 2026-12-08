@@ -1,4 +1,4 @@
-//! Linux Naga control-interface discovery and read-only diagnostic sessions.
+//! General Razer HID metadata discovery and separately gated Naga diagnostic sessions.
 use crate::{
     session_lock::SessionLock,
     transport25::{ExchangeError, FeatureReports, exchange},
@@ -14,6 +14,52 @@ use std::{
     os::unix::fs::{FileTypeExt, MetadataExt},
     path::{Path, PathBuf},
 };
+
+/// Metadata only. Enumeration never opens a HID control session or dispatches a protocol.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HidBus {
+    Usb,
+    Bluetooth,
+    I2c,
+    Spi,
+    Unknown,
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HidEntry {
+    pub path: CString,
+    pub vendor_id: u16,
+    pub product_id: u16,
+    pub interface: i32,
+    pub bus: HidBus,
+    pub product: Option<String>,
+}
+fn collect_razer_hid(entries: impl IntoIterator<Item = HidEntry>) -> Vec<HidEntry> {
+    let mut entries: Vec<_> = entries
+        .into_iter()
+        .filter(|entry| entry.vendor_id == 0x1532)
+        .collect();
+    entries.sort_by(|a, b| a.path.as_bytes().cmp(b.path.as_bytes()));
+    entries.dedup_by(|a, b| a.path == b.path);
+    entries
+}
+/// Enumerate every Razer-vendor HID interface reported by the OS, for any product or bus.
+pub fn discover_razer_hid() -> Result<Vec<HidEntry>, HidError> {
+    let api = HidApi::new()?;
+    Ok(collect_razer_hid(api.device_list().map(|info| HidEntry {
+        path: info.path().into(),
+        vendor_id: info.vendor_id(),
+        product_id: info.product_id(),
+        interface: info.interface_number(),
+        bus: match info.bus_type() {
+            BusType::Usb => HidBus::Usb,
+            BusType::Bluetooth => HidBus::Bluetooth,
+            BusType::I2c => HidBus::I2c,
+            BusType::Spi => HidBus::Spi,
+            BusType::Unknown => HidBus::Unknown,
+        },
+        product: info.product_string().map(str::to_owned),
+    })))
+}
 
 pub fn current_user_id() -> u32 {
     nix::unistd::geteuid().as_raw()
@@ -341,5 +387,44 @@ mod tests {
         fs::remove_file(f.0.join("node")).unwrap();
         assert!(generation.validate().is_err());
         assert!(Generation::capture(&f.0.join("node"), &f.0.join("class")).is_err());
+    }
+}
+
+#[cfg(test)]
+mod inventory_tests {
+    use super::*;
+    fn entry(path: &str, vendor: u16, product: u16, interface: i32, bus: HidBus) -> HidEntry {
+        HidEntry {
+            path: CString::new(path).unwrap(),
+            vendor_id: vendor,
+            product_id: product,
+            interface,
+            bus,
+            product: None,
+        }
+    }
+    #[test]
+    fn inventory_keeps_all_razer_products_interfaces_and_reported_buses() {
+        let keyboard = entry("/dev/hidraw2", 0x1532, 0x026b, 2, HidBus::Usb);
+        let result = collect_razer_hid(vec![
+            entry("/dev/hidraw9", 0x046d, 0xc52b, 0, HidBus::Usb),
+            keyboard.clone(),
+            entry("/dev/hidraw4", 0x1532, 0xffff, 7, HidBus::Unknown),
+            entry("/dev/hidraw3", 0x1532, 0x0092, -1, HidBus::Bluetooth),
+            entry("/dev/hidraw1", 0x1532, 0x0090, 0, HidBus::Usb),
+            keyboard,
+        ]);
+        assert_eq!(
+            result
+                .iter()
+                .map(|d| (d.product_id, d.interface, d.bus))
+                .collect::<Vec<_>>(),
+            vec![
+                (0x0090, 0, HidBus::Usb),
+                (0x026b, 2, HidBus::Usb),
+                (0x0092, -1, HidBus::Bluetooth),
+                (0xffff, 7, HidBus::Unknown)
+            ]
+        );
     }
 }

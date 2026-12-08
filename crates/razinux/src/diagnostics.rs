@@ -1,6 +1,13 @@
 use razinux_platform::hid::{ControlDevice, DiagnosticSession, Query, discover_naga_controls};
 use razinux_protocol::naga_pro::Response;
-use std::{env, ffi::OsStr, os::unix::ffi::OsStrExt, path::PathBuf, process::ExitCode};
+use std::{
+    env,
+    ffi::OsStr,
+    io::{self, Write},
+    os::unix::ffi::OsStrExt,
+    path::PathBuf,
+    process::ExitCode,
+};
 
 fn discover() -> Result<Vec<ControlDevice>, ExitCode> {
     discover_naga_controls().map_err(|error| {
@@ -9,22 +16,43 @@ fn discover() -> Result<Vec<ControlDevice>, ExitCode> {
     })
 }
 
-pub fn list() -> ExitCode {
-    let devices = match discover() {
-        Ok(devices) => devices,
-        Err(code) => return code,
-    };
+fn write_hid_inventory(
+    writer: &mut impl Write,
+    devices: &[razinux_platform::hid::HidEntry],
+) -> io::Result<()> {
     if devices.is_empty() {
-        println!("No complete Naga Pro USB control interfaces were readable.");
+        writeln!(writer, "No Razer HID interfaces were enumerated.")?;
     }
     for device in devices {
-        println!(
-            "1532:{:04x} {:?} (control interface 0; discovered, unverified)",
-            device.product_id(),
-            device.path()
-        );
+        writeln!(
+            writer,
+            "{:04x}:{:04x} {:?} {:?} (bus {:?}; interface {}; discovered, feature support unverified)",
+            device.vendor_id,
+            device.product_id,
+            device.path,
+            device.product.as_deref().unwrap_or("Unnamed HID device"),
+            device.bus,
+            device.interface
+        )?;
     }
-    ExitCode::SUCCESS
+    Ok(())
+}
+
+pub fn list() -> ExitCode {
+    let devices = match razinux_platform::hid::discover_razer_hid() {
+        Ok(devices) => devices,
+        Err(error) => {
+            eprintln!("Cannot enumerate Razer HID interfaces: {error}");
+            return ExitCode::FAILURE;
+        }
+    };
+    match write_hid_inventory(&mut io::stdout().lock(), &devices) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("Cannot print HID inventory: {error}");
+            ExitCode::FAILURE
+        }
+    }
 }
 
 pub fn status(path: Option<&OsStr>) -> ExitCode {
@@ -100,4 +128,30 @@ pub fn status(path: Option<&OsStr>) -> ExitCode {
         }
     }
     ExitCode::SUCCESS
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use razinux_platform::hid::{HidBus, HidEntry};
+    #[test]
+    fn generic_inventory_prints_unknown_models_and_escapes_device_controlled_text() {
+        let devices = vec![HidEntry {
+            path: std::ffi::CString::new("/dev/hidraw5").unwrap(),
+            vendor_id: 0x1532,
+            product_id: 0xffff,
+            interface: 7,
+            bus: HidBus::Bluetooth,
+            product: Some("Device\x1b[31m\nName".into()),
+        }];
+        let mut output = vec![];
+        write_hid_inventory(&mut output, &devices).unwrap();
+        let output = String::from_utf8(output).unwrap();
+        assert!(output.contains("1532:ffff"));
+        assert!(output.contains("Bluetooth"));
+        assert!(output.contains("interface 7"));
+        assert!(output.contains("unverified"));
+        assert!(!output.contains('\x1b'));
+        assert_eq!(output.lines().count(), 1);
+    }
 }

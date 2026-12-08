@@ -1,30 +1,63 @@
-# Linux device access
+# Linux device access for Razer devices
 
-`devices` and `hid-devices` enumerate kernel metadata without opening the control interface. `naga-status` opens the selected Naga Pro USB control interface and sends query requests for firmware, device mode, DPI class 0, global polling and polling profile 1. It does not expose setting writes, pairing or firmware updates. These protocol selectors are reported explicitly; their software/onboard roles are still being compared with the reference.
+Razinux targets the full Razer device catalogue and feature set across device families and transports. General discovery and permission setup are model-independent. Current feature coverage is tracked separately in the [compatibility ledger](parity.md) and [device catalogue](research/device-catalog.md); those documents distinguish the target from verified implementations.
 
-Linux initially returned `Permission denied` for this workstation's `/dev/hidraw1`. The packaged udev rule grants the active local seat user access to USB Razer HID interfaces through `uaccess`. It does not change group membership or grant access to other vendors. The application remains an ordinary user process.
+## Normal installation
 
-To install the rule from the repository root:
+Run Razinux as your ordinary desktop user. If Linux already grants access to a device, no additional permission setup is necessary. Native system packages must install the required device-access integration as part of normal installation. A user-local installer or portable archive cannot silently change system permissions; permission failures belong in diagnostics and repair instructions.
+
+This repository is still in development and native release packaging is being built. The rule already included in `packaging/70-razinux.rules` applies to every USB Razer HID product reported with vendor ID `1532`; it has no model or product-ID allowlist. It gives the active local desktop user access through the system seat manager. It does not require the GUI or user-session service to run as root.
+
+Applications can benefit from permissions installed by other software. For example, on the development workstation, Solaar already supplies a Logitech access rule, so Logilux needs no additional manual rule there. That existing Logitech rule does not grant Razer access. This is an operating-system permission difference, not a Razer-only application requirement.
+
+## Discover connected devices
+
+```sh
+cargo run -p razinux -- devices
+cargo run -p razinux -- hid-devices
+```
+
+`devices` lists Razer USB identities from sysfs. `hid-devices` lists all Razer-vendor HID interfaces reported by the OS, regardless of product ID, interface number or reported bus. It includes unknown models and clearly marks feature support as unverified. Neither command opens a control session or sends device reports. An empty inventory does not prove that no Razer device is connected: an interface may be unavailable, use another transport or require a different identity mapping.
+
+Discovery, permission to open an interface and implemented feature support are separate checks. Giving an application access to a device does not implement its protocol.
+
+## Access by transport
+
+| Device path | Access policy | Current implementation |
+| --- | --- | --- |
+| USB HID, including USB receivers | Active local desktop user; packaged Razer vendor rule when the OS needs it | General USB/HID discovery; the existing rule covers all Razer USB HID product IDs |
+| Bluetooth HID | Bluetooth pairing and the corresponding OS HID access policy | Razer-vendor HID metadata can be listed when the OS reports it; Bluetooth permission/control integration remains to be implemented |
+| Other USB control interfaces | Backend-specific access for the actual interface | Remains part of the full device/backend implementation |
+| Audio, microphone and video interfaces | Existing desktop audio/video APIs and their OS permissions | Host processing and family-specific controls remain tracked in the compatibility ledger |
+
+A USB-only hidraw rule cannot serve as a universal permission policy for every transport. Each backend must use the OS interface appropriate to that device, while the app remains unprivileged.
+
+## Repair a USB HID permission failure during development
+
+Use this fallback only if opening the device actually fails with a permission error and an appropriate system access policy is missing. Existing installations with working access do not need to repeat it. Inspect an existing rule before replacing it.
+
+From the repository root:
 
 ```sh
 sudo install -m 0644 packaging/70-razinux.rules /etc/udev/rules.d/70-razinux.rules
 sudo udevadm control --reload
 sudo udevadm trigger --action=change --subsystem-match=hidraw --property-match=ID_VENDOR_ID=1532
 sudo udevadm settle
-cargo run -p razinux -- hid-devices
-cargo run -p razinux -- naga-status
 ```
 
-Inspect an existing `/etc/udev/rules.d/70-razinux.rules` before replacing it. The rule must sort before the system's seat-late access rule. A graphical session managed by logind is required for `uaccess`; headless service access needs a separate installation policy.
+These are administrator repair commands, not commands run by the application. The rule must sort before the system seat-late access rule. Its `uaccess` policy requires an active graphical session managed by logind; headless access needs a separate installation policy. Do not solve an access error by launching the app as root or making all device nodes world-writable.
 
-With multiple Naga interfaces, select the exact path reported by `hid-devices`:
+Removing the installed rule also requires reloading udev and refreshing the affected devices' seat access. Deleting a rule file alone does not immediately revoke an existing device ACL.
+
+## Model-specific development diagnostics
+
+The initial `naga-status` command is a Naga Pro protocol diagnostic, separate from general discovery and the all-device product scope. It currently accepts USB `1532:008f` or `1532:0090`, control interface 0, and sends queries for firmware, device mode, DPI class 0, global polling and polling profile 1. It does not expose setting writes, pairing or firmware updates.
 
 ```sh
-cargo run -p razinux -- naga-status --device /dev/hidraw1
+cargo run -p razinux -- naga-status
+cargo run -p razinux -- naga-status --device /dev/hidrawN
 ```
 
-The diagnostic owns a per-interface advisory lock in the current user's private runtime directory and revalidates the device-node/sysfs generation. Disconnect, replacement, stale replies or I/O errors invalidate the session. Ten busy-response reads are allowed with 30 ms spacing; an OUT command is not blindly resent. Individual feature-report ioctl duration is controlled by the kernel, so this is not an overall cancellable deadline.
+Choose the Naga control interface from the general HID inventory; this command rejects other products or interfaces. Paths are assigned by Linux and may change after reconnecting. Read-only diagnostics still transmit getter requests, so the kernel may require read/write access to the HID node.
 
-To remove the access rule, remove only the installed Razinux rule, reload udev rules, and reconnect the affected device or refresh its access through the seat manager. Verify the resulting device ACL; deleting a rule alone does not immediately revoke an already granted ACL.
-
-Protocol fixtures and a successful query do not establish complete Naga support. Record the actual firmware/transport and compare each operation against the pinned Windows reference before marking that operation physically verified.
+The diagnostic takes a private per-interface lock, revalidates device identity/generation and invalidates a failed session. Its bounded busy-response polling does not make a kernel ioctl cancellable. The [protocol notes](research/protocol-25.md) and [Naga reference record](research/naga-pro-reference.md) describe the evidence and remaining acceptance work. Successful discovery or a successful getter is not a full-compatibility claim.
