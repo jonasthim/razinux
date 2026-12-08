@@ -173,3 +173,82 @@ fn failed_or_busy_device_replies_never_become_setting_values() {
         );
     }
 }
+
+#[test]
+fn global_polling_and_device_mode_are_distinct_from_profile_polling() {
+    let mut encoder = Protocol25Encoder::default();
+    let mode = Command::DeviceMode.encode(&mut encoder).unwrap();
+    assert_eq!(&mode[5..10], &[2, 0, 0x84, 0, 0]);
+    let global = Command::Polling.encode(&mut encoder).unwrap();
+    assert_eq!(&global[5..10], &[1, 0, 0x85, 0, 0]);
+    assert_eq!(
+        Command::DeviceMode.decode(Reply {
+            status: CommandStatus::Success,
+            payload: &[0, 0]
+        }),
+        Ok(Response::DeviceMode {
+            mode: 0,
+            parameter: 0
+        })
+    );
+    assert_eq!(
+        Command::DeviceMode.decode(Reply {
+            status: CommandStatus::Success,
+            payload: &[3, 1]
+        }),
+        Ok(Response::DeviceMode {
+            mode: 3,
+            parameter: 1
+        })
+    );
+    assert_eq!(
+        Command::Polling.decode(Reply {
+            status: CommandStatus::Success,
+            payload: &[1]
+        }),
+        Ok(Response::Polling {
+            rate: PollingRate::Hz1000
+        })
+    );
+    assert_eq!(
+        Command::ProfilePolling { profile_id: 1 }.decode(Reply {
+            status: CommandStatus::Success,
+            payload: &[1, 2]
+        }),
+        Ok(Response::ProfilePolling {
+            profile_id: 1,
+            rate: PollingRate::Hz500
+        })
+    );
+}
+
+#[test]
+fn malformed_global_status_payloads_fail_without_guessing_a_rate() {
+    assert_eq!(
+        Command::Polling.decode(Reply {
+            status: CommandStatus::Success,
+            payload: &[0]
+        }),
+        Err(Error::PollingPeriod(0))
+    );
+    assert_eq!(
+        Command::Polling.decode(Reply {
+            status: CommandStatus::Success,
+            payload: &[]
+        }),
+        Err(Error::PayloadLength {
+            expected: 1,
+            actual: 0
+        })
+    );
+    assert_eq!(
+        Command::DeviceMode.decode(Reply {
+            status: CommandStatus::Success,
+            payload: &[0]
+        }),
+        Err(Error::PayloadLength {
+            expected: 2,
+            actual: 1
+        })
+    );
+}

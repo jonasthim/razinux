@@ -138,6 +138,8 @@ pub fn discover_naga_controls() -> Result<Vec<ControlDevice>, HidError> {
 #[derive(Debug, Clone, Copy)]
 pub enum Query {
     FirmwareVersion,
+    DeviceMode,
+    Polling,
     Dpi { class_id: u8 },
     ProfilePolling { profile_id: u8 },
 }
@@ -216,6 +218,8 @@ impl DiagnosticSession {
         let result = (|| {
             self.generation.validate()?;
             let command = match query {
+                Query::DeviceMode => Command::DeviceMode,
+                Query::Polling => Command::Polling,
                 Query::FirmwareVersion => Command::FirmwareVersion,
                 Query::Dpi { class_id } => Command::Dpi { class_id },
                 Query::ProfilePolling { profile_id } => Command::ProfilePolling { profile_id },

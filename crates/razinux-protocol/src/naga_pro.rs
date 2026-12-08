@@ -14,6 +14,8 @@ pub enum PollingRate {
 #[derive(Debug, Clone, Copy)]
 pub enum Command {
     FirmwareVersion,
+    DeviceMode,
+    Polling,
     Dpi { class_id: u8 },
     SetDpi { class_id: u8, x: u16, y: u16 },
     ProfilePolling { profile_id: u8 },
@@ -22,6 +24,13 @@ pub enum Command {
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Response {
+    DeviceMode {
+        mode: u8,
+        parameter: u8,
+    },
+    Polling {
+        rate: PollingRate,
+    },
     Firmware {
         major: u8,
         minor: u8,
@@ -78,6 +87,8 @@ impl Command {
     /// choosing a software or onboard context requires separately traced state.
     pub fn encode(self, encoder: &mut Protocol25Encoder) -> Result<[u8; 90], Error> {
         let (header, payload) = match self {
+            Self::DeviceMode => ([2, 0, 0x84], [0; 7]),
+            Self::Polling => ([1, 0, 0x85], [0; 7]),
             Self::FirmwareVersion => ([2, 0, 0x81], [0; 7]),
             Self::Dpi { class_id } => ([7, 4, 0x85], [class_id, 0, 0, 0, 0, 0, 0]),
             Self::SetDpi { class_id, x, y } => {
@@ -106,6 +117,7 @@ impl Command {
             return Err(Error::DeviceStatus(reply.status));
         }
         let expected = match self {
+            Self::Polling => 1,
             Self::Dpi { .. } | Self::SetDpi { .. } => 7,
             _ => 2,
         };
@@ -117,6 +129,13 @@ impl Command {
         }
         let data = reply.payload;
         match self {
+            Self::DeviceMode => Ok(Response::DeviceMode {
+                mode: data[0],
+                parameter: data[1],
+            }),
+            Self::Polling => Ok(Response::Polling {
+                rate: PollingRate::from_period(data[0])?,
+            }),
             Self::FirmwareVersion => Ok(Response::Firmware {
                 major: data[0],
                 minor: data[1],

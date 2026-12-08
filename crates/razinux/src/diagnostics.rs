@@ -72,10 +72,18 @@ pub fn status(path: Option<&OsStr>) -> ExitCode {
     );
     for query in [
         Query::FirmwareVersion,
+        Query::DeviceMode,
         Query::Dpi { class_id: 0 },
+        Query::Polling,
         Query::ProfilePolling { profile_id: 1 },
     ] {
         match session.query(query) {
+            Ok(Response::DeviceMode { mode, parameter }) => {
+                println!("Device mode: {mode}, parameter: {parameter}")
+            }
+            Ok(Response::Polling { rate }) => {
+                println!("Global polling response: {} Hz", rate.hertz())
+            }
             Ok(Response::Firmware { major, minor }) => {
                 println!("Firmware response: {major}.{minor}")
             }

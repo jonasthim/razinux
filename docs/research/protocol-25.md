@@ -24,7 +24,7 @@ The Rust implementation is independently written against this contract. The test
 
 ## Acceptance boundary
 
-No physical packet was sent. No protocol framing/checksum/transaction correlation or device support is established by this module. Those belong to separately recovered transport contracts and hardware verification.
+The classification-only module sends no packets. Its tests alone establish neither transport behavior nor device support. The later frame/transport observations below have their own scope.
 
 ## Frame reconstruction from Naga middleware
 
@@ -53,3 +53,11 @@ The model's declared DPI range/step (100–20000 in steps of 50) gates setting-f
 Linux uses hidapi 2.6.7 with its native Rust/basic-udev backend. Feature transfers have a leading report ID zero, yielding 91-byte buffers. The diagnostic sends one query request, allows ten busy-response reads with 30 ms wireless spacing, and aborts on other failures instead of blindly resending OUT. Timing constants and ten IN attempts come from middleware module 68560. The operating system controls each ioctl's duration; a bounded retry count is not an overall cancellation deadline.
 
 At initial host verification, `hid-devices` selected `1532:0090`, `/dev/hidraw1`, interface 0. Opening it returned Linux error 13, Permission denied. No Rust query reached the device at that point. A packaged uaccess rule is prepared separately; physical comparison remains pending.
+
+## Initial Linux physical observations
+
+After the reviewed uaccess rule was installed through local administrator authentication, `naga-status` completed query exchanges on `1532:0090`, `/dev/hidraw1`, control interface 0. The installed rule matched the reviewed source and the device ACL granted UID1000 read/write access. The mouse remained on Linux throughout.
+
+Observed responses: firmware major/minor 2.1; device mode 3, parameter0; DPI class0 X=1800,Y=1800,Z=0; global polling500Hz; polling profile1 500Hz. The Windows middleware/UI logs independently retained `FWVersion` 2.1.0.0. Only its major/minor portion is compared by the current firmware query. The successful exchanges exercised actual feature transfers, checksums and transaction correlation. Raw packets were not retained by this diagnostic run.
+
+The Windows UI displayed a profile with1600DPI and1000Hz. Its stored/displayed intent and these raw class/profile observations are different evidence, not proof of equivalent profile application. Full selector/mode transitions and setting/readback comparison remain pending. No setting, mode, pairing or firmware write was issued by the Rust diagnostic.

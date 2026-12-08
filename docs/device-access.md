@@ -1,6 +1,6 @@
 # Linux device access
 
-`devices` and `hid-devices` enumerate kernel metadata without opening the control interface. `naga-status` opens the selected Naga Pro USB control interface and sends query requests for firmware, DPI class 0 and polling profile 1. It does not expose setting writes, pairing or firmware updates. These protocol selectors are reported explicitly; their software/onboard roles are still being compared with the reference.
+`devices` and `hid-devices` enumerate kernel metadata without opening the control interface. `naga-status` opens the selected Naga Pro USB control interface and sends query requests for firmware, device mode, DPI class 0, global polling and polling profile 1. It does not expose setting writes, pairing or firmware updates. These protocol selectors are reported explicitly; their software/onboard roles are still being compared with the reference.
 
 Linux initially returned `Permission denied` for this workstation's `/dev/hidraw1`. The packaged udev rule grants the active local seat user access to USB Razer HID interfaces through `uaccess`. It does not change group membership or grant access to other vendors. The application remains an ordinary user process.
 
