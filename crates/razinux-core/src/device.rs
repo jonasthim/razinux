@@ -1,0 +1,136 @@
+//! Device identity, advertised limits and honest capability support.
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+pub type DeviceId = uuid::Uuid;
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum DeviceKind {
+    Mouse,
+    Keyboard,
+    Headset,
+    Mat,
+    Dock,
+    Other,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Connection {
+    Usb,
+    Dongle,
+    Bluetooth,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Support {
+    FullyMapped,
+    PartlyMapped,
+    RecognisedOnly,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum CapLevel {
+    Full,
+    Partial,
+    NotYet,
+    Absent,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub enum Capability {
+    Lighting,
+    Sensitivity,
+    PollingRate,
+    LiftOff,
+    Power,
+    Buttons,
+    Keys,
+    Macros,
+    Battery,
+    OnboardProfiles,
+    Audio,
+    GameMode,
+    Layout,
+    VolumeDial,
+    FnLayer,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Range {
+    pub min: u16,
+    pub max: u16,
+    pub step: u16,
+}
+impl Range {
+    pub fn contains(self, value: u16) -> bool {
+        self.step > 0
+            && self.min <= self.max
+            && (self.min..=self.max).contains(&value)
+            && (value - self.min).is_multiple_of(self.step)
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ButtonDefinition {
+    pub label: String,
+}
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct KeyDefinition {
+    pub code: String,
+    pub label: String,
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+}
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LightingZone {
+    pub id: String,
+    pub label: String,
+    pub effects: Vec<crate::settings::Effect>,
+}
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct Limits {
+    pub sensitivity: Option<Range>,
+    pub max_stages: usize,
+    pub polling_hz: Vec<u16>,
+    pub lift_off: Vec<crate::settings::LiftOff>,
+    pub buttons: Vec<ButtonDefinition>,
+    pub keys: Vec<KeyDefinition>,
+    pub zones: Vec<LightingZone>,
+    pub per_key_effects: Vec<crate::settings::Effect>,
+    pub onboard_slots: u8,
+    pub layouts: Vec<String>,
+    pub sleep_minutes: Option<Range>,
+    pub low_battery_pct: Option<Range>,
+    pub period_ms: Option<Range>,
+}
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Device {
+    pub id: DeviceId,
+    pub model: String,
+    pub kind: DeviceKind,
+    pub connection: Connection,
+    pub connected: bool,
+    pub battery_pct: Option<u8>,
+    pub firmware: Option<String>,
+    pub receiver_firmware: Option<String>,
+    pub capabilities: BTreeMap<Capability, CapLevel>,
+    pub limits: Limits,
+}
+impl Device {
+    pub fn level(&self, cap: Capability) -> CapLevel {
+        self.capabilities
+            .get(&cap)
+            .copied()
+            .unwrap_or(CapLevel::Absent)
+    }
+    pub fn support(&self) -> Support {
+        let levels: Vec<_> = self
+            .capabilities
+            .values()
+            .filter(|l| **l != CapLevel::Absent)
+            .collect();
+        if !levels.is_empty() && levels.iter().all(|l| **l == CapLevel::Full) {
+            Support::FullyMapped
+        } else if levels
+            .iter()
+            .any(|l| matches!(l, CapLevel::Full | CapLevel::Partial))
+        {
+            Support::PartlyMapped
+        } else {
+            Support::RecognisedOnly
+        }
+    }
+}

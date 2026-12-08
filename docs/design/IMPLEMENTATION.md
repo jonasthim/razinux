@@ -27,3 +27,11 @@ Prior administrator-authorised device-access setup remains installed. Adopting t
 - Fresh read-only code review: no actionable defects. Its optional suggestion to exercise typography formatting in the automated test is covered visually by the private fixture for this step; widget-level typography checks remain for shared widget work.
 
 Checks ran on Rust 1.98.1. Rust 1.95 is the declared minimum for the GUI and its toolkit, not a separately tested compiler in this checkpoint. The private evidence and verification fixture stay outside the source release.
+
+## Continuous development and step 2
+
+The maintainer requested an active development loop through 1.0, releases at usable milestones, and no backward compatibility guarantees before 1.0. See the continuation plan and docs/releases.md. The public release repository is https://github.com/jonasthim/razinux; source publication and prerelease artifacts follow verified checkpoints.
+
+Step 2 adds the capability/limits model, typed multi-device settings, workspace/profile/macro/capture data shapes and the DeviceBackend interface. MockBackend supplies the three original reference devices and sample settings, profiles, rules and macros with no OS or transport dependency. This is demonstration data, not a physical support database. The sample mouse is Partly mapped because its on-board capability is Partial; that follows the handoff's definition of support despite its inconsistent Fully mapped badge in the render.
+
+Nine new behavioural tests cover advertised ranges, honest support, per-capability partial application, required left click, key/zone validation, temporary lighting preview/restore and disconnection. Existing Naga-specific storage is replaced when the multi-device profile workflow reaches persistence; no old-format adapter is planned. No dependencies were added in step 2.

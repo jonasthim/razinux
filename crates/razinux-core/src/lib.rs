@@ -79,3 +79,9 @@ impl Profile {
 }
 
 pub mod ipc;
+
+pub mod backend;
+pub mod device;
+pub mod mock;
+pub mod settings;
+pub mod workspace;
