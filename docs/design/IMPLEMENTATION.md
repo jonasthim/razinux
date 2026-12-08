@@ -47,3 +47,11 @@ The status says Demo with a caution dot while this build uses sample data. This 
 Dependencies added: the existing razinux-core crate for the backend boundary, and egui_extras 0.38 with only its SVG loader enabled to render the handoff's original assets. No OS/USB dependency enters the GUI.
 
 Native shell, side-pane/dock and modal fixtures were inspected at 1280 × 800. The default destructive-dialog action is Cancel, verified by pressing Enter in a headless UI test. All prior checks still apply; screen completion is not inferred from shell completion.
+
+## Initial public integration review
+
+A fresh review found four material shell defects. The fix pass added regression coverage and corrected all four: retries now carry profile, draft generation and operation context, run through Draft bookkeeping and reject stale edits; an outstanding temporary application keeps the dock visible even when the edited values return to saved intent; an unapplied offline draft can be discarded locally; notices and modal text now create accessible nodes, with action descriptions carrying their context. A failed rollback remains explicit and can retry the restoration rather than reapplying cancelled settings.
+
+Final local integration checks: formatting, strict workspace Clippy, 94 workspace tests and a locked workspace build passed. The actual newly built GUI launched and closed successfully as an ordinary user under Xvfb. AccessKit tree tests check both the explanatory text and the descriptions attached to destructive/dismiss actions. No hardware reports were sent.
+
+Future capability/import acceptance must split Fn-layer support from base-key support and validate unmapped imported fields; the current three demonstration samples do not expose those variants. These remain acceptance work before real-device support or 1.0.

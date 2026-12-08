@@ -8,6 +8,16 @@ pub enum ProfileSwitchError {
     UnsavedChanges,
 }
 pub type SwitchOutcomes = Vec<(DeviceId, Result<ApplyReport, BackendError>)>;
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RetryError {
+    Stale,
+    Backend(BackendError),
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RetryResult {
+    Applied(ApplyReport),
+    Discarded,
+}
 pub struct DesktopApp {
     pub backend: Box<dyn DeviceBackend>,
     pub profiles: Vec<SavedProfile>,
@@ -83,11 +93,52 @@ impl DesktopApp {
         }
         self.route = route;
     }
+    pub fn retry_context(&self, id: DeviceId, kind: RetryKind) -> Option<RetryAction> {
+        let draft = self.drafts.get(&id)?;
+        Some(RetryAction {
+            device: id,
+            profile: self.active_profile,
+            draft_token: draft.retry_token(),
+            kind,
+            settings: draft.edited.clone(),
+        })
+    }
+    pub fn retry(&mut self, action: &RetryAction) -> Result<RetryResult, RetryError> {
+        if self.active_profile != action.profile {
+            return Err(RetryError::Stale);
+        }
+        let draft = self
+            .drafts
+            .get_mut(&action.device)
+            .filter(|d| d.retry_token() == action.draft_token && d.edited == action.settings)
+            .ok_or(RetryError::Stale)?;
+        match action.kind {
+            RetryKind::Apply => draft
+                .apply(action.device, self.backend.as_mut())
+                .map(RetryResult::Applied)
+                .map_err(RetryError::Backend),
+            RetryKind::Save => {
+                let profile = self
+                    .profiles
+                    .iter_mut()
+                    .find(|p| p.id == action.profile)
+                    .ok_or(RetryError::Stale)?;
+                draft
+                    .save(action.device, profile, self.backend.as_mut())
+                    .map(RetryResult::Applied)
+                    .map_err(RetryError::Backend)
+            }
+            RetryKind::Discard => draft
+                .discard(action.device, self.backend.as_mut())
+                .map(|()| RetryResult::Discarded)
+                .map_err(RetryError::Backend),
+        }
+    }
     fn notice_apply(
         &mut self,
         id: DeviceId,
         result: Result<ApplyReport, BackendError>,
-        settings: Option<razinux_core::settings::DeviceSettings>,
+        retry: Option<RetryAction>,
     ) {
         let now = self.started.elapsed().as_millis() as u64;
         let name = self
@@ -128,10 +179,10 @@ impl DesktopApp {
         let failure = kind == NoticeKind::Failure;
         let notice = self.notices.push(kind, title, message, now);
         if failure
-            && let Some(settings) = settings
+            && let Some(retry) = retry
             && let Some(n) = self.notices.items.iter_mut().find(|n| n.id == notice)
         {
-            n.retry = Some((id, settings));
+            n.retry = Some(retry);
         }
     }
     pub fn show(&mut self, ui: &mut eframe::egui::Ui) {
@@ -243,16 +294,18 @@ impl DesktopApp {
             ) {
                 let id = device.id;
                 let draft = self.drafts.get_mut(&id).expect("draft exists");
-                let edited = draft.edited.clone();
+
                 match action {
                     DockAction::Discard => {
                         if let Err(error) = draft.discard(id, self.backend.as_mut()) {
-                            self.notice_apply(id, Err(error), None);
+                            let retry = self.retry_context(id, RetryKind::Discard);
+                            self.notice_apply(id, Err(error), retry);
                         }
                     }
                     DockAction::Apply => {
                         let result = draft.apply(id, self.backend.as_mut());
-                        self.notice_apply(id, result, Some(edited));
+                        let retry = self.retry_context(id, RetryKind::Apply);
+                        self.notice_apply(id, result, retry);
                     }
                     DockAction::Save => {
                         if let Some(profile) = self
@@ -261,7 +314,8 @@ impl DesktopApp {
                             .find(|p| p.id == self.active_profile)
                         {
                             let result = draft.save(id, profile, self.backend.as_mut());
-                            self.notice_apply(id, result, Some(edited));
+                            let retry = self.retry_context(id, RetryKind::Save);
+                            self.notice_apply(id, result, retry);
                         }
                     }
                 }
@@ -269,9 +323,33 @@ impl DesktopApp {
         }
         let now = self.started.elapsed().as_millis() as u64;
         self.notices.expire(now);
-        if let Some((id, settings)) = overlays::notices(ui, window, &mut self.notices) {
-            let result = self.backend.apply(id, &settings);
-            self.notice_apply(id, result, Some(settings));
+        if let Some(action) = overlays::notices(ui, window, &mut self.notices) {
+            match self.retry(&action) {
+                Ok(RetryResult::Applied(report)) => {
+                    let retry = self.retry_context(action.device, action.kind);
+                    self.notice_apply(action.device, Ok(report), retry);
+                }
+                Ok(RetryResult::Discarded) => {
+                    self.notices.push(
+                        NoticeKind::Information,
+                        "Changes discarded".into(),
+                        "Previous settings restored.".into(),
+                        now,
+                    );
+                }
+                Err(RetryError::Backend(error)) => {
+                    let retry = self.retry_context(action.device, action.kind);
+                    self.notice_apply(action.device, Err(error), retry);
+                }
+                Err(RetryError::Stale) => {
+                    self.notices.push(
+                        NoticeKind::Information,
+                        "Changes replaced".into(),
+                        "This retry no longer belongs to the current draft or profile.".into(),
+                        now,
+                    );
+                }
+            }
         }
         if !self.notices.items.is_empty() {
             ui.ctx()

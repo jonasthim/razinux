@@ -245,3 +245,42 @@ fn a_failed_capability_is_a_persistent_failure_even_if_another_setting_applied()
         NoticeKind::Failure
     );
 }
+#[test]
+fn returning_edits_to_saved_values_keeps_the_dock_until_the_temporary_apply_is_reverted() {
+    let mut b = MockBackend::new();
+    let saved = b.read(MOUSE_ID).unwrap();
+    let mut draft = Draft::new(saved.clone());
+    let DeviceSettings::Mouse(s) = &mut draft.edited else {
+        panic!()
+    };
+    s.polling_hz = 4000;
+    draft.apply(MOUSE_ID, &mut b).unwrap();
+    draft.edited = saved;
+    assert_eq!(
+        draft.dock(true),
+        DockState::Unsaved {
+            changes: 1,
+            can_apply: true
+        }
+    );
+    draft.discard(MOUSE_ID, &mut b).unwrap();
+    let DeviceSettings::Mouse(s) = b.read(MOUSE_ID).unwrap() else {
+        panic!()
+    };
+    assert_eq!(s.polling_hz, 1000);
+    assert_eq!(draft.dock(true), DockState::Hidden);
+}
+#[test]
+fn a_never_applied_offline_draft_can_be_discarded_locally() {
+    let mut b = MockBackend::new();
+    let saved = b.read(MOUSE_ID).unwrap();
+    let mut draft = Draft::new(saved.clone());
+    let DeviceSettings::Mouse(s) = &mut draft.edited else {
+        panic!()
+    };
+    s.polling_hz = 4000;
+    b.set_connected(MOUSE_ID, false).unwrap();
+    draft.discard(MOUSE_ID, &mut b).unwrap();
+    assert_eq!(draft.edited, saved);
+    assert_eq!(draft.dock(false), DockState::Hidden);
+}

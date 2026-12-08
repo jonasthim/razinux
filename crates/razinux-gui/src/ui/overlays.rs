@@ -127,14 +127,7 @@ pub fn dock(ui: &Ui, content: Rect, state: DockState, profile_name: &str) -> Opt
     }
     result
 }
-pub fn notices(
-    ui: &Ui,
-    window: Rect,
-    notices: &mut Notices,
-) -> Option<(
-    razinux_core::device::DeviceId,
-    razinux_core::settings::DeviceSettings,
-)> {
+pub fn notices(ui: &Ui, window: Rect, notices: &mut Notices) -> Option<super::state::RetryAction> {
     let mut bottom = window.bottom() - s::TOAST_BOTTOM;
     let mut dismiss = vec![];
     let mut retry = None;
@@ -195,26 +188,35 @@ pub fn notices(
             color,
         );
         let title_h = title.size().y;
-        ui.painter().galley(Pos2::new(x, y), title, theme::TEXT);
-        ui.painter().galley(
+        w::accessible_galley(
+            ui,
+            Id::unique(("notice-title", notice.id)),
+            Pos2::new(x, y),
+            title,
+            theme::TEXT,
+        );
+        w::accessible_galley(
+            ui,
+            Id::unique(("notice-body", notice.id)),
             Pos2::new(x, y + title_h + s::RAIL_ITEM_GAP),
             body,
             theme::MUTED,
         );
+        let description = format!("{} {}", notice.title, notice.message);
         let close = Rect::from_min_size(
             Pos2::new(rect.right() - s::TOAST_PADDING_X - s::TOAST_CLOSE, y),
             Vec2::splat(s::TOAST_CLOSE),
         );
-        if w::icon_button(
+        let close_response = w::icon_button(
             ui,
             Id::unique(("dismiss-notice", notice.id)),
             close,
             "Dismiss notice",
             Icon::Close,
             s::MAXIMIZE_ICON,
-        )
-        .clicked()
-        {
+        );
+        w::describe(ui, &close_response, &description);
+        if close_response.clicked() {
             dismiss.push(notice.id);
         }
         if has_retry {
@@ -226,16 +228,16 @@ pub fn notices(
                 ),
                 Vec2::new(width, theme::CONTROL_HEIGHT),
             );
-            if w::button(
+            let retry_response = w::button(
                 ui,
                 Id::unique(("retry-notice", notice.id)),
                 button,
                 "Try again",
                 ButtonKind::Normal,
                 true,
-            )
-            .clicked()
-            {
+            );
+            w::describe(ui, &retry_response, &description);
+            if retry_response.clicked() {
                 retry = notice.retry.clone();
                 dismiss.push(notice.id);
             }
@@ -282,12 +284,20 @@ pub fn confirm(ctx: &egui::Context, dialog: &mut ConfirmDialog) -> Option<Dialog
                 + theme::CONTROL_HEIGHT;
             let (rect, _) = ui.allocate_exact_size(Vec2::new(width, height), egui::Sense::hover());
             let title_h = title.size().y;
-            ui.painter().galley(rect.min, title, theme::TEXT);
-            ui.painter().galley(
+            w::accessible_galley(ui, Id::unique("dialog-title"), rect.min, title, theme::TEXT);
+            w::accessible_galley(
+                ui,
+                Id::unique("dialog-body"),
                 rect.min + Vec2::new(s::ZERO, title_h + s::DIALOG_GAP),
                 body,
                 theme::MUTED,
             );
+            let description = format!("{} {}", dialog.title, dialog.body);
+            ui.ctx().accesskit_node_builder(ui.scope_id(), |node| {
+                node.set_role(egui::Role::Dialog);
+                node.set_label(&dialog.title);
+                node.set_description(&dialog.body);
+            });
             let confirm_w = w::button_width(ui, &dialog.confirm);
             let cancel_w = w::button_width(ui, "Cancel");
             let confirm_rect = Rect::from_min_size(
@@ -312,6 +322,7 @@ pub fn confirm(ctx: &egui::Context, dialog: &mut ConfirmDialog) -> Option<Dialog
                 ButtonKind::Ghost,
                 true,
             );
+            w::describe(ui, &cancel, &description);
             if dialog.focus_cancel {
                 cancel.request_focus();
                 dialog.focus_cancel = false;
@@ -319,7 +330,7 @@ pub fn confirm(ctx: &egui::Context, dialog: &mut ConfirmDialog) -> Option<Dialog
             if cancel.clicked() {
                 return Some(DialogAction::Cancel);
             }
-            if w::button(
+            let confirm = w::button(
                 ui,
                 Id::unique("dialog-confirm"),
                 confirm_rect,
@@ -330,9 +341,9 @@ pub fn confirm(ctx: &egui::Context, dialog: &mut ConfirmDialog) -> Option<Dialog
                     ButtonKind::Primary
                 },
                 true,
-            )
-            .clicked()
-            {
+            );
+            w::describe(ui, &confirm, &description);
+            if confirm.clicked() {
                 return Some(DialogAction::Confirm);
             }
             None

@@ -109,6 +109,7 @@ pub struct Draft {
     saved: DeviceSettings,
     last_applied: Option<DeviceSettings>,
     rollback: Option<DeviceSettings>,
+    retry_token: razinux_core::ProfileId,
 }
 impl Draft {
     pub fn new(saved: DeviceSettings) -> Self {
@@ -117,20 +118,24 @@ impl Draft {
             saved,
             last_applied: None,
             rollback: None,
+            retry_token: razinux_core::ProfileId::new_v4(),
         }
+    }
+    pub fn retry_token(&self) -> razinux_core::ProfileId {
+        self.retry_token
     }
     pub fn dock(&self, connected: bool) -> DockState {
         let changes = self
             .saved
             .changed_capabilities(&self.edited)
             .map_or(1, |c| c.len());
-        if changes == 0 {
+        if changes == 0 && self.rollback.is_none() {
             DockState::Hidden
-        } else if connected && self.last_applied.as_ref() == Some(&self.edited) {
+        } else if changes > 0 && connected && self.last_applied.as_ref() == Some(&self.edited) {
             DockState::AppliedNotSaved
         } else {
             DockState::Unsaved {
-                changes,
+                changes: changes.max(1),
                 can_apply: connected,
             }
         }
@@ -140,6 +145,7 @@ impl Draft {
         id: DeviceId,
         backend: &mut dyn DeviceBackend,
     ) -> Result<ApplyReport, BackendError> {
+        self.retry_token = razinux_core::ProfileId::new_v4();
         self.last_applied = None;
         backend.restore_lighting(id)?;
         let before = backend.read(id)?;
@@ -157,6 +163,9 @@ impl Draft {
             .iter()
             .all(|c| c.outcome == ApplyOutcome::Applied)
             .then(|| self.edited.clone());
+        if self.last_applied.is_some() && self.edited == self.saved {
+            self.rollback = None;
+        }
         Ok(report)
     }
     pub fn save(
@@ -184,7 +193,11 @@ impl Draft {
         id: DeviceId,
         backend: &mut dyn DeviceBackend,
     ) -> Result<(), BackendError> {
-        backend.restore_lighting(id)?;
+        self.retry_token = razinux_core::ProfileId::new_v4();
+        match backend.restore_lighting(id) {
+            Err(BackendError::Disconnected) if self.rollback.is_none() => {}
+            other => other?,
+        }
         if let Some(before) = &self.rollback {
             let report = backend.apply(id, before)?;
             if let Some(failed) = report
@@ -213,6 +226,20 @@ pub enum NoticeKind {
     Partial,
     Failure,
 }
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RetryKind {
+    Apply,
+    Save,
+    Discard,
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RetryAction {
+    pub device: DeviceId,
+    pub profile: razinux_core::ProfileId,
+    pub draft_token: razinux_core::ProfileId,
+    pub kind: RetryKind,
+    pub settings: DeviceSettings,
+}
 #[derive(Debug, Clone)]
 pub struct Notice {
     pub id: u64,
@@ -220,7 +247,7 @@ pub struct Notice {
     pub title: String,
     pub message: String,
     pub created_ms: u64,
-    pub retry: Option<(DeviceId, DeviceSettings)>,
+    pub retry: Option<RetryAction>,
 }
 #[derive(Default)]
 pub struct Notices {

@@ -128,3 +128,20 @@ pub fn wrapped_galley(
     job.wrap.max_width = width;
     ui.painter().layout_job(job)
 }
+/// Painter placement with a real accessible text node, used by floating overlays.
+pub fn accessible_galley(
+    ui: &Ui,
+    id: Id,
+    pos: Pos2,
+    galley: std::sync::Arc<egui::Galley>,
+    color: Color32,
+) -> Response {
+    let response = ui.interact(Rect::from_min_size(pos, galley.size()), id, Sense::hover());
+    response.widget_info(|| WidgetInfo::labeled(Role::Label, ui.is_enabled(), galley.text()));
+    ui.painter().galley(pos, galley, color);
+    response
+}
+pub fn describe(ui: &Ui, response: &Response, description: &str) {
+    ui.ctx()
+        .accesskit_node_builder(response.id, |node| node.set_description(description));
+}
