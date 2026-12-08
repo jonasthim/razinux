@@ -75,6 +75,7 @@ pub mod metrics {
     pub const CARD_PADDING: f32 = 16.;
     pub const CARD_GAP: f32 = 12.;
     pub const BUTTON_PAD_X: f32 = 12.;
+    pub const PRIMARY_HOVER_BRIGHTNESS: f32 = 1.06;
     pub const BUTTON_PAD_Y: f32 = 7.;
     pub const ICON_BUTTON: f32 = 32.;
     pub const NUMBER_HEIGHT: f32 = 28.;
@@ -176,6 +177,7 @@ pub enum FontRole {
     RailLabel,
     Caps,
     Mono,
+    Chip,
 }
 impl FontRole {
     pub fn size(self) -> f32 {
@@ -191,7 +193,7 @@ impl FontRole {
             Self::Body | Self::BodyStrong => 13.,
             Self::Button => 12.5,
             Self::Hint => 12.,
-            Self::Badge => 11.,
+            Self::Badge | Self::Chip => 11.,
             Self::RailLabel | Self::Caps => 10.5,
             Self::Mono => 11.5,
         }
@@ -207,7 +209,7 @@ impl FontRole {
             | Self::MacroName => "Space Grotesk SemiBold",
             Self::Body | Self::Hint => "Inter Regular",
             Self::RailLabel => "Inter Medium",
-            Self::Caps | Self::Mono => "JetBrains Mono Medium",
+            Self::Caps | Self::Mono | Self::Chip => "JetBrains Mono Medium",
             _ => "Inter SemiBold",
         }
     }
@@ -432,4 +434,9 @@ pub fn dialog_shadow() -> eframe::egui::epaint::Shadow {
         spread: 0,
         color: Color32::from_black_alpha(metrics::DIALOG_SHADOW_ALPHA),
     }
+}
+
+/// Installed accent; keeps custom widgets aligned with the user's theme choice.
+pub fn accent(ui: &eframe::egui::Ui) -> Color32 {
+    ui.visuals().hyperlink_color
 }

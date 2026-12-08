@@ -55,3 +55,11 @@ A fresh review found four material shell defects. The fix pass added regression 
 Final local integration checks: formatting, strict workspace Clippy, 94 workspace tests and a locked workspace build passed. The actual newly built GUI launched and closed successfully as an ordinary user under Xvfb. AccessKit tree tests check both the explanatory text and the descriptions attached to destructive/dismiss actions. No hardware reports were sent.
 
 Future capability/import acceptance must split Fn-layer support from base-key support and validate unmapped imported fields; the current three demonstration samples do not expose those variants. These remain acceptance work before real-device support or 1.0.
+
+## Step 4 — Shared controls and layout
+
+The shared widget module now contains the button variants, semantic badges, toggle, range slider and numeric input, segmented choices, dropdown, effect tile, colour swatch, number chip, cards, key/value rows, tables and rounded dot-grid stage. Values and choices come from callers and advertised limits. Cards force vertical layout even when placed in a horizontal parent. Numeric fields use the bundled mono face.
+
+Seven new behavioural/characterisation tests cover anchored quantisation, invalid/non-aligned ranges, RGB hex input, keyboard toggle/slider behaviour, assistive slider actions, invalid numeric limits and accessible dropdown field/value names. Initial missing behaviour and assistive increment failures were observed before implementation. A native widget fixture was inspected at 1280 × 800. Formatting, strict workspace Clippy and all 101 tests passed locally. No new dependency or hardware access was added.
+
+The first public Rust 1.95 CI run reached Clippy and reported three collapsible-match style lints not emitted by local Rust 1.98. They were rewritten as match guards without changing validation behaviour; the next CI run verifies the minimum compiler again. This is a compiler-check correction, not a pre-1.0 data/API compatibility layer.

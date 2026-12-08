@@ -1,0 +1,241 @@
+//! Shared visual/layout primitives from the supplied HTML specification.
+use super::{accessible_galley, focus, galley, raw_interaction, text_center};
+use crate::ui::theme::{self, FontRole, metrics as m};
+use eframe::egui::{
+    self, Color32, Id, InnerResponse, Pos2, Rect, Response, Role, Sense, Stroke, StrokeKind, Ui,
+    Vec2, WidgetInfo,
+};
+#[derive(Debug, Clone, Copy)]
+pub enum BadgeKind {
+    Default,
+    Ok,
+    Accent,
+    Caution,
+    Danger,
+    Muted,
+}
+pub fn badge(ui: &mut Ui, label: &str, kind: BadgeKind) -> Response {
+    let (fg, bg) = match kind {
+        BadgeKind::Default => (theme::TEXT, theme::RAISED),
+        BadgeKind::Ok => (theme::OK, theme::OK_TINT),
+        BadgeKind::Accent => (theme::accent(ui), theme::ACCENT_TINT),
+        BadgeKind::Caution => (theme::CAUTION, theme::CAUTION_TINT),
+        BadgeKind::Danger => (theme::DANGER, theme::DANGER_TINT),
+        BadgeKind::Muted => (theme::MUTED, theme::RAISED),
+    };
+    let g = galley(ui, label, FontRole::Badge, fg);
+    let (rect, response) = ui.allocate_exact_size(
+        Vec2::new(g.size().x + 2. * m::BADGE_PAD_X, m::BADGE_HEIGHT),
+        Sense::hover(),
+    );
+    ui.painter().rect_filled(rect, m::BADGE_RADIUS, bg);
+    accessible_galley(ui, response.id, rect.center() - g.size() / 2., g, fg)
+}
+pub fn chip(ui: &mut Ui, label: &str) -> Response {
+    let (rect, response) = ui.allocate_exact_size(Vec2::splat(m::NUMBER_CHIP), Sense::hover());
+    ui.painter()
+        .circle_filled(rect.center(), m::NUMBER_CHIP / 2., theme::HOVER);
+    let g = galley(ui, label, FontRole::Chip, theme::TEXT);
+    accessible_galley(
+        ui,
+        response.id,
+        rect.center() - g.size() / 2.,
+        g,
+        theme::TEXT,
+    )
+}
+pub fn card<R>(ui: &mut Ui, body: impl FnOnce(&mut Ui) -> R) -> InnerResponse<R> {
+    egui::Frame::new()
+        .fill(theme::PANEL)
+        .stroke(Stroke::new(m::HAIRLINE, theme::LINE))
+        .corner_radius(theme::RADIUS_CARD)
+        .inner_margin(m::CARD_PADDING)
+        .show(ui, |ui| {
+            ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
+                ui.spacing_mut().item_spacing.y = m::CARD_GAP;
+                body(ui)
+            })
+            .inner
+        })
+}
+pub fn key_value(ui: &mut Ui, label: &str, value: &str) -> Response {
+    let (rect, response) = ui.allocate_exact_size(
+        Vec2::new(ui.available_width(), m::KEY_VALUE_HEIGHT),
+        Sense::hover(),
+    );
+    ui.painter().line_segment(
+        [rect.left_top(), rect.right_top()],
+        Stroke::new(m::HAIRLINE, theme::LINE),
+    );
+    let label = galley(ui, label, FontRole::Body, theme::MUTED);
+    let value = galley(ui, value, FontRole::BodyStrong, theme::TEXT);
+    accessible_galley(
+        ui,
+        response.id.with("label"),
+        Pos2::new(rect.left(), rect.center().y - label.size().y / 2.),
+        label,
+        theme::MUTED,
+    );
+    accessible_galley(
+        ui,
+        response.id.with("value"),
+        Pos2::new(
+            rect.right() - value.size().x,
+            rect.center().y - value.size().y / 2.,
+        ),
+        value,
+        theme::TEXT,
+    );
+    response
+}
+/// Allocation only; cells may contain shared editing widgets as well as text.
+pub fn table_row<R>(
+    ui: &mut Ui,
+    widths: &[f32],
+    header: bool,
+    mut cell: impl FnMut(&mut Ui, usize) -> R,
+) -> Vec<R> {
+    let height = if header {
+        m::TABLE_HEADER
+    } else {
+        m::TABLE_ROW
+    };
+    let width = widths.iter().sum();
+    let (rect, _) = ui.allocate_exact_size(Vec2::new(width, height), Sense::hover());
+    if !header {
+        ui.painter().line_segment(
+            [rect.left_top(), rect.right_top()],
+            Stroke::new(m::HAIRLINE, theme::LINE),
+        );
+    }
+    let mut x = rect.left();
+    let mut result = vec![];
+    for (i, width) in widths.iter().enumerate() {
+        let rect = Rect::from_min_size(
+            Pos2::new(x + m::TABLE_CELL_PAD, rect.top()),
+            Vec2::new((*width - 2. * m::TABLE_CELL_PAD).max(0.), height),
+        );
+        result.push(
+            ui.scope_builder(
+                egui::UiBuilder::new()
+                    .max_rect(rect)
+                    .layout(egui::Layout::left_to_right(egui::Align::Center)),
+                |ui| cell(ui, i),
+            )
+            .inner,
+        );
+        x += width;
+    }
+    result
+}
+pub fn stage(ui: &mut Ui, size: Vec2, radius: f32) -> (Rect, Response) {
+    let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
+    ui.painter().rect(
+        rect,
+        radius,
+        theme::BASE,
+        Stroke::new(m::HAIRLINE, theme::LINE),
+        StrokeKind::Inside,
+    );
+    let painter = ui.painter().with_clip_rect(rect.shrink(m::HAIRLINE));
+    let mut x = rect.left() + m::GRID_OFFSET + m::GRID_PITCH / 2.;
+    while x < rect.right() {
+        let mut y = rect.top() + m::GRID_OFFSET + m::GRID_PITCH / 2.;
+        while y < rect.bottom() {
+            let inner = rect.shrink(radius);
+            let dx = (inner.left() - x).max(x - inner.right()).max(0.);
+            let dy = (inner.top() - y).max(y - inner.bottom()).max(0.);
+            if dx * dx + dy * dy <= (radius - m::GRID_DOT).max(0.).powi(2) {
+                painter.circle_filled(Pos2::new(x, y), m::GRID_DOT, theme::LINE_STRONG);
+            }
+            y += m::GRID_PITCH;
+        }
+        x += m::GRID_PITCH;
+    }
+    (rect, response)
+}
+pub fn effect_tile(ui: &mut Ui, id: Id, label: &str, selected: bool, width: f32) -> Response {
+    let (rect, _) = ui.allocate_exact_size(Vec2::new(width, m::EFFECT_HEIGHT), Sense::hover());
+    let response = raw_interaction(ui, id, rect, ui.is_enabled(), Sense::click());
+    ui.painter().rect(
+        rect,
+        theme::RADIUS_CONTROL,
+        if selected {
+            theme::ACCENT_TINT
+        } else if response.hovered() {
+            theme::HOVER
+        } else {
+            theme::RAISED
+        },
+        Stroke::new(
+            m::HAIRLINE,
+            if selected {
+                theme::accent(ui)
+            } else {
+                theme::LINE_STRONG
+            },
+        ),
+        StrokeKind::Inside,
+    );
+    text_center(
+        ui,
+        rect.center(),
+        label,
+        FontRole::Button,
+        if selected || response.hovered() {
+            theme::TEXT
+        } else {
+            theme::MUTED
+        },
+    );
+    focus(ui, &response, rect, theme::RADIUS_CONTROL);
+    response
+        .widget_info(|| WidgetInfo::selected(Role::RadioButton, ui.is_enabled(), selected, label));
+    response.on_hover_text(label)
+}
+pub fn swatch(ui: &mut Ui, id: Id, color: Color32, selected: bool) -> Response {
+    let label = format!("#{:02X}{:02X}{:02X}", color.r(), color.g(), color.b());
+    let (rect, _) = ui.allocate_exact_size(Vec2::splat(m::SWATCH_SIZE), Sense::hover());
+    let response = raw_interaction(ui, id, rect, ui.is_enabled(), Sense::click());
+    ui.painter().rect_filled(rect, m::SWATCH_RADIUS, color);
+    if selected {
+        ui.painter().rect_stroke(
+            rect,
+            m::SWATCH_RADIUS,
+            Stroke::new(m::SWATCH_STROKE, theme::TEXT),
+            StrokeKind::Inside,
+        );
+    }
+    focus(ui, &response, rect, m::SWATCH_RADIUS);
+    response
+        .widget_info(|| WidgetInfo::selected(Role::RadioButton, ui.is_enabled(), selected, &label));
+    response.on_hover_text(label)
+}
+pub fn section_heading(ui: &mut Ui, label: &str) {
+    let g = galley(ui, label, FontRole::SectionHeading, theme::TEXT);
+    let (rect, response) =
+        ui.allocate_exact_size(Vec2::new(ui.available_width(), g.size().y), Sense::hover());
+    accessible_galley(ui, response.id, rect.min, g, theme::TEXT);
+}
+pub fn hint(ui: &mut Ui, label: &str) {
+    let g = super::wrapped_galley(
+        ui,
+        label,
+        FontRole::Hint,
+        theme::MUTED,
+        ui.available_width(),
+    );
+    let (rect, response) = ui.allocate_exact_size(g.size(), Sense::hover());
+    accessible_galley(ui, response.id, rect.min, g, theme::MUTED);
+}
+
+pub fn table_header(ui: &mut Ui, columns: &[(&str, f32)]) {
+    let widths: Vec<_> = columns.iter().map(|(_, width)| *width).collect();
+    table_row(ui, &widths, true, |ui, index| {
+        let label = columns[index].0.to_uppercase();
+        let g = galley(ui, &label, FontRole::Caps, theme::FAINT);
+        let (rect, response) =
+            ui.allocate_exact_size(Vec2::new(ui.available_width(), g.size().y), Sense::hover());
+        accessible_galley(ui, response.id, rect.min, g, theme::FAINT);
+    });
+}

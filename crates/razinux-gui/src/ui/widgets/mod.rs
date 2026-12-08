@@ -26,25 +26,29 @@ pub fn text_center(ui: &Ui, center: Pos2, text: &str, role: FontRole, color: Col
     let g = galley(ui, text, role, color);
     ui.painter().galley(center - g.size() / 2., g, color);
 }
-pub fn interaction(ui: &Ui, id: Id, rect: Rect, label: &str, enabled: bool) -> Response {
-    let response = ui.interact(
-        rect,
-        id,
-        if enabled {
-            Sense::click()
-        } else {
-            Sense::hover()
-        },
-    );
-    response.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, label));
+pub(super) fn raw_interaction(
+    ui: &Ui,
+    id: Id,
+    rect: Rect,
+    enabled: bool,
+    sense: Sense,
+) -> Response {
+    ui.interact(rect, id, if enabled { sense } else { Sense::hover() })
+}
+pub(super) fn focus(ui: &Ui, response: &Response, rect: Rect, radius: f32) {
     if response.has_focus() {
         ui.painter().rect_stroke(
             rect.expand(theme::metrics::FOCUS_OFFSET),
-            theme::RADIUS_CONTROL,
-            Stroke::new(theme::metrics::FOCUS_WIDTH, theme::ACCENT),
+            radius,
+            Stroke::new(theme::metrics::FOCUS_WIDTH, theme::accent(ui)),
             StrokeKind::Outside,
         );
     }
+}
+pub fn interaction(ui: &Ui, id: Id, rect: Rect, label: &str, enabled: bool) -> Response {
+    let response = raw_interaction(ui, id, rect, enabled, Sense::click());
+    response.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, label));
+    focus(ui, &response, rect, theme::RADIUS_CONTROL);
     response.on_hover_text(label)
 }
 pub fn button_width(ui: &Ui, label: &str) -> f32 {
@@ -66,7 +70,7 @@ pub fn button(
             theme::LINE_STRONG,
             theme::TEXT,
         ),
-        ButtonKind::Primary => (theme::ACCENT, theme::ACCENT, theme::ACCENT_INK),
+        ButtonKind::Primary => (theme::accent(ui), theme::accent(ui), theme::ACCENT_INK),
         ButtonKind::Ghost => (
             if hovered {
                 theme::RAISED
@@ -145,3 +149,7 @@ pub fn describe(ui: &Ui, response: &Response, description: &str) {
     ui.ctx()
         .accesskit_node_builder(response.id, |node| node.set_description(description));
 }
+mod controls;
+mod layout;
+pub use controls::*;
+pub use layout::*;
