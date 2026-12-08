@@ -3,5 +3,16 @@
 version = 4
 
 [[package]]
+name = "razinux"
+version = "0.0.0"
+dependencies = [
+ "razinux-platform",
+]
+
+[[package]]
+name = "razinux-platform"
+version = "0.0.0"
+
+[[package]]
 name = "razinux-protocol"
 version = "0.0.0"

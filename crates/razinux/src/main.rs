@@ -1,0 +1,56 @@
+use razinux_platform::discovery::discover_razer_usb;
+use std::{env, ffi::OsString, path::Path, process::ExitCode};
+
+const USAGE: &str =
+    "Usage: razinux devices [--sysfs-root PATH]\n       razinux --help\n       razinux --version";
+
+fn devices(root: &Path) -> ExitCode {
+    let devices = match discover_razer_usb(root) {
+        Ok(devices) => devices,
+        Err(error) => {
+            eprintln!("Cannot enumerate USB devices: {error}");
+            return ExitCode::FAILURE;
+        }
+    };
+    if devices.is_empty() {
+        println!("No complete Razer USB entries were readable.");
+        return ExitCode::SUCCESS;
+    }
+    for device in devices {
+        // Debug string formatting escapes device-controlled terminal characters.
+        println!(
+            "{:04x}:{:04x} {:?} (USB {:?}; discovered, unverified)",
+            device.vendor_id,
+            device.product_id,
+            device.product.as_deref().unwrap_or("Unnamed USB device"),
+            device.sysfs_name,
+        );
+    }
+    ExitCode::SUCCESS
+}
+
+fn main() -> ExitCode {
+    let args: Vec<OsString> = env::args_os().skip(1).collect();
+    match args.as_slice() {
+        [command] if command == "devices" => devices(Path::new("/sys/bus/usb/devices")),
+        [command, flag, root] if command == "devices" && flag == "--sysfs-root" => {
+            devices(Path::new(root))
+        }
+        [] => {
+            println!("Razinux: Rust reconstruction of Synapse 4 (in development).\n{USAGE}");
+            ExitCode::SUCCESS
+        }
+        [flag] if flag == "--help" || flag == "help" => {
+            println!("{USAGE}");
+            ExitCode::SUCCESS
+        }
+        [flag] if flag == "--version" => {
+            println!("razinux {}", env!("CARGO_PKG_VERSION"));
+            ExitCode::SUCCESS
+        }
+        _ => {
+            eprintln!("{USAGE}");
+            ExitCode::from(2)
+        }
+    }
+}

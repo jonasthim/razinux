@@ -1,0 +1,10 @@
+[package]
+name = "razinux"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Independent Rust reconstruction of Razer Synapse"
+
+[dependencies]
+razinux-platform = { path = "../razinux-platform" }
