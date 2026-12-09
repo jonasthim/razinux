@@ -24,6 +24,12 @@ actual public source download passes makepkg checksum validation.
 
 ## Next development work
 
+The `56acd06` hosted run passed source checks but failed during AppImage input
+acquisition for zlib. Fresh downloads still match all35 existing source/tool pins.
+Current acquisition code now retries transfer or verification failures in fresh
+named files, keeps the original hashes, and reports expected/actual diagnostics.
+The failed run is not an accepted release candidate; alpha.7 remains unchanged.
+
 Current source removes the portable installer's native-package prerequisite,
 matching Logilux's standalone setup flow. Portable, native and AppImage explicit
 setup now share the pinned running-helper stream and fixed authenticated access

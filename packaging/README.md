@@ -142,7 +142,11 @@ acceptance checks.
 The runtime is independently built from pinned official type2-runtime and
 library sources, including LGPL libfuse. All34 source/archive/patch inputs and
 the official build tool have pinned HTTPS URLs, sizes and SHA-256 digests.
-Acquisition is explicit; assembly compiles from the exact unpacked source
+Acquisition is explicit. Current source retries a failed or mismatched download
+at most three times in fresh named files, verifying the original size and SHA-256
+before promotion. Persistent failure reports the asset and expected/actual
+verification details; an existing corrupt cache entry is preserved and rejected.
+Assembly compiles from the exact unpacked source
 companion offline as an ordinary user, verifies the unchanged runtime source
 and closed linker inputs, then rebuilds/relinks a deliberately changed FUSE
 version as acceptance. The production image uses the baseline runtime.

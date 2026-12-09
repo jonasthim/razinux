@@ -124,3 +124,26 @@ P5 source acceptance: `e33333a` CI48351718756/job148473797733 completed
 successfully, including the actual extracted portable archive and all existing
 AppImage/Fedora checks. One independent review found no actionable issues.
 The standalone flow remains unreleased; alpha.7 is unchanged.
+
+## Task P6 — recover verified input downloads and expose failures
+
+Run48361214924 at `56acd06` passed Rust checks and GUI smoke, then failed while
+acquiring source input32, zlib1.3.2. Its temporary response was not retained, so
+the exact bad-response cause cannot be established from that log. A fresh copy
+of the same source matches the existing size and SHA-256; a fresh complete
+acquisition also verifies all35 source/tool inputs. No pin changes are justified.
+
+- [x] Reproduce rejection/recovery using inert download programs: corrupt and short
+  successful responses, partial transfer failure, persistent mismatch and missing
+  downloader. Verify bytes before promotion and stop after three attempts.
+- [x] Download into a new named private file per attempt. Retain one bounded payload
+  at a time; discard rejected bytes and retain asset/expected/actual diagnostics.
+  Existing corrupt cache entries remain preserved and rejected. Do not retry by
+  appending to stdout, change hashes, or execute unverified downloads.
+- [x] Resolve a separately reproduced test-only ETXTBSY race: use one immutable
+  fixture executable with independent case data, rather than writing executables
+  while parallel tests fork. The production downloader is unchanged by that fix.
+- [ ] Verify formatting, strict Clippy, workspace tests, focused repeated cases and
+  real fresh acquisition. Obtain one independent review and one bounded correction
+  pass if needed, then commit/push and follow the new exact-source CI to terminal
+  state. The failed run supplies no accepted release candidate.

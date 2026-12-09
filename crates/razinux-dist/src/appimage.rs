@@ -1,5 +1,6 @@
 //! Pinned tooling/source acquisition and independently rebuilt AppImage runtime.
 //! Network acquisition is explicit; release assembly never downloads inputs.
+mod download;
 use crate::{Scratch, checksum, copy, fail, regular, relative};
 use serde_json::Value;
 use std::{
@@ -7,7 +8,7 @@ use std::{
     fs, io,
     os::unix::fs::{DirBuilderExt, MetadataExt, PermissionsExt},
     path::{Path, PathBuf},
-    process::{Command, Stdio},
+    process::Command,
 };
 
 fn entries(manifest: &Value) -> io::Result<Vec<(&Path, &str, u64, &str)>> {
@@ -57,10 +58,18 @@ fn entries(manifest: &Value) -> io::Result<Vec<(&Path, &str, u64, &str)>> {
 }
 fn verify_file(path: &Path, size: u64, hash: &str) -> io::Result<()> {
     regular(path)?;
-    if fs::metadata(path)?.len() != size || checksum(path)? != hash {
+    let actual_size = fs::metadata(path)?.len();
+    if actual_size != size {
         return Err(fail(format!(
-            "AppImage input checksum/size mismatch: {}",
-            path.display()
+            "AppImage input checksum/size mismatch: {} (expected size {size}, actual size {actual_size})",
+            path.display(),
+        )));
+    }
+    let actual_hash = checksum(path)?;
+    if actual_hash != hash {
+        return Err(fail(format!(
+            "AppImage input checksum/size mismatch: {} (expected SHA-256 {hash}, actual SHA-256 {actual_hash})",
+            path.display(),
         )));
     }
     Ok(())
@@ -121,39 +130,16 @@ fn fetch_entries(root: &Path, manifest: &Value) -> io::Result<()> {
             std::process::id(),
             crate::NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
         )))?;
-        let payload = temp.0.join("payload");
-        let file = fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&payload)?;
-        let status = Command::new("curl")
-            .args([
-                "--disable",
-                "--fail",
-                "--location",
-                "--silent",
-                "--show-error",
-                "--proto",
-                "=https",
-                "--proto-redir",
-                "=https",
-                "--max-time",
-                "120",
-                "--retry",
-                "2",
-                "--max-filesize",
-            ])
-            .arg(size.to_string())
-            .arg(url)
-            .stdout(Stdio::from(file))
-            .status()?;
-        if !status.success() {
-            return Err(fail(format!(
-                "AppImage input download failed: {}",
-                name.display()
-            )));
-        }
-        verify_file(&payload, size, hash)?;
+        let payload = download::verified(
+            &temp.0,
+            download::Input {
+                name,
+                url,
+                size,
+                hash,
+            },
+            Path::new("curl"),
+        )?;
         copy(
             &payload,
             &path,
