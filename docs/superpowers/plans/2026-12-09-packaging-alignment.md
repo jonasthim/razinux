@@ -1,0 +1,78 @@
+# Logilux packaging alignment implementation plan
+
+> Execute inline with superpowers:executing-plans; continue the overall 1.0 loop.
+
+**Goal:** Match the release packaging approach inspected in the user's Logilux
+repository: portable, Debian, RPM, AppImage and a downloadable checksum-pinned
+binary AUR recipe, with real package/lifecycle validation before publication.
+
+**Architecture:** Extend the existing Rust `razinux-dist` assembler and its shared
+tested binaries/native payload. Keep the existing Arch package and VCS recipe.
+Produce `razinux-bin` from exact release assets. Credentials only enter a narrowly
+scoped optional AUR publishing job after successful stable publication. Current
+prereleases never automatically update AUR or imply a published AUR listing.
+
+**Spec:** Maintainer instruction on 2026-12-09 to inspect Logilux and package the
+same way, plus the approved Razinux design and existing release acceptance plan.
+Reference inspection: Logilux scripts/package-release.py, scripts/publish-aur.sh,
+.github/workflows/release.yml and docs/releases/README.md. Packaging patterns are
+the reference; no vendor protocol, DSP code, branding or private data is shared.
+
+## Constraints and review focus
+
+- Rust product/distribution code; no new dependencies without justification.
+- No live package installation, root application, host permission changes or
+  physical device access from tests. Exercise system installation in disposable
+  containers; stage user payloads under temporary roots.
+- Preserve existing user files and published assets/tags. Each package consumes
+  exact tested executables and carries complete licence/source provenance.
+- AUR version/source URL/checksum must match the release, including prerelease
+  version mapping. `.SRCINFO` must match actual `makepkg --printsrcinfo` output.
+- Verify packaging copies all executables, setup policy/helper and notices, and
+  invokes package-manager access hooks only during actual package installation.
+- AppImage elevation must establish a root-owned trusted helper; daemon lifetime
+  must not depend on temporary AppImage mount lifetime. Test cancellation/cleanup.
+- Preserve the current glibc2.39 declaration until an older baseline is actually
+  built and validated; Logilux's Ubuntu22.04 result does not transfer to Razinux.
+- Release scope remains honest; full vendor parity and 1.0 stay unverified.
+
+## Task P1 — release-pinned binary AUR recipe
+
+Files: Rust dist `aur.rs`, existing assembler/artifact tests, CI recipe checks,
+packaging documentation and README. Generated archive contains only PKGBUILD,
+.SRCINFO and `razinux.install`; recipe installs the exact native payload from a
+SHA-256-pinned release archive and uses the existing reviewed access hook.
+
+- [ ] RED: assemble candidate, extract recipe, verify version/source/hash and
+  actual makepkg metadata; execute package() in isolated fixture directories and
+  compare native payload/licences/helper/rule, never run installation hooks.
+- [ ] GREEN: generate recipe and archive in Rust from an already hashed candidate;
+  include it in SHA256SUMS and non-overwriting publication. Keep the VCS recipe.
+- [ ] Verify fmt, strict Clippy, workspace tests, real makepkg metadata/package
+  acceptance and exact-source CI. Record that AUR listing still needs publication.
+
+## Task P2 — RPM from the same native payload
+
+- [ ] Add independent Rust RPM assembly or scoped rpmbuild invocation with matching
+  dependencies, fixed access hooks, complete notices and exact version provenance.
+- [ ] Test extracted payload/metadata and clean install/upgrade/remove in disposable
+  Fedora containers, including deferred udev activation and preserved user state.
+
+## Task P3 — AppImage and lifecycle validation
+
+- [ ] Stage the original Razinux AppDir and fetch official, digest-pinned runtime
+  and tooling with recorded provenance. Reuse tested binaries, never vendor assets.
+- [ ] Implement authenticated setup and persistent helper/service lifetime across
+  window close and AppImage extraction cleanup. Verify with actual extracted image
+  and disposable-container administrator fixtures, never host privilege changes.
+
+## Task P4 — release and optional AUR publication
+
+- [ ] Keep exact-source successful-CI selection and immutable release assets.
+  Add authored per-release notes, packaging outputs/provenance and format matrix.
+- [ ] Add optional AUR publication equivalent to Logilux: dedicated configured
+  account/key, verified known_hosts, no force push, stable-only explicit release
+  gating. Do not enable stable/1.0 publication before verified parity acceptance.
+- [ ] Fresh integration review of the usable packaging milestone, actual public
+  download acceptance and target-distribution install/lifecycle checks; then
+  publish a scoped prerelease and continue full Task12/1.0 work.

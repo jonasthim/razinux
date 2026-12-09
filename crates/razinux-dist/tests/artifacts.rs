@@ -112,7 +112,7 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
     let t = Temp::new();
     let config = fixture(&t);
     let artifacts = build(&config).unwrap();
-    assert_eq!(artifacts.len(), 5);
+    assert_eq!(artifacts.len(), 6);
     let archive = config.output.join(format!(
         "razinux-{}-x86_64-unknown-linux-gnu.tar.gz",
         env!("CARGO_PKG_VERSION")
@@ -247,6 +247,136 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
             .join("usr/lib/udev/rules.d/70-razinux.rules")
             .is_file()
     );
+}
+
+#[test]
+fn release_binary_aur_recipe_matches_makepkg_and_stages_the_exact_native_payload() {
+    let t = Temp::new();
+    let config = fixture(&t);
+    let artifacts = build(&config).unwrap();
+    let recipe_archive = artifacts
+        .iter()
+        .find(|p| p.to_string_lossy().ends_with("-aur.tar.gz"))
+        .expect("release must include a downloadable binary AUR recipe");
+    let native = artifacts
+        .iter()
+        .find(|p| p.to_string_lossy().ends_with(".pkg.tar.zst"))
+        .unwrap();
+    let recipe = t.0.join("aur");
+    fs::create_dir(&recipe).unwrap();
+    run(
+        "tar",
+        &[
+            "-xzf",
+            recipe_archive.to_str().unwrap(),
+            "-C",
+            recipe.to_str().unwrap(),
+        ],
+        &t.0,
+    );
+    assert_eq!(
+        run("tar", &["-tzf", recipe_archive.to_str().unwrap()], &t.0)
+            .lines()
+            .count(),
+        3
+    );
+    let printed = run("makepkg", &["--printsrcinfo"], &recipe);
+    let stored = fs::read_to_string(recipe.join(".SRCINFO")).unwrap();
+    let normalize = |s: &str| {
+        let mut lines: Vec<_> = s
+            .lines()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned)
+            .collect();
+        lines.sort();
+        lines
+    };
+    assert_eq!(normalize(&printed), normalize(&stored));
+    assert!(stored.contains("pkgname = razinux-bin"));
+    assert!(stored.contains("depends = glibc>=2.39"));
+    let checksum = run("sha256sum", &[native.to_str().unwrap()], &t.0);
+    assert!(stored.contains(checksum.split_whitespace().next().unwrap()));
+    let url = format!(
+        "https://github.com/jonasthim/razinux/releases/download/v{}/{}",
+        env!("CARGO_PKG_VERSION"),
+        native.file_name().unwrap().to_str().unwrap()
+    );
+    assert!(stored.contains(&url));
+    assert!(!stored.contains("SKIP"));
+    assert_eq!(
+        fs::read(recipe.join("razinux.install")).unwrap(),
+        fs::read(source().join("packaging/arch/razinux.install")).unwrap()
+    );
+    let input = t.0.join("download");
+    fs::create_dir(&input).unwrap();
+    let cached = input.join(native.file_name().unwrap());
+    fs::copy(native, &cached).unwrap();
+    let makepkg_config = t.0.join("makepkg.conf");
+    fs::write(&makepkg_config, format!("CARCH='x86_64'\nCHOST='x86_64-pc-linux-gnu'\nPKGEXT='.pkg.tar.zst'\nSRCEXT='.src.tar.gz'\nSRCDEST='{}'\nDLAGENTS=('https::/bin/false')\n", input.display())).unwrap();
+    let verify = || {
+        Command::new("makepkg")
+            .args([
+                "--config",
+                makepkg_config.to_str().unwrap(),
+                "--verifysource",
+            ])
+            .current_dir(&recipe)
+            .output()
+            .unwrap()
+    };
+    let valid = verify();
+    assert!(
+        valid.status.success(),
+        "{}",
+        String::from_utf8_lossy(&valid.stderr)
+    );
+    fs::write(&cached, "corrupted cached release").unwrap();
+    let corrupted = verify();
+    assert!(
+        !corrupted.status.success(),
+        "makepkg accepted a corrupt release archive"
+    );
+    assert!(String::from_utf8_lossy(&corrupted.stderr).contains("validity check"));
+    fs::copy(native, &cached).unwrap();
+    let staged = t.0.join("aur-package");
+    fs::create_dir(&staged).unwrap();
+    let output = Command::new("fakeroot")
+        .args([
+            "--",
+            "bash",
+            "-c",
+            "source \"$1\"; srcdir=$2; pkgdir=$3; package",
+            "binary-aur-test",
+        ])
+        .arg(recipe.join("PKGBUILD"))
+        .arg(&input)
+        .arg(&staged)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    for binary in ["razinux", "razinux-gui", "razinux-setup"] {
+        assert_eq!(
+            fs::read(staged.join("usr/bin").join(binary)).unwrap(),
+            fs::read(config.binaries.join(binary)).unwrap()
+        );
+    }
+    assert!(
+        staged
+            .join("usr/share/licenses/razinux/third-party/index.json")
+            .is_file()
+    );
+    assert!(staged.join("usr/share/licenses/razinux/third-party/rust-standard-library/COPYRIGHT-library.html").is_file());
+    assert_eq!(
+        fs::read(staged.join("usr/lib/udev/rules.d/70-razinux.rules")).unwrap(),
+        fs::read(source().join("packaging/70-razinux.rules")).unwrap()
+    );
+    assert!(!staged.join(".PKGINFO").exists());
+    assert!(!staged.join(".INSTALL").exists());
 }
 #[test]
 fn rejects_mismatched_binary_versions() {

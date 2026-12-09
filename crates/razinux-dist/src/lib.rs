@@ -9,6 +9,7 @@ use std::{
     process::{Command, Stdio},
     sync::atomic::{AtomicU64, Ordering},
 };
+mod aur;
 pub mod notices;
 pub mod toolchain;
 const BINARIES: [&str; 3] = ["razinux", "razinux-gui", "razinux-setup"];
@@ -387,7 +388,7 @@ pub fn build(input: &Build) -> io::Result<Vec<PathBuf>> {
         return Err(fail("Debian ar assembly failed"));
     }
     let pkginfo = format!(
-        "pkgname = razinux\npkgbase = razinux\npkgver = {arch_version}-1\npkgdesc = Independent Razer configuration foundation preview\nurl = https://github.com/jonasthim/razinux\nbuilddate = {}\npackager = Razinux contributors\nsize = {}\narch = {arch}\nlicense = MIT\nconflict = razinux-git\ndepend = glibc>=2.39\ndepend = gcc-libs\ndepend = systemd\ndepend = systemd-libs\ndepend = libx11\ndepend = libxkbcommon\ndepend = libxkbcommon-x11\ndepend = wayland\ndepend = libglvnd\ndepend = polkit\n",
+        "pkgname = razinux\npkgbase = razinux\npkgver = {arch_version}-1\npkgdesc = Independent Razer configuration foundation preview\nurl = https://github.com/jonasthim/razinux\nbuilddate = {}\npackager = Razinux contributors\nsize = {}\narch = {arch}\nlicense = MIT\nconflict = razinux-git\nconflict = razinux-bin\ndepend = glibc>=2.39\ndepend = gcc-libs\ndepend = systemd\ndepend = systemd-libs\ndepend = libx11\ndepend = libxkbcommon\ndepend = libxkbcommon-x11\ndepend = wayland\ndepend = libglvnd\ndepend = polkit\n",
         input.epoch,
         files(&native)?
             .iter()
@@ -410,12 +411,29 @@ pub fn build(input: &Build) -> io::Result<Vec<PathBuf>> {
         input.epoch,
         true,
     )?;
+    let aur = scratch.0.join("aur");
+    aur::stage(
+        &input.source,
+        &aur,
+        version,
+        &arch_version,
+        &outbox.join(&arch_name),
+    )?;
+    let aur_name = format!("razinux-bin-{version}-aur.tar.gz");
+    archive(
+        &aur,
+        &["PKGBUILD", ".SRCINFO", "razinux.install"],
+        &outbox.join(&aur_name),
+        input.epoch,
+        false,
+    )?;
     write(&outbox.join("release.json"), &manifest_bytes, 0o644)?;
     let mut names = vec![
         PathBuf::from(archive_name),
         deb_name.into(),
         arch_name.into(),
         "release.json".into(),
+        aur_name.into(),
     ];
     write(&outbox.join("SHA256SUMS"), &hashes(&outbox, &names)?, 0o644)?;
     names.push("SHA256SUMS".into());

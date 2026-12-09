@@ -31,6 +31,12 @@ x86_64 Debian and Arch packages, a portable archive, release notes and SHA-256
 checksums. Binaries are built on Ubuntu 24.04 with Rust 1.95 and require glibc
 2.39 or newer and Linux desktop graphics libraries.
 
+Current packaging source also generates a checksum-pinned `razinux-bin` AUR
+recipe archive. It is newer than alpha.6 and has not been published to AUR;
+`yay`/`paru` installation is not available yet. RPM, AppImage and matching
+publication automation are tracked in the
+[packaging plan](docs/superpowers/plans/2026-12-09-packaging-alignment.md).
+
 Install the Debian or Arch package through your system package manager, then
 open **Razinux** from the app launcher. The package installs and refreshes the
 Razer USB HID access policy for the active desktop user. The desktop and its

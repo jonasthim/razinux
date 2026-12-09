@@ -212,11 +212,12 @@ fn production_assembly_uses_locked_cargo_outputs_instead_of_stale_same_version_b
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );
-    let archive = fs::read_dir(&out)
-        .unwrap()
-        .map(|e| e.unwrap().path())
-        .find(|p| p.to_string_lossy().ends_with(".tar.gz"))
-        .unwrap();
+    let stem = format!(
+        "razinux-{}-x86_64-unknown-linux-gnu",
+        env!("CARGO_PKG_VERSION")
+    );
+    let archive = out.join(format!("{stem}.tar.gz"));
+    assert!(archive.is_file());
     let extract = t.0.join("extract");
     fs::create_dir(&extract).unwrap();
     assert!(
@@ -229,12 +230,7 @@ fn production_assembly_uses_locked_cargo_outputs_instead_of_stale_same_version_b
             .unwrap()
             .success()
     );
-    let payload = fs::read_dir(&extract)
-        .unwrap()
-        .next()
-        .unwrap()
-        .unwrap()
-        .path();
+    let payload = extract.join(stem);
     let run = Command::new(payload.join("bin/razinux-gui"))
         .output()
         .unwrap();

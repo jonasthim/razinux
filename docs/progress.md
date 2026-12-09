@@ -24,6 +24,14 @@ GUI/helper close/reopen/resident reuse/restart checks passed again on downloads.
 
 ## Next development work
 
+Current packaging source adds a checksum-pinned `razinux-bin` recipe archive,
+separate from the existing VCS recipe and Arch package. Actual makepkg metadata,
+cached-source checksums (including corruption refusal), fakeroot payload staging
+and licence/helper/access-policy preservation are exercised. Alpha.6 remains
+unchanged and no AUR entry has been published. RPM, AppImage, distribution
+installation checks and optional AUR publishing remain in the
+[Logilux packaging alignment plan](superpowers/plans/2026-12-09-packaging-alignment.md).
+
 REA/Ghidra has decompiled the native HID send/get handlers and mapping-engine
 storage path. The recovered contracts distinguish transfer completion,
 in-memory mapping updates and physical readback. See the
@@ -33,6 +41,11 @@ Current source also includes a pure Naga normal-stage codec with bounded
 decoding and full-bank readback comparison. Its nine software tests cover the
 recovered wire contract; physical stage control remains unconnected and
 unverified. [Stage-bank evidence](research/protocol-25.md#normal-dpi-stage-banks)
+
+A subsequent actual Linux read captured the class1 stage bank on1532:0090:
+active rank3 of5, IDs1..5 and42 zero-padding bytes, with correlated/checksummed
+raw request/response retained. This is measured getter behavior, not a physical
+write, vendor-runtime traffic capture or full protocol acceptance.
 
 Recover and implement complete model/state contracts, connect physical device
 identity, capabilities and observed settings to the native backend, and verify

@@ -43,3 +43,28 @@ cargo run --locked --release -p razinux-dist
 Run at a clean repository root. Required build tools include GNU tar, gzip, zstd, ar and sha256sum. Package validation tests also require pacman, fakeroot and bsdtar (Ubuntu packages pacman-package-manager, fakeroot and libarchive-tools). The production command builds the locked executables itself and consumes Cargo JSON artifact paths, including a custom CARGO_TARGET_DIR. It refuses stale binary versions, non-regular payload files, incomplete dependency notices and existing output names. It never authenticates, installs a native package or changes live permissions. `dist` contains the portable archive, native packages, release manifest and SHA-256 sums. Native package hooks perform access refresh only when a user actually installs the package through the OS package manager.
 
 The VCS recipe assembles a complete candidate during build(), then extracts its native payload during fakeroot package(). Dependency and Rust standard-library notices therefore follow the same path as release packages. Run `makepkg` from `packaging/arch` with its install script present; the initial recipe targets x86_64. No live installer is called under fakeroot.
+
+## Binary AUR recipe
+
+Current source also assembles `razinux-bin-VERSION-aur.tar.gz`, containing
+`PKGBUILD`, `.SRCINFO` and `razinux.install`. Like Logilux's binary recipe, it
+pins an exact published release asset and SHA-256 rather than building Git main.
+Razinux uses its already assembled Arch archive as that source, preserving the
+same tested binaries, setup helper, access rule and complete licence notices.
+`makepkg` installs only its native `usr` payload; package metadata is excluded,
+and the reviewed install hook remains owned by the resulting package.
+
+The Arch version removes the Cargo prerelease hyphen; the source URL retains the
+exact release tag and filename. The recipe preserves binaries with `!strip` and
+declares the current glibc2.39 baseline. CI verifies `.SRCINFO` against actual
+`makepkg`, accepts the expected cached asset, rejects a corrupt one, and stages
+the package under fakeroot without running installation hooks or changing the
+host. Local release tests now also need `makepkg`.
+
+This is newer than alpha.6; that immutable release's assets are unchanged.
+Generating or downloading the recipe does not publish an AUR entry. No Razinux
+entry was returned by the AUR package API during the 2026-12-09 audit. Automatic
+AUR publication, RPM, AppImage and clean-distribution lifecycle checks are tracked
+in the [packaging alignment plan](../docs/superpowers/plans/2026-12-09-packaging-alignment.md).
+The intended publishing policy matches Logilux: recipe downloads for prereleases,
+and optional authenticated AUR updates only after explicit stable publication.
