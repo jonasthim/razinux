@@ -266,7 +266,7 @@ pub fn show(
             p::ART_LIGHTING.into(),
         ),
         d.kind,
-        egui::Color32::from_rgb(zone.color[0], zone.color[1], zone.color[2]),
+        super::mouse::zone_colour(zone),
     );
     w::label_center(
         ui,

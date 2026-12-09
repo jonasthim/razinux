@@ -98,14 +98,29 @@ pub(crate) fn not_mapped_card(ui: &Ui, rect: Rect, id: Id, title: &str) {
         "Not mapped yet",
     );
 }
+fn effect_colour(effect: Effect, brightness: u8, colour: Rgb) -> egui::Color32 {
+    let rgb = if effect == Effect::Off || brightness == 0 {
+        [0; 3]
+    } else {
+        colour
+    };
+    egui::Color32::from_rgb(rgb[0], rgb[1], rgb[2])
+}
+pub fn zone_colour(zone: &ZoneLighting) -> egui::Color32 {
+    effect_colour(zone.effect, zone.brightness_pct, zone.color)
+}
 pub fn colour(settings: &DeviceSettings) -> egui::Color32 {
-    settings
-        .lighting()
-        .zones
-        .first()
-        .map_or(theme::ACCENT, |z| {
-            egui::Color32::from_rgb(z.color[0], z.color[1], z.color[2])
-        })
+    let light = settings.lighting();
+    if let Some(layer) = light.layers.iter().rev().find(|l| l.enabled) {
+        return effect_colour(layer.effect, layer.brightness_pct, layer.color);
+    }
+    if let Some(zone) = light.zones.first() {
+        return zone_colour(zone);
+    }
+    if matches!(settings, DeviceSettings::Keyboard(_)) {
+        return egui::Color32::from_rgb(0, 0, 0);
+    }
+    theme::ACCENT
 }
 fn connection(d: &Device) -> &'static str {
     match d.connection {

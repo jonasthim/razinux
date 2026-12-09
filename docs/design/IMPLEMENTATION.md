@@ -80,3 +80,10 @@ Lighting preview is owned until restoration succeeds. Leaving the page, Apply, S
 The native render differs where the reference contains unsupported or unknown facts: Demo replaces a physical readback claim; maintenance/shared-lighting links are visibly unavailable; slot usage and charging are not invented; button change counts reflect actual defaults; and reconnect application is not promised before the daemon exists. Firmware support remains in full product scope. The shared not-mapped template is introduced for mouse capability gaps and will be extended for headset details in step9. These are explicit remaining implementation boundaries, not removals from the compatibility target.
 
 Verification: formatting, strict all-target Clippy and all180workspace tests passed locally. The six default native pages, an edited Performance page, a persistent restoration-failure notice and separate axes at32000DPI were inspected at1280×800. The maximum-axis case first failed a text-bounds regression, then passed after a token-font fallback. No new dependency, live permission change or physical report was introduced.
+
+
+## Step 8 — in progress
+
+Keyboard foundations now distinguish base remapping from the Fn capability when classifying, validating and copying settings. Advertised layer limits, atomic remap/layer mutations, configured-colour compositing, metadata-driven key geometry and swept drag selection are implemented. The per-key widget exposes full key names, keyboard activation, remap markers and contrast-aware text. Controller tests keep assignments/game mode as drafts, restrict previews to lighting, restore on navigation/discard and preserve offline intent with stale-retry protection.
+
+These are foundations for the four keyboard pages, which are still being connected. The private native widget proof is not a completed product screen. Configured colour snapshots do not implement animated/reactive/audio/screen effect runtimes or physical device control. No new dependency or hardware report is involved.

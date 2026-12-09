@@ -6,3 +6,5 @@ pub mod mouse_edit;
 pub mod device;
 pub mod lighting;
 pub mod mouse;
+
+pub mod keyboard_edit;

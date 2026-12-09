@@ -72,6 +72,7 @@ pub struct ButtonDefinition {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct KeyDefinition {
     pub code: String,
+    pub name: String,
     pub label: String,
     pub x: f32,
     pub y: f32,
@@ -94,6 +95,7 @@ pub struct Limits {
     pub keys: Vec<KeyDefinition>,
     pub zones: Vec<LightingZone>,
     pub per_key_effects: Vec<crate::settings::Effect>,
+    pub max_light_layers: usize,
     pub onboard_slots: u8,
     pub layouts: Vec<String>,
     pub sleep_minutes: Option<Range>,

@@ -245,3 +245,81 @@ fn unadvertised_asymmetric_cutoff_is_rejected_even_when_lift_off_is_mapped() {
     v.sensor.asymmetric_cutoff = true;
     assert!(s.validate_capability(&d, Capability::LiftOff).is_err());
 }
+
+#[test]
+fn keyboard_base_and_fn_layers_are_classified_and_copied_independently() {
+    let b = MockBackend::new();
+    let d = b
+        .devices()
+        .into_iter()
+        .find(|d| d.kind == DeviceKind::Keyboard)
+        .unwrap();
+    let original = b.read(d.id).unwrap();
+    let mut changed = original.clone();
+    let DeviceSettings::Keyboard(s) = &mut changed else {
+        panic!()
+    };
+    s.keymap[0].clear();
+    s.keymap[1].push(KeyRemap {
+        key: "KeyA".into(),
+        on_tap: Assignment::Disabled,
+        on_hold: None,
+    });
+    assert_eq!(
+        original.changed_capabilities(&changed).unwrap(),
+        vec![Capability::Keys, Capability::FnLayer]
+    );
+    let mut copied = original.clone();
+    copied
+        .copy_capability_from(&changed, Capability::Keys)
+        .unwrap();
+    let DeviceSettings::Keyboard(s) = &copied else {
+        panic!()
+    };
+    assert!(s.keymap[0].is_empty());
+    assert!(s.keymap[1].is_empty());
+    copied
+        .copy_capability_from(&changed, Capability::FnLayer)
+        .unwrap();
+    let DeviceSettings::Keyboard(s) = &copied else {
+        panic!()
+    };
+    assert_eq!(s.keymap[1].len(), 1);
+}
+#[test]
+fn fn_layer_validation_checks_its_own_keys_and_does_not_validate_the_base_layer() {
+    let b = MockBackend::new();
+    let d = b
+        .devices()
+        .into_iter()
+        .find(|d| d.kind == DeviceKind::Keyboard)
+        .unwrap();
+    let mut settings = b.read(d.id).unwrap();
+    let DeviceSettings::Keyboard(s) = &mut settings else {
+        panic!()
+    };
+    s.keymap[1].push(KeyRemap {
+        key: "No such key".into(),
+        on_tap: Assignment::Disabled,
+        on_hold: None,
+    });
+    assert!(
+        settings
+            .validate_capability(&d, Capability::FnLayer)
+            .is_err()
+    );
+    assert!(settings.validate_capability(&d, Capability::Keys).is_ok());
+}
+
+#[test]
+fn lighting_layer_count_obeys_the_advertised_limit() {
+    let b = MockBackend::new();
+    let mut d = b
+        .devices()
+        .into_iter()
+        .find(|d| d.kind == DeviceKind::Keyboard)
+        .unwrap();
+    let s = b.read(d.id).unwrap();
+    d.limits.max_light_layers = 2;
+    assert!(s.validate_capability(&d, Capability::Lighting).is_err());
+}

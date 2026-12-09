@@ -181,6 +181,8 @@ pub enum FontRole {
     Caps,
     Mono,
     Chip,
+    KeyboardKey,
+    KeyboardKeySmall,
 }
 impl FontRole {
     pub fn size(self) -> f32 {
@@ -199,6 +201,8 @@ impl FontRole {
             Self::Badge | Self::Chip => 11.,
             Self::RailLabel | Self::Caps => 10.5,
             Self::Mono => 11.5,
+            Self::KeyboardKey => 11.,
+            Self::KeyboardKeySmall => 9.,
         }
     }
     pub fn face(self) -> &'static str {
@@ -570,4 +574,15 @@ pub mod device_page {
     pub const HELP_WIDTH: f32 = 380.;
     pub const HELP_HEIGHT: f32 = 158.;
     pub const EMPTY_ART_OFFSET: f32 = -65.;
+}
+
+/// Per-key drawing metrics from Keyboard/KeyboardKeys SVGs.
+pub mod keyboard {
+    pub const OVERVIEW_ART: [f32; 2] = [500., 196.];
+    pub const EDITOR_ART: [f32; 2] = [700., 275.];
+    pub const CASE_STROKE: f32 = 1.5;
+    pub const REMAP_DOT: f32 = 3.;
+    pub const REMAP_DOT_INSET: f32 = 6.;
+    pub const LIT_INK_DARK: super::Color32 = super::Color32::BLACK;
+    pub const LIT_INK_LIGHT: super::Color32 = super::Color32::WHITE;
 }

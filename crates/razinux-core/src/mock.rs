@@ -436,6 +436,7 @@ fn sample_devices() -> Vec<Entry> {
                     .map(String::from)
                     .into(),
                 per_key_effects: effects(),
+                max_light_layers: 64,
                 ..Default::default()
             },
         },
@@ -605,6 +606,27 @@ fn keyboard_keys() -> Vec<KeyDefinition> {
         for (code, label, width) in row {
             keys.push(KeyDefinition {
                 code: code.into(),
+                name: match code {
+                    "CapsLock" => "Caps Lock",
+                    "ControlLeft" => "Left Ctrl",
+                    "ControlRight" => "Right Ctrl",
+                    "SuperLeft" => "Super",
+                    "AltLeft" => "Left Alt",
+                    "AltRight" => "Right Alt",
+                    "ShiftLeft" => "Left Shift",
+                    "ShiftRight" => "Right Shift",
+                    "Escape" => "Escape",
+                    "Space" => "Space",
+                    "PrintScreen" => "Print Screen",
+                    _ => {
+                        if label.is_empty() {
+                            code
+                        } else {
+                            label
+                        }
+                    }
+                }
+                .into(),
                 label: label.into(),
                 x,
                 y: y as f32,

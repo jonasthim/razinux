@@ -3,6 +3,7 @@ use crate::device::{Capability, Device, DeviceKind};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 pub type Rgb = [u8; 3];
+pub type LayerId = uuid::Uuid;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Effect {
     Off,
@@ -192,7 +193,8 @@ impl DeviceSettings {
                 field!(a.buttons, b.buttons, Buttons);
             }
             (Self::Keyboard(a), Self::Keyboard(b)) => {
-                field!(a.keymap, b.keymap, Keys);
+                field!(a.keymap[0], b.keymap[0], Keys);
+                field!(a.keymap[1], b.keymap[1], FnLayer);
                 field!(a.game_mode, b.game_mode, GameMode);
                 field!(a.polling_hz, b.polling_hz, PollingRate);
                 field!(a.layout, b.layout, Layout);
@@ -278,17 +280,16 @@ impl DeviceSettings {
                     }
                 }
             }
-            (Self::Keyboard(s), Capability::Keys) => {
-                for layer in &s.keymap {
-                    let mut keys = BTreeSet::new();
-                    for remap in layer {
-                        if !keys.insert(&remap.key)
-                            || !limits.keys.iter().any(|k| k.code == remap.key)
-                            || !valid_assignment(&remap.on_tap)
-                            || !remap.on_hold.as_ref().is_none_or(valid_assignment)
-                        {
-                            return Err(bad("Invalid or duplicated key remap"));
-                        }
+            (Self::Keyboard(s), Capability::Keys | Capability::FnLayer) => {
+                let layer = &s.keymap[usize::from(cap == Capability::FnLayer)];
+                let mut keys = BTreeSet::new();
+                for remap in layer {
+                    if !keys.insert(&remap.key)
+                        || !limits.keys.iter().any(|k| k.code == remap.key)
+                        || !valid_assignment(&remap.on_tap)
+                        || !remap.on_hold.as_ref().is_none_or(valid_assignment)
+                    {
+                        return Err(bad("Invalid or duplicated key remap"));
                     }
                 }
             }
@@ -332,7 +333,8 @@ impl DeviceSettings {
                 _ => {}
             },
             (Self::Keyboard(a), Self::Keyboard(b)) => match cap {
-                Capability::Keys => a.keymap = b.keymap.clone(),
+                Capability::Keys => a.keymap[0] = b.keymap[0].clone(),
+                Capability::FnLayer => a.keymap[1] = b.keymap[1].clone(),
                 Capability::PollingRate => a.polling_hz = b.polling_hz,
                 Capability::Layout => a.layout = b.layout.clone(),
                 Capability::GameMode => a.game_mode = b.game_mode,
@@ -375,7 +377,9 @@ fn valid_assignment(a: &Assignment) -> bool {
 fn validate_lighting(light: &LightingSettings, device: &Device) -> Result<(), SettingsError> {
     let bad = |m: &str| SettingsError::Invalid(Capability::Lighting, m.into());
     let limits = &device.limits;
-    if light.zones.len() != limits.zones.len() || light.layers.len() > 64 {
+    if light.zones.len() != limits.zones.len()
+        || light.layers.len() > limits.max_light_layers.min(64)
+    {
         return Err(bad("Lighting shape does not match advertised limits"));
     }
     let mut zones = BTreeSet::new();

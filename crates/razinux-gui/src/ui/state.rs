@@ -90,7 +90,7 @@ pub fn sections(device: &Device) -> Vec<DeviceSection> {
     if has(Capability::Lighting) {
         sections.push(DeviceSection::Lighting);
     }
-    if device.kind == DeviceKind::Keyboard && has(Capability::Keys) {
+    if device.kind == DeviceKind::Keyboard && (has(Capability::Keys) || has(Capability::FnLayer)) {
         sections.push(DeviceSection::Keys);
     }
     if device.kind == DeviceKind::Headset && has(Capability::Audio) {
