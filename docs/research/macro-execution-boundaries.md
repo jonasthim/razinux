@@ -31,9 +31,9 @@ The private index retains origins, ranges, hashes and corresponding REA nodes.
 
 | Boundary | Recovered representation | Remaining measurement |
 | --- | --- | --- |
-| Keyboard identity | Recorder consumes `vkCode`, `scanCode`, `flags` and `time`; its callback also has a separate 64-bit `timeTick`. The key catalogue distinguishes virtual key, scan code, editor identity and HID usage. Playback output uses scan code plus edge/extension flags. Main and keypad Enter share scan 0x1c but differ in output flag pairs 0/1 versus 2/3. | Native recorder/output trace for ordinary, extended, layout-dependent and same-VK keys. `timeTick` units remain unknown. |
+| Keyboard identity | Recorder consumes `vkCode`, `scanCode`, `flags` and `time`; its callback also has a separate 64-bit `timeTick`. The key catalogue distinguishes virtual key, scan code, editor identity and HID usage. Main and keypad Enter share scan 0x1c. Recovered frontend conversion maps raw 0/128 versus 1/129 into editor/compiled-output flag pairs 0/1 versus 2/3. | A/main Enter/keypad Enter have a measured recorder trace. Other keys/layouts, simultaneous Enter pairing and actual playback/output need verification. |
 | Mouse identity | Producer encodes button edges and separate vertical/horizontal wheel descriptors. Wheel payloads include raw 120/65416 values. Movement has a separate path. | Native wheel/movement units and actual OS-delivered events. These values are not Linux evdev codes. |
-| Timing and save | Renderer treats per-event `time / 1e6` as seconds and compiles relative delay milliseconds. Compiler defaults include virtual cadence parameters `each: 5`, `delay: 3` ms and conditional `endDelay: 20` ms. Editor data and the native macro projection are distinct. | Actual recorder units, native handling of virtual delays, scheduler jitter and cycle boundaries. |
+| Timing and save | Renderer treats per-event `time / 1e6` as seconds and compiles relative delay milliseconds. Native item ticks use elapsed-adjusted FILETIME microseconds; lifecycle ticks use a separate elapsed path. Hook relative subtraction is 32-bit. Compiler defaults include virtual cadence parameters `each: 5`, `delay: 3` ms and conditional `endDelay: 20` ms. Editor data and the native macro projection are distinct. | Six observed relative times match consecutive item-tick deltas. Selected counter backend, long-gap/wrapping behavior, virtual delays, scheduler jitter and cycle boundaries remain unresolved. |
 | Trigger assignment | Once emits repeat 1; fixed repeat emits the configured count. Held emits a same-GUID stop descriptor on trigger-up. Toggle uses down flag 2 with up disabled. Sequence, Queue, Phased and the distinct PhasedMacro path have separate representations; editor loops are another representation. | Native admission, repeat/queue/interleaving, release ordering, second-trigger behavior and transitions. |
 | Stop and query | Device-scoped stop requires a mapped device identity/GUID and returns an acknowledgement. Running/pressed query returns native counts; the Electron wrapper reduces these to a Boolean. | Stop preemption, raw count meaning, owned releases, overlap and zero post-stop events. A successful callback is not that evidence. |
 
@@ -46,9 +46,11 @@ measures only the separate OS output boundary.
 
 ## Runtime evidence still needed
 
-Retained runtime evidence covers the empty Macro UI, loaded native module hashes
-and isolated opaque storage callbacks. It contains no recorded or emitted macro
-edge trace. Existing native parser records identify keyboard/mouse fields:
+Retained runtime evidence covers the empty Macro UI, loaded native module hashes,
+isolated opaque storage callbacks and [native software-recorder observations](native-recorder-runtime.md).
+The latter include lifecycle callbacks and six focus-checked ordinary/extended
+keyboard edges; no native macro playback trace has been collected. Existing
+native parser records identify keyboard/mouse fields:
 `ev_3867dd49b08f76d02658a859f83c312b7cd00a32c9773a6a0902caf031c614e1`
 and `ev_d5da4fe887080d56574b1512e29517233e79042b9d04334c31705797e136b0f6`.
 They do not prove scheduler/output behavior.
@@ -59,5 +61,5 @@ macro/assignment projection, recorder callbacks and timestamped OS output. Compa
 once/fixed repeat and interruption mid-delay by held release, a second toggle
 press and explicit device stop, including raw counts and every subsequent edge.
 Profile change, device removal, shutdown and overlap need separate observations.
-Reference activation/scheduler/output entry points remain unresolved. No new
+Macro playback activation/scheduler/output entry points remain unresolved. No new
 reference input was injected during this static inspection.

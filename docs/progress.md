@@ -84,6 +84,15 @@ and software fixtures establish contracts; they do not prove physical support.
 
 ## Acceptance still open
 
+The isolated Windows native software recorder now has measured start/stop
+callbacks, independent registration/install acknowledgements and activity 0/1/0
+without transferring the mouse. A second owned process returned six key edges
+matching its foreground scratch window, including the distinction between main
+and keypad Enter. Raw recorder flags differ from compiled-output descriptors;
+item and lifecycle ticks have different observed domains. Both owned processes
+shut down and exited 0. Playback remains unmeasured.
+[Recorder observations](research/native-recorder-runtime.md)
+
 Static macro research now distinguishes Windows virtual keys, scan codes,
 extension flags and editor/native timing projections. Its complete source
 hash/range index is retained, with partial REA coverage stated explicitly.
