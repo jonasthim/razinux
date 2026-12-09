@@ -17,6 +17,8 @@ pub enum RetryResult {
     PreviewChanged,
 }
 pub struct DesktopApp {
+    pub macro_editor: crate::macro_editor::MacroEditor,
+    pub macro_pages: crate::ui::screens::macros::PageState,
     profile_reader: Option<(u64, crate::profile_files::ReadJob)>,
     profile_writer: Option<crate::profile_files::WriteJob>,
     profile_picker: Option<(u64, crate::file_picker::Picker)>,
@@ -49,6 +51,8 @@ impl DesktopApp {
             app_switching: true,
         };
         Self {
+            macro_editor: Default::default(),
+            macro_pages: Default::default(),
             profile_reader: None,
             profile_writer: None,
             profile_picker: None,
@@ -119,6 +123,15 @@ impl DesktopApp {
     }
     pub fn navigate(&mut self, route: Route) {
         if self.workspace_busy() {
+            return;
+        }
+        if route != self.route
+            && let Err(error) = self
+                .macro_editor
+                .stop_recording(self.macro_editor.now)
+                .and_then(|_| self.macro_editor.stop_test())
+        {
+            self.macro_editor.error = Some(error);
             return;
         }
         if route != self.route
@@ -266,7 +279,13 @@ impl DesktopApp {
     pub fn show(&mut self, ui: &mut eframe::egui::Ui) {
         self.poll_workspace();
         self.poll_profile_page();
-        if self.profile_pages.loading || self.profile_pages.picking || self.profile_file_busy() {
+        self.macro_frame(ui);
+        if self.profile_pages.loading
+            || self.profile_pages.picking
+            || self.profile_file_busy()
+            || self.macro_editor.recording()
+            || self.macro_editor.testing()
+        {
             ui.ctx()
                 .request_repaint_after(std::time::Duration::from_millis(50));
         }
@@ -288,6 +307,8 @@ impl DesktopApp {
             .rect_filled(window, egui::CornerRadius::ZERO, theme::BASE);
         if !self.workspace_busy()
             && self.profile_pages.dialog.is_none()
+            && self.macro_pages.dialog.is_none()
+            && !self.macro_editor.recording()
             && ui.input_mut(|i| i.consume_key(egui::Modifiers::CTRL, egui::Key::K))
         {
             self.search_open = true;
@@ -346,6 +367,7 @@ impl DesktopApp {
             Route::Capture(_) => "Capture mode",
         };
         let mut profile_actions = vec![];
+        let mut macro_actions = vec![];
         let mut device_actions = vec![];
         let page_action = match self.route {
             Route::Page(RailPage::Gear) => {
@@ -369,6 +391,24 @@ impl DesktopApp {
                 };
                 profile_actions =
                     crate::ui::screens::profiles::show(ui, content, &data, &mut self.profile_pages);
+                None
+            }
+            Route::Page(RailPage::Macros) => {
+                if self.macro_editor.draft.is_none()
+                    && let Some(id) = self.workspace.macros.first().map(|m| m.id)
+                {
+                    let _ = self.macro_editor.select(&self.workspace, id);
+                }
+                let interactive = !self.search_open && !self.workspace_busy();
+                macro_actions = crate::ui::screens::macros::show(
+                    ui,
+                    content,
+                    &self.workspace,
+                    &self.backend.devices(),
+                    &mut self.macro_editor,
+                    &mut self.macro_pages,
+                    interactive,
+                );
                 None
             }
             Route::Setup => crate::ui::screens::setup::show(ui, content, self.home.setup.as_ref()),
@@ -446,6 +486,28 @@ impl DesktopApp {
             }
         };
         self.profile_actions(profile_actions);
+        for action in macro_actions {
+            self.macro_action(action, ui.ctx());
+        }
+        if self.route == Route::Page(RailPage::Macros)
+            && self.macro_editor.dirty()
+            && !self.macro_editor.recording()
+            && self.macro_pages.dialog.is_none()
+            && !self.search_open
+            && let Some(action) = overlays::macro_dock(
+                ui,
+                Rect::from_min_max(
+                    Pos2::new(window.left() + theme::RAIL, content.top()),
+                    window.max,
+                ),
+            )
+        {
+            let action = match action {
+                DockAction::Save => crate::ui::screens::macros::Action::Save,
+                _ => crate::ui::screens::macros::Action::Discard,
+            };
+            self.macro_action(action, ui.ctx());
+        }
         if let Some(action) = page_action
             && !self.search_open
         {
@@ -629,6 +691,13 @@ impl DesktopApp {
 }
 impl eframe::App for DesktopApp {
     fn on_exit(&mut self, _: Option<&eframe::glow::Context>) {
+        if let Err(error) = self
+            .macro_editor
+            .stop_recording(self.macro_editor.now)
+            .and_then(|_| self.macro_editor.stop_test())
+        {
+            eprintln!("Macro cleanup on exit: {error}");
+        }
         self.finish_profile_files();
         if let Some(error) = &self.profile_pages.error {
             eprintln!("Profile file operation on exit: {error}");
@@ -657,4 +726,5 @@ mod device_actions;
 mod workspace_actions;
 pub use workspace_actions::{CommitStatus, ProfileApplication, WorkspaceActionError};
 
+mod macro_actions;
 mod profile_actions;

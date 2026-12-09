@@ -48,7 +48,26 @@ pub fn dock(ui: &Ui, content: Rect, state: DockState, profile_name: &str) -> Opt
             can_apply,
         ));
     }
-    let label_width = w::galley(ui, &label, FontRole::BodyStrong, theme::TEXT)
+    dock_buttons(ui, content, &label, buttons)
+}
+pub fn macro_dock(ui: &Ui, content: Rect) -> Option<DockAction> {
+    dock_buttons(
+        ui,
+        content,
+        "Unsaved macro",
+        vec![
+            ("Discard", DockAction::Discard, ButtonKind::Ghost, true),
+            ("Save macro", DockAction::Save, ButtonKind::Primary, true),
+        ],
+    )
+}
+fn dock_buttons(
+    ui: &Ui,
+    content: Rect,
+    label: &str,
+    buttons: Vec<(&str, DockAction, ButtonKind, bool)>,
+) -> Option<DockAction> {
+    let label_width = w::galley(ui, label, FontRole::BodyStrong, theme::TEXT)
         .size()
         .x;
     let label_total = s::STATUS_DOT
@@ -88,7 +107,7 @@ pub fn dock(ui: &Ui, content: Rect, state: DockState, profile_name: &str) -> Opt
         theme::ACCENT,
     );
     x += s::STATUS_DOT + s::DOCK_LABEL_GAP;
-    let g = w::galley(ui, &label, FontRole::BodyStrong, theme::TEXT);
+    let g = w::galley(ui, label, FontRole::BodyStrong, theme::TEXT);
     ui.painter().galley(
         Pos2::new(x, rect.center().y - g.size().y / 2.),
         g,

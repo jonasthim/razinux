@@ -16,6 +16,7 @@ pub struct DevicePageState {
     pub hex_source: Option<(Vec<String>, Rgb)>,
     pub edit_saved: bool,
     pub key_edit: Option<(usize, usize, String)>,
+    pub focus_button: Option<usize>,
 }
 
 pub struct PageData<'a> {

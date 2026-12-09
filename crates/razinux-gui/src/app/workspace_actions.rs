@@ -53,7 +53,9 @@ pub struct ProfileApplication {
     pub profile: razinux_core::ProfileId,
     pub outcomes: Vec<(DeviceId, Result<ApplyReport, BackendError>)>,
 }
-enum AfterCommit {
+pub(super) enum AfterCommit {
+    MacroSave(razinux_core::workspace::Macro),
+    MacroDelete,
     Created(Vec<(DeviceId, razinux_core::ProfileId, DeviceSettings)>),
     Edit,
     Activate,
@@ -203,7 +205,7 @@ impl DesktopApp {
         }
         Ok(())
     }
-    fn begin_commit(
+    pub(super) fn begin_commit(
         &mut self,
         next: Workspace,
         action: AfterCommit,
@@ -316,7 +318,10 @@ impl DesktopApp {
         ))?;
         self.begin_commit(next, AfterCommit::Created(captured), result)
     }
-    fn guard_replaced_drafts(&self, next: &Workspace) -> Result<(), WorkspaceActionError> {
+    pub(super) fn guard_replaced_drafts(
+        &self,
+        next: &Workspace,
+    ) -> Result<(), WorkspaceActionError> {
         let active = |w: &Workspace| {
             w.profiles
                 .iter()
@@ -332,9 +337,13 @@ impl DesktopApp {
         Ok(())
     }
     fn has_unsaved_drafts(&self) -> bool {
-        self.drafts
-            .values()
-            .any(|d| d.dock(false) != DockState::Hidden)
+        self.macro_editor.dirty()
+            || self.macro_editor.recording()
+            || self.macro_editor.testing()
+            || self
+                .drafts
+                .values()
+                .any(|d| d.dock(false) != DockState::Hidden)
     }
     pub fn activate_profile(
         &mut self,
@@ -394,6 +403,25 @@ impl DesktopApp {
         self.workspace = next;
         self.workspace_change = Some(result);
         match action {
+            AfterCommit::MacroSave(saved) => {
+                self.macro_pages.waiting = false;
+                self.macro_editor.error = None;
+                if let Some(draft) = &mut self.macro_editor.draft
+                    && draft.edited.id == saved.id
+                {
+                    draft.saved = Some(saved);
+                }
+            }
+            AfterCommit::MacroDelete => {
+                self.macro_pages.waiting = false;
+                self.macro_pages.dialog = None;
+                self.refresh_idle_drafts();
+                self.macro_editor.draft = None;
+                self.macro_editor.selected = None;
+                if let Err(error) = self.macro_editor.discard(&self.workspace) {
+                    self.macro_editor.error = Some(error);
+                }
+            }
             AfterCommit::Edit => self.refresh_idle_drafts(),
             AfterCommit::Activate => {
                 self.apply_profile_batch(None);

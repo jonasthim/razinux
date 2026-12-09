@@ -197,6 +197,51 @@ mod persistence_tests {
         }
     }
     #[test]
+    fn shipped_window_persists_macro_saves_and_releases_demo_playback_on_exit() {
+        let temp = Temp::new();
+        {
+            let mut window = Desktop::new(false, Ok(temp.state()));
+            loaded(&mut window);
+            let id = window.app.workspace.macros[0].id;
+            window
+                .app
+                .macro_editor
+                .select(&window.app.workspace, id)
+                .unwrap();
+            window
+                .app
+                .macro_editor
+                .draft
+                .as_mut()
+                .unwrap()
+                .edited
+                .speed_pct = 250;
+            window.app.save_macro().unwrap();
+            eframe::App::on_exit(&mut window, None);
+            assert!(!window.app.macro_editor.dirty());
+        }
+        {
+            let mut window = Desktop::new(false, Ok(temp.state()));
+            loaded(&mut window);
+            assert_eq!(window.app.workspace.macros[0].speed_pct, 250);
+            let id = window.app.workspace.macros[0].id;
+            window
+                .app
+                .macro_editor
+                .select(&window.app.workspace, id)
+                .unwrap();
+            window.app.macro_editor.test_once(0).unwrap();
+            window.app.macro_editor.poll_test(0).unwrap();
+            assert!(window.app.macro_editor.testing());
+            eframe::App::on_exit(&mut window, None);
+            assert!(!window.app.macro_editor.testing());
+            assert_eq!(
+                window.app.macro_editor.output.events.back().unwrap(),
+                &razinux_core::workspace::StepAction::KeyUp("KeyB".into())
+            );
+        }
+    }
+    #[test]
     fn shipped_window_defers_close_for_export_and_keeps_failures_visible() {
         use razinux_gui::{
             profile_files::read_profile,

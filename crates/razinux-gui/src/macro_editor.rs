@@ -1,0 +1,359 @@
+//! Macro draft and focused-window input adapter. The output here is explicitly
+//! a demonstration trace; global capture/injection belongs to the daemon.
+use eframe::egui::{Event, Key, Modifiers, PointerButton, Rect};
+use razinux_core::{
+    ProfileId,
+    macro_runtime::{MacroOutput, PlaybackState, Player, Recorder},
+    settings::MouseAction,
+    workspace::{Macro, MacroStep, RunMode, StepAction, Workspace},
+};
+use std::collections::VecDeque;
+pub struct MacroDraft {
+    pub saved: Option<Macro>,
+    pub edited: Macro,
+}
+#[derive(Default)]
+pub struct DemoOutput {
+    pub events: VecDeque<StepAction>,
+    pub total: u64,
+}
+impl MacroOutput for DemoOutput {
+    fn emit(&mut self, action: &StepAction) -> Result<(), String> {
+        const RETAINED: usize = 512;
+        if self.events.len() == RETAINED {
+            self.events.pop_front();
+        }
+        self.events.push_back(action.clone());
+        self.total += 1;
+        Ok(())
+    }
+}
+struct Recording {
+    recorder: Recorder,
+    origin: RecordingOrigin,
+    modifiers: Modifiers,
+}
+enum RecordingOrigin {
+    Steps(Vec<MacroStep>),
+    NewMacro(Option<MacroDraft>),
+}
+#[derive(Default)]
+pub struct MacroEditor {
+    pub selected: Option<ProfileId>,
+    pub draft: Option<MacroDraft>,
+    pub error: Option<String>,
+    pub output: DemoOutput,
+    pub recording_started: u64,
+    pub now: u64,
+    recording: Option<Recording>,
+    player: Option<Player>,
+}
+impl MacroEditor {
+    pub fn dirty(&self) -> bool {
+        self.draft
+            .as_ref()
+            .is_some_and(|d| d.saved.as_ref() != Some(&d.edited))
+    }
+    pub fn recording(&self) -> bool {
+        self.recording.is_some()
+    }
+    pub fn recording_steps(&self) -> &[MacroStep] {
+        self.recording.as_ref().map_or(&[], |r| r.recorder.steps())
+    }
+    pub fn testing(&self) -> bool {
+        self.player
+            .as_ref()
+            .is_some_and(|p| matches!(p.state(), PlaybackState::Running | PlaybackState::Stopping))
+    }
+    fn can_select(&self) -> Result<(), String> {
+        if self.recording() || self.testing() {
+            Err("Stop recording or playback before selecting another macro".into())
+        } else if self.dirty() {
+            Err("Save or discard this macro before selecting another".into())
+        } else {
+            Ok(())
+        }
+    }
+    pub fn select(&mut self, workspace: &Workspace, id: ProfileId) -> Result<(), String> {
+        if self.selected == Some(id) && self.draft.is_some() {
+            return Ok(());
+        }
+        self.can_select()?;
+        let m = workspace
+            .macros
+            .iter()
+            .find(|m| m.id == id)
+            .ok_or("Macro no longer exists")?
+            .clone();
+        self.selected = Some(id);
+        self.draft = Some(MacroDraft {
+            saved: Some(m.clone()),
+            edited: m,
+        });
+        self.error = None;
+        Ok(())
+    }
+    pub fn new_macro(
+        &mut self,
+        workspace: &Workspace,
+        now: u64,
+        record: bool,
+    ) -> Result<(), String> {
+        self.can_select()?;
+        let previous_draft = if record { self.draft.take() } else { None };
+        let mut name = "New macro".to_owned();
+        let mut suffix = 2;
+        while workspace
+            .macros
+            .iter()
+            .any(|m| m.name.to_lowercase() == name.to_lowercase())
+        {
+            name = format!("New macro {suffix}");
+            suffix += 1;
+        }
+        let m = Macro {
+            id: ProfileId::new_v4(),
+            name,
+            steps: vec![],
+            run: RunMode::Once,
+            speed_pct: 100,
+            keep_delays: true,
+        };
+        self.selected = Some(m.id);
+        self.draft = Some(MacroDraft {
+            saved: None,
+            edited: m,
+        });
+        self.error = None;
+        if record {
+            self.record(now)?;
+            if let Some(recording) = &mut self.recording {
+                recording.origin = RecordingOrigin::NewMacro(previous_draft);
+            }
+        }
+        Ok(())
+    }
+    pub fn discard(&mut self, workspace: &Workspace) -> Result<(), String> {
+        self.stop_test()?;
+        self.cancel_recording();
+        let id = self
+            .selected
+            .filter(|id| workspace.macros.iter().any(|m| m.id == *id))
+            .or_else(|| workspace.macros.first().map(|m| m.id));
+        self.draft = None;
+        self.selected = None;
+        self.error = None;
+        if let Some(id) = id {
+            self.select(workspace, id)?;
+        }
+        Ok(())
+    }
+    pub fn record(&mut self, now: u64) -> Result<(), String> {
+        if self.recording() || self.testing() {
+            return Err("A macro operation is already in progress".into());
+        }
+        let previous = self
+            .draft
+            .as_ref()
+            .ok_or("Select a macro first")?
+            .edited
+            .steps
+            .clone();
+        self.recording = Some(Recording {
+            recorder: Recorder::new(now),
+            origin: RecordingOrigin::Steps(previous),
+            modifiers: Modifiers::NONE,
+        });
+        self.recording_started = now;
+        self.now = now;
+        self.error = None;
+        Ok(())
+    }
+    pub fn stop_recording(&mut self, now: u64) -> Result<(), String> {
+        if let Some(r) = &mut self.recording {
+            let steps = r.recorder.finish(now)?;
+            self.draft
+                .as_mut()
+                .ok_or("Recording has no macro draft")?
+                .edited
+                .steps = steps;
+            self.recording = None;
+        }
+        Ok(())
+    }
+    pub fn cancel_recording(&mut self) {
+        if let Some(r) = self.recording.take() {
+            match r.origin {
+                RecordingOrigin::Steps(steps) => {
+                    if let Some(d) = &mut self.draft {
+                        d.edited.steps = steps;
+                    }
+                }
+                RecordingOrigin::NewMacro(previous) => {
+                    self.draft = previous;
+                    self.selected = self.draft.as_ref().map(|d| d.edited.id);
+                }
+            }
+        }
+    }
+    pub fn replace_step(&mut self, index: usize, step: MacroStep) -> Result<(), String> {
+        if self.recording() || self.testing() {
+            return Err("Stop recording or playback before editing steps".into());
+        }
+        let draft = self.draft.as_mut().ok_or("Select a macro first")?;
+        let mut next = draft.edited.clone();
+        if index == next.steps.len() {
+            next.steps.push(step);
+        } else {
+            *next.steps.get_mut(index).ok_or("Step no longer exists")? = step;
+        }
+        next.validate().map_err(|e| e.to_string())?;
+        draft.edited = next;
+        self.error = None;
+        Ok(())
+    }
+    pub fn remove_step(&mut self, index: usize) -> Result<(), String> {
+        if self.recording() || self.testing() {
+            return Err("Stop recording or playback before editing steps".into());
+        }
+        let draft = self.draft.as_mut().ok_or("Select a macro first")?;
+        if index >= draft.edited.steps.len() {
+            return Err("Step no longer exists".into());
+        }
+        draft.edited.steps.remove(index);
+        Ok(())
+    }
+    pub fn test_once(&mut self, now: u64) -> Result<(), String> {
+        if self.recording() || self.testing() {
+            return Err("A macro operation is already in progress".into());
+        }
+        let mut program = self
+            .draft
+            .as_ref()
+            .ok_or("Select a macro first")?
+            .edited
+            .clone();
+        program.run = RunMode::Once;
+        let mut player = Player::new(program)?;
+        player.trigger(true, now, &mut self.output)?;
+        self.output = DemoOutput::default();
+        self.player = Some(player);
+        self.error = None;
+        Ok(())
+    }
+    pub fn poll_test(&mut self, now: u64) -> Result<(), String> {
+        if let Some(player) = &mut self.player {
+            player.poll(now, &mut self.output)?;
+        }
+        Ok(())
+    }
+    pub fn stop_test(&mut self) -> Result<(), String> {
+        if let Some(player) = &mut self.player {
+            player.cancel(&mut self.output)?;
+        }
+        self.player = None;
+        Ok(())
+    }
+    #[allow(clippy::too_many_arguments)] // A frame's input, focus and capture bounds are explicit and independently testable.
+    pub fn capture(
+        &mut self,
+        events: &[Event],
+        modifiers: Modifiers,
+        now: u64,
+        focused: bool,
+        controls_focused: bool,
+        region: Rect,
+    ) -> Result<(), String> {
+        self.now = now;
+        if !focused {
+            self.stop_recording(now)?;
+            self.stop_test()?;
+            return Ok(());
+        }
+        let Some(recording) = &mut self.recording else {
+            return self.poll_test(now);
+        };
+        if controls_focused {
+            return Ok(());
+        }
+        for event in events {
+            let (action, mods) = match event {
+                Event::Key {
+                    key,
+                    physical_key,
+                    pressed,
+                    repeat,
+                    modifiers,
+                } if !repeat => {
+                    let code = key_code(physical_key.unwrap_or(*key));
+                    (
+                        if *pressed {
+                            StepAction::KeyDown(code)
+                        } else {
+                            StepAction::KeyUp(code)
+                        },
+                        *modifiers,
+                    )
+                }
+                Event::PointerButton {
+                    pos,
+                    button,
+                    pressed,
+                    modifiers,
+                } if region.contains(*pos) || !pressed => {
+                    let button = match button {
+                        PointerButton::Primary => MouseAction::LeftClick,
+                        PointerButton::Secondary => MouseAction::RightClick,
+                        PointerButton::Middle => MouseAction::MiddleClick,
+                        PointerButton::Extra1 => MouseAction::Back,
+                        PointerButton::Extra2 => MouseAction::Forward,
+                    };
+                    (
+                        if *pressed {
+                            StepAction::MouseDown(button)
+                        } else {
+                            StepAction::MouseUp(button)
+                        },
+                        *modifiers,
+                    )
+                }
+                _ => continue,
+            };
+            reconcile(recording, mods, now)?;
+            recording.recorder.push(action, now)?;
+        }
+        reconcile(recording, modifiers, now)?;
+        Ok(())
+    }
+}
+fn reconcile(recording: &mut Recording, mods: Modifiers, now: u64) -> Result<(), String> {
+    for (before, after, code) in [
+        (recording.modifiers.ctrl, mods.ctrl, "Control"),
+        (recording.modifiers.shift, mods.shift, "Shift"),
+        (recording.modifiers.alt, mods.alt, "Alt"),
+        (recording.modifiers.mac_cmd, mods.mac_cmd, "Meta"),
+    ] {
+        if before != after {
+            recording.recorder.push(
+                if after {
+                    StepAction::KeyDown(code.into())
+                } else {
+                    StepAction::KeyUp(code.into())
+                },
+                now,
+            )?;
+        }
+    }
+    recording.modifiers = mods;
+    Ok(())
+}
+fn key_code(key: Key) -> String {
+    let name = format!("{key:?}");
+    if name.len() == 1 && name.as_bytes()[0].is_ascii_uppercase() {
+        format!("Key{name}")
+    } else if let Some(number) = name.strip_prefix("Num") {
+        format!("Digit{number}")
+    } else {
+        name
+    }
+}

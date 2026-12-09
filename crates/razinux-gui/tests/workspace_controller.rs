@@ -35,6 +35,67 @@ fn setup() -> (DesktopApp, Rc<RefCell<Control>>) {
     app.poll_workspace();
     (app, c)
 }
+#[test]
+fn macro_save_failure_retains_the_draft_and_success_acknowledges_only_the_committed_value() {
+    let (mut app, c) = setup();
+    let id = app.workspace.macros[0].id;
+    app.macro_editor.select(&app.workspace, id).unwrap();
+    app.macro_editor.draft.as_mut().unwrap().edited.name = "Saved macro".into();
+    assert_eq!(app.save_macro().unwrap(), CommitStatus::Pending);
+    assert_eq!(app.workspace.macros[0].name, "Quick buy");
+    c.borrow_mut()
+        .events
+        .push_back(StoreEvent::Committed(Err("disk full".into())));
+    app.poll_workspace();
+    assert_eq!(app.workspace.macros[0].name, "Quick buy");
+    assert!(app.macro_editor.dirty());
+    assert_eq!(
+        app.macro_editor.draft.as_ref().unwrap().edited.name,
+        "Saved macro"
+    );
+    app.save_macro().unwrap();
+    app.macro_editor.draft.as_mut().unwrap().edited.name = "Newer edit".into();
+    c.borrow_mut()
+        .events
+        .push_back(StoreEvent::Committed(Ok(2)));
+    app.poll_workspace();
+    assert_eq!(app.workspace.macros[0].name, "Saved macro");
+    assert_eq!(
+        app.macro_editor
+            .draft
+            .as_ref()
+            .unwrap()
+            .saved
+            .as_ref()
+            .unwrap()
+            .name,
+        "Saved macro"
+    );
+    assert_eq!(
+        app.macro_editor.draft.as_ref().unwrap().edited.name,
+        "Newer edit"
+    );
+    assert!(app.macro_editor.dirty());
+    assert!(app.activate_profile(app.workspace.profiles[1].id).is_err());
+}
+#[test]
+fn macro_delete_unassigns_only_after_commit_and_does_not_apply_device_settings() {
+    let (mut app, c) = setup();
+    let id = app.workspace.macros[0].id;
+    app.macro_editor.select(&app.workspace, id).unwrap();
+    let original = app.backend.read(MOUSE_ID).unwrap();
+    let before = app.workspace.clone();
+    assert_eq!(app.delete_macro(id).unwrap(), CommitStatus::Pending);
+    assert_eq!(app.workspace, before);
+    c.borrow_mut()
+        .events
+        .push_back(StoreEvent::Committed(Ok(2)));
+    app.poll_workspace();
+    assert!(!app.workspace.macros.iter().any(|m| m.id == id));
+    app.workspace.validate().unwrap();
+    assert_eq!(app.backend.read(MOUSE_ID).unwrap(), original);
+    assert!(app.macro_editor.selected.is_none_or(|v| v != id));
+}
 fn rate(s: &DeviceSettings) -> u16 {
     let DeviceSettings::Mouse(s) = s else {
         panic!()

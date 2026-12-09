@@ -4,7 +4,9 @@
 
 - Multi-device workspace validation, atomic profile/rule/macro edits, bounded profile import/export and transactional storage foundations. Saved device intent is now connected to a background workspace store in the shipped desktop.
 - Profile cards and first-profile workflow; create, rename, duplicate, activate and delete; ordered app rules and fallback editing; complete per-device application results. Slot contents remain unknown and physical writing remains unavailable.
-- Profile JSON preview/conflict choices and export, with cancellable XDG desktop file selection, background bounded reads and atomic writes. Replacing an existing file requires an explicit action. Desktop close waits for an authorised export and keeps failures visible. Native chooser interaction across target desktops remains acceptance work. Macro screens and resident app switching remain in progress.
+- Profile JSON preview/conflict choices and export, with cancellable XDG desktop file selection, background bounded reads and atomic writes. Replacing an existing file requires an explicit action. Desktop close waits for an authorised export and keeps failures visible. Native chooser interaction across target desktops remains acceptance work.
+- Macro list/empty/recording screens, editable steps, timing/run/speed/delay options, saved-profile assignment links, explicit draft Save/Discard, duplication and confirmed deletion/unassignment. Save waits for durable storage and preserves newer edits. Recording uses focused-window input at frame timestamps and excludes controls; Cancel restores previous intent. Test displays bounded demonstration output. Global capture, resident app switching and system input playback remain in progress.
+- Independent cancellable playback engine with Once/While held/Toggle semantics, speed scaling, bounded polling and owned-input release/retry after cancellation or backend failure. No physical input injection or hardware settings writes were added.
 
 ## 0.1.0-alpha.2 — device pages preview
 

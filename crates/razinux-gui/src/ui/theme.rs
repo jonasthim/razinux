@@ -659,3 +659,30 @@ pub mod profiles {
     pub const ICON_SIZE: f32 = 14.;
     pub const ICON_GAP: f32 = 6.;
 }
+pub mod macros {
+    pub const HEADER_HEIGHT: f32 = 36.;
+    pub const NAME_WIDTH: f32 = 260.;
+    pub const NAME_GAP: f32 = 12.;
+    pub const SIDE_PAD: f32 = 14.;
+    pub const LIST_Y: f32 = 60.;
+    pub const LIST_ROW: f32 = 36.;
+    pub const LIST_GAP: f32 = 2.;
+    pub const FOOTER_HEIGHT: f32 = 64.;
+    pub const BANNER_HEIGHT: f32 = 44.;
+    pub const PLAYBACK_WIDTH: f32 = 280.;
+    pub const PANEL_MIN_HEIGHT: f32 = 364.;
+    pub const TABLE_PAD_X: f32 = 4.;
+    pub const TABLE_PAD_Y: f32 = 8.;
+    pub const TABLE_FOOTER: f32 = 54.;
+    pub const TABLE_INDEX: f32 = 46.;
+    pub const TABLE_ACTION: f32 = 150.;
+    pub const TABLE_TIME: f32 = 90.;
+    pub const TABLE_REMOVE: f32 = 44.;
+    pub const OPTIONS_RUN_Y: f32 = 59.;
+    pub const SPEED_LABEL_Y: f32 = 110.;
+    pub const OPTIONS_SPEED_Y: f32 = 131.;
+    pub const OPTIONS_DELAYS_Y: f32 = 168.;
+    pub const OPTIONS_LINK_Y: f32 = 209.;
+    pub const NUMBER_WIDTH: f32 = 72.;
+    pub const OUTPUT_MAX_HEIGHT: f32 = 160.;
+}

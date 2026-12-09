@@ -221,7 +221,7 @@ pub(super) fn buttons(
                         .zip(names.iter().map(String::as_str))
                         .collect();
                     let mut value = Some(current.clone());
-                    if scope(ui, select, id.with(("assign-scope", i)), |ui| {
+                    let response = scope(ui, select, id.with(("assign-scope", i)), |ui| {
                         w::dropdown(
                             ui,
                             id.with(("assignment", i)),
@@ -230,9 +230,13 @@ pub(super) fn buttons(
                             &choices,
                             select.width(),
                         )
-                    })
-                    .changed()
-                    {
+                    });
+                    if state.focus_button == Some(i) {
+                        ui.scroll_to_rect(r, Some(egui::Align::Center));
+                        response.request_focus();
+                        state.focus_button = None;
+                    }
+                    if response.changed() {
                         if let Some(value) = value {
                             actions.push(PageAction::Edit(MouseEdit::Assign {
                                 layer: state.layer,

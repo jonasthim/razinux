@@ -154,6 +154,33 @@ pub fn accessible_galley(
         .galley(pos - galley.rect.min.to_vec2(), galley, color);
     response
 }
+/// A bounded single-line label retains its full accessible name and tooltip.
+pub fn elided_label(
+    ui: &Ui,
+    id: Id,
+    rect: Rect,
+    text: &str,
+    role: FontRole,
+    color: Color32,
+) -> Response {
+    let mut job = egui::text::LayoutJob::default();
+    job.append(text, theme::shell::ZERO, role.format(color));
+    job.wrap.max_width = rect.width().max(theme::shell::ZERO);
+    job.wrap.max_rows = 1;
+    job.wrap.break_anywhere = true;
+    let galley = ui.painter().layout_job(job);
+    let response = ui.interact(rect, id, Sense::hover());
+    response.widget_info(|| WidgetInfo::labeled(Role::Label, ui.is_enabled(), text));
+    ui.painter()
+        .with_clip_rect(rect.intersect(ui.clip_rect()))
+        .galley(
+            egui::pos2(rect.left(), rect.center().y - galley.size().y / 2.)
+                - galley.rect.min.to_vec2(),
+            galley,
+            color,
+        );
+    response.on_hover_text(text)
+}
 pub fn describe(ui: &Ui, response: &Response, description: &str) {
     ui.ctx()
         .accesskit_node_builder(response.id, |node| node.set_description(description));

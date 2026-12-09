@@ -82,6 +82,7 @@ pub mod ipc;
 
 pub mod backend;
 pub mod device;
+pub mod macro_runtime;
 pub mod mock;
 pub mod settings;
 pub mod workspace;
