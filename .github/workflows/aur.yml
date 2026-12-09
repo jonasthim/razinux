@@ -1,0 +1,54 @@
+name: Publish accepted stable AUR recipe
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Already published and accepted stable release tag
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: aur-publication
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && vars.AUR_USERNAME != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Fetch published stable assets and match accepted main CI
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^v[1-9][0-9]*\.[0-9]+\.[0-9]+$ ]]
+          gh release view "$RELEASE_TAG" --json isDraft,isPrerelease | python3 -c 'import json,sys; m=json.load(sys.stdin); assert not m["isDraft"] and not m["isPrerelease"]'
+          revision=$(gh api "repos/$GH_REPO/commits/$RELEASE_TAG" --jq .sha)
+          snapshot=$(gh run list --workflow ci.yml --commit "$revision" --event push --status success --json databaseId,attempt,headBranch --jq '[.[] | select(.headBranch == "main")][0] | [.databaseId, .attempt] | @tsv')
+          read -r run attempt <<< "$snapshot"
+          [[ "$run" =~ ^[0-9]+$ && "$attempt" =~ ^[0-9]+$ ]]
+          gh run download "$run" --name "razinux-linux-x86_64-$attempt" --dir accepted
+          gh release download "$RELEASE_TAG" --dir artifacts
+          cmp accepted/SHA256SUMS artifacts/SHA256SUMS
+          (cd artifacts && sha256sum -c SHA256SUMS)
+          python3 - "$RELEASE_TAG" "$revision" <<'PY'
+          import json,sys
+          m=json.load(open('artifacts/release.json'))
+          assert sys.argv[1]=='v'+m['version'] and sys.argv[2]==m['revision']
+          assert m['full_synapse_compatibility'] is True and m['hardware_settings_writes'] is True
+          PY
+      - name: Install recipe metadata tooling
+        run: sudo apt-get update && sudo apt-get install -y makepkg libarchive-tools
+      - name: Publish reviewed recipe with a dedicated verified AUR identity
+        env:
+          AUR_USERNAME: ${{ vars.AUR_USERNAME }}
+          AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+          AUR_KNOWN_HOSTS: ${{ secrets.AUR_KNOWN_HOSTS }}
+        run: bash scripts/publish-aur.sh artifacts

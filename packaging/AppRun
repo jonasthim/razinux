@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+appdir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+case "${1:-}" in
+    --razinux-cli) shift; exec "$appdir/usr/bin/razinux" "$@" ;;
+    --razinux-setup) shift; exec "$appdir/usr/bin/razinux-setup" "$@" ;;
+    --install-access) shift; test "$#" = 0; exec "$appdir/usr/bin/razinux-setup" request-access ;;
+    *) exec "$appdir/usr/bin/razinux-gui" "$@" ;;
+esac

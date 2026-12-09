@@ -242,7 +242,7 @@ fn native_payload(portable: &Path, native: &Path) -> io::Result<()> {
         &portable.join("share/licenses/razinux/third-party"),
         &native.join("usr/share/licenses/razinux/third-party"),
     )?;
-    for name in ["README.md", "release.json"] {
+    for name in ["README.md", "release.json", "RELEASE_NOTES.md"] {
         copy(
             &portable.join(name),
             &native.join("usr/share/doc/razinux").join(name),
@@ -320,6 +320,11 @@ pub fn build(input: &Build) -> io::Result<Vec<PathBuf>> {
             if path.ends_with(".sh") { 0o755 } else { 0o644 },
         )?;
     }
+    copy(
+        &input.source.join(format!("docs/releases/v{version}.md")),
+        &portable.join("RELEASE_NOTES.md"),
+        0o644,
+    )?;
     for name in BINARIES {
         copy(
             &input.binaries.join(name),
@@ -446,11 +451,17 @@ pub fn build(input: &Build) -> io::Result<Vec<PathBuf>> {
         false,
     )?;
     write(&outbox.join("release.json"), &manifest_bytes, 0o644)?;
+    copy(
+        &portable.join("RELEASE_NOTES.md"),
+        &outbox.join("RELEASE_NOTES.md"),
+        0o644,
+    )?;
     let mut names = vec![
         PathBuf::from(archive_name),
         deb_name.into(),
         arch_name.into(),
         "release.json".into(),
+        "RELEASE_NOTES.md".into(),
         aur_name.into(),
         rpm_name.into(),
     ];

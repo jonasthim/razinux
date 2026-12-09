@@ -123,6 +123,7 @@ fn production_assembly_uses_locked_cargo_outputs_instead_of_stale_same_version_b
         .canonicalize()
         .unwrap();
     copy_tree(&project.join("packaging"), &root.join("packaging"));
+    copy_tree(&project.join("docs/releases"), &root.join("docs/releases"));
     for file in [
         "LICENSE",
         "CHANGELOG.md",

@@ -10,7 +10,7 @@ eframe = { version = "0.38.0", default-features = false, features = ["default_fo
 egui_extras = { version = "0.38.0", default-features = false, features = ["svg"] }
 razinux-core = { path = "../razinux-core" }
 razinux-service = { path = "../razinux-service" }
-rustix = { version = "1.1.6", features = ["fs"] }
+rustix = { version = "1.1.6", features = ["fs", "process"] }
 zbus = "5.19.0"
 futures-lite = "2.7.0"
 async-io = "2.6.0"

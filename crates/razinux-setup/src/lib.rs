@@ -1,5 +1,7 @@
 #![forbid(unsafe_code)]
 //! Installer-only device-access integration. No device opens or protocol reports.
+mod authentication;
+pub use authentication::request_access;
 use nix::{
     errno::Errno,
     fcntl::{OFlag, RenameFlags, open, openat, renameat2},
@@ -290,6 +292,65 @@ fn refresh_access() -> io::Result<()> {
 mod tests {
     use super::*;
     use std::{fs, os::unix::fs::symlink};
+    #[test]
+    fn appimage_authentication_extracts_privately_after_elevation_and_ignores_unrelated_images() {
+        use std::{ffi::OsStr, os::unix::fs::DirBuilderExt};
+        let path = std::env::temp_dir().join(format!("rz-appimage-auth-{}", std::process::id()));
+        fs::DirBuilder::new().mode(0o700).create(&path).unwrap();
+        let appdir = path.join("mount");
+        fs::create_dir_all(appdir.join("usr/bin")).unwrap();
+        let executable = appdir.join("usr/bin/razinux-setup");
+        fs::write(&executable, "unused").unwrap();
+        let image = path.join("saved image.AppImage");
+        fs::write(&image, "unused").unwrap();
+        let command = crate::authentication::administrator_command(
+            &executable,
+            Some(image.as_os_str()),
+            Some(appdir.as_os_str()),
+        )
+        .unwrap();
+        assert_eq!(command.get_program(), OsStr::new("/usr/bin/pkexec"));
+        let args: Vec<_> = command.get_args().collect();
+        assert_eq!(args[0], OsStr::new("/bin/sh"));
+        let script = args[2].to_str().unwrap();
+        assert!(
+            script.contains("umask 077")
+                && script.contains("/usr/bin/mktemp -d /tmp/razinux-setup.")
+        );
+        assert!(script.contains("unset APPDIR NO_CLEANUP TARGET_APPIMAGE"));
+        assert!(script.contains("trap") && script.contains("/bin/rm -rf"));
+        assert_eq!(
+            args[4..],
+            [
+                image.as_os_str(),
+                OsStr::new("--appimage-extract-and-run"),
+                OsStr::new("--razinux-setup"),
+                OsStr::new("install-access")
+            ]
+        );
+        let native = crate::authentication::administrator_command(
+            Path::new("/usr/bin/razinux-setup"),
+            Some(image.as_os_str()),
+            Some(appdir.as_os_str()),
+        )
+        .unwrap();
+        assert_eq!(
+            native.get_args().collect::<Vec<_>>(),
+            [
+                OsStr::new("/usr/bin/razinux-setup"),
+                OsStr::new("install-access")
+            ]
+        );
+        assert!(
+            crate::authentication::administrator_command(
+                &executable,
+                Some(OsStr::new("relative")),
+                Some(appdir.as_os_str())
+            )
+            .is_err()
+        );
+        fs::remove_dir_all(path).unwrap();
+    }
     #[test]
     fn refresh_selects_usb_parents_by_sysfs_vendor_without_event_properties() {
         let path = std::env::temp_dir().join(format!("razinux-usb-parents-{}", std::process::id()));

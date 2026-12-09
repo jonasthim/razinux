@@ -1,9 +1,18 @@
-name: Publish verified prerelease
+name: Release packages
 on:
   push:
     tags: ['v0.*-*']
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish accepted artifacts using an existing matching version tag
+        type: boolean
+        default: false
 permissions:
   contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   publish:
     runs-on: ubuntu-24.04
@@ -18,7 +27,29 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          fetch-depth: 0
           persist-credentials: false
+      - name: Validate source, prerelease ref and authored notes
+        env:
+          PUBLISH: ${{ github.event_name == 'push' || inputs.publish }}
+        run: |
+          python3 - <<'PY'
+          import os, pathlib, subprocess, tomllib
+          version = tomllib.loads(pathlib.Path('Cargo.toml').read_text())['workspace']['package']['version']
+          assert version.startswith('0.') and '-' in version, 'Stable publication remains disabled.'
+          tag = 'v' + version
+          ref = os.environ['GITHUB_REF']
+          assert ref in ('refs/heads/main', 'refs/tags/' + tag), 'Use main or the matching version tag.'
+          subprocess.run(['git', 'merge-base', '--is-ancestor', 'HEAD', 'origin/main'], check=True)
+          notes = pathlib.Path('docs/releases') / (tag + '.md')
+          assert notes.is_file() and notes.stat().st_size, 'Author per-release notes before publication.'
+          if os.environ['PUBLISH'] == 'true':
+              tagged = subprocess.check_output(['git', 'rev-parse', 'refs/tags/' + tag + '^{commit}'], text=True).strip()
+              head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+              assert tagged == head, 'Push an immutable version tag at this exact accepted source first.'
+          with open(os.environ['GITHUB_ENV'], 'a') as output:
+              output.write('RELEASE_TAG=' + tag + '\nRELEASE_NOTES=' + str(notes) + '\n')
+          PY
       - name: Download successful main CI artifacts for this exact commit
         run: |
           set -euo pipefail
@@ -42,5 +73,14 @@ jobs:
           assert manifest['target'] == 'x86_64-unknown-linux-gnu'
           PY
       - name: Publish explicitly labelled prerelease
+        if: github.event_name == 'push' || inputs.publish
         run: |
-          gh release create "$RELEASE_TAG" artifacts/* --verify-tag --prerelease --title "Razinux $RELEASE_TAG — development preview" --notes-file CHANGELOG.md
+          bash scripts/publish-release.sh artifacts "$RELEASE_TAG" "$RELEASE_NOTES"
+      - name: Retain accepted preview without publication
+        if: github.event_name == 'workflow_dispatch' && !inputs.publish
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: razinux-release-preview-${{ github.run_attempt }}
+          path: artifacts/*
+          if-no-files-found: error
+          retention-days: 14

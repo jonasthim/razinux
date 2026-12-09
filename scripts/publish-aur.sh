@@ -1,0 +1,65 @@
+#!/bin/bash
+# Optional explicit publication of an already accepted stable GitHub release.
+set -euo pipefail
+task_aur_key=${AUR_SSH_PRIVATE_KEY:-}
+export -n task_aur_key
+unset AUR_SSH_PRIVATE_KEY
+assets=$(realpath "${1:?accepted release artifact directory required}")
+: "${GH_REPO:?Set GH_REPO to the accepted GitHub repository}"
+version=$(python3 - "$assets/release.json" <<'PY'
+import json,re,sys
+m=json.load(open(sys.argv[1]))
+assert re.fullmatch(r'[1-9][0-9]*\.[0-9]+\.[0-9]+',m['version']), 'AUR automation requires an accepted stable release.'
+assert m['full_synapse_compatibility'] is True and m['hardware_settings_writes'] is True, 'Full parity acceptance is required.'
+assert m['target']=='x86_64-unknown-linux-gnu'
+assert re.fullmatch(r'[0-9a-f]{40}',m['revision'])
+print(m['version'])
+PY
+)
+tag="v$version"
+(cd "$assets" && sha256sum -c SHA256SUMS)
+release=$(gh release view "$tag" --repo "$GH_REPO" --json isDraft,isPrerelease,tagName)
+printf '%s' "$release" | python3 -c 'import json,sys; m=json.load(sys.stdin); assert not m["isDraft"] and not m["isPrerelease"] and m["tagName"]==sys.argv[1], "Publish the accepted stable GitHub release first."' "$tag"
+revision=$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)
+python3 - "$assets/release.json" "$revision" <<'PY'
+import json,sys
+assert json.load(open(sys.argv[1]))['revision']==sys.argv[2], 'Release tag and accepted source differ.'
+PY
+: "${AUR_USERNAME:?Set repository variable AUR_USERNAME}"
+: "${task_aur_key:?Set dedicated secret AUR_SSH_PRIVATE_KEY}"
+: "${AUR_KNOWN_HOSTS:?Set verified AUR_KNOWN_HOSTS entries from official fingerprints}"
+umask 077
+work=$(mktemp -d /tmp/razinux-aur.XXXXXXXXXX)
+trap 'rm -rf -- "$work"' EXIT
+recipe="$work/recipe"
+mkdir "$recipe"
+archive="$assets/razinux-bin-$version-aur.tar.gz"
+python3 - "$archive" <<'PY'
+import sys,tarfile
+with tarfile.open(sys.argv[1],'r:gz') as archive:
+    entries=archive.getmembers()
+    assert sorted(e.name for e in entries)==['.SRCINFO','PKGBUILD','razinux.install']
+    assert all(e.isfile() for e in entries), 'Only regular recipe files are allowed.'
+PY
+tar -xzf "$archive" -C "$recipe" --no-same-owner
+(cd "$recipe" && env -u GH_TOKEN -u GITHUB_TOKEN makepkg --printsrcinfo) > "$work/current.SRCINFO"
+python3 - "$recipe/.SRCINFO" "$work/current.SRCINFO" <<'PY'
+import pathlib,sys
+def fields(path):return sorted(line.strip() for line in pathlib.Path(path).read_text().splitlines() if line.strip() and not line.lstrip().startswith('#'))
+assert fields(sys.argv[1])==fields(sys.argv[2]), '.SRCINFO differs from makepkg metadata.'
+PY
+printf '%s\n' "$task_aur_key" > "$work/key"
+printf '%s\n' "$AUR_KNOWN_HOSTS" > "$work/known_hosts"
+unset task_aur_key GH_TOKEN GITHUB_TOKEN
+export GIT_SSH_COMMAND="ssh -i '$work/key' -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile='$work/known_hosts'"
+git -c core.hooksPath=/dev/null clone ssh://aur@aur.archlinux.org/razinux-bin.git "$work/repo"
+git -C "$work/repo" config core.hooksPath /dev/null
+git -C "$work/repo" config commit.gpgsign false
+git -C "$work/repo" config user.name "$AUR_USERNAME"
+git -C "$work/repo" config user.email "$AUR_USERNAME@users.noreply.github.com"
+cp "$recipe/PKGBUILD" "$recipe/.SRCINFO" "$recipe/razinux.install" "$work/repo/"
+git -C "$work/repo" add PKGBUILD .SRCINFO razinux.install
+if ! git -C "$work/repo" diff --cached --quiet; then
+    git -C "$work/repo" commit -m "Release Razinux $version"
+    git -C "$work/repo" push origin HEAD:master
+fi

@@ -1,9 +1,18 @@
 #![forbid(unsafe_code)]
 use std::{env, ffi::OsString, path::Path, process::ExitCode};
-const USAGE: &str = "Usage: razinux-setup check-access\n       razinux-setup install-access\n       razinux-setup stage-access --root ABSOLUTE_STAGING_DIRECTORY\n       razinux-setup system-helper\n       razinux-setup desktop-entry --prefix ABSOLUTE_PREFIX\n       razinux-setup --help\n       razinux-setup --version";
+const USAGE: &str = "Usage: razinux-setup check-access\n       razinux-setup request-access\n       razinux-setup install-access\n       razinux-setup stage-access --root ABSOLUTE_STAGING_DIRECTORY\n       razinux-setup system-helper\n       razinux-setup desktop-entry --prefix ABSOLUTE_PREFIX\n       razinux-setup --help\n       razinux-setup --version";
 fn main() -> ExitCode {
     let args: Vec<OsString> = env::args_os().skip(1).collect();
     let result = match args.as_slice() {
+        [command] if command == "request-access" => {
+            return match razinux_setup::request_access() {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(error) => {
+                    eprintln!("Device-access setup failed: {error}");
+                    ExitCode::FAILURE
+                }
+            };
+        }
         [command] if command == "system-helper" => match razinux_setup::system_helper_installed() {
             Ok(true) => return ExitCode::SUCCESS,
             Ok(false) => return ExitCode::from(3),

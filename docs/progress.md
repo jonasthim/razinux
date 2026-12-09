@@ -37,6 +37,22 @@ desktop activation and actual upgrades are not yet accepted. AppImage and
 optional AUR publishing remain in the
 [Logilux packaging alignment plan](superpowers/plans/2026-12-09-packaging-alignment.md).
 
+AppImage startup/installer preparation now gives the resident process a separate
+private extraction and terminates wrapper descendants on failed startup. The
+explicit installer builds administrator extraction only after elevation.
+Software fixtures cover these boundaries; no AppImage has been published or
+accepted on a desktop. Runtime dependency notices, corresponding source/relink
+materials, actual extraction and container administrator/lifecycle checks remain
+required.
+
+Release preparation now adds authored per-version notes to the packages and
+checksummed downloads, manual preview without publication and draft-first
+uploads that refuse existing releases/assets. Optional AUR publication is
+prepared as an explicit stable-only manual workflow with exact CI/public asset
+comparison and verified SSH host keys. Software fixtures exercise refusal and
+sequencing; no AUR credentials or publication have been used. Stable versions
+and1.0 remain disabled in the release assembler.
+
 REA/Ghidra has decompiled the native HID send/get handlers and mapping-engine
 storage path. The recovered contracts distinguish transfer completion,
 in-memory mapping updates and physical readback. See the

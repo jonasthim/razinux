@@ -6,7 +6,52 @@ A release version describes a tested artifact, not completeness. Alpha notes mus
 
 Release destination: github.com/jonasthim/razinux. Packaging and CI are developed alongside the handoff tasks; published binaries must exclude private .analysis artifacts and all vendor source/binaries/assets. Bundled fonts retain their OFL notices.
 
-CI is defined in .github/workflows/ci.yml, with pinned action commits and a Rust 1.95.0 job for formatting, strict Clippy, workspace tests, build and an ordinary-user Xvfb native smoke test. These are source checks, not a released hardware-control product. CI also builds release executables, stages portable/Debian/Arch artifacts, verifies checksums, extracts packages and performs an ordinary-user native smoke run. Tagged prereleases reuse successful main CI artifacts for the exact commit; publication still requires review and actual artifact acceptance.
+CI is defined in .github/workflows/ci.yml, with pinned action commits and a Rust 1.95.0 job for formatting, strict Clippy, workspace tests, build and an ordinary-user Xvfb native smoke test. These are source checks, not a released hardware-control product. Current source also builds release executables, portable/Debian/Arch/RPM artifacts and a pinned binary AUR recipe, verifies checksums, extracts packages and performs an ordinary-user native smoke run. RPM installation/removal is checked in a disposable Fedora container. Tagged prereleases reuse successful main CI artifacts for the exact commit; publication still requires review and actual artifact acceptance.
+
+## Current release workflow
+
+1. Update the workspace version, lockfile and Arch VCS seed. Author
+   `docs/releases/vVERSION.md` with shipped behaviour, upgrade instructions and
+   remaining limits. The assembler includes those exact notes in the portable
+   archive, native documentation and checksummed download assets.
+2. Obtain successful main CI for that exact commit, integration review and actual
+   candidate acceptance. A failed CI attempt cannot supply release artifacts.
+3. Use **Release packages** manually on main with Publish unchecked to retain a
+   validated download preview. It reuses the successful CI attempt; it does not
+   rebuild or publish packages.
+4. Push an immutable matching version tag at the accepted main commit. The tag
+   workflow publishes a labelled prerelease. Manual publication is also possible
+   from main or the matching tag after that exact version tag exists.
+
+Publication refuses existing releases and drafts. It creates a draft, uploads
+without replacing assets, then publishes only after all uploads succeed. A
+failed upload leaves a draft for inspection; do not move a released tag or
+replace its assets. The pipeline still rejects stable versions and1.0 until
+full parity acceptance is implemented and verified.
+
+## Optional AUR publication
+
+Downloadable `razinux-bin` recipes are independent of an AUR registry listing.
+No entry has been published. Prereleases never update AUR automatically.
+The prepared **Publish accepted stable AUR recipe** workflow is an explicit
+manual step on main after an accepted stable GitHub publication. It compares
+the public checksums with the exact successful main CI attempt, checks full
+parity provenance, verifies actual makepkg metadata and pushes without force.
+Current prereleases fail its acceptance gate before AUR transport is used.
+
+When a verified stable release is ready, configure an AUR account with a
+dedicated SSH public key and these repository settings:
+
+- Variable `AUR_USERNAME`: that account's name.
+- Secret `AUR_SSH_PRIVATE_KEY`: its dedicated private key.
+- Secret `AUR_KNOWN_HOSTS`: host entries checked against the official AUR SSH
+  fingerprints through a trusted channel.
+
+SSH requires those exact host entries. Keys live only in a private temporary
+directory during publication. With no account configured, the AUR workflow is
+skipped; GitHub releases and downloadable recipes continue to work. Real AUR
+publication remains unaccepted until the account and accepted stable release
+exist. This preparation does not establish Synapse parity or enable1.0.
 
 Device access is part of native system-package integration, with no root GUI or daemon. Existing OS permissions are reused when sufficient. Manual administrator rule installation is a development/repair fallback, not a mandatory normal-user onboarding step. Portable/user-local installs use a root-controlled native-package helper for system integration and diagnose its absence explicitly. Policies must cover the supported transports and whole device families rather than a single model.
 

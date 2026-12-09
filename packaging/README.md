@@ -90,5 +90,42 @@ CI independently queries RPM metadata/digests, then runs
 the resolved image digest. It installs through DNF, verifies files, runs a private
 display smoke test as an ordinary user, and removes the package while preserving
 private workspace data. This never installs on the development host. Clean
-Fedora acceptance is pending the first successful CI run; live desktop udev and
+Fedora acceptance is pending the corrected CI run; the first run installed and
+verified the RPM, then found missing `runuser` in the minimal test container.
+The harness now explicitly installs its Fedora `util-linux` dependency. Live desktop udev and
 real version-to-version upgrades remain separate acceptance work.
+
+## AppImage preparation
+
+Current source includes an AppImage entry point and explicit `--install-access`
+dispatch, but no accepted AppImage release is available yet. The entry point
+selects the desktop, CLI or setup executable without forwarding an installer
+request to the GUI. A resident service launched from an AppImage uses its own
+private extraction under the workspace state directory. Closing the window
+does not retire that extraction; service stop does. Failed startup terminates
+the owned wrapper process group and cleans its cache.
+
+The explicit installer requests polkit authentication. For an AppImage it
+elevates the system shell first, creates a private administrator-owned extraction
+directory there, then runs the image's fixed setup operation. Native or portable
+invocations continue to require the root-controlled native helper. An unrelated
+`APPIMAGE` inherited from a terminal is ignored. Software tests check dispatch,
+private cache selection, cancellation and command construction without host
+authentication, installation or hardware access. Actual AppImage extraction,
+administrator success/cancellation and clean resident lifecycle still need
+container acceptance before publication.
+
+The official type2 runtime statically links additional libraries, including
+LGPL libfuse. AppImage publication is gated on complete notices, corresponding
+source/relink materials and a validated runtime build. A downloaded runtime's
+top-level MIT notice alone is not the licence closure.
+
+## Release previews and publication
+
+The [release guide](../docs/releases.md#current-release-workflow) describes
+authored per-version notes, exact successful main CI reuse, manual previews and
+draft-first immutable publication. Notes are included in each candidate's
+checksums and native documentation. An optional manual AUR workflow is prepared
+for accepted stable releases with a dedicated identity and verified host keys;
+current prereleases cannot pass that gate. No AUR key or live entry is required
+to build or download a recipe.

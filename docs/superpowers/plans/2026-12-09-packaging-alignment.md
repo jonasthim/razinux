@@ -68,11 +68,20 @@ SHA-256-pinned release archive and uses the existing reviewed access hook.
 
 ## Task P4 — release and optional AUR publication
 
-- [ ] Keep exact-source successful-CI selection and immutable release assets.
+- [x] Keep exact-source successful-CI selection and immutable release assets.
   Add authored per-release notes, packaging outputs/provenance and format matrix.
-- [ ] Add optional AUR publication equivalent to Logilux: dedicated configured
+- [x] Add optional AUR publication equivalent to Logilux: dedicated configured
   account/key, verified known_hosts, no force push, stable-only explicit release
   gating. Do not enable stable/1.0 publication before verified parity acceptance.
 - [ ] Fresh integration review of the usable packaging milestone, actual public
   download acceptance and target-distribution install/lifecycle checks; then
   publish a scoped prerelease and continue full Task12/1.0 work.
+
+P4 implementation checkpoint: per-version notes, a non-publishing manual
+preview, draft-first upload sequencing and a separately invoked stable AUR
+workflow are prepared. Fixtures verify existing-release refusal, failed-upload
+refusal to publish, immutable successful-CI attempt selection, stable/full-parity
+gates and strict nonforce SSH with a private key withheld from recipe execution.
+No live AUR credentials, stable publication or next prerelease has been used.
+P3 runtime/source and actual AppImage/admin/lifecycle acceptance remain open;
+the complete packaging milestone still requires the final P4 acceptance row.

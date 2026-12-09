@@ -112,7 +112,7 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
     let t = Temp::new();
     let config = fixture(&t);
     let artifacts = build(&config).unwrap();
-    assert_eq!(artifacts.len(), 7);
+    assert_eq!(artifacts.len(), 8);
     let archive = config.output.join(format!(
         "razinux-{}-x86_64-unknown-linux-gnu.tar.gz",
         env!("CARGO_PKG_VERSION")
@@ -134,6 +134,17 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
         env!("CARGO_PKG_VERSION")
     ));
     assert!(root.join("bin/razinux-gui").is_file());
+    let expected_notes =
+        fs::read(source().join(format!("docs/releases/v{}.md", env!("CARGO_PKG_VERSION"))))
+            .unwrap();
+    assert_eq!(
+        fs::read(root.join("RELEASE_NOTES.md")).unwrap(),
+        expected_notes
+    );
+    assert_eq!(
+        fs::read(config.output.join("RELEASE_NOTES.md")).unwrap(),
+        expected_notes
+    );
     assert!(root.join("packaging/install.sh").is_file());
     assert!(
         root.join("crates/razinux-gui/assets/fonts/inter-OFL.txt")

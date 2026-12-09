@@ -1,0 +1,73 @@
+//! Execute publication sequencing only against a local inert GitHub stand-in.
+use std::{
+    fs,
+    os::unix::fs::PermissionsExt,
+    path::{Path, PathBuf},
+    process::Command,
+};
+struct Temp(PathBuf);
+impl Drop for Temp {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+#[test]
+fn release_publication_never_replaces_assets_or_publishes_an_incomplete_draft() {
+    let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/publish-release.sh");
+    for mode in ["success", "existing", "upload-failure"] {
+        let root =
+            std::env::temp_dir().join(format!("rz-release-assets-{}-{mode}", std::process::id()));
+        fs::create_dir(&root).unwrap();
+        let _cleanup = Temp(root.clone());
+        let tools = root.join("tools");
+        fs::create_dir(&tools).unwrap();
+        let gh = tools.join("gh");
+        fs::write(&gh, "#!/usr/bin/env python3\nimport json,os,pathlib,sys\na=sys.argv[1:]\nr=pathlib.Path(os.environ['FIXTURE_ROOT'])\nwith (r/'calls').open('a') as f: f.write(json.dumps(a)+'\\n')\nassert '--clobber' not in a\nif a[:2]==['release','view']: sys.exit(0 if os.environ['FIXTURE_MODE']=='existing' else 1)\nif a[:2]==['release','create']:\n assert '--draft' in a and '--prerelease' in a and '--verify-tag' in a\n (r/'draft').touch()\nelif a[:2]==['release','upload']:\n assert (r/'draft').exists()\n if os.environ['FIXTURE_MODE']=='upload-failure': sys.exit(7)\n (r/'uploaded').touch()\nelif a[:2]==['release','edit']:\n assert (r/'uploaded').exists() and '--draft=false' in a\nelse: sys.exit(99)\n").unwrap();
+        fs::set_permissions(gh, fs::Permissions::from_mode(0o700)).unwrap();
+        let assets = root.join("assets");
+        fs::create_dir(&assets).unwrap();
+        fs::write(assets.join("release.json"), "{}").unwrap();
+        let hash = Command::new("sha256sum")
+            .arg("release.json")
+            .current_dir(&assets)
+            .output()
+            .unwrap();
+        assert!(hash.status.success());
+        fs::write(assets.join("SHA256SUMS"), hash.stdout).unwrap();
+        fs::write(
+            root.join("notes.md"),
+            "# Authored preview\nPhysical controls remain unfinished.\n",
+        )
+        .unwrap();
+        let mut path = vec![tools];
+        path.extend(std::env::split_paths(&std::env::var_os("PATH").unwrap()));
+        let out = Command::new("bash")
+            .arg(&script)
+            .arg(&assets)
+            .arg("v0.1.0-alpha.7")
+            .arg(root.join("notes.md"))
+            .env("PATH", std::env::join_paths(path).unwrap())
+            .env("FIXTURE_ROOT", &root)
+            .env("FIXTURE_MODE", mode)
+            .output()
+            .unwrap();
+        let calls = fs::read_to_string(root.join("calls")).unwrap_or_default();
+        assert_eq!(
+            out.status.success(),
+            mode == "success",
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        assert!(!calls.contains("--clobber"));
+        if mode == "success" {
+            assert!(calls.contains("\"edit\""));
+        } else {
+            assert!(!calls.contains("\"edit\""));
+        }
+        if mode == "existing" {
+            assert!(!root.join("draft").exists());
+        }
+        fs::remove_dir_all(root).unwrap();
+    }
+}
