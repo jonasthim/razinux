@@ -17,7 +17,12 @@ pub enum RetryResult {
     PreviewChanged,
 }
 pub struct DesktopApp {
+    profile_reader: Option<(u64, crate::profile_files::ReadJob)>,
+    profile_writer: Option<crate::profile_files::WriteJob>,
+    profile_picker: Option<(u64, crate::file_picker::Picker)>,
     workspace_session: workspace_actions::WorkspaceSession,
+    pub profile_application: Option<ProfileApplication>,
+    pub profile_pages: crate::ui::screens::profiles::PageState,
     pub workspace_change: Option<razinux_core::workspace::EditResult>,
     pub home: crate::ui::screens::home::HomeState,
     pub keyboard_pages: BTreeMap<DeviceId, crate::ui::screens::keyboard::PageState>,
@@ -44,8 +49,13 @@ impl DesktopApp {
             app_switching: true,
         };
         Self {
+            profile_reader: None,
+            profile_writer: None,
+            profile_picker: None,
             workspace_session: Default::default(),
             workspace_change: None,
+            profile_application: None,
+            profile_pages: Default::default(),
             home: Default::default(),
             mouse_pages: BTreeMap::new(),
             headset_pages: BTreeMap::new(),
@@ -255,8 +265,13 @@ impl DesktopApp {
     }
     pub fn show(&mut self, ui: &mut eframe::egui::Ui) {
         self.poll_workspace();
+        self.poll_profile_page();
+        if self.profile_pages.loading || self.profile_pages.picking || self.profile_file_busy() {
+            ui.ctx()
+                .request_repaint_after(std::time::Duration::from_millis(50));
+        }
         let notice_opacity = ui.opacity();
-        if self.workspace_busy() {
+        if self.workspace_busy() || self.profile_file_busy() {
             ui.disable();
             ui.ctx()
                 .request_repaint_after(std::time::Duration::from_millis(50));
@@ -272,6 +287,7 @@ impl DesktopApp {
         ui.painter()
             .rect_filled(window, egui::CornerRadius::ZERO, theme::BASE);
         if !self.workspace_busy()
+            && self.profile_pages.dialog.is_none()
             && ui.input_mut(|i| i.consume_key(egui::Modifiers::CTRL, egui::Key::K))
         {
             self.search_open = true;
@@ -329,6 +345,7 @@ impl DesktopApp {
             Route::Setup => "Give Razinux access to your devices",
             Route::Capture(_) => "Capture mode",
         };
+        let mut profile_actions = vec![];
         let mut device_actions = vec![];
         let page_action = match self.route {
             Route::Page(RailPage::Gear) => {
@@ -340,6 +357,19 @@ impl DesktopApp {
                     .find(|p| Some(p.id) == self.workspace.active_profile)
                     .map_or("No profile", |p| p.name.as_str());
                 crate::ui::screens::home::show(ui, content, &mut self.home.view, &gear, profile)
+            }
+            Route::Page(RailPage::Profiles) => {
+                let devices = self.backend.devices();
+                let data = crate::ui::screens::profiles::Data {
+                    workspace: &self.workspace,
+                    devices: &devices,
+                    application: self.profile_application.as_ref(),
+                    busy: self.workspace_busy() || self.profile_file_busy(),
+                    interactive: !self.search_open,
+                };
+                profile_actions =
+                    crate::ui::screens::profiles::show(ui, content, &data, &mut self.profile_pages);
+                None
             }
             Route::Setup => crate::ui::screens::setup::show(ui, content, self.home.setup.as_ref()),
             Route::Device(_, section)
@@ -415,6 +445,7 @@ impl DesktopApp {
                 None
             }
         };
+        self.profile_actions(profile_actions);
         if let Some(action) = page_action
             && !self.search_open
         {
@@ -598,6 +629,10 @@ impl DesktopApp {
 }
 impl eframe::App for DesktopApp {
     fn on_exit(&mut self, _: Option<&eframe::glow::Context>) {
+        self.finish_profile_files();
+        if let Some(error) = &self.profile_pages.error {
+            eprintln!("Profile file operation on exit: {error}");
+        }
         self.finish_workspace();
         if let Some(error) = self.workspace_error() {
             eprintln!("Workspace storage on exit: {error}");
@@ -620,4 +655,6 @@ impl eframe::App for DesktopApp {
 mod device_actions;
 
 mod workspace_actions;
-pub use workspace_actions::{CommitStatus, WorkspaceActionError};
+pub use workspace_actions::{CommitStatus, ProfileApplication, WorkspaceActionError};
+
+mod profile_actions;

@@ -48,7 +48,13 @@ enum Phase {
     Failed,
     Closed,
 }
+#[derive(Debug, Clone)]
+pub struct ProfileApplication {
+    pub profile: razinux_core::ProfileId,
+    pub outcomes: Vec<(DeviceId, Result<ApplyReport, BackendError>)>,
+}
 enum AfterCommit {
+    Created(Vec<(DeviceId, razinux_core::ProfileId, DeviceSettings)>),
     Edit,
     Activate,
     Save {
@@ -261,6 +267,55 @@ impl DesktopApp {
             },
         )
     }
+    pub fn save_current_as_profile(
+        &mut self,
+        name: String,
+        description: String,
+    ) -> Result<CommitStatus, WorkspaceActionError> {
+        use std::collections::BTreeMap;
+        self.ensure_store_ready()?;
+        let active = self
+            .workspace
+            .profiles
+            .iter()
+            .find(|p| Some(p.id) == self.workspace.active_profile);
+        let mut devices = active.map_or_else(BTreeMap::new, |p| p.devices.clone());
+        let mut device_names = active.map_or_else(BTreeMap::new, |p| p.device_names.clone());
+        for device in self.backend.devices() {
+            if let Some(draft) = self.drafts.get(&device.id) {
+                draft
+                    .edited
+                    .validate(&device)
+                    .map_err(|e| WorkspaceActionError::Backend(BackendError::Invalid(e)))?;
+                devices.insert(device.id, draft.edited.clone());
+            } else if let Ok(settings) = self.backend.read(device.id) {
+                devices.insert(device.id, settings);
+            }
+            if devices.contains_key(&device.id) {
+                device_names.insert(device.id, device.model);
+            }
+        }
+        let mut captured = vec![];
+        for (id, draft) in &self.drafts {
+            draft
+                .edited
+                .validate_stored()
+                .map_err(|e| WorkspaceActionError::Backend(BackendError::Invalid(e)))?;
+            devices.insert(*id, draft.edited.clone());
+            captured.push((*id, draft.retry_token(), draft.edited.clone()));
+        }
+        let mut next = self.workspace.clone();
+        let result = next.edit(WorkspaceEdit::CreateProfile {
+            name,
+            description,
+            devices,
+            device_names,
+        })?;
+        next.edit(WorkspaceEdit::ActivateProfile(
+            result.profile.ok_or(WorkspaceError::Missing)?,
+        ))?;
+        self.begin_commit(next, AfterCommit::Created(captured), result)
+    }
     fn guard_replaced_drafts(&self, next: &Workspace) -> Result<(), WorkspaceActionError> {
         let active = |w: &Workspace| {
             w.profiles
@@ -341,22 +396,13 @@ impl DesktopApp {
         match action {
             AfterCommit::Edit => self.refresh_idle_drafts(),
             AfterCommit::Activate => {
-                if let Some(profile) = self
-                    .workspace
-                    .profiles
-                    .iter()
-                    .find(|p| Some(p.id) == self.workspace.active_profile)
-                    .cloned()
-                {
-                    for (id, settings) in profile.devices {
-                        let result = self.backend.apply(id, &settings);
-                        self.record_apply_issue(&result);
-                        self.notice_apply(id, result, None);
-                    }
-                }
+                self.apply_profile_batch(None);
                 self.drafts.clear();
                 let route = self.route;
                 self.navigate(route);
+            }
+            AfterCommit::Created(captured) => {
+                self.apply_profile_batch(Some(captured));
             }
             AfterCommit::Save {
                 device,
@@ -384,6 +430,81 @@ impl DesktopApp {
                 }
             }
         }
+    }
+    fn apply_profile_batch(
+        &mut self,
+        captured: Option<Vec<(DeviceId, razinux_core::ProfileId, DeviceSettings)>>,
+    ) {
+        let Some(profile) = self
+            .workspace
+            .profiles
+            .iter()
+            .find(|p| Some(p.id) == self.workspace.active_profile)
+            .cloned()
+        else {
+            return;
+        };
+        let mut outcomes = vec![];
+        for (id, settings) in profile.devices {
+            let capture = captured
+                .as_ref()
+                .and_then(|list| list.iter().find(|(device, _, _)| *device == id));
+            let result = if let Some((_, token, previous)) = capture {
+                if let Some(draft) = self.drafts.get_mut(&id) {
+                    let same = draft.retry_token() == *token && draft.edited == *previous;
+                    draft.acknowledge_saved(settings.clone());
+                    if same {
+                        let saved = self
+                            .workspace
+                            .profiles
+                            .iter_mut()
+                            .find(|p| p.id == profile.id)
+                            .expect("committed profile exists");
+                        draft.save(id, saved, self.backend.as_mut())
+                    } else {
+                        Err(BackendError::Stale)
+                    }
+                } else {
+                    Err(BackendError::Stale)
+                }
+            } else {
+                self.backend.apply(id, &settings)
+            };
+            self.record_apply_issue(&result);
+            outcomes.push((id, result));
+        }
+        let total = outcomes.len();
+        let applied = outcomes
+            .iter()
+            .filter(|(_, r)| {
+                r.as_ref().is_ok_and(|r| {
+                    r.capabilities
+                        .iter()
+                        .all(|c| c.outcome == ApplyOutcome::Applied)
+                })
+            })
+            .count();
+        let kind = if applied == total {
+            NoticeKind::Success
+        } else {
+            NoticeKind::Failure
+        };
+        self.notices.push(
+            kind,
+            if applied == total {
+                "Profile applied"
+            } else {
+                "Some settings were not applied"
+            }
+            .into(),
+            format!("{applied} of {total} devices applied. Open Profiles for details."),
+            self.started.elapsed().as_millis() as u64,
+        );
+        self.profile_pages.tab = crate::ui::screens::profiles::Tab::Profiles;
+        self.profile_application = Some(ProfileApplication {
+            profile: profile.id,
+            outcomes,
+        });
     }
     fn refresh_idle_drafts(&mut self) {
         let active = self

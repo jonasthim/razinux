@@ -218,3 +218,62 @@ fn storage_worker_loss_keeps_the_workspace_and_unsaved_draft() {
     assert!(!app.workspace_busy());
     assert!(app.save_device_to_profile(MOUSE_ID).is_err());
 }
+
+#[test]
+fn a_failed_new_profile_save_keeps_the_old_profile_and_owned_preview_until_retry() {
+    use razinux_gui::ui::{screens::mouse_edit::LightingEdit, state::*};
+    let (mut app, c) = setup();
+    let before = app.workspace.clone();
+    app.navigate(Route::Device(MOUSE_ID, DeviceSection::Lighting));
+    let zones = app.drafts[&MOUSE_ID]
+        .edited
+        .lighting()
+        .zones
+        .iter()
+        .map(|z| z.zone.clone())
+        .collect::<Vec<_>>();
+    app.lighting_edit(MOUSE_ID, &zones, LightingEdit::Colour([1, 2, 3]))
+        .unwrap();
+    app.save_current_as_profile("Work".into(), String::new())
+        .unwrap();
+    assert_eq!(app.workspace, before);
+    c.borrow_mut()
+        .events
+        .push_back(StoreEvent::Committed(Err("disk full".into())));
+    app.poll_workspace();
+    assert_eq!(app.workspace, before);
+    assert!(app.drafts[&MOUSE_ID].has_preview());
+    app.save_current_as_profile("Work".into(), String::new())
+        .unwrap();
+    c.borrow_mut()
+        .events
+        .push_back(StoreEvent::Committed(Ok(2)));
+    app.poll_workspace();
+    assert_eq!(app.workspace.profiles.len(), 4);
+    assert_eq!(
+        app.workspace.active_profile,
+        Some(app.workspace.profiles[3].id)
+    );
+    assert!(!app.drafts[&MOUSE_ID].has_preview());
+    assert_eq!(app.drafts[&MOUSE_ID].dock(true), DockState::Hidden);
+}
+#[test]
+fn profile_application_retains_all_results_beyond_the_toast_limit() {
+    use razinux_core::ProfileId;
+    let mut app = DesktopApp::demo();
+    let settings = app.workspace.profiles[0].devices[&MOUSE_ID].clone();
+    for index in 0..5 {
+        app.workspace.profiles[0]
+            .devices
+            .insert(ProfileId::from_u128(900 + index), settings.clone());
+    }
+    let id = app.workspace.profiles[0].id;
+    app.activate_profile(id).unwrap();
+    let report = app.profile_application.as_ref().unwrap();
+    assert_eq!(report.outcomes.len(), 8);
+    assert_eq!(
+        report.outcomes.iter().filter(|(_, r)| r.is_err()).count(),
+        5
+    );
+    assert!(app.workspace_error().is_some());
+}

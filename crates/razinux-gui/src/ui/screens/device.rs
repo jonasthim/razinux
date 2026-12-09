@@ -426,7 +426,8 @@ pub fn disconnected(ui: &mut Ui, content: Rect, data: &PageData<'_>) -> Vec<Page
         theme::MUTED,
         text.width(),
     );
-    w::accessible_galley(ui, id.with("body"), text.min, body, theme::MUTED);
+    let pos = Pos2::new(centre.x - body.size().x / 2., text.top());
+    w::accessible_galley(ui, id.with("body"), pos, body, theme::MUTED);
     let a = w::button_width(ui, "Edit saved settings");
     let b = w::button_width(ui, "Rescan");
     let start = Pos2::new(

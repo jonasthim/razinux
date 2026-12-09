@@ -619,3 +619,43 @@ pub mod headset {
     pub const HELP_CARD_HEIGHT: f32 = 132.;
     pub const HELP_BODY_Y: f32 = 38.;
 }
+
+pub mod profiles {
+    pub const HEADER: f32 = 62.;
+    pub const MIN_CARD: f32 = 260.;
+    pub const CARD_HEIGHT: f32 = 192.;
+    pub const CARD_TITLE_HEIGHT: f32 = 26.;
+    pub const CARD_DESC_Y: f32 = 55.;
+    pub const CARD_ROWS_Y: f32 = 80.;
+    pub const CARD_ROW: f32 = 32.;
+    pub const SLOT_MIN_WIDTH: f32 = 120.;
+    pub const SLOT_HEIGHT: f32 = 76.;
+    pub const SLOT_GAP: f32 = 10.;
+    pub const SLOT_CARD_HEIGHT: f32 = 158.;
+    pub const SLOT_Y: f32 = 64.;
+    pub const SLOT_PAD: f32 = 14.;
+    pub const SLOT_LABEL_Y: f32 = 18.;
+    pub const SLOT_VALUE_Y: f32 = 40.;
+    pub const SECTION_GAP: f32 = 16.;
+    pub const TABS_WIDTH: f32 = 186.;
+    pub const BUTTON_GAP: f32 = 10.;
+    pub const HEADER_BUTTON_Y: f32 = 7.;
+    pub const RULE_INSET: f32 = 4.;
+    pub const RULE_NAME_FRACTION: f32 = 0.4;
+    pub const RULE_PROFILE_FROM_RIGHT: f32 = 315.;
+    pub const RULE_PROFILE_WIDTH: f32 = 176.;
+    pub const RULE_TOGGLE_FROM_RIGHT: f32 = 115.;
+    pub const RULE_REMOVE_FROM_RIGHT: f32 = 44.;
+    pub const RULE_TOGGLE_WIDTH: f32 = 70.;
+    pub const RULE_NOTE_HEIGHT: f32 = 40.;
+    pub const FORM_WIDTH: f32 = 520.;
+    pub const DELETE_WIDTH: f32 = 440.;
+    pub const DELETE_HEIGHT: f32 = 164.;
+    pub const FORM_GAP: f32 = 16.;
+    pub const FORM_ROW: f32 = 38.;
+    pub const FORM_ERROR: f32 = 40.;
+    pub const IMPORT_LIST_MAX: f32 = 190.;
+    pub const REPORT_MAX: f32 = 200.;
+    pub const ICON_SIZE: f32 = 14.;
+    pub const ICON_GAP: f32 = 6.;
+}

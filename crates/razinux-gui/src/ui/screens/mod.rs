@@ -14,3 +14,5 @@ pub mod common;
 pub mod keyboard;
 
 pub mod headset;
+
+pub mod profiles;

@@ -150,7 +150,8 @@ pub fn accessible_galley(
 ) -> Response {
     let response = ui.interact(Rect::from_min_size(pos, galley.size()), id, Sense::hover());
     response.widget_info(|| WidgetInfo::labeled(Role::Label, ui.is_enabled(), galley.text()));
-    ui.painter().galley(pos, galley, color);
+    ui.painter()
+        .galley(pos - galley.rect.min.to_vec2(), galley, color);
     response
 }
 pub fn describe(ui: &Ui, response: &Response, description: &str) {
@@ -302,3 +303,48 @@ pub fn centred_wrapped_galley(
 
 mod keyboard;
 pub use keyboard::*;
+
+pub fn icon_text_width(ui: &Ui, label: &str) -> f32 {
+    button_width(ui, label) + theme::profiles::ICON_SIZE + theme::profiles::ICON_GAP
+}
+pub fn icon_text_button(
+    ui: &Ui,
+    id: Id,
+    rect: Rect,
+    icon: crate::ui::icons::Icon,
+    label: &str,
+    kind: ButtonKind,
+    enabled: bool,
+) -> Response {
+    let response = button(ui, id, rect, "", kind, enabled);
+    let color = if matches!(kind, ButtonKind::Primary) {
+        theme::ACCENT_INK
+    } else {
+        theme::TEXT
+    };
+    let width = icon_text_width(ui, label) - theme::metrics::BUTTON_PAD_X * 2.;
+    let start = rect.center().x - width / 2.;
+    icon.paint(
+        ui,
+        Rect::from_center_size(
+            egui::pos2(start + theme::profiles::ICON_SIZE / 2., rect.center().y),
+            egui::Vec2::splat(theme::profiles::ICON_SIZE),
+        ),
+        color,
+    );
+    label_at(
+        ui,
+        id.with("label"),
+        egui::pos2(
+            start + theme::profiles::ICON_SIZE + theme::profiles::ICON_GAP,
+            rect.center().y - FontRole::Button.size() / 2.,
+        ),
+        label,
+        FontRole::Button,
+        color,
+    );
+    response.widget_info(|| {
+        egui::WidgetInfo::labeled(egui::Role::Button, enabled && ui.is_enabled(), label)
+    });
+    response
+}

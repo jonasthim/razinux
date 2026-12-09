@@ -1,0 +1,318 @@
+use eframe::egui::{self, Event, Id, Key, Modifiers, RawInput};
+use razinux_core::mock::MOUSE_ID;
+use razinux_gui::{
+    app::DesktopApp,
+    ui::{
+        screens::profiles::{Dialog, Tab},
+        state::*,
+        theme,
+    },
+};
+fn input(events: Vec<Event>) -> RawInput {
+    RawInput {
+        screen_rect: Some(egui::Rect::from_min_size(
+            egui::Pos2::ZERO,
+            theme::WINDOW_SIZE.into(),
+        )),
+        events,
+        ..Default::default()
+    }
+}
+fn context() -> egui::Context {
+    let ctx = egui::Context::default();
+    DesktopApp::configure(&ctx);
+    ctx.enable_accesskit();
+    ctx
+}
+fn frame(ctx: &egui::Context, app: &mut DesktopApp, events: Vec<Event>) -> Vec<String> {
+    let mut out = ctx.run_ui(input(events), |ui| app.show(ui));
+    let labels = out
+        .platform_output
+        .accesskit_update
+        .as_ref()
+        .map(|t| {
+            t.nodes
+                .iter()
+                .filter_map(|(_, n)| n.value().or(n.label()))
+                .map(str::to_owned)
+                .collect()
+        })
+        .unwrap_or_default();
+    out.textures_delta.clear();
+    labels
+}
+fn warm(ctx: &egui::Context, app: &mut DesktopApp) -> Vec<String> {
+    let mut labels = vec![];
+    for _ in 0..3 {
+        labels.extend(frame(ctx, app, vec![]));
+    }
+    labels
+}
+fn activate(ctx: &egui::Context, app: &mut DesktopApp, id: Id) {
+    warm(ctx, app);
+    ctx.memory_mut(|m| m.request_focus(id));
+    frame(
+        ctx,
+        app,
+        vec![Event::Key {
+            key: Key::Enter,
+            physical_key: Some(Key::Enter),
+            pressed: true,
+            repeat: false,
+            modifiers: Modifiers::NONE,
+        }],
+    );
+}
+fn app() -> DesktopApp {
+    let mut app = DesktopApp::demo();
+    app.navigate(Route::Page(RailPage::Profiles));
+    app
+}
+#[test]
+fn first_profile_copy_is_centred_in_the_page_with_matching_accessibility_bounds() {
+    let ctx = context();
+    let mut app = app();
+    app.workspace = Default::default();
+    warm(&ctx, &mut app);
+    let out = ctx.run_ui(input(vec![]), |ui| app.show(ui));
+    let text = out
+        .shapes
+        .iter()
+        .find_map(|s| match &s.shape {
+            egui::Shape::Text(t) if t.galley.text().starts_with("Your devices are using") => {
+                Some(t)
+            }
+            _ => None,
+        })
+        .unwrap();
+    let ink = text.galley.rect.translate(text.pos.to_vec2());
+    let expected = (theme::WINDOW_SIZE[0] + theme::RAIL) / 2.;
+    assert!((ink.center().x - expected).abs() < 1., "{ink:?}");
+}
+#[test]
+fn export_cancel_preserves_file_and_confirm_reports_failure_then_allows_explicit_replace() {
+    let ctx = context();
+    let mut app = app();
+    let file = std::env::temp_dir().join(format!(
+        "razinux-export-{}.json",
+        razinux_core::ProfileId::new_v4()
+    ));
+    std::fs::write(&file, b"existing profile").unwrap();
+    let bundle = app
+        .workspace
+        .export_profile(app.workspace.profiles[0].id)
+        .unwrap();
+    let open = |app: &mut DesktopApp, replace| {
+        app.profile_pages.open(Dialog::Export {
+            path: file.to_str().unwrap().into(),
+            bundle: bundle.clone(),
+            replace,
+        })
+    };
+    open(&mut app, false);
+    activate(&ctx, &mut app, Id::unique("profile-cancel"));
+    assert_eq!(std::fs::read(&file).unwrap(), b"existing profile");
+    open(&mut app, false);
+    activate(&ctx, &mut app, Id::unique("profile-confirm"));
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(3);
+    while app.profile_file_busy() {
+        assert!(std::time::Instant::now() < deadline);
+        frame(&ctx, &mut app, vec![]);
+        std::thread::yield_now();
+    }
+    assert!(
+        app.profile_pages
+            .error
+            .as_ref()
+            .unwrap()
+            .contains("already exists")
+    );
+    assert_eq!(std::fs::read(&file).unwrap(), b"existing profile");
+    open(&mut app, true);
+    activate(&ctx, &mut app, Id::unique("profile-confirm"));
+    // Forced exit must finish the already-authorised file operation too.
+    eframe::App::on_exit(&mut app, None);
+    assert_eq!(
+        razinux_gui::profile_files::read_profile(&file).unwrap(),
+        bundle
+    );
+    std::fs::remove_file(file).unwrap();
+}
+#[test]
+fn cards_and_rules_expose_workspace_data_and_activation_is_explicit() {
+    let ctx = context();
+    let mut app = app();
+    let labels = warm(&ctx, &mut app);
+    assert!(
+        labels
+            .iter()
+            .any(|v| v == "Default when nothing else matches")
+    );
+    let id = app.workspace.profiles[1].id;
+    activate(&ctx, &mut app, Id::unique(("profile-activate", id)));
+    assert_eq!(app.workspace.active_profile, Some(id));
+    assert!(app.profile_application.as_ref().unwrap().outcomes.len() == 3);
+    app.profile_pages.tab = Tab::Rules;
+    let labels = warm(&ctx, &mut app);
+    assert!(labels.iter().any(|v| v == "steam_app_*"));
+}
+#[test]
+fn first_profile_captures_current_drafts_and_finishes_preview_ownership() {
+    use razinux_gui::ui::screens::mouse_edit::LightingEdit;
+    let mut app = DesktopApp::demo();
+    app.workspace.profiles.clear();
+    app.workspace.active_profile = None;
+    app.workspace.fallback_profile = None;
+    app.workspace.rules.clear();
+    app.navigate(Route::Device(MOUSE_ID, DeviceSection::Lighting));
+    let zones = app.drafts[&MOUSE_ID]
+        .edited
+        .lighting()
+        .zones
+        .iter()
+        .map(|z| z.zone.clone())
+        .collect::<Vec<_>>();
+    app.lighting_edit(MOUSE_ID, &zones, LightingEdit::Colour([1, 2, 3]))
+        .unwrap();
+    app.save_current_as_profile("Work".into(), String::new())
+        .unwrap();
+    assert_eq!(app.workspace.profiles.len(), 1);
+    assert!(!app.drafts[&MOUSE_ID].has_preview());
+    assert_eq!(app.drafts[&MOUSE_ID].dock(true), DockState::Hidden);
+    assert_eq!(
+        app.workspace.profiles[0].devices[&MOUSE_ID],
+        app.drafts[&MOUSE_ID].edited
+    );
+}
+#[test]
+fn delete_defaults_to_cancel_and_confirmation_redirects_rules() {
+    let ctx = context();
+    let mut app = app();
+    let id = app.workspace.profiles[1].id;
+    app.profile_pages.open(Dialog::Delete(id));
+    warm(&ctx, &mut app);
+    assert_eq!(
+        ctx.memory(|m| m.focused()),
+        Some(Id::unique("profile-cancel"))
+    );
+    activate(&ctx, &mut app, Id::unique("profile-cancel"));
+    assert!(app.workspace.profiles.iter().any(|p| p.id == id));
+    app.profile_pages.open(Dialog::Delete(id));
+    activate(&ctx, &mut app, Id::unique("profile-confirm"));
+    assert!(!app.workspace.profiles.iter().any(|p| p.id == id));
+    assert_eq!(
+        Some(app.workspace.rules[0].profile),
+        app.workspace.fallback_profile
+    );
+}
+#[test]
+fn rule_toggle_and_remove_preserve_the_fixed_fallback() {
+    let ctx = context();
+    let mut app = app();
+    app.profile_pages.tab = Tab::Rules;
+    let id = app.workspace.rules[0].id;
+    activate(&ctx, &mut app, Id::unique(("rule-enabled", id)));
+    assert!(!app.workspace.rules[0].enabled);
+    activate(&ctx, &mut app, Id::unique(("rule-remove", id)));
+    assert!(!app.workspace.rules.iter().any(|r| r.id == id));
+    assert_eq!(app.workspace.fallback_profile, app.workspace.active_profile);
+}
+
+#[test]
+fn new_profile_form_captures_current_intent_and_rename_conflicts_keep_the_dialog_open() {
+    let ctx = context();
+    let mut app = app();
+    activate(&ctx, &mut app, Id::unique("profiles").with("new"));
+    let labels = warm(&ctx, &mut app);
+    assert!(labels.iter().any(|v| v == "New profile"));
+    if let Some(Dialog::New { name, .. }) = &mut app.profile_pages.dialog {
+        *name = "Work".into();
+    } else {
+        panic!()
+    };
+    activate(&ctx, &mut app, Id::unique("profile-confirm"));
+    assert_eq!(app.workspace.profiles.len(), 4);
+    assert!(app.profile_pages.dialog.is_none());
+    let id = app.workspace.profiles[3].id;
+    assert_eq!(app.workspace.active_profile, Some(id));
+    app.profile_pages.open(Dialog::Rename {
+        id,
+        name: "Desktop".into(),
+        description: String::new(),
+    });
+    activate(&ctx, &mut app, Id::unique("profile-confirm"));
+    assert_eq!(app.workspace.profiles[3].name, "Work");
+    assert!(app.profile_pages.error.is_some());
+    assert!(app.profile_pages.dialog.is_some());
+}
+#[test]
+fn import_preview_keeps_disconnected_devices_and_keep_both_is_a_real_action() {
+    use razinux_core::workspace::ImportConflict;
+    let ctx = context();
+    let mut app = app();
+    let mut bundle = app
+        .workspace
+        .export_profile(app.workspace.profiles[1].id)
+        .unwrap();
+    let unknown = razinux_core::ProfileId::new_v4();
+    bundle
+        .profile
+        .devices
+        .insert(unknown, bundle.profile.devices[&MOUSE_ID].clone());
+    bundle
+        .profile
+        .device_names
+        .insert(unknown, "Offline mouse".into());
+    app.profile_pages.open(Dialog::Import {
+        path: "/tmp/profile.json".into(),
+        bundle: Some(bundle),
+        policy: ImportConflict::KeepBoth,
+    });
+    let labels = warm(&ctx, &mut app);
+    assert!(labels.iter().any(|v| v == "Offline mouse"));
+    assert!(labels.iter().any(|v| v == "Not connected · kept for later"));
+    activate(&ctx, &mut app, Id::unique("profile-confirm"));
+    assert_eq!(app.workspace.profiles.len(), 4);
+    assert_eq!(app.workspace.profiles[3].name, "Shooter (2)");
+    assert!(app.workspace.profiles[3].devices.contains_key(&unknown));
+}
+#[test]
+fn an_import_path_reads_a_bounded_profile_file_on_the_worker() {
+    use razinux_core::workspace::ImportConflict;
+    let ctx = context();
+    let mut app = app();
+    let bundle = app
+        .workspace
+        .export_profile(app.workspace.profiles[1].id)
+        .unwrap();
+    let path = std::env::temp_dir().join(format!(
+        "razinux-import-ui-{}-{}.json",
+        std::process::id(),
+        razinux_core::ProfileId::new_v4()
+    ));
+    std::fs::write(
+        &path,
+        razinux_service::workspace_repository::encode_profile(&bundle).unwrap(),
+    )
+    .unwrap();
+    app.profile_pages.open(Dialog::Import {
+        path: path.to_str().unwrap().into(),
+        bundle: None,
+        policy: ImportConflict::KeepBoth,
+    });
+    activate(&ctx, &mut app, Id::unique("profile-path"));
+    let start = std::time::Instant::now();
+    while app.profile_pages.loading {
+        frame(&ctx, &mut app, vec![]);
+        assert!(start.elapsed() < std::time::Duration::from_secs(5));
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+    assert!(matches!(
+        app.profile_pages.dialog,
+        Some(Dialog::Import {
+            bundle: Some(_),
+            ..
+        })
+    ));
+    std::fs::remove_file(path).unwrap();
+}

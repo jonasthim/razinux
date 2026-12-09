@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-- Multi-device workspace validation, atomic profile/rule/macro edits, bounded profile import/export and transactional storage foundations. Saved device intent is now connected to a background workspace store in the shipped desktop. Profile/macro management screens remain in progress.
+- Multi-device workspace validation, atomic profile/rule/macro edits, bounded profile import/export and transactional storage foundations. Saved device intent is now connected to a background workspace store in the shipped desktop.
+- Profile cards and first-profile workflow; create, rename, duplicate, activate and delete; ordered app rules and fallback editing; complete per-device application results. Slot contents remain unknown and physical writing remains unavailable.
+- Profile JSON preview/conflict choices and export, with cancellable XDG desktop file selection, background bounded reads and atomic writes. Replacing an existing file requires an explicit action. Desktop close waits for an authorised export and keeps failures visible. Native chooser interaction across target desktops remains acceptance work. Macro screens and resident app switching remain in progress.
 
 ## 0.1.0-alpha.2 — device pages preview
 

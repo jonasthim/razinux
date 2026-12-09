@@ -2444,10 +2444,15 @@ dependencies = [
 name = "razinux-gui"
 version = "0.1.0-alpha.2"
 dependencies = [
+ "async-io",
  "eframe",
  "egui_extras",
+ "futures-lite",
+ "percent-encoding",
  "razinux-core",
  "razinux-service",
+ "rustix 1.1.6",
+ "zbus",
 ]
 
 [[package]]

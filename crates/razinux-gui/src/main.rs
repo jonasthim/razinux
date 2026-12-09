@@ -31,7 +31,7 @@ impl Desktop {
         }
     }
     fn defer_close(&mut self, requested: bool) -> bool {
-        if requested && self.app.workspace_busy() {
+        if requested && (self.app.workspace_busy() || self.app.profile_file_busy()) {
             self.close_after_workspace = true;
             true
         } else {
@@ -39,9 +39,10 @@ impl Desktop {
         }
     }
     fn resume_deferred_close(&mut self) -> bool {
-        if self.close_after_workspace && !self.app.workspace_busy() {
+        if self.close_after_workspace && !self.app.workspace_busy() && !self.app.profile_file_busy()
+        {
             self.close_after_workspace = false;
-            self.app.workspace_error().is_none()
+            self.app.workspace_error().is_none() && self.app.profile_pages.error.is_none()
         } else {
             false
         }
@@ -193,6 +194,79 @@ mod persistence_tests {
                 "workspace worker did not answer"
             );
             std::thread::sleep(Duration::from_millis(1));
+        }
+    }
+    #[test]
+    fn shipped_window_defers_close_for_export_and_keeps_failures_visible() {
+        use razinux_gui::{
+            profile_files::read_profile,
+            ui::{
+                screens::profiles::Dialog,
+                state::{RailPage, Route},
+            },
+        };
+        for existing in [false, true] {
+            let temp = Temp::new();
+            let file = temp.0.join("profile.json");
+            if existing {
+                fs::write(&file, b"existing data").unwrap();
+            }
+            let mut window = Desktop::new(true, Ok(temp.state()));
+            window.app.navigate(Route::Page(RailPage::Profiles));
+            let bundle = window
+                .app
+                .workspace
+                .export_profile(window.app.workspace.profiles[0].id)
+                .unwrap();
+            window.app.profile_pages.open(Dialog::Export {
+                path: file.to_str().unwrap().into(),
+                bundle: bundle.clone(),
+                replace: false,
+            });
+            let ctx = egui::Context::default();
+            DesktopApp::configure(&ctx);
+            let input = |events| egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    theme::WINDOW_SIZE.into(),
+                )),
+                events,
+                ..Default::default()
+            };
+            for _ in 0..3 {
+                ctx.run_ui(input(vec![]), |ui| window.app.show(ui))
+                    .textures_delta
+                    .clear();
+            }
+            ctx.memory_mut(|m| m.request_focus(egui::Id::unique("profile-confirm")));
+            ctx.run_ui(
+                input(vec![egui::Event::Key {
+                    key: egui::Key::Enter,
+                    physical_key: Some(egui::Key::Enter),
+                    pressed: true,
+                    repeat: false,
+                    modifiers: egui::Modifiers::NONE,
+                }]),
+                |ui| window.app.show(ui),
+            )
+            .textures_delta
+            .clear();
+            assert!(window.app.profile_file_busy());
+            assert!(window.defer_close(true));
+            let deadline = Instant::now() + Duration::from_secs(3);
+            while window.app.profile_file_busy() {
+                assert!(Instant::now() < deadline);
+                ctx.run_ui(input(vec![]), |ui| window.app.show(ui))
+                    .textures_delta
+                    .clear();
+            }
+            assert_eq!(window.resume_deferred_close(), !existing);
+            if existing {
+                assert!(window.app.profile_pages.error.is_some());
+                assert_eq!(fs::read(&file).unwrap(), b"existing data");
+            } else {
+                assert_eq!(read_profile(&file).unwrap(), bundle);
+            }
         }
     }
     #[test]
