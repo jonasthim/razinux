@@ -31,8 +31,10 @@ cancellation and startup coordination, and smoke-test storage isolation.
 The correction pass now passes the ordinary software suite plus an explicit
 isolated display regression, strict Clippy, build,
 private smoke-storage checks and normal GUI close/reopen/service-restart checks.
-The next prerelease still needs the same reviewer’s acceptance of those corrections
-and exact-source artifact checks. [Checkpoint CI](https://github.com/jonasthim/razinux/actions/runs/48269194692)
+The same reviewer accepted the correction pass at `6140059`. The ordinary
+suite passes 463 tests, and CI explicitly runs the additional display regression.
+Alpha.6 preparation is underway; exact-source CI and packaged-artifact acceptance
+remain before publication. [Checkpoint CI](https://github.com/jonasthim/razinux/actions/runs/48269194692)
 
 ## Acceptance still open
 

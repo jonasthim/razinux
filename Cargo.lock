@@ -2419,7 +2419,7 @@ checksum = "20675572f6f24e9e76ef639bc5552774ed45f1c30e2951e1e99c59888861c539"
 
 [[package]]
 name = "razinux"
-version = "0.1.0-alpha.5"
+version = "0.1.0-alpha.6"
 dependencies = [
  "razinux-core",
  "razinux-platform",
@@ -2431,7 +2431,7 @@ dependencies = [
 
 [[package]]
 name = "razinux-core"
-version = "0.1.0-alpha.5"
+version = "0.1.0-alpha.6"
 dependencies = [
  "serde",
  "uuid",
@@ -2439,7 +2439,7 @@ dependencies = [
 
 [[package]]
 name = "razinux-dist"
-version = "0.1.0-alpha.5"
+version = "0.1.0-alpha.6"
 dependencies = [
  "razinux-setup",
  "serde_json",
@@ -2447,7 +2447,7 @@ dependencies = [
 
 [[package]]
 name = "razinux-gui"
-version = "0.1.0-alpha.5"
+version = "0.1.0-alpha.6"
 dependencies = [
  "async-io",
  "eframe",
@@ -2462,7 +2462,7 @@ dependencies = [
 
 [[package]]
 name = "razinux-platform"
-version = "0.1.0-alpha.5"
+version = "0.1.0-alpha.6"
 dependencies = [
  "hidapi",
  "nix",
@@ -2472,7 +2472,7 @@ dependencies = [
 
 [[package]]
 name = "razinux-protocol"
-version = "0.1.0-alpha.5"
+version = "0.1.0-alpha.6"
 dependencies = [
  "serde",
  "serde_json",
@@ -2480,7 +2480,7 @@ dependencies = [
 
 [[package]]
 name = "razinux-service"
-version = "0.1.0-alpha.5"
+version = "0.1.0-alpha.6"
 dependencies = [
  "nix",
  "razinux-core",
@@ -2491,7 +2491,7 @@ dependencies = [
 
 [[package]]
 name = "razinux-setup"
-version = "0.1.0-alpha.5"
+version = "0.1.0-alpha.6"
 dependencies = [
  "nix",
 ]

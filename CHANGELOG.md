@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.6 — native inventory preview
+
+This prerelease opens native interface inventory through the resident service. Reported interfaces do not yet establish stable physical/receiver-child identity or mapped controls. `--demo` retains labelled sample settings workflows. Neither mode writes physical device settings; full Synapse parity remains unfinished.
+
+- Metadata enumeration now reads bounded kernel records directly, propagates scan failures and preserves unknown transports and absent names. Failed scans cannot replace the last observation with a successful empty result.
+- The desktop retains its cache when a replacement service has not completed a scan, reports verified service connectivity independently of inventory capacity errors, and cancels between RPC stages/pages. Workspace IO is the sole GUI service launcher.
+- Smoke mode no longer opens or changes normal GUI preferences. Its storage regression runs explicitly in CI with Xvfb; ordinary headless tests remain independent of a display server. Arch VCS checks declare their existing Python and D-Bus fixture tools.
+- Stop an older resident service with its installed CLI before upgrading. The changed private protocol has no pre-1.0 compatibility adapter.
 
 - The ordinary desktop entry point now shows cached native interface inventory. Background IPC keeps discovery off GUI frames, failed observations remain visibly unavailable, and raw interfaces never become fabricated configurable devices. A new workspace starts empty. `--demo` preserves labelled sample controls; `--smoke-test` remains isolated without persistence or hardware. Native startup explicitly enables the service monitor. Packaging provenance distinguishes native inventory from the available demonstration mode.
 
