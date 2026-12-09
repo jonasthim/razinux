@@ -290,7 +290,9 @@ impl DesktopApp {
                     .validate(&device)
                     .map_err(|e| WorkspaceActionError::Backend(BackendError::Invalid(e)))?;
                 devices.insert(device.id, draft.edited.clone());
-            } else if let Ok(settings) = self.backend.read(device.id) {
+            } else if !devices.contains_key(&device.id)
+                && let Ok(settings) = self.backend.read(device.id)
+            {
                 devices.insert(device.id, settings);
             }
             if devices.contains_key(&device.id) {

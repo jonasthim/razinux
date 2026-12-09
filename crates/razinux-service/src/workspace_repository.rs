@@ -13,6 +13,7 @@ const SCHEMA: i64 = 2;
 const APPLICATION: i64 = 0x525a5753;
 #[derive(Debug)]
 pub enum Error {
+    Io(io::Error),
     Sql(rusqlite::Error),
     Json(serde_json::Error),
     Invalid(WorkspaceError),
@@ -40,6 +41,7 @@ impl From<WorkspaceError> for Error {
 impl std::fmt::Display for Error {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            Self::Io(e) => write!(f, "Workspace file access failed: {e}"),
             Self::Sql(e) => write!(f, "Workspace storage failed: {e}"),
             Self::Json(e) => write!(f, "Unreadable workspace document: {e}"),
             Self::Invalid(e) => write!(f, "Invalid workspace: {e}"),
@@ -128,11 +130,25 @@ impl Repository {
     /// The caller places this file in its private user state directory. Final
     /// symlinks are refused; this API never adopts or migrates unknown databases.
     pub fn open(path: &Path) -> Result<Self, Error> {
+        use std::{fs::OpenOptions, os::unix::fs::OpenOptionsExt};
+        // Only a file atomically created by this call may receive a new schema.
+        // A pre-existing empty file may be a truncated user workspace.
+        let fresh = match OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .open(path)
+        {
+            Ok(file) => {
+                drop(file);
+                true
+            }
+            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => false,
+            Err(error) => return Err(Error::Io(error)),
+        };
         let mut db = Connection::open_with_flags(
             path,
-            OpenFlags::SQLITE_OPEN_READ_WRITE
-                | OpenFlags::SQLITE_OPEN_CREATE
-                | OpenFlags::SQLITE_OPEN_NOFOLLOW,
+            OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NOFOLLOW,
         )?;
         db.busy_timeout(Duration::from_secs(2))?;
         {
@@ -145,7 +161,7 @@ impl Repository {
                 |r| r.get(0),
             )?;
             match version {
-                0 if objects == 0 && app == 0 => {
+                0 if fresh && objects == 0 && app == 0 => {
                     tx.execute_batch(&format!("CREATE TABLE workspace_snapshot(singleton INTEGER PRIMARY KEY CHECK(singleton=1),generation INTEGER NOT NULL CHECK(generation>=1),document TEXT NOT NULL CHECK(length(CAST(document AS BLOB)) BETWEEN 1 AND {MAX_DOCUMENT}));"))?;
                     tx.pragma_update(None, "application_id", APPLICATION)?;
                     tx.pragma_update(None, "user_version", SCHEMA)?;

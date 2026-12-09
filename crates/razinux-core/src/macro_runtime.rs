@@ -6,7 +6,7 @@ use crate::{
 };
 pub const MAX_RECORDED_STEPS: usize = MAX_STEPS;
 pub const MAX_EVENTS_PER_POLL: usize = 256;
-pub const MAX_HELD_INPUTS: usize = 256;
+pub use crate::workspace::MAX_HELD_INPUTS;
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Held {
     Key(String),

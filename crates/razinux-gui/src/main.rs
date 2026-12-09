@@ -49,6 +49,9 @@ impl Desktop {
     }
 }
 impl eframe::App for Desktop {
+    fn raw_input_hook(&mut self, ctx: &egui::Context, input: &mut egui::RawInput) {
+        eframe::App::raw_input_hook(&mut self.app, ctx, input);
+    }
     fn on_exit(&mut self, gl: Option<&eframe::glow::Context>) {
         eframe::App::on_exit(&mut self.app, gl);
     }
@@ -72,14 +75,18 @@ impl eframe::App for Desktop {
         }
     }
 }
-fn run(smoke: bool) -> eframe::Result {
-    let options = eframe::NativeOptions {
+fn native_options() -> eframe::NativeOptions {
+    eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size(theme::WINDOW_SIZE)
             .with_decorations(false),
         renderer: eframe::Renderer::Glow,
+        clipboard_shortcuts: false,
         ..Default::default()
-    };
+    }
+}
+fn run(smoke: bool) -> eframe::Result {
+    let options = native_options();
     eframe::run_native(
         "Razinux — Demonstration",
         options,
@@ -125,6 +132,86 @@ mod tests {
     use super::*;
     use razinux_core::mock::MOUSE_ID;
     use razinux_gui::ui::{screens::mouse_edit::LightingEdit, state::*};
+    #[test]
+    fn shipped_window_preserves_shortcut_keys_for_recording_and_standard_edit_commands() {
+        assert!(!native_options().clipboard_shortcuts);
+        let ctx = egui::Context::default();
+        DesktopApp::configure(&ctx);
+        let mut desktop = Desktop::new(true, Ok(std::env::temp_dir()));
+        let command = egui::Modifiers {
+            ctrl: true,
+            command: true,
+            ..egui::Modifiers::NONE
+        };
+        let key = |key| egui::Event::Key {
+            key,
+            physical_key: Some(key),
+            pressed: true,
+            repeat: false,
+            modifiers: command,
+        };
+        let mut raw = egui::RawInput {
+            events: vec![key(egui::Key::C), key(egui::Key::X), key(egui::Key::V)],
+            ..Default::default()
+        };
+        eframe::App::raw_input_hook(&mut desktop, &ctx, &mut raw);
+        assert!(matches!(
+            raw.events.as_slice(),
+            [egui::Event::Copy, egui::Event::Cut]
+        ));
+        let mut out = ctx.run_ui(egui::RawInput::default(), |_| {});
+        assert!(out.viewport_output.values().any(|v| {
+            v.commands
+                .iter()
+                .any(|c| matches!(c, egui::ViewportCommand::RequestPaste))
+        }));
+        out.textures_delta.clear();
+        let id = desktop.app.workspace.macros[0].id;
+        desktop
+            .app
+            .macro_editor
+            .select(&desktop.app.workspace, id)
+            .unwrap();
+        desktop.app.macro_editor.record(0).unwrap();
+        let mut raw = egui::RawInput {
+            events: vec![key(egui::Key::C), key(egui::Key::X), key(egui::Key::V)],
+            ..Default::default()
+        };
+        eframe::App::raw_input_hook(&mut desktop, &ctx, &mut raw);
+        assert_eq!(raw.events.len(), 3);
+        assert!(
+            raw.events
+                .iter()
+                .all(|e| matches!(e, egui::Event::Key { .. }))
+        );
+        desktop
+            .app
+            .macro_editor
+            .capture(
+                &raw.events,
+                command,
+                10,
+                true,
+                false,
+                egui::Rect::EVERYTHING,
+            )
+            .unwrap();
+        desktop.app.macro_editor.stop_recording(20).unwrap();
+        for code in ["KeyC", "KeyX", "KeyV"] {
+            assert!(
+                desktop
+                    .app
+                    .macro_editor
+                    .draft
+                    .as_ref()
+                    .unwrap()
+                    .edited
+                    .steps
+                    .iter()
+                    .any(|s| s.action == razinux_core::workspace::StepAction::KeyDown(code.into()))
+            );
+        }
+    }
 
     #[test]
     fn shipped_window_forwards_exit_to_restore_owned_lighting_preview() {

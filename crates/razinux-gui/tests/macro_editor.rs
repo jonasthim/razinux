@@ -170,3 +170,54 @@ fn cancelling_record_a_new_macro_restores_the_previous_selection_or_empty_state(
     assert!(!e.dirty());
     assert_eq!(e.draft.as_ref().unwrap().edited, w.macros[0]);
 }
+#[test]
+fn a_coalesced_focus_loss_stops_recording_and_playback_before_regained_input() {
+    let w = workspace();
+    let mut e = MacroEditor::default();
+    e.select(&w, w.macros[0].id).unwrap();
+    e.record(0).unwrap();
+    let key = |key| Event::Key {
+        key,
+        physical_key: Some(key),
+        pressed: true,
+        repeat: false,
+        modifiers: Modifiers::NONE,
+    };
+    e.capture(
+        &[
+            key(Key::A),
+            Event::WindowFocused(false),
+            Event::WindowFocused(true),
+            key(Key::B),
+        ],
+        Modifiers::NONE,
+        10,
+        true,
+        false,
+        Rect::EVERYTHING,
+    )
+    .unwrap();
+    assert!(!e.recording());
+    let steps = &e.draft.as_ref().unwrap().edited.steps;
+    assert_eq!(steps.len(), 2);
+    assert_eq!(steps[0].action, StepAction::KeyDown("KeyA".into()));
+    assert_eq!(steps[1].action, StepAction::KeyUp("KeyA".into()));
+    e.discard(&w).unwrap();
+    e.test_once(20).unwrap();
+    e.poll_test(20).unwrap();
+    e.capture(
+        &[Event::WindowFocused(false), Event::WindowFocused(true)],
+        Modifiers::NONE,
+        1000,
+        true,
+        false,
+        Rect::EVERYTHING,
+    )
+    .unwrap();
+    assert!(!e.testing());
+    assert_eq!(e.output.total, 2);
+    assert_eq!(
+        e.output.events.back().unwrap(),
+        &StepAction::KeyUp("KeyB".into())
+    );
+}

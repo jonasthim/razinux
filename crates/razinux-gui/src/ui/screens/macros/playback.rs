@@ -130,8 +130,14 @@ pub(super) fn show(
                         Vec2::new(area.width(), theme::CONTROL_HEIGHT),
                         egui::Sense::hover(),
                     );
-                    if w::interaction(ui, Id::unique(("macro-assignment", index)), r, text, true)
-                        .clicked()
+                    let available=matches!(route.route,Route::Device(id,_) if devices.iter().any(|d|d.id==id));
+                    let response=w::interaction(ui, Id::unique(("macro-assignment", index)), r, text, available);
+                    if !available {
+                        let reason="Device information is unavailable. This saved assignment is kept.";
+                        w::describe(ui,&response,reason);
+                        response.clone().on_hover_text(reason);
+                    }
+                    if response.clicked()
                     {
                         actions.push(Action::Link(route.clone()));
                     }
@@ -141,7 +147,7 @@ pub(super) fn show(
                         Rect::from_min_max(r.min, r.max - Vec2::new(p::SIDE_PAD, s::ZERO)),
                         text,
                         FontRole::Body,
-                        theme::TEXT,
+                        if available{theme::TEXT}else{theme::FAINT},
                     );
                     Icon::Right.paint(
                         ui,

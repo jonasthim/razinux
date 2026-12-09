@@ -11,7 +11,9 @@ pub struct SavedProfile {
     pub id: uuid::Uuid,
     pub name: String,
     pub description: String,
+    #[serde(deserialize_with = "unique_map::deserialize")]
     pub devices: BTreeMap<DeviceId, DeviceSettings>,
+    #[serde(deserialize_with = "unique_map::deserialize")]
     pub device_names: BTreeMap<DeviceId, String>,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -146,7 +148,8 @@ pub struct EditResult {
 mod edit;
 mod validation;
 pub use validation::{
-    MAX_DURATION_MS, MAX_MACROS, MAX_PROFILES, MAX_RULES, MAX_SPEED, MAX_STEPS, MIN_SPEED,
+    MAX_DURATION_MS, MAX_HELD_INPUTS, MAX_MACROS, MAX_PROFILES, MAX_RULES, MAX_SPEED, MAX_STEPS,
+    MIN_SPEED,
 };
 impl std::fmt::Display for WorkspaceError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -174,3 +177,4 @@ pub enum ImportConflict {
     KeepBoth,
 }
 mod transfer;
+mod unique_map;

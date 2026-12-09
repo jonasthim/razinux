@@ -110,6 +110,47 @@ fn legacy_and_unrelated_databases_are_refused_without_adoption_or_migration() {
     }
 }
 #[test]
+fn an_existing_empty_or_truncated_database_is_not_initialised_or_seeded() {
+    for contents in [b"".as_slice(), b"SQLite format 3\0".as_slice()] {
+        let t = Temp::new();
+        fs::write(t.path(), contents).unwrap();
+        assert!(Repository::open(&t.path()).is_err());
+        assert_eq!(fs::read(t.path()).unwrap(), contents);
+    }
+    let t = Temp::new();
+    let db = rusqlite::Connection::open(t.path()).unwrap();
+    db.execute_batch("PRAGMA user_version=0; VACUUM;").unwrap();
+    drop(db);
+    let before = fs::read(t.path()).unwrap();
+    assert!(Repository::open(&t.path()).is_err());
+    assert_eq!(fs::read(t.path()).unwrap(), before);
+}
+#[test]
+fn uuid_aliases_cannot_silently_overwrite_imported_device_settings_or_names() {
+    let w = sample();
+    let bundle = w.export_profile(w.profiles[0].id).unwrap();
+    let original = encode_profile(&bundle).unwrap();
+    let id = *bundle.profile.devices.keys().next().unwrap();
+    for field in ["devices", "device_names"] {
+        for alias in [
+            id.simple().to_string(),
+            id.hyphenated().to_string().to_uppercase(),
+            format!("urn:uuid:{id}"),
+        ] {
+            let mut value: serde_json::Value = serde_json::from_slice(&original).unwrap();
+            let map = value["data"]["profile"][field].as_object_mut().unwrap();
+            let data = map[&id.to_string()].clone();
+            map.insert(alias, data);
+            // Some fixture identifiers contain only digits; uppercase then adds no alias.
+            if map.len() == bundle.profile.devices.len() {
+                continue;
+            }
+            let bytes = serde_json::to_vec(&value).unwrap();
+            assert!(decode_profile(&bytes).is_err(), "{field}");
+        }
+    }
+}
+#[test]
 fn profile_files_round_trip_and_reject_unknown_fields_duplicates_and_oversized_input() {
     let w = sample();
     let bundle = w.export_profile(w.profiles[0].id).unwrap();

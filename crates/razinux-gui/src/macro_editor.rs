@@ -265,6 +265,37 @@ impl MacroEditor {
         region: Rect,
     ) -> Result<(), String> {
         self.now = now;
+        if let Some(lost) = events
+            .iter()
+            .position(|event| matches!(event, Event::WindowFocused(false)))
+        {
+            // Keep inputs that preceded the boundary, but never poll playback
+            // or accept regained-focus input after the first loss in this frame.
+            if let Some(recording) = &self.recording {
+                let before = &events[..lost];
+                let before_modifiers = before
+                    .iter()
+                    .rev()
+                    .find_map(|event| match event {
+                        Event::Key { modifiers, .. } | Event::PointerButton { modifiers, .. } => {
+                            Some(*modifiers)
+                        }
+                        _ => None,
+                    })
+                    .unwrap_or(recording.modifiers);
+                self.capture(
+                    before,
+                    before_modifiers,
+                    now,
+                    true,
+                    controls_focused,
+                    region,
+                )?;
+            }
+            self.stop_recording(now)?;
+            self.stop_test()?;
+            return Ok(());
+        }
         if !focused {
             self.stop_recording(now)?;
             self.stop_test()?;

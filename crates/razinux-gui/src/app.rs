@@ -690,6 +690,46 @@ impl DesktopApp {
     }
 }
 impl eframe::App for DesktopApp {
+    fn raw_input_hook(&mut self, ctx: &eframe::egui::Context, input: &mut eframe::egui::RawInput) {
+        use eframe::egui::{Event, Key, ViewportCommand};
+        if self.macro_editor.recording() && ctx.memory(|m| m.focused().is_none()) {
+            return;
+        }
+        // NativeOptions keeps physical key edges available even for Ctrl+V
+        // with an empty clipboard. Normal editing still uses egui's standard
+        // clipboard events and its own native clipboard provider.
+        let mut events = Vec::with_capacity(input.events.len());
+        for event in input.events.drain(..) {
+            match event {
+                Event::Key {
+                    key,
+                    pressed: true,
+                    modifiers,
+                    ..
+                } if key == Key::Copy || (modifiers.command_only() && key == Key::C) => {
+                    events.push(Event::Copy)
+                }
+                Event::Key {
+                    key,
+                    pressed: true,
+                    modifiers,
+                    ..
+                } if key == Key::Cut || (modifiers.command_only() && key == Key::X) => {
+                    events.push(Event::Cut)
+                }
+                Event::Key {
+                    key,
+                    pressed: true,
+                    modifiers,
+                    ..
+                } if key == Key::Paste || (modifiers.command_only() && key == Key::V) => {
+                    ctx.send_viewport_cmd(ViewportCommand::RequestPaste)
+                }
+                other => events.push(other),
+            }
+        }
+        input.events = events;
+    }
     fn on_exit(&mut self, _: Option<&eframe::glow::Context>) {
         if let Err(error) = self
             .macro_editor

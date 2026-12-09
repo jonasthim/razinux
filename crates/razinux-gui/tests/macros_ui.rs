@@ -247,3 +247,62 @@ fn second_layer_assignment_link_selects_its_actual_layer_and_control() {
     frame(&ctx, &mut a, 0.1, vec![], true);
     assert!(ctx.memory(|m| m.focused()).is_some());
 }
+#[test]
+fn long_valid_macros_register_only_visible_step_controls() {
+    use razinux_core::workspace::{MacroStep, StepAction};
+    let ctx = context();
+    let mut a = app();
+    a.workspace.macros[0].steps = (0..10000)
+        .map(|i| MacroStep {
+            at_ms: 0,
+            action: if i % 2 == 0 {
+                StepAction::KeyDown("KeyA".into())
+            } else {
+                StepAction::KeyUp("KeyA".into())
+            },
+        })
+        .collect();
+    a.workspace.validate().unwrap();
+    frame(&ctx, &mut a, 0., vec![], true);
+    assert!(
+        ctx.read_response(Id::unique(("macro-edit-step", 9999usize)))
+            .is_none()
+    );
+    assert!(
+        ctx.read_response(Id::unique(("macro-edit-step", 0usize)))
+            .is_some()
+    );
+}
+#[test]
+fn an_unknown_saved_device_assignment_remains_visible_without_opening_an_empty_editor() {
+    use razinux_core::{ProfileId, mock::MOUSE_ID};
+    let ctx = context();
+    let mut a = app();
+    let unknown = ProfileId::from_u128(999);
+    let profile = a
+        .workspace
+        .profiles
+        .iter_mut()
+        .find(|p| Some(p.id) == a.workspace.active_profile)
+        .unwrap();
+    let settings = profile.devices.remove(&MOUSE_ID).unwrap();
+    profile.device_names.remove(&MOUSE_ID);
+    profile.devices.insert(unknown, settings);
+    profile
+        .device_names
+        .insert(unknown, "Saved offline mouse".into());
+    a.workspace.validate().unwrap();
+    let mut labels = vec![];
+    for _ in 0..3 {
+        labels.extend(frame(&ctx, &mut a, 0., vec![], true));
+    }
+    assert!(labels.iter().any(|s| s.contains("Saved offline mouse")));
+    activate(&ctx, &mut a, Id::unique(("macro-assignment", 0usize)), 0.1);
+    assert_eq!(a.route, Route::Page(RailPage::Macros));
+    assert!(
+        a.workspace
+            .profiles
+            .iter()
+            .any(|p| p.devices.contains_key(&unknown))
+    );
+}

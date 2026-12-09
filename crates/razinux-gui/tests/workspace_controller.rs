@@ -96,6 +96,35 @@ fn macro_delete_unassigns_only_after_commit_and_does_not_apply_device_settings()
     assert_eq!(app.backend.read(MOUSE_ID).unwrap(), original);
     assert!(app.macro_editor.selected.is_none_or(|v| v != id));
 }
+#[test]
+fn a_new_profile_preserves_saved_intent_after_macro_deletion_for_unvisited_devices() {
+    let mut app = DesktopApp::demo();
+    let id = app.workspace.macros[0].id;
+    app.delete_macro(id).unwrap();
+    let profile = app.workspace.active_profile.unwrap();
+    let source = app
+        .workspace
+        .profiles
+        .iter_mut()
+        .find(|p| p.id == profile)
+        .unwrap();
+    let DeviceSettings::Mouse(settings) = source.devices.get_mut(&MOUSE_ID).unwrap() else {
+        panic!()
+    };
+    settings.polling_hz = 4000;
+    assert!(app.drafts.is_empty());
+    assert_eq!(rate(&app.backend.read(MOUSE_ID).unwrap()), 1000);
+    app.save_current_as_profile("Preserved".into(), String::new())
+        .unwrap();
+    app.workspace.validate().unwrap();
+    let saved = app
+        .workspace
+        .profiles
+        .iter()
+        .find(|p| p.name == "Preserved")
+        .unwrap();
+    assert_eq!(rate(&saved.devices[&MOUSE_ID]), 4000);
+}
 fn rate(s: &DeviceSettings) -> u16 {
     let DeviceSettings::Mouse(s) = s else {
         panic!()

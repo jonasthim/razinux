@@ -264,3 +264,18 @@ fn stopping_after_a_clock_error_preserves_and_balances_the_last_valid_recording(
     );
     assert!(r.push(down("B"), 20).is_err());
 }
+#[test]
+fn structural_validation_enforces_the_same_owned_input_limit_as_playback() {
+    let mut m = program(RunMode::Once);
+    m.steps = (0..=MAX_HELD_INPUTS)
+        .map(|i| MacroStep {
+            at_ms: 0,
+            action: down(&format!("Key{i}")),
+        })
+        .collect();
+    assert!(m.validate().is_err());
+    assert!(Player::new(m.clone()).is_err());
+    m.steps.pop();
+    m.validate().unwrap();
+    Player::new(m).unwrap();
+}

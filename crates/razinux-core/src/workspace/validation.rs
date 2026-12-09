@@ -5,6 +5,7 @@ pub const MAX_PROFILES: usize = 1024;
 pub const MAX_MACROS: usize = 1024;
 pub const MAX_RULES: usize = 1024;
 pub const MAX_STEPS: usize = 65_536;
+pub const MAX_HELD_INPUTS: usize = 256;
 pub const MAX_DURATION_MS: u32 = 86_400_000;
 pub const MIN_SPEED: u16 = 10;
 pub const MAX_SPEED: u16 = 1000;
@@ -31,6 +32,8 @@ impl Macro {
             return Err(WorkspaceError::Limit);
         }
         let mut next = 0;
+        let mut keys = BTreeSet::new();
+        let mut buttons = vec![];
         for step in &self.steps {
             if step.at_ms < next || step.at_ms > MAX_DURATION_MS {
                 return Err(bad(
@@ -52,7 +55,23 @@ impl Macro {
                         .filter(|v| *v <= MAX_DURATION_MS)
                         .ok_or_else(|| bad("Macro delay exceeds the duration limit"))?;
                 }
-                _ => {}
+                StepAction::KeyDown(code) => {
+                    keys.insert(code.as_str());
+                }
+                StepAction::KeyUp(code) => {
+                    keys.remove(code.as_str());
+                }
+                StepAction::MouseDown(button) => {
+                    if !buttons.contains(button) {
+                        buttons.push(*button);
+                    }
+                }
+                StepAction::MouseUp(button) => {
+                    buttons.retain(|b| b != button);
+                }
+            }
+            if keys.len() + buttons.len() > MAX_HELD_INPUTS {
+                return Err(WorkspaceError::Limit);
             }
         }
         Ok(())
