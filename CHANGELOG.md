@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0-alpha.7 — packaging preview (candidate)
+## 0.1.0-alpha.7 — packaging preview
 
 - Add RPM, AppImage and a checksum-pinned `razinux-bin` AUR recipe alongside
   portable, Debian and Arch packages, all using the same tested Rust binaries.

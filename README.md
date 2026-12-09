@@ -14,7 +14,8 @@ inventory mode.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
-| [Published alpha.6](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.6) | Cached native inventory of Linux-reported Razer HID interfaces, an empty new workspace and durable saved profiles/macros. Use `--demo` for labelled sample settings workflows. | Discovery runs in isolated workers; the limited Naga Pro getter diagnostic isolates device queries in its own worker. |
+| [Published alpha.7](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.7) | Native interface inventory and durable saved workspace, now packaged as portable, DEB, Arch, RPM, AppImage and a pinned binary AUR recipe. Physical controls remain unfinished. | Isolated native discovery and the limited Naga Pro getter diagnostic. |
+| [Earlier alpha.6](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.6) | Cached native inventory of Linux-reported Razer HID interfaces, an empty new workspace and durable saved profiles/macros. Use `--demo` for labelled sample settings workflows. | Discovery runs in isolated workers; the limited Naga Pro getter diagnostic isolates device queries in its own worker. |
 | [Older alpha.5](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.5) | Labelled mouse, keyboard and headset demonstrations with resident workspace persistence. | Earlier Linux USB/HID discovery and limited Naga Pro getter diagnostic. |
 
 The desktop demonstrations cover draft settings, lighting previews, profile
@@ -26,22 +27,28 @@ physical device setting. [Development progress](docs/progress.md)
 
 ## Downloads and installation
 
-[GitHub Releases](https://github.com/jonasthim/razinux/releases) provides
-x86_64 Debian and Arch packages, a portable archive, release notes and SHA-256
-checksums. Binaries are built on Ubuntu 24.04 with Rust 1.95 and require glibc
-2.39 or newer and Linux desktop graphics libraries.
+[Alpha.7 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.7)
+include x86_64 Debian, Arch and RPM packages, an AppImage and portable archive,
+plus a checksum-pinned `razinux-bin` AUR recipe, complete AppImage runtime
+source/relink materials, release notes and SHA-256 checksums. Every format uses
+the same tested Rust binaries, built on Ubuntu 24.04 with Rust 1.95 and requiring
+glibc 2.39 or newer and desktop graphics libraries.
 
-Current packaging source also generates RPM, AppImage with its complete runtime
-source/relink companion, and a checksum-pinned `razinux-bin` AUR recipe archive.
-These are newer than alpha.6 and have not been released; no AUR entry is
-published, so `yay`/`paru` installation is unavailable. Remaining package
-acceptance and publication are tracked in the
-[packaging plan](docs/superpowers/plans/2026-12-09-packaging-alignment.md).
+The downloadable AUR recipe can be extracted in a clean directory and installed
+on Arch with `makepkg -si`. No AUR registry entry is published yet, so installation
+by package name through `yay` or `paru` is unavailable. Prereleases ship recipe
+downloads; optional registry publication follows accepted stable releases, as in
+Logilux. [Packaging and installation details](packaging/README.md)
 
-Install the Debian or Arch package through your system package manager, then
+Install the Debian, Arch or RPM package through your system package manager, then
 open **Razinux** from the app launcher. The package installs and refreshes the
 Razer USB HID access policy for the active desktop user. The desktop and its
 resident service run as your ordinary user.
+
+For the AppImage, grant execute permission with `chmod +x` and launch it.
+Use `--appimage-extract-and-run` when FUSE mounting is unavailable; add
+`--install-access` for its explicit administrator-authenticated access setup.
+[AppImage instructions](docs/releases/v0.1.0-alpha.7.md)
 
 To try an extracted archive, run `./bin/razinux-gui` from its root. To install it
 under `~/.local`, run `sh packaging/install.sh` as your ordinary desktop user.

@@ -5,58 +5,34 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
-[0.1.0-alpha.6](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.6)
-is the native inventory preview from `3af6125`. The desktop reads cached Razer
-HID interface metadata through background IPC and isolated service workers.
-It distinguishes waiting, unavailable, disabled and successfully empty scans,
-retains previous observations after errors, and starts new workspaces empty.
-Saved workspace intent survives normal close and service restart. `--demo`
-retains labelled sample controls; `--smoke-test` uses isolated samples.
-Physical device controls remain unconnected.
+[0.1.0-alpha.7](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.7)
+is the packaging preview from `bc8b3be`. The native desktop lists cached Linux
+Razer HID interface metadata; new workspaces start empty and `--demo` retains
+labelled samples. Physical device controls remain unconnected.
 
-The integration reviewer accepted the correction pass at `6140059`. Versioned
-checks passed 463 ordinary software tests plus the explicit display-storage
-regression, strict Clippy and locked builds. Exact-source CI and publication
-passed. All five public portable/Debian/Arch assets match the accepted candidate;
-checksums, provenance, notices, package payloads, staged installer and extracted
-GUI/helper close/reopen/resident reuse/restart checks passed again on downloads.
-[Release evidence](releases.md#published-native-inventory-preview--010-alpha6)
+The release includes portable, Debian, Arch, RPM and AppImage formats using the
+same Rust binaries, a checksum-pinned binary AUR recipe, complete runtime
+source/relink materials, authored notes and checksums. All ten downloaded public
+assets match the accepted CI candidate. Versioned checks passed 489 ordinary
+tests, strict Clippy and the four explicit GUI storage checks. Disposable Fedora
+install/upgrade/remove preserved actual workspace generation/document contents;
+Ubuntu installer cancellation/success/deferred activation/retry and independent
+AppImage resident lifetime checks passed. Downloaded AppImage GUI close/reopen,
+resident reuse and restart preserve saved intent. The published AUR recipe's
+actual public source download passes makepkg checksum validation.
+[Release evidence](releases.md#published-packaging-preview--010-alpha7)
 
 ## Next development work
 
-Current packaging source adds a checksum-pinned `razinux-bin` recipe archive,
-separate from the existing VCS recipe and Arch package. Actual makepkg metadata,
-cached-source checksums (including corruption refusal), fakeroot payload staging
-and licence/helper/access-policy preservation are exercised. Alpha.6 remains
-unchanged and no AUR entry has been published. Exact-source CI at `37f31c2`
-passed, including the recipe checks. Current source also builds RPM candidates
-with fixed timestamps, native dependencies, access hooks and complete notices.
-Payload, reproducibility and isolated hook tests pass locally; CI independently
-queried the RPM and accepted clean Fedora installation, ordinary-user GUI smoke,
-removal and preserved private data at `b14d495` and `837f9ce`. Live desktop
-activation and actual upgrades remain unaccepted. AppImage and
-optional AUR publishing remain in the
-[Logilux packaging alignment plan](superpowers/plans/2026-12-09-packaging-alignment.md).
+Native physical identity/capabilities/settings, software input/remapping,
+remaining device families and full Synapse parity remain open. Real target
+desktop polkit-agent interaction, FUSE mounting and live udev activation need
+separate acceptance. Containers and isolated Xvfb do not establish those.
 
-AppImage startup/installer preparation now gives the resident process a separate
-private extraction and terminates wrapper descendants on failed startup. The
-explicit installer builds administrator extraction only after elevation.
-An uncommitted development AppImage now passes actual extraction, private-display
-smoke, normal GUI close/reopen, independent daemon extraction, clean stop/restart
-and saved-intent checks. Its complete source/relink companion is embedded and
-checksummed beside it. Offline source build and changed-FUSE relink are measured;
-runtime/library notices and tool/source provenance are included. Clean-source
-CI, Ubuntu administrator/cancellation/activation-retry acceptance and final
-integration review remain required. No AppImage release has been published.
-
-Release preparation now adds authored per-version notes to the packages and
-checksummed downloads, manual preview without publication and draft-first
-uploads that refuse existing releases/assets. Optional AUR publication is
-prepared as an explicit stable-only manual workflow with exact CI/public asset
-comparison and verified SSH host keys. Software fixtures exercise refusal and
-sequencing; exact-source CI and a real manual non-publishing preview passed at
-`837f9ce`. No AUR credentials or publication have been used. Stable versions
-and1.0 remain disabled in the release assembler.
+No AUR registry entry or AUR credential has been used. Optional stable AUR
+publication is prepared with executable metadata validation in a credential-free
+job and a fresh publisher handling only accepted digest-bound recipe data.
+Stable publication and 1.0 remain disabled until full parity is verified.
 
 REA/Ghidra has decompiled the native HID send/get handlers and mapping-engine
 storage path. The recovered contracts distinguish transfer completion,

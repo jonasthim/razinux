@@ -32,7 +32,7 @@ the reference; no vendor protocol, DSP code, branding or private data is shared.
   invokes package-manager access hooks only during actual package installation.
 - AppImage elevation must establish a root-owned trusted helper; daemon lifetime
   must not depend on temporary AppImage mount lifetime. Test cancellation/cleanup.
-- Preserve the current glibc2.39 declaration until an older baseline is actually
+- Preserve the current glibc 2.39 declaration until an older baseline is actually
   built and validated; Logilux's Ubuntu22.04 result does not transfer to Razinux.
 - Release scope remains honest; full vendor parity and 1.0 stay unverified.
 
@@ -55,14 +55,14 @@ SHA-256-pinned release archive and uses the existing reviewed access hook.
 
 - [x] Add independent Rust RPM assembly or scoped rpmbuild invocation with matching
   dependencies, fixed access hooks, complete notices and exact version provenance.
-- [ ] Test extracted payload/metadata and clean install/upgrade/remove in disposable
+- [x] Test extracted payload/metadata and clean install/upgrade/remove in disposable
   Fedora containers, including deferred udev activation and preserved user state.
 
 ## Task P3 — AppImage and lifecycle validation
 
-- [ ] Stage the original Razinux AppDir and fetch official, digest-pinned runtime
+- [x] Stage the original Razinux AppDir and fetch official, digest-pinned runtime
   and tooling with recorded provenance. Reuse tested binaries, never vendor assets.
-- [ ] Implement authenticated setup and persistent helper/service lifetime across
+- [x] Implement authenticated setup and persistent helper/service lifetime across
   window close and AppImage extraction cleanup. Verify with actual extracted image
   and disposable-container administrator fixtures, never host privilege changes.
 
@@ -73,15 +73,16 @@ SHA-256-pinned release archive and uses the existing reviewed access hook.
 - [x] Add optional AUR publication equivalent to Logilux: dedicated configured
   account/key, verified known_hosts, no force push, stable-only explicit release
   gating. Do not enable stable/1.0 publication before verified parity acceptance.
-- [ ] Fresh integration review of the usable packaging milestone, actual public
+- [x] Fresh integration review of the usable packaging milestone, actual public
   download acceptance and target-distribution install/lifecycle checks; then
   publish a scoped prerelease and continue full Task12/1.0 work.
 
-P4 implementation checkpoint: per-version notes, a non-publishing manual
-preview, draft-first upload sequencing and a separately invoked stable AUR
-workflow are prepared. Fixtures verify existing-release refusal, failed-upload
-refusal to publish, immutable successful-CI attempt selection, stable/full-parity
-gates and strict nonforce SSH with a private key withheld from recipe execution.
-No live AUR credentials, stable publication or next prerelease has been used.
-P3 runtime/source and actual AppImage/admin/lifecycle acceptance remain open;
-the complete packaging milestone still requires the final P4 acceptance row.
+Acceptance: alpha.7 was published from `bc8b3be` after CI 48311774144,
+versioned RPM upgrade 48314326668 and manual preview 48314327019 passed.
+Publication 48314658797 reused the exact candidate. All ten public assets match
+CI bytes; actual makepkg public-source download/hash validation and downloaded
+AppImage resident close/reopen/restart checks passed. The one independent review
+was followed by a bounded RED-to-GREEN correction pass and full suite. Real
+target-desktop polkit/FUSE/live udev remain unverified; AUR registry publication,
+physical controls and the overall Task12/1.0 goal remain open. See
+[release evidence](../../releases.md#published-packaging-preview--010-alpha7).

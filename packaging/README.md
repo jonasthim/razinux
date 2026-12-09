@@ -1,6 +1,6 @@
 # Installer integration
 
-Razinux is in development. There is no verified 1.0. [0.1.0-alpha.6](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.6) is the published native inventory preview with portable, Debian and Arch artifacts. CI and all downloaded public assets passed checksum, provenance, extraction, staging and ordinary-user native smoke checks. Candidate and public GUI/helper binaries passed normal close/reopen, resident reuse and service restart with saved intent unchanged. Physical controls remain unconnected; `--demo` exposes labelled sample workflows. Full package installation on target desktop sessions remains separate acceptance work.
+Razinux is in development. There is no verified 1.0. [Alpha.7](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.7) publishes portable, Debian, Arch, RPM and AppImage artifacts, a pinned binary AUR recipe, complete runtime source/relink materials, notes and checksums. All ten public assets match the accepted CI candidate. Physical controls remain unconnected; `--demo` exposes labelled sample workflows. Target desktop polkit/FUSE/live udev acceptance remains separate.
 
 The native package owns `/usr/bin/razinux-setup`, installs `70-razinux.rules` under `/usr/lib/udev/rules.d`, and runs `razinux-setup install-access` during configuration and upgrades. That fixed Rust helper reuses the packaged rule, reloads udev, triggers hidraw children of Razer USB parents, and waits up to ten seconds for events. It reports refresh failures and retries even when the file is already installed. Removal hooks refresh access after removing the packaged policy. GUI and user-session service never run as root.
 
@@ -46,7 +46,7 @@ The VCS recipe assembles a complete candidate during build(), then extracts its 
 
 ## Binary AUR recipe
 
-Current source also assembles `razinux-bin-VERSION-aur.tar.gz`, containing
+The release also includes `razinux-bin-VERSION-aur.tar.gz`, containing
 `PKGBUILD`, `.SRCINFO` and `razinux.install`. Like Logilux's binary recipe, it
 pins an exact published release asset and SHA-256 rather than building Git main.
 Razinux uses its already assembled Arch archive as that source, preserving the
@@ -56,24 +56,24 @@ and the reviewed install hook remains owned by the resulting package.
 
 The Arch version removes the Cargo prerelease hyphen; the source URL retains the
 exact release tag and filename. The recipe preserves binaries with `!strip` and
-declares the current glibc2.39 baseline. CI verifies `.SRCINFO` against actual
+declares the current glibc 2.39 baseline. CI verifies `.SRCINFO` against actual
 `makepkg`, accepts the expected cached asset, rejects a corrupt one, and stages
 the package under fakeroot without running installation hooks or changing the
 host. Local release tests now also need `makepkg`.
 
 This is newer than alpha.6; that immutable release's assets are unchanged.
 Generating or downloading the recipe does not publish an AUR entry. No Razinux
-entry was returned by the AUR package API during the 2026-12-09 audit. Automatic
-AUR publication, AppImage and remaining distribution lifecycle checks are tracked
+entry was returned by the AUR package API during the 2026-12-09 audit. Optional
+AUR publication and remaining target-desktop checks are tracked
 in the [packaging alignment plan](../docs/superpowers/plans/2026-12-09-packaging-alignment.md).
 The intended publishing policy matches Logilux: recipe downloads for prereleases,
 and optional authenticated AUR updates only after explicit stable publication.
 
-## RPM candidates
+## RPM packages
 
 The Rust assembler now also creates an unsigned x86_64 RPM from the same native
 payload and three tested binaries. Its RPM version uses `~` for prereleases;
-the download filename retains the Cargo version. The package requires glibc2.39
+the download filename retains the Cargo version. The package requires glibc 2.39
 and the Fedora desktop libraries, owns its private documentation/licence trees,
 and includes the access policy and fixed setup helper. Installation refreshes
 access through that helper. Final removal refreshes the remaining Razer HID
@@ -93,14 +93,15 @@ private workspace data. This never installs on the development host. Clean
 Fedora installation, ordinary-user GUI smoke, removal and private-data
 preservation passed exact-source CI at `b14d495` and `837f9ce`. The first run had
 found missing `runuser` in the minimal test container; the harness explicitly
-installs its Fedora `util-linux` dependency. Live desktop udev and
-real version-to-version upgrades remain separate acceptance work.
+installs its Fedora `util-linux` dependency. Actual alpha6-candidate to alpha7 RPM upgrade/removal passed on disposable Fedora,
+including ordinary-user GUI saved generation/document preservation. This tests
+that particular pair without a pre1.0 compatibility promise. Live desktop udev
+activation remains separate.
 
-## AppImage candidates
+## AppImage
 
-Current source assembles an AppImage and complete corresponding runtime
-source/relink companion from the same tested native binaries. No accepted
-AppImage release is available yet. The entry point
+Alpha.7 includes an AppImage and complete corresponding runtime
+source/relink companion from the same tested native binaries. The entry point
 selects the desktop, CLI or setup executable without forwarding an installer
 request to the GUI. A resident service launched from an AppImage uses its own
 private extraction under the workspace state directory. Closing the window
@@ -117,13 +118,13 @@ Native or portable invocations continue to require the root-controlled native
 helper. An unrelated `APPIMAGE` inherited from a terminal is ignored. Software
 tests check the actual helper bytes streamed across the boundary, dispatch,
 private cache selection, cancellation and command construction without host
-authentication, installation or hardware access. A development candidate passed
-actual extraction, private-display smoke, normal GUI close/reopen, resident
-reuse, service stop/restart, extraction cleanup and saved intent checks. Clean
-Ubuntu administrator success/cancellation and activation retry passed for the
-previous candidate; the revised helper stream must pass those gates again before
-publication. Real desktop polkit, FUSE mounting and live udev activation remain
-separate acceptance checks.
+authentication, installation or hardware access. The downloaded public alpha.7
+AppImage passed private-display normal GUI close/reopen, resident reuse, service
+stop/restart, extraction cleanup and saved intent checks. Clean Ubuntu
+administrator success/cancellation and activation retry passed for the versioned
+alpha.7 source, including the revised running-helper stream. Real desktop
+polkit-agent interaction, FUSE mounting and live udev activation remain separate
+acceptance checks.
 
 The runtime is independently built from pinned official type2-runtime and
 library sources, including LGPL libfuse. All34 source/archive/patch inputs and
@@ -139,7 +140,7 @@ complete runtime/library texts and original artwork rasterised to PNG. The
 pinned tool uses zstd; its expected16-byte runtime MD5 field is allowed to change
 while all other runtime bytes are checked. Build-tool versions, source/recipe
 hashes and the source companion's hash appear in release provenance. This does
-not make the Rust GUI glibc-independent: the glibc2.39/desktop library baseline
+not make the Rust GUI glibc-independent: the glibc 2.39/desktop library baseline
 still applies.
 
 ```sh
@@ -159,11 +160,14 @@ prepared without sending the repository, target cache or private analysis as a
 Docker build context. Default native-only assembly remains available to the
 Arch VCS build without AppImage toolchain prerequisites.
 
-After the next accepted AppImage release, its explicit access installer will be:
+For alpha.7, grant execute permission before launching the explicit installer:
 
 ```sh
-./Razinux-VERSION-x86_64.AppImage --install-access
+chmod +x Razinux-0.1.0-alpha.7-x86_64.AppImage
+./Razinux-0.1.0-alpha.7-x86_64.AppImage --install-access
 ```
+
+Add `--appimage-extract-and-run` when FUSE mounting is unavailable.
 
 Offline setup installs the fixed rule and explicitly defers activation until a
 live desktop session. A failed live refresh remains a retryable failure even

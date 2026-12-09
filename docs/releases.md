@@ -26,7 +26,7 @@ CI is defined in .github/workflows/ci.yml, with pinned action commits and a Rust
 Publication refuses existing releases and drafts. It creates a draft, uploads
 without replacing assets, then publishes only after all uploads succeed. A
 failed upload leaves a draft for inspection; do not move a released tag or
-replace its assets. The pipeline still rejects stable versions and1.0 until
+replace its assets. The pipeline still rejects stable versions and 1.0 until
 full parity acceptance is implemented and verified.
 
 ## Versioned package upgrade acceptance
@@ -38,7 +38,7 @@ container installs the older RPM, creates a demo workspace as an ordinary user,
 stops the resident service, upgrades, reopens the newer desktop and compares the
 saved generation/document hash. Removal must preserve private workspace data.
 This tests that particular version pair; it establishes no compatibility
-promise before1.0. No package is installed on the developer workstation.
+promise before 1.0. No package is installed on the developer workstation.
 
 ## Optional AUR publication
 
@@ -77,7 +77,7 @@ The initial version is0.1.0-alpha.1, a foundation preview. `cargo run --locked -
 
 Candidate artifacts are retained by CI for14days. A v0 prerelease tag publishes only a successful main build and attempt snapshot of that exact source revision, after manifest/version/target/support and checksum checks. The foundation pipeline refuses stable1.0 publication until it is deliberately updated after verified full-parity acceptance. No existing release asset is overwritten. A failed runtime or package check keeps a candidate unpublished; a public defect is fixed in a new prerelease with an explicit changelog.
 
-CI checks native package generation and staging. Full package installation on target desktop sessions remains open. The published alpha.6 desktop defaults to cached Razer HID interface inventory and offers labelled samples through `--demo`. Older alpha.5 opens demonstration devices by default. `naga-status` remains a limited Naga Pro getter diagnostic. Physical settings controls remain in development. See [development progress](progress.md).
+CI checks native package generation and staging. Full package installation on target desktop sessions remains open. The published alpha.7 desktop defaults to cached Razer HID interface inventory and offers labelled samples through `--demo`. Older alpha.5 opens demonstration devices by default. `naga-status` remains a limited Naga Pro getter diagnostic. Physical settings controls remain in development. See [development progress](progress.md).
 
 Release review gates include read-only pacman metadata/install-script validation, fakeroot VCS payload staging, collision-safe scratch cleanup, GitHub-safe download basenames (Debian control versions retain prerelease ordering), standard-library copyright notices from the actual compiler sysroot, and locked Cargo compilation before source provenance is assigned. These have explicit regression tests. Hosted artifact execution and actual target-desktop package installation remain distinct checks.
 
@@ -108,7 +108,7 @@ The desktop completes pending storage on exit. A normal close request waits for 
 
 Handoff step11 adds the honest support catalogue, local Settings preferences, bounded sample capture/local export and searchable destinations with staged lighting drafts. The fresh integration review accepted the capture-tail and README corrections at `d99a6394dba462d81bfbe52b6fbe72a06f063fa7`;14 independently repeated targeted tests passed. Local358-test, format, strict Clippy, locked build and ordinary-user native-smoke checks passed before version preparation. [Alpha.4](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.4) was published from `552d894d79dd2cbebb0b01d11d4dc0fe2003a97e` after [exact-source CI48237367362](https://github.com/jonasthim/razinux/actions/runs/48237367362) and [publication48238757367](https://github.com/jonasthim/razinux/actions/runs/48238757367) passed. All five public assets are byte-identical to the accepted candidate. Outer/inner hashes, manifest/version/toolchain/scope, dependency notices, executable versions, staged policy and package hooks against frozen source, Debian/Arch metadata and ordinary-user native launch passed. The downloaded public GUI also passed its isolated smoke test. No live policy or device settings were changed.
 
-The GUI remains demonstration-backed; configured keyboard-colour projection does not establish animated Chroma synchronisation. Real daemon/IPC, hardware settings/readback/capture, global/resident behavior, vendor conformance, native chooser and target-desktop package acceptance remain required before1.0. Published alpha.1–alpha.3 assets and tags stay unchanged.
+The GUI remains demonstration-backed; configured keyboard-colour projection does not establish animated Chroma synchronisation. Real daemon/IPC, hardware settings/readback/capture, global/resident behavior, vendor conformance, native chooser and target-desktop package acceptance remain required before 1.0. Published alpha.1–alpha.3 assets and tags stay unchanged.
 
 
 ## Published resident workspace preview — 0.1.0-alpha.5
@@ -129,3 +129,40 @@ All five downloaded public assets match the accepted CI candidate byte for byte.
 The default UI now exposes reported interfaces without manufacturing physical device IDs, receiver children, capabilities or settings. New workspaces start empty, previous valid intent is preserved, and `--demo` retains sample controls. The metadata provider preserves unknown buses and absent names and propagates scan failures. Cache replacement, cancellation, single workspace-launch ownership and smoke storage isolation are covered by software regressions. Stop the old resident service with its installed CLI before upgrading; private IPC has no pre-1.0 compatibility adapter.
 
 This remains a metadata/runtime preview. Physical controls, global input/playback, full vendor conformance, remaining families/features and target-desktop package installation remain open. No Rust physical setting write or full Synapse parity is claimed. Older tags/assets remain unchanged.
+
+## Published packaging preview — 0.1.0-alpha.7
+
+[Alpha.7](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.7)
+was published from `bc8b3be2594ceb4e891e0e8384a515aa7c7afd99` after
+[exact-source CI 48311774144](https://github.com/jonasthim/razinux/actions/runs/48311774144),
+[versioned RPM upgrade 48314326668](https://github.com/jonasthim/razinux/actions/runs/48314326668)
+and [non-publishing preview 48314327019](https://github.com/jonasthim/razinux/actions/runs/48314327019)
+passed. [Publication 48314658797](https://github.com/jonasthim/razinux/actions/runs/48314658797)
+reused those accepted CI bytes and published the immutable annotated version tag.
+
+The ten assets contain portable, Debian, Arch, RPM and AppImage formats, a
+checksum-pinned binary AUR recipe, complete runtime source/relink archive,
+release metadata, authored notes and SHA256SUMS. All public downloads match the
+accepted candidate byte for byte. Actual public AUR recipe source acquisition
+and its SHA-256 verification passed with makepkg, without installing anything.
+No AUR registry entry or credential was used.
+
+The independent packaging review's three blocking findings were corrected:
+elevation now pins and streams the running helper inode; publication validates
+the exact complete asset/checksum set before draft creation; executable AUR
+metadata validation runs on a different runner from the credentialed publisher.
+Versioned local/CI checks passed 489 ordinary tests, strict Clippy and the four
+explicit GUI/storage checks. Fedora DNF install/upgrade/remove preserved actual
+saved workspace generation/document contents. Ubuntu administrator fixture
+cancellation/success/deferred activation/retry and AppImage resident lifecycle
+checks passed. The downloaded public AppImage also passed private Xvfb normal
+close/reopen, independent daemon extraction, stop cleanup/restart and unchanged
+saved intent, after granting the fresh download execute permission as documented.
+
+Deferred minor review findings: generated .SRCINFO field order is semantically
+equivalent rather than byte-identical to makepkg output; RPM hooks defer on a
+non-socket udev control node while explicit Rust setup rejects it; the pinned
+appimagetool continuous URL can disappear or change upstream (digest mismatch
+fails closed). Real desktop FUSE mounting, a live polkit agent and live udev
+activation remain unverified. These checks do not establish physical controls,
+full Synapse parity or readiness for 1.0.

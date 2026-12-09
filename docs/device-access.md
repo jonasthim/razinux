@@ -6,7 +6,15 @@ Razinux targets the full Razer device catalogue and feature set across device fa
 
 Run Razinux as your ordinary desktop user. If Linux already grants access to a device, no additional permission setup is necessary. Native system packages must install the required device-access integration as part of normal installation. The native package installs and refreshes the access policy automatically. The portable installer uses the trusted setup helper installed by that package and requests normal administrator authentication; it never elevates the GUI or an executable from a user-writable prefix. Install the native package first when that helper is absent. Permission failures remain explicit.
 
-Razinux is still in development. The [tools prerelease](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.4) includes Debian and Arch packages with installer-managed access. The rule included in `packaging/70-razinux.rules` applies to every USB Razer HID product with USB parent vendor ID `1532`; it has no model or product-ID allowlist. It gives the active local desktop user access through the system seat manager. It does not require the GUI or user-session service to run as root.
+The AppImage offers explicit `--install-access` setup through administrator
+authentication. It pins the running setup executable, streams those same bytes
+into administrator-private staging and verifies them before the fixed operation.
+The GUI and resident service stay unprivileged. Use `chmod +x` on a fresh download
+and `--appimage-extract-and-run` when FUSE mounting is unavailable. Installer
+cancellation/success/retry checks passed in disposable Ubuntu; real desktop
+polkit-agent and live udev activation remain separate acceptance work.
+
+Razinux is still in development. The [alpha.7 prerelease](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.7) includes Debian, Arch and RPM packages with installer-managed access. The rule included in `packaging/70-razinux.rules` applies to every USB Razer HID product with USB parent vendor ID `1532`; it has no model or product-ID allowlist. It gives the active local desktop user access through the system seat manager. It does not require the GUI or user-session service to run as root.
 
 Applications can benefit from permissions installed by other software. For example, on the development workstation, Solaar already supplies a Logitech access rule, so Logilux needs no additional manual rule there. That existing Logitech rule does not grant Razer access. This is an operating-system permission difference, not a Razer-only application requirement.
 
