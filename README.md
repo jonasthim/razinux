@@ -104,6 +104,10 @@ Development source now includes a [Rust Linux capture transport](docs/research/l
 with kernel monotonic timing, verified against an independent guest observer.
 Global recording and resident playback integration remain in development.
 
+Saved macros in development source now retain [explicit key identities](docs/research/macro-key-identity.md).
+Its private workspace format is schema3; alpha.8 files remain schema2 and are
+preserved with an unsupported-format message. Pre-1.0 migrations are not provided.
+
 Prereleases ship at tested milestones. APIs and data formats may change before
 1.0. Razinux reports unreadable workspace data and preserves the files.
 [Release policy and history](docs/releases.md)

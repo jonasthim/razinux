@@ -77,8 +77,18 @@ fn actual_focused_events_capture_chords_mouse_and_timing_but_exclude_controls() 
         .unwrap();
     assert!(!e.recording());
     let steps = &e.draft.as_ref().unwrap().edited.steps;
-    assert_eq!(steps[0].action, StepAction::KeyDown("Control".into()));
-    assert_eq!(steps[2].action, StepAction::KeyDown("KeyS".into()));
+    assert_eq!(
+        steps[0].action,
+        StepAction::KeyDown(razinux_core::workspace::MacroKey::DesktopModifier(
+            razinux_core::workspace::ModifierKey::Control
+        ))
+    );
+    assert_eq!(
+        steps[2].action,
+        StepAction::KeyDown(razinux_core::workspace::MacroKey::DesktopPhysical(
+            "KeyS".into()
+        ))
+    );
     assert_eq!(steps[3].at_ms, 35);
     assert!(
         steps
@@ -129,7 +139,9 @@ fn recorder_controls_are_not_inputs_cancel_restores_steps_and_bad_step_edits_are
             0,
             MacroStep {
                 at_ms: 500,
-                action: StepAction::KeyDown("A".into())
+                action: StepAction::KeyDown(razinux_core::workspace::MacroKey::DesktopPhysical(
+                    "A".into()
+                ))
             }
         )
         .is_err()
@@ -151,7 +163,9 @@ fn test_playback_is_bounded_demo_output_and_stops_cleanly_on_navigation() {
     assert!(!e.testing());
     assert_eq!(
         e.output.events.back().unwrap(),
-        &StepAction::KeyUp("KeyB".into())
+        &StepAction::KeyUp(razinux_core::workspace::MacroKey::DesktopPhysical(
+            "KeyB".into()
+        ))
     );
     assert!(!e.dirty());
 }
@@ -200,8 +214,18 @@ fn a_coalesced_focus_loss_stops_recording_and_playback_before_regained_input() {
     assert!(!e.recording());
     let steps = &e.draft.as_ref().unwrap().edited.steps;
     assert_eq!(steps.len(), 2);
-    assert_eq!(steps[0].action, StepAction::KeyDown("KeyA".into()));
-    assert_eq!(steps[1].action, StepAction::KeyUp("KeyA".into()));
+    assert_eq!(
+        steps[0].action,
+        StepAction::KeyDown(razinux_core::workspace::MacroKey::DesktopPhysical(
+            "KeyA".into()
+        ))
+    );
+    assert_eq!(
+        steps[1].action,
+        StepAction::KeyUp(razinux_core::workspace::MacroKey::DesktopPhysical(
+            "KeyA".into()
+        ))
+    );
     e.discard(&w).unwrap();
     e.test_once(20).unwrap();
     e.poll_test(20).unwrap();
@@ -218,6 +242,8 @@ fn a_coalesced_focus_loss_stops_recording_and_playback_before_regained_input() {
     assert_eq!(e.output.total, 2);
     assert_eq!(
         e.output.events.back().unwrap(),
-        &StepAction::KeyUp("KeyB".into())
+        &StepAction::KeyUp(razinux_core::workspace::MacroKey::DesktopPhysical(
+            "KeyB".into()
+        ))
     );
 }

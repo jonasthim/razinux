@@ -33,12 +33,14 @@ pub enum RunMode {
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum StepAction {
-    KeyDown(String),
-    KeyUp(String),
+    KeyDown(MacroKey),
+    KeyUp(MacroKey),
     MouseDown(MouseAction),
     MouseUp(MouseAction),
     Delay(u32),
 }
+mod macro_key;
+pub use macro_key::{MacroKey, ModifierKey};
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MacroStep {

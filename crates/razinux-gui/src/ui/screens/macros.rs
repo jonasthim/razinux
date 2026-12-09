@@ -19,6 +19,40 @@ use razinux_core::{
 mod dialogs;
 mod playback;
 mod table;
+#[cfg(test)]
+mod key_identity_tests {
+    use super::*;
+    #[test]
+    fn step_form_roundtrips_all_identity_namespaces_without_relabeling() {
+        for key in [
+            MacroKey::LinuxEvdev(28),
+            MacroKey::LinuxEvdev(96),
+            MacroKey::DesktopPhysical("Enter".into()),
+            MacroKey::DesktopLogical("Enter".into()),
+            MacroKey::DesktopModifier(ModifierKey::Control),
+        ] {
+            let step = MacroStep {
+                at_ms: 42,
+                action: StepAction::KeyDown(key),
+            };
+            assert_eq!(StepForm::new(0, step.clone()).step().unwrap(), step);
+        }
+    }
+    #[test]
+    fn linux_step_form_rejects_an_ambiguous_label_or_reserved_code() {
+        for code in ["KeyA", "0", "768"] {
+            let mut form = StepForm::new(
+                0,
+                MacroStep {
+                    at_ms: 0,
+                    action: StepAction::KeyUp(MacroKey::LinuxEvdev(28)),
+                },
+            );
+            form.code = code.into();
+            assert!(form.step().is_err());
+        }
+    }
+}
 #[derive(Default)]
 pub struct PageState {
     pub dialog: Option<Dialog>,
@@ -41,23 +75,63 @@ pub struct StepForm {
     pub index: usize,
     pub at: String,
     pub code: String,
+    pub key_source: KeySource,
     pub duration: String,
     pub kind: StepKind,
     pub button: MouseAction,
 }
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum KeySource {
+    LinuxEvdev,
+    DesktopPhysical,
+    DesktopLogical,
+    DesktopModifier,
+}
+impl KeySource {
+    fn split(key: MacroKey) -> (Self, String) {
+        match key {
+            MacroKey::LinuxEvdev(code) => (Self::LinuxEvdev, code.to_string()),
+            MacroKey::DesktopPhysical(code) => (Self::DesktopPhysical, code),
+            MacroKey::DesktopLogical(code) => (Self::DesktopLogical, code),
+            MacroKey::DesktopModifier(code) => (Self::DesktopModifier, format!("{code:?}")),
+        }
+    }
+    fn key(self, code: &str) -> Result<MacroKey, String> {
+        let key = match self {
+            Self::LinuxEvdev => {
+                MacroKey::LinuxEvdev(code.parse().map_err(|_| "Enter a numeric Linux key code")?)
+            }
+            Self::DesktopPhysical => MacroKey::DesktopPhysical(code.into()),
+            Self::DesktopLogical => MacroKey::DesktopLogical(code.into()),
+            Self::DesktopModifier => MacroKey::DesktopModifier(match code {
+                "Control" => ModifierKey::Control,
+                "Shift" => ModifierKey::Shift,
+                "Alt" => ModifierKey::Alt,
+                "Meta" => ModifierKey::Meta,
+                _ => return Err("Choose Control, Shift, Alt or Meta".into()),
+            }),
+        };
+        key.validate().map_err(|e| e.to_string())?;
+        Ok(key)
+    }
+}
 impl StepForm {
     pub fn new(index: usize, step: MacroStep) -> Self {
         let (kind, code, button, duration) = match step.action {
-            StepAction::KeyDown(k) => (StepKind::KeyDown, k, MouseAction::LeftClick, 0),
-            StepAction::KeyUp(k) => (StepKind::KeyUp, k, MouseAction::LeftClick, 0),
-            StepAction::MouseDown(b) => (StepKind::MouseDown, String::new(), b, 0),
-            StepAction::MouseUp(b) => (StepKind::MouseUp, String::new(), b, 0),
-            StepAction::Delay(ms) => (StepKind::Delay, String::new(), MouseAction::LeftClick, ms),
+            StepAction::KeyDown(k) => (StepKind::KeyDown, Some(k), MouseAction::LeftClick, 0),
+            StepAction::KeyUp(k) => (StepKind::KeyUp, Some(k), MouseAction::LeftClick, 0),
+            StepAction::MouseDown(b) => (StepKind::MouseDown, None, b, 0),
+            StepAction::MouseUp(b) => (StepKind::MouseUp, None, b, 0),
+            StepAction::Delay(ms) => (StepKind::Delay, None, MouseAction::LeftClick, ms),
         };
+        let (key_source, code) = code
+            .map(KeySource::split)
+            .unwrap_or((KeySource::DesktopPhysical, String::new()));
         Self {
             index,
             at: step.at_ms.to_string(),
             code,
+            key_source,
             duration: duration.to_string(),
             kind,
             button,
@@ -69,8 +143,8 @@ impl StepForm {
             .parse()
             .map_err(|_| "Enter a timestamp in milliseconds")?;
         let action = match self.kind {
-            StepKind::KeyDown => StepAction::KeyDown(self.code.clone()),
-            StepKind::KeyUp => StepAction::KeyUp(self.code.clone()),
+            StepKind::KeyDown => StepAction::KeyDown(self.key_source.key(&self.code)?),
+            StepKind::KeyUp => StepAction::KeyUp(self.key_source.key(&self.code)?),
             StepKind::MouseDown => StepAction::MouseDown(self.button),
             StepKind::MouseUp => StepAction::MouseUp(self.button),
             StepKind::Delay => StepAction::Delay(
@@ -585,11 +659,21 @@ fn empty(ui: &mut Ui, page: Rect, interactive: bool, actions: &mut Vec<Action>) 
 }
 fn action_label(action: &StepAction) -> (&'static str, String) {
     match action {
-        StepAction::KeyDown(k) => ("Key down", key_label(k)),
-        StepAction::KeyUp(k) => ("Key up", key_label(k)),
+        StepAction::KeyDown(k) => ("Key down", macro_key_label(k)),
+        StepAction::KeyUp(k) => ("Key up", macro_key_label(k)),
         StepAction::MouseDown(b) => ("Mouse down", format!("{b:?}")),
         StepAction::MouseUp(b) => ("Mouse up", format!("{b:?}")),
         StepAction::Delay(ms) => ("Delay", format!("Wait {ms} ms")),
+    }
+}
+fn macro_key_label(key: &MacroKey) -> String {
+    match key {
+        MacroKey::LinuxEvdev(code) => format!("Linux key {code}"),
+        MacroKey::DesktopPhysical(code) => key_label(code),
+        MacroKey::DesktopLogical(code) => format!("{} (logical)", key_label(code)),
+        MacroKey::DesktopModifier(code) => {
+            format!("{} (modifier)", key_label(&format!("{code:?}")))
+        }
     }
 }
 fn key_label(code: &str) -> String {

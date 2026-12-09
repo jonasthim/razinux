@@ -1,9 +1,13 @@
 use razinux_core::{macro_runtime::*, settings::MouseAction, workspace::*};
 fn down(code: &str) -> StepAction {
-    StepAction::KeyDown(code.into())
+    StepAction::KeyDown(razinux_core::workspace::MacroKey::DesktopPhysical(
+        code.into(),
+    ))
 }
 fn up(code: &str) -> StepAction {
-    StepAction::KeyUp(code.into())
+    StepAction::KeyUp(razinux_core::workspace::MacroKey::DesktopPhysical(
+        code.into(),
+    ))
 }
 fn program(run: RunMode) -> Macro {
     Macro {

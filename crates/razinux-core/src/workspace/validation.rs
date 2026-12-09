@@ -42,7 +42,7 @@ impl Macro {
             }
             next = step.at_ms;
             match &step.action {
-                StepAction::KeyDown(code) | StepAction::KeyUp(code) if !text(code, 64, false) => {
+                StepAction::KeyDown(code) | StepAction::KeyUp(code) if code.validate().is_err() => {
                     return Err(bad("Invalid macro key code"));
                 }
                 StepAction::MouseDown(MouseAction::ScrollUp | MouseAction::ScrollDown)
@@ -56,10 +56,10 @@ impl Macro {
                         .ok_or_else(|| bad("Macro delay exceeds the duration limit"))?;
                 }
                 StepAction::KeyDown(code) => {
-                    keys.insert(code.as_str());
+                    keys.insert(code);
                 }
                 StepAction::KeyUp(code) => {
-                    keys.remove(code.as_str());
+                    keys.remove(code);
                 }
                 StepAction::MouseDown(button) => {
                     if !buttons.contains(button) {

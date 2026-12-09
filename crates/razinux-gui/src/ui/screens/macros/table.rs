@@ -213,7 +213,7 @@ pub(super) fn show(
                 steps.len(),
                 MacroStep {
                     at_ms: at,
-                    action: StepAction::KeyDown(String::new()),
+                    action: StepAction::KeyDown(MacroKey::DesktopPhysical(String::new())),
                 },
             )));
             state.focus = true;

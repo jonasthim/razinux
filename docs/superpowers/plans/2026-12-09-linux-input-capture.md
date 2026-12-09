@@ -62,3 +62,8 @@ tests and eight evidence tests pass. No re-review was dispatched.
 Final local checks:525passed/0failed/1ignored in98groups; locked workspace build,
 strict Clippy, formatting and changed-document links pass. Exact-source remote
 CI is the remaining milestone publication check; full Task12/1.0 remains open.
+
+Exact-source CI48410333112/job148683840995 completed successfully: all19steps,
+including extracted candidates, Fedora installation/removal, portable/AppImage
+installer and resident checks. Artifact16339641475 retains the ten-file candidate.
+This accepts the3a8bfcd transport source, without publishing another version.

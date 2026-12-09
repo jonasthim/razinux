@@ -117,7 +117,9 @@ fn recording_uses_real_frame_events_stops_on_focus_loss_and_can_be_discarded() {
     assert_eq!(steps.len(), 2);
     assert_eq!(
         steps[0].action,
-        razinux_core::workspace::StepAction::KeyDown("KeyB".into())
+        razinux_core::workspace::StepAction::KeyDown(
+            razinux_core::workspace::MacroKey::DesktopPhysical("KeyB".into())
+        )
     );
     assert_eq!(steps[1].at_ms, 100);
     activate(&ctx, &mut a, Id::unique(("dock", "Discard")), 0.2);
@@ -162,11 +164,15 @@ fn step_edits_removal_and_playback_options_stay_in_the_macro_draft() {
     assert!(a.macro_pages.dialog.is_none());
     assert_eq!(
         a.workspace.macros[0].steps[0].action,
-        StepAction::KeyDown("KeyB".into())
+        StepAction::KeyDown(razinux_core::workspace::MacroKey::DesktopPhysical(
+            "KeyB".into()
+        ))
     );
     assert_eq!(
         a.macro_editor.draft.as_ref().unwrap().edited.steps[0].action,
-        StepAction::KeyDown("KeyZ".into())
+        StepAction::KeyDown(razinux_core::workspace::MacroKey::DesktopPhysical(
+            "KeyZ".into()
+        ))
     );
     activate(&ctx, &mut a, Id::unique(("macro-remove-step", 2usize)), 0.2);
     activate(&ctx, &mut a, Id::unique("macro-run").with(2usize), 0.3);
@@ -256,9 +262,13 @@ fn long_valid_macros_register_only_visible_step_controls() {
         .map(|i| MacroStep {
             at_ms: 0,
             action: if i % 2 == 0 {
-                StepAction::KeyDown("KeyA".into())
+                StepAction::KeyDown(razinux_core::workspace::MacroKey::DesktopPhysical(
+                    "KeyA".into(),
+                ))
             } else {
-                StepAction::KeyUp("KeyA".into())
+                StepAction::KeyUp(razinux_core::workspace::MacroKey::DesktopPhysical(
+                    "KeyA".into(),
+                ))
             },
         })
         .collect();

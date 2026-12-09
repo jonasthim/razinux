@@ -2,14 +2,14 @@
 //! backend; this module never captures or injects operating-system input.
 use crate::{
     settings::MouseAction,
-    workspace::{MAX_DURATION_MS, MAX_STEPS, Macro, MacroStep, RunMode, StepAction},
+    workspace::{MAX_DURATION_MS, MAX_STEPS, Macro, MacroKey, MacroStep, RunMode, StepAction},
 };
 pub const MAX_RECORDED_STEPS: usize = MAX_STEPS;
 pub const MAX_EVENTS_PER_POLL: usize = 256;
 pub use crate::workspace::MAX_HELD_INPUTS;
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Held {
-    Key(String),
+    Key(MacroKey),
     Mouse(MouseAction),
 }
 impl Held {
@@ -78,11 +78,7 @@ impl Recorder {
         let (token, down) =
             edge(&action).ok_or("A recording accepts key and mouse button edges")?;
         match &token {
-            Held::Key(k)
-                if k.trim().is_empty()
-                    || k.chars().count() > 64
-                    || k.chars().any(char::is_control) =>
-            {
+            Held::Key(k) if k.validate().is_err() => {
                 return Err("Invalid recorded key".into());
             }
             Held::Mouse(MouseAction::ScrollUp | MouseAction::ScrollDown) => {

@@ -9,7 +9,7 @@ use std::{
 };
 mod unique_keys;
 pub const MAX_DOCUMENT: usize = 16 * 1024 * 1024;
-const SCHEMA: i64 = 2;
+const SCHEMA: i64 = 3;
 const APPLICATION: i64 = 0x525a5753;
 #[derive(Debug)]
 pub enum Error {

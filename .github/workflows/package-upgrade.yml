@@ -10,6 +10,11 @@ on:
         description: Successful main CI run for this exact source revision
         required: true
         type: string
+      unsupported_old_workspace_schema:
+        description: Explicit old private schema to preserve and refuse; empty requires normal workspace persistence
+        required: false
+        default: ''
+        type: string
 permissions:
   contents: read
   actions: read
@@ -23,6 +28,7 @@ jobs:
       GH_REPO: ${{ github.repository }}
       OLD_RUN: ${{ inputs.old_run }}
       NEW_RUN: ${{ inputs.new_run }}
+      UNSUPPORTED_OLD_SCHEMA: ${{ inputs.unsupported_old_workspace_schema }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -56,4 +62,4 @@ jobs:
             python3 -I scripts/validate-release-assets.py "$directory" "v$version"
           done
       - name: Upgrade and remove on disposable Fedora with ordinary-user saved intent
-        run: bash scripts/validate-rpm-upgrade-container.sh old new
+        run: bash scripts/validate-rpm-upgrade-container.sh old new "$UNSUPPORTED_OLD_SCHEMA"

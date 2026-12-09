@@ -99,7 +99,7 @@ fn invalid_edits_and_corrupt_documents_leave_previous_files_unchanged() {
 }
 #[test]
 fn legacy_and_unrelated_databases_are_refused_without_adoption_or_migration() {
-    for version in [0, 1, 7] {
+    for version in [0, 1, 2, 7] {
         let t = Temp::new();
         let db = rusqlite::Connection::open(t.path()).unwrap();
         db.execute_batch(&format!("CREATE TABLE user_data(secret TEXT);INSERT INTO user_data VALUES('preserve');PRAGMA user_version={version};")).unwrap();
@@ -108,6 +108,74 @@ fn legacy_and_unrelated_databases_are_refused_without_adoption_or_migration() {
         assert!(Repository::open(&t.path()).is_err());
         assert_eq!(fs::read(t.path()).unwrap(), before);
     }
+}
+#[test]
+fn prior_private_schema_is_preserved_and_tagged_key_documents_roundtrip() {
+    let t = Temp::new();
+    let mut workspace = sample();
+    workspace.macros[0].steps = vec![
+        MacroStep {
+            at_ms: 0,
+            action: StepAction::KeyDown(MacroKey::LinuxEvdev(28)),
+        },
+        MacroStep {
+            at_ms: 1,
+            action: StepAction::KeyUp(MacroKey::LinuxEvdev(28)),
+        },
+    ];
+    let mut repo = Repository::open(&t.path()).unwrap();
+    repo.save(None, &workspace).unwrap();
+    drop(repo);
+    let raw = rusqlite::Connection::open(t.path()).unwrap();
+    assert_eq!(
+        raw.pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0))
+            .unwrap(),
+        3
+    );
+    raw.execute_batch("PRAGMA user_version=2").unwrap();
+    drop(raw);
+    let before = fs::read(t.path()).unwrap();
+    assert!(matches!(
+        Repository::open(&t.path()),
+        Err(Error::UnsupportedSchema(2))
+    ));
+    assert_eq!(fs::read(t.path()).unwrap(), before);
+    let encoded = razinux_service::workspace_repository::encode_workspace(&workspace).unwrap();
+    let value: serde_json::Value = serde_json::from_slice(&encoded).unwrap();
+    assert_eq!(value["version"], 3);
+    assert_eq!(
+        razinux_service::workspace_repository::decode_workspace(&encoded).unwrap(),
+        workspace
+    );
+}
+#[test]
+fn saved_key_decoding_requires_tagged_objects_and_scalar_modifier_codes() {
+    let mut workspace = sample();
+    workspace.macros[0].steps = vec![MacroStep {
+        at_ms: 0,
+        action: StepAction::KeyDown(MacroKey::DesktopModifier(ModifierKey::Control)),
+    }];
+    let bytes = razinux_service::workspace_repository::encode_workspace(&workspace).unwrap();
+    assert_eq!(
+        razinux_service::workspace_repository::decode_workspace(&bytes).unwrap(),
+        workspace
+    );
+    let original: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    let accepted: Vec<_> = [
+        serde_json::json!(["linux_evdev", 28]),
+        serde_json::json!({"namespace":"desktop_modifier","code":{"Control":null}}),
+    ]
+    .into_iter()
+    .map(|key| {
+        let mut document = original.clone();
+        document["data"]["macros"][0]["steps"][0]["action"]["KeyDown"] = key;
+        razinux_service::workspace_repository::decode_workspace(
+            &serde_json::to_vec(&document).unwrap(),
+        )
+        .is_ok()
+    })
+    .collect();
+    assert_eq!(accepted, vec![false, false]);
 }
 #[test]
 fn an_existing_empty_or_truncated_database_is_not_initialised_or_seeded() {

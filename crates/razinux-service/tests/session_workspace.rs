@@ -73,14 +73,16 @@ fn a_valid_exactly_sixteen_mebibyte_workspace_round_trips_without_frame_truncati
     };
     let step = MacroStep {
         at_ms: 0,
-        action: StepAction::KeyDown("K".repeat(64)),
+        action: StepAction::KeyDown(razinux_core::workspace::MacroKey::DesktopPhysical(
+            "K".repeat(64),
+        )),
     };
     let stride = serde_json::to_vec(&step).unwrap().len() + 1;
-    for i in 0..3 {
+    for i in 0..2 {
         w.macros.push(Macro {
             id: ProfileId::new_v4(),
             name: format!("Large {i}"),
-            steps: if i < 2 {
+            steps: if i == 0 {
                 vec![step.clone(); 65536]
             } else {
                 vec![]
@@ -93,7 +95,7 @@ fn a_valid_exactly_sixteen_mebibyte_workspace_round_trips_without_frame_truncati
     let base = encode_workspace(&w).unwrap().len();
     let count = (MAX_DOCUMENT - base) / stride - 1;
     assert!(count < 65536);
-    w.macros[2].steps = vec![step; count];
+    w.macros[1].steps = vec![step; count];
     let remaining = MAX_DOCUMENT - encode_workspace(&w).unwrap().len();
     assert!(remaining <= 512);
     w.profiles[0].description = "x".repeat(remaining);
@@ -330,7 +332,7 @@ fn duplicate_keys_and_invalid_documents_never_commit() {
         duplicate.into_bytes(),
         b"not json".to_vec(),
         valid
-            .replace("\"version\":2", "\"version\":99")
+            .replace("\"version\":3", "\"version\":99")
             .into_bytes(),
     ] {
         let mut s = raw(&r);

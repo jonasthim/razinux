@@ -37,10 +37,11 @@ The private index retains origins, ranges, hashes and corresponding REA nodes.
 | Trigger assignment | Once emits repeat 1; fixed repeat emits the configured count. Held emits a same-GUID stop descriptor on trigger-up. Toggle uses down flag 2 with up disabled. Sequence, Queue, Phased and the distinct PhasedMacro path have separate representations; editor loops are another representation. | Native admission, repeat/queue/interleaving, release ordering, second-trigger behavior and transitions. |
 | Stop and query | Device-scoped stop requires a mapped device identity/GUID and returns an acknowledgement. Running/pressed query returns native counts; the Electron wrapper reduces these to a Boolean. | Stop preemption, raw count meaning, owned releases, overlap and zero post-stop events. A successful callback is not that evidence. |
 
-The current Rust macro model's key-name strings, absolute step times, speed and
-keep-delay options are project behavior. Their software tests do not establish
-these reference contracts. Input identity must be made explicit before native
-capture/output integration; translating vendor scan numbers directly to evdev
+The current Rust macro model stores [explicit key namespaces](macro-key-identity.md).
+Its focused-window labels, absolute step times, speed and keep-delay options
+remain project behavior. Their software tests do not establish these reference
+contracts. Native capture/output integration still needs verified conversion;
+translating vendor scan numbers directly to evdev
 would merge distinct namespaces. The [isolated Linux kernel observation](linux-input-kernel.md)
 measures only the separate OS output boundary.
 

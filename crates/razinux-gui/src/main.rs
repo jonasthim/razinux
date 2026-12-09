@@ -281,7 +281,10 @@ mod tests {
                     .edited
                     .steps
                     .iter()
-                    .any(|s| s.action == razinux_core::workspace::StepAction::KeyDown(code.into()))
+                    .any(|s| s.action
+                        == razinux_core::workspace::StepAction::KeyDown(
+                            razinux_core::workspace::MacroKey::DesktopPhysical(code.into())
+                        ))
             );
         }
     }
@@ -509,7 +512,9 @@ mod persistence_tests {
             assert!(!window.app.macro_editor.testing());
             assert_eq!(
                 window.app.macro_editor.output.events.back().unwrap(),
-                &razinux_core::workspace::StepAction::KeyUp("KeyB".into())
+                &razinux_core::workspace::StepAction::KeyUp(
+                    razinux_core::workspace::MacroKey::DesktopPhysical("KeyB".into())
+                )
             );
         }
     }

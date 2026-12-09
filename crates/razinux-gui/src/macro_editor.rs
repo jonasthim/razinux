@@ -316,7 +316,12 @@ impl MacroEditor {
                     repeat,
                     modifiers,
                 } if !repeat => {
-                    let code = key_code(physical_key.unwrap_or(*key));
+                    let code = match physical_key {
+                        Some(physical) => {
+                            razinux_core::workspace::MacroKey::DesktopPhysical(key_code(*physical))
+                        }
+                        None => razinux_core::workspace::MacroKey::DesktopLogical(key_code(*key)),
+                    };
                     (
                         if *pressed {
                             StepAction::KeyDown(code)
@@ -359,17 +364,33 @@ impl MacroEditor {
 }
 fn reconcile(recording: &mut Recording, mods: Modifiers, now: u64) -> Result<(), String> {
     for (before, after, code) in [
-        (recording.modifiers.ctrl, mods.ctrl, "Control"),
-        (recording.modifiers.shift, mods.shift, "Shift"),
-        (recording.modifiers.alt, mods.alt, "Alt"),
-        (recording.modifiers.mac_cmd, mods.mac_cmd, "Meta"),
+        (
+            recording.modifiers.ctrl,
+            mods.ctrl,
+            razinux_core::workspace::ModifierKey::Control,
+        ),
+        (
+            recording.modifiers.shift,
+            mods.shift,
+            razinux_core::workspace::ModifierKey::Shift,
+        ),
+        (
+            recording.modifiers.alt,
+            mods.alt,
+            razinux_core::workspace::ModifierKey::Alt,
+        ),
+        (
+            recording.modifiers.mac_cmd,
+            mods.mac_cmd,
+            razinux_core::workspace::ModifierKey::Meta,
+        ),
     ] {
         if before != after {
             recording.recorder.push(
                 if after {
-                    StepAction::KeyDown(code.into())
+                    StepAction::KeyDown(razinux_core::workspace::MacroKey::DesktopModifier(code))
                 } else {
-                    StepAction::KeyUp(code.into())
+                    StepAction::KeyUp(razinux_core::workspace::MacroKey::DesktopModifier(code))
                 },
                 now,
             )?;

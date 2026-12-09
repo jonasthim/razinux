@@ -804,11 +804,11 @@ fn sample_macros() -> Vec<Macro> {
     let quick = vec![
         MacroStep {
             at_ms: 0,
-            action: StepAction::KeyDown("KeyB".into()),
+            action: StepAction::KeyDown(crate::workspace::MacroKey::DesktopPhysical("KeyB".into())),
         },
         MacroStep {
             at_ms: 40,
-            action: StepAction::KeyUp("KeyB".into()),
+            action: StepAction::KeyUp(crate::workspace::MacroKey::DesktopPhysical("KeyB".into())),
         },
         MacroStep {
             at_ms: 40,
@@ -816,15 +816,19 @@ fn sample_macros() -> Vec<Macro> {
         },
         MacroStep {
             at_ms: 160,
-            action: StepAction::KeyDown("Digit4".into()),
+            action: StepAction::KeyDown(crate::workspace::MacroKey::DesktopPhysical(
+                "Digit4".into(),
+            )),
         },
         MacroStep {
             at_ms: 200,
-            action: StepAction::KeyUp("Digit4".into()),
+            action: StepAction::KeyUp(crate::workspace::MacroKey::DesktopPhysical("Digit4".into())),
         },
         MacroStep {
             at_ms: 260,
-            action: StepAction::KeyDown("Digit2".into()),
+            action: StepAction::KeyDown(crate::workspace::MacroKey::DesktopPhysical(
+                "Digit2".into(),
+            )),
         },
     ];
     [
@@ -835,11 +839,15 @@ fn sample_macros() -> Vec<Macro> {
             vec![
                 MacroStep {
                     at_ms: 0,
-                    action: StepAction::KeyDown("PrintScreen".into()),
+                    action: StepAction::KeyDown(crate::workspace::MacroKey::DesktopPhysical(
+                        "PrintScreen".into(),
+                    )),
                 },
                 MacroStep {
                     at_ms: 40,
-                    action: StepAction::KeyUp("PrintScreen".into()),
+                    action: StepAction::KeyUp(crate::workspace::MacroKey::DesktopPhysical(
+                        "PrintScreen".into(),
+                    )),
                 },
                 MacroStep {
                     at_ms: 80,

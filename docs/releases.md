@@ -42,6 +42,15 @@ and requires the newer run to match its own source. A disposable Fedora
 container installs the older RPM, creates a demo workspace as an ordinary user,
 stops the resident service, upgrades, reopens the newer desktop and compares the
 saved generation/document hash. Removal must preserve private workspace data.
+The default path requires normal persistence. For an intentional private-format
+break, `unsupported_old_workspace_schema` explicitly declares the old schema:
+the newer service must report that exact unsupported schema, preserve the full
+database byte for byte and leave no connected resident. Service and status exit
+codes/stdout/stderr must match the measured refusal and absent endpoint exactly;
+mixed diagnostics, crashes and permission errors are rejected. The upgraded RPM
+must then create and reopen a fresh persistent workspace in a separate private
+state directory, retaining the old file for removal checks. Current source uses schema3 while alpha.8 uses schema2; no migration is
+provided. The next versioned candidate still needs its own Fedora upgrade run.
 This tests that particular version pair; it establishes no compatibility
 promise before 1.0. No package is installed on the developer workstation.
 

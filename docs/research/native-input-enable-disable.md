@@ -12,6 +12,17 @@ NotifyActiveMappingDisabled/Enabled. The shared task locks and traverses stored
 state, reaches execution helper0x794e8 and removes gathered lookup entries.
 The helper's action semantics and predicate meanings remain unrecovered.
 
+A subsequent six-procedure pass traced helper0x794e8 to the Windows dispatcher
+0xad0cc or alternate0xaeafe. The default dispatcher has separate numeric action
+cases; a complete enum/schema association and delivered output are unrecovered.
+An executor constructor initializes the pair at+0x50/+0x58 as a manual-reset
+and an auto-reset event, both initially unsignalled. Shutdown uses that same
+pair before queuing cleanup. The generic timed waiter polls the first event
+to interrupt a delay and uses the second for a timer-assisted blocking wait.
+The input device also uses this waiter with its own separate pair at+0x3a8;
+these pair instances must not be conflated. Per-action cancellation argument
+binding, owned release and completed cleanup still need recovery/measurement.
+
 The manager's OnDisableActiveMapping task0x57090 visits stored objects and invokes
 a helper that polls a Windows handle with timeout zero. If it is not signalled,
 another helper calls SetEvent on two handles. It does not distinguish timeout
@@ -39,6 +50,13 @@ hashed inclusive function ranges and seven source-matched memory reads. The
 provider and owned decompilers closed. Vendor payloads and decompiler bodies
 remain private. Next recover execution/cancellation consumers and measure native
 output; do not model these exports as flag-only operations.
+
+Follow-up private session `native-decompilation/session-1796852060509` retains
+fifteen canonical records over six new procedures, source-range/table checks and
+closed-provider receipts. Dispatcher evidence is
+`ev_7015927b18b7c23c701d9b2a1f76c33eb731ada1c7f09b65dc2717c8d8cd7850`;
+timed-wait evidence is
+`ev_2920fdfbf909fb1e2ab02cac24dcedd11a16666bf36f339802fc874a06c2ef93`.
 
 See the [actual activation attempt](native-macro-playback-runtime.md) and
 [remaining compatibility work](../parity.md).

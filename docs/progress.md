@@ -27,6 +27,16 @@ registry entry is published. [Release evidence](releases.md#published-installer-
 
 ## Recent implementation and remaining work
 
+Development source now saves distinct Linux codes, focused physical/logical
+labels and aggregate modifiers, retaining each namespace through recording,
+editing, held-state ownership and persistence. Private schema3 deliberately
+refuses older formats without changing them. Actual accepted alpha.8 binaries
+created the schema2 file used in a private runtime refusal/preservation check;
+a fresh schema3 GUI process restart retained the exact database and tagged keys.
+All535 workspace tests, strict Clippy and the locked build pass locally. Global
+capture/resident output integration remains open.
+[Key identity and format evidence](research/macro-key-identity.md)
+
 After alpha.8, the Rust Linux capture transport matched an independent C observer
 on the same guest virtual input: all43 normal events/19 frames and their exact
 monotonic timestamps, plus the held-input prefix in a separate abrupt-exit run.

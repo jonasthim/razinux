@@ -4,12 +4,14 @@ set -euo pipefail
 old=$(realpath "${1:?old accepted release artifact directory required}")
 new=$(realpath "${2:?new accepted release artifact directory required}")
 scripts=$(realpath scripts)
+unsupported_schema=${3:-}
+[[ -z "$unsupported_schema" || "$unsupported_schema" =~ ^[1-9][0-9]{0,3}$ ]] || { printf 'Invalid unsupported schema\n' >&2; exit 2; }
 engine=${CONTAINER_ENGINE:-docker}
 "$engine" pull fedora:latest
 image=$("$engine" image inspect fedora:latest --format '{{index .RepoDigests 0}}')
 [[ "$image" == fedora@sha256:* ]]
 printf 'RPM upgrade acceptance image: %s\n' "$image"
-"$engine" run --rm --tmpfs /sys:ro,nosuid,nodev,noexec,size=1m \
+"$engine" run --rm --env "RAZINUX_UNSUPPORTED_OLD_SCHEMA=$unsupported_schema" --tmpfs /sys:ro,nosuid,nodev,noexec,size=1m \
     --mount "type=bind,src=$old,dst=/old,readonly" \
     --mount "type=bind,src=$new,dst=/new,readonly" \
     --mount "type=bind,src=$scripts,dst=/validation,readonly" "$image" bash -euo pipefail -c '
@@ -39,7 +41,8 @@ printf 'RPM upgrade acceptance image: %s\n' "$image"
     for binary in razinux razinux-gui razinux-setup; do
         /usr/sbin/runuser -u qa -- "/usr/bin/$binary" --version
     done
-    /usr/sbin/runuser -u qa -- xvfb-run -a python3 /validation/validate-native-workspace.py after /tmp/razinux-upgrade/saved.json
+    install -d -m 700 -o qa -g qa /tmp/razinux-upgrade/fresh-state
+    bash /validation/validate-upgraded-workspace.sh /validation/validate-native-workspace.py /tmp/razinux-upgrade/saved.json "$RAZINUX_UNSUPPORTED_OLD_SCHEMA" /tmp/razinux-upgrade/fresh-state /tmp/razinux-upgrade/fresh.json
     grep -Fx "preserve private workspace" /tmp/razinux-upgrade/data/keep
     dnf -y remove razinux
     test ! -e /usr/bin/razinux && test ! -e /usr/bin/razinux-gui && test ! -e /usr/bin/razinux-setup

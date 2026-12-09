@@ -53,6 +53,32 @@ fn step_form(
         *error = None;
     }
     ui.add_space(theme::GAP);
+    if matches!(form.kind, StepKind::KeyDown | StepKind::KeyUp) {
+        ui.label(
+            egui::RichText::new("Key identity")
+                .font(FontRole::Hint.id())
+                .color(theme::MUTED),
+        );
+        ui.add_space(theme::profiles::ICON_GAP);
+        if w::dropdown(
+            ui,
+            Id::unique("macro-step-key-source"),
+            "Key identity",
+            &mut form.key_source,
+            &[
+                (KeySource::LinuxEvdev, "Linux key code"),
+                (KeySource::DesktopPhysical, "Focused physical key"),
+                (KeySource::DesktopLogical, "Focused logical key"),
+                (KeySource::DesktopModifier, "Generic modifier"),
+            ],
+            ui.available_width(),
+        )
+        .changed()
+        {
+            *error = None;
+        }
+        ui.add_space(theme::GAP);
+    }
     let changed = match form.kind {
         StepKind::KeyDown | StepKind::KeyUp => field(
             ui,
@@ -60,7 +86,11 @@ fn step_form(
             "Key code",
             &mut form.code,
         )
-        .on_hover_text("Examples: KeyA, Digit1, Enter, Control, Shift, Alt")
+        .on_hover_text(match form.key_source {
+            KeySource::LinuxEvdev => "Numeric Linux EV_KEY code; main Enter 28, keypad Enter 96",
+            KeySource::DesktopModifier => "Control, Shift, Alt or Meta; side is unspecified",
+            _ => "Focused-window label, such as KeyA or Enter; not a native Linux code",
+        })
         .changed(),
         StepKind::Delay => field(
             ui,
