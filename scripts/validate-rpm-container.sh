@@ -21,13 +21,15 @@ printf 'RPM acceptance image: %s\n' "$image"
     test -f /usr/share/licenses/razinux/third-party/index.json
     test -f /usr/share/licenses/razinux/third-party/rust-standard-library/COPYRIGHT-library.html
     rpm -V razinux
+    # Minimal Fedora omits runuser; this is a test harness dependency.
+    dnf -y install util-linux
     useradd -m qa
     for binary in razinux razinux-gui razinux-setup; do
-        runuser -u qa -- "/usr/bin/$binary" --version
+        /usr/sbin/runuser -u qa -- "/usr/bin/$binary" --version
     done
     dnf -y install xorg-x11-server-Xvfb xorg-x11-xauth mesa-dri-drivers
     install -d -m 700 -o qa -g qa /tmp/razinux-runtime /tmp/razinux-config /tmp/razinux-data /tmp/razinux-state /tmp/razinux-cache
-    runuser -u qa -- env XDG_RUNTIME_DIR=/tmp/razinux-runtime XDG_CONFIG_HOME=/tmp/razinux-config XDG_DATA_HOME=/tmp/razinux-data XDG_STATE_HOME=/tmp/razinux-state XDG_CACHE_HOME=/tmp/razinux-cache xvfb-run -a /usr/bin/razinux-gui --smoke-test
+    /usr/sbin/runuser -u qa -- env XDG_RUNTIME_DIR=/tmp/razinux-runtime XDG_CONFIG_HOME=/tmp/razinux-config XDG_DATA_HOME=/tmp/razinux-data XDG_STATE_HOME=/tmp/razinux-state XDG_CACHE_HOME=/tmp/razinux-cache xvfb-run -a /usr/bin/razinux-gui --smoke-test
     install -d -m 700 -o qa -g qa /tmp/razinux-data/razinux
     printf "preserve private workspace\n" > /tmp/razinux-data/razinux/keep
     dnf -y remove razinux
