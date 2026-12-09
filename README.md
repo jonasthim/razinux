@@ -14,8 +14,8 @@ inventory mode.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
-| [Published alpha.5](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.5) | Labelled mouse, keyboard and headset demonstrations, profile and macro editors, and a resident service that preserves saved workspace changes across window close and service restart. | Linux USB/HID discovery and a limited Naga Pro getter diagnostic. |
-| Current source (unreleased) | Opens a cached inventory of Linux-reported Razer HID interfaces. New workspaces start empty. Use `--demo` for the labelled sample workflows. | The CLI and resident service run discovery in isolated workers. The Naga getter diagnostic isolates device queries in its own worker. |
+| [Published alpha.6](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.6) | Cached native inventory of Linux-reported Razer HID interfaces, an empty new workspace and durable saved profiles/macros. Use `--demo` for labelled sample settings workflows. | Discovery runs in isolated workers; the limited Naga Pro getter diagnostic isolates device queries in its own worker. |
+| [Older alpha.5](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.5) | Labelled mouse, keyboard and headset demonstrations with resident workspace persistence. | Earlier Linux USB/HID discovery and limited Naga Pro getter diagnostic. |
 
 The desktop demonstrations cover draft settings, lighting previews, profile
 management, focused-window macro recording and sample capture export. Macro

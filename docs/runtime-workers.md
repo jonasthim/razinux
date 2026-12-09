@@ -1,6 +1,6 @@
 # Isolated device workers
 
-The development service library provides `isolated_worker::WorkerPool`. It supervises ordinary-user child processes with private pipes, without owning USB itself. The development Naga getter diagnostic and opt-in resident metadata monitor use this supervisor; the native GUI now reads cached inventory through a background IPC client. Physical control integration remains open. The published alpha.5 release contains workspace persistence; it does not contain this later supervisor. The published getter diagnostic still uses its earlier direct session; the later development attachment is described below.
+The service library provides `isolated_worker::WorkerPool`. It supervises ordinary-user child processes with private pipes, without owning USB itself. The development Naga getter diagnostic and opt-in resident metadata monitor use this supervisor; the native GUI now reads cached inventory through a background IPC client. Physical control integration remains open. These worker, monitor and native desktop paths are published in [alpha.6](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.6). Older alpha.5 contains workspace persistence and its earlier direct getter session.
 
 Create one pool for the service, with a capacity from 1 to 16. A device-generation key can have one owner. Pool capacity counts active and retiring children, so a failed operation cannot create unlimited replacements. Production code must construct a fixed trusted sibling worker command. The supervisor is an internal library; it does not expose a client-selected executable, shell text or arbitrary device reports through public IPC.
 
@@ -14,7 +14,7 @@ Retirement closes the parent's pipes, signals termination to its owned child and
 
 Native tests use controlled Python subprocesses and private pipes. They verify real serial exchanges, body limits, generation/global capacity, failed spawn, bad and truncated frames, stale replies, crashes, blocked writes/reads, trickled replies, cancellation, lease retention, reaping and unrelated-process preservation. They do not touch hardware, live runtime paths, permissions or system input. These fixtures establish supervisor behavior, not physical cancellation, device support or full Synapse parity.
 
-## Getter attachment in development source
+## Getter attachment
 
 `naga-status` launches only its current compiled executable in the fixed internal getter mode. A guarded greeting and initialization precede queries. The child checks the expected launching PID, installs Linux parent-death `SIGKILL`, and reads the kernel setting back before accepting operations. Parent identity is checked again after installation to cover loss during startup. This guard applies only to hardware workers; the workspace service intentionally remains resident after GUI close. Linux ties the parent-death signal to the launching thread, so a future device actor must preserve its ownership thread for the intended worker lifetime.
 
@@ -26,15 +26,15 @@ Additional native tests use a fake provider for typed dispatch and controlled su
 
 Current manual availability check: Linux USB/HID and VirtualBox inventories exposed no Razer device, so the new worker path has not yet been exercised against physical hardware. No physical query was sent by this check. Existing earlier getter observations remain separate evidence.
 
-## Metadata capture in development source
+## Metadata capture
 
 `hid-devices` now uses the same fixed internal device worker for metadata discovery. Its metadata-only provider reads bounded kernel sysfs records directly rather than using hidapi enumeration, whose locked backend can silently drop errors and unknown buses. Root/entry/identity/attribute errors propagate; unknown transports and absent product names remain represented. It never opens hidraw, reads report descriptors or extracts/forwards serial fields. Control-session discovery remains separate. Metadata and Naga control roles are exclusive: once metadata capture begins, that worker cannot initialize a control session or dispatch getters. Only reported HID path bytes, VID/PID, interface, transport and optional product name cross this boundary. Unknown product IDs and unknown/I2C/SPI transports remain explicit; metadata does not establish a stable physical identity, connected receiver child, mapped capability or settings state. Product text is untrusted data and controls are escaped for console output. No serial field is exposed.
 
 The schema admits at most 1024 unique absolute non-NUL paths of at most 4096 bytes, interfaces from -1 to 255, and product names of at most 256 characters/1024 bytes. Invalid or oversized collections are errors. The ephemeral document has a distinct strict format/version and a 16MiB bound; it is not workspace storage. A frozen snapshot supplies 512-byte chunks within 4KiB worker bodies, checks identity/sequential offsets and expires 15 seconds after capture. The worker exits after the final chunk. Parent capture has one 10-second budget from the first operation after launch, with individual operations capped at 2 seconds and shared cancellation. Empty, inconsistent, incomplete or malformed chunks cannot become a successful inventory.
 
-Tests round-trip a document larger than 64KiB through both the actual server over private sockets and a controlled subprocess, reject a schema-valid document exceeding 16MiB, and verify role exclusion, wrong identities/offsets, expiry, incomplete data, total page deadlines and cancellation. The CLI, service-owned monitor, paged IPC view and cached native GUI are now connected. Successful empty discovery and unavailable discovery remain distinct. The latest integration-review corrections are tracked in [development progress](progress.md); the next prerelease remains held for their acceptance.
+Tests round-trip a document larger than 64KiB through both the actual server over private sockets and a controlled subprocess, reject a schema-valid document exceeding 16MiB, and verify role exclusion, wrong identities/offsets, expiry, incomplete data, total page deadlines and cancellation. The CLI, service-owned monitor, paged IPC view and cached native GUI are now connected. Successful empty discovery and unavailable discovery remain distinct. The accepted integration-review corrections and published scope are tracked in [development progress](progress.md).
 
-## Resident metadata monitor in development source
+## Resident metadata monitor
 
 `razinux service run --devices native` enables one service-owned monitor. It captures metadata immediately and then two seconds after each completed refresh. A rescan queues work and coalesces repeated requests while discovery runs; its acknowledgement does not mean discovery succeeded. `--devices off` is the current default, including the demonstration GUI's storage helper. Test fixtures explicitly use disabled or fake providers and never enumerate actual devices.
 
@@ -42,10 +42,10 @@ The monitor publishes validated immutable observations off the IPC thread. Statu
 
 `service inventory` obtains a frozen status and collection through protocol version 5, with sequential single-endpoint pages, a 15-second absolute server lease and at most two active readers across peers. Each endpoint fits the existing frame bound; document/count/schema limits still apply. The client validates every entry and the complete collection under a single ten-second acceptance deadline. Expiry, invalid operations and disconnect release reader capacity. Workspace and inventory leases expire on every incoming operation. Cached failures remain failures in CLI exit status and are labelled when displayed; only a ready observation can print a successful empty result.
 
-`service rescan` only queues a refresh; it reports disabled/stopped sources explicitly. The normal GUI now uses this cached source; `--demo` explicitly selects labelled sample devices. Interface metadata does not establish receiver-child identity, capability support or settings state. Restart an older resident service before using this changed private protocol; there is no pre-1.0 compatibility adapter. These changes do not replace the immutable alpha.5 artifacts.
+`service rescan` only queues a refresh; it reports disabled/stopped sources explicitly. The normal GUI now uses this cached source; `--demo` explicitly selects labelled sample devices. Interface metadata does not establish receiver-child identity, capability support or settings state. Restart an older resident service before using this changed private protocol; there is no pre-1.0 compatibility adapter. The immutable alpha.5 artifacts remain unchanged.
 
 
-## Cached native desktop in development source
+## Cached native desktop
 
 Normal `razinux-gui` startup requests a native metadata service; `--demo` requests the storage-only sample preview. `--smoke-test` opens only in-memory demonstration data. All automated runtime/constructor fixtures use explicit disabled or fake providers. Existing compatible storage-only services are never replaced silently; native Home reports disabled and explains that the service must be stopped before reopening. A protocol mismatch remains an explicit restart error.
 

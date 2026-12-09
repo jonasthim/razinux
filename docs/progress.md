@@ -5,36 +5,30 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
-[0.1.0-alpha.5](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.5)
-is the resident workspace preview from `f9a28fb`. The shipped desktop opens
-labelled demonstration devices. The resident service persists saved profile
-and macro data across normal window close and service restart. Linux USB/HID
-discovery and the limited Naga Pro getter diagnostic are available in the CLI.
+[0.1.0-alpha.6](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.6)
+is the native inventory preview from `3af6125`. The desktop reads cached Razer
+HID interface metadata through background IPC and isolated service workers.
+It distinguishes waiting, unavailable, disabled and successfully empty scans,
+retains previous observations after errors, and starts new workspaces empty.
+Saved workspace intent survives normal close and service restart. `--demo`
+retains labelled sample controls; `--smoke-test` uses isolated samples.
+Physical device controls remain unconnected.
 
-Public portable, Debian and Arch x86_64 artifacts matched the tested CI
-candidate. Checks covered checksums, extraction, staging, package metadata,
-ordinary-user launch and workspace retention. Full package installation on
-target desktop sessions remains open. [Release evidence](releases.md#published-resident-workspace-preview--010-alpha5)
+The integration reviewer accepted the correction pass at `6140059`. Versioned
+checks passed 463 ordinary software tests plus the explicit display-storage
+regression, strict Clippy and locked builds. Exact-source CI and publication
+passed. All five public portable/Debian/Arch assets match the accepted candidate;
+checksums, provenance, notices, package payloads, staged installer and extracted
+GUI/helper close/reopen/resident reuse/restart checks passed again on downloads.
+[Release evidence](releases.md#published-native-inventory-preview--010-alpha6)
 
-## Current source (unreleased)
+## Next development work
 
-Normal desktop startup reads cached Linux Razer HID interface metadata through
-background IPC. The CLI and resident service own isolated discovery workers.
-The desktop exposes inventory freshness and failures and starts new native
-workspaces empty. Saved workspace changes persist. `--demo` opens labelled
-sample controls and `--smoke-test` uses isolated samples.
-
-The `ebdd9e8` checkpoint passed its source CI checks. A subsequent integration
-review identified prerelease blockers in enumeration error handling,
-retention of the last observation across service restart, desktop client
-cancellation and startup coordination, and smoke-test storage isolation.
-The correction pass now passes the ordinary software suite plus an explicit
-isolated display regression, strict Clippy, build,
-private smoke-storage checks and normal GUI close/reopen/service-restart checks.
-The same reviewer accepted the correction pass at `6140059`. The ordinary
-suite passes 463 tests, and CI explicitly runs the additional display regression.
-Alpha.6 preparation is underway; exact-source CI and packaged-artifact acceptance
-remain before publication. [Checkpoint CI](https://github.com/jonasthim/razinux/actions/runs/48269194692)
+Recover and implement complete model/state contracts, connect physical device
+identity, capabilities and observed settings to the native backend, and verify
+explicit Apply/readback workflows. Resident input, profiles, remaining device
+families and every full-parity row remain part of the 1.0 goal. Protocol analysis
+and software fixtures establish contracts; they do not prove physical support.
 
 ## Acceptance still open
 
