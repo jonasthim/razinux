@@ -1,0 +1,77 @@
+# Implementation evidence index
+
+Use the Razer reference application and drivers to resolve vendor behavior before
+implementing it. Keep recovered static facts, measured behavior, project policy
+and unverified assumptions separate. A decompiled branch, successful callback or
+synthetic fixture is not hardware/firmware or Linux integration acceptance.
+
+This index links implemented boundaries to their supporting artifacts and
+observations. The [compatibility ledger](../parity.md) retains the complete goal,
+including features without an implementation. No Logitech protocol code or
+OpenRazer source is used; shared Ghidra setup is tooling only.
+
+## Current installed native reference
+
+Read-only VM observations at 22:15–22:18 UTC on 2026-12-09 found App Engine file
+version 4.0.896.29. The process's mapping DLL/HID module file paths and the two
+installed driver files match the retained subjects below. The outer ASAR also
+matches the earlier analysis input. This identifies the installed reference,
+not the latest public vendor release or execution of every recovered path.
+
+| Artifact | Version/context | SHA-256 |
+| --- | --- | --- |
+| RazerAppEngine.exe | File/product 4.0.896.29 | `a66a5e3755f4d2520f03e1a63753796cc57f07bacd129e5bec3bec261ae2e447` |
+| resources/app.asar | App Engine package 4.0.896 | `e7a524aca1771251ca4f851441a97cac1c33929891b291ed34deb7adfc1831ec` |
+| mapping_engine.dll | 1.3.17.2 | `c64e539437b50da2b1f2e4155d8cbb0fb1c3e1ebaad894caf509bad97e9857f9` |
+| HID.node | No PE version reported; loaded by that App Engine | `5f185c3c865fb37a8cfb85d52a61704555543d70ea954bead84bbadda66fcfac` |
+| RzCommon.sys | 1.0.0.76 | `64b72ef9ce409bb17d31096c119b68c4a6a02ab35b7535d763157a4e1a587e59` |
+| RzDev_008f.sys | 1.0.0.71 | `6c88125e071a2964680efc333ee6d239951bd9e3cb64123941d5af7fcefccaa3` |
+
+Both driver services were still stopped/manual-start. No driver start, DLL
+export, input injection, USB transfer or setting operation occurred in this
+identity check. File hashes at loaded module paths do not establish whole-memory
+equivalence. The earlier ASAR/unpacked integrity disagreement remains recorded.
+Private `reference-identity/session-1796854490965` retains the probe sources,
+raw observations and independent hash comparisons.
+
+## Vendor-derived boundaries
+
+| Implementation or research boundary | Recovered facts and exact support | Measured behavior | Still unverified |
+| --- | --- | --- | --- |
+| [Protocol classifier](../../crates/razinux-protocol/src/protocol25.rs) | App Engine ASAR above; `protocol25.js`/`protocol25Const.js`, REA `ev_a822a897b86e7683b7a6e2aec40bbcd8e07921184b8f6f765255354def64ab70`; [classification contract](protocol-25.md) | Later Naga diagnostic captures cover their own successful correlated replies | All command/status paths and device families; classifier tests alone prove no device support |
+| [90-byte framing](../../crates/razinux-protocol/src/frame25.rs) and [Naga codecs](../../crates/razinux-protocol/src/naga_pro.rs) | Retained middleware build 2611161215; chunk hash `e7b6477504d0e44b3b4bb3e7fb21c89217c8e754d31edb0c8f3ccff655fd34b1`; module 87969 methods `_createDataSend`, `_calculateChecksum`, `_getTransactionId`; full main/chunk hashes and REA IDs in [protocol provenance](protocol-25.md) | Independent and production-Rust getters on USB 1532:0090, firmware 2.1, mode 0; raw correlation and exact getter scope in [read-state evidence](naga-read-state.md) | Middleware module freshness is separate from the native identity probe. Physical setters, persistence and other firmware/model/transport behavior remain unverified |
+| [HID diagnostic session](../../crates/razinux-platform/src/hid.rs) and [exchange](../../crates/razinux-platform/src/transport25.rs) | HID.node above: send/get registration RVA 0xcc90, handlers 0x7f40/0x7340, queue 0x50e0→0x4800; full canonical IDs in [native transport findings](native-control-boundaries.md) | Actual Linux report prefix/length/transaction matching and selected getter values | Windows transport completion is not a Linux byte-count rule or setting acknowledgement. Parent deadlines, no OUT replay and extra frame validation are deliberate Rust policy |
+| [Normal stage codec](../../crates/razinux-protocol/src/naga_pro/stages.rs) and [raw read state](../../crates/razinux-protocol/src/naga_pro/read_state.rs) | Same pinned middleware; `getDPIStages`/`setDPIStages`, decoders and exact source ranges in [protocol provenance](protocol-25.md) | Five class1 rows, raw IDs 1..5 and zero padding; independent profile-list observation reports5 but returns only ID1 | Setting-driven ID renumbering, missing IDs, sideplate capabilities and stable receiver/child identity are not inferred. Write constructors remain disconnected from physical Apply |
+| Windows control/input driver research | RzCommon/RzDev hashes above; KMDF 1.15 entry/queue/query-interface paths and callback functions indexed in [driver evidence](native-driver-boundaries.md) | Installed file identity, INF bindings and stopped service state | No live cross-driver call or delivered input. Windows UnitId markers are not Linux event codes or USB fields. No Linux driver-equivalence claim |
+| Native storage research versus [Rust persistence](../../crates/razinux-service/src/workspace_repository.rs) | mapping DLL above; export RVA 0x20920→0x2fa0→0xd4b80, [storage boundary](native-control-boundaries.md) | [Owned SDK storage callbacks and separate-process observation](native-storage-runtime.md); separately, actual Rust schema refusal/restart in [key identity evidence](macro-key-identity.md) | Native in-memory storage callbacks do not prove vendor disk persistence or hardware application. SQLite CAS/schema3 is project policy, not a Synapse import format |
+| [Saved macro identity](../../crates/razinux-core/src/workspace/macro_key.rs) and [focused recording](../../crates/razinux-gui/src/macro_editor.rs) | mapping DLL and pinned frontend hashes in [macro contracts](macro-execution-boundaries.md); raw/editor flag conversion and supporting functions in [recorder evidence](native-recorder-runtime.md) | Six native A/main Enter/keypad Enter edges distinguish scan/extended flags. Linux Enter 28/keypad 96 have separate guest observations. Rust namespace/persistence tests preserve those domains | Toolkit labels can omit native distinctions. No Windows VK/scan/flag/HID→Linux conversion is guessed. Other layouts, repeated/overlapping input and global capture integration remain open |
+| Native execution research versus [Rust demo player](../../crates/razinux-core/src/macro_runtime.rs) | mapping DLL above; manager enable/disable, input notification, dispatcher and wait/cleanup functions in [execution findings](native-input-enable-disable.md) | Actual UI-generated macro/shortcut projections and an [input-only activation attempt](native-macro-playback-runtime.md); no successful macro output observed in that attempt | Trigger admission, delivered output, repeat/queue/phased semantics, interruption and release ordering remain unverified. Rust scheduling/cleanup tests establish project behavior, not native conformance |
+
+The middleware references identify the retained artifacts supporting those
+implementations; they do not silently become part of the current native-file
+identity observation. Serial text, cached UI intent and transfer success never
+fill missing physical identity, capabilities or readback.
+
+## Independently implemented Linux and application boundaries
+
+| Source | Evidence | Classification and limit |
+| --- | --- | --- |
+| [Linux output](../../crates/razinux-platform/src/input_output.rs) | Actual UID1000 adapter under Linux 6.18.67 LTS/uinput 5, independent C collector, 43 normal events and abrupt-process cleanup; [complete observation](linux-output-adapter.md) | Measured kernel behavior plus explicit per-job ownership/no-replay policy. Real compositor delivery and native cancellation remain separate |
+| [Linux capture](../../crates/razinux-platform/src/input_capture.rs) | Installed UAPI, independent monotonic-clock baseline, actual Rust/C frame/time comparison and snapshot-queue regression; [capture evidence](linux-input-capture.md) | Linux boundary validated in the owned guest. No host input stream was captured; global source selection/worker integration remains unfinished |
+| [Isolated worker](../../crates/razinux-service/src/isolated_worker.rs), resident service and GUI storage | Controlled ordinary-user child/process/failure tests, private IPC, actual GUI restart and package checks; [runtime workers](../runtime-workers.md) | Project architecture and tested Linux integration; not a reproduction of vendor internals |
+| Demonstration device controls and UI drafts | [Supplied design handoff](../design/HANDOFF.md), labelled mock capabilities, UI tests | Authored demonstration behavior. Native inventory supplies metadata only; unknown physical controls stay unmapped. No Rust physical setting write has occurred |
+
+## Adding a behavior
+
+Record the artifact's version or explicit missing-version observation, SHA-256,
+entry function/source range and canonical evidence ID. Compare the recovered
+contract with direct runtime and, where applicable, hardware/firmware evidence.
+State the exact device, selectors, transport, versions and failure paths tested.
+If they differ, investigate the difference instead of substituting a fixture or
+assuming a callback means application succeeded.
+
+Inspect actual Linux interfaces before making interface fixtures. Label inert
+fault fixtures and independent project validation rules as such. Keep unknown
+vendor behavior disabled or explicitly unfinished; carry it forward in the
+compatibility ledger. Vendor artifacts, proprietary assets, decompiler bodies
+and raw serial-bearing captures remain private.

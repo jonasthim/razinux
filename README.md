@@ -100,6 +100,10 @@ Reference work now retains actual saved-macro and shortcut projections. In its
 first controlled activation attempt, the scratch window received no macro A edges
 after the trigger. Successful native playback remains unverified. [Measured boundaries](docs/research/native-macro-playback-runtime.md)
 
+[Implementation evidence](docs/research/implementation-evidence.md) links source
+boundaries to pinned Razer artifacts, recovered functions, direct observations
+and remaining assumptions. Current installed native hashes have been rechecked.
+
 Development source now includes a [Rust Linux capture transport](docs/research/linux-input-capture.md)
 with kernel monotonic timing, verified against an independent guest observer.
 Global recording and resident playback integration remain in development.

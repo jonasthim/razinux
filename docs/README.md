@@ -11,12 +11,15 @@ source commands.
 | Resident service and discovery | [Isolated device workers](runtime-workers.md) |
 | Desktop development | [UI handoff](design/HANDOFF.md), [implementation status](design/IMPLEMENTATION.md), [1.0 work plan](superpowers/plans/2026-12-08-handoff-to-1.0.md) |
 | Reference and protocol evidence | [Discovery notes](research/2026-12-08-discovery.md), [protocol provenance](research/protocol-25.md), [native decompilation](research/native-control-boundaries.md), [Naga Pro reference](research/naga-pro-reference.md), [measured Naga read state](research/naga-read-state.md) |
+| Implementation provenance | [Artifact/function/runtime evidence index](research/implementation-evidence.md) |
 | Macro and Linux input boundaries | [Recovered macro contracts](research/macro-execution-boundaries.md), [native recorder observations](research/native-recorder-runtime.md), [saved-macro activation observation](research/native-macro-playback-runtime.md), [Rust Linux output adapter](research/linux-output-adapter.md), [isolated kernel observation](research/linux-input-kernel.md), [Windows driver boundaries](research/native-driver-boundaries.md) |
 
 ## Contribution checks
 
-Run the workspace checks before proposing changes. Use software fixtures for
-device behaviour and capture physical acceptance separately. The ordinary Linux
+Run the workspace checks before proposing changes. Resolve vendor behavior from
+pinned REA artifacts and direct observations before deriving fixtures; identify
+synthetic faults and project policy explicitly. Inspect actual Linux interfaces
+before their fixtures, and capture physical acceptance separately. The ordinary Linux
 suite needs Python 3 for controlled subprocess fixtures and `dbus-daemon` for
 private-bus tests; the Arch recipe declares both as check dependencies.
 

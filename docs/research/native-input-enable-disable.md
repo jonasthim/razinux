@@ -58,5 +58,25 @@ closed-provider receipts. Dispatcher evidence is
 timed-wait evidence is
 `ev_2920fdfbf909fb1e2ab02cac24dcedd11a16666bf36f339802fc874a06c2ef93`.
 
+A further current-subject pass resolves factory0x5ec3c: it allocates an executor,
+invokes the known constructor, pools its pointer and returns it. Caller0xa9240
+passes that pointer into execution and active-container insertion helpers.
+The exact manager-node field binding remains behind those insertion helpers.
+Assembly retains the incoming manager pointer for the factory call; a decompiler
+displayed zero there, so the pseudocode argument was not adopted as a fact.
+One traced cleanup branch, when executor+0x70 is null, reaches
+0x127c40→0x1312da→0x126b5e→queued0x126cb0, then an unrecovered continuation
+0x127170 or0x12f4ce. This still establishes neither
+delivered releases nor completed cancellation.
+
+Private session `native-decompilation/session-1796854629276` retains eight
+canonical records over six new procedures, independent source-range hashes,
+assembly corroboration and provider closure. Construction evidence is
+`ev_d29faa66dc2dccab8fb70d24a603d66efd73c7b1485d79bac6747854dda088c4`;
+cleanup evidence is
+`ev_edeb5569df9552d5acdc0cac9e8b27339c2d28658fd228e871845c198fa6cb48`.
+The [implementation evidence index](implementation-evidence.md) records the
+fresh installed app/driver hash comparison and separates the remaining claims.
+
 See the [actual activation attempt](native-macro-playback-runtime.md) and
 [remaining compatibility work](../parity.md).

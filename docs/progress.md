@@ -27,6 +27,13 @@ registry entry is published. [Release evidence](releases.md#published-installer-
 
 ## Recent implementation and remaining work
 
+A read-only reference recheck on 2026-12-09 matched the installed App Engine
+4.0.896.29 ASAR, loaded mapping/HID module file hashes and stopped RzCommon/
+RzDev_008f drivers to the retained analysis subjects. Further REA work traces
+executor construction and queued cleanup, without claiming completed releases.
+The [implementation evidence index](research/implementation-evidence.md) now
+separates recovered facts, measured behavior, project policy and remaining gaps.
+
 Development source now saves distinct Linux codes, focused physical/logical
 labels and aggregate modifiers, retaining each namespace through recording,
 editing, held-state ownership and persistence. Private schema3 deliberately
