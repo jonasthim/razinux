@@ -175,3 +175,6 @@ The desktop launches the sibling ordinary-user `razinux service run` executable 
 Native tests cover the actual CLI process, shipped constructor and close/reopen paths, a persistent unchanged service instance after window close, stale writers, wrong-directory rejection, helper failure, state moves/database replacement and a proxy that drops a successful commit acknowledgement. Device operations still use DemoBackend. This milestone does not complete real USB control, global input, foreground switching, startup/tray, vendor conformance or any other remaining full-parity row.
 
 The demonstration Settings service badge now names the pending device runtime explicitly. It does not conflate that missing integration with the working resident workspace persistence service. Setup reports preserve demonstration provenance.
+
+
+Development native inventory connection: normal GUI startup now uses a cached background service client and an empty new workspace; `--demo` retains the labelled handoff workflows. Home displays reported HID interfaces, unknown products/transports and pending/empty/error/disabled/cached states without inventing physical identity, capabilities or Configure actions. No physical settings writes or input-runtime acceptance are implied. Task12 and the complete 1.0 ledger remain open.

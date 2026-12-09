@@ -31,6 +31,7 @@ impl Fixture {
             runtime: self.root.clone(),
             state: self.root.join("state"),
             executable: "/nonexistent/not-used-when-connected".into(),
+            devices: false,
         }
     }
 }
@@ -162,6 +163,7 @@ fn helper_startup_failure_is_bounded_and_preserves_existing_data() {
             runtime,
             state,
             executable: helper,
+            devices: false,
         },
         Workspace::default(),
     )

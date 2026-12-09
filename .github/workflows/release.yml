@@ -36,7 +36,8 @@ jobs:
           assert sys.argv[2] == 'v' + version == 'v' + manifest['version']
           assert version.startswith('0.') and '-' in version
           assert manifest['full_synapse_compatibility'] is False
-          assert manifest['gui_backend'] == 'demonstration'
+          assert manifest['gui_backend'] == 'native-interface-inventory'
+          assert manifest['demo_backend_available'] is True
           assert manifest['hardware_settings_writes'] is False
           assert manifest['target'] == 'x86_64-unknown-linux-gnu'
           PY

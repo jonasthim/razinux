@@ -71,7 +71,18 @@ pub struct SetupReport {
     pub demonstration: bool,
     pub checks: Vec<SetupCheck>,
 }
+#[derive(Debug, Clone, PartialEq)]
+pub enum RescanOutcome {
+    Complete(Vec<Device>),
+    Queued,
+}
 pub trait DeviceBackend {
+    /// Poll cached background work only; never perform transport IO in a UI frame.
+    fn poll(&mut self) {}
+    /// Reported interfaces are distinct from resolved physical devices.
+    fn inventory(&self) -> Option<&crate::inventory::InventoryView> {
+        None
+    }
     fn capture_available(&self, _device: DeviceId) -> bool {
         false
     }
@@ -99,8 +110,8 @@ pub trait DeviceBackend {
     fn catalogue(&self) -> crate::catalogue::Catalogue {
         crate::catalogue::Catalogue::default()
     }
-    fn rescan(&mut self) -> Result<Vec<Device>, BackendError> {
-        Ok(self.devices())
+    fn rescan(&mut self) -> Result<RescanOutcome, BackendError> {
+        Ok(RescanOutcome::Complete(self.devices()))
     }
     fn setup_checks(&mut self) -> Result<SetupReport, BackendError> {
         Ok(SetupReport::default())

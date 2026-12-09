@@ -16,4 +16,5 @@ pub mod preferences;
 
 pub mod search;
 
+pub mod native_backend;
 pub mod workspace_connection;

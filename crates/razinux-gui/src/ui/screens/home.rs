@@ -2,6 +2,7 @@
 use eframe::Storage;
 use razinux_core::{backend::*, device::*, settings::*};
 const VIEW_KEY: &str = "razinux.home.view";
+pub mod native;
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum HomeView {
     #[default]

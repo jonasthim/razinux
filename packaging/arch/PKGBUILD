@@ -2,7 +2,7 @@
 pkgname=razinux-git
 pkgver=0.1.0alpha.3.r0
 pkgrel=1
-pkgdesc='Independent Rust configuration app for Razer peripherals (development demo)'
+pkgdesc='Independent Rust configuration app for Razer peripherals (development preview)'
 arch=('x86_64')
 url='https://github.com/jonasthim/razinux'
 license=('MIT')

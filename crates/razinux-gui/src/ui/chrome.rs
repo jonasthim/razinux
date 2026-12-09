@@ -22,6 +22,7 @@ pub fn title(
     profiles: &[SavedProfile],
     active: Option<razinux_core::ProfileId>,
     search_enabled: bool,
+    inventory: Option<&razinux_core::inventory::InventoryView>,
 ) -> Action {
     let rect = Rect::from_min_size(window.min, Vec2::new(window.width(), theme::TITLE_BAR));
     let p = ui.painter();
@@ -194,7 +195,13 @@ pub fn title(
             rect.center().y,
         ),
         s::STATUS_DOT / 2.,
-        theme::CAUTION,
+        if inventory
+            .is_some_and(|v| v.status.phase == razinux_core::inventory::InventoryPhase::Ready)
+        {
+            theme::OK
+        } else {
+            theme::CAUTION
+        },
     );
     w::text(
         ui,
@@ -202,7 +209,11 @@ pub fn title(
             status_x + s::TITLE_RIGHT + s::STATUS_DOT + s::STATUS_DOT_GAP,
             rect.center().y - FontRole::Hint.size() / 2.,
         ),
-        "Demo",
+        if inventory.is_some() {
+            "Inventory"
+        } else {
+            "Demo"
+        },
         FontRole::Hint,
         theme::MUTED,
     );
@@ -214,7 +225,11 @@ pub fn title(
         Id::unique("backend-status"),
         Sense::hover(),
     )
-    .on_hover_text("Demonstration data; no daemon or device is connected");
+    .on_hover_text(if let Some(view) = inventory {
+        format!("Native interface inventory: {:?}. Metadata does not establish physical device control support.", view.status.phase)
+    } else {
+        "Demonstration devices; physical device controls are not connected".into()
+    });
     action
 }
 pub fn rail(ui: &Ui, window: Rect, route: Route) -> Option<Route> {

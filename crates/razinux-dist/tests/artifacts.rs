@@ -150,9 +150,11 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
         serde_json::from_slice(&fs::read(root.join("release.json")).unwrap()).unwrap();
     assert_eq!(manifest["full_synapse_compatibility"], false);
     assert_eq!(manifest["revision"], config.revision);
-    assert_eq!(manifest["gui_backend"], "demonstration");
+    assert_eq!(manifest["gui_backend"], "native-interface-inventory");
+    assert_eq!(manifest["demo_backend_available"], true);
     let implemented = manifest["implemented"].as_array().unwrap();
     for workflow in [
+        "Native cached interface inventory and isolated resident metadata monitoring",
         "Mouse configuration demonstration",
         "Keyboard configuration demonstration",
         "Headset lighting and unmapped audio demonstration",

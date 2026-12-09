@@ -64,9 +64,9 @@ pub(super) fn show(ui: &mut Ui, daemon: Rect, id: Id, data: &Data<'_>, actions: 
                     match status(data, SetupKind::SessionService) {
                         Some(CheckState::Done) => {
                             if i == 0 {
-                                "Set up"
+                                "Connected"
                             } else {
-                                "Status not reported"
+                                "Running"
                             }
                         }
                         Some(CheckState::Needed) => "Needs setup",

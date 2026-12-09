@@ -25,6 +25,8 @@ pub struct ServiceConfig {
     pub runtime: PathBuf,
     pub state: PathBuf,
     pub executable: PathBuf,
+    /// Explicit in fixtures: false never starts native metadata discovery.
+    pub devices: bool,
 }
 impl ServiceConfig {
     pub fn desktop() -> Result<Self, String> {
@@ -42,6 +44,7 @@ impl ServiceConfig {
             runtime,
             state,
             executable,
+            devices: true,
         })
     }
     fn verify(

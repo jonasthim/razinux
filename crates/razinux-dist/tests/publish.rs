@@ -30,7 +30,7 @@ elif args[:2]==['run','download']:
     if args[args.index('--name')+1]!='razinux-linux-x86_64-1':
         print('attempt was never verified successful',file=sys.stderr);sys.exit(55)
     root=pathlib.Path(args[args.index('--dir')+1]);root.mkdir()
-    body=json.dumps({'revision':'a'*40,'version':os.environ['FIXTURE_VERSION'],'full_synapse_compatibility':False,'gui_backend':'demonstration','hardware_settings_writes':False,'target':'x86_64-unknown-linux-gnu'}).encode()
+    body=json.dumps({'revision':'a'*40,'version':os.environ['FIXTURE_VERSION'],'full_synapse_compatibility':False,'gui_backend':'native-interface-inventory','demo_backend_available':True,'hardware_settings_writes':False,'target':'x86_64-unknown-linux-gnu'}).encode()
     (root/'release.json').write_bytes(body)
     (root/'SHA256SUMS').write_text(hashlib.sha256(body).hexdigest()+'  release.json\n')
 else:

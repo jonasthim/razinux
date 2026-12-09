@@ -2,9 +2,11 @@
 
 ## Unreleased
 
-- Opt-in resident metadata monitoring (`service run --devices native`), with cached observations, refresh status and paged `service inventory`/`service rescan` commands. Failed discovery retains the previous observation and reports unavailable; an empty successful scan remains distinct. Discovery stays outside IPC threads in guarded workers. The default service mode remains `off` while the GUI backend connection is in development.
+- The ordinary desktop entry point now shows cached native interface inventory. Background IPC keeps discovery off GUI frames, failed observations remain visibly unavailable, and raw interfaces never become fabricated configurable devices. A new workspace starts empty. `--demo` preserves labelled sample controls; `--smoke-test` remains isolated without persistence or hardware. Native startup explicitly enables the service monitor. Packaging provenance distinguishes native inventory from the available demonstration mode.
 
-- Razer HID metadata discovery now runs through the guarded worker too. A validated frozen document streams in bounded chunks with snapshot identity, ordering, expiry and a total capture deadline. Invalid or incomplete collections are rejected without truncation; metadata mode never opens a control session. The native GUI/backend connection is the next integration step.
+- Opt-in resident metadata monitoring (`service run --devices native`), with cached observations, refresh status and paged `service inventory`/`service rescan` commands. Failed discovery retains the previous observation and reports unavailable; an empty successful scan remains distinct. Discovery stays outside IPC threads in guarded workers. The CLI service default remains `off`; the native GUI explicitly enables monitoring.
+
+- Razer HID metadata discovery now runs through the guarded worker too. A validated frozen document streams in bounded chunks with snapshot identity, ordering, expiry and a total capture deadline. Invalid or incomplete collections are rejected without truncation; metadata mode never opens a control session. Physical-device identity and settings controls remain later integration steps.
 
 - The Naga getter diagnostic now uses a fixed isolated child for USB open/query IO. Typed messages admit only the existing getters, pin the selected node/sysfs generation and correlate each response. Two-second operations, parent-death termination, root refusal and no replay bound failures without adding settings writes. Native software tests exercise initialization/state validation and the actual internal process without opening hardware.
 

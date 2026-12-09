@@ -1,6 +1,6 @@
-# Razinux resident workspace preview
+# Razinux native inventory preview
 
-This prerelease contains a Rust desktop demonstration and limited real device diagnostics. **Full Synapse compatibility is unfinished.** The GUI shows fictional sample devices. Home, mouse, keyboard, headset, profile and macro workflows run against demonstration data; the GUI does not write hardware settings.
+This development build opens a cached native Razer HID interface inventory and preserves workspace intent through a resident Rust service. **Full Synapse compatibility is unfinished.** Reported interfaces do not yet establish physical/receiver-child identity or mapped controls. `--demo` opens the labelled sample mouse, keyboard and headset workflows. Neither mode writes hardware settings. The published alpha.5 release predates native GUI inventory and opens demonstration devices by default.
 
 ## Run
 
@@ -10,12 +10,13 @@ From the extracted portable archive:
 
 ```sh
 ./bin/razinux-gui
+./bin/razinux-gui --demo
 ./bin/razinux --help
 ```
 
-From a native package, launch `razinux-gui` from the application menu or terminal. Run it as your ordinary desktop user. The Home Tile/List choice and explicitly saved profiles/macros persist locally. Saved workspace intent lives under `$XDG_STATE_HOME/razinux/workspace.sqlite3`, or `~/.local/state/razinux/workspace.sqlite3` when unset. Unknown or unreadable data is preserved with an explicit error. Setup checks are explicitly demonstration results and do not inspect the host.
+From a native package, launch `razinux-gui` from the application menu or terminal. Run it as your ordinary desktop user. Explicitly saved profiles/macros persist locally; Tile/List is a demonstration view preference. Saved workspace intent lives under `$XDG_STATE_HOME/razinux/workspace.sqlite3`, or `~/.local/state/razinux/workspace.sqlite3` when unset. Unknown or unreadable data is preserved with an explicit error. Native Setup reports cached service connectivity; metadata does not verify control-interface permissions. Demo Setup results remain labelled samples. A new native workspace starts empty. Existing stored profile intent is preserved.
 
-The desktop starts the sibling `bin/razinux` session helper when necessary, verifies its private endpoint and workspace identity, and leaves it running after window close. Keep the bundled binaries together. `./bin/razinux service status` and `./bin/razinux service stop` inspect or stop this persistence service in your user session; they do not enable physical controls. Restart an older development service explicitly after upgrading; pre-1.0 IPC has no compatibility adapter.
+The desktop starts the sibling `bin/razinux` session helper when necessary, verifies its private endpoint and workspace identity, and leaves it running after window close. Keep the bundled binaries together. `./bin/razinux service status` and `./bin/razinux service stop` inspect or stop this service in your user session; they do not enable physical controls. Native startup enables isolated metadata monitoring; `service inventory` reads the cached observation and `service rescan` queues discovery. Failed discovery retains the previous observation with an error. If a protocol-compatible storage-only service is already running, stop it before reopening the native GUI. Restart an older development service explicitly after upgrading; pre-1.0 IPC has no compatibility adapter.
 
 ## Install
 
@@ -27,7 +28,7 @@ A portable user installation uses that trusted native helper:
 sh packaging/install.sh
 ```
 
-It installs under `~/.local` and requests normal administrator authentication only for the fixed system-access helper. A native package must establish that helper first. Direct archive execution is available for the demonstration. These development packages are unsigned; verify the published SHA-256 sums before installation.
+It installs under `~/.local` and requests normal administrator authentication only for the fixed system-access helper. A native package must establish that helper first. Direct archive execution is available without installation; device-node permission failures remain explicit. These development packages are unsigned; verify the published SHA-256 sums before installation.
 
 ## Diagnostics and limits
 

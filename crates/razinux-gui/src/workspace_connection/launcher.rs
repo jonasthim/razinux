@@ -62,6 +62,7 @@ fn spawn_child(config: &ServiceConfig) -> io::Result<Child> {
             .arg(&config.runtime)
             .arg("--state-dir")
             .arg(&config.state)
+            .args(["--devices", if config.devices { "native" } else { "off" }])
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::piped())
@@ -174,6 +175,7 @@ mod tests {
             runtime: root.clone(),
             state: root.clone(),
             executable: helper,
+            devices: false,
         })
         .unwrap();
         startup.cancel();
@@ -199,6 +201,7 @@ mod tests {
             runtime: root.clone(),
             state: root.clone(),
             executable: helper,
+            devices: false,
         })
         .unwrap();
         assert!(child.wait().unwrap().success());

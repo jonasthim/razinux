@@ -58,6 +58,12 @@ impl DesktopApp {
             fallback_profile: Some(backend.active_profile),
             app_switching: true,
         };
+        Self::with_workspace(Box::new(backend), workspace)
+    }
+    pub fn native(backend: Box<dyn DeviceBackend>) -> Self {
+        Self::with_workspace(backend, Workspace::default())
+    }
+    fn with_workspace(backend: Box<dyn DeviceBackend>, workspace: Workspace) -> Self {
         Self {
             search_pages: Default::default(),
             settings_pages: Default::default(),
@@ -80,7 +86,7 @@ impl DesktopApp {
             mouse_pages: BTreeMap::new(),
             headset_pages: BTreeMap::new(),
             keyboard_pages: BTreeMap::new(),
-            backend: Box::new(backend),
+            backend,
             workspace,
             route: Route::Page(RailPage::Gear),
             drafts: BTreeMap::new(),
@@ -111,7 +117,12 @@ impl DesktopApp {
             HomeAction::CheckAgain => self.home.setup = Some(self.backend.setup_checks()),
             HomeAction::Rescan => {
                 let (kind, title, message) = match self.backend.rescan() {
-                    Ok(devices) => (
+                    Ok(RescanOutcome::Queued) => (
+                        NoticeKind::Information,
+                        "Refresh queued",
+                        "Waiting for the service inventory observation".into(),
+                    ),
+                    Ok(RescanOutcome::Complete(devices)) => (
                         NoticeKind::Information,
                         "Scan complete",
                         format!(
@@ -337,6 +348,11 @@ impl DesktopApp {
         }
     }
     pub fn show(&mut self, ui: &mut eframe::egui::Ui) {
+        self.backend.poll();
+        if self.backend.inventory().is_some() {
+            ui.ctx()
+                .request_repaint_after(std::time::Duration::from_millis(100));
+        }
         theme::apply_accent(ui.ctx(), self.preferences.accent());
         self.poll_workspace();
         self.poll_profile_page();
@@ -384,6 +400,7 @@ impl DesktopApp {
             &self.workspace.profiles,
             self.workspace.active_profile,
             self.can_open_search(),
+            self.backend.inventory(),
         );
         if let Some(profile) = action.profile
             && let Err(error) = self.activate_profile(profile)
@@ -447,7 +464,11 @@ impl DesktopApp {
                     .iter()
                     .find(|p| Some(p.id) == self.workspace.active_profile)
                     .map_or("No profile", |p| p.name.as_str());
-                crate::ui::screens::home::show(ui, content, &mut self.home.view, &gear, profile)
+                if let Some(inventory) = self.backend.inventory() {
+                    crate::ui::screens::home::native::show(ui, content, inventory, profile)
+                } else {
+                    crate::ui::screens::home::show(ui, content, &mut self.home.view, &gear, profile)
+                }
             }
             Route::Page(RailPage::Settings) => {
                 let devices = self.backend.devices();
