@@ -62,6 +62,24 @@ pub fn show(ui: &mut Ui, rect: Rect, data: &PageData<'_>) -> Vec<PageAction> {
             ("Layout", settings.layout.clone()),
             ("Polling rate", format!("{} Hz", settings.polling_hz)),
         ]
+    } else if d.kind == DeviceKind::Headset {
+        vec![
+            ("Model", d.model.clone()),
+            ("Connection", connection.into()),
+            (
+                "Firmware",
+                d.firmware.clone().unwrap_or_else(|| "Unknown".into()),
+            ),
+            ("Lighting zones", d.limits.zones.len().to_string()),
+            (
+                "On-board slots",
+                if d.limits.onboard_slots == 0 {
+                    "—".into()
+                } else {
+                    format!("{} total · usage unknown", d.limits.onboard_slots)
+                },
+            ),
+        ]
     } else {
         vec![
             ("Model", d.model.clone()),
@@ -178,6 +196,12 @@ pub fn show(ui: &mut Ui, rect: Rect, data: &PageData<'_>) -> Vec<PageAction> {
                 "Reset…",
             ),
         ]
+    } else if d.kind != DeviceKind::Mouse {
+        vec![(
+            "Reset device",
+            "Returns device settings to factory defaults.",
+            "Reset…",
+        )]
     } else {
         vec![
             (
@@ -387,7 +411,17 @@ pub fn disconnected(ui: &mut Ui, content: Rect, data: &PageData<'_>) -> Vec<Page
     );
     let body = w::centred_wrapped_galley(
         ui,
-        "Switch the device on or plug in its dongle. Your settings stay saved in the profile. Apply them when the device is connected.",
+        match d.connection {
+            Connection::Usb => {
+                "Plug in the device's USB cable. Your settings stay saved in the profile. Apply them when the device is connected."
+            }
+            Connection::Dongle => {
+                "Switch the device on or plug in its dongle. Your settings stay saved in the profile. Apply them when the device is connected."
+            }
+            Connection::Bluetooth => {
+                "Switch the device on and connect it through Bluetooth. Your settings stay saved in the profile. Apply them when the device is connected."
+            }
+        },
         FontRole::Body,
         theme::MUTED,
         text.width(),
@@ -429,15 +463,33 @@ pub fn disconnected(ui: &mut Ui, content: Rect, data: &PageData<'_>) -> Vec<Page
     }
     actions
 }
-pub fn not_mapped(ui: &mut Ui, rect: Rect, data: &PageData<'_>, title: &str) -> Vec<PageAction> {
+pub fn not_mapped(
+    ui: &mut Ui,
+    rect: Rect,
+    data: &PageData<'_>,
+    title: &str,
+    capability: Capability,
+) -> Vec<PageAction> {
     let id = Id::unique(("not-mapped", data.device.id));
+    let gap = data.device.gaps.get(&capability);
     header(
         ui,
         rect,
         id,
         title,
-        "These settings are not mapped yet.",
+        gap.map_or("These settings are not mapped yet.", |g| {
+            g.description.as_str()
+        }),
         !data.device.connected,
+    );
+    let status = "Not mapped yet";
+    let bw = w::galley(ui, status, FontRole::Badge, theme::TEXT).size().x + m::BADGE_PAD_X * 2.;
+    w::badge_at(
+        ui,
+        id.with("status"),
+        Pos2::new(rect.right() - bw, rect.top() + m::CARD_PADDING),
+        status,
+        w::BadgeKind::Caution,
     );
     let y = rect.top() + p::HEADER_HEIGHT;
     let right = rect.right() - t::HELP_WIDTH;
@@ -454,15 +506,89 @@ pub fn not_mapped(ui: &mut Ui, rect: Rect, data: &PageData<'_>, title: &str) -> 
         "What is missing",
         FontRole::SectionHeading,
     );
-    scope(
-        ui,
-        Rect::from_min_max(
-            inner.min + Vec2::new(s::ZERO, p::CONTROL_LABEL_GAP),
-            inner.max,
-        ),
-        id.with("missing-row"),
-        |ui| w::key_value(ui, title, "Not mapped yet"),
+    let rows = Rect::from_min_max(
+        inner.min + Vec2::new(s::ZERO, p::INFO_HEADING_HEIGHT),
+        inner.max,
     );
+    scope(ui, rows, id.with("missing-rows"), |ui| {
+        eframe::egui::ScrollArea::vertical()
+            .id_salt(id.with("feature-scroll"))
+            .show(ui, |ui| {
+                if let Some(gap) = gap {
+                    for (i, feature) in gap.features.iter().enumerate() {
+                        let (r, _) = ui.allocate_exact_size(
+                            Vec2::new(rows.width(), m::KEY_VALUE_HEIGHT),
+                            eframe::egui::Sense::hover(),
+                        );
+                        ui.painter().line_segment(
+                            [r.left_top(), r.right_top()],
+                            eframe::egui::Stroke::new(m::HAIRLINE, theme::LINE),
+                        );
+                        label(
+                            ui,
+                            id.with(("feature", i)),
+                            r.min + Vec2::new(s::ZERO, m::CARD_GAP),
+                            &feature.label,
+                            FontRole::BodyStrong,
+                        );
+                        let text = match feature.state {
+                            GapState::NoProtocolData => "No protocol data yet",
+                            GapState::ObservedNotDecoded if gap.demonstration => {
+                                "Sample capture, not decoded"
+                            }
+                            GapState::ObservedNotDecoded => "Seen in captures, not decoded",
+                            GapState::NotYet => "Not mapped yet",
+                        };
+                        if feature.state == GapState::ObservedNotDecoded {
+                            let width = w::galley(ui, text, FontRole::Badge, theme::CAUTION)
+                                .size()
+                                .x
+                                + m::BADGE_PAD_X * 2.;
+                            w::badge_at(
+                                ui,
+                                id.with(("feature-state", i)),
+                                Pos2::new(
+                                    r.right() - width,
+                                    r.center().y - theme::metrics::BADGE_HEIGHT / 2.,
+                                ),
+                                text,
+                                w::BadgeKind::Caution,
+                            );
+                        } else {
+                            let g = w::galley(ui, text, FontRole::Hint, theme::MUTED);
+                            w::accessible_galley(
+                                ui,
+                                id.with(("feature-state", i)),
+                                Pos2::new(r.right() - g.size().x, r.top() + m::CARD_GAP),
+                                g,
+                                theme::MUTED,
+                            );
+                        }
+                    }
+                    if let Some(text) = &gap.still_works {
+                        let g =
+                            w::wrapped_galley(ui, text, FontRole::Hint, theme::MUTED, rows.width());
+                        let (r, _) = ui.allocate_exact_size(
+                            Vec2::new(rows.width(), g.size().y + m::CARD_GAP),
+                            eframe::egui::Sense::hover(),
+                        );
+                        ui.painter().line_segment(
+                            [r.left_top(), r.right_top()],
+                            eframe::egui::Stroke::new(m::HAIRLINE, theme::LINE),
+                        );
+                        w::accessible_galley(
+                            ui,
+                            id.with("still-works"),
+                            r.min + Vec2::new(s::ZERO, m::CARD_GAP),
+                            g,
+                            theme::MUTED,
+                        );
+                    }
+                } else {
+                    w::key_value(ui, title, "Not mapped yet");
+                }
+            });
+    });
     let help = Rect::from_min_size(
         Pos2::new(right, y),
         Vec2::new(t::HELP_WIDTH, t::HELP_HEIGHT),
@@ -492,6 +618,7 @@ pub fn not_mapped(ui: &mut Ui, rect: Rect, data: &PageData<'_>, title: &str) -> 
             theme::CONTROL_HEIGHT,
         ),
     );
+    let mut actions = vec![];
     if w::button(
         ui,
         id.with("capture"),
@@ -502,8 +629,26 @@ pub fn not_mapped(ui: &mut Ui, rect: Rect, data: &PageData<'_>, title: &str) -> 
     )
     .clicked()
     {
-        vec![PageAction::Capture]
-    } else {
-        vec![]
+        actions.push(PageAction::Capture);
     }
+    let catalogue = Rect::from_min_size(
+        b.right_top() + Vec2::new(m::CARD_GAP, s::ZERO),
+        Vec2::new(
+            w::button_width(ui, "Supported devices"),
+            theme::CONTROL_HEIGHT,
+        ),
+    );
+    if w::button(
+        ui,
+        id.with("catalogue"),
+        catalogue,
+        "Supported devices",
+        w::ButtonKind::Ghost,
+        true,
+    )
+    .clicked()
+    {
+        actions.push(PageAction::Catalogue);
+    }
+    actions
 }

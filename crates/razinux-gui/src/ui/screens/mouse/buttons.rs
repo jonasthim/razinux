@@ -41,13 +41,13 @@ pub(super) fn buttons(
     rect: Rect,
     data: &PageData<'_>,
     settings: &MouseSettings,
-    state: &mut PageState,
+    state: &mut DevicePageState,
 ) -> Vec<PageAction> {
     let d = data.device;
     let id = Id::unique(("mouse-buttons", d.id));
     let mut actions = vec![];
     if !mapped(d, Capability::Buttons) {
-        return super::super::device::not_mapped(ui, rect, data, "Buttons");
+        return super::super::device::not_mapped(ui, rect, data, "Buttons", Capability::Buttons);
     }
     header(
         ui,

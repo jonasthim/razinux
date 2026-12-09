@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Headset overview, zone lighting and hardware information, with a metadata-driven unmapped-feature view. Capture examples are explicitly labelled as sample data; audio controls remain unavailable. Headset editing follows the same draft, preview-restoration and offline-save behaviour as mouse and keyboard editing.
+
 - All four keyboard pages against demonstration data: configured per-key colours, layer editing and drag selection, base/Fn remaps, reset and advertised layout/polling choices. Keyboard editing preserves the existing draft and lighting-preview lifecycle.
 - Lighting artwork now follows enabled layers and renders Off as dark rather than the stored colour.
 

@@ -11,7 +11,7 @@ pub(super) fn show(
     let id = Id::unique(("keyboard-lighting", d.id));
     let mut actions = vec![];
     if !mapped(d, Capability::Lighting) {
-        return super::super::device::not_mapped(ui, rect, data, "Lighting");
+        return super::super::device::not_mapped(ui, rect, data, "Lighting", Capability::Lighting);
     }
     header(
         ui,

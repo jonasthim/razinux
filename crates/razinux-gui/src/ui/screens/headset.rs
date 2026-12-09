@@ -1,0 +1,231 @@
+//! Headset pages use capability metadata and the common draft/preview path.
+use super::common::*;
+use crate::ui::{
+    art,
+    icons::Icon,
+    state::{DeviceSection, sections},
+    theme::{self, FontRole, headset as h, metrics as m, mouse as p, shell as s},
+    widgets as w,
+};
+use eframe::egui::{Id, Pos2, Rect, Ui, Vec2};
+use razinux_core::{device::*, settings::*};
+
+pub fn show(
+    ui: &mut Ui,
+    content: Rect,
+    data: &PageData<'_>,
+    section: DeviceSection,
+    state: &mut DevicePageState,
+) -> Vec<PageAction> {
+    if !data.device.connected && !state.edit_saved {
+        return super::device::disconnected(ui, content, data);
+    }
+    if !matches!(data.settings, DeviceSettings::Headset(_)) {
+        return vec![];
+    }
+    let rect = body_rect(content);
+    match section {
+        DeviceSection::Overview => overview(ui, rect, data),
+        DeviceSection::Lighting => super::lighting::show(ui, rect, data, state),
+        DeviceSection::Audio => {
+            super::device::not_mapped(ui, rect, data, "Audio", Capability::Audio)
+        }
+        DeviceSection::Device => super::device::show(ui, rect, data),
+        _ => vec![],
+    }
+}
+fn overview(ui: &mut Ui, rect: Rect, data: &PageData<'_>) -> Vec<PageAction> {
+    let d = data.device;
+    let id = Id::unique(("headset-overview", d.id));
+    header(ui, rect, id, &d.model, connection(d), !d.connected);
+    let (status, kind) = support(d);
+    let width = w::galley(ui, status, FontRole::Badge, theme::TEXT).size().x + m::BADGE_PAD_X * 2.;
+    w::badge_at(
+        ui,
+        id.with("support"),
+        Pos2::new(rect.right() - width, rect.top() + m::CARD_PADDING),
+        status,
+        kind,
+    );
+    let top = rect.top() + p::HEADER_HEIGHT;
+    let right = rect.right() - p::OVERVIEW_RIGHT;
+    let stage = Rect::from_min_size(
+        Pos2::new(rect.left(), top),
+        Vec2::new(right - rect.left() - theme::GAP, m::DEVICE_STAGE_HEIGHT),
+    );
+    w::stage_at(ui, stage, theme::RADIUS_STAGE, theme::BASE);
+    art::paint(
+        ui,
+        id.with("art"),
+        Rect::from_center_size(
+            stage.center() - Vec2::new(s::ZERO, m::CARD_GAP),
+            h::ART_OVERVIEW.into(),
+        ),
+        d.kind,
+        colour(data.settings),
+    );
+    w::label_center(
+        ui,
+        id.with("profile"),
+        stage.center() + Vec2::new(s::ZERO, h::ART_PROFILE_Y),
+        &format!("PROFILE · {}", data.profile),
+        FontRole::Caps,
+        theme::FAINT,
+    );
+    let lighting = data.settings.lighting();
+    let value: String = match lighting.zones.first() {
+        Some(zone)
+            if lighting.zones.iter().all(|z| {
+                z.effect == zone.effect
+                    && z.color == zone.color
+                    && z.brightness_pct == zone.brightness_pct
+            }) =>
+        {
+            if zone.effect == Effect::Static
+                && zone.color == [theme::TEXT.r(), theme::TEXT.g(), theme::TEXT.b()]
+            {
+                "Static white".into()
+            } else {
+                super::home::effect_label(zone.effect).into()
+            }
+        }
+        Some(_) => "Different effects per zone".into(),
+        None => "No configured lighting".into(),
+    };
+    let zone_names = d
+        .limits
+        .zones
+        .iter()
+        .map(|z| z.label.as_str())
+        .collect::<Vec<_>>()
+        .join(" and ");
+    let audio_gap = d.gaps.get(&Capability::Audio);
+    let cards: [(DeviceSection, Capability, String, String); 2] = [
+        (
+            DeviceSection::Lighting,
+            Capability::Lighting,
+            value,
+            zone_names,
+        ),
+        (
+            DeviceSection::Audio,
+            Capability::Audio,
+            audio_gap
+                .map_or("Not mapped yet", |g| g.summary.as_str())
+                .into(),
+            audio_gap
+                .map_or("Device-specific audio settings are not mapped yet.", |g| {
+                    g.overview_hint.as_str()
+                })
+                .into(),
+        ),
+    ];
+    let mut actions = vec![];
+    let mut y = top;
+    for (section, cap, value, sub) in cards {
+        if !sections(d).contains(&section) {
+            continue;
+        }
+        let r = Rect::from_min_size(
+            Pos2::new(right, y),
+            Vec2::new(p::OVERVIEW_RIGHT, p::OVERVIEW_CARD),
+        );
+        panel(ui, r);
+        let response = w::interaction(
+            ui,
+            Id::unique(("headset-open", d.id, section.label())),
+            r,
+            section.label(),
+            true,
+        );
+        let pos = r.min + Vec2::new(m::CARD_PADDING, p::CARD_PAD_Y);
+        w::label_at(
+            ui,
+            id.with((section.label(), "cap")),
+            pos,
+            &if mapped(d, cap) {
+                section.label().to_uppercase()
+            } else {
+                format!("{} · NOT MAPPED YET", section.label().to_uppercase())
+            },
+            FontRole::Caps,
+            if mapped(d, cap) {
+                theme::FAINT
+            } else {
+                theme::CAUTION
+            },
+        );
+        Icon::Right.paint(
+            ui,
+            Rect::from_min_size(
+                Pos2::new(r.right() - m::CARD_PADDING - m::BUTTON_PAD_X, pos.y),
+                Vec2::splat(m::BUTTON_PAD_X),
+            ),
+            theme::FAINT,
+        );
+        label(
+            ui,
+            id.with((section.label(), "value")),
+            pos + Vec2::new(s::ZERO, p::CARD_VALUE_Y),
+            &value,
+            FontRole::OverviewValue,
+        );
+        hint(
+            ui,
+            id.with((section.label(), "hint")),
+            pos + Vec2::new(s::ZERO, p::CARD_HINT_Y),
+            &sub,
+        );
+        if response.clicked() {
+            actions.push(PageAction::Open(section));
+        }
+        y += p::OVERVIEW_CARD + m::CARD_GAP;
+    }
+    if audio_gap.is_some() && !mapped(d, Capability::Audio) {
+        let r = Rect::from_min_size(
+            Pos2::new(right, y),
+            Vec2::new(p::OVERVIEW_RIGHT, h::HELP_CARD_HEIGHT),
+        );
+        panel(ui, r);
+        w::label_at(
+            ui,
+            id.with("help-title"),
+            r.min + Vec2::new(m::CARD_PADDING, p::CARD_PAD_Y),
+            "HELP FINISH THIS HEADSET",
+            FontRole::Caps,
+            theme::FAINT,
+        );
+        paragraph(
+            ui,
+            id.with("help-body"),
+            Rect::from_min_max(
+                r.min + Vec2::new(m::CARD_PADDING, h::HELP_BODY_Y),
+                r.max - Vec2::splat(m::CARD_PADDING),
+            ),
+            "Verified protocol data is needed to map missing settings. The capture workflow is still being built.",
+        );
+        let b = Rect::from_min_size(
+            Pos2::new(
+                r.left() + m::CARD_PADDING,
+                r.bottom() - m::CARD_PADDING - theme::CONTROL_HEIGHT,
+            ),
+            Vec2::new(
+                w::button_width(ui, "Start a capture"),
+                theme::CONTROL_HEIGHT,
+            ),
+        );
+        if w::button(
+            ui,
+            id.with("capture"),
+            b,
+            "Start a capture",
+            w::ButtonKind::Normal,
+            true,
+        )
+        .clicked()
+        {
+            actions.push(PageAction::Capture);
+        }
+    }
+    actions
+}

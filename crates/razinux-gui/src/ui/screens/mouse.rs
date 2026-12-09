@@ -9,21 +9,12 @@ use crate::ui::{
 };
 use eframe::egui::{self, Id, Pos2, Rect, Ui, Vec2};
 use razinux_core::{device::*, settings::*};
-#[derive(Default)]
-pub struct PageState {
-    pub layer: usize,
-    pub zone: Option<String>,
-    pub hex: String,
-    pub hex_source: Option<(Vec<String>, Rgb)>,
-    pub edit_saved: bool,
-    pub key_edit: Option<(usize, usize, String)>,
-}
 pub fn show(
     ui: &mut Ui,
     content: Rect,
     data: &PageData<'_>,
     section: DeviceSection,
-    state: &mut PageState,
+    state: &mut DevicePageState,
 ) -> Vec<PageAction> {
     if !data.device.connected && !state.edit_saved {
         return super::device::disconnected(ui, content, data);

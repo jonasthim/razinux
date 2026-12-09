@@ -112,6 +112,7 @@ pub(super) fn show(
             rect,
             data,
             if state.layer == 1 { "Fn layer" } else { "Keys" },
+            cap,
         );
     }
     header(

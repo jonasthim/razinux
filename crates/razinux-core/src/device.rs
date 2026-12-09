@@ -103,6 +103,27 @@ pub struct Limits {
     pub low_battery_pct: Option<Range>,
     pub period_ms: Option<Range>,
 }
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum GapState {
+    NoProtocolData,
+    ObservedNotDecoded,
+    NotYet,
+}
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MissingFeature {
+    pub label: String,
+    pub state: GapState,
+}
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CapabilityGap {
+    pub description: String,
+    pub summary: String,
+    pub overview_hint: String,
+    pub features: Vec<MissingFeature>,
+    pub still_works: Option<String>,
+    /// True only for authored demonstration data, not physical/reference evidence.
+    pub demonstration: bool,
+}
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Device {
     pub id: DeviceId,
@@ -114,6 +135,7 @@ pub struct Device {
     pub firmware: Option<String>,
     pub receiver_firmware: Option<String>,
     pub capabilities: BTreeMap<Capability, CapLevel>,
+    pub gaps: BTreeMap<Capability, CapabilityGap>,
     pub limits: Limits,
 }
 impl Device {

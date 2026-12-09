@@ -8,6 +8,16 @@ use crate::ui::{
 };
 use eframe::egui::{self, Id, Pos2, Rect, Ui, Vec2};
 use razinux_core::{device::*, settings::*, workspace::Macro};
+#[derive(Default)]
+pub struct DevicePageState {
+    pub layer: usize,
+    pub zone: Option<String>,
+    pub hex: String,
+    pub hex_source: Option<(Vec<String>, Rgb)>,
+    pub edit_saved: bool,
+    pub key_edit: Option<(usize, usize, String)>,
+}
+
 pub struct PageData<'a> {
     pub device: &'a Device,
     pub settings: &'a DeviceSettings,
@@ -24,6 +34,7 @@ pub enum PageAction {
     EditSaved,
     Rescan,
     Capture,
+    Catalogue,
 }
 pub(crate) fn scope<R>(ui: &mut Ui, rect: Rect, id: Id, body: impl FnOnce(&mut Ui) -> R) -> R {
     ui.scope_builder(

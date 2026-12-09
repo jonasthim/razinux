@@ -270,6 +270,7 @@ fn sample_devices() -> Vec<Entry> {
             battery_pct: Some(76),
             firmware: Some("1.02".into()),
             receiver_firmware: Some("1.01".into()),
+            gaps: BTreeMap::new(),
             capabilities: [
                 (Sensitivity, CapLevel::Full),
                 (PollingRate, CapLevel::Full),
@@ -418,6 +419,7 @@ fn sample_devices() -> Vec<Entry> {
             battery_pct: None,
             firmware: Some("1.04".into()),
             receiver_firmware: None,
+            gaps: BTreeMap::new(),
             capabilities: [
                 (Lighting, CapLevel::Full),
                 (Keys, CapLevel::Full),
@@ -483,6 +485,18 @@ fn sample_devices() -> Vec<Entry> {
             battery_pct: None,
             firmware: None,
             receiver_firmware: None,
+            gaps:[(Audio,CapabilityGap{
+                description:"Sample compatibility information. Audio controls are not mapped yet.".into(),
+                summary:"Equalizer, haptics, sidetone".into(),
+                overview_hint:"Sound uses standard USB audio.".into(),
+                features:vec![
+                    MissingFeature{label:"Equalizer".into(),state:GapState::NoProtocolData},
+                    MissingFeature{label:"Haptic intensity".into(),state:GapState::NoProtocolData},
+                    MissingFeature{label:"Sidetone".into(),state:GapState::ObservedNotDecoded},
+                ],
+                still_works:Some("Sound and the microphone use standard USB audio. Extra device-specific settings are not mapped yet.".into()),
+                demonstration:true,
+            })].into(),
             capabilities: [(Lighting, CapLevel::Full), (Audio, CapLevel::NotYet)].into(),
             limits: Limits {
                 zones: headset_zones.clone(),

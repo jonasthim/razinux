@@ -1,5 +1,5 @@
 //! Shared zone editor; previews are dispatched by the app controller.
-use super::{common::*, mouse::PageState, mouse_edit::*};
+use super::{common::*, mouse_edit::*};
 use crate::ui::{
     art,
     theme::{self, FontRole, metrics as m, mouse as p, shell as s},
@@ -11,13 +11,13 @@ pub fn show(
     ui: &mut Ui,
     rect: Rect,
     data: &PageData<'_>,
-    state: &mut PageState,
+    state: &mut DevicePageState,
 ) -> Vec<PageAction> {
     let d = data.device;
     let id = Id::unique(("zone-lighting", d.id));
     let mut actions = vec![];
     if !mapped(d, Capability::Lighting) {
-        return super::device::not_mapped(ui, rect, data, "Lighting");
+        return super::device::not_mapped(ui, rect, data, "Lighting", Capability::Lighting);
     }
     if state
         .zone
@@ -40,7 +40,7 @@ pub fn show(
         .iter()
         .find(|z| targets.contains(&z.zone))
     else {
-        return super::device::not_mapped(ui, rect, data, "Lighting");
+        return super::device::not_mapped(ui, rect, data, "Lighting", Capability::Lighting);
     };
     header(
         ui,
@@ -264,7 +264,11 @@ pub fn show(
         id.with("art"),
         Rect::from_center_size(
             stage.center() - Vec2::new(s::ZERO, p::LIGHTING_ART_OFFSET),
-            p::ART_LIGHTING.into(),
+            if d.kind == DeviceKind::Headset {
+                theme::headset::ART_LIGHTING.into()
+            } else {
+                p::ART_LIGHTING.into()
+            },
         ),
         d.kind,
         super::common::zone_colour(zone),

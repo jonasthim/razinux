@@ -12,3 +12,5 @@ pub mod keyboard_edit;
 pub mod common;
 
 pub mod keyboard;
+
+pub mod headset;

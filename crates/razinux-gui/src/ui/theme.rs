@@ -610,3 +610,12 @@ pub mod keyboard {
     pub const LIT_INK_DARK: super::Color32 = super::Color32::BLACK;
     pub const LIT_INK_LIGHT: super::Color32 = super::Color32::WHITE;
 }
+
+/// Original headset dimensions and card spacing from the supplied references.
+pub mod headset {
+    pub const ART_OVERVIEW: [f32; 2] = [380., 323.];
+    pub const ART_LIGHTING: [f32; 2] = [420., 357.];
+    pub const ART_PROFILE_Y: f32 = 170.;
+    pub const HELP_CARD_HEIGHT: f32 = 132.;
+    pub const HELP_BODY_Y: f32 = 38.;
+}

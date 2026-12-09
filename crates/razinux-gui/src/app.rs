@@ -22,7 +22,8 @@ pub enum RetryResult {
 pub struct DesktopApp {
     pub home: crate::ui::screens::home::HomeState,
     pub keyboard_pages: BTreeMap<DeviceId, crate::ui::screens::keyboard::PageState>,
-    pub mouse_pages: BTreeMap<DeviceId, crate::ui::screens::mouse::PageState>,
+    pub headset_pages: BTreeMap<DeviceId, crate::ui::screens::common::DevicePageState>,
+    pub mouse_pages: BTreeMap<DeviceId, crate::ui::screens::common::DevicePageState>,
     pub macros: Vec<razinux_core::workspace::Macro>,
     pub backend: Box<dyn DeviceBackend>,
     pub profiles: Vec<SavedProfile>,
@@ -43,6 +44,7 @@ impl DesktopApp {
         Self {
             home: Default::default(),
             mouse_pages: BTreeMap::new(),
+            headset_pages: BTreeMap::new(),
             keyboard_pages: BTreeMap::new(),
             macros,
             backend: Box::new(backend),
@@ -355,6 +357,7 @@ impl DesktopApp {
                         d.kind,
                         razinux_core::device::DeviceKind::Mouse
                             | razinux_core::device::DeviceKind::Keyboard
+                            | razinux_core::device::DeviceKind::Headset
                     )
                 }) =>
             {
@@ -380,6 +383,14 @@ impl DesktopApp {
                             &data,
                             section,
                             self.keyboard_pages.entry(device.id).or_default(),
+                        )
+                    } else if device.kind == razinux_core::device::DeviceKind::Headset {
+                        crate::ui::screens::headset::show(
+                            ui,
+                            content,
+                            &data,
+                            section,
+                            self.headset_pages.entry(device.id).or_default(),
                         )
                     } else {
                         crate::ui::screens::mouse::show(
@@ -436,6 +447,8 @@ impl DesktopApp {
                     PageAction::EditSaved => {
                         if device.kind == razinux_core::device::DeviceKind::Keyboard {
                             self.keyboard_pages.entry(device.id).or_default().edit_saved = true
+                        } else if device.kind == razinux_core::device::DeviceKind::Headset {
+                            self.headset_pages.entry(device.id).or_default().edit_saved = true;
                         } else {
                             self.mouse_pages.entry(device.id).or_default().edit_saved = true;
                         }
@@ -443,6 +456,10 @@ impl DesktopApp {
                     }
                     PageAction::Rescan => {
                         self.home_action(crate::ui::screens::home::HomeAction::Rescan);
+                        Ok(false)
+                    }
+                    PageAction::Catalogue => {
+                        self.navigate(Route::Page(RailPage::Devices));
                         Ok(false)
                     }
                     PageAction::Capture => {
