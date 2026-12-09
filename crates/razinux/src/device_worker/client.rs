@@ -9,11 +9,7 @@ pub(crate) struct Session {
 impl Session {
     pub(crate) fn open(candidate: &ControlDevice, runtime: &Path) -> Result<Self, String> {
         let expected = candidate.token();
-        let executable = std::env::current_exe().map_err(|e| e.to_string())?;
-        let mut command = Command::new(executable);
-        command
-            .arg("--internal-naga-worker")
-            .arg(std::process::id().to_string());
+        let command = command()?;
         let pool = WorkerPool::new(1).map_err(|e| e.to_string())?;
         let worker = pool
             .spawn(&expected.generation_key(), command)
@@ -45,20 +41,16 @@ impl Session {
     }
     fn request(&mut self, request: &Operation) -> Result<Reply, String> {
         let result = (|| {
-            let bytes = serde_json::to_vec(request).map_err(|e| e.to_string())?;
             let worker = self
                 .worker
                 .as_mut()
                 .ok_or("Getter worker is no longer usable; do not replay uncertain operations")?;
-            let reply = worker
-                .exchange(&bytes, Duration::from_secs(2), &AtomicBool::new(false))
-                .map_err(|e| format!("Getter operation was not confirmed: {e}"))?;
-            match serde_json::from_slice(&reply)
-                .map_err(|e| format!("Invalid typed getter response: {e}"))?
-            {
-                Reply::Failed { message } => Err(message),
-                reply => Ok(reply),
-            }
+            exchange(
+                worker,
+                request,
+                Duration::from_secs(2),
+                &AtomicBool::new(false),
+            )
         })();
         if result.is_err() {
             self.worker = None;
@@ -73,5 +65,34 @@ impl Session {
                 Err("Getter reply kind or selector did not match; worker invalidated".into())
             }
         }
+    }
+}
+
+pub(super) fn command() -> Result<Command, String> {
+    if razinux_platform::hid::current_user_id() == 0 {
+        return Err("Run device workers as your ordinary desktop user".into());
+    }
+    let executable = std::env::current_exe().map_err(|e| e.to_string())?;
+    let mut command = Command::new(executable);
+    command
+        .arg("--internal-device-worker")
+        .arg(std::process::id().to_string());
+    Ok(command)
+}
+pub(super) fn exchange(
+    worker: &mut ProcessWorker,
+    request: &Operation,
+    timeout: Duration,
+    cancel: &AtomicBool,
+) -> Result<Reply, String> {
+    let bytes = serde_json::to_vec(request).map_err(|e| e.to_string())?;
+    let reply = worker
+        .exchange(&bytes, timeout, cancel)
+        .map_err(|e| format!("Worker operation was not confirmed: {e}"))?;
+    match serde_json::from_slice(&reply)
+        .map_err(|e| format!("Invalid typed worker response: {e}"))?
+    {
+        Reply::Failed { message } => Err(message),
+        reply => Ok(reply),
     }
 }

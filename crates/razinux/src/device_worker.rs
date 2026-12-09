@@ -1,9 +1,12 @@
-//! Fixed private getter process. No settings/write command is admitted here.
+//! Fixed private metadata/getter process. No settings/write command is admitted here.
 mod client;
 mod host;
+mod inventory_client;
+mod inventory_transfer;
 mod protocol;
 mod server;
 pub(super) use client::Session;
+pub(crate) use inventory_client::capture as capture_inventory;
 use std::{io, process::ExitCode};
 pub(super) fn run(parent: &std::ffi::OsStr) -> ExitCode {
     if razinux_platform::hid::current_user_id() == 0 {
@@ -36,3 +39,6 @@ pub(super) fn run(parent: &std::ffi::OsStr) -> ExitCode {
 }
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod inventory_tests;

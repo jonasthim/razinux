@@ -90,3 +90,5 @@ pub mod workspace;
 pub mod catalogue;
 
 pub mod capture;
+
+pub mod inventory;

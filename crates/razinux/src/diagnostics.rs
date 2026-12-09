@@ -18,7 +18,7 @@ fn discover() -> Result<Vec<ControlDevice>, ExitCode> {
 
 fn write_hid_inventory(
     writer: &mut impl Write,
-    devices: &[razinux_platform::hid::HidEntry],
+    devices: &[razinux_core::inventory::HidEndpoint],
 ) -> io::Result<()> {
     if devices.is_empty() {
         writeln!(writer, "No Razer HID interfaces were enumerated.")?;
@@ -29,9 +29,9 @@ fn write_hid_inventory(
             "{:04x}:{:04x} {:?} {:?} (bus {:?}; interface {}; discovered, feature support unverified)",
             device.vendor_id,
             device.product_id,
-            device.path,
+            OsStr::from_bytes(&device.path),
             device.product.as_deref().unwrap_or("Unnamed HID device"),
-            device.bus,
+            device.transport,
             device.interface
         )?;
     }
@@ -39,7 +39,14 @@ fn write_hid_inventory(
 }
 
 pub fn list() -> ExitCode {
-    let devices = match razinux_platform::hid::discover_razer_hid() {
+    let devices = match razinux_service::isolated_worker::WorkerPool::new(1)
+        .map_err(|e| e.to_string())
+        .and_then(|pool| {
+            crate::device_worker::capture_inventory(
+                &pool,
+                &std::sync::atomic::AtomicBool::new(false),
+            )
+        }) {
         Ok(devices) => devices,
         Err(error) => {
             eprintln!("Cannot enumerate Razer HID interfaces: {error}");
@@ -133,15 +140,15 @@ pub fn status(path: Option<&OsStr>) -> ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use razinux_platform::hid::{HidBus, HidEntry};
+    use razinux_core::inventory::{HidEndpoint, HidTransport};
     #[test]
     fn generic_inventory_prints_unknown_models_and_escapes_device_controlled_text() {
-        let devices = vec![HidEntry {
-            path: std::ffi::CString::new("/dev/hidraw5").unwrap(),
+        let devices = vec![HidEndpoint {
+            path: b"/dev/hidraw5".to_vec(),
             vendor_id: 0x1532,
             product_id: 0xffff,
             interface: 7,
-            bus: HidBus::Bluetooth,
+            transport: HidTransport::Bluetooth,
             product: Some("Device\x1b[31m\nName".into()),
         }];
         let mut output = vec![];

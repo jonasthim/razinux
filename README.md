@@ -16,7 +16,7 @@ cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 ```
 
-Discovery reads Linux USB sysfs and needs no root access. It does not open device nodes, read serial numbers or send hardware commands. Device names are displayed with control characters escaped. `devices --sysfs-root PATH` supports diagnostics against a supplied sysfs tree.
+Discovery reads Linux USB sysfs and needs no root access. It does not open device nodes, read serial numbers or send hardware commands. Device names are displayed with control characters escaped. In development source, `hid-devices` performs HID metadata discovery in the guarded worker and validates the complete bounded snapshot before printing it. These are reported interfaces, not proof of device/receiver-child identity or feature support. `devices --sysfs-root PATH` supports diagnostics against a supplied sysfs tree.
 
 Normal native installation includes device permissions; the app stays unprivileged. Portable installation uses a trusted native-package helper for system integration. See [installer integration](packaging/README.md).
 

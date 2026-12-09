@@ -7,6 +7,29 @@ pub(super) struct Hardware {
     session: Option<DiagnosticSession>,
 }
 impl Driver for Hardware {
+    fn inventory(&mut self) -> Result<Vec<razinux_core::inventory::HidEndpoint>, String> {
+        use razinux_core::inventory::{HidEndpoint, HidTransport};
+        use razinux_platform::hid::{HidBus, discover_razer_hid};
+        let entries =
+            discover_razer_hid().map_err(|e| format!("HID metadata discovery failed: {e}"))?;
+        Ok(entries
+            .into_iter()
+            .map(|e| HidEndpoint {
+                path: e.path.as_bytes().to_vec(),
+                vendor_id: e.vendor_id,
+                product_id: e.product_id,
+                interface: e.interface,
+                product: e.product,
+                transport: match e.bus {
+                    HidBus::Usb => HidTransport::Usb,
+                    HidBus::Bluetooth => HidTransport::Bluetooth,
+                    HidBus::I2c => HidTransport::I2c,
+                    HidBus::Spi => HidTransport::Spi,
+                    HidBus::Unknown => HidTransport::Unknown,
+                },
+            })
+            .collect())
+    }
     fn parent_state(&self) -> Result<(u32, bool), String> {
         razinux_platform::worker_parent::state().map_err(|e| e.to_string())
     }

@@ -8,3 +8,5 @@ pub mod capture_file;
 
 pub mod isolated_worker;
 pub mod session;
+
+pub mod inventory_codec;

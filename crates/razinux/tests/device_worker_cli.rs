@@ -5,7 +5,7 @@ fn actual_internal_worker_rejects_a_query_before_initialisation_without_opening_
     let pool = WorkerPool::new(1).unwrap();
     let mut command = Command::new(env!("CARGO_BIN_EXE_razinux"));
     command
-        .arg("--internal-naga-worker")
+        .arg("--internal-device-worker")
         .arg(std::process::id().to_string());
     let mut worker = pool.spawn("isolated-uninitialised-test", command).unwrap();
     let reply = worker
@@ -24,7 +24,7 @@ fn actual_internal_worker_reports_a_kernel_parent_termination_guard_before_devic
     let pool = WorkerPool::new(1).unwrap();
     let mut command = Command::new(env!("CARGO_BIN_EXE_razinux"));
     command
-        .arg("--internal-naga-worker")
+        .arg("--internal-device-worker")
         .arg(std::process::id().to_string());
     let mut worker = pool.spawn("isolated-parent-guard-test", command).unwrap();
     let bytes = worker
@@ -43,7 +43,7 @@ fn actual_internal_worker_reports_a_kernel_parent_termination_guard_before_devic
 fn a_changed_parent_is_refused_before_any_device_initialisation() {
     let pool = WorkerPool::new(1).unwrap();
     let mut command = Command::new(env!("CARGO_BIN_EXE_razinux"));
-    command.args(["--internal-naga-worker", "1"]);
+    command.args(["--internal-device-worker", "1"]);
     let mut worker = pool.spawn("wrong-parent-test", command).unwrap();
     assert!(
         worker
@@ -67,7 +67,7 @@ parent=os.fork()
 if parent==0:
     try:
         os.close(readfd)
-        worker=subprocess.Popen([sys.argv[1],'--internal-naga-worker',str(os.getpid())],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
+        worker=subprocess.Popen([sys.argv[1],'--internal-device-worker',str(os.getpid())],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
         os.write(writefd,str(worker.pid).encode());os.close(writefd)
         signal.alarm(3)
         request={'version':1,'id':1,'bytes':list(b'{"operation":"hello"}')}
