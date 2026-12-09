@@ -189,7 +189,11 @@ fn package_remove_refreshes_only_razer_hid_access() {
         .env("PATH", &t.0)
         .output()
         .unwrap();
-    assert!(result.status.success());
+    assert!(
+        result.status.success(),
+        "package remove failed: {}",
+        String::from_utf8_lossy(&result.stderr)
+    );
     let calls = fs::read_to_string(log).unwrap();
     let lines: Vec<_> = calls.lines().collect();
     assert_eq!(lines.first(), Some(&"control --reload"));

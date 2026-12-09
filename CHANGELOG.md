@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.1.0-alpha.5 — resident workspace preview
+
+This prerelease connects saved workspace intent to the separate ordinary-user Rust service. Device controls, capture and playback remain explicitly demonstration-backed. Full Synapse compatibility, device/input runtime and physical setting writes remain unfinished.
+
 - The desktop now loads and commits its workspace through the separate ordinary-user session service. A private directory identity and writer lock bind it to the intended data. Background startup and RPC replace the direct GUI SQLite worker; window close preserves the resident process, pending saves and existing unreadable files. Failed startup reaps only its owned helper, and uncertain commits are never automatically replayed. Device controls remain demonstration-backed.
 
 - Native workspace transfer API for the session server: validated documents up to 16 MiB travel in bounded chunks with generation checks, fixed read snapshots, transfer identities, resource limits and cancellation/expiry. Invalid or incomplete uploads preserve existing data. The source CLI and GUI now attach that persistence backend.

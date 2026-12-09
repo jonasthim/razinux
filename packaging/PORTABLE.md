@@ -1,4 +1,4 @@
-# Razinux profiles and macros preview
+# Razinux resident workspace preview
 
 This prerelease contains a Rust desktop demonstration and limited real device diagnostics. **Full Synapse compatibility is unfinished.** The GUI shows fictional sample devices. Home, mouse, keyboard, headset, profile and macro workflows run against demonstration data; the GUI does not write hardware settings.
 
@@ -14,6 +14,8 @@ From the extracted portable archive:
 ```
 
 From a native package, launch `razinux-gui` from the application menu or terminal. Run it as your ordinary desktop user. The Home Tile/List choice and explicitly saved profiles/macros persist locally. Saved workspace intent lives under `$XDG_STATE_HOME/razinux/workspace.sqlite3`, or `~/.local/state/razinux/workspace.sqlite3` when unset. Unknown or unreadable data is preserved with an explicit error. Setup checks are explicitly demonstration results and do not inspect the host.
+
+The desktop starts the sibling `bin/razinux` session helper when necessary, verifies its private endpoint and workspace identity, and leaves it running after window close. Keep the bundled binaries together. `./bin/razinux service status` and `./bin/razinux service stop` inspect or stop this persistence service in your user session; they do not enable physical controls. Restart an older development service explicitly after upgrading; pre-1.0 IPC has no compatibility adapter.
 
 ## Install
 
