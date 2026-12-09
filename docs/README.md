@@ -11,7 +11,7 @@ source commands.
 | Resident service and discovery | [Isolated device workers](runtime-workers.md) |
 | Desktop development | [UI handoff](design/HANDOFF.md), [implementation status](design/IMPLEMENTATION.md), [1.0 work plan](superpowers/plans/2026-12-08-handoff-to-1.0.md) |
 | Reference and protocol evidence | [Discovery notes](research/2026-12-08-discovery.md), [protocol provenance](research/protocol-25.md), [native decompilation](research/native-control-boundaries.md), [Naga Pro reference](research/naga-pro-reference.md) |
-| Macro and Linux input boundaries | [Recovered macro contracts](research/macro-execution-boundaries.md), [native recorder observations](research/native-recorder-runtime.md), [Rust Linux output adapter](research/linux-output-adapter.md), [isolated kernel observation](research/linux-input-kernel.md), [Windows driver boundaries](research/native-driver-boundaries.md) |
+| Macro and Linux input boundaries | [Recovered macro contracts](research/macro-execution-boundaries.md), [native recorder observations](research/native-recorder-runtime.md), [saved-macro activation observation](research/native-macro-playback-runtime.md), [Rust Linux output adapter](research/linux-output-adapter.md), [isolated kernel observation](research/linux-input-kernel.md), [Windows driver boundaries](research/native-driver-boundaries.md) |
 
 ## Contribution checks
 

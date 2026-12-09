@@ -49,7 +49,11 @@ measures only the separate OS output boundary.
 Retained runtime evidence covers the empty Macro UI, loaded native module hashes,
 isolated opaque storage callbacks and [native software-recorder observations](native-recorder-runtime.md).
 The latter include lifecycle callbacks and six focus-checked ordinary/extended
-keyboard edges; no native macro playback trace has been collected. Existing
+keyboard edges. A later [saved-macro activation observation](native-macro-playback-runtime.md)
+retains actual UI-generated macro/shortcut projections and an input-only negative
+trace: the baseline A and shortcut edges arrived, but no macro A output was
+observed in that no-Razer-USB/HID-device attempt. Successful native playback
+remains unverified. Existing
 native parser records identify keyboard/mouse fields:
 `ev_3867dd49b08f76d02658a859f83c312b7cd00a32c9773a6a0902caf031c614e1`
 and `ev_d5da4fe887080d56574b1512e29517233e79042b9d04334c31705797e136b0f6`.

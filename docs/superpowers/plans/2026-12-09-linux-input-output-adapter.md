@@ -126,10 +126,16 @@ record its pinned subjects and exact limits. No live GUI/service activation yet.
 - [x] Exercise normal owned release and a separate abrupt writer exit while held.
   Retain exactly observed cleanup/disconnection ordering; do not widen one kernel
   result into all failure/compositor guarantees. Reconcile/reap owned QEMU PIDs.
-- [ ] Update input research, progress/parity and the plan with exact evidence;
+- [x] Update input research, progress/parity and the plan with exact evidence;
   obtain one fresh whole-milestone review, then one bounded correction pass with
   meaningful RED→GREEN checks if needed. No re-review loop. Commit/push only after
   actual acceptance, and follow the exact-source CI handle without restarting it.
+
+O1 source `56acd06` is contained by `84312a8`, whose
+CI48366439001/job148526566425 completed successfully through all package checks
+and artifact upload. The earlier failed run established no package acceptance.
+One independent review's evidence-parser finding was corrected with offline
+RED→GREEN checks and retained-source receipts; no product defect was found.
 
 ## Subsequent full-goal integration
 

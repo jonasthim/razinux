@@ -89,6 +89,10 @@ audio and microphone processing, integrations, onboard memory, pairing and
 firmware. Each feature needs its own software and physical acceptance where
 applicable. [Compatibility ledger](docs/parity.md)
 
+Reference work now retains actual saved-macro and shortcut projections. In its
+first controlled activation attempt, the scratch window received no macro A edges
+after the trigger. Successful native playback remains unverified. [Measured boundaries](docs/research/native-macro-playback-runtime.md)
+
 Prereleases ship at tested milestones. APIs and data formats may change before
 1.0. Razinux reports unreadable workspace data and preserves the files.
 [Release policy and history](docs/releases.md)

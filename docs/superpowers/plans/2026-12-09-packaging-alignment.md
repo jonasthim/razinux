@@ -143,7 +143,13 @@ acquisition also verifies all35 source/tool inputs. No pin changes are justified
 - [x] Resolve a separately reproduced test-only ETXTBSY race: use one immutable
   fixture executable with independent case data, rather than writing executables
   while parallel tests fork. The production downloader is unchanged by that fix.
-- [ ] Verify formatting, strict Clippy, workspace tests, focused repeated cases and
+- [x] Verify formatting, strict Clippy, workspace tests, focused repeated cases and
   real fresh acquisition. Obtain one independent review and one bounded correction
   pass if needed, then commit/push and follow the new exact-source CI to terminal
   state. The failed run supplies no accepted release candidate.
+
+P6 source acceptance: `84312a8` CI48366439001/job148526566425 completed
+successfully through packaging, installation/resident checks and artifact upload.
+All 503 ordinary workspace tests passed. Twenty focused repetitions and a fresh
+acquisition of all35 unchanged pins passed locally; one independent review found
+no actionable issues. Published alpha.7 remains unchanged.

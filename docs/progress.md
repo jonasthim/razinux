@@ -28,7 +28,19 @@ The `56acd06` hosted run passed source checks but failed during AppImage input
 acquisition for zlib. Fresh downloads still match all35 existing source/tool pins.
 Current acquisition code now retries transfer or verification failures in fresh
 named files, keeps the original hashes, and reports expected/actual diagnostics.
-The failed run is not an accepted release candidate; alpha.7 remains unchanged.
+The replacement [CI run 48366439001](https://github.com/jonasthim/razinux/actions/runs/48366439001)
+at `84312a8` passed Rust checks, all 503 ordinary workspace tests, GUI checks,
+exact-source assembly, extracted artifacts, Fedora installation/removal, Ubuntu
+portable/AppImage installer and resident checks, and artifact upload. These source
+changes remain unreleased; alpha.7 is unchanged.
+
+The reference UI supplied exact saved-macro and Play once shortcut projections.
+An independent scratch window received its baseline A pair and all six
+Ctrl/Shift/F8 trigger edges, but no macro A output during the observation tail.
+The probe data was removed, owned processes reaped and tested keys released.
+A later read-only enabled-flag observation was true; its value during the trigger
+is unmeasured. Successful native playback and effective mapping remain open.
+[Measured macro boundaries](research/native-macro-playback-runtime.md)
 
 Current source removes the portable installer's native-package prerequisite,
 matching Logilux's standalone setup flow. Portable, native and AppImage explicit
@@ -104,7 +116,9 @@ without transferring the mouse. A second owned process returned six key edges
 matching its foreground scratch window, including the distinction between main
 and keypad Enter. Raw recorder flags differ from compiled-output descriptors;
 item and lifecycle ticks have different observed domains. Both owned processes
-shut down and exited 0. Playback remains unmeasured.
+shut down and exited 0. Successful native playback remains unverified; the later
+[activation attempt](research/native-macro-playback-runtime.md) retained an
+input-only negative trace.
 [Recorder observations](research/native-recorder-runtime.md)
 
 Static macro research now distinguishes Windows virtual keys, scan codes,
