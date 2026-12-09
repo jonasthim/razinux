@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Backend support catalogue with type/name filters, accessible navigation and explicit sample provenance. It lists actual backend metadata independently of connected devices; it does not establish physical support.
+- Bounded local capture models and backend operation identities, with validation, stop/cancel and stale/disconnect handling tested against authored demonstration traffic. Capture/settings screens and export wiring remain in progress. No real device capture or hardware write was added.
+
 ## 0.1.0-alpha.3 — profiles and macros preview
 
 This prerelease adds durable saved intent, profile management and focused-window macro workflows against **labelled demonstration devices**. Test shows demonstration output; global recording, system input playback and physical settings writes remain unfinished. The limited Naga Pro getter diagnostic is unchanged.

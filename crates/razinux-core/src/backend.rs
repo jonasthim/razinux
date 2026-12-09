@@ -12,6 +12,7 @@ pub enum BackendError {
     WrongKind,
     Invalid(SettingsError),
     PreviewUnavailable,
+    CaptureUnavailable,
 }
 impl std::fmt::Display for BackendError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -22,6 +23,9 @@ impl std::fmt::Display for BackendError {
             Self::Disconnected => f.write_str("Device not connected"),
             Self::WrongKind => f.write_str("Settings belong to a different device type"),
             Self::Invalid(e) => write!(f, "Invalid settings: {e}"),
+            Self::CaptureUnavailable => {
+                f.write_str("Report capture is unavailable for this backend")
+            }
             Self::PreviewUnavailable => f.write_str("Lighting preview unavailable"),
         }
     }
@@ -68,6 +72,33 @@ pub struct SetupReport {
     pub checks: Vec<SetupCheck>,
 }
 pub trait DeviceBackend {
+    fn capture_available(&self, _device: DeviceId) -> bool {
+        false
+    }
+    fn start_capture(
+        &mut self,
+        _device: DeviceId,
+    ) -> Result<crate::capture::CaptureHandle, BackendError> {
+        Err(BackendError::CaptureUnavailable)
+    }
+    /// Relative session timestamps, with at most MAX_CAPTURE_POLL reports returned.
+    /// Calls must not perform unbounded blocking IO on the GUI thread.
+    fn poll_capture(
+        &mut self,
+        _handle: crate::capture::CaptureHandle,
+        _now_ms: u64,
+        _limit: usize,
+    ) -> Result<Vec<crate::workspace::Report>, BackendError> {
+        Err(BackendError::CaptureUnavailable)
+    }
+    fn stop_capture(&mut self, _handle: crate::capture::CaptureHandle) -> Result<(), BackendError> {
+        Err(BackendError::CaptureUnavailable)
+    }
+
+    /// All known models; absence of metadata must not become an inferred support claim.
+    fn catalogue(&self) -> crate::catalogue::Catalogue {
+        crate::catalogue::Catalogue::default()
+    }
     fn rescan(&mut self) -> Result<Vec<Device>, BackendError> {
         Ok(self.devices())
     }

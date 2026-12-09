@@ -17,3 +17,5 @@ pub mod headset;
 
 pub mod macros;
 pub mod profiles;
+
+pub mod catalogue;

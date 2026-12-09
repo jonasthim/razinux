@@ -686,3 +686,17 @@ pub mod macros {
     pub const NUMBER_WIDTH: f32 = 72.;
     pub const OUTPUT_MAX_HEIGHT: f32 = 160.;
 }
+
+pub mod catalogue {
+    pub const ZERO: f32 = 0.;
+    pub const HEADER_BUTTON_Y: f32 = 7.;
+    pub const FILTER_Y: f32 = 62.;
+    pub const TABLE_Y: f32 = 112.;
+    pub const SEARCH_WIDTH: f32 = 280.;
+    pub const TABLE_PADDING: f32 = 4.;
+    pub const COLUMNS: [f32; 7] = [0.197, 0.105, 0.105, 0.146, 0.187, 0.114, 0.146];
+    pub const QUERY_LIMIT: usize = 256;
+    pub const SEARCH_ICON: f32 = 14.;
+    pub const SEARCH_ICON_X: f32 = 10.;
+    pub const SEARCH_TEXT_X: f32 = 32.;
+}

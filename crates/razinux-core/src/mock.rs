@@ -13,7 +13,13 @@ struct Entry {
     settings: DeviceSettings,
     preview: Option<LightingSettings>,
 }
+struct MockCapture {
+    handle: crate::capture::CaptureHandle,
+    next: usize,
+    last_poll: u64,
+}
 pub struct MockBackend {
+    capture: Option<MockCapture>,
     entries: Vec<Entry>,
     profiles: Vec<SavedProfile>,
     macros: Vec<Macro>,
@@ -61,6 +67,7 @@ impl MockBackend {
             },
         ];
         Self {
+            capture: None,
             entries,
             profiles,
             macros: sample_macros(),
@@ -114,6 +121,107 @@ impl MockBackend {
     }
 }
 impl DeviceBackend for MockBackend {
+    fn capture_available(&self, device: DeviceId) -> bool {
+        self.entries
+            .iter()
+            .any(|entry| entry.device.id == device && entry.device.connected)
+    }
+    fn start_capture(
+        &mut self,
+        device: DeviceId,
+    ) -> Result<crate::capture::CaptureHandle, BackendError> {
+        if self.capture.is_some() {
+            return Err(BackendError::Busy);
+        }
+        self.entry(device)?;
+        let handle = crate::capture::CaptureHandle {
+            id: Uuid::new_v4(),
+            device,
+            origin: crate::capture::CaptureOrigin::Demonstration,
+        };
+        self.capture = Some(MockCapture {
+            handle,
+            next: 0,
+            last_poll: 0,
+        });
+        Ok(handle)
+    }
+    fn poll_capture(
+        &mut self,
+        handle: crate::capture::CaptureHandle,
+        now_ms: u64,
+        limit: usize,
+    ) -> Result<Vec<Report>, BackendError> {
+        let capture = self
+            .capture
+            .as_ref()
+            .filter(|capture| capture.handle == handle)
+            .ok_or(BackendError::Stale)?;
+        if now_ms < capture.last_poll {
+            return Err(BackendError::Stale);
+        }
+        self.entry(handle.device)?;
+        let capture = self.capture.as_mut().expect("capture checked above");
+        let mut reports = Vec::new();
+        // Authored finite sample traffic from the supplied handoff, never sent to hardware.
+        while capture.next < 10 && reports.len() < limit.min(crate::capture::MAX_CAPTURE_POLL) {
+            let at_ms = capture.next as u64 * 70;
+            if at_ms > now_ms {
+                break;
+            }
+            reports.push(Report {
+                at_ms,
+                direction: if capture.next.is_multiple_of(2) {
+                    ReportDirection::ToDevice
+                } else {
+                    ReportDirection::FromDevice
+                },
+                bytes: vec![
+                    if capture.next.is_multiple_of(2) {
+                        0x00
+                    } else {
+                        0x02
+                    },
+                    0x1f,
+                    0x00,
+                    0x00,
+                    0x00,
+                    0x02,
+                    0x07,
+                    0x80,
+                    0x00,
+                    0xc0 + capture.next as u8,
+                    0x00,
+                    0x00,
+                ],
+            });
+            capture.next += 1;
+        }
+        capture.last_poll = now_ms;
+        Ok(reports)
+    }
+    fn stop_capture(&mut self, handle: crate::capture::CaptureHandle) -> Result<(), BackendError> {
+        if self
+            .capture
+            .as_ref()
+            .is_none_or(|capture| capture.handle != handle)
+        {
+            return Err(BackendError::Stale);
+        }
+        self.capture = None;
+        Ok(())
+    }
+
+    fn catalogue(&self) -> crate::catalogue::Catalogue {
+        crate::catalogue::Catalogue {
+            demonstration: true,
+            models: self
+                .entries
+                .iter()
+                .map(|entry| (&entry.device).into())
+                .collect(),
+        }
+    }
     fn setup_checks(&mut self) -> Result<SetupReport, BackendError> {
         Ok(SetupReport {
             demonstration: true,

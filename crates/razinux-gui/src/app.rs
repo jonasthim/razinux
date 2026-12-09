@@ -17,6 +17,7 @@ pub enum RetryResult {
     PreviewChanged,
 }
 pub struct DesktopApp {
+    pub catalogue_pages: crate::ui::screens::catalogue::PageState,
     pub macro_editor: crate::macro_editor::MacroEditor,
     pub macro_pages: crate::ui::screens::macros::PageState,
     profile_reader: Option<(u64, crate::profile_files::ReadJob)>,
@@ -51,6 +52,7 @@ impl DesktopApp {
             app_switching: true,
         };
         Self {
+            catalogue_pages: Default::default(),
             macro_editor: Default::default(),
             macro_pages: Default::default(),
             profile_reader: None,
@@ -366,6 +368,7 @@ impl DesktopApp {
             Route::Setup => "Give Razinux access to your devices",
             Route::Capture(_) => "Capture mode",
         };
+        let mut catalogue_route = None;
         let mut profile_actions = vec![];
         let mut macro_actions = vec![];
         let mut device_actions = vec![];
@@ -379,6 +382,17 @@ impl DesktopApp {
                     .find(|p| Some(p.id) == self.workspace.active_profile)
                     .map_or("No profile", |p| p.name.as_str());
                 crate::ui::screens::home::show(ui, content, &mut self.home.view, &gear, profile)
+            }
+            Route::Page(RailPage::Devices) => {
+                let interactive = !self.search_open && !self.workspace_busy();
+                catalogue_route = crate::ui::screens::catalogue::show(
+                    ui,
+                    content,
+                    &self.backend.catalogue(),
+                    &mut self.catalogue_pages,
+                    interactive,
+                );
+                None
             }
             Route::Page(RailPage::Profiles) => {
                 let devices = self.backend.devices();
@@ -507,6 +521,11 @@ impl DesktopApp {
                 _ => crate::ui::screens::macros::Action::Discard,
             };
             self.macro_action(action, ui.ctx());
+        }
+        if let Some(route) = catalogue_route
+            && !self.search_open
+        {
+            self.navigate(route);
         }
         if let Some(action) = page_action
             && !self.search_open

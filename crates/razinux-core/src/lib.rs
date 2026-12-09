@@ -86,3 +86,7 @@ pub mod macro_runtime;
 pub mod mock;
 pub mod settings;
 pub mod workspace;
+
+pub mod catalogue;
+
+pub mod capture;
