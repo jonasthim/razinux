@@ -31,6 +31,16 @@ cargo test --workspace
 
 ## Working rules
 
+- Use REA on pinned Razer reference applications and drivers, and obtain direct
+  runtime evidence before implementing new vendor behavior. Inspect actual
+  Linux interfaces before creating interface fixtures. If required observations
+  are unavailable, continue research and capture preparation rather than guessing.
+- Distinguish recovered static facts, measured behavior, assumptions and deliberate
+  validation policy. Synthetic tests and successful transfers do not establish
+  driver/firmware equivalence, stable identity or successful setting application.
+- Audit the required REA provider and its scoped environment before depending on
+  it. Tooling may follow Logilux's approach; use Razer artifacts and independently
+  recovered Razer contracts, never shared vendor protocol code.
 - Build in the order given in `docs/design/HANDOFF.md` under Build order. One step per task; keep the app building after each.
 - Every colour, size and radius comes from `src/ui/theme.rs` (start from `docs/design/theme.rs`). No literals in screen code.
 - Reuse the shared widgets. If a screen needs something new, add a widget, do not style in place.

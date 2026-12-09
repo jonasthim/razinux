@@ -111,6 +111,48 @@ separate unmapped path.
 
 Nine software tests cover literal headers/payloads, byte order, bounds, malformed
 counts/rows/selectors/statuses/padding, raw IDs and full-bank readback failures.
-There are no captured stage-bank responses or physical stage writes in this
-checkpoint. The native send/get boundary is documented separately in
+At that implementation checkpoint there were no captured stage-bank responses
+or physical stage writes; the subsequent measurement is documented below.
+The native send/get boundary is documented separately in
 [native control and mapping boundaries](native-control-boundaries.md).
+
+## Measured Linux class1 stage query — 2026-12-09
+
+After the user reported reconnecting by USB cable, actual Linux sysfs exposed
+`1532:0090`, control interface0 and four other HID interfaces. Keep the reported
+cable connection and observed PID separate; this observation does not identify a
+receiver child or establish cross-transport identity.
+
+The existing isolated getter diagnostic succeeded on the pinned control
+generation: firmware prefix2.1, mode0/parameter0, class0 X/Y1800/Z0, global
+polling500Hz and profile1 polling500Hz. No setting or mode write was sent.
+
+A separate bounded, getter-only measurement then sent exactly one recovered
+class1 stage request. Linux ioctl values came from the installed UAPI headers;
+the probe respected the application's existing advisory lock and checked node
+and sysfs generation before and after the exchange. Its first response was91
+bytes including report ID0, status success, correlated command/transaction and
+valid checksum. It declared80 payload bytes, class1, active rank3, count5:
+
+| Raw ID | X/Y DPI | Z |
+| --- | --- | --- |
+| 1 | 400 | 0 |
+| 2 | 800 | 0 |
+| 3 | 1600 | 0 |
+| 4 | 3200 | 0 |
+| 5 | 6400 | 0 |
+
+The remaining42 payload bytes were zero. Retained raw91-byte record SHA-256:
+request `af58150cff738c477f9ec959ce89ec94464a254e176d4ff584d4a21d0264e3fe`;
+response `c59edf050bcd23b000f56e86069ac27a0b05e158a5addd56f114ca73452f1c2f`.
+This was an agent-authored Linux probe from the recovered contract, **not traffic
+captured from the vendor application**. Raw reports and process/generation
+metadata remain in private analysis.
+
+This establishes that this getter/layout worked on the observed generation
+without an intervening mode change. Returned IDs1..5 are measured; a setter
+causing ID renumbering remains unverified because no stage write was performed.
+The active class1 value1600 and class0 value1800 describe different queried
+state. The recorded Windows profile display is not proof of their application
+or of any particular onboard slot. Direct reference runtime/driver comparison,
+writes, independent readback and persistence still require acceptance.
