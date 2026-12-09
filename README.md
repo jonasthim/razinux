@@ -103,6 +103,8 @@ after the trigger. Successful native playback remains unverified. [Measured boun
 [Implementation evidence](docs/research/implementation-evidence.md) links source
 boundaries to pinned Razer artifacts, recovered functions, direct observations
 and remaining assumptions. Current installed native hashes have been rechecked.
+[Rust/Linux and hardware/DSP acceptance](docs/research/validation-evidence.md)
+remain independent requirements; no DSP-equivalence result is established.
 
 Development source now includes a [Rust Linux capture transport](docs/research/linux-input-capture.md)
 with kernel monotonic timing, verified against an independent guest observer.

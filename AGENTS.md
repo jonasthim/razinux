@@ -38,6 +38,15 @@ cargo test --workspace
 - Distinguish recovered static facts, measured behavior, assumptions and deliberate
   validation policy. Synthetic tests and successful transfers do not establish
   driver/firmware equivalence, stable identity or successful setting application.
+- Tie each vendor-specific implementation decision to artifact version/SHA-256,
+  recovered function or source range/REA evidence ID, and the supporting runtime
+  observation. Verify that retained frontend assets are actually loaded before
+  treating their behavior as a fact about the current reference UI.
+- Validate Rust/Linux behavior independently, including device readback and
+  firmware/transport scope. For audio/DSP, compare reference inputs and captured
+  outputs under recorded settings, formats and routing, with justified tolerances
+  and latency measurements. UI labels and generic DSP tests prove no Razer
+  algorithm equivalence. See `docs/research/validation-evidence.md`.
 - Audit the required REA provider and its scoped environment before depending on
   it. Tooling may follow Logilux's approach; use Razer artifacts and independently
   recovered Razer contracts, never shared vendor protocol code.
@@ -54,7 +63,9 @@ cargo test --workspace
 ## Do not
 
 - Do not use Razer logos, product photos, the Razer green, or wording and layouts copied from Razer Synapse. Device art is the original line drawings in `docs/design/assets/devices/`.
-- Do not copy code or protocol tables from OpenRazer or other GPL projects unless the maintainer has confirmed the licence allows it.
+- Never consult, derive from, depend on or reuse OpenRazer code or documentation.
+- Do not use Logitech protocol or DSP code as a Razer behavior reference. Shared
+  analysis-tool setup is tooling only; other copyleft material requires licence review.
 - Do not run the app as root, write udev rules, or send USB reports to real hardware from tests.
 - Do not redesign. If a screen cannot be built as drawn, stop and say what blocks it.
 

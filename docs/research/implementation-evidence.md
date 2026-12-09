@@ -47,6 +47,7 @@ raw observations and independent hash comparisons.
 | [Saved macro identity](../../crates/razinux-core/src/workspace/macro_key.rs) and [focused recording](../../crates/razinux-gui/src/macro_editor.rs) | mapping DLL and pinned frontend hashes in [macro contracts](macro-execution-boundaries.md); raw/editor flag conversion and supporting functions in [recorder evidence](native-recorder-runtime.md) | Six native A/main Enter/keypad Enter edges distinguish scan/extended flags. Linux Enter 28/keypad 96 have separate guest observations. Rust namespace/persistence tests preserve those domains | Toolkit labels can omit native distinctions. No Windows VK/scan/flag/HID→Linux conversion is guessed. Other layouts, repeated/overlapping input and global capture integration remain open |
 | [Saved macro timing](macro-timing.md) | Same mapping DLL; recorder serialization `ev_29249acca44ccd604e2a891cdb24f0deacd01302d854cc353cb3fb0bfdd46a51` and item clock `ev_296078e7d07e8956da4b45e835dbd21bc5242251bccb0ef0712ee99b55051296` | Native six-key callback gaps include 10166us; independent Linux capture preserves monotonic microseconds | Integer Rust timing/schema4 is project policy. Native scheduler precision and global/resident integration remain unverified |
 | [Native mouse recording](native-mouse-recorder.md) | Same mapping DLL; mouse hook RVA 0xda8c0 `ev_5ed6d46f5a4d0fb2442bfb713cec8e621a938ee7ec7e6c73d630dbf48d2a1bd9`, count helper 0x1b59c0 `ev_46311ba3ba6a44801ee76590b182ed100682fb929d5666cf2ad535fa5053bbf0` | 18 injected events/16 callbacks, signed wheel DWORDs, absolute screen coordinates and a motion batch; independent hook/window comparison. Full tag mismatched; lower 32 bits matched | Tag truncation cause, physical/high-resolution sources, compiled output, trailing motion and Linux units remain unresolved; no new Rust behavior |
+| [Retained mouse frontend trace](macro-frontend-mouse.md) | Separately acquired Macro main.027c37dd.js SHA-256 `83b888b88ebafaf1b557339083bf9ca30cdf58d7a57d96bf971fc7e8cfdc6d47`; REA projection `ev_aafd30f76ce6e891b2f0573a3a1b7d53164ec3f905d4fb08c9c61fdadf28b66f`, exact branch ranges in trace | The native 18-event observation is an input to static comparison; current executable/ASAR identity was rechecked without UI calls | Loaded frontend identity, actual editor/compiler outputs and coordinate semantics remain unverified. Derived projections are not runtime observations |
 | Native execution research versus [Rust demo player](../../crates/razinux-core/src/macro_runtime.rs) | mapping DLL above; manager enable/disable, input notification, dispatcher and wait/cleanup functions in [execution findings](native-input-enable-disable.md) | Actual UI-generated macro/shortcut projections and an [input-only activation attempt](native-macro-playback-runtime.md); no successful macro output observed in that attempt | Trigger admission, delivered output, repeat/queue/phased semantics, interruption and release ordering remain unverified. Rust scheduling/cleanup tests establish project behavior, not native conformance |
 
 The middleware references identify the retained artifacts supporting those
@@ -77,3 +78,14 @@ fault fixtures and independent project validation rules as such. Keep unknown
 vendor behavior disabled or explicitly unfinished; carry it forward in the
 compatibility ledger. Vendor artifacts, proprietary assets, decompiler bodies
 and raw serial-bearing captures remain private.
+
+
+## Independent acceptance
+
+The [validation requirements](validation-evidence.md) define recovered code,
+measured reference behavior, measured Rust/Linux behavior, project policy and
+unverified assumptions. Hardware acceptance names model/firmware/transport,
+readback and physical effects. DSP equivalence requires identified Razer
+processing paths and reference-signal/output comparisons, justified tolerances,
+repeatability and latency on the actual Linux/hardware path. No Razer DSP
+algorithm-equivalence result is currently established.

@@ -42,6 +42,18 @@ Exact Rust commit 9c10fd7 passed [all 19 CI steps](https://github.com/jonasthim/
 including candidate packaging and isolated Fedora/Ubuntu native acceptance.
 This adds no public release; alpha.8 downloads remain unchanged.
 
+The [retained Macro frontend trace](research/macro-frontend-mouse.md) follows
+measured raw mouse shapes into recovered editor/compiler branches. It exposes
+sign-only wheel conversion, motion grouping and coordinate formulas, without
+claiming the current UI loaded those bytes. A fresh read-only query reconfirmed
+App Engine executable/ASAR hashes and found no owned debug listener. Actual
+frontend and Rust/Linux behavior remain separate tests.
+
+[Validation requirements](research/validation-evidence.md) now explicitly link
+vendor decisions to artifacts/functions/runtime observations and require
+independent hardware and DSP acceptance. No DSP equivalence is established;
+that work remains in the full 1.0 scope. No Logitech protocol/DSP code is used.
+
 A separate [native mouse-recorder observation](research/native-mouse-recorder.md)
 compared 18 injected events with 16 callbacks, independent low-level hooks and
 window messages. It resolved observed signed wheel data and motion batching;
