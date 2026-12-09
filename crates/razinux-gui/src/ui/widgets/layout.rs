@@ -19,7 +19,7 @@ impl BadgeKind {
         match self {
             Self::Default => (theme::TEXT, theme::RAISED),
             Self::Ok => (theme::OK, theme::OK_TINT),
-            Self::Accent => (theme::accent(ui), theme::ACCENT_TINT),
+            Self::Accent => (theme::accent(ui), theme::accent_tint(ui)),
             Self::Caution => (theme::CAUTION, theme::CAUTION_TINT),
             Self::Danger => (theme::DANGER, theme::DANGER_TINT),
             Self::Muted => (theme::MUTED, theme::RAISED),
@@ -169,7 +169,7 @@ pub fn effect_tile(ui: &mut Ui, id: Id, label: &str, selected: bool, width: f32)
         rect,
         theme::RADIUS_CONTROL,
         if selected {
-            theme::ACCENT_TINT
+            theme::accent_tint(ui)
         } else if response.hovered() {
             theme::HOVER
         } else {
@@ -309,7 +309,7 @@ pub fn sensitivity_stage(
         rect,
         m::SENSITIVITY_STAGE_RADIUS,
         if active {
-            theme::ACCENT_TINT
+            theme::accent_tint(ui)
         } else if response.hovered() {
             theme::HOVER
         } else {

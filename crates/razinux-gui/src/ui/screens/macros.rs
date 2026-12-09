@@ -446,7 +446,7 @@ fn render_body(
         ui.painter().rect(
             banner,
             theme::RADIUS_CONTROL,
-            theme::ACCENT_TINT,
+            theme::accent_tint(ui),
             egui::Stroke::new(m::HAIRLINE, theme::accent(ui)),
             egui::StrokeKind::Inside,
         );

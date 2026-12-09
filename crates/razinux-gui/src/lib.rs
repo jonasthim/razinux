@@ -11,3 +11,5 @@ mod atomic_files;
 pub mod capture_files;
 
 pub mod capture_control;
+
+pub mod preferences;

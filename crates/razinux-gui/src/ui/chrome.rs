@@ -45,7 +45,7 @@ pub fn title(
         Pos2::new(rect.left() + s::TITLE_LEFT + s::LOGO / 2., rect.center().y),
         Vec2::splat(s::LOGO),
     );
-    icons::logo(ui, logo, theme::ACCENT);
+    icons::logo(ui, logo, theme::accent(ui));
     let brand_pos = Pos2::new(
         logo.right() + s::BRAND_GAP,
         rect.center().y - FontRole::Brand.size() / 2.,
@@ -261,7 +261,7 @@ pub fn rail(ui: &Ui, window: Rect, route: Route) -> Option<Route> {
                 Vec2::splat(m::RAIL_ICON),
             ),
             if active == page {
-                theme::ACCENT
+                theme::accent(ui)
             } else {
                 theme::MUTED
             },
@@ -444,7 +444,7 @@ pub fn side(
             &format!("{:02}", i + 1),
             FontRole::Caps,
             if active == section {
-                theme::ACCENT
+                theme::accent(ui)
             } else {
                 theme::FAINT
             },

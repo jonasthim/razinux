@@ -104,7 +104,7 @@ fn dock_buttons(
     ui.painter().circle_filled(
         Pos2::new(x + s::STATUS_DOT / 2., rect.center().y),
         s::STATUS_DOT / 2.,
-        theme::ACCENT,
+        theme::accent(ui),
     );
     x += s::STATUS_DOT + s::DOCK_LABEL_GAP;
     let g = w::galley(ui, label, FontRole::BodyStrong, theme::TEXT);
@@ -152,7 +152,7 @@ pub fn notices(ui: &Ui, window: Rect, notices: &mut Notices) -> Option<super::st
     let mut retry = None;
     for notice in notices.items.iter().rev() {
         let color = match notice.kind {
-            NoticeKind::Information => theme::ACCENT,
+            NoticeKind::Information => theme::accent(ui),
             NoticeKind::Success => theme::OK,
             NoticeKind::Partial => theme::CAUTION,
             NoticeKind::Failure => theme::DANGER,

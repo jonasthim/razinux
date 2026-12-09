@@ -17,6 +17,8 @@ pub enum RetryResult {
     PreviewChanged,
 }
 pub struct DesktopApp {
+    pub settings_pages: crate::ui::screens::settings::PageState,
+    pub preferences: crate::preferences::UiPreferences,
     pub capture: crate::capture_control::CaptureControl,
     pub capture_pages: crate::ui::screens::capture::PageState,
     capture_writer: Option<(razinux_core::ProfileId, crate::capture_files::WriteJob)>,
@@ -56,6 +58,8 @@ impl DesktopApp {
             app_switching: true,
         };
         Self {
+            settings_pages: Default::default(),
+            preferences: Default::default(),
             capture: Default::default(),
             capture_pages: Default::default(),
             capture_writer: None,
@@ -130,6 +134,19 @@ impl DesktopApp {
     }
     pub fn restore_preferences(&mut self, storage: Option<&dyn eframe::Storage>) {
         self.home.view = crate::ui::screens::home::HomeView::load(storage);
+        self.preferences = crate::preferences::UiPreferences::load(storage);
+        if let Some(error) = self.preferences.error() {
+            self.notices.push(
+                NoticeKind::Information,
+                "Theme preference preserved".into(),
+                error.into(),
+                self.started.elapsed().as_millis() as u64,
+            );
+        }
+    }
+    pub fn set_ui_accent(&mut self, accent: theme::Accent, ctx: &eframe::egui::Context) {
+        self.preferences.set_accent(accent);
+        theme::apply_accent(ctx, accent);
     }
     pub fn navigate(&mut self, route: Route) {
         if self.workspace_busy() || self.file_write_busy() {
@@ -177,7 +194,7 @@ impl DesktopApp {
             self.preview_failure(id, RetryKind::StopPreview, &error);
             return;
         }
-        if route == Route::Setup {
+        if matches!(route, Route::Setup | Route::Page(RailPage::Settings)) {
             self.home.setup = Some(self.backend.setup_checks());
         }
         if let Route::Device(id, _) = route
@@ -312,6 +329,7 @@ impl DesktopApp {
         }
     }
     pub fn show(&mut self, ui: &mut eframe::egui::Ui) {
+        theme::apply_accent(ui.ctx(), self.preferences.accent());
         self.poll_workspace();
         self.poll_profile_page();
         self.poll_capture_tools(self.started.elapsed().as_millis() as u64);
@@ -404,6 +422,7 @@ impl DesktopApp {
             Route::Setup => "Give Razinux access to your devices",
             Route::Capture(_) => "Capture mode",
         };
+        let mut settings_actions = vec![];
         let mut capture_actions = vec![];
         let mut catalogue_route = None;
         let mut profile_actions = vec![];
@@ -419,6 +438,33 @@ impl DesktopApp {
                     .find(|p| Some(p.id) == self.workspace.active_profile)
                     .map_or("No profile", |p| p.name.as_str());
                 crate::ui::screens::home::show(ui, content, &mut self.home.view, &gear, profile)
+            }
+            Route::Page(RailPage::Settings) => {
+                let devices = self.backend.devices();
+                let available = devices
+                    .iter()
+                    .filter(|d| self.backend.capture_available(d.id))
+                    .map(|d| d.id)
+                    .collect::<Vec<_>>();
+                let data = crate::ui::screens::settings::Data {
+                    preferences: &self.preferences,
+                    workspace: &self.workspace,
+                    setup: self.home.setup.as_ref(),
+                    devices: &devices,
+                    capture_available: &available,
+                    capture: &self.capture,
+                    demonstration: self.backend.catalogue().demonstration,
+                    interactive: !self.search_open
+                        && !self.workspace_busy()
+                        && !self.file_write_busy(),
+                };
+                settings_actions = crate::ui::screens::settings::show(
+                    ui,
+                    content,
+                    &data,
+                    &mut self.settings_pages,
+                );
+                None
             }
             Route::Capture(id) => {
                 let devices = self.backend.devices();
@@ -575,6 +621,9 @@ impl DesktopApp {
                 _ => crate::ui::screens::macros::Action::Discard,
             };
             self.macro_action(action, ui.ctx());
+        }
+        for action in settings_actions {
+            self.settings_action(action, ui.ctx());
         }
         for action in capture_actions {
             self.capture_action(action);
@@ -838,6 +887,7 @@ impl eframe::App for DesktopApp {
 
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
         self.home.view.save(storage);
+        self.preferences.save(storage);
     }
     fn ui(&mut self, ui: &mut eframe::egui::Ui, _: &mut eframe::Frame) {
         self.show(ui);
@@ -853,3 +903,5 @@ mod macro_actions;
 mod profile_actions;
 
 mod capture_actions;
+
+mod settings_actions;

@@ -39,6 +39,7 @@ pub const CONTROL_HEIGHT: f32 = 32.;
 pub const GAP: f32 = 16.;
 
 pub const WINDOW_SIZE: [f32; 2] = [1280., 800.];
+pub const ACCENT_CYAN_TINT: Color32 = Color32::from_rgb(17, 34, 37);
 pub const ACCENT_CYAN: Color32 = Color32::from_rgb(92, 225, 230);
 pub const ACCENT_AMBER: Color32 = Color32::from_rgb(255, 181, 71);
 pub const ACCENT_CORAL: Color32 = Color32::from_rgb(255, 122, 89);
@@ -150,6 +151,30 @@ pub enum Accent {
 }
 impl Accent {
     pub const ALL: [Self; 4] = [Self::Lavender, Self::Cyan, Self::Amber, Self::Coral];
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Lavender => "violet",
+            Self::Cyan => "cyan",
+            Self::Amber => "amber",
+            Self::Coral => "coral",
+        }
+    }
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Lavender => "Violet",
+            Self::Cyan => "Cyan",
+            Self::Amber => "Amber",
+            Self::Coral => "Coral",
+        }
+    }
+    pub fn tint(self) -> Color32 {
+        match self {
+            Self::Lavender => ACCENT_TINT,
+            Self::Cyan => ACCENT_CYAN_TINT,
+            Self::Amber => CAUTION_TINT,
+            Self::Coral => DANGER_TINT,
+        }
+    }
     pub fn color(self) -> Color32 {
         match self {
             Self::Lavender => ACCENT,
@@ -331,7 +356,7 @@ pub fn install(ctx: &eframe::egui::Context, accent: Accent) {
     visuals.faint_bg_color = PANEL;
     visuals.code.bg_color = CHROME;
     visuals.hyperlink_color = accent.color();
-    visuals.selection.bg_fill = ACCENT_TINT;
+    visuals.selection.bg_fill = accent.tint();
     visuals.selection.stroke = Stroke::new(metrics::FOCUS_WIDTH, accent.color());
     visuals.window_stroke = Stroke::new(metrics::HAIRLINE, LINE_STRONG);
     visuals.window_corner_radius = egui::CornerRadius::from(metrics::DIALOG_RADIUS);
@@ -446,6 +471,22 @@ pub fn dialog_shadow() -> eframe::egui::epaint::Shadow {
 /// Installed accent; keeps custom widgets aligned with the user's theme choice.
 pub fn accent(ui: &eframe::egui::Ui) -> Color32 {
     ui.visuals().hyperlink_color
+}
+
+pub fn accent_tint(ui: &eframe::egui::Ui) -> Color32 {
+    ui.visuals().selection.bg_fill
+}
+/// Update only appearance; device lighting settings remain independent.
+pub fn apply_accent(ctx: &eframe::egui::Context, accent: Accent) {
+    if ctx.global_style().visuals.hyperlink_color != accent.color() {
+        ctx.global_style_mut(|style| {
+            style.visuals.hyperlink_color = accent.color();
+            style.visuals.selection.bg_fill = accent.tint();
+            style.visuals.selection.stroke =
+                eframe::egui::Stroke::new(metrics::FOCUS_WIDTH, accent.color());
+        });
+        ctx.request_repaint();
+    }
 }
 
 /// Artwork geometry and displayed sizes transcribed from the supplied SVG/HTML.
@@ -726,4 +767,31 @@ pub mod capture {
     pub const PATH_LIMIT: usize = 4096;
     pub const MILLIS_PER_SECOND: u64 = 1000;
     pub const SECONDS_PER_MINUTE: u64 = 60;
+}
+
+pub mod settings {
+    pub const ZERO: f32 = 0.;
+    pub const BODY_Y: f32 = 62.;
+    pub const LEFT_FRACTION: f32 = 0.5583;
+    pub const GENERAL_HEIGHT: f32 = 216.;
+    pub const GENERAL_ROWS_Y: f32 = 48.;
+    pub const ROW: f32 = 38.;
+    pub const INTENT_NOTE_WIDTH: f32 = 174.;
+    pub const ACCENT_WIDTH: f32 = 140.;
+    pub const DAEMON_HEIGHT: f32 = 230.;
+    pub const STATUS_ROWS_Y: f32 = 62.;
+    pub const CAPTURE_HEIGHT: f32 = 388.;
+    pub const CAPTURE_INTRO_Y: f32 = 48.;
+    pub const CAPTURE_INTRO_HEIGHT: f32 = 40.;
+    pub const DEVICE_LABEL_Y: f32 = 96.;
+    pub const DEVICE_CONTROL_Y: f32 = 116.;
+    pub const LAST_CAPTION_Y: f32 = 162.;
+    pub const LAST_LOG_Y: f32 = 180.;
+    pub const LAST_LOG_HEIGHT: f32 = 148.;
+    pub const LOG_PAD: f32 = 10.;
+    pub const LOG_ROW: f32 = 21.;
+    pub const PREVIEW_REPORTS: usize = 6;
+    pub const CAPTURE_FOOTER_Y: f32 = 340.;
+    pub const COUNTS_INSET: f32 = 9.;
+    pub const ERROR_HEIGHT: f32 = 56.;
 }

@@ -98,6 +98,7 @@ fn run(smoke: bool) -> eframe::Result {
             DesktopApp::configure(&cc.egui_ctx);
             let mut desktop = Desktop::new(smoke, razinux_gui::workspace_io::default_directory());
             desktop.app.restore_preferences(cc.storage);
+            theme::apply_accent(&cc.egui_ctx, desktop.app.preferences.accent());
             Ok(Box::new(desktop))
         }),
     )
@@ -320,6 +321,58 @@ mod persistence_tests {
             );
             std::thread::sleep(Duration::from_millis(1));
         }
+    }
+    #[test]
+    fn shipped_settings_switching_preference_waits_for_durable_storage_and_reopens() {
+        let temp = Temp::new();
+        let ctx = egui::Context::default();
+        DesktopApp::configure(&ctx);
+        let mut window = Desktop::new(false, Ok(temp.state()));
+        loaded(&mut window);
+        window.app.navigate(razinux_gui::ui::state::Route::Page(
+            razinux_gui::ui::state::RailPage::Settings,
+        ));
+        for _ in 0..3 {
+            let mut out = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(
+                        egui::Pos2::ZERO,
+                        theme::WINDOW_SIZE.into(),
+                    )),
+                    ..Default::default()
+                },
+                |ui| window.app.show(ui),
+            );
+            out.textures_delta.clear();
+        }
+        ctx.memory_mut(|m| m.request_focus(egui::Id::unique("settings").with("switching")));
+        let mut out = ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    theme::WINDOW_SIZE.into(),
+                )),
+                events: vec![egui::Event::Key {
+                    key: egui::Key::Enter,
+                    physical_key: Some(egui::Key::Enter),
+                    pressed: true,
+                    repeat: false,
+                    modifiers: egui::Modifiers::NONE,
+                }],
+                ..Default::default()
+            },
+            |ui| window.app.show(ui),
+        );
+        out.textures_delta.clear();
+        assert!(window.app.workspace_busy());
+        assert!(window.app.workspace.app_switching);
+        eframe::App::on_exit(&mut window, None);
+        assert!(!window.app.workspace.app_switching);
+        drop(window);
+        let mut reopened = Desktop::new(false, Ok(temp.state()));
+        loaded(&mut reopened);
+        assert!(!reopened.app.workspace.app_switching);
+        eframe::App::on_exit(&mut reopened, None);
     }
     #[test]
     fn shipped_window_persists_macro_saves_and_releases_demo_playback_on_exit() {
