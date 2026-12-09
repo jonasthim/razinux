@@ -51,7 +51,7 @@ released asset changes. No compatibility adapters are promised before 1.0.
 Tests cover fractional recording/stop releases, exact serialization, editor
 roundtrips/rejections, event deadlines/speed, duration limits and playback clock
 horizons. These verify the Rust intent boundary. Native playback precision,
-mouse/wheel units, long-gap/wrap behavior, global input integration, device
+cross-platform mouse/wheel units, long-gap/wrap behavior, global input integration, device
 firmware and compositor delivery remain separate acceptance requirements.
 
 ## Rust acceptance
@@ -73,5 +73,9 @@ The regression test failed before correction and now verifies both poll and
 trigger retry, including a failed first release, without later downs. An
 unchanged inert installer fixture hit transient ETXTBSY in one full run; its
 isolated retry and the subsequent complete suite passed. Both logs are retained;
-this is not claimed as an installer fix. Exact-source packaging CI remains a
-separate required gate. Full Task12 and 1.0 remain open.
+this is not claimed as an installer fix. The exact Rust commit `9c10fd782f5948963eedab766de381072902d8a3`
+passed [CI 48427235316](https://github.com/jonasthim/razinux/actions/runs/48427235316),
+including all 19 steps and candidate DEB/Arch/RPM/portable/AppImage packaging,
+extracted native checks, Fedora install/removal and Ubuntu installer/resident
+boundaries. CI candidates are not a new public release or a versioned RPM
+upgrade result. Full Task12 and 1.0 remain open.

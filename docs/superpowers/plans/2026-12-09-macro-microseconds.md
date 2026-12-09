@@ -40,4 +40,12 @@
 - [x] Run targeted tests, locked workspace fmt/Clippy/tests, isolated native storage/editor checks and a private GUI smoke. No host device access.
 - [x] Record artifact version/hash, canonical REA functions, measured observations and remaining unknowns in research docs. Native recording precision does not establish native playback fidelity.
 - [x] Obtain one fresh whole-milestone review and make one bounded correction pass.
-- [ ] Commit/push the verified milestone and follow exact-source CI; keep parity/release gates explicit.
+- [x] Commit/push the verified milestone and follow exact-source CI; keep parity/release gates explicit.
+
+Accepted Rust commit 9c10fd782f5948963eedab766de381072902d8a3: 542 ordinary tests,
+0 failed/1 ignored in 102 groups, four explicit native CLI checks, private schema2/3
+preservation/fresh4 restart and smoke. One fresh review/one bounded Important fix;
+one Minor identity-only 42us fixture issue deferred. Exact-source CI 48427235316/
+job 148744002365 passed all 19 steps, including candidate package/install gates.
+Artifact 16345952900 ZIP digest bdff3f5aaa7fc48fb4d7dd516b28dbe7f84553b1313a604942cc592c643607b1.
+No versioned RPM upgrade or new public release. Full Task12/1.0 remains open.

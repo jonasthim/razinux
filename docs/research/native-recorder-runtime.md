@@ -143,8 +143,10 @@ worker/supervisor hashes, readiness, native results, raw files, exit observation
 and manifest. No vendor code is included in source or releases.
 
 Trace the selected elapsed-counter backend and compare the compiled output with
-actual native playback. Other keys/layouts, mouse recording, held/repeated input, filtering and batching
-need separate observations. Preserve the distinction between recording and
+actual native playback. A subsequent [software mouse observation](native-mouse-recorder.md)
+retains 18 injected events, signed wheel DWORDs, motion batching and a full-tag
+attribution limitation. Other keys/layouts, physical mouse sources, held/repeated
+input and remaining filtering/batching paths need separate observations. Preserve the distinction between recording and
 native macro playback/cleanup, which still needs its own reference trace.
 See [macro contracts](macro-execution-boundaries.md),
 [Linux kernel observation](linux-input-kernel.md) and the [compatibility ledger](../parity.md).

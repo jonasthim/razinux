@@ -38,6 +38,18 @@ schema2/3 databases unchanged and retained a fresh schema4 database across
 SIGTERM/wait, resident stop and relaunch. This is not a versioned RPM upgrade.
 One reviewed clock-error fix ensures pending owned releases can retry even
 while the scheduling clock remains behind its last accepted value.
+Exact Rust commit 9c10fd7 passed [all 19 CI steps](https://github.com/jonasthim/razinux/actions/runs/48427235316),
+including candidate packaging and isolated Fedora/Ubuntu native acceptance.
+This adds no public release; alpha.8 downloads remain unchanged.
+
+A separate [native mouse-recorder observation](research/native-mouse-recorder.md)
+compared 18 injected events with 16 callbacks, independent low-level hooks and
+window messages. It resolved observed signed wheel data and motion batching;
+requested motion differed from delivered motion. The full 64-bit injection tag
+mismatched while its lower 32 bits matched, with cause unresolved. Physical inputs,
+Linux conversion and native playback remain unverified; no mouse/wheel Rust
+behavior was added from this observation. Both owned processes exited, with no
+held buttons or exposed Razer USB/HID device afterward.
 
 A read-only reference recheck on 2026-12-09 matched the installed App Engine
 4.0.896.29 ASAR, loaded mapping/HID module file hashes and stopped RzCommon/
