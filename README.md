@@ -40,7 +40,7 @@ The pinned reference includes App Engine package 4.0.896; the installed Synapse 
 - `crates/razinux-platform`: native OS integration, initially read-only Linux USB discovery.
 - `crates/razinux`: device inventory and Naga query diagnostics.
 - `crates/razinux-core`: capability model, settings validation, backend interface, demonstration data and typed intent.
-- `crates/razinux-service`: private resident Unix service and transactional workspace storage; device/input runtime integration remains unfinished.
+- `crates/razinux-service`: private resident Unix service and transactional workspace storage; a bounded isolated-worker supervisor; device/input runtime integration remains unfinished. See [worker supervision](docs/runtime-workers.md).
 - `crates/razinux-dist`: Rust prerelease assembly, dependency notices, native package metadata and provenance.
 - `crates/razinux-setup`: fixed installer-only device-access policy staging and administrator integration.
 - `crates/razinux-gui`: native shell, draft/apply state, theme, original SVG icons and bundled font faces.

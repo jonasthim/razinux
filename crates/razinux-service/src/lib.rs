@@ -6,4 +6,5 @@ pub mod workspace_repository;
 
 pub mod capture_file;
 
+pub mod isolated_worker;
 pub mod session;

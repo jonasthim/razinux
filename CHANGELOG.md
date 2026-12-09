@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Bounded isolated-worker supervisor for the real-device runtime: serialized correlated exchanges, cancellation and absolute pipe deadlines, per-generation/global capacity, and deferred child reaping. Failed workers are invalidated without automatic replay and retain their capacity until exit is confirmed. Native software fixtures cover malformed replies, crashes and blocked IO. Actual HID getter attachment follows; this library alone adds no physical controls.
+
 ## 0.1.0-alpha.5 — resident workspace preview
 
 This prerelease connects saved workspace intent to the separate ordinary-user Rust service. Device controls, capture and playback remain explicitly demonstration-backed. Full Synapse compatibility, device/input runtime and physical setting writes remain unfinished.
