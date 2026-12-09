@@ -38,6 +38,7 @@ fn invalid_options_are_usage_errors_without_launching_the_gui() {
     }
 }
 #[test]
+#[ignore = "Requires Xvfb and xauth; CI explicitly includes this storage-isolation regression"]
 fn smoke_does_not_read_or_write_application_storage_or_start_a_service() {
     let root = std::env::temp_dir().join(format!(
         "rz-smoke-isolation-{}",

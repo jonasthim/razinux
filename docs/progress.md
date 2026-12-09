@@ -28,7 +28,8 @@ The `ebdd9e8` checkpoint passed its source CI checks. A subsequent integration
 review identified prerelease blockers in enumeration error handling,
 retention of the last observation across service restart, desktop client
 cancellation and startup coordination, and smoke-test storage isolation.
-The correction pass now passes 464 local software tests, strict Clippy, build,
+The correction pass now passes the ordinary software suite plus an explicit
+isolated display regression, strict Clippy, build,
 private smoke-storage checks and normal GUI close/reopen/service-restart checks.
 The next prerelease still needs the same reviewer’s acceptance of those corrections
 and exact-source artifact checks. [Checkpoint CI](https://github.com/jonasthim/razinux/actions/runs/48269194692)

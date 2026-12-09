@@ -29,6 +29,8 @@ jobs:
       - run: cargo clippy --locked --workspace --all-targets -- -D warnings
       - run: cargo test --locked --workspace
       - run: cargo build --locked --workspace
+      - name: Native desktop storage isolation regression without hardware
+        run: cargo test --locked -p razinux-gui --test cli -- --include-ignored
       - name: Native desktop smoke test without hardware
         run: xvfb-run -a -s '-screen 0 1600x1000x24' ./target/debug/razinux-gui --smoke-test
       - name: Build and assemble exact-source candidates without installation

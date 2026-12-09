@@ -15,13 +15,25 @@ source commands.
 ## Contribution checks
 
 Run the workspace checks before proposing changes. Use software fixtures for
-device behaviour and capture physical acceptance separately.
+device behaviour and capture physical acceptance separately. The ordinary Linux
+suite needs Python 3 for controlled subprocess fixtures and `dbus-daemon` for
+private-bus tests; the Arch recipe declares both as check dependencies.
 
 ```sh
 cargo fmt --all -- --check
 cargo clippy --locked --workspace --all-targets -- -D warnings
 cargo test --locked --workspace
 ```
+
+The display-based storage regression is opt-in locally and mandatory in CI.
+With Xvfb and xauth installed, run:
+
+```sh
+cargo test --locked -p razinux-gui --test cli -- --include-ignored
+```
+
+This starts only an isolated software preview with private XDG storage. Ordinary
+workspace tests do not require a display server.
 
 When a change affects what users can install or use, update the README and
 [development progress](progress.md) with the same change. Record capability
