@@ -8,7 +8,7 @@ The independently written rule covers all Razer USB HID product IDs by matching 
 
 The helper preserves different rules and masks at every udev priority location (`/etc`, `/run`, `/usr/local/lib`, `/usr/lib`), refuses symlink traversal and unsafe ownership/modes, and atomically creates new policy without replacing concurrently created files.
 
-The current development GUI uses the desktop's XDG FileChooser portal for profile file browsing. A working `xdg-desktop-portal` and desktop-specific backend are needed for that chooser; entering an absolute file path remains available if it is absent. Portal failures are explicit. The GUI uses D-Bus without a new native shared-library dependency. Real chooser interaction on target desktop sessions remains separate acceptance work.
+The current development GUI uses the desktop's XDG FileChooser portal for profile and capture file browsing. A working `xdg-desktop-portal` and desktop-specific backend are needed for that chooser; entering an absolute file path remains available if it is absent. Portal failures are explicit. The GUI uses D-Bus without a new native shared-library dependency. Real chooser interaction on target desktop sessions remains separate acceptance work.
 
 ## Portable or source installation
 

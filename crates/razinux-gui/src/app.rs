@@ -17,6 +17,10 @@ pub enum RetryResult {
     PreviewChanged,
 }
 pub struct DesktopApp {
+    pub capture: crate::capture_control::CaptureControl,
+    pub capture_pages: crate::ui::screens::capture::PageState,
+    capture_writer: Option<(razinux_core::ProfileId, crate::capture_files::WriteJob)>,
+    capture_picker: Option<(u64, crate::file_picker::Picker)>,
     pub catalogue_pages: crate::ui::screens::catalogue::PageState,
     pub macro_editor: crate::macro_editor::MacroEditor,
     pub macro_pages: crate::ui::screens::macros::PageState,
@@ -52,6 +56,10 @@ impl DesktopApp {
             app_switching: true,
         };
         Self {
+            capture: Default::default(),
+            capture_pages: Default::default(),
+            capture_writer: None,
+            capture_picker: None,
             catalogue_pages: Default::default(),
             macro_editor: Default::default(),
             macro_pages: Default::default(),
@@ -92,7 +100,7 @@ impl DesktopApp {
             HomeAction::Setup => self.navigate(Route::Setup),
             HomeAction::Catalogue => self.navigate(Route::Page(RailPage::Devices)),
             HomeAction::Manage => self.navigate(Route::Page(RailPage::Profiles)),
-            HomeAction::Capture(id) => self.navigate(Route::Capture(id)),
+            HomeAction::Capture(id) => self.open_capture(id),
             HomeAction::Back => self.navigate(Route::Page(RailPage::Gear)),
             HomeAction::CheckAgain => self.home.setup = Some(self.backend.setup_checks()),
             HomeAction::Rescan => {
@@ -124,7 +132,32 @@ impl DesktopApp {
         self.home.view = crate::ui::screens::home::HomeView::load(storage);
     }
     pub fn navigate(&mut self, route: Route) {
-        if self.workspace_busy() {
+        if self.workspace_busy() || self.file_write_busy() {
+            return;
+        }
+        let route = if let Route::Capture(requested) = route {
+            if (self.capture.active() || self.capture.has_unsaved())
+                && let Some(current) = self.capture.snapshot().map(|c| c.device)
+                && current != requested
+            {
+                self.notices.push(
+                    NoticeKind::Information,
+                    "Previous capture retained".into(),
+                    "Export or discard it before starting another capture.".into(),
+                    self.started.elapsed().as_millis() as u64,
+                );
+                Route::Capture(current)
+            } else {
+                route
+            }
+        } else {
+            route
+        };
+        if self.capture.active()
+            && route != self.route
+            && !matches!(route,Route::Capture(id) if self.capture.snapshot().is_some_and(|c|c.device==id))
+            && self.capture.stop(self.backend.as_mut()).is_err()
+        {
             return;
         }
         if route != self.route
@@ -281,10 +314,13 @@ impl DesktopApp {
     pub fn show(&mut self, ui: &mut eframe::egui::Ui) {
         self.poll_workspace();
         self.poll_profile_page();
+        self.poll_capture_tools(self.started.elapsed().as_millis() as u64);
         self.macro_frame(ui);
         if self.profile_pages.loading
             || self.profile_pages.picking
-            || self.profile_file_busy()
+            || self.file_write_busy()
+            || self.capture.active()
+            || self.capture_pages.picking
             || self.macro_editor.recording()
             || self.macro_editor.testing()
         {
@@ -292,7 +328,7 @@ impl DesktopApp {
                 .request_repaint_after(std::time::Duration::from_millis(50));
         }
         let notice_opacity = ui.opacity();
-        if self.workspace_busy() || self.profile_file_busy() {
+        if self.workspace_busy() || self.file_write_busy() {
             ui.disable();
             ui.ctx()
                 .request_repaint_after(std::time::Duration::from_millis(50));
@@ -368,6 +404,7 @@ impl DesktopApp {
             Route::Setup => "Give Razinux access to your devices",
             Route::Capture(_) => "Capture mode",
         };
+        let mut capture_actions = vec![];
         let mut catalogue_route = None;
         let mut profile_actions = vec![];
         let mut macro_actions = vec![];
@@ -382,6 +419,23 @@ impl DesktopApp {
                     .find(|p| Some(p.id) == self.workspace.active_profile)
                     .map_or("No profile", |p| p.name.as_str());
                 crate::ui::screens::home::show(ui, content, &mut self.home.view, &gear, profile)
+            }
+            Route::Capture(id) => {
+                let devices = self.backend.devices();
+                let selected = id;
+                let data = crate::ui::screens::capture::Data {
+                    requested_device: id,
+                    control: &self.capture,
+                    device: devices.iter().find(|d| d.id == selected),
+                    available: self.backend.capture_available(selected),
+                    now_ms: self.started.elapsed().as_millis() as u64,
+                    interactive: !self.search_open
+                        && !self.file_write_busy()
+                        && !self.workspace_busy(),
+                };
+                capture_actions =
+                    crate::ui::screens::capture::show(ui, content, &data, &mut self.capture_pages);
+                None
             }
             Route::Page(RailPage::Devices) => {
                 let interactive = !self.search_open && !self.workspace_busy();
@@ -400,7 +454,7 @@ impl DesktopApp {
                     workspace: &self.workspace,
                     devices: &devices,
                     application: self.profile_application.as_ref(),
-                    busy: self.workspace_busy() || self.profile_file_busy(),
+                    busy: self.workspace_busy() || self.file_write_busy(),
                     interactive: !self.search_open,
                 };
                 profile_actions =
@@ -522,6 +576,9 @@ impl DesktopApp {
             };
             self.macro_action(action, ui.ctx());
         }
+        for action in capture_actions {
+            self.capture_action(action);
+        }
         if let Some(route) = catalogue_route
             && !self.search_open
         {
@@ -567,7 +624,7 @@ impl DesktopApp {
                         Ok(false)
                     }
                     PageAction::Capture => {
-                        self.navigate(Route::Capture(device.id));
+                        self.open_capture(device.id);
                         Ok(false)
                     }
                 };
@@ -757,6 +814,13 @@ impl eframe::App for DesktopApp {
         {
             eprintln!("Macro cleanup on exit: {error}");
         }
+        if self.capture.active() {
+            let _ = self.capture.stop(self.backend.as_mut());
+        }
+        self.finish_capture_files();
+        if let Some(error) = &self.capture_pages.error {
+            eprintln!("Capture file operation on exit: {error}");
+        }
         self.finish_profile_files();
         if let Some(error) = &self.profile_pages.error {
             eprintln!("Profile file operation on exit: {error}");
@@ -787,3 +851,5 @@ pub use workspace_actions::{CommitStatus, ProfileApplication, WorkspaceActionErr
 
 mod macro_actions;
 mod profile_actions;
+
+mod capture_actions;

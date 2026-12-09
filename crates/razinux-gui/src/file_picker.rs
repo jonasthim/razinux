@@ -21,6 +21,7 @@ const ROOT: &str = "/org/freedesktop/portal/desktop";
 pub enum Selection {
     Open,
     Save(String),
+    SaveCapture(String),
 }
 pub struct Picker {
     cancel: Arc<AtomicBool>,
@@ -116,10 +117,21 @@ async fn choose(
     options.insert("multiple", Value::from(false));
     options.insert(
         "filters",
-        Value::from(vec![("Razinux profiles", vec![(0u32, "*.json")])]),
+        Value::from(vec![(
+            if matches!(selection, Selection::SaveCapture(_)) {
+                "Razinux captures"
+            } else {
+                "Razinux profiles"
+            },
+            vec![(0u32, "*.json")],
+        )]),
     );
     let (method, title) = match &selection {
         Selection::Open => ("OpenFile", "Import profile"),
+        Selection::SaveCapture(name) => {
+            options.insert("current_name", Value::from(name.as_str()));
+            ("SaveFile", "Export capture")
+        }
         Selection::Save(name) => {
             options.insert("current_name", Value::from(name.as_str()));
             ("SaveFile", "Export profile")
@@ -188,7 +200,7 @@ async fn choose(
                 .try_into()
                 .map_err(|e: zbus::zvariant::Error| e.to_string())?;
             if uris.len() != 1 {
-                return Err("Choose one profile file".into());
+                return Err("Choose one file".into());
             }
             local_path(&uris[0]).map(Some)
         }
@@ -198,19 +210,17 @@ async fn choose(
 }
 fn local_path(uri: &str) -> Result<PathBuf, String> {
     use std::{ffi::OsString, os::unix::ffi::OsStringExt};
-    let rest = uri
-        .strip_prefix("file://")
-        .ok_or("Choose a local profile file")?;
+    let rest = uri.strip_prefix("file://").ok_or("Choose a local file")?;
     let path = rest
         .strip_prefix("localhost/")
         .map(|p| format!("/{p}"))
         .unwrap_or_else(|| rest.to_owned());
     if !path.starts_with('/') || path.contains(['?', '#']) {
-        return Err("Choose a local profile file".into());
+        return Err("Choose a local file".into());
     }
     let bytes = percent_encoding::percent_decode_str(&path).collect::<Vec<_>>();
     if bytes.contains(&0) {
-        return Err("Invalid profile file path".into());
+        return Err("Invalid file path".into());
     }
     Ok(PathBuf::from(OsString::from_vec(bytes)))
 }
@@ -323,7 +333,11 @@ mod tests {
         ) -> zbus::fdo::Result<OwnedObjectPath> {
             assert_eq!(
                 <&str>::try_from(options.get("current_name").unwrap()).unwrap(),
-                "profile.json"
+                if _title == "Export capture" {
+                    "capture.json"
+                } else {
+                    "profile.json"
+                }
             );
             self.reply(options, connection, &header).await
         }
@@ -365,7 +379,11 @@ mod tests {
     #[test]
     fn actual_bus_handles_fast_response_save_options_and_user_cancellation() {
         future::block_on(async {
-            for selection in [Selection::Open, Selection::Save("profile.json".into())] {
+            for selection in [
+                Selection::Open,
+                Selection::Save("profile.json".into()),
+                Selection::SaveCapture("capture.json".into()),
+            ] {
                 let (result, _) = exercise(0, selection, Arc::new(AtomicBool::new(false))).await;
                 assert_eq!(
                     result.unwrap(),

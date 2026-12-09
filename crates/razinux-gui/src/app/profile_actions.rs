@@ -125,7 +125,7 @@ impl DesktopApp {
         }
     }
     pub(super) fn profile_actions(&mut self, actions: Vec<Action>) {
-        if self.workspace_busy() || self.profile_file_busy() || self.search_open {
+        if self.workspace_busy() || self.file_write_busy() || self.search_open {
             return;
         }
         for action in actions {

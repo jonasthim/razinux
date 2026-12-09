@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Backend support catalogue with type/name filters, accessible navigation and explicit sample provenance. It lists actual backend metadata independently of connected devices; it does not establish physical support.
-- Bounded local capture models and backend operation identities, with validation, stop/cancel and stale/disconnect handling tested against authored demonstration traffic. Capture/settings screens and export wiring remain in progress. No real device capture or hardware write was added.
+- Bounded local capture models and backend operation identities, with validation, stop/cancel and stale/disconnect handling tested against authored demonstration traffic. Capture now has a native page, explicit marks, cancellation and local JSON export. Normal close protects unsaved reports and waits for an authorised export; failures preserve collected data and existing files. Settings/search and real-device capture remain in progress. No hardware write was added.
 
 ## 0.1.0-alpha.3 — profiles and macros preview
 

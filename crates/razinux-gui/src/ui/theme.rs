@@ -700,3 +700,30 @@ pub mod catalogue {
     pub const SEARCH_ICON_X: f32 = 10.;
     pub const SEARCH_TEXT_X: f32 = 32.;
 }
+
+pub mod capture {
+    pub const HEADER_BUTTON_Y: f32 = 7.;
+    pub const BODY_Y: f32 = 62.;
+    pub const GUIDE_WIDTH: f32 = 420.;
+    pub const GUIDE_HEIGHT: f32 = 201.;
+    pub const STEP_Y: f32 = 48.;
+    pub const STEP_ROW: f32 = 52.;
+    pub const STEP_TEXT_X: f32 = 50.;
+    pub const STEP_BODY_Y: f32 = 20.;
+    pub const STEP_BODY_HEIGHT: f32 = 36.;
+    pub const MARKS_HEADER: f32 = 48.;
+    pub const MARKS_ROW: f32 = 38.;
+    pub const MIN_MARK_ROWS: usize = 2;
+    pub const REPORTS_HEIGHT: f32 = 393.;
+    pub const LOG_Y: f32 = 50.;
+    pub const LOG_HEIGHT: f32 = 230.;
+    pub const LOG_PAD: f32 = 10.;
+    pub const LOG_ROW: f32 = 21.;
+    pub const NEXT_LABEL_Y: f32 = 296.;
+    pub const NEXT_INPUT_Y: f32 = 316.;
+    pub const COUNTS_Y: f32 = 364.;
+    pub const ERROR_HEIGHT: f32 = 100.;
+    pub const PATH_LIMIT: usize = 4096;
+    pub const MILLIS_PER_SECOND: u64 = 1000;
+    pub const SECONDS_PER_MINUTE: u64 = 60;
+}

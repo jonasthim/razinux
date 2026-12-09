@@ -87,7 +87,7 @@ impl DesktopApp {
         }
     }
     pub(super) fn macro_action(&mut self, action: Action, ctx: &eframe::egui::Context) {
-        if self.workspace_busy() || self.profile_file_busy() || self.search_open {
+        if self.workspace_busy() || self.file_write_busy() || self.search_open {
             return;
         }
         let now = self.macro_editor.now;

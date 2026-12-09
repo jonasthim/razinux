@@ -19,3 +19,5 @@ pub mod macros;
 pub mod profiles;
 
 pub mod catalogue;
+
+pub mod capture;

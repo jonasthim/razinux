@@ -31,7 +31,10 @@ impl Desktop {
         }
     }
     fn defer_close(&mut self, requested: bool) -> bool {
-        if requested && (self.app.workspace_busy() || self.app.profile_file_busy()) {
+        if requested && self.app.guard_capture_close() {
+            return true;
+        }
+        if requested && (self.app.workspace_busy() || self.app.file_write_busy()) {
             self.close_after_workspace = true;
             true
         } else {
@@ -39,10 +42,11 @@ impl Desktop {
         }
     }
     fn resume_deferred_close(&mut self) -> bool {
-        if self.close_after_workspace && !self.app.workspace_busy() && !self.app.profile_file_busy()
-        {
+        if self.close_after_workspace && !self.app.workspace_busy() && !self.app.file_write_busy() {
             self.close_after_workspace = false;
-            self.app.workspace_error().is_none() && self.app.profile_pages.error.is_none()
+            self.app.workspace_error().is_none()
+                && self.app.profile_pages.error.is_none()
+                && self.app.capture_pages.error.is_none()
         } else {
             false
         }
@@ -132,6 +136,40 @@ mod tests {
     use super::*;
     use razinux_core::mock::MOUSE_ID;
     use razinux_gui::ui::{screens::mouse_edit::LightingEdit, state::*};
+    #[test]
+    fn shipped_window_protects_unsaved_capture_and_defers_an_authorised_export() {
+        use razinux_core::mock::HEADSET_ID;
+        for replace in [false, true] {
+            let mut desktop = Desktop::new(true, Ok(std::env::temp_dir()));
+            desktop.app.begin_capture(HEADSET_ID, 0).unwrap();
+            desktop.app.poll_capture_tools(700);
+            assert!(desktop.defer_close(true));
+            assert!(!desktop.close_after_workspace);
+            assert!(desktop.app.capture.has_unsaved());
+            assert!(!desktop.app.capture.active());
+            let file = std::env::temp_dir().join(format!(
+                "razinux-native-capture-{}.json",
+                razinux_core::ProfileId::new_v4()
+            ));
+            std::fs::write(&file, b"existing user data").unwrap();
+            desktop
+                .app
+                .write_capture(file.to_str().unwrap().into(), replace)
+                .unwrap();
+            assert!(desktop.defer_close(true));
+            assert!(desktop.close_after_workspace);
+            desktop.app.finish_capture_files();
+            assert_eq!(desktop.resume_deferred_close(), replace);
+            if replace {
+                assert!(!desktop.app.capture.has_unsaved());
+            } else {
+                assert_eq!(std::fs::read(&file).unwrap(), b"existing user data");
+                assert!(desktop.app.capture.has_unsaved());
+                assert!(desktop.app.capture_pages.error.is_some());
+            }
+            std::fs::remove_file(file).unwrap();
+        }
+    }
     #[test]
     fn shipped_window_preserves_shortcut_keys_for_recording_and_standard_edit_commands() {
         assert!(!native_options().clipboard_shortcuts);
