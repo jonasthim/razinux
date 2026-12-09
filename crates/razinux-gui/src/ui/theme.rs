@@ -194,6 +194,8 @@ pub enum FontRole {
     DialogTitle,
     MacroName,
     OverviewValue,
+    SearchQuery,
+    SearchResult,
     Brand,
     SectionHeading,
     Body,
@@ -218,10 +220,10 @@ impl FontRole {
             Self::EmptyTitle => 20.,
             Self::ProfileTitle => 17.,
             Self::DialogTitle | Self::MacroName => 16.,
-            Self::OverviewValue => 15.,
+            Self::OverviewValue | Self::SearchQuery => 15.,
             Self::Brand | Self::SectionHeading | Self::BodyLarge => 14.,
             Self::Body | Self::BodyStrong => 13.,
-            Self::Button => 12.5,
+            Self::Button | Self::SearchResult => 12.5,
             Self::Hint => 12.,
             Self::Badge | Self::Chip => 11.,
             Self::RailLabel | Self::Caps => 10.5,
@@ -239,8 +241,8 @@ impl FontRole {
             | Self::ProfileTitle
             | Self::Brand
             | Self::MacroName => "Space Grotesk SemiBold",
-            Self::Body | Self::Hint | Self::BodyLarge => "Inter Regular",
-            Self::RailLabel => "Inter Medium",
+            Self::Body | Self::Hint | Self::BodyLarge | Self::SearchQuery => "Inter Regular",
+            Self::RailLabel | Self::SearchResult => "Inter Medium",
             Self::Caps | Self::Mono | Self::Chip => "JetBrains Mono Medium",
             _ => "Inter SemiBold",
         }
@@ -794,4 +796,33 @@ pub mod settings {
     pub const CAPTURE_FOOTER_Y: f32 = 340.;
     pub const COUNTS_INSET: f32 = 9.;
     pub const ERROR_HEIGHT: f32 = 56.;
+}
+
+pub mod search {
+    pub const ZERO: f32 = 0.;
+    pub const TOP: f32 = 110.;
+    pub const QUERY_HEIGHT: f32 = 52.;
+    pub const HEADER_PAD: f32 = 16.;
+    pub const HEADER_GAP: f32 = 12.;
+    pub const INPUT_X: f32 = 46.;
+    pub const ICON: f32 = 16.;
+    pub const KEY_PAD: f32 = 6.;
+    pub const KEY_HEIGHT: f32 = 20.;
+    pub const KEY_RADIUS: f32 = 5.;
+    pub const BODY_PAD: f32 = 8.;
+    pub const FIRST_HEADER: f32 = 26.;
+    pub const GROUP_HEADER: f32 = 30.;
+    pub const HEADER_TEXT_Y: f32 = 8.;
+    pub const ROW_HEIGHT: f32 = 38.;
+    pub const ROW_GAP: f32 = 2.;
+    pub const ROW_PAD: f32 = 10.;
+    pub const DETAIL_MAX: f32 = 260.;
+    pub const DETAIL_GAP: f32 = 12.;
+    pub const MAX_RESULTS_HEIGHT: f32 = 400.;
+    pub const EMPTY_HEIGHT: f32 = 48.;
+    pub const ERROR_HEIGHT: f32 = 64.;
+    pub const FOOTER_HEIGHT: f32 = 42.;
+    pub const FOOTER_GAP: f32 = 6.;
+    pub const FOOTER_SECTION_GAP: f32 = 14.;
+    pub const QUERY_LIMIT: usize = 256;
 }

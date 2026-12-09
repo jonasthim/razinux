@@ -17,6 +17,7 @@ pub enum RetryResult {
     PreviewChanged,
 }
 pub struct DesktopApp {
+    pub search_pages: crate::search::PageState,
     pub settings_pages: crate::ui::screens::settings::PageState,
     pub preferences: crate::preferences::UiPreferences,
     pub capture: crate::capture_control::CaptureControl,
@@ -58,6 +59,7 @@ impl DesktopApp {
             app_switching: true,
         };
         Self {
+            search_pages: Default::default(),
             settings_pages: Default::default(),
             preferences: Default::default(),
             capture: Default::default(),
@@ -357,23 +359,25 @@ impl DesktopApp {
             theme::{FontRole, metrics as m, shell as s},
             widgets as w,
         };
-        use eframe::egui::{self, Id, Pos2, Rect, Stroke, Vec2};
+        use eframe::egui::{self, Pos2, Rect, Vec2};
         let window = ui.max_rect();
         ui.painter()
             .rect_filled(window, egui::CornerRadius::ZERO, theme::BASE);
-        if !self.workspace_busy()
-            && self.profile_pages.dialog.is_none()
-            && self.macro_pages.dialog.is_none()
-            && !self.macro_editor.recording()
+        if (self.search_open || self.can_open_search())
             && ui.input_mut(|i| i.consume_key(egui::Modifiers::CTRL, egui::Key::K))
         {
-            self.search_open = true;
+            if self.search_open {
+                self.search_pages.focus = true;
+            } else {
+                self.open_search();
+            }
         }
         let action = chrome::title(
             ui,
             window,
             &self.workspace.profiles,
             self.workspace.active_profile,
+            self.can_open_search(),
         );
         if let Some(profile) = action.profile
             && let Err(error) = self.activate_profile(profile)
@@ -381,7 +385,7 @@ impl DesktopApp {
             self.workspace_failure("Could not switch profile", &error.to_string());
         }
         if action.search {
-            self.search_open = true;
+            self.open_search();
         }
         if let Some(route) = chrome::rail(ui, window, self.route) {
             self.navigate(route);
@@ -785,31 +789,19 @@ impl DesktopApp {
                 .request_repaint_after(std::time::Duration::from_millis(100));
         }
         if self.search_open {
-            let frame = egui::Frame::new()
-                .fill(theme::MODAL)
-                .stroke(Stroke::new(m::HAIRLINE, theme::LINE_STRONG))
-                .corner_radius(m::DIALOG_RADIUS)
-                .inner_margin(m::DIALOG_PADDING)
-                .shadow(theme::dialog_shadow());
-            let response = egui::Modal::new(Id::unique("search-palette"))
-                .backdrop_color(theme::scrim())
-                .frame(frame)
-                .show(ui.ctx(), |ui| {
-                    ui.set_width(m::SEARCH_WIDTH - m::DIALOG_PADDING * 2.);
-                    ui.label(
-                        egui::RichText::new("Search devices, settings and actions")
-                            .font(FontRole::Hint.id())
-                            .color(theme::MUTED),
-                    );
-                    let response = ui.add(
-                        egui::TextEdit::singleline(&mut self.search_query)
-                            .desired_width(ui.available_width())
-                            .font(FontRole::OverviewValue.id()),
-                    );
-                    response.request_focus();
-                });
-            if response.should_close() {
+            let entries = crate::search::entries(&self.backend.devices(), &self.workspace);
+            let result = crate::ui::screens::search::show(
+                ui,
+                &mut self.search_query,
+                &mut self.search_pages,
+                &entries,
+            );
+            if result.close {
                 self.search_open = false;
+            } else if let Some(command) = result.command
+                && let Err(error) = self.execute_search(command)
+            {
+                self.search_pages.error = Some(error);
             }
         }
     }
@@ -905,3 +897,5 @@ mod profile_actions;
 mod capture_actions;
 
 mod settings_actions;
+
+mod search_actions;

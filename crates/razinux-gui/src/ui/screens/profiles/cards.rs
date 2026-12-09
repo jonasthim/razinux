@@ -34,6 +34,11 @@ pub(super) fn show(
                 &format!("Profile {}", profile.name),
                 data.interactive,
             );
+            if state.focus_profile == Some(profile.id) {
+                response.request_focus();
+                response.scroll_to_me(Some(egui::Align::Center));
+                state.focus_profile = None;
+            }
             let inner = card.shrink(m::CARD_PADDING);
             let title = Rect::from_min_size(
                 inner.min,

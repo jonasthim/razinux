@@ -5,7 +5,7 @@ use razinux_core::{
     settings::DeviceSettings,
     workspace::SavedProfile,
 };
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum RailPage {
     Gear,
     Profiles,
@@ -31,7 +31,7 @@ impl RailPage {
         }
     }
 }
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum DeviceSection {
     Overview,
     Performance,
@@ -54,7 +54,7 @@ impl DeviceSection {
         }
     }
 }
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Route {
     Setup,
     Capture(DeviceId),

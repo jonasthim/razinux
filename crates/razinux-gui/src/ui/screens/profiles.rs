@@ -46,6 +46,7 @@ pub enum Dialog {
 }
 #[derive(Default)]
 pub struct PageState {
+    pub focus_profile: Option<razinux_core::ProfileId>,
     pub loading: bool,
     pub tab: Tab,
     pub dialog: Option<Dialog>,

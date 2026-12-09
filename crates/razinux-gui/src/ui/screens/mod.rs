@@ -23,3 +23,5 @@ pub mod catalogue;
 pub mod capture;
 
 pub mod settings;
+
+pub mod search;

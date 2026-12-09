@@ -21,6 +21,7 @@ pub fn title(
     window: Rect,
     profiles: &[SavedProfile],
     active: Option<razinux_core::ProfileId>,
+    search_enabled: bool,
 ) -> Action {
     let rect = Rect::from_min_size(window.min, Vec2::new(window.width(), theme::TITLE_BAR));
     let p = ui.painter();
@@ -134,7 +135,21 @@ pub fn title(
         ),
         Vec2::new(s::SEARCH_WIDTH, s::WINDOW_BUTTON_HEIGHT),
     );
-    let response = w::interaction(ui, Id::unique("search"), search, "Search (Ctrl K)", true);
+    let mut search_ui = ui.new_child(
+        egui::UiBuilder::new()
+            .id_salt("search-availability")
+            .max_rect(search),
+    );
+    if !search_enabled {
+        search_ui.disable();
+    }
+    let response = w::interaction(
+        &search_ui,
+        Id::unique("search"),
+        search,
+        "Search (Ctrl K)",
+        search_enabled,
+    );
     if response.hovered() {
         ui.painter()
             .rect_filled(search, theme::RADIUS_CONTROL, theme::RAISED);
