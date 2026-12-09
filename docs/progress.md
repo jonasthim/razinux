@@ -51,6 +51,11 @@ INF bindings identify physical filters and virtual child roles for both Naga
 PIDs. This remains static evidence, with the drivers stopped.
 [Driver boundaries](research/native-driver-boundaries.md)
 
+Further native driver inspection traces ordinary/second-role mouse and keyboard
+connection callbacks and their Windows input markers. The selected request
+branches distinguish queued input and staged reports from a physical setting
+acknowledgement. These remain static facts; no input event or setting was injected.
+
 Current source also includes a pure Naga normal-stage codec with bounded
 decoding and full-bank readback comparison. Its nine software tests cover the
 recovered wire contract; physical stage control remains unconnected and

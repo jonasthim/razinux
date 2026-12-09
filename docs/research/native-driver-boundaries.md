@@ -64,8 +64,9 @@ mouse, keyboard, joystick, extended mouse and consumer-control roles, alongside
 virtual child choices. Names and role bits do not establish device capabilities.
 The registered internal-control queue callback retrieves its device/context,
 dispatches through that object's table and handles selected requests or forwards
-them to the lower I/O target, with completion handling. Payload transformations
-and all branch helpers remain untraced; this is not a DPI feature-report contract.
+them to the lower I/O target, with completion handling. Selected input helpers
+are traced below; remaining payload paths are unresolved. This is not a DPI
+feature-report contract.
 
 The control-role path allocates a child device, constructs a VID/PID/interface
 identity, assigns the vendor-compatible control ID and descriptive text, and
@@ -83,6 +84,33 @@ between registered device contexts and forwarding through a retained interface.
 The matching identifier supports a structural cross-driver boundary. It does
 not prove an actual live cross-driver call or a successful peripheral operation.
 
+## Input callback follow-up
+
+A further scoped REA/Ghidra pass retained eleven canonical records, including
+ten additional native function bodies from the same RzDev artifact. Two helpers
+use the named `Mou2Device` and `Kbd2Device` lookup results to choose ordinary or
+second-role connection slots. They retain the incoming two-pointer connection
+and replace its device/callback pair. This matches the shape of Microsoft's
+[CONNECT_DATA](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/kbdmou/ns-kbdmou-_connect_data).
+The installed callback wrappers recover the typed device context and dispatch
+through separate mouse and keyboard methods. No callback was exercised here.
+
+Those methods walk 24-byte mouse or 12-byte keyboard records. Each enabled
+ordinary role writes zero to the first 16-bit field before forwarding; each
+enabled second role writes `0xabcd`. The first field is consistent with `UnitId`
+in Microsoft's [mouse input](https://learn.microsoft.com/en-us/windows/win32/api/ntddmou/ns-ntddmou-mouse_input_data)
+and [keyboard input](https://learn.microsoft.com/en-us/windows/win32/api/ntddkbd/ns-ntddkbd-keyboard_input_data)
+structures. The two role branches are independently conditional; exclusivity is
+not established. This is a Windows host input marker, not evidence of a USB
+packet field, a Linux event convention or successful remapping.
+
+The selected `0xb000b` request branch can queue a request and start a framework
+timer under role-state guards. The `0xb000f` branch stages supplied report bytes
+in device context and completes the request. These recovered bodies do not
+establish a physical setting transaction or acknowledgement. Runtime input
+delivery, lookup semantics, peer-role routing and peripheral readback remain
+separate work; none is inferred from a successful framework completion.
+
 ## Selected canonical evidence
 
 | Observation | REA evidence |
@@ -94,8 +122,12 @@ not prove an actual live cross-driver call or a successful peripheral operation.
 | RzCommon registered interface bytes | `ev_bc288973c5afe8f7a51f32e201b06a856ab75b857d2cad52c81adac34d1bbf8f` |
 | RzCommon query-interface boundary | `ev_7b1035842bba99d38ec6e82742979374bc3ac13d47b55cb19f1f2fe8176748b5` |
 | RzCommon control dispatcher | `ev_f9e10bc51b3fe3fea0d26d8d3ccf86dcc5cba34f536a36fe51449c668b24676d` |
+| Mouse / keyboard connection helpers | `ev_9ce964f716225579380faefd34b05ccf00c6699833bb46125ff1c3ccc6e9a3cf`, `ev_c347b0b133ee10187888fb28bb17ad2ffef86f06f71885276c01961f8e376051` |
+| Mouse / keyboard event routers | `ev_b4bab0c9d5cb736aa57e7f4b4efb50ad9e8cdc426f31115505323a45c088e8b0`, `ev_b98751161a1373561926b1b6682513ea90f1e951b66451f6a07348cdf5d3b134` |
+| Named second-role lookup arguments | `ev_af8c59e21c2f13e70e8f83040c641bbc4abf297bfe0dc11cc256ec6009069582` |
+| Selected queued-read / staged-report branches | `ev_6af4500480a20bd0841b0e9dd633aa210cee72f0dcacaf09f43e6637e49a5b4a`, `ev_53549fe7274a8a59cfbaa4ee2227987afb1d389823cbd519fcfacfce65b1a93b` |
 
-Private sessions `1796825048224` and `1796825051464` retain exact record hashes,
+Private sessions `1796825048224`, `1796825051464` and `1796829205981` retain exact record hashes,
 parameters, provider identity and complete evidence. Owned analysis clients and
 Ghidra processes were closed and reaped. No product dependency or vendor protocol
 implementation was added from this inspection.
