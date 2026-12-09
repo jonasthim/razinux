@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Native workspace transfer API for the session server: validated documents up to 16 MiB travel in bounded chunks with generation checks, fixed read snapshots, transfer identities, resource limits and cancellation/expiry. Invalid or incomplete uploads preserve existing data. The CLI and GUI persistence attachment remain in development.
+
 - Private user-session service and client with kernel peer identity, bounded connections, absolute frame IO deadlines, safe endpoint recovery and owned shutdown. New source-only `service run|status|stop` CLI controls exercise the real process lifecycle. Workspace persistence and device control remain explicitly unconnected; the GUI stays on its existing demo/storage path during this runtime step.
 
 ## 0.1.0-alpha.4 — tools preview

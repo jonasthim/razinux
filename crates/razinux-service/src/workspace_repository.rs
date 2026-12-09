@@ -123,6 +123,16 @@ pub fn decode_profile(bytes: &[u8]) -> Result<ProfileBundle, Error> {
     bundle.validate()?;
     Ok(bundle)
 }
+/// Bounded internal document codec, shared by storage and private IPC.
+pub fn encode_workspace(workspace: &Workspace) -> Result<Vec<u8>, Error> {
+    workspace.validate()?;
+    encode("razinux-workspace", workspace)
+}
+pub fn decode_workspace(bytes: &[u8]) -> Result<Workspace, Error> {
+    let workspace: Workspace = decode("razinux-workspace", bytes)?;
+    workspace.validate()?;
+    Ok(workspace)
+}
 pub struct Repository {
     db: Connection,
 }
@@ -195,7 +205,7 @@ impl Repository {
         workspace: &Workspace,
     ) -> Result<Snapshot, Error> {
         workspace.validate()?;
-        let bytes = encode("razinux-workspace", workspace)?;
+        let bytes = encode_workspace(workspace)?;
         let text = std::str::from_utf8(&bytes).map_err(|_| Error::Corrupt)?;
         let tx = self
             .db
@@ -240,8 +250,7 @@ fn read_snapshot(db: &Connection) -> Result<Option<Snapshot>, Error> {
         return Err(Error::Corrupt);
     }
     let data: String = row.get(3)?;
-    let workspace: Workspace = decode("razinux-workspace", data.as_bytes())?;
-    workspace.validate()?;
+    let workspace = decode_workspace(data.as_bytes())?;
     if rows.next()?.is_some() {
         return Err(Error::Corrupt);
     }

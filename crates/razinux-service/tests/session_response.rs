@@ -92,3 +92,53 @@ fn a_client_frame_timeout_remains_an_io_failure_and_invalidates_the_channel() {
     assert!(server.join().unwrap());
     fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn invalid_workspace_read_declarations_are_rejected_before_receiving_chunks() {
+    for problem in 0..4 {
+        let root =
+            std::env::temp_dir().join(format!("rz-read-declaration-{}", ProfileId::new_v4()));
+        fs::DirBuilder::new().mode(0o700).create(&root).unwrap();
+        fs::DirBuilder::new()
+            .mode(0o700)
+            .create(root.join("razinux"))
+            .unwrap();
+        let path = root.join("razinux/session.sock");
+        let listener = UnixListener::bind(&path).unwrap();
+        fs::set_permissions(path, fs::Permissions::from_mode(0o600)).unwrap();
+        let server = thread::spawn(move || {
+            let (mut s, _) = listener.accept().unwrap();
+            let request: Request = read_message(&mut s).unwrap().unwrap();
+            let body = ResponseBody::WorkspaceReadStarted {
+                transfer: if problem == 0 {
+                    ProfileId::nil()
+                } else {
+                    ProfileId::new_v4()
+                },
+                generation: if problem == 1 { 0 } else { 1 },
+                length: if problem == 2 {
+                    0
+                } else if problem == 3 {
+                    u32::MAX
+                } else {
+                    1
+                },
+            };
+            write_message(
+                &mut s,
+                &Response {
+                    version: VERSION,
+                    request_id: request.request_id,
+                    body,
+                },
+            )
+            .unwrap();
+            read_message::<Request>(&mut s).unwrap().is_none()
+        });
+        let mut client = Client::connect(&root).unwrap();
+        assert!(client.load_workspace().is_err());
+        drop(client);
+        assert!(server.join().unwrap());
+        fs::remove_dir_all(root).unwrap();
+    }
+}

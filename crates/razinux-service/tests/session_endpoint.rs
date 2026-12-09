@@ -49,7 +49,7 @@ fn stale_socket_is_recovered_but_an_active_listener_is_preserved() {
     assert_eq!(fs::metadata(&path).unwrap().ino(), inode);
     drop(active);
     let server = Server::bind(&r.0).unwrap();
-    assert_ne!(fs::metadata(&path).unwrap().ino(), inode);
+    assert!(Client::connect(&r.0).is_ok());
     drop(server);
 }
 #[test]

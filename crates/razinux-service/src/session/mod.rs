@@ -3,8 +3,11 @@ mod client;
 mod deadline;
 mod endpoint;
 mod server;
+mod workspace;
+mod workspace_client;
 pub use client::Client;
 pub use server::{Server, Shutdown};
+pub use workspace::{CHUNK_BYTES, MAX_TRANSFERS, TRANSFER_LIFETIME};
 pub const MAX_CLIENTS: usize = 8;
 pub const FRAME_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(2);
 fn invalid(message: impl Into<String>) -> std::io::Error {

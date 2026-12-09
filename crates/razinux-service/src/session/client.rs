@@ -13,7 +13,11 @@ impl Client {
             next: 1,
         })
     }
-    fn exchange(&mut self, body: RequestBody) -> io::Result<ResponseBody> {
+    fn exchange(
+        &mut self,
+        body: RequestBody,
+        response_budget: std::time::Duration,
+    ) -> io::Result<ResponseBody> {
         let stream = self.stream.as_mut().ok_or_else(|| {
             io::Error::new(io::ErrorKind::NotConnected, "Session must be reconnected")
         })?;
@@ -31,7 +35,7 @@ impl Client {
             },
         )
         .map_err(wire_error)?;
-        let reply: Response = read_message(&mut Deadline::new(stream, FRAME_TIMEOUT))
+        let reply: Response = read_message(&mut Deadline::new(stream, response_budget))
             .map_err(wire_error)?
             .ok_or_else(|| io::Error::new(io::ErrorKind::UnexpectedEof, "Session disconnected"))?;
         if reply.version != VERSION || reply.request_id != id {
@@ -39,19 +43,34 @@ impl Client {
                 "Session response version or request identity does not match",
             ));
         }
-        if let ResponseBody::Error { message, .. } = reply.body {
-            return Err(invalid(message));
+        if let ResponseBody::Error { code, message } = reply.body {
+            let kind = match code {
+                ErrorCode::Conflict => io::ErrorKind::AlreadyExists,
+                ErrorCode::Busy => io::ErrorKind::WouldBlock,
+                ErrorCode::Unavailable => io::ErrorKind::Unsupported,
+                ErrorCode::Expired => io::ErrorKind::TimedOut,
+                ErrorCode::Storage => io::ErrorKind::Other,
+                _ => io::ErrorKind::InvalidData,
+            };
+            return Err(io::Error::new(kind, message));
         }
         Ok(reply.body)
     }
-    fn request(&mut self, body: RequestBody) -> io::Result<ResponseBody> {
-        let result = self.exchange(body);
+    pub(super) fn request_with_budget(
+        &mut self,
+        body: RequestBody,
+        budget: std::time::Duration,
+    ) -> io::Result<ResponseBody> {
+        let result = self.exchange(body, budget);
         if result.is_err() {
             self.stream = None;
         }
         result
     }
-    fn reject<T>(&mut self, message: &str) -> io::Result<T> {
+    fn request(&mut self, body: RequestBody) -> io::Result<ResponseBody> {
+        self.request_with_budget(body, FRAME_TIMEOUT)
+    }
+    pub(super) fn reject<T>(&mut self, message: &str) -> io::Result<T> {
         self.stream = None;
         Err(invalid(message))
     }

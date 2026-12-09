@@ -1,7 +1,7 @@
 //! Internal session protocol. Readiness is distinct from device support.
 use crate::ProfileId;
 use serde::{Deserialize, Serialize};
-pub const VERSION: u16 = 2;
+pub const VERSION: u16 = 3;
 pub const MAX_FRAME: usize = 65_536;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -21,6 +21,26 @@ pub enum RequestBody {
     Ping,
     Status,
     Shutdown,
+    WorkspaceBeginRead,
+    WorkspaceRead {
+        transfer: ProfileId,
+        offset: u32,
+    },
+    WorkspaceBeginWrite {
+        expected: Option<u64>,
+        length: u32,
+    },
+    WorkspaceWrite {
+        transfer: ProfileId,
+        offset: u32,
+        bytes: Vec<u8>,
+    },
+    WorkspaceCommit {
+        transfer: ProfileId,
+    },
+    WorkspaceAbort {
+        transfer: ProfileId,
+    },
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -46,14 +66,48 @@ pub struct SessionStatus {
     deny_unknown_fields
 )]
 pub enum ResponseBody {
-    Pong { instance: ProfileId },
+    Pong {
+        instance: ProfileId,
+    },
     Status(SessionStatus),
     ShutdownAccepted,
-    Error { code: ErrorCode, message: String },
+    WorkspaceEmpty,
+    WorkspaceReadStarted {
+        transfer: ProfileId,
+        generation: u64,
+        length: u32,
+    },
+    WorkspaceWriteStarted {
+        transfer: ProfileId,
+        length: u32,
+    },
+    WorkspaceChunk {
+        transfer: ProfileId,
+        offset: u32,
+        bytes: Vec<u8>,
+    },
+    WorkspaceOffset {
+        transfer: ProfileId,
+        next_offset: u32,
+    },
+    WorkspaceSaved {
+        generation: u64,
+    },
+    WorkspaceAborted,
+    Error {
+        code: ErrorCode,
+        message: String,
+    },
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ErrorCode {
     UnsupportedVersion,
     InvalidRequest,
+    Unavailable,
+    Busy,
+    Conflict,
+    Storage,
+    Limit,
+    Expired,
 }

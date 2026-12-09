@@ -129,3 +129,21 @@ fn trickled_partial_frame_cannot_extend_the_absolute_frame_deadline() {
     let mut c = Client::connect(&r.root).unwrap();
     c.ping().unwrap();
 }
+
+#[test]
+fn a_service_without_storage_rejects_workspace_requests_without_inventing_data() {
+    let r = Running::new();
+    let error = Client::connect(&r.root)
+        .unwrap()
+        .load_workspace()
+        .unwrap_err();
+    assert_eq!(error.kind(), std::io::ErrorKind::Unsupported);
+    assert!(
+        !Client::connect(&r.root)
+            .unwrap()
+            .status()
+            .unwrap()
+            .workspace_ready
+    );
+    assert!(!r.root.join("workspace.sqlite3").exists());
+}

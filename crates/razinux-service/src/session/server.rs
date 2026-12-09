@@ -51,6 +51,7 @@ pub struct Server {
     wake: UnixStream,
     instance: ProfileId,
     started: Instant,
+    workspace: Option<Arc<super::workspace::Store>>,
 }
 impl Server {
     pub fn bind(runtime: &Path) -> io::Result<Self> {
@@ -68,7 +69,12 @@ impl Server {
             wake,
             instance: ProfileId::new_v4(),
             started: Instant::now(),
+            workspace: None,
         })
+    }
+    pub fn with_workspace(mut self, repository: crate::workspace_repository::Repository) -> Self {
+        self.workspace = Some(Arc::new(super::workspace::Store::new(repository)));
+        self
     }
     pub fn socket_path(&self) -> PathBuf {
         self.endpoint.display()
@@ -123,12 +129,13 @@ impl Server {
                 let stop = self.stop.clone();
                 let instance = self.instance;
                 let started = self.started;
+                let workspace = self.workspace.clone();
                 workers.push(
                     thread::Builder::new()
                         .name("razinux-session-peer".into())
                         .spawn(move || {
                             let _lease = lease;
-                            serve(stream, stop, instance, started);
+                            serve(stream, stop, instance, started, workspace);
                         })?,
                 );
             }
@@ -153,14 +160,29 @@ fn join_workers(workers: Vec<JoinHandle<()>>) -> io::Result<()> {
     }
 }
 
-fn serve(mut stream: UnixStream, stop: Shutdown, instance: ProfileId, started: Instant) {
+fn serve(
+    mut stream: UnixStream,
+    stop: Shutdown,
+    instance: ProfileId,
+    started: Instant,
+    workspace: Option<Arc<super::workspace::Store>>,
+) {
+    let workspace_ready = workspace.is_some();
+    let mut transfers = super::workspace::Session::new(workspace);
     while !stop.stopped.load(Ordering::Acquire) {
         let request = match read_message::<Request>(&mut Deadline::new(&mut stream, FRAME_TIMEOUT))
         {
             Ok(Some(r)) => r,
             _ => return,
         };
+        if matches!(
+            request.body,
+            RequestBody::Ping | RequestBody::Status | RequestBody::Shutdown
+        ) {
+            transfers.expire(Instant::now());
+        }
         let shutdown = request.version == VERSION && matches!(request.body, RequestBody::Shutdown);
+        let now = Instant::now();
         let body = if request.version != VERSION {
             ResponseBody::Error {
                 code: ErrorCode::UnsupportedVersion,
@@ -173,10 +195,11 @@ fn serve(mut stream: UnixStream, stop: Shutdown, instance: ProfileId, started: I
                     instance,
                     uptime_ms: started.elapsed().as_millis().min(u64::MAX as u128) as u64,
                     active_connections: stop.active_connections() as u16,
-                    workspace_ready: false,
+                    workspace_ready,
                     device_control_ready: false,
                 }),
                 RequestBody::Shutdown => ResponseBody::ShutdownAccepted,
+                operation => transfers.handle(operation, now),
             }
         };
         let result = write_message(
