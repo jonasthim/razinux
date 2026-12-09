@@ -2,6 +2,9 @@
 use eframe::egui::{self, Color32, Rect, Ui};
 #[derive(Debug, Clone, Copy)]
 pub enum Icon {
+    Plus,
+    Grip,
+    Trash,
     Gear,
     Profiles,
     Macros,
@@ -22,6 +25,18 @@ pub enum Icon {
 impl Icon {
     fn source(self) -> (&'static str, &'static str) {
         match self {
+            Self::Plus => (
+                "plus",
+                include_str!("../../../../docs/design/assets/icons/plus.svg"),
+            ),
+            Self::Grip => (
+                "grip",
+                include_str!("../../../../docs/design/assets/icons/grip.svg"),
+            ),
+            Self::Trash => (
+                "trash",
+                include_str!("../../../../docs/design/assets/icons/trash.svg"),
+            ),
             Self::Gear => (
                 "gear",
                 include_str!("../../../../docs/design/assets/icons/nav-gear.svg"),

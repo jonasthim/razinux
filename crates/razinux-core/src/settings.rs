@@ -408,6 +408,7 @@ fn validate_lighting(light: &LightingSettings, device: &Device) -> Result<(), Se
             || layer.name.chars().count() > 128
             || layer.name.chars().any(char::is_control)
             || !limits.per_key_effects.contains(&layer.effect)
+            || (layer.effect == Effect::Wave && !limits.layer_directions.contains(&layer.direction))
             || layer.speed_pct > 100
             || layer.brightness_pct > 100
             || !layer

@@ -207,11 +207,15 @@ fn invalid_hex_text_is_visible_and_never_sent_as_a_preview() {
                 physical_key: Some(Key::A),
                 pressed: true,
                 repeat: false,
-                modifiers: Modifiers::CTRL,
+                modifiers: Modifiers {
+                    command: true,
+                    ..Modifiers::CTRL
+                },
             },
             Event::Text("ZZZZZZ".into()),
         ],
     );
+    assert_eq!(app.mouse_pages[&MOUSE_ID].hex, "ZZZZZZ");
     let mut labels = vec![];
     for _ in 0..3 {
         labels.extend(frame(&ctx, &mut app, vec![]));

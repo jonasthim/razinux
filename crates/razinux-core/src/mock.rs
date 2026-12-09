@@ -437,6 +437,7 @@ fn sample_devices() -> Vec<Entry> {
                     .into(),
                 per_key_effects: effects(),
                 max_light_layers: 64,
+                layer_directions: vec![Direction::Left, Direction::Right],
                 ..Default::default()
             },
         },

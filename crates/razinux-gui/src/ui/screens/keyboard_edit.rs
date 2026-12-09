@@ -217,7 +217,18 @@ pub fn edit_layer(
             match edit {
                 LayerEdit::Name { value, .. } => layer.name = value,
                 LayerEdit::Enabled { value, .. } => layer.enabled = value,
-                LayerEdit::Effect { value, .. } => layer.effect = value,
+                LayerEdit::Effect { value, .. } => {
+                    layer.effect = value;
+                    if value == Effect::Wave
+                        && !device.limits.layer_directions.contains(&layer.direction)
+                    {
+                        layer.direction = *device
+                            .limits
+                            .layer_directions
+                            .first()
+                            .ok_or_else(|| bad(cap, "No advertised wave direction"))?;
+                    }
+                }
                 LayerEdit::Keys { value, .. } => layer.keys = value,
                 LayerEdit::Colour { value, .. } => layer.color = value,
                 LayerEdit::Speed { value, .. } => layer.speed_pct = value,

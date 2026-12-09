@@ -323,3 +323,26 @@ fn lighting_layer_count_obeys_the_advertised_limit() {
     d.limits.max_light_layers = 2;
     assert!(s.validate_capability(&d, Capability::Lighting).is_err());
 }
+
+#[test]
+fn wave_direction_must_be_advertised_by_the_keyboard() {
+    let b = MockBackend::new();
+    let d = b
+        .devices()
+        .into_iter()
+        .find(|d| d.kind == DeviceKind::Keyboard)
+        .unwrap();
+    let mut settings = b.read(d.id).unwrap();
+    let layer = settings
+        .lighting_mut()
+        .layers
+        .iter_mut()
+        .find(|l| l.effect == Effect::Wave)
+        .unwrap();
+    layer.direction = Direction::Up;
+    assert!(
+        settings
+            .validate_capability(&d, Capability::Lighting)
+            .is_err()
+    );
+}

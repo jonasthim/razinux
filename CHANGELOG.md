@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Keyboard foundations: independent base/Fn capability handling, validated layer/remap edits, per-key geometry and accessible rendering. Keyboard page wiring remains in progress.
+- All four keyboard pages against demonstration data: configured per-key colours, layer editing and drag selection, base/Fn remaps, reset and advertised layout/polling choices. Keyboard editing preserves the existing draft and lighting-preview lifecycle.
 - Lighting artwork now follows enabled layers and renders Off as dark rather than the stored colour.
 
 - All six mouse screens against demonstration data: capability-driven controls, base/second-layer assignments, zone lighting, offline profile editing and explicit unavailable maintenance.

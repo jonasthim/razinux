@@ -372,3 +372,98 @@ pub fn diagram_number(ui: &Ui, id: Id, centre: Pos2, index: usize) {
         theme::TEXT,
     );
 }
+
+pub fn layer_row(
+    ui: &Ui,
+    id: Id,
+    rect: Rect,
+    name: &str,
+    description: &str,
+    selected: bool,
+) -> Response {
+    use crate::ui::{
+        icons::Icon,
+        theme::{keyboard as k, shell as s},
+    };
+    let response = raw_interaction(ui, id, rect, ui.is_enabled(), Sense::click_and_drag());
+    ui.painter().rect(
+        rect,
+        theme::RADIUS_CONTROL,
+        if selected {
+            theme::RAISED
+        } else {
+            theme::PANEL
+        },
+        Stroke::new(
+            m::HAIRLINE,
+            if selected {
+                theme::accent(ui)
+            } else {
+                theme::LINE
+            },
+        ),
+        StrokeKind::Inside,
+    );
+    Icon::Grip.paint(
+        ui,
+        Rect::from_center_size(
+            Pos2::new(
+                rect.left() + k::LAYER_ROW_INSET + m::BUTTON_PAD_X / 2.,
+                rect.center().y,
+            ),
+            Vec2::splat(m::BUTTON_PAD_X),
+        ),
+        theme::FAINT,
+    );
+    let g = galley(ui, name, FontRole::BodyStrong, theme::TEXT);
+    let x = rect.left() + k::LAYER_LABEL_X;
+    let desc_x = x + g.size().x + s::BRAND_GAP;
+    let clipped = ui.painter().with_clip_rect(Rect::from_min_max(
+        rect.min,
+        Pos2::new(
+            rect.right() - m::TOGGLE_WIDTH - k::LAYER_ROW_INSET * 2.,
+            rect.bottom(),
+        ),
+    ));
+    clipped.galley(
+        Pos2::new(x, rect.center().y - g.size().y / 2.),
+        g,
+        theme::TEXT,
+    );
+    let g = galley(ui, description, FontRole::Hint, theme::MUTED);
+    clipped.galley(
+        Pos2::new(desc_x, rect.center().y - g.size().y / 2.),
+        g,
+        theme::MUTED,
+    );
+    response.widget_info(|| {
+        WidgetInfo::selected(
+            Role::Button,
+            ui.is_enabled(),
+            selected,
+            format!("Layer {name}"),
+        )
+    });
+    focus(ui, &response, rect, theme::RADIUS_CONTROL);
+    super::describe(ui, &response, description);
+    response.on_hover_text(format!("{name}\n{description}\nSelect or drag to reorder. Alt+Up/Down moves, Delete removes, Ctrl+D duplicates."))
+}
+
+pub fn key_badge(ui: &Ui, id: Id, pos: Pos2, label: &str) -> Response {
+    let g = galley(ui, label, FontRole::Mono, theme::TEXT);
+    let rect = Rect::from_min_size(
+        pos,
+        Vec2::new(
+            g.size().x + crate::ui::theme::keyboard::KEY_BADGE_PAD * 2.,
+            crate::ui::theme::shell::KEY_HINT_HEIGHT,
+        ),
+    );
+    ui.painter().rect(
+        rect,
+        crate::ui::theme::shell::KEY_HINT_RADIUS,
+        theme::CHROME,
+        Stroke::new(m::HAIRLINE, theme::LINE_STRONG),
+        StrokeKind::Inside,
+    );
+    accessible_galley(ui, id, rect.center() - g.size() / 2., g, theme::TEXT)
+}

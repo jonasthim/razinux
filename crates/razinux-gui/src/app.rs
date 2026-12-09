@@ -21,6 +21,7 @@ pub enum RetryResult {
 }
 pub struct DesktopApp {
     pub home: crate::ui::screens::home::HomeState,
+    pub keyboard_pages: BTreeMap<DeviceId, crate::ui::screens::keyboard::PageState>,
     pub mouse_pages: BTreeMap<DeviceId, crate::ui::screens::mouse::PageState>,
     pub macros: Vec<razinux_core::workspace::Macro>,
     pub backend: Box<dyn DeviceBackend>,
@@ -42,6 +43,7 @@ impl DesktopApp {
         Self {
             home: Default::default(),
             mouse_pages: BTreeMap::new(),
+            keyboard_pages: BTreeMap::new(),
             macros,
             backend: Box::new(backend),
             profiles,
@@ -308,7 +310,7 @@ impl DesktopApp {
             let colour = self
                 .drafts
                 .get(&device.id)
-                .map(|d| crate::ui::screens::mouse::colour(&d.edited));
+                .map(|d| crate::ui::screens::common::colour(&d.edited));
             if let Some(route) = chrome::side(ui, window, device, section, colour) {
                 self.navigate(route);
             }
@@ -335,7 +337,7 @@ impl DesktopApp {
             Route::Setup => "Give Razinux access to your devices",
             Route::Capture(_) => "Capture mode",
         };
-        let mut mouse_actions = vec![];
+        let mut device_actions = vec![];
         let page_action = match self.route {
             Route::Page(RailPage::Gear) => {
                 let gear = crate::ui::screens::home::inventory(self.backend.as_ref());
@@ -348,9 +350,13 @@ impl DesktopApp {
             }
             Route::Setup => crate::ui::screens::setup::show(ui, content, self.home.setup.as_ref()),
             Route::Device(_, section)
-                if device
-                    .as_ref()
-                    .is_some_and(|d| d.kind == razinux_core::device::DeviceKind::Mouse) =>
+                if device.as_ref().is_some_and(|d| {
+                    matches!(
+                        d.kind,
+                        razinux_core::device::DeviceKind::Mouse
+                            | razinux_core::device::DeviceKind::Keyboard
+                    )
+                }) =>
             {
                 if let Some(device) = &device
                     && let Some(draft) = self.drafts.get(&device.id)
@@ -360,19 +366,30 @@ impl DesktopApp {
                         .iter()
                         .find(|p| p.id == self.active_profile)
                         .map_or("", |p| p.name.as_str());
-                    let data = crate::ui::screens::mouse::PageData {
+                    let data = crate::ui::screens::common::PageData {
                         device,
                         settings: &draft.edited,
                         profile,
                         macros: &self.macros,
+                        interactive: !self.search_open,
                     };
-                    mouse_actions = crate::ui::screens::mouse::show(
-                        ui,
-                        content,
-                        &data,
-                        section,
-                        self.mouse_pages.entry(device.id).or_default(),
-                    );
+                    device_actions = if device.kind == razinux_core::device::DeviceKind::Keyboard {
+                        crate::ui::screens::keyboard::show(
+                            ui,
+                            content,
+                            &data,
+                            section,
+                            self.keyboard_pages.entry(device.id).or_default(),
+                        )
+                    } else {
+                        crate::ui::screens::mouse::show(
+                            ui,
+                            content,
+                            &data,
+                            section,
+                            self.mouse_pages.entry(device.id).or_default(),
+                        )
+                    };
                 }
                 None
             }
@@ -395,23 +412,33 @@ impl DesktopApp {
                 None
             }
         };
-        if let Some(action) = page_action {
+        if let Some(action) = page_action
+            && !self.search_open
+        {
             self.home_action(action);
         }
-        if let Some(device) = &device {
-            use crate::ui::screens::mouse::PageAction;
-            for action in mouse_actions {
+        if let Some(device) = &device
+            && !self.search_open
+        {
+            use crate::ui::screens::common::PageAction;
+            for action in device_actions {
                 let result = match action {
                     PageAction::Open(section) => {
                         self.navigate(Route::Device(device.id, section));
                         Ok(false)
                     }
                     PageAction::Edit(edit) => self.mouse_edit(device.id, edit),
+                    PageAction::Keyboard(edit) => self.keyboard_edit(device.id, edit),
+                    PageAction::Layer(edit) => self.layer_edit(device.id, edit),
                     PageAction::Light(targets, edit) => {
                         self.lighting_edit(device.id, &targets, edit)
                     }
                     PageAction::EditSaved => {
-                        self.mouse_pages.entry(device.id).or_default().edit_saved = true;
+                        if device.kind == razinux_core::device::DeviceKind::Keyboard {
+                            self.keyboard_pages.entry(device.id).or_default().edit_saved = true
+                        } else {
+                            self.mouse_pages.entry(device.id).or_default().edit_saved = true;
+                        }
                         Ok(false)
                     }
                     PageAction::Rescan => {

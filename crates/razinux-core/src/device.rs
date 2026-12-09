@@ -96,6 +96,7 @@ pub struct Limits {
     pub zones: Vec<LightingZone>,
     pub per_key_effects: Vec<crate::settings::Effect>,
     pub max_light_layers: usize,
+    pub layer_directions: Vec<crate::settings::Direction>,
     pub onboard_slots: u8,
     pub layouts: Vec<String>,
     pub sleep_minutes: Option<Range>,

@@ -43,8 +43,19 @@ pub fn parse_hex_rgb(input: &str) -> Option<Rgb> {
     ])
 }
 pub fn toggle(ui: &mut Ui, id: Id, label: &str, value: &mut bool) -> Response {
+    toggle_inner(ui, id, label, value, true)
+}
+pub fn compact_toggle(ui: &mut Ui, id: Id, label: &str, value: &mut bool) -> Response {
+    toggle_inner(ui, id, label, value, false)
+}
+fn toggle_inner(ui: &mut Ui, id: Id, label: &str, value: &mut bool, show_label: bool) -> Response {
     let label_galley = galley(ui, label, FontRole::BodyStrong, theme::TEXT);
-    let width = m::TOGGLE_WIDTH + s::BRAND_GAP + label_galley.size().x;
+    let width = m::TOGGLE_WIDTH
+        + if show_label {
+            s::BRAND_GAP + label_galley.size().x
+        } else {
+            s::ZERO
+        };
     let (rect, _) = ui.allocate_exact_size(Vec2::new(width, theme::CONTROL_HEIGHT), Sense::hover());
     let mut response = raw_interaction(ui, id, rect, ui.is_enabled(), Sense::click());
     if response.clicked() {
@@ -86,14 +97,16 @@ pub fn toggle(ui: &mut Ui, id: Id, label: &str, value: &mut bool) -> Response {
         }
         .gamma_multiply(alpha),
     );
-    ui.painter().galley(
-        Pos2::new(
-            track.right() + s::BRAND_GAP,
-            rect.center().y - label_galley.size().y / 2.,
-        ),
-        label_galley,
-        theme::TEXT.gamma_multiply(alpha),
-    );
+    if show_label {
+        ui.painter().galley(
+            Pos2::new(
+                track.right() + s::BRAND_GAP,
+                rect.center().y - label_galley.size().y / 2.,
+            ),
+            label_galley,
+            theme::TEXT.gamma_multiply(alpha),
+        );
+    }
     focus(ui, &response, track, theme::RADIUS_CONTROL);
     response.widget_info(|| WidgetInfo::selected(Role::Switch, ui.is_enabled(), *value, label));
     response.on_hover_text(label)
@@ -442,7 +455,14 @@ pub fn hex_field(ui: &mut Ui, id: Id, text: &mut String, width: f32) -> Response
         rect,
         theme::RADIUS_CONTROL,
         theme::RAISED,
-        Stroke::new(m::HAIRLINE, theme::LINE_STRONG),
+        Stroke::new(
+            m::HAIRLINE,
+            if parse_hex_rgb(text).is_some() {
+                theme::LINE_STRONG
+            } else {
+                theme::DANGER
+            },
+        ),
         StrokeKind::Inside,
     );
     super::label_at(

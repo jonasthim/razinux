@@ -8,3 +8,7 @@ pub mod lighting;
 pub mod mouse;
 
 pub mod keyboard_edit;
+
+pub mod common;
+
+pub mod keyboard;

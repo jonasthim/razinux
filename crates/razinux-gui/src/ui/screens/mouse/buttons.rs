@@ -1,4 +1,5 @@
 use super::*;
+use razinux_core::workspace::Macro;
 fn assignment_name(value: &Assignment, macros: &[Macro]) -> String {
     match value {
         Assignment::Mouse(v) => match v {
@@ -45,6 +46,9 @@ pub(super) fn buttons(
     let d = data.device;
     let id = Id::unique(("mouse-buttons", d.id));
     let mut actions = vec![];
+    if !mapped(d, Capability::Buttons) {
+        return super::super::device::not_mapped(ui, rect, data, "Buttons");
+    }
     header(
         ui,
         rect,
@@ -53,9 +57,7 @@ pub(super) fn buttons(
         "Remap any button to a key, a macro or a device function.",
         !d.connected,
     );
-    if !mapped(d, Capability::Buttons) {
-        return super::super::device::not_mapped(ui, rect, data, "Buttons");
-    }
+
     let labels = ["Base layer", "Second layer"];
     let width = w::segmented_width(ui, &labels);
     let r = Rect::from_min_size(

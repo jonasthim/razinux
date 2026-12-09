@@ -217,18 +217,18 @@ fn shared_art_colour_follows_enabled_layers_and_turns_dark_for_off() {
     let top = s.lighting_mut().layers.last_mut().unwrap();
     top.color = [10, 20, 30];
     assert_eq!(
-        razinux_gui::ui::screens::mouse::colour(&s),
+        razinux_gui::ui::screens::common::colour(&s),
         eframe::egui::Color32::from_rgb(10, 20, 30)
     );
     s.lighting_mut().layers.last_mut().unwrap().effect = Effect::Off;
     assert_eq!(
-        razinux_gui::ui::screens::mouse::colour(&s),
+        razinux_gui::ui::screens::common::colour(&s),
         eframe::egui::Color32::BLACK
     );
     s.lighting_mut().layers.last_mut().unwrap().enabled = false;
     let expected = s.lighting().layers[1].color;
     assert_eq!(
-        razinux_gui::ui::screens::mouse::colour(&s),
+        razinux_gui::ui::screens::common::colour(&s),
         eframe::egui::Color32::from_rgb(expected[0], expected[1], expected[2])
     );
 }
@@ -239,7 +239,24 @@ fn off_zone_art_is_dark_instead_of_showing_its_stored_colour() {
     let mut s = b.read(razinux_core::mock::MOUSE_ID).unwrap();
     s.lighting_mut().zones[0].effect = Effect::Off;
     assert_eq!(
-        razinux_gui::ui::screens::mouse::colour(&s),
+        razinux_gui::ui::screens::common::colour(&s),
         eframe::egui::Color32::BLACK
     );
+}
+
+#[test]
+fn changing_to_wave_chooses_a_direction_the_device_advertises() {
+    let (mut d, mut s) = sample();
+    d.limits.layer_directions = vec![Direction::Right];
+    let id = s.lighting().layers[0].id;
+    edit_layer(
+        &d,
+        &mut s,
+        LayerEdit::Effect {
+            id,
+            value: Effect::Wave,
+        },
+    )
+    .unwrap();
+    assert_eq!(s.lighting().layers[0].direction, Direction::Right);
 }

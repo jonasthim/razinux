@@ -1,12 +1,12 @@
 //! Shared hardware information and disconnected/unmapped templates.
-use super::mouse::*;
+use super::common::*;
 use crate::ui::{
     art,
     theme::{self, FontRole, device_page as t, metrics as m, mouse as p, shell as s},
     widgets as w,
 };
 use eframe::egui::{Id, Pos2, Rect, Ui, Vec2};
-use razinux_core::device::*;
+use razinux_core::{device::*, settings::*};
 fn level(level: CapLevel) -> (&'static str, eframe::egui::Color32) {
     match level {
         CapLevel::Full => ("Full", theme::OK),
@@ -17,6 +17,7 @@ fn level(level: CapLevel) -> (&'static str, eframe::egui::Color32) {
 }
 pub fn show(ui: &mut Ui, rect: Rect, data: &PageData<'_>) -> Vec<PageAction> {
     let d = data.device;
+    let mut actions = vec![];
     let id = Id::unique(("device-details", d.id));
     header(
         ui,
@@ -45,44 +46,164 @@ pub fn show(ui: &mut Ui, rect: Rect, data: &PageData<'_>) -> Vec<PageAction> {
         Connection::Dongle => "Wireless dongle",
         Connection::Bluetooth => "Bluetooth",
     };
-    let rows = [
-        ("Model", d.model.clone()),
-        ("Connection", connection.into()),
-        (
-            "Firmware",
-            d.firmware.clone().unwrap_or_else(|| "Unknown".into()),
-        ),
-        (
-            "Dongle firmware",
-            d.receiver_firmware.clone().unwrap_or_else(|| "—".into()),
-        ),
-        (
-            "On-board slots",
-            if d.limits.onboard_slots == 0 {
-                "—".into()
+    let keyboard = if let DeviceSettings::Keyboard(settings) = data.settings {
+        Some(settings)
+    } else {
+        None
+    };
+    let rows = if let Some(settings) = keyboard {
+        vec![
+            ("Model", d.model.clone()),
+            ("Connection", connection.into()),
+            (
+                "Firmware",
+                d.firmware.clone().unwrap_or_else(|| "Unknown".into()),
+            ),
+            ("Layout", settings.layout.clone()),
+            ("Polling rate", format!("{} Hz", settings.polling_hz)),
+        ]
+    } else {
+        vec![
+            ("Model", d.model.clone()),
+            ("Connection", connection.into()),
+            (
+                "Firmware",
+                d.firmware.clone().unwrap_or_else(|| "Unknown".into()),
+            ),
+            (
+                "Dongle firmware",
+                d.receiver_firmware.clone().unwrap_or_else(|| "—".into()),
+            ),
+            (
+                "On-board slots",
+                if d.limits.onboard_slots == 0 {
+                    "—".into()
+                } else {
+                    format!("{} total · usage unknown", d.limits.onboard_slots)
+                },
+            ),
+        ]
+    };
+    for (i, (key, value)) in rows.into_iter().enumerate() {
+        let r = Rect::from_min_size(
+            inner.min
+                + Vec2::new(
+                    s::ZERO,
+                    p::INFO_HEADING_HEIGHT + i as f32 * m::KEY_VALUE_HEIGHT,
+                ),
+            Vec2::new(inner.width(), m::KEY_VALUE_HEIGHT),
+        );
+        let editable = keyboard.is_some()
+            && ((i == 3 && mapped(d, Capability::Layout))
+                || (i == 4 && mapped(d, Capability::PollingRate)));
+        scope(ui, r, id.with(("info-row", i)), |ui| {
+            w::key_value(ui, key, if editable { "" } else { &value })
+        });
+        if editable && let Some(settings) = keyboard {
+            let field = Rect::from_min_size(
+                Pos2::new(
+                    r.right() - theme::keyboard::INFO_FIELD_WIDTH,
+                    r.center().y - theme::CONTROL_HEIGHT / 2.,
+                ),
+                Vec2::new(theme::keyboard::INFO_FIELD_WIDTH, theme::CONTROL_HEIGHT),
+            );
+            if i == 3 {
+                let mut value = settings.layout.clone();
+                let choices: Vec<_> = d
+                    .limits
+                    .layouts
+                    .iter()
+                    .map(|v| (v.clone(), v.as_str()))
+                    .collect();
+                if scope(ui, field, id.with("layout-scope"), |ui| {
+                    w::dropdown(
+                        ui,
+                        Id::unique(("keyboard-layout", d.id)),
+                        "Keyboard layout",
+                        &mut value,
+                        &choices,
+                        field.width(),
+                    )
+                })
+                .changed()
+                {
+                    actions.push(PageAction::Keyboard(
+                        super::keyboard_edit::KeyboardEdit::Layout(value),
+                    ))
+                }
             } else {
-                format!("{} total · usage unknown", d.limits.onboard_slots)
-            },
-        ),
-    ];
-    scope(
-        ui,
-        Rect::from_min_max(
-            inner.min + Vec2::new(s::ZERO, p::INFO_HEADING_HEIGHT),
-            inner.max,
-        ),
-        id.with("info-rows"),
-        |ui| {
-            for (key, value) in rows {
-                w::key_value(ui, key, &value);
+                let mut value = settings.polling_hz;
+                let names: Vec<_> = d
+                    .limits
+                    .polling_hz
+                    .iter()
+                    .map(|v| format!("{v} Hz"))
+                    .collect();
+                let choices: Vec<_> = d
+                    .limits
+                    .polling_hz
+                    .iter()
+                    .copied()
+                    .zip(names.iter().map(String::as_str))
+                    .collect();
+                if scope(ui, field, id.with("poll-scope"), |ui| {
+                    w::dropdown(
+                        ui,
+                        Id::unique(("keyboard-polling", d.id)),
+                        "Polling rate",
+                        &mut value,
+                        &choices,
+                        field.width(),
+                    )
+                })
+                .changed()
+                {
+                    actions.push(PageAction::Keyboard(
+                        super::keyboard_edit::KeyboardEdit::Polling(value),
+                    ))
+                }
             }
-        },
-    );
+        }
+    }
+    let maintenance_rows = if keyboard.is_some() {
+        vec![
+            (
+                "Test keys",
+                "Shows every key press so you can find a faulty switch.",
+                "Open tester",
+            ),
+            (
+                "Reset device",
+                "Returns every setting on the keyboard to factory defaults.",
+                "Reset…",
+            ),
+        ]
+    } else {
+        vec![
+            (
+                "Surface calibration",
+                "Tunes lift-off distance to your mouse mat.",
+                "Calibrate",
+            ),
+            (
+                "Pair with a dongle",
+                "Use when the mouse was paired to another receiver.",
+                "Pair",
+            ),
+            (
+                "Reset device",
+                "Returns every setting on the mouse to factory defaults.",
+                "Reset…",
+            ),
+        ]
+    };
     let maintenance = Rect::from_min_size(
         Pos2::new(rect.left(), info.bottom() + theme::GAP),
         Vec2::new(
             width,
-            m::CARD_PADDING * 2. + p::INFO_HEADING_HEIGHT + p::MAINTENANCE_ROW * 3.,
+            m::CARD_PADDING * 2.
+                + p::INFO_HEADING_HEIGHT
+                + p::MAINTENANCE_ROW * maintenance_rows.len() as f32,
         ),
     );
     panel(ui, maintenance);
@@ -94,26 +215,7 @@ pub fn show(ui: &mut Ui, rect: Rect, data: &PageData<'_>) -> Vec<PageAction> {
         "Maintenance",
         FontRole::SectionHeading,
     );
-    for (i, title, hint_text, button) in [
-        (
-            0,
-            "Surface calibration",
-            "Tunes lift-off distance to your mouse mat.",
-            "Calibrate",
-        ),
-        (
-            1,
-            "Pair with a dongle",
-            "Use when the mouse was paired to another receiver.",
-            "Pair",
-        ),
-        (
-            2,
-            "Reset device",
-            "Returns every setting on the mouse to factory defaults.",
-            "Reset…",
-        ),
-    ] {
+    for (i, (title, hint_text, button)) in maintenance_rows.into_iter().enumerate() {
         let r = Rect::from_min_size(
             inside.min
                 + Vec2::new(
@@ -161,15 +263,29 @@ pub fn show(ui: &mut Ui, rect: Rect, data: &PageData<'_>) -> Vec<PageAction> {
         .iter()
         .filter(|(_, l)| **l != CapLevel::Absent)
         .collect();
-    caps.sort_by_key(|(cap, _)| match cap {
-        Capability::Sensitivity => 0,
-        Capability::PollingRate => 1,
-        Capability::LiftOff => 2,
-        Capability::Buttons => 3,
-        Capability::Lighting => 4,
-        Capability::Battery => 5,
-        Capability::OnboardProfiles => 6,
-        _ => 7,
+    caps.sort_by_key(|(cap, _)| {
+        if keyboard.is_some() {
+            match cap {
+                Capability::Lighting => 0,
+                Capability::Keys => 1,
+                Capability::FnLayer => 2,
+                Capability::Macros => 3,
+                Capability::VolumeDial => 4,
+                Capability::GameMode => 5,
+                _ => 6,
+            }
+        } else {
+            match cap {
+                Capability::Sensitivity => 0,
+                Capability::PollingRate => 1,
+                Capability::LiftOff => 2,
+                Capability::Buttons => 3,
+                Capability::Lighting => 4,
+                Capability::Battery => 5,
+                Capability::OnboardProfiles => 6,
+                _ => 7,
+            }
+        }
     });
     let height = m::CARD_PADDING * 2.
         + p::INFO_HEADING_HEIGHT
@@ -196,7 +312,11 @@ pub fn show(ui: &mut Ui, rect: Rect, data: &PageData<'_>) -> Vec<PageAction> {
             ui,
             id.with(("cap", i)),
             Pos2::new(inside.left(), y + m::CARD_GAP),
-            capability_name(cap),
+            if cap == Capability::Lighting && keyboard.is_some() {
+                "Per-key lighting"
+            } else {
+                capability_name(cap)
+            },
             FontRole::Body,
         );
         let g = w::galley(ui, text, FontRole::BodyStrong, color);
@@ -220,7 +340,7 @@ pub fn show(ui: &mut Ui, rect: Rect, data: &PageData<'_>) -> Vec<PageAction> {
         ),
         "Firmware updating is not implemented yet. Use the manufacturer's updater for now.",
     );
-    vec![]
+    actions
 }
 fn capability_name(cap: Capability) -> &'static str {
     match cap {

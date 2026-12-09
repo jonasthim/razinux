@@ -1,5 +1,5 @@
 //! Shared zone editor; previews are dispatched by the app controller.
-use super::{mouse::*, mouse_edit::*};
+use super::{common::*, mouse::PageState, mouse_edit::*};
 use crate::ui::{
     art,
     theme::{self, FontRole, metrics as m, mouse as p, shell as s},
@@ -16,31 +16,9 @@ pub fn show(
     let d = data.device;
     let id = Id::unique(("zone-lighting", d.id));
     let mut actions = vec![];
-    header(
-        ui,
-        rect,
-        id,
-        "Lighting",
-        "Each zone keeps its own effect per profile.",
-        !d.connected,
-    );
     if !mapped(d, Capability::Lighting) {
         return super::device::not_mapped(ui, rect, data, "Lighting");
     }
-    let matching = Rect::from_min_size(
-        Pos2::new(
-            rect.right() - p::PERF_XY_WIDTH,
-            rect.top() + m::CARD_PADDING,
-        ),
-        Vec2::new(p::PERF_XY_WIDTH, theme::CONTROL_HEIGHT),
-    );
-    scope(ui, matching, id.with("matching-scope"), |ui| {
-        ui.add_enabled_ui(false, |ui| {
-            let mut value = false;
-            w::toggle(ui, id.with("matching"), "Match keyboard", &mut value)
-                .on_hover_text("Shared lighting links are not implemented yet.");
-        })
-    });
     if state
         .zone
         .as_ref()
@@ -64,6 +42,29 @@ pub fn show(
     else {
         return super::device::not_mapped(ui, rect, data, "Lighting");
     };
+    header(
+        ui,
+        rect,
+        id,
+        "Lighting",
+        "Each zone keeps its own effect per profile.",
+        !d.connected,
+    );
+
+    let matching = Rect::from_min_size(
+        Pos2::new(
+            rect.right() - p::PERF_XY_WIDTH,
+            rect.top() + m::CARD_PADDING,
+        ),
+        Vec2::new(p::PERF_XY_WIDTH, theme::CONTROL_HEIGHT),
+    );
+    scope(ui, matching, id.with("matching-scope"), |ui| {
+        ui.add_enabled_ui(false, |ui| {
+            let mut value = false;
+            w::toggle(ui, id.with("matching"), "Match keyboard", &mut value)
+                .on_hover_text("Shared lighting links are not implemented yet.");
+        })
+    });
     let top = rect.top() + p::HEADER_HEIGHT;
     let card = Rect::from_min_size(
         Pos2::new(rect.left(), top),
@@ -266,7 +267,7 @@ pub fn show(
             p::ART_LIGHTING.into(),
         ),
         d.kind,
-        super::mouse::zone_colour(zone),
+        super::common::zone_colour(zone),
     );
     w::label_center(
         ui,
