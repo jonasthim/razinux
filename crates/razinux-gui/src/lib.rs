@@ -15,3 +15,5 @@ pub mod capture_control;
 pub mod preferences;
 
 pub mod search;
+
+pub mod workspace_connection;

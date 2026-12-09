@@ -1,7 +1,7 @@
 //! Internal session protocol. Readiness is distinct from device support.
 use crate::ProfileId;
 use serde::{Deserialize, Serialize};
-pub const VERSION: u16 = 3;
+pub const VERSION: u16 = 4;
 pub const MAX_FRAME: usize = 65_536;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -51,11 +51,18 @@ pub struct Response {
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct DirectoryIdentity {
+    pub device: u64,
+    pub inode: u64,
+}
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct SessionStatus {
     pub instance: ProfileId,
     pub uptime_ms: u64,
     pub active_connections: u16,
     pub workspace_ready: bool,
+    pub workspace_directory: Option<DirectoryIdentity>,
     pub device_control_ready: bool,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

@@ -10,14 +10,14 @@ struct Desktop {
     close_after_workspace: bool,
 }
 impl Desktop {
-    fn new(smoke: bool, state_directory: Result<std::path::PathBuf, String>) -> Self {
+    fn new(
+        smoke: bool,
+        service: Result<razinux_gui::workspace_connection::ServiceConfig, String>,
+    ) -> Self {
         let mut app = DesktopApp::demo();
         if !smoke {
-            match state_directory.and_then(|path| {
-                razinux_gui::workspace_io::Worker::open(
-                    path.join("workspace.sqlite3"),
-                    app.workspace.clone(),
-                )
+            match service.and_then(|config| {
+                razinux_gui::workspace_io::Worker::open(config, app.workspace.clone())
             }) {
                 Ok(store) => app.attach_workspace_store(Box::new(store)),
                 Err(error) => app.workspace_store_failed(error),
@@ -96,7 +96,10 @@ fn run(smoke: bool) -> eframe::Result {
         options,
         Box::new(move |cc| {
             DesktopApp::configure(&cc.egui_ctx);
-            let mut desktop = Desktop::new(smoke, razinux_gui::workspace_io::default_directory());
+            let mut desktop = Desktop::new(
+                smoke,
+                razinux_gui::workspace_connection::ServiceConfig::desktop(),
+            );
             desktop.app.restore_preferences(cc.storage);
             theme::apply_accent(&cc.egui_ctx, desktop.app.preferences.accent());
             Ok(Box::new(desktop))
@@ -141,7 +144,7 @@ mod tests {
     fn shipped_window_protects_unsaved_capture_and_defers_an_authorised_export() {
         use razinux_core::mock::HEADSET_ID;
         for replace in [false, true] {
-            let mut desktop = Desktop::new(true, Ok(std::env::temp_dir()));
+            let mut desktop = Desktop::new(true, Err("Smoke does not open storage".into()));
             desktop.app.begin_capture(HEADSET_ID, 0).unwrap();
             desktop.app.poll_capture_tools(700);
             assert!(desktop.defer_close(true));
@@ -176,7 +179,7 @@ mod tests {
         assert!(!native_options().clipboard_shortcuts);
         let ctx = egui::Context::default();
         DesktopApp::configure(&ctx);
-        let mut desktop = Desktop::new(true, Ok(std::env::temp_dir()));
+        let mut desktop = Desktop::new(true, Err("Smoke does not open storage".into()));
         let command = egui::Modifiers {
             ctrl: true,
             command: true,
@@ -305,9 +308,36 @@ mod persistence_tests {
         fn state(&self) -> PathBuf {
             self.0.join("private-state")
         }
+        fn config(&self) -> razinux_gui::workspace_connection::ServiceConfig {
+            use std::os::unix::fs::DirBuilderExt;
+            let runtime = self.0.join("runtime");
+            if !runtime.exists() {
+                fs::DirBuilder::new().mode(0o700).create(&runtime).unwrap();
+            }
+            let executable = std::env::current_exe()
+                .unwrap()
+                .parent()
+                .unwrap()
+                .parent()
+                .unwrap()
+                .join("razinux");
+            razinux_gui::workspace_connection::ServiceConfig {
+                runtime,
+                state: self.state(),
+                executable,
+            }
+        }
     }
     impl Drop for Temp {
         fn drop(&mut self) {
+            let runtime = self.0.join("runtime");
+            if let Ok(mut client) = razinux_service::session::Client::connect(&runtime) {
+                let _ = client.shutdown();
+            }
+            let until = Instant::now() + Duration::from_secs(4);
+            while runtime.join("razinux/session.sock").exists() && Instant::now() < until {
+                std::thread::sleep(Duration::from_millis(5));
+            }
             fs::remove_dir_all(&self.0).unwrap();
         }
     }
@@ -327,7 +357,7 @@ mod persistence_tests {
         let temp = Temp::new();
         let ctx = egui::Context::default();
         DesktopApp::configure(&ctx);
-        let mut window = Desktop::new(false, Ok(temp.state()));
+        let mut window = Desktop::new(false, Ok(temp.config()));
         loaded(&mut window);
         window.app.navigate(razinux_gui::ui::state::Route::Page(
             razinux_gui::ui::state::RailPage::Settings,
@@ -369,7 +399,7 @@ mod persistence_tests {
         eframe::App::on_exit(&mut window, None);
         assert!(!window.app.workspace.app_switching);
         drop(window);
-        let mut reopened = Desktop::new(false, Ok(temp.state()));
+        let mut reopened = Desktop::new(false, Ok(temp.config()));
         loaded(&mut reopened);
         assert!(!reopened.app.workspace.app_switching);
         eframe::App::on_exit(&mut reopened, None);
@@ -378,7 +408,7 @@ mod persistence_tests {
     fn shipped_window_persists_macro_saves_and_releases_demo_playback_on_exit() {
         let temp = Temp::new();
         {
-            let mut window = Desktop::new(false, Ok(temp.state()));
+            let mut window = Desktop::new(false, Ok(temp.config()));
             loaded(&mut window);
             let id = window.app.workspace.macros[0].id;
             window
@@ -399,7 +429,7 @@ mod persistence_tests {
             assert!(!window.app.macro_editor.dirty());
         }
         {
-            let mut window = Desktop::new(false, Ok(temp.state()));
+            let mut window = Desktop::new(false, Ok(temp.config()));
             loaded(&mut window);
             assert_eq!(window.app.workspace.macros[0].speed_pct, 250);
             let id = window.app.workspace.macros[0].id;
@@ -434,7 +464,7 @@ mod persistence_tests {
             if existing {
                 fs::write(&file, b"existing data").unwrap();
             }
-            let mut window = Desktop::new(true, Ok(temp.state()));
+            let mut window = Desktop::new(true, Ok(temp.config()));
             window.app.navigate(Route::Page(RailPage::Profiles));
             let bundle = window
                 .app
@@ -496,7 +526,7 @@ mod persistence_tests {
     fn shipped_window_finishes_a_pending_commit_and_reopens_the_saved_workspace() {
         let temp = Temp::new();
         {
-            let mut window = Desktop::new(false, Ok(temp.state()));
+            let mut window = Desktop::new(false, Ok(temp.config()));
             loaded(&mut window);
             let id = window.app.workspace.profiles[0].id;
             window
@@ -511,7 +541,7 @@ mod persistence_tests {
             assert_eq!(window.app.workspace.profiles[0].name, "Persistent Work");
         }
         {
-            let mut window = Desktop::new(false, Ok(temp.state()));
+            let mut window = Desktop::new(false, Ok(temp.config()));
             loaded(&mut window);
             assert_eq!(window.app.workspace.profiles[0].name, "Persistent Work");
             eframe::App::on_exit(&mut window, None);
@@ -524,7 +554,7 @@ mod persistence_tests {
         let file = temp.state().join("workspace.sqlite3");
         fs::write(&file, b"preserve this file").unwrap();
         {
-            let mut window = Desktop::new(false, Ok(temp.state()));
+            let mut window = Desktop::new(false, Ok(temp.config()));
             loaded(&mut window);
             assert!(
                 window
@@ -547,16 +577,16 @@ mod persistence_tests {
     #[test]
     fn smoke_mode_never_creates_a_persistent_workspace() {
         let temp = Temp::new();
-        let mut window = Desktop::new(true, Ok(temp.state()));
+        let mut window = Desktop::new(true, Ok(temp.config()));
         eframe::App::on_exit(&mut window, None);
         assert!(!temp.state().exists());
     }
     #[test]
     fn closing_during_a_failed_commit_keeps_the_window_open_and_the_newer_data() {
         let temp = Temp::new();
-        let mut a = Desktop::new(false, Ok(temp.state()));
+        let mut a = Desktop::new(false, Ok(temp.config()));
         loaded(&mut a);
-        let mut b = Desktop::new(false, Ok(temp.state()));
+        let mut b = Desktop::new(false, Ok(temp.config()));
         loaded(&mut b);
         let id = a.app.workspace.profiles[0].id;
         a.app
@@ -579,10 +609,38 @@ mod persistence_tests {
         assert!(!b.resume_deferred_close());
         assert!(b.app.workspace_error().is_some());
         eframe::App::on_exit(&mut b, None);
-        let mut c = Desktop::new(false, Ok(temp.state()));
+        let mut c = Desktop::new(false, Ok(temp.config()));
         loaded(&mut c);
         assert_eq!(c.app.workspace.profiles[0].name, "Newer");
         eframe::App::on_exit(&mut c, None);
+    }
+    #[test]
+    fn closing_the_window_keeps_the_same_service_process_and_saved_workspace_available() {
+        let temp = Temp::new();
+        let config = temp.config();
+        let mut window = Desktop::new(false, Ok(config.clone()));
+        loaded(&mut window);
+        let before = razinux_service::session::Client::connect(&config.runtime)
+            .unwrap()
+            .status()
+            .unwrap()
+            .instance;
+        window
+            .app
+            .edit_workspace(WorkspaceEdit::SetAppSwitching(false))
+            .unwrap();
+        eframe::App::on_exit(&mut window, None);
+        drop(window);
+        let mut client = razinux_service::session::Client::connect(&config.runtime).unwrap();
+        assert_eq!(client.status().unwrap().instance, before);
+        assert!(
+            !client
+                .load_workspace()
+                .unwrap()
+                .unwrap()
+                .workspace
+                .app_switching
+        );
     }
 }
 
@@ -592,7 +650,7 @@ mod capture_close_tail_regression {
     use razinux_core::mock::HEADSET_ID;
     #[test]
     fn shipped_close_guard_polls_the_tail_before_the_next_ui_frame() {
-        let mut window = Desktop::new(true, Ok(std::env::temp_dir()));
+        let mut window = Desktop::new(true, Err("Smoke does not open storage".into()));
         window.app.begin_capture(HEADSET_ID, 0).unwrap();
         window.app.poll_capture_tools(100);
         window.app.started = Instant::now() - Duration::from_millis(700);

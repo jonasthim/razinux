@@ -40,6 +40,8 @@ fn actual_user_service_status_shutdown_and_restart_use_an_isolated_runtime() {
             command()
                 .args(["service", "run", "--runtime-dir"])
                 .arg(&run.root)
+                .arg("--state-dir")
+                .arg(run.root.join("state"))
                 .stdout(Stdio::null())
                 .stderr(Stdio::null())
                 .spawn()
@@ -68,7 +70,7 @@ fn actual_user_service_status_shutdown_and_restart_use_an_isolated_runtime() {
             thread::sleep(Duration::from_millis(10));
         };
         let text = String::from_utf8(status.stdout).unwrap();
-        assert!(text.contains("Workspace: not connected"));
+        assert!(text.contains("Workspace: connected"));
         assert!(text.contains("Device control: not connected"));
         assert!(text.contains("Instance:"));
         let instance = text
@@ -135,4 +137,48 @@ fn absent_runtime_and_unknown_service_arguments_fail_without_starting_a_service(
         assert!(!output.status.success());
         assert!(!output.stderr.is_empty());
     }
+}
+
+#[test]
+fn actual_service_process_owns_persistence_after_clients_disconnect() {
+    let root = std::env::temp_dir().join(format!("rz-cli-storage-{}", std::process::id()));
+    fs::DirBuilder::new().mode(0o700).create(&root).unwrap();
+    let state = root.join("state");
+    let mut run = Run { root, child: None };
+    run.child = Some(
+        command()
+            .args(["service", "run", "--runtime-dir"])
+            .arg(&run.root)
+            .arg("--state-dir")
+            .arg(&state)
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap(),
+    );
+    let until = Instant::now() + Duration::from_secs(3);
+    let mut client = loop {
+        if let Ok(mut c) = razinux_service::session::Client::connect(&run.root)
+            && c.status().is_ok_and(|s| s.workspace_ready)
+        {
+            break c;
+        }
+        assert!(Instant::now() < until, "storage service did not start");
+        thread::sleep(Duration::from_millis(10));
+    };
+    assert_eq!(client.save_workspace(None, &Default::default()).unwrap(), 1);
+    drop(client);
+    let snapshot = razinux_service::session::Client::connect(&run.root)
+        .unwrap()
+        .load_workspace()
+        .unwrap()
+        .unwrap();
+    assert_eq!(snapshot.generation, 1);
+    razinux_service::session::Client::connect(&run.root)
+        .unwrap()
+        .shutdown()
+        .unwrap();
+    run.child.as_mut().unwrap().wait().unwrap();
+    run.child = None;
+    assert!(state.join("workspace.sqlite3").exists());
 }

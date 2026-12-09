@@ -72,6 +72,12 @@ impl Server {
             workspace: None,
         })
     }
+    pub fn bind_state(runtime: &Path, state: &Path) -> io::Result<Self> {
+        let mut server = Self::bind(runtime)?;
+        let (owner, repository) = super::state::Owner::open(state)?;
+        server.workspace = Some(Arc::new(super::workspace::Store::owned(repository, owner)));
+        Ok(server)
+    }
     pub fn with_workspace(mut self, repository: crate::workspace_repository::Repository) -> Self {
         self.workspace = Some(Arc::new(super::workspace::Store::new(repository)));
         self
@@ -168,6 +174,7 @@ fn serve(
     workspace: Option<Arc<super::workspace::Store>>,
 ) {
     let workspace_ready = workspace.is_some();
+    let workspace_directory = workspace.as_ref().and_then(|w| w.identity());
     let mut transfers = super::workspace::Session::new(workspace);
     while !stop.stopped.load(Ordering::Acquire) {
         let request = match read_message::<Request>(&mut Deadline::new(&mut stream, FRAME_TIMEOUT))
@@ -196,6 +203,7 @@ fn serve(
                     uptime_ms: started.elapsed().as_millis().min(u64::MAX as u128) as u64,
                     active_connections: stop.active_connections() as u16,
                     workspace_ready,
+                    workspace_directory: workspace_directory.clone(),
                     device_control_ready: false,
                 }),
                 RequestBody::Shutdown => ResponseBody::ShutdownAccepted,

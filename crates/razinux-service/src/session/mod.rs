@@ -3,6 +3,7 @@ mod client;
 mod deadline;
 mod endpoint;
 mod server;
+pub mod state;
 mod workspace;
 mod workspace_client;
 pub use client::Client;
@@ -23,4 +24,14 @@ pub fn run(runtime: &std::path::Path) -> std::io::Result<()> {
         ));
     }
     Server::bind(runtime)?.run()
+}
+
+pub fn run_state(runtime: &std::path::Path, directory: &std::path::Path) -> std::io::Result<()> {
+    if nix::unistd::geteuid().is_root() {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::PermissionDenied,
+            "Run the session service as your ordinary desktop user",
+        ));
+    }
+    Server::bind_state(runtime, directory)?.run()
 }

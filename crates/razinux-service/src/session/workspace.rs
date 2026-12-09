@@ -14,13 +14,25 @@ pub const TRANSFER_LIFETIME: Duration = Duration::from_secs(60);
 pub(super) struct Store {
     repository: Mutex<Repository>,
     active: Arc<AtomicUsize>,
+    owner: Option<super::state::Owner>,
 }
 impl Store {
     pub fn new(repository: Repository) -> Self {
         Self {
             repository: Mutex::new(repository),
             active: Arc::new(AtomicUsize::new(0)),
+            owner: None,
         }
+    }
+    pub fn owned(repository: Repository, owner: super::state::Owner) -> Self {
+        Self {
+            repository: Mutex::new(repository),
+            active: Arc::new(AtomicUsize::new(0)),
+            owner: Some(owner),
+        }
+    }
+    pub fn identity(&self) -> Option<DirectoryIdentity> {
+        self.owner.as_ref().and_then(|o| o.identity().ok())
     }
 }
 struct Permit(Arc<AtomicUsize>);
@@ -131,6 +143,11 @@ impl Session {
                 "Workspace persistence is not connected",
             );
         };
+        if let Some(owner) = &store.owner
+            && let Err(e) = owner.check()
+        {
+            return error(ErrorCode::Storage, e);
+        }
         match request {
             RequestBody::WorkspaceBeginRead => {
                 if self.transfer.is_some() {
