@@ -20,6 +20,7 @@ fn aur_requires_a_published_accepted_stable_release_and_uses_verified_nonforce_s
         "prerelease",
         "unaccepted",
         "existing-release-prerelease",
+        "receipt-mismatch",
     ] {
         let t = Temp(
             std::env::temp_dir().join(format!("rz-aur-publisher-{}-{mode}", std::process::id())),
@@ -51,6 +52,18 @@ fn aur_requires_a_published_accepted_stable_release_and_uses_verified_nonforce_s
                 .unwrap()
                 .success()
         );
+        let hash = Command::new("sha256sum")
+            .arg(assets.join(format!("razinux-bin-{version}-aur.tar.gz")))
+            .output()
+            .unwrap();
+        let digest = String::from_utf8(hash.stdout)
+            .unwrap()
+            .split_whitespace()
+            .next()
+            .unwrap()
+            .to_string();
+        let receipt = t.0.join("receipt.json");
+        fs::write(&receipt, serde_json::to_vec(&serde_json::json!({"version":version,"archive_sha256":if mode=="receipt-mismatch" {"0".repeat(64)} else {digest},"schema":1})).unwrap()).unwrap();
         let sums = Command::new("bash")
             .args(["-c", "sha256sum release.json *.tar.gz"])
             .current_dir(&assets)
@@ -65,7 +78,7 @@ fn aur_requires_a_published_accepted_stable_release_and_uses_verified_nonforce_s
             ),
             (
                 "makepkg",
-                "#!/bin/sh\n[ -z \"${AUR_SSH_PRIVATE_KEY:-}\" ] || exit 77\ncat .SRCINFO\n",
+                "#!/bin/sh\n[ \"${VALIDATION_PHASE:-}\" = yes ] || exit 77\n[ -z \"${AUR_SSH_PRIVATE_KEY:-}\" ] || exit 78\ncat .SRCINFO\n",
             ),
             (
                 "git",
@@ -78,9 +91,38 @@ fn aur_requires_a_published_accepted_stable_release_and_uses_verified_nonforce_s
         }
         let mut path = vec![tools];
         path.extend(std::env::split_paths(&std::env::var_os("PATH").unwrap()));
+        // A separate process without AUR credentials executes metadata tooling.
+        if mode == "stable" {
+            let validator = script.with_file_name("validate-aur-recipe.sh");
+            let validated = Command::new("bash")
+                .arg(&validator)
+                .arg(&assets)
+                .arg(&receipt)
+                .env("PATH", std::env::join_paths(&path).unwrap())
+                .env_remove("AUR_SSH_PRIVATE_KEY")
+                .env_remove("AUR_KNOWN_HOSTS")
+                .env_remove("SSH_AUTH_SOCK")
+                .env("VALIDATION_PHASE", "yes")
+                .output()
+                .unwrap();
+            assert!(
+                validated.status.success(),
+                "{}",
+                String::from_utf8_lossy(&validated.stderr)
+            );
+            let refused = Command::new("bash")
+                .arg(&validator)
+                .arg(&assets)
+                .arg(&receipt)
+                .env("AUR_SSH_PRIVATE_KEY", "dummy-test-key")
+                .output()
+                .unwrap();
+            assert!(!refused.status.success());
+        }
         let out = Command::new("bash")
             .arg(&script)
             .arg(&assets)
+            .arg(&receipt)
             .env("PATH", std::env::join_paths(path).unwrap())
             .env("GH_REPO", "fixture/fixture")
             .env("FIXTURE_ROOT", &t.0)

@@ -5,6 +5,7 @@ task_aur_key=${AUR_SSH_PRIVATE_KEY:-}
 export -n task_aur_key
 unset AUR_SSH_PRIVATE_KEY
 assets=$(realpath "${1:?accepted release artifact directory required}")
+receipt=$(realpath "${2:?credential-free validation receipt required}")
 : "${GH_REPO:?Set GH_REPO to the accepted GitHub repository}"
 version=$(python3 - "$assets/release.json" <<'PY'
 import json,re,sys
@@ -42,12 +43,15 @@ with tarfile.open(sys.argv[1],'r:gz') as archive:
     assert all(e.isfile() for e in entries), 'Only regular recipe files are allowed.'
 PY
 tar -xzf "$archive" -C "$recipe" --no-same-owner
-(cd "$recipe" && env -u GH_TOKEN -u GITHUB_TOKEN makepkg --printsrcinfo) > "$work/current.SRCINFO"
-python3 - "$recipe/.SRCINFO" "$work/current.SRCINFO" <<'PY'
-import pathlib,sys
-def fields(path):return sorted(line.strip() for line in pathlib.Path(path).read_text().splitlines() if line.strip() and not line.lstrip().startswith('#'))
-assert fields(sys.argv[1])==fields(sys.argv[2]), '.SRCINFO differs from makepkg metadata.'
-PY
+# Data-only verification in the credential job. Never source PKGBUILD or run makepkg here.
+python3 -I - "$archive" "$receipt" "$version" <<'PYRECEIPT'
+import hashlib,json,sys
+with open(sys.argv[1], 'rb') as source:
+    digest=hashlib.file_digest(source,'sha256').hexdigest()
+with open(sys.argv[2]) as source:
+    receipt=json.load(source)
+assert receipt=={'schema':1,'version':sys.argv[3],'archive_sha256':digest}, 'Validation receipt does not bind this accepted archive.'
+PYRECEIPT
 printf '%s\n' "$task_aur_key" > "$work/key"
 printf '%s\n' "$AUR_KNOWN_HOSTS" > "$work/known_hosts"
 unset task_aur_key GH_TOKEN GITHUB_TOKEN

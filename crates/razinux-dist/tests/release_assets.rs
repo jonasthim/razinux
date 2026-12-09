@@ -15,7 +15,14 @@ impl Drop for Temp {
 #[test]
 fn release_publication_never_replaces_assets_or_publishes_an_incomplete_draft() {
     let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/publish-release.sh");
-    for mode in ["success", "existing", "upload-failure"] {
+    for mode in [
+        "success",
+        "existing",
+        "upload-failure",
+        "extra-file",
+        "missing-format",
+        "unlisted-required",
+    ] {
         let root =
             std::env::temp_dir().join(format!("rz-release-assets-{}-{mode}", std::process::id()));
         fs::create_dir(&root).unwrap();
@@ -27,14 +34,48 @@ fn release_publication_never_replaces_assets_or_publishes_an_incomplete_draft() 
         fs::set_permissions(gh, fs::Permissions::from_mode(0o700)).unwrap();
         let assets = root.join("assets");
         fs::create_dir(&assets).unwrap();
-        fs::write(assets.join("release.json"), "{}").unwrap();
-        let hash = Command::new("sha256sum")
-            .arg("release.json")
-            .current_dir(&assets)
-            .output()
-            .unwrap();
-        assert!(hash.status.success());
-        fs::write(assets.join("SHA256SUMS"), hash.stdout).unwrap();
+        let version = "0.1.0-alpha.7";
+        let names = [
+            format!("razinux-{version}-x86_64-unknown-linux-gnu.tar.gz"),
+            format!("razinux_{version}_amd64.deb"),
+            format!("razinux-{}-1-x86_64.pkg.tar.zst", version.replace('-', "")),
+            format!("razinux-{version}-1.x86_64.rpm"),
+            format!("Razinux-{version}-x86_64.AppImage"),
+            format!("razinux-bin-{version}-aur.tar.gz"),
+            format!("razinux-appimage-runtime-source-relink-{version}.tar.gz"),
+            "RELEASE_NOTES.md".into(),
+            "release.json".into(),
+        ];
+        for name in &names {
+            fs::write(assets.join(name), b"release fixture").unwrap();
+        }
+        fs::write(
+            assets.join("release.json"),
+            format!("{{\"version\":\"{version}\",\"target\":\"x86_64-unknown-linux-gnu\"}}"),
+        )
+        .unwrap();
+        if mode == "missing-format" {
+            fs::remove_file(assets.join(format!("razinux-{version}-1.x86_64.rpm"))).unwrap();
+        }
+        let mut sums = String::new();
+        for name in &names {
+            if !assets.join(name).exists()
+                || (mode == "unlisted-required" && name.ends_with(".rpm"))
+            {
+                continue;
+            }
+            let hash = Command::new("sha256sum")
+                .arg(name)
+                .current_dir(&assets)
+                .output()
+                .unwrap();
+            assert!(hash.status.success());
+            sums.push_str(&String::from_utf8(hash.stdout).unwrap());
+        }
+        fs::write(assets.join("SHA256SUMS"), sums).unwrap();
+        if mode == "extra-file" {
+            fs::write(assets.join("unlisted-data.txt"), "not an accepted asset").unwrap();
+        }
         fs::write(
             root.join("notes.md"),
             "# Authored preview\nPhysical controls remain unfinished.\n",

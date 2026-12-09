@@ -91,9 +91,9 @@ with tempfile.TemporaryDirectory(prefix='razinux-admin-accept-') as name:
         stop.set()
         thread.join(timeout=3)
         os.close(watch)
-    assert observed, 'installer did not establish its administrator-private extraction'
+    assert observed, 'installer did not establish its administrator-private helper staging'
     assert all(uid == 0 and mode == 0o700 for _, uid, mode in observed), observed
-    assert all(not path.exists() for path, _, _ in observed), 'administrator extraction was not cleaned'
+    assert all(not path.exists() for path, _, _ in observed), 'administrator helper staging was not cleaned'
     assert not any(p.stat().st_uid == 0 for p in cache.rglob('*')), 'administrator wrote inside the user extraction cache'
 
     # Existing policy must still retry activation and report a refresh failure.
@@ -109,4 +109,4 @@ with tempfile.TemporaryDirectory(prefix='razinux-admin-accept-') as name:
         assert 'udev refresh failed' in failed_refresh.stderr, failed_refresh.stderr
         assert policy.read_bytes() == reference
     control.unlink()
-print('Container-only AppImage installer cancellation, root-private extraction, deferred activation, retry and cleanup passed')
+print('Container-only AppImage installer cancellation, root-private helper staging, deferred activation, retry and cleanup passed')

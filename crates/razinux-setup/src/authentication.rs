@@ -1,5 +1,11 @@
 //! Only installer requests use elevation; the desktop/session remain ordinary users.
-use std::{ffi::OsStr, io, path::Path, process::Command};
+use std::{
+    ffi::OsStr,
+    fs::File,
+    io::{self, Seek},
+    path::Path,
+    process::{Command, Stdio},
+};
 
 pub(crate) fn administrator_command(
     executable: &Path,
@@ -24,44 +30,49 @@ pub(crate) fn administrator_command(
                 "The original Razinux AppImage is unavailable; reopen it from its saved location",
             ));
         }
-        let image = image.canonicalize()?;
-        let metadata = std::fs::metadata(&image)?;
-        if !metadata.is_file() || metadata.len() > 512 * 1024 * 1024 {
-            return Err(io::Error::other(
-                "AppImage installer requires a regular image up to 512 MiB",
-            ));
-        }
-        let hashed = Command::new("/usr/bin/sha256sum")
-            .args(["--zero", "--"])
-            .arg(&image)
-            .output()?;
-        let digest = hashed.stdout.get(..64).filter(|s| {
-            s.iter()
-                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(b))
-        });
-        let digest = if hashed.status.success() {
-            digest
-        } else {
-            None
-        }
-        .ok_or_else(|| {
-            io::Error::other("Cannot verify the original AppImage before authentication")
-        })?;
-        let digest = std::str::from_utf8(digest).map_err(io::Error::other)?;
-        // The system shell is elevated first. Shared/user-created runtime caches
-        // must never supply an executable to the administrator process.
-        command
-            .args([
-                "/bin/sh",
-                "-c",
-                include_str!("../../../packaging/appimage/install-access.sh"),
-                "razinux-access-installer",
-            ])
-            .arg(image)
-            .arg(digest);
+        return image_command(Path::new("/usr/bin/pkexec"));
     } else {
         command.args(["/usr/bin/razinux-setup", "install-access"]);
     }
+    Ok(command)
+}
+
+/// Pin the kernel's running helper inode, never a saved AppImage pathname.
+pub(crate) fn image_command(authenticator: &Path) -> io::Result<Command> {
+    let mut helper = File::open("/proc/self/exe")?;
+    let metadata = helper.metadata()?;
+    if !metadata.is_file() || metadata.len() > 32 * 1024 * 1024 {
+        return Err(io::Error::other(
+            "Running setup helper exceeds the installer size limit",
+        ));
+    }
+    let hashed = Command::new("/usr/bin/sha256sum")
+        .stdin(Stdio::from(helper.try_clone()?))
+        .output()?;
+    let digest = hashed.stdout.get(..64).filter(|s| {
+        s.iter()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(b))
+    });
+    let digest = if hashed.status.success() {
+        digest
+    } else {
+        None
+    }
+    .ok_or_else(|| {
+        io::Error::other("Cannot verify the running setup helper before authentication")
+    })?;
+    let digest = std::str::from_utf8(digest).map_err(io::Error::other)?;
+    helper.rewind()?;
+    let mut command = Command::new(authenticator);
+    command
+        .args([
+            "/bin/sh",
+            "-c",
+            include_str!("../../../packaging/appimage/install-access.sh"),
+            "razinux-access-installer",
+        ])
+        .arg(digest)
+        .stdin(Stdio::from(helper));
     Ok(command)
 }
 

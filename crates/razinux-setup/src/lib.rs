@@ -310,6 +310,39 @@ mod tests {
     use super::*;
     use std::{fs, os::unix::fs::symlink};
     #[test]
+    fn elevation_stream_is_bound_to_the_running_helper_not_a_mutable_image_filename() {
+        use std::{os::unix::fs::PermissionsExt, process::Stdio};
+        let root = std::env::temp_dir().join(format!("rz-helper-identity-{}", std::process::id()));
+        fs::create_dir(&root).unwrap();
+        let fake = root.join("inert-authenticator");
+        fs::write(&fake, "#!/bin/sh\n/usr/bin/cat > \"$CAPTURED_HELPER\"\n").unwrap();
+        fs::set_permissions(&fake, fs::Permissions::from_mode(0o700)).unwrap();
+        let mut command = crate::authentication::image_command(&fake).unwrap();
+        let digest = command
+            .get_args()
+            .last()
+            .unwrap()
+            .to_str()
+            .unwrap()
+            .to_owned();
+        let captured = root.join("captured-helper");
+        command
+            .env("CAPTURED_HELPER", &captured)
+            .stdout(Stdio::null());
+        assert!(command.status().unwrap().success());
+        assert_eq!(
+            fs::read(&captured).unwrap(),
+            fs::read("/proc/self/exe").unwrap()
+        );
+        let actual = std::process::Command::new("/usr/bin/sha256sum")
+            .arg(&captured)
+            .output()
+            .unwrap();
+        assert!(actual.status.success());
+        assert_eq!(&actual.stdout[..64], digest.as_bytes());
+        fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
     fn offline_activation_is_distinct_from_a_live_socket_or_an_unsafe_control_node() {
         use std::os::unix::net::UnixListener;
         let root =
@@ -355,16 +388,14 @@ mod tests {
         );
         assert!(script.contains("unset APPDIR NO_CLEANUP TARGET_APPIMAGE"));
         assert!(script.contains("trap") && script.contains("/bin/rm -rf"));
-        assert!(script.contains("/usr/bin/cp --no-dereference"));
+        assert!(script.contains("/usr/bin/cat > \"$setup/helper\""));
         assert!(script.contains("/usr/bin/sha256sum --check --status"));
-        assert!(script.contains(
-            "\"$setup/image\" --appimage-extract-and-run --razinux-setup install-access"
-        ));
-        assert_eq!(args[4], image.as_os_str());
-        assert_eq!(args.len(), 6);
+        assert!(script.contains("\"$setup/helper\" install-access"));
+        assert!(!script.contains("$setup/image"));
+        assert_eq!(args.len(), 5);
         assert!(
-            args[5].to_str().unwrap().len() == 64
-                && args[5]
+            args[4].to_str().unwrap().len() == 64
+                && args[4]
                     .to_str()
                     .unwrap()
                     .bytes()

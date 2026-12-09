@@ -9,12 +9,8 @@ notes=$(realpath "${3:?authored release notes required}")
     exit 1
 }
 test -s "$notes"
-test -f "$assets/release.json"
-(cd "$assets" && sha256sum -c SHA256SUMS)
-shopt -s nullglob
-files=("$assets"/*)
-((${#files[@]} > 0))
-for file in "${files[@]}"; do test -f "$file" && test ! -L "$file"; done
+validated=$(python3 -I "$(dirname -- "$0")/validate-release-assets.py" "$assets" "$tag")
+mapfile -t files <<< "$validated"
 if gh release view "$tag" --json id >/dev/null 2>&1; then
     echo 'This version already has a release or draft; inspect it rather than replacing assets.' >&2
     exit 1

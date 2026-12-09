@@ -58,7 +58,7 @@ jobs:
           read -r release_run release_attempt <<< "$release_snapshot"
           [[ "$release_run" =~ ^[0-9]+$ && "$release_attempt" =~ ^[0-9]+$ ]] || { echo 'No successful main CI attempt exists for this commit.' >&2; exit 1; }
           gh run download "$release_run" --name "razinux-linux-x86_64-$release_attempt" --dir artifacts
-          (cd artifacts && sha256sum -c SHA256SUMS)
+          python3 -I scripts/validate-release-assets.py artifacts "$RELEASE_TAG"
           python3 - "$release_commit" "$RELEASE_TAG" <<'PY'
           import hashlib, json, pathlib, sys, tomllib
           manifest = json.loads(pathlib.Path('artifacts/release.json').read_text())

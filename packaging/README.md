@@ -108,18 +108,22 @@ does not retire that extraction; service stop does. Failed startup terminates
 the owned wrapper process group and cleans its cache.
 
 The explicit installer requests polkit authentication. For an AppImage it
-elevates the system shell first, creates a private administrator-owned directory,
-copies the selected image there and verifies its SHA-256 against the bytes
-hashed before authentication. It executes only that read-only root-owned copy
-and its fixed setup operation. Native or portable
-invocations continue to require the root-controlled native helper. An unrelated
-`APPIMAGE` inherited from a terminal is ignored. Software tests check dispatch,
+opens the kernel's running setup executable (`/proc/self/exe`), hashes that
+pinned file and streams the same open file through authentication. The elevated
+fixed system shell receives it into a private administrator-owned directory,
+verifies the digest and executes only `install-access` with a clean environment.
+The saved AppImage filename is never reopened or executed as administrator.
+Native or portable invocations continue to require the root-controlled native
+helper. An unrelated `APPIMAGE` inherited from a terminal is ignored. Software
+tests check the actual helper bytes streamed across the boundary, dispatch,
 private cache selection, cancellation and command construction without host
-authentication, installation or hardware access. An uncommitted development
-candidate passed actual extraction, private-display smoke, normal GUI
-close/reopen, resident reuse, service stop/restart, extraction cleanup and saved
-intent checks. Clean Ubuntu administrator success/cancellation and activation
-retry are CI gates before publication; those have not yet passed.
+authentication, installation or hardware access. A development candidate passed
+actual extraction, private-display smoke, normal GUI close/reopen, resident
+reuse, service stop/restart, extraction cleanup and saved intent checks. Clean
+Ubuntu administrator success/cancellation and activation retry passed for the
+previous candidate; the revised helper stream must pass those gates again before
+publication. Real desktop polkit, FUSE mounting and live udev activation remain
+separate acceptance checks.
 
 The runtime is independently built from pinned official type2-runtime and
 library sources, including LGPL libfuse. All34 source/archive/patch inputs and

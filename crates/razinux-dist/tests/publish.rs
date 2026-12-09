@@ -30,10 +30,14 @@ elif args[:2]==['run','download']:
     if args[args.index('--name')+1]!='razinux-linux-x86_64-1':
         print('attempt was never verified successful',file=sys.stderr);sys.exit(55)
     root=pathlib.Path(args[args.index('--dir')+1]);root.mkdir()
-    body=json.dumps({'revision':'a'*40,'version':os.environ['FIXTURE_VERSION'],'full_synapse_compatibility':False,'gui_backend':'native-interface-inventory','demo_backend_available':True,'hardware_settings_writes':False,'target':'x86_64-unknown-linux-gnu','appimage':{'offline_build':True,'source_relink_artifact':'runtime-sources.tar.gz','source_relink_sha256':hashlib.sha256(b'source fixture').hexdigest(),'changed_fuse_relink_proof':{'runtime_source_unchanged':True,'all_link_inputs_private':True}}}).encode()
+    version=os.environ['FIXTURE_VERSION']
+    source='razinux-appimage-runtime-source-relink-'+version+'.tar.gz'
+    body=json.dumps({'revision':'a'*40,'version':os.environ['FIXTURE_VERSION'],'full_synapse_compatibility':False,'gui_backend':'native-interface-inventory','demo_backend_available':True,'hardware_settings_writes':False,'target':'x86_64-unknown-linux-gnu','appimage':{'offline_build':True,'source_relink_artifact':source,'source_relink_sha256':hashlib.sha256(b'source fixture').hexdigest(),'changed_fuse_relink_proof':{'runtime_source_unchanged':True,'all_link_inputs_private':True}}}).encode()
     (root/'release.json').write_bytes(body)
-    (root/'runtime-sources.tar.gz').write_bytes(b'source fixture')
+    (root/source).write_bytes(b'source fixture')
     (root/('Razinux-'+os.environ['FIXTURE_VERSION']+'-x86_64.AppImage')).write_bytes(b'image fixture')
+    for name in ['razinux-'+version+'-x86_64-unknown-linux-gnu.tar.gz', 'razinux_'+version+'_amd64.deb', 'razinux-'+version.replace('-', '')+'-1-x86_64.pkg.tar.zst', 'razinux-'+version+'-1.x86_64.rpm', 'razinux-bin-'+version+'-aur.tar.gz', 'RELEASE_NOTES.md']:
+        (root/name).write_bytes(b'package fixture')
     (root/'SHA256SUMS').write_text(''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.name+'\n' for p in sorted(root.iterdir())))
 else:
     sys.exit(99)
@@ -55,6 +59,12 @@ else:
     )
     .unwrap();
     let project = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    fs::create_dir(temp.0.join("scripts")).unwrap();
+    fs::copy(
+        project.join("scripts/validate-release-assets.py"),
+        temp.0.join("scripts/validate-release-assets.py"),
+    )
+    .unwrap();
     let workflow = fs::read_to_string(project.join(".github/workflows/release.yml")).unwrap();
     let start = workflow.find("          set -euo pipefail").unwrap();
     let end = workflow.find("      - name: Publish explicitly").unwrap();

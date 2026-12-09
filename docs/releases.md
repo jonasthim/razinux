@@ -36,7 +36,10 @@ No entry has been published. Prereleases never update AUR automatically.
 The prepared **Publish accepted stable AUR recipe** workflow is an explicit
 manual step on main after an accepted stable GitHub publication. It compares
 the public checksums with the exact successful main CI attempt, checks full
-parity provenance, verifies actual makepkg metadata and pushes without force.
+parity provenance and verifies actual makepkg metadata in a credential-free job.
+A fresh publishing runner independently downloads the accepted assets and checks
+the validation receipt against the archive digest. It handles recipe files only
+as data and pushes without force; it never runs makepkg or sources PKGBUILD.
 Current prereleases fail its acceptance gate before AUR transport is used.
 
 When a verified stable release is ready, configure an AUR account with a
