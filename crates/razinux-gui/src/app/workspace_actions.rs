@@ -1,0 +1,443 @@
+//! Publish editable intent only after its durable commit completes.
+use super::*;
+use crate::workspace_io::{Persistence, Snapshot, StoreEvent};
+use razinux_core::{
+    settings::DeviceSettings,
+    workspace::{EditResult, ImportConflict, ProfileBundle, WorkspaceEdit, WorkspaceError},
+};
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CommitStatus {
+    Complete,
+    Pending,
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum WorkspaceActionError {
+    Invalid(WorkspaceError),
+    Backend(BackendError),
+    Storage(String),
+    Busy,
+    UnsavedChanges,
+    NoProfile,
+}
+impl std::fmt::Display for WorkspaceActionError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Invalid(e) => e.fmt(f),
+            Self::Backend(e) => e.fmt(f),
+            Self::Storage(e) => f.write_str(e),
+            Self::Busy => f.write_str("A workspace operation is in progress"),
+            Self::UnsavedChanges => {
+                f.write_str("Discard or save changes before switching or replacing profiles")
+            }
+            Self::NoProfile => f.write_str("Create a profile before saving settings"),
+        }
+    }
+}
+impl std::error::Error for WorkspaceActionError {}
+impl From<WorkspaceError> for WorkspaceActionError {
+    fn from(e: WorkspaceError) -> Self {
+        Self::Invalid(e)
+    }
+}
+#[derive(Default, PartialEq, Eq)]
+enum Phase {
+    #[default]
+    Memory,
+    Loading,
+    Ready,
+    Failed,
+    Closed,
+}
+enum AfterCommit {
+    Edit,
+    Activate,
+    Save {
+        device: DeviceId,
+        profile: razinux_core::ProfileId,
+        token: razinux_core::ProfileId,
+        settings: DeviceSettings,
+    },
+}
+struct Pending {
+    next: Workspace,
+    action: AfterCommit,
+    result: EditResult,
+    expected: u64,
+}
+#[derive(Default)]
+pub(super) struct WorkspaceSession {
+    store: Option<Box<dyn Persistence>>,
+    phase: Phase,
+    generation: Option<u64>,
+    pending: Option<Pending>,
+    error: Option<String>,
+}
+impl DesktopApp {
+    pub fn workspace_error(&self) -> Option<&str> {
+        self.workspace_session.error.as_deref()
+    }
+    pub fn workspace_busy(&self) -> bool {
+        self.workspace_session.phase == Phase::Loading || self.workspace_session.pending.is_some()
+    }
+    pub fn attach_workspace_store(&mut self, store: Box<dyn Persistence>) {
+        if self.workspace_session.store.is_some() || self.has_unsaved_drafts() {
+            self.workspace_failure(
+                "Could not load workspace",
+                "Finish the current workspace operation before opening storage",
+            );
+            return;
+        }
+        self.workspace_change = None;
+        self.workspace_progress("Loading workspace");
+        self.workspace_session = WorkspaceSession {
+            store: Some(store),
+            phase: Phase::Loading,
+            ..Default::default()
+        };
+    }
+    pub fn workspace_store_failed(&mut self, error: String) {
+        self.clear_workspace_progress();
+        self.workspace_session.phase = Phase::Failed;
+        self.workspace_session.error = Some(error.clone());
+        self.workspace_failure("Could not load workspace", &error);
+    }
+    pub fn poll_workspace(&mut self) {
+        while let Some(event) = self.workspace_session.store.as_mut().and_then(|s| s.poll()) {
+            self.store_event(event);
+        }
+    }
+    pub fn finish_workspace(&mut self) {
+        let events = self
+            .workspace_session
+            .store
+            .as_mut()
+            .map_or_else(Vec::new, |s| s.finish());
+        for event in events {
+            self.store_event(event);
+        }
+        if self.workspace_session.pending.take().is_some() {
+            self.workspace_failure(
+                "Could not save workspace",
+                "The storage operation did not complete",
+            );
+        }
+        self.workspace_session.phase = Phase::Closed;
+    }
+    fn store_event(&mut self, event: StoreEvent) {
+        match event {
+            StoreEvent::Loaded(result) if self.workspace_session.phase == Phase::Loading => {
+                self.clear_workspace_progress();
+                match result.and_then(|snapshot| {
+                    snapshot.workspace.validate().map_err(|e| e.to_string())?;
+                    if snapshot.generation == 0 || snapshot.generation > i64::MAX as u64 {
+                        return Err("Invalid workspace generation".into());
+                    }
+                    Ok(snapshot)
+                }) {
+                    Ok(Snapshot {
+                        generation,
+                        workspace,
+                    }) => {
+                        self.workspace = workspace;
+                        self.workspace_session.generation = Some(generation);
+                        self.workspace_session.phase = Phase::Ready;
+                        self.workspace_session.error = None;
+                        self.refresh_idle_drafts();
+                    }
+                    Err(error) => self.workspace_store_failed(error),
+                }
+            }
+            StoreEvent::Committed(result) => {
+                self.clear_workspace_progress();
+                if let Some(pending) = self.workspace_session.pending.take() {
+                    match result {
+                        Ok(generation) if Some(generation) == pending.expected.checked_add(1) => {
+                            self.workspace_session.generation = Some(generation);
+                            self.workspace_session.error = None;
+                            self.finish_commit(pending.next, pending.action, pending.result);
+                        }
+                        Ok(_) => {
+                            let error =
+                                "Unexpected workspace generation; reload before saving again";
+                            self.workspace_session.phase = Phase::Failed;
+                            self.workspace_session.error = Some(error.into());
+                            self.workspace_failure("Could not save workspace", error);
+                        }
+                        Err(error) => {
+                            self.workspace_session.error = Some(error.clone());
+                            self.workspace_failure("Could not save workspace", &error);
+                        }
+                    }
+                }
+            }
+            StoreEvent::Stopped(error)
+                if self.workspace_session.phase != Phase::Failed
+                    && self.workspace_session.phase != Phase::Closed =>
+            {
+                self.clear_workspace_progress();
+                self.workspace_session.pending = None;
+                self.workspace_session.phase = Phase::Failed;
+                self.workspace_session.error = Some(error.clone());
+                self.workspace_failure("Workspace storage stopped", &error);
+            }
+            _ => {}
+        }
+    }
+    fn ensure_store_ready(&self) -> Result<(), WorkspaceActionError> {
+        if self.workspace_busy() {
+            return Err(WorkspaceActionError::Busy);
+        }
+        if !matches!(self.workspace_session.phase, Phase::Memory | Phase::Ready) {
+            return Err(WorkspaceActionError::Storage(
+                self.workspace_session
+                    .error
+                    .clone()
+                    .unwrap_or("Workspace storage is unavailable".into()),
+            ));
+        }
+        Ok(())
+    }
+    fn begin_commit(
+        &mut self,
+        next: Workspace,
+        action: AfterCommit,
+        result: EditResult,
+    ) -> Result<CommitStatus, WorkspaceActionError> {
+        self.ensure_store_ready()?;
+        self.workspace_change = None;
+        if self.workspace_session.phase == Phase::Memory {
+            self.finish_commit(next, action, result);
+            return Ok(CommitStatus::Complete);
+        }
+        let expected = self
+            .workspace_session
+            .generation
+            .ok_or_else(|| WorkspaceActionError::Storage("Workspace has not loaded".into()))?;
+        self.workspace_session
+            .store
+            .as_mut()
+            .ok_or_else(|| {
+                WorkspaceActionError::Storage("Workspace storage is unavailable".into())
+            })?
+            .commit(expected, next.clone())
+            .map_err(WorkspaceActionError::Storage)?;
+        self.workspace_progress("Saving workspace");
+        self.workspace_session.pending = Some(Pending {
+            next,
+            action,
+            result,
+            expected,
+        });
+        Ok(CommitStatus::Pending)
+    }
+    pub fn edit_workspace(
+        &mut self,
+        edit: WorkspaceEdit,
+    ) -> Result<CommitStatus, WorkspaceActionError> {
+        if let WorkspaceEdit::ActivateProfile(id) = edit {
+            return self.activate_profile(id);
+        }
+        self.ensure_store_ready()?;
+        let mut next = self.workspace.clone();
+        let result = next.edit(edit)?;
+        self.guard_replaced_drafts(&next)?;
+        self.begin_commit(next, AfterCommit::Edit, result)
+    }
+    pub fn import_workspace_profile(
+        &mut self,
+        bundle: ProfileBundle,
+        policy: ImportConflict,
+    ) -> Result<CommitStatus, WorkspaceActionError> {
+        self.ensure_store_ready()?;
+        let mut next = self.workspace.clone();
+        let profile = next.import_profile(bundle, policy)?;
+        self.guard_replaced_drafts(&next)?;
+        self.begin_commit(
+            next,
+            AfterCommit::Edit,
+            EditResult {
+                profile: Some(profile),
+                macro_id: None,
+            },
+        )
+    }
+    fn guard_replaced_drafts(&self, next: &Workspace) -> Result<(), WorkspaceActionError> {
+        let active = |w: &Workspace| {
+            w.profiles
+                .iter()
+                .find(|p| Some(p.id) == w.active_profile)
+                .map(|p| p.devices.clone())
+        };
+        if (next.active_profile != self.workspace.active_profile
+            || active(next) != active(&self.workspace))
+            && self.has_unsaved_drafts()
+        {
+            return Err(WorkspaceActionError::UnsavedChanges);
+        }
+        Ok(())
+    }
+    fn has_unsaved_drafts(&self) -> bool {
+        self.drafts
+            .values()
+            .any(|d| d.dock(false) != DockState::Hidden)
+    }
+    pub fn activate_profile(
+        &mut self,
+        id: razinux_core::ProfileId,
+    ) -> Result<CommitStatus, WorkspaceActionError> {
+        self.ensure_store_ready()?;
+        if !self.workspace.profiles.iter().any(|p| p.id == id) {
+            return Err(WorkspaceError::Missing.into());
+        }
+        if self.has_unsaved_drafts() {
+            return Err(WorkspaceActionError::UnsavedChanges);
+        }
+        let mut next = self.workspace.clone();
+        let result = next.edit(WorkspaceEdit::ActivateProfile(id))?;
+        self.begin_commit(next, AfterCommit::Activate, result)
+    }
+    pub fn save_device_to_profile(
+        &mut self,
+        id: DeviceId,
+    ) -> Result<CommitStatus, WorkspaceActionError> {
+        self.ensure_store_ready()?;
+        let profile = self
+            .workspace
+            .active_profile
+            .ok_or(WorkspaceActionError::NoProfile)?;
+        let device = self
+            .backend
+            .devices()
+            .into_iter()
+            .find(|d| d.id == id)
+            .ok_or(WorkspaceActionError::Backend(BackendError::NotFound))?;
+        let draft = self
+            .drafts
+            .get(&id)
+            .ok_or(WorkspaceActionError::Backend(BackendError::NotFound))?;
+        draft
+            .edited
+            .validate(&device)
+            .map_err(|e| WorkspaceActionError::Backend(BackendError::Invalid(e)))?;
+        let action = AfterCommit::Save {
+            device: id,
+            profile,
+            token: draft.retry_token(),
+            settings: draft.edited.clone(),
+        };
+        let mut next = self.workspace.clone();
+        let result = next.edit(WorkspaceEdit::SaveDevice {
+            profile,
+            device: id,
+            settings: draft.edited.clone(),
+            model: Some(device.model),
+        })?;
+        self.begin_commit(next, action, result)
+    }
+    fn finish_commit(&mut self, next: Workspace, action: AfterCommit, result: EditResult) {
+        self.workspace_session.error = None;
+        self.workspace = next;
+        self.workspace_change = Some(result);
+        match action {
+            AfterCommit::Edit => self.refresh_idle_drafts(),
+            AfterCommit::Activate => {
+                if let Some(profile) = self
+                    .workspace
+                    .profiles
+                    .iter()
+                    .find(|p| Some(p.id) == self.workspace.active_profile)
+                    .cloned()
+                {
+                    for (id, settings) in profile.devices {
+                        let result = self.backend.apply(id, &settings);
+                        self.record_apply_issue(&result);
+                        self.notice_apply(id, result, None);
+                    }
+                }
+                self.drafts.clear();
+                let route = self.route;
+                self.navigate(route);
+            }
+            AfterCommit::Save {
+                device,
+                profile,
+                token,
+                settings,
+            } => {
+                let Some(draft) = self.drafts.get_mut(&device) else {
+                    return;
+                };
+                let unchanged = draft.retry_token() == token && draft.edited == settings;
+                draft.acknowledge_saved(settings);
+                if !unchanged {
+                    self.workspace_failure(
+                        "Earlier draft saved",
+                        "Newer edits remain unsaved and were not applied",
+                    );
+                    return;
+                }
+                if let Some(saved) = self.workspace.profiles.iter_mut().find(|p| p.id == profile) {
+                    let outcome = draft.save(device, saved, self.backend.as_mut());
+                    self.record_apply_issue(&outcome);
+                    let retry = self.retry_context(device, RetryKind::Save);
+                    self.notice_apply(device, outcome, retry);
+                }
+            }
+        }
+    }
+    fn refresh_idle_drafts(&mut self) {
+        let active = self
+            .workspace
+            .profiles
+            .iter()
+            .find(|p| Some(p.id) == self.workspace.active_profile);
+        for (id, draft) in &mut self.drafts {
+            if draft.dock(false) == DockState::Hidden
+                && let Some(settings) = active.and_then(|p| p.devices.get(id))
+                && *settings != draft.edited
+            {
+                *draft = Draft::new(settings.clone());
+            }
+        }
+    }
+    fn record_apply_issue(&mut self, outcome: &Result<ApplyReport, BackendError>) {
+        let error = match outcome {
+            Err(error) => Some(error.to_string()),
+            Ok(report)
+                if report
+                    .capabilities
+                    .iter()
+                    .any(|c| c.outcome != ApplyOutcome::Applied) =>
+            {
+                Some("Some device settings were not applied".into())
+            }
+            _ => None,
+        };
+        if let Some(error) = error {
+            self.workspace_session.error = Some(error);
+        }
+    }
+    fn workspace_progress(&mut self, title: &str) {
+        self.clear_workspace_progress();
+        self.notices.push(
+            NoticeKind::Information,
+            title.into(),
+            "Waiting for workspace storage".into(),
+            self.started.elapsed().as_millis() as u64,
+        );
+    }
+    fn clear_workspace_progress(&mut self) {
+        self.notices
+            .items
+            .retain(|n| n.title != "Loading workspace" && n.title != "Saving workspace");
+    }
+    pub(super) fn workspace_failure(&mut self, title: &str, error: &str) {
+        self.workspace_session.error = Some(error.into());
+        self.notices.push(
+            NoticeKind::Failure,
+            title.into(),
+            error.into(),
+            self.started.elapsed().as_millis() as u64,
+        );
+    }
+}

@@ -112,7 +112,7 @@ fn selecting_an_effect_previews_without_saving_or_applying_other_edits() {
     let ctx = context();
     let mut app = DesktopApp::demo();
     app.navigate(Route::Device(MOUSE_ID, DeviceSection::Lighting));
-    let profile = app.profiles[0].clone();
+    let profile = app.workspace.profiles[0].clone();
     activate(
         &ctx,
         &mut app,
@@ -127,7 +127,7 @@ fn selecting_an_effect_previews_without_saving_or_applying_other_edits() {
             .iter()
             .all(|z| z.effect == Effect::Breathing)
     );
-    assert_eq!(app.profiles[0], profile);
+    assert_eq!(app.workspace.profiles[0], profile);
 }
 #[test]
 fn disconnected_page_requires_explicit_saved_settings_editing() {
@@ -331,9 +331,10 @@ fn offline_dock_saves_profile_intent_and_reports_that_device_application_failed(
     app.mouse_edit(MOUSE_ID, MouseEdit::Polling(500)).unwrap();
     activate(&ctx, &mut app, Id::unique(("dock", "Save to profile")));
     let saved = &app
+        .workspace
         .profiles
         .iter()
-        .find(|p| p.id == app.active_profile)
+        .find(|p| Some(p.id) == app.workspace.active_profile)
         .unwrap()
         .devices[&MOUSE_ID];
     let DeviceSettings::Mouse(s) = saved else {

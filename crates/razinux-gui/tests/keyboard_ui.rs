@@ -138,7 +138,7 @@ fn layer_key_activation_and_add_preview_without_saving_the_profile() {
     let ctx = context();
     let mut app = DesktopApp::demo();
     app.navigate(Route::Device(KEYBOARD_ID, DeviceSection::Lighting));
-    let profile = app.profiles[0].clone();
+    let profile = app.workspace.profiles[0].clone();
     let layer = settings(&app)
         .lighting
         .layers
@@ -176,7 +176,7 @@ fn layer_key_activation_and_add_preview_without_saving_the_profile() {
             .len(),
         4
     );
-    assert_eq!(app.profiles[0], profile);
+    assert_eq!(app.workspace.profiles[0], profile);
 }
 #[test]
 fn pointer_drag_removes_all_crossed_keys_once_including_intermediate_keys() {
@@ -475,7 +475,7 @@ fn offline_keyboard_editing_and_dock_save_store_intent_without_claiming_an_apply
         Id::unique(("key-type", KEYBOARD_ID)).with(4usize),
     );
     activate(&ctx, &mut app, Id::unique(("dock", "Save to profile")));
-    let DeviceSettings::Keyboard(saved) = &app.profiles[0].devices[&KEYBOARD_ID] else {
+    let DeviceSettings::Keyboard(saved) = &app.workspace.profiles[0].devices[&KEYBOARD_ID] else {
         panic!()
     };
     assert!(

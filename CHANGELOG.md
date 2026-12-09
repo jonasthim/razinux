@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Multi-device workspace validation, atomic profile/rule/macro edits, bounded profile import/export and transactional storage foundations. Desktop integration remains in progress.
+- Multi-device workspace validation, atomic profile/rule/macro edits, bounded profile import/export and transactional storage foundations. Saved device intent is now connected to a background workspace store in the shipped desktop. Profile/macro management screens remain in progress.
 
 ## 0.1.0-alpha.2 — device pages preview
 

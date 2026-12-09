@@ -200,6 +200,10 @@ impl Draft {
         }
         Ok(report)
     }
+    pub fn acknowledge_saved(&mut self, settings: DeviceSettings) {
+        self.saved = settings;
+        self.rollback = None;
+    }
     pub fn save(
         &mut self,
         id: DeviceId,
@@ -270,7 +274,7 @@ pub enum RetryKind {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RetryAction {
     pub device: DeviceId,
-    pub profile: razinux_core::ProfileId,
+    pub profile: Option<razinux_core::ProfileId>,
     pub draft_token: razinux_core::ProfileId,
     pub kind: RetryKind,
     pub settings: DeviceSettings,

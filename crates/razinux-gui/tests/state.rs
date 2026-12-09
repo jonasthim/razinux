@@ -172,18 +172,20 @@ fn a_wrong_kind_draft_remains_visible_instead_of_looking_saved() {
 }
 #[test]
 fn profile_switch_applies_the_selected_intent_and_refuses_unknown_or_unsaved_switches() {
-    use razinux_gui::app::{DesktopApp, ProfileSwitchError};
+    use razinux_gui::app::{CommitStatus, DesktopApp, WorkspaceActionError};
     let mut app = DesktopApp::demo();
-    let desktop = app.active_profile;
-    let shooter = app.profiles[1].id;
+    let desktop = app.workspace.active_profile.unwrap();
+    let shooter = app.workspace.profiles[1].id;
     assert_eq!(
         app.activate_profile(Default::default()),
-        Err(ProfileSwitchError::NotFound)
+        Err(WorkspaceActionError::Invalid(
+            razinux_core::workspace::WorkspaceError::Missing
+        ))
     );
-    assert_eq!(app.active_profile, desktop);
+    assert_eq!(app.workspace.active_profile, Some(desktop));
     let result = app.activate_profile(shooter).unwrap();
-    assert!(result.iter().all(|(_, r)| r.is_ok()));
-    assert_eq!(app.active_profile, shooter);
+    assert_eq!(result, CommitStatus::Complete);
+    assert_eq!(app.workspace.active_profile, Some(shooter));
     let DeviceSettings::Mouse(s) = app.backend.read(MOUSE_ID).unwrap() else {
         panic!()
     };
@@ -197,9 +199,9 @@ fn profile_switch_applies_the_selected_intent_and_refuses_unknown_or_unsaved_swi
     app.drafts.insert(MOUSE_ID, draft);
     assert_eq!(
         app.activate_profile(desktop),
-        Err(ProfileSwitchError::UnsavedChanges)
+        Err(WorkspaceActionError::UnsavedChanges)
     );
-    assert_eq!(app.active_profile, shooter);
+    assert_eq!(app.workspace.active_profile, Some(shooter));
 }
 #[test]
 fn discard_undoes_all_temporary_applies_including_partial_applies() {

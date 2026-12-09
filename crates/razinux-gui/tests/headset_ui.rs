@@ -98,7 +98,7 @@ fn selected_headset_zone_previews_without_saving_and_navigation_restores_it() {
     let ctx = context();
     let mut app = DesktopApp::demo();
     let original = app.backend.read(HEADSET_ID).unwrap();
-    let profile = app.profiles[0].clone();
+    let profile = app.workspace.profiles[0].clone();
     app.navigate(Route::Device(HEADSET_ID, DeviceSection::Overview));
     activate(
         &ctx,
@@ -124,7 +124,7 @@ fn selected_headset_zone_previews_without_saving_and_navigation_restores_it() {
     let observed = app.backend.read(HEADSET_ID).unwrap();
     assert_eq!(observed.lighting().zones[0].effect, Effect::Breathing);
     assert_eq!(observed.lighting().zones[1], original.lighting().zones[1]);
-    assert_eq!(app.profiles[0], profile);
+    assert_eq!(app.workspace.profiles[0], profile);
     app.navigate(Route::Device(HEADSET_ID, DeviceSection::Audio));
     assert_eq!(app.backend.read(HEADSET_ID).unwrap(), original);
     app.navigate(Route::Device(HEADSET_ID, DeviceSection::Lighting));
@@ -136,7 +136,7 @@ fn selected_headset_zone_previews_without_saving_and_navigation_restores_it() {
     activate(&ctx, &mut app, Id::unique(("dock", "Discard")));
     assert_eq!(app.backend.read(HEADSET_ID).unwrap(), original);
     assert_eq!(app.drafts[&HEADSET_ID].edited, original);
-    assert_eq!(app.profiles[0], profile);
+    assert_eq!(app.workspace.profiles[0], profile);
 }
 #[test]
 fn capture_and_catalogue_links_are_real_navigation_without_audio_writes() {
@@ -210,7 +210,7 @@ fn offline_headset_settings_can_be_saved_without_a_fake_application() {
     );
     activate(&ctx, &mut app, Id::unique(("dock", "Save to profile")));
     assert!(
-        app.profiles[0].devices[&HEADSET_ID]
+        app.workspace.profiles[0].devices[&HEADSET_ID]
             .lighting()
             .zones
             .iter()

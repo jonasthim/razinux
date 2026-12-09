@@ -5,6 +5,7 @@ use crate::{
 };
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BackendError {
+    Busy,
     NotFound,
     Disconnected,
     WrongKind,
@@ -14,6 +15,7 @@ pub enum BackendError {
 impl std::fmt::Display for BackendError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            Self::Busy => f.write_str("Another operation is in progress"),
             Self::NotFound => f.write_str("Device not found"),
             Self::Disconnected => f.write_str("Device not connected"),
             Self::WrongKind => f.write_str("Settings belong to a different device type"),

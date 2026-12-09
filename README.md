@@ -2,7 +2,7 @@
 
 An independent, open-source Rust reconstruction of Razer Synapse 4 for Linux, driven by REA analysis of the shipped application and comparison with a Windows reference.
 
-**Development is underway. Full Synapse compatibility is not implemented.** The executable enumerates Razer USB devices and provides a Naga Pro query diagnostic. The native desktop provides Home and mouse, keyboard and headset settings pages against labelled demonstration data; these controls are not connected to physical devices yet. Demonstration edits reset on exit; persistent profile workflows remain in development. A discovered device is not a supported device.
+**Development is underway. Full Synapse compatibility is not implemented.** The executable enumerates Razer USB devices and provides a Naga Pro query diagnostic. The native desktop provides Home and mouse, keyboard and headset settings pages against labelled demonstration data; these controls are not connected to physical devices yet. Unsaved edits reset on exit. The current development desktop persists saved profile intent, while profile/macro management screens remain in development. A discovered device is not a supported device.
 
 ## Build and inspect connected devices
 

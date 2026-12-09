@@ -9,3 +9,4 @@ license.workspace = true
 eframe = { version = "0.38.0", default-features = false, features = ["default_fonts", "glow", "x11", "wayland", "accesskit", "persistence"] }
 egui_extras = { version = "0.38.0", default-features = false, features = ["svg"] }
 razinux-core = { path = "../razinux-core" }
+razinux-service = { path = "../razinux-service" }

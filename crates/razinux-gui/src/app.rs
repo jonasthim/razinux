@@ -1,33 +1,30 @@
 //! Native application; all device operations cross the core backend trait.
 use crate::ui::{state::*, theme};
-use razinux_core::{backend::*, device::DeviceId, mock::MockBackend, workspace::SavedProfile};
+use razinux_core::{backend::*, device::DeviceId, mock::MockBackend, workspace::Workspace};
 use std::{collections::BTreeMap, time::Instant};
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ProfileSwitchError {
-    NotFound,
-    UnsavedChanges,
-}
-pub type SwitchOutcomes = Vec<(DeviceId, Result<ApplyReport, BackendError>)>;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RetryError {
+    Workspace(WorkspaceActionError),
     Stale,
     Backend(BackendError),
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RetryResult {
+    Pending,
+    WorkspaceSaved,
     Applied(ApplyReport),
     Discarded,
     PreviewChanged,
 }
 pub struct DesktopApp {
+    workspace_session: workspace_actions::WorkspaceSession,
+    pub workspace_change: Option<razinux_core::workspace::EditResult>,
     pub home: crate::ui::screens::home::HomeState,
     pub keyboard_pages: BTreeMap<DeviceId, crate::ui::screens::keyboard::PageState>,
     pub headset_pages: BTreeMap<DeviceId, crate::ui::screens::common::DevicePageState>,
     pub mouse_pages: BTreeMap<DeviceId, crate::ui::screens::common::DevicePageState>,
-    pub macros: Vec<razinux_core::workspace::Macro>,
     pub backend: Box<dyn DeviceBackend>,
-    pub profiles: Vec<SavedProfile>,
-    pub active_profile: razinux_core::ProfileId,
+    pub workspace: Workspace,
     pub route: Route,
     pub drafts: BTreeMap<DeviceId, Draft>,
     pub notices: Notices,
@@ -38,18 +35,23 @@ pub struct DesktopApp {
 impl DesktopApp {
     pub fn demo() -> Self {
         let backend = MockBackend::new();
-        let profiles = backend.profiles().to_vec();
-        let macros = backend.macros().to_vec();
-        let active_profile = backend.active_profile;
+        let workspace = Workspace {
+            profiles: backend.profiles().to_vec(),
+            macros: backend.macros().to_vec(),
+            rules: backend.app_rules().to_vec(),
+            active_profile: Some(backend.active_profile),
+            fallback_profile: Some(backend.active_profile),
+            app_switching: true,
+        };
         Self {
+            workspace_session: Default::default(),
+            workspace_change: None,
             home: Default::default(),
             mouse_pages: BTreeMap::new(),
             headset_pages: BTreeMap::new(),
             keyboard_pages: BTreeMap::new(),
-            macros,
             backend: Box::new(backend),
-            profiles,
-            active_profile,
+            workspace,
             route: Route::Page(RailPage::Gear),
             drafts: BTreeMap::new(),
             notices: Notices::default(),
@@ -62,33 +64,12 @@ impl DesktopApp {
         theme::install(ctx, theme::Accent::default());
         egui_extras::install_image_loaders(ctx);
     }
-    pub fn activate_profile(
-        &mut self,
-        id: razinux_core::ProfileId,
-    ) -> Result<SwitchOutcomes, ProfileSwitchError> {
-        let profile = self
-            .profiles
-            .iter()
-            .find(|p| p.id == id)
-            .ok_or(ProfileSwitchError::NotFound)?;
-        if self
-            .drafts
-            .values()
-            .any(|d| d.dock(false) != DockState::Hidden)
-        {
-            return Err(ProfileSwitchError::UnsavedChanges);
-        }
-        let mut outcomes = vec![];
-        for (&device, settings) in &profile.devices {
-            outcomes.push((device, self.backend.apply(device, settings)));
-        }
-        self.active_profile = id;
-        self.drafts.clear();
-        Ok(outcomes)
-    }
 }
 impl DesktopApp {
     pub fn home_action(&mut self, action: crate::ui::screens::home::HomeAction) {
+        if self.workspace_busy() {
+            return;
+        }
         use crate::ui::screens::home::HomeAction;
         match action {
             HomeAction::Configure(id) => self.navigate(Route::Device(id, DeviceSection::Overview)),
@@ -127,6 +108,9 @@ impl DesktopApp {
         self.home.view = crate::ui::screens::home::HomeView::load(storage);
     }
     pub fn navigate(&mut self, route: Route) {
+        if self.workspace_busy() {
+            return;
+        }
         if route != self.route
             && let Route::Device(id, _) = self.route
             && let Some(draft) = self.drafts.get_mut(&id)
@@ -142,9 +126,10 @@ impl DesktopApp {
             && !self.drafts.contains_key(&id)
         {
             let saved = self
+                .workspace
                 .profiles
                 .iter()
-                .find(|p| p.id == self.active_profile)
+                .find(|p| Some(p.id) == self.workspace.active_profile)
                 .and_then(|p| p.devices.get(&id))
                 .cloned()
                 .or_else(|| self.backend.read(id).ok());
@@ -158,15 +143,34 @@ impl DesktopApp {
         let draft = self.drafts.get(&id)?;
         Some(RetryAction {
             device: id,
-            profile: self.active_profile,
+            profile: self.workspace.active_profile,
             draft_token: draft.retry_token(),
             kind,
             settings: draft.edited.clone(),
         })
     }
     pub fn retry(&mut self, action: &RetryAction) -> Result<RetryResult, RetryError> {
-        if self.active_profile != action.profile {
+        if self.workspace_busy() {
+            return Err(RetryError::Backend(BackendError::Busy));
+        }
+        if self.workspace.active_profile != action.profile {
             return Err(RetryError::Stale);
+        }
+        if action.kind == RetryKind::Save {
+            self.drafts
+                .get(&action.device)
+                .filter(|d| d.retry_token() == action.draft_token && d.edited == action.settings)
+                .ok_or(RetryError::Stale)?;
+            return self
+                .save_device_to_profile(action.device)
+                .map(|status| {
+                    if status == CommitStatus::Pending {
+                        RetryResult::Pending
+                    } else {
+                        RetryResult::WorkspaceSaved
+                    }
+                })
+                .map_err(RetryError::Workspace);
         }
         let draft = self
             .drafts
@@ -191,17 +195,7 @@ impl DesktopApp {
                 .apply(action.device, self.backend.as_mut())
                 .map(RetryResult::Applied)
                 .map_err(RetryError::Backend),
-            RetryKind::Save => {
-                let profile = self
-                    .profiles
-                    .iter_mut()
-                    .find(|p| p.id == action.profile)
-                    .ok_or(RetryError::Stale)?;
-                draft
-                    .save(action.device, profile, self.backend.as_mut())
-                    .map(RetryResult::Applied)
-                    .map_err(RetryError::Backend)
-            }
+            RetryKind::Save => Err(RetryError::Stale),
             RetryKind::Discard => draft
                 .discard(action.device, self.backend.as_mut())
                 .map(|()| RetryResult::Discarded)
@@ -260,6 +254,13 @@ impl DesktopApp {
         }
     }
     pub fn show(&mut self, ui: &mut eframe::egui::Ui) {
+        self.poll_workspace();
+        let notice_opacity = ui.opacity();
+        if self.workspace_busy() {
+            ui.disable();
+            ui.ctx()
+                .request_repaint_after(std::time::Duration::from_millis(50));
+        }
         use crate::ui::{
             chrome,
             overlays::{self, DockAction},
@@ -270,32 +271,21 @@ impl DesktopApp {
         let window = ui.max_rect();
         ui.painter()
             .rect_filled(window, egui::CornerRadius::ZERO, theme::BASE);
-        if ui.input_mut(|i| i.consume_key(egui::Modifiers::CTRL, egui::Key::K)) {
+        if !self.workspace_busy()
+            && ui.input_mut(|i| i.consume_key(egui::Modifiers::CTRL, egui::Key::K))
+        {
             self.search_open = true;
         }
-        let action = chrome::title(ui, window, &self.profiles, self.active_profile);
-        if let Some(profile) = action.profile {
-            match self.activate_profile(profile) {
-                Ok(outcomes) => {
-                    for (id, result) in outcomes {
-                        self.notice_apply(id, result, None);
-                    }
-                }
-                Err(error) => {
-                    self.notices.push(
-                        NoticeKind::Failure,
-                        "Could not switch profile".into(),
-                        match error {
-                            ProfileSwitchError::NotFound => "Profile not found",
-                            ProfileSwitchError::UnsavedChanges => {
-                                "Discard or save changes before switching profiles"
-                            }
-                        }
-                        .into(),
-                        self.started.elapsed().as_millis() as u64,
-                    );
-                }
-            }
+        let action = chrome::title(
+            ui,
+            window,
+            &self.workspace.profiles,
+            self.workspace.active_profile,
+        );
+        if let Some(profile) = action.profile
+            && let Err(error) = self.activate_profile(profile)
+        {
+            self.workspace_failure("Could not switch profile", &error.to_string());
         }
         if action.search {
             self.search_open = true;
@@ -344,10 +334,11 @@ impl DesktopApp {
             Route::Page(RailPage::Gear) => {
                 let gear = crate::ui::screens::home::inventory(self.backend.as_ref());
                 let profile = self
+                    .workspace
                     .profiles
                     .iter()
-                    .find(|p| p.id == self.active_profile)
-                    .map_or("", |p| p.name.as_str());
+                    .find(|p| Some(p.id) == self.workspace.active_profile)
+                    .map_or("No profile", |p| p.name.as_str());
                 crate::ui::screens::home::show(ui, content, &mut self.home.view, &gear, profile)
             }
             Route::Setup => crate::ui::screens::setup::show(ui, content, self.home.setup.as_ref()),
@@ -365,16 +356,17 @@ impl DesktopApp {
                     && let Some(draft) = self.drafts.get(&device.id)
                 {
                     let profile = self
+                        .workspace
                         .profiles
                         .iter()
-                        .find(|p| p.id == self.active_profile)
-                        .map_or("", |p| p.name.as_str());
+                        .find(|p| Some(p.id) == self.workspace.active_profile)
+                        .map_or("No profile", |p| p.name.as_str());
                     let data = crate::ui::screens::common::PageData {
                         device,
                         settings: &draft.edited,
                         profile,
-                        macros: &self.macros,
-                        interactive: !self.search_open,
+                        macros: &self.workspace.macros,
+                        interactive: !self.search_open && !self.workspace_busy(),
                     };
                     device_actions = if device.kind == razinux_core::device::DeviceKind::Keyboard {
                         crate::ui::screens::keyboard::show(
@@ -481,10 +473,11 @@ impl DesktopApp {
             && let Some(draft) = self.drafts.get(&device.id)
         {
             let name = self
+                .workspace
                 .profiles
                 .iter()
-                .find(|p| p.id == self.active_profile)
-                .map_or("", |p| p.name.as_str());
+                .find(|p| Some(p.id) == self.workspace.active_profile)
+                .map_or("No profile", |p| p.name.as_str());
             if let Some(action) = overlays::dock(
                 ui,
                 Rect::from_min_max(
@@ -510,14 +503,8 @@ impl DesktopApp {
                         self.notice_apply(id, result, retry);
                     }
                     DockAction::Save => {
-                        if let Some(profile) = self
-                            .profiles
-                            .iter_mut()
-                            .find(|p| p.id == self.active_profile)
-                        {
-                            let result = draft.save(id, profile, self.backend.as_mut());
-                            let retry = self.retry_context(id, RetryKind::Save);
-                            self.notice_apply(id, result, retry);
+                        if let Err(error) = self.save_device_to_profile(id) {
+                            self.workspace_failure("Could not save profile", &error.to_string());
                         }
                     }
                 }
@@ -525,8 +512,13 @@ impl DesktopApp {
         }
         let now = self.started.elapsed().as_millis() as u64;
         self.notices.expire(now);
+        ui.set_opacity(notice_opacity);
         if let Some(action) = overlays::notices(ui, window, &mut self.notices) {
             match self.retry(&action) {
+                Ok(RetryResult::Pending | RetryResult::WorkspaceSaved) => {}
+                Err(RetryError::Workspace(error)) => {
+                    self.workspace_failure("Could not save workspace", &error.to_string())
+                }
                 Ok(RetryResult::Applied(report)) => {
                     let retry = self.retry_context(action.device, action.kind);
                     self.notice_apply(action.device, Ok(report), retry);
@@ -606,6 +598,10 @@ impl DesktopApp {
 }
 impl eframe::App for DesktopApp {
     fn on_exit(&mut self, _: Option<&eframe::glow::Context>) {
+        self.finish_workspace();
+        if let Some(error) = self.workspace_error() {
+            eprintln!("Workspace storage on exit: {error}");
+        }
         for (id, draft) in &mut self.drafts {
             if let Err(error) = draft.stop_preview(*id, self.backend.as_mut()) {
                 eprintln!("Could not restore lighting for {id} on exit: {error}");
@@ -622,3 +618,6 @@ impl eframe::App for DesktopApp {
 }
 
 mod device_actions;
+
+mod workspace_actions;
+pub use workspace_actions::{CommitStatus, WorkspaceActionError};

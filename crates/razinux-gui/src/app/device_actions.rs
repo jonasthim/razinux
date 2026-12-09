@@ -6,6 +6,9 @@ impl DesktopApp {
         id: DeviceId,
         edit: crate::ui::screens::keyboard_edit::KeyboardEdit,
     ) -> Result<bool, BackendError> {
+        if self.workspace_busy() {
+            return Err(BackendError::Busy);
+        }
         let device = self
             .backend
             .devices()
@@ -23,6 +26,9 @@ impl DesktopApp {
     ) -> Result<bool, BackendError> {
         if self.route != Route::Device(id, DeviceSection::Lighting) {
             return Err(BackendError::NotFound);
+        }
+        if self.workspace_busy() {
+            return Err(BackendError::Busy);
         }
         let device = self
             .backend
@@ -44,6 +50,9 @@ impl DesktopApp {
         id: DeviceId,
         edit: crate::ui::screens::mouse_edit::MouseEdit,
     ) -> Result<bool, BackendError> {
+        if self.workspace_busy() {
+            return Err(BackendError::Busy);
+        }
         let device = self
             .backend
             .devices()
@@ -62,6 +71,9 @@ impl DesktopApp {
     ) -> Result<bool, BackendError> {
         if self.route != Route::Device(id, DeviceSection::Lighting) {
             return Err(BackendError::NotFound);
+        }
+        if self.workspace_busy() {
+            return Err(BackendError::Busy);
         }
         let device = self
             .backend
@@ -83,6 +95,9 @@ impl DesktopApp {
         Ok(changed)
     }
     pub fn preview_lighting(&mut self, id: DeviceId) -> Result<(), BackendError> {
+        if self.workspace_busy() {
+            return Err(BackendError::Busy);
+        }
         if self.route != Route::Device(id, DeviceSection::Lighting) {
             return Err(BackendError::PreviewUnavailable);
         }

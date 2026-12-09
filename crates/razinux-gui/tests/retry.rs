@@ -90,7 +90,7 @@ fn retries_cannot_replay_discarded_edited_or_other_profile_intent() {
         .unwrap()
         .discard(MOUSE_ID, app.backend.as_mut())
         .unwrap();
-    let shooter = app.profiles[1].id;
+    let shooter = app.workspace.profiles[1].id;
     app.activate_profile(shooter).unwrap();
     app.navigate(Route::Device(MOUSE_ID, DeviceSection::Performance));
     assert_eq!(app.retry(&action), Err(RetryError::Stale));
@@ -101,9 +101,10 @@ fn saved_retry_keeps_saved_ownership_and_future_discard_restores_that_saved_valu
     edit(&mut app, 4000);
     control.borrow_mut().set_connected(MOUSE_ID, false).unwrap();
     let profile = app
+        .workspace
         .profiles
         .iter_mut()
-        .find(|p| p.id == app.active_profile)
+        .find(|p| Some(p.id) == app.workspace.active_profile)
         .unwrap();
     assert_eq!(
         app.drafts

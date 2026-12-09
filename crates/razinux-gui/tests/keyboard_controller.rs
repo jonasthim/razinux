@@ -107,7 +107,7 @@ fn layer_preview_does_not_apply_game_mode_and_navigation_restores_actual_lightin
 fn removing_all_layers_is_a_temporary_off_intent_and_discard_restores_them() {
     let (mut app, b) = setup(DeviceSection::Lighting);
     let original = b.borrow().read(KEYBOARD_ID).unwrap();
-    let profile = app.profiles[0].clone();
+    let profile = app.workspace.profiles[0].clone();
     for id in original.lighting().layers.iter().map(|l| l.id) {
         app.layer_edit(KEYBOARD_ID, LayerEdit::Remove(id)).unwrap();
     }
@@ -119,7 +119,7 @@ fn removing_all_layers_is_a_temporary_off_intent_and_discard_restores_them() {
             .layers
             .is_empty()
     );
-    assert_eq!(app.profiles[0], profile);
+    assert_eq!(app.workspace.profiles[0], profile);
     app.drafts
         .get_mut(&KEYBOARD_ID)
         .unwrap()
@@ -151,13 +151,13 @@ fn offline_layer_intent_is_saved_without_a_preview_and_retries_reject_new_remaps
     assert_eq!(
         app.drafts.get_mut(&KEYBOARD_ID).unwrap().save(
             KEYBOARD_ID,
-            &mut app.profiles[0],
+            &mut app.workspace.profiles[0],
             app.backend.as_mut()
         ),
         Err(BackendError::Disconnected)
     );
     assert_eq!(
-        app.profiles[0].devices[&KEYBOARD_ID],
+        app.workspace.profiles[0].devices[&KEYBOARD_ID],
         app.drafts[&KEYBOARD_ID].edited
     );
 }

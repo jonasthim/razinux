@@ -7,6 +7,45 @@ struct Desktop {
     app: DesktopApp,
     started: Instant,
     smoke: bool,
+    close_after_workspace: bool,
+}
+impl Desktop {
+    fn new(smoke: bool, state_directory: Result<std::path::PathBuf, String>) -> Self {
+        let mut app = DesktopApp::demo();
+        if !smoke {
+            match state_directory.and_then(|path| {
+                razinux_gui::workspace_io::Worker::open(
+                    path.join("workspace.sqlite3"),
+                    app.workspace.clone(),
+                )
+            }) {
+                Ok(store) => app.attach_workspace_store(Box::new(store)),
+                Err(error) => app.workspace_store_failed(error),
+            }
+        }
+        Self {
+            app,
+            started: Instant::now(),
+            smoke,
+            close_after_workspace: false,
+        }
+    }
+    fn defer_close(&mut self, requested: bool) -> bool {
+        if requested && self.app.workspace_busy() {
+            self.close_after_workspace = true;
+            true
+        } else {
+            false
+        }
+    }
+    fn resume_deferred_close(&mut self) -> bool {
+        if self.close_after_workspace && !self.app.workspace_busy() {
+            self.close_after_workspace = false;
+            self.app.workspace_error().is_none()
+        } else {
+            false
+        }
+    }
 }
 impl eframe::App for Desktop {
     fn on_exit(&mut self, gl: Option<&eframe::glow::Context>) {
@@ -16,7 +55,14 @@ impl eframe::App for Desktop {
         eframe::App::save(&mut self.app, storage);
     }
     fn ui(&mut self, ui: &mut egui::Ui, _: &mut eframe::Frame) {
+        if self.defer_close(ui.input(|i| i.viewport().close_requested())) {
+            ui.ctx()
+                .send_viewport_cmd(egui::ViewportCommand::CancelClose);
+        }
         self.app.show(ui);
+        if self.resume_deferred_close() {
+            ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
+        }
         if self.smoke {
             if self.started.elapsed() >= Duration::from_secs(2) {
                 ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
@@ -38,13 +84,9 @@ fn run(smoke: bool) -> eframe::Result {
         options,
         Box::new(move |cc| {
             DesktopApp::configure(&cc.egui_ctx);
-            let mut app = DesktopApp::demo();
-            app.restore_preferences(cc.storage);
-            Ok(Box::new(Desktop {
-                app,
-                started: Instant::now(),
-                smoke,
-            }))
+            let mut desktop = Desktop::new(smoke, razinux_gui::workspace_io::default_directory());
+            desktop.app.restore_preferences(cc.storage);
+            Ok(Box::new(desktop))
         }),
     )
 }
@@ -89,6 +131,7 @@ mod tests {
             app: DesktopApp::demo(),
             started: Instant::now(),
             smoke: false,
+            close_after_workspace: false,
         };
         let original = desktop.app.backend.read(MOUSE_ID).unwrap();
         desktop
@@ -108,5 +151,140 @@ mod tests {
         eframe::App::on_exit(&mut desktop, None);
         assert_eq!(desktop.app.backend.read(MOUSE_ID).unwrap(), original);
         assert!(!desktop.app.drafts[&MOUSE_ID].has_preview());
+    }
+}
+
+#[cfg(test)]
+mod persistence_tests {
+    use super::*;
+    use razinux_core::workspace::WorkspaceEdit;
+    use std::{
+        fs,
+        path::PathBuf,
+        sync::atomic::{AtomicU64, Ordering},
+    };
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    struct Temp(PathBuf);
+    impl Temp {
+        fn new() -> Self {
+            let root = std::env::temp_dir().join(format!(
+                "razinux-window-store-{}-{}",
+                std::process::id(),
+                NEXT.fetch_add(1, Ordering::Relaxed)
+            ));
+            fs::create_dir(&root).unwrap();
+            Self(root)
+        }
+        fn state(&self) -> PathBuf {
+            self.0.join("private-state")
+        }
+    }
+    impl Drop for Temp {
+        fn drop(&mut self) {
+            fs::remove_dir_all(&self.0).unwrap();
+        }
+    }
+    fn loaded(window: &mut Desktop) {
+        let start = Instant::now();
+        while window.app.workspace_busy() {
+            window.app.poll_workspace();
+            assert!(
+                start.elapsed() < Duration::from_secs(5),
+                "workspace worker did not answer"
+            );
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    }
+    #[test]
+    fn shipped_window_finishes_a_pending_commit_and_reopens_the_saved_workspace() {
+        let temp = Temp::new();
+        {
+            let mut window = Desktop::new(false, Ok(temp.state()));
+            loaded(&mut window);
+            let id = window.app.workspace.profiles[0].id;
+            window
+                .app
+                .edit_workspace(WorkspaceEdit::RenameProfile {
+                    id,
+                    name: "Persistent Work".into(),
+                    description: String::new(),
+                })
+                .unwrap();
+            eframe::App::on_exit(&mut window, None);
+            assert_eq!(window.app.workspace.profiles[0].name, "Persistent Work");
+        }
+        {
+            let mut window = Desktop::new(false, Ok(temp.state()));
+            loaded(&mut window);
+            assert_eq!(window.app.workspace.profiles[0].name, "Persistent Work");
+            eframe::App::on_exit(&mut window, None);
+        }
+    }
+    #[test]
+    fn shipped_window_preserves_an_unreadable_workspace_and_reports_the_error() {
+        let temp = Temp::new();
+        razinux_gui::workspace_io::prepare_directory(&temp.state()).unwrap();
+        let file = temp.state().join("workspace.sqlite3");
+        fs::write(&file, b"preserve this file").unwrap();
+        {
+            let mut window = Desktop::new(false, Ok(temp.state()));
+            loaded(&mut window);
+            assert!(
+                window
+                    .app
+                    .notices
+                    .items
+                    .iter()
+                    .any(|n| n.title == "Could not load workspace")
+            );
+            assert!(
+                window
+                    .app
+                    .edit_workspace(WorkspaceEdit::SetAppSwitching(false))
+                    .is_err()
+            );
+            eframe::App::on_exit(&mut window, None);
+        }
+        assert_eq!(fs::read(&file).unwrap(), b"preserve this file");
+    }
+    #[test]
+    fn smoke_mode_never_creates_a_persistent_workspace() {
+        let temp = Temp::new();
+        let mut window = Desktop::new(true, Ok(temp.state()));
+        eframe::App::on_exit(&mut window, None);
+        assert!(!temp.state().exists());
+    }
+    #[test]
+    fn closing_during_a_failed_commit_keeps_the_window_open_and_the_newer_data() {
+        let temp = Temp::new();
+        let mut a = Desktop::new(false, Ok(temp.state()));
+        loaded(&mut a);
+        let mut b = Desktop::new(false, Ok(temp.state()));
+        loaded(&mut b);
+        let id = a.app.workspace.profiles[0].id;
+        a.app
+            .edit_workspace(WorkspaceEdit::RenameProfile {
+                id,
+                name: "Newer".into(),
+                description: String::new(),
+            })
+            .unwrap();
+        eframe::App::on_exit(&mut a, None);
+        b.app
+            .edit_workspace(WorkspaceEdit::RenameProfile {
+                id,
+                name: "Stale".into(),
+                description: String::new(),
+            })
+            .unwrap();
+        assert!(b.defer_close(true));
+        loaded(&mut b);
+        assert!(!b.resume_deferred_close());
+        assert!(b.app.workspace_error().is_some());
+        eframe::App::on_exit(&mut b, None);
+        let mut c = Desktop::new(false, Ok(temp.state()));
+        loaded(&mut c);
+        assert_eq!(c.app.workspace.profiles[0].name, "Newer");
+        eframe::App::on_exit(&mut c, None);
     }
 }

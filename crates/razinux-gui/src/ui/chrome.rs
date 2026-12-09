@@ -20,7 +20,7 @@ pub fn title(
     ui: &mut Ui,
     window: Rect,
     profiles: &[SavedProfile],
-    active: razinux_core::ProfileId,
+    active: Option<razinux_core::ProfileId>,
 ) -> Action {
     let rect = Rect::from_min_size(window.min, Vec2::new(window.width(), theme::TITLE_BAR));
     let p = ui.painter();
@@ -68,9 +68,12 @@ pub fn title(
     let mut action = Action::default();
     let name = profiles
         .iter()
-        .find(|p| p.id == active)
-        .map_or("", |p| p.name.as_str());
+        .find(|p| Some(p.id) == active)
+        .map_or("No profile", |p| p.name.as_str());
     ui.scope_builder(egui::UiBuilder::new().max_rect(profile_rect), |ui| {
+        if profiles.is_empty() {
+            ui.disable();
+        }
         egui::ComboBox::from_id_salt("active-profile")
             .icon(|ui, rect, _visuals, _open| Icon::Down.paint(ui, rect, theme::MUTED))
             .width(m::PROFILE_SWITCHER_WIDTH)
@@ -78,7 +81,7 @@ pub fn title(
             .show_ui(ui, |ui| {
                 for profile in profiles {
                     if ui
-                        .selectable_label(profile.id == active, &profile.name)
+                        .selectable_label(Some(profile.id) == active, &profile.name)
                         .clicked()
                     {
                         action.profile = Some(profile.id);

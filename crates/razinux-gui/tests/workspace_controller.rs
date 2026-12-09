@@ -1,0 +1,220 @@
+use razinux_core::{mock::MOUSE_ID, settings::*, workspace::*};
+use razinux_gui::{
+    app::{CommitStatus, DesktopApp},
+    workspace_io::{Persistence, Snapshot, StoreEvent},
+};
+use std::{cell::RefCell, collections::VecDeque, rc::Rc};
+#[derive(Default)]
+struct Control {
+    events: VecDeque<StoreEvent>,
+    requests: Vec<(u64, Workspace)>,
+}
+struct Fake(Rc<RefCell<Control>>);
+impl Persistence for Fake {
+    fn poll(&mut self) -> Option<StoreEvent> {
+        self.0.borrow_mut().events.pop_front()
+    }
+    fn commit(&mut self, g: u64, w: Workspace) -> Result<(), String> {
+        self.0.borrow_mut().requests.push((g, w));
+        Ok(())
+    }
+    fn finish(&mut self) -> Vec<StoreEvent> {
+        self.0.borrow_mut().events.drain(..).collect()
+    }
+}
+fn setup() -> (DesktopApp, Rc<RefCell<Control>>) {
+    let mut app = DesktopApp::demo();
+    let c = Rc::new(RefCell::new(Control::default()));
+    c.borrow_mut()
+        .events
+        .push_back(StoreEvent::Loaded(Ok(Snapshot {
+            generation: 1,
+            workspace: app.workspace.clone(),
+        })));
+    app.attach_workspace_store(Box::new(Fake(c.clone())));
+    app.poll_workspace();
+    (app, c)
+}
+fn rate(s: &DeviceSettings) -> u16 {
+    let DeviceSettings::Mouse(s) = s else {
+        panic!()
+    };
+    s.polling_hz
+}
+#[test]
+fn a_pending_or_failed_commit_never_publishes_the_candidate() {
+    let (mut app, c) = setup();
+    let before = app.workspace.clone();
+    let id = before.profiles[0].id;
+    assert_eq!(
+        app.edit_workspace(WorkspaceEdit::RenameProfile {
+            id,
+            name: "Work".into(),
+            description: String::new()
+        })
+        .unwrap(),
+        CommitStatus::Pending
+    );
+    assert!(app.workspace_busy());
+    assert_eq!(app.workspace, before);
+    assert_eq!(c.borrow().requests[0].1.profiles[0].name, "Work");
+    c.borrow_mut()
+        .events
+        .push_back(StoreEvent::Committed(Err("disk full".into())));
+    app.poll_workspace();
+    assert!(!app.workspace_busy());
+    assert_eq!(app.workspace, before);
+    assert!(
+        app.notices
+            .items
+            .iter()
+            .any(|n| n.message.contains("disk full"))
+    );
+}
+#[test]
+fn save_waits_for_durability_before_acknowledging_the_draft_or_applying() {
+    use razinux_gui::ui::{screens::mouse_edit::MouseEdit, state::*};
+    let (mut app, c) = setup();
+    app.navigate(Route::Device(MOUSE_ID, DeviceSection::Performance));
+    app.mouse_edit(MOUSE_ID, MouseEdit::Polling(4000)).unwrap();
+    let before = app.workspace.clone();
+    assert_eq!(
+        app.save_device_to_profile(MOUSE_ID).unwrap(),
+        CommitStatus::Pending
+    );
+    assert_eq!(rate(&app.backend.read(MOUSE_ID).unwrap()), 1000);
+    assert_eq!(app.workspace, before);
+    assert!(app.mouse_edit(MOUSE_ID, MouseEdit::Polling(8000)).is_err());
+    c.borrow_mut()
+        .events
+        .push_back(StoreEvent::Committed(Err("save failed".into())));
+    app.poll_workspace();
+    assert_eq!(app.workspace, before);
+    assert_eq!(rate(&app.drafts[&MOUSE_ID].edited), 4000);
+    assert_ne!(app.drafts[&MOUSE_ID].dock(true), DockState::Hidden);
+    assert_eq!(rate(&app.backend.read(MOUSE_ID).unwrap()), 1000);
+    assert_eq!(
+        app.save_device_to_profile(MOUSE_ID).unwrap(),
+        CommitStatus::Pending
+    );
+    c.borrow_mut()
+        .events
+        .push_back(StoreEvent::Committed(Ok(2)));
+    app.poll_workspace();
+    assert_eq!(rate(&app.workspace.profiles[0].devices[&MOUSE_ID]), 4000);
+    assert_eq!(rate(&app.backend.read(MOUSE_ID).unwrap()), 4000);
+    assert_eq!(app.drafts[&MOUSE_ID].dock(true), DockState::Hidden);
+}
+#[test]
+fn activation_does_not_apply_before_commit_and_rejects_an_unexpected_generation() {
+    let (mut app, c) = setup();
+    let before = app.workspace.clone();
+    let id = app.workspace.profiles[1].id;
+    assert_eq!(app.activate_profile(id).unwrap(), CommitStatus::Pending);
+    assert_eq!(app.workspace, before);
+    assert_eq!(rate(&app.backend.read(MOUSE_ID).unwrap()), 1000);
+    c.borrow_mut()
+        .events
+        .push_back(StoreEvent::Committed(Ok(9)));
+    app.poll_workspace();
+    assert_eq!(app.workspace, before);
+    assert_eq!(rate(&app.backend.read(MOUSE_ID).unwrap()), 1000);
+    assert!(
+        app.notices
+            .items
+            .iter()
+            .any(|n| n.message.contains("generation"))
+    );
+}
+#[test]
+fn an_empty_persisted_workspace_does_not_seed_demo_profiles_again() {
+    let mut app = DesktopApp::demo();
+    let c = Rc::new(RefCell::new(Control::default()));
+    c.borrow_mut()
+        .events
+        .push_back(StoreEvent::Loaded(Ok(Snapshot {
+            generation: 2,
+            workspace: Workspace::default(),
+        })));
+    app.attach_workspace_store(Box::new(Fake(c.clone())));
+    app.poll_workspace();
+    assert!(app.workspace.profiles.is_empty());
+    assert_eq!(app.workspace.active_profile, None);
+    assert!(c.borrow().requests.is_empty());
+}
+
+#[test]
+fn a_durable_offline_save_keeps_intent_and_reports_the_failed_application() {
+    use razinux_gui::ui::{screens::mouse_edit::MouseEdit, state::*};
+    let (mut app, c) = setup();
+    let mut b = razinux_core::mock::MockBackend::new();
+    b.set_connected(MOUSE_ID, false).unwrap();
+    app.backend = Box::new(b);
+    app.navigate(Route::Device(MOUSE_ID, DeviceSection::Performance));
+    app.mouse_edit(MOUSE_ID, MouseEdit::Polling(4000)).unwrap();
+    app.save_device_to_profile(MOUSE_ID).unwrap();
+    c.borrow_mut()
+        .events
+        .push_back(StoreEvent::Committed(Ok(2)));
+    app.poll_workspace();
+    assert_eq!(rate(&app.workspace.profiles[0].devices[&MOUSE_ID]), 4000);
+    assert!(
+        app.notices
+            .items
+            .iter()
+            .any(|n| n.kind == NoticeKind::Failure && n.message == "Device not connected")
+    );
+}
+#[test]
+fn activation_keeps_the_current_device_page_populated() {
+    use razinux_gui::ui::state::*;
+    let mut app = DesktopApp::demo();
+    app.navigate(Route::Device(MOUSE_ID, DeviceSection::Performance));
+    let id = app.workspace.profiles[1].id;
+    app.activate_profile(id).unwrap();
+    assert_eq!(
+        app.route,
+        Route::Device(MOUSE_ID, DeviceSection::Performance)
+    );
+    assert_eq!(rate(&app.drafts[&MOUSE_ID].edited), 4000);
+}
+
+#[test]
+fn a_committed_earlier_draft_does_not_apply_or_erase_newer_edits() {
+    use razinux_gui::ui::{screens::mouse_edit::MouseEdit, state::*};
+    let (mut app, c) = setup();
+    app.navigate(Route::Device(MOUSE_ID, DeviceSection::Performance));
+    app.mouse_edit(MOUSE_ID, MouseEdit::Polling(4000)).unwrap();
+    app.save_device_to_profile(MOUSE_ID).unwrap();
+    let DeviceSettings::Mouse(s) = &mut app.drafts.get_mut(&MOUSE_ID).unwrap().edited else {
+        panic!()
+    };
+    s.polling_hz = 8000;
+    c.borrow_mut()
+        .events
+        .push_back(StoreEvent::Committed(Ok(2)));
+    app.poll_workspace();
+    assert_eq!(rate(&app.workspace.profiles[0].devices[&MOUSE_ID]), 4000);
+    assert_eq!(rate(&app.drafts[&MOUSE_ID].edited), 8000);
+    assert_eq!(rate(&app.backend.read(MOUSE_ID).unwrap()), 1000);
+    assert_ne!(app.drafts[&MOUSE_ID].dock(true), DockState::Hidden);
+    assert!(app.workspace_error().is_some());
+}
+#[test]
+fn storage_worker_loss_keeps_the_workspace_and_unsaved_draft() {
+    use razinux_gui::ui::{screens::mouse_edit::MouseEdit, state::*};
+    let (mut app, c) = setup();
+    let before = app.workspace.clone();
+    app.navigate(Route::Device(MOUSE_ID, DeviceSection::Performance));
+    app.mouse_edit(MOUSE_ID, MouseEdit::Polling(4000)).unwrap();
+    app.save_device_to_profile(MOUSE_ID).unwrap();
+    c.borrow_mut()
+        .events
+        .push_back(StoreEvent::Stopped("worker stopped".into()));
+    app.poll_workspace();
+    assert_eq!(app.workspace, before);
+    assert_eq!(rate(&app.drafts[&MOUSE_ID].edited), 4000);
+    assert_eq!(rate(&app.backend.read(MOUSE_ID).unwrap()), 1000);
+    assert!(!app.workspace_busy());
+    assert!(app.save_device_to_profile(MOUSE_ID).is_err());
+}
