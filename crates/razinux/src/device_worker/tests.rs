@@ -251,3 +251,76 @@ fn malformed_typed_queries_after_init_do_not_reach_the_driver() {
         assert!(matches!(replies[1], Reply::Failed { .. }));
     }
 }
+
+#[test]
+fn real_worker_client_carries_read_state_and_rejects_bad_nested_stage_without_reuse() {
+    let code = r#"
+import sys,struct,json,os
+values={
+ 'firmware_version':{'response':'firmware','major':2,'minor':1},
+ 'device_mode':{'response':'device_mode','mode':0,'parameter':0},
+ 'dpi':{'response':'dpi','class_id':0,'x':1800,'y':1800,'z':0},
+ 'polling':{'response':'polling','rate':'hz500'},
+ 'profile_polling':{'response':'profile_polling','profile_id':1,'rate':'hz500'},
+ 'serial':{'response':'serial','value':{'raw':[0]*22}},
+ 'edition':{'response':'edition','keyboard_layout':0,'edition':0,'firmware_id':0},
+ 'sideplate':{'response':'sideplate','status':4},
+ 'active_profile':{'response':'active_profile','profile_id':1},
+ 'profile_count':{'response':'profile_count','count':1},
+ 'profile_list':{'response':'profile_list','value':{'reported_total':5,'returned':[1]}},
+ 'normal_stages':{'response':'normal_stages','bank':{'class_id':1,'active_stage':1,'stages':[{'id':1,'x':400,'y':800,'z':0}],'padding_bytes':70}}}
+stage_calls=0
+while True:
+ h=sys.stdin.buffer.read(4)
+ if not h:break
+ m=json.loads(sys.stdin.buffer.read(struct.unpack('<I',h)[0]));op=json.loads(bytes(m['bytes']))
+ if op['operation']=='hello':reply={'result':'hello','parent_pid':os.getppid(),'termination_guard':True}
+ elif op['operation']=='open':reply={'result':'ready'}
+ else:
+  name=op['query']['query'];value=values[name]
+  if name=='normal_stages':
+   stage_calls+=1
+   if stage_calls>1:value['bank']['active_stage']=0
+  reply={'result':'data','value':value}
+ m['bytes']=list(json.dumps(reply).encode());b=json.dumps(m).encode()
+ sys.stdout.buffer.write(struct.pack('<I',len(b))+b);sys.stdout.buffer.flush()
+"#;
+    let pool = WorkerPool::new(1).unwrap();
+    let mut command = Command::new("/usr/bin/python3");
+    command.args(["-u", "-c", code]);
+    let worker = pool.spawn("read-state-fixture", command).unwrap();
+    let mut session =
+        super::client::Session::from_worker(worker, &token(), Path::new("/unused-test-runtime"))
+            .unwrap();
+    let mut output = Vec::new();
+    let mut dispatched = Vec::new();
+    crate::diagnostics::report_status(&mut output, |query| {
+        dispatched.push(query);
+        session.query(query)
+    })
+    .unwrap();
+    assert_eq!(
+        dispatched,
+        vec![
+            Query::FirmwareVersion {},
+            Query::DeviceMode {},
+            Query::Dpi { class_id: 0 },
+            Query::Polling {},
+            Query::ProfilePolling { profile_id: 1 },
+            Query::Serial {},
+            Query::Edition {},
+            Query::Sideplate {},
+            Query::ActiveProfile {},
+            Query::ProfileCount {},
+            Query::ProfileList {},
+            Query::NormalStages {},
+            Query::DeviceMode {},
+        ]
+    );
+    let text = String::from_utf8(output).unwrap();
+    assert!(text.contains("reported total 5, IDs [1] (incomplete)"));
+    assert!(text.contains("class 1, active 1, count 1"));
+    assert!(text.contains("ID 1: X=400, Y=800, Z=0"));
+    assert!(session.query(Query::NormalStages {}).is_err());
+    assert!(session.query(Query::Serial {}).is_err());
+}

@@ -1,0 +1,107 @@
+# Naga Pro read-only state observations
+
+Current Rust source carries seven additional getters through the existing
+isolated ordinary-user worker and `naga-status`. Physical settings, mode changes
+and GUI controls are outside this increment. Published alpha.7 retains the older
+five-getter diagnostic.
+
+## Recovered contracts
+
+The contracts reuse REA6.7.0 middleware evidence
+`ev_ef8c01a3c421caf3c2620d5b72df53b8283c1ad9fc146600b2001f82a93d9ea8`.
+The selected `7846.f61ac09d901526264e32.js` SHA-256 is
+`e7b6477504d0e44b3b4bb3e7fb21c89217c8e754d31edb0c8f3ccff655fd34b1`;
+main SHA-256 is
+`e83245a2ab46bc3f12461510d872de8523661af09f55e8910438071e8561e04b`.
+The selected Naga classes inherit these getters. Static analysis does not prove
+stable receiver/child identity or the full setup lifecycle. That lifecycle can
+write Driver_Mode, so it was not used as a read-only template.
+
+| Getter | Header [size, class, command] | Retained observation |
+| --- | --- | --- |
+| Serial | [22,0,0x82] | All22 raw bytes; printable ASCII is display only |
+| Edition | [3,0,0x86] | Raw layout, edition and firmware-ID bytes |
+| Sideplate | [1,0,0xb9] | Raw status; no capability or button-map inference |
+| Active profile | [1,5,0x84] | Raw onboard ID, separate from software GUIDs |
+| Profile count | [1,5,0x80] | Raw count from its own reply |
+| Profile list | [80,5,0x81] | Reported total and every available following byte |
+| Normal stage bank | [80,4,0x86], request byte0=1 | Class, active rank, advertised rows, raw IDs/axes and padding size |
+
+## Direct Linux measurement
+
+On 2026-12-09 an independent private collector sent these recovered getter frames
+to the actual USB1532:0090 control interface0 as UID1000. The collector acquired
+the same advisory lock as Rust, checked the opened kernel HID identity, and
+pinned the device-node and sysfs generation before, during and after capture.
+Its owned process exited0 and was reaped. Nine requests, including mode queries
+before and after, each received one successful correlated91-byte feature reply.
+Raw packets, including the serial, remain private.
+
+An independent offline pass checked all request headers, zero-fill/selector,
+report prefix, lengths, checksums, transaction/class/command correlation,
+success statuses, timestamps, collector source hash and unchanged generation.
+This verifies the retained capture rather than rerunning the producer.
+
+| Field | Measured value |
+| --- | --- |
+| Firmware from the existing Rust diagnostic | Major/minor2.1 |
+| Device mode before/after | 0, parameter0 in both replies |
+| Current class0 axes from existing Rust diagnostic | X=1800,Y=1800,Z=0 |
+| Global/profile1 polling from existing Rust diagnostic | 500Hz/500Hz |
+| Edition | Layout0, edition0, firmware ID0 |
+| Sideplate | Raw status4 |
+| Active onboard profile ID | 1 |
+| Profile count | 1 |
+| Profile list | Declared total5; only one returned ID:1 |
+| Class1 stages | Active rank3, count5; IDs1..5, equal X/Y400,800,1600,3200,6400; all Z0 |
+| Stage reply | Declared80-byte payload;42 zero padding bytes after five rows |
+
+The class1 getter succeeded in this observed mode0 session without changing
+mode. This does not establish mode requirements for writes or other firmware.
+Current class0 axes1800 differ from selected class1 stage1600; neither is filled
+from the other or from saved desktop intent.
+
+The expanded production Rust CLI was then built and run once on the same
+pinned generation as UID1000. The additional getter values, five stage rows and
+incomplete list matched the independent nine-packet capture; both mode replies remained0. Firmware, class0
+DPI and polling values came from the separate existing diagnostic.
+Its display serial also matched the independently captured raw serial's filtered
+text. The binary and relevant source files were hashed before this run, and the
+source hashes remained unchanged afterward. The raw serial is not published.
+
+## The short profile list
+
+The reference decoder treats byte0 as a total and slices at most that many
+following bytes. The measured reply declared a two-byte payload `05 01`.
+Consequently it cannot supply five IDs. The separate count getter returned1;
+that does not explain whether5 represents a device capacity, an unusual firmware
+layout or another condition. Those interpretations remain assumptions.
+
+Rust keeps reported total5 and returned bytes[1]. `ids()` exposes the available
+declared prefix; `is_complete()` means only that enough bytes arrived for the
+reported total. The diagnostic prints **incomplete** for this reply. It neither
+manufactures IDs2..5 nor calls the list a complete physical profile inventory.
+Unknown/raw ID values are preserved rather than matched to a software GUID.
+
+## Validation and acceptance limits
+
+Fixed replies require their measured/recovered sizes; the list requires1..80
+payload bytes and retains a short declared list. The existing stage decoder
+requires class1, a complete bounded row bank, valid active rank and zero trailing
+padding. These are explicit validation policies, not universal firmware laws.
+Typed worker replies also validate the bank's structural bounds, and nested
+unknown fields are rejected. Serial text filtering drops nonprintable bytes
+anywhere, including NUL, while retaining the original bytes. Empty text remains
+empty and is not replaced with a storage placeholder.
+
+All515 ordinary workspace tests, formatting, strict Clippy and the locked build
+passed locally for this increment. Tests use the actual stage/list layouts and explicitly synthetic malformed,
+unknown-value and serial-display cases. They never open hardware. Worker pipe
+fixtures exercise typed response transfer and invalidate the session after a
+malformed bank without replay. Physical observations are separate measurements,
+not ordinary test coverage.
+
+These reads do not verify cross-transport serial meaning, stable child identity,
+physical capabilities, software/onboard profile mapping, mode transitions,
+setting writes, persistence or reconnect behavior. No Rust physical setting has
+been written. Full device and Synapse compatibility remains open.

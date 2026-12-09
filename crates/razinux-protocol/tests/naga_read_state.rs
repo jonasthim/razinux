@@ -1,0 +1,259 @@
+//! Measured 0090/firmware2.1/mode0 stage/list layouts plus explicitly synthetic
+//! malformed and serial-display cases. No test opens hardware or emits reports.
+use razinux_protocol::{
+    frame25::{Protocol25Encoder, Reply},
+    naga_pro::{Command, Query, Response},
+    protocol25::CommandStatus,
+};
+use serde_json::{Value, json};
+
+fn query(name: &str) -> Query {
+    serde_json::from_value(json!({"query": name})).unwrap()
+}
+fn decode(name: &str, payload: &[u8]) -> Response {
+    Command::from(query(name))
+        .decode(Reply {
+            status: CommandStatus::Success,
+            payload,
+        })
+        .unwrap()
+}
+fn bytes(hex: &str) -> Vec<u8> {
+    assert_eq!(hex.len() % 2, 0);
+    (0..hex.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
+        .collect()
+}
+
+#[test]
+fn read_state_queries_emit_recovered_getters_without_mode_or_setting_writes() {
+    for (name, header, selector) in [
+        ("serial", [22, 0, 0x82], 0),
+        ("edition", [3, 0, 0x86], 0),
+        ("sideplate", [1, 0, 0xb9], 0),
+        ("active_profile", [1, 5, 0x84], 0),
+        ("profile_count", [1, 5, 0x80], 0),
+        ("profile_list", [80, 5, 0x81], 0),
+        ("normal_stages", [80, 4, 0x86], 1),
+    ] {
+        let frame = Command::from(query(name))
+            .encode(&mut Protocol25Encoder::default())
+            .unwrap();
+        assert_eq!(&frame[5..8], &header, "{name}");
+        assert_eq!(frame[8], selector, "{name}");
+        assert!(frame[9..88].iter().all(|b| *b == 0), "{name}");
+        assert!(serde_json::from_value::<Query>(json!({"query":name,"set_mode":3})).is_err());
+    }
+}
+
+#[test]
+fn scalar_observations_preserve_raw_values_instead_of_defaulting_or_mapping_identity() {
+    // Unknown values are synthetic; raw getter fields do not assert support.
+    for (name, payload, expected) in [
+        (
+            "edition",
+            vec![255, 17, 91],
+            json!({"response":"edition","keyboard_layout":255,"edition":17,"firmware_id":91}),
+        ),
+        (
+            "sideplate",
+            vec![254],
+            json!({"response":"sideplate","status":254}),
+        ),
+        (
+            "active_profile",
+            vec![239],
+            json!({"response":"active_profile","profile_id":239}),
+        ),
+        (
+            "profile_count",
+            vec![0],
+            json!({"response":"profile_count","count":0}),
+        ),
+    ] {
+        let observed = decode(name, &payload);
+        assert!(query(name).matches_response(&observed));
+        assert_eq!(serde_json::to_value(&observed).unwrap(), expected);
+        assert_eq!(
+            serde_json::from_value::<Response>(expected).unwrap(),
+            observed
+        );
+        assert!(!query("serial").matches_response(&observed));
+    }
+}
+
+#[test]
+fn fixed_read_state_replies_reject_wrong_lengths_and_unsuccessful_status() {
+    for (name, required) in [
+        ("serial", 22),
+        ("edition", 3),
+        ("sideplate", 1),
+        ("active_profile", 1),
+        ("profile_count", 1),
+    ] {
+        for size in [0, required - 1, required + 1, 80] {
+            let payload = vec![0; size];
+            assert!(
+                Command::from(query(name))
+                    .decode(Reply {
+                        status: CommandStatus::Success,
+                        payload: &payload
+                    })
+                    .is_err(),
+                "{name} size {size}"
+            );
+        }
+        for status in [
+            CommandStatus::Busy,
+            CommandStatus::Failed,
+            CommandStatus::Timeout,
+            CommandStatus::NotSupported,
+        ] {
+            assert!(
+                Command::from(query(name))
+                    .decode(Reply {
+                        status,
+                        payload: &vec![0; required]
+                    })
+                    .is_err()
+            );
+        }
+    }
+}
+
+#[test]
+fn measured_stage_bank_survives_typed_worker_serialisation_with_raw_ids() {
+    // Actual class1 response: active3/count5, IDs1..5, 400..6400 on each axis,
+    // Z0 and 42 zero padding bytes. Captured independently before this feature.
+    let payload = bytes(
+        "010305010190019000000203200320000003064006400000040c800c80000005190019000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    );
+    let observed = decode("normal_stages", &payload);
+    let expected = json!({"response":"normal_stages","bank":{"class_id":1,"active_stage":3,"stages":[
+        {"id":1,"x":400,"y":400,"z":0},{"id":2,"x":800,"y":800,"z":0},
+        {"id":3,"x":1600,"y":1600,"z":0},{"id":4,"x":3200,"y":3200,"z":0},
+        {"id":5,"x":6400,"y":6400,"z":0}],"padding_bytes":42}});
+    assert_eq!(serde_json::to_value(&observed).unwrap(), expected);
+    assert!(query("normal_stages").matches_response(&observed));
+    assert_eq!(
+        serde_json::from_value::<Response>(expected.clone()).unwrap(),
+        observed
+    );
+    for field in ["bank", "row"] {
+        let mut malformed = expected.clone();
+        let target = if field == "bank" {
+            &mut malformed["bank"]
+        } else {
+            &mut malformed["bank"]["stages"][0]
+        };
+        target
+            .as_object_mut()
+            .unwrap()
+            .insert("extra".into(), Value::Bool(true));
+        assert!(serde_json::from_value::<Response>(malformed).is_err());
+    }
+    let mut wrong_class = payload.clone();
+    wrong_class[0] = 0;
+    let mut nonzero_padding = payload.clone();
+    nonzero_padding[79] = 1;
+    for malformed in [payload[..37].to_vec(), wrong_class, nonzero_padding] {
+        assert!(
+            Command::from(query("normal_stages"))
+                .decode(Reply {
+                    status: CommandStatus::Success,
+                    payload: &malformed
+                })
+                .is_err()
+        );
+    }
+}
+
+#[test]
+fn measured_short_profile_list_is_retained_without_inventing_missing_ids() {
+    let observed = decode("profile_list", &[5, 1]);
+    assert_eq!(
+        serde_json::to_value(&observed).unwrap(),
+        json!({"response":"profile_list","value":{"reported_total":5,"returned":[1]}})
+    );
+    assert!(query("profile_list").matches_response(&observed));
+    assert!(
+        Command::from(query("profile_list"))
+            .decode(Reply {
+                status: CommandStatus::Success,
+                payload: &[]
+            })
+            .is_err()
+    );
+    assert!(
+        Command::from(query("profile_list"))
+            .decode(Reply {
+                status: CommandStatus::Success,
+                payload: &[0; 81]
+            })
+            .is_err()
+    );
+}
+
+#[test]
+fn serial_display_filters_printable_ascii_but_retains_all_raw_bytes() {
+    use razinux_protocol::naga_pro::ReportedSerial;
+    let mut raw = [0; 22];
+    raw[..9].copy_from_slice(&[65, 0, 66, 31, 32, 126, 127, 255, 90]);
+    let observed = decode("serial", &raw);
+    assert_eq!(
+        observed,
+        Response::Serial {
+            value: ReportedSerial { raw }
+        }
+    );
+    let Response::Serial { value } = observed else {
+        panic!("wrong reply")
+    };
+    assert_eq!(value.display_ascii(), "AB ~Z");
+    assert_eq!(value.raw, raw);
+    assert_eq!(ReportedSerial { raw: [0; 22] }.display_ascii(), "");
+}
+
+#[test]
+fn profile_list_completeness_does_not_replace_count_with_available_bytes() {
+    use razinux_protocol::naga_pro::ProfileListObservation;
+    for (payload, ids, complete) in [
+        (vec![5, 1], vec![1], false),
+        (vec![2, 9, 7], vec![9, 7], true),
+        (vec![0], vec![], true),
+        (vec![1, 0, 0, 0], vec![0], true),
+    ] {
+        let Response::ProfileList { value } = decode("profile_list", &payload) else {
+            panic!("wrong reply")
+        };
+        assert_eq!(
+            value,
+            ProfileListObservation {
+                reported_total: payload[0],
+                returned: payload[1..].into()
+            }
+        );
+        assert_eq!(value.ids(), ids);
+        assert_eq!(value.is_complete(), complete);
+    }
+}
+
+#[test]
+fn typed_worker_correlation_rejects_malformed_nested_observations() {
+    for bank in [
+        json!({"class_id":0,"active_stage":1,"stages":[{"id":1,"x":400,"y":400,"z":0}],"padding_bytes":0}),
+        json!({"class_id":1,"active_stage":1,"stages":[],"padding_bytes":0}),
+        json!({"class_id":1,"active_stage":0,"stages":[{"id":1,"x":400,"y":400,"z":0}],"padding_bytes":0}),
+        json!({"class_id":1,"active_stage":1,"stages":[{"id":1,"x":400,"y":400,"z":0}],"padding_bytes":71}),
+    ] {
+        let observed: Response =
+            serde_json::from_value(json!({"response":"normal_stages","bank":bank})).unwrap();
+        assert!(!query("normal_stages").matches_response(&observed));
+    }
+    let observed: Response = serde_json::from_value(
+        json!({"response":"profile_list","value":{"reported_total":80,"returned":vec![1;80]}}),
+    )
+    .unwrap();
+    assert!(!query("profile_list").matches_response(&observed));
+}

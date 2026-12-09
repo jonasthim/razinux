@@ -65,8 +65,8 @@ The Windows UI displayed a profile with1600DPI and1000Hz. Its stored/displayed i
 ## Normal DPI-stage banks
 
 The pure `naga_pro::stages` codec adds normal class1 stage-bank queries, write
-construction and readback comparison. It is not connected to the diagnostic
-worker, GUI or physical Apply path. The earlier class0 DPI observation is a raw
+construction and readback comparison. Current source connects its class1 getter to the isolated diagnostic worker.
+The stage write constructor remains disconnected from physical Apply and the GUI. The earlier class0 DPI observation is a raw
 selector observation; selected middleware callers use class0 for temporary
 sensitivity clutch, while ordinary stage configuration uses class1.
 
@@ -156,3 +156,19 @@ The active class1 value1600 and class0 value1800 describe different queried
 state. The recorded Windows profile display is not proof of their application
 or of any particular onboard slot. Direct reference runtime/driver comparison,
 writes, independent readback and persistence still require acceptance.
+
+
+## Expanded read-only Naga observations
+
+Current source extends the isolated `naga-status` worker with serial, edition,
+sideplate, active onboard profile, profile count/list and normal class1 stage
+queries. These use the pinned REA middleware above and direct Linux firmware2.1
+measurements obtained before implementing the extension. The mode remained0
+before and after the independent capture; no mode or setting write was issued.
+
+The reported serial preserves22 raw bytes; its printable-ASCII display does not
+establish stable identity. Edition and sideplate fields remain raw values. The
+profile-list reply reported total5 while returning only ID1, whereas the separate
+profile-count reply was1. Rust preserves both observations and labels the short
+list incomplete. It does not invent missing IDs or a software/onboard association.
+[Read-state measurements and limits](naga-read-state.md)

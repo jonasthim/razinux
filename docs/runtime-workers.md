@@ -4,7 +4,7 @@ The service library provides `isolated_worker::WorkerPool`. It supervises ordina
 
 Create one pool for the service, with a capacity from 1 to 16. A device-generation key can have one owner. Pool capacity counts active and retiring children, so a failed operation cannot create unlimited replacements. Production code must construct a fixed trusted sibling worker command. The supervisor is an internal library; it does not expose a client-selected executable, shell text or arbitrary device reports through public IPC.
 
-`ProcessWorker::exchange` admits one operation at a time through its mutable owner. Bodies are limited to 4096 bytes; the internal versioned, request-correlated JSON envelope uses the existing 65536-byte frame bound. A response with an incorrect version, request ID, body size or format invalidates the process. The future device adapter must also validate the typed operation and response inside the body.
+`ProcessWorker::exchange` admits one operation at a time through its mutable owner. Bodies are limited to 4096 bytes; the internal versioned, request-correlated JSON envelope uses the existing 65536-byte frame bound. A response with an incorrect version, request ID, body size or format invalidates the process. The attached getter adapter also validates the typed operation and response inside the body.
 
 Parent pipes are nonblocking. One absolute deadline, from above zero to 30 seconds, covers both writing the request and reading the complete response. Partial writes and trickled responses do not reset it. Cancellation is checked between nonblocking syscalls and poll waits of at most 20 milliseconds. Standard IO treats `Interrupted` as retryable, so cancellation uses `ConnectionAborted` to leave those loops. Stderr is discarded to prevent an undrained diagnostic pipe from blocking a worker.
 
@@ -20,11 +20,21 @@ Native tests use controlled Python subprocesses and private pipes. They verify r
 
 The parent freezes product ID, device-node identity and sysfs target/identity from the selected Naga USB control candidate. The child rediscovers and requires exact token equality before opening; the existing diagnostic session checks generation again and holds the device lock. This generation token is not a stable receiver/child or physical-device identity. It never substitutes another candidate when a node name is reused.
 
-Internal typed bodies admit initialization once, guarded health inspection and only firmware-prefix, device-mode, DPI-selector, global-polling and profile-polling getters. Request version/sequence/type/phase and response kind/selectors are checked. Empty struct variants enforce unknown-field rejection for fieldless getter operations. Malformed queries and setter-shaped bodies never reach the provider. Provider errors are bounded and close the session. Each greeting, initialization and query has a two-second parent deadline; metadata discovery in the parent is separate from these IO budgets. An uncertain or mismatched response closes the client without replay.
+Internal typed bodies admit initialization once, guarded health inspection and only getter operations. Published alpha.7 admits firmware-prefix, device-mode,
+DPI-selector, global-polling and profile-polling queries. Current source adds
+reported serial, edition, sideplate, active onboard profile, profile count/list
+and normal class1 stage queries; it validates the nested stage bank before
+accepting a typed response. Request version/sequence/type/phase and response kind/selectors are checked. Empty struct variants enforce unknown-field rejection for fieldless getter operations. Malformed queries and setter-shaped bodies never reach the provider. Provider errors are bounded and close the session. Each greeting, initialization and query has a two-second parent deadline; metadata discovery in the parent is separate from these IO budgets. An uncertain or mismatched response closes the client without replay.
 
 Additional native tests use a fake provider for typed dispatch and controlled subprocesses for client reply validation. Actual internal-mode tests inspect the kernel parent guard, refuse a changed parent and pre-initialization query, and observe/reap a real worker after its launching process exits. They perform no device initialization or hardware IO. Reusing the already-locked Serde packages adds explicit serialization dependency edges; enabling existing Nix process/signal features supports the parent guard. No new package version or backward adapter is added.
 
-Current manual availability check: Linux USB/HID and VirtualBox inventories exposed no Razer device, so the new worker path has not yet been exercised against physical hardware. No physical query was sent by this check. Existing earlier getter observations remain separate evidence.
+The production worker has completed ordinary-user getter measurements on
+USB1532:0090, firmware major/minor2.1. The expanded source diagnostic matched an
+independent raw-report capture for the additional getters, with mode0 before
+and after. Serial display is informational; remove its line before sharing CLI
+output. The incomplete profile list remains explicit. These observations cover
+this measured read-only scope; writes, other firmware and cross-transport
+identity remain unverified. [Read-state evidence](research/naga-read-state.md)
 
 ## Metadata capture
 

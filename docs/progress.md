@@ -24,6 +24,14 @@ actual public source download passes makepkg checksum validation.
 
 ## Next development work
 
+Current source expands the isolated Naga diagnostic with measured serial,
+edition, sideplate, onboard profile and class1 stage reads. Direct ordinary-user
+Linux capture found five stages with active rank3 in mode0. The profile list
+reported5 but returned only ID1; Rust retains that incomplete observation rather
+than inventing missing IDs. Stable identity, controls and writes remain open.
+[Read-state measurements](research/naga-read-state.md)
+
+
 The `56acd06` hosted run passed source checks but failed during AppImage input
 acquisition for zlib. Fresh downloads still match all35 existing source/tool pins.
 Current acquisition code now retries transfer or verification failures in fresh

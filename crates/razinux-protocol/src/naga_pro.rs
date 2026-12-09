@@ -5,7 +5,9 @@ use crate::{
 };
 use serde::{Deserialize, Serialize};
 
+mod read_state;
 pub mod stages;
+pub use read_state::{ProfileListObservation, ReportedSerial};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -24,6 +26,13 @@ pub enum Query {
     Polling {},
     Dpi { class_id: u8 },
     ProfilePolling { profile_id: u8 },
+    Serial {},
+    Edition {},
+    Sideplate {},
+    ActiveProfile {},
+    ProfileCount {},
+    ProfileList {},
+    NormalStages {},
 }
 impl Query {
     pub fn matches_response(self, response: &Response) -> bool {
@@ -31,6 +40,15 @@ impl Query {
             (Self::FirmwareVersion {}, Response::Firmware { .. })
             | (Self::DeviceMode {}, Response::DeviceMode { .. })
             | (Self::Polling {}, Response::Polling { .. }) => true,
+            (Self::Serial {}, Response::Serial { .. })
+            | (Self::Edition {}, Response::Edition { .. })
+            | (Self::Sideplate {}, Response::Sideplate { .. })
+            | (Self::ActiveProfile {}, Response::ActiveProfile { .. })
+            | (Self::ProfileCount {}, Response::ProfileCount { .. }) => true,
+            (Self::ProfileList {}, Response::ProfileList { value }) => value.returned.len() < 80,
+            (Self::NormalStages {}, Response::NormalStages { bank }) => {
+                bank.is_structurally_valid()
+            }
             (
                 Self::Dpi { class_id },
                 Response::Dpi {
@@ -56,6 +74,13 @@ impl From<Query> for Command {
             Query::Polling {} => Self::Polling,
             Query::Dpi { class_id } => Self::Dpi { class_id },
             Query::ProfilePolling { profile_id } => Self::ProfilePolling { profile_id },
+            Query::Serial {} => Self::Serial,
+            Query::Edition {} => Self::Edition,
+            Query::Sideplate {} => Self::Sideplate,
+            Query::ActiveProfile {} => Self::ActiveProfile,
+            Query::ProfileCount {} => Self::ProfileCount,
+            Query::ProfileList {} => Self::ProfileList,
+            Query::NormalStages {} => Self::NormalStages,
         }
     }
 }
@@ -69,11 +94,41 @@ pub enum Command {
     SetDpi { class_id: u8, x: u16, y: u16 },
     ProfilePolling { profile_id: u8 },
     SetProfilePolling { profile_id: u8, rate: PollingRate },
+    Serial,
+    Edition,
+    Sideplate,
+    ActiveProfile,
+    ProfileCount,
+    ProfileList,
+    NormalStages,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "response", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Response {
+    Serial {
+        value: ReportedSerial,
+    },
+    Edition {
+        keyboard_layout: u8,
+        edition: u8,
+        firmware_id: u8,
+    },
+    Sideplate {
+        status: u8,
+    },
+    ActiveProfile {
+        profile_id: u8,
+    },
+    ProfileCount {
+        count: u8,
+    },
+    ProfileList {
+        value: ProfileListObservation,
+    },
+    NormalStages {
+        bank: stages::Observation,
+    },
     DeviceMode {
         mode: u8,
         parameter: u8,
@@ -105,6 +160,8 @@ pub enum Error {
     PayloadLength { expected: usize, actual: usize },
     SelectorMismatch,
     PollingPeriod(u8),
+    ProfileListLength(usize),
+    Stages(stages::Error),
 }
 
 impl PollingRate {
@@ -136,7 +193,17 @@ impl Command {
     /// Encode the operation body. Class/profile selectors are raw protocol IDs;
     /// choosing a software or onboard context requires separately traced state.
     pub fn encode(self, encoder: &mut Protocol25Encoder) -> Result<[u8; 90], Error> {
+        if matches!(self, Self::NormalStages) {
+            return stages::encode_query(encoder).map_err(Error::Stages);
+        }
         let (header, payload) = match self {
+            Self::Serial => ([22, 0, 0x82], [0; 7]),
+            Self::Edition => ([3, 0, 0x86], [0; 7]),
+            Self::Sideplate => ([1, 0, 0xb9], [0; 7]),
+            Self::ActiveProfile => ([1, 5, 0x84], [0; 7]),
+            Self::ProfileCount => ([1, 5, 0x80], [0; 7]),
+            Self::ProfileList => ([80, 5, 0x81], [0; 7]),
+            Self::NormalStages => unreachable!("handled above"),
             Self::DeviceMode => ([2, 0, 0x84], [0; 7]),
             Self::Polling => ([1, 0, 0x85], [0; 7]),
             Self::FirmwareVersion => ([2, 0, 0x81], [0; 7]),
@@ -166,8 +233,27 @@ impl Command {
         if reply.status != CommandStatus::Success {
             return Err(Error::DeviceStatus(reply.status));
         }
+        if matches!(self, Self::NormalStages) {
+            return stages::decode_observation(reply)
+                .map(|bank| Response::NormalStages { bank })
+                .map_err(Error::Stages);
+        }
+        if matches!(self, Self::ProfileList) {
+            let data = reply.payload;
+            if !(1..=80).contains(&data.len()) {
+                return Err(Error::ProfileListLength(data.len()));
+            }
+            return Ok(Response::ProfileList {
+                value: ProfileListObservation {
+                    reported_total: data[0],
+                    returned: data[1..].to_vec(),
+                },
+            });
+        }
         let expected = match self {
-            Self::Polling => 1,
+            Self::Serial => 22,
+            Self::Edition => 3,
+            Self::Polling | Self::Sideplate | Self::ActiveProfile | Self::ProfileCount => 1,
             Self::Dpi { .. } | Self::SetDpi { .. } => 7,
             _ => 2,
         };
@@ -179,6 +265,24 @@ impl Command {
         }
         let data = reply.payload;
         match self {
+            Self::Serial => {
+                let mut raw = [0; 22];
+                raw.copy_from_slice(data);
+                Ok(Response::Serial {
+                    value: ReportedSerial { raw },
+                })
+            }
+            Self::Edition => Ok(Response::Edition {
+                keyboard_layout: data[0],
+                edition: data[1],
+                firmware_id: data[2],
+            }),
+            Self::Sideplate => Ok(Response::Sideplate { status: data[0] }),
+            Self::ActiveProfile => Ok(Response::ActiveProfile {
+                profile_id: data[0],
+            }),
+            Self::ProfileCount => Ok(Response::ProfileCount { count: data[0] }),
+            Self::ProfileList | Self::NormalStages => unreachable!("handled above"),
             Self::DeviceMode => Ok(Response::DeviceMode {
                 mode: data[0],
                 parameter: data[1],

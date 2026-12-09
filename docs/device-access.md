@@ -75,12 +75,19 @@ Removing the installed rule also requires reloading udev and refreshing the affe
 
 ## Model-specific development diagnostics
 
-The initial `naga-status` command is a Naga Pro protocol diagnostic, separate from general discovery and the all-device product scope. It currently accepts USB `1532:008f` or `1532:0090`, control interface 0, and sends queries for firmware, device mode, DPI class 0, global polling and polling profile 1. It does not expose setting writes, pairing or firmware updates.
+The initial `naga-status` command is a Naga Pro protocol diagnostic, separate from general discovery and the all-device product scope. It accepts USB `1532:008f` or `1532:0090`, control interface0. Published alpha.7 queries firmware, device mode, DPI class0, global polling and polling profile1. Current source also queries reported serial, edition, sideplate, active onboard profile, profile count/list and normal class1 DPI stages, then observes the mode again. It does not expose setting writes, pairing or firmware updates.
 
 ```sh
 cargo run -p razinux -- naga-status
 cargo run -p razinux -- naga-status --device /dev/hidrawN
 ```
+
+Current source prints the device's reported serial as display text; remove that
+line before sharing diagnostic output. This serial is not a verified stable
+receiver/child identity. The added getters were measured on USB `1532:0090`,
+firmware major/minor2.1, in mode0. The profile list reported5 but supplied only
+ID1 and is labelled **incomplete**. Other firmware and `1532:008f` remain
+unverified for these additional reads. [Measurement details](research/naga-read-state.md)
 
 Choose the Naga control interface from the general HID inventory; this command rejects other products or interfaces. Paths are assigned by Linux and may change after reconnecting. Read-only diagnostics still transmit getter requests, so the kernel may require read/write access to the HID node.
 

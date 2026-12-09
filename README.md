@@ -25,6 +25,13 @@ presence. Stable physical and receiver-child identities, capability detection,
 and hardware controls remain open. The Rust application has yet to write a
 physical device setting. [Development progress](docs/progress.md)
 
+Current source also expands the Naga Pro read-only diagnostic with measured
+class1 stages, sideplate and onboard profile/identity fields. The profile list
+reports five entries but returns only one ID; the command labels it incomplete.
+It includes a reported serial display line, which should be removed before
+sharing output. These changes are unreleased.
+[Read-state evidence and limits](docs/research/naga-read-state.md)
+
 ## Downloads and installation
 
 [Alpha.7 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.7)

@@ -6,6 +6,7 @@ use crate::{
     frame25::{EncodeError, Protocol25Encoder, Reply},
     protocol25::CommandStatus,
 };
+use serde::{Deserialize, Serialize};
 
 const CLASS: u8 = 1;
 const PAYLOAD_CAPACITY: usize = 80;
@@ -28,7 +29,8 @@ pub enum Error {
 }
 
 /// A raw observed row. IDs and values are retained without normalisation.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct StageRecord {
     pub id: u8,
     pub x: u16,
@@ -37,12 +39,25 @@ pub struct StageRecord {
 }
 
 /// A structurally valid reply; this is not proof a requested write was applied.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Observation {
     pub class_id: u8,
     pub active_stage: u8,
     pub stages: Vec<StageRecord>,
     pub padding_bytes: usize,
+}
+impl Observation {
+    /// Recheck a typed worker observation against the decoder's structural
+    /// bounds. Raw IDs/axis values remain data, never inferred capabilities.
+    pub fn is_structurally_valid(&self) -> bool {
+        self.class_id == CLASS
+            && !self.stages.is_empty()
+            && self.stages.len() <= WIRE_ROWS
+            && self.active_stage > 0
+            && usize::from(self.active_stage) <= self.stages.len()
+            && self.padding_bytes <= PAYLOAD_CAPACITY - HEADER_BYTES - ROW_BYTES * self.stages.len()
+    }
 }
 
 /// Validated intent after the caller has resolved visible/enabled stages.
