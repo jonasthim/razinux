@@ -9,3 +9,4 @@ description = "Independent Rust reconstruction of Razer Synapse"
 [dependencies]
 razinux-platform = { path = "../razinux-platform" }
 razinux-protocol = { path = "../razinux-protocol" }
+razinux-service = { path = "../razinux-service" }

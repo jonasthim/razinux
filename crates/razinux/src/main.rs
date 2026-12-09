@@ -1,8 +1,9 @@
 use razinux_platform::discovery::discover_razer_usb;
 use std::{env, ffi::OsString, path::Path, process::ExitCode};
 mod diagnostics;
+mod session;
 
-const USAGE: &str = "Usage: razinux devices [--sysfs-root PATH]\n       razinux hid-devices\n       razinux naga-status [--device PATH]\n       razinux --help\n       razinux --version";
+const USAGE: &str = "Usage: razinux devices [--sysfs-root PATH]\n       razinux hid-devices\n       razinux naga-status [--device PATH]\n       razinux service run|status|stop [--runtime-dir PATH]\n       razinux --help\n       razinux --version";
 
 fn devices(root: &Path) -> ExitCode {
     let devices = match discover_razer_usb(root) {
@@ -32,6 +33,7 @@ fn devices(root: &Path) -> ExitCode {
 fn main() -> ExitCode {
     let args: Vec<OsString> = env::args_os().skip(1).collect();
     match args.as_slice() {
+        [command, rest @ ..] if command == "service" => session::command(rest),
         [command] if command == "hid-devices" => diagnostics::list(),
         [command] if command == "naga-status" => diagnostics::status(None),
         [command, flag, path] if command == "naga-status" && flag == "--device" => {

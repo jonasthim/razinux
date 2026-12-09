@@ -1762,6 +1762,7 @@ dependencies = [
  "cfg-if",
  "cfg_aliases",
  "libc",
+ "memoffset",
 ]
 
 [[package]]
@@ -2422,6 +2423,7 @@ version = "0.1.0-alpha.4"
 dependencies = [
  "razinux-platform",
  "razinux-protocol",
+ "razinux-service",
 ]
 
 [[package]]
@@ -2472,6 +2474,7 @@ version = "0.1.0-alpha.4"
 name = "razinux-service"
 version = "0.1.0-alpha.4"
 dependencies = [
+ "nix",
  "razinux-core",
  "rusqlite",
  "serde",

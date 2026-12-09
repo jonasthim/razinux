@@ -49,3 +49,15 @@ The pinned reference includes App Engine package 4.0.896; the installed Synapse 
 Native desktop, background service and further device functionality follow the recovered reference contracts. Tests distinguish static contract checks, runtime comparisons and physical-device acceptance.
 
 MIT licensed. This project is independent of Razer.
+
+## Development session service (unreleased)
+
+The current source can run the private user-session IPC service. From an active desktop session, start it in one terminal and query or stop it from another:
+
+```sh
+cargo run -p razinux -- service run
+cargo run -p razinux -- service status
+cargo run -p razinux -- service stop
+```
+
+The service runs as your ordinary user, checks kernel peer credentials and bounds connections and frame IO. Status explicitly reports that workspace persistence and device control are not connected. The GUI still uses its existing demonstration backend and local storage worker; moving those to the service is the next runtime step. These commands are newer than the published alpha.4 artifacts. `--runtime-dir` selects an existing private mode0700 directory for development; no permission installation is performed.

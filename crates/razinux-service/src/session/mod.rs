@@ -1,0 +1,23 @@
+//! Private ordinary-user IPC. Hardware and workspace RPC are separate work.
+mod client;
+mod deadline;
+mod endpoint;
+mod server;
+pub use client::Client;
+pub use server::{Server, Shutdown};
+pub const MAX_CLIENTS: usize = 8;
+pub const FRAME_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(2);
+fn invalid(message: impl Into<String>) -> std::io::Error {
+    std::io::Error::new(std::io::ErrorKind::InvalidData, message.into())
+}
+
+/// Ordinary-user foreground service entry. It does not configure permissions.
+pub fn run(runtime: &std::path::Path) -> std::io::Result<()> {
+    if nix::unistd::geteuid().is_root() {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::PermissionDenied,
+            "Run the session service as your ordinary desktop user",
+        ));
+    }
+    Server::bind(runtime)?.run()
+}

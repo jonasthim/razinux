@@ -1,0 +1,138 @@
+use std::{
+    fs,
+    os::unix::fs::{DirBuilderExt, MetadataExt},
+    path::PathBuf,
+    process::{Child, Command, Stdio},
+    thread,
+    time::{Duration, Instant},
+};
+struct Run {
+    root: PathBuf,
+    child: Option<Child>,
+}
+impl Drop for Run {
+    fn drop(&mut self) {
+        if let Some(mut c) = self.child.take() {
+            let _ = c.kill();
+            let _ = c.wait();
+        }
+        let _ = fs::remove_dir_all(&self.root);
+    }
+}
+fn command() -> Command {
+    Command::new(env!("CARGO_BIN_EXE_razinux"))
+}
+#[test]
+fn actual_user_service_status_shutdown_and_restart_use_an_isolated_runtime() {
+    let root = std::env::temp_dir().join(format!(
+        "rz-cli-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    fs::DirBuilder::new().mode(0o700).create(&root).unwrap();
+    let mut run = Run { root, child: None };
+    let mut previous_instance = None;
+    for crash in [false, true, false] {
+        run.child = Some(
+            command()
+                .args(["service", "run", "--runtime-dir"])
+                .arg(&run.root)
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .spawn()
+                .unwrap(),
+        );
+        if fs::metadata("/proc/self").unwrap().uid() == 0 {
+            let status = run.child.as_mut().unwrap().wait().unwrap();
+            assert!(!status.success());
+            return;
+        }
+        let until = Instant::now() + Duration::from_secs(5);
+        let status = loop {
+            let status = command()
+                .args(["service", "status", "--runtime-dir"])
+                .arg(&run.root)
+                .output()
+                .unwrap();
+            if status.status.success() {
+                break status;
+            }
+            assert!(
+                Instant::now() < until,
+                "service never became available: {}",
+                String::from_utf8_lossy(&status.stderr)
+            );
+            thread::sleep(Duration::from_millis(10));
+        };
+        let text = String::from_utf8(status.stdout).unwrap();
+        assert!(text.contains("Workspace: not connected"));
+        assert!(text.contains("Device control: not connected"));
+        assert!(text.contains("Instance:"));
+        let instance = text
+            .lines()
+            .find(|line| line.starts_with("Instance:"))
+            .unwrap()
+            .to_owned();
+        assert_ne!(previous_instance.as_ref(), Some(&instance));
+        previous_instance = Some(instance);
+        if crash {
+            let mut child = run.child.take().unwrap();
+            child.kill().unwrap();
+            child.wait().unwrap();
+            assert!(run.root.join("razinux/session.sock").exists());
+            continue;
+        }
+        let stop = command()
+            .args(["service", "stop", "--runtime-dir"])
+            .arg(&run.root)
+            .output()
+            .unwrap();
+        assert!(
+            stop.status.success(),
+            "{}",
+            String::from_utf8_lossy(&stop.stderr)
+        );
+        assert!(
+            String::from_utf8(stop.stdout)
+                .unwrap()
+                .contains("Shutdown accepted")
+        );
+        let until = Instant::now() + Duration::from_secs(5);
+        loop {
+            if let Some(status) = run.child.as_mut().unwrap().try_wait().unwrap() {
+                assert!(status.success());
+                break;
+            }
+            assert!(Instant::now() < until, "service did not stop");
+            thread::sleep(Duration::from_millis(10));
+        }
+        run.child = None;
+        assert!(
+            !command()
+                .args(["service", "status", "--runtime-dir"])
+                .arg(&run.root)
+                .status()
+                .unwrap()
+                .success()
+        );
+    }
+}
+#[test]
+fn absent_runtime_and_unknown_service_arguments_fail_without_starting_a_service() {
+    for args in [
+        vec!["service", "status"],
+        vec!["service", "run", "--unknown"],
+        vec!["service", "other"],
+    ] {
+        let output = command()
+            .args(args)
+            .env_remove("XDG_RUNTIME_DIR")
+            .output()
+            .unwrap();
+        assert!(!output.status.success());
+        assert!(!output.stderr.is_empty());
+    }
+}

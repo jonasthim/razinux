@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Private user-session service and client with kernel peer identity, bounded connections, absolute frame IO deadlines, safe endpoint recovery and owned shutdown. New source-only `service run|status|stop` CLI controls exercise the real process lifecycle. Workspace persistence and device control remain explicitly unconnected; the GUI stays on its existing demo/storage path during this runtime step.
+
 ## 0.1.0-alpha.4 — tools preview
 
 This prerelease adds catalogue, Settings, sample capture/export and search workflows against **labelled demonstration devices**. Physical settings writes, real USB capture, resident service and full Synapse compatibility remain unfinished. The limited Naga Pro getter diagnostic is unchanged.
