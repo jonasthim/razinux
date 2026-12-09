@@ -4,6 +4,7 @@ use razinux_service::session::{Client, state::StateDirectory};
 use std::{
     io,
     path::PathBuf,
+    sync::atomic::{AtomicBool, Ordering},
     thread,
     time::{Duration, Instant},
 };
@@ -51,7 +52,9 @@ impl ServiceConfig {
         &self,
         mut client: Client,
         expected: &DirectoryIdentity,
+        cancel: Option<&AtomicBool>,
     ) -> Result<Client, CheckError> {
+        check_cancel(cancel).map_err(CheckError::Transport)?;
         let status = client.status().map_err(|e| {
             CheckError::Transport(format!(
                 "Session status failed; restart an outdated service: {e}"
@@ -60,13 +63,25 @@ impl ServiceConfig {
         if !status.workspace_ready || status.workspace_directory.as_ref() != Some(expected) {
             return Err(CheckError::Binding("The session service does not own this workspace directory. Stop that service before opening another state directory.".into()));
         }
+        check_cancel(cancel).map_err(CheckError::Transport)?;
         Ok(client)
+    }
+    /// The workspace worker alone launches the resident process. A native
+    /// inventory client must not own/kill a competing startup during close.
+    pub fn connect_existing_cancellable(&self, cancel: &AtomicBool) -> Result<Client, String> {
+        check_cancel(Some(cancel))?;
+        let directory = StateDirectory::prepare(&self.state).map_err(|e| e.to_string())?;
+        let expected = directory.identity().map_err(|e| e.to_string())?;
+        check_cancel(Some(cancel))?;
+        let client = Client::connect(&self.runtime).map_err(|e| e.to_string())?;
+        self.verify(client, &expected, Some(cancel))
+            .map_err(CheckError::message)
     }
     pub fn connect(&self) -> Result<Client, String> {
         let directory = StateDirectory::prepare(&self.state).map_err(|e| e.to_string())?;
         let expected = directory.identity().map_err(|e| e.to_string())?;
         match Client::connect(&self.runtime) {
-            Ok(c) => return self.verify(c, &expected).map_err(CheckError::message),
+            Ok(c) => return self.verify(c, &expected, None).map_err(CheckError::message),
             Err(e)
                 if matches!(
                     e.kind(),
@@ -81,7 +96,7 @@ impl ServiceConfig {
         let until = Instant::now() + Duration::from_secs(5);
         loop {
             if let Ok(c) = Client::connect(&self.runtime) {
-                match self.verify(c, &expected) {
+                match self.verify(c, &expected, None) {
                     Ok(c) => {
                         startup.detach();
                         return Ok(c);
@@ -100,5 +115,12 @@ impl ServiceConfig {
             }
             thread::sleep(Duration::from_millis(10));
         }
+    }
+}
+pub(crate) fn check_cancel(cancel: Option<&AtomicBool>) -> Result<(), String> {
+    if cancel.is_some_and(|c| c.load(Ordering::Acquire)) {
+        Err("Native inventory connection cancelled".into())
+    } else {
+        Ok(())
     }
 }

@@ -1,5 +1,5 @@
 //! Cached native metadata, without inventing physical identity or settings.
-//! All IPC and helper startup run on the owned background thread.
+//! All IPC runs on the owned background thread; workspace IO owns service startup.
 use crate::workspace_connection::ServiceConfig;
 use razinux_core::{backend::*, device::*, inventory::*, settings::*};
 use std::{
@@ -48,6 +48,28 @@ impl Observation {
             message.chars().take(1024).collect()
         });
     }
+    fn accept(&mut self, view: InventoryView) {
+        self.age();
+        // A replacement service may not have completed a scan yet. Preserve
+        // the desktop's old observation, visibly stale, until it has one.
+        if view.status.observed_ago_ms.is_none()
+            && self.view.status.observed_ago_ms.is_some()
+            && view.status.phase != InventoryPhase::Disabled
+        {
+            self.view.status.phase = InventoryPhase::Unavailable;
+            self.view.status.error = Some(view.status.error.unwrap_or_else(|| {
+                "Waiting for a successful observation from the replacement source".into()
+            }));
+            self.view.status.refreshing = view.status.refreshing;
+            self.connected = true;
+        } else {
+            *self = Self {
+                view,
+                connected: true,
+                received: Instant::now(),
+            };
+        }
+    }
 }
 pub struct NativeBackend {
     current: Observation,
@@ -83,31 +105,37 @@ impl NativeBackend {
                     if cancelled.load(Ordering::Acquire) {
                         break;
                     }
+                    let mut verified = false;
                     let result = (|| {
-                        let mut client = config.connect()?;
+                        let mut client = config.connect_existing_cancellable(&cancelled)?;
+                        verified = true;
+                        crate::workspace_connection::check_cancel(Some(&cancelled))?;
                         if rescan {
                             client
                                 .refresh_inventory()
                                 .map_err(|e| format!("Inventory refresh was not confirmed: {e}"))?;
                         }
+                        crate::workspace_connection::check_cancel(Some(&cancelled))?;
                         client
-                            .load_inventory()
+                            .load_inventory_cancellable(&cancelled)
                             .map_err(|e| format!("Inventory observation failed: {e}"))
                     })();
                     match result {
-                        Ok(view) => {
-                            current = Observation {
-                                view,
-                                connected: true,
-                                received: Instant::now(),
-                            }
+                        Ok(view) => current.accept(view),
+                        Err(error) => {
+                            current.fail(error);
+                            current.connected = verified;
                         }
-                        Err(error) => current.fail(error),
                     }
                     if cancelled.load(Ordering::Acquire) {
                         break;
                     }
-                    *updates.lock().unwrap_or_else(|e| e.into_inner()) = Some(current.clone());
+                    let observation = current.clone();
+                    let previous = updates
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .replace(observation);
+                    drop(previous);
                     match commands.recv_timeout(Duration::from_secs(1)) {
                         Ok(()) => rescan = true,
                         Err(mpsc::RecvTimeoutError::Timeout) => rescan = false,
@@ -185,3 +213,5 @@ impl Drop for NativeBackend {
         }
     }
 }
+#[cfg(test)]
+mod tests;

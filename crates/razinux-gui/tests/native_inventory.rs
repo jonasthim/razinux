@@ -173,3 +173,131 @@ fn service_loss_retains_previous_observation_without_replaying_refresh() {
             .any(|c| c.kind == SetupKind::SessionService && c.state == CheckState::Needed)
     );
 }
+#[test]
+fn a_replacement_service_without_a_successful_scan_keeps_the_desktop_cache() {
+    let mut fixture = Fixture::new(|_| Ok(vec![endpoint()]));
+    let mut backend = NativeBackend::connect(fixture.config()).unwrap();
+    wait(&mut backend, |v| v.status.phase == InventoryPhase::Ready);
+    fixture.stop.stop().unwrap();
+    fixture.thread.take().unwrap().join().unwrap().unwrap();
+    let calls = Arc::new(AtomicUsize::new(0));
+    let count = calls.clone();
+    let server = Server::bind_state(&fixture.root.join("run"), &fixture.root.join("state"))
+        .unwrap()
+        .with_inventory(
+            Monitor::start(
+                move |_| {
+                    if count.fetch_add(1, Ordering::AcqRel) == 0 {
+                        Err("new source first capture failed".into())
+                    } else {
+                        Ok(vec![])
+                    }
+                },
+                Duration::from_secs(60),
+            )
+            .unwrap(),
+        );
+    fixture.stop = server.shutdown_handle();
+    fixture.thread = Some(thread::spawn(move || server.run()));
+    wait(&mut backend, |v| {
+        v.status.phase == InventoryPhase::Unavailable
+            && v.status
+                .error
+                .as_ref()
+                .is_some_and(|s| s.contains("new source"))
+    });
+    assert_eq!(backend.inventory().unwrap().endpoints, vec![endpoint()]);
+    assert!(
+        backend
+            .inventory()
+            .unwrap()
+            .status
+            .observed_ago_ms
+            .is_some()
+    );
+    assert_eq!(backend.rescan().unwrap(), RescanOutcome::Queued);
+    wait(&mut backend, |v| {
+        v.status.phase == InventoryPhase::Ready && v.endpoints.is_empty()
+    });
+}
+#[test]
+fn inventory_capacity_failure_does_not_clear_verified_service_connectivity() {
+    use razinux_core::ipc::*;
+    use razinux_service::wire::{read_message, write_message};
+    use std::os::unix::net::UnixStream;
+    let fixture = Fixture::new(|_| Ok(vec![endpoint()]));
+    let mut backend = NativeBackend::connect(fixture.config()).unwrap();
+    wait(&mut backend, |v| v.status.phase == InventoryPhase::Ready);
+    let mut peers = vec![];
+    for _ in 0..2 {
+        let mut peer = UnixStream::connect(fixture.root.join("run/razinux/session.sock")).unwrap();
+        peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+        write_message(
+            &mut peer,
+            &Request {
+                version: VERSION,
+                request_id: 1,
+                body: RequestBody::InventoryBeginRead {},
+            },
+        )
+        .unwrap();
+        assert!(matches!(
+            read_message::<Response>(&mut peer).unwrap().unwrap().body,
+            ResponseBody::InventoryReadStarted { .. }
+        ));
+        peers.push(peer);
+    }
+    backend.rescan().unwrap();
+    wait(&mut backend, |v| {
+        v.status.phase == InventoryPhase::Unavailable
+    });
+    assert!(
+        backend
+            .setup_checks()
+            .unwrap()
+            .checks
+            .iter()
+            .any(|c| c.kind == SetupKind::SessionService && c.state == CheckState::Done)
+    );
+    assert_eq!(backend.inventory().unwrap().endpoints, vec![endpoint()]);
+    drop(peers);
+}
+#[test]
+fn a_waiting_inventory_client_does_not_launch_a_competing_helper_and_stops_promptly() {
+    use std::os::unix::fs::PermissionsExt;
+    let root = std::env::temp_dir().join(format!("rz-native-no-launch-{}", DeviceId::new_v4()));
+    fs::DirBuilder::new().mode(0o700).create(&root).unwrap();
+    fs::DirBuilder::new()
+        .mode(0o700)
+        .create(root.join("run"))
+        .unwrap();
+    let marker = root.join("launched");
+    let helper = root.join("probe-helper");
+    fs::write(
+        &helper,
+        format!(
+            "#!/bin/sh\nprintf '%s' probe > '{}'\nexit 17\n",
+            marker.display()
+        ),
+    )
+    .unwrap();
+    fs::set_permissions(&helper, fs::Permissions::from_mode(0o700)).unwrap();
+    let mut backend = NativeBackend::connect(ServiceConfig {
+        runtime: root.join("run"),
+        state: root.join("state"),
+        executable: helper,
+        devices: false,
+    })
+    .unwrap();
+    wait(&mut backend, |v| {
+        v.status.phase == InventoryPhase::Unavailable
+    });
+    let started = Instant::now();
+    drop(backend);
+    assert!(started.elapsed() < Duration::from_secs(1));
+    assert!(
+        !marker.exists(),
+        "inventory client launched a second service owner"
+    );
+    fs::remove_dir_all(root).unwrap();
+}

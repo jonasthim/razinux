@@ -69,7 +69,12 @@ impl eframe::App for Desktop {
         eframe::App::on_exit(&mut self.app, gl);
     }
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
-        eframe::App::save(&mut self.app, storage);
+        if !self.smoke {
+            eframe::App::save(&mut self.app, storage);
+        }
+    }
+    fn persist_egui_memory(&self) -> bool {
+        !self.smoke
     }
     fn ui(&mut self, ui: &mut egui::Ui, _: &mut eframe::Frame) {
         if self.defer_close(ui.input(|i| i.viewport().close_requested())) {
@@ -99,7 +104,13 @@ fn native_options() -> eframe::NativeOptions {
     }
 }
 fn run(smoke: bool, demo: bool) -> eframe::Result {
-    let options = native_options();
+    let mut options = native_options();
+    if smoke {
+        options.persist_window = false;
+        // Linux null storage prevents even framework startup from opening the
+        // normal application's preferences. All persistence hooks are off too.
+        options.persistence_path = Some("/dev/null".into());
+    }
     eframe::run_native(
         if demo {
             "Razinux — Demonstration"
@@ -117,7 +128,9 @@ fn run(smoke: bool, demo: bool) -> eframe::Result {
                     config
                 }),
             );
-            desktop.app.restore_preferences(cc.storage);
+            if !smoke {
+                desktop.app.restore_preferences(cc.storage);
+            }
             theme::apply_accent(&cc.egui_ctx, desktop.app.preferences.accent());
             Ok(Box::new(desktop))
         }),

@@ -2,10 +2,25 @@ use super::Client;
 use razinux_core::{inventory::InventoryView, ipc::*};
 use std::{
     io,
+    sync::atomic::{AtomicBool, Ordering},
     time::{Duration, Instant},
 };
 impl Client {
     pub fn load_inventory(&mut self) -> io::Result<InventoryView> {
+        self.load_inventory_inner(None)
+    }
+    pub fn load_inventory_cancellable(&mut self, cancel: &AtomicBool) -> io::Result<InventoryView> {
+        self.load_inventory_inner(Some(cancel))
+    }
+    fn check_inventory_cancel(&mut self, cancel: Option<&AtomicBool>) -> io::Result<()> {
+        if cancel.is_some_and(|c| c.load(Ordering::Acquire)) {
+            self.reject_with_kind(io::ErrorKind::ConnectionAborted, "Inventory read cancelled")
+        } else {
+            Ok(())
+        }
+    }
+    fn load_inventory_inner(&mut self, cancel: Option<&AtomicBool>) -> io::Result<InventoryView> {
+        self.check_inventory_cancel(cancel)?;
         let started = Instant::now();
         let until = started + Duration::from_secs(10);
         let (transfer, mut status) =
@@ -19,6 +34,7 @@ impl Client {
             };
         let mut endpoints = Vec::with_capacity(status.endpoints as usize);
         for expected in 0..status.endpoints {
+            self.check_inventory_cancel(cancel)?;
             match self.request_before(
                 RequestBody::InventoryRead {
                     transfer,
@@ -42,6 +58,7 @@ impl Client {
                 _ => return self.reject("Invalid inventory snapshot entry"),
             }
         }
+        self.check_inventory_cancel(cancel)?;
         if let Some(age) = status.observed_ago_ms.as_mut() {
             *age = age.saturating_add(started.elapsed().as_millis().min(u64::MAX as u128) as u64);
         }
@@ -55,6 +72,7 @@ impl Client {
             return self
                 .reject_with_kind(io::ErrorKind::TimedOut, "Inventory read deadline expired");
         }
+        self.check_inventory_cancel(cancel)?;
         Ok(view)
     }
     pub fn refresh_inventory(&mut self) -> io::Result<()> {
