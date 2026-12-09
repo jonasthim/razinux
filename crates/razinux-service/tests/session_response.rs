@@ -142,3 +142,88 @@ fn invalid_workspace_read_declarations_are_rejected_before_receiving_chunks() {
         fs::remove_dir_all(root).unwrap();
     }
 }
+#[test]
+fn invalid_inventory_headers_and_first_entries_close_before_any_further_request() {
+    use razinux_core::inventory::{HidEndpoint, HidTransport, InventoryPhase, InventoryStatus};
+    for problem in 0..4 {
+        let root =
+            std::env::temp_dir().join(format!("rz-inventory-response-{}", ProfileId::new_v4()));
+        fs::DirBuilder::new().mode(0o700).create(&root).unwrap();
+        fs::DirBuilder::new()
+            .mode(0o700)
+            .create(root.join("razinux"))
+            .unwrap();
+        let path = root.join("razinux/session.sock");
+        let listener = UnixListener::bind(&path).unwrap();
+        fs::set_permissions(path, fs::Permissions::from_mode(0o600)).unwrap();
+        let server = thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            stream
+                .set_read_timeout(Some(Duration::from_secs(2)))
+                .unwrap();
+            let request = read_message::<Request>(&mut stream).unwrap().unwrap();
+            let transfer = if problem == 1 {
+                ProfileId::nil()
+            } else {
+                ProfileId::new_v4()
+            };
+            write_message(
+                &mut stream,
+                &Response {
+                    version: VERSION,
+                    request_id: request.request_id,
+                    body: ResponseBody::InventoryReadStarted {
+                        transfer,
+                        status: InventoryStatus {
+                            phase: InventoryPhase::Ready,
+                            revision: if problem == 0 { 0 } else { 1 },
+                            endpoints: 1024,
+                            observed_ago_ms: Some(0),
+                            refreshing: false,
+                            error: None,
+                        },
+                    },
+                },
+            )
+            .unwrap();
+            if problem >= 2 {
+                let request = read_message::<Request>(&mut stream).unwrap().unwrap();
+                let entry = HidEndpoint {
+                    path: b"/dev/fixture".to_vec(),
+                    vendor_id: if problem == 2 { 0x046d } else { 0x1532 },
+                    product_id: 0xffff,
+                    interface: -1,
+                    transport: HidTransport::Unknown,
+                    product: None,
+                };
+                write_message(
+                    &mut stream,
+                    &Response {
+                        version: VERSION,
+                        request_id: request.request_id,
+                        body: ResponseBody::InventoryEntry {
+                            transfer: if problem == 3 {
+                                ProfileId::new_v4()
+                            } else {
+                                transfer
+                            },
+                            offset: 0,
+                            entry,
+                        },
+                    },
+                )
+                .unwrap();
+            }
+            read_message::<Request>(&mut stream).unwrap().is_none()
+        });
+        let mut client = Client::connect(&root).unwrap();
+        assert!(client.load_inventory().is_err());
+        assert!(client.ping().is_err());
+        drop(client);
+        assert!(
+            server.join().unwrap(),
+            "invalid inventory channel reused for {problem}"
+        );
+        fs::remove_dir_all(root).unwrap();
+    }
+}

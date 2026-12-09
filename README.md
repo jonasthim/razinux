@@ -18,6 +18,8 @@ cargo clippy --workspace --all-targets -- -D warnings
 
 Discovery reads Linux USB sysfs and needs no root access. It does not open device nodes, read serial numbers or send hardware commands. Device names are displayed with control characters escaped. In development source, `hid-devices` performs HID metadata discovery in the guarded worker and validates the complete bounded snapshot before printing it. These are reported interfaces, not proof of device/receiver-child identity or feature support. `devices --sysfs-root PATH` supports diagnostics against a supplied sysfs tree.
 
+The development resident service can opt into metadata monitoring with `razinux service run --devices native`. `razinux service inventory` reads its cached observation; `razinux service rescan` queues a refresh. Status distinguishes pending, ready, disabled and unavailable, retaining the last successful observation after discovery failure. The default service mode remains `off` during GUI/backend integration. These commands do not open a control session or change device settings. This source is newer than the published alpha.5 release; see [runtime details](docs/runtime-workers.md).
+
 Normal native installation includes device permissions; the app stays unprivileged. Portable installation uses a trusted native-package helper for system integration. See [installer integration](packaging/README.md).
 
 For `naga-status`, see [Linux device access](docs/device-access.md). This separate command sends query requests through the actual USB control interface; it requires device-node access and reports failed operations explicitly. Read-only here means no setting changes, pairing or firmware updates. In current development source, USB open/getter IO runs in a separate ordinary-user worker, with a two-second deadline per initialization/query and exact selected-generation matching. Worker failures are not automatically replayed. This attachment is newer than alpha.5.
@@ -40,7 +42,7 @@ The pinned reference includes App Engine package 4.0.896; the installed Synapse 
 - `crates/razinux-platform`: native OS integration, initially read-only Linux USB discovery.
 - `crates/razinux`: device inventory and Naga query diagnostics.
 - `crates/razinux-core`: capability model, settings validation, backend interface, demonstration data and typed intent.
-- `crates/razinux-service`: private resident Unix service and transactional workspace storage; a bounded isolated-worker supervisor; device/input runtime integration remains unfinished. See [worker supervision](docs/runtime-workers.md).
+- `crates/razinux-service`: private resident Unix service, transactional workspace storage and opt-in metadata monitor; a bounded isolated-worker supervisor. GUI device controls and input runtime remain unfinished. See [worker supervision](docs/runtime-workers.md).
 - `crates/razinux-dist`: Rust prerelease assembly, dependency notices, native package metadata and provenance.
 - `crates/razinux-setup`: fixed installer-only device-access policy staging and administrator integration.
 - `crates/razinux-gui`: native shell, draft/apply state, theme, original SVG icons and bundled font faces.

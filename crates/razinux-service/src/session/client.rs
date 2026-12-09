@@ -17,6 +17,7 @@ impl Client {
         &mut self,
         body: RequestBody,
         response_budget: std::time::Duration,
+        until: Option<std::time::Instant>,
     ) -> io::Result<ResponseBody> {
         let stream = self.stream.as_mut().ok_or_else(|| {
             io::Error::new(io::ErrorKind::NotConnected, "Session must be reconnected")
@@ -26,8 +27,12 @@ impl Client {
             .next
             .checked_add(1)
             .ok_or_else(|| invalid("Session request identity exhausted"))?;
+        let deadline = |budget| {
+            let normal = std::time::Instant::now() + budget;
+            until.map_or(normal, |u| u.min(normal))
+        };
         write_message(
-            &mut Deadline::new(stream, FRAME_TIMEOUT),
+            &mut Deadline::until(stream, deadline(FRAME_TIMEOUT)),
             &Request {
                 version: VERSION,
                 request_id: id,
@@ -35,7 +40,7 @@ impl Client {
             },
         )
         .map_err(wire_error)?;
-        let reply: Response = read_message(&mut Deadline::new(stream, response_budget))
+        let reply: Response = read_message(&mut Deadline::until(stream, deadline(response_budget)))
             .map_err(wire_error)?
             .ok_or_else(|| io::Error::new(io::ErrorKind::UnexpectedEof, "Session disconnected"))?;
         if reply.version != VERSION || reply.request_id != id {
@@ -61,7 +66,18 @@ impl Client {
         body: RequestBody,
         budget: std::time::Duration,
     ) -> io::Result<ResponseBody> {
-        let result = self.exchange(body, budget);
+        let result = self.exchange(body, budget, None);
+        if result.is_err() {
+            self.stream = None;
+        }
+        result
+    }
+    pub(super) fn request_before(
+        &mut self,
+        body: RequestBody,
+        until: std::time::Instant,
+    ) -> io::Result<ResponseBody> {
+        let result = self.exchange(body, FRAME_TIMEOUT, Some(until));
         if result.is_err() {
             self.stream = None;
         }
@@ -71,8 +87,15 @@ impl Client {
         self.request_with_budget(body, FRAME_TIMEOUT)
     }
     pub(super) fn reject<T>(&mut self, message: &str) -> io::Result<T> {
+        self.reject_with_kind(io::ErrorKind::InvalidData, message)
+    }
+    pub(super) fn reject_with_kind<T>(
+        &mut self,
+        kind: io::ErrorKind,
+        message: &str,
+    ) -> io::Result<T> {
         self.stream = None;
-        Err(invalid(message))
+        Err(io::Error::new(kind, message))
     }
     pub fn ping(&mut self) -> io::Result<ProfileId> {
         match self.request(RequestBody::Ping)? {
@@ -82,7 +105,11 @@ impl Client {
     }
     pub fn status(&mut self) -> io::Result<SessionStatus> {
         match self.request(RequestBody::Status)? {
-            ResponseBody::Status(status) if !status.instance.is_nil() => Ok(status),
+            ResponseBody::Status(status)
+                if !status.instance.is_nil() && status.inventory.validate().is_ok() =>
+            {
+                Ok(status)
+            }
             _ => self.reject("Unexpected status response"),
         }
     }

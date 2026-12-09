@@ -46,6 +46,9 @@ impl Drop for Lease {
     }
 }
 pub struct Server {
+    // Stop owned discovery before releasing the endpoint for another service.
+    _inventory_monitor: Option<crate::inventory::Monitor>,
+    inventory: super::inventory::Access,
     endpoint: Endpoint,
     stop: Shutdown,
     wake: UnixStream,
@@ -60,6 +63,8 @@ impl Server {
         send.set_nonblocking(true)?;
         wake.set_nonblocking(true)?;
         Ok(Self {
+            _inventory_monitor: None,
+            inventory: super::inventory::Access::new(crate::inventory::Reader::disabled()),
             endpoint,
             stop: Shutdown {
                 stopped: Arc::new(AtomicBool::new(false)),
@@ -80,6 +85,11 @@ impl Server {
     }
     pub fn with_workspace(mut self, repository: crate::workspace_repository::Repository) -> Self {
         self.workspace = Some(Arc::new(super::workspace::Store::new(repository)));
+        self
+    }
+    pub fn with_inventory(mut self, monitor: crate::inventory::Monitor) -> Self {
+        self.inventory = super::inventory::Access::new(monitor.reader());
+        self._inventory_monitor = Some(monitor);
         self
     }
     pub fn socket_path(&self) -> PathBuf {
@@ -136,12 +146,13 @@ impl Server {
                 let instance = self.instance;
                 let started = self.started;
                 let workspace = self.workspace.clone();
+                let inventory = self.inventory.clone();
                 workers.push(
                     thread::Builder::new()
                         .name("razinux-session-peer".into())
                         .spawn(move || {
                             let _lease = lease;
-                            serve(stream, stop, instance, started, workspace);
+                            serve(stream, stop, instance, started, workspace, inventory);
                         })?,
                 );
             }
@@ -172,7 +183,9 @@ fn serve(
     instance: ProfileId,
     started: Instant,
     workspace: Option<Arc<super::workspace::Store>>,
+    inventory: super::inventory::Access,
 ) {
+    let mut inventory_reads = super::inventory::Session::new(inventory.clone());
     let workspace_ready = workspace.is_some();
     let workspace_directory = workspace.as_ref().and_then(|w| w.identity());
     let mut transfers = super::workspace::Session::new(workspace);
@@ -182,14 +195,10 @@ fn serve(
             Ok(Some(r)) => r,
             _ => return,
         };
-        if matches!(
-            request.body,
-            RequestBody::Ping | RequestBody::Status | RequestBody::Shutdown
-        ) {
-            transfers.expire(Instant::now());
-        }
-        let shutdown = request.version == VERSION && matches!(request.body, RequestBody::Shutdown);
         let now = Instant::now();
+        transfers.expire(now);
+        inventory_reads.expire(now);
+        let shutdown = request.version == VERSION && matches!(request.body, RequestBody::Shutdown);
         let body = if request.version != VERSION {
             ResponseBody::Error {
                 code: ErrorCode::UnsupportedVersion,
@@ -205,8 +214,12 @@ fn serve(
                     workspace_ready,
                     workspace_directory: workspace_directory.clone(),
                     device_control_ready: false,
+                    inventory: inventory.reader.freeze().status,
                 }),
                 RequestBody::Shutdown => ResponseBody::ShutdownAccepted,
+                operation @ (RequestBody::InventoryBeginRead {}
+                | RequestBody::InventoryRead { .. }
+                | RequestBody::InventoryRefresh {}) => inventory_reads.handle(operation, now),
                 operation => transfers.handle(operation, now),
             }
         };

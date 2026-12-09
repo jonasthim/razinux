@@ -15,6 +15,9 @@ impl<'a> Deadline<'a> {
             until: Instant::now() + budget,
         }
     }
+    pub fn until(stream: &'a mut UnixStream, until: Instant) -> Self {
+        Self { stream, until }
+    }
     fn remaining(&self) -> io::Result<Duration> {
         self.until
             .checked_duration_since(Instant::now())

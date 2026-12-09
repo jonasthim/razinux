@@ -182,3 +182,63 @@ fn actual_service_process_owns_persistence_after_clients_disconnect() {
     run.child = None;
     assert!(state.join("workspace.sqlite3").exists());
 }
+#[test]
+fn actual_storage_only_service_reports_disabled_inventory_and_does_not_fake_a_scan() {
+    let root = std::env::temp_dir().join(format!(
+        "rz-cli-inventory-{}",
+        razinux_core::ProfileId::new_v4()
+    ));
+    fs::DirBuilder::new().mode(0o700).create(&root).unwrap();
+    let mut run = Run { root, child: None };
+    run.child = Some(
+        command()
+            .args(["service", "run", "--devices", "off", "--runtime-dir"])
+            .arg(&run.root)
+            .arg("--state-dir")
+            .arg(run.root.join("state"))
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap(),
+    );
+    let until = Instant::now() + Duration::from_secs(5);
+    let status = loop {
+        if let Some(exit) = run.child.as_mut().unwrap().try_wait().unwrap() {
+            panic!("service exited before startup: {exit}");
+        }
+        let result = command()
+            .args(["service", "status", "--runtime-dir"])
+            .arg(&run.root)
+            .output()
+            .unwrap();
+        if result.status.success() {
+            break result;
+        }
+        assert!(Instant::now() < until);
+        thread::sleep(Duration::from_millis(10));
+    };
+    assert!(String::from_utf8_lossy(&status.stdout).contains("Inventory: disabled"));
+    let inventory = command()
+        .args(["service", "inventory", "--runtime-dir"])
+        .arg(&run.root)
+        .output()
+        .unwrap();
+    assert!(!inventory.status.success());
+    let text = String::from_utf8_lossy(&inventory.stdout);
+    assert!(text.contains("Inventory: disabled"));
+    assert!(!text.contains("No Razer HID interfaces"));
+    let refresh = command()
+        .args(["service", "rescan", "--runtime-dir"])
+        .arg(&run.root)
+        .output()
+        .unwrap();
+    assert!(!refresh.status.success());
+    assert!(
+        command()
+            .args(["service", "stop", "--runtime-dir"])
+            .arg(&run.root)
+            .status()
+            .unwrap()
+            .success()
+    );
+}

@@ -1,23 +1,37 @@
 //! Foreground per-user service controls. No authentication or hardware action.
-use razinux_service::session::{self, Client};
+use razinux_core::inventory::InventoryPhase;
+use razinux_service::session::{Client, Server};
+use std::io;
 use std::{env, ffi::OsString, path::PathBuf, process::ExitCode};
-const USAGE: &str = "Usage: razinux service run|status|stop [--runtime-dir ABSOLUTE_PRIVATE_DIRECTORY] [--state-dir ABSOLUTE_PRIVATE_DIRECTORY]";
+const USAGE: &str = "Usage: razinux service run|status|stop|inventory|rescan [--runtime-dir ABSOLUTE_PRIVATE_DIRECTORY] [--state-dir ABSOLUTE_PRIVATE_DIRECTORY] [--devices off|native]";
 pub fn command(args: &[OsString]) -> ExitCode {
-    let Some(mode) = args
-        .first()
-        .filter(|m| matches!(m.to_str(), Some("run" | "status" | "stop")))
-    else {
+    let Some(mode) = args.first().filter(|m| {
+        matches!(
+            m.to_str(),
+            Some("run" | "status" | "stop" | "inventory" | "rescan")
+        )
+    }) else {
         eprintln!("{USAGE}");
         return ExitCode::from(2);
     };
     let mut runtime = None;
     let mut state = None;
+    let mut devices = None;
     let mut flags = args[1..].chunks_exact(2);
     for pair in &mut flags {
         if pair[0] == "--runtime-dir" && runtime.is_none() {
             runtime = Some(PathBuf::from(&pair[1]));
         } else if pair[0] == "--state-dir" && state.is_none() && mode == "run" {
             state = Some(PathBuf::from(&pair[1]));
+        } else if pair[0] == "--devices" && devices.is_none() && mode == "run" {
+            devices = match pair[1].to_str() {
+                Some("off") => Some(false),
+                Some("native") => Some(true),
+                _ => {
+                    eprintln!("{USAGE}");
+                    return ExitCode::from(2);
+                }
+            };
         } else {
             eprintln!("{USAGE}");
             return ExitCode::from(2);
@@ -38,9 +52,26 @@ pub fn command(args: &[OsString]) -> ExitCode {
         if mode == "run" {
             let state = match state {
                 Some(p) => p,
-                None => session::state::default_directory()?,
+                None => razinux_service::session::state::default_directory()?,
             };
-            return session::run_state(&runtime, &state);
+            if razinux_platform::hid::current_user_id() == 0 {
+                return Err(io::Error::new(
+                    io::ErrorKind::PermissionDenied,
+                    "Run the session service as your ordinary desktop user",
+                ));
+            }
+            let mut server = Server::bind_state(&runtime, &state)?;
+            if devices.unwrap_or(false) {
+                let pool = razinux_service::isolated_worker::WorkerPool::new(16)?;
+                let monitor = razinux_service::inventory::Monitor::start(
+                    move |cancel: &std::sync::atomic::AtomicBool| {
+                        crate::device_worker::capture_inventory(&pool, cancel)
+                    },
+                    std::time::Duration::from_secs(2),
+                )?;
+                server = server.with_inventory(monitor);
+            }
+            return server.run();
         }
         let mut c = Client::connect(&runtime)?;
         if mode == "status" {
@@ -59,6 +90,43 @@ pub fn command(args: &[OsString]) -> ExitCode {
                     "not connected"
                 }
             );
+            println!("Inventory: {}", phase(s.inventory.phase));
+            if let Some(error) = s.inventory.error {
+                println!("Inventory error: {error:?}");
+            }
+            Ok(())
+        } else if mode == "inventory" {
+            let view = c.load_inventory()?;
+            println!("Inventory: {}", phase(view.status.phase));
+            if let Some(error) = &view.status.error {
+                println!("Inventory error: {error:?}");
+            }
+            if view.status.phase == InventoryPhase::Ready {
+                crate::diagnostics::write_hid_inventory(
+                    &mut std::io::stdout().lock(),
+                    &view.endpoints,
+                )?;
+                Ok(())
+            } else {
+                if view.status.observed_ago_ms.is_some() {
+                    println!("Last successful observation (cached):");
+                    if view.endpoints.is_empty() {
+                        println!("The last successful metadata observation was empty.");
+                    } else {
+                        crate::diagnostics::write_hid_inventory(
+                            &mut std::io::stdout().lock(),
+                            &view.endpoints,
+                        )?;
+                    }
+                }
+                Err(io::Error::new(
+                    io::ErrorKind::NotConnected,
+                    "Device inventory is not ready",
+                ))
+            }
+        } else if mode == "rescan" {
+            c.refresh_inventory()?;
+            println!("Inventory refresh queued.");
             Ok(())
         } else {
             c.shutdown()?;
@@ -75,5 +143,14 @@ pub fn command(args: &[OsString]) -> ExitCode {
             );
             ExitCode::FAILURE
         }
+    }
+}
+
+fn phase(phase: InventoryPhase) -> &'static str {
+    match phase {
+        InventoryPhase::Disabled => "disabled",
+        InventoryPhase::Pending => "pending",
+        InventoryPhase::Ready => "ready",
+        InventoryPhase::Unavailable => "unavailable",
     }
 }

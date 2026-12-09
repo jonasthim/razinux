@@ -32,6 +32,7 @@ pub enum InventoryError {
     Interface,
     Name,
     Duplicate,
+    Status,
 }
 impl std::fmt::Display for InventoryError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -42,6 +43,7 @@ impl std::fmt::Display for InventoryError {
             Self::Interface => "Inventory interface number is outside the OS range",
             Self::Name => "Inventory product name exceeds the limit",
             Self::Duplicate => "Inventory contains duplicate endpoint paths",
+            Self::Status => "Inventory status is inconsistent or exceeds its bound",
         })
     }
 }
@@ -72,4 +74,69 @@ pub fn validate_endpoints(endpoints: &[HidEndpoint]) -> Result<(), InventoryErro
         }
     }
     Ok(())
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum InventoryPhase {
+    Disabled,
+    Pending,
+    Ready,
+    Unavailable,
+}
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct InventoryStatus {
+    pub phase: InventoryPhase,
+    pub revision: u64,
+    pub endpoints: u32,
+    pub observed_ago_ms: Option<u64>,
+    pub refreshing: bool,
+    pub error: Option<String>,
+}
+impl InventoryStatus {
+    pub fn disabled() -> Self {
+        Self {
+            phase: InventoryPhase::Disabled,
+            revision: 0,
+            endpoints: 0,
+            observed_ago_ms: None,
+            refreshing: false,
+            error: None,
+        }
+    }
+    pub fn validate(&self) -> Result<(), InventoryError> {
+        let empty = self.revision == 0 && self.endpoints == 0 && self.observed_ago_ms.is_none();
+        let observed = self.revision > 0 && self.observed_ago_ms.is_some();
+        let error = self
+            .error
+            .as_ref()
+            .is_some_and(|s| !s.is_empty() && s.chars().count() <= 1024 && s.len() <= 4096);
+        let valid = self.endpoints as usize <= MAX_ENDPOINTS
+            && match self.phase {
+                InventoryPhase::Disabled => empty && !self.refreshing && self.error.is_none(),
+                InventoryPhase::Pending => empty && self.error.is_none(),
+                InventoryPhase::Ready => observed && self.error.is_none(),
+                InventoryPhase::Unavailable => (empty || observed) && error,
+            };
+        if valid {
+            Ok(())
+        } else {
+            Err(InventoryError::Status)
+        }
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InventoryView {
+    pub status: InventoryStatus,
+    pub endpoints: Vec<HidEndpoint>,
+}
+impl InventoryView {
+    pub fn validate(&self) -> Result<(), InventoryError> {
+        self.status.validate()?;
+        validate_endpoints(&self.endpoints)?;
+        if self.endpoints.len() != self.status.endpoints as usize {
+            return Err(InventoryError::Status);
+        }
+        Ok(())
+    }
 }

@@ -2,6 +2,8 @@
 mod client;
 mod deadline;
 mod endpoint;
+mod inventory;
+mod inventory_client;
 mod server;
 pub mod state;
 mod workspace;

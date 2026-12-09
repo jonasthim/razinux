@@ -8,7 +8,7 @@ use razinux_service::{
     isolated_worker::{ProcessWorker, WorkerPool},
 };
 use std::{
-    sync::atomic::AtomicBool,
+    sync::atomic::{AtomicBool, Ordering},
     time::{Duration, Instant},
 };
 pub(crate) fn capture(pool: &WorkerPool, cancel: &AtomicBool) -> Result<Vec<HidEndpoint>, String> {
@@ -75,5 +75,12 @@ pub(super) fn from_worker(
             _ => return Err("Invalid or incomplete metadata snapshot chunk".into()),
         }
     }
-    decode_inventory(&bytes).map_err(|e| e.to_string())
+    let endpoints = decode_inventory(&bytes).map_err(|e| e.to_string())?;
+    if cancel.load(Ordering::Acquire) {
+        return Err("Metadata capture cancelled".into());
+    }
+    if Instant::now() >= until {
+        return Err("Metadata capture deadline expired".into());
+    }
+    Ok(endpoints)
 }

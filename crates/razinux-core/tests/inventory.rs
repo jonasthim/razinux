@@ -44,3 +44,27 @@ fn inventory_rejects_foreign_duplicate_or_unbounded_endpoint_metadata() {
     assert!(validate_endpoints(&[named]).is_err());
     assert!(validate_endpoints(&vec![good; MAX_ENDPOINTS + 1]).is_err());
 }
+#[test]
+fn observation_status_distinguishes_empty_success_from_missing_or_failed_discovery() {
+    use razinux_core::inventory::{InventoryPhase, InventoryStatus};
+    InventoryStatus::disabled().validate().unwrap();
+    let ready = InventoryStatus {
+        phase: InventoryPhase::Ready,
+        revision: 1,
+        endpoints: 0,
+        observed_ago_ms: Some(0),
+        refreshing: false,
+        error: None,
+    };
+    ready.validate().unwrap();
+    let mut bad = ready.clone();
+    bad.revision = 0;
+    assert!(bad.validate().is_err());
+    let mut failed = ready;
+    failed.phase = InventoryPhase::Unavailable;
+    assert!(failed.validate().is_err());
+    failed.error = Some("metadata failed".into());
+    failed.validate().unwrap();
+    failed.error = Some("x".repeat(1025));
+    assert!(failed.validate().is_err());
+}

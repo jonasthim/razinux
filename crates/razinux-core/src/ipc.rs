@@ -1,7 +1,7 @@
 //! Internal session protocol. Readiness is distinct from device support.
 use crate::ProfileId;
 use serde::{Deserialize, Serialize};
-pub const VERSION: u16 = 4;
+pub const VERSION: u16 = 5;
 pub const MAX_FRAME: usize = 65_536;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -18,6 +18,12 @@ pub struct Request {
     deny_unknown_fields
 )]
 pub enum RequestBody {
+    InventoryBeginRead {},
+    InventoryRead {
+        transfer: ProfileId,
+        offset: u32,
+    },
+    InventoryRefresh {},
     Ping,
     Status,
     Shutdown,
@@ -64,6 +70,7 @@ pub struct SessionStatus {
     pub workspace_ready: bool,
     pub workspace_directory: Option<DirectoryIdentity>,
     pub device_control_ready: bool,
+    pub inventory: crate::inventory::InventoryStatus,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(
@@ -73,6 +80,16 @@ pub struct SessionStatus {
     deny_unknown_fields
 )]
 pub enum ResponseBody {
+    InventoryReadStarted {
+        transfer: ProfileId,
+        status: crate::inventory::InventoryStatus,
+    },
+    InventoryEntry {
+        transfer: ProfileId,
+        offset: u32,
+        entry: crate::inventory::HidEndpoint,
+    },
+    InventoryRefreshQueued {},
     Pong {
         instance: ProfileId,
     },

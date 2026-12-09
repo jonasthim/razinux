@@ -16,7 +16,7 @@ fn discover() -> Result<Vec<ControlDevice>, ExitCode> {
     })
 }
 
-fn write_hid_inventory(
+pub(crate) fn write_hid_inventory(
     writer: &mut impl Write,
     devices: &[razinux_core::inventory::HidEndpoint],
 ) -> io::Result<()> {
