@@ -6,14 +6,14 @@ Razinux targets the full Razer device catalogue and feature set across device fa
 
 Run Razinux as your ordinary desktop user. If Linux already grants access to a
 device, no additional permission setup is necessary. Native packages install and
-refresh their access policy automatically. Current source also lets the portable
+refresh their access policy automatically. Alpha.8 also lets the portable
 installer request administrator authentication and install access independently,
 without a native-package prerequisite. It pins the running setup helper and
 streams that open file into administrator-owned staging for the fixed operation;
 it never reopens a user-prefix pathname as administrator or elevates the GUI.
 Cancellation leaves the application installation untouched, and permission or
-activation failures remain explicit. Published alpha.7 retains the earlier
-native-package prerequisite for portable installation.
+activation failures remain explicit. Alpha.7 required a native package before
+portable installation.
 
 The AppImage offers explicit `--install-access` setup through administrator
 authentication. It pins the running setup executable, streams those same bytes
@@ -23,7 +23,7 @@ and `--appimage-extract-and-run` when FUSE mounting is unavailable. Installer
 cancellation/success/retry checks passed in disposable Ubuntu; real desktop
 polkit-agent and live udev activation remain separate acceptance work.
 
-Razinux is still in development. The [alpha.7 prerelease](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.7) includes Debian, Arch and RPM packages with installer-managed access. The rule included in `packaging/70-razinux.rules` applies to every USB Razer HID product with USB parent vendor ID `1532`; it has no model or product-ID allowlist. It gives the active local desktop user access through the system seat manager. It does not require the GUI or user-session service to run as root.
+Razinux is still in development. The [alpha.8 prerelease](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.8) includes Debian, Arch and RPM packages with installer-managed access. The rule included in `packaging/70-razinux.rules` applies to every USB Razer HID product with USB parent vendor ID `1532`; it has no model or product-ID allowlist. It gives the active local desktop user access through the system seat manager. It does not require the GUI or user-session service to run as root.
 
 Applications can benefit from permissions installed by other software. For example, on the development workstation, Solaar already supplies a Logitech access rule, so Logilux needs no additional manual rule there. That existing Logitech rule does not grant Razer access. This is an operating-system permission difference, not a Razer-only application requirement.
 
@@ -75,14 +75,14 @@ Removing the installed rule also requires reloading udev and refreshing the affe
 
 ## Model-specific development diagnostics
 
-The initial `naga-status` command is a Naga Pro protocol diagnostic, separate from general discovery and the all-device product scope. It accepts USB `1532:008f` or `1532:0090`, control interface0. Published alpha.7 queries firmware, device mode, DPI class0, global polling and polling profile1. Current source also queries reported serial, edition, sideplate, active onboard profile, profile count/list and normal class1 DPI stages, then observes the mode again. It does not expose setting writes, pairing or firmware updates.
+The `naga-status` command is a Naga Pro protocol diagnostic, separate from general discovery and the all-device product scope. It accepts USB `1532:008f` or `1532:0090`, control interface0. Published alpha.7 queries firmware, device mode, DPI class0, global polling and polling profile1. Alpha.8 also queries reported serial, edition, sideplate, active onboard profile, profile count/list and normal class1 DPI stages, then observes the mode again. It does not expose setting writes, pairing or firmware updates.
 
 ```sh
 cargo run -p razinux -- naga-status
 cargo run -p razinux -- naga-status --device /dev/hidrawN
 ```
 
-Current source prints the device's reported serial as display text; remove that
+Alpha.8 prints the device's reported serial as display text; remove that
 line before sharing diagnostic output. This serial is not a verified stable
 receiver/child identity. The added getters were measured on USB `1532:0090`,
 firmware major/minor2.1, in mode0. The profile list reported5 but supplied only

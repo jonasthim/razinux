@@ -5,42 +5,36 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
-[0.1.0-alpha.7](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.7)
-is the packaging preview from `bc8b3be`. The native desktop lists cached Linux
-Razer HID interface metadata; new workspaces start empty and `--demo` retains
-labelled samples. Physical device controls remain unconnected.
+[0.1.0-alpha.8](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.8)
+is the installer and diagnostic preview from `86f15d8`. The native desktop lists
+cached Razer HID interface metadata and preserves saved workspace intent.
+Physical device controls remain unconnected; `--demo` retains labelled samples.
 
-The release includes portable, Debian, Arch, RPM and AppImage formats using the
-same Rust binaries, a checksum-pinned binary AUR recipe, complete runtime
-source/relink materials, authored notes and checksums. All ten downloaded public
-assets match the accepted CI candidate. Versioned checks passed 489 ordinary
-tests, strict Clippy and the four explicit GUI storage checks. Disposable Fedora
-install/upgrade/remove preserved actual workspace generation/document contents;
-Ubuntu installer cancellation/success/deferred activation/retry and independent
-AppImage resident lifetime checks passed. Downloaded AppImage GUI close/reopen,
-resident reuse and restart preserve saved intent. The published AUR recipe's
-actual public source download passes makepkg checksum validation.
-[Release evidence](releases.md#published-packaging-preview--010-alpha7)
+The release includes portable, Debian, Arch, RPM and AppImage formats, a
+checksum-pinned binary AUR recipe, complete runtime source/relink materials,
+notes and checksums. All ten public downloads match the accepted CI candidate
+byte for byte. The annotated version tag binds the accepted checksum manifest;
+a different successful CI attempt cannot silently replace the accepted bytes.
 
-## Next development work
+Versioned checks passed 516 ordinary tests, strict Clippy and four explicit GUI
+storage checks. Disposable Fedora alpha.7 → alpha.8 upgrade/removal preserved actual
+saved workspace generation/document contents. Ubuntu installer cancellation,
+success/deferred activation/retry and resident checks passed. Both candidate and
+public extracted GUI/AppImage builds passed private close/reopen, resident reuse
+and service restart with unchanged saved intent. The public AUR recipe's actual
+native-package source download passed makepkg checksum validation; no AUR
+registry entry is published. [Release evidence](releases.md#published-installer-and-diagnostic-preview--010-alpha8)
 
-Current source expands the isolated Naga diagnostic with measured serial,
-edition, sideplate, onboard profile and class1 stage reads. Direct ordinary-user
-Linux capture found five stages with active rank3 in mode0. The profile list
-reported5 but returned only ID1; Rust retains that incomplete observation rather
-than inventing missing IDs. Stable identity, controls and writes remain open.
+## Recent implementation and remaining work
+
+Alpha.8 ships standalone portable authenticated access setup without a native
+Razinux package prerequisite. Cancellation preserves the existing user install.
+It also includes fresh-file AppImage input-download retries with unchanged pins,
+and the expanded isolated Naga diagnostic. These reads were measured on one
+USB `1532:0090` firmware 2.1 device in mode 0: five class1 stages, active rank 3, and a
+profile list reporting 5 while returning only ID 1. The incomplete list stays
+explicit; reported serial text does not establish stable receiver/child identity.
 [Read-state measurements](research/naga-read-state.md)
-
-
-The `56acd06` hosted run passed source checks but failed during AppImage input
-acquisition for zlib. Fresh downloads still match all35 existing source/tool pins.
-Current acquisition code now retries transfer or verification failures in fresh
-named files, keeps the original hashes, and reports expected/actual diagnostics.
-The replacement [CI run 48366439001](https://github.com/jonasthim/razinux/actions/runs/48366439001)
-at `84312a8` passed Rust checks, all 503 ordinary workspace tests, GUI checks,
-exact-source assembly, extracted artifacts, Fedora installation/removal, Ubuntu
-portable/AppImage installer and resident checks, and artifact upload. These source
-changes remain unreleased; alpha.7 is unchanged.
 
 The reference UI supplied exact saved-macro and Play once shortcut projections.
 An independent scratch window received its baseline A pair and all six
@@ -50,15 +44,13 @@ A later read-only enabled-flag observation was true; its value during the trigge
 is unmeasured. Successful native playback and effective mapping remain open.
 [Measured macro boundaries](research/native-macro-playback-runtime.md)
 
-Current source removes the portable installer's native-package prerequisite,
-matching Logilux's standalone setup flow. Portable, native and AppImage explicit
-setup now share the pinned running-helper stream and fixed authenticated access
-operation. The user installation is copied only after setup succeeds. All 492
-ordinary workspace tests, formatting and strict Clippy passed at that packaging checkpoint. A disposable
-Ubuntu 24.04 source-installer check passed cancellation, success, repeat setup,
-refresh failure, root-private staging and cleanup with the real setup binary.
-Exact-source CI 48351718756 at `e33333a` passed all archive, Fedora and Ubuntu package checks, including the actual portable archive. This is unreleased; alpha.7 remains unchanged. Real desktop authentication and
-live udev activation remain open. [Installer details](../packaging/README.md)
+The standalone installer flow follows Logilux's approach and shares the pinned
+running-helper stream with native and AppImage explicit setup. Application files
+are copied only after setup succeeds. The reviewed source and actual portable
+archive passed clean Ubuntu cancellation, repeat setup, refresh failure and
+private administrator staging/cleanup checks before publication. Real desktop
+polkit-agent interaction and live udev activation remain open.
+[Installer details](../packaging/README.md)
 
 The new Rust platform output adapter passed a real isolated-kernel observation
 as UID 1000: 43 normal events, including separate Enter keys, five mouse buttons,
@@ -106,7 +98,7 @@ recovered wire contract; physical stage control remains unconnected and
 unverified. [Stage-bank evidence](research/protocol-25.md#normal-dpi-stage-banks)
 
 A subsequent actual Linux read captured the class1 stage bank on1532:0090:
-active rank3 of5, IDs1..5 and42 zero-padding bytes, with correlated/checksummed
+active rank 3 of5, IDs1..5 and42 zero-padding bytes, with correlated/checksummed
 raw request/response retained. This is measured getter behavior, not a physical
 write, vendor-runtime traffic capture or full protocol acceptance.
 

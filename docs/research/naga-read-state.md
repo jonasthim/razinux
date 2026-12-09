@@ -1,6 +1,6 @@
 # Naga Pro read-only state observations
 
-Current Rust source carries seven additional getters through the existing
+Alpha.8 carries seven additional getters through the existing
 isolated ordinary-user worker and `naga-status`. Physical settings, mode changes
 and GUI controls are outside this increment. Published alpha.7 retains the older
 five-getter diagnostic.
@@ -94,8 +94,9 @@ unknown fields are rejected. Serial text filtering drops nonprintable bytes
 anywhere, including NUL, while retaining the original bytes. Empty text remains
 empty and is not replaced with a storage placeholder.
 
-All515 ordinary workspace tests, formatting, strict Clippy and the locked build
-passed locally for this increment. Tests use the actual stage/list layouts and explicitly synthetic malformed,
+At `c95f4fa`, all 515 ordinary workspace tests, formatting, strict Clippy and
+the locked build passed for this read-state increment. Alpha.8 subsequently
+passed 516 tests, including its new release-acceptance guard. Tests use the actual stage/list layouts and explicitly synthetic malformed,
 unknown-value and serial-display cases. They never open hardware. Worker pipe
 fixtures exercise typed response transfer and invalidate the session after a
 malformed bank without replay. Physical observations are separate measurements,

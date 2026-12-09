@@ -21,7 +21,7 @@ Native tests use controlled Python subprocesses and private pipes. They verify r
 The parent freezes product ID, device-node identity and sysfs target/identity from the selected Naga USB control candidate. The child rediscovers and requires exact token equality before opening; the existing diagnostic session checks generation again and holds the device lock. This generation token is not a stable receiver/child or physical-device identity. It never substitutes another candidate when a node name is reused.
 
 Internal typed bodies admit initialization once, guarded health inspection and only getter operations. Published alpha.7 admits firmware-prefix, device-mode,
-DPI-selector, global-polling and profile-polling queries. Current source adds
+DPI-selector, global-polling and profile-polling queries. Alpha.8 adds
 reported serial, edition, sideplate, active onboard profile, profile count/list
 and normal class1 stage queries; it validates the nested stage bank before
 accepting a typed response. Request version/sequence/type/phase and response kind/selectors are checked. Empty struct variants enforce unknown-field rejection for fieldless getter operations. Malformed queries and setter-shaped bodies never reach the provider. Provider errors are bounded and close the session. Each greeting, initialization and query has a two-second parent deadline; metadata discovery in the parent is separate from these IO budgets. An uncertain or mismatched response closes the client without replay.

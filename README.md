@@ -14,9 +14,10 @@ inventory mode.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
-| [Published alpha.7](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.7) | Native interface inventory and durable saved workspace, now packaged as portable, DEB, Arch, RPM, AppImage and a pinned binary AUR recipe. Physical controls remain unfinished. | Isolated native discovery and the limited Naga Pro getter diagnostic. |
-| [Earlier alpha.6](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.6) | Cached native inventory of Linux-reported Razer HID interfaces, an empty new workspace and durable saved profiles/macros. Use `--demo` for labelled sample settings workflows. | Discovery runs in isolated workers; the limited Naga Pro getter diagnostic isolates device queries in its own worker. |
-| [Older alpha.5](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.5) | Labelled mouse, keyboard and headset demonstrations with resident workspace persistence. | Earlier Linux USB/HID discovery and limited Naga Pro getter diagnostic. |
+| [Published alpha.8](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.8) | Native interface inventory and durable saved workspace; portable, DEB, Arch, RPM, AppImage and a pinned binary AUR recipe. Portable setup now works independently of a native package. Physical controls remain unfinished. | Isolated discovery and expanded Naga Pro read-only diagnostics, measured on USB `1532:0090` firmware 2.1; incomplete profile lists stay explicit. |
+| [Earlier alpha.7](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.7) | Packaging preview with the earlier portable installer and the same native inventory scope. | Limited five-getter Naga diagnostic. |
+
+Older milestones are recorded in the [release history](docs/releases.md).
 
 The desktop demonstrations cover draft settings, lighting previews, profile
 management, focused-window macro recording and sample capture export. Macro
@@ -25,16 +26,16 @@ presence. Stable physical and receiver-child identities, capability detection,
 and hardware controls remain open. The Rust application has yet to write a
 physical device setting. [Development progress](docs/progress.md)
 
-Current source also expands the Naga Pro read-only diagnostic with measured
+Alpha.8 expands the Naga Pro read-only diagnostic with measured
 class1 stages, sideplate and onboard profile/identity fields. The profile list
 reports five entries but returns only one ID; the command labels it incomplete.
 It includes a reported serial display line, which should be removed before
-sharing output. These changes are unreleased.
+sharing output.
 [Read-state evidence and limits](docs/research/naga-read-state.md)
 
 ## Downloads and installation
 
-[Alpha.7 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.7)
+[Alpha.8 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.8)
 include x86_64 Debian, Arch and RPM packages, an AppImage and portable archive,
 plus a checksum-pinned `razinux-bin` AUR recipe, complete AppImage runtime
 source/relink materials, release notes and SHA-256 checksums. Every format uses
@@ -55,14 +56,13 @@ resident service run as your ordinary user.
 For the AppImage, grant execute permission with `chmod +x` and launch it.
 Use `--appimage-extract-and-run` when FUSE mounting is unavailable; add
 `--install-access` for its explicit administrator-authenticated access setup.
-[AppImage instructions](docs/releases/v0.1.0-alpha.7.md)
+[AppImage instructions](docs/releases/v0.1.0-alpha.8.md)
 
 To try an extracted archive, run `./bin/razinux-gui` from its root. To install it
 under `~/.local`, run `sh packaging/install.sh` as your ordinary desktop user.
-The published alpha.7 portable installer requires a native Razinux package first.
-Current source removes that prerequisite: its portable installer requests
-administrator authentication and sets up device access independently, using the
-same fixed setup operation as AppImage. [Installer details](packaging/README.md)
+The alpha.8 portable installer requests administrator authentication and sets
+up device access independently, using the same fixed setup operation as
+AppImage. A native Razinux package is no longer a prerequisite. [Installer details](packaging/README.md)
 
 ## Build and run the current source
 

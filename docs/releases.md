@@ -186,3 +186,45 @@ appimagetool continuous URL can disappear or change upstream (digest mismatch
 fails closed). Real desktop FUSE mounting, a live polkit agent and live udev
 activation remain unverified. These checks do not establish physical controls,
 full Synapse parity or readiness for 1.0.
+
+
+## Published installer and diagnostic preview — 0.1.0-alpha.8
+
+[Alpha.8](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.8)
+was published from `86f15d83a7e2a8a0aa5a36a361a1f4a8926fa121` after
+[exact-source CI 48399218241](https://github.com/jonasthim/razinux/actions/runs/48399218241),
+[alpha.7 → alpha.8 RPM upgrade 48402402713](https://github.com/jonasthim/razinux/actions/runs/48402402713)
+and [non-publishing preview 48402429922](https://github.com/jonasthim/razinux/actions/runs/48402429922)
+passed. [Publication 48403093645](https://github.com/jonasthim/razinux/actions/runs/48403093645)
+validated the annotated acceptance tag and reused the accepted CI bytes.
+
+The tag binds SHA256SUMS digest
+`ff139b410ddd67820e0d1faa2d2108f24f497c0279aa38b7f91054b312829a2f`.
+The publisher checks this before any release creation, after complete asset-set
+and checksum validation. Tests reject a second self-consistent artifact set for
+the same version/revision when its bytes differ from the accepted preview. Real
+Git fixtures cover absent, lightweight, malformed, duplicate and wrong-source
+acceptance tags. This corrected the integration review's blocking finding.
+Release-note links use the immutable version tag so downloaded copies work too.
+
+All ten public assets match both the accepted CI candidate and the non-publishing
+preview byte for byte. Acceptance covered outer/inner hashes, versions/revision,
+Rust 1.95/target/scope, 309 dependency notices and standard-library copyright,
+ELF equality across all formats, frozen access policy and package hooks, RPM
+headers/scripts, Debian/Arch metadata and actual makepkg recipe metadata. The
+recipe's actual public source download matched the accepted native package;
+no AUR registry entry or credential was used, and no host package was installed.
+
+Versioned source checks passed 516 ordinary tests, strict Clippy, locked builds,
+four GUI storage checks and isolated native smoke. Candidate and public
+extracted GUI/AppImage builds passed private normal close/reopen, resident reuse,
+independent daemon extraction, stop cleanup/restart and saved intent checks.
+Disposable Fedora upgrade/removal preserved the actual saved generation/document;
+Ubuntu installer success/cancellation/deferred activation/retry passed.
+
+Alpha.8 ships standalone portable access setup and expanded read-only Naga
+queries. It does not enable physical controls or GUI/resident playback. Other
+hardware/firmware, stable identities, mode/writes/readback/persistence, real
+polkit/FUSE/live udev and the full compatibility ledger remain open. No new
+dependency or backward adapter was added during version preparation. Older
+release tags and assets remain unchanged.
