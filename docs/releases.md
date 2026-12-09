@@ -49,8 +49,9 @@ database byte for byte and leave no connected resident. Service and status exit
 codes/stdout/stderr must match the measured refusal and absent endpoint exactly;
 mixed diagnostics, crashes and permission errors are rejected. The upgraded RPM
 must then create and reopen a fresh persistent workspace in a separate private
-state directory, retaining the old file for removal checks. Current source uses schema3 while alpha.8 uses schema2; no migration is
-provided. The next versioned candidate still needs its own Fedora upgrade run.
+state directory, retaining the old file for removal checks. Current source uses
+schema4 while alpha.8 uses schema2; earlier private schema3 is also refused.
+No migration is provided. The next versioned candidate still needs its own Fedora upgrade run.
 This tests that particular version pair; it establishes no compatibility
 promise before 1.0. No package is installed on the developer workstation.
 

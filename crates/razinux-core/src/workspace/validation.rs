@@ -6,7 +6,7 @@ pub const MAX_MACROS: usize = 1024;
 pub const MAX_RULES: usize = 1024;
 pub const MAX_STEPS: usize = 65_536;
 pub const MAX_HELD_INPUTS: usize = 256;
-pub const MAX_DURATION_MS: u32 = 86_400_000;
+pub const MAX_DURATION_US: u64 = 86_400_000_000;
 pub const MIN_SPEED: u16 = 10;
 pub const MAX_SPEED: u16 = 1000;
 pub(super) fn text(value: &str, max: usize, empty: bool) -> bool {
@@ -35,12 +35,12 @@ impl Macro {
         let mut keys = BTreeSet::new();
         let mut buttons = vec![];
         for step in &self.steps {
-            if step.at_ms < next || step.at_ms > MAX_DURATION_MS {
+            if step.at_us < next || step.at_us > MAX_DURATION_US {
                 return Err(bad(
                     "Macro timestamps must follow the previous event or delay",
                 ));
             }
-            next = step.at_ms;
+            next = step.at_us;
             match &step.action {
                 StepAction::KeyDown(code) | StepAction::KeyUp(code) if code.validate().is_err() => {
                     return Err(bad("Invalid macro key code"));
@@ -49,10 +49,10 @@ impl Macro {
                 | StepAction::MouseUp(MouseAction::ScrollUp | MouseAction::ScrollDown) => {
                     return Err(bad("A wheel movement is not a held mouse button"));
                 }
-                StepAction::Delay(ms) => {
+                StepAction::DelayUs(us) => {
                     next = next
-                        .checked_add(*ms)
-                        .filter(|v| *v <= MAX_DURATION_MS)
+                        .checked_add(*us)
+                        .filter(|v| *v <= MAX_DURATION_US)
                         .ok_or_else(|| bad("Macro delay exceeds the duration limit"))?;
                 }
                 StepAction::KeyDown(code) => {

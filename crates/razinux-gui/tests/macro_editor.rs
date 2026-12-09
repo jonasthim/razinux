@@ -41,9 +41,9 @@ fn actual_focused_events_capture_chords_mouse_and_timing_but_exclude_controls() 
         repeat: false,
         modifiers: mods,
     };
-    e.capture(&[key(true)], mods, 10, true, false, region)
+    e.capture(&[key(true)], mods, 10_000, true, false, region)
         .unwrap();
-    e.capture(&[key(false)], mods, 45, true, false, region)
+    e.capture(&[key(false)], mods, 45_000, true, false, region)
         .unwrap();
     e.capture(
         &[Event::PointerButton {
@@ -53,7 +53,7 @@ fn actual_focused_events_capture_chords_mouse_and_timing_but_exclude_controls() 
             modifiers: Modifiers::NONE,
         }],
         Modifiers::NONE,
-        80,
+        80_000,
         true,
         false,
         region,
@@ -67,13 +67,13 @@ fn actual_focused_events_capture_chords_mouse_and_timing_but_exclude_controls() 
             modifiers: Modifiers::NONE,
         }],
         Modifiers::NONE,
-        90,
+        90_000,
         true,
         false,
         region,
     )
     .unwrap();
-    e.capture(&[], Modifiers::NONE, 100, false, false, region)
+    e.capture(&[], Modifiers::NONE, 100_000, false, false, region)
         .unwrap();
     assert!(!e.recording());
     let steps = &e.draft.as_ref().unwrap().edited.steps;
@@ -89,7 +89,7 @@ fn actual_focused_events_capture_chords_mouse_and_timing_but_exclude_controls() 
             "KeyS".into()
         ))
     );
-    assert_eq!(steps[3].at_ms, 35);
+    assert_eq!(steps[3].at_us, 35_000);
     assert!(
         steps
             .iter()
@@ -122,23 +122,23 @@ fn recorder_controls_are_not_inputs_cancel_restores_steps_and_bad_step_edits_are
             modifiers: Modifiers::NONE,
         }],
         Modifiers::NONE,
-        5,
+        5_000,
         true,
         true,
         Rect::EVERYTHING,
     )
     .unwrap();
-    e.stop_recording(10).unwrap();
+    e.stop_recording(10_000).unwrap();
     assert!(e.draft.as_ref().unwrap().edited.steps.is_empty());
     e.discard(&w).unwrap();
-    e.record(20).unwrap();
+    e.record(20_000).unwrap();
     e.cancel_recording();
     assert_eq!(e.draft.as_ref().unwrap().edited, original);
     assert!(
         e.replace_step(
             0,
             MacroStep {
-                at_ms: 500,
+                at_us: 500_000,
                 action: StepAction::KeyDown(razinux_core::workspace::MacroKey::DesktopPhysical(
                     "A".into()
                 ))
@@ -178,7 +178,7 @@ fn cancelling_record_a_new_macro_restores_the_previous_selection_or_empty_state(
     assert_eq!(e.selected, None);
     let w = workspace();
     e.select(&w, w.macros[0].id).unwrap();
-    e.new_macro(&w, 10, true).unwrap();
+    e.new_macro(&w, 10_000, true).unwrap();
     e.cancel_recording();
     assert_eq!(e.selected, Some(w.macros[0].id));
     assert!(!e.dirty());
@@ -205,7 +205,7 @@ fn a_coalesced_focus_loss_stops_recording_and_playback_before_regained_input() {
             key(Key::B),
         ],
         Modifiers::NONE,
-        10,
+        10_000,
         true,
         false,
         Rect::EVERYTHING,
@@ -227,12 +227,12 @@ fn a_coalesced_focus_loss_stops_recording_and_playback_before_regained_input() {
         ))
     );
     e.discard(&w).unwrap();
-    e.test_once(20).unwrap();
-    e.poll_test(20).unwrap();
+    e.test_once(20_000).unwrap();
+    e.poll_test(20_000).unwrap();
     e.capture(
         &[Event::WindowFocused(false), Event::WindowFocused(true)],
         Modifiers::NONE,
-        1000,
+        1_000_000,
         true,
         false,
         Rect::EVERYTHING,

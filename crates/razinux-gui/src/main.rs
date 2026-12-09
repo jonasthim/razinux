@@ -491,6 +491,17 @@ mod persistence_tests {
                 .unwrap()
                 .edited
                 .speed_pct = 250;
+            window
+                .app
+                .macro_editor
+                .draft
+                .as_mut()
+                .unwrap()
+                .edited
+                .steps
+                .last_mut()
+                .unwrap()
+                .at_us = 260_123;
             window.app.save_macro().unwrap();
             eframe::App::on_exit(&mut window, None);
             assert!(!window.app.macro_editor.dirty());
@@ -499,6 +510,10 @@ mod persistence_tests {
             let mut window = Desktop::new(false, true, Ok(temp.config()));
             loaded(&mut window);
             assert_eq!(window.app.workspace.macros[0].speed_pct, 250);
+            assert_eq!(
+                window.app.workspace.macros[0].steps.last().unwrap().at_us,
+                260_123
+            );
             let id = window.app.workspace.macros[0].id;
             window
                 .app

@@ -109,8 +109,10 @@ with kernel monotonic timing, verified against an independent guest observer.
 Global recording and resident playback integration remain in development.
 
 Saved macros in development source now retain [explicit key identities](docs/research/macro-key-identity.md).
-Its private workspace format is schema3; alpha.8 files remain schema2 and are
-preserved with an unsupported-format message. Pre-1.0 migrations are not provided.
+Macro offsets and waits now retain [integer microseconds](docs/research/macro-timing.md),
+with exact decimal millisecond editing. Its private workspace format is schema4;
+previous schema2/3 files are preserved with an unsupported-format message.
+Pre-1.0 migrations are not provided.
 
 Prereleases ship at tested milestones. APIs and data formats may change before
 1.0. Razinux reports unreadable workspace data and preserves the files.

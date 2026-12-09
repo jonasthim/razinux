@@ -26,7 +26,8 @@ See the [measured reference distinctions](native-recorder-runtime.md) and
 
 ## Private format boundary and verification
 
-Current source uses private workspace/document schema3. Published alpha.8 uses
+This identity milestone introduced private workspace/document schema3.
+Current source uses [schema4 for microsecond timing](macro-timing.md). Published alpha.8 uses
 schema2. Unsupported files are reported and preserved without migration or
 automatic reset. Use matching prereleases or separate development state; there
 is no pre-1.0 compatibility adapter. Published alpha.8 downloads are unchanged.

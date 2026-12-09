@@ -121,7 +121,7 @@ fn recording_uses_real_frame_events_stops_on_focus_loss_and_can_be_discarded() {
             razinux_core::workspace::MacroKey::DesktopPhysical("KeyB".into())
         )
     );
-    assert_eq!(steps[1].at_ms, 100);
+    assert_eq!(steps[1].at_us, 100_000);
     activate(&ctx, &mut a, Id::unique(("dock", "Discard")), 0.2);
     assert!(!a.macro_editor.dirty());
     assert_eq!(a.macro_editor.draft.as_ref().unwrap().edited.steps.len(), 6);
@@ -260,7 +260,7 @@ fn long_valid_macros_register_only_visible_step_controls() {
     let mut a = app();
     a.workspace.macros[0].steps = (0..10000)
         .map(|i| MacroStep {
-            at_ms: 0,
+            at_us: 0,
             action: if i % 2 == 0 {
                 StepAction::KeyDown(razinux_core::workspace::MacroKey::DesktopPhysical(
                     "KeyA".into(),

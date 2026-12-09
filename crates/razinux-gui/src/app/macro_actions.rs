@@ -42,12 +42,21 @@ impl DesktopApp {
         use crate::ui::theme::{macros as p, metrics as m};
         let (now, focused, modifiers, events) = ui.input(|i| {
             (
-                (i.time.max(0.) * 1000.) as u64,
+                frame_time_us(i.time),
                 i.focused,
                 i.modifiers,
                 i.events.clone(),
             )
         });
+        let now = match now {
+            Ok(now) => now,
+            Err(error) => {
+                let _ = self.macro_editor.stop_recording(self.macro_editor.now_us);
+                let _ = self.macro_editor.stop_test();
+                self.macro_editor.error = Some(error);
+                return;
+            }
+        };
         let controls = ui.ctx().memory(|m| m.focused().is_some());
         let window = ui.max_rect();
         let region = eframe::egui::Rect::from_min_max(
@@ -90,7 +99,7 @@ impl DesktopApp {
         if self.workspace_busy() || self.file_write_busy() || self.search_open {
             return;
         }
-        let now = self.macro_editor.now;
+        let now = self.macro_editor.now_us;
         let result = match action {
             Action::Select(id) => self.macro_editor.select(&self.workspace, id),
             Action::New(record) => self.macro_editor.new_macro(&self.workspace, now, record),
@@ -180,6 +189,29 @@ impl DesktopApp {
                 }
             }
             Err(error) => self.macro_editor.error = Some(error.to_string()),
+        }
+    }
+}
+
+// Toolkit events share a frame clock: this preserves its nearest microsecond,
+// not an independently measured hardware timestamp for each event.
+fn frame_time_us(seconds: f64) -> Result<u64, String> {
+    let micros = (seconds * 1_000_000.).round();
+    if !seconds.is_finite() || seconds < 0. || !micros.is_finite() || micros >= u64::MAX as f64 {
+        return Err("Invalid macro frame time".into());
+    }
+    Ok(micros as u64)
+}
+
+#[cfg(test)]
+mod clock_tests {
+    use super::*;
+    #[test]
+    fn frame_clock_is_explicit_microseconds_and_rejects_invalid_values() {
+        assert_eq!(frame_time_us(1.010166).unwrap(), 1_010_166);
+        assert_eq!(frame_time_us(0.).unwrap(), 0);
+        for invalid in [-1., f64::NAN, f64::INFINITY, f64::NEG_INFINITY, f64::MAX] {
+            assert!(frame_time_us(invalid).is_err());
         }
     }
 }

@@ -37,14 +37,14 @@ pub enum StepAction {
     KeyUp(MacroKey),
     MouseDown(MouseAction),
     MouseUp(MouseAction),
-    Delay(u32),
+    DelayUs(u64),
 }
 mod macro_key;
 pub use macro_key::{MacroKey, ModifierKey};
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MacroStep {
-    pub at_ms: u32,
+    pub at_us: u64,
     pub action: StepAction,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -150,7 +150,7 @@ pub struct EditResult {
 mod edit;
 mod validation;
 pub use validation::{
-    MAX_DURATION_MS, MAX_HELD_INPUTS, MAX_MACROS, MAX_PROFILES, MAX_RULES, MAX_SPEED, MAX_STEPS,
+    MAX_DURATION_US, MAX_HELD_INPUTS, MAX_MACROS, MAX_PROFILES, MAX_RULES, MAX_SPEED, MAX_STEPS,
     MIN_SPEED,
 };
 impl std::fmt::Display for WorkspaceError {

@@ -72,7 +72,7 @@ fn a_valid_exactly_sixteen_mebibyte_workspace_round_trips_without_frame_truncati
         ..Default::default()
     };
     let step = MacroStep {
-        at_ms: 0,
+        at_us: 0,
         action: StepAction::KeyDown(razinux_core::workspace::MacroKey::DesktopPhysical(
             "K".repeat(64),
         )),
@@ -328,12 +328,12 @@ fn duplicate_keys_and_invalid_documents_never_commit() {
         "\"format\":\"razinux-workspace\",\"format\":",
         1,
     );
+    let mut unsupported: serde_json::Value = serde_json::from_str(&valid).unwrap();
+    unsupported["version"] = serde_json::json!(99);
     for bytes in [
         duplicate.into_bytes(),
         b"not json".to_vec(),
-        valid
-            .replace("\"version\":3", "\"version\":99")
-            .into_bytes(),
+        serde_json::to_vec(&unsupported).unwrap(),
     ] {
         let mut s = raw(&r);
         let transfer = begin_upload(&mut s, Some(1), bytes.len() as u32);

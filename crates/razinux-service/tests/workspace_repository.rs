@@ -99,7 +99,7 @@ fn invalid_edits_and_corrupt_documents_leave_previous_files_unchanged() {
 }
 #[test]
 fn legacy_and_unrelated_databases_are_refused_without_adoption_or_migration() {
-    for version in [0, 1, 2, 7] {
+    for version in [0, 1, 2, 3, 7] {
         let t = Temp::new();
         let db = rusqlite::Connection::open(t.path()).unwrap();
         db.execute_batch(&format!("CREATE TABLE user_data(secret TEXT);INSERT INTO user_data VALUES('preserve');PRAGMA user_version={version};")).unwrap();
@@ -115,11 +115,11 @@ fn prior_private_schema_is_preserved_and_tagged_key_documents_roundtrip() {
     let mut workspace = sample();
     workspace.macros[0].steps = vec![
         MacroStep {
-            at_ms: 0,
+            at_us: 0,
             action: StepAction::KeyDown(MacroKey::LinuxEvdev(28)),
         },
         MacroStep {
-            at_ms: 1,
+            at_us: 10_166,
             action: StepAction::KeyUp(MacroKey::LinuxEvdev(28)),
         },
     ];
@@ -130,19 +130,26 @@ fn prior_private_schema_is_preserved_and_tagged_key_documents_roundtrip() {
     assert_eq!(
         raw.pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0))
             .unwrap(),
-        3
+        4
     );
-    raw.execute_batch("PRAGMA user_version=2").unwrap();
     drop(raw);
-    let before = fs::read(t.path()).unwrap();
-    assert!(matches!(
-        Repository::open(&t.path()),
-        Err(Error::UnsupportedSchema(2))
-    ));
-    assert_eq!(fs::read(t.path()).unwrap(), before);
+    let repo = Repository::open(&t.path()).unwrap();
+    assert_eq!(repo.load().unwrap().unwrap().workspace, workspace);
+    drop(repo);
+    for previous in [2, 3] {
+        let raw = rusqlite::Connection::open(t.path()).unwrap();
+        raw.execute_batch(&format!("PRAGMA user_version={previous}"))
+            .unwrap();
+        drop(raw);
+        let before = fs::read(t.path()).unwrap();
+        assert!(
+            matches!(Repository::open(&t.path()), Err(Error::UnsupportedSchema(v)) if v == previous)
+        );
+        assert_eq!(fs::read(t.path()).unwrap(), before);
+    }
     let encoded = razinux_service::workspace_repository::encode_workspace(&workspace).unwrap();
     let value: serde_json::Value = serde_json::from_slice(&encoded).unwrap();
-    assert_eq!(value["version"], 3);
+    assert_eq!(value["version"], 4);
     assert_eq!(
         razinux_service::workspace_repository::decode_workspace(&encoded).unwrap(),
         workspace
@@ -152,7 +159,7 @@ fn prior_private_schema_is_preserved_and_tagged_key_documents_roundtrip() {
 fn saved_key_decoding_requires_tagged_objects_and_scalar_modifier_codes() {
     let mut workspace = sample();
     workspace.macros[0].steps = vec![MacroStep {
-        at_ms: 0,
+        at_us: 0,
         action: StepAction::KeyDown(MacroKey::DesktopModifier(ModifierKey::Control)),
     }];
     let bytes = razinux_service::workspace_repository::encode_workspace(&workspace).unwrap();

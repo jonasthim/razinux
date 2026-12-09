@@ -27,6 +27,18 @@ registry entry is published. [Release evidence](releases.md#published-installer-
 
 ## Recent implementation and remaining work
 
+Development source now preserves [integer microsecond macro intent](research/macro-timing.md),
+including exact decimal millisecond editing and bounded playback clock horizons.
+Private schema4 refuses schemas2/3 unchanged; no released alpha.8 asset changes.
+This retains measured interval precision, without claiming native playback timing.
+The timing milestone passes 542 ordinary workspace tests (one native test is
+separately enabled), four explicit native CLI/storage checks, strict Clippy and
+the locked build. Actual private desktop/service execution preserved prior
+schema2/3 databases unchanged and retained a fresh schema4 database across
+SIGTERM/wait, resident stop and relaunch. This is not a versioned RPM upgrade.
+One reviewed clock-error fix ensures pending owned releases can retry even
+while the scheduling clock remains behind its last accepted value.
+
 A read-only reference recheck on 2026-12-09 matched the installed App Engine
 4.0.896.29 ASAR, loaded mapping/HID module file hashes and stopped RzCommon/
 RzDev_008f drivers to the retained analysis subjects. Further REA work traces
@@ -36,11 +48,11 @@ separates recovered facts, measured behavior, project policy and remaining gaps.
 
 Development source now saves distinct Linux codes, focused physical/logical
 labels and aggregate modifiers, retaining each namespace through recording,
-editing, held-state ownership and persistence. Private schema3 deliberately
-refuses older formats without changing them. Actual accepted alpha.8 binaries
+editing, held-state ownership and persistence. The identity milestone used private schema3 and deliberately
+refused older formats without changing them. Actual accepted alpha.8 binaries
 created the schema2 file used in a private runtime refusal/preservation check;
 a fresh schema3 GUI process restart retained the exact database and tagged keys.
-All535 workspace tests, strict Clippy and the locked build pass locally. Global
+That identity milestone passed535 workspace tests, strict Clippy and the locked build. Global
 capture/resident output integration remains open.
 [Key identity and format evidence](research/macro-key-identity.md)
 

@@ -199,7 +199,7 @@ impl DesktopApp {
         if route != self.route
             && let Err(error) = self
                 .macro_editor
-                .stop_recording(self.macro_editor.now)
+                .stop_recording(self.macro_editor.now_us)
                 .and_then(|_| self.macro_editor.stop_test())
         {
             self.macro_editor.error = Some(error);
@@ -877,7 +877,7 @@ impl eframe::App for DesktopApp {
     fn on_exit(&mut self, _: Option<&eframe::glow::Context>) {
         if let Err(error) = self
             .macro_editor
-            .stop_recording(self.macro_editor.now)
+            .stop_recording(self.macro_editor.now_us)
             .and_then(|_| self.macro_editor.stop_test())
         {
             eprintln!("Macro cleanup on exit: {error}");

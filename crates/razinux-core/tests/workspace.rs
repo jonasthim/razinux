@@ -250,7 +250,7 @@ fn invalid_macro_timing_options_and_delays_never_replace_a_saved_macro() {
     let mut w = sample();
     let before = w.clone();
     let mut bad = w.macros[0].clone();
-    bad.steps[3].at_ms = 159;
+    bad.steps[3].at_us = 159_000;
     assert!(w.edit(WorkspaceEdit::PutMacro(bad)).is_err());
     assert_eq!(w, before);
     for speed in [MIN_SPEED - 1, MAX_SPEED + 1] {
@@ -261,8 +261,8 @@ fn invalid_macro_timing_options_and_delays_never_replace_a_saved_macro() {
     }
     let mut bad = w.macros[0].clone();
     bad.steps = vec![MacroStep {
-        at_ms: MAX_DURATION_MS,
-        action: StepAction::Delay(1),
+        at_us: MAX_DURATION_US,
+        action: StepAction::DelayUs(1),
     }];
     assert!(w.edit(WorkspaceEdit::PutMacro(bad)).is_err());
     assert_eq!(w, before);

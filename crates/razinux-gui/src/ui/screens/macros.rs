@@ -32,7 +32,7 @@ mod key_identity_tests {
             MacroKey::DesktopModifier(ModifierKey::Control),
         ] {
             let step = MacroStep {
-                at_ms: 42,
+                at_us: 42,
                 action: StepAction::KeyDown(key),
             };
             assert_eq!(StepForm::new(0, step.clone()).step().unwrap(), step);
@@ -44,13 +44,62 @@ mod key_identity_tests {
             let mut form = StepForm::new(
                 0,
                 MacroStep {
-                    at_ms: 0,
+                    at_us: 0,
                     action: StepAction::KeyUp(MacroKey::LinuxEvdev(28)),
                 },
             );
             form.code = code.into();
             assert!(form.step().is_err());
         }
+    }
+}
+#[cfg(test)]
+mod timing_tests {
+    use super::*;
+    #[test]
+    fn milliseconds_roundtrip_exactly_without_float_or_extra_precision() {
+        for (us, ms) in [
+            (0, "0"),
+            (1, "0.001"),
+            (10_166, "10.166"),
+            (120_000, "120"),
+            (35_120, "35.12"),
+            (MAX_DURATION_US, "86400000"),
+        ] {
+            assert_eq!(format_ms(us), ms);
+            assert_eq!(parse_ms(ms).unwrap(), us);
+            let step = MacroStep {
+                at_us: us,
+                action: StepAction::DelayUs(937_576),
+            };
+            let form = StepForm::new(0, step.clone());
+            assert_eq!(form.at, ms);
+            assert_eq!(form.duration, "937.576");
+            assert_eq!(form.step().unwrap(), step);
+        }
+        for bad in [
+            "",
+            "-1",
+            "+1",
+            "1e3",
+            "NaN",
+            "inf",
+            " 1",
+            "1 ",
+            "1.",
+            ".1",
+            "1.0001",
+            "1.2.3",
+            "86400000.001",
+            "18446744073709551615",
+        ] {
+            assert!(parse_ms(bad).is_err(), "accepted {bad}");
+        }
+        assert_eq!(action_label(&StepAction::DelayUs(120_000)).1, "Wait 120 ms");
+        assert_eq!(
+            action_label(&StepAction::DelayUs(937_576)).1,
+            "Wait 937.576 ms"
+        );
     }
 }
 #[derive(Default)]
@@ -115,6 +164,37 @@ impl KeySource {
         Ok(key)
     }
 }
+// Keep the handoff's millisecond fields while retaining exact integer microseconds.
+fn format_ms(us: u64) -> String {
+    let whole = us / 1000;
+    if us.is_multiple_of(1000) {
+        return whole.to_string();
+    }
+    let fraction = format!("{:03}", us % 1000);
+    format!("{whole}.{}", fraction.trim_end_matches('0'))
+}
+fn parse_ms(text: &str) -> Result<u64, String> {
+    let (whole, fraction) = text
+        .split_once('.')
+        .map_or((text, None), |(a, b)| (a, Some(b)));
+    let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+    let error =
+        || "Enter milliseconds with at most three decimal places (maximum 24 hours)".to_owned();
+    if !digits(whole) || fraction.is_some_and(|s| !digits(s) || s.len() > 3) {
+        return Err(error());
+    }
+    let whole: u64 = whole.parse().map_err(|_| error())?;
+    let fraction = fraction
+        .map_or(Ok(0), |s| {
+            s.parse::<u64>().map(|n| n * 10u64.pow(3 - s.len() as u32))
+        })
+        .map_err(|_| error())?;
+    whole
+        .checked_mul(1000)
+        .and_then(|n| n.checked_add(fraction))
+        .filter(|n| *n <= MAX_DURATION_US)
+        .ok_or_else(error)
+}
 impl StepForm {
     pub fn new(index: usize, step: MacroStep) -> Self {
         let (kind, code, button, duration) = match step.action {
@@ -122,38 +202,31 @@ impl StepForm {
             StepAction::KeyUp(k) => (StepKind::KeyUp, Some(k), MouseAction::LeftClick, 0),
             StepAction::MouseDown(b) => (StepKind::MouseDown, None, b, 0),
             StepAction::MouseUp(b) => (StepKind::MouseUp, None, b, 0),
-            StepAction::Delay(ms) => (StepKind::Delay, None, MouseAction::LeftClick, ms),
+            StepAction::DelayUs(us) => (StepKind::Delay, None, MouseAction::LeftClick, us),
         };
         let (key_source, code) = code
             .map(KeySource::split)
             .unwrap_or((KeySource::DesktopPhysical, String::new()));
         Self {
             index,
-            at: step.at_ms.to_string(),
+            at: format_ms(step.at_us),
             code,
             key_source,
-            duration: duration.to_string(),
+            duration: format_ms(duration),
             kind,
             button,
         }
     }
     fn step(&self) -> Result<MacroStep, String> {
-        let at_ms = self
-            .at
-            .parse()
-            .map_err(|_| "Enter a timestamp in milliseconds")?;
+        let at_us = parse_ms(&self.at)?;
         let action = match self.kind {
             StepKind::KeyDown => StepAction::KeyDown(self.key_source.key(&self.code)?),
             StepKind::KeyUp => StepAction::KeyUp(self.key_source.key(&self.code)?),
             StepKind::MouseDown => StepAction::MouseDown(self.button),
             StepKind::MouseUp => StepAction::MouseUp(self.button),
-            StepKind::Delay => StepAction::Delay(
-                self.duration
-                    .parse()
-                    .map_err(|_| "Enter a delay in milliseconds")?,
-            ),
+            StepKind::Delay => StepAction::DelayUs(parse_ms(&self.duration)?),
         };
-        Ok(MacroStep { at_ms, action })
+        Ok(MacroStep { at_us, action })
     }
 }
 #[derive(Clone)]
@@ -382,9 +455,9 @@ pub fn show(
         &editor.draft.as_ref().expect("draft exists").edited.steps
     };
     let duration = steps.last().map_or(0, |step| {
-        step.at_ms
-            + if let StepAction::Delay(ms) = step.action {
-                ms
+        step.at_us
+            + if let StepAction::DelayUs(us) = step.action {
+                us
             } else {
                 0
             }
@@ -392,11 +465,11 @@ pub fn show(
     let badge = if recording {
         format!(
             "Recording · {:02}:{:02}",
-            (editor.now - editor.recording_started) / 60000,
-            (editor.now - editor.recording_started) / 1000 % 60
+            editor.now_us.saturating_sub(editor.recording_started_us) / 60_000_000,
+            editor.now_us.saturating_sub(editor.recording_started_us) / 1_000_000 % 60
         )
     } else {
-        format!("{} steps · {duration} ms", steps.len())
+        format!("{} steps · {} ms", steps.len(), format_ms(duration))
     };
     w::badge_at(
         ui,
@@ -663,7 +736,7 @@ fn action_label(action: &StepAction) -> (&'static str, String) {
         StepAction::KeyUp(k) => ("Key up", macro_key_label(k)),
         StepAction::MouseDown(b) => ("Mouse down", format!("{b:?}")),
         StepAction::MouseUp(b) => ("Mouse up", format!("{b:?}")),
-        StepAction::Delay(ms) => ("Delay", format!("Wait {ms} ms")),
+        StepAction::DelayUs(us) => ("Delay", format!("Wait {} ms", format_ms(*us))),
     }
 }
 fn macro_key_label(key: &MacroKey) -> String {

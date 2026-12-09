@@ -38,13 +38,14 @@ enum RecordingOrigin {
     NewMacro(Option<MacroDraft>),
 }
 #[derive(Default)]
+/// All clock fields and method clock arguments are monotonic microseconds.
 pub struct MacroEditor {
     pub selected: Option<ProfileId>,
     pub draft: Option<MacroDraft>,
     pub error: Option<String>,
     pub output: DemoOutput,
-    pub recording_started: u64,
-    pub now: u64,
+    pub recording_started_us: u64,
+    pub now_us: u64,
     recording: Option<Recording>,
     player: Option<Player>,
 }
@@ -96,7 +97,7 @@ impl MacroEditor {
     pub fn new_macro(
         &mut self,
         workspace: &Workspace,
-        now: u64,
+        now_us: u64,
         record: bool,
     ) -> Result<(), String> {
         self.can_select()?;
@@ -126,7 +127,7 @@ impl MacroEditor {
         });
         self.error = None;
         if record {
-            self.record(now)?;
+            self.record(now_us)?;
             if let Some(recording) = &mut self.recording {
                 recording.origin = RecordingOrigin::NewMacro(previous_draft);
             }
@@ -148,7 +149,7 @@ impl MacroEditor {
         }
         Ok(())
     }
-    pub fn record(&mut self, now: u64) -> Result<(), String> {
+    pub fn record(&mut self, now_us: u64) -> Result<(), String> {
         if self.recording() || self.testing() {
             return Err("A macro operation is already in progress".into());
         }
@@ -160,18 +161,18 @@ impl MacroEditor {
             .steps
             .clone();
         self.recording = Some(Recording {
-            recorder: Recorder::new(now),
+            recorder: Recorder::new(now_us),
             origin: RecordingOrigin::Steps(previous),
             modifiers: Modifiers::NONE,
         });
-        self.recording_started = now;
-        self.now = now;
+        self.recording_started_us = now_us;
+        self.now_us = now_us;
         self.error = None;
         Ok(())
     }
-    pub fn stop_recording(&mut self, now: u64) -> Result<(), String> {
+    pub fn stop_recording(&mut self, now_us: u64) -> Result<(), String> {
         if let Some(r) = &mut self.recording {
-            let steps = r.recorder.finish(now)?;
+            let steps = r.recorder.finish(now_us)?;
             self.draft
                 .as_mut()
                 .ok_or("Recording has no macro draft")?
@@ -223,7 +224,7 @@ impl MacroEditor {
         draft.edited.steps.remove(index);
         Ok(())
     }
-    pub fn test_once(&mut self, now: u64) -> Result<(), String> {
+    pub fn test_once(&mut self, now_us: u64) -> Result<(), String> {
         if self.recording() || self.testing() {
             return Err("A macro operation is already in progress".into());
         }
@@ -235,15 +236,15 @@ impl MacroEditor {
             .clone();
         program.run = RunMode::Once;
         let mut player = Player::new(program)?;
-        player.trigger(true, now, &mut self.output)?;
+        player.trigger(true, now_us, &mut self.output)?;
         self.output = DemoOutput::default();
         self.player = Some(player);
         self.error = None;
         Ok(())
     }
-    pub fn poll_test(&mut self, now: u64) -> Result<(), String> {
+    pub fn poll_test(&mut self, now_us: u64) -> Result<(), String> {
         if let Some(player) = &mut self.player {
-            player.poll(now, &mut self.output)?;
+            player.poll(now_us, &mut self.output)?;
         }
         Ok(())
     }
@@ -259,12 +260,15 @@ impl MacroEditor {
         &mut self,
         events: &[Event],
         modifiers: Modifiers,
-        now: u64,
+        now_us: u64,
         focused: bool,
         controls_focused: bool,
         region: Rect,
     ) -> Result<(), String> {
-        self.now = now;
+        if now_us < self.now_us {
+            return Err("Macro frame time moved backwards".into());
+        }
+        self.now_us = now_us;
         if let Some(lost) = events
             .iter()
             .position(|event| matches!(event, Event::WindowFocused(false)))
@@ -286,23 +290,23 @@ impl MacroEditor {
                 self.capture(
                     before,
                     before_modifiers,
-                    now,
+                    now_us,
                     true,
                     controls_focused,
                     region,
                 )?;
             }
-            self.stop_recording(now)?;
+            self.stop_recording(now_us)?;
             self.stop_test()?;
             return Ok(());
         }
         if !focused {
-            self.stop_recording(now)?;
+            self.stop_recording(now_us)?;
             self.stop_test()?;
             return Ok(());
         }
         let Some(recording) = &mut self.recording else {
-            return self.poll_test(now);
+            return self.poll_test(now_us);
         };
         if controls_focused {
             return Ok(());
@@ -355,14 +359,14 @@ impl MacroEditor {
                 }
                 _ => continue,
             };
-            reconcile(recording, mods, now)?;
-            recording.recorder.push(action, now)?;
+            reconcile(recording, mods, now_us)?;
+            recording.recorder.push(action, now_us)?;
         }
-        reconcile(recording, modifiers, now)?;
+        reconcile(recording, modifiers, now_us)?;
         Ok(())
     }
 }
-fn reconcile(recording: &mut Recording, mods: Modifiers, now: u64) -> Result<(), String> {
+fn reconcile(recording: &mut Recording, mods: Modifiers, now_us: u64) -> Result<(), String> {
     for (before, after, code) in [
         (
             recording.modifiers.ctrl,
@@ -392,7 +396,7 @@ fn reconcile(recording: &mut Recording, mods: Modifiers, now: u64) -> Result<(),
                 } else {
                     StepAction::KeyUp(razinux_core::workspace::MacroKey::DesktopModifier(code))
                 },
-                now,
+                now_us,
             )?;
         }
     }

@@ -97,7 +97,7 @@ pub(super) fn show(
                                 id.with("value"),
                                 input_pos,
                                 &value,
-                                if matches!(step.action, StepAction::Delay(_)) {
+                                if matches!(step.action, StepAction::DelayUs(_)) {
                                     FontRole::Body
                                 } else {
                                     FontRole::Mono
@@ -105,7 +105,7 @@ pub(super) fn show(
                                 theme::MUTED,
                             );
                         }
-                        let text = format!("{} ms", step.at_ms);
+                        let text = format!("{} ms", format_ms(step.at_us));
                         let g = w::galley(ui, &text, FontRole::Mono, theme::MUTED);
                         w::accessible_galley(
                             ui,
@@ -202,9 +202,9 @@ pub(super) fn show(
         .clicked()
         {
             let at = steps.last().map_or(0, |s| {
-                s.at_ms
-                    + if let StepAction::Delay(ms) = s.action {
-                        ms
+                s.at_us
+                    + if let StepAction::DelayUs(us) = s.action {
+                        us
                     } else {
                         0
                     }
@@ -212,7 +212,7 @@ pub(super) fn show(
             state.dialog = Some(Dialog::Step(StepForm::new(
                 steps.len(),
                 MacroStep {
-                    at_ms: at,
+                    at_us: at,
                     action: StepAction::KeyDown(MacroKey::DesktopPhysical(String::new())),
                 },
             )));

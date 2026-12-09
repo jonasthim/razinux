@@ -803,29 +803,29 @@ fn sample_profiles(entries: &[Entry]) -> Vec<SavedProfile> {
 fn sample_macros() -> Vec<Macro> {
     let quick = vec![
         MacroStep {
-            at_ms: 0,
+            at_us: 0,
             action: StepAction::KeyDown(crate::workspace::MacroKey::DesktopPhysical("KeyB".into())),
         },
         MacroStep {
-            at_ms: 40,
+            at_us: 40_000,
             action: StepAction::KeyUp(crate::workspace::MacroKey::DesktopPhysical("KeyB".into())),
         },
         MacroStep {
-            at_ms: 40,
-            action: StepAction::Delay(120),
+            at_us: 40_000,
+            action: StepAction::DelayUs(120_000),
         },
         MacroStep {
-            at_ms: 160,
+            at_us: 160_000,
             action: StepAction::KeyDown(crate::workspace::MacroKey::DesktopPhysical(
                 "Digit4".into(),
             )),
         },
         MacroStep {
-            at_ms: 200,
+            at_us: 200_000,
             action: StepAction::KeyUp(crate::workspace::MacroKey::DesktopPhysical("Digit4".into())),
         },
         MacroStep {
-            at_ms: 260,
+            at_us: 260_000,
             action: StepAction::KeyDown(crate::workspace::MacroKey::DesktopPhysical(
                 "Digit2".into(),
             )),
@@ -838,20 +838,20 @@ fn sample_macros() -> Vec<Macro> {
             "Screenshot region",
             vec![
                 MacroStep {
-                    at_ms: 0,
+                    at_us: 0,
                     action: StepAction::KeyDown(crate::workspace::MacroKey::DesktopPhysical(
                         "PrintScreen".into(),
                     )),
                 },
                 MacroStep {
-                    at_ms: 40,
+                    at_us: 40_000,
                     action: StepAction::KeyUp(crate::workspace::MacroKey::DesktopPhysical(
                         "PrintScreen".into(),
                     )),
                 },
                 MacroStep {
-                    at_ms: 80,
-                    action: StepAction::Delay(40),
+                    at_us: 80_000,
+                    action: StepAction::DelayUs(40_000),
                 },
             ],
         ),
