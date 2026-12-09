@@ -32,8 +32,12 @@ Release review gates include read-only pacman metadata/install-script validation
 
 This preview adds the mouse, keyboard and headset demonstration pages, including draft/preview/offline behaviour and explicit unmapped audio. It fixes shipped-window exit cleanup and all-key lighting accessibility state. Demonstration edits and saved-profile intent reset on exit; durable profiles/macros workflows remain in development. Alpha.1 stays available unchanged. Full target-desktop package installation, hardware controls and complete parity remain separate acceptance work.
 
-## Current source: workspace persistence
+## Profiles and macros candidate — 0.1.0-alpha.3
 
-The unreleased desktop saves workspace intent under `$XDG_STATE_HOME/razinux/workspace.sqlite3`, or `~/.local/state/razinux/workspace.sqlite3` when that variable is unset. It creates a private application directory and refuses symlinks or a directory with broader access. Saves run on a worker; draft acknowledgement and device application follow a successful transactional commit. Failed or stale writes preserve the existing document and pending edits. Unknown or unreadable schemas are reported and preserved without migration.
+The next candidate contains durable profile management, ordered app rules, bounded internal JSON transfer, macro editing and focused-window recording with demonstration playback. The fresh integration review accepted the eight reproduced corrections at `8ebe5ab4f98da14a971eaac92c8fe08458d2d1a6`. Formatting, strict Clippy, locked builds and 301 local tests passed at that checkpoint. Exact versioned-source CI, extracted-artifact acceptance and public-download verification remain release gates. This is not a published release or full compatibility.
+
+## Workspace persistence
+
+The development desktop saves workspace intent under `$XDG_STATE_HOME/razinux/workspace.sqlite3`, or `~/.local/state/razinux/workspace.sqlite3` when that variable is unset. It creates a private application directory and refuses symlinks or a directory with broader access. Saves run on a worker; draft acknowledgement and device application follow a successful transactional commit. Failed or stale writes preserve the existing document and pending edits. Unknown or unreadable schemas are reported and preserved without migration.
 
 The desktop completes pending storage on exit. A normal close request waits for the operation; a failed commit keeps the window open to show its error. Smoke mode and test fixtures use memory or isolated temporary directories. The GUI still controls demonstration devices; persistent intent does not establish hardware support. This source behaviour is newer than the immutable alpha.2 release, whose saved demonstration intent still resets on exit.

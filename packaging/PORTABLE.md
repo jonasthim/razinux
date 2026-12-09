@@ -1,6 +1,6 @@
-# Razinux foundation preview
+# Razinux profiles and macros preview
 
-This prerelease contains a Rust desktop demonstration and limited real device diagnostics. **Full Synapse compatibility is unfinished.** The GUI shows fictional sample devices. Device configuration pages and the resident daemon are still being built; the GUI does not write hardware settings.
+This prerelease contains a Rust desktop demonstration and limited real device diagnostics. **Full Synapse compatibility is unfinished.** The GUI shows fictional sample devices. Home, mouse, keyboard, headset, profile and macro workflows run against demonstration data; the GUI does not write hardware settings.
 
 ## Run
 
@@ -13,7 +13,7 @@ From the extracted portable archive:
 ./bin/razinux --help
 ```
 
-From a native package, launch `razinux-gui` from the application menu or terminal. Run it as your ordinary desktop user. The Home Tile/List choice is saved locally. Setup checks are explicitly demonstration results and do not inspect the host.
+From a native package, launch `razinux-gui` from the application menu or terminal. Run it as your ordinary desktop user. The Home Tile/List choice and explicitly saved profiles/macros persist locally. Saved workspace intent lives under `$XDG_STATE_HOME/razinux/workspace.sqlite3`, or `~/.local/state/razinux/workspace.sqlite3` when unset. Unknown or unreadable data is preserved with an explicit error. Setup checks are explicitly demonstration results and do not inspect the host.
 
 ## Install
 
@@ -33,7 +33,9 @@ It installs under `~/.local` and requests normal administrator authentication on
 
 The separate `naga-status` command sends getter requests on Naga Pro USB008f/0090 control interfaces. It requires device-node access and does not change settings, pair devices or update firmware. See [device access](docs/device-access.md) before using it.
 
-Mouse/keyboard/headset settings, profiles/macros workflows, host audio processing, integrations, onboard writes, firmware/pairing and complete device coverage are still in development. [The compatibility ledger](docs/parity.md) preserves the full target. Nothing in this preview establishes full hardware parity.
+The macro recorder captures input while this window is focused, using frame timing. Test displays a bounded demonstration trace. Global capture, system playback, resident switching, physical mouse/keyboard/headset settings, host audio processing, integrations, onboard writes, firmware/pairing and complete device coverage are still in development.
+
+Profile file browsing uses the XDG desktop FileChooser portal. A working `xdg-desktop-portal` with the desktop backend is needed; an absolute path can be entered directly when unavailable. Target-desktop chooser interaction still needs acceptance. [The compatibility ledger](docs/parity.md) preserves the full target. Nothing in this preview establishes full hardware parity.
 
 Before1.0, APIs and data formats may change without compatibility adapters. Unreadable user files must be preserved and errors explicit.
 

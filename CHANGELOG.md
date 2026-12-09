@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.3 — profiles and macros preview
+
+This prerelease adds durable saved intent, profile management and focused-window macro workflows against **labelled demonstration devices**. Test shows demonstration output; global recording, system input playback and physical settings writes remain unfinished. The limited Naga Pro getter diagnostic is unchanged.
 
 - Multi-device workspace validation, atomic profile/rule/macro edits, bounded profile import/export and transactional storage foundations. Saved device intent is now connected to a background workspace store in the shipped desktop.
 - Profile cards and first-profile workflow; create, rename, duplicate, activate and delete; ordered app rules and fallback editing; complete per-device application results. Slot contents remain unknown and physical writing remains unavailable.

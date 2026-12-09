@@ -156,6 +156,8 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
         "Mouse configuration demonstration",
         "Keyboard configuration demonstration",
         "Headset lighting and unmapped audio demonstration",
+        "Durable profiles, ordered app rules and internal JSON import/export",
+        "Focused-window macro recording, editing and demonstration playback",
     ] {
         assert!(
             implemented.iter().any(|entry| entry == workflow),
@@ -163,6 +165,13 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
         );
     }
     assert_eq!(manifest["hardware_settings_writes"], false);
+    for boundary in [
+        "global input capture",
+        "system input playback",
+        "resident daemon",
+    ] {
+        assert!(manifest["limitations"].as_str().unwrap().contains(boundary));
+    }
     assert!(
         manifest["limitations"]
             .as_str()
