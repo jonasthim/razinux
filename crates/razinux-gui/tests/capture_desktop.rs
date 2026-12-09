@@ -70,3 +70,30 @@ fn a_start_capture_action_enters_the_running_capture_in_one_step() {
     assert!(app.capture.active());
     assert_eq!(app.capture.snapshot().unwrap().device, HEADSET_ID);
 }
+
+#[test]
+fn normal_close_keeps_reports_due_since_the_last_regular_poll() {
+    let mut app = DesktopApp::demo();
+    app.begin_capture(HEADSET_ID, 0).unwrap();
+    app.poll_capture_tools(100);
+    assert_eq!(app.capture.snapshot().unwrap().reports.len(), 2);
+    app.started = std::time::Instant::now() - std::time::Duration::from_millis(700);
+    assert!(app.guard_capture_close());
+    assert!(!app.capture.active());
+    assert_eq!(app.capture.document().unwrap().capture.reports.len(), 10);
+    assert!(app.capture.has_unsaved());
+    assert!(app.capture_pages.dialog.is_some());
+}
+
+#[test]
+fn navigation_keeps_reports_due_since_the_last_regular_poll() {
+    let mut app = DesktopApp::demo();
+    app.begin_capture(HEADSET_ID, 0).unwrap();
+    app.poll_capture_tools(100);
+    app.started = std::time::Instant::now() - std::time::Duration::from_millis(700);
+    app.navigate(Route::Page(RailPage::Devices));
+    assert_eq!(app.route, Route::Page(RailPage::Devices));
+    assert!(!app.capture.active());
+    assert_eq!(app.capture.document().unwrap().capture.reports.len(), 10);
+    assert!(app.capture.has_unsaved());
+}

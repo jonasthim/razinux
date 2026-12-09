@@ -152,3 +152,54 @@ fn invalid_backend_identity_retains_a_failed_cleanup_lease_until_it_is_released(
     assert!(!c.active());
     assert!(c.document().is_none());
 }
+
+#[test]
+fn final_poll_failure_preserves_valid_reports_and_failed_cleanup_ownership() {
+    for fail_stop in [false, true] {
+        let mut b = StopFailure {
+            inner: MockBackend::new(),
+            fail: fail_stop,
+            bad_start: false,
+        };
+        let mut c = CaptureControl::default();
+        c.start(&mut b, HEADSET_ID, 0).unwrap();
+        c.poll(&mut b, 100).unwrap();
+        let before = c.snapshot().unwrap().clone();
+        b.inner.set_connected(HEADSET_ID, false).unwrap();
+        assert!(c.stop_at(&mut b, 700).is_err());
+        assert_eq!(c.active(), fail_stop);
+        assert!(c.error.as_ref().unwrap().contains("not connected"));
+        if fail_stop {
+            assert!(c.stopping());
+            b.fail = false;
+            c.stop_at(&mut b, 900).unwrap();
+        }
+        assert!(!c.active());
+        assert_eq!(c.document().unwrap().capture, before);
+        assert!(c.has_unsaved());
+        assert!(c.error.as_ref().unwrap().contains("not connected"));
+    }
+}
+
+#[test]
+fn a_failed_final_stop_retries_cleanup_without_polling_the_capture_again() {
+    let mut b = StopFailure {
+        inner: MockBackend::new(),
+        fail: true,
+        bad_start: false,
+    };
+    let mut c = CaptureControl::default();
+    c.start(&mut b, HEADSET_ID, 0).unwrap();
+    c.poll(&mut b, 100).unwrap();
+    assert!(c.stop_at(&mut b, 700).is_err());
+    assert_eq!(c.snapshot().unwrap().reports.len(), 10);
+    assert!(c.active());
+    assert!(c.stopping());
+    b.fail = false;
+    // Disconnect would fail a new read: a pending stop must only retry cleanup.
+    b.inner.set_connected(HEADSET_ID, false).unwrap();
+    c.stop_at(&mut b, 900).unwrap();
+    assert!(!c.active());
+    assert_eq!(c.document().unwrap().capture.reports.len(), 10);
+    assert!(c.error.is_none());
+}

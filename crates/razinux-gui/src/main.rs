@@ -585,3 +585,22 @@ mod persistence_tests {
         eframe::App::on_exit(&mut c, None);
     }
 }
+
+#[cfg(test)]
+mod capture_close_tail_regression {
+    use super::*;
+    use razinux_core::mock::HEADSET_ID;
+    #[test]
+    fn shipped_close_guard_polls_the_tail_before_the_next_ui_frame() {
+        let mut window = Desktop::new(true, Ok(std::env::temp_dir()));
+        window.app.begin_capture(HEADSET_ID, 0).unwrap();
+        window.app.poll_capture_tools(100);
+        window.app.started = Instant::now() - Duration::from_millis(700);
+        assert!(window.defer_close(true));
+        assert_eq!(
+            window.app.capture.document().unwrap().capture.reports.len(),
+            10
+        );
+        assert!(window.app.capture.has_unsaved());
+    }
+}

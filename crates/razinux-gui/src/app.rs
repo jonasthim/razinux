@@ -175,7 +175,13 @@ impl DesktopApp {
         if self.capture.active()
             && route != self.route
             && !matches!(route,Route::Capture(id) if self.capture.snapshot().is_some_and(|c|c.device==id))
-            && self.capture.stop(self.backend.as_mut()).is_err()
+            && self
+                .capture
+                .stop_at(
+                    self.backend.as_mut(),
+                    self.started.elapsed().as_millis() as u64,
+                )
+                .is_err()
         {
             return;
         }
@@ -856,7 +862,10 @@ impl eframe::App for DesktopApp {
             eprintln!("Macro cleanup on exit: {error}");
         }
         if self.capture.active() {
-            let _ = self.capture.stop(self.backend.as_mut());
+            let _ = self.capture.stop_at(
+                self.backend.as_mut(),
+                self.started.elapsed().as_millis() as u64,
+            );
         }
         self.finish_capture_files();
         if let Some(error) = &self.capture_pages.error {

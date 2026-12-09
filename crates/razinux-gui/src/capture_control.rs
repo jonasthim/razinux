@@ -208,6 +208,16 @@ impl CaptureControl {
         self.error = result.as_ref().err().cloned();
         result
     }
+    /// Poll one bounded final batch before keeping a capture. Pending cleanup
+    /// is retried without another read; poll failures retain valid observations.
+    pub fn stop_at(&mut self, backend: &mut dyn DeviceBackend, now_ms: u64) -> Result<(), String> {
+        self.poll(backend, now_ms)?;
+        if self.active() {
+            self.stop(backend)
+        } else {
+            Ok(())
+        }
+    }
     pub fn stop(&mut self, backend: &mut dyn DeviceBackend) -> Result<(), String> {
         let r = self.running.as_mut().ok_or("No capture is active")?;
         if r.finish.is_none() {

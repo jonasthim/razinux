@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Backend support catalogue with type/name filters, accessible navigation and explicit sample provenance. It lists actual backend metadata independently of connected devices; it does not establish physical support.
-- Bounded local capture models and backend operation identities, with validation, stop/cancel and stale/disconnect handling tested against authored demonstration traffic. Capture now has a native page, explicit marks, cancellation and local JSON export. Normal close protects unsaved reports and waits for an authorised export; failures preserve collected data and existing files. Real-device capture remains in progress. No hardware write was added.
+- Bounded local capture models and backend operation identities, with validation, stop/cancel and stale/disconnect handling tested against authored demonstration traffic. Capture now has a native page, explicit marks, cancellation and local JSON export. Explicit stop, navigation and normal close collect one bounded final batch before retaining reports. Normal close protects unsaved reports and waits for an authorised export; failures preserve collected data and existing files. Real-device capture remains in progress. No hardware write was added.
 
 - Native Settings page with working local accent preferences, saved app-switching intent, clearly labelled sample diagnostics and retained-capture controls. Startup, tray and restart stay disabled until implemented. The actual desktop save/restore path preserves unknown accent values until an explicit choice; theme changes do not modify device lighting. Durable preference saving/reopening, failed saves and assistive accent selection are tested.
 

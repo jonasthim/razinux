@@ -176,10 +176,7 @@ impl DesktopApp {
     }
     pub fn stop_capture_and_export(&mut self, now_ms: u64) {
         self.capture_pages.after_stop = Some(AfterStop::Export);
-        let _ = self.capture.poll(self.backend.as_mut(), now_ms);
-        if self.capture.active() {
-            let _ = self.capture.stop(self.backend.as_mut());
-        }
+        let _ = self.capture.stop_at(self.backend.as_mut(), now_ms);
         self.resolve_capture_stop();
     }
     pub fn cancel_capture(&mut self) {
@@ -234,7 +231,8 @@ impl DesktopApp {
         }
         if self.capture.active() {
             self.capture_pages.after_stop = Some(AfterStop::Export);
-            let _ = self.capture.stop(self.backend.as_mut());
+            let now = self.started.elapsed().as_millis() as u64;
+            let _ = self.capture.stop_at(self.backend.as_mut(), now);
             self.resolve_capture_stop();
         }
         if self.capture.active() || self.capture.has_unsaved() {
