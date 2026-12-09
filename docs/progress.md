@@ -74,6 +74,17 @@ and software fixtures establish contracts; they do not prove physical support.
 
 ## Acceptance still open
 
+Static macro research now distinguishes Windows virtual keys, scan codes,
+extension flags and editor/native timing projections. Its complete source
+hash/range index is retained, with partial REA coverage stated explicitly.
+[Macro contracts](research/macro-execution-boundaries.md)
+
+A separate ordinary-user Rust writer delivered actual key/button/movement/wheel
+events inside a private Linux kernel guest. An abrupt writer exit while holding
+inputs was followed by kernel release events and device removal in that guest.
+This establishes a bounded OS observation, not application system playback or
+vendor stop semantics. [Kernel evidence](research/linux-input-kernel.md)
+
 Hosted CI found that the private file-chooser cancellation test could cancel
 before its D-Bus fixture had registered a request. The regression now waits for
 request registration and deliberately delays fixture setup beyond the old timer.
