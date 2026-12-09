@@ -67,8 +67,9 @@ counts, or establish cancellation of an admitted macro.
 A bounded REA/Ghidra pass recovered twelve procedures around `isMappingEnabled`,
 enable/disable task submission and callback adaptation. The getter reads bit 0
 of one process-local module byte. Enable/disable require a worker and device
-manager before dispatching virtual manager methods. Their downstream effects
-and success ordering remain unresolved. External callback delivery also has a
+manager before dispatching virtual manager methods. A [subsequent static pass](native-input-enable-disable.md)
+recovered the USB input-interface task scheduling and manager event signalling;
+completed cancellation, key release and successful output remain unresolved. External callback delivery also has a
 separate module gate; a missing callback cannot identify the failed stage alone.
 
 After the activation attempt and probe cleanup, a read-only observation matched

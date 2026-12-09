@@ -27,6 +27,22 @@ registry entry is published. [Release evidence](releases.md#published-installer-
 
 ## Recent implementation and remaining work
 
+After alpha.8, the Rust Linux capture transport matched an independent C observer
+on the same guest virtual input: all43 normal events/19 frames and their exact
+monotonic timestamps, plus the held-input prefix in a separate abrupt-exit run.
+The actual reader checked its read-only/nonblocking/close-on-exec descriptor,
+rejected a wrong input ID and detected normal device removal. The first attempt
+exposed EVIOCGKEY queue flushing; snapshots now use an independent client, with
+the unchanged event sequence passing. No host input was captured. After one review/correction pass, all525 workspace
+tests, formatting, strict Clippy and the locked build passed. GUI/global
+recording and resident playback remain unconnected.
+[Capture evidence](research/linux-input-capture.md)
+
+REA recovered the USB input-interface enable/disable scheduling and manager
+event signalling in eight more native functions. These calls touch execution
+state; their acknowledgements do not establish completed cancellation or release.
+[Recovered boundary](research/native-input-enable-disable.md)
+
 Alpha.8 ships standalone portable authenticated access setup without a native
 Razinux package prerequisite. Cancellation preserves the existing user install.
 It also includes fresh-file AppImage input-download retries with unchanged pins,

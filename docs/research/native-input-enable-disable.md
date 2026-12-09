@@ -1,0 +1,44 @@
+# Native input enable/disable scheduling
+
+A bounded REA6.7.0/Ghidra12.1.4 pass traced eight additional functions in
+mapping_engine.dll1.3.17.2, SHA-256
+`c64e539437b50da2b1f2e4155d8cbb0fb1c3e1ebaad894caf509bad97e9857f9`.
+These are static recovered facts; no enable/disable export was invoked.
+
+The concrete USB input interface is at object+0x88, with vtable RVA0x2e8e18.
+Its disable/enable slots resolve to RVA0x6a490/0x6aa10, shared with the input
+base class. They conditionally enqueue a common task with Boolean0/1 and labels
+NotifyActiveMappingDisabled/Enabled. The shared task locks and traverses stored
+state, reaches execution helper0x794e8 and removes gathered lookup entries.
+The helper's action semantics and predicate meanings remain unrecovered.
+
+The manager's OnDisableActiveMapping task0x57090 visits stored objects and invokes
+a helper that polls a Windows handle with timeout zero. If it is not signalled,
+another helper calls SetEvent on two handles. It does not distinguish timeout
+from wait failure, check SetEvent results or wait for completed cancellation.
+Its final bookkeeping path updates execution counts and may enqueue an execution
+completion callback. These observations identify signalling and queued work;
+they do not prove a macro stopped or keys/buttons were released.
+
+The preceding manager pass showed the process flag changes before child helpers;
+the public callback follows those scheduling helpers. Neither the flag nor an
+acknowledgement certifies completion of the queued device or manager tasks.
+Runtime ordering between those tasks is unmeasured. USB inheritance does not
+establish the concrete tables of BLE, external or OS-hooking classes.
+
+Canonical evidence includes:
+
+- Disable: `ev_ccb4309c5172551a2e5a67793244c1fb52f25dd5f121cf17b7264adf4b39e432`.
+- Enable: `ev_1e6f52e65af2c9982cec4d19338b612c306f32d6bcf41ce707612d1209ccd3ec`.
+- Shared task: `ev_d0bd008dabbf19a6eb7721496c29277959b13299e3362376d18b244b47d0d6b6`.
+- Manager task: `ev_4c21ae76b8897deaf51d85bb2695bd3b2467ec1344df26cf5201d8b7eeb2f530`.
+
+Private session `native-decompilation/session-1796851009545` retains sixteen
+complete canonical records, constructor/table/RTTI bytes, all eight independently
+hashed inclusive function ranges and seven source-matched memory reads. The
+provider and owned decompilers closed. Vendor payloads and decompiler bodies
+remain private. Next recover execution/cancellation consumers and measure native
+output; do not model these exports as flag-only operations.
+
+See the [actual activation attempt](native-macro-playback-runtime.md) and
+[remaining compatibility work](../parity.md).

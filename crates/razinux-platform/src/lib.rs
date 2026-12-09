@@ -7,4 +7,5 @@ pub mod transport25;
 
 pub mod worker_parent;
 
+pub mod input_capture;
 pub mod input_output;

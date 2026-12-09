@@ -70,9 +70,9 @@ gate tests pass. No second review or reference parity acceptance is implied.
 | Normal structured observation | `bce609159b6a7df6f44ffffb4e7e5dce749ec48c84688b4798994e829123f21c` |
 | Held-input writer-exit observation | `59d233c739f47e410cb6fa6a239bc86511ecb1c38d0f70607c46892651ade546` |
 
-Next implement a bounded, ordinary-user Rust output adapter behind the resident
-service, preserving Linux code identity, sync frames and owned releases. Validate
-that actual adapter in the isolated kernel before exposing system playback.
+The subsequent [Rust output adapter](linux-output-adapter.md) and
+[Rust capture transport](linux-input-capture.md) now have separate actual guest
+acceptance. Resident integration remains required before system playback.
 Reference event identities and timing have a separate
 [recovered macro contract](macro-execution-boundaries.md); Windows scan codes and
 flags must not be sent directly to evdev. Direct reference output and target

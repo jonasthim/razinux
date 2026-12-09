@@ -8,6 +8,7 @@ description = "Native operating-system integration for Razinux"
 
 [dependencies]
 evdev = { version = "=0.13.2", default-features = false }
+input-linux = { version = "=0.7.1", default-features = false }
 hidapi = { version = "2.6.7", default-features = false, features = ["linux-native-basic-udev"] }
 nix = { version = "0.30.1", default-features = false, features = ["fs", "user", "process", "signal"] }
 razinux-protocol = { path = "../razinux-protocol" }
