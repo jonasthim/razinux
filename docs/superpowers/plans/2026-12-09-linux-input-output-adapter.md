@@ -99,31 +99,31 @@ record its pinned subjects and exact limits. No live GUI/service activation yet.
   Normal release sends owned ups in bounded frames, then Drop closes even on
   error. Device retirement is not an OS/compositor release acknowledgement.
 
-- [ ] Inspect installed Linux headers and the retained guest interfaces before
+- [x] Inspect installed Linux headers and the retained guest interfaces before
   expected-event fixtures: EV_KEY/EV_REL/SYN_REPORT, KEY_MAX, ordinary/extended
   Enter, mouse button and wheel codes. Inspect the downloaded evdev source/API
   and dependency licence texts; say why the new dependency is needed.
-- [ ] RED: inert-sink tests for complete preflight atomicity, unknown capabilities,
+- [x] RED: inert-sink tests for complete preflight atomicity, unknown capabilities,
   duplicate/unowned edges, frame bound, separate Enter ownership, relative signed
   values and synchronization shape. Failure injection after earlier successful
   downs must retire once, preserve the original error and forbid replay. Drop/
   release tests check exact owned ups, bounded cleanup and closing on failure.
-- [ ] GREEN: implement the typed private session and real safe writer. Do not call
+- [x] GREEN: implement the typed private session and real safe writer. Do not call
   native construction from host tests. Do not map the existing string-key demo
   engine into this API by guessing a physical layout.
-- [ ] Run fmt, strict locked workspace Clippy and tests; keep the Linux root refusal
+- [x] Run fmt, strict locked workspace Clippy and tests; keep the Linux root refusal
   and no-unsafe policy. Confirm release notice collection accepts new dependencies.
-- [ ] Build an owned guest executable against this real adapter. Its host refusal
+- [x] Build an owned guest executable against this real adapter. Its host refusal
   guard checks a unique kernel command-line token before constructing output;
   the guest bootstrap preserves the existing pre-privilege token/PID1 checks.
   Use generic Ubuntu runtime libraries if the host GNU libc requires unsupported
   CPU instructions; do not reuse the rejected static GNU result.
-- [ ] Boot a new isolated TCG guest with copied kernel/initrd, no network, disk,
+- [x] Boot a new isolated TCG guest with copied kernel/initrd, no network, disk,
   shared filesystems or host device passthrough. Collector readiness must precede
   output. Record actual UID, adapter build/input hashes, capabilities, event ABI,
   ordered events and terminal states. Exercise distinct Enter codes, button edges,
   relative X/Y and vertical/horizontal wheel; validate against independent reads.
-- [ ] Exercise normal owned release and a separate abrupt writer exit while held.
+- [x] Exercise normal owned release and a separate abrupt writer exit while held.
   Retain exactly observed cleanup/disconnection ordering; do not widen one kernel
   result into all failure/compositor guarantees. Reconcile/reap owned QEMU PIDs.
 - [ ] Update input research, progress/parity and the plan with exact evidence;

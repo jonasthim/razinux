@@ -112,10 +112,15 @@ Files: `crates/razinux-setup/src/authentication.rs`, setup tests,
   suite. In a disposable container, exercise the real portable setup binary with
   the fixed inert authenticator: cancellation, success, repeat, refresh failure,
   root-private staging and cleanup. Never change host permissions or devices.
-- [ ] Update README, installer/release/parity/progress docs to distinguish
+- [x] Update README, installer/release/parity/progress docs to distinguish
   unreleased source behavior from immutable alpha.7. Obtain one fresh review,
   resolve findings in one bounded pass and retain exact-source CI evidence.
 
 The glibc 2.39 baseline remains explicit. Logilux's 2.35 baseline needs an actual
 older-baseline build and acceptance; dependency declarations alone cannot lower
 it. AUR recipe availability does not establish a registry listing.
+
+P5 source acceptance: `e33333a` CI48351718756/job148473797733 completed
+successfully, including the actual extracted portable archive and all existing
+AppImage/Fedora checks. One independent review found no actionable issues.
+The standalone flow remains unreleased; alpha.7 is unchanged.

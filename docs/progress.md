@@ -28,11 +28,19 @@ Current source removes the portable installer's native-package prerequisite,
 matching Logilux's standalone setup flow. Portable, native and AppImage explicit
 setup now share the pinned running-helper stream and fixed authenticated access
 operation. The user installation is copied only after setup succeeds. All 492
-ordinary workspace tests, formatting and strict Clippy passed. A disposable
+ordinary workspace tests, formatting and strict Clippy passed at that packaging checkpoint. A disposable
 Ubuntu 24.04 source-installer check passed cancellation, success, repeat setup,
 refresh failure, root-private staging and cleanup with the real setup binary.
-This is unreleased; alpha.7 remains unchanged. Real desktop authentication and
+Exact-source CI 48351718756 at `e33333a` passed all archive, Fedora and Ubuntu package checks, including the actual portable archive. This is unreleased; alpha.7 remains unchanged. Real desktop authentication and
 live udev activation remain open. [Installer details](../packaging/README.md)
+
+The new Rust platform output adapter passed a real isolated-kernel observation
+as UID 1000: 43 normal events, including separate Enter keys, five mouse buttons,
+both wheel axes and explicit owned cleanup. Abrupt writer exit produced the
+observed kernel releases. Seven Rust tests and ten offline evidence tests
+cover validation, ownership, no replay after partial failure and cleanup. All 499
+workspace tests, formatting and strict Clippy passed. GUI/resident playback and
+vendor conformance remain open. [Adapter evidence](research/linux-output-adapter.md)
 
 Native physical identity/capabilities/settings, software input/remapping,
 remaining device families and full Synapse parity remain open. Real target
