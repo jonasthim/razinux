@@ -24,6 +24,16 @@ actual public source download passes makepkg checksum validation.
 
 ## Next development work
 
+Current source removes the portable installer's native-package prerequisite,
+matching Logilux's standalone setup flow. Portable, native and AppImage explicit
+setup now share the pinned running-helper stream and fixed authenticated access
+operation. The user installation is copied only after setup succeeds. All 492
+ordinary workspace tests, formatting and strict Clippy passed. A disposable
+Ubuntu 24.04 source-installer check passed cancellation, success, repeat setup,
+refresh failure, root-private staging and cleanup with the real setup binary.
+This is unreleased; alpha.7 remains unchanged. Real desktop authentication and
+live udev activation remain open. [Installer details](../packaging/README.md)
+
 Native physical identity/capabilities/settings, software input/remapping,
 remaining device families and full Synapse parity remain open. Real target
 desktop polkit-agent interaction, FUSE mounting and live udev activation need

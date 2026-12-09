@@ -67,11 +67,26 @@ skipped; GitHub releases and downloadable recipes continue to work. Real AUR
 publication remains unaccepted until the account and accepted stable release
 exist. This preparation does not establish Synapse parity or enable1.0.
 
-Device access is part of native system-package integration, with no root GUI or daemon. Existing OS permissions are reused when sufficient. Manual administrator rule installation is a development/repair fallback, not a mandatory normal-user onboarding step. Portable/user-local installs use a root-controlled native-package helper for system integration and diagnose its absence explicitly. Policies must cover the supported transports and whole device families rather than a single model.
+Device access is part of installer integration, with no root GUI or daemon.
+Existing OS permissions are reused when sufficient. Manual administrator rule
+installation is a development/repair fallback. Current source removes the
+portable installer's native-package prerequisite: explicit native, portable and
+AppImage setup uses the same pinned running-helper stream, private administrator
+staging and fixed operation. Native package hooks continue to install access
+directly. Published alpha.7 is unchanged and retains the earlier portable
+prerequisite. Policies must cover supported transports and whole device families
+rather than a single model.
 
 Maintainer requirement (2026-12-08): the installer must install the required device-access policy for Razinux. System packages perform this through their normal privileged installation step; portable/user-local installation must provide an explicit installer integration step when system policy is absent. Reuse an adequate installed policy and keep application processes unprivileged. Do not rely on an unrelated application having installed permission rules. Test policy files and installer actions against a staging root; do not mutate the development workstation's live permissions during automated tests.
 
-Installer implementation checkpoint: `razinux-setup` supplies fixed policy staging and administrator integration; `packaging/install.sh` stages the complete payload or performs a user installation using only a root-controlled native helper. Arch VCS metadata and Debian configure/remove hooks install and refresh access. Staged filesystem, CLI, override and package-hook tests do not alter host rules. Release artifact generation, extraction and staged installation are verified; full native package installation on target desktop sessions remains unverified. See `packaging/README.md`.
+Installer implementation checkpoint: `razinux-setup` supplies fixed policy staging
+and administrator integration; `packaging/install.sh` stages the complete payload
+or requests authenticated access setup before copying a user installation. Arch
+VCS metadata and Debian configure/remove hooks install and refresh access. Staged
+filesystem, CLI, override and package-hook tests do not alter host rules. Release
+artifact generation, extraction and staged installation are verified; full native
+package installation on target desktop sessions remains unverified. See
+`packaging/README.md`.
 
 The initial version is0.1.0-alpha.1, a foundation preview. `cargo run --locked --release -p razinux-dist` builds the locked release executables from a clean checkout and assembles Cargo-reported artifact paths; it accepts no external binary override. It validates executable versions and preserves existing output files. Portable contents are explicitly whitelisted; private analysis/vendor artifacts are excluded. Identical assembly inputs produce identical archives; this does not assert identical compiled binaries across different toolchains or OS packages. Dependency notices are collected offline from the resolved target crates and pinned upstream files, including font licences; missing texts or altered pins fail assembly. See [licence provenance](../packaging/licenses/README.md).
 

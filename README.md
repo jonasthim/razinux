@@ -52,9 +52,10 @@ Use `--appimage-extract-and-run` when FUSE mounting is unavailable; add
 
 To try an extracted archive, run `./bin/razinux-gui` from its root. To install it
 under `~/.local`, run `sh packaging/install.sh` as your ordinary desktop user.
-The portable installer requires the trusted `/usr/bin/razinux-setup` helper
-provided by a native Razinux package and requests administrator authentication
-to refresh device access. [Installer details](packaging/README.md)
+The published alpha.7 portable installer requires a native Razinux package first.
+Current source removes that prerequisite: its portable installer requests
+administrator authentication and sets up device access independently, using the
+same fixed setup operation as AppImage. [Installer details](packaging/README.md)
 
 ## Build and run the current source
 

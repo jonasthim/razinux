@@ -38,12 +38,11 @@ if [ "$staging" = true ]; then
     prefix="$destdir/usr"
 else
     desktop_entry=$("$binaries/razinux-setup" desktop-entry --prefix "$prefix")
-    # Never authenticate a helper from a user-writable installation prefix.
-    "$binaries/razinux-setup" system-helper || fail 'Install the native Razinux package with your system software installer first; it provides the trusted system device-access helper.'
-    [ -x /usr/bin/pkexec ] || fail 'A polkit authentication agent is required; use the native system package installer.'
+    # The helper pins its own running inode and streams it into administrator-
+    # private staging. It never authenticates a mutable user-prefix pathname.
     # Always refresh, including recovery from a previous incomplete udev refresh.
     echo 'Administrator authentication refreshes device access. The application stays unprivileged.'
-    /usr/bin/pkexec /usr/bin/razinux-setup install-access || fail 'Device-access installation did not complete. Rerun the installer to retry.'
+    "$binaries/razinux-setup" request-access || fail 'Device-access installation did not complete. Rerun the installer to retry.'
 fi
 install -d "$prefix/bin" "$prefix/share/applications" "$prefix/share/icons/hicolor/scalable/apps" "$prefix/share/licenses/razinux"
 for binary in razinux razinux-gui razinux-setup; do

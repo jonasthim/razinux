@@ -21,6 +21,8 @@ assert not Path('/run/udev/control').exists()
 image = Path(sys.argv[1]).resolve()
 fixture = Path(sys.argv[2]).resolve()
 reference = Path(sys.argv[3]).read_bytes()
+portable = sys.argv[4:] == ['--portable']
+assert len(sys.argv) == 4 or portable
 policy = Path('/etc/udev/rules.d/70-razinux.rules')
 assert not policy.exists()
 qa = pwd.getpwnam('qa')
@@ -34,8 +36,9 @@ with tempfile.TemporaryDirectory(prefix='razinux-admin-accept-') as name:
     environment = dict(os.environ, TMPDIR=str(cache), DBUS_SESSION_BUS_ADDRESS='unix:path=/no-test-session-bus')
 
     def request():
-        return subprocess.run(['/usr/sbin/runuser', '-u', 'qa', '--', str(image),
-                               '--appimage-extract-and-run', '--install-access'],
+        invocation = (['sh', str(image / 'packaging/install.sh'), '--prefix', str(cache / 'installed')]
+                      if portable else [str(image), '--appimage-extract-and-run', '--install-access'])
+        return subprocess.run(['/usr/sbin/runuser', '-u', 'qa', '--', *invocation],
                               env=environment, capture_output=True, text=True, timeout=30)
 
     # Cancellation must not install a rule or claim success.
@@ -45,6 +48,8 @@ with tempfile.TemporaryDirectory(prefix='razinux-admin-accept-') as name:
     cancelled = request()
     assert cancelled.returncode != 0 and not policy.exists(), cancelled.stderr
     assert 'did not complete' in cancelled.stderr
+    if portable:
+        assert not (cache / 'installed').exists(), 'cancelled setup changed the user installation'
 
     # The controlled successful path elevates only the exact fixed operation.
     shutil.copyfile(fixture, authenticator)
@@ -87,6 +92,13 @@ with tempfile.TemporaryDirectory(prefix='razinux-admin-accept-') as name:
         assert policy.stat().st_uid == 0 and policy.stat().st_mode & 0o777 == 0o644
         repeated = request()
         assert repeated.returncode == 0 and policy.read_bytes() == reference, repeated.stderr
+        if portable:
+            for binary in ('razinux', 'razinux-gui', 'razinux-setup'):
+                installed_binary = cache / 'installed/bin' / binary
+                assert installed_binary.read_bytes() == (image / 'bin' / binary).read_bytes()
+                assert installed_binary.stat().st_uid == qa.pw_uid
+            assert (cache / 'installed/share/licenses/razinux/LICENSE').is_file()
+            assert str(cache / 'installed/bin/razinux-gui') in (cache / 'installed/share/applications/razinux.desktop').read_text()
     finally:
         stop.set()
         thread.join(timeout=3)
@@ -109,4 +121,4 @@ with tempfile.TemporaryDirectory(prefix='razinux-admin-accept-') as name:
         assert 'udev refresh failed' in failed_refresh.stderr, failed_refresh.stderr
         assert policy.read_bytes() == reference
     control.unlink()
-print('Container-only AppImage installer cancellation, root-private helper staging, deferred activation, retry and cleanup passed')
+print(f'Container-only {"portable" if portable else "AppImage"} installer cancellation, root-private helper staging, deferred activation, retry and cleanup passed')

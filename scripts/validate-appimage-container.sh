@@ -22,6 +22,14 @@ printf 'AppImage acceptance image: %s\n' "$image"
     mapfile -t images < <(find /packages -maxdepth 1 -name "*.AppImage" -type f)
     test "${#images[@]}" = 1
     useradd -m qa
+    mapfile -t archives < <(find /packages -maxdepth 1 -name "razinux-*-x86_64-unknown-linux-gnu.tar.gz" -type f)
+    test "${#archives[@]}" = 1
+    mkdir /tmp/portable
+    tar -xzf "${archives[0]}" -C /tmp/portable
+    mapfile -t portable < <(find /tmp/portable -mindepth 1 -maxdepth 1 -type d)
+    test "${#portable[@]}" = 1
+    python3 /validation/validate-appimage-admin.py "${portable[0]}" /fixtures/appimage-authenticator /reference-rule --portable
+    rm /etc/udev/rules.d/70-razinux.rules
     python3 /validation/validate-appimage-admin.py "${images[0]}" /fixtures/appimage-authenticator /reference-rule
     /usr/sbin/runuser -u qa -- xvfb-run -a -s "-screen 0 1600x1000x24" env RAZINUX_ACCEPTANCE_XVFB=1 python3 /validation/validate-appimage-resident.py "${images[0]}"
 '

@@ -4,7 +4,16 @@ Razinux targets the full Razer device catalogue and feature set across device fa
 
 ## Normal installation
 
-Run Razinux as your ordinary desktop user. If Linux already grants access to a device, no additional permission setup is necessary. Native system packages must install the required device-access integration as part of normal installation. The native package installs and refreshes the access policy automatically. The portable installer uses the trusted setup helper installed by that package and requests normal administrator authentication; it never elevates the GUI or an executable from a user-writable prefix. Install the native package first when that helper is absent. Permission failures remain explicit.
+Run Razinux as your ordinary desktop user. If Linux already grants access to a
+device, no additional permission setup is necessary. Native packages install and
+refresh their access policy automatically. Current source also lets the portable
+installer request administrator authentication and install access independently,
+without a native-package prerequisite. It pins the running setup helper and
+streams that open file into administrator-owned staging for the fixed operation;
+it never reopens a user-prefix pathname as administrator or elevates the GUI.
+Cancellation leaves the application installation untouched, and permission or
+activation failures remain explicit. Published alpha.7 retains the earlier
+native-package prerequisite for portable installation.
 
 The AppImage offers explicit `--install-access` setup through administrator
 authentication. It pins the running setup executable, streams those same bytes

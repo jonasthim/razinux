@@ -190,7 +190,7 @@ fn policy_at(root: &OwnedFd, secure: bool) -> io::Result<bool> {
 pub fn access_installed() -> io::Result<bool> {
     policy_at(&root_fd()?, true)
 }
-/// Authentication may launch only this root-controlled, package-installed helper.
+/// Report whether the fixed native-package helper is root controlled.
 pub fn system_helper_installed() -> io::Result<bool> {
     let parent = directory(&root_fd()?, Path::new("usr/bin"), false, true)?;
     let fd = match openat(
@@ -310,6 +310,14 @@ mod tests {
     use super::*;
     use std::{fs, os::unix::fs::symlink};
     #[test]
+    fn portable_access_request_streams_the_running_helper_without_a_native_installation() {
+        use std::ffi::OsStr;
+        let command =
+            crate::authentication::administrator_command(Path::new("/usr/bin/pkexec")).unwrap();
+        assert_eq!(command.get_program(), OsStr::new("/usr/bin/pkexec"));
+        assert_eq!(command.get_args().next(), Some(OsStr::new("/bin/sh")));
+    }
+    #[test]
     fn elevation_stream_is_bound_to_the_running_helper_not_a_mutable_image_filename() {
         use std::{os::unix::fs::PermissionsExt, process::Stdio};
         let root = std::env::temp_dir().join(format!("rz-helper-identity-{}", std::process::id()));
@@ -317,7 +325,7 @@ mod tests {
         let fake = root.join("inert-authenticator");
         fs::write(&fake, "#!/bin/sh\n/usr/bin/cat > \"$CAPTURED_HELPER\"\n").unwrap();
         fs::set_permissions(&fake, fs::Permissions::from_mode(0o700)).unwrap();
-        let mut command = crate::authentication::image_command(&fake).unwrap();
+        let mut command = crate::authentication::administrator_command(&fake).unwrap();
         let digest = command
             .get_args()
             .last()
@@ -362,22 +370,10 @@ mod tests {
         fs::remove_dir_all(root).unwrap();
     }
     #[test]
-    fn appimage_authentication_extracts_privately_after_elevation_and_ignores_unrelated_images() {
-        use std::{ffi::OsStr, os::unix::fs::DirBuilderExt};
-        let path = std::env::temp_dir().join(format!("rz-appimage-auth-{}", std::process::id()));
-        fs::DirBuilder::new().mode(0o700).create(&path).unwrap();
-        let appdir = path.join("mount");
-        fs::create_dir_all(appdir.join("usr/bin")).unwrap();
-        let executable = appdir.join("usr/bin/razinux-setup");
-        fs::write(&executable, "unused").unwrap();
-        let image = path.join("saved image.AppImage");
-        fs::write(&image, "unused").unwrap();
-        let command = crate::authentication::administrator_command(
-            &executable,
-            Some(image.as_os_str()),
-            Some(appdir.as_os_str()),
-        )
-        .unwrap();
+    fn access_authentication_stages_privately_and_invokes_only_fixed_install_access() {
+        use std::ffi::OsStr;
+        let command =
+            crate::authentication::administrator_command(Path::new("/usr/bin/pkexec")).unwrap();
         assert_eq!(command.get_program(), OsStr::new("/usr/bin/pkexec"));
         let args: Vec<_> = command.get_args().collect();
         assert_eq!(args[0], OsStr::new("/bin/sh"));
@@ -401,28 +397,6 @@ mod tests {
                     .bytes()
                     .all(|b| b.is_ascii_hexdigit())
         );
-        let native = crate::authentication::administrator_command(
-            Path::new("/usr/bin/razinux-setup"),
-            Some(image.as_os_str()),
-            Some(appdir.as_os_str()),
-        )
-        .unwrap();
-        assert_eq!(
-            native.get_args().collect::<Vec<_>>(),
-            [
-                OsStr::new("/usr/bin/razinux-setup"),
-                OsStr::new("install-access")
-            ]
-        );
-        assert!(
-            crate::authentication::administrator_command(
-                &executable,
-                Some(OsStr::new("relative")),
-                Some(appdir.as_os_str())
-            )
-            .is_err()
-        );
-        fs::remove_dir_all(path).unwrap();
     }
     #[test]
     fn refresh_selects_usb_parents_by_sysfs_vendor_without_event_properties() {

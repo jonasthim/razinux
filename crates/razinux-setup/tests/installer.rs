@@ -28,6 +28,82 @@ fn setup() -> &'static str {
 fn installer() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packaging/install.sh")
 }
+
+// Exercise the real portable installer, with inert authentication and no system helper.
+fn portable_install(authentication_exit: i32) -> (Temp, std::process::Output) {
+    use std::os::unix::fs::PermissionsExt;
+    let t = Temp::new();
+    let source = t.0.join("source");
+    fs::create_dir(&source).unwrap();
+    fs::write(source.join("razinux"), "cli payload").unwrap();
+    fs::write(source.join("razinux-gui"), "gui payload").unwrap();
+    let helper = source.join("razinux-setup");
+    fs::write(
+        &helper,
+        "#!/bin/sh\ncase \"$1\" in\n desktop-entry) echo '[Desktop Entry]';;\n request-access) echo request-access >> \"$INSTALL_TRACE\"; exit \"$INSTALL_AUTH_EXIT\";;\n system-helper) exit 3;;\n *) exit 2;;\nesac\n",
+    )
+    .unwrap();
+    fs::set_permissions(&helper, fs::Permissions::from_mode(0o700)).unwrap();
+    let prefix = t.0.join("installed");
+    fs::create_dir_all(prefix.join("bin")).unwrap();
+    fs::write(prefix.join("bin/razinux"), "existing installation").unwrap();
+    let result = Command::new("sh")
+        .arg(installer())
+        .arg("--binaries")
+        .arg(source)
+        .arg("--prefix")
+        .arg(prefix)
+        .env("INSTALL_TRACE", t.0.join("authentication-calls"))
+        .env("INSTALL_AUTH_EXIT", authentication_exit.to_string())
+        .output()
+        .unwrap();
+    (t, result)
+}
+
+#[test]
+fn portable_install_requests_access_without_a_native_package_and_copies_the_complete_payload() {
+    let (t, result) = portable_install(0);
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    assert_eq!(
+        fs::read_to_string(t.0.join("authentication-calls")).unwrap(),
+        "request-access\n"
+    );
+    for binary in ["razinux", "razinux-gui", "razinux-setup"] {
+        assert_eq!(
+            fs::read(t.0.join("installed/bin").join(binary)).unwrap(),
+            fs::read(t.0.join("source").join(binary)).unwrap()
+        );
+    }
+    assert!(
+        t.0.join("installed/share/applications/razinux.desktop")
+            .is_file()
+    );
+    assert!(
+        t.0.join("installed/share/licenses/razinux/LICENSE")
+            .is_file()
+    );
+}
+
+#[test]
+fn portable_authentication_cancellation_preserves_an_existing_installation() {
+    let (t, result) = portable_install(126);
+    assert!(!result.status.success());
+    assert_eq!(
+        fs::read_to_string(t.0.join("authentication-calls")).unwrap(),
+        "request-access\n"
+    );
+    assert_eq!(
+        fs::read_to_string(t.0.join("installed/bin/razinux")).unwrap(),
+        "existing installation"
+    );
+    assert!(!t.0.join("installed/bin/razinux-gui").exists());
+    assert!(!t.0.join("installed/share").exists());
+    assert!(String::from_utf8_lossy(&result.stderr).contains("did not complete"));
+}
 // Catches a CLI that ignores commands, accepts live staging, or falsely reports success.
 #[test]
 fn cli_stages_policy_and_rejects_bad_arguments() {

@@ -93,7 +93,7 @@ jobs:
           pathlib.Path('target/container-fixtures/appimage-access-script.h').write_text('static const char expected[] = '+json.dumps(script)+';\n')
           PY
           cc -O2 -Wall -Wextra -Werror -I target/container-fixtures scripts/fixtures/appimage-authenticator.c -o target/container-fixtures/appimage-authenticator
-      - name: Validate AppImage administrator and resident boundaries on clean Ubuntu
+      - name: Validate portable and AppImage administrator and resident boundaries on clean Ubuntu
         run: bash scripts/validate-appimage-container.sh dist target/container-fixtures
       - name: Retain verified candidate artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -12,14 +12,26 @@ The current development GUI uses the desktop's XDG FileChooser portal for profil
 
 ## Portable or source installation
 
-Install the native package through your system software installer first to establish the root-controlled access helper. Then a portable archive, or a full source build, can use:
+Current source supports a standalone portable or source installation. Build the
+complete workspace, then use:
 
 ```sh
 cargo build --locked --workspace
 sh packaging/install.sh --binaries "$PWD/target/debug"
 ```
 
-This installs binaries, a launcher, original icon and licence notices under `~/.local`. `--prefix /absolute/path` selects another user-owned prefix. The launcher points to that installation explicitly; prefixes containing reserved desktop Exec escape characters are rejected. The installer invokes only the trusted `/usr/bin/razinux-setup` through the system authentication agent, including refresh retries. It refuses to elevate a binary in the user-writable prefix. A missing native helper or failed authentication is an explicit installation error, never a successful permission setup claim.
+This installs binaries, a launcher, original icon and licence notices under
+`~/.local`. `--prefix /absolute/path` selects another user-owned prefix. The
+launcher points to that installation explicitly; prefixes containing reserved
+desktop Exec escape characters are rejected. Before copying application files,
+the installer calls `razinux-setup request-access`. That ordinary-user helper
+pins `/proc/self/exe` and streams the same open file through polkit into private
+administrator-owned staging. A digest check precedes the fixed `install-access`
+operation. No executable pathname in the user prefix is reopened as administrator.
+Cancellation or failed activation aborts before replacing the user installation;
+retrying also refreshes an already installed policy. The GUI and service remain
+unprivileged. Published alpha.7 retains its native-package prerequisite; this
+standalone flow is unreleased.
 
 ## Stage a native package without system changes
 
@@ -108,14 +120,15 @@ private extraction under the workspace state directory. Closing the window
 does not retire that extraction; service stop does. Failed startup terminates
 the owned wrapper process group and cleans its cache.
 
-The explicit installer requests polkit authentication. For an AppImage it
+The explicit installer requests polkit authentication. For every installation it
 opens the kernel's running setup executable (`/proc/self/exe`), hashes that
 pinned file and streams the same open file through authentication. The elevated
 fixed system shell receives it into a private administrator-owned directory,
 verifies the digest and executes only `install-access` with a clean environment.
 The saved AppImage filename is never reopened or executed as administrator.
-Native or portable invocations continue to require the root-controlled native
-helper. An unrelated `APPIMAGE` inherited from a terminal is ignored. Software
+Native package-manager hooks call their installed helper directly; explicit
+native, portable and AppImage authentication uses the same running-file stream.
+`APPIMAGE` and `APPDIR` do not select a file to elevate. Software
 tests check the actual helper bytes streamed across the boundary, dispatch,
 private cache selection, cancellation and command construction without host
 authentication, installation or hardware access. The downloaded public alpha.7

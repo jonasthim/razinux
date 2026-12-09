@@ -86,3 +86,36 @@ was followed by a bounded RED-to-GREEN correction pass and full suite. Real
 target-desktop polkit/FUSE/live udev remain unverified; AUR registry publication,
 physical controls and the overall Task12/1.0 goal remain open. See
 [release evidence](../../releases.md#published-packaging-preview--010-alpha7).
+
+## Task P5 — portable installer without a native-package prerequisite
+
+The maintainer renewed the instruction to package like Logilux. Inspection of
+its current checkout (`a7e7e88`, with local packaging changes) shows that its
+portable installer requests device-access setup directly. Razinux's native-first
+portable requirement is therefore a remaining mismatch. Use the already tested
+AppImage running-helper stream for every explicit `request-access`, including
+portable/source installations. Authentication receives the pinned running file,
+stages it privately as administrator and runs only `install-access`; no mutable
+user filename, GUI or session service is elevated. Native package hooks continue
+to install access directly. This extends the existing approved installer scope.
+
+Files: `crates/razinux-setup/src/authentication.rs`, setup tests,
+`packaging/install.sh`, container installer validation and installation docs.
+
+- [x] RED: a portable installer with an inert setup fixture must request access
+  without a system helper, install all three binaries on success and preserve the
+  destination on cancellation. Existing staging must never request authentication.
+- [x] GREEN: route portable installation through `razinux-setup request-access`;
+  use the same pinned running-helper stream for native, portable and AppImage
+  requests. Keep cancellation, policy conflicts and activation retries explicit.
+- [x] Verify ordinary-user tests, formatting, strict Clippy and the workspace
+  suite. In a disposable container, exercise the real portable setup binary with
+  the fixed inert authenticator: cancellation, success, repeat, refresh failure,
+  root-private staging and cleanup. Never change host permissions or devices.
+- [ ] Update README, installer/release/parity/progress docs to distinguish
+  unreleased source behavior from immutable alpha.7. Obtain one fresh review,
+  resolve findings in one bounded pass and retain exact-source CI evidence.
+
+The glibc 2.39 baseline remains explicit. Logilux's 2.35 baseline needs an actual
+older-baseline build and acceptance; dependency declarations alone cannot lower
+it. AUR recipe availability does not establish a registry listing.
