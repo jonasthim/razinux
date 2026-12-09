@@ -69,6 +69,12 @@ and software fixtures establish contracts; they do not prove physical support.
 
 ## Acceptance still open
 
+Hosted CI found that the private file-chooser cancellation test could cancel
+before its D-Bus fixture had registered a request. The regression now waits for
+request registration and deliberately delays fixture setup beyond the old timer.
+It still verifies a real `Request.Close` call on the private bus. This changes
+test synchronisation only; target-desktop file chooser acceptance remains open.
+
 - Verify discovery and reconnects on physical hardware. Establish stable
   device and receiver-child identities, map capabilities, and verify
   device-specific reads, writes and readback. The Rust application has yet to

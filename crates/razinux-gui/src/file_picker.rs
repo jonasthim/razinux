@@ -263,6 +263,7 @@ mod tests {
     struct Chooser {
         status: u32,
         closed: Arc<AtomicUsize>,
+        ready: Arc<AtomicBool>,
     }
     impl Chooser {
         async fn reply(
@@ -292,6 +293,7 @@ mod tests {
                 .at(path.clone(), Request(self.closed.clone()))
                 .await
                 .unwrap();
+            self.ready.store(true, Ordering::Release);
             if self.status != 99 {
                 let results = HashMap::from([(
                     "uris",
@@ -347,6 +349,23 @@ mod tests {
         selection: Selection,
         cancel: Arc<AtomicBool>,
     ) -> (Result<Option<PathBuf>, String>, usize) {
+        exercise_with_readiness(
+            status,
+            selection,
+            cancel,
+            Arc::new(AtomicBool::new(false)),
+            Duration::ZERO,
+        )
+        .await
+    }
+    async fn exercise_with_readiness(
+        status: u32,
+        selection: Selection,
+        cancel: Arc<AtomicBool>,
+        ready: Arc<AtomicBool>,
+        setup_delay: Duration,
+    ) -> (Result<Option<PathBuf>, String>, usize) {
+        async_io::Timer::after(setup_delay).await;
         let bus = Bus::start();
         let closed = Arc::new(AtomicUsize::new(0));
         let _server = zbus::connection::Builder::address(bus.1.as_str())
@@ -358,6 +377,7 @@ mod tests {
                 Chooser {
                     status,
                     closed: closed.clone(),
+                    ready,
                 },
             )
             .unwrap()
@@ -410,9 +430,20 @@ mod tests {
         future::block_on(async {
             let cancel = Arc::new(AtomicBool::new(false));
             let flag = cancel.clone();
-            let work = exercise(99, Selection::Open, cancel);
+            let ready = Arc::new(AtomicBool::new(false));
+            // Deliberately exceed the old 150 ms cancellation delay. Cancellation
+            // must target an outstanding request, even on a busy CI runner.
+            let work = exercise_with_readiness(
+                99,
+                Selection::Open,
+                cancel,
+                ready.clone(),
+                Duration::from_millis(300),
+            );
             let trigger = async {
-                async_io::Timer::after(Duration::from_millis(150)).await;
+                while !ready.load(Ordering::Acquire) {
+                    async_io::Timer::after(Duration::from_millis(1)).await;
+                }
                 flag.store(true, Ordering::Release);
                 future::pending::<()>().await;
                 unreachable!()
