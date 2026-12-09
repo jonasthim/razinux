@@ -45,6 +45,12 @@ A separate writer/reader experiment found the own key absent in a fresh process;
 both exited with code 0. These narrow observations validate neither device
 profile application nor physical readback. [Runtime evidence](research/native-storage-runtime.md)
 
+Native REA driver inspection now covers installed RzCommon and RzDev_008f.
+Their control/query interface matches across independent passes, and installed
+INF bindings identify physical filters and virtual child roles for both Naga
+PIDs. This remains static evidence, with the drivers stopped.
+[Driver boundaries](research/native-driver-boundaries.md)
+
 Current source also includes a pure Naga normal-stage codec with bounded
 decoding and full-bank readback comparison. Its nine software tests cover the
 recovered wire contract; physical stage control remains unconnected and

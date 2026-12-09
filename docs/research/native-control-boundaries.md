@@ -26,6 +26,11 @@ calls need their own data-flow evidence; a list of resolved callers alone cannot
 establish every possible caller. Vendor binaries and decompiler output remain
 in ignored private analysis, outside source and release packages.
 
+The installed [RzCommon and Naga driver inspection](native-driver-boundaries.md)
+adds an independently matched control/query-interface relationship and measured
+INF bindings for both Naga PIDs. Those drivers were inspected statically while
+stopped; physical and software-input conformance remain open.
+
 ## Device reports
 
 The selected Naga middleware builds protocol 2.5 reports and calls the preload
