@@ -29,6 +29,17 @@ failed upload leaves a draft for inspection; do not move a released tag or
 replace its assets. The pipeline still rejects stable versions and1.0 until
 full parity acceptance is implemented and verified.
 
+## Versioned package upgrade acceptance
+
+The manual **Accept versioned package upgrade** workflow takes two successful
+main CI run IDs, checks each exact revision and complete checksummed candidate,
+and requires the newer run to match its own source. A disposable Fedora
+container installs the older RPM, creates a demo workspace as an ordinary user,
+stops the resident service, upgrades, reopens the newer desktop and compares the
+saved generation/document hash. Removal must preserve private workspace data.
+This tests that particular version pair; it establishes no compatibility
+promise before1.0. No package is installed on the developer workstation.
+
 ## Optional AUR publication
 
 Downloadable `razinux-bin` recipes are independent of an AUR registry listing.

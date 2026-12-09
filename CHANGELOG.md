@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.0-alpha.7 — packaging preview (candidate)
+
+- Add RPM, AppImage and a checksum-pinned `razinux-bin` AUR recipe alongside
+  portable, Debian and Arch packages, all using the same tested Rust binaries.
+- Include complete AppImage runtime/library source, licences and offline
+  rebuild/relink instructions, plus changed-FUSE relink acceptance.
+- Give AppImage resident services their own extraction lifetime; authenticate
+  explicit device-access installation using the pinned running setup helper.
+- Require complete immutable release assets and authored notes. Separate AUR
+  metadata execution from the fresh publishing job that receives credentials.
+- Check disposable Fedora install/upgrade/remove and Ubuntu installer/daemon
+  lifecycle. AUR registry publication and physical controls remain unfinished.
+
+
 ## 0.1.0-alpha.6 — native inventory preview
 
 This prerelease opens native interface inventory through the resident service. Reported interfaces do not yet establish stable physical/receiver-child identity or mapped controls. `--demo` retains labelled sample settings workflows. Neither mode writes physical device settings; full Synapse parity remains unfinished.

@@ -1,0 +1,59 @@
+name: Accept versioned package upgrade
+on:
+  workflow_dispatch:
+    inputs:
+      old_run:
+        description: Successful main CI run producing the older RPM
+        required: true
+        type: string
+      new_run:
+        description: Successful main CI run for this exact source revision
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  rpm-upgrade:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      OLD_RUN: ${{ inputs.old_run }}
+      NEW_RUN: ${{ inputs.new_run }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Fetch two complete accepted candidates from successful main attempts
+        run: |
+          set -euo pipefail
+          [[ "$OLD_RUN" =~ ^[0-9]+$ && "$NEW_RUN" =~ ^[0-9]+$ && "$OLD_RUN" != "$NEW_RUN" ]]
+          for pair in "old:$OLD_RUN" "new:$NEW_RUN"; do
+            directory=${pair%%:*}
+            run=${pair#*:}
+            gh run view "$run" --json status,conclusion,event,headBranch,headSha,attempt,workflowName > "$directory-run.json"
+            attempt=$(python3 - "$directory-run.json" "$directory" <<'PY'
+          import json,subprocess,sys
+          m=json.load(open(sys.argv[1]))
+          assert m['status']=='completed' and m['conclusion']=='success'
+          assert m['event']=='push' and m['headBranch']=='main' and m['workflowName']=='Rust checks'
+          if sys.argv[2]=='new': assert m['headSha']==subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+          print(m['attempt'])
+          PY
+          )
+            [[ "$attempt" =~ ^[0-9]+$ ]]
+            gh run download "$run" --name "razinux-linux-x86_64-$attempt" --dir "$directory"
+            version=$(python3 - "$directory/release.json" "$directory-run.json" <<'PY'
+          import json,sys
+          m=json.load(open(sys.argv[1]));r=json.load(open(sys.argv[2]))
+          assert m['revision']==r['headSha']
+          print(m['version'])
+          PY
+          )
+            python3 -I scripts/validate-release-assets.py "$directory" "v$version"
+          done
+      - name: Upgrade and remove on disposable Fedora with ordinary-user saved intent
+        run: bash scripts/validate-rpm-upgrade-container.sh old new
