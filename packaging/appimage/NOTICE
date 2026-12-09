@@ -1,0 +1,23 @@
+Razinux AppImage runtime and corresponding sources
+
+This AppImage uses an independently built runtime from official type2-runtime
+fedfad51acc2860b2916a1eef32ba4a500ff31ef. It is not the official prebuilt asset.
+Razinux's Rust application remains MIT licensed. The separate runtime and its
+libraries retain their own licences and notices under LICENSES and in the full
+corresponding source archive beside this notice.
+
+The runtime statically uses modified FUSE3.15.0 (LGPL2.1), squashfuse0.5.2
+(BSD), musl1.2.5 (full COPYRIGHT and per-file permissive terms), zstd1.5.6
+(BSD alternative), zlib1.3.2 and secure mimalloc2.1.7 (MIT). FUSE's mount.c is
+modified by the pinned AppImage mount patch; Razinux records that modification
+on2026-12-09 in the source build recipe and source file. Alpine source patches
+and their exact revision/checksums are supplied too. Fortify sources/notices are
+included conservatively but its wrapper headers are not used in this build.
+
+You may modify the library and runtime for your own use and reverse engineer
+the work to debug those modifications under the applicable licences. No
+conflicting EULA is imposed. Full LGPL2.1 text is in LICENSES/fuse-LGPL2.txt.
+The complete source/relink tar, including embedded per-file notices, is bundled
+here and published alongside the same immutable AppImage release. Its README
+documents a private offline rebuild and a changed-FUSE relink acceptance test.
+The acceptance-mutated FUSE/runtime is not used in the distributed AppImage.

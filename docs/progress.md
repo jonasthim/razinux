@@ -32,25 +32,30 @@ unchanged and no AUR entry has been published. Exact-source CI at `37f31c2`
 passed, including the recipe checks. Current source also builds RPM candidates
 with fixed timestamps, native dependencies, access hooks and complete notices.
 Payload, reproducibility and isolated hook tests pass locally; CI independently
-queries the RPM and exercises clean Fedora installation/removal. Fedora, live
-desktop activation and actual upgrades are not yet accepted. AppImage and
+queried the RPM and accepted clean Fedora installation, ordinary-user GUI smoke,
+removal and preserved private data at `b14d495` and `837f9ce`. Live desktop
+activation and actual upgrades remain unaccepted. AppImage and
 optional AUR publishing remain in the
 [Logilux packaging alignment plan](superpowers/plans/2026-12-09-packaging-alignment.md).
 
 AppImage startup/installer preparation now gives the resident process a separate
 private extraction and terminates wrapper descendants on failed startup. The
 explicit installer builds administrator extraction only after elevation.
-Software fixtures cover these boundaries; no AppImage has been published or
-accepted on a desktop. Runtime dependency notices, corresponding source/relink
-materials, actual extraction and container administrator/lifecycle checks remain
-required.
+An uncommitted development AppImage now passes actual extraction, private-display
+smoke, normal GUI close/reopen, independent daemon extraction, clean stop/restart
+and saved-intent checks. Its complete source/relink companion is embedded and
+checksummed beside it. Offline source build and changed-FUSE relink are measured;
+runtime/library notices and tool/source provenance are included. Clean-source
+CI, Ubuntu administrator/cancellation/activation-retry acceptance and final
+integration review remain required. No AppImage release has been published.
 
 Release preparation now adds authored per-version notes to the packages and
 checksummed downloads, manual preview without publication and draft-first
 uploads that refuse existing releases/assets. Optional AUR publication is
 prepared as an explicit stable-only manual workflow with exact CI/public asset
 comparison and verified SSH host keys. Software fixtures exercise refusal and
-sequencing; no AUR credentials or publication have been used. Stable versions
+sequencing; exact-source CI and a real manual non-publishing preview passed at
+`837f9ce`. No AUR credentials or publication have been used. Stable versions
 and1.0 remain disabled in the release assembler.
 
 REA/Ghidra has decompiled the native HID send/get handlers and mapping-engine

@@ -66,6 +66,7 @@ fn fixture(t: &Temp) -> Build {
         target: "x86_64-unknown-linux-gnu".into(),
         epoch: 1796760000,
         toolchain: razinux_dist::toolchain::Toolchain::installed().unwrap(),
+        appimage_tools: None,
         metadata: json!({"packages":[{"name":"fixture-dependency","version":"1.0.0","source":"registry+https://github.com/rust-lang/crates.io-index","manifest_path":package.join("Cargo.toml"),"license":"MIT","authors":["Fixture Author"],"repository":"https://example.com/fixture"}]}),
     }
 }

@@ -23,7 +23,7 @@ jobs:
       - name: Native build and display dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y pkg-config libudev-dev libx11-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libgl1-mesa-dev xvfb xauth dbus-daemon binutils zstd libarchive-tools pacman-package-manager makepkg fakeroot rpm cpio
+          sudo apt-get install -y pkg-config libudev-dev libx11-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libgl1-mesa-dev xvfb xauth dbus-daemon binutils zstd libarchive-tools pacman-package-manager makepkg fakeroot rpm cpio librsvg2-bin curl
       - run: cargo fetch --locked --target x86_64-unknown-linux-gnu
       - run: cargo fmt --all -- --check
       - run: cargo clippy --locked --workspace --all-targets -- -D warnings
@@ -35,8 +35,15 @@ jobs:
         run: xvfb-run -a -s '-screen 0 1600x1000x24' ./target/debug/razinux-gui --smoke-test
       - name: Build and assemble exact-source candidates without installation
         run: |
+          docker pull ubuntu:24.04
+          runtime_base=$(docker image inspect ubuntu:24.04 --format '{{index .RepoDigests 0}}')
+          [[ "$runtime_base" == ubuntu@sha256:* ]]
+          docker build --build-arg "BASE_IMAGE=$runtime_base" -t "razinux-runtime-builder:$GITHUB_SHA" - < packaging/appimage/Dockerfile
+          export RAZINUX_RUNTIME_BUILDER_IMAGE=$(docker image inspect "razinux-runtime-builder:$GITHUB_SHA" --format '{{.Id}}')
+          export RAZINUX_RUNTIME_BUILDER_BASE="$runtime_base"
+          ./target/debug/razinux-dist --fetch-appimage-tools target/appimage-tools
           export RUSTFLAGS="--remap-path-prefix=${GITHUB_WORKSPACE}=. --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo"
-          ./target/debug/razinux-dist
+          ./target/debug/razinux-dist --appimage-tools target/appimage-tools
       - name: Validate extracted artifacts as an ordinary user
         run: |
           set -euo pipefail
@@ -64,8 +71,30 @@ jobs:
           LC_ALL=C pacman --config /dev/null --dbpath "$release_db" -Qip dist/*.pkg.tar.zst
           rpm -qip dist/*.rpm
           rpm --checksig --nosignature dist/*.rpm
+          python3 - <<'PY'
+          import hashlib,json,pathlib
+          root=pathlib.Path('dist');manifest=json.loads((root/'release.json').read_text());image=manifest['appimage']
+          name=image['source_relink_artifact']
+          assert isinstance(name,str) and pathlib.Path(name).name==name
+          assert hashlib.sha256((root/name).read_bytes()).hexdigest()==image['source_relink_sha256']
+          assert image['offline_build'] is True
+          assert image['changed_fuse_relink_proof']['runtime_source_unchanged'] is True
+          assert image['changed_fuse_relink_proof']['all_link_inputs_private'] is True
+          assert len(list(root.glob('*.AppImage')))==1
+          PY
       - name: Validate RPM installation and removal on clean Fedora
         run: bash scripts/validate-rpm-container.sh dist
+      - name: Compile inert container-only installer authenticator
+        run: |
+          mkdir -p target/container-fixtures
+          python3 - <<'PY'
+          import json,pathlib
+          script=pathlib.Path('packaging/appimage/install-access.sh').read_text()
+          pathlib.Path('target/container-fixtures/appimage-access-script.h').write_text('static const char expected[] = '+json.dumps(script)+';\n')
+          PY
+          cc -O2 -Wall -Wextra -Werror -I target/container-fixtures scripts/fixtures/appimage-authenticator.c -o target/container-fixtures/appimage-authenticator
+      - name: Validate AppImage administrator and resident boundaries on clean Ubuntu
+        run: bash scripts/validate-appimage-container.sh dist target/container-fixtures
       - name: Retain verified candidate artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

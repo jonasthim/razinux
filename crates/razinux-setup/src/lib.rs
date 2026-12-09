@@ -260,7 +260,24 @@ fn usb_parents(root: &Path) -> io::Result<Vec<std::path::PathBuf>> {
     parents.sort();
     Ok(parents)
 }
+fn udev_live(control: &Path) -> io::Result<bool> {
+    use std::os::unix::fs::FileTypeExt;
+    match std::fs::symlink_metadata(control) {
+        Ok(metadata) if metadata.file_type().is_socket() => Ok(true),
+        Ok(_) => Err(invalid(
+            "udev control node is not a socket; preserve it and repair system activation",
+        )),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(false),
+        Err(error) => Err(error),
+    }
+}
 fn refresh_access() -> io::Result<()> {
+    if !udev_live(Path::new("/run/udev/control"))? {
+        eprintln!(
+            "Razinux: device-access policy is present; activation deferred until a live desktop session. Rerun installer access setup there."
+        );
+        return Ok(());
+    }
     fn run(args: &[std::ffi::OsString]) -> io::Result<()> {
         let status = Command::new("/usr/bin/udevadm")
             .args(args)
@@ -293,6 +310,25 @@ mod tests {
     use super::*;
     use std::{fs, os::unix::fs::symlink};
     #[test]
+    fn offline_activation_is_distinct_from_a_live_socket_or_an_unsafe_control_node() {
+        use std::os::unix::net::UnixListener;
+        let root =
+            std::env::temp_dir().join(format!("rz-activation-socket-{}", std::process::id()));
+        fs::create_dir(&root).unwrap();
+        let control = root.join("control");
+        assert!(!udev_live(&control).unwrap());
+        let socket = UnixListener::bind(&control).unwrap();
+        assert!(udev_live(&control).unwrap());
+        drop(socket);
+        fs::remove_file(&control).unwrap();
+        fs::write(&control, "unexpected mask").unwrap();
+        assert!(udev_live(&control).is_err());
+        fs::remove_file(&control).unwrap();
+        symlink(root.join("missing"), &control).unwrap();
+        assert!(udev_live(&control).is_err());
+        fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
     fn appimage_authentication_extracts_privately_after_elevation_and_ignores_unrelated_images() {
         use std::{ffi::OsStr, os::unix::fs::DirBuilderExt};
         let path = std::env::temp_dir().join(format!("rz-appimage-auth-{}", std::process::id()));
@@ -319,14 +355,20 @@ mod tests {
         );
         assert!(script.contains("unset APPDIR NO_CLEANUP TARGET_APPIMAGE"));
         assert!(script.contains("trap") && script.contains("/bin/rm -rf"));
-        assert_eq!(
-            args[4..],
-            [
-                image.as_os_str(),
-                OsStr::new("--appimage-extract-and-run"),
-                OsStr::new("--razinux-setup"),
-                OsStr::new("install-access")
-            ]
+        assert!(script.contains("/usr/bin/cp --no-dereference"));
+        assert!(script.contains("/usr/bin/sha256sum --check --status"));
+        assert!(script.contains(
+            "\"$setup/image\" --appimage-extract-and-run --razinux-setup install-access"
+        ));
+        assert_eq!(args[4], image.as_os_str());
+        assert_eq!(args.len(), 6);
+        assert!(
+            args[5].to_str().unwrap().len() == 64
+                && args[5]
+                    .to_str()
+                    .unwrap()
+                    .bytes()
+                    .all(|b| b.is_ascii_hexdigit())
         );
         let native = crate::authentication::administrator_command(
             Path::new("/usr/bin/razinux-setup"),

@@ -7,7 +7,7 @@ use std::{
     path::{Path, PathBuf},
     process::{Command, ExitCode, Stdio},
 };
-const USAGE: &str = "Usage: razinux-dist [--output DIRECTORY]\nRun at a clean repository root; the tool builds locked release executables before assembly.\nCreates a development prerelease; never installs packages or changes device access.";
+const USAGE: &str = "Usage: razinux-dist [--output DIRECTORY] [--appimage-tools DIRECTORY]\n       razinux-dist --fetch-appimage-tools DIRECTORY\nRun at a clean repository root; the tool builds locked release executables before assembly.\nAppImage assembly uses explicitly fetched source/tool pins and an offline source build.\nCreates a development prerelease; never installs packages or changes device access.";
 fn command(source: &Path, name: &str, args: &[&str]) -> io::Result<String> {
     let output = Command::new(name).args(args).current_dir(source).output()?;
     if !output.status.success() {
@@ -96,7 +96,7 @@ fn compile(source: &Path, target: &str, metadata: &serde_json::Value) -> io::Res
     }
     directory.ok_or_else(|| io::Error::other("no Cargo output root"))
 }
-fn run(output: PathBuf) -> io::Result<()> {
+fn run(output: PathBuf, appimage_tools: Option<PathBuf>) -> io::Result<()> {
     let source = env::current_dir()?.canonicalize()?;
     let root = command(&source, "git", &["rev-parse", "--show-toplevel"])?;
     if Path::new(root.trim()).canonicalize()? != source {
@@ -168,6 +168,7 @@ fn run(output: PathBuf) -> io::Result<()> {
         epoch,
         metadata,
         toolchain,
+        appimage_tools,
     })?;
     for path in paths {
         println!("{}", path.display());
@@ -184,7 +185,22 @@ fn main() -> ExitCode {
         println!("razinux-dist {}", env!("CARGO_PKG_VERSION"));
         return ExitCode::SUCCESS;
     }
+    if let [flag, path] = args.as_slice()
+        && flag == "--fetch-appimage-tools"
+        && !path.is_empty()
+    {
+        return match env::current_dir()
+            .and_then(|source| razinux_dist::appimage::fetch(&source, Path::new(path)))
+        {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => {
+                eprintln!("AppImage input acquisition failed: {error}");
+                ExitCode::FAILURE
+            }
+        };
+    }
     let mut output = PathBuf::from("dist");
+    let mut appimage_tools = None;
     let mut cursor = 0;
     while cursor < args.len() {
         let flag = &args[cursor];
@@ -194,13 +210,15 @@ fn main() -> ExitCode {
         };
         if flag == "--output" {
             output = value.into();
+        } else if flag == "--appimage-tools" && appimage_tools.is_none() {
+            appimage_tools = Some(PathBuf::from(value));
         } else {
             eprintln!("{USAGE}");
             return ExitCode::from(2);
         }
         cursor += 2;
     }
-    match run(output) {
+    match run(output, appimage_tools) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("Release assembly failed: {error}");

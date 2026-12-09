@@ -24,10 +24,41 @@ pub(crate) fn administrator_command(
                 "The original Razinux AppImage is unavailable; reopen it from its saved location",
             ));
         }
+        let image = image.canonicalize()?;
+        let metadata = std::fs::metadata(&image)?;
+        if !metadata.is_file() || metadata.len() > 512 * 1024 * 1024 {
+            return Err(io::Error::other(
+                "AppImage installer requires a regular image up to 512 MiB",
+            ));
+        }
+        let hashed = Command::new("/usr/bin/sha256sum")
+            .args(["--zero", "--"])
+            .arg(&image)
+            .output()?;
+        let digest = hashed.stdout.get(..64).filter(|s| {
+            s.iter()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(b))
+        });
+        let digest = if hashed.status.success() {
+            digest
+        } else {
+            None
+        }
+        .ok_or_else(|| {
+            io::Error::other("Cannot verify the original AppImage before authentication")
+        })?;
+        let digest = std::str::from_utf8(digest).map_err(io::Error::other)?;
         // The system shell is elevated first. Shared/user-created runtime caches
         // must never supply an executable to the administrator process.
-        command.args(["/bin/sh", "-c", "umask 077; setup=$(/usr/bin/mktemp -d /tmp/razinux-setup.XXXXXXXXXX) || exit 1; trap '/bin/rm -rf -- \"$setup\"' EXIT; trap 'exit 143' HUP INT TERM; TMPDIR=$setup; export TMPDIR; unset APPDIR NO_CLEANUP TARGET_APPIMAGE; \"$@\"", "razinux-access-installer"])
-            .arg(image).args(["--appimage-extract-and-run", "--razinux-setup", "install-access"]);
+        command
+            .args([
+                "/bin/sh",
+                "-c",
+                include_str!("../../../packaging/appimage/install-access.sh"),
+                "razinux-access-installer",
+            ])
+            .arg(image)
+            .arg(digest);
     } else {
         command.args(["/usr/bin/razinux-setup", "install-access"]);
     }

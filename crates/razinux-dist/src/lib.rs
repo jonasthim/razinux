@@ -9,6 +9,7 @@ use std::{
     process::{Command, Stdio},
     sync::atomic::{AtomicU64, Ordering},
 };
+pub mod appimage;
 mod aur;
 pub mod notices;
 mod rpm_package;
@@ -38,6 +39,8 @@ pub struct Build {
     pub epoch: u64,
     pub metadata: Value,
     pub toolchain: toolchain::Toolchain,
+    /// Optional explicit source/tool cache. CI release candidates require it.
+    pub appimage_tools: Option<PathBuf>,
 }
 struct Scratch(PathBuf);
 impl Scratch {
@@ -342,7 +345,19 @@ pub fn build(input: &Build) -> io::Result<Vec<PathBuf>> {
         .collect(&portable.join("share/licenses/razinux/third-party"))?;
     let deb_version = version.replacen('-', "~", 1);
     let arch_version = version.replace('-', "");
+    let prepared = input
+        .appimage_tools
+        .as_ref()
+        .map(|cache| appimage::prepare(&input.source, cache, version, input.epoch))
+        .transpose()?;
     let manifest = json!({"version":version,"revision":input.revision,"target":input.target,"source_date_epoch":input.epoch,"source_url":format!("https://github.com/jonasthim/razinux/tree/{}",input.revision),"full_synapse_compatibility":false,"gui_backend":"native-interface-inventory","demo_backend_available":true,"hardware_settings_writes":false,"implemented":["Razer USB/HID metadata discovery","Native cached interface inventory and isolated resident metadata monitoring","Naga Pro 008f/0090 getter diagnostic","Home tile/list/empty/setup demonstration","Mouse configuration demonstration","Keyboard configuration demonstration","Headset lighting and unmapped audio demonstration","installer USB access integration","Durable profiles, ordered app rules and internal JSON import/export","Focused-window macro recording, editing and demonstration playback","Backend support catalogue with explicit demonstration provenance","Local Settings accent and saved app-switching intent","Bounded demonstration capture and local JSON export","Search navigation and staged lighting drafts","Private resident workspace service and nonblocking desktop persistence"],"rustc":input.toolchain.version,"third_party_packages":count,"deb_version":deb_version,"arch_version":format!("{arch_version}-1"),"limitations":"Cross-desktop file chooser acceptance, global input capture, system input playback, device/input runtime, other device protocols, hardware settings writes, audio processing, firmware/pairing and full feature parity remain in development. See docs/parity.md."});
+    let manifest = {
+        let mut manifest = manifest;
+        if let Some(image) = &prepared {
+            manifest["appimage"] = image.provenance.clone();
+        }
+        manifest
+    };
     let manifest_bytes = serde_json::to_vec_pretty(&manifest).map_err(fail)?;
     write(&portable.join("release.json"), &manifest_bytes, 0o644)?;
     write(
@@ -362,6 +377,18 @@ pub fn build(input: &Build) -> io::Result<Vec<PathBuf>> {
     )?;
     let native = scratch.0.join("native");
     native_payload(&portable, &native)?;
+    let mut image_names = vec![];
+    if let Some(image) = &prepared {
+        let name = format!("Razinux-{version}-x86_64.AppImage");
+        image.assemble(&input.source, &native, &outbox.join(&name), input.epoch)?;
+        let companion = image
+            .companion
+            .file_name()
+            .ok_or_else(|| fail("source companion name missing"))?;
+        copy(&image.companion, &outbox.join(companion), 0o644)?;
+        image_names.push(PathBuf::from(name));
+        image_names.push(PathBuf::from(companion));
+    }
     let rpm_name = format!("razinux-{version}-1.x86_64.rpm");
     rpm_package::assemble(
         &input.source,
@@ -465,6 +492,7 @@ pub fn build(input: &Build) -> io::Result<Vec<PathBuf>> {
         aur_name.into(),
         rpm_name.into(),
     ];
+    names.extend(image_names);
     write(&outbox.join("SHA256SUMS"), &hashes(&outbox, &names)?, 0o644)?;
     names.push("SHA256SUMS".into());
     for name in &names {

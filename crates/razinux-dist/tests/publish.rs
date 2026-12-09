@@ -30,9 +30,11 @@ elif args[:2]==['run','download']:
     if args[args.index('--name')+1]!='razinux-linux-x86_64-1':
         print('attempt was never verified successful',file=sys.stderr);sys.exit(55)
     root=pathlib.Path(args[args.index('--dir')+1]);root.mkdir()
-    body=json.dumps({'revision':'a'*40,'version':os.environ['FIXTURE_VERSION'],'full_synapse_compatibility':False,'gui_backend':'native-interface-inventory','demo_backend_available':True,'hardware_settings_writes':False,'target':'x86_64-unknown-linux-gnu'}).encode()
+    body=json.dumps({'revision':'a'*40,'version':os.environ['FIXTURE_VERSION'],'full_synapse_compatibility':False,'gui_backend':'native-interface-inventory','demo_backend_available':True,'hardware_settings_writes':False,'target':'x86_64-unknown-linux-gnu','appimage':{'offline_build':True,'source_relink_artifact':'runtime-sources.tar.gz','source_relink_sha256':hashlib.sha256(b'source fixture').hexdigest(),'changed_fuse_relink_proof':{'runtime_source_unchanged':True,'all_link_inputs_private':True}}}).encode()
     (root/'release.json').write_bytes(body)
-    (root/'SHA256SUMS').write_text(hashlib.sha256(body).hexdigest()+'  release.json\n')
+    (root/'runtime-sources.tar.gz').write_bytes(b'source fixture')
+    (root/('Razinux-'+os.environ['FIXTURE_VERSION']+'-x86_64.AppImage')).write_bytes(b'image fixture')
+    (root/'SHA256SUMS').write_text(''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.name+'\n' for p in sorted(root.iterdir())))
 else:
     sys.exit(99)
 "#;

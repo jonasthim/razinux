@@ -90,15 +90,17 @@ CI independently queries RPM metadata/digests, then runs
 the resolved image digest. It installs through DNF, verifies files, runs a private
 display smoke test as an ordinary user, and removes the package while preserving
 private workspace data. This never installs on the development host. Clean
-Fedora acceptance is pending the corrected CI run; the first run installed and
-verified the RPM, then found missing `runuser` in the minimal test container.
-The harness now explicitly installs its Fedora `util-linux` dependency. Live desktop udev and
+Fedora installation, ordinary-user GUI smoke, removal and private-data
+preservation passed exact-source CI at `b14d495` and `837f9ce`. The first run had
+found missing `runuser` in the minimal test container; the harness explicitly
+installs its Fedora `util-linux` dependency. Live desktop udev and
 real version-to-version upgrades remain separate acceptance work.
 
-## AppImage preparation
+## AppImage candidates
 
-Current source includes an AppImage entry point and explicit `--install-access`
-dispatch, but no accepted AppImage release is available yet. The entry point
+Current source assembles an AppImage and complete corresponding runtime
+source/relink companion from the same tested native binaries. No accepted
+AppImage release is available yet. The entry point
 selects the desktop, CLI or setup executable without forwarding an installer
 request to the GUI. A resident service launched from an AppImage uses its own
 private extraction under the workspace state directory. Closing the window
@@ -106,19 +108,62 @@ does not retire that extraction; service stop does. Failed startup terminates
 the owned wrapper process group and cleans its cache.
 
 The explicit installer requests polkit authentication. For an AppImage it
-elevates the system shell first, creates a private administrator-owned extraction
-directory there, then runs the image's fixed setup operation. Native or portable
+elevates the system shell first, creates a private administrator-owned directory,
+copies the selected image there and verifies its SHA-256 against the bytes
+hashed before authentication. It executes only that read-only root-owned copy
+and its fixed setup operation. Native or portable
 invocations continue to require the root-controlled native helper. An unrelated
 `APPIMAGE` inherited from a terminal is ignored. Software tests check dispatch,
 private cache selection, cancellation and command construction without host
-authentication, installation or hardware access. Actual AppImage extraction,
-administrator success/cancellation and clean resident lifecycle still need
-container acceptance before publication.
+authentication, installation or hardware access. An uncommitted development
+candidate passed actual extraction, private-display smoke, normal GUI
+close/reopen, resident reuse, service stop/restart, extraction cleanup and saved
+intent checks. Clean Ubuntu administrator success/cancellation and activation
+retry are CI gates before publication; those have not yet passed.
 
-The official type2 runtime statically links additional libraries, including
-LGPL libfuse. AppImage publication is gated on complete notices, corresponding
-source/relink materials and a validated runtime build. A downloaded runtime's
-top-level MIT notice alone is not the licence closure.
+The runtime is independently built from pinned official type2-runtime and
+library sources, including LGPL libfuse. All34 source/archive/patch inputs and
+the official build tool have pinned HTTPS URLs, sizes and SHA-256 digests.
+Acquisition is explicit; assembly compiles from the exact unpacked source
+companion offline as an ordinary user, verifies the unchanged runtime source
+and closed linker inputs, then rebuilds/relinks a deliberately changed FUSE
+version as acceptance. The production image uses the baseline runtime.
+
+The source/relink companion is checksummed beside the image and embedded inside
+its licence directory, preserving full per-file notices. The image includes
+complete runtime/library texts and original artwork rasterised to PNG. The
+pinned tool uses zstd; its expected16-byte runtime MD5 field is allowed to change
+while all other runtime bytes are checked. Build-tool versions, source/recipe
+hashes and the source companion's hash appear in release provenance. This does
+not make the Rust GUI glibc-independent: the glibc2.39/desktop library baseline
+still applies.
+
+```sh
+cargo fetch --locked --target x86_64-unknown-linux-gnu
+cargo build --locked -p razinux-dist
+./target/debug/razinux-dist --fetch-appimage-tools target/appimage-tools
+./target/debug/razinux-dist --appimage-tools target/appimage-tools
+```
+
+Assembly requires a clean source checkout and the build prerequisites in
+[the runtime source guide](appimage/README.md), plus `rsvg-convert`. Locally it
+uses an ordinary-user network namespace. CI prepares an Ubuntu build-tools
+container and selects its immutable image ID through
+`RAZINUX_RUNTIME_BUILDER_IMAGE`; runtime compilation/relinking runs with network
+disabled and only its private build directory mounted. The tool container is
+prepared without sending the repository, target cache or private analysis as a
+Docker build context. Default native-only assembly remains available to the
+Arch VCS build without AppImage toolchain prerequisites.
+
+After the next accepted AppImage release, its explicit access installer will be:
+
+```sh
+./Razinux-VERSION-x86_64.AppImage --install-access
+```
+
+Offline setup installs the fixed rule and explicitly defers activation until a
+live desktop session. A failed live refresh remains a retryable failure even
+when the rule is already present. The GUI/session never run as administrator.
 
 ## Release previews and publication
 
