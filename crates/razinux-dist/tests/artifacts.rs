@@ -158,6 +158,7 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
         "Headset lighting and unmapped audio demonstration",
         "Durable profiles, ordered app rules and internal JSON import/export",
         "Focused-window macro recording, editing and demonstration playback",
+        "Private resident workspace service and nonblocking desktop persistence",
     ] {
         assert!(
             implemented.iter().any(|entry| entry == workflow),
@@ -168,7 +169,7 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
     for boundary in [
         "global input capture",
         "system input playback",
-        "resident daemon",
+        "device/input runtime",
     ] {
         assert!(manifest["limitations"].as_str().unwrap().contains(boundary));
     }

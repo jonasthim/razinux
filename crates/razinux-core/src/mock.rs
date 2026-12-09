@@ -244,7 +244,7 @@ impl DeviceBackend for MockBackend {
                 SetupCheck {
                     kind: SetupKind::SessionService,
                     state: CheckState::NotYet,
-                    detail: "User-session daemon not implemented. Demo settings stay in memory."
+                    detail: "Device/input service integration not implemented. Device controls use demonstration data."
                         .into(),
                     command: None,
                 },

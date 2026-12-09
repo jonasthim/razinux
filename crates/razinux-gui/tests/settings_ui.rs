@@ -69,6 +69,7 @@ fn settings_exposes_preferences_and_sample_diagnostics_without_claiming_a_runnin
         "General",
         "Map a new device",
         "Installed · sample",
+        "Device runtime pending",
         "Input access",
         "Saved preference only",
         "Violet",

@@ -70,6 +70,9 @@ pub(super) fn show(ui: &mut Ui, daemon: Rect, id: Id, data: &Data<'_>, actions: 
                             }
                         }
                         Some(CheckState::Needed) => "Needs setup",
+                        Some(CheckState::NotYet) if i == 1 && data.demonstration => {
+                            "Device runtime pending"
+                        }
                         Some(CheckState::NotYet) => "Not implemented",
                         None => "Not checked",
                     }
