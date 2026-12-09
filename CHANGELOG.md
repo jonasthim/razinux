@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0-alpha.8 — installer and diagnostic preview
+
+- Let the portable installer authenticate its pinned setup helper directly; a native Razinux package is no longer a prerequisite. Cancellation preserves the existing user installation.
+- Extend the isolated Naga diagnostic with measured serial, edition, sideplate, onboard profile and class1 DPI-stage queries. The measured profile list remains explicitly incomplete; reported serial text is informational and should be removed before sharing output.
+- Retry failed AppImage input downloads in fresh files while retaining exact source/tool hashes and expected/actual diagnostics.
+- Add the low-level Rust Linux virtual-input adapter and its isolated-kernel evidence. It is not connected to GUI or resident playback.
+- Retain REA/native recorder and macro producer/activation research with its unresolved behavior explicit. Physical settings writes, native controls, global playback and full Synapse parity remain unfinished.
+
 ## 0.1.0-alpha.7 — packaging preview
 
 - Add RPM, AppImage and a checksum-pinned `razinux-bin` AUR recipe alongside

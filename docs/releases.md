@@ -19,8 +19,13 @@ CI is defined in .github/workflows/ci.yml, with pinned action commits and a Rust
 3. Use **Release packages** manually on main with Publish unchecked to retain a
    validated download preview. It reuses the successful CI attempt; it does not
    rebuild or publish packages.
-4. Push an immutable matching version tag at the accepted main commit. The tag
-   workflow publishes a labelled prerelease. Manual publication is also possible
+4. Hash the accepted candidate's `SHA256SUMS`, then create an annotated matching
+   version tag at the accepted main commit with exactly one trailer:
+   `Razinux-Candidate-SHA256: <64 lowercase hex characters>`. This binds all ten
+   asset bytes to that acceptance. The tag workflow verifies the annotation and
+   source, checks the complete downloaded set and rejects a different checksum
+   manifest before any release creation. A later successful CI attempt cannot
+   silently replace the accepted preview. The workflow publishes a labelled prerelease. Manual publication is also possible
    from main or the matching tag after that exact version tag exists.
 
 Publication refuses existing releases and drafts. It creates a draft, uploads

@@ -22,7 +22,7 @@ The desktop starts the sibling `bin/razinux` session helper when necessary, veri
 
 Install the `.deb` or `.pkg.tar.zst` through your distribution's normal package installer. The package carries the vendor-wide USB HID access policy and configures the root-controlled setup helper. Different administrator overrides are preserved and reported. The policy covers Razer USB HID product IDs; Bluetooth and other transport integration remain in development.
 
-A portable user installation from current source sets up access independently:
+The portable installer included in this build sets up access independently:
 
 ```sh
 sh packaging/install.sh
@@ -32,8 +32,8 @@ It installs under `~/.local` and requests normal administrator authentication on
 for the fixed system-access operation. The running setup helper is pinned and
 streamed into administrator-owned staging before that operation, without a
 native-package prerequisite. Cancelling leaves existing application files
-untouched. Published alpha.7 still requires the native package first; the new
-standalone flow is unreleased. Direct archive execution is available without
+untouched. Alpha.7 required the native package first; the installer in this build removes
+that prerequisite. Direct archive execution is available without
 installation; device-node permission failures remain explicit. These development
 packages are unsigned; verify the published SHA-256 sums before installation.
 

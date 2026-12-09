@@ -22,6 +22,10 @@ fn release_publication_never_replaces_assets_or_publishes_an_incomplete_draft() 
         "extra-file",
         "missing-format",
         "unlisted-required",
+        "different-successful-attempt",
+        "wrong-accepted-digest",
+        "missing-accepted-digest",
+        "malformed-accepted-digest",
     ] {
         let root =
             std::env::temp_dir().join(format!("rz-release-assets-{}-{mode}", std::process::id()));
@@ -51,7 +55,7 @@ fn release_publication_never_replaces_assets_or_publishes_an_incomplete_draft() 
         }
         fs::write(
             assets.join("release.json"),
-            format!("{{\"version\":\"{version}\",\"target\":\"x86_64-unknown-linux-gnu\"}}"),
+            format!("{{\"version\":\"{version}\",\"target\":\"x86_64-unknown-linux-gnu\",\"revision\":\"1111111111111111111111111111111111111111\"}}"),
         )
         .unwrap();
         if mode == "missing-format" {
@@ -73,6 +77,43 @@ fn release_publication_never_replaces_assets_or_publishes_an_incomplete_draft() 
             sums.push_str(&String::from_utf8(hash.stdout).unwrap());
         }
         fs::write(assets.join("SHA256SUMS"), sums).unwrap();
+        let accepted = Command::new("sha256sum")
+            .arg(assets.join("SHA256SUMS"))
+            .output()
+            .unwrap();
+        assert!(accepted.status.success());
+        let accepted = String::from_utf8(accepted.stdout)
+            .unwrap()
+            .split_whitespace()
+            .next()
+            .unwrap()
+            .to_owned();
+        if mode == "different-successful-attempt" {
+            // Same version/revision and complete self-consistent set, different
+            // artifact bytes from a later successful CI attempt.
+            fs::write(assets.join(&names[0]), b"different successful attempt").unwrap();
+            let mut revised = String::new();
+            for name in &names {
+                let hash = Command::new("sha256sum")
+                    .arg(name)
+                    .current_dir(&assets)
+                    .output()
+                    .unwrap();
+                assert!(hash.status.success());
+                revised.push_str(&String::from_utf8(hash.stdout).unwrap());
+            }
+            fs::write(assets.join("SHA256SUMS"), revised).unwrap();
+            assert!(
+                Command::new("python3")
+                    .arg(script.with_file_name("validate-release-assets.py"))
+                    .arg(&assets)
+                    .arg("v0.1.0-alpha.7")
+                    .output()
+                    .unwrap()
+                    .status
+                    .success()
+            );
+        }
         if mode == "extra-file" {
             fs::write(assets.join("unlisted-data.txt"), "not an accepted asset").unwrap();
         }
@@ -83,11 +124,20 @@ fn release_publication_never_replaces_assets_or_publishes_an_incomplete_draft() 
         .unwrap();
         let mut path = vec![tools];
         path.extend(std::env::split_paths(&std::env::var_os("PATH").unwrap()));
-        let out = Command::new("bash")
+        let mut publish = Command::new("bash");
+        publish
             .arg(&script)
             .arg(&assets)
             .arg("v0.1.0-alpha.7")
-            .arg(root.join("notes.md"))
+            .arg(root.join("notes.md"));
+        if mode != "missing-accepted-digest" {
+            publish.arg(match mode {
+                "wrong-accepted-digest" => "0".repeat(64),
+                "malformed-accepted-digest" => "not-a-sha256".into(),
+                _ => accepted,
+            });
+        }
+        let out = publish
             .env("PATH", std::env::join_paths(path).unwrap())
             .env("FIXTURE_ROOT", &root)
             .env("FIXTURE_MODE", mode)
@@ -105,6 +155,18 @@ fn release_publication_never_replaces_assets_or_publishes_an_incomplete_draft() 
             assert!(calls.contains("\"edit\""));
         } else {
             assert!(!calls.contains("\"edit\""));
+        }
+        if matches!(
+            mode,
+            "different-successful-attempt"
+                | "wrong-accepted-digest"
+                | "missing-accepted-digest"
+                | "malformed-accepted-digest"
+        ) {
+            assert!(
+                calls.is_empty(),
+                "unaccepted candidate reached GitHub: {calls}"
+            );
         }
         if mode == "existing" {
             assert!(!root.join("draft").exists());

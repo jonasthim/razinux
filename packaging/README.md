@@ -30,8 +30,8 @@ administrator-owned staging. A digest check precedes the fixed `install-access`
 operation. No executable pathname in the user prefix is reopened as administrator.
 Cancellation or failed activation aborts before replacing the user installation;
 retrying also refreshes an already installed policy. The GUI and service remain
-unprivileged. Published alpha.7 retains its native-package prerequisite; this
-standalone flow is unreleased.
+unprivileged. This build includes the standalone flow; alpha.7 retained its
+native-package prerequisite.
 
 ## Stage a native package without system changes
 
