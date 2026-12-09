@@ -1,0 +1,77 @@
+use super::protocol::{Operation, Reply};
+use razinux_platform::hid::{ControlDevice, ControlToken};
+use razinux_protocol::naga_pro::{Query, Response};
+use razinux_service::isolated_worker::{ProcessWorker, WorkerPool};
+use std::{path::Path, process::Command, sync::atomic::AtomicBool, time::Duration};
+pub(crate) struct Session {
+    worker: Option<ProcessWorker>,
+}
+impl Session {
+    pub(crate) fn open(candidate: &ControlDevice, runtime: &Path) -> Result<Self, String> {
+        let expected = candidate.token();
+        let executable = std::env::current_exe().map_err(|e| e.to_string())?;
+        let mut command = Command::new(executable);
+        command
+            .arg("--internal-naga-worker")
+            .arg(std::process::id().to_string());
+        let pool = WorkerPool::new(1).map_err(|e| e.to_string())?;
+        let worker = pool
+            .spawn(&expected.generation_key(), command)
+            .map_err(|e| e.to_string())?;
+        Self::from_worker(worker, &expected, runtime)
+    }
+    pub(super) fn from_worker(
+        worker: ProcessWorker,
+        expected: &ControlToken,
+        runtime: &Path,
+    ) -> Result<Self, String> {
+        let mut session = Self {
+            worker: Some(worker),
+        };
+        match session.request(&Operation::Hello {})? {
+            Reply::Hello {
+                parent_pid,
+                termination_guard: true,
+            } if parent_pid == std::process::id() => {}
+            _ => return Err("Getter worker did not confirm its parent termination guard".into()),
+        }
+        match session.request(&Operation::Open {
+            expected: expected.clone(),
+            runtime: runtime.into(),
+        })? {
+            Reply::Ready {} => Ok(session),
+            _ => Err("Getter worker did not confirm initialisation".into()),
+        }
+    }
+    fn request(&mut self, request: &Operation) -> Result<Reply, String> {
+        let result = (|| {
+            let bytes = serde_json::to_vec(request).map_err(|e| e.to_string())?;
+            let worker = self
+                .worker
+                .as_mut()
+                .ok_or("Getter worker is no longer usable; do not replay uncertain operations")?;
+            let reply = worker
+                .exchange(&bytes, Duration::from_secs(2), &AtomicBool::new(false))
+                .map_err(|e| format!("Getter operation was not confirmed: {e}"))?;
+            match serde_json::from_slice(&reply)
+                .map_err(|e| format!("Invalid typed getter response: {e}"))?
+            {
+                Reply::Failed { message } => Err(message),
+                reply => Ok(reply),
+            }
+        })();
+        if result.is_err() {
+            self.worker = None;
+        }
+        result
+    }
+    pub(crate) fn query(&mut self, query: Query) -> Result<Response, String> {
+        match self.request(&Operation::Query { query })? {
+            Reply::Data { value } if query.matches_response(&value) => Ok(value),
+            _ => {
+                self.worker = None;
+                Err("Getter reply kind or selector did not match; worker invalidated".into())
+            }
+        }
+    }
+}

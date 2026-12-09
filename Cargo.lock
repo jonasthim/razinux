@@ -2424,6 +2424,8 @@ dependencies = [
  "razinux-platform",
  "razinux-protocol",
  "razinux-service",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -2464,11 +2466,16 @@ dependencies = [
  "hidapi",
  "nix",
  "razinux-protocol",
+ "serde",
 ]
 
 [[package]]
 name = "razinux-protocol"
 version = "0.1.0-alpha.5"
+dependencies = [
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "razinux-service"

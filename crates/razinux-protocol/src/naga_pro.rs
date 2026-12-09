@@ -3,12 +3,59 @@ use crate::{
     frame25::{EncodeError, Protocol25Encoder, Reply},
     protocol25::CommandStatus,
 };
+use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum PollingRate {
     Hz125,
     Hz500,
     Hz1000,
+}
+
+/// Getter-only operations admitted by an isolated diagnostic worker.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "query", rename_all = "snake_case", deny_unknown_fields)]
+pub enum Query {
+    FirmwareVersion {},
+    DeviceMode {},
+    Polling {},
+    Dpi { class_id: u8 },
+    ProfilePolling { profile_id: u8 },
+}
+impl Query {
+    pub fn matches_response(self, response: &Response) -> bool {
+        match (self, response) {
+            (Self::FirmwareVersion {}, Response::Firmware { .. })
+            | (Self::DeviceMode {}, Response::DeviceMode { .. })
+            | (Self::Polling {}, Response::Polling { .. }) => true,
+            (
+                Self::Dpi { class_id },
+                Response::Dpi {
+                    class_id: returned, ..
+                },
+            ) => class_id == *returned,
+            (
+                Self::ProfilePolling { profile_id },
+                Response::ProfilePolling {
+                    profile_id: returned,
+                    ..
+                },
+            ) => profile_id == *returned,
+            _ => false,
+        }
+    }
+}
+impl From<Query> for Command {
+    fn from(query: Query) -> Self {
+        match query {
+            Query::FirmwareVersion {} => Self::FirmwareVersion,
+            Query::DeviceMode {} => Self::DeviceMode,
+            Query::Polling {} => Self::Polling,
+            Query::Dpi { class_id } => Self::Dpi { class_id },
+            Query::ProfilePolling { profile_id } => Self::ProfilePolling { profile_id },
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -22,7 +69,8 @@ pub enum Command {
     SetProfilePolling { profile_id: u8, rate: PollingRate },
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "response", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Response {
     DeviceMode {
         mode: u8,

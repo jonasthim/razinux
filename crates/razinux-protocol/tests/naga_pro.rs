@@ -252,3 +252,38 @@ fn malformed_global_status_payloads_fail_without_guessing_a_rate() {
         })
     );
 }
+#[test]
+fn read_only_query_bodies_round_trip_and_require_matching_reply_kinds_and_selectors() {
+    use razinux_protocol::naga_pro::Query;
+    for query in [
+        Query::FirmwareVersion {},
+        Query::DeviceMode {},
+        Query::Polling {},
+        Query::Dpi { class_id: 0 },
+        Query::ProfilePolling { profile_id: 1 },
+    ] {
+        let bytes = serde_json::to_vec(&query).unwrap();
+        assert_eq!(serde_json::from_slice::<Query>(&bytes).unwrap(), query);
+        assert!(!query.matches_response(&Response::Dpi {
+            class_id: 99,
+            x: 100,
+            y: 100,
+            z: 0
+        }));
+    }
+    let query = Query::Dpi { class_id: 3 };
+    let reply = Response::Dpi {
+        class_id: 3,
+        x: 1600,
+        y: 1600,
+        z: 0,
+    };
+    assert!(query.matches_response(&reply));
+    assert!(!Query::ProfilePolling { profile_id: 1 }.matches_response(&reply));
+    let bytes = serde_json::to_vec(&reply).unwrap();
+    assert_eq!(serde_json::from_slice::<Response>(&bytes).unwrap(), reply);
+    assert!(
+        serde_json::from_str::<Query>(r#"{"query":"set_dpi","class_id":0,"x":800,"y":800}"#)
+            .is_err()
+    );
+}

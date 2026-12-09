@@ -4,10 +4,12 @@ use crate::{
     transport25::{ExchangeError, FeatureReports, exchange},
 };
 use hidapi::{BusType, HidApi, HidDevice, HidError};
+pub use razinux_protocol::naga_pro::Query;
 use razinux_protocol::{
     frame25::{Protocol25Encoder, ReplyError, decode_reply},
     naga_pro::{Command, Error as CommandError, Response},
 };
+use serde::{Deserialize, Serialize};
 use std::{
     ffi::{CStr, CString},
     fs, io,
@@ -122,7 +124,40 @@ pub struct ControlDevice {
     identity: Identity,
     generation: Generation,
 }
+/// Frozen metadata for selecting the same control generation in another process.
+/// It is not a stable receiver/child or physical-device identity.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ControlToken {
+    pub product_id: u16,
+    pub node: PathBuf,
+    pub sysfs_target: PathBuf,
+    pub node_identity: (u64, u64, u64),
+    pub sysfs_identity: (u64, u64),
+}
+impl ControlToken {
+    pub fn generation_key(&self) -> String {
+        format!(
+            "naga:{:x}:{:x}:{:x}:{:x}:{:x}:{:x}",
+            self.product_id,
+            self.node_identity.0,
+            self.node_identity.1,
+            self.node_identity.2,
+            self.sysfs_identity.0,
+            self.sysfs_identity.1
+        )
+    }
+}
 impl ControlDevice {
+    pub fn token(&self) -> ControlToken {
+        ControlToken {
+            product_id: self.identity.product,
+            node: self.generation.node.clone(),
+            sysfs_target: self.generation.sysfs_target.clone(),
+            node_identity: self.generation.node_identity,
+            sysfs_identity: self.generation.sysfs_identity,
+        }
+    }
     pub fn path(&self) -> &CStr {
         &self.path
     }
@@ -179,15 +214,6 @@ pub fn discover_naga_controls() -> Result<Vec<ControlDevice>, HidError> {
     devices.sort_by(|a, b| a.path.as_bytes().cmp(b.path.as_bytes()));
     devices.dedup_by(|a, b| a.path == b.path);
     Ok(devices)
-}
-
-#[derive(Debug, Clone, Copy)]
-pub enum Query {
-    FirmwareVersion,
-    DeviceMode,
-    Polling,
-    Dpi { class_id: u8 },
-    ProfilePolling { profile_id: u8 },
 }
 
 #[derive(Debug)]
@@ -263,13 +289,7 @@ impl DiagnosticSession {
         }
         let result = (|| {
             self.generation.validate()?;
-            let command = match query {
-                Query::DeviceMode => Command::DeviceMode,
-                Query::Polling => Command::Polling,
-                Query::FirmwareVersion => Command::FirmwareVersion,
-                Query::Dpi { class_id } => Command::Dpi { class_id },
-                Query::ProfilePolling { profile_id } => Command::ProfilePolling { profile_id },
-            };
+            let command = Command::from(query);
             let request = command
                 .encode(&mut self.encoder)
                 .map_err(DiagnosticError::Command)?;
@@ -353,6 +373,32 @@ mod tests {
         ] {
             assert!(!is_naga_control(id));
         }
+    }
+
+    #[test]
+    fn a_worker_token_pins_the_selected_product_node_and_sysfs_generation() {
+        let f = Fixture::new();
+        let candidate = ControlDevice {
+            path: CString::new(f.0.join("node").as_os_str().as_encoded_bytes()).unwrap(),
+            identity: Identity {
+                vendor: 0x1532,
+                product: 0x0090,
+                interface: 0,
+                usb: true,
+            },
+            generation: f.capture(),
+        };
+        let token = candidate.token();
+        assert_eq!(token, candidate.clone().token());
+        let _held = fs::File::open(f.0.join("node")).unwrap();
+        fs::remove_file(f.0.join("node")).unwrap();
+        fs::write(f.0.join("node"), "replacement").unwrap();
+        let replacement = ControlDevice {
+            generation: f.capture(),
+            ..candidate
+        };
+        assert_ne!(token, replacement.token());
+        assert_ne!(token.generation_key(), replacement.token().generation_key());
     }
 
     #[test]

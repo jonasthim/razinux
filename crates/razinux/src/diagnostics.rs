@@ -1,4 +1,4 @@
-use razinux_platform::hid::{ControlDevice, DiagnosticSession, Query, discover_naga_controls};
+use razinux_platform::hid::{ControlDevice, Query, discover_naga_controls};
 use razinux_protocol::naga_pro::Response;
 use std::{
     env,
@@ -83,7 +83,7 @@ pub fn status(path: Option<&OsStr>) -> ExitCode {
                 razinux_platform::hid::current_user_id()
             ))
         });
-    let mut session = match DiagnosticSession::open(candidate, &runtime) {
+    let mut session = match crate::device_worker::Session::open(candidate, &runtime) {
         Ok(session) => session,
         Err(error) => {
             eprintln!(
@@ -99,10 +99,10 @@ pub fn status(path: Option<&OsStr>) -> ExitCode {
         candidate.path()
     );
     for query in [
-        Query::FirmwareVersion,
-        Query::DeviceMode,
+        Query::FirmwareVersion {},
+        Query::DeviceMode {},
         Query::Dpi { class_id: 0 },
-        Query::Polling,
+        Query::Polling {},
         Query::ProfilePolling { profile_id: 1 },
     ] {
         match session.query(query) {

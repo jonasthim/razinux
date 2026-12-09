@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-- Bounded isolated-worker supervisor for the real-device runtime: serialized correlated exchanges, cancellation and absolute pipe deadlines, per-generation/global capacity, and deferred child reaping. Failed workers are invalidated without automatic replay and retain their capacity until exit is confirmed. Native software fixtures cover malformed replies, crashes and blocked IO. Actual HID getter attachment follows; this library alone adds no physical controls.
+- The Naga getter diagnostic now uses a fixed isolated child for USB open/query IO. Typed messages admit only the existing getters, pin the selected node/sysfs generation and correlate each response. Two-second operations, parent-death termination, root refusal and no replay bound failures without adding settings writes. Native software tests exercise initialization/state validation and the actual internal process without opening hardware.
+
+- Bounded isolated-worker supervisor for the real-device runtime: serialized correlated exchanges, cancellation and absolute pipe deadlines, per-generation/global capacity, and deferred child reaping. Failed workers are invalidated without automatic replay and retain their capacity until exit is confirmed. Native software fixtures cover malformed replies, crashes and blocked IO. The getter attachment uses this supervisor; no physical setting controls were added.
 
 ## 0.1.0-alpha.5 — resident workspace preview
 

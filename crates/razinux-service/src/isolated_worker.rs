@@ -21,7 +21,7 @@ mod reaper;
 use pipe::{DeadlinePipe, nonblocking};
 
 pub const MAX_BODY: usize = 4096;
-const VERSION: u16 = 1;
+pub const VERSION: u16 = 1;
 
 /// Internal transport envelope. Device workers must additionally validate their
 /// typed operation; these opaque bytes are never raw HID reports by themselves.
