@@ -9,8 +9,11 @@ struct Desktop {
     smoke: bool,
 }
 impl eframe::App for Desktop {
+    fn on_exit(&mut self, gl: Option<&eframe::glow::Context>) {
+        eframe::App::on_exit(&mut self.app, gl);
+    }
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
-        self.app.home.view.save(storage);
+        eframe::App::save(&mut self.app, storage);
     }
     fn ui(&mut self, ui: &mut egui::Ui, _: &mut eframe::Frame) {
         self.app.show(ui);
@@ -71,5 +74,39 @@ fn main() -> std::process::ExitCode {
             eprintln!("Could not start Razinux: {error}");
             std::process::ExitCode::FAILURE
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use razinux_core::mock::MOUSE_ID;
+    use razinux_gui::ui::{screens::mouse_edit::LightingEdit, state::*};
+
+    #[test]
+    fn shipped_window_forwards_exit_to_restore_owned_lighting_preview() {
+        let mut desktop = Desktop {
+            app: DesktopApp::demo(),
+            started: Instant::now(),
+            smoke: false,
+        };
+        let original = desktop.app.backend.read(MOUSE_ID).unwrap();
+        desktop
+            .app
+            .navigate(Route::Device(MOUSE_ID, DeviceSection::Lighting));
+        let zones: Vec<_> = original
+            .lighting()
+            .zones
+            .iter()
+            .map(|z| z.zone.clone())
+            .collect();
+        desktop
+            .app
+            .lighting_edit(MOUSE_ID, &zones, LightingEdit::Colour([255, 0, 0]))
+            .unwrap();
+        assert_ne!(desktop.app.backend.read(MOUSE_ID).unwrap(), original);
+        eframe::App::on_exit(&mut desktop, None);
+        assert_eq!(desktop.app.backend.read(MOUSE_ID).unwrap(), original);
+        assert!(!desktop.app.drafts[&MOUSE_ID].has_preview());
     }
 }

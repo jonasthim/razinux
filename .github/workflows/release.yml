@@ -42,4 +42,4 @@ jobs:
           PY
       - name: Publish explicitly labelled prerelease
         run: |
-          gh release create "$RELEASE_TAG" artifacts/* --verify-tag --prerelease --title "Razinux $RELEASE_TAG — foundation preview" --notes-file CHANGELOG.md
+          gh release create "$RELEASE_TAG" artifacts/* --verify-tag --prerelease --title "Razinux $RELEASE_TAG — development preview" --notes-file CHANGELOG.md

@@ -70,6 +70,7 @@ fn keyboard_at(
                 &w::KeyboardVisual {
                     colours: lit.then_some(&colours),
                     selected,
+                    show_selection_outline: !lit || selected.len() != layout.keys.len(),
                     remapped,
                     interactive: interactive && data.interactive,
                 },

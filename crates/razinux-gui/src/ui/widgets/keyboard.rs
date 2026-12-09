@@ -5,6 +5,8 @@ use razinux_core::settings::Rgb;
 use std::collections::{BTreeMap, BTreeSet};
 pub struct KeyboardVisual<'a> {
     pub colours: Option<&'a BTreeMap<String, Rgb>>,
+    /// Selection remains available to assistive technology even when outlines are hidden.
+    pub show_selection_outline: bool,
     pub selected: &'a BTreeSet<String>,
     pub remapped: &'a BTreeSet<String>,
     pub interactive: bool,
@@ -49,6 +51,7 @@ pub fn keyboard_diagram(
         .map(|key| {
             let key_id = id.with(&key.code);
             let selected = visual.selected.contains(&key.code);
+            let outline = selected && visual.show_selection_outline;
             let enabled = visual.interactive && ui.is_enabled();
             let response = super::raw_interaction(
                 ui,
@@ -70,12 +73,12 @@ pub fn keyboard_diagram(
                     fill
                 },
                 egui::Stroke::new(
-                    if selected {
+                    if outline {
                         m::FOCUS_WIDTH * scale
                     } else {
                         m::HAIRLINE * scale
                     },
-                    if selected {
+                    if outline {
                         theme::accent(ui)
                     } else {
                         theme::KEY_STROKE

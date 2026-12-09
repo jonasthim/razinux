@@ -151,6 +151,25 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
     assert_eq!(manifest["full_synapse_compatibility"], false);
     assert_eq!(manifest["revision"], config.revision);
     assert_eq!(manifest["gui_backend"], "demonstration");
+    let implemented = manifest["implemented"].as_array().unwrap();
+    for workflow in [
+        "Mouse configuration demonstration",
+        "Keyboard configuration demonstration",
+        "Headset lighting and unmapped audio demonstration",
+    ] {
+        assert!(
+            implemented.iter().any(|entry| entry == workflow),
+            "missing released workflow: {workflow}"
+        );
+    }
+    assert_eq!(manifest["hardware_settings_writes"], false);
+    assert!(
+        manifest["limitations"]
+            .as_str()
+            .unwrap()
+            .contains("audio processing")
+    );
+
     assert!(!root.join(".analysis").exists());
     run("sha256sum", &["-c", "FILELIST.sha256"], &root);
     run("sha256sum", &["-c", "SHA256SUMS"], &config.output);

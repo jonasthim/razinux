@@ -526,3 +526,34 @@ fn invalid_layer_hex_text_does_not_change_the_draft_or_preview() {
     assert_eq!(app.backend.read(KEYBOARD_ID).unwrap(), before);
     assert!(!app.drafts[&KEYBOARD_ID].has_preview());
 }
+
+#[test]
+fn all_key_layer_reports_actual_selection_before_and_after_keyboard_activation() {
+    fn selected_state(ctx: &egui::Context, app: &mut DesktopApp) -> Option<String> {
+        let mut state = None;
+        for _ in 0..3 {
+            let mut out = ctx.run_ui(input(vec![]), |ui| app.show(ui));
+            if let Some(tree) = &out.platform_output.accesskit_update {
+                for (_, node) in &tree.nodes {
+                    if node.label() == Some("A")
+                        && let Some(toggled) = node.toggled()
+                    {
+                        state = Some(format!("{toggled:?}"));
+                    }
+                }
+            }
+            out.textures_delta.clear();
+        }
+        state
+    }
+    let ctx = context();
+    let mut app = DesktopApp::demo();
+    app.navigate(Route::Device(KEYBOARD_ID, DeviceSection::Lighting));
+    assert_eq!(selected_state(&ctx, &mut app).as_deref(), Some("True"));
+    activate(
+        &ctx,
+        &mut app,
+        Id::unique(("lighting-keys", KEYBOARD_ID)).with("KeyA"),
+    );
+    assert_eq!(selected_state(&ctx, &mut app).as_deref(), Some("False"));
+}

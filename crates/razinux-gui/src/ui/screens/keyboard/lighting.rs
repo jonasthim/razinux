@@ -59,13 +59,7 @@ pub(super) fn show(
     );
     w::stage_at(ui, stage, theme::RADIUS_STAGE, theme::BASE);
     let empty = BTreeSet::new();
-    let selection = selected.map_or(&empty, |l| {
-        if l.keys.len() == d.limits.keys.len() {
-            &empty
-        } else {
-            &l.keys
-        }
-    });
+    let selection = selected.map_or(&empty, |l| &l.keys);
     if let Some((layout, responses)) = keyboard_at(
         ui,
         Rect::from_center_size(stage.center(), k::EDITOR_ART.into()),

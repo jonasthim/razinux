@@ -47,6 +47,7 @@ fn frame(ctx: &egui::Context, events: Vec<Event>, interactive: bool) -> (Vec<Str
             &w::KeyboardVisual {
                 colours: Some(&colours),
                 selected: &empty,
+                show_selection_outline: true,
                 remapped: &empty,
                 interactive,
             },

@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.2 — device pages preview
+
+This prerelease adds mouse, keyboard and headset pages against **labelled demonstration data**. It is not full Synapse compatibility. The real-device diagnostic still supports only the existing limited Naga Pro getter requests; no hardware settings writes were added. Demonstration edits and saved-profile intent are held in memory and reset on exit; only the Home view preference persists in this preview.
+
+- The shipped desktop window now forwards exit cleanup, restoring an owned lighting preview before closing. All-key lighting layers report their actual key selection to assistive technology.
 
 - Headset overview, zone lighting and hardware information, with a metadata-driven unmapped-feature view. Capture examples are explicitly labelled as sample data; audio controls remain unavailable. Headset editing follows the same draft, preview-restoration and offline-save behaviour as mouse and keyboard editing.
 
