@@ -2,8 +2,11 @@
 
 Synapse App Engine 4.0.896 delegates device reports and software assignments to
 different native components. REA 6.7.0 with Ghidra 12.1.4 has decompiled the
-supplied `HID.node` and `mapping_engine.dll` bytes. These are static observations,
-not evidence that those binaries ran or that a physical setting changed.
+supplied `HID.node` and `mapping_engine.dll` bytes. The contracts below are
+recovered static observations. A later
+[reference runtime check](native-storage-runtime.md) observed matching loaded
+module paths/file hashes and exercised isolated native storage exports; physical
+settings and the remaining native execution paths are still unverified.
 
 ## Artifact identity and limits
 
@@ -15,7 +18,9 @@ not evidence that those binaries ran or that a physical setting changed.
 
 REA found mismatches between declared ASAR integrity metadata and supplied
 unpacked native modules. The observations below bind to the actual hashes above;
-they do not establish which module a running installation loaded. Ghidra names
+a later loaded-path/file-hash snapshot is recorded separately in the runtime
+check. Neither observation repairs the original ASAR integrity disagreement.
+Ghidra names
 and types are incomplete, and its pseudocode is not original source. Indirect
 calls need their own data-flow evidence; a list of resolved callers alone cannot
 establish every possible caller. Vendor binaries and decompiler output remain

@@ -39,6 +39,12 @@ storage path. The recovered contracts distinguish transfer completion,
 in-memory mapping updates and physical readback. See the
 [native decompilation findings](research/native-control-boundaries.md).
 
+The installed Windows reference now supplies matching loaded-module paths/file
+hashes and measured native storage set/get/replacement/deletion and shutdown.
+A separate writer/reader experiment found the own key absent in a fresh process;
+both exited with code 0. These narrow observations validate neither device
+profile application nor physical readback. [Runtime evidence](research/native-storage-runtime.md)
+
 Current source also includes a pure Naga normal-stage codec with bounded
 decoding and full-bank readback comparison. Its nine software tests cover the
 recovered wire contract; physical stage control remains unconnected and
