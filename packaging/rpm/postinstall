@@ -1,0 +1,7 @@
+if [ ! -S /run/udev/control ]; then
+    printf '%s\n' 'Razinux: USB access activation deferred; retry setup in a live desktop session.' >&2
+    exit 0
+fi
+if ! /usr/bin/razinux-setup install-access; then
+    printf '%s\n' 'Razinux: USB access activation failed; retry setup in a live desktop session.' >&2
+fi

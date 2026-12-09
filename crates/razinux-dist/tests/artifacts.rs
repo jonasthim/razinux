@@ -112,7 +112,7 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
     let t = Temp::new();
     let config = fixture(&t);
     let artifacts = build(&config).unwrap();
-    assert_eq!(artifacts.len(), 6);
+    assert_eq!(artifacts.len(), 7);
     let archive = config.output.join(format!(
         "razinux-{}-x86_64-unknown-linux-gnu.tar.gz",
         env!("CARGO_PKG_VERSION")
@@ -378,6 +378,132 @@ fn release_binary_aur_recipe_matches_makepkg_and_stages_the_exact_native_payload
     assert!(!staged.join(".PKGINFO").exists());
     assert!(!staged.join(".INSTALL").exists());
 }
+
+#[test]
+fn rpm_preserves_native_payload_metadata_dependencies_and_scriptlets() {
+    let t = Temp::new();
+    let config = fixture(&t);
+    let artifacts = build(&config).unwrap();
+    let path = artifacts
+        .iter()
+        .find(|p| p.extension().is_some_and(|s| s == "rpm"))
+        .expect("RPM package missing");
+    let package = rpm::Package::open(path).unwrap();
+    package.verify_digests().unwrap();
+    let m = &package.metadata;
+    assert_eq!(m.get_name().unwrap(), "razinux");
+    assert_eq!(
+        m.get_version().unwrap(),
+        env!("CARGO_PKG_VERSION").replacen('-', "~", 1)
+    );
+    assert_eq!(m.get_release().unwrap(), "1");
+    assert_eq!(m.get_arch().unwrap(), "x86_64");
+    assert_eq!(m.get_build_time().unwrap(), config.epoch);
+    let deps = m.get_requires().unwrap();
+    assert!(
+        deps.iter()
+            .any(|d| d.name == "glibc" && d.version == "2.39")
+    );
+    for dependency in [
+        "libgcc",
+        "systemd-udev",
+        "polkit",
+        "libxkbcommon-x11",
+        "libwayland-client",
+    ] {
+        assert!(
+            deps.iter().any(|d| d.name == dependency),
+            "missing {dependency}"
+        );
+    }
+    let install = m.get_post_install_script().unwrap();
+    assert_eq!(install.program.unwrap(), vec!["/bin/sh"]);
+    assert!(
+        install
+            .script
+            .contains("/usr/bin/razinux-setup install-access")
+    );
+    assert!(install.script.contains("/run/udev/control"));
+    assert!(install.script.contains("deferred"));
+    let remove = m.get_post_uninstall_script().unwrap();
+    assert!(remove.script.contains("${1:-}"));
+    assert!(remove.script.contains("1532"));
+    let mut payload = std::collections::BTreeMap::new();
+    for file in package.files().unwrap() {
+        let file = file.unwrap();
+        assert_eq!(file.metadata.user(), "root");
+        assert_eq!(file.metadata.group(), "root");
+        assert_eq!(
+            file.metadata.modified_at(),
+            rpm::Timestamp(config.epoch as u32)
+        );
+        if file.metadata.file_type() == rpm::FileType::Dir {
+            assert_eq!(file.metadata.permissions(), 0o755);
+            assert!(
+                file.metadata
+                    .path()
+                    .starts_with("/usr/share/licenses/razinux")
+                    || file.metadata.path().starts_with("/usr/share/doc/razinux")
+            );
+            continue;
+        }
+        if let Some(content) = file.content() {
+            let mode = if file.metadata.path().starts_with("/usr/bin") {
+                0o755
+            } else {
+                0o644
+            };
+            assert_eq!(file.metadata.permissions(), mode);
+            payload.insert(file.metadata.path(), content.to_vec());
+        }
+    }
+    for binary in ["razinux", "razinux-gui", "razinux-setup"] {
+        assert_eq!(
+            payload[&PathBuf::from(format!("/usr/bin/{binary}"))],
+            fs::read(config.binaries.join(binary)).unwrap()
+        );
+    }
+    assert_eq!(
+        payload[&PathBuf::from("/usr/lib/udev/rules.d/70-razinux.rules")],
+        fs::read(source().join("packaging/70-razinux.rules")).unwrap()
+    );
+    assert!(payload.contains_key(&PathBuf::from(
+        "/usr/share/licenses/razinux/third-party/index.json"
+    )));
+    assert!(payload.contains_key(&PathBuf::from(
+        "/usr/share/licenses/razinux/third-party/rust-standard-library/COPYRIGHT-library.html"
+    )));
+    assert!(
+        !payload
+            .keys()
+            .any(|p| p.to_string_lossy().contains(".PKGINFO"))
+    );
+    let mut corrupt = fs::read(path).unwrap();
+    *corrupt.last_mut().unwrap() ^= 1;
+    let bad = t.0.join("corrupt.rpm");
+    fs::write(&bad, corrupt).unwrap();
+    assert!(
+        rpm::Package::open(bad)
+            .and_then(|p| p.verify_digests())
+            .is_err()
+    );
+}
+
+#[test]
+fn release_rejects_unrepresentable_or_future_rpm_timestamps() {
+    use std::time::{SystemTime, UNIX_EPOCH};
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_secs();
+    for epoch in [u64::MAX, now + 3600] {
+        let t = Temp::new();
+        let mut config = fixture(&t);
+        config.epoch = epoch;
+        assert!(build(&config).is_err());
+        assert!(!config.output.exists());
+    }
+}
 #[test]
 fn rejects_mismatched_binary_versions() {
     let t = Temp::new();
@@ -564,7 +690,7 @@ fn resolved_target_dependencies_all_have_real_notices_including_font_and_upstrea
     let index: serde_json::Value =
         serde_json::from_slice(&fs::read(t.0.join("notices/index.json")).unwrap()).unwrap();
     assert_eq!(index.as_array().unwrap().len(), expected);
-    for name in ["epaint_default_fonts", "eframe", "basic-udev"] {
+    for name in ["epaint_default_fonts", "eframe", "basic-udev", "rpm"] {
         let package = index
             .as_array()
             .unwrap()
@@ -575,6 +701,10 @@ fn resolved_target_dependencies_all_have_real_notices_including_font_and_upstrea
     }
     assert!(
         t.0.join("notices/epaint_default_fonts-0.38.0/fonts/UFL.txt")
+            .is_file()
+    );
+    assert!(
+        t.0.join("notices/rpm-0.30.2/upstream/0-CPIO-LICENSE-MIT")
             .is_file()
     );
 }

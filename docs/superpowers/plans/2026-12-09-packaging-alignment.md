@@ -43,17 +43,17 @@ packaging documentation and README. Generated archive contains only PKGBUILD,
 .SRCINFO and `razinux.install`; recipe installs the exact native payload from a
 SHA-256-pinned release archive and uses the existing reviewed access hook.
 
-- [ ] RED: assemble candidate, extract recipe, verify version/source/hash and
+- [x] RED: assemble candidate, extract recipe, verify version/source/hash and
   actual makepkg metadata; execute package() in isolated fixture directories and
   compare native payload/licences/helper/rule, never run installation hooks.
-- [ ] GREEN: generate recipe and archive in Rust from an already hashed candidate;
+- [x] GREEN: generate recipe and archive in Rust from an already hashed candidate;
   include it in SHA256SUMS and non-overwriting publication. Keep the VCS recipe.
-- [ ] Verify fmt, strict Clippy, workspace tests, real makepkg metadata/package
+- [x] Verify fmt, strict Clippy, workspace tests, real makepkg metadata/package
   acceptance and exact-source CI. Record that AUR listing still needs publication.
 
 ## Task P2 — RPM from the same native payload
 
-- [ ] Add independent Rust RPM assembly or scoped rpmbuild invocation with matching
+- [x] Add independent Rust RPM assembly or scoped rpmbuild invocation with matching
   dependencies, fixed access hooks, complete notices and exact version provenance.
 - [ ] Test extracted payload/metadata and clean install/upgrade/remove in disposable
   Fedora containers, including deferred udev activation and preserved user state.

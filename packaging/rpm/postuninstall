@@ -1,0 +1,19 @@
+# RPM passes a nonzero remaining package count when retiring an old upgrade.
+[ "${1:-}" = 0 ] || exit 0
+if [ ! -S /run/udev/control ]; then
+    printf '%s\n' 'Razinux: USB access refresh deferred until a live desktop session.' >&2
+    exit 0
+fi
+refresh_access() {
+    /usr/bin/udevadm control --reload || return
+    for device in /sys/bus/usb/devices/*; do
+        [ -r "$device/idVendor" ] || continue
+        read -r vendor < "$device/idVendor" || continue
+        [ "$vendor" = 1532 ] || continue
+        /usr/bin/udevadm trigger --action=change --subsystem-match=hidraw --parent-match="$device" || return
+    done
+    /usr/bin/udevadm settle --timeout=10
+}
+if ! refresh_access; then
+    printf '%s\n' 'Razinux: USB access refresh failed after removal.' >&2
+fi

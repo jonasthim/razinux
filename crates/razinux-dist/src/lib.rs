@@ -11,6 +11,7 @@ use std::{
 };
 mod aur;
 pub mod notices;
+mod rpm_package;
 pub mod toolchain;
 const BINARIES: [&str; 3] = ["razinux", "razinux-gui", "razinux-setup"];
 const PAYLOAD: [&str; 12] = [
@@ -264,6 +265,15 @@ pub fn build(input: &Build) -> io::Result<Vec<PathBuf>> {
     {
         return Err(fail("invalid source provenance"));
     }
+    let rpm_epoch =
+        u32::try_from(input.epoch).map_err(|_| fail("source epoch exceeds RPM timestamp range"))?;
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(fail)?
+        .as_secs();
+    if input.epoch > now {
+        return Err(fail("source epoch must not be in the future"));
+    }
     let (deb_arch, arch) = match input.target.as_str() {
         "x86_64-unknown-linux-gnu" => ("amd64", "x86_64"),
         _ => return Err(fail("unverified release target")),
@@ -347,6 +357,14 @@ pub fn build(input: &Build) -> io::Result<Vec<PathBuf>> {
     )?;
     let native = scratch.0.join("native");
     native_payload(&portable, &native)?;
+    let rpm_name = format!("razinux-{version}-1.x86_64.rpm");
+    rpm_package::assemble(
+        &input.source,
+        &native,
+        &outbox.join(&rpm_name),
+        version,
+        rpm_epoch,
+    )?;
     let debdir = scratch.0.join("deb");
     fs::create_dir(&debdir)?;
     let control = scratch.0.join("control");
@@ -434,6 +452,7 @@ pub fn build(input: &Build) -> io::Result<Vec<PathBuf>> {
         arch_name.into(),
         "release.json".into(),
         aur_name.into(),
+        rpm_name.into(),
     ];
     write(&outbox.join("SHA256SUMS"), &hashes(&outbox, &names)?, 0o644)?;
     names.push("SHA256SUMS".into());

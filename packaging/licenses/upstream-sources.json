@@ -377,5 +377,18 @@
         "url": "https://github.com/aclysma/profiling/blob/8271551172eb6fa4cba47369aedd93790c623df9/LICENSE-MIT"
       }
     ]
+  },
+  {
+    "name": "rpm",
+    "version": "0.30.2",
+    "commit": "bc3615fbb820867bfe8ce13d9055ef8eaff793dc",
+    "declared_license": "Apache-2.0 OR MIT",
+    "files": [
+      {
+        "path": "upstream/rpm-bc3615fbb820867bfe8ce13d9055ef8eaff793dc/CPIO-LICENSE-MIT",
+        "sha256": "22a4c8965b9720b093ff1a23c5efad7f1d93c0c1c4314c71e16bba8e4bc1ad4a",
+        "url": "https://github.com/rpm-rs/rpm-rs/blob/bc3615fbb820867bfe8ce13d9055ef8eaff793dc/src/rpm/payload.rs#L29-L46"
+      }
+    ]
   }
 ]

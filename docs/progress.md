@@ -28,8 +28,13 @@ Current packaging source adds a checksum-pinned `razinux-bin` recipe archive,
 separate from the existing VCS recipe and Arch package. Actual makepkg metadata,
 cached-source checksums (including corruption refusal), fakeroot payload staging
 and licence/helper/access-policy preservation are exercised. Alpha.6 remains
-unchanged and no AUR entry has been published. RPM, AppImage, distribution
-installation checks and optional AUR publishing remain in the
+unchanged and no AUR entry has been published. Exact-source CI at `37f31c2`
+passed, including the recipe checks. Current source also builds RPM candidates
+with fixed timestamps, native dependencies, access hooks and complete notices.
+Payload, reproducibility and isolated hook tests pass locally; CI independently
+queries the RPM and exercises clean Fedora installation/removal. Fedora, live
+desktop activation and actual upgrades are not yet accepted. AppImage and
+optional AUR publishing remain in the
 [Logilux packaging alignment plan](superpowers/plans/2026-12-09-packaging-alignment.md).
 
 REA/Ghidra has decompiled the native HID send/get handlers and mapping-engine

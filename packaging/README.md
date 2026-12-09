@@ -64,7 +64,31 @@ host. Local release tests now also need `makepkg`.
 This is newer than alpha.6; that immutable release's assets are unchanged.
 Generating or downloading the recipe does not publish an AUR entry. No Razinux
 entry was returned by the AUR package API during the 2026-12-09 audit. Automatic
-AUR publication, RPM, AppImage and clean-distribution lifecycle checks are tracked
+AUR publication, AppImage and remaining distribution lifecycle checks are tracked
 in the [packaging alignment plan](../docs/superpowers/plans/2026-12-09-packaging-alignment.md).
 The intended publishing policy matches Logilux: recipe downloads for prereleases,
 and optional authenticated AUR updates only after explicit stable publication.
+
+## RPM candidates
+
+The Rust assembler now also creates an unsigned x86_64 RPM from the same native
+payload and three tested binaries. Its RPM version uses `~` for prereleases;
+the download filename retains the Cargo version. The package requires glibc2.39
+and the Fedora desktop libraries, owns its private documentation/licence trees,
+and includes the access policy and fixed setup helper. Installation refreshes
+access through that helper. Final removal refreshes the remaining Razer HID
+children; retiring an old package during an upgrade skips removal activation.
+Offline/container environments explicitly defer activation when udev is absent.
+
+`rpm`0.30.2 is pinned as a distribution-only dependency for RPM headers, CPIO and
+digests; only payload and gzip features are enabled. Its complete notices include
+the additional MIT notice embedded in its CPIO implementation. Fixed source
+timestamps and payload order are tested for reproducibility.
+
+CI independently queries RPM metadata/digests, then runs
+`scripts/validate-rpm-container.sh dist` in a fresh Fedora container, recording
+the resolved image digest. It installs through DNF, verifies files, runs a private
+display smoke test as an ordinary user, and removes the package while preserving
+private workspace data. This never installs on the development host. Clean
+Fedora acceptance is pending the first successful CI run; live desktop udev and
+real version-to-version upgrades remain separate acceptance work.
