@@ -96,6 +96,45 @@ storage, successful observer application, or hardware persistence.
 | Storage update and completion scheduling | `ev_4d036add8008149f4d7c9c85cf99f02e6193b511fd68f1385185b8207fcd8468` |
 | Change and insertion notifications | `ev_c13e0c67d494256f91cdce808c4c0a7dfa56d04bda800792f36e1c82d85e1250`, `ev_16a8f8a2ec71c81eb930509d34cffcd3e058e74795f5d3fd52bd73bb4da9bc9f` |
 
+Follow-up decompilation corroborates the container operations: lookup hashes the
+string key, and insertion allocates a node with its key/value pair. Evidence:
+`ev_0edcd3ae7ae106babdae5945af6f7f46b4846378ccbe350067e39a522815c2c5`
+and `ev_5daf1fe086d6cb74efb33b855f74aeb6b5667a26f044f519a4ed16e752c2c182`.
+
+## Native device registration and mapping observers
+
+The native device-info parser reads a `guid`, vendor/product IDs, edition,
+manufacturer/product names, serial number and container ID. USB registration
+requires a nonempty GUID and nonzero vendor/product IDs. The device manager
+uses the GUID as its lookup key, rejects duplicates, and creates a USB-specific
+device object. Registering an input callback looks up that existing object and
+requires the input-device interface; failure reports a missing device. These
+are native registration identities, not a proof of stable physical identity
+across Linux reconnects or receiver children.
+
+Evidence:
+`ev_57aa758050310f036c13d6b8b2e0196c431b7f3451bb274e2c1d7ba49c6f1863`,
+`ev_26200f49b159e1d824135585fb869ea3b3433f26c8262d6c35b23ecdf0551491`,
+`ev_f90e186f9e5260a22aeec2ffbac4a3b914db8c6f9bbf925d9216377275d1997f`,
+`ev_7f21385f47aceca9c8533abf88b855367c42255b20012ae8ef491d828139f9e9`
+and `ev_4489cc0f5829e8f8c33afc2d996f6f6a74da302cda7169f4c7374cea80c43c7d`.
+Constructor assembly and vtable-slot reads bind these indirect calls to their
+implementations; they were not matched by similar function names.
+
+The device initialisation path constructs and observes several storage keys
+from product ID, edition, optional serial and optional container ID. Its storage
+observer invokes `DeviceData::SetData`. Parser failure is reported through a
+separate diagnostic path; the earlier storage update completion does not report
+that result. `DeviceData` parses profile and mapping state, with delegated
+parsers for report IDs, analog data, default mappings and profiles. Their full
+schemas and execution semantics remain to be recovered.
+
+Evidence:
+`ev_ca73ca93021f39363c0dc235506fbc2dfab47593926f866016a118b77fa4b28a`,
+`ev_5eef60a2b3c5c746d59e98b236ef46dfa1f400a5dbd625179411bf2a713d4ebf`,
+`ev_a1d39394431ef2db7eb62bc83550959e53f68f0cb8ebd75137e422f55598ebf6`
+and `ev_5cd7373f23cba57433f64133b3c8304d323b56b5b1b1f5d9b74e5d40cbed8172`.
+
 ## Reconstruction work still required
 
 - Follow mapping observers into profile selection, assignment parsing and input
