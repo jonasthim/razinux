@@ -1,0 +1,202 @@
+use super::*;
+use crate::settings::Assignment;
+impl Workspace {
+    /// Validate a complete candidate before publishing any change to the caller.
+    pub fn edit(&mut self, edit: WorkspaceEdit) -> Result<EditResult, WorkspaceError> {
+        self.validate()?;
+        let mut next = self.clone();
+        let result = next.change(edit)?;
+        next.validate()?;
+        *self = next;
+        Ok(result)
+    }
+    fn change(&mut self, edit: WorkspaceEdit) -> Result<EditResult, WorkspaceError> {
+        let mut result = EditResult::default();
+        match edit {
+            WorkspaceEdit::CreateProfile {
+                name,
+                description,
+                devices,
+                device_names,
+            } => {
+                let id = uuid::Uuid::new_v4();
+                self.profiles.push(SavedProfile {
+                    id,
+                    name: name.trim().into(),
+                    description,
+                    devices,
+                    device_names,
+                });
+                if self.active_profile.is_none() {
+                    self.active_profile = Some(id);
+                    self.fallback_profile = Some(id);
+                }
+                result.profile = Some(id);
+            }
+            WorkspaceEdit::RenameProfile {
+                id,
+                name,
+                description,
+            } => {
+                let p = self.profile_mut(id)?;
+                p.name = name.trim().into();
+                p.description = description;
+                result.profile = Some(id);
+            }
+            WorkspaceEdit::DuplicateProfile { id, name } => {
+                let mut p = self
+                    .profiles
+                    .iter()
+                    .find(|p| p.id == id)
+                    .ok_or(WorkspaceError::Missing)?
+                    .clone();
+                p.id = uuid::Uuid::new_v4();
+                p.name = name.trim().into();
+                result.profile = Some(p.id);
+                self.profiles.push(p);
+            }
+            WorkspaceEdit::DeleteProfile(id) => {
+                let index = self
+                    .profiles
+                    .iter()
+                    .position(|p| p.id == id)
+                    .ok_or(WorkspaceError::Missing)?;
+                self.profiles.remove(index);
+                if self.fallback_profile == Some(id) {
+                    self.fallback_profile = self.profiles.first().map(|p| p.id);
+                }
+                if self.active_profile == Some(id) {
+                    self.active_profile = self.fallback_profile;
+                }
+                if let Some(fallback) = self.fallback_profile {
+                    for r in &mut self.rules {
+                        if r.profile == id {
+                            r.profile = fallback;
+                        }
+                    }
+                } else {
+                    self.rules.clear();
+                }
+                result.profile = self.active_profile;
+            }
+            WorkspaceEdit::ActivateProfile(id) => {
+                self.profile_mut(id)?;
+                self.active_profile = Some(id);
+                result.profile = Some(id);
+            }
+            WorkspaceEdit::SaveDevice {
+                profile,
+                device,
+                settings,
+                model,
+            } => {
+                let p = self.profile_mut(profile)?;
+                p.devices.insert(device, settings);
+                if let Some(model) = model {
+                    p.device_names.insert(device, model);
+                }
+                result.profile = Some(profile);
+            }
+            WorkspaceEdit::PutRule(rule) => {
+                if let Some(r) = self.rules.iter_mut().find(|r| r.id == rule.id) {
+                    *r = rule;
+                } else {
+                    self.rules.push(rule);
+                }
+            }
+            WorkspaceEdit::MoveRule { id, index } => {
+                let from = self
+                    .rules
+                    .iter()
+                    .position(|r| r.id == id)
+                    .ok_or(WorkspaceError::Missing)?;
+                if index >= self.rules.len() {
+                    return Err(WorkspaceError::Invalid(
+                        "Rule position is out of bounds".into(),
+                    ));
+                }
+                let rule = self.rules.remove(from);
+                self.rules.insert(index, rule);
+            }
+            WorkspaceEdit::RemoveRule(id) => {
+                let from = self
+                    .rules
+                    .iter()
+                    .position(|r| r.id == id)
+                    .ok_or(WorkspaceError::Missing)?;
+                self.rules.remove(from);
+            }
+            WorkspaceEdit::SetFallback(id) => {
+                self.profile_mut(id)?;
+                self.fallback_profile = Some(id);
+            }
+            WorkspaceEdit::SetAppSwitching(value) => self.app_switching = value,
+            WorkspaceEdit::PutMacro(m) => {
+                result.macro_id = Some(m.id);
+                if let Some(old) = self.macros.iter_mut().find(|v| v.id == m.id) {
+                    *old = m;
+                } else {
+                    self.macros.push(m);
+                }
+            }
+            WorkspaceEdit::DeleteMacro { id, unassign } => {
+                let from = self
+                    .macros
+                    .iter()
+                    .position(|m| m.id == id)
+                    .ok_or(WorkspaceError::Missing)?;
+                let used = self
+                    .profiles
+                    .iter()
+                    .flat_map(|p| p.devices.values())
+                    .any(|s| validation::assignments(s).any(|a| *a == Assignment::Macro(id)));
+                if used && !unassign {
+                    return Err(WorkspaceError::InUse);
+                }
+                if used {
+                    for s in self
+                        .profiles
+                        .iter_mut()
+                        .flat_map(|p| p.devices.values_mut())
+                    {
+                        visit_assignments(s, |a| {
+                            if *a == Assignment::Macro(id) {
+                                *a = Assignment::Disabled;
+                            }
+                        });
+                    }
+                }
+                self.macros.remove(from);
+                result.macro_id = self.macros.first().map(|m| m.id);
+            }
+        }
+        Ok(result)
+    }
+    fn profile_mut(&mut self, id: uuid::Uuid) -> Result<&mut SavedProfile, WorkspaceError> {
+        self.profiles
+            .iter_mut()
+            .find(|p| p.id == id)
+            .ok_or(WorkspaceError::Missing)
+    }
+}
+pub(super) fn visit_assignments(
+    settings: &mut DeviceSettings,
+    mut visit: impl FnMut(&mut Assignment),
+) {
+    match settings {
+        DeviceSettings::Mouse(s) => {
+            for a in s.buttons.iter_mut().flatten() {
+                visit(a);
+            }
+        }
+        DeviceSettings::Keyboard(s) => {
+            for r in s.keymap.iter_mut().flatten() {
+                visit(&mut r.on_tap);
+                if let Some(a) = &mut r.on_hold {
+                    visit(a);
+                }
+            }
+        }
+        _ => {}
+    }
+}

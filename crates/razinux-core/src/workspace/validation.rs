@@ -1,0 +1,193 @@
+use super::*;
+use crate::settings::Assignment;
+use std::collections::BTreeSet;
+pub const MAX_PROFILES: usize = 1024;
+pub const MAX_MACROS: usize = 1024;
+pub const MAX_RULES: usize = 1024;
+pub const MAX_STEPS: usize = 65_536;
+pub const MAX_DURATION_MS: u32 = 86_400_000;
+pub const MIN_SPEED: u16 = 10;
+pub const MAX_SPEED: u16 = 1000;
+pub(super) fn text(value: &str, max: usize, empty: bool) -> bool {
+    (empty || !value.trim().is_empty())
+        && value.chars().count() <= max
+        && !value.chars().any(char::is_control)
+}
+pub(super) fn name(value: &str) -> bool {
+    text(value, 128, false) && value.trim() == value
+}
+pub(super) fn normalized(value: &str) -> String {
+    value.trim().to_lowercase()
+}
+fn bad(reason: &str) -> WorkspaceError {
+    WorkspaceError::Invalid(reason.into())
+}
+impl Macro {
+    pub fn validate(&self) -> Result<(), WorkspaceError> {
+        if self.id.is_nil() || !name(&self.name) {
+            return Err(bad("Invalid macro identity or name"));
+        }
+        if self.steps.len() > MAX_STEPS || !(MIN_SPEED..=MAX_SPEED).contains(&self.speed_pct) {
+            return Err(WorkspaceError::Limit);
+        }
+        let mut next = 0;
+        for step in &self.steps {
+            if step.at_ms < next || step.at_ms > MAX_DURATION_MS {
+                return Err(bad(
+                    "Macro timestamps must follow the previous event or delay",
+                ));
+            }
+            next = step.at_ms;
+            match &step.action {
+                StepAction::KeyDown(code) | StepAction::KeyUp(code) if !text(code, 64, false) => {
+                    return Err(bad("Invalid macro key code"));
+                }
+                StepAction::MouseDown(MouseAction::ScrollUp | MouseAction::ScrollDown)
+                | StepAction::MouseUp(MouseAction::ScrollUp | MouseAction::ScrollDown) => {
+                    return Err(bad("A wheel movement is not a held mouse button"));
+                }
+                StepAction::Delay(ms) => {
+                    next = next
+                        .checked_add(*ms)
+                        .filter(|v| *v <= MAX_DURATION_MS)
+                        .ok_or_else(|| bad("Macro delay exceeds the duration limit"))?;
+                }
+                _ => {}
+            }
+        }
+        Ok(())
+    }
+}
+impl Workspace {
+    pub fn validate(&self) -> Result<(), WorkspaceError> {
+        if self.profiles.len() > MAX_PROFILES
+            || self.macros.len() > MAX_MACROS
+            || self.rules.len() > MAX_RULES
+        {
+            return Err(WorkspaceError::Limit);
+        }
+        let mut macro_ids = BTreeSet::new();
+        let mut macro_names = BTreeSet::new();
+        for m in &self.macros {
+            m.validate()?;
+            if !macro_ids.insert(m.id) || !macro_names.insert(normalized(&m.name)) {
+                return Err(WorkspaceError::Conflict);
+            }
+        }
+        let mut profile_ids = BTreeSet::new();
+        let mut profile_names = BTreeSet::new();
+        for profile in &self.profiles {
+            if profile.id.is_nil()
+                || !name(&profile.name)
+                || !text(&profile.description, 1024, true)
+            {
+                return Err(bad("Invalid profile identity, name or description"));
+            }
+            if !profile_ids.insert(profile.id) || !profile_names.insert(normalized(&profile.name)) {
+                return Err(WorkspaceError::Conflict);
+            }
+            if profile.devices.len() > 512 {
+                return Err(WorkspaceError::Limit);
+            }
+            if profile
+                .device_names
+                .iter()
+                .any(|(id, model)| !profile.devices.contains_key(id) || !text(model, 256, false))
+            {
+                return Err(bad("Invalid saved device name"));
+            }
+            for (id, settings) in &profile.devices {
+                if id.is_nil() {
+                    return Err(bad("Invalid device identity"));
+                }
+                settings
+                    .validate_stored()
+                    .map_err(|e| bad(&e.to_string()))?;
+                if assignments(settings)
+                    .any(|a| matches!(a,Assignment::Macro(id) if !macro_ids.contains(id)))
+                {
+                    return Err(bad("A saved assignment refers to a missing macro"));
+                }
+            }
+        }
+        if self.profiles.is_empty() {
+            if self.active_profile.is_some()
+                || self.fallback_profile.is_some()
+                || !self.rules.is_empty()
+            {
+                return Err(bad("An empty workspace cannot retain profile references"));
+            }
+        } else if !self
+            .active_profile
+            .is_some_and(|id| profile_ids.contains(&id))
+            || !self
+                .fallback_profile
+                .is_some_and(|id| profile_ids.contains(&id))
+        {
+            return Err(bad("Active and fallback profiles must exist"));
+        }
+        let mut rule_ids = BTreeSet::new();
+        for rule in &self.rules {
+            if rule.id.is_nil()
+                || !rule_ids.insert(rule.id)
+                || !text(&rule.label, 128, false)
+                || !text(&rule.window_class, 256, false)
+                || !profile_ids.contains(&rule.profile)
+            {
+                return Err(bad("Invalid application rule or profile reference"));
+            }
+        }
+        Ok(())
+    }
+    /// Call when foreground-window metadata changes, rather than once per paint frame.
+    pub fn profile_for_window(
+        &self,
+        window_class: &str,
+    ) -> Result<Option<uuid::Uuid>, WorkspaceError> {
+        self.validate()?;
+        if !text(window_class, 512, true) {
+            return Err(bad("Invalid window class"));
+        }
+        if !self.app_switching {
+            return Ok(None);
+        }
+        Ok(self
+            .rules
+            .iter()
+            .find(|r| r.enabled && glob(&r.window_class, window_class))
+            .map(|r| r.profile)
+            .or(self.fallback_profile))
+    }
+}
+pub(super) fn assignments(settings: &DeviceSettings) -> Box<dyn Iterator<Item = &Assignment> + '_> {
+    match settings {
+        DeviceSettings::Mouse(s) => Box::new(s.buttons.iter().flatten()),
+        DeviceSettings::Keyboard(s) => Box::new(
+            s.keymap
+                .iter()
+                .flatten()
+                .flat_map(|r| std::iter::once(&r.on_tap).chain(r.on_hold.iter())),
+        ),
+        _ => Box::new(std::iter::empty()),
+    }
+}
+fn glob(pattern: &str, value: &str) -> bool {
+    let chars: Vec<_> = value.chars().collect();
+    let mut previous = vec![false; chars.len() + 1];
+    previous[0] = true;
+    for p in pattern.chars() {
+        let mut next = vec![false; chars.len() + 1];
+        if p == '*' {
+            next[0] = previous[0];
+        }
+        for (i, c) in chars.iter().enumerate() {
+            next[i + 1] = if p == '*' {
+                previous[i + 1] || next[i]
+            } else {
+                previous[i] && (p == '?' || p == *c)
+            };
+        }
+        previous = next;
+    }
+    previous[chars.len()]
+}

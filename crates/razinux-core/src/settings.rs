@@ -59,6 +59,7 @@ pub enum Assignment {
     Disabled,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ZoneLighting {
     pub zone: String,
     pub effect: Effect,
@@ -67,6 +68,7 @@ pub struct ZoneLighting {
     pub period_ms: u16,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct LightLayer {
     pub id: uuid::Uuid,
     pub name: String,
@@ -79,27 +81,32 @@ pub struct LightLayer {
     pub enabled: bool,
 }
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct LightingSettings {
     pub zones: Vec<ZoneLighting>,
     pub layers: Vec<LightLayer>,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Sensitivity {
     pub stages: Vec<[u16; 2]>,
     pub active: usize,
     pub separate_xy: bool,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Sensor {
     pub lift_off: LiftOff,
     pub asymmetric_cutoff: bool,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Power {
     pub sleep_after_min: u16,
     pub low_battery_pct: u16,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct MouseSettings {
     pub sensitivity: Sensitivity,
     pub polling_hz: u16,
@@ -109,12 +116,14 @@ pub struct MouseSettings {
     pub lighting: LightingSettings,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct KeyRemap {
     pub key: String,
     pub on_tap: Assignment,
     pub on_hold: Option<Assignment>,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct KeyboardSettings {
     pub lighting: LightingSettings,
     pub keymap: [Vec<KeyRemap>; 2],
@@ -123,12 +132,14 @@ pub struct KeyboardSettings {
     pub layout: String,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct AudioSettings {
     pub equalizer: Vec<i8>,
     pub haptics_pct: u8,
     pub sidetone_pct: u8,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct HeadsetSettings {
     pub lighting: LightingSettings,
     pub audio: Option<AudioSettings>,
@@ -431,3 +442,123 @@ impl std::fmt::Display for SettingsError {
     }
 }
 impl std::error::Error for SettingsError {}
+
+impl DeviceSettings {
+    /// Structural intent checks for offline/imported settings. These do not imply
+    /// hardware support: advertised ranges and choices are checked again on apply.
+    pub fn validate_stored(&self) -> Result<(), SettingsError> {
+        let light = self.lighting();
+        let bad = |cap, message: &str| SettingsError::Invalid(cap, message.into());
+        if light.zones.len() > 512 || light.layers.len() > 64 {
+            return Err(bad(
+                Capability::Lighting,
+                "Too many lighting zones or layers",
+            ));
+        }
+        let mut zones = BTreeSet::new();
+        let mut layers = BTreeSet::new();
+        for z in &light.zones {
+            if !stored_text(&z.zone, 128)
+                || !zones.insert(&z.zone)
+                || z.brightness_pct > 100
+                || z.period_ms == 0
+            {
+                return Err(bad(Capability::Lighting, "Invalid stored lighting zone"));
+            }
+        }
+        for l in &light.layers {
+            if l.id.is_nil()
+                || !layers.insert(l.id)
+                || !stored_text(&l.name, 128)
+                || l.keys.len() > 4096
+                || l.keys.iter().any(|k| !stored_text(k, 64))
+                || l.brightness_pct > 100
+                || l.speed_pct > 100
+            {
+                return Err(bad(Capability::Lighting, "Invalid stored lighting layer"));
+            }
+        }
+        match self {
+            Self::Mouse(s) => {
+                if s.sensitivity.stages.is_empty()
+                    || s.sensitivity.stages.len() > 64
+                    || s.sensitivity.active >= s.sensitivity.stages.len()
+                    || s.sensitivity
+                        .stages
+                        .iter()
+                        .any(|v| v.contains(&0) || (!s.sensitivity.separate_xy && v[0] != v[1]))
+                {
+                    return Err(bad(
+                        Capability::Sensitivity,
+                        "Invalid stored sensitivity stages",
+                    ));
+                }
+                if s.polling_hz == 0 {
+                    return Err(bad(
+                        Capability::PollingRate,
+                        "Polling rate must be positive",
+                    ));
+                }
+                if s.power.as_ref().is_some_and(|p| p.low_battery_pct > 100) {
+                    return Err(bad(Capability::Power, "Invalid low battery threshold"));
+                }
+                if s.buttons[0].len() != s.buttons[1].len()
+                    || s.buttons.iter().any(|l| {
+                        l.is_empty()
+                            || l.len() > 512
+                            || !l.contains(&Assignment::Mouse(MouseAction::LeftClick))
+                            || l.iter().any(|a| !valid_assignment(a))
+                    })
+                {
+                    return Err(bad(
+                        Capability::Buttons,
+                        "Invalid stored assignments or missing left click",
+                    ));
+                }
+            }
+            Self::Keyboard(s) => {
+                if s.polling_hz == 0 || !stored_text(&s.layout, 256) {
+                    return Err(bad(
+                        Capability::Layout,
+                        "Invalid stored keyboard rate or layout",
+                    ));
+                }
+                for (i, keymap) in s.keymap.iter().enumerate() {
+                    let mut keys = BTreeSet::new();
+                    if keymap.len() > 4096
+                        || keymap.iter().any(|r| {
+                            !stored_text(&r.key, 64)
+                                || !keys.insert(&r.key)
+                                || !valid_assignment(&r.on_tap)
+                                || !r.on_hold.as_ref().is_none_or(valid_assignment)
+                        })
+                    {
+                        return Err(bad(
+                            if i == 0 {
+                                Capability::Keys
+                            } else {
+                                Capability::FnLayer
+                            },
+                            "Invalid stored key remaps",
+                        ));
+                    }
+                }
+            }
+            Self::Headset(s) => {
+                if s.audio.as_ref().is_some_and(|a| {
+                    a.equalizer.len() > 32
+                        || a.equalizer.iter().any(|v| !(-12..=12).contains(v))
+                        || a.haptics_pct > 100
+                        || a.sidetone_pct > 100
+                }) {
+                    return Err(bad(Capability::Audio, "Invalid stored audio values"));
+                }
+            }
+            Self::Lighting(_) => {}
+        }
+        Ok(())
+    }
+}
+fn stored_text(s: &str, max: usize) -> bool {
+    !s.trim().is_empty() && s.chars().count() <= max && !s.chars().any(char::is_control)
+}

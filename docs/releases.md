@@ -25,3 +25,9 @@ Release review gates include read-only pacman metadata/install-script validation
 ## Published foundation preview
 
 [0.1.0-alpha.1](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.1) was published from `a44c457d6a9407f3e725a52b745adf44e212c0a5` after [CI 48182253728](https://github.com/jonasthim/razinux/actions/runs/48182253728) and [publication 48184080513](https://github.com/jonasthim/razinux/actions/runs/48184080513) passed. All five downloaded public assets match the accepted CI candidate byte for byte; outer and portable-payload checksums, executable versions, native smoke launch, package metadata and staged installer checks passed. The GUI uses demonstration data, and no hardware settings writes or full compatibility are claimed.
+
+## Published device-pages preview
+
+[0.1.0-alpha.2](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.2) was published from `d57781c58185104d0e6123be76eeae7f30fc4ea4` after [CI 48200204809](https://github.com/jonasthim/razinux/actions/runs/48200204809) and [publication 48201891204](https://github.com/jonasthim/razinux/actions/runs/48201891204) passed. All five public assets are byte-identical to the accepted exact-source candidate. Outer/inner checksums, executable versions, ordinary-user native launch, staged access installation and native package metadata passed acceptance. No host permissions or real device settings were changed by these checks.
+
+This preview adds the mouse, keyboard and headset demonstration pages, including draft/preview/offline behaviour and explicit unmapped audio. It fixes shipped-window exit cleanup and all-key lighting accessibility state. Demonstration edits and saved-profile intent reset on exit; durable profiles/macros workflows remain in development. Alpha.1 stays available unchanged. Full target-desktop package installation, hardware controls and complete parity remain separate acceptance work.

@@ -6,14 +6,18 @@ use crate::{
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct SavedProfile {
     pub id: uuid::Uuid,
     pub name: String,
     pub description: String,
     pub devices: BTreeMap<DeviceId, DeviceSettings>,
+    pub device_names: BTreeMap<DeviceId, String>,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct AppRule {
+    pub id: uuid::Uuid,
     pub label: String,
     pub window_class: String,
     pub profile: uuid::Uuid,
@@ -34,11 +38,13 @@ pub enum StepAction {
     Delay(u32),
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct MacroStep {
     pub at_ms: u32,
     pub action: StepAction,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Macro {
     pub id: uuid::Uuid,
     pub name: String,
@@ -53,20 +59,118 @@ pub enum ReportDirection {
     FromDevice,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Report {
     pub at_ms: u64,
     pub direction: ReportDirection,
     pub bytes: Vec<u8>,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Mark {
     pub at_ms: u64,
     pub label: String,
     pub report_indices: Vec<usize>,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Capture {
     pub device: DeviceId,
     pub reports: Vec<Report>,
     pub marks: Vec<Mark>,
 }
+
+/// Validated editable intent, independent of which devices are currently connected.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Workspace {
+    pub profiles: Vec<SavedProfile>,
+    pub macros: Vec<Macro>,
+    pub rules: Vec<AppRule>,
+    pub active_profile: Option<uuid::Uuid>,
+    pub fallback_profile: Option<uuid::Uuid>,
+    pub app_switching: bool,
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum WorkspaceError {
+    Invalid(String),
+    Missing,
+    Conflict,
+    InUse,
+    Limit,
+}
+#[derive(Debug, Clone)]
+pub enum WorkspaceEdit {
+    CreateProfile {
+        name: String,
+        description: String,
+        devices: BTreeMap<DeviceId, DeviceSettings>,
+        device_names: BTreeMap<DeviceId, String>,
+    },
+    RenameProfile {
+        id: uuid::Uuid,
+        name: String,
+        description: String,
+    },
+    DuplicateProfile {
+        id: uuid::Uuid,
+        name: String,
+    },
+    DeleteProfile(uuid::Uuid),
+    ActivateProfile(uuid::Uuid),
+    SaveDevice {
+        profile: uuid::Uuid,
+        device: DeviceId,
+        settings: DeviceSettings,
+        model: Option<String>,
+    },
+    PutRule(AppRule),
+    MoveRule {
+        id: uuid::Uuid,
+        index: usize,
+    },
+    RemoveRule(uuid::Uuid),
+    SetFallback(uuid::Uuid),
+    SetAppSwitching(bool),
+    PutMacro(Macro),
+    DeleteMacro {
+        id: uuid::Uuid,
+        unassign: bool,
+    },
+}
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct EditResult {
+    pub profile: Option<uuid::Uuid>,
+    pub macro_id: Option<uuid::Uuid>,
+}
+mod edit;
+mod validation;
+pub use validation::{
+    MAX_DURATION_MS, MAX_MACROS, MAX_PROFILES, MAX_RULES, MAX_SPEED, MAX_STEPS, MIN_SPEED,
+};
+impl std::fmt::Display for WorkspaceError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Invalid(reason) => f.write_str(reason),
+            Self::Missing => f.write_str("Profile, macro or rule no longer exists"),
+            Self::Conflict => f.write_str("A name or identity already exists"),
+            Self::InUse => f.write_str("This item is still assigned"),
+            Self::Limit => f.write_str("The workspace limit was reached"),
+        }
+    }
+}
+impl std::error::Error for WorkspaceError {}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ProfileBundle {
+    pub profile: SavedProfile,
+    pub macros: Vec<Macro>,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ImportConflict {
+    Reject,
+    Replace,
+    KeepBoth,
+}
+mod transfer;

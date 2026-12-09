@@ -39,18 +39,21 @@ impl MockBackend {
         let active_profile = profiles[0].id;
         let rules = vec![
             AppRule {
+                id: Uuid::from_u128(501),
                 label: "Steam games".into(),
                 window_class: "steam_app_*".into(),
                 profile: profiles[1].id,
                 enabled: true,
             },
             AppRule {
+                id: Uuid::from_u128(502),
                 label: "Kdenlive".into(),
                 window_class: "org.kde.kdenlive".into(),
                 profile: profiles[2].id,
                 enabled: true,
             },
             AppRule {
+                id: Uuid::from_u128(503),
                 label: "Blender".into(),
                 window_class: "blender".into(),
                 profile: profiles[2].id,
@@ -680,6 +683,10 @@ fn sample_profiles(entries: &[Entry]) -> Vec<SavedProfile> {
             id: Uuid::from_u128(301 + i as u128),
             name: name.into(),
             description: description.into(),
+            device_names: entries
+                .iter()
+                .map(|e| (e.device.id, e.device.model.clone()))
+                .collect(),
             devices,
         }
     })
@@ -696,7 +703,7 @@ fn sample_macros() -> Vec<Macro> {
             action: StepAction::KeyUp("KeyB".into()),
         },
         MacroStep {
-            at_ms: 120,
+            at_ms: 40,
             action: StepAction::Delay(120),
         },
         MacroStep {

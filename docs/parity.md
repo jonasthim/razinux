@@ -21,6 +21,6 @@ The target is the complete application. This table records the current boundarie
 | Other device families | In full scope | Inventory exact Synapse-exposed families and capabilities; implement and validate each |
 | Account/cloud/content/SDKs | In full scope | Recover contracts and perform authorized end-to-end conformance checks |
 | Pairing, firmware and onboard persistence | In full scope | Recover transactions, image validation/model checks, failure/recovery and controlled hardware tests |
-| Packaging and source release | Public MIT source and verified 0.1.0-alpha.1 prerelease with portable/Debian/Arch artifacts, installer access policy, dependency notices and exact-source CI provenance | Full target-desktop package installation, distribution acceptance, upgrades/uninstall and complete documentation |
+| Packaging and source release | Public MIT source and verified 0.1.0-alpha.2 prerelease with portable/Debian/Arch artifacts, installer access policy, dependency notices and exact-source CI provenance | Full target-desktop package installation, distribution acceptance, upgrades/uninstall and complete documentation |
 
 No device setting has been written by the Rust application. Static packet classification and enumeration do not establish device feature support.

@@ -1,6 +1,6 @@
 # Installer integration
 
-Razinux is in development. There is no verified 1.0. [0.1.0-alpha.1](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.1) is a published foundation preview with portable, Debian and Arch artifacts. CI and downloaded public assets passed checksum, extraction, staging and ordinary-user native smoke checks. Full package installation on target desktop sessions remains separate acceptance work.
+Razinux is in development. There is no verified 1.0. [0.1.0-alpha.2](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.2) is a published device-pages demonstration preview with portable, Debian and Arch artifacts. CI and downloaded public assets passed checksum, extraction, staging and ordinary-user native smoke checks. Full package installation on target desktop sessions remains separate acceptance work.
 
 The native package owns `/usr/bin/razinux-setup`, installs `70-razinux.rules` under `/usr/lib/udev/rules.d`, and runs `razinux-setup install-access` during configuration and upgrades. That fixed Rust helper reuses the packaged rule, reloads udev, triggers hidraw children of Razer USB parents, and waits up to ten seconds for events. It reports refresh failures and retries even when the file is already installed. Removal hooks refresh access after removing the packaged policy. GUI and future user-session service never run as root.
 
