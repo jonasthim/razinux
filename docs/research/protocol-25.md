@@ -61,3 +61,56 @@ After the reviewed uaccess rule was installed through local administrator authen
 Observed responses: firmware major/minor 2.1; device mode 3, parameter0; DPI class0 X=1800,Y=1800,Z=0; global polling500Hz; polling profile1 500Hz. The Windows middleware/UI logs independently retained `FWVersion` 2.1.0.0. Only its major/minor portion is compared by the current firmware query. The successful exchanges exercised actual feature transfers, checksums and transaction correlation. Raw packets were not retained by this diagnostic run.
 
 The Windows UI displayed a profile with1600DPI and1000Hz. Its stored/displayed intent and these raw class/profile observations are different evidence, not proof of equivalent profile application. Full selector/mode transitions and setting/readback comparison remain pending. No setting, mode, pairing or firmware write was issued by the Rust diagnostic.
+
+## Normal DPI-stage banks
+
+The pure `naga_pro::stages` codec adds normal class1 stage-bank queries, write
+construction and readback comparison. It is not connected to the diagnostic
+worker, GUI or physical Apply path. The earlier class0 DPI observation is a raw
+selector observation; selected middleware callers use class0 for temporary
+sensitivity clutch, while ordinary stage configuration uses class1.
+
+These facts reuse middleware REA evidence `ev_ef8c01a3c421caf3c2620d5b72df53b8283c1ad9fc146600b2001f82a93d9ea8`
+and Naga UI evidence `ev_71f2df67a219ea2450f12f44b775d7279c6bb8f8a90d8423ccd9bd5beabfb14c`.
+The middleware hashes are listed above; selected UI main has SHA-256
+`2e67bfb6a55b63fb9cf2cab9a3f9243f08d1dd6e699630e081039eb8b6f610aa`.
+Private inert projections retain Babel UTF-16 ranges, not byte offsets:
+
+| Source | Selected range | Contract |
+| --- | --- | --- |
+| Middleware87969 `getDPIStages` | [2007042,2007387) | Header[80,4,0x86], class in first byte, remaining request payload zero |
+| Middleware87969 `setDPIStages` | [2007387,2008122) | Header[80,4,6], actual size override3+7×count |
+| Middleware87969 decoder | [1939299,1939591) | Class, active rank, count; then raw ID and big-endian X/Y/Z words |
+| Middleware85191 conversion | [1510803,1511205) | Visible rows in order, zero-based sent IDs, selected visible rank+1, Z=0 |
+| Middleware85191 normal runner | [1522567,1524096) | Class1; readback expects returned ID=sent ID+1 |
+| UI76482 | [4409094,4409458) | Enabled stage-count choices2/3/4/5 |
+
+The first three payload bytes are class, one-based active rank and count. Each
+seven-byte row is ID, X high/low, Y high/low and Z high/low. One/two/five stages
+declare10/17/38 payload bytes, with unused frame bytes zero. Disabled stage
+mode supplies the selected stage alone; it does not overwrite the saved active
+array index. Rust's write constructor accepts1..5 already selected levels and
+validates both axes against100..20000 in steps of50 before encoding.
+
+The reference decoder iterates by response size instead of advertised count,
+so an80-byte reply can include padding as extra decoded rows. Rust parses
+exactly the advertised count, bounded by the structural capacity of11 rows,
+preserves raw IDs including0 and preserves raw axis values. It requires a
+complete bank, class1, active rank1..count and zero trailing padding. These
+extra checks are deliberate validation policy, not established firmware laws;
+unsupported layouts produce explicit errors. The model's five-stage setting
+limit is separate from the decoder's wire-capacity bound.
+
+The reference's normal readback loop can accept an empty or matching partial
+prefix because it stops at ID0 and omits active/count checks. Rust requires the
+entire expected bank, active selection, axes/Z and expected returned IDs. Its
+ID expectation follows the vendor comparison; **physical ID renumbering remains
+unverified**. This may conservatively reject a device until captures establish
+its behavior. Onboard profile creation prepares IDs differently and remains a
+separate unmapped path.
+
+Nine software tests cover literal headers/payloads, byte order, bounds, malformed
+counts/rows/selectors/statuses/padding, raw IDs and full-bank readback failures.
+There are no captured stage-bank responses or physical stage writes in this
+checkpoint. The native send/get boundary is documented separately in
+[native control and mapping boundaries](native-control-boundaries.md).

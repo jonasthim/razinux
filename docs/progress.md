@@ -24,6 +24,16 @@ GUI/helper close/reopen/resident reuse/restart checks passed again on downloads.
 
 ## Next development work
 
+REA/Ghidra has decompiled the native HID send/get handlers and mapping-engine
+storage path. The recovered contracts distinguish transfer completion,
+in-memory mapping updates and physical readback. See the
+[native decompilation findings](research/native-control-boundaries.md).
+
+Current source also includes a pure Naga normal-stage codec with bounded
+decoding and full-bank readback comparison. Its nine software tests cover the
+recovered wire contract; physical stage control remains unconnected and
+unverified. [Stage-bank evidence](research/protocol-25.md#normal-dpi-stage-banks)
+
 Recover and implement complete model/state contracts, connect physical device
 identity, capabilities and observed settings to the native backend, and verify
 explicit Apply/readback workflows. Resident input, profiles, remaining device
