@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.1.0-alpha.4 — tools preview
+
+This prerelease adds catalogue, Settings, sample capture/export and search workflows against **labelled demonstration devices**. Physical settings writes, real USB capture, resident service and full Synapse compatibility remain unfinished. The limited Naga Pro getter diagnostic is unchanged.
+
 - Backend support catalogue with type/name filters, accessible navigation and explicit sample provenance. It lists actual backend metadata independently of connected devices; it does not establish physical support.
 - Bounded local capture models and backend operation identities, with validation, stop/cancel and stale/disconnect handling tested against authored demonstration traffic. Capture now has a native page, explicit marks, cancellation and local JSON export. Explicit stop, navigation and normal close collect one bounded final batch before retaining reports. Normal close protects unsaved reports and waits for an authorised export; failures preserve collected data and existing files. Real-device capture remains in progress. No hardware write was added.
 

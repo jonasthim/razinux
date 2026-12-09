@@ -43,3 +43,10 @@ This preview contains durable profile management, ordered app rules, bounded int
 The development desktop saves workspace intent under `$XDG_STATE_HOME/razinux/workspace.sqlite3`, or `~/.local/state/razinux/workspace.sqlite3` when that variable is unset. It creates a private application directory and refuses symlinks or a directory with broader access. Saves run on a worker; draft acknowledgement and device application follow a successful transactional commit. Failed or stale writes preserve the existing document and pending edits. Unknown or unreadable schemas are reported and preserved without migration.
 
 The desktop completes pending storage on exit. A normal close request waits for the operation; a failed commit keeps the window open to show its error. Smoke mode and test fixtures use memory or isolated temporary directories. The GUI still controls demonstration devices; persistent intent does not establish hardware support. This behaviour is included in alpha.3. The immutable alpha.2 release still resets saved demonstration intent on exit.
+
+
+## Tools preview candidate — 0.1.0-alpha.4
+
+Handoff step11 adds the honest support catalogue, local Settings preferences, bounded sample capture/local export and searchable destinations with staged lighting drafts. The fresh integration review accepted the capture-tail and README corrections at `d99a6394dba462d81bfbe52b6fbe72a06f063fa7`;14 independently repeated targeted tests passed. Local358-test, format, strict Clippy, locked build and ordinary-user native-smoke checks passed before version preparation. The versioned candidate still requires exact-source CI, packaging/artifact acceptance, immutable publication and byte-for-byte public-download verification. No alpha.4 publication is claimed here.
+
+The GUI remains demonstration-backed; configured keyboard-colour projection does not establish animated Chroma synchronisation. Real daemon/IPC, hardware settings/readback/capture, global/resident behavior, vendor conformance, native chooser and target-desktop package acceptance remain required before1.0. Published alpha.1–alpha.3 assets and tags stay unchanged.
