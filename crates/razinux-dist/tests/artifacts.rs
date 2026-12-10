@@ -614,6 +614,16 @@ fn download_names_need_no_github_filename_rewriting() {
 }
 #[test]
 fn vcs_package_staging_under_fakeroot_retains_dependency_notices() {
+    let metadata = run(
+        "makepkg",
+        &["--printsrcinfo"],
+        &source().join("packaging/arch"),
+    );
+    let expected_version = format!("pkgver = {}.r0", env!("CARGO_PKG_VERSION").replace('-', ""));
+    assert!(
+        metadata.lines().any(|line| line.trim() == expected_version),
+        "VCS source metadata must match the workspace release version"
+    );
     let t = Temp::new();
     let artifacts = build(&fixture(&t)).unwrap();
     let arch = artifacts

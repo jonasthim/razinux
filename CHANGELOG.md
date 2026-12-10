@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Install scoped Razer input-event access through the existing native, portable
+  and AppImage setup. Refresh exact observed nodes on installation and native
+  package removal; preserve administrator overrides. Live active/inactive-seat
+  ACL behavior remains unverified.
+- Prepare alpha.11 release metadata and synchronize the VCS recipe version with
+  Cargo; actual makepkg metadata and packaged scope have regression coverage.
+
 - Connect native desktop macro recording to an explicitly selected global Linux
   input source through the resident service. Require fresh source consent, retain
   native frames, restore the previous draft on cancellation/loss, and wait
