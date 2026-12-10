@@ -179,6 +179,10 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
         "Installer-owned historical policy archival and modern Linux device-access activation",
         "Native frameless edge/corner window resizing with a bounded smaller minimum",
         "Observed USB-parent association and generation-bound connection handles",
+        "Measured 008f and 0090 firmware 2.1 stage diagnostics and read-only native Gear sensitivity observations",
+        "Resident getter, discovery and input workers survive executable replacement",
+        "Arch and Debian X11 runtime dependencies and offline native package removal",
+        "KWin window class selection opens a profile rule draft for explicit Save",
     ] {
         assert!(
             implemented.iter().any(|entry| entry == workflow),
@@ -190,6 +194,7 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
         "physical GUI recording",
         "live active/inactive-seat ACL acceptance",
         "system input playback",
+        "foreground-triggered profile switching",
         "device/input runtime",
     ] {
         assert!(manifest["limitations"].as_str().unwrap().contains(boundary));
