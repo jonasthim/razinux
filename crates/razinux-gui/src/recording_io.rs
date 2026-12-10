@@ -330,7 +330,7 @@ fn run(
                     } => {
                         if !consent
                             || !sources.contains(&source)
-                            || !expires.is_some_and(|until| Instant::now() < until)
+                            || expires.is_none_or(|until| Instant::now() >= until)
                         {
                             return Err(
                                 "Source selection expired or changed; refresh and consent again"
