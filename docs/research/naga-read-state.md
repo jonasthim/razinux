@@ -58,8 +58,10 @@ This verifies the retained capture rather than rerunning the producer.
 
 The class1 getter succeeded in this observed mode0 session without changing
 mode. This does not establish mode requirements for writes or other firmware.
-Current class0 axes1800 differ from selected class1 stage1600; neither is filled
-from the other or from saved desktop intent.
+Current class0 axes1800 differ from the class1 row with raw ID3, whose axes are
+1600. Raw active3, row ID, row order and visible UI selection have not been
+correlated; this does not establish a selected stage or instantaneous sensor
+DPI. Neither value is filled from the other or from saved desktop intent.
 
 The expanded production Rust CLI was then built and run once on the same
 pinned generation as UID1000. The additional getter values, five stage rows and
