@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Keep Linux metadata/getter workers bound to the resident’s loaded executable
+  after package replacement, preserving inventory when its old pathname is
+  unlinked. A real copied-image unlink/replacement regression covers the case.
+
 Development continues toward full Synapse parity; native playback and physical
 controls remain open. See the compatibility ledger.
 

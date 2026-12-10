@@ -1,0 +1,13 @@
+# Loaded-image device-worker re-execution
+
+Scope: one Handoff12 reliability fix, independent of recording/playback or vendor behaviour. No schema/protocol/version changes, daemon replacement, automatic process termination, dependencies or release actions.
+
+An installed resident can outlive an atomic package replacement. Linux keeps its executable inode mapped, but `current_exe()` resolves `/proc/self/exe` to the old pathname with ` (deleted)` appended. Executing that string fails with ENOENT. The metadata monitor and guarded getter sessions both use `device_worker::client::command()`, so metadata becomes unavailable even though direct metadata discovery still works.
+
+The observed UID1000 private-process experiment retained the original image through its proc executable link after replacement/unlink; executing the resolved text failed with errno2, while executing the proc link still ran the original image rather than the replacement. Evidence: `.analysis/evidence/unlinked-worker-reexec-current/linux-proc-observation.json` in the main repository. The user's repaired host resident is outside this task.
+
+On Linux the fixed private device-worker command will execute literal `/proc/self/exe`. In the spawned child this identifies the calling process's already-loaded image, including an unlinked inode. Do not canonicalise the magic link or search a replacement pathname/PATH. Other platforms retain the existing `current_exe()` behaviour. Keep the ordinary-UID check, fixed `--internal-device-worker` mode, expected launching PID, kernel parent-death guard, typed requests, budgets and role admission unchanged. Proc unavailability remains an honest spawn failure.
+
+Extend the existing CLI worker integration target with a copied real guarded worker holding the executable inode. After replacing or unlinking that private image, start a fresh private resident from that exact loaded image; its first production metadata capture therefore cannot be satisfied by a pre-deletion cache. Require the genuine metadata result (Ready, or a typed discovery error on kernels without readable HID metadata), never executable/handshake failure. Confirm original image inode, no replacement-marker execution, normal private shutdown and owned-child reaping. Existing tests retain wrong-parent, preinitialisation query and parent-disappearance coverage. Metadata enumeration reads sysfs only; no control session, device open, USB report, input stream, udev or root action is admitted.
+
+A surviving old resident continues its old loaded version. This fix does not upgrade it, adapt protocols/schemas or silently swap to a newer executable. Native recording provider pathname retention and unrelated launchers are outside this bounded device-worker fix.

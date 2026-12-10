@@ -72,6 +72,11 @@ pub(super) fn command() -> Result<Command, String> {
     if razinux_platform::hid::current_user_id() == 0 {
         return Err("Run device workers as your ordinary desktop user".into());
     }
+    // Keep the loaded Linux image even after its install pathname is replaced.
+    // Resolving this magic link to text would reintroduce the deleted-path race.
+    #[cfg(target_os = "linux")]
+    let executable = Path::new("/proc/self/exe");
+    #[cfg(not(target_os = "linux"))]
     let executable = std::env::current_exe().map_err(|e| e.to_string())?;
     let mut command = Command::new(executable);
     command
