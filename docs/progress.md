@@ -27,6 +27,17 @@ registry entry is published. [Release evidence](releases.md#published-installer-
 
 ## Recent implementation and remaining work
 
+Development source now includes an [isolated input capture worker](research/linux-capture-worker.md)
+and resident-side typed client. Actual UID 1000 guest execution compared complete
+frames/times with an independent C observer, including two 40-sample frames,
+key-snapshot queue preservation, removal and cleanup. It preserves raw Linux
+values and explicit loss; Ready is not a clean-start guarantee. Global recording,
+source selection/permissions, triggers and resident output remain required.
+One fresh review led to strict top-level/envelope shape checks and original
+absolute-deadline forwarding. The corrected subject passed the same three guest
+scenarios; final 558 local workspace tests, strict Clippy/fmt/build and four
+explicit native tests pass. Exact-source candidate CI remains required.
+
 Development source now preserves [integer microsecond macro intent](research/macro-timing.md),
 including exact decimal millisecond editing and bounded playback clock horizons.
 Private schema4 refuses schemas2/3 unchanged; no released alpha.8 asset changes.

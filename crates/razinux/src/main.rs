@@ -34,6 +34,9 @@ fn devices(root: &Path) -> ExitCode {
 fn main() -> ExitCode {
     let args: Vec<OsString> = env::args_os().skip(1).collect();
     match args.as_slice() {
+        [command, parent] if command == "--internal-input-worker" => {
+            razinux::input_worker::run(parent)
+        }
         [command, parent] if command == "--internal-device-worker" => device_worker::run(parent),
         [command, rest @ ..] if command == "service" => session::command(rest),
         [command] if command == "hid-devices" => diagnostics::list(),

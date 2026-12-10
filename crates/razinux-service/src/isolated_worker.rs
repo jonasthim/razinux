@@ -25,13 +25,40 @@ pub const VERSION: u16 = 1;
 
 /// Internal transport envelope. Device workers must additionally validate their
 /// typed operation; these opaque bytes are never raw HID reports by themselves.
-#[derive(Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug, Serialize)]
 pub struct Message {
     pub version: u16,
     pub id: u64,
     pub bytes: Vec<u8>,
 }
+impl<'de> Deserialize<'de> for Message {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Fields {
+            version: u16,
+            id: u64,
+            bytes: Vec<u8>,
+        }
+        struct Object;
+        impl<'de> serde::de::Visitor<'de> for Object {
+            type Value = Message;
+            fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                f.write_str("a named worker message object")
+            }
+            fn visit_map<A: serde::de::MapAccess<'de>>(self, map: A) -> Result<Message, A::Error> {
+                let f = Fields::deserialize(serde::de::value::MapAccessDeserializer::new(map))?;
+                Ok(Message {
+                    version: f.version,
+                    id: f.id,
+                    bytes: f.bytes,
+                })
+            }
+        }
+        deserializer.deserialize_map(Object)
+    }
+}
+
 struct Inner {
     keys: Mutex<HashSet<String>>,
     maximum: usize,
@@ -190,6 +217,27 @@ impl ProcessWorker {
                 "Invalid worker body or deadline",
             ));
         }
+        self.exchange_until(bytes, Instant::now() + timeout, cancel)
+    }
+    /// Use the caller's original absolute deadline across multiple exchanges.
+    /// Never convert a previously computed remaining duration back to a new
+    /// Instant: descheduling/serialization could otherwise extend the budget.
+    pub fn exchange_until(
+        &mut self,
+        bytes: &[u8],
+        until: Instant,
+        cancel: &AtomicBool,
+    ) -> io::Result<Vec<u8>> {
+        if bytes.len() > MAX_BODY
+            || until
+                .checked_duration_since(Instant::now())
+                .is_some_and(|remaining| remaining > Duration::from_secs(30))
+        {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "Invalid worker body or absolute deadline",
+            ));
+        }
         if !self.is_usable() {
             self.retire();
             return Err(io::Error::new(
@@ -202,7 +250,6 @@ impl ProcessWorker {
                 .sequence
                 .checked_add(1)
                 .ok_or_else(|| io::Error::other("Worker request IDs exhausted"))?;
-            let until = Instant::now() + timeout;
             let request = Message {
                 version: VERSION,
                 id: self.sequence,
@@ -229,6 +276,18 @@ impl ProcessWorker {
                 return Err(io::Error::new(
                     io::ErrorKind::InvalidData,
                     "Invalid worker response identity or size",
+                ));
+            }
+            if cancel.load(Ordering::Acquire) {
+                return Err(io::Error::new(
+                    io::ErrorKind::ConnectionAborted,
+                    "Worker operation cancelled; outcome uncertain",
+                ));
+            }
+            if Instant::now() >= until {
+                return Err(io::Error::new(
+                    io::ErrorKind::TimedOut,
+                    "Worker operation deadline expired; outcome uncertain",
                 ));
             }
             Ok(response.bytes)
@@ -333,5 +392,39 @@ mod tests {
         );
         await_empty(&pool);
         assert!(pool.spawn("a", python("pass")).is_err());
+    }
+    #[test]
+    fn expired_absolute_deadline_sends_no_request_and_reaps_the_owned_peer() {
+        use std::{
+            fs::OpenOptions,
+            io::Read,
+            os::unix::fs::{FileTypeExt, OpenOptionsExt},
+        };
+        let pool = WorkerPool::new(1).unwrap();
+        let mut worker = pool
+            .spawn("absolute-expired", python("import time;time.sleep(30)"))
+            .unwrap();
+        let pid = worker.owned.as_ref().unwrap().child.id();
+        // Observe our own anonymous pipe, not any input/USB node. Keeping a
+        // reader does not prevent EOF once retirement closes the last writer.
+        let mut observer = OpenOptions::new()
+            .read(true)
+            .custom_flags(nix::libc::O_NONBLOCK | nix::libc::O_CLOEXEC)
+            .open(format!("/proc/{pid}/fd/0"))
+            .unwrap();
+        assert!(observer.metadata().unwrap().file_type().is_fifo());
+        let expired = Instant::now() - Duration::from_millis(1);
+        assert_eq!(
+            worker
+                .exchange_until(b"must-not-be-sent", expired, &AtomicBool::new(false))
+                .unwrap_err()
+                .kind(),
+            io::ErrorKind::TimedOut
+        );
+        assert!(!worker.is_usable());
+        await_empty(&pool);
+        let mut bytes = vec![];
+        observer.read_to_end(&mut bytes).unwrap();
+        assert!(bytes.is_empty());
     }
 }

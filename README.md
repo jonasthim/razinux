@@ -108,7 +108,10 @@ remain independent requirements; no DSP-equivalence result is established.
 
 Development source now includes a [Rust Linux capture transport](docs/research/linux-input-capture.md)
 with kernel monotonic timing, verified against an independent guest observer.
-Global recording and resident playback integration remain in development.
+Its [isolated capture worker](docs/research/linux-capture-worker.md) now transfers
+complete frames through a guarded child and bounded pipes, with actual Linux
+guest comparison. Global recording and resident playback integration remain in
+development.
 
 Saved macros in development source now retain [explicit key identities](docs/research/macro-key-identity.md).
 Macro offsets and waits now retain [integer microseconds](docs/research/macro-timing.md),

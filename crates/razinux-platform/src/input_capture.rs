@@ -3,6 +3,7 @@
 //! Kernel event timestamps are CLOCK_MONOTONIC microseconds, not wall time or
 //! receipt time. This transport never converts vendor scan codes or HID usages.
 use crate::input_output::LinuxKeyCode;
+use serde::{Deserialize, Serialize};
 use std::{collections::VecDeque, io, path::Path};
 
 mod native;
@@ -11,7 +12,8 @@ pub const MAX_CAPTURE_FRAME_EVENTS: usize = 4096;
 const READ_BATCH: usize = 128;
 
 /// A kernel input ID match, not a unique or stable physical-device identity.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct InputIdentity {
     pub bus: u16,
     pub vendor: u16,
@@ -69,7 +71,8 @@ pub enum SampleKind {
         value: i32,
     },
 }
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct InputSample {
     pub at_us: u64,
     pub event_type: u16,
@@ -107,7 +110,8 @@ pub struct InputFrame {
     /// All samples preceding SYN_REPORT, without rewriting uninterpreted events.
     pub events: Vec<InputSample>,
 }
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum InputLoss {
     /// Kernel SYN_DROPPED observation; overflow and clock changes can both cause it.
     SynDropped,
@@ -115,7 +119,8 @@ pub enum InputLoss {
     InvalidTimestamp,
     TimestampRegression,
 }
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum InputEnd {
     /// ENODEV: removed device or revoked evdev client; cause is not inferred.
     Unavailable,

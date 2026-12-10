@@ -4,9 +4,9 @@ The service library provides `isolated_worker::WorkerPool`. It supervises ordina
 
 Create one pool for the service, with a capacity from 1 to 16. A device-generation key can have one owner. Pool capacity counts active and retiring children, so a failed operation cannot create unlimited replacements. Production code must construct a fixed trusted sibling worker command. The supervisor is an internal library; it does not expose a client-selected executable, shell text or arbitrary device reports through public IPC.
 
-`ProcessWorker::exchange` admits one operation at a time through its mutable owner. Bodies are limited to 4096 bytes; the internal versioned, request-correlated JSON envelope uses the existing 65536-byte frame bound. A response with an incorrect version, request ID, body size or format invalidates the process. The attached getter adapter also validates the typed operation and response inside the body.
+`ProcessWorker::exchange` admits one operation at a time through its mutable owner. Bodies are limited to 4096 bytes; the internal versioned, request-correlated JSON envelope uses the existing 65536-byte frame bound. A response with an incorrect version, request ID, body size or format invalidates the process. The Message envelope requires named JSON fields and rejects positional arrays, duplicates and unknown fields. The attached getter adapter also validates the typed operation and response inside the body.
 
-Parent pipes are nonblocking. One absolute deadline, from above zero to 30 seconds, covers both writing the request and reading the complete response. Partial writes and trickled responses do not reset it. Cancellation is checked between nonblocking syscalls and poll waits of at most 20 milliseconds. Standard IO treats `Interrupted` as retryable, so cancellation uses `ConnectionAborted` to leave those loops. Stderr is discarded to prevent an undrained diagnostic pipe from blocking a worker.
+Parent pipes are nonblocking. `exchange` supplies a deadline from a duration above zero to 30 seconds. `exchange_until` preserves a caller-supplied absolute Instant across composite operations; both pipe adapters use that original value. The deadline covers writing the request and reading the complete response. Partial writes and trickled responses do not reset it. Cancellation is checked between nonblocking syscalls and poll waits of at most 20 milliseconds. Standard IO treats `Interrupted` as retryable, so cancellation uses `ConnectionAborted` to leave those loops. Stderr is discarded to prevent an undrained diagnostic pipe from blocking a worker.
 
 A transport, protocol, cancellation or deadline failure permanently invalidates that worker. The operation may already have reached the device; termination does not roll back an operation. Requests are never automatically replayed. A caller must recover observed state before deciding on a new operation. Invalid caller sizes or deadlines are rejected before sending and leave a healthy worker usable.
 
@@ -64,3 +64,14 @@ The workspace worker alone launches the resident service. The native backend onl
 The client replaces a single pending cache entry and performs no IPC in GUI frames. Read/connect failures retain the previous observation and advance its age. A replacement service without a successful scan also retains the old observation as explicitly cached/unavailable until a successful observation or explicit disabled mode; successful empty discovery clears it. Verified workspace connectivity is recorded independently from inventory command failures such as reader capacity. A rescan notice means queued work, never scan completion. Smoke mode disables app/window/egui persistence and routes framework storage to the Linux null sink; private-XDG regression checks preserve existing demonstration preferences and find no workspace/service/application storage artifacts.
 
 Interface observations are exposed separately from `Device` entries. No stable device IDs, receiver children, capabilities, settings, battery or firmware are inferred from PID/name/path metadata. Native Home lists escaped names and lossless escaped paths with explicit transport/interface information, including unknown transports/products. Long fields retain complete accessible text and inspection tooltips. Empty, pending, disabled, failed and cached states stay distinct. Native Setup reports cached service connectivity, without claiming verified USB-control permissions or input playback. New native workspaces start empty, and existing stored intent is preserved. Physical controls, capture, input runtime and all remaining compatibility rows are still required.
+
+
+## Isolated input capture
+
+Development source adds a separate fixed input-worker role, rather than mixing
+continuous input with HID metadata/getter sessions. Its resident-side Rust client
+uses the same process pool, parent guard and bounded private pipes. Complete
+raw Linux frames cross in 32-sample pages under one absolute logical-frame
+operation deadline; input loss, end and non-atomic snapshots remain explicit.
+See [source, measured guest scope and remaining integration](research/linux-capture-worker.md).
+No GUI/public capture IPC or global recorder is enabled by this component.
