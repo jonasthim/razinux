@@ -4,7 +4,7 @@ use super::{Client, FRAME_TIMEOUT};
 use crate::inventory::Reader;
 use razinux_core::{
     ProfileId,
-    inventory::{UsbConnection, UsbConnectionId},
+    inventory::{InventoryPhase, UsbConnection, UsbConnectionId},
     ipc::{DpiObservation, ErrorCode, RequestBody, ResponseBody},
 };
 use std::{
@@ -29,9 +29,24 @@ pub(super) struct Session {
 struct Job {
     id: ProfileId,
     target: UsbConnection,
+    inventory_revision: u64,
     expires: Instant,
     cancel: Arc<AtomicBool>,
     worker: Option<JoinHandle<ResultData>>,
+}
+
+impl Job {
+    fn is_finished(&self) -> bool {
+        self.worker.as_ref().expect("active DPI read").is_finished()
+    }
+
+    fn cancel_if_expired(&self, now: Instant) -> bool {
+        let expired = now >= self.expires;
+        if expired {
+            self.cancel.store(true, Ordering::Release);
+        }
+        expired
+    }
 }
 
 impl Drop for Job {
@@ -58,19 +73,22 @@ impl Session {
         provider: Option<&Provider>,
     ) -> ResponseBody {
         let now = Instant::now();
-        if self.job.as_ref().is_some_and(|job| now >= job.expires) {
+        if let Some(job) = &self.job {
+            job.cancel_if_expired(now);
+            if !job.cancel.load(Ordering::Acquire) || !job.is_finished() {
+                return error(
+                    ErrorCode::Busy,
+                    "A DPI read is already active on this connection",
+                );
+            }
             self.job = None;
-        }
-        if self.job.is_some() {
-            return error(
-                ErrorCode::Busy,
-                "A DPI read is already active on this connection",
-            );
         }
         let Some(provider) = provider.cloned() else {
             return error(ErrorCode::Unavailable, "Native DPI reads are disabled");
         };
-        let target = match inventory.resolve_connection(connection) {
+        let snapshot = inventory.freeze();
+        let inventory_revision = snapshot.status.revision;
+        let target = match snapshot.resolve_connection(connection) {
             Ok(target) if target.supports_naga_dpi_read() => target,
             Ok(_) => {
                 return error(
@@ -92,6 +110,7 @@ impl Session {
                 self.job = Some(Job {
                     id,
                     target,
+                    inventory_revision,
                     expires: now + RESULT_LIFETIME,
                     cancel,
                     worker: Some(worker),
@@ -111,7 +130,7 @@ impl Session {
         id: ProfileId,
         inventory: &Reader,
     ) -> ResponseBody {
-        let Some(job) = &self.job else {
+        let Some(job) = &mut self.job else {
             return error(ErrorCode::InvalidRequest, "No active DPI read");
         };
         if job.id != id || job.target.handle != connection {
@@ -120,11 +139,29 @@ impl Session {
                 "DPI read identity does not match",
             );
         }
-        if Instant::now() >= job.expires {
-            self.job = None;
+        if job.cancel_if_expired(Instant::now()) {
             return error(ErrorCode::Expired, "DPI read expired");
         }
-        if !job.worker.as_ref().expect("active DPI read").is_finished() {
+        let finished = job.is_finished();
+        let snapshot = inventory.freeze();
+        let revision = snapshot.status.revision;
+        if job.cancel.load(Ordering::Acquire)
+            || snapshot.status.phase != InventoryPhase::Ready
+            || (revision != job.inventory_revision
+                && !snapshot
+                    .resolve_connection(connection)
+                    .is_ok_and(|current| current == job.target))
+        {
+            // Keep ownership until the worker exits. A poll must not join an
+            // in-flight device operation on the IPC thread.
+            job.cancel.store(true, Ordering::Release);
+            return error(
+                ErrorCode::Unavailable,
+                "USB connection changed during the DPI read",
+            );
+        }
+        job.inventory_revision = revision;
+        if !finished {
             return ResponseBody::DpiReadStatus {
                 connection,
                 job: id,
@@ -132,15 +169,6 @@ impl Session {
             };
         }
         let mut job = self.job.take().expect("active DPI read");
-        if !inventory
-            .resolve_connection(connection)
-            .is_ok_and(|current| current == job.target)
-        {
-            return error(
-                ErrorCode::Unavailable,
-                "USB connection changed during the DPI read",
-            );
-        }
         match job.worker.take().expect("active DPI read").join() {
             Ok(Ok(data)) if data.is_valid() => ResponseBody::DpiReadStatus {
                 connection,
@@ -192,5 +220,80 @@ impl Client {
             }
             _ => self.reject("Invalid DPI read response"),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use razinux_core::inventory::{UsbGeneration, UsbParent};
+
+    #[test]
+    fn expired_read_returns_without_joining_and_holds_its_slot_until_exit() {
+        let connection = UsbConnectionId::new_v4();
+        let id = ProfileId::new_v4();
+        // Expiry is independent of device type and takes precedence over lookup.
+        let target = UsbConnection {
+            handle: connection,
+            parent: UsbParent {
+                generation: UsbGeneration {
+                    sysfs_path: Vec::new(),
+                    device: 0,
+                    inode: 0,
+                    changed: 0,
+                    changed_ns: 0,
+                },
+                vendor_id: 0,
+                product_id: 0,
+                product: None,
+            },
+            endpoints: vec![],
+        };
+        let cancel = Arc::new(AtomicBool::new(false));
+        let (release, gate) = std::sync::mpsc::channel();
+        let worker = thread::spawn(move || {
+            let _ = gate.recv_timeout(Duration::from_secs(2));
+            Err("finished".into())
+        });
+        let mut session = Session {
+            job: Some(Job {
+                id,
+                target,
+                inventory_revision: 0,
+                expires: Instant::now(),
+                cancel: cancel.clone(),
+                worker: Some(worker),
+            }),
+        };
+        let inventory = Reader::disabled();
+        assert!(matches!(
+            session.poll(connection, id, &inventory),
+            ResponseBody::Error {
+                code: ErrorCode::Expired,
+                ..
+            }
+        ));
+        assert!(cancel.load(Ordering::Acquire));
+        assert!(matches!(
+            session.start(connection, &inventory, None),
+            ResponseBody::Error {
+                code: ErrorCode::Busy,
+                ..
+            }
+        ));
+        release.send(()).unwrap();
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while !session.job.as_ref().unwrap().is_finished() {
+            assert!(Instant::now() < deadline);
+            thread::yield_now();
+        }
+        assert!(matches!(
+            session.start(connection, &inventory, None),
+            ResponseBody::Error {
+                code: ErrorCode::Unavailable,
+                ..
+            }
+        ));
+        assert!(session.job.is_none());
     }
 }

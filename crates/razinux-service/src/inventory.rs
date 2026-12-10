@@ -38,18 +38,22 @@ pub(crate) struct Frozen {
     pub status: InventoryStatus,
     pub endpoints: Arc<Vec<HidEndpoint>>,
 }
-impl Reader {
-    /// Resolve only a current read-only observation; callers must separately
-    /// validate a control-node token and baseline before any future transaction.
-    pub fn resolve_connection(&self, handle: UsbConnectionId) -> io::Result<UsbConnection> {
-        let observation = self.snapshot();
-        if observation.status.phase != InventoryPhase::Ready {
+impl Frozen {
+    fn into_view(self) -> InventoryView {
+        InventoryView {
+            status: self.status,
+            endpoints: (*self.endpoints).clone(),
+        }
+    }
+
+    pub(crate) fn resolve_connection(self, handle: UsbConnectionId) -> io::Result<UsbConnection> {
+        if self.status.phase != InventoryPhase::Ready {
             return Err(io::Error::new(
                 io::ErrorKind::NotConnected,
                 "Inventory is not currently available",
             ));
         }
-        observation
+        self.into_view()
             .usb_connections()
             .map_err(io::Error::other)?
             .into_iter()
@@ -60,6 +64,14 @@ impl Reader {
                     "USB connection is not currently observed",
                 )
             })
+    }
+}
+
+impl Reader {
+    /// Resolve only a current read-only observation; callers must separately
+    /// validate a control-node token and baseline before any future transaction.
+    pub fn resolve_connection(&self, handle: UsbConnectionId) -> io::Result<UsbConnection> {
+        self.freeze().resolve_connection(handle)
     }
     pub fn disabled() -> Self {
         Self::new(false)
@@ -121,11 +133,7 @@ impl Reader {
         }
     }
     pub fn snapshot(&self) -> InventoryView {
-        let frozen = self.freeze();
-        InventoryView {
-            status: frozen.status,
-            endpoints: (*frozen.endpoints).clone(),
-        }
+        self.freeze().into_view()
     }
     pub fn refresh(&self) -> io::Result<()> {
         if !self.0.enabled {

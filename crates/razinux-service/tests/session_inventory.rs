@@ -462,6 +462,184 @@ fn dpi_reads_are_explicit_peer_owned_and_revalidate_the_connection_before_delive
 }
 
 #[test]
+fn typed_dpi_read_survives_unrelated_refresh_and_recovers_after_inventory_failure() {
+    let target = wired_control();
+    let unrelated = entries().pop().unwrap();
+    let observations = AtomicUsize::new(0);
+    let monitor = Monitor::start(
+        move |_| match observations.fetch_add(1, Ordering::AcqRel) {
+            0 => Ok(vec![target.clone()]),
+            2 => Err("fixture discovery failed".into()),
+            _ => Ok(vec![target.clone(), unrelated.clone()]),
+        },
+        Duration::from_secs(60),
+    )
+    .unwrap();
+    let (retired, cancellation) = std::sync::mpsc::channel();
+    let first_read = AtomicBool::new(true);
+    let r = Running::configured(Some(monitor), |server| {
+        server.with_dpi_reader(move |_, cancel| {
+            if first_read.swap(false, Ordering::AcqRel) {
+                let until = Instant::now() + Duration::from_secs(3);
+                while !cancel.load(Ordering::Acquire) && Instant::now() < until {
+                    thread::sleep(Duration::from_millis(2));
+                }
+                retired.send(cancel.load(Ordering::Acquire)).unwrap();
+            }
+            Ok(dpi_fixture())
+        })
+    });
+    ready(&r);
+    let mut observer = r.client();
+    let mut refresh = |phase, revision| {
+        observer.refresh_inventory().unwrap();
+        let until = Instant::now() + Duration::from_secs(2);
+        loop {
+            let status = observer.status().unwrap().inventory;
+            if (status.phase, status.revision) == (phase, revision) {
+                assert_eq!(status.endpoints, 2);
+                break;
+            }
+            assert!(Instant::now() < until, "unexpected inventory: {status:?}");
+            thread::sleep(Duration::from_millis(2));
+        }
+    };
+    let mut client = r.client();
+    let handle = client.load_inventory().unwrap().usb_connections().unwrap()[0].handle;
+    let job = client.start_dpi_read(handle).unwrap();
+    refresh(InventoryPhase::Ready, 2);
+    assert_eq!(client.poll_dpi_read(handle, job).unwrap(), None);
+    refresh(InventoryPhase::Unavailable, 2);
+    assert_eq!(
+        client.poll_dpi_read(handle, job).unwrap_err().kind(),
+        std::io::ErrorKind::Unsupported
+    );
+    assert!(cancellation.recv_timeout(Duration::from_secs(2)).unwrap());
+
+    refresh(InventoryPhase::Ready, 3);
+    let mut recovered = r.client();
+    let job = recovered.start_dpi_read(handle).unwrap();
+    let until = Instant::now() + Duration::from_secs(2);
+    loop {
+        if let Some(data) = recovered.poll_dpi_read(handle, job).unwrap() {
+            assert_eq!(data, dpi_fixture());
+            break;
+        }
+        assert!(Instant::now() < until);
+        thread::sleep(Duration::from_millis(2));
+    }
+}
+
+#[test]
+fn polling_after_usb_replacement_cancels_the_old_read_before_it_finishes() {
+    let generation = Arc::new(AtomicUsize::new(0));
+    let observed_generation = generation.clone();
+    let endpoint = wired_control();
+    let monitor = Monitor::start(
+        move |_| {
+            let mut item = endpoint.clone();
+            if let razinux_core::inventory::HidAssociation::Usb { parent, .. } =
+                &mut item.association
+            {
+                parent.generation.inode += observed_generation.load(Ordering::Acquire) as u64;
+            }
+            Ok(vec![item])
+        },
+        Duration::from_secs(60),
+    )
+    .unwrap();
+    let (observed, targets) = std::sync::mpsc::channel();
+    let (signal, cancelled) = std::sync::mpsc::channel();
+    let (release, gate) = std::sync::mpsc::channel();
+    let gate = std::sync::Mutex::new(gate);
+    let r = Running::configured(Some(monitor), |server| {
+        server.with_dpi_reader(move |target, stop| {
+            observed.send(target.handle).unwrap();
+            let until = Instant::now() + Duration::from_secs(3);
+            while !stop.load(Ordering::Acquire) && Instant::now() < until {
+                thread::sleep(Duration::from_millis(2));
+            }
+            signal.send(stop.load(Ordering::Acquire)).unwrap();
+            let _ = gate.lock().unwrap().recv_timeout(Duration::from_secs(3));
+            Ok(dpi_fixture())
+        })
+    });
+    ready(&r);
+    let mut peer = r.raw();
+    let old = r
+        .client()
+        .load_inventory()
+        .unwrap()
+        .usb_connections()
+        .unwrap()[0]
+        .handle;
+    let ResponseBody::DpiReadStarted { job, .. } =
+        rpc(&mut peer, 1, RequestBody::DpiReadStart { connection: old })
+    else {
+        panic!("Expected an active read");
+    };
+    assert_eq!(targets.recv_timeout(Duration::from_secs(2)).unwrap(), old);
+    generation.store(1, Ordering::Release);
+    r.client().refresh_inventory().unwrap();
+    let until = Instant::now() + Duration::from_secs(2);
+    let new = loop {
+        let handle = r
+            .client()
+            .load_inventory()
+            .unwrap()
+            .usb_connections()
+            .unwrap()[0]
+            .handle;
+        if handle != old {
+            break handle;
+        }
+        assert!(Instant::now() < until);
+        thread::sleep(Duration::from_millis(5));
+    };
+    use razinux_core::ipc::ErrorCode;
+    assert!(matches!(
+        rpc(
+            &mut peer,
+            2,
+            RequestBody::DpiReadPoll {
+                connection: old,
+                job
+            }
+        ),
+        ResponseBody::Error {
+            code: ErrorCode::Unavailable,
+            ..
+        }
+    ));
+    assert!(cancelled.recv_timeout(Duration::from_secs(2)).unwrap());
+    assert!(matches!(
+        rpc(&mut peer, 3, RequestBody::DpiReadStart { connection: new }),
+        ResponseBody::Error {
+            code: ErrorCode::Busy,
+            ..
+        }
+    ));
+    release.send(()).unwrap();
+    let until = Instant::now() + Duration::from_secs(2);
+    for id in 4.. {
+        match rpc(&mut peer, id, RequestBody::DpiReadStart { connection: new }) {
+            ResponseBody::DpiReadStarted { .. } => break,
+            ResponseBody::Error {
+                code: ErrorCode::Busy,
+                ..
+            } => {}
+            other => panic!("Unexpected response: {other:?}"),
+        }
+        assert!(Instant::now() < until);
+        thread::sleep(Duration::from_millis(2));
+    }
+    assert_eq!(targets.recv_timeout(Duration::from_secs(2)).unwrap(), new);
+    drop(peer);
+    assert!(cancelled.recv_timeout(Duration::from_secs(2)).unwrap());
+    release.send(()).unwrap();
+}
+
+#[test]
 fn disconnecting_the_dpi_client_retires_its_provider() {
     let monitor = Monitor::start(|_| Ok(vec![wired_control()]), Duration::from_secs(60)).unwrap();
     let (done, cancelled) = std::sync::mpsc::channel();
