@@ -137,8 +137,9 @@ Alpha.8 prints the device's reported serial as display text; remove that
 line before sharing diagnostic output. This serial is not a verified stable
 receiver/child identity. The added getters were measured on USB `1532:0090`,
 firmware major/minor2.1, in mode0. The profile list reported5 but supplied only
-ID1 and is labelled **incomplete**. Other firmware and `1532:008f` remain
-unverified for these additional reads. [Measurement details](research/naga-read-state.md)
+ID1 and is labelled **incomplete**. The installed alpha.12 diagnostic also
+read these fields on a cabled `1532:008f` running firmware 2.1. It reported the
+same five DPI rows and incomplete profile list. Other firmware remains unverified. [Measurement details](research/naga-read-state.md)
 
 Choose the Naga control interface from the general HID inventory; this command rejects other products or interfaces. Paths are assigned by Linux and may change after reconnecting. Read-only diagnostics still transmit getter requests, so the kernel may require read/write access to the HID node.
 

@@ -120,6 +120,31 @@ observations. The actual executable hash and private output are retained in
 This is a read-only application observation, not a hardware test or setting write.
 Class0 axes and the class1 stage bank remain separate values.
 
+## Cabled Naga Pro on USB `1532:008f`
+
+On 2026-12-10 Linux enumerated four HID interfaces under one USB parent for
+the cabled mouse. The installed alpha.12 `naga-status` ran as the desktop user
+on interface 0. Its executable SHA-256 was
+`be0b05b66c4392b00bbcea86da058c033a428d5716269a21b1ec48707db12560`. The diagnostic exited successfully and the
+observed USB parent generation and HID interface paths matched before and after.
+
+| Getter | Wired observation |
+| --- | --- |
+| Firmware and mode | Firmware 2.1. Both mode reads returned 0 with parameter 0. |
+| Class 0 axes | X=1800, Y=1800, Z=0 |
+| Class 1 bank | Raw active 3. Five rows with IDs 1–5, equal X/Y of 400, 800, 1600, 3200 and 6400 respectively, and Z=0 throughout. |
+| Polling | Global and profile 1 both reported 500 Hz. |
+| Edition and sideplate | Layout 0, edition 0, firmware ID 0, sideplate status 4. |
+| Onboard profiles | Active ID 1. Count reply 1. List reply declared 5 and returned only ID 1. |
+
+An independent collector then took the ordinary-user device lock, checked the
+open HID identity and sent nine getter requests on the wired interface.
+Each received one correlated 91-byte feature reply with a valid checksum and
+success status. Decoding the complete class 1 reply reproduced all five Rust
+rows, raw active 3 and 42 trailing zero bytes. Both mode replies were identical.
+The selected Synapse UI stage and the result of a DPI write on the wired mouse
+still require measurement.
+
 ## First normal DPI control: reference preparation
 
 Further inspection of the same pinned middleware distinguishes normal
