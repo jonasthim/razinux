@@ -49,9 +49,18 @@ database byte for byte and leave no connected resident. Service and status exit
 codes/stdout/stderr must match the measured refusal and absent endpoint exactly;
 mixed diagnostics, crashes and permission errors are rejected. The upgraded RPM
 must then create and reopen a fresh persistent workspace in a separate private
-state directory, retaining the old file for removal checks. Current source uses
+state directory. `expected_new_workspace_schema` independently declares the
+required new schema (4 for alpha.9); the observed SQLite schema must match.
+Post-reopen receipts record the full database digest as well as schema,
+generation and document digest. After removal, the refused old database must
+match its original receipt byte for byte and the fresh database must match its
+post-reopen receipt. Supported upgrades use their own post-reopen receipt for
+the removal check, allowing legitimate SQLite layout changes during upgrade.
+These observations are printed in the retained job log. Earlier version-pair
+removal gates checked database-path existence and a separate sentinel; they did
+not establish post-removal database byte identity. Current source uses
 schema4 while alpha.8 uses schema2; earlier private schema3 is also refused.
-No migration is provided. The next versioned candidate still needs its own Fedora upgrade run.
+No migration is provided. Alpha.9 still needs its own corrected Fedora upgrade run.
 This tests that particular version pair; it establishes no compatibility
 promise before 1.0. No package is installed on the developer workstation.
 
@@ -229,7 +238,9 @@ Versioned source checks passed 516 ordinary tests, strict Clippy, locked builds,
 four GUI storage checks and isolated native smoke. Candidate and public
 extracted GUI/AppImage builds passed private normal close/reopen, resident reuse,
 independent daemon extraction, stop cleanup/restart and saved intent checks.
-Disposable Fedora upgrade/removal preserved the actual saved generation/document;
+Disposable Fedora upgrade preserved the actual saved generation/document;
+the removal check retained the database path and a separate sentinel without
+checking the database's post-removal digest.
 Ubuntu installer success/cancellation/deferred activation/retry passed.
 
 Alpha.8 ships standalone portable access setup and expanded read-only Naga

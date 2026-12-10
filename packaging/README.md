@@ -106,7 +106,11 @@ Fedora installation, ordinary-user GUI smoke, removal and private-data
 preservation passed exact-source CI at `b14d495` and `837f9ce`. The first run had
 found missing `runuser` in the minimal test container; the harness explicitly
 installs its Fedora `util-linux` dependency. Actual alpha6-candidate to alpha7 RPM upgrade/removal passed on disposable Fedora,
-including ordinary-user GUI saved generation/document preservation. This tests
+including ordinary-user GUI saved generation/document preservation across
+upgrade. That earlier removal gate checked path/sentinel retention, rather
+than database byte identity. Current versioned-upgrade tooling independently
+requires the declared new schema and checks old/fresh database digests after
+removal; alpha.9 still needs its own accepted version-pair run. This tests
 that particular pair without a pre1.0 compatibility promise. Live desktop udev
 activation remains separate.
 

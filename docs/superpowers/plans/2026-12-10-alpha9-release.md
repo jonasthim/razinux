@@ -30,10 +30,10 @@
 
 **Files:** modify workspace/lockfile/Arch VCS version seed; create `docs/releases/v0.1.0-alpha.9.md`; update progress/release/README only to observed states. Private receipts live under a fresh `.analysis/evidence/alpha9-*` directory.
 
-**Interfaces:** existing CI `ci.yml`; `package-upgrade.yml` with old_run48399218241, exact new successful run and unsupported_old_workspace_schema2; `release.yml` preview; `scripts/accepted-release-digest.py`, `scripts/validate-release-assets.py` and digest-bound tag `v0.1.0-alpha.9`.
+**Interfaces:** existing CI `ci.yml`; `package-upgrade.yml` with old_run48399218241, exact new successful run, unsupported_old_workspace_schema2 and independently expected_new_workspace_schema4; `release.yml` preview; `scripts/accepted-release-digest.py`, `scripts/validate-release-assets.py` and digest-bound tag `v0.1.0-alpha.9`.
 
 - [x] Author explicit shipped-scope and unsupported-schema upgrade notes; bump only workspace packages/Arch seed. Compare locked metadata to the intended version changes.
-- [ ] Run fmt, strict locked Clippy, locked workspace tests/build and four native GUI checks; one fresh milestone review and at most one bounded Important/Critical correction pass. Version-only edits need no new tautological tests.
+- [x] Run fmt, strict locked Clippy, locked workspace tests/build and four native GUI checks; one fresh milestone review and at most one bounded Important/Critical correction pass. Version-only edits need no new tautological tests.
 - [ ] Commit/push clean candidate, follow its exact-source CI to terminal success, retain raw job/artifact metadata and download/check the complete candidate.
 - [ ] Independently inspect outer/inner hashes, manifest, executable identity across formats, notes/licences, frozen policy/hooks and ordinary-user private GUI/AppImage lifecycle. Retain all failed attempts separately.
 - [ ] Run exact alpha.8→alpha.9 disposable Fedora unsupported-schema upgrade plus fresh-workspace/reopen/removal acceptance, then nonpublishing preview and compare all ten assets.

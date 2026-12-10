@@ -15,6 +15,11 @@ on:
         required: false
         default: ''
         type: string
+      expected_new_workspace_schema:
+        description: Independently expected new workspace schema; checked against observed SQLite data
+        required: true
+        default: '4'
+        type: string
 permissions:
   contents: read
   actions: read
@@ -29,6 +34,7 @@ jobs:
       OLD_RUN: ${{ inputs.old_run }}
       NEW_RUN: ${{ inputs.new_run }}
       UNSUPPORTED_OLD_SCHEMA: ${{ inputs.unsupported_old_workspace_schema }}
+      EXPECTED_NEW_SCHEMA: ${{ inputs.expected_new_workspace_schema }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -62,4 +68,4 @@ jobs:
             python3 -I scripts/validate-release-assets.py "$directory" "v$version"
           done
       - name: Upgrade and remove on disposable Fedora with ordinary-user saved intent
-        run: bash scripts/validate-rpm-upgrade-container.sh old new "$UNSUPPORTED_OLD_SCHEMA"
+        run: bash scripts/validate-rpm-upgrade-container.sh old new "$UNSUPPORTED_OLD_SCHEMA" "$EXPECTED_NEW_SCHEMA"

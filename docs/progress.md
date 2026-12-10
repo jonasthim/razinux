@@ -17,8 +17,10 @@ byte for byte. The annotated version tag binds the accepted checksum manifest;
 a different successful CI attempt cannot silently replace the accepted bytes.
 
 Versioned checks passed 516 ordinary tests, strict Clippy and four explicit GUI
-storage checks. Disposable Fedora alpha.7 → alpha.8 upgrade/removal preserved actual
-saved workspace generation/document contents. Ubuntu installer cancellation,
+storage checks. Disposable Fedora alpha.7 → alpha.8 upgrade preserved saved
+workspace generation/document contents. Its removal gate retained the database
+path and a separate sentinel; post-removal database byte identity was not checked.
+Ubuntu installer cancellation,
 success/deferred activation/retry and resident checks passed. Both candidate and
 public extracted GUI/AppImage builds passed private close/reopen, resident reuse
 and service restart with unchanged saved intent. The public AUR recipe's actual
