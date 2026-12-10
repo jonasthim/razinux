@@ -47,6 +47,9 @@ impl Desktop {
         }
     }
     fn defer_close(&mut self, requested: bool) -> bool {
+        if requested && self.app.guard_window_pick_close() {
+            return true;
+        }
         if requested && self.app.guard_capture_close() {
             return true;
         }

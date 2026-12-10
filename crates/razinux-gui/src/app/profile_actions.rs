@@ -1,5 +1,5 @@
 use super::*;
-use crate::ui::screens::profiles::{Action, Dialog};
+use crate::ui::screens::profiles::{Action, Dialog, Tab};
 impl DesktopApp {
     pub fn profile_file_busy(&self) -> bool {
         self.profile_writer.is_some()
@@ -26,7 +26,69 @@ impl DesktopApp {
             self.export_finished(writer.finish());
         }
     }
+    fn can_pick_window(&self) -> bool {
+        self.route == Route::Page(RailPage::Profiles)
+            && self.profile_pages.tab == Tab::Rules
+            && self.profile_pages.dialog.is_none()
+            && !self.search_open
+            && !self.workspace_busy()
+            && !self.file_write_busy()
+            && self.workspace.fallback_profile.is_some()
+    }
+
+    fn picker_notice(&mut self, title: &str, detail: String) {
+        self.notices.push(
+            NoticeKind::Partial,
+            title.into(),
+            detail,
+            self.started.elapsed().as_millis() as u64,
+        );
+    }
+
+    pub fn guard_window_pick_close(&mut self) -> bool {
+        let Some(picker) = &mut self.window_picker else {
+            return false;
+        };
+        picker.draft_epoch = None;
+        if picker.close_warned {
+            return false;
+        }
+        picker.close_warned = true;
+        self.picker_notice(
+            "Window selection in progress",
+            "Press Escape to end KWin window selection, or close Razinux again to quit. If KWin is still waiting after quitting, press Escape.".into(),
+        );
+        true
+    }
+
+    fn poll_window_picker(&mut self) {
+        let eligible = self.can_pick_window();
+        let Some(picker) = &mut self.window_picker else {
+            return;
+        };
+        // KWin keeps the input grab even if its caller disconnects. Retain the single
+        // outstanding request until KWin replies, even after this draft becomes stale.
+        if !eligible || picker.draft_epoch != Some(self.profile_pages.epoch) {
+            picker.draft_epoch = None;
+        }
+        let current = picker.draft_epoch.is_some();
+        let result = picker.poll();
+        if let Some(result) = result {
+            self.window_picker = None;
+            match result {
+                Ok(Some(class)) if current => {
+                    if let Some(profile) = self.workspace.fallback_profile {
+                        self.profile_pages.new_rule(profile, class);
+                    }
+                }
+                Err(error) => self.picker_notice("Window selection unavailable", error),
+                _ => {}
+            }
+        }
+    }
+
     pub(super) fn poll_profile_page(&mut self) {
+        self.poll_window_picker();
         if let Some(result) = self.profile_writer.as_ref().and_then(|job| job.poll()) {
             self.profile_writer = None;
             self.export_finished(result);
@@ -140,6 +202,17 @@ impl DesktopApp {
                     self.start_profile_read(path);
                     continue;
                 }
+                Action::PickWindow => {
+                    if self.window_picker.is_none() && self.can_pick_window() {
+                        match crate::window_picker::WindowPicker::start(self.profile_pages.epoch) {
+                            Ok(picker) => self.window_picker = Some(picker),
+                            Err(error) => {
+                                self.picker_notice("Could not start window selection", error)
+                            }
+                        }
+                    }
+                    continue;
+                }
                 Action::ChooseFile => {
                     let selection = match &self.profile_pages.dialog {
                         Some(Dialog::Import { .. }) => crate::file_picker::Selection::Open,
@@ -210,6 +283,87 @@ impl DesktopApp {
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn pending_window() -> (
+        DesktopApp,
+        std::sync::mpsc::Sender<crate::window_picker::Selection>,
+    ) {
+        let mut app = DesktopApp::demo();
+        app.navigate(Route::Page(RailPage::Profiles));
+        app.profile_pages.tab = Tab::Rules;
+        let (send, receive) = std::sync::mpsc::channel();
+        app.window_picker = Some(crate::window_picker::WindowPicker::pending(
+            app.profile_pages.epoch,
+            receive,
+        ));
+        (app, send)
+    }
+
+    #[test]
+    fn window_selection_opens_an_editable_draft_and_only_save_persists_it() {
+        let (mut app, send) = pending_window();
+        let initial = app.workspace.rules.len();
+        let class = format!("Org.Example.{}", "界".repeat(130));
+        send.send(Ok(Some(class.clone()))).unwrap();
+        app.poll_profile_page();
+        let Some(Dialog::Rule(rule)) = &mut app.profile_pages.dialog else {
+            panic!("missing rule draft")
+        };
+        assert_eq!(rule.window_class, class);
+        assert_eq!(rule.label.chars().count(), 128);
+        assert_eq!(Some(rule.profile), app.workspace.fallback_profile);
+        assert_eq!(app.workspace.rules.len(), initial);
+        rule.label = "My application".into();
+        let edit = razinux_core::workspace::WorkspaceEdit::PutRule(rule.clone());
+        app.profile_actions(vec![Action::Edit(edit)]);
+        assert!(
+            app.workspace
+                .rules
+                .iter()
+                .any(|r| r.window_class == class && r.label == "My application")
+        );
+    }
+
+    #[test]
+    fn replaced_rule_draft_discards_older_window_selection() {
+        let (mut app, send) = pending_window();
+        app.profile_pages
+            .new_rule(app.workspace.fallback_profile.unwrap(), "MyDraft".into());
+        app.poll_profile_page();
+        assert!(app.window_picker.is_some());
+        send.send(Ok(Some("OldSelection".into()))).unwrap();
+        app.poll_profile_page();
+        assert!(app.window_picker.is_none());
+        assert!(
+            matches!(&app.profile_pages.dialog, Some(Dialog::Rule(r)) if r.window_class == "MyDraft")
+        );
+    }
+
+    #[test]
+    fn cancellation_and_explicit_close_do_not_create_rules_or_trap_quit() {
+        let (mut app, send) = pending_window();
+        send.send(Ok(None)).unwrap();
+        app.poll_profile_page();
+        assert!(app.profile_pages.dialog.is_none());
+
+        let (mut app, send) = pending_window();
+        let original = app.workspace.rules.clone();
+        assert!(app.guard_window_pick_close());
+        assert!(
+            !app.guard_window_pick_close(),
+            "a second close may proceed to the remaining close guards"
+        );
+        app.poll_profile_page();
+        assert!(
+            app.window_picker.is_some(),
+            "keep the compositor request alive while the app stays open"
+        );
+        send.send(Ok(Some("Late".into()))).unwrap();
+        app.poll_profile_page();
+        assert!(app.window_picker.is_none());
+        assert!(app.profile_pages.dialog.is_none());
+        assert_eq!(app.workspace.rules, original);
+    }
+
     #[test]
     fn a_new_file_choice_replaces_an_older_read_without_publishing_stale_results() {
         use razinux_core::workspace::ImportConflict;

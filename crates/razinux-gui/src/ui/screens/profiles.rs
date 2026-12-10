@@ -58,6 +58,16 @@ pub struct PageState {
     pub writing: bool,
 }
 impl PageState {
+    pub fn new_rule(&mut self, profile: razinux_core::ProfileId, window_class: String) {
+        self.open(Dialog::Rule(AppRule {
+            id: razinux_core::ProfileId::new_v4(),
+            label: window_class.chars().take(128).collect(),
+            window_class,
+            profile,
+            enabled: true,
+        }));
+    }
+
     pub fn open(&mut self, dialog: Dialog) {
         self.dialog = Some(dialog);
         self.loading = false;
@@ -75,6 +85,7 @@ pub enum Action {
     Import(ProfileBundle, ImportConflict),
     Load(String),
     ChooseFile,
+    PickWindow,
     BeginExport(razinux_core::ProfileId),
     Write(String, ProfileBundle, bool),
 }
@@ -83,6 +94,7 @@ pub struct Data<'a> {
     pub devices: &'a [Device],
     pub application: Option<&'a ProfileApplication>,
     pub busy: bool,
+    pub picking_window: bool,
     pub interactive: bool,
 }
 pub fn show(ui: &mut Ui, content: Rect, data: &Data<'_>, state: &mut PageState) -> Vec<Action> {
@@ -144,13 +156,7 @@ pub fn show(ui: &mut Ui, content: Rect, data: &Data<'_>, state: &mut PageState) 
                 description: String::new(),
             });
         } else if let Some(profile) = data.workspace.fallback_profile {
-            state.open(Dialog::Rule(AppRule {
-                id: razinux_core::ProfileId::new_v4(),
-                label: String::new(),
-                window_class: String::new(),
-                profile,
-                enabled: true,
-            }));
+            state.new_rule(profile, String::new());
         }
     }
     let br = Rect::from_min_size(
@@ -170,20 +176,26 @@ pub fn show(ui: &mut Ui, content: Rect, data: &Data<'_>, state: &mut PageState) 
         br,
         secondary,
         w::ButtonKind::Normal,
-        !locked && state.tab == Tab::Profiles,
+        !locked
+            && (state.tab == Tab::Profiles
+                || (!data.picking_window && data.workspace.fallback_profile.is_some())),
     )
     .on_hover_text(if state.tab == Tab::Rules {
-        "Compositor window picking is not implemented yet"
+        "Select a window to fill its class in a new rule"
     } else {
         "Import a Razinux profile"
     })
     .clicked()
     {
-        state.open(Dialog::Import {
-            path: String::new(),
-            bundle: None,
-            policy: ImportConflict::KeepBoth,
-        });
+        if state.tab == Tab::Rules {
+            actions.push(Action::PickWindow);
+        } else {
+            state.open(Dialog::Import {
+                path: String::new(),
+                bundle: None,
+                policy: ImportConflict::KeepBoth,
+            });
+        }
     }
     if !data.workspace.profiles.is_empty() {
         let tabs = Rect::from_min_size(

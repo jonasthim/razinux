@@ -36,6 +36,7 @@ pub struct DesktopApp {
     native_recording_navigation: Option<Route>,
     profile_reader: Option<(u64, crate::profile_files::ReadJob)>,
     profile_writer: Option<crate::profile_files::WriteJob>,
+    window_picker: Option<crate::window_picker::WindowPicker>,
     profile_picker: Option<(u64, crate::file_picker::Picker)>,
     workspace_session: workspace_actions::WorkspaceSession,
     pub profile_application: Option<ProfileApplication>,
@@ -94,6 +95,7 @@ impl DesktopApp {
             profile_reader: None,
             profile_writer: None,
             profile_picker: None,
+            window_picker: None,
             workspace_session: Default::default(),
             workspace_change: None,
             profile_application: None,
@@ -265,6 +267,11 @@ impl DesktopApp {
         if self.route != route {
             self.native_dpi.clear();
         }
+        if route != self.route
+            && let Some(picker) = &mut self.window_picker
+        {
+            picker.draft_epoch = None;
+        }
         self.route = route;
     }
     pub fn retry_context(&self, id: DeviceId, kind: RetryKind) -> Option<RetryAction> {
@@ -393,6 +400,7 @@ impl DesktopApp {
         self.poll_capture_tools(self.started.elapsed().as_millis() as u64);
         self.macro_frame(ui);
         if self.profile_pages.loading
+            || self.window_picker.is_some()
             || self.profile_pages.picking
             || self.file_write_busy()
             || self.capture.active()
@@ -573,6 +581,7 @@ impl DesktopApp {
                     workspace: &self.workspace,
                     devices: &devices,
                     application: self.profile_application.as_ref(),
+                    picking_window: self.window_picker.is_some(),
                     busy: self.workspace_busy() || self.file_write_busy(),
                     interactive: !self.search_open,
                 };

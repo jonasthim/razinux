@@ -257,7 +257,11 @@ pub(super) fn show(
         ui,
         id.with("note"),
         note,
-        "Rules are checked top to bottom. Foreground-window switching requires the resident service, which is still being built.",
+        if data.picking_window {
+            "KWin is waiting for a window. Press Escape to cancel."
+        } else {
+            "Rules are checked top to bottom. Foreground-window switching requires the resident service, which is still being built."
+        },
     );
     ui.allocate_rect(note, egui::Sense::hover());
 }

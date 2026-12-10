@@ -42,3 +42,27 @@ required a positional timeout argument; that harness correction did not bypass
 access control or repeat the data probe. Root checked all three seals, the
 installed schema and the retained projection. No product behavior, host policy,
 input stream, user-window content or device setting changed.
+
+## Selecting a window for a rule on KDE
+
+On KWin Wayland 6.8.4, an ordinary session-bus caller invoked
+`org.kde.KWin.queryWindowInfo` at `/KWin` on `org.kde.KWin`. The call took
+no arguments. It waited for a click, then returned a dictionary. On Escape
+it returned the named D-Bus error `org.kde.KWin.Error.UserCancel`.
+
+| Selected window on the private display | Independent identity | Returned `resourceClass` | Returned `resourceName` |
+| --- | --- | --- | --- |
+| Native Wayland | `xdg_toplevel.set_app_id("org.razinux.PickerProbe")` | `org.razinux.PickerProbe` | `rzpick-probe` |
+| XWayland | `WM_CLASS = "rzpick-X-instance", "RazinuxPickerXClass"` | `RazinuxPickerXClass` | `rzpick-X-instance` |
+
+Disconnecting the caller left KWin waiting for input. A second query could
+return `UserCancel` while the first selection was still active. The next click
+was consumed by the outstanding selection. Escape also cleared it. A fresh
+query then succeeded.
+
+In the native Razinux GUI, Escape preserved the workspace. Selecting the
+Wayland fixture opened an Application rule draft containing its class. Only
+pressing Save advanced the stored generation from 1 to 2. Existing rules,
+profiles and other workspace fields matched their original values. This
+covers explicit rule creation. Applying profiles automatically as focus moves
+still requires separate foreground tracking and device validation.
