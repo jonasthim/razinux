@@ -178,3 +178,9 @@ The demonstration Settings service badge now names the pending device runtime ex
 
 
 Development native inventory connection: normal GUI startup now uses a cached background service client and an empty new workspace; `--demo` retains the labelled handoff workflows. Home displays reported HID interfaces, unknown products/transports and pending/empty/error/disabled/cached states without inventing physical identity, capabilities or Configure actions. No physical settings writes or input-runtime acceptance are implied. Task12 and the complete 1.0 ledger remain open.
+
+Current source after alpha.9 adds an isolated metadata-only Linux input catalogue
+and required observed-node selection at capture open. Independent guest discovery,
+restricted-access, stale/fresh selection and CLI collection checks pass; source
+`c29a52c` passed all 19 CI steps. This adds no GUI source consent, global recording
+or resident playback. [Evidence and remaining integration](../research/linux-input-sources.md)

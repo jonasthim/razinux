@@ -45,6 +45,10 @@ acceptance matched three CLI/library inventories and 32 independent attributes,
 rejected stale selections, opened fresh selections after access setup and
 confirmed each successful CLI collected its own worker. This is separate from the published
 alpha.9 and adds no vendor behavior, dependency or workspace schema.
+Exact Rust commit `c29a52c` passed
+[all 19 CI steps](https://github.com/jonasthim/razinux/actions/runs/48456169968),
+including packaged candidates, extracted binaries and isolated Fedora/Ubuntu
+installer checks. This candidate is not a new public release.
 
 Further [Razer REA tracing](research/native-input-enable-disable.md) recovers
 queued cleanup continuations and their next virtual-call boundary on pinned

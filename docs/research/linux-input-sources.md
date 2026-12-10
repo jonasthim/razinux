@@ -112,6 +112,10 @@ Final local fmt, strict locked Clippy/build and 586 ordinary workspace tests
 pass (0 failed/1 ignored in107 groups), plus four explicit native GUI checks.
 This is source-component acceptance, not a new release, physical-device
 acceptance, global recording or full Task12/1.0 completion.
+Exact Rust commit `c29a52c` passed
+[all 19 CI steps](https://github.com/jonasthim/razinux/actions/runs/48456169968),
+including candidate assembly, extracted artifacts and isolated Fedora/Ubuntu
+package/installer acceptance. Alpha.9 downloads remain unchanged.
 
 ## Separate key-state removal probe
 
