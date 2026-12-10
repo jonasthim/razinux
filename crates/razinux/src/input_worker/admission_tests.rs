@@ -11,6 +11,29 @@ use std::{
 };
 
 type Step = (&'static str, Value, u64);
+#[test]
+fn caller_absolute_deadline_bounds_the_real_worker_exchange_and_retires_it() {
+    let (mut input, pool) = gate(vec![
+        pending(false),
+        observe(100, 101, &[]),
+        (
+            "poll",
+            json!({"result":"pending","partial_frame":false}),
+            150,
+        ),
+    ]);
+    assert!(matches!(
+        poll(&mut input).unwrap(),
+        RecorderRead::Started { .. }
+    ));
+    let until = Instant::now() + Duration::from_millis(30);
+    assert!(input.poll_before(until, &AtomicBool::new(false)).is_err());
+    assert_eq!(
+        poll(&mut input).unwrap(),
+        RecorderRead::Input(CaptureRead::Closed)
+    );
+    empty(&pool);
+}
 const PEER: &str = r#"import json,struct,sys,os,time
 steps=json.loads(sys.argv[1])
 while True:

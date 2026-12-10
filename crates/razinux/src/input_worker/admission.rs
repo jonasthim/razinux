@@ -72,8 +72,22 @@ impl RecorderInput {
         if self.session.is_none() {
             return Ok(RecorderRead::Input(CaptureRead::Closed));
         }
+        let result = deadline(timeout).and_then(|until| self.poll_before(until, cancel));
+        if result.is_err() {
+            self.close();
+        }
+        result
+    }
+    /// Retain the caller's original absolute deadline through every worker page.
+    /// It must be no more than30s ahead; invalid/expired/cancelled calls retire.
+    pub fn poll_before(&mut self, until: Instant, cancel: &AtomicBool) -> io::Result<RecorderRead> {
+        if self.session.is_none() {
+            return Ok(RecorderRead::Input(CaptureRead::Closed));
+        }
         let result = (|| {
-            let until = deadline(timeout)?;
+            if until > deadline(Duration::from_secs(30))? {
+                return Err(invalid("Input deadline exceeds the operation limit"));
+            }
             let until = if self.origin.is_none() {
                 until.min(self.arm_until)
             } else {

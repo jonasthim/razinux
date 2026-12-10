@@ -9,6 +9,12 @@ packages the current key/timing and isolated capture foundations with private
 schema 4. Its package/public-download acceptance does not close the remaining
 global input, physical settings or DSP rows below.
 
+Current development extends the resident recorder with external/timed Stop,
+configurable Stop keys and all Linux EV_KEY codes. Focused regressions pass;
+production acceptance and final review of this extension are pending. It does
+not close GUI global recording, full motion/wheel capture or access installation.
+The seven guest cases in the table refer to the earlier F12-only checkpoint.
+
 | Area | Current evidence and implementation | Remaining acceptance |
 | --- | --- | --- |
 | Reference installation | Official App Engine/Synapse 4.0.896 packages acquired; Windows Synapse UI runs and reports frontend 4.0.86.2610281118 | Pin installed frontend/module payloads, complete screen/action inventory |

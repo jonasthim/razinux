@@ -83,6 +83,7 @@ fn result_peer(case: &str) -> std::process::Output {
                         id: recording,
                         phase: RecordingPhase::Completed,
                         steps: if mode == "count-changed" { 4 } else { 2 },
+                        stop: StopTrigger::Key { code: 88 },
                     })
                 }
                 RequestBody::RecordingSteps { offset, .. } => ResponseBody::RecordingSteps {

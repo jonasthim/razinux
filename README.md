@@ -129,7 +129,9 @@ checks partial buffers, timed key observations and pre-start input races. Its
 corrected production guest checks pass; it supplies the start boundary used by
 the new resident CLI. GUI global recording remains unfinished.
 
-Unreleased source also adds a consent-gated [resident key recorder](docs/research/resident-key-recording.md) and CLI. F12 stops; unsupported input invalidates the draft. Seven production guest cases and all 19 exact-source CI steps passed, with 629
+Unreleased source adds a consent-gated [resident key recorder](docs/research/resident-key-recording.md) and CLI. The latest development adds external/timed Stop, configurable Stop keys and all Linux EV_KEY codes; production acceptance and final review of this extension are pending. Unsupported motion/wheel input still invalidates the draft.
+
+The earlier F12-only checkpoint passed seven production guest cases and all 19 exact-source CI steps, with 629
 ordinary tests and four native GUI checks. GUI source selection, durable recording
 edits, installer-managed event access and resident playback remain unfinished.
 

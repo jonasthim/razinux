@@ -1,4 +1,4 @@
-use razinux_core::recording::RecordingPhase;
+use razinux_core::recording::{RecordingPhase, StopTrigger};
 use razinux_service::session::Client;
 use std::{
     env,
@@ -7,7 +7,7 @@ use std::{
     os::unix::ffi::OsStrExt,
     path::PathBuf,
     process::ExitCode,
-    time::Duration,
+    time::{Duration, Instant},
 };
 pub fn command(args: &[OsString], record: bool) -> ExitCode {
     let result = run(args, record);
@@ -26,11 +26,13 @@ fn run(args: &[OsString], record: bool) -> io::Result<()> {
     let mut runtime = None;
     let mut source = None;
     let mut consent = false;
+    let mut stop_after = None;
+    let mut explicit_stop = None;
     let mut i = 0;
     let usage = || {
         io::Error::new(
             io::ErrorKind::InvalidInput,
-            "Use recording-sources [--runtime-dir PATH], or record-keys --source PATH --consent [--runtime-dir PATH]. Records global Linux keys from that source; F12 stops and is excluded. No automatic save.",
+            "Use recording-sources [--runtime-dir PATH], or record-keys --source PATH --consent [--runtime-dir PATH] [--stop-after-ms 1..86400000] [--stop-key CODE|none]. Records Linux EV_KEY events. Default F12 stops; a timer defaults to no reserved key. No automatic save.",
         )
     };
     while i < args.len() {
@@ -43,9 +45,45 @@ fn run(args: &[OsString], record: bool) -> io::Result<()> {
         } else if record && args[i] == "--consent" && !consent {
             consent = true;
             i += 1;
+        } else if record
+            && args[i] == "--stop-after-ms"
+            && stop_after.is_none()
+            && i + 1 < args.len()
+        {
+            let ms = args[i + 1]
+                .to_str()
+                .and_then(|v| v.parse::<u64>().ok())
+                .filter(|v| *v > 0 && *v <= razinux_core::workspace::MAX_DURATION_US / 1000)
+                .ok_or_else(usage)?;
+            stop_after = Some(Duration::from_millis(ms));
+            i += 2;
+        } else if record && args[i] == "--stop-key" && explicit_stop.is_none() && i + 1 < args.len()
+        {
+            let trigger = if args[i + 1] == "none" {
+                StopTrigger::External {}
+            } else {
+                let code = args[i + 1]
+                    .to_str()
+                    .and_then(|v| v.parse::<u16>().ok())
+                    .ok_or_else(usage)?;
+                StopTrigger::Key { code }
+            };
+            if !trigger.valid() {
+                return Err(usage());
+            }
+            explicit_stop = Some(trigger);
+            i += 2;
         } else {
             return Err(usage());
         }
+    }
+    let stop = explicit_stop.unwrap_or(if stop_after.is_some() {
+        StopTrigger::External {}
+    } else {
+        StopTrigger::Key { code: 88 }
+    });
+    if record && stop == (StopTrigger::External {}) && stop_after.is_none() {
+        return Err(usage());
     }
     if record && (source.is_none() || !consent) {
         return Err(usage());
@@ -76,19 +114,37 @@ fn run(args: &[OsString], record: bool) -> io::Result<()> {
             )
         })?;
     eprintln!(
-        "Selected path {:?}; name bytes {:?}. Release all keys. Global key recording starts after admission; F12 stops. Unsupported input discards the draft.",
+        "Selected path {:?}; name bytes {:?}. Release keys/buttons before admission. Unsupported input discards the draft.",
         source, chosen.name
     );
-    let id = client.start_recording(chosen.id, true)?;
+    let id = client.start_recording(chosen.id, true, stop)?;
     let mut phase = None;
+    let mut recording_since = None;
     loop {
-        let status = client.poll_recording(id)?;
+        let mut status = client.poll_recording(id)?;
+        if status.phase == RecordingPhase::Recording {
+            let origin = recording_since.get_or_insert_with(Instant::now);
+            if stop_after.is_some_and(|delay| origin.elapsed() >= delay) {
+                status = client.stop_recording(id)?;
+            }
+        }
         if phase != Some(status.phase) {
             match status.phase {
                 RecordingPhase::Waiting => {
                     eprintln!("Waiting for source admission; release all keys.")
                 }
-                RecordingPhase::Recording => eprintln!("Recording global keys; press F12 to stop."),
+                RecordingPhase::Recording => match stop {
+                    StopTrigger::Key { code: 88 } => {
+                        eprintln!("Recording global keys; press F12 to stop.")
+                    }
+                    StopTrigger::Key { code } => {
+                        eprintln!("Recording global keys; Linux code {code} stops.")
+                    }
+                    StopTrigger::External {} => {
+                        eprintln!("Recording global keys; timed Stop is enabled.")
+                    }
+                },
+                RecordingPhase::Stopping => eprintln!("Stopping; draining available input frames."),
                 RecordingPhase::Completed => {
                     eprintln!("Recording stopped; returning an unsaved draft.")
                 }

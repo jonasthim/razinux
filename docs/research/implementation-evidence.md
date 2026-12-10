@@ -103,10 +103,18 @@ algorithm-equivalence result is currently established.
 
 ## Resident key recording (unreleased)
 
+Current development extends this Linux policy with external/timed Stop,
+configurable Stop keys and all Linux EV_KEY codes. The client binds status and
+the original Stop deadline to the connection; the native worker receives an
+absolute deadline. Focused regressions pass; final review and production
+acceptance are pending. No new vendor behavior is inferred. The separately
+measured packet boundary and its limitations are recorded in the
+[recording evidence](resident-key-recording.md).
+
 The [service/CLI key path](resident-key-recording.md) uses the measured Linux
 source/admission components and existing Recorder, without adding vendor behavior.
 Connection-scoped tickets/consent, F12 Stop, key-only scope and invalidation are
-project policy. After one review/correction pass, 629 ordinary tests/4nativeGUI checks and all 19
+project policy at the earlier checkpoint. After one review/correction pass, 629 ordinary tests/4nativeGUI checks and all 19
 exact-source CI steps pass for 2d7220c. Seven production guest cases passed; root
 reconstructed both drafts from independent C events plus the declared balancing
 policy and checked 780 files/495 source files/276 live Rust-Cargo files and cleanup.

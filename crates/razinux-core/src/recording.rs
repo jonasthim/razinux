@@ -3,6 +3,20 @@ use crate::ProfileId;
 use serde::{Deserialize, Serialize};
 pub const MAX_SOURCES: usize = 256;
 pub const STEP_PAGE: usize = 64;
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum StopTrigger {
+    External {},
+    Key { code: u16 },
+}
+impl StopTrigger {
+    pub fn valid(self) -> bool {
+        match self {
+            Self::External {} => true,
+            Self::Key { code } => (1..=0x2ff).contains(&code),
+        }
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RecordingSource {
@@ -25,6 +39,7 @@ impl RecordingSource {
 pub enum RecordingPhase {
     Waiting,
     Recording,
+    Stopping,
     Completed,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -33,4 +48,5 @@ pub struct RecordingStatus {
     pub id: ProfileId,
     pub phase: RecordingPhase,
     pub steps: u32,
+    pub stop: StopTrigger,
 }

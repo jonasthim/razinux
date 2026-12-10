@@ -104,16 +104,16 @@ fn recording_wire_rejects_positional_envelopes_arguments_and_nested_results() {
     let id = ProfileId::new_v4().to_string();
     for body in [
         format!(
-            r#"{{"version":6,"request_id":1,"body":["recording_start",{{"source":"{id}","consent":true}}]}}"#
+            r#"{{"version":7,"request_id":1,"body":["recording_start",{{"source":"{id}","consent":true,"stop":{{"kind":"external"}}}}]}}"#
         ),
         format!(
-            r#"{{"version":6,"request_id":1,"body":{{"operation":"recording_start","arguments":["{id}",true]}}}}"#
+            r#"{{"version":7,"request_id":1,"body":{{"operation":"recording_start","arguments":["{id}",true,{{"kind":"external"}}]}}}}"#
         ),
         format!(
-            r#"[6,1,{{"operation":"recording_start","arguments":{{"source":"{id}","consent":true}}}}]"#
+            r#"[7,1,{{"operation":"recording_start","arguments":{{"source":"{id}","consent":true,"stop":{{"kind":"external"}}}}}}]"#
         ),
         format!(
-            r#"{{"version":6,"request_id":1,"body":{{"operation":"recording_start","arguments":{{"source":"{id}","source":"{id}","consent":true}}}}}}"#
+            r#"{{"version":7,"request_id":1,"body":{{"operation":"recording_start","arguments":{{"source":"{id}","source":"{id}","consent":true,"stop":{{"kind":"external"}}}}}}}}"#
         ),
     ] {
         let mut bytes = (body.len() as u32).to_le_bytes().to_vec();
@@ -124,15 +124,15 @@ fn recording_wire_rejects_positional_envelopes_arguments_and_nested_results() {
         );
     }
     for body in [
-        r#"{"version":6,"request_id":1,"body":["recording_cancelled",{}]}"#.to_owned(),
+        r#"{"version":7,"request_id":1,"body":["recording_cancelled",{}]}"#.to_owned(),
         format!(
-            r#"{{"version":6,"request_id":1,"body":{{"result":"recording_status","data":["{id}","completed",0]}}}}"#
+            r#"{{"version":7,"request_id":1,"body":{{"result":"recording_status","data":["{id}","completed",0,{{"kind":"external"}}]}}}}"#
         ),
         format!(
-            r#"{{"version":6,"request_id":1,"body":{{"result":"recording_source","data":{{"catalogue":"{id}","offset":0,"source":["{id}",[47,97],null]}}}}}}"#
+            r#"{{"version":7,"request_id":1,"body":{{"result":"recording_source","data":{{"catalogue":"{id}","offset":0,"source":["{id}",[47,97],null]}}}}}}"#
         ),
         format!(
-            r#"{{"version":6,"request_id":1,"body":{{"result":"recording_steps","data":{{"recording":"{id}","offset":0,"total":1,"steps":[[0,{{"KeyDown":{{"LinuxEvdev":30}}}}]]}}}}}}"#
+            r#"{{"version":7,"request_id":1,"body":{{"result":"recording_steps","data":{{"recording":"{id}","offset":0,"total":1,"steps":[[0,{{"KeyDown":{{"namespace":"linux_evdev","code":30}}}}]]}}}}}}"#
         ),
     ] {
         let mut bytes = (body.len() as u32).to_le_bytes().to_vec();

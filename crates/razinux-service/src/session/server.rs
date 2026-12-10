@@ -233,6 +233,7 @@ fn serve(
                 operation @ (RequestBody::RecordingSources {}
                 | RequestBody::RecordingSource { .. }
                 | RequestBody::RecordingStart { .. }
+                | RequestBody::RecordingStop { .. }
                 | RequestBody::RecordingPoll { .. }
                 | RequestBody::RecordingSteps { .. }
                 | RequestBody::RecordingCancel { .. }) => {

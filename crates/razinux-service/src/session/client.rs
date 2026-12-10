@@ -5,12 +5,14 @@ use std::{io, os::unix::net::UnixStream, path::Path};
 pub struct Client {
     stream: Option<UnixStream>,
     next: u64,
+    pub(super) recording: Option<super::recording_control::Control>,
 }
 impl Client {
     pub fn connect(runtime: &Path) -> io::Result<Self> {
         Ok(Self {
             stream: Some(endpoint::client(runtime)?),
             next: 1,
+            recording: None,
         })
     }
     fn exchange(
@@ -19,6 +21,10 @@ impl Client {
         response_budget: std::time::Duration,
         until: Option<std::time::Instant>,
     ) -> io::Result<ResponseBody> {
+        let until = match (until, self.recording.and_then(|c| c.stop_until)) {
+            (Some(a), Some(b)) => Some(a.min(b)),
+            (a, b) => a.or(b),
+        };
         let stream = self.stream.as_mut().ok_or_else(|| {
             io::Error::new(io::ErrorKind::NotConnected, "Session must be reconnected")
         })?;
@@ -69,6 +75,7 @@ impl Client {
         let result = self.exchange(body, budget, None);
         if result.is_err() {
             self.stream = None;
+            self.recording = None;
         }
         result
     }
@@ -80,6 +87,7 @@ impl Client {
         let result = self.exchange(body, FRAME_TIMEOUT, Some(until));
         if result.is_err() {
             self.stream = None;
+            self.recording = None;
         }
         result
     }
@@ -95,6 +103,7 @@ impl Client {
         message: &str,
     ) -> io::Result<T> {
         self.stream = None;
+        self.recording = None;
         Err(io::Error::new(kind, message))
     }
     pub fn ping(&mut self) -> io::Result<ProfileId> {
@@ -117,6 +126,7 @@ impl Client {
         match self.request(RequestBody::Shutdown)? {
             ResponseBody::ShutdownAccepted => {
                 self.stream = None;
+                self.recording = None;
                 Ok(())
             }
             _ => self.reject("Unexpected shutdown response"),

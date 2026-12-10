@@ -1,6 +1,7 @@
 //! Trusted resident integration port. Public IPC cannot choose implementations.
 use std::{io, sync::atomic::AtomicBool};
 pub const ADMISSION_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(1);
+pub const STOP_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(2);
 pub trait Provider: Send + Sync {
     fn sources(&self, cancel: &AtomicBool) -> io::Result<Vec<Box<dyn Source>>>;
 }
@@ -11,7 +12,14 @@ pub trait Source: Send {
 }
 pub trait Driver: Send {
     /// One bounded operation, checking the supplied shutdown cancellation flag.
-    fn poll(&mut self, cancel: &AtomicBool) -> io::Result<Read>;
+    fn poll(&mut self, until: std::time::Instant, cancel: &AtomicBool) -> io::Result<Read>;
+    /// Local CLOCK_MONOTONIC, in the capture timestamp domain. Not supplied by IPC.
+    fn clock_us(&mut self, _cancel: &AtomicBool) -> io::Result<u64> {
+        Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "Capture finish clock is unavailable",
+        ))
+    }
 }
 #[derive(Clone, Debug)]
 pub struct Sample {
@@ -29,7 +37,7 @@ pub struct Frame {
 pub enum Read {
     Waiting,
     Started { at_us: u64 },
-    Pending,
+    Pending { partial_frame: bool },
     Frame(Frame),
     Ended,
 }

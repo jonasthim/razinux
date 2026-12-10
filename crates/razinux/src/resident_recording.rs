@@ -9,7 +9,7 @@ use std::{
     io,
     path::{Path, PathBuf},
     sync::atomic::AtomicBool,
-    time::Duration,
+    time::{Duration, Instant},
 };
 pub struct NativeProvider {
     executable: PathBuf,
@@ -71,8 +71,22 @@ impl Source for Selected {
     }
 }
 impl Driver for Capture {
-    fn poll(&mut self, cancel: &AtomicBool) -> io::Result<Read> {
-        self.0.poll(Duration::from_millis(500), cancel).map(convert)
+    fn poll(&mut self, until: Instant, cancel: &AtomicBool) -> io::Result<Read> {
+        self.0
+            .poll_before(
+                until.min(Instant::now() + Duration::from_millis(500)),
+                cancel,
+            )
+            .map(convert)
+    }
+    fn clock_us(&mut self, cancel: &AtomicBool) -> io::Result<u64> {
+        if cancel.load(std::sync::atomic::Ordering::Acquire) {
+            return Err(io::Error::new(
+                io::ErrorKind::ConnectionAborted,
+                "Recording cancelled",
+            ));
+        }
+        razinux_platform::input_capture::monotonic_time_us()
     }
 }
 /// Preserve raw Linux fields; the service applies its explicit key-only policy.
@@ -81,7 +95,9 @@ pub fn convert(value: RecorderRead) -> Read {
     match value {
         RecorderRead::Waiting(_) => Read::Waiting,
         RecorderRead::Started { at_us } => Read::Started { at_us },
-        RecorderRead::Input(CaptureRead::Pending { .. }) => Read::Pending,
+        RecorderRead::Input(CaptureRead::Pending { partial_frame }) => {
+            Read::Pending { partial_frame }
+        }
         RecorderRead::Input(CaptureRead::Frame(frame)) => Read::Frame(Frame {
             report_at_us: frame.report_at_us,
             samples: frame

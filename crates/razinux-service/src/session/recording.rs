@@ -1,4 +1,4 @@
-use crate::recording::{ADMISSION_TIMEOUT, Driver, Provider, Read, Source};
+use crate::recording::{ADMISSION_TIMEOUT, Driver, Provider, Read, STOP_TIMEOUT, Source};
 use razinux_core::{
     ProfileId,
     ipc::*,
@@ -52,26 +52,50 @@ struct Capture {
     last: u64,
     origin_us: u64,
     steps: Option<Vec<MacroStep>>,
+    stop_trigger: StopTrigger,
+    stop_until: Option<Instant>,
 }
 impl Capture {
     fn until(&self) -> Instant {
-        self.started
+        let normal = self.started
             + if self.recorder.is_none() {
                 ADMISSION_TIMEOUT
             } else {
                 Duration::from_micros(MAX_DURATION_US)
-            }
+            };
+        self.stop_until.map_or(normal, |stop| normal.min(stop))
+    }
+    fn finish(&mut self, at_us: u64) -> Result<(), String> {
+        if at_us < self.last || at_us < self.origin_us || at_us - self.origin_us > MAX_DURATION_US {
+            return Err(
+                "Finish clock is outside the recording interval; the draft was discarded".into(),
+            );
+        }
+        self.steps = Some(
+            self.recorder
+                .as_mut()
+                .expect("admitted recorder")
+                .finish(at_us)?,
+        );
+        self.driver = None;
+        self.lease = None;
+        self.recorder = None;
+        self.stop_until = None;
+        Ok(())
     }
     fn status(&self) -> RecordingStatus {
         RecordingStatus {
             id: self.id,
             phase: if self.steps.is_some() {
                 RecordingPhase::Completed
+            } else if self.stop_until.is_some() {
+                RecordingPhase::Stopping
             } else if self.recorder.is_some() {
                 RecordingPhase::Recording
             } else {
                 RecordingPhase::Waiting
             },
+            stop: self.stop_trigger,
             steps: self.steps.as_ref().map_or_else(
                 || self.recorder.as_ref().map_or(0, |r| r.steps().len()),
                 Vec::len,
@@ -86,11 +110,33 @@ impl Capture {
         if Instant::now() >= until {
             return Err("Recording duration limit exceeded".into());
         }
+        let finish_boundary = if self.stop_until.is_some() {
+            let clock = self
+                .driver
+                .as_mut()
+                .expect("live driver")
+                .clock_us(cancel)
+                .map_err(|e| format!("Finish clock failed: {e}"))?;
+            if clock < self.last
+                || clock < self.origin_us
+                || clock - self.origin_us > MAX_DURATION_US
+            {
+                return Err(
+                    "Finish clock regressed or exceeded duration; the draft was discarded".into(),
+                );
+            }
+            if Instant::now() >= until || cancel.load(Ordering::Acquire) {
+                return Err("Recording stop expired or was cancelled".into());
+            }
+            Some(clock)
+        } else {
+            None
+        };
         let read = self
             .driver
             .as_mut()
             .expect("live driver")
-            .poll(cancel)
+            .poll(until, cancel)
             .map_err(|e| format!("Input recording failed: {e}"))?;
         if Instant::now() >= until || cancel.load(Ordering::Acquire) {
             return Err(
@@ -104,7 +150,11 @@ impl Capture {
                 self.origin_us = at_us;
                 self.recorder = Some(Recorder::new(at_us));
             }
-            Read::Pending if self.recorder.is_some() => {}
+            Read::Pending { partial_frame } if self.recorder.is_some() => {
+                if !partial_frame && let Some(boundary) = finish_boundary {
+                    self.finish(boundary)?;
+                }
+            }
             Read::Frame(frame) if self.recorder.is_some() => {
                 if frame.samples.len() > 4096
                     || frame.report_at_us < self.last
@@ -125,7 +175,7 @@ impl Capture {
                         continue;
                     }
                     if sample.event_type != 1
-                        || !(1..=255).contains(&sample.code)
+                        || !(1..=0x2ff).contains(&sample.code)
                         || !(0..=2).contains(&sample.value)
                     {
                         return Err(
@@ -133,12 +183,9 @@ impl Capture {
                                 .into(),
                         );
                     }
-                    if sample.code == 88 {
+                    if self.stop_trigger == (StopTrigger::Key { code: sample.code }) {
                         if sample.value == 1 {
-                            self.steps = Some(recorder.finish(sample.at_us)?);
-                            self.driver = None;
-                            self.lease = None;
-                            self.recorder = None;
+                            self.finish(sample.at_us)?;
                             return Ok(());
                         }
                         continue;
@@ -303,8 +350,12 @@ impl Session {
                     source,
                 })
             }
-            RequestBody::RecordingStart { source, consent } => {
-                if !consent || self.capture.is_some() {
+            RequestBody::RecordingStart {
+                source,
+                consent,
+                stop,
+            } => {
+                if !consent || !stop.valid() || self.capture.is_some() {
                     return Err(invalid());
                 }
                 let catalogue = self.catalogue.take().ok_or_else(invalid)?;
@@ -334,8 +385,25 @@ impl Session {
                     last: 0,
                     origin_us: 0,
                     steps: None,
+                    stop_trigger: stop,
+                    stop_until: None,
                 });
                 Ok(ResponseBody::RecordingStarted { recording: id })
+            }
+            RequestBody::RecordingStop { recording } => {
+                let c = self
+                    .capture
+                    .as_mut()
+                    .filter(|c| c.id == recording)
+                    .ok_or_else(invalid)?;
+                if c.steps.is_none() {
+                    if c.recorder.is_none() {
+                        return Err(invalid());
+                    }
+                    c.stop_until.get_or_insert(now + STOP_TIMEOUT);
+                }
+                c.touched = now;
+                Ok(ResponseBody::RecordingStatus(c.status()))
             }
             RequestBody::RecordingPoll { recording } => {
                 let c = self
@@ -381,136 +449,5 @@ impl Session {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn peer_frame_deadlines_keep_the_original_arm_budget_then_allow_capture() {
-        let now = Instant::now();
-        let started = now - Duration::from_millis(500);
-        let mut session = Session::new(Access::default());
-        session.capture = Some(Capture {
-            id: ProfileId::new_v4(),
-            driver: None,
-            lease: None,
-            recorder: None,
-            started,
-            touched: now,
-            last: 0,
-            origin_us: 0,
-            steps: None,
-        });
-        assert_eq!(
-            session.frame_deadline(now + super::super::FRAME_TIMEOUT),
-            started + ADMISSION_TIMEOUT
-        );
-        session.capture.as_mut().unwrap().touched = now + Duration::from_millis(100);
-        assert_eq!(
-            session.frame_deadline(now + super::super::FRAME_TIMEOUT),
-            started + ADMISSION_TIMEOUT
-        );
-        session.capture.as_mut().unwrap().recorder = Some(Recorder::new(100));
-        assert_eq!(
-            session.frame_deadline(now + super::super::FRAME_TIMEOUT),
-            now + super::super::FRAME_TIMEOUT
-        );
-    }
-    struct DelayedStop;
-    impl Driver for DelayedStop {
-        fn poll(&mut self, _: &AtomicBool) -> std::io::Result<Read> {
-            std::thread::sleep(Duration::from_millis(80));
-            Ok(Read::Frame(crate::recording::Frame {
-                report_at_us: 120,
-                samples: vec![crate::recording::Sample {
-                    at_us: 120,
-                    event_type: 1,
-                    code: 88,
-                    value: 1,
-                }],
-            }))
-        }
-    }
-    #[test]
-    fn a_final_driver_poll_cannot_complete_after_the_resident_deadline() {
-        let start =
-            Instant::now() - Duration::from_micros(MAX_DURATION_US) + Duration::from_millis(40);
-        let mut capture = Capture {
-            id: ProfileId::new_v4(),
-            driver: Some(Box::new(DelayedStop)),
-            lease: None,
-            recorder: Some(Recorder::new(100)),
-            started: start,
-            touched: start,
-            last: 100,
-            origin_us: 100,
-            steps: None,
-        };
-        assert!(capture.poll(&AtomicBool::new(false)).is_err());
-        assert!(capture.steps.is_none());
-    }
-    #[test]
-    fn waiting_expiry_releases_the_original_admission_lease() {
-        let now = Instant::now();
-        let active = Arc::new(AtomicBool::new(true));
-        let mut session = Session::new(Access::default());
-        session.capture = Some(Capture {
-            id: ProfileId::new_v4(),
-            driver: Some(Box::new(DelayedStop)),
-            lease: Some(Lease(active.clone())),
-            recorder: None,
-            started: now - Duration::from_secs(3),
-            touched: now,
-            last: 0,
-            origin_us: 0,
-            steps: None,
-        });
-        session.expire(now);
-        assert!(session.capture.is_none());
-        assert!(!active.load(Ordering::Acquire));
-    }
-    #[test]
-    fn expiry_releases_catalogue_and_finished_data_on_other_service_requests() {
-        let now = Instant::now();
-        let mut session = Session::new(Access::default());
-        session.catalogue = Some(Catalogue {
-            id: ProfileId::new_v4(),
-            started: now - LIFETIME,
-            sources: vec![],
-        });
-        session.capture = Some(Capture {
-            id: ProfileId::new_v4(),
-            driver: None,
-            lease: None,
-            recorder: None,
-            started: now,
-            touched: now - LIFETIME,
-            last: 0,
-            origin_us: 0,
-            steps: Some(vec![]),
-        });
-        session.expire(now);
-        assert!(session.catalogue.is_none());
-        assert!(session.capture.is_none());
-    }
-    #[test]
-    fn live_duration_expiry_releases_service_exclusion_even_without_recording_poll() {
-        let now = Instant::now();
-        let access = Access::default();
-        access.active.store(true, Ordering::Release);
-        let active = access.active.clone();
-        let mut session = Session::new(access);
-        session.capture = Some(Capture {
-            id: ProfileId::new_v4(),
-            driver: None,
-            lease: Some(Lease(active.clone())),
-            recorder: Some(Recorder::new(100)),
-            started: now - Duration::from_micros(MAX_DURATION_US),
-            touched: now,
-            last: 0,
-            origin_us: 0,
-            steps: None,
-        });
-        session.expire(now);
-        assert!(session.capture.is_none());
-        assert!(!active.load(Ordering::Acquire));
-    }
-}
+#[path = "recording_tests.rs"]
+mod tests;

@@ -40,8 +40,10 @@ impl Drop for Capture {
     }
 }
 impl Driver for Capture {
-    fn poll(&mut self, _: &AtomicBool) -> io::Result<Read> {
-        Ok(self.rows.pop_front().unwrap_or(Read::Pending))
+    fn poll(&mut self, _: Instant, _: &AtomicBool) -> io::Result<Read> {
+        Ok(self.rows.pop_front().unwrap_or(Read::Pending {
+            partial_frame: false,
+        }))
     }
 }
 impl Source for Selected {
@@ -104,7 +106,12 @@ impl Running {
     fn start(&self, c: &mut Client) -> ProfileId {
         let s = c.recording_sources().unwrap();
         assert_eq!(s.len(), 1);
-        c.start_recording(s[0].id, true).unwrap()
+        c.start_recording(
+            s[0].id,
+            true,
+            razinux_core::recording::StopTrigger::Key { code: 88 },
+        )
+        .unwrap()
     }
     fn await_drops(&self, count: usize) {
         let until = Instant::now() + Duration::from_secs(3);
@@ -154,14 +161,35 @@ fn explicit_consent_and_connection_ticket_precede_every_open() {
     let mut b = r.client();
     let source = a.recording_sources().unwrap().remove(0);
     assert_eq!(r.opens.load(Ordering::SeqCst), 0);
-    assert!(b.start_recording(source.id, true).is_err());
-    assert!(a.start_recording(source.id, false).is_err());
+    assert!(
+        b.start_recording(
+            source.id,
+            true,
+            razinux_core::recording::StopTrigger::Key { code: 88 }
+        )
+        .is_err()
+    );
+    assert!(
+        a.start_recording(
+            source.id,
+            false,
+            razinux_core::recording::StopTrigger::Key { code: 88 }
+        )
+        .is_err()
+    );
     assert_eq!(r.opens.load(Ordering::SeqCst), 0);
     let mut c = r.client();
     let id = r.start(&mut c);
     assert!(!id.is_nil());
     assert_eq!(r.opens.load(Ordering::SeqCst), 1);
-    assert!(c.start_recording(source.id, true).is_err());
+    assert!(
+        c.start_recording(
+            source.id,
+            true,
+            razinux_core::recording::StopTrigger::Key { code: 88 }
+        )
+        .is_err()
+    );
     r.await_drops(1);
     assert_eq!(r.opens.load(Ordering::SeqCst), 1);
 }
@@ -172,7 +200,14 @@ fn global_exclusion_disconnect_and_shutdown_release_owned_capture() {
     let _id = r.start(&mut a);
     let mut b = r.client();
     let s = b.recording_sources().unwrap().remove(0);
-    assert!(b.start_recording(s.id, true).is_err());
+    assert!(
+        b.start_recording(
+            s.id,
+            true,
+            razinux_core::recording::StopTrigger::Key { code: 88 }
+        )
+        .is_err()
+    );
     drop(a);
     r.await_drops(1);
     let mut c = r.client();
@@ -235,7 +270,7 @@ fn lost_unsupported_and_backdated_input_never_return_partial_success() {
             }],
         }),
         frame(vec![sample(99, 30, 1)]),
-        frame(vec![sample(120, 272, 1)]),
+        frame(vec![sample(120, 768, 1)]),
         frame(vec![sample(120, 30, 3)]),
     ] {
         let r = Running::new(vec![

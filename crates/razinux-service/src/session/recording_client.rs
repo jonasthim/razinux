@@ -1,4 +1,4 @@
-use super::Client;
+use super::{Client, recording_control::Control};
 use razinux_core::{
     ProfileId,
     ipc::*,
@@ -40,36 +40,80 @@ impl Client {
         }
         Ok(sources)
     }
-    pub fn start_recording(&mut self, source: ProfileId, consent: bool) -> io::Result<ProfileId> {
+    pub fn start_recording(
+        &mut self,
+        source: ProfileId,
+        consent: bool,
+        stop: StopTrigger,
+    ) -> io::Result<ProfileId> {
+        if !consent || source.is_nil() || !stop.valid() || self.recording.is_some() {
+            return self.reject("Invalid recording start or active socket session");
+        }
         match self.request_before(
-            RequestBody::RecordingStart { source, consent },
+            RequestBody::RecordingStart {
+                source,
+                consent,
+                stop,
+            },
             Instant::now() + Duration::from_secs(2),
         )? {
-            ResponseBody::RecordingStarted { recording } if !recording.is_nil() => Ok(recording),
+            ResponseBody::RecordingStarted { recording } if !recording.is_nil() => {
+                self.recording = Some(Control::new(recording, stop));
+                Ok(recording)
+            }
             _ => self.reject("Invalid recording start response"),
         }
     }
+    fn owned_recording(&mut self, id: ProfileId) -> io::Result<Control> {
+        match self.recording {
+            Some(c) if c.id == id && !id.is_nil() => Ok(c),
+            _ => self.reject("No matching recording on this socket"),
+        }
+    }
+    fn accept_recording_status(
+        &mut self,
+        expected: Control,
+        status: RecordingStatus,
+    ) -> io::Result<RecordingStatus> {
+        match expected.accept(&status) {
+            Some(next) => {
+                self.recording = Some(next);
+                Ok(status)
+            }
+            None => self.reject("Recording identity, trigger, phase or count changed"),
+        }
+    }
+    pub fn stop_recording(&mut self, recording: ProfileId) -> io::Result<RecordingStatus> {
+        let mut control = self.owned_recording(recording)?;
+        if control.phase == RecordingPhase::Waiting {
+            return self.reject("Cancel a recording that has not been admitted");
+        }
+        if control.phase == RecordingPhase::Completed {
+            return Ok(control.status());
+        }
+        let until = *control
+            .stop_until
+            .get_or_insert(Instant::now() + crate::recording::STOP_TIMEOUT);
+        self.recording = Some(control);
+        match self.request_before(RequestBody::RecordingStop { recording }, until)? {
+            ResponseBody::RecordingStatus(status) => self.accept_recording_status(control, status),
+            _ => self.reject("Invalid recording Stop response"),
+        }
+    }
     pub fn poll_recording(&mut self, recording: ProfileId) -> io::Result<RecordingStatus> {
+        let control = self.owned_recording(recording)?;
         match self.request_before(
             RequestBody::RecordingPoll { recording },
             Instant::now() + Duration::from_secs(2),
         )? {
-            ResponseBody::RecordingStatus(status)
-                if status.id == recording
-                    && !recording.is_nil()
-                    && status.steps as usize <= MAX_STEPS =>
-            {
-                Ok(status)
-            }
+            ResponseBody::RecordingStatus(status) => self.accept_recording_status(control, status),
             _ => self.reject("Invalid recording status"),
         }
     }
     pub fn recording_steps(&mut self, completed: &RecordingStatus) -> io::Result<Vec<MacroStep>> {
-        if completed.phase != RecordingPhase::Completed
-            || completed.id.is_nil()
-            || completed.steps as usize > MAX_STEPS
-        {
-            return self.reject("A validated completed recording status is required");
+        let control = self.owned_recording(completed.id)?;
+        if control.phase != RecordingPhase::Completed || *completed != control.status() {
+            return self.reject("The completed status must have been observed on this socket");
         }
         let recording = completed.id;
         let until = Instant::now() + Duration::from_secs(15);
@@ -108,7 +152,7 @@ impl Client {
                     speed_pct: 100,
                     keep_delays: true,
                 };
-                if value.validate().is_err() || !valid_steps(&value.steps) {
+                if value.validate().is_err() || !valid_steps(&value.steps, completed.stop) {
                     return self.reject("Invalid completed recording steps");
                 }
                 return Ok(value.steps);
@@ -116,17 +160,21 @@ impl Client {
         }
     }
     pub fn cancel_recording(&mut self, recording: ProfileId) -> io::Result<()> {
+        self.owned_recording(recording)?;
         match self.request_before(
             RequestBody::RecordingCancel { recording },
             Instant::now() + Duration::from_secs(2),
         )? {
-            ResponseBody::RecordingCancelled {} => Ok(()),
+            ResponseBody::RecordingCancelled {} => {
+                self.recording = None;
+                Ok(())
+            }
             _ => self.reject("Invalid recording cancellation response"),
         }
     }
 }
 
-fn valid_steps(steps: &[MacroStep]) -> bool {
+fn valid_steps(steps: &[MacroStep], stop: StopTrigger) -> bool {
     use razinux_core::workspace::{MacroKey, StepAction};
     let mut held = std::collections::BTreeSet::new();
     if steps.first().is_some_and(|s| s.at_us != 0) {
@@ -135,14 +183,14 @@ fn valid_steps(steps: &[MacroStep]) -> bool {
     for step in steps {
         match step.action {
             StepAction::KeyDown(MacroKey::LinuxEvdev(code))
-                if (1..=255).contains(&code) && code != 88 =>
+                if (1..=0x2ff).contains(&code) && stop != (StopTrigger::Key { code }) =>
             {
                 if !held.insert(code) {
                     return false;
                 }
             }
             StepAction::KeyUp(MacroKey::LinuxEvdev(code))
-                if (1..=255).contains(&code) && code != 88 =>
+                if (1..=0x2ff).contains(&code) && stop != (StopTrigger::Key { code }) =>
             {
                 if !held.remove(&code) {
                     return false;
@@ -170,21 +218,24 @@ mod tests {
     }
     #[test]
     fn completed_results_require_balanced_linux_keys_without_reserved_controls() {
-        assert!(valid_steps(&[]));
-        assert!(valid_steps(&[step(0, 30, true), step(10, 30, false)]));
+        assert!(valid_steps(&[], StopTrigger::Key { code: 88 }));
+        assert!(valid_steps(
+            &[step(0, 30, true), step(10, 30, false)],
+            StopTrigger::Key { code: 88 }
+        ));
         for invalid in [
             vec![step(0, 30, true)],
             vec![step(0, 30, false)],
             vec![step(0, 30, true), step(1, 30, true), step(2, 30, false)],
             vec![step(1, 30, true), step(2, 30, false)],
             vec![step(0, 88, true), step(1, 88, false)],
-            vec![step(0, 272, true), step(1, 272, false)],
+            vec![step(0, 768, true), step(1, 768, false)],
             vec![MacroStep {
                 at_us: 0,
                 action: StepAction::DelayUs(1),
             }],
         ] {
-            assert!(!valid_steps(&invalid));
+            assert!(!valid_steps(&invalid, StopTrigger::Key { code: 88 }));
         }
     }
 }

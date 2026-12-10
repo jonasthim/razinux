@@ -35,7 +35,17 @@ published. [Release evidence](releases.md#published-macro-data-and-capture-found
 
 ## Recent implementation and remaining work
 
-Current unreleased source adds [resident key recording](research/resident-key-recording.md)
+The current [recorder Stop extension](research/resident-key-recording.md) adds
+external completion, configurable Stop keys, a timed CLI and all Linux EV_KEY
+codes. Focused service/client/CLI/deadline regressions pass. Native production
+acceptance, the complete workspace checks and one final review remain pending.
+It is Linux project policy, not recovered Synapse Stop behavior. A separately
+checked kernel prerequisite shows that nonpartial Pending can hide an unreported
+kernel packet; the drain boundary is explicitly not atomic. Published alpha.9 is
+unchanged. GUI integration, full motion/wheel recording and installer access
+remain required.
+
+The earlier unreleased checkpoint adds [resident key recording](research/resident-key-recording.md)
 through explicit source tickets/consent, the actual guarded child and a new CLI.
 After one review/correction pass, 629 ordinary tests (0 failed/1 ignored), strict
 Clippy/fmt/build and four native GUI checks pass. Seven production guest cases

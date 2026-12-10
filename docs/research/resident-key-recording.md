@@ -28,16 +28,31 @@ open/admission budget is1s. Timeout requires an explicit restart. Stderr reports
 Waiting, Recording and completion. F12 stops and is excluded from the draft.
 Process exit/disconnect cancels; no retry or automatic recording restart occurs.
 
+Current development also adds external Stop and a timed CLI consumer:
+
+```sh
+razinux record-keys --source /dev/input/eventX --consent --stop-after-ms 5000 > draft.json
+```
+
+The timer starts when the client first observes Recording. It requests Stop;
+it is not a precise-duration guarantee. With a timer, no key is reserved by
+default, so F12 can be recorded. `--stop-key CODE` reserves a Linux EV_KEY code
+instead; `--stop-key none` requires a timer. The timer accepts 1..86400000 ms
+and a key accepts 1..0x2ff. Stopping is reported on stderr. This Stop extension
+has focused regression coverage; production acceptance and final review are
+pending. The accepted production/CI results below refer to the earlier F12 path.
+
 Stdout receives completed draft-step JSON only. This does not save a GUI macro,
 modify the workspace or assign/play the result. GUI consent/source selection,
 editing the resident draft and explicit durable Save remain the next integration
 work. Do not treat this JSON as an implemented workspace import format.
 
-The first path preserves Linux codes 1..255 in `LinuxEvdev` identities, with
-integer microsecond offsets. It excludes F12 controls, ignores repeat and
+The current path preserves Linux EV_KEY codes 1..0x2ff in `LinuxEvdev` identities,
+including mouse buttons and higher key codes, with integer microsecond offsets.
+It excludes only a configured Stop key, ignores repeat and
 unowned releases under the existing Recorder policy, and balances held keys at
-Stop. MSC_SCAN is auxiliary metadata. Mouse button codes, relative/absolute
-movement and other unsupported events invalidate the entire key-only draft;
+Stop. MSC_SCAN is auxiliary metadata. Relative/absolute movement and other
+unsupported events invalidate the entire key-only draft;
 they are not silently omitted. Full mouse/motion/wheel recording remains required.
 
 Permission checks happen on the actual selected open. The existing installer
@@ -47,10 +62,10 @@ does not make the application root. Installer-managed input access remains open.
 
 ## Ownership and bounds
 
-Private session protocol 6 refuses older protocol versions; workspace schema 4 is
+Private session protocol 7 refuses older protocol versions; workspace schema 4 is
 unchanged. No pre1.0 adapter is provided. A source ticket is issued from a frozen
 catalogue and is valid only on that socket, for 15 s. Public Start supplies a
-ticket/consent, never an executable or arbitrary path. The resident fixes its own
+ticket/consent/Stop trigger, never an executable or arbitrary path. The resident fixes its own
 CLI and opens the retained observed selection through the existing guarded child.
 
 Only one live recording is allowed per service. Catalogue size is256, with
@@ -58,10 +73,30 @@ Only one live recording is allowed per service. Catalogue size is256, with
 the existing4096-sample frame/65536-step bounds and24h maximum, independently
 bounded by admitted kernel time and resident elapsed time. Late Stop invalidates
 instead of clamping. Loss, removal, malformed frames, unsupported samples and
-clock regression discard the draft. The stop frame preserves earlier samples,
-excludes F12 and later samples, and releases owned keys in the draft.
+clock regression discard the draft. A configured Stop key preserves earlier
+samples, excludes itself and later samples, and releases owned keys in the draft.
 
-Completed status fixes the exact step count; a changed page total is rejected.
+External Stop is allowed after admission. The service enters Stopping and drains
+available complete frames under one original 2 s deadline. Rust-buffered partial
+frames must complete; a continually nonempty or partial stream expires and
+discards. Duplicate Stop, Pings, peer reads/writes and worker pages cannot renew
+the deadline. The native driver receives the original absolute deadline.
+The first nonpartial Pending finishes at a local CLOCK_MONOTONIC reading taken
+immediately before that poll. A regressing, late or failed clock discards instead
+of clipping; the existing Recorder balances owned keys at this finish boundary.
+
+This is an observed drain boundary, not an atomic kernel queue fence. A separate
+owned-kernel C prerequisite found a held A and EAGAIN before SYN while both actual
+Rust capture APIs returned Pending with `partial_frame:false`. The later SYN
+delivered A with a timestamp inside the later report write interval. Pending
+therefore cannot detect an unreported kernel packet. Root independently checked
+the 570 sealed files, frozen source, raw events, clocks and cleanup in private
+`linux-input-packet-boundary-1796879365663`. Genuine Rust partial-frame fixtures
+instead use the previously measured 201-row report split over 128/73 reads.
+
+The client binds ID, Stop trigger, monotonic phase/count and first Stop deadline
+to the socket. Waiting cannot contain recorded steps. Only an observed Completed
+status retrieves data. Completed status fixes the exact step count; a changed page total is rejected.
 Once the full local draft is validated, EOF during redundant cleanup cannot lose
 it: the CLI drops the completed connection and prints the draft.
 Completed steps transfer in 64-step pages and expire after 15 s without a recording
@@ -78,7 +113,7 @@ This is Linux integration/project policy, not newly recovered Razer behavior.
 It builds on [measured source observations](linux-input-sources.md),
 [startup behavior](linux-capture-startup.md) and the independently checked
 [admission boundary](recorder-admission.md). Linux UAPI constants identify EV_KEY1,
-EV_MSC4/MSC_SCAN4 and KEY_F12=88. Reserved Stop/key-only policy is deliberate;
+EV_MSC4/MSC_SCAN4 and KEY_F12=88. Configurable Stop/key-only policy is deliberate;
 it is not claimed as Synapse semantics.
 
 Real private-socket tests with inert authored providers cover consent/ticket

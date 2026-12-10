@@ -39,7 +39,9 @@ fn production_bridge_preserves_linux_fields_and_all_terminal_outcomes() {
         convert(RecorderRead::Input(CaptureRead::Pending {
             partial_frame: true
         })),
-        Read::Pending
+        Read::Pending {
+            partial_frame: true
+        }
     ));
     assert!(matches!(
         convert(RecorderRead::Input(CaptureRead::Lost(
