@@ -116,6 +116,14 @@ activation remains separate.
 
 ## AppImage
 
+The pinned zlib1.3.2 source tarball uses its
+[official GitHub release asset](https://github.com/madler/zlib/releases/tag/v1.3.2).
+Its source version, 1502830-byte size and SHA-256 pin are unchanged from the
+earlier fossils URL. CI rejected three undersized responses from that endpoint;
+local checks subsequently retrieved identical pinned bytes from both origins.
+The response contents from CI were not retained, so their exact cause is unknown.
+Input acquisition still rejects mismatched bytes and uses fresh bounded files.
+
 Alpha.8 includes an AppImage and complete corresponding runtime
 source/relink companion from the same tested native binaries. The entry point
 selects the desktop, CLI or setup executable without forwarding an installer
