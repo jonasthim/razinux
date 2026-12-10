@@ -207,6 +207,9 @@ fn serve(
             Ok(Some(r)) => r,
             _ => return,
         };
+        // Expiry, completion or cancellation may remove a live capture during
+        // dispatch. Preserve only that active operation's earlier budget.
+        let recording_until = recording.live().then_some(until);
         let now = Instant::now();
         recording.expire(now);
         transfers.expire(now);
@@ -263,10 +266,11 @@ fn serve(
                 operation => transfers.handle(operation, now),
             }
         };
-        // Keep the active operation's budget through publication, even when
-        // finalisation or cancellation removes its capture deadline. Only a
-        // successful write advances to a new request and its ordinary budget.
-        let until = until.min(recording.frame_deadline(Instant::now() + FRAME_TIMEOUT));
+        // Ordinary workspace work gets its normal post-processing write
+        // budget. A live recording retains its original bound through the
+        // first Completed write; only success advances to the next request.
+        let until = recording.frame_deadline(Instant::now() + FRAME_TIMEOUT);
+        let until = recording_until.map_or(until, |active| until.min(active));
         let result = write_message(
             &mut Deadline::until(&mut stream, until),
             &Response {
@@ -516,6 +520,88 @@ mod tests {
         ));
         drop(peer);
         worker.join().unwrap();
+    }
+    #[test]
+    fn ordinary_workspace_work_keeps_its_post_processing_response_budget() {
+        let root =
+            std::env::temp_dir().join(format!("rz-workspace-budget-{}", ProfileId::new_v4()));
+        std::fs::create_dir(&root).unwrap();
+        let path = root.join("workspace.sqlite3");
+        let repository = crate::workspace_repository::Repository::open(&path).unwrap();
+        let store = Arc::new(super::super::workspace::Store::new(repository));
+        let locked = rusqlite::Connection::open(&path).unwrap();
+        locked.execute_batch("BEGIN EXCLUSIVE").unwrap();
+        let (mut peer, stream) = UnixStream::pair().unwrap();
+        peer.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+        let (wake, _wake_peer) = UnixStream::pair().unwrap();
+        let stop = Shutdown {
+            stopped: Arc::new(AtomicBool::new(false)),
+            wake: Arc::new(wake),
+            active: Arc::new(AtomicUsize::new(1)),
+        };
+        let worker = thread::spawn(move || {
+            serve(
+                stream,
+                stop,
+                ProfileId::new_v4(),
+                Instant::now(),
+                Some(store),
+                super::super::inventory::Access::new(crate::inventory::Reader::disabled()),
+                super::super::recording::Access::default(),
+            )
+        });
+        // The real repository's two-second busy timeout consumes the earlier
+        // socket-read budget. Its storage failure must still be publishable;
+        // there is no capture whose absolute operation deadline could expire.
+        let started = Instant::now();
+        write_message(
+            &mut peer,
+            &Request {
+                version: VERSION,
+                request_id: 1,
+                body: RequestBody::WorkspaceBeginRead,
+            },
+        )
+        .unwrap();
+        let response = read_message::<Response>(&mut peer);
+        let elapsed = started.elapsed();
+        let usable = if matches!(
+            &response,
+            Ok(Some(Response {
+                body: ResponseBody::Error {
+                    code: ErrorCode::Storage,
+                    ..
+                },
+                ..
+            }))
+        ) {
+            Some(exchange(&mut peer, RequestBody::Ping))
+        } else {
+            None
+        };
+        drop(peer);
+        worker.join().unwrap();
+        locked.execute_batch("ROLLBACK").unwrap();
+        drop(locked);
+        std::fs::remove_dir_all(root).unwrap();
+        assert!(
+            elapsed >= FRAME_TIMEOUT,
+            "fixture did not consume the read budget: {elapsed:?}"
+        );
+        assert!(
+            matches!(
+                response,
+                Ok(Some(Response {
+                    body: ResponseBody::Error {
+                        code: ErrorCode::Storage,
+                        ..
+                    },
+                    ..
+                }))
+            ),
+            "ordinary workspace response lost after {elapsed:?}: {response:?}"
+        );
+        assert!(matches!(usable, Some(ResponseBody::Pong { .. })));
     }
     #[test]
     fn shutdown_joins_every_owned_worker_even_when_one_panics() {
