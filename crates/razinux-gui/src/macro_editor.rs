@@ -8,6 +8,7 @@ use razinux_core::{
     workspace::{Macro, MacroStep, RunMode, StepAction, Workspace},
 };
 use std::collections::VecDeque;
+#[derive(Clone)]
 pub struct MacroDraft {
     pub saved: Option<Macro>,
     pub edited: Macro,
@@ -44,6 +45,11 @@ enum RecordingOrigin {
     Steps(Vec<MacroStep>),
     NewMacro(Option<MacroDraft>),
 }
+struct NativeRecording {
+    draft: Option<MacroDraft>,
+    selected: Option<ProfileId>,
+    started: bool,
+}
 #[derive(Default)]
 /// All clock fields and method clock arguments are monotonic microseconds.
 pub struct MacroEditor {
@@ -54,16 +60,74 @@ pub struct MacroEditor {
     pub recording_started_us: u64,
     pub now_us: u64,
     recording: Option<Recording>,
+    native: Option<NativeRecording>,
     player: Option<Player>,
 }
 impl MacroEditor {
+    pub fn native_recording(&self) -> bool {
+        self.native.is_some()
+    }
+    pub fn native_recording_started(&self) -> bool {
+        self.native.as_ref().is_some_and(|native| native.started)
+    }
+    pub fn begin_native_recording(
+        &mut self,
+        workspace: &Workspace,
+        new_macro: bool,
+        now_us: u64,
+    ) -> Result<(), String> {
+        if self.recording() || self.testing() {
+            return Err("A macro operation is already in progress".into());
+        }
+        let origin = NativeRecording {
+            draft: self.draft.clone(),
+            selected: self.selected,
+            started: false,
+        };
+        if new_macro {
+            self.new_macro(workspace, now_us, false)?;
+        } else if self.draft.is_none() {
+            return Err("Select a macro first".into());
+        }
+        self.native = Some(origin);
+        self.now_us = now_us;
+        self.recording_started_us = 0;
+        self.error = None;
+        Ok(())
+    }
+    pub fn native_status(&mut self, now_us: u64) {
+        if let Some(native) = &mut self.native
+            && !native.started
+        {
+            native.started = true;
+            self.recording_started_us = now_us;
+        }
+    }
+    pub fn complete_native_recording(&mut self, steps: Vec<MacroStep>) -> Result<(), String> {
+        if self.native.is_none() {
+            return Err("No native recording is active".into());
+        }
+        let draft = self.draft.as_ref().ok_or("Recording has no macro draft")?;
+        let mut next = draft.edited.clone();
+        next.steps = steps;
+        next.validate().map_err(|error| error.to_string())?;
+        self.draft.as_mut().expect("validated draft").edited = next;
+        self.native = None;
+        Ok(())
+    }
+    pub fn cancel_native_recording(&mut self) {
+        if let Some(native) = self.native.take() {
+            self.draft = native.draft;
+            self.selected = native.selected;
+        }
+    }
     pub fn dirty(&self) -> bool {
         self.draft
             .as_ref()
             .is_some_and(|d| d.saved.as_ref() != Some(&d.edited))
     }
     pub fn recording(&self) -> bool {
-        self.recording.is_some()
+        self.recording.is_some() || self.native.is_some()
     }
     pub fn recording_steps(&self) -> &[MacroStep] {
         self.recording.as_ref().map_or(&[], |r| r.recorder.steps())
@@ -178,6 +242,9 @@ impl MacroEditor {
         Ok(())
     }
     pub fn stop_recording(&mut self, now_us: u64) -> Result<(), String> {
+        if self.native_recording() {
+            return Err("Stop native recording through its resident controller".into());
+        }
         if let Some(r) = &mut self.recording {
             let steps = r.recorder.finish(now_us)?;
             self.draft
@@ -190,6 +257,7 @@ impl MacroEditor {
         Ok(())
     }
     pub fn cancel_recording(&mut self) {
+        self.cancel_native_recording();
         if let Some(r) = self.recording.take() {
             match r.origin {
                 RecordingOrigin::Steps(steps) => {
@@ -276,6 +344,11 @@ impl MacroEditor {
             return Err("Macro frame time moved backwards".into());
         }
         self.now_us = now_us;
+        // The resident worker owns global input and its lifetime. Toolkit
+        // events, focus loss and recorder controls cannot enter that capture.
+        if self.native_recording() {
+            return Ok(());
+        }
         if let Some(lost) = events
             .iter()
             .position(|event| matches!(event, Event::WindowFocused(false)))

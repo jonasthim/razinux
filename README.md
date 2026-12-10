@@ -130,41 +130,24 @@ and remaining assumptions. Current installed native hashes have been rechecked.
 [Rust/Linux and hardware/DSP acceptance](docs/research/validation-evidence.md)
 remain independent requirements; no DSP-equivalence result is established.
 
-Alpha.9 includes a [Rust Linux capture transport](docs/research/linux-input-capture.md)
-with kernel monotonic timing, verified against an independent guest observer.
-Its [isolated capture worker](docs/research/linux-capture-worker.md) now transfers
-complete frames through a guarded child and bounded pipes, with actual Linux
-guest comparison. Global recording and resident playback integration remain in
-development.
+Published alpha.10 includes the measured [Linux capture transport](docs/research/linux-input-capture.md),
+[isolated worker](docs/research/linux-capture-worker.md),
+[source selection](docs/research/linux-input-sources.md),
+[admission boundary](docs/research/recorder-admission.md) and
+[frame-preserving CLI recorder](docs/research/linux-frame-recording.md).
+Eight production guest cases,700 ordinary tests and the release checks passed.
+Its private workspace format is schema5; older formats are preserved and refused.
 
-Current source after alpha.9 adds a metadata-only
-[`input-sources` diagnostic](docs/research/linux-input-sources.md) and requires
-an observed node stamp when opening a capture. The catalogue alone establishes neither access nor stable physical identity;
-published alpha.9 downloads are unchanged.
+Unreleased source connects [global source recording to the native GUI](docs/research/native-gui-recording.md)
+with explicit consent, truthful admission/progress, Stop/Cancel and draft rollback.
+731 workspace tests, four native GUI checks, strict Clippy, formatting and the
+build pass after independent review and one correction pass.
+These changes are not in the alpha.10 downloads. Multi-source capture,
+installer-managed input access, system playback and physical controls remain open.
 
-The next unreleased [recorder admission boundary](docs/research/recorder-admission.md)
-checks partial buffers, timed key observations and pre-start input races. Its
-corrected production guest checks pass; it supplies the start boundary used by
-the new resident CLI. GUI global recording remains unfinished.
-
-The accepted [resident key recorder](docs/research/resident-key-recording.md)
-checkpoint added external/timed Stop and all Linux EV_KEY codes;649 tests,
-four GUI checks, six guest cases and [all19 CI steps](https://github.com/jonasthim/razinux/actions/runs/48486160225)
-passed. Current source extends it with an [accepted frame-preserving recorder](docs/research/linux-frame-recording.md),
-`record-input`, six relative axes, chunked results and schema5. Native
-acceptance passes eight production guest cases after one review/correction pass;
-700 ordinary tests, four GUI checks and [all19 exact-source CI steps](https://github.com/jonasthim/razinux/actions/runs/48523920628) pass;
-these features ship in [alpha.10](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.10).
-
-The earlier F12-only checkpoint passed seven production guest cases and all 19 exact-source CI steps, with 629
-ordinary tests and four native GUI checks. GUI source selection, durable recording
-edits, installer-managed event access and resident playback remain unfinished.
-
-Saved macros in alpha.9 retain [explicit key identities](docs/research/macro-key-identity.md).
-Macro offsets and waits now retain [integer microseconds](docs/research/macro-timing.md),
-with exact decimal millisecond editing. Its private workspace format is schema 4;
-previous schema2/3 files are preserved with an unsupported-format message.
-Pre-1.0 migrations are not provided.
+Saved macros retain [explicit key identities](docs/research/macro-key-identity.md)
+and [integer microseconds](docs/research/macro-timing.md), with exact decimal
+millisecond editing. Pre-1.0 migrations are not provided.
 
 Prereleases ship at tested milestones. APIs and data formats may change before
 1.0. Razinux reports unreadable workspace data and preserves the files.

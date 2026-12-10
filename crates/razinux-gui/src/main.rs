@@ -24,6 +24,12 @@ impl Desktop {
                 .unwrap_or_else(razinux_gui::native_backend::NativeBackend::unavailable);
             DesktopApp::native(Box::new(backend))
         };
+        if !smoke
+            && !demo
+            && let Ok(config) = &service
+        {
+            app.configure_macro_recording(config.clone());
+        }
         if !smoke {
             match service.and_then(|config| {
                 razinux_gui::workspace_io::Worker::open(config, app.workspace.clone())
@@ -43,6 +49,10 @@ impl Desktop {
         if requested && self.app.guard_capture_close() {
             return true;
         }
+        if requested && self.app.guard_macro_close() {
+            self.close_after_workspace = true;
+            return true;
+        }
         if requested && (self.app.workspace_busy() || self.app.file_write_busy()) {
             self.close_after_workspace = true;
             true
@@ -51,7 +61,11 @@ impl Desktop {
         }
     }
     fn resume_deferred_close(&mut self) -> bool {
-        if self.close_after_workspace && !self.app.workspace_busy() && !self.app.file_write_busy() {
+        if self.close_after_workspace
+            && !self.app.workspace_busy()
+            && !self.app.file_write_busy()
+            && !self.app.native_macro_pending()
+        {
             self.close_after_workspace = false;
             self.app.workspace_error().is_none()
                 && self.app.profile_pages.error.is_none()

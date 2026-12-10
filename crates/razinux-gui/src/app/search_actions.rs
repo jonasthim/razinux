@@ -10,6 +10,7 @@ impl DesktopApp {
             && self.capture_pages.dialog.is_none()
             && !self.macro_editor.recording()
             && !self.macro_editor.testing()
+            && !self.native_macro_pending()
     }
     pub fn can_open_search(&self) -> bool {
         !self.search_open && self.search_operations_ready()

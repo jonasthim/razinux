@@ -13,11 +13,13 @@ use eframe::egui::{self, Id, Pos2, Rect, Ui, Vec2};
 use razinux_core::{
     ProfileId,
     device::Device,
+    recording::{RecordingPhase, StopTrigger},
     settings::{Assignment, DeviceSettings, MouseAction},
     workspace::*,
 };
 mod dialogs;
 mod playback;
+pub mod recording;
 mod table;
 #[cfg(test)]
 mod key_identity_tests {
@@ -178,6 +180,46 @@ pub struct PageState {
     pub dialog: Option<Dialog>,
     pub focus: bool,
     pub waiting: bool,
+    pub native_enabled: bool,
+    pub native_status: Option<razinux_core::recording::RecordingStatus>,
+}
+fn native_phase(state: &PageState) -> RecordingPhase {
+    state
+        .native_status
+        .as_ref()
+        .map_or(RecordingPhase::Waiting, |s| s.phase)
+}
+fn native_sidebar(state: &PageState) -> &'static str {
+    match native_phase(state) {
+        RecordingPhase::Waiting => "Waiting",
+        RecordingPhase::Recording => "Recording",
+        RecordingPhase::Stopping => "Stopping",
+        RecordingPhase::Completed => "Loading",
+    }
+}
+fn native_help(state: &PageState) -> &'static str {
+    match native_phase(state) {
+        RecordingPhase::Waiting => {
+            "Keep the source idle and release all keys and buttons. Waiting for recording admission."
+        }
+        RecordingPhase::Stopping => {
+            "Finishing the selected recording. Wait for completion, or Cancel to discard."
+        }
+        RecordingPhase::Completed => {
+            "Loading the completed recording into the draft. Cancel to discard."
+        }
+        RecordingPhase::Recording => {
+            if state
+                .native_status
+                .as_ref()
+                .is_some_and(|s| matches!(s.stop, StopTrigger::Key { .. }))
+            {
+                "Recording the selected global input source. Use Stop or the selected stop key to finish; Cancel to discard."
+            } else {
+                "Recording the selected global input source. Use Stop to finish, or Cancel to discard."
+            }
+        }
+    }
 }
 pub enum Dialog {
     Step(StepForm),
@@ -469,7 +511,12 @@ pub fn show(
                         theme::TEXT,
                     );
                     let text = if selected && editor.recording() {
-                        "Recording".into()
+                        if editor.native_recording() {
+                            native_sidebar(state)
+                        } else {
+                            "Recording"
+                        }
+                        .into()
                     } else {
                         format!("{count} steps")
                     };
@@ -519,7 +566,11 @@ pub fn show(
                 Pos2::new(inner.left(), inner.bottom() - p::FOOTER_HEIGHT),
                 inner.max,
             ),
-            "Recording is limited to this focused window. Test uses demonstration output; system playback is not connected yet.",
+            if state.native_enabled {
+                "Record a selected global input source with explicit consent. Test uses demonstration output; system playback is not connected yet."
+            } else {
+                "Recording is limited to this focused window. Test uses demonstration output; system playback is not connected yet."
+            },
         );
     }
     let page = Rect::from_min_max(
@@ -534,7 +585,7 @@ pub fn show(
     let testing = editor.testing();
     let name = Rect::from_min_size(page.min, Vec2::new(p::NAME_WIDTH, p::HEADER_HEIGHT));
     scope(ui, name, Id::unique("macro-name-scope"), |ui| {
-        ui.add_enabled_ui(!locked && !testing, |ui| {
+        ui.add_enabled_ui(!locked && !testing && !editor.native_recording(), |ui| {
             ui.add_sized(
                 name.size(),
                 egui::TextEdit::singleline(
@@ -558,7 +609,23 @@ pub fn show(
                 0
             }
     });
-    let badge = if recording {
+    let badge = if editor.native_recording()
+        && state
+            .native_status
+            .as_ref()
+            .is_some_and(|s| s.phase == razinux_core::recording::RecordingPhase::Stopping)
+    {
+        "Stopping…".into()
+    } else if editor.native_recording()
+        && state
+            .native_status
+            .as_ref()
+            .is_some_and(|s| s.phase == razinux_core::recording::RecordingPhase::Completed)
+    {
+        "Loading recording…".into()
+    } else if editor.native_recording() && !editor.native_recording_started() {
+        "Waiting for source".into()
+    } else if recording {
         format!(
             "Recording · {:02}:{:02}",
             editor.now_us.saturating_sub(editor.recording_started_us) / 60_000_000,
@@ -601,7 +668,16 @@ pub fn show(
         if recording { Icon::Stop } else { Icon::Record },
         primary,
         w::ButtonKind::Primary,
-        !locked && !testing,
+        !locked
+            && !testing
+            && (!editor.native_recording() || editor.native_recording_started())
+            && !state.native_status.as_ref().is_some_and(|s| {
+                matches!(
+                    s.phase,
+                    razinux_core::recording::RecordingPhase::Stopping
+                        | razinux_core::recording::RecordingPhase::Completed
+                )
+            }),
     )
     .clicked()
     {
@@ -705,7 +781,11 @@ fn render_body(
             ui,
             Id::unique("macro-recording-help"),
             banner.min + Vec2::new(p::SIDE_PAD + theme::GAP + p::SIDE_PAD, p::SIDE_PAD),
-            "Press the keys and mouse buttons you want in the macro. Timing between them is recorded too.",
+            if editor.native_recording() {
+                native_help(state)
+            } else {
+                "Press the keys and mouse buttons you want in the macro. Timing between them is recorded too."
+            },
             FontRole::Body,
         );
         ui.add_space(theme::GAP);
@@ -737,7 +817,27 @@ fn render_body(
     };
     let (all, _) = ui.allocate_exact_size(Vec2::new(body.width(), height), egui::Sense::hover());
     let tr = Rect::from_min_size(all.min, Vec2::new(table_width, height));
-    table::show(ui, tr, steps, recording, testing, state, actions);
+    let progress = editor.native_recording().then(|| {
+        state.native_status.as_ref().map_or_else(
+            || "Waiting for source admission…".to_owned(),
+            |s| {
+                format!(
+                    "{} reports · {} frames · steps appear after Stop",
+                    s.reports, s.steps
+                )
+            },
+        )
+    });
+    table::show(
+        ui,
+        tr,
+        steps,
+        recording,
+        testing,
+        progress.as_deref(),
+        state,
+        actions,
+    );
     if !recording {
         let pr = Rect::from_min_max(Pos2::new(tr.right() + theme::GAP, all.top()), all.max);
         playback::show(ui, pr, workspace, devices, editor, actions);

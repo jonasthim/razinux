@@ -6,6 +6,7 @@ pub mod workspace_io;
 pub mod file_picker;
 pub mod macro_editor;
 pub mod profile_files;
+pub mod recording_control;
 
 mod atomic_files;
 pub mod capture_files;
@@ -18,3 +19,5 @@ pub mod search;
 
 pub mod native_backend;
 pub mod workspace_connection;
+
+pub mod recording_io;

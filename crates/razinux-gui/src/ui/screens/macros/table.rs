@@ -6,6 +6,7 @@ pub(super) fn show(
     steps: &[MacroStep],
     recording: bool,
     testing: bool,
+    progress: Option<&str>,
     state: &mut PageState,
     actions: &mut Vec<Action>,
 ) {
@@ -176,7 +177,7 @@ pub(super) fn show(
                             Id::unique("macro-listening"),
                             r.min
                                 + Vec2::new(p::TABLE_INDEX + m::TABLE_CELL_PAD, m::TABLE_CELL_PAD),
-                            "Listening for the next input…",
+                            progress.unwrap_or("Listening for the next input…"),
                         );
                     }
                 },

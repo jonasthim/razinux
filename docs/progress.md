@@ -39,7 +39,21 @@ old-byte preservation; its original old receipt remained inside the container,
 so it was not independently exported. Older tags/assets remain unchanged.
 [Release evidence](releases.md#published-linux-input-frame-recording--010-alpha10)
 
-## Recent implementation and remaining work
+## Unreleased native GUI recording
+
+Current source connects the accepted resident frame recorder to a native source
+picker, unchecked global-input consent and the existing macro editor. Focus loss
+does not end capture; cancellation/loss restores the complete prior draft.
+Navigation/window close waits asynchronously for owned capture cleanup. Save
+remains explicit; Test remains demonstration playback. 731 workspace tests, four explicit native GUI checks, formatting, strict Clippy
+and the build pass. One independent review and one correction pass cover
+phase/trigger instructions and visible source-list keyboard focus.
+[Behavior and evidence boundaries](research/native-gui-recording.md)
+
+These changes are not in alpha.10. Multi-source capture, event-access setup,
+system playback, physical controls and full Synapse parity remain open.
+
+## Completed implementation milestones
 
 Separate [relative motion/wheel measurements](research/linux-relative-motion.md)
 matched244 samples and16 report timestamps through both actual Rust capture

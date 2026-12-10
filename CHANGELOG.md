@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Connect native desktop macro recording to an explicitly selected global Linux
+  input source through the resident service. Require fresh source consent, retain
+  native frames, restore the previous draft on cancellation/loss, and wait
+  asynchronously for capture cleanup on navigation/window close. Demonstration
+  recording and playback remain explicitly separate. 731 workspace tests, four native GUI checks and all local build/static checks
+  pass after one review/correction pass. These changes are not in alpha.10.
+
 ## 0.1.0-alpha.10 — Linux input frame recording
 
 - Add native input-frame recording: ordered button/motion/wheel

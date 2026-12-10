@@ -9,6 +9,13 @@ packages selected-source CLI key/button/motion/wheel recording with private
 schema5. All ten public files match the accepted candidate/preview. GUI global
 recording, system playback, physical controls and DSP remain open below.
 
+Unreleased source connects the selected-source recorder to the native GUI with
+explicit consent and transactional draft completion/rollback. 731 workspace
+tests, four native GUI checks and all local build/static checks pass after one
+independent review and correction pass.
+[Native GUI recording](research/native-gui-recording.md) distinguishes these
+checks from the earlier kernel measurements and physical/vendor acceptance.
+
 Separate [relative motion/wheel measurements](research/linux-relative-motion.md)
 match both actual Rust capture paths to independent C, including six axes,
 wide reports, delayed SYN, real loss and removal. A
@@ -19,12 +26,10 @@ production guest cases pass after one review/correction pass. All19
 pass. Global GUI capture, installer event access and system playback remain
 open; transport observations alone establish no vendor conformance.
 
-Current development extends the resident recorder with external/timed Stop,
-configurable Stop keys and all Linux EV_KEY codes. After one review/correction
-pass, 649 workspace tests, four GUI checks and six production guest cases pass;
-all19 [exact-source CI steps](https://github.com/jonasthim/razinux/actions/runs/48486160225) pass. It does
-not close GUI global recording, full motion/wheel capture or access installation.
-The seven guest cases in the table refer to the earlier F12-only checkpoint.
+The earlier [Stop milestone](research/resident-key-recording.md) added external
+completion, configurable Stop keys and all Linux EV_KEY codes. Those changes and
+the frame recorder are included in alpha.10; their historical guest counts refer
+to the named checkpoints, not current full application coverage.
 
 | Area | Current evidence and implementation | Remaining acceptance |
 | --- | --- | --- |
@@ -35,7 +40,7 @@ The seven guest cases in the table refer to the earlier F12-only checkpoint.
 | Background service and storage | Validated multi-device workspace intent, transactional SQLite CAS snapshots, background desktop storage and shipped-window close/reopen/error tests; private peer-checked Unix service/client, bounded16MiB workspace transfer, state identity/writer ownership and shipped nonblocking GUI persistence bridge; actual process and constructor close/reopen/conflict/error tests; bounded isolated-worker supervisor and real getter CLI attachment with controlled subprocess deadline/cancel/crash/reaping/parent-loss fixtures | Physical settings backend and input/runtime integration, complete reconnect/resident lifecycle and target-desktop acceptance |
 | Profiles and linked applications | Native cards/empty, create/rename/duplicate/activate/delete, ordered app rules/fallback, per-device application results, bounded internal JSON import preview/conflicts and atomic export; cancellable portal protocol tested on an isolated bus; Save persists intent before applying | Actual native chooser interaction across desktops, vendor schemas/import/export/migration, foreground-window switching and onboard/software semantics |
 | Assignments and Hypershift | Editor and module requirements observed; Hypershift constructor statically traced | Recover and implement assignment types, layers, inter-device and input lifecycle behavior |
-| Macro editor and execution | Native list/empty/recording, focused-window key/mouse recording at frame timestamps, step/options editing, explicit durable saves, deletion/unassignment and precise assignment navigation; bounded cancellable engine tested for Once/While held/Toggle, speed/delays and release retry; GUI Test displays demonstration output; [saved key namespaces](research/macro-key-identity.md) distinguish Linux codes and focused physical/logical/modifier identities; [microsecond intent](research/macro-timing.md) preserves fractional timing with private schema 4; independent [Rust Linux output adapter](research/linux-output-adapter.md) passes actual UID1000 guest observation, without GUI/resident integration; independent [Rust Linux capture transport](research/linux-input-capture.md) matches complete guest event frames and monotonic timestamps, with explicit capture-loss handling; the [isolated capture worker/client](research/linux-capture-worker.md) retains complete 40-sample guest frames through bounded private pipes; current source adds an unreleased [metadata catalogue and observed-node selection](research/linux-input-sources.md) and [recorder admission boundary](research/recorder-admission.md), with corrected production admission acceptance; an unreleased [resident key-only CLI](research/resident-key-recording.md) passes seven production guest cases, and GUI access/integration remains unfinished; [recovered producer contracts](research/macro-execution-boundaries.md), [native recorder lifecycle/six controlled key edges](research/native-recorder-runtime.md), [actual saved-macro projections and an input-only activation attempt](research/native-macro-playback-runtime.md), and [isolated Linux output observation](research/linux-input-kernel.md) are retained separately | GUI global input recording/source selection, multi-source capture, complete key/layout fidelity and verified namespace conversion, resident execution through the accepted output adapter, closed-window playback, vendor conformance and real profile-transition/input lifecycle acceptance |
+| Macro editor and execution | Native list/empty/edit/save/delete/assignment navigation and labelled demonstration playback; tested bounded cancellable engine. Alpha.10 ships [selected-source CLI frame recording](research/linux-frame-recording.md), preserving raw Linux keys/buttons, six relative axes, report/sample timing and private schema5. Unreleased source adds [native GUI source choice and consent](research/native-gui-recording.md), truthful admission/progress and transactional completion/rollback, using the accepted resident client. [Key identities](research/macro-key-identity.md), [timing](research/macro-timing.md), [independent output adapter](research/linux-output-adapter.md) and [vendor runtime boundaries](research/native-macro-playback-runtime.md) retain their separate evidence and limits. | Installed-desktop end-to-end global capture acceptance, multi-source capture, full key/layout conversion, input-access installation, resident/system and closed-window playback, vendor conformance and real profile-transition/input lifecycle acceptance |
 | Mouse controls | Naga UI/middleware acquired with REA; Windows device pages captured; Linux Naga query exchanges succeed (firmware prefix, mode, DPI and polling); alpha.8 adds [measured raw identity/profile and class1 stage reads](research/naga-read-state.md), preserving an incomplete profile list; reference profile intent differs from raw selector state; native mouse draft and lighting-preview workflows verified against demonstration data | Full selector/profile-state comparison; connect native controls to real devices, setting/readback workflows, sensor, power, scroll, calibration, mapping and memory paths |
 | Keyboard/keypad controls | Native demonstration overview, configured per-key layers, base/Fn remaps and device choices; independent Fn classification/validation/copy and preview lifecycle tested | Real key maps and input lifecycle, gaming/analog/actuation controls, Rapid Trigger/Snap Tap and model-specific memory |
 | Chroma | Matching module installer acquired | Reference module install/inventory; effects, maps, layers, sync, studio and integrations |

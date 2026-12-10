@@ -27,6 +27,12 @@ pub struct DesktopApp {
     pub catalogue_pages: crate::ui::screens::catalogue::PageState,
     pub macro_editor: crate::macro_editor::MacroEditor,
     pub macro_pages: crate::ui::screens::macros::PageState,
+    pub native_recording: Option<crate::recording_control::Control>,
+    native_macro_enabled: bool,
+    native_macro_service: Option<crate::workspace_connection::ServiceConfig>,
+    native_recording_open: bool,
+    native_recording_focus: bool,
+    native_recording_navigation: Option<Route>,
     profile_reader: Option<(u64, crate::profile_files::ReadJob)>,
     profile_writer: Option<crate::profile_files::WriteJob>,
     profile_picker: Option<(u64, crate::file_picker::Picker)>,
@@ -61,7 +67,9 @@ impl DesktopApp {
         Self::with_workspace(Box::new(backend), workspace)
     }
     pub fn native(backend: Box<dyn DeviceBackend>) -> Self {
-        Self::with_workspace(backend, Workspace::default())
+        let mut app = Self::with_workspace(backend, Workspace::default());
+        app.native_macro_enabled = true;
+        app
     }
     fn with_workspace(backend: Box<dyn DeviceBackend>, workspace: Workspace) -> Self {
         Self {
@@ -75,6 +83,12 @@ impl DesktopApp {
             catalogue_pages: Default::default(),
             macro_editor: Default::default(),
             macro_pages: Default::default(),
+            native_recording: None,
+            native_macro_enabled: false,
+            native_macro_service: None,
+            native_recording_open: false,
+            native_recording_focus: false,
+            native_recording_navigation: None,
             profile_reader: None,
             profile_writer: None,
             profile_picker: None,
@@ -163,6 +177,11 @@ impl DesktopApp {
     }
     pub fn navigate(&mut self, route: Route) {
         if self.workspace_busy() || self.file_write_busy() {
+            return;
+        }
+        if route != self.route && self.native_macro_pending() {
+            self.native_recording_navigation = Some(route);
+            self.guard_macro_close();
             return;
         }
         let route = if let Route::Capture(requested) = route {
@@ -365,6 +384,7 @@ impl DesktopApp {
             || self.capture_pages.picking
             || self.macro_editor.recording()
             || self.macro_editor.testing()
+            || self.native_macro_pending()
         {
             ui.ctx()
                 .request_repaint_after(std::time::Duration::from_millis(50));
@@ -831,6 +851,7 @@ impl DesktopApp {
                 self.search_pages.error = Some(error);
             }
         }
+        self.show_native_macro_dialog(ui);
     }
 }
 impl eframe::App for DesktopApp {
@@ -875,6 +896,7 @@ impl eframe::App for DesktopApp {
         input.events = events;
     }
     fn on_exit(&mut self, _: Option<&eframe::glow::Context>) {
+        self.guard_macro_close();
         if let Err(error) = self
             .macro_editor
             .stop_recording(self.macro_editor.now_us)
@@ -922,6 +944,7 @@ mod workspace_actions;
 pub use workspace_actions::{CommitStatus, ProfileApplication, WorkspaceActionError};
 
 mod macro_actions;
+mod native_recording;
 mod profile_actions;
 
 mod capture_actions;

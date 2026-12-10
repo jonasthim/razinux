@@ -51,12 +51,14 @@ impl DesktopApp {
         let now = match now {
             Ok(now) => now,
             Err(error) => {
+                self.guard_macro_close();
                 let _ = self.macro_editor.stop_recording(self.macro_editor.now_us);
                 let _ = self.macro_editor.stop_test();
                 self.macro_editor.error = Some(error);
                 return;
             }
         };
+        self.poll_native_macro(now);
         let controls = ui.ctx().memory(|m| m.focused().is_some());
         let window = ui.max_rect();
         let region = eframe::egui::Rect::from_min_max(
@@ -90,6 +92,7 @@ impl DesktopApp {
             .macro_editor
             .capture(&events, modifiers, now, focused, controls, region);
         if let Err(error) = result {
+            self.guard_macro_close();
             let _ = self.macro_editor.stop_recording(now);
             let _ = self.macro_editor.stop_test();
             self.macro_editor.error = Some(error);
@@ -102,9 +105,21 @@ impl DesktopApp {
         let now = self.macro_editor.now_us;
         let result = match action {
             Action::Select(id) => self.macro_editor.select(&self.workspace, id),
+            Action::New(true) if self.native_macro_enabled => self.choose_native_macro_source(true),
             Action::New(record) => self.macro_editor.new_macro(&self.workspace, now, record),
+            Action::Record if self.native_macro_enabled => self.choose_native_macro_source(false),
             Action::Record => self.macro_editor.record(now),
+            Action::StopRecord if self.macro_editor.native_recording() => self
+                .native_recording
+                .as_mut()
+                .ok_or_else(|| "Native recorder is unavailable".to_owned())
+                .and_then(|c| c.stop()),
             Action::StopRecord => self.macro_editor.stop_recording(now),
+            Action::CancelRecord if self.macro_editor.native_recording() => self
+                .native_recording
+                .as_mut()
+                .ok_or_else(|| "Native recorder is unavailable".to_owned())
+                .and_then(|c| c.cancel()),
             Action::CancelRecord => {
                 self.macro_editor.cancel_recording();
                 Ok(())
