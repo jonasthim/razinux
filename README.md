@@ -142,6 +142,7 @@ Unreleased source connects [global source recording to the native GUI](docs/rese
 with explicit consent, truthful admission/progress, Stop/Cancel and draft rollback.
 731 workspace tests, four native GUI checks, strict Clippy, formatting and the
 build pass after independent review and one correction pass.
+[Exact-source CI](https://github.com/jonasthim/razinux/actions/runs/48550959250) also passes packaging and installer checks.
 These changes are not in the alpha.10 downloads. Multi-source capture,
 installer-managed input access, system playback and physical controls remain open.
 

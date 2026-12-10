@@ -71,3 +71,20 @@ out-of-band priority signal, and terminal delivery follows client teardown.
 Multi-source capture, full key/layout conversion, automatic input permission
 installation, system/resident playback and physical vendor acceptance remain
 open requirements. No new dependency or backward compatibility adapter is added.
+
+## Exact-source CI checkpoint
+
+Source `3b3743e7f20f43668686d47041060e3c23a85725` passed
+[run48550959250](https://github.com/jonasthim/razinux/actions/runs/48550959250), job149167523180, attempt1.
+All19 original mandatory gates succeeded; all24 steps are terminal. Only the two
+cache-save steps were skipped after exact restores. Tests report731 passed,
+0failed and1ignored; native GUI checks, extraction, Fedora RPM and Ubuntu
+portable/AppImage installer boundaries passed. The ten-file candidate artifact
+is16408976873,78573929bytes, archive SHA-256
+`7e2bba04f08775f8bef6430b8bab090e52d3647ff9718877b2bc48db51eead45`.
+This is a retained CI candidate, not a new public release or physical acceptance.
+
+The preceding `81c053e` run failed Rust1.95 Clippy on a negated Option expiry
+predicate; later gates were skipped. The equivalent `is_none_or` spelling fixed
+that failure. The failed run does not count as acceptance. Exact cache restores
+are observed; no pipeline speedup is inferred.

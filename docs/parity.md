@@ -12,7 +12,8 @@ recording, system playback, physical controls and DSP remain open below.
 Unreleased source connects the selected-source recorder to the native GUI with
 explicit consent and transactional draft completion/rollback. 731 workspace
 tests, four native GUI checks and all local build/static checks pass after one
-independent review and correction pass.
+independent review and correction pass. All19 [exact-source CI gates](https://github.com/jonasthim/razinux/actions/runs/48550959250)
+pass, including package and installer acceptance.
 [Native GUI recording](research/native-gui-recording.md) distinguishes these
 checks from the earlier kernel measurements and physical/vendor acceptance.
 

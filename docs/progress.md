@@ -48,6 +48,10 @@ Navigation/window close waits asynchronously for owned capture cleanup. Save
 remains explicit; Test remains demonstration playback. 731 workspace tests, four explicit native GUI checks, formatting, strict Clippy
 and the build pass. One independent review and one correction pass cover
 phase/trigger instructions and visible source-list keyboard focus.
+Exact source `3b3743e` passed all19 mandatory [CI gates](https://github.com/jonasthim/razinux/actions/runs/48550959250),
+including package extraction, Fedora/Ubuntu installer boundaries and retained
+candidate artifacts. The initial Rust1.95 Clippy failure is retained; its
+equivalent expiry-condition correction passed the replacement run.
 [Behavior and evidence boundaries](research/native-gui-recording.md)
 
 These changes are not in alpha.10. Multi-source capture, event-access setup,
