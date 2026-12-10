@@ -18,6 +18,13 @@ fn release_publication_never_replaces_assets_or_publishes_an_incomplete_draft() 
     for mode in [
         "success",
         "existing",
+        "create-failed-after-draft",
+        "create-failed-no-draft",
+        "create-failed-other-draft",
+        "create-failed-wrong-tag",
+        "create-failed-published",
+        "create-failed-stable",
+        "create-failed-nonempty-draft",
         "upload-failure",
         "extra-file",
         "missing-format",
@@ -34,7 +41,47 @@ fn release_publication_never_replaces_assets_or_publishes_an_incomplete_draft() 
         let tools = root.join("tools");
         fs::create_dir(&tools).unwrap();
         let gh = tools.join("gh");
-        fs::write(&gh, "#!/usr/bin/env python3\nimport json,os,pathlib,sys\na=sys.argv[1:]\nr=pathlib.Path(os.environ['FIXTURE_ROOT'])\nwith (r/'calls').open('a') as f: f.write(json.dumps(a)+'\\n')\nassert '--clobber' not in a\nif a[:2]==['release','view']: sys.exit(0 if os.environ['FIXTURE_MODE']=='existing' else 1)\nif a[:2]==['release','create']:\n assert '--draft' in a and '--prerelease' in a and '--verify-tag' in a\n (r/'draft').touch()\nelif a[:2]==['release','upload']:\n assert (r/'draft').exists()\n if os.environ['FIXTURE_MODE']=='upload-failure': sys.exit(7)\n (r/'uploaded').touch()\nelif a[:2]==['release','edit']:\n assert (r/'uploaded').exists() and '--draft=false' in a\nelse: sys.exit(99)\n").unwrap();
+        fs::write(&gh, r#"#!/usr/bin/env python3
+import json, os, pathlib, sys
+args = sys.argv[1:]
+root = pathlib.Path(os.environ['FIXTURE_ROOT'])
+mode = os.environ['FIXTURE_MODE']
+draft = root / 'draft'
+with (root/'calls').open('a') as log:
+    log.write(json.dumps(args) + '\n')
+assert '--clobber' not in args
+if args[:2] == ['release', 'view']:
+    if mode == 'existing':
+        sys.exit(0)
+    if not draft.exists():
+        sys.exit(1)
+    print(draft.read_text())
+elif args[:2] == ['release', 'create']:
+    assert '--draft' in args and '--prerelease' in args and '--verify-tag' in args
+    if mode == 'create-failed-no-draft':
+        sys.exit(1)
+    name = args[args.index('--title') + 1]
+    draft.write_text(json.dumps({
+        'name': 'Another draft' if mode == 'create-failed-other-draft' else name,
+        'tagName': 'wrong-tag' if mode == 'create-failed-wrong-tag' else args[2],
+        'isDraft': mode != 'create-failed-published',
+        'isPrerelease': mode != 'create-failed-stable',
+        'assets': [{}] if mode == 'create-failed-nonempty-draft' else []
+    }))
+    if mode.startswith('create-failed'):
+        sys.exit(1)
+elif args[:2] == ['release', 'upload']:
+    assert draft.exists()
+    if mode == 'upload-failure':
+        sys.exit(7)
+    (root/'uploaded').touch()
+elif args[:2] == ['release', 'edit']:
+    assert (root/'uploaded').exists() and '--draft=false' in args
+    title = args[args.index('--title') + 1] if '--title' in args else json.loads(draft.read_text())['name']
+    assert title == f'Razinux {args[2]} — development preview'
+else:
+    sys.exit(99)
+"#).unwrap();
         fs::set_permissions(gh, fs::Permissions::from_mode(0o700)).unwrap();
         let assets = root.join("assets");
         fs::create_dir(&assets).unwrap();
@@ -146,12 +193,12 @@ fn release_publication_never_replaces_assets_or_publishes_an_incomplete_draft() 
         let calls = fs::read_to_string(root.join("calls")).unwrap_or_default();
         assert_eq!(
             out.status.success(),
-            mode == "success",
-            "{}",
+            matches!(mode, "success" | "create-failed-after-draft"),
+            "{mode}: {}",
             String::from_utf8_lossy(&out.stderr)
         );
         assert!(!calls.contains("--clobber"));
-        if mode == "success" {
+        if matches!(mode, "success" | "create-failed-after-draft") {
             assert!(calls.contains("\"edit\""));
         } else {
             assert!(!calls.contains("\"edit\""));
@@ -167,6 +214,9 @@ fn release_publication_never_replaces_assets_or_publishes_an_incomplete_draft() 
                 calls.is_empty(),
                 "unaccepted candidate reached GitHub: {calls}"
             );
+        }
+        if mode.starts_with("create-failed") && mode != "create-failed-after-draft" {
+            assert!(!calls.contains("\"upload\""));
         }
         if mode == "existing" {
             assert!(!root.join("draft").exists());

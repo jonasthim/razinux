@@ -26,8 +26,17 @@ if gh release view "$tag" --json id >/dev/null 2>&1; then
     echo 'This version already has a release or draft; inspect it rather than replacing assets.' >&2
     exit 1
 fi
-gh release create "$tag" --verify-tag --draft --prerelease \
-    --title "Razinux $tag — development preview" --notes-file "$notes"
+title="Razinux $tag — development preview"
+attempt=$(python3 -I -c 'import uuid; print(uuid.uuid4())')
+draft_title="$title ($attempt)"
+if ! gh release create "$tag" --verify-tag --draft --prerelease \
+        --title "$draft_title" --notes-file "$notes"; then
+    # GitHub can commit the draft before reporting an HTTP error to the client.
+    # Recover only the empty draft created by this invocation.
+    gh release view "$tag" --json name,tagName,isDraft,isPrerelease,assets |
+        jq -e --arg title "$draft_title" --arg tag "$tag" \
+            '.name == $title and .tagName == $tag and .isDraft == true and .isPrerelease == true and .assets == []' >/dev/null
+fi
 # An upload failure intentionally leaves a draft for inspection. No --clobber.
 gh release upload "$tag" "${files[@]}"
-gh release edit "$tag" --draft=false --prerelease --latest=false
+gh release edit "$tag" --title "$title" --draft=false --prerelease --latest=false

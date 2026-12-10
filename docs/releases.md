@@ -28,8 +28,10 @@ CI is defined in .github/workflows/ci.yml, with pinned action commits and a Rust
    silently replace the accepted preview. The workflow publishes a labelled prerelease. Manual publication is also possible
    from main or the matching tag after that exact version tag exists.
 
-Publication refuses existing releases and drafts. It creates a draft, uploads
-without replacing assets, then publishes only after all uploads succeed. A
+Publication refuses existing releases and drafts. Each run creates a draft with
+a unique title. If GitHub reports a creation error, the run checks whether its
+own empty prerelease draft exists for the exact tag. Once confirmed, it can
+upload the accepted files and publish with the normal release title. A
 failed upload leaves a draft for inspection; do not move a released tag or
 replace its assets. The pipeline still rejects stable versions and 1.0 until
 full parity acceptance is implemented and verified.
