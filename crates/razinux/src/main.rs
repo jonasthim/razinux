@@ -7,6 +7,18 @@ mod session;
 
 const USAGE: &str = "Usage: razinux devices [--sysfs-root PATH]\n       razinux hid-devices\n       razinux input-sources [--json]\n       razinux recording-sources [--runtime-dir PATH]\n       razinux record-input --source PATH --consent [--runtime-dir PATH] [--stop-after-ms N] [--stop-key CODE|none]\n       razinux naga-status [--device PATH]\n       razinux service run|status|stop|inventory|rescan [--runtime-dir PATH] [--state-dir PATH] [--devices off|native]\n       razinux --help\n       razinux --version\n\nrecord-input records global input: Linux keys/buttons and raw relative motion/wheel frames. Keep the source idle and release all keys/buttons before admission. No automatic save.";
 
+/// Keep worker processes on the same CLI image when a package upgrade replaces it.
+fn worker_executable() -> std::io::Result<std::path::PathBuf> {
+    #[cfg(target_os = "linux")]
+    {
+        Ok("/proc/self/exe".into())
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        env::current_exe()
+    }
+}
+
 fn devices(root: &Path) -> ExitCode {
     let devices = match discover_razer_usb(root) {
         Ok(devices) => devices,

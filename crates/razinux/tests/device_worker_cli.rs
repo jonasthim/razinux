@@ -164,6 +164,13 @@ for replace in [False,True]:
                     assert result.returncode!=0;observed='typed metadata error';break
                 time.sleep(.01)
             assert observed is not None,'metadata worker did not finish'
+            if not replace and pathlib.Path('/sys/class/input').is_dir():
+                # Exercise only source listing. Neither path opens a capture stream.
+                picker=subprocess.run([str(binary),'recording-sources','--runtime-dir',str(runtime)],env=env,capture_output=True,text=True,timeout=4)
+                assert picker.returncode==0,picker.stderr
+                direct=subprocess.run([str(pinned),'input-sources','--json'],env=env,capture_output=True,text=True,timeout=12)
+                assert direct.returncode==0,direct.stderr
+                assert isinstance(json.loads(direct.stdout)['sources'],list)
             own=pathlib.Path('/proc')/str(resident.pid)/'exe'
             assert (own.stat().st_dev,own.stat().st_ino)==(identity.st_dev,identity.st_ino)
             assert not marker.exists(),'replacement executable was invoked'

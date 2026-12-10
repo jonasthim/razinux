@@ -107,7 +107,7 @@ pub(crate) fn write_input_inventory(
 
 pub fn input_sources(json: bool) -> ExitCode {
     let result = (|| -> io::Result<()> {
-        let executable = env::current_exe()?;
+        let executable = crate::worker_executable()?;
         let pool = razinux_service::isolated_worker::WorkerPool::new(1)?;
         let inventory = razinux::input_worker::capture_sources_collected(
             &executable,

@@ -62,7 +62,7 @@ pub fn command(args: &[OsString]) -> ExitCode {
             }
             let mut server = Server::bind_state(&runtime, &state)?;
             server = server.with_recording(std::sync::Arc::new(
-                razinux::resident_recording::NativeProvider::new(&env::current_exe()?)?,
+                razinux::resident_recording::NativeProvider::new(&crate::worker_executable()?)?,
             ));
             if devices.unwrap_or(false) {
                 let pool = razinux_service::isolated_worker::WorkerPool::new(16)?;
