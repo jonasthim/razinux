@@ -172,6 +172,39 @@ evidence above. The observed getter instead returned IDs 1–5. Their physical
 write/readback relationship and correspondence to the selected UI stage still
 need a paired reference observation.
 
+The retained Performance screenshot from the receiver session on 2026-12-08
+shows stage 3 highlighted at 1600 and the 1000 Hz polling option outlined.
+The wired Linux diagnostic later returned 500 Hz. These two observations
+cannot establish the present selection or axis mode on the wired mouse.
+The screenshot SHA-256 is
+`979e69911f12fa302c6b42fa989699b2ebed244c5ca2fff5a11cff42316ea2e3`.
+
+In UI build 2610141010, clicking a stage number selects that stage. Clicking
+its numeric DPI value focuses a separate input. Module 44230 submits the value
+when the input loses focus. Both Enter and Escape move focus to the wrapper in
+the recovered stage input path. An experiment needs to observe the transaction
+at that point before attempting any additional action. Source ranges
+[233010,234990) and [5036473,5037792) are UTF-16 offsets in
+`main.060d6222.js`, SHA-256
+`2e67bfb6a55b63fb9cf2cab9a3f9243f08d1dd6e699630e081039eb8b6f610aa`.
+REA evidence is
+`ev_71f2df67a219ea2450f12f44b775d7279c6bb8f8a90d8423ccd9bd5beabfb14c`.
+Whether the installed Synapse session loads these exact bytes remains open.
+
+We also executed the pinned numeric component and the full stage row in an
+offline Chromium 158 renderer. The fixture supplied five visible, coupled rows
+and selected row 3. Clicking its numeric field selected the four digits of 1600.
+Typing 1650 produced zero parent changes. Enter, Escape and an outside click
+each produced one complete bank callback on loss of focus in separate runs.
+Only row 3 changed, to 1650 on both axes, and the active argument stayed 3.
+All six cases agreed across the component and the full-row runs.
+
+The renderer used the React, ReactDOM and ReactRedux assets referenced by the
+vendor index. React reported 18.2.0. The ReactDOM asset served under the
+18.2.0 path reported `18.2.0-next-9e3b772b8-20220608`. The stage list received
+fixture state, and the callback terminated in the harness. A live Synapse run
+must still establish which reports it sends and what the device returns.
+
 The retained class 0 SET `04:05` caller is temporary clutch. Its getter's
 1800/1800 axes cannot substitute for a normal stage-bank baseline or establish
 instantaneous sensor DPI. Rust's first normal control must preserve the complete
