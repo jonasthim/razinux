@@ -6,6 +6,12 @@ Linux guest observation as UID 1000. The macro GUI and resident executor are not
 connected to it yet; GUI Test still displays demonstration output. This does not
 establish full macro or physical-device support.
 
+A later [C-only output-boundary measurement](linux-output-bounds.md) found that
+a minimal six-axis descriptor splits a 256-sample write into 19 kernel reports;
+larger tested bursts lost samples. That descriptor differs from the Rust
+adapter's four axes. Its API frame bound is not a promise of one delivered
+kernel packet, lossless 4096-sample output or compositor acceptance.
+
 ## Implementation boundary
 
 The adapter takes explicitly named Linux EV_KEY codes and relative axes, without

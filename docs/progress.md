@@ -57,6 +57,16 @@ equivalent expiry-condition correction passed the replacement run.
 These changes are not in alpha.10. Multi-source capture, event-access setup,
 system playback, physical controls and full Synapse parity remain open.
 
+Playback research found a concrete [output boundary](research/linux-output-bounds.md):
+a minimal C-only six-axis device split 256 samples into 19 kernel reports; tested
+512/4096 bursts had actual loss. Classification failed in that guest, and
+desktop delivery remains unmeasured. These facts gate the native Test path;
+they do not widen the existing Rust adapter or establish vendor equivalence.
+A separate metadata-only probe on the actual desktop found keyboard/mouse tags
+for an ordinary keyboard-plus-pointer descriptor; minimal A-only and
+wheel-only descriptors lacked those tags. It emitted no input and verified
+temporary-node removal. This informs descriptor policy, not delivery acceptance.
+
 ## Completed implementation milestones
 
 Separate [relative motion/wheel measurements](research/linux-relative-motion.md)
