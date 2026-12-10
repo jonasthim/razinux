@@ -68,6 +68,11 @@ open/clock acknowledgement or an empty read therefore does not prove a clean
 recording start. This component preserves terminal loss; it invents no resync
 or startup-admission algorithm.
 
+Later [actual startup observations](linux-capture-startup.md) separately exercise
+pre-held, completed pre-open and clean source states through the platform and
+production worker. They retain the same state-versus-queue distinction and do
+not revise the clock-switch/loss prerequisite above.
+
 Private `linux-input-capture-worker-measure-1796859833333` retains source/binary/
 kernel hashes, raw traces, failed attempts, exact QEMU arguments and cleanup.
 These are platform prerequisites, not proof of the new child's paging behavior.

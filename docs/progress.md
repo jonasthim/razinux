@@ -50,6 +50,12 @@ Exact Rust commit `c29a52c` passed
 including packaged candidates, extracted binaries and isolated Fedora/Ubuntu
 installer checks. This candidate is not a new public release.
 
+Separate [startup observations](research/linux-capture-startup.md) now compare
+pre-held, completed pre-open and clean input through both actual Rust capture
+APIs. Six post-open frames match independent C timestamps exactly. Current-key
+snapshots and queued history remain non-atomic; no admission algorithm or global
+recording is enabled by these measurements.
+
 Further [Razer REA tracing](research/native-input-enable-disable.md) recovers
 queued cleanup continuations and their next virtual-call boundary on pinned
 mapping DLL1.3.17.2. Callback movement/posting does not prove delivered releases
