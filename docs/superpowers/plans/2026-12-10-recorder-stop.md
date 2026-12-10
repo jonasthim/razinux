@@ -37,4 +37,4 @@
 - [x] Write RED client/CLI tests for immutable state, single deadline, timer/trigger validation and completed-result recovery. Implement state binding and timed CLI, then focused green.
 - [x] Freeze shipping code; verify actual service/CLI Stop with independent C in the owned kernel, queued/held/partial/unsupported/clock-bound scopes and cleanup. Root reconciles raw data/source/binaries/manifests, retaining failures.
 - [x] Run fmt/strict locked Clippy/full workspace tests/build/four native GUI checks; one fresh whole-milestone review and one bounded Critical/Important correction pass, no re-review.
-- [ ] Update documentation, commit/integrate exact code, follow CI terminal checks, archive only this plan workspace; continue GUI/access/motion/playback/releases/full1.0.
+- [x] Update documentation, commit/integrate exact code, follow CI terminal checks, archive only this plan workspace; continue GUI/access/motion/playback/releases/full1.0.

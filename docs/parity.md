@@ -12,7 +12,7 @@ global input, physical settings or DSP rows below.
 Current development extends the resident recorder with external/timed Stop,
 configurable Stop keys and all Linux EV_KEY codes. After one review/correction
 pass, 649 workspace tests, four GUI checks and six production guest cases pass;
-exact-source CI of this extension is pending. It does
+all19 [exact-source CI steps](https://github.com/jonasthim/razinux/actions/runs/48486160225) pass. It does
 not close GUI global recording, full motion/wheel capture or access installation.
 The seven guest cases in the table refer to the earlier F12-only checkpoint.
 

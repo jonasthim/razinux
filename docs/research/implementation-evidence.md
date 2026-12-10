@@ -110,7 +110,9 @@ absolute deadline. After one review/correction pass, 649 workspace tests and fou
 native GUI checks and six actual service/CLI guest cases pass at `a6e9a83`.
 Root matched real draft edges to packed C rows and bounded synthetic release
 times with independent final-poll intervals; all 771 sealed files and 502 frozen
-Git files match. Exact-source packaging CI remains pending.
+Git files match. Exact `a6e9a83` passed
+[all19 CI steps](https://github.com/jonasthim/razinux/actions/runs/48486160225),
+including packages, extracted artifacts and isolated installer checks.
 No new vendor behavior is inferred. The separately
 measured packet boundary and its limitations are recorded in the
 [recording evidence](resident-key-recording.md).

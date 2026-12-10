@@ -41,8 +41,10 @@ codes. After one review/correction pass, 649 ordinary tests (0 failed/1 ignored)
 four native GUI checks, fmt/strict Clippy/build and six production guest cases
 pass at `a6e9a83`. Root independently checked all 771 sealed evidence files, 502
 frozen Git files, 281 current Rust/Cargo files, raw C events, completed drafts,
-clock bounds, embedded binaries and cleanup. Exact-source packaging CI is
-[running](https://github.com/jonasthim/razinux/actions/runs/48486160225).
+clock bounds, embedded binaries and cleanup. Exact Rust commit `a6e9a83` passed
+[all19 CI steps](https://github.com/jonasthim/razinux/actions/runs/48486160225),
+including package assembly, extracted artifacts and isolated Fedora/Ubuntu
+installer checks. This is not a new public release.
 It is Linux project policy, not recovered Synapse Stop behavior. A separately
 checked kernel prerequisite shows that nonpartial Pending can hide an unreported
 kernel packet; the drain boundary is explicitly not atomic. Published alpha.9 is
@@ -62,7 +64,7 @@ a new public release. GUI recording remains focused-window based; input-event
 access installation and system playback remain unfinished. No vendor behavior
 or workspace format changes in this Linux integration milestone.
 
-Current unreleased [recorder admission](research/recorder-admission.md) adds
+The earlier unreleased [recorder admission](research/recorder-admission.md) adds
 timed key observations, explicit Rust partial-buffer state and a resident-side
 gate that drains pre-start input and rejects later backdated frames. This is
 Linux validation policy, not recovered Razer behavior or an atomic-start claim.
@@ -73,7 +75,7 @@ observations against independent C evidence. Invalid poll budgets, overlapping
 clock intervals and impossible live times now retire instead of admitting input.
 Exact Rust commit `538ea01` passed [all 19 CI steps](https://github.com/jonasthim/razinux/actions/runs/48465905460), including package assembly, extracted binaries and isolated Fedora/Ubuntu installer checks. Global service/GUI recording is not enabled; this candidate is not a new public release.
 
-Current unreleased source adds [Linux input metadata discovery](research/linux-input-sources.md)
+The earlier unreleased checkpoint adds [Linux input metadata discovery](research/linux-input-sources.md)
 through the guarded worker, a fixed-root `input-sources [--json]` CLI and mandatory
 observed-node checks at capture open. Metadata does not establish access or stable
 identity. After one review/correction pass, checks pass 586 ordinary tests

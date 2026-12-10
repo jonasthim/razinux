@@ -40,7 +40,9 @@ default, so F12 can be recorded. `--stop-key CODE` reserves a Linux EV_KEY code
 instead; `--stop-key none` requires a timer. The timer accepts 1..86400000 ms
 and a key accepts 1..0x2ff. Stopping is reported on stderr. This Stop extension
 passes 649 workspace tests, four GUI checks and six actual service/CLI guest cases
-after one review/correction pass. Exact-source packaging CI is pending. The older
+after one review/correction pass. Exact source `a6e9a83` passed
+[all19 CI steps](https://github.com/jonasthim/razinux/actions/runs/48486160225),
+including package assembly, extracted binaries and isolated installer checks. The older
 629-test/19-step CI results below refer to the earlier F12 path.
 
 Stdout receives completed draft-step JSON only. This does not save a GUI macro,

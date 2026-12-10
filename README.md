@@ -129,7 +129,7 @@ checks partial buffers, timed key observations and pre-start input races. Its
 corrected production guest checks pass; it supplies the start boundary used by
 the new resident CLI. GUI global recording remains unfinished.
 
-Unreleased source adds a consent-gated [resident key recorder](docs/research/resident-key-recording.md) and CLI. The latest development adds external/timed Stop, configurable Stop keys and all Linux EV_KEY codes. After one review/correction pass, 649 workspace tests, four GUI checks and six production guest cases pass; exact-source packaging CI is pending. Unsupported motion/wheel input still invalidates the draft.
+Unreleased source adds a consent-gated [resident key recorder](docs/research/resident-key-recording.md) and CLI. The latest development adds external/timed Stop, configurable Stop keys and all Linux EV_KEY codes. After one review/correction pass, 649 workspace tests, four GUI checks, six production guest cases and [all 19 packaging CI steps](https://github.com/jonasthim/razinux/actions/runs/48486160225) pass. Unsupported motion/wheel input still invalidates the draft.
 
 The earlier F12-only checkpoint passed seven production guest cases and all 19 exact-source CI steps, with 629
 ordinary tests and four native GUI checks. GUI source selection, durable recording
