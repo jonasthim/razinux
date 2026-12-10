@@ -5,33 +5,39 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
-[0.1.0-alpha.9](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.9)
-is the macro data and capture foundations preview from `7137ded`. Saved keys
-retain distinct namespaces and macro timing retains integer microseconds.
-The isolated capture component preserves raw Linux frames through a guarded
-child. Global recording, resident output and physical controls remain unfinished;
-`--demo` retains labelled samples.
+[0.1.0-alpha.10](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.10)
+ships selected-source Linux CLI recording from `1276e1d`: keys, buttons, six raw
+relative axes, original report/sample timing and bounded completed draft transfer.
+The desktop retains native inventory, durable workspaces and labelled demo
+settings. GUI global source selection, system playback and physical controls
+remain unfinished.
 
-Private schema 4 refuses schemas2/3 unchanged. Close the GUI and stop the old
-service before upgrading; keep the old workspace and choose a separate private
-state directory to start fresh. There is no migration or compatibility guarantee
-before1.0. [Upgrade instructions](releases/v0.1.0-alpha.9.md#breaking-private-workspace-format)
+Private schema5 refuses schemas2/3/4 unchanged; protocol8 requires matching
+client/service components. Stop the old service and close the GUI before
+upgrading. Keep old data and start fresh in a separate private state root; no
+migration or pre-1.0 compatibility guarantee is provided.
+[Upgrade instructions](releases/v0.1.0-alpha.10.md#breaking-private-workspace-and-session-formats)
 
-Portable, Debian, Arch, RPM and AppImage formats contain identical tested
-executables. All ten public downloads match the accepted CI candidate and
-nonpublishing preview byte for byte. The annotated tag binds the accepted
-checksum manifest. The runtime source/relink companion, 311 dependency notices,
-standard-library copyright, package hooks and access policy passed inspection.
+The versioned source passed700 ordinary tests, four explicit GUI checks, strict
+Clippy/fmt/build and [all19 CI steps](https://github.com/jonasthim/razinux/actions/runs/48525413097).
+Eight actual versioned CLI/service/worker cases passed against independent C in
+an owned UID1000 guest; root reconciled2645 sealed files and513 frozen Git blobs,
+raw events, executable identities and normal cleanup. These establish Linux
+integration behaviour, not Razer hardware setting or DSP equivalence.
 
-Versioned checks passed 561 ordinary tests, strict Clippy and four explicit native
-GUI checks. Disposable Fedora alpha.8 → alpha.9 acceptance verified the exact
-schema2 refusal, preserved old bytes, fresh schema 4 creation/reopen and both
-files after removal through the tested checkpoint helper. Its raw schema/hash
-results are retained; the original old receipt was not separately exported from
-the container. Candidate and public desktop/AppImage builds passed private normal
-close/reopen, resident reuse/restart and saved intent checks. The public AUR recipe
-also downloaded and verified the actual native package. No AUR registry entry is
-published. [Release evidence](releases.md#published-macro-data-and-capture-foundations--010-alpha9)
+All ten public downloads match the accepted CI candidate and nonpublishing
+preview byte for byte. Five executable formats,311 dependency notices, policy,
+hooks, exact notes and runtime source/relink materials passed acceptance.
+Portable/AppImage normal close/reopen, resident reuse/restart and fresh schema5
+checks passed; the actual companion rebuilt and relinked with changed FUSE as
+UID1000 without build-network access. The public AUR recipe fetched and verified
+the actual Arch package; no AUR registry entry is published.
+
+Disposable Fedora alpha.9 → alpha.10 acceptance verified exact schema4 refusal,
+fresh observed schema5 reopen and post-removal hashes. The tested helper checked
+old-byte preservation; its original old receipt remained inside the container,
+so it was not independently exported. Older tags/assets remain unchanged.
+[Release evidence](releases.md#published-linux-input-frame-recording--010-alpha10)
 
 ## Recent implementation and remaining work
 
@@ -50,7 +56,7 @@ The paced actual CLI matches512 reports at255.99 reports/s.
 [All19 exact-source CI steps](https://github.com/jonasthim/razinux/actions/runs/48523920628)
 pass, including packages, extracted artifacts and disposable Fedora/Ubuntu
 installer checks. This milestone is complete; full handoff Task12 and1.0 remain
-open. Alpha.10 release acceptance is in progress. No native playback,
+open. Alpha.10 is published with separate versioned artifact acceptance. No native playback,
 compositor, physical or vendor equivalence is proved.
 
 Separate [Linux foreground discovery](research/linux-foreground.md) identifies

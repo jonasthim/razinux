@@ -1,6 +1,6 @@
 # Native input frame recording — accepted source milestone
 
-Current unreleased source extends the accepted resident key recorder with Linux
+Alpha.10 extends the accepted resident key recorder with Linux
 button, relative motion and wheel frames. Session protocol8 and private
 workspace schema5 replace the earlier formats. Old workspace files are refused
 unchanged; no migration or compatibility adapter is provided before1.0.
@@ -15,7 +15,8 @@ source passes700 ordinary tests (0 failed/1 ignored), four explicit native GUI
 checks, formatting, strict workspace Clippy and the locked build. Corrected
 native acceptance and [all19 exact-source CI steps](https://github.com/jonasthim/razinux/actions/runs/48523920628)
 pass, including package assembly, extracted artifacts and disposable installer
-checks. Alpha.10 versioned release acceptance remains separate and in progress.
+checks. [Alpha.10](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.10)
+passed separate versioned release acceptance and is published.
 Unit tests do not establish hardware or vendor equivalence.
 
 ## Use and result
@@ -86,7 +87,7 @@ response; the correction preserves the recording budget while restoring normal
 workspace response timing. All700 workspace tests and four GUI checks pass.
 The corrected-source native run and independent reconciliation pass atb49f4e8;
 all19 exact-source CI steps pass. The completed task workspace was archived;
-full Task12, release acceptance and1.0 remain open.
+full Task12 and1.0 remain open.
 
 Eight production cases ran in one isolated512MiB Linux guest. The resident,
 fixed capture worker, public Client and actual `record-input` CLI ran as UID1000;

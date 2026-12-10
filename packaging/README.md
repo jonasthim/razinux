@@ -1,6 +1,6 @@
 # Installer integration
 
-Razinux is in development. There is no verified 1.0. [Alpha.9](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.9) publishes portable, Debian, Arch, RPM and AppImage artifacts, a pinned binary AUR recipe, complete runtime source/relink materials, notes and checksums. All ten public assets match the accepted CI candidate. Physical controls remain unconnected; `--demo` exposes labelled sample workflows. Target desktop polkit/FUSE/live udev acceptance remains separate.
+Razinux is in development. There is no verified 1.0. [Alpha.10](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.10) publishes portable, Debian, Arch, RPM and AppImage artifacts, a pinned binary AUR recipe, complete runtime source/relink materials, notes and checksums. All ten public assets match the accepted CI candidate and preview. It adds selected-source CLI input recording with private schema5; physical controls remain unconnected and `--demo` exposes labelled sample workflows. Target desktop polkit/FUSE/live udev acceptance remains separate.
 
 The native package owns `/usr/bin/razinux-setup`, installs `70-razinux.rules` under `/usr/lib/udev/rules.d`, and runs `razinux-setup install-access` during configuration and upgrades. That fixed Rust helper reuses the packaged rule, reloads udev, triggers hidraw children of Razer USB parents, and waits up to ten seconds for events. It reports refresh failures and retries even when the file is already installed. Removal hooks refresh access after removing the packaged policy. GUI and user-session service never run as root.
 
@@ -191,11 +191,11 @@ prepared without sending the repository, target cache or private analysis as a
 Docker build context. Default native-only assembly remains available to the
 Arch VCS build without AppImage toolchain prerequisites.
 
-For alpha.9, grant execute permission before launching the explicit installer:
+For alpha.10, grant execute permission before launching the explicit installer:
 
 ```sh
-chmod +x Razinux-0.1.0-alpha.9-x86_64.AppImage
-./Razinux-0.1.0-alpha.9-x86_64.AppImage --install-access
+chmod +x Razinux-0.1.0-alpha.10-x86_64.AppImage
+./Razinux-0.1.0-alpha.10-x86_64.AppImage --install-access
 ```
 
 Add `--appimage-extract-and-run` when FUSE mounting is unavailable.

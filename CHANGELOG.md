@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-- Add a native input-frame recorder candidate: ordered button/motion/wheel
+## 0.1.0-alpha.10 — Linux input frame recording
+
+- Add native input-frame recording: ordered button/motion/wheel
   samples, report timestamps, grouped held releases and chunked unsaved results.
   The CLI is now `record-input`; protocol8/schema5 replace prior private formats
   without migration. The review correction pass and700 ordinary tests pass;

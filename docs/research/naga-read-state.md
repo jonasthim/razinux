@@ -106,3 +106,14 @@ These reads do not verify cross-transport serial meaning, stable child identity,
 physical capabilities, software/onboard profile mapping, mode transitions,
 setting writes, persistence or reconnect behavior. No Rust physical setting has
 been written. Full device and Synapse compatibility remains open.
+
+## Published alpha.10 recheck
+
+On2026-12-10 the actual downloaded public alpha.10 CLI completed one ordinary-user
+`naga-status` run on the connected USB1532:0090 and exited0. Firmware2.1, mode0
+parameter0 before/after, class0 axes1800/1800/0, both polling replies500Hz,
+class1 active3/count5 and the short profile list5/[1] agree with the earlier
+observations. The actual executable hash and private output are retained in
+`naga-alpha10-live-read-1796900896299499878`; serial data is not published.
+This is a read-only application observation, not a hardware test or setting write.
+Class0 axes and the class1 stage bank remain separate values.

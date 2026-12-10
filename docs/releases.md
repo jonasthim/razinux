@@ -50,7 +50,7 @@ codes/stdout/stderr must match the measured refusal and absent endpoint exactly;
 mixed diagnostics, crashes and permission errors are rejected. The upgraded RPM
 must then create and reopen a fresh persistent workspace in a separate private
 state directory. `expected_new_workspace_schema` independently declares the
-required new schema (4 for alpha.9); the observed SQLite schema must match.
+required new schema (5 for alpha.10,4 for alpha.9); the observed SQLite schema must match.
 Post-reopen receipts record the full database digest as well as schema,
 generation and document digest. After removal, the refused old database must
 match its original receipt byte for byte and the fresh database must match its
@@ -59,7 +59,7 @@ the removal check, allowing legitimate SQLite layout changes during upgrade.
 These observations are printed in the retained job log. Earlier version-pair
 removal gates checked database-path existence and a separate sentinel; they did
 not establish post-removal database byte identity. Current source uses
-schema4 while alpha.8 uses schema2; earlier private schema3 is also refused.
+schema5; alpha.9 schema4, alpha.8 schema2 and earlier private schema3 are refused.
 No migration is provided. [Alpha.8 → alpha.9 acceptance](https://github.com/jonasthim/razinux/actions/runs/48446725195)
 passed the corrected gate, including observed schema4 and post-removal hashes.
 The original old receipt remained private inside the container; printed results
@@ -319,3 +319,51 @@ hardware/firmware, stable identities, mode/writes/readback/persistence, real
 polkit/FUSE/live udev and the full compatibility ledger remain open. No new
 dependency or backward adapter was added during version preparation. Older
 release tags and assets remain unchanged.
+
+
+## Published Linux input frame recording — 0.1.0-alpha.10
+
+[Alpha.10](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.10)
+was published from `1276e1d3863c01e1e0fb0a254b16d9ebb9914a90` after
+[exact-source CI48525413097](https://github.com/jonasthim/razinux/actions/runs/48525413097),
+[nonpublishing preview48528402984](https://github.com/jonasthim/razinux/actions/runs/48528402984)
+and [publication48530099164](https://github.com/jonasthim/razinux/actions/runs/48530099164)
+passed. The annotated tag binds accepted checksum-manifest digest
+`0faf2f00ebf26d21e61ab9ef1e9f3181ff472a40478f302ce6d992392507340a`.
+All ten actual public downloads match candidate and preview bytes, including
+notes,311 dependency notices and the runtime source/relink companion.
+
+The versioned source passed700 ordinary tests, four explicit GUI checks,
+formatting, strict Clippy and the locked build. Eight actual versioned native
+CLI/service/worker cases passed against independently packed C events as UID1000;
+root reconciled2645 sealed files and513 frozen Git blobs, timestamps, returned
+frames, executed binaries and normal cleanup. This covers selected-source Linux
+key/button/motion/wheel recording and unsaved draft transfer, not physical Razer
+settings or vendor/DSP equivalence. The single implementation review/correction
+pass and the later CI-exposed normal-workspace deadline regression remain
+recorded; the final16MiB regression and all19 CI steps pass.
+
+Portable, Debian, Arch, RPM and AppImage formats contain identical tested
+executables. Actual candidate and public portable/AppImage normal window close,
+reopen, resident reuse/restart, fresh schema5 and cleanup checks passed. The
+actual downloaded source companion rebuilt and relinked with a changed FUSE
+probe as UID1000 with build networking disabled; unchanged runtime source and
+all11 private link inputs were checked. Public identical bytes inherit that
+candidate relink result; the same rebuild was not repeated after publication.
+The public AUR recipe fetched and verified the real Arch package in a fresh
+credential-free cache. There is no AUR registry listing.
+
+[Alpha.9 → alpha.10 upgrade48528199399](https://github.com/jonasthim/razinux/actions/runs/48528199399)
+passed on disposable Fedora: exact schema4 refusal, rejected resident absence,
+fresh observed schema5 close/reopen and post-removal database/document hashes.
+The tested helper verifies old-byte preservation, but its original old receipt
+was not independently exported. This is measured refusal/fresh-state behaviour,
+not a backward compatibility promise or migration. Older tags/assets remain
+unchanged.
+
+The actual downloaded public CLI also completed a read-only NagaPro USB0090
+query as an ordinary user, with firmware2.1 and mode0 unchanged. GUI global
+recording/source consent, installer event-node access, multi-source and absolute
+capture, system/resident playback, device settings, other families, Chroma,
+app switching, pairing/firmware and hardware/DSP acceptance remain full1.0
+requirements. No new dependency or backward adapter was added.
