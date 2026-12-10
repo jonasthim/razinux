@@ -35,6 +35,12 @@ published. [Release evidence](releases.md#published-macro-data-and-capture-found
 
 ## Recent implementation and remaining work
 
+Separate [Linux foreground discovery](research/linux-foreground.md) identifies
+the actual KDE backend schema and a successful normal-caller snapshot read.
+Only types/counts were retained. Tracking, identity mapping and profile switching
+remain unimplemented and require controlled runtime validation; no vendor
+behavior is inferred from this OS-interface research.
+
 The current [recorder Stop extension](research/resident-key-recording.md) adds
 external completion, configurable Stop keys, a timed CLI and all Linux EV_KEY
 codes. After one review/correction pass, 649 ordinary tests (0 failed/1 ignored),
