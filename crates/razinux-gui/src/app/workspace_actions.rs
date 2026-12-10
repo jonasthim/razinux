@@ -103,6 +103,24 @@ impl DesktopApp {
             ..Default::default()
         };
     }
+    pub(super) fn retry_initial_workspace_load(&mut self) {
+        if self.workspace_session.phase != Phase::Failed
+            || self.workspace_session.generation.is_some()
+            || self.workspace_session.pending.is_some()
+            || self.has_unsaved_drafts()
+            || self.native_macro_pending()
+        {
+            return;
+        }
+        let Some(store) = self.workspace_session.store.as_mut() else {
+            return;
+        };
+        if store.retry_initial_load().is_ok() {
+            self.workspace_session.phase = Phase::Loading;
+            self.workspace_session.error = None;
+            self.workspace_progress("Loading workspace");
+        }
+    }
     pub fn workspace_store_failed(&mut self, error: String) {
         self.clear_workspace_progress();
         self.workspace_session.phase = Phase::Failed;

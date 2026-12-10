@@ -130,6 +130,7 @@ impl DesktopApp {
             HomeAction::Back => self.navigate(Route::Page(RailPage::Gear)),
             HomeAction::CheckAgain => self.home.setup = Some(self.backend.setup_checks()),
             HomeAction::Rescan => {
+                self.retry_initial_workspace_load();
                 let (kind, title, message) = match self.backend.rescan() {
                     Ok(RescanOutcome::Queued) => (
                         NoticeKind::Information,

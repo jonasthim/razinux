@@ -60,8 +60,11 @@ impl Fixture {
             .unwrap()
     }
     fn event(&self, name: &str, input: &str, vendor: Option<&str>) -> PathBuf {
+        self.event_at(name, &format!("virtual/input/{input}"), vendor)
+    }
+    fn event_at(&self, name: &str, parent: &str, vendor: Option<&str>) -> PathBuf {
         use std::os::unix::fs::symlink;
-        let parent = self.0.join("sys/devices/virtual/input").join(input);
+        let parent = self.0.join("sys/devices").join(parent);
         fs::create_dir_all(parent.join("id")).unwrap();
         if let Some(vendor) = vendor {
             fs::write(parent.join("id/vendor"), vendor).unwrap();
@@ -156,5 +159,61 @@ fn final_erase_reports_bad_event_metadata_without_broadening_or_failing_rpm_remo
         assert!(out.status.success());
         assert!(String::from_utf8_lossy(&out.stderr).contains("refresh failed"));
         assert_eq!(f.calls(), "udevadm:control --reload\n");
+    }
+}
+
+#[test]
+fn final_erase_accepts_observed_sound_parents_without_triggering_unrelated_inputs() {
+    let f = Fixture::new();
+    let _socket = UnixListener::bind(f.0.join("control")).unwrap();
+    f.event_at(
+        "event10",
+        "pci0000:00/0000:00:01.1/0000:01:00.1/sound/card1/input21",
+        Some("0000\n"),
+    );
+    f.event_at(
+        "event9",
+        "pci0000:00/0000:00:08.1/0000:0c:00.1/sound/card2/input19",
+        Some("0000\n"),
+    );
+    let razer = f.event_at("event5", "pci0000:00/0000:00:08.1/0000:0c:00.3/usb1/1-2/1-2.3/1-2.3.2/1-2.3.2:1.0/0003:1532:0090.0034/input/input64", Some("1532\n"));
+    let out = f.run("postuninstall", "0", "0");
+    assert!(out.status.success());
+    assert_eq!(
+        f.calls(),
+        format!(
+            "udevadm:control --reload\nudevadm:trigger --action=change --subsystem-match=input --sysname-match=event5 {}\nudevadm:settle --timeout=10\n",
+            razer.display()
+        )
+    );
+    assert!(!String::from_utf8_lossy(&out.stderr).contains("refresh failed"));
+}
+
+#[test]
+fn alternate_parent_vendor_policy_preserves_rpm_unknown_metadata_warning() {
+    for vendor in [Some("1532\n"), None] {
+        let f = Fixture::new();
+        let _socket = UnixListener::bind(f.0.join("control")).unwrap();
+        // Synthetic matching-vendor policy case; the observed sound vendor was0000.
+        let event = f.event_at(
+            "event10",
+            "pci0000:00/0000:00:01.1/0000:01:00.1/sound/card1/input21",
+            vendor,
+        );
+        let out = f.run("postuninstall", "0", "0");
+        assert!(out.status.success());
+        if vendor.is_some() {
+            assert_eq!(
+                f.calls(),
+                format!(
+                    "udevadm:control --reload\nudevadm:trigger --action=change --subsystem-match=input --sysname-match=event10 {}\nudevadm:settle --timeout=10\n",
+                    event.display()
+                )
+            );
+            assert!(!String::from_utf8_lossy(&out.stderr).contains("refresh failed"));
+        } else {
+            assert_eq!(f.calls(), "udevadm:control --reload\n");
+            assert!(String::from_utf8_lossy(&out.stderr).contains("refresh failed"));
+        }
     }
 }

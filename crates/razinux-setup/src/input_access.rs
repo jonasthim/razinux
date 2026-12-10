@@ -115,11 +115,9 @@ fn observe(class: &Path, devices: &Path) -> io::Result<Target> {
     let parent = event
         .parent()
         .ok_or_else(|| invalid("Input event parent missing"))?;
-    if !parent.file_name().is_some_and(|n| numbered(n, b"input"))
-        || parent.parent().and_then(Path::file_name) != Some(OsStr::new("input"))
-    {
+    if !parent.file_name().is_some_and(|n| numbered(n, b"input")) {
         return Err(invalid(
-            "Input event does not have the observed input/inputN parent shape",
+            "Input event does not have an immediate inputN parent",
         ));
     }
     let parent_stamp = Stamp::from(&directory(parent)?);

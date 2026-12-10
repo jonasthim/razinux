@@ -305,8 +305,11 @@ impl RemovalFixture {
         Self { temp }
     }
     fn event(&self, name: &str, input: &str, vendor: Option<&str>) -> PathBuf {
+        self.event_at(name, &format!("virtual/input/{input}"), vendor)
+    }
+    fn event_at(&self, name: &str, parent: &str, vendor: Option<&str>) -> PathBuf {
         use std::os::unix::fs::symlink;
-        let parent = self.temp.0.join("sys/devices/virtual/input").join(input);
+        let parent = self.temp.0.join("sys/devices").join(parent);
         fs::create_dir_all(parent.join("id")).unwrap();
         if let Some(vendor) = vendor {
             fs::write(parent.join("id/vendor"), vendor).unwrap();
@@ -605,4 +608,70 @@ fn policy_staging_overrides_private_umask_only_for_new_package_directories() {
         fs::metadata(&t.0).unwrap().permissions().mode() & 0o7777,
         0o700
     );
+}
+
+// These relative parent layouts are projected from actual-input-topology.json;
+// only private directories/symlinks and inert udevadm are exercised here.
+#[test]
+fn package_removal_accepts_observed_sound_parents_without_triggering_unrelated_inputs() {
+    for format in ["debian", "arch"] {
+        let f = RemovalFixture::new();
+        f.event_at(
+            "event10",
+            "pci0000:00/0000:00:01.1/0000:01:00.1/sound/card1/input21",
+            Some("0000\n"),
+        );
+        f.event_at(
+            "event9",
+            "pci0000:00/0000:00:08.1/0000:0c:00.1/sound/card2/input19",
+            Some("0000\n"),
+        );
+        let razer = f.event_at("event5", "pci0000:00/0000:00:08.1/0000:0c:00.3/usb1/1-2/1-2.3/1-2.3.2/1-2.3.2:1.0/0003:1532:0090.0034/input/input64", Some("1532\n"));
+        let out = f.run(format, "remove", "0");
+        assert!(
+            out.status.success(),
+            "{format}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        assert_eq!(
+            f.calls(),
+            format!(
+                "udevadm:control --reload\nudevadm:trigger --action=change --subsystem-match=input --sysname-match=event5 {}\nudevadm:settle --timeout=10\n",
+                razer.display()
+            )
+        );
+    }
+}
+
+#[test]
+fn alternate_parent_selection_uses_vendor_policy_and_unknown_metadata_still_fails() {
+    for format in ["debian", "arch"] {
+        for vendor in [Some("1532\n"), None] {
+            let f = RemovalFixture::new();
+            // Matching vendor in this shape is a deliberate policy case, not
+            // a claim that the observed sound input was Razer hardware.
+            let event = f.event_at(
+                "event10",
+                "pci0000:00/0000:00:01.1/0000:01:00.1/sound/card1/input21",
+                vendor,
+            );
+            let out = f.run(format, "remove", "0");
+            if vendor.is_some() {
+                assert!(out.status.success(), "{format}");
+                assert_eq!(
+                    f.calls(),
+                    format!(
+                        "udevadm:control --reload\nudevadm:trigger --action=change --subsystem-match=input --sysname-match=event10 {}\nudevadm:settle --timeout=10\n",
+                        event.display()
+                    )
+                );
+            } else {
+                assert!(
+                    !out.status.success(),
+                    "{format} accepted unknown vendor metadata"
+                );
+                assert_eq!(f.calls(), "udevadm:control --reload\n");
+            }
+        }
+    }
 }

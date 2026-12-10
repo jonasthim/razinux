@@ -8,6 +8,7 @@ use std::{cell::RefCell, collections::VecDeque, rc::Rc};
 struct Control {
     events: VecDeque<StoreEvent>,
     requests: Vec<(u64, Workspace)>,
+    initial_load_retries: usize,
 }
 struct Fake(Rc<RefCell<Control>>);
 impl Persistence for Fake {
@@ -16,6 +17,10 @@ impl Persistence for Fake {
     }
     fn commit(&mut self, g: u64, w: Workspace) -> Result<(), String> {
         self.0.borrow_mut().requests.push((g, w));
+        Ok(())
+    }
+    fn retry_initial_load(&mut self) -> Result<(), String> {
+        self.0.borrow_mut().initial_load_retries += 1;
         Ok(())
     }
     fn finish(&mut self) -> Vec<StoreEvent> {
@@ -365,5 +370,47 @@ fn profile_application_retains_all_results_beyond_the_toast_limit() {
         report.outcomes.iter().filter(|(_, r)| r.is_err()).count(),
         5
     );
+    assert!(app.workspace_error().is_some());
+}
+
+#[test]
+fn rescan_retries_only_initial_failure_and_never_reloads_a_previously_loaded_workspace() {
+    use razinux_gui::ui::screens::home::HomeAction;
+    let mut app = DesktopApp::demo();
+    let c = Rc::new(RefCell::new(Control::default()));
+    c.borrow_mut()
+        .events
+        .push_back(StoreEvent::Loaded(Err("outdated resident".into())));
+    app.attach_workspace_store(Box::new(Fake(c.clone())));
+    app.poll_workspace();
+    app.home_action(HomeAction::Rescan);
+    assert_eq!(c.borrow().initial_load_retries, 1);
+    assert!(app.workspace_busy());
+    app.home_action(HomeAction::Rescan);
+    assert_eq!(
+        c.borrow().initial_load_retries,
+        1,
+        "pending retry must not be queued twice"
+    );
+    c.borrow_mut()
+        .events
+        .push_back(StoreEvent::Loaded(Ok(Snapshot {
+            generation: 1,
+            workspace: app.workspace.clone(),
+        })));
+    app.poll_workspace();
+    c.borrow_mut()
+        .events
+        .push_back(StoreEvent::Stopped("resident replaced".into()));
+    app.poll_workspace();
+    let workspace = app.workspace.clone();
+    app.home_action(HomeAction::Rescan);
+    assert_eq!(
+        c.borrow().initial_load_retries,
+        1,
+        "already loaded intent needs explicit reopen rather than replacement"
+    );
+    assert!(!app.workspace_busy());
+    assert_eq!(app.workspace, workspace);
     assert!(app.workspace_error().is_some());
 }

@@ -31,8 +31,6 @@ razinux_refresh_input_events() {
         case "$input" in input*) ;; *) return 1 ;; esac
         input_number=${input#input}
         case "$input_number" in ''|*[!0-9]*) return 1 ;; esac
-        input_container=${parent%/*}
-        [ "${input_container##*/}" = input ] || return 1
         [ -d "$canonical" ] && [ -d "$parent" ] && [ -L "$source/device" ] || return 1
         device_parent=$(readlink -e -- "$source/device") || return
         [ "$device_parent" = "$parent" ] || return 1

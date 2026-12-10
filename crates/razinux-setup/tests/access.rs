@@ -116,3 +116,14 @@ fn old_hidraw_only_manual_payload_is_preserved_as_a_conflict_not_migrated() {
     assert!(stage_access(&t.0).is_err());
     assert_eq!(fs::read_to_string(t.rule()).unwrap(), old);
 }
+
+#[test]
+fn staging_never_retires_historical_env_overrides_or_creates_backups() {
+    let t = Temp::new();
+    fs::create_dir_all(t.rule().parent().unwrap()).unwrap();
+    let old = "# Allow the active local seat user to access USB Razer HID interfaces.\n# Applied before systemd's seat-late uaccess rule; no world-writable device nodes.\nSUBSYSTEM==\"hidraw\", ENV{ID_BUS}==\"usb\", ENV{ID_VENDOR_ID}==\"1532\", TAG+=\"uaccess\"\n";
+    fs::write(t.rule(), old).unwrap();
+    assert!(stage_access(&t.0).is_err());
+    assert_eq!(fs::read_to_string(t.rule()).unwrap(), old);
+    assert_eq!(fs::read_dir(t.rule().parent().unwrap()).unwrap().count(), 1);
+}

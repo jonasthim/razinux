@@ -6,7 +6,7 @@ pub use authentication::request_access;
 use nix::{
     errno::Errno,
     fcntl::{OFlag, RenameFlags, open, openat, renameat2},
-    sys::stat::{Mode, SFlag, fchmod, fstat, mkdirat},
+    sys::stat::{FileStat, Mode, SFlag, fchmod, fstat, mkdirat},
     unistd::{Uid, UnlinkatFlags, fsync, unlinkat},
 };
 use std::{
@@ -21,6 +21,10 @@ const RULE: &[u8] = include_bytes!("../../../packaging/70-razinux.rules");
 const NAME: &str = "70-razinux.rules";
 const SYSTEM: &str = "etc/udev/rules.d";
 const VENDOR: &str = "usr/lib/udev/rules.d";
+// Exact Razinux-owned historical payloads, never general udev expression matching.
+const LEGACY_ENV: &[u8] = b"# Allow the active local seat user to access USB Razer HID interfaces.\n# Applied before systemd's seat-late uaccess rule; no world-writable device nodes.\nSUBSYSTEM==\"hidraw\", ENV{ID_BUS}==\"usb\", ENV{ID_VENDOR_ID}==\"1532\", TAG+=\"uaccess\"\n";
+const LEGACY_HIDRAW: &[u8] = b"# Allow the active local seat user to access USB Razer HID interfaces.\n# Applied before systemd's seat-late uaccess rule; no world-writable device nodes.\nSUBSYSTEM==\"hidraw\", SUBSYSTEMS==\"usb\", ATTRS{idVendor}==\"1532\", TAG+=\"uaccess\"\n";
+const BACKUP_NAME: &str = "70-razinux.rules.razinux-backup";
 static NEXT: AtomicU64 = AtomicU64::new(0);
 #[derive(Debug, PartialEq, Eq)]
 pub enum InstallOutcome {
@@ -74,15 +78,20 @@ fn directory(base: &OwnedFd, path: &Path, create: bool, secure: bool) -> io::Res
     }
     Ok(current)
 }
-fn existing(parent: &OwnedFd, secure: bool) -> io::Result<bool> {
+struct Policy {
+    _file: File,
+    stat: FileStat,
+    bytes: Vec<u8>,
+}
+fn read_policy(parent: &OwnedFd, name: &str, secure: bool) -> io::Result<Option<Policy>> {
     let fd = match openat(
         parent,
-        NAME,
+        name,
         OFlag::O_RDONLY | OFlag::O_NOFOLLOW | OFlag::O_NONBLOCK | OFlag::O_CLOEXEC,
         Mode::empty(),
     ) {
         Ok(fd) => fd,
-        Err(Errno::ENOENT) => return Ok(false),
+        Err(Errno::ENOENT) => return Ok(None),
         Err(error) => return Err(error.into()),
     };
     let stat = fstat(&fd)?;
@@ -96,15 +105,24 @@ fn existing(parent: &OwnedFd, secure: bool) -> io::Result<bool> {
         ));
     }
     let mut bytes = Vec::new();
-    File::from(fd)
+    let mut file = File::from(fd);
+    (&mut file)
         .take((RULE.len() + 1) as u64)
         .read_to_end(&mut bytes)?;
-    if bytes != RULE {
-        return Err(invalid(
+    Ok(Some(Policy {
+        _file: file,
+        stat,
+        bytes,
+    }))
+}
+fn existing(parent: &OwnedFd, secure: bool) -> io::Result<bool> {
+    match read_policy(parent, NAME, secure)? {
+        None => Ok(false),
+        Some(policy) if policy.bytes == RULE => Ok(true),
+        Some(_) => Err(invalid(
             "existing access policy differs; preserving administrator override",
-        ));
+        )),
     }
-    Ok(true)
 }
 fn install(parent: &OwnedFd, secure: bool) -> io::Result<InstallOutcome> {
     if existing(parent, secure)? {
@@ -170,12 +188,18 @@ pub fn stage_access(root: &Path) -> io::Result<InstallOutcome> {
     install(&parent, false)
 }
 fn policy_at(root: &OwnedFd, secure: bool) -> io::Result<bool> {
+    policy_in(root, secure, true)
+}
+fn policy_in(root: &OwnedFd, secure: bool, include_system: bool) -> io::Result<bool> {
     for path in [
         SYSTEM,
         "run/udev/rules.d",
         "usr/local/lib/udev/rules.d",
         VENDOR,
     ] {
+        if path == SYSTEM && !include_system {
+            continue;
+        }
         let parent = match directory(root, Path::new(path), false, secure) {
             Ok(parent) => parent,
             Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
@@ -238,14 +262,103 @@ pub fn install_access() -> io::Result<InstallOutcome> {
             "administrator authentication is required for device-access installation",
         ));
     }
-    let outcome = if access_installed()? {
-        InstallOutcome::Unchanged
-    } else {
-        let parent = directory(&root_fd()?, Path::new(SYSTEM), true, true)?;
-        install(&parent, true)?
-    };
+    let outcome = install_access_at(&root_fd()?, true)?;
     refresh_access()?;
     Ok(outcome)
+}
+fn install_access_at(root: &OwnedFd, secure: bool) -> io::Result<InstallOutcome> {
+    let parent = match directory(root, Path::new(SYSTEM), false, secure) {
+        Ok(parent) => Some(parent),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => None,
+        Err(error) => return Err(error),
+    };
+    let policy = parent
+        .as_ref()
+        .map(|parent| read_policy(parent, NAME, secure))
+        .transpose()?
+        .flatten();
+    if let Some(policy) = &policy {
+        if policy.bytes == RULE {
+            return Ok(InstallOutcome::Unchanged);
+        }
+        if policy.bytes != LEGACY_ENV && policy.bytes != LEGACY_HIDRAW {
+            return Err(invalid(
+                "existing access policy differs; preserving administrator override",
+            ));
+        }
+    }
+    // A lower-priority mask/custom rule must not become active after retirement.
+    let packaged = policy_in(root, secure, false)?;
+    if let Some(policy) = policy {
+        let parent = parent.as_ref().expect("policy requires an open parent");
+        let backup = archive_policy(parent, &policy, secure)?;
+        if secure {
+            eprintln!("Razinux: archived previous device-access policy to /{SYSTEM}/{backup}");
+        }
+        if !packaged {
+            install(parent, secure)?;
+        }
+        return Ok(InstallOutcome::Installed);
+    }
+    if packaged {
+        return Ok(InstallOutcome::Unchanged);
+    }
+    let parent = directory(root, Path::new(SYSTEM), true, secure)?;
+    install(&parent, secure)
+}
+fn same_policy(left: &Policy, right: &Policy) -> bool {
+    left.stat.st_dev == right.stat.st_dev
+        && left.stat.st_ino == right.stat.st_ino
+        && left.stat.st_uid == right.stat.st_uid
+        && left.stat.st_mode == right.stat.st_mode
+        && left.bytes == right.bytes
+}
+fn archive_policy(parent: &OwnedFd, expected: &Policy, secure: bool) -> io::Result<String> {
+    let current = read_policy(parent, NAME, secure)?
+        .ok_or_else(|| invalid("access policy changed during setup; retry installation"))?;
+    if !same_policy(expected, &current) {
+        return Err(invalid("access policy changed during setup; preserving it"));
+    }
+    for suffix in 0..128 {
+        let backup = if suffix == 0 {
+            BACKUP_NAME.to_owned()
+        } else {
+            format!("{BACKUP_NAME}.{suffix}")
+        };
+        match renameat2(
+            parent,
+            NAME,
+            parent,
+            backup.as_str(),
+            RenameFlags::RENAME_NOREPLACE,
+        ) {
+            Ok(()) => {
+                let archived = read_policy(parent, &backup, secure);
+                if !matches!(&archived, Ok(Some(policy)) if same_policy(expected, policy)) {
+                    // A concurrent privileged writer changed the entry. Restore it only
+                    // if the original name is still absent; never replace another entry.
+                    let _ = renameat2(
+                        parent,
+                        backup.as_str(),
+                        parent,
+                        NAME,
+                        RenameFlags::RENAME_NOREPLACE,
+                    );
+                    fsync(parent)?;
+                    return Err(invalid(
+                        "access policy changed while archiving; installation stopped",
+                    ));
+                }
+                fsync(parent)?;
+                return Ok(backup);
+            }
+            Err(Errno::EEXIST | Errno::ENOTEMPTY) => continue,
+            Err(error) => return Err(error.into()),
+        }
+    }
+    Err(invalid(
+        "access policy backup names are occupied; preserving existing policy",
+    ))
 }
 fn usb_parents(root: &Path) -> io::Result<Vec<std::path::PathBuf>> {
     let mut parents = Vec::new();
@@ -265,6 +378,24 @@ fn udev_live(control: &Path) -> io::Result<bool> {
     use std::os::unix::fs::FileTypeExt;
     match std::fs::symlink_metadata(control) {
         Ok(metadata) if metadata.file_type().is_socket() => Ok(true),
+        Ok(metadata) if metadata.file_type().is_symlink() => {
+            // systemd-udevd-varlink.socket provides this exact native alias.
+            // Do not follow custom redirects or a second link at the endpoint.
+            let target = std::fs::read_link(control)?;
+            let endpoint = control.with_file_name("io.systemd.Udev");
+            if target.as_os_str() != endpoint.as_os_str() && target.as_os_str() != "io.systemd.Udev"
+            {
+                return Err(invalid(
+                    "udev control alias has an unexpected target; preserving it",
+                ));
+            }
+            if !std::fs::symlink_metadata(endpoint)?.file_type().is_socket() {
+                return Err(invalid(
+                    "udev control alias endpoint is not a socket; preserving it",
+                ));
+            }
+            Ok(true)
+        }
         Ok(_) => Err(invalid(
             "udev control node is not a socket; preserve it and repair system activation",
         )),
@@ -449,3 +580,6 @@ mod tests {
         fs::remove_dir_all(path).unwrap();
     }
 }
+#[cfg(test)]
+#[path = "policy_tests.rs"]
+mod policy_tests;

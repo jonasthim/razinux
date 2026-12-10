@@ -69,6 +69,7 @@ fn background_storage_uses_ipc_and_retains_saved_data_after_the_worker_closes() 
     let mut w = Worker::open(f.config(), Workspace::default()).unwrap();
     assert!(w.commit(1, Workspace::default()).is_err());
     assert_eq!(loaded(&mut w), 1);
+    assert!(w.retry_initial_load().is_err());
     let next = Workspace {
         app_switching: true,
         ..Default::default()
@@ -262,4 +263,145 @@ fn a_lost_commit_ack_is_reported_without_replaying_the_write() {
         .unwrap();
     assert_eq!(saved.generation, 2);
     assert_eq!(saved.workspace, next);
+}
+
+#[test]
+fn rescan_retries_an_initial_old_resident_failure_after_explicit_service_replacement() {
+    use razinux_core::ipc::{ErrorCode, Request, RequestBody, Response, ResponseBody, VERSION};
+    use razinux_gui::{
+        app::DesktopApp, native_backend::NativeBackend, ui::screens::home::HomeAction,
+    };
+    use razinux_service::wire::{read_message, write_message};
+    use std::os::unix::{fs::PermissionsExt, net::UnixListener};
+
+    let root = std::env::temp_dir().join(format!(
+        "rz-gui-old-resident-{}",
+        razinux_core::ProfileId::new_v4()
+    ));
+    fs::DirBuilder::new().mode(0o700).create(&root).unwrap();
+    fs::DirBuilder::new()
+        .mode(0o700)
+        .create(root.join("razinux"))
+        .unwrap();
+    let socket = root.join("razinux/session.sock");
+    let listener = UnixListener::bind(&socket).unwrap();
+    fs::set_permissions(&socket, fs::Permissions::from_mode(0o600)).unwrap();
+    listener.set_nonblocking(true).unwrap();
+    // Reproduce only the incompatible response envelope. No old protocol adapter,
+    // user service, package installation or hardware is involved.
+    let old_peer = thread::spawn(move || {
+        let until = Instant::now() + Duration::from_secs(5);
+        let mut stream = loop {
+            match listener.accept() {
+                Ok((stream, _)) => break stream,
+                Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                    assert!(Instant::now() < until, "old resident was not contacted");
+                    thread::sleep(Duration::from_millis(1));
+                }
+                Err(e) => panic!("{e}"),
+            }
+        };
+        stream
+            .set_read_timeout(Some(Duration::from_secs(2)))
+            .unwrap();
+        stream
+            .set_write_timeout(Some(Duration::from_secs(2)))
+            .unwrap();
+        let request: Request = read_message(&mut stream).unwrap().unwrap();
+        assert_eq!(request.body, RequestBody::Status);
+        write_message(
+            &mut stream,
+            &Response {
+                version: VERSION - 1,
+                request_id: request.request_id,
+                body: ResponseBody::Error {
+                    code: ErrorCode::UnsupportedVersion,
+                    message: "Unsupported session version".into(),
+                },
+            },
+        )
+        .unwrap();
+    });
+    let config = ServiceConfig {
+        runtime: root.clone(),
+        state: root.join("state"),
+        executable: root.join("must-not-launch-over-an-existing-resident"),
+        devices: false,
+    };
+    let mut app = DesktopApp::native(Box::new(NativeBackend::unavailable(
+        "Private inventory is deliberately unavailable".into(),
+    )));
+    app.attach_workspace_store(Box::new(
+        Worker::open(config.clone(), Workspace::default()).unwrap(),
+    ));
+    let until = Instant::now() + Duration::from_secs(5);
+    while app.workspace_error().is_none() {
+        app.poll_workspace();
+        assert!(
+            Instant::now() < until,
+            "old resident failure was not reported"
+        );
+        thread::sleep(Duration::from_millis(1));
+    }
+    assert!(
+        app.workspace_error()
+            .unwrap()
+            .contains("Session response version or request identity does not match")
+    );
+    old_peer.join().unwrap();
+    fs::remove_file(socket).unwrap();
+    assert!(!root.join("state/workspace.sqlite3").exists());
+
+    // Explicit owner replacement, exactly as after stopping the matching old
+    // binary. Retry must read current durable intent instead of reseeding it.
+    let server = Server::bind_state(&root, &root.join("state")).unwrap();
+    let stop = server.shutdown_handle();
+    let current_peer = thread::spawn(move || server.run());
+    let expected = Workspace {
+        app_switching: true,
+        ..Default::default()
+    };
+    assert_eq!(
+        Client::connect(&root)
+            .unwrap()
+            .save_workspace(None, &expected)
+            .unwrap(),
+        1
+    );
+    app.macro_editor
+        .new_macro(&app.workspace, 0, false)
+        .unwrap();
+    let unsaved = app.macro_editor.draft.as_ref().unwrap().edited.clone();
+    app.home_action(HomeAction::Rescan);
+    assert!(
+        !app.workspace_busy(),
+        "Rescan must preserve an unsaved draft"
+    );
+    assert_eq!(app.macro_editor.draft.as_ref().unwrap().edited, unsaved);
+    assert!(app.workspace_error().is_some());
+    app.macro_editor.draft = None;
+    app.macro_editor.selected = None;
+    app.home_action(HomeAction::Rescan);
+    let until = Instant::now() + Duration::from_millis(1500);
+    while app.workspace != expected && Instant::now() < until {
+        app.poll_workspace();
+        thread::sleep(Duration::from_millis(1));
+    }
+    let recovered = app.workspace == expected && app.workspace_error().is_none();
+    app.finish_workspace();
+    drop(app);
+    let durable = Client::connect(&root)
+        .unwrap()
+        .load_workspace()
+        .unwrap()
+        .unwrap();
+    assert_eq!(durable.workspace, expected);
+    assert_eq!(durable.generation, 1);
+    stop.stop().unwrap();
+    current_peer.join().unwrap().unwrap();
+    fs::remove_dir_all(root).unwrap();
+    assert!(
+        recovered,
+        "Rescan did not recover the initially failed workspace"
+    );
 }
