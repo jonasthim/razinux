@@ -38,17 +38,22 @@ integration, review and final checks. Both workers read the spec before editing.
 --subsystem-match=input --sysname-match=eventN CANONICAL_EVENT_SYSPATH`.
 No environment override is added to the elevated public helper.
 
-- [ ] Add failing source-policy/selection and inert package-hook tests for the
+- [x] Add failing source-policy/selection and inert package-hook tests for the
   listed matching, malformed, missing, changed-target and lifecycle cases.
-- [ ] Run affected tests and retain the expected failures.
-- [ ] Implement the rule, validated Rust event discovery/revalidation and exact
+- [x] Run affected tests and retain the expected failures.
+- [x] Implement the rule, validated Rust event discovery/revalidation and exact
   activation; implement equivalent final-removal shell selection.
-- [ ] Run focused tests and `udevadm verify packaging/70-razinux.rules`; fix failures.
-- [ ] Root reviews the combined diff; obtain one fresh whole-capability review,
+- [x] Run focused tests and `udevadm verify packaging/70-razinux.rules`; fix failures.
+- [x] Root reviews the combined diff; obtain one fresh whole-capability review,
   resolve concrete findings in one correction wave.
-- [ ] Run fmt, strict workspace Clippy and workspace tests; stage/package checks
+- [x] Run fmt, strict workspace Clippy and workspace tests; stage/package checks
   as appropriate. Reuse unchanged completed reference and GUI evidence.
 - [ ] Update device-access/install/progress docs with implemented behavior and
   explicit unmeasured seat ACL limits. Commit, fast-forward main, push and check CI.
 
 Actual live-seat acceptance remains open rather than being replaced by fixtures.
+
+Local acceptance: 743 passed, 0 failed, 1 ignored across 120 groups; fmt, strict
+workspace Clippy and workspace build pass. Fresh combined review: no Critical or
+Important findings; the one Minor packaging-description omission was corrected.
+Rule verification passed without device activation. Exact-source CI is pending.

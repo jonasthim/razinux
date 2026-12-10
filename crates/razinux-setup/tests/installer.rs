@@ -277,43 +277,234 @@ fn package_configure_installs_access_and_propagates_failures() {
     assert_eq!(fs::read_to_string(log).unwrap(), "install-access\n");
 }
 
-// Removal must recalculate seat ACLs, rather than only deleting a policy file.
+// Hooks run only rewritten private sysfs roots and inert activation commands.
+struct RemovalFixture {
+    temp: Temp,
+}
+impl RemovalFixture {
+    fn new() -> Self {
+        let temp = Temp::new();
+        for path in ["bin", "sys/class/input", "sys/devices/virtual/input", "usb"] {
+            fs::create_dir_all(temp.0.join(path)).unwrap();
+        }
+        for command in ["udevadm", "razinux-setup"] {
+            executable_fixture(
+                &temp.0.join("bin").join(command),
+                format!("#!/bin/sh\nprintf '%s\\n' \"{command}:$*\" >> \"$FIXTURE_LOG\"\ncase \"$*\" in *--subsystem-match=input*) exit \"${{FIXTURE_INPUT_EXIT:-0}}\";; esac\n").as_bytes(),
+                0o700,
+            );
+        }
+        // Metadata tools delegate only fixture paths; a missing rewrite fails closed.
+        for tool in ["readlink", "stat", "od", "head"] {
+            executable_fixture(
+                &temp.0.join("bin").join(tool),
+                format!("#!/bin/sh\nfor arg do case \"$arg\" in /sys/*) exit 99;; esac; done\nexec /usr/bin/{tool} \"$@\"\n").as_bytes(),
+                0o700,
+            );
+        }
+        Self { temp }
+    }
+    fn event(&self, name: &str, input: &str, vendor: Option<&str>) -> PathBuf {
+        use std::os::unix::fs::symlink;
+        let parent = self.temp.0.join("sys/devices/virtual/input").join(input);
+        fs::create_dir_all(parent.join("id")).unwrap();
+        if let Some(vendor) = vendor {
+            fs::write(parent.join("id/vendor"), vendor).unwrap();
+        }
+        let event = parent.join(name);
+        fs::create_dir(&event).unwrap();
+        symlink("..", event.join("device")).unwrap();
+        symlink(&event, self.temp.0.join("sys/class/input").join(name)).unwrap();
+        event
+    }
+    fn run(&self, format: &str, phase: &str, input_exit: &str) -> std::process::Output {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packaging");
+        let source = if format == "debian" {
+            root.join("debian/postrm")
+        } else {
+            root.join("arch/razinux.install")
+        };
+        let mut text = fs::read_to_string(source)
+            .unwrap()
+            .replace(
+                "/sys/class/input",
+                self.temp.0.join("sys/class/input").to_str().unwrap(),
+            )
+            .replace(
+                "/sys/devices",
+                self.temp.0.join("sys/devices").to_str().unwrap(),
+            )
+            .replace(
+                "/sys/bus/usb/devices",
+                self.temp.0.join("usb").to_str().unwrap(),
+            )
+            .replace(
+                "/usr/bin/udevadm",
+                self.temp.0.join("bin/udevadm").to_str().unwrap(),
+            )
+            .replace(
+                "/usr/bin/razinux-setup",
+                self.temp.0.join("bin/razinux-setup").to_str().unwrap(),
+            );
+        if format == "arch" {
+            text.push_str(if phase == "upgrade" {
+                "\npost_upgrade\n"
+            } else {
+                "\npost_remove\n"
+            });
+        }
+        Command::new("/bin/sh")
+            .args(["-c", &text, "private-removal", phase])
+            .env_clear()
+            .env("PATH", self.temp.0.join("bin"))
+            .env("FIXTURE_LOG", self.temp.0.join("calls"))
+            .env("FIXTURE_INPUT_EXIT", input_exit)
+            .output()
+            .unwrap()
+    }
+    fn calls(&self) -> String {
+        fs::read_to_string(self.temp.0.join("calls")).unwrap_or_default()
+    }
+}
+
 #[test]
-fn package_remove_refreshes_only_razer_hid_access() {
-    let t = Temp::new();
-    let helper = t.0.join("udevadm");
-    let log = t.0.join("calls");
-    executable_fixture(
-        &helper,
-        format!(
-            "#!/bin/sh\nprintf '%s\\n' \\\"$*\\\" >> '{}'\n",
-            log.display()
-        )
-        .replace("\\\"", "\"")
-        .as_bytes(),
-        0o755,
-    );
-    let hook = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packaging/debian/postrm");
-    let result = Command::new("/bin/sh")
-        .arg(hook)
-        .arg("remove")
-        .env_clear()
-        .env("PATH", &t.0)
-        .output()
-        .unwrap();
-    assert!(
-        result.status.success(),
-        "package remove failed: {}",
-        String::from_utf8_lossy(&result.stderr)
-    );
-    let calls = fs::read_to_string(log).unwrap();
-    let lines: Vec<_> = calls.lines().collect();
-    assert_eq!(lines.first(), Some(&"control --reload"));
-    assert_eq!(lines.last(), Some(&"settle --timeout=10"));
-    for line in &lines[1..lines.len() - 1] {
-        assert!(line.starts_with(
-            "trigger --action=change --subsystem-match=hidraw --parent-match=/sys/bus/usb/devices/"
-        ));
+fn final_removal_refreshes_only_observed_razer_events_and_preserves_hidraw_settle() {
+    for format in ["debian", "arch"] {
+        let f = RemovalFixture::new();
+        let event = f.event("event9", "input7", Some("1532\n"));
+        f.event("event10", "input8", Some("046d\n"));
+        f.event("mouse0", "input9", None);
+        for (name, vendor) in [("razer", "1532"), ("other", "046d")] {
+            fs::create_dir(f.temp.0.join("usb").join(name)).unwrap();
+            fs::write(
+                f.temp.0.join("usb").join(name).join("idVendor"),
+                format!("{vendor}\n"),
+            )
+            .unwrap();
+        }
+        let out = f.run(format, "remove", "0");
+        assert!(
+            out.status.success(),
+            "{format}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        assert_eq!(
+            f.calls(),
+            format!(
+                "udevadm:control --reload\nudevadm:trigger --action=change --subsystem-match=hidraw --parent-match={}/usb/razer\nudevadm:trigger --action=change --subsystem-match=input --sysname-match=event9 {}\nudevadm:settle --timeout=10\n",
+                f.temp.0.display(),
+                event.display()
+            )
+        );
+    }
+}
+
+#[test]
+fn removal_metadata_errors_do_not_become_successful_empty_catalogues() {
+    use std::os::unix::fs::symlink;
+    for format in ["debian", "arch"] {
+        for bad in [
+            "missing-vendor",
+            "malformed-vendor",
+            "extra-vendor-line",
+            "bad-event",
+            "bad-parent",
+            "missing-parent",
+            "non-event-target",
+            "disappeared",
+        ] {
+            let f = RemovalFixture::new();
+            let name = if bad == "bad-event" {
+                "eventbad"
+            } else {
+                "event9"
+            };
+            let input = if bad == "bad-parent" {
+                "inputbad"
+            } else {
+                "input7"
+            };
+            let vendor = match bad {
+                "missing-vendor" => None,
+                "malformed-vendor" => Some("153z\n"),
+                "extra-vendor-line" => Some("1532\n\n"),
+                _ => Some("1532\n"),
+            };
+            let event = f.event(name, input, vendor);
+            if bad == "missing-parent" {
+                fs::remove_file(event.join("device")).unwrap();
+            }
+            if bad == "non-event-target" {
+                fs::remove_file(f.temp.0.join("sys/class/input/event9")).unwrap();
+                let other = event.parent().unwrap().join("mouse0");
+                fs::create_dir(&other).unwrap();
+                symlink(other, f.temp.0.join("sys/class/input/event9")).unwrap();
+            }
+            if bad == "disappeared" {
+                fs::remove_dir_all(&event).unwrap();
+            }
+            let out = f.run(format, "remove", "0");
+            assert!(
+                !out.status.success(),
+                "{format} accepted {bad}: {}",
+                f.calls()
+            );
+            assert!(
+                !f.calls().contains("--subsystem-match=input"),
+                "{format} {bad}"
+            );
+            assert!(!f.calls().contains("settle"), "{format} {bad}");
+        }
+    }
+}
+
+#[test]
+fn removal_revalidates_class_target_before_event_activation() {
+    for format in ["debian", "arch"] {
+        for change in ["substitute", "disappear", "replace-in-place"] {
+            let f = RemovalFixture::new();
+            f.event("event9", "input7", Some("1532\n"));
+            let replacement = f.event("event10", "input8", Some("046d\n"));
+            let entry = f.temp.0.join("sys/class/input/event9");
+            fs::remove_file(f.temp.0.join("bin/readlink")).unwrap();
+            let action = if change == "disappear" {
+                format!("/usr/bin/rm -- '{}'", entry.display())
+            } else if change == "replace-in-place" {
+                let same = f.temp.0.join("sys/devices/virtual/input/input7/event9");
+                format!(
+                    "/usr/bin/mv -- '{}' '{}.old'; /usr/bin/mkdir -- '{}'; /usr/bin/ln -s .. '{}'",
+                    same.display(),
+                    same.display(),
+                    same.display(),
+                    same.join("device").display()
+                )
+            } else {
+                format!(
+                    "/usr/bin/ln -sfn -- '{}' '{}'",
+                    replacement.display(),
+                    entry.display()
+                )
+            };
+            executable_fixture(&f.temp.0.join("bin/readlink"), format!("#!/bin/sh\ncase \"$*\" in *'{}') n=0; [ ! -f '{}' ] || read -r n < '{}'; n=$((n+1)); printf '%s\\n' \"$n\" > '{}'; if [ \"$n\" = 2 ]; then {}; fi;; esac\nexec /usr/bin/readlink \"$@\"\n", entry.display(), f.temp.0.join("reads").display(), f.temp.0.join("reads").display(), f.temp.0.join("reads").display(), action).as_bytes(), 0o700);
+            let out = f.run(format, "remove", "0");
+            assert!(!out.status.success(), "{format} accepted changed source");
+            assert!(!f.calls().contains("--subsystem-match=input"));
+        }
+    }
+}
+
+#[test]
+fn event_refresh_failure_propagates_and_upgrade_does_not_remove_access() {
+    for format in ["debian", "arch"] {
+        let f = RemovalFixture::new();
+        f.event("event9", "input7", Some("1532\n"));
+        let upgrade = f.run(format, "upgrade", "0");
+        assert!(upgrade.status.success());
+        assert!(!f.calls().contains("udevadm:"));
+        fs::write(f.temp.0.join("calls"), "").unwrap();
+        let failed = f.run(format, "remove", "17");
+        assert_eq!(failed.status.code(), Some(17), "{format}");
+        assert!(!f.calls().contains("settle"));
     }
 }
 

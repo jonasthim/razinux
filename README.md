@@ -143,8 +143,14 @@ with explicit consent, truthful admission/progress, Stop/Cancel and draft rollba
 731 workspace tests, four native GUI checks, strict Clippy, formatting and the
 build pass after independent review and one correction pass.
 [Exact-source CI](https://github.com/jonasthim/razinux/actions/runs/48550959250) also passes packaging and installer checks.
-These changes are not in the alpha.10 downloads. Multi-source capture,
-installer-managed input access, system playback and physical controls remain open.
+Current source also stages active-seat input-event access for reported Razer
+vendor `1532` through the same native, portable and AppImage setup. Activation and
+native-package removal target exact observed event nodes; administrator overrides
+are preserved. [Access scope and unverified live-seat behavior](docs/device-access.md)
+
+These changes are being prepared for alpha.11 and are not in alpha.10 downloads.
+Multi-source capture, live-seat access acceptance, system playback and physical
+controls remain open.
 
 Saved macros retain [explicit key identities](docs/research/macro-key-identity.md)
 and [integer microseconds](docs/research/macro-timing.md), with exact decimal

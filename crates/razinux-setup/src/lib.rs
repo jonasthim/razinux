@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 //! Installer-only device-access integration. No device opens or protocol reports.
 mod authentication;
+mod input_access;
 pub use authentication::request_access;
 use nix::{
     errno::Errno,
@@ -303,6 +304,11 @@ fn refresh_access() -> io::Result<()> {
             selector,
         ])?;
     }
+    input_access::refresh(
+        Path::new("/sys/class/input"),
+        Path::new("/sys/devices"),
+        &mut run,
+    )?;
     run(&["settle".into(), "--timeout=10".into()])
 }
 #[cfg(test)]

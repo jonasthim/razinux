@@ -1,3 +1,6 @@
 # Allow the active local seat user to access USB Razer HID interfaces.
 # Applied before systemd's seat-late uaccess rule; no world-writable device nodes.
 SUBSYSTEM=="hidraw", SUBSYSTEMS=="usb", ATTRS{idVendor}=="1532", TAG+="uaccess"
+
+# Input events use the kernel-reported input vendor across transports.
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{id/vendor}=="1532", TAG+="uaccess"

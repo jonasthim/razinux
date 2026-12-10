@@ -89,3 +89,30 @@ fn staging_refuses_a_world_writable_root() {
     assert!(stage_access(&t.0).is_err());
     assert!(!t.0.join("usr").exists());
 }
+
+#[test]
+fn staged_rule_covers_reported_razer_input_events_without_global_or_uinput_access() {
+    let t = Temp::new();
+    stage_access(&t.0).unwrap();
+    let contents = fs::read_to_string(t.rule()).unwrap();
+    assert!(contents.lines().any(|line| line == "SUBSYSTEM==\"input\", KERNEL==\"event*\", ATTRS{id/vendor}==\"1532\", TAG+=\"uaccess\""));
+    assert_eq!(
+        contents
+            .lines()
+            .filter(|line| line.starts_with("SUBSYSTEM=="))
+            .count(),
+        2
+    );
+    for broad in ["uinput", "MODE=", "GROUP=", "id/bustype"] {
+        assert!(!contents.contains(broad), "unexpected {broad}");
+    }
+}
+#[test]
+fn old_hidraw_only_manual_payload_is_preserved_as_a_conflict_not_migrated() {
+    let t = Temp::new();
+    fs::create_dir_all(t.rule().parent().unwrap()).unwrap();
+    let old = "# Allow the active local seat user to access USB Razer HID interfaces.\n# Applied before systemd's seat-late uaccess rule; no world-writable device nodes.\nSUBSYSTEM==\"hidraw\", SUBSYSTEMS==\"usb\", ATTRS{idVendor}==\"1532\", TAG+=\"uaccess\"\n";
+    fs::write(t.rule(), old).unwrap();
+    assert!(stage_access(&t.0).is_err());
+    assert_eq!(fs::read_to_string(t.rule()).unwrap(), old);
+}

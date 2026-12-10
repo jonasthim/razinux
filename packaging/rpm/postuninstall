@@ -1,9 +1,56 @@
 # RPM passes a nonzero remaining package count when retiring an old upgrade.
 [ "${1:-}" = 0 ] || exit 0
 if [ ! -S /run/udev/control ]; then
-    printf '%s\n' 'Razinux: USB access refresh deferred until a live desktop session.' >&2
+    printf '%s\n' 'Razinux: device access refresh deferred until a live desktop session.' >&2
     exit 0
 fi
+# Final removal cannot rely on razinux-setup still being installed.
+# Only observed input-parent vendor 1532 events are refreshed; races fail closed.
+razinux_read_input_vendor() {
+    input_vendor=$(LC_ALL=C head -c 6 -- "$1") || return
+    case "$input_vendor" in ???? ) ;; *) return 1 ;; esac
+    case "$input_vendor" in *[!0123456789abcdefABCDEF]*) return 1 ;; esac
+    vendor_bytes=$(LC_ALL=C od -An -N 7 -tx1 -- "$1") || return
+    vendor_line=$(printf '%s\n' "$input_vendor" | LC_ALL=C od -An -tx1) || return
+    vendor_plain=$(printf '%s' "$input_vendor" | LC_ALL=C od -An -tx1) || return
+    [ "$vendor_bytes" = "$vendor_line" ] || [ "$vendor_bytes" = "$vendor_plain" ] || return 1
+}
+razinux_refresh_input_events() {
+    [ -d /sys/class/input ] || return 1
+    for source in /sys/class/input/event*; do
+        [ "$source" != '/sys/class/input/event*' ] || continue
+        event=${source##*/}
+        event_number=${event#event}
+        case "$event_number" in ''|*[!0-9]*) return 1 ;; esac
+        [ -L "$source" ] || return 1
+        canonical=$(readlink -e -- "$source") || return
+        [ "${canonical##*/}" = "$event" ] || return 1
+        parent=${canonical%/*}
+        case "$parent" in /sys/devices/*) ;; *) return 1 ;; esac
+        input=${parent##*/}
+        case "$input" in input*) ;; *) return 1 ;; esac
+        input_number=${input#input}
+        case "$input_number" in ''|*[!0-9]*) return 1 ;; esac
+        input_container=${parent%/*}
+        [ "${input_container##*/}" = input ] || return 1
+        [ -d "$canonical" ] && [ -d "$parent" ] && [ -L "$source/device" ] || return 1
+        device_parent=$(readlink -e -- "$source/device") || return
+        [ "$device_parent" = "$parent" ] || return 1
+        observed=$(stat -c '%d:%i' -- "$source" "$canonical" "$parent") || return
+        razinux_read_input_vendor "$parent/id/vendor" || return
+        [ "$input_vendor" = 1532 ] || continue
+        # Keep the canonical argument and exact event sysname from this observation.
+        current=$(readlink -e -- "$source") || return
+        [ "$current" = "$canonical" ] || return 1
+        current_parent=$(readlink -e -- "$source/device") || return
+        [ "$current_parent" = "$parent" ] || return 1
+        current_observed=$(stat -c '%d:%i' -- "$source" "$canonical" "$parent") || return
+        [ "$current_observed" = "$observed" ] || return 1
+        razinux_read_input_vendor "$parent/id/vendor" || return
+        [ "$input_vendor" = 1532 ] || return 1
+        /usr/bin/udevadm trigger --action=change --subsystem-match=input --sysname-match="$event" "$canonical" || return
+    done
+}
 refresh_access() {
     /usr/bin/udevadm control --reload || return
     for device in /sys/bus/usb/devices/*; do
@@ -12,8 +59,9 @@ refresh_access() {
         [ "$vendor" = 1532 ] || continue
         /usr/bin/udevadm trigger --action=change --subsystem-match=hidraw --parent-match="$device" || return
     done
+    razinux_refresh_input_events || return
     /usr/bin/udevadm settle --timeout=10
 }
 if ! refresh_access; then
-    printf '%s\n' 'Razinux: USB access refresh failed after removal.' >&2
+    printf '%s\n' 'Razinux: device access refresh failed after removal.' >&2
 fi

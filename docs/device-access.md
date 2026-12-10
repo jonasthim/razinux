@@ -23,7 +23,7 @@ and `--appimage-extract-and-run` when FUSE mounting is unavailable. Installer
 cancellation/success/retry checks passed in disposable Ubuntu; real desktop
 polkit-agent and live udev activation remain separate acceptance work.
 
-Razinux is still in development. The [alpha.9 prerelease](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.9) includes Debian, Arch and RPM packages with installer-managed access. The rule included in `packaging/70-razinux.rules` applies to every USB Razer HID product with USB parent vendor ID `1532`; it has no model or product-ID allowlist. It gives the active local desktop user access through the system seat manager. It does not require the GUI or user-session service to run as root.
+Razinux is still in development. The [alpha.10 prerelease](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.10) includes Debian, Arch and RPM packages with installer-managed access. The rule included in `packaging/70-razinux.rules` applies to every USB Razer HID product with USB parent vendor ID `1532`; it has no model or product-ID allowlist. It gives the active local desktop user access through the system seat manager. It does not require the GUI or user-session service to run as root.
 
 Applications can benefit from permissions installed by other software. For example, on the development workstation, Solaar already supplies a Logitech access rule, so Logilux needs no additional manual rule there. That existing Logitech rule does not grant Razer access. This is an operating-system permission difference, not a Razer-only application requirement.
 
@@ -38,12 +38,25 @@ cargo run -p razinux -- hid-devices
 
 Discovery, permission to open an interface and implemented feature support are separate checks. Giving an application access to a device does not implement its protocol.
 
-Current source after alpha.9 also offers `cargo run -p razinux -- input-sources`
-and `input-sources --json` for Linux input metadata. The
-[source diagnostic](research/linux-input-sources.md) reads no event stream and
-does not check effective read access. The packaged USB hidraw rule does not
-provide keyboard/mouse event-stream access. GUI source consent, input access
-setup and recording admission remain unfinished; this command installs no policy.
+Published alpha.10 also offers `razinux input-sources [--json]` for Linux input
+metadata and `razinux recording-sources` for a consented recording selection.
+The [metadata diagnostic](research/linux-input-sources.md) reads no event stream
+and does not check effective read access. Recording opens only the selected
+source after consent and admission checks.
+
+Unreleased source connects recording to the native GUI and extends the same
+installer policy with `uaccess` for `/dev/input/event*` nodes whose input parent
+reports vendor `1532`. This event rule has no model or transport allowlist. It
+does not grant access to unrelated input devices or `/dev/uinput`. Installer
+activation and native-package final removal refresh only observed matching
+event nodes, alongside the existing USB hidraw targets. Every format stages the
+same policy bytes through its existing setup path.
+
+This policy extension is not in alpha.10 downloads. Four current Naga Pro USB
+event parents were observed with the matching vendor field; other transports
+and actual active/inactive-seat ACL changes remain unverified. A valid installed
+rule, effective access, recording support and device compatibility are separate
+facts. See the [implementation scope](superpowers/specs/2026-12-10-input-access-design.md).
 
 ## Access by transport
 
@@ -51,34 +64,38 @@ setup and recording admission remain unfinished; this command installs no policy
 | --- | --- | --- |
 | USB HID, including USB receivers | Active local desktop user; packaged Razer vendor rule when the OS needs it | General USB/HID discovery; the existing rule covers all Razer USB HID product IDs |
 | Bluetooth HID | Bluetooth pairing and the corresponding OS HID access policy | Razer-vendor HID metadata can be listed when the OS reports it; Bluetooth permission/control integration remains to be implemented |
+| Input events for recording | Current-source active-seat rule matches input parent vendor `1532` | Narrowly scoped installer activation; live seat ACL acceptance and other transports remain unverified |
 | Other USB control interfaces | Backend-specific access for the actual interface | Remains part of the full device/backend implementation |
 | Audio, microphone and video interfaces | Existing desktop audio/video APIs and their OS permissions | Host processing and family-specific controls remain tracked in the compatibility ledger |
 
 A USB-only hidraw rule cannot serve as a universal permission policy for every transport. Each backend must use the OS interface appropriate to that device, while the app remains unprivileged.
 
-## Repair a USB HID permission failure during development
+## Repair a permission failure during development
 
-Use this fallback only if opening the device actually fails with a permission error and an appropriate system access policy is missing. Existing installations with working access do not need to repeat it. Inspect an existing rule before replacing it.
-
-From the repository root:
+Use the installer setup operation when opening a selected interface fails with
+a permission error and an appropriate policy is missing:
 
 ```sh
-sudo install -m 0644 packaging/70-razinux.rules /etc/udev/rules.d/70-razinux.rules
-sudo udevadm control --reload
-for device in /sys/bus/usb/devices/*; do
-  [ -r "$device/idVendor" ] || continue
-  read -r vendor < "$device/idVendor" || continue
-  [ "$vendor" = 1532 ] || continue
-  sudo udevadm trigger --action=change --subsystem-match=hidraw --parent-match="$device"
-done
-sudo udevadm settle
+cargo run -p razinux-setup -- request-access
 ```
 
-The installer matches the USB parent attribute directly; it does not depend on USB properties being copied onto hidraw events. It preserves conflicting rules and masks in `/etc`, `/run`, `/usr/local/lib` and `/usr/lib`.
+This requests administrator authentication for the fixed access-policy operation.
+The application and resident service remain ordinary-user processes. The helper
+preserves conflicting rules and masks in `/etc`, `/run`, `/usr/local/lib` and
+`/usr/lib`; it does not overwrite an administrator's file. An older manually
+installed rule may therefore require administrator review before the current
+payload can be installed. No automatic rule migration is provided before 1.0.
 
-These are administrator repair commands, not commands run by the application. The rule must sort before the system seat-late access rule. Its `uaccess` policy requires an active graphical session managed by logind; headless access needs a separate installation policy. Do not solve an access error by launching the app as root or making all device nodes world-writable.
+The rule must sort before the system seat-late access rule. Its `uaccess` policy
+requires an active graphical session managed by logind; headless access needs a
+separate installation policy. Do not solve an access error by launching the app
+as root or making all device nodes world-writable.
 
-Removing the installed rule also requires reloading udev and refreshing the affected devices' seat access. Deleting a rule file alone does not immediately revoke an existing device ACL.
+Native package removal reloads udev and refreshes matching devices' seat access.
+Deleting a rule file alone does not immediately revoke an existing device ACL,
+and another installed policy may continue granting access. The portable
+installer has no automatic policy-removal command. Real desktop polkit, live
+udev/logind activation and inactive-seat revocation remain acceptance work.
 
 ## Model-specific development diagnostics
 

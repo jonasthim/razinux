@@ -54,8 +54,19 @@ candidate artifacts. The initial Rust1.95 Clippy failure is retained; its
 equivalent expiry-condition correction passed the replacement run.
 [Behavior and evidence boundaries](research/native-gui-recording.md)
 
-These changes are not in alpha.10. Multi-source capture, event-access setup,
-system playback, physical controls and full Synapse parity remain open.
+These changes are not in alpha.10. Current source now also stages the scoped
+Razer input-event access rule through each existing installer. Rust activation
+and native-package final removal refresh exact observed matching event nodes;
+conflicting administrator policy remains untouched. Private metadata/command
+fixtures cover selection and lifecycle behavior. Actual active/inactive-seat
+ACL changes remain unverified. [Device-access scope](device-access.md)
+
+The combined alpha.11 source passes 743 workspace tests, formatting, strict
+Clippy and the build after a fresh review with no blocking findings. Package CI
+and publication remain pending. Alpha.11 is being prepared around GUI recording
+and installer access. Multi-source
+capture, live-seat acceptance, system playback, physical controls and full
+Synapse parity remain open.
 
 Playback research found a concrete [output boundary](research/linux-output-bounds.md):
 a minimal C-only six-axis device split 256 samples into 19 kernel reports; tested

@@ -1,10 +1,10 @@
 # Installer integration
 
-Razinux is in development. There is no verified 1.0. [Alpha.10](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.10) publishes portable, Debian, Arch, RPM and AppImage artifacts, a pinned binary AUR recipe, complete runtime source/relink materials, notes and checksums. All ten public assets match the accepted CI candidate and preview. It adds selected-source CLI input recording with private schema5; physical controls remain unconnected and `--demo` exposes labelled sample workflows. Target desktop polkit/FUSE/live udev acceptance remains separate.
+Razinux is in development. There is no verified 1.0. [Alpha.10](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.10) publishes portable, Debian, Arch, RPM and AppImage artifacts, a pinned binary AUR recipe, complete runtime source/relink materials, notes and checksums. All ten public assets match the accepted CI candidate and preview. It adds selected-source CLI input recording with private schema 5; physical controls remain unconnected and `--demo` exposes labelled sample workflows. Target desktop polkit/FUSE/live udev acceptance remains separate.
 
-The native package owns `/usr/bin/razinux-setup`, installs `70-razinux.rules` under `/usr/lib/udev/rules.d`, and runs `razinux-setup install-access` during configuration and upgrades. That fixed Rust helper reuses the packaged rule, reloads udev, triggers hidraw children of Razer USB parents, and waits up to ten seconds for events. It reports refresh failures and retries even when the file is already installed. Removal hooks refresh access after removing the packaged policy. GUI and user-session service never run as root.
+The native package owns `/usr/bin/razinux-setup`, installs `70-razinux.rules` under `/usr/lib/udev/rules.d`, and runs `razinux-setup install-access` during configuration and upgrades. That fixed Rust helper reuses the packaged rule, reloads udev, triggers hidraw children of Razer USB parents and, in current source, exact input-event nodes with input parent vendor `1532`, and waits up to ten seconds for events. It reports refresh failures and retries even when the file is already installed. Removal hooks refresh access after removing the packaged policy. GUI and user-session service never run as root.
 
-The independently written rule covers all Razer USB HID product IDs by matching `idVendor=1532` on the USB parent. It does not depend on USB event properties being copied to hidraw. It grants the active seat user access; it does not make devices world-writable. Bluetooth and other transports still require their separate backend integration.
+The independently written rule covers all Razer USB HID product IDs by matching `idVendor=1532` on the USB parent. It does not depend on USB event properties being copied to hidraw. It grants the active seat user access; it does not make devices world-writable. Current source also matches input-event parent `id/vendor=1532` without a transport restriction for selected-source recording. This extension is unreleased; alpha.10 contains only the USB hidraw rule. No global input or uinput grant is added. Live active/inactive-seat ACL behavior remains unverified, and Bluetooth/control integration still needs separate validation.
 
 The helper preserves different rules and masks at every udev priority location (`/etc`, `/run`, `/usr/local/lib`, `/usr/lib`), refuses symlink traversal and unsafe ownership/modes, and atomically creates new policy without replacing concurrently created files.
 
@@ -89,7 +89,7 @@ the download filename retains the Cargo version. The package requires glibc 2.39
 and the Fedora desktop libraries, owns its private documentation/licence trees,
 and includes the access policy and fixed setup helper. Installation refreshes
 access through that helper. Final removal refreshes the remaining Razer HID
-children; retiring an old package during an upgrade skips removal activation.
+children and matching input-event nodes; retiring an old package during an upgrade skips removal activation.
 Offline/container environments explicitly defer activation when udev is absent.
 
 `rpm`0.30.2 is pinned as a distribution-only dependency for RPM headers, CPIO and

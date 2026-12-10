@@ -17,6 +17,13 @@ pass, including package and installer acceptance.
 [Native GUI recording](research/native-gui-recording.md) distinguishes these
 checks from the earlier kernel measurements and physical/vendor acceptance.
 
+Current source stages input-event `uaccess` for reported vendor `1532` in the same
+policy as USB hidraw. The Rust helper and native-package final-removal hooks
+refresh exact observed matching event nodes. Software fixture tests establish
+selection/lifecycle behavior; actual active/inactive-seat ACLs, other transports
+and device-specific recording behavior remain unverified. This change and GUI
+recording are being prepared for alpha.11; alpha.10 assets stay unchanged.
+
 Separate [relative motion/wheel measurements](research/linux-relative-motion.md)
 match both actual Rust capture paths to independent C, including six axes,
 wide reports, delayed SYN, real loss and removal. A
@@ -24,8 +31,9 @@ wide reports, delayed SYN, real loss and removal. A
 implemented:700 ordinary tests, four GUI checks and eight independently checked
 production guest cases pass after one review/correction pass. All19
 [exact-source CI steps](https://github.com/jonasthim/razinux/actions/runs/48523920628)
-pass. Global GUI capture, installer event access and system playback remain
-open; transport observations alone establish no vendor conformance.
+pass at that earlier recorder checkpoint; GUI capture and installer access are
+covered by the current-source entries above. System playback remains open, and
+transport observations alone establish no vendor conformance.
 
 The earlier [Stop milestone](research/resident-key-recording.md) added external
 completion, configurable Stop keys and all Linux EV_KEY codes. Those changes and
