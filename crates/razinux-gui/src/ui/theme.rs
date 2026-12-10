@@ -39,6 +39,17 @@ pub const CONTROL_HEIGHT: f32 = 32.;
 pub const GAP: f32 = 16.;
 
 pub const WINDOW_SIZE: [f32; 2] = [1280., 800.];
+/// Keep the fixed keyboard editor and its layer controls reachable.
+pub const WINDOW_MIN_SIZE: [f32; 2] = [
+    RAIL + SIDE_PANE + metrics::PAGE_PAD_X * 2. + keyboard::EDITOR_ART[0],
+    TITLE_BAR
+        + metrics::PAGE_PAD_Y * 2.
+        + mouse::HEADER_HEIGHT
+        + metrics::KEYBOARD_STAGE_HEIGHT
+        + GAP
+        + keyboard::LAYER_CARD_HEIGHT,
+];
+
 pub const ACCENT_CYAN_TINT: Color32 = Color32::from_rgb(17, 34, 37);
 pub const ACCENT_CYAN: Color32 = Color32::from_rgb(92, 225, 230);
 pub const ACCENT_AMBER: Color32 = Color32::from_rgb(255, 181, 71);
@@ -401,6 +412,8 @@ pub fn install(ctx: &eframe::egui::Context, accent: Accent) {
 
 /// Additional shell metrics transcribed from the exact HTML reference.
 pub mod shell {
+    pub const RESIZE_EDGE: f32 = 6.;
+    pub const RESIZE_CORNER: f32 = 16.;
     pub const ZERO: f32 = 0.;
     pub const TITLE_LEFT: f32 = 14.;
     pub const TITLE_RIGHT: f32 = 6.;

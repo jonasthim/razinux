@@ -3,6 +3,21 @@
 Razinux is working toward verified Synapse 4 parity in Rust. The
 [compatibility ledger](parity.md) tracks the full scope and evidence by feature.
 
+## Unreleased installed-desktop corrections
+
+The alpha.12 candidate includes guarded initial workspace retry, protected
+maintenance of known installer-owned rules and support for the observed native
+udev/input topology. The installed alpha.11 environment was repaired separately:
+old state and rule bytes were preserved, the matching resident was started and
+the user confirmed visible devices. That is a local observation, not acceptance
+of an alpha.12 download.
+
+A separate Handoff step1 correction adds native resizing to the frameless window.
+Default design size remains 1280 × 800; the smaller minimum is 1056 × 726, derived
+from the existing keyboard layout. Regression, private window-manager and release
+acceptance are recorded separately before publication. No new vendor behaviour,
+protocol/schema adapter or production dependency is introduced.
+
 ## Latest published release
 
 [0.1.0-alpha.11](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.11)

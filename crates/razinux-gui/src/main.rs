@@ -3,6 +3,7 @@
 use eframe::egui;
 use razinux_gui::{app::DesktopApp, ui::theme};
 use std::time::{Duration, Instant};
+mod window_chrome;
 struct Desktop {
     app: DesktopApp,
     started: Instant,
@@ -77,6 +78,7 @@ impl Desktop {
 }
 impl eframe::App for Desktop {
     fn raw_input_hook(&mut self, ctx: &egui::Context, input: &mut egui::RawInput) {
+        window_chrome::raw_input_hook(ctx, input);
         eframe::App::raw_input_hook(&mut self.app, ctx, input);
     }
     fn on_exit(&mut self, gl: Option<&eframe::glow::Context>) {
@@ -96,6 +98,7 @@ impl eframe::App for Desktop {
                 .send_viewport_cmd(egui::ViewportCommand::CancelClose);
         }
         self.app.show(ui);
+        window_chrome::finish_frame(ui.ctx());
         if self.resume_deferred_close() {
             ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
         }
@@ -111,6 +114,8 @@ fn native_options() -> eframe::NativeOptions {
     eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size(theme::WINDOW_SIZE)
+            .with_min_inner_size(theme::WINDOW_MIN_SIZE)
+            .with_resizable(true)
             .with_decorations(false),
         renderer: eframe::Renderer::Glow,
         clipboard_shortcuts: false,

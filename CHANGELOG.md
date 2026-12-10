@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Restore native edge/corner resizing of the custom desktop frame, with resize
+  cursors and a smaller layout-derived minimum. Keep title controls separate.
+- Let Rescan retry a failed initial workspace load after explicit resident
+  replacement, while protecting drafts and unconfirmed saves.
+- Archive exact historical installer-owned access rules without overwriting
+  backups or custom overrides. Accept the measured native udev control alias
+  and sound-input topology during scoped access activation/removal.
+
 Development continues toward full Synapse parity; native playback and physical
 controls remain open. See the compatibility ledger.
 
