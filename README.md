@@ -164,7 +164,8 @@ API hashes/sizes; the public AUR recipe fetched and verified the Arch package.
 [Release evidence](docs/releases.md#published-window-resizing-and-installed-session-recovery--010-alpha12)
 
 Fourteen private X11/Fluxbox checks exercise native resizing with the unchanged
-1280 × 800 default and a 1056 × 726 minimum. Wayland resizing remains unmeasured.
+1280 × 800 default and a requested 1056 × 726 minimum. The development GUI
+also grew and shrank on Weston Wayland via edge and corner drags.
 Local active-user access was observed for the eight current Razer HID nodes;
 physical GUI recording, inactive-seat ACLs, multi-source capture, system playback
 and physical controls remain unverified or unfinished. [Access scope](docs/device-access.md)

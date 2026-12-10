@@ -25,9 +25,13 @@ The public AUR recipe fetched and verified the Arch package in an empty
 credential-free cache; no AUR registry entry is published.
 [Release evidence](releases.md#published-window-resizing-and-installed-session-recovery--010-alpha12)
 
-Fourteen private X11/Fluxbox resize checks pass with normal cleanup. The default
-remains 1280 × 800 and the layout-derived minimum is 1056 × 726; Wayland resizing
-is unmeasured. Native GUI selected-source recording, consent, Stop/Cancel and
+Fourteen private X11/Fluxbox resize checks passed. In a separate Weston 15.0.1
+session the development GUI in demo mode grew and shrank by dragging the right edge and
+bottom-right corner. It advertised a 1056 × 726 minimum. Weston allowed a drag
+to 960 × 660, where Gear still scrolled, and a return to the 1280 × 800 default. These checks cover Weston
+and Fluxbox. KDE Wayland resize behaviour remains to be measured.
+
+Native GUI selected-source recording, consent, Stop/Cancel and
 transactional drafts remain available. Save remains explicit and Test remains
 demonstration playback.
 
