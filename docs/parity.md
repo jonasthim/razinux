@@ -9,6 +9,11 @@ packages the current key/timing and isolated capture foundations with private
 schema 4. Its package/public-download acceptance does not close the remaining
 global input, physical settings or DSP rows below.
 
+Separate [relative motion/wheel measurements](research/linux-relative-motion.md)
+match both actual Rust capture paths to independent C, including six axes,
+wide reports, delayed SYN, real loss and removal. Frame-preserving resident
+recording is planned; these transport observations do not close that gap.
+
 Current development extends the resident recorder with external/timed Stop,
 configurable Stop keys and all Linux EV_KEY codes. After one review/correction
 pass, 649 workspace tests, four GUI checks and six production guest cases pass;

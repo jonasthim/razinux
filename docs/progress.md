@@ -35,6 +35,14 @@ published. [Release evidence](releases.md#published-macro-data-and-capture-found
 
 ## Recent implementation and remaining work
 
+Separate [relative motion/wheel measurements](research/linux-relative-motion.md)
+matched244 samples and16 report timestamps through both actual Rust capture
+paths against independent C. Root checked2227 sealed files,502 Git blobs,
+281 current Rust/Cargo files, packed events/writer intervals, executed binaries,
+real loss/removal and normal cleanup. These measurements precede the planned
+frame-preserving recorder; current resident recording still rejects relative
+input. No native playback, compositor, physical or vendor equivalence is proved.
+
 Separate [Linux foreground discovery](research/linux-foreground.md) identifies
 the actual KDE backend schema and a successful normal-caller snapshot read.
 Only types/counts were retained. Tracking, identity mapping and profile switching
