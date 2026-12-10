@@ -287,6 +287,7 @@ impl RemovalFixture {
         for path in ["bin", "sys/class/input", "sys/devices/virtual/input", "usb"] {
             fs::create_dir_all(temp.0.join(path)).unwrap();
         }
+        std::os::unix::net::UnixListener::bind(temp.0.join("io.systemd.Udev")).unwrap();
         for command in ["udevadm", "razinux-setup"] {
             executable_fixture(
                 &temp.0.join("bin").join(command),
@@ -329,6 +330,7 @@ impl RemovalFixture {
         };
         let mut text = fs::read_to_string(source)
             .unwrap()
+            .replace("/run/udev/", &format!("{}/", self.temp.0.display()))
             .replace(
                 "/sys/class/input",
                 self.temp.0.join("sys/class/input").to_str().unwrap(),
@@ -367,6 +369,23 @@ impl RemovalFixture {
     }
     fn calls(&self) -> String {
         fs::read_to_string(self.temp.0.join("calls")).unwrap_or_default()
+    }
+}
+
+#[test]
+fn final_removal_defers_only_when_the_udev_endpoints_are_absent() {
+    for format in ["debian", "arch"] {
+        let f = RemovalFixture::new();
+        fs::remove_file(f.temp.0.join("io.systemd.Udev")).unwrap();
+        let offline = f.run(format, "remove", "0");
+        assert!(offline.status.success(), "{format}");
+        assert!(String::from_utf8_lossy(&offline.stderr).contains("deferred"));
+        assert!(f.calls().is_empty(), "{format}");
+
+        std::os::unix::fs::symlink("missing-socket", f.temp.0.join("control")).unwrap();
+        fs::write(f.temp.0.join("bin/udevadm"), "#!/bin/sh\nexit 17\n").unwrap();
+        let broken = f.run(format, "remove", "0");
+        assert_eq!(broken.status.code(), Some(17), "{format}");
     }
 }
 

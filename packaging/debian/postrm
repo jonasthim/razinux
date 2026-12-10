@@ -47,16 +47,19 @@ razinux_refresh_input_events() {
 }
 case "${1:-}" in
     remove|purge|disappear)
-        if command -v udevadm >/dev/null 2>&1; then
-            udevadm control --reload
-            for device in /sys/bus/usb/devices/*; do
-                [ -r "$device/idVendor" ] || continue
-                read -r vendor < "$device/idVendor" || continue
-                [ "$vendor" = 1532 ] || continue
-                udevadm trigger --action=change --subsystem-match=hidraw --parent-match="$device"
-            done
-            razinux_refresh_input_events
-            udevadm settle --timeout=10
+        if [ ! -e /run/udev/control ] && [ ! -L /run/udev/control ] &&
+           [ ! -e /run/udev/io.systemd.Udev ] && [ ! -L /run/udev/io.systemd.Udev ]; then
+            printf '%s\n' 'Razinux: device access refresh deferred until a live desktop session.' >&2
+            exit 0
         fi
+        udevadm control --reload
+        for device in /sys/bus/usb/devices/*; do
+            [ -r "$device/idVendor" ] || continue
+            read -r vendor < "$device/idVendor" || continue
+            [ "$vendor" = 1532 ] || continue
+            udevadm trigger --action=change --subsystem-match=hidraw --parent-match="$device"
+        done
+        razinux_refresh_input_events
+        udevadm settle --timeout=10
         ;;
 esac

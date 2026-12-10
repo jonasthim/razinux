@@ -50,6 +50,11 @@ post_upgrade() {
     /usr/bin/razinux-setup install-access
 }
 post_remove() {
+    if [ ! -e /run/udev/control ] && [ ! -L /run/udev/control ] &&
+       [ ! -e /run/udev/io.systemd.Udev ] && [ ! -L /run/udev/io.systemd.Udev ]; then
+        printf '%s\n' 'Razinux: device access refresh deferred until a live desktop session.' >&2
+        return 0
+    fi
     /usr/bin/udevadm control --reload || return
     for device in /sys/bus/usb/devices/*; do
         [ -r "$device/idVendor" ] || continue

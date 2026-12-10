@@ -39,10 +39,7 @@ impl Fixture {
             .join(hook);
         let text = fs::read_to_string(source)
             .unwrap()
-            .replace(
-                "/run/udev/control",
-                self.0.join("control").to_str().unwrap(),
-            )
+            .replace("/run/udev/", &format!("{}/", self.0.display()))
             .replace("/usr/bin/", &format!("{}/", self.0.join("bin").display()))
             .replace("/sys/bus/usb/devices", self.0.join("usb").to_str().unwrap())
             .replace(
@@ -93,6 +90,22 @@ fn absent_udev_defers_installation_and_final_removal_without_activation() {
         assert!(out.status.success());
         assert!(String::from_utf8_lossy(&out.stderr).contains("deferred"));
         assert!(f.calls().is_empty());
+    }
+}
+
+#[test]
+fn final_erase_attempts_varlink_only_or_broken_control_and_reports_errors() {
+    for broken_alias in [false, true] {
+        let f = Fixture::new();
+        if broken_alias {
+            std::os::unix::fs::symlink("missing-socket", f.0.join("control")).unwrap();
+        } else {
+            UnixListener::bind(f.0.join("io.systemd.Udev")).unwrap();
+        }
+        let out = f.run("postuninstall", "0", "7");
+        assert!(out.status.success());
+        assert_eq!(f.calls(), "udevadm:control --reload\n");
+        assert!(String::from_utf8_lossy(&out.stderr).contains("refresh failed"));
     }
 }
 

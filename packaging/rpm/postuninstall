@@ -1,6 +1,7 @@
 # RPM passes a nonzero remaining package count when retiring an old upgrade.
 [ "${1:-}" = 0 ] || exit 0
-if [ ! -S /run/udev/control ]; then
+if [ ! -e /run/udev/control ] && [ ! -L /run/udev/control ] &&
+   [ ! -e /run/udev/io.systemd.Udev ] && [ ! -L /run/udev/io.systemd.Udev ]; then
     printf '%s\n' 'Razinux: device access refresh deferred until a live desktop session.' >&2
     exit 0
 fi
