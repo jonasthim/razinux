@@ -65,7 +65,7 @@ impl Source for Selected {
             &self.pool,
             &generation,
             self.metadata.selection,
-            Duration::from_secs(1),
+            razinux_service::recording::ADMISSION_TIMEOUT,
             cancel,
         )?)))
     }

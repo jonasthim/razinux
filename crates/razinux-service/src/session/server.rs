@@ -202,8 +202,8 @@ fn serve(
     let workspace_directory = workspace.as_ref().and_then(|w| w.identity());
     let mut transfers = super::workspace::Session::new(workspace);
     while !stop.stopped.load(Ordering::Acquire) {
-        let request = match read_message::<Request>(&mut Deadline::new(&mut stream, FRAME_TIMEOUT))
-        {
+        let until = recording.frame_deadline(Instant::now() + FRAME_TIMEOUT);
+        let request = match read_message::<Request>(&mut Deadline::until(&mut stream, until)) {
             Ok(Some(r)) => r,
             _ => return,
         };
@@ -244,8 +244,9 @@ fn serve(
                 operation => transfers.handle(operation, now),
             }
         };
+        let until = recording.frame_deadline(Instant::now() + FRAME_TIMEOUT);
         let result = write_message(
-            &mut Deadline::new(&mut stream, FRAME_TIMEOUT),
+            &mut Deadline::until(&mut stream, until),
             &Response {
                 version: VERSION,
                 request_id: request.request_id,

@@ -9,12 +9,6 @@ pub(super) struct Deadline<'a> {
     until: Instant,
 }
 impl<'a> Deadline<'a> {
-    pub fn new(stream: &'a mut UnixStream, budget: Duration) -> Self {
-        Self {
-            stream,
-            until: Instant::now() + budget,
-        }
-    }
     pub fn until(stream: &'a mut UnixStream, until: Instant) -> Self {
         Self { stream, until }
     }
@@ -52,7 +46,7 @@ mod tests {
         let (mut writer, _reader) = UnixStream::pair().unwrap();
         setsockopt(&writer, sockopt::SndBuf, &512).unwrap();
         let start = Instant::now();
-        let error = Deadline::new(&mut writer, Duration::from_millis(40))
+        let error = Deadline::until(&mut writer, Instant::now() + Duration::from_millis(40))
             .write_all(&vec![0; 65536])
             .unwrap_err();
         assert_eq!(error.kind(), io::ErrorKind::TimedOut);

@@ -64,10 +64,17 @@ impl Client {
             _ => self.reject("Invalid recording status"),
         }
     }
-    pub fn recording_steps(&mut self, recording: ProfileId) -> io::Result<Vec<MacroStep>> {
+    pub fn recording_steps(&mut self, completed: &RecordingStatus) -> io::Result<Vec<MacroStep>> {
+        if completed.phase != RecordingPhase::Completed
+            || completed.id.is_nil()
+            || completed.steps as usize > MAX_STEPS
+        {
+            return self.reject("A validated completed recording status is required");
+        }
+        let recording = completed.id;
         let until = Instant::now() + Duration::from_secs(15);
         let mut result = Vec::new();
-        let mut expected_total = None;
+        let expected_total = completed.steps;
         loop {
             let offset = result.len() as u32;
             let (total, steps) = match self
@@ -83,7 +90,7 @@ impl Client {
                     && !id.is_nil()
                     && total as usize <= MAX_STEPS
                     && steps.len() <= STEP_PAGE
-                    && expected_total.is_none_or(|t| t == total)
+                    && expected_total == total
                     && steps.len()
                         == (total as usize).saturating_sub(result.len()).min(STEP_PAGE) =>
                 {
@@ -91,7 +98,6 @@ impl Client {
                 }
                 _ => return self.reject("Invalid completed recording page"),
             };
-            expected_total = Some(total);
             result.extend(steps);
             if result.len() == total as usize {
                 let value = razinux_core::workspace::Macro {

@@ -1,5 +1,6 @@
 //! Trusted resident integration port. Public IPC cannot choose implementations.
 use std::{io, sync::atomic::AtomicBool};
+pub const ADMISSION_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(1);
 pub trait Provider: Send + Sync {
     fn sources(&self, cancel: &AtomicBool) -> io::Result<Vec<Box<dyn Source>>>;
 }

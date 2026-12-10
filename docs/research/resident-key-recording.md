@@ -61,9 +61,14 @@ instead of clamping. Loss, removal, malformed frames, unsupported samples and
 clock regression discard the draft. The stop frame preserves earlier samples,
 excludes F12 and later samples, and releases owned keys in the draft.
 
+Completed status fixes the exact step count; a changed page total is rejected.
+Once the full local draft is validated, EOF during redundant cleanup cannot lose
+it: the CLI drops the completed connection and prints the draft.
 Completed steps transfer in64-step pages and expire after15s without a recording
 request. The existing2s peer idle/frame timeout retires abandoned connection-owned
-state. Disconnect and service shutdown drop the owned capture; the worker pool
+state. The original1s arming deadline also bounds idle reads/writes and unrelated
+requests while Waiting. Driver returns are checked against the original resident
+deadline before accepting admission or completion. Disconnect and service shutdown drop the owned capture; the worker pool
 retains process capacity until collection. No automatic replay occurs after an
 uncertain start, poll or cancellation.
 
@@ -84,3 +89,8 @@ Clippy/fmt/build and four native GUI checks. Additional completed-result validat
 passed its focused test afterward. Production guest comparison, fresh review and
 final exact-source checks remain pending. These software tests do not establish
 physical device behavior, vendor playback/cancellation or DSP equivalence.
+
+One fresh review identified four Important issues and one Minor wire-conformance
+issue. One correction pass has targeted RED→GREEN regressions for arming expiry,
+completed-draft recovery, immutable counts, late completion and positional bodies.
+Final full-source/production acceptance remains pending; no second review loop.

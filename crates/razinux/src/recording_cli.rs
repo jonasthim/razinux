@@ -96,8 +96,10 @@ fn run(args: &[OsString], record: bool) -> io::Result<()> {
             phase = Some(status.phase);
         }
         if status.phase == RecordingPhase::Completed {
-            let steps = client.recording_steps(id)?;
-            client.cancel_recording(id)?;
+            let steps = client.recording_steps(&status)?;
+            // The complete local draft is validated. Connection teardown releases
+            // server state; a redundant fallible cleanup must not gate this data.
+            drop(client);
             let mut out = io::stdout().lock();
             serde_json::to_writer(&mut out, &steps)?;
             writeln!(out)?;

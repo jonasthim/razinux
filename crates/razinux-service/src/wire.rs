@@ -61,6 +61,7 @@ fn recording_shape(bytes: &[u8]) -> Result<(), Error> {
     let tag = body
         .get("operation")
         .or_else(|| body.get("result"))
+        .or_else(|| body.as_array().and_then(|a| a.first()))
         .and_then(Value::as_str);
     if tag.is_none_or(|t| !t.starts_with("recording_")) {
         return Ok(());

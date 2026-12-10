@@ -1,4 +1,4 @@
-use crate::recording::{Driver, Provider, Read, Source};
+use crate::recording::{ADMISSION_TIMEOUT, Driver, Provider, Read, Source};
 use razinux_core::{
     ProfileId,
     ipc::*,
@@ -54,6 +54,14 @@ struct Capture {
     steps: Option<Vec<MacroStep>>,
 }
 impl Capture {
+    fn until(&self) -> Instant {
+        self.started
+            + if self.recorder.is_none() {
+                ADMISSION_TIMEOUT
+            } else {
+                Duration::from_micros(MAX_DURATION_US)
+            }
+    }
     fn status(&self) -> RecordingStatus {
         RecordingStatus {
             id: self.id,
@@ -74,16 +82,22 @@ impl Capture {
         if self.steps.is_some() {
             return Ok(());
         }
-        if self.started.elapsed().as_micros() > u128::from(MAX_DURATION_US) {
+        let until = self.until();
+        if Instant::now() >= until {
             return Err("Recording duration limit exceeded".into());
         }
-        match self
+        let read = self
             .driver
             .as_mut()
             .expect("live driver")
             .poll(cancel)
-            .map_err(|e| format!("Input recording failed: {e}"))?
-        {
+            .map_err(|e| format!("Input recording failed: {e}"))?;
+        if Instant::now() >= until || cancel.load(Ordering::Acquire) {
+            return Err(
+                "Recording deadline expired or service stopped; the draft was discarded".into(),
+            );
+        }
+        match read {
             Read::Waiting if self.recorder.is_none() => {}
             Read::Started { at_us } if self.recorder.is_none() => {
                 self.last = at_us;
@@ -183,6 +197,11 @@ impl Session {
         if cancel.load(Ordering::Acquire) {
             return self.fail(ErrorCode::Unavailable, "Service is stopping");
         }
+        let had_capture = self.capture.is_some();
+        self.expire(Instant::now());
+        if had_capture && self.capture.is_none() && result.is_ok() {
+            return self.fail(ErrorCode::Expired, "Recording state expired");
+        }
         match result {
             Ok(body) => body,
             Err((code, message)) => self.fail(code, message),
@@ -198,12 +217,16 @@ impl Session {
         }
         if self.capture.as_ref().is_some_and(|c| {
             (c.steps.is_some() && now.saturating_duration_since(c.touched) >= LIFETIME)
-                || (c.steps.is_none()
-                    && now.saturating_duration_since(c.started)
-                        >= Duration::from_micros(MAX_DURATION_US))
+                || (c.steps.is_none() && now >= c.until())
         }) {
             self.capture = None;
         }
+    }
+    pub fn frame_deadline(&self, normal: Instant) -> Instant {
+        self.capture
+            .as_ref()
+            .filter(|c| c.steps.is_none())
+            .map_or(normal, |c| normal.min(c.until()))
     }
     fn operation(
         &mut self,
@@ -361,6 +384,90 @@ impl Session {
 mod tests {
     use super::*;
     #[test]
+    fn peer_frame_deadlines_keep_the_original_arm_budget_then_allow_capture() {
+        let now = Instant::now();
+        let started = now - Duration::from_millis(500);
+        let mut session = Session::new(Access::default());
+        session.capture = Some(Capture {
+            id: ProfileId::new_v4(),
+            driver: None,
+            lease: None,
+            recorder: None,
+            started,
+            touched: now,
+            last: 0,
+            origin_us: 0,
+            steps: None,
+        });
+        assert_eq!(
+            session.frame_deadline(now + super::super::FRAME_TIMEOUT),
+            started + ADMISSION_TIMEOUT
+        );
+        session.capture.as_mut().unwrap().touched = now + Duration::from_millis(100);
+        assert_eq!(
+            session.frame_deadline(now + super::super::FRAME_TIMEOUT),
+            started + ADMISSION_TIMEOUT
+        );
+        session.capture.as_mut().unwrap().recorder = Some(Recorder::new(100));
+        assert_eq!(
+            session.frame_deadline(now + super::super::FRAME_TIMEOUT),
+            now + super::super::FRAME_TIMEOUT
+        );
+    }
+    struct DelayedStop;
+    impl Driver for DelayedStop {
+        fn poll(&mut self, _: &AtomicBool) -> std::io::Result<Read> {
+            std::thread::sleep(Duration::from_millis(80));
+            Ok(Read::Frame(crate::recording::Frame {
+                report_at_us: 120,
+                samples: vec![crate::recording::Sample {
+                    at_us: 120,
+                    event_type: 1,
+                    code: 88,
+                    value: 1,
+                }],
+            }))
+        }
+    }
+    #[test]
+    fn a_final_driver_poll_cannot_complete_after_the_resident_deadline() {
+        let start =
+            Instant::now() - Duration::from_micros(MAX_DURATION_US) + Duration::from_millis(40);
+        let mut capture = Capture {
+            id: ProfileId::new_v4(),
+            driver: Some(Box::new(DelayedStop)),
+            lease: None,
+            recorder: Some(Recorder::new(100)),
+            started: start,
+            touched: start,
+            last: 100,
+            origin_us: 100,
+            steps: None,
+        };
+        assert!(capture.poll(&AtomicBool::new(false)).is_err());
+        assert!(capture.steps.is_none());
+    }
+    #[test]
+    fn waiting_expiry_releases_the_original_admission_lease() {
+        let now = Instant::now();
+        let active = Arc::new(AtomicBool::new(true));
+        let mut session = Session::new(Access::default());
+        session.capture = Some(Capture {
+            id: ProfileId::new_v4(),
+            driver: Some(Box::new(DelayedStop)),
+            lease: Some(Lease(active.clone())),
+            recorder: None,
+            started: now - Duration::from_secs(3),
+            touched: now,
+            last: 0,
+            origin_us: 0,
+            steps: None,
+        });
+        session.expire(now);
+        assert!(session.capture.is_none());
+        assert!(!active.load(Ordering::Acquire));
+    }
+    #[test]
     fn expiry_releases_catalogue_and_finished_data_on_other_service_requests() {
         let now = Instant::now();
         let mut session = Session::new(Access::default());
@@ -395,7 +502,7 @@ mod tests {
             id: ProfileId::new_v4(),
             driver: None,
             lease: Some(Lease(active.clone())),
-            recorder: None,
+            recorder: Some(Recorder::new(100)),
             started: now - Duration::from_micros(MAX_DURATION_US),
             touched: now,
             last: 0,

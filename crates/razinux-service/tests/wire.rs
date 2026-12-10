@@ -104,6 +104,9 @@ fn recording_wire_rejects_positional_envelopes_arguments_and_nested_results() {
     let id = ProfileId::new_v4().to_string();
     for body in [
         format!(
+            r#"{{"version":6,"request_id":1,"body":["recording_start",{{"source":"{id}","consent":true}}]}}"#
+        ),
+        format!(
             r#"{{"version":6,"request_id":1,"body":{{"operation":"recording_start","arguments":["{id}",true]}}}}"#
         ),
         format!(
@@ -121,6 +124,7 @@ fn recording_wire_rejects_positional_envelopes_arguments_and_nested_results() {
         );
     }
     for body in [
+        r#"{"version":6,"request_id":1,"body":["recording_cancelled",{}]}"#.to_owned(),
         format!(
             r#"{{"version":6,"request_id":1,"body":{{"result":"recording_status","data":["{id}","completed",0]}}}}"#
         ),

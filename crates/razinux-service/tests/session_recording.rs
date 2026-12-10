@@ -139,6 +139,14 @@ fn key(code: u16) -> MacroKey {
     MacroKey::LinuxEvdev(code)
 }
 
+fn read_steps(
+    c: &mut Client,
+    id: ProfileId,
+) -> io::Result<Vec<razinux_core::workspace::MacroStep>> {
+    let completed = c.poll_recording(id)?;
+    c.recording_steps(&completed)
+}
+
 #[test]
 fn explicit_consent_and_connection_ticket_precede_every_open() {
     let r = Running::new(vec![]);
@@ -197,7 +205,7 @@ fn stop_preserves_prefix_and_balances_held_keys_without_stop_or_suffix() {
     let done = c.poll_recording(id).unwrap();
     assert_eq!(done.phase, RecordingPhase::Completed);
     assert_eq!(done.steps, 4);
-    let steps = c.recording_steps(id).unwrap();
+    let steps = read_steps(&mut c, id).unwrap();
     assert_eq!(
         steps.iter().map(|s| s.at_us).collect::<Vec<_>>(),
         [0, 10, 20, 20]
@@ -240,7 +248,7 @@ fn lost_unsupported_and_backdated_input_never_return_partial_success() {
         c.poll_recording(id).unwrap();
         c.poll_recording(id).unwrap();
         assert!(c.poll_recording(id).is_err());
-        assert!(c.recording_steps(id).is_err());
+        assert!(read_steps(&mut c, id).is_err());
         r.await_drops(1);
     }
 }
@@ -255,11 +263,11 @@ fn completed_steps_span_pages_and_cancel_discards_them() {
     let id = r.start(&mut c);
     c.poll_recording(id).unwrap();
     assert_eq!(c.poll_recording(id).unwrap().steps, 200);
-    let steps = c.recording_steps(id).unwrap();
+    let steps = read_steps(&mut c, id).unwrap();
     assert_eq!(steps.len(), 200);
     assert_eq!(steps.last().unwrap().at_us, 199);
     c.cancel_recording(id).unwrap();
-    assert!(c.recording_steps(id).is_err());
+    assert!(read_steps(&mut c, id).is_err());
 }
 
 #[test]
@@ -303,7 +311,7 @@ fn auxiliary_scans_unowned_releases_and_repeat_do_not_invent_steps() {
     let id = r.start(&mut c);
     c.poll_recording(id).unwrap();
     assert_eq!(c.poll_recording(id).unwrap().steps, 0);
-    assert!(c.recording_steps(id).unwrap().is_empty());
+    assert!(read_steps(&mut c, id).unwrap().is_empty());
 }
 #[test]
 fn malformed_frames_and_state_transitions_discard_the_draft() {

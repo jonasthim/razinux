@@ -30,11 +30,11 @@
 
 **Files:** core recording IPC types; service recording provider/state/client and server integration/tests; CLI production provider/commands; docs/evidence/progress/parity/changelog.
 
-**Interfaces:** service `recording::{Provider,Source,Driver,Read,Frame,Sample}`; Server.with_recording(provider); Client.recording_sources/start_recording/poll_recording/recording_steps/cancel_recording. Public tickets UUID; internal Source opens its frozen selection; no path/executable in public Start.
+**Interfaces:** service `recording::{Provider,Source,Driver,Read,Frame,Sample}`; Server.with_recording(provider); Client.recording_sources/start_recording/poll_recording/recording_steps(&RecordingStatus)/cancel_recording. Public tickets UUID; internal Source opens its frozen selection; no path/executable in public Start.
 
-- [ ] Write RED real-socket provider tests for the above review focus, source consent, states and paging; run and observe missing API.
-- [ ] Implement core protocol6 and bounded per-peer state/client, keeping source/provider calls outside global locks; run focused tests green.
-- [ ] Add actual fixed-worker adapter and consent-gated CLI; RED adapter tests against measured Linux sample shapes, then green. Explicit error for unmapped input, no vendor conversion.
+- [x] Write RED real-socket provider tests for the above review focus, source consent, states and paging; run and observe missing API.
+- [x] Implement core protocol6 and bounded per-peer state/client, keeping source/provider calls outside global locks; run focused tests green.
+- [x] Add actual fixed-worker adapter and consent-gated CLI; RED adapter tests against measured Linux sample shapes, then green. Explicit error for unmapped input, no vendor conversion.
 - [ ] Exercise production service/CLI/worker with independent C in an owned kernel guest, retain hashes/raw data/cleanup and independently reconcile results.
 - [ ] Run fmt/strict locked Clippy/full workspace tests/build/four native GUI checks; one fresh review and one bounded correction pass.
 - [ ] Update documentation, commit/integrate exact code, follow CI terminal checks, archive only this plan workspace and continue GUI integration/full1.0.
