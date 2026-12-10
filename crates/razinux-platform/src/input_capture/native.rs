@@ -1,11 +1,15 @@
 use super::{InputIdentity, RawSample, Source};
 use crate::input_output::LinuxKeyCode;
+use crate::input_sources::{InputNodeStamp, InputSelection};
 use input_linux::{EvdevHandle, sys};
 use std::{
     fs::{File, OpenOptions},
     io,
     os::fd::AsRawFd,
-    os::unix::fs::{FileTypeExt, OpenOptionsExt},
+    os::unix::{
+        ffi::OsStrExt,
+        fs::{FileTypeExt, OpenOptionsExt},
+    },
     path::Path,
 };
 
@@ -22,16 +26,24 @@ pub(super) struct NativeSource {
     handle: EvdevHandle<File>,
 }
 impl NativeSource {
-    pub(super) fn open(path: &Path, expected: InputIdentity) -> io::Result<Self> {
+    pub(super) fn open(selection: &InputSelection) -> io::Result<Self> {
+        let path = Path::new(std::ffi::OsStr::from_bytes(&selection.path));
         // Inspect the opened descriptor; a path check would race node replacement.
         let file = OpenOptions::new()
             .read(true)
             .custom_flags(nix::libc::O_NONBLOCK | nix::libc::O_CLOEXEC | nix::libc::O_NOFOLLOW)
             .open(path)?;
-        if !file.metadata()?.file_type().is_char_device() {
+        let metadata = file.metadata()?;
+        if !metadata.file_type().is_char_device() {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
                 "Expected a character input device",
+            ));
+        }
+        if InputNodeStamp::from_metadata(&metadata) != selection.node {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "Input node changed since selection; enumerate again",
             ));
         }
         let handle = EvdevHandle::new(file);
@@ -42,7 +54,7 @@ impl NativeSource {
             product: id.product,
             version: id.version,
         };
-        if actual != expected {
+        if actual != selection.identity {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
                 "Input device ID does not match the selected device",

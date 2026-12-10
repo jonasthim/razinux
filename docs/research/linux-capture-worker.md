@@ -9,14 +9,18 @@ orchestration are still required; this component does not enable global capture.
 ## Ownership and wire boundary
 
 `razinux::input_worker::CaptureSession` takes an explicitly selected byte path
-and expected Linux input ID. Its caller supplies a trusted fixed sibling CLI;
+and expected Linux input ID. Current source after alpha.9 also requires the
+observed filesystem/inode/device stamp before capture opens; its separate
+[metadata catalogue](linux-input-sources.md) uses an exclusive worker mode.
+The production frame comparisons below predate that API addition and retain
+their original subjects. Its caller supplies a trusted fixed sibling CLI;
 no public IPC selects an executable or arbitrary shell command. The private
 CLI role refuses root and verifies/arms the existing parent-death guard before
 serving. The client confirms that guard before its one open operation.
 
 Open remains read-only, nonblocking, close-on-exec and no-follow at the final
 node. It matches the opened descriptor's kernel input ID, not stable physical
-identity. There is no discovery, grab, injection, automatic reconnect or vendor
+identity. Capture mode does not discover, grab, inject, automatically reconnect or perform vendor
 scan-code conversion. The service library keeps its platform-independent design.
 
 The existing 4096-byte worker body and 65536-byte outer-frame bounds remain.

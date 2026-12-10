@@ -4,42 +4,13 @@ mod client;
 mod host;
 mod protocol;
 mod server;
+mod sources_client;
+mod sources_codec;
 pub use client::CaptureSession;
-use razinux_platform::input_capture::InputIdentity;
-use serde::{Deserialize, Serialize};
-use std::{io, os::unix::ffi::OsStrExt, path::Path, process::ExitCode};
+pub use sources_client::capture_sources;
+use std::{io, process::ExitCode};
 
-/// Explicit node selection. Kernel input IDs match a class of devices, not a
-/// unique/stable physical identity. No discovery or reconnect is performed.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Selection {
-    pub path: Vec<u8>,
-    pub identity: InputIdentity,
-}
-impl Selection {
-    pub fn new(path: &Path, identity: InputIdentity) -> io::Result<Self> {
-        let value = Self {
-            path: path.as_os_str().as_bytes().to_vec(),
-            identity,
-        };
-        value.validate()?;
-        Ok(value)
-    }
-    pub fn validate(&self) -> io::Result<()> {
-        if self.path.is_empty()
-            || self.path.len() > 512
-            || self.path[0] != b'/'
-            || self.path.contains(&0)
-        {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                "Expected an absolute input byte path of at most 512 bytes without NUL",
-            ));
-        }
-        Ok(())
-    }
-}
+pub use razinux_platform::input_sources::InputSelection as Selection;
 /// Only the fixed CLI child entry calls this; do not arm a parent-death guard in
 /// the deliberately resident service or GUI process.
 #[doc(hidden)]
@@ -71,5 +42,7 @@ pub fn run(parent: &std::ffi::OsStr) -> ExitCode {
         }
     }
 }
+#[cfg(test)]
+mod sources_tests;
 #[cfg(test)]
 mod tests;

@@ -7,6 +7,8 @@ pub(super) const PAGE_EVENTS: usize = 32;
 #[serde(tag = "operation", rename_all = "snake_case", deny_unknown_fields)]
 pub(super) enum Operation {
     Hello {},
+    SourcesBegin {},
+    SourcesRead { offset: u32 },
     Open { selection: Selection },
     Poll {},
     Continue { frame: u64, offset: u32 },
@@ -20,6 +22,14 @@ pub(super) enum Reply {
         termination_guard: bool,
     },
     Ready {},
+    SourcesStarted {
+        length: u32,
+    },
+    SourcesChunk {
+        offset: u32,
+        bytes: Vec<u8>,
+        finished: bool,
+    },
     Pending {},
     Frame {
         frame: u64,
@@ -56,10 +66,13 @@ pub(super) fn decode_operation(bytes: &[u8]) -> io::Result<Operation> {
         && (!selection.is_object()
             || !selection
                 .get("identity")
+                .is_some_and(serde_json::Value::is_object)
+            || !selection
+                .get("node")
                 .is_some_and(serde_json::Value::is_object))
     {
         return Err(invalid(
-            "Input selection and identity must be named objects",
+            "Input selection, identity and node stamp must be named objects",
         ));
     }
     serde_json::from_slice(bytes).map_err(|_| invalid("Invalid typed input worker operation"))

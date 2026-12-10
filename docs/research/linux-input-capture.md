@@ -6,11 +6,15 @@ tested Linux transport, not completed global recording or vendor macro parity.
 
 ## Interface and integrity
 
-The caller selects an input node and expected kernel bus/vendor/product/version.
-That tuple is a match check, not stable physical identity. Construction refuses
+Current source after alpha.9 requires the caller's observed node stamp as well
+as an input path and expected kernel bus/vendor/product/version. The opened
+descriptor must match filesystem/inode/device number before ID/clock ioctls.
+[Discovery and selection evidence](linux-input-sources.md) describes the new API;
+the guest comparisons below retain their original subjects and predate this change.
+These tuples are match checks, not stable physical identity. Construction refuses
 root, opens read-only/nonblocking/close-on-exec, rejects a final symlink and
 checks the opened character descriptor and its ID. It requests CLOCK_MONOTONIC
-and fails if the kernel rejects clock selection. It does not discover devices,
+and fails if the kernel rejects clock selection. Capture itself does not discover devices,
 query serials, grab input, inject events or reconnect automatically.
 
 Samples retain kernel monotonic microseconds and numeric Linux type/code/signed
@@ -33,7 +37,9 @@ Continuous mapping reconciliation remains a resident integration requirement.
 
 Current-key snapshots use a separate evdev client reopened from the still-owned
 descriptor through `/proc/self/fd`. This avoids reopening a possibly replaced
-node path. Crucially, EVIOCGKEY flushes pending key events on the client queried;
+node path. Separate [removal/reuse probes](linux-input-sources.md#separate-key-state-removal-probe)
+observed errors rather than replacement state, without a universal binding claim.
+Crucially, EVIOCGKEY flushes pending key events on the client queried;
 using the capture descriptor or a dup would lose events. A snapshot is still
 not atomic with queued events and cannot restore lost timing or relative motion.
 See the [kernel implementation](https://github.com/torvalds/linux/blob/v6.18/drivers/input/evdev.c).
@@ -87,6 +93,6 @@ observation-based loss/end reasons and clarified partial-frame scope. Manifests 
 inputs, kernel/initramfs, binaries and selected dependencies. Controller snapshots
 are explicitly labelled as retained after the run. No vendor binary is published.
 
-Global recording, typed workspace identity, source selection/consent, resident
-worker ownership, trigger execution, cancellation, compositor delivery and native
+Global recording, GUI source selection/consent, resident input/output
+orchestration, trigger execution, cancellation, compositor delivery and native
 admission/output remain [full-goal acceptance requirements](../parity.md).

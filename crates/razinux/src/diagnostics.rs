@@ -62,6 +62,71 @@ pub fn list() -> ExitCode {
     }
 }
 
+pub(crate) fn write_input_inventory(
+    writer: &mut impl Write,
+    inventory: &razinux_platform::input_sources::InputInventory,
+    json: bool,
+) -> io::Result<()> {
+    if json {
+        serde_json::to_writer(&mut *writer, inventory).map_err(io::Error::other)?;
+        writeln!(writer)?;
+    } else {
+        writeln!(
+            writer,
+            "Linux input sources (metadata only; no event streams opened; read access untested):"
+        )?;
+        for source in &inventory.sources {
+            let selection = &source.selection;
+            let id = selection.identity;
+            let node = selection.node;
+            writeln!(
+                writer,
+                "{:?} {:?} (input ID {:04x}:{:04x}:{:04x}:{:04x}; node filesystem={}, inode={}, device={}; not stable physical identity)",
+                OsStr::from_bytes(&selection.path),
+                source.name.as_deref().map(OsStr::from_bytes),
+                id.bus,
+                id.vendor,
+                id.product,
+                id.version,
+                node.filesystem,
+                node.inode,
+                node.device
+            )?;
+        }
+        if inventory.sources.is_empty() {
+            writeln!(writer, "No Linux input sources were observed.")?;
+        }
+        writeln!(
+            writer,
+            "Unavailable or changing entries: {}",
+            inventory.unavailable_entries
+        )?;
+    }
+    Ok(())
+}
+
+pub fn input_sources(json: bool) -> ExitCode {
+    let result = (|| -> io::Result<()> {
+        let executable = env::current_exe()?;
+        let pool = razinux_service::isolated_worker::WorkerPool::new(1)?;
+        let inventory = razinux::input_worker::capture_sources(
+            &executable,
+            &pool,
+            std::time::Duration::from_secs(10),
+            &std::sync::atomic::AtomicBool::new(false),
+        )?;
+        write_input_inventory(&mut io::stdout().lock(), &inventory, json)?;
+        Ok(())
+    })();
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("Cannot enumerate Linux input sources: {error}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
 pub fn status(path: Option<&OsStr>) -> ExitCode {
     let devices = match discover() {
         Ok(devices) => devices,
@@ -215,6 +280,45 @@ pub(crate) fn write_status_response(writer: &mut impl Write, value: &Response) -
 mod tests {
     use super::*;
     use razinux_core::inventory::{HidEndpoint, HidTransport};
+    #[test]
+    fn input_source_output_escapes_control_bytes_and_json_preserves_raw_selection() {
+        use razinux_platform::{input_capture::InputIdentity, input_sources::*};
+        let value = InputInventory {
+            sources: vec![InputSource {
+                selection: InputSelection {
+                    path: b"/input/\xff\x1b\n".to_vec(),
+                    identity: InputIdentity {
+                        bus: 6,
+                        vendor: 0,
+                        product: 0,
+                        version: 1,
+                    },
+                    node: InputNodeStamp {
+                        filesystem: 6,
+                        inode: 137,
+                        device: 3394,
+                    },
+                },
+                name: Some(b"name\x1b[31m\n".to_vec()),
+                phys: None,
+                capabilities: RawInputCapabilities::default(),
+            }],
+            unavailable_entries: 1,
+        };
+        let mut output = vec![];
+        write_input_inventory(&mut output, &value, false).unwrap();
+        let text = String::from_utf8(output).unwrap();
+        assert!(!text.contains('\x1b'));
+        assert_eq!(text.lines().count(), 3);
+        let mut output = vec![];
+        write_input_inventory(&mut output, &value, true).unwrap();
+        let json: serde_json::Value = serde_json::from_slice(&output).unwrap();
+        assert_eq!(
+            json["sources"][0]["selection"]["path"],
+            serde_json::json!([47, 105, 110, 112, 117, 116, 47, 255, 27, 10])
+        );
+        assert_eq!(json["unavailable_entries"], 1);
+    }
     #[test]
     fn generic_inventory_prints_unknown_models_and_escapes_device_controlled_text() {
         let devices = vec![HidEndpoint {

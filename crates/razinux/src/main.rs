@@ -4,7 +4,7 @@ mod device_worker;
 mod diagnostics;
 mod session;
 
-const USAGE: &str = "Usage: razinux devices [--sysfs-root PATH]\n       razinux hid-devices\n       razinux naga-status [--device PATH]\n       razinux service run|status|stop|inventory|rescan [--runtime-dir PATH] [--state-dir PATH] [--devices off|native]\n       razinux --help\n       razinux --version";
+const USAGE: &str = "Usage: razinux devices [--sysfs-root PATH]\n       razinux hid-devices\n       razinux input-sources [--json]\n       razinux naga-status [--device PATH]\n       razinux service run|status|stop|inventory|rescan [--runtime-dir PATH] [--state-dir PATH] [--devices off|native]\n       razinux --help\n       razinux --version";
 
 fn devices(root: &Path) -> ExitCode {
     let devices = match discover_razer_usb(root) {
@@ -40,6 +40,10 @@ fn main() -> ExitCode {
         [command, parent] if command == "--internal-device-worker" => device_worker::run(parent),
         [command, rest @ ..] if command == "service" => session::command(rest),
         [command] if command == "hid-devices" => diagnostics::list(),
+        [command] if command == "input-sources" => diagnostics::input_sources(false),
+        [command, flag] if command == "input-sources" && flag == "--json" => {
+            diagnostics::input_sources(true)
+        }
         [command] if command == "naga-status" => diagnostics::status(None),
         [command, flag, path] if command == "naga-status" && flag == "--device" => {
             diagnostics::status(Some(path))

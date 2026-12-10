@@ -1,5 +1,7 @@
+use super::sources_codec::{SOURCE_CHUNK, encode_inventory};
 use super::{Selection, protocol::*};
 use razinux_platform::input_capture::{CaptureRead, InputFrame, MAX_CAPTURE_FRAME_EVENTS};
+use razinux_platform::input_sources::InputInventory;
 use razinux_service::{
     isolated_worker::{MAX_BODY, Message, VERSION},
     wire::{read_message, write_message},
@@ -7,9 +9,29 @@ use razinux_service::{
 use std::io::{self, Read, Write};
 pub(super) trait Driver {
     fn parent_state(&self) -> io::Result<(u32, bool)>;
+    fn inventory(&mut self) -> io::Result<InputInventory>;
     fn open(&mut self, selection: &Selection) -> io::Result<()>;
     fn read_frame(&mut self) -> io::Result<CaptureRead>;
     fn key_state(&self) -> io::Result<Vec<u16>>;
+}
+struct Catalogue {
+    bytes: Vec<u8>,
+    next: usize,
+}
+impl Catalogue {
+    fn page(&mut self, offset: u32) -> io::Result<Reply> {
+        if offset as usize != self.next || self.next >= self.bytes.len() {
+            return Err(invalid("Invalid input catalogue offset"));
+        }
+        let end = (self.next + SOURCE_CHUNK).min(self.bytes.len());
+        let reply = Reply::SourcesChunk {
+            offset,
+            bytes: self.bytes[self.next..end].to_vec(),
+            finished: end == self.bytes.len(),
+        };
+        self.next = end;
+        Ok(reply)
+    }
 }
 struct Transfer {
     id: u64,
@@ -38,6 +60,7 @@ pub(super) fn serve(
     let (mut previous, mut frame_id) = (0u64, 0u64);
     let (mut hello, mut opened) = (false, false);
     let mut transfer: Option<Transfer> = None;
+    let mut catalogue: Option<Catalogue> = None;
     while let Some(message) = read_message::<Message>(input)
         .map_err(|e| invalid(&format!("Invalid input worker envelope: {e:?}")))?
     {
@@ -62,7 +85,17 @@ pub(super) fn serve(
                         termination_guard,
                     })
                 }
-                Operation::Open { selection } if hello && !opened => {
+                Operation::SourcesBegin {} if hello && !opened && catalogue.is_none() => {
+                    let bytes = encode_inventory(&driver.inventory()?)?;
+                    let length = bytes.len() as u32;
+                    catalogue = Some(Catalogue { bytes, next: 0 });
+                    Ok(Reply::SourcesStarted { length })
+                }
+                Operation::SourcesRead { offset } if hello && !opened => catalogue
+                    .as_mut()
+                    .ok_or_else(|| invalid("No input catalogue transfer"))?
+                    .page(offset),
+                Operation::Open { selection } if hello && !opened && catalogue.is_none() => {
                     selection.validate()?;
                     driver.open(&selection)?;
                     opened = true;
@@ -123,7 +156,10 @@ pub(super) fn serve(
         let stop = result.is_err()
             || matches!(
                 &result,
-                Ok(Reply::Lost { .. } | Reply::Ended { .. } | Reply::Closed {})
+                Ok(Reply::Lost { .. }
+                    | Reply::Ended { .. }
+                    | Reply::Closed {}
+                    | Reply::SourcesChunk { finished: true, .. })
             );
         let reply = result.unwrap_or_else(|e| Reply::Failed {
             message: e.to_string().chars().take(256).collect(),

@@ -35,6 +35,15 @@ published. [Release evidence](releases.md#published-macro-data-and-capture-found
 
 ## Recent implementation and remaining work
 
+Current unreleased source adds [Linux input metadata discovery](research/linux-input-sources.md)
+through the guarded worker, a fixed-root `input-sources [--json]` CLI and mandatory
+observed-node checks at capture open. Metadata does not establish access or stable
+identity. Initial checks pass 583 ordinary tests (0 failed/1 ignored), strict
+Clippy/fmt/build and four explicit native GUI checks. Host metadata matched an
+independent observation; production guest discovery/replacement acceptance and
+the milestone review are still in progress. This is separate from the published
+alpha.9 and adds no vendor behavior, dependency or workspace schema.
+
 Alpha.9 includes an [isolated input capture worker](research/linux-capture-worker.md)
 and resident-side typed client. Actual UID 1000 guest execution compared complete
 frames/times with an independent C observer, including two 40-sample frames,

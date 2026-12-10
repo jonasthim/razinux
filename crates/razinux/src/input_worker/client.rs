@@ -20,7 +20,7 @@ pub struct CaptureSession {
     last_frame: u64,
     last_report: u64,
 }
-fn deadline(timeout: Duration) -> io::Result<Instant> {
+pub(super) fn deadline(timeout: Duration) -> io::Result<Instant> {
     if timeout.is_zero() || timeout > Duration::from_secs(30) {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
@@ -29,7 +29,7 @@ fn deadline(timeout: Duration) -> io::Result<Instant> {
     }
     Ok(Instant::now() + timeout)
 }
-fn check(until: Instant, cancel: &AtomicBool) -> io::Result<()> {
+pub(super) fn check(until: Instant, cancel: &AtomicBool) -> io::Result<()> {
     if cancel.load(Ordering::Acquire) {
         return Err(io::Error::new(
             io::ErrorKind::ConnectionAborted,

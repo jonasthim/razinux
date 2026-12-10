@@ -119,6 +119,11 @@ complete frames through a guarded child and bounded pipes, with actual Linux
 guest comparison. Global recording and resident playback integration remain in
 development.
 
+Current source after alpha.9 adds a metadata-only
+[`input-sources` diagnostic](docs/research/linux-input-sources.md) and requires
+an observed node stamp when opening a capture. It does not enable GUI source
+selection or global recording; published alpha.9 downloads are unchanged.
+
 Saved macros in alpha.9 retain [explicit key identities](docs/research/macro-key-identity.md).
 Macro offsets and waits now retain [integer microseconds](docs/research/macro-timing.md),
 with exact decimal millisecond editing. Its private workspace format is schema4;

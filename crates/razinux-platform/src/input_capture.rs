@@ -3,8 +3,9 @@
 //! Kernel event timestamps are CLOCK_MONOTONIC microseconds, not wall time or
 //! receipt time. This transport never converts vendor scan codes or HID usages.
 use crate::input_output::LinuxKeyCode;
+use crate::input_sources::InputSelection;
 use serde::{Deserialize, Serialize};
-use std::{collections::VecDeque, io, path::Path};
+use std::{collections::VecDeque, io};
 
 mod native;
 
@@ -27,10 +28,11 @@ pub struct LinuxInput {
 impl LinuxInput {
     /// Open an explicitly selected node read-only without grabbing it. No device
     /// discovery, unique-ID query, input injection or automatic reconnect occurs.
-    pub fn open(path: &Path, expected: InputIdentity) -> io::Result<Self> {
+    pub fn open(selection: &InputSelection) -> io::Result<Self> {
         native::admit(nix::unistd::geteuid().as_raw())?;
+        selection.validate()?;
         Ok(Self {
-            capture: Capture::new(native::NativeSource::open(path, expected)?),
+            capture: Capture::new(native::NativeSource::open(selection)?),
         })
     }
     /// At most one bounded kernel read per call. Complete queued frames precede

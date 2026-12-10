@@ -1,6 +1,6 @@
 use super::{Selection, server::Driver};
 use razinux_platform::input_capture::{CaptureRead, LinuxInput};
-use std::{ffi::OsStr, io, os::unix::ffi::OsStrExt, path::Path};
+use std::io;
 #[derive(Default)]
 pub(super) struct Hardware {
     source: Option<LinuxInput>,
@@ -9,11 +9,14 @@ impl Driver for Hardware {
     fn parent_state(&self) -> io::Result<(u32, bool)> {
         razinux_platform::worker_parent::state()
     }
+    fn inventory(&mut self) -> io::Result<razinux_platform::input_sources::InputInventory> {
+        razinux_platform::input_sources::discover_input_sources(
+            std::path::Path::new("/sys/class/input"),
+            std::path::Path::new("/dev/input"),
+        )
+    }
     fn open(&mut self, selection: &Selection) -> io::Result<()> {
-        self.source = Some(LinuxInput::open(
-            Path::new(OsStr::from_bytes(&selection.path)),
-            selection.identity,
-        )?);
+        self.source = Some(LinuxInput::open(selection)?);
         Ok(())
     }
     fn read_frame(&mut self) -> io::Result<CaptureRead> {

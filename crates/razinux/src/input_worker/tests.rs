@@ -21,6 +21,11 @@ use std::{
 fn selection() -> Selection {
     Selection {
         path: b"/unused-input-fixture".to_vec(),
+        node: razinux_platform::input_sources::InputNodeStamp {
+            filesystem: 6,
+            inode: 137,
+            device: 3394,
+        },
         identity: InputIdentity {
             bus: 3,
             vendor: 1,
@@ -28,6 +33,14 @@ fn selection() -> Selection {
             version: 3,
         },
     }
+}
+#[test]
+fn selection_node_stamp_requires_named_fields_in_the_private_protocol() {
+    let bytes=br#"{"operation":"open","selection":{"path":[47,120],"identity":{"bus":6,"vendor":0,"product":0,"version":1},"node":[6,137,3394]}}"#;
+    assert!(
+        decode_operation(bytes).is_err(),
+        "A positional node stamp bypassed the named-object contract"
+    );
 }
 fn sample(at_us: u64) -> InputSample {
     InputSample {
@@ -48,6 +61,9 @@ struct Fake {
     frames: VecDeque<CaptureRead>,
 }
 impl Driver for Fake {
+    fn inventory(&mut self) -> io::Result<razinux_platform::input_sources::InputInventory> {
+        panic!("An active capture must not start metadata enumeration")
+    }
     fn parent_state(&self) -> io::Result<(u32, bool)> {
         Ok((std::process::id(), true))
     }
@@ -63,6 +79,49 @@ impl Driver for Fake {
         self.calls.lock().unwrap().snapshots += 1;
         Ok(vec![28, 96])
     }
+}
+
+#[test]
+fn an_open_capture_cannot_switch_into_source_catalogue_mode() {
+    let mut input = vec![];
+    for (i, operation) in [
+        Operation::Hello {},
+        Operation::Open {
+            selection: selection(),
+        },
+        Operation::SourcesBegin {},
+    ]
+    .iter()
+    .enumerate()
+    {
+        write_message(
+            &mut input,
+            &Message {
+                version: 1,
+                id: i as u64 + 1,
+                bytes: serde_json::to_vec(operation).unwrap(),
+            },
+        )
+        .unwrap();
+    }
+    let calls = Arc::new(Mutex::new(Calls::default()));
+    let mut out = vec![];
+    server::serve(
+        &mut Cursor::new(input),
+        &mut out,
+        Fake {
+            calls: calls.clone(),
+            frames: VecDeque::new(),
+        },
+    )
+    .unwrap();
+    assert_eq!(calls.lock().unwrap().opens, 1);
+    let mut out = Cursor::new(out);
+    let mut last = None;
+    while let Some(m) = read_message::<Message>(&mut out).unwrap() {
+        last = Some(decode_reply(&m.bytes).unwrap());
+    }
+    assert!(matches!(last, Some(Reply::Failed { .. })));
 }
 fn execute(ops: Vec<Operation>, frames: Vec<CaptureRead>) -> (Vec<Reply>, Arc<Mutex<Calls>>) {
     let mut input = vec![];
@@ -261,6 +320,7 @@ fn worst_case_pages_and_key_snapshots_fit_the_existing_body_bound() {
     );
     let s = Selection {
         path: vec![255; 512],
+        node: selection().node,
         identity: selection().identity,
     };
     assert!(
@@ -416,7 +476,7 @@ fn private_open_requires_named_objects_not_positional_arrays() {
         },
     )
     .unwrap();
-    write_message(&mut input,&Message{version:1,id:2,bytes:br#"{"operation":"open","selection":[[47,120],{"bus":3,"vendor":1,"product":2,"version":3}]}"#.to_vec()}).unwrap();
+    write_message(&mut input,&Message{version:1,id:2,bytes:br#"{"operation":"open","selection":[[47,120],{"bus":3,"vendor":1,"product":2,"version":3},{"filesystem":6,"inode":137,"device":3394}]}"#.to_vec()}).unwrap();
     let calls = Arc::new(Mutex::new(Calls::default()));
     let mut out = vec![];
     server::serve(
