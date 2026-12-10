@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add connection-owned global key recording through the resident service and CLI,
+  with explicit source consent, reserved F12 Stop and paged unsaved results.
+  Unsupported input/loss invalidates the draft. Production acceptance is pending;
+  GUI integration, input-access installation and system playback remain open.
+
 - Add conditional recorder input admission with Rust partial-buffer state and timed
   key observations. Pre-start frames drain before admission; backdated input and
   impossible live clocks fail. Service/GUI recording remains unfinished.

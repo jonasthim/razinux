@@ -35,6 +35,13 @@ published. [Release evidence](releases.md#published-macro-data-and-capture-found
 
 ## Recent implementation and remaining work
 
+Current source is adding [resident key recording](research/resident-key-recording.md)
+through explicit source tickets/consent, the actual guarded child and a new CLI.
+Initial623 ordinary tests and four native GUI checks pass; production guest
+comparison, fresh review and final source checks remain pending. GUI recording
+continues to use focused-window input. No vendor behavior or workspace format is
+changed by this Linux integration policy.
+
 Current unreleased [recorder admission](research/recorder-admission.md) adds
 timed key observations, explicit Rust partial-buffer state and a resident-side
 gate that drains pre-start input and rejects later backdated frames. This is

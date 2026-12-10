@@ -100,3 +100,12 @@ readback and physical effects. DSP equivalence requires identified Razer
 processing paths and reference-signal/output comparisons, justified tolerances,
 repeatability and latency on the actual Linux/hardware path. No Razer DSP
 algorithm-equivalence result is currently established.
+
+## Resident key recording (unreleased, acceptance pending)
+
+The [service/CLI key path](resident-key-recording.md) uses the measured Linux
+source/admission components and existing Recorder, without adding vendor behavior.
+Connection-scoped tickets/consent, F12 Stop, key-only scope and invalidation are
+project policy. Initial623 ordinary tests/4nativeGUI checks and focused result
+validation pass; production guest comparison, fresh review and final checks remain
+pending. This supplies no hardware, Razer playback or DSP-equivalence evidence.

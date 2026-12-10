@@ -128,6 +128,8 @@ The next unreleased [recorder admission boundary](docs/research/recorder-admissi
 checks partial buffers, timed key observations and pre-start input races. Its
 corrected production guest checks pass; service/GUI recording remains unfinished.
 
+Unreleased source also adds a consent-gated [resident key recorder](docs/research/resident-key-recording.md) and CLI. F12 stops; unsupported input invalidates the draft. Production acceptance is pending. GUI source selection, durable recording edits, installer-managed event access and resident playback remain unfinished.
+
 Saved macros in alpha.9 retain [explicit key identities](docs/research/macro-key-identity.md).
 Macro offsets and waits now retain [integer microseconds](docs/research/macro-timing.md),
 with exact decimal millisecond editing. Its private workspace format is schema4;

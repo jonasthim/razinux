@@ -2,9 +2,10 @@ use razinux_platform::discovery::discover_razer_usb;
 use std::{env, ffi::OsString, path::Path, process::ExitCode};
 mod device_worker;
 mod diagnostics;
+mod recording_cli;
 mod session;
 
-const USAGE: &str = "Usage: razinux devices [--sysfs-root PATH]\n       razinux hid-devices\n       razinux input-sources [--json]\n       razinux naga-status [--device PATH]\n       razinux service run|status|stop|inventory|rescan [--runtime-dir PATH] [--state-dir PATH] [--devices off|native]\n       razinux --help\n       razinux --version";
+const USAGE: &str = "Usage: razinux devices [--sysfs-root PATH]\n       razinux hid-devices\n       razinux input-sources [--json]\n       razinux recording-sources [--runtime-dir PATH]\n       razinux record-keys --source PATH --consent [--runtime-dir PATH]\n       razinux naga-status [--device PATH]\n       razinux service run|status|stop|inventory|rescan [--runtime-dir PATH] [--state-dir PATH] [--devices off|native]\n       razinux --help\n       razinux --version";
 
 fn devices(root: &Path) -> ExitCode {
     let devices = match discover_razer_usb(root) {
@@ -39,6 +40,10 @@ fn main() -> ExitCode {
         }
         [command, parent] if command == "--internal-device-worker" => device_worker::run(parent),
         [command, rest @ ..] if command == "service" => session::command(rest),
+        [command, rest @ ..] if command == "recording-sources" => {
+            recording_cli::command(rest, false)
+        }
+        [command, rest @ ..] if command == "record-keys" => recording_cli::command(rest, true),
         [command] if command == "hid-devices" => diagnostics::list(),
         [command] if command == "input-sources" => diagnostics::input_sources(false),
         [command, flag] if command == "input-sources" && flag == "--json" => {

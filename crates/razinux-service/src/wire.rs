@@ -7,6 +7,7 @@ pub enum Error {
     Io(io::Error),
     Json(serde_json::Error),
     Length(usize),
+    Shape,
 }
 impl From<io::Error> for Error {
     fn from(error: io::Error) -> Self {
@@ -41,5 +42,48 @@ pub fn read_message<T: DeserializeOwned>(reader: &mut impl Read) -> Result<Optio
     }
     let mut body = vec![0; length];
     reader.read_exact(&mut body)?;
+    recording_shape(&body)?;
     Ok(Some(serde_json::from_slice(&body)?))
+}
+
+// Derived struct deserializers also accept positional sequences. Recording's
+// new wire objects are explicitly named; deserialize the ORIGINAL bytes below
+// so this shape projection never erases duplicate fields before typed decoding.
+fn recording_shape(bytes: &[u8]) -> Result<(), Error> {
+    use serde_json::Value;
+    let value: Value = serde_json::from_slice(bytes)?;
+    let body = value
+        .get("body")
+        .or_else(|| value.as_array().and_then(|a| a.get(2)));
+    let Some(body) = body else {
+        return Ok(());
+    };
+    let tag = body
+        .get("operation")
+        .or_else(|| body.get("result"))
+        .and_then(Value::as_str);
+    if tag.is_none_or(|t| !t.starts_with("recording_")) {
+        return Ok(());
+    }
+    if !value.is_object() || !body.is_object() {
+        return Err(Error::Shape);
+    }
+    let data = body
+        .get("arguments")
+        .or_else(|| body.get("data"))
+        .ok_or(Error::Shape)?;
+    if !data.is_object() {
+        return Err(Error::Shape);
+    }
+    if data.get("source").is_some_and(|s| s.is_array()) {
+        return Err(Error::Shape);
+    }
+    if data
+        .get("steps")
+        .and_then(Value::as_array)
+        .is_some_and(|s| s.iter().any(|v| !v.is_object()))
+    {
+        return Err(Error::Shape);
+    }
+    Ok(())
 }

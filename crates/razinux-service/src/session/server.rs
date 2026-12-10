@@ -49,6 +49,7 @@ pub struct Server {
     // Stop owned discovery before releasing the endpoint for another service.
     _inventory_monitor: Option<crate::inventory::Monitor>,
     inventory: super::inventory::Access,
+    recording: super::recording::Access,
     endpoint: Endpoint,
     stop: Shutdown,
     wake: UnixStream,
@@ -65,6 +66,7 @@ impl Server {
         Ok(Self {
             _inventory_monitor: None,
             inventory: super::inventory::Access::new(crate::inventory::Reader::disabled()),
+            recording: super::recording::Access::default(),
             endpoint,
             stop: Shutdown {
                 stopped: Arc::new(AtomicBool::new(false)),
@@ -94,6 +96,10 @@ impl Server {
     }
     pub fn socket_path(&self) -> PathBuf {
         self.endpoint.display()
+    }
+    pub fn with_recording(mut self, provider: Arc<dyn crate::recording::Provider>) -> Self {
+        self.recording = super::recording::Access::new(provider);
+        self
     }
     pub fn shutdown_handle(&self) -> Shutdown {
         self.stop.clone()
@@ -147,12 +153,15 @@ impl Server {
                 let started = self.started;
                 let workspace = self.workspace.clone();
                 let inventory = self.inventory.clone();
+                let recording = self.recording.clone();
                 workers.push(
                     thread::Builder::new()
                         .name("razinux-session-peer".into())
                         .spawn(move || {
                             let _lease = lease;
-                            serve(stream, stop, instance, started, workspace, inventory);
+                            serve(
+                                stream, stop, instance, started, workspace, inventory, recording,
+                            );
                         })?,
                 );
             }
@@ -177,6 +186,7 @@ fn join_workers(workers: Vec<JoinHandle<()>>) -> io::Result<()> {
     }
 }
 
+#[allow(clippy::too_many_arguments)] // Each access port has separate per-peer ownership.
 fn serve(
     mut stream: UnixStream,
     stop: Shutdown,
@@ -184,7 +194,9 @@ fn serve(
     started: Instant,
     workspace: Option<Arc<super::workspace::Store>>,
     inventory: super::inventory::Access,
+    recording: super::recording::Access,
 ) {
+    let mut recording = super::recording::Session::new(recording);
     let mut inventory_reads = super::inventory::Session::new(inventory.clone());
     let workspace_ready = workspace.is_some();
     let workspace_directory = workspace.as_ref().and_then(|w| w.identity());
@@ -196,6 +208,7 @@ fn serve(
             _ => return,
         };
         let now = Instant::now();
+        recording.expire(now);
         transfers.expire(now);
         inventory_reads.expire(now);
         let shutdown = request.version == VERSION && matches!(request.body, RequestBody::Shutdown);
@@ -217,6 +230,14 @@ fn serve(
                     inventory: inventory.reader.freeze().status,
                 }),
                 RequestBody::Shutdown => ResponseBody::ShutdownAccepted,
+                operation @ (RequestBody::RecordingSources {}
+                | RequestBody::RecordingSource { .. }
+                | RequestBody::RecordingStart { .. }
+                | RequestBody::RecordingPoll { .. }
+                | RequestBody::RecordingSteps { .. }
+                | RequestBody::RecordingCancel { .. }) => {
+                    recording.handle(operation, &stop.stopped)
+                }
                 operation @ (RequestBody::InventoryBeginRead {}
                 | RequestBody::InventoryRead { .. }
                 | RequestBody::InventoryRefresh {}) => inventory_reads.handle(operation, now),

@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 //! Internal profile intent. This format is not a Synapse import/export format.
+pub mod recording;
 use serde::{Deserialize, Serialize};
 pub use uuid::Uuid as ProfileId;
 

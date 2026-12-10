@@ -1,0 +1,34 @@
+//! Trusted resident integration port. Public IPC cannot choose implementations.
+use std::{io, sync::atomic::AtomicBool};
+pub trait Provider: Send + Sync {
+    fn sources(&self, cancel: &AtomicBool) -> io::Result<Vec<Box<dyn Source>>>;
+}
+pub trait Source: Send {
+    fn path(&self) -> &[u8];
+    fn name(&self) -> Option<&[u8]>;
+    fn open(self: Box<Self>, cancel: &AtomicBool) -> io::Result<Box<dyn Driver>>;
+}
+pub trait Driver: Send {
+    /// One bounded operation, checking the supplied shutdown cancellation flag.
+    fn poll(&mut self, cancel: &AtomicBool) -> io::Result<Read>;
+}
+#[derive(Clone, Debug)]
+pub struct Sample {
+    pub at_us: u64,
+    pub event_type: u16,
+    pub code: u16,
+    pub value: i32,
+}
+#[derive(Clone, Debug)]
+pub struct Frame {
+    pub report_at_us: u64,
+    pub samples: Vec<Sample>,
+}
+#[derive(Clone, Debug)]
+pub enum Read {
+    Waiting,
+    Started { at_us: u64 },
+    Pending,
+    Frame(Frame),
+    Ended,
+}

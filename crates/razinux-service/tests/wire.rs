@@ -97,3 +97,45 @@ fn a_closed_socket_returns_an_error_without_panicking() {
     ));
     let _ = a.flush();
 }
+
+#[test]
+fn recording_wire_rejects_positional_envelopes_arguments_and_nested_results() {
+    use razinux_core::{ProfileId, ipc::Response};
+    let id = ProfileId::new_v4().to_string();
+    for body in [
+        format!(
+            r#"{{"version":6,"request_id":1,"body":{{"operation":"recording_start","arguments":["{id}",true]}}}}"#
+        ),
+        format!(
+            r#"[6,1,{{"operation":"recording_start","arguments":{{"source":"{id}","consent":true}}}}]"#
+        ),
+        format!(
+            r#"{{"version":6,"request_id":1,"body":{{"operation":"recording_start","arguments":{{"source":"{id}","source":"{id}","consent":true}}}}}}"#
+        ),
+    ] {
+        let mut bytes = (body.len() as u32).to_le_bytes().to_vec();
+        bytes.extend(body.bytes());
+        assert!(
+            read_message::<Request>(&mut Cursor::new(bytes)).is_err(),
+            "{body}"
+        );
+    }
+    for body in [
+        format!(
+            r#"{{"version":6,"request_id":1,"body":{{"result":"recording_status","data":["{id}","completed",0]}}}}"#
+        ),
+        format!(
+            r#"{{"version":6,"request_id":1,"body":{{"result":"recording_source","data":{{"catalogue":"{id}","offset":0,"source":["{id}",[47,97],null]}}}}}}"#
+        ),
+        format!(
+            r#"{{"version":6,"request_id":1,"body":{{"result":"recording_steps","data":{{"recording":"{id}","offset":0,"total":1,"steps":[[0,{{"KeyDown":{{"LinuxEvdev":30}}}}]]}}}}}}"#
+        ),
+    ] {
+        let mut bytes = (body.len() as u32).to_le_bytes().to_vec();
+        bytes.extend(body.bytes());
+        assert!(
+            read_message::<Response>(&mut Cursor::new(bytes)).is_err(),
+            "{body}"
+        );
+    }
+}

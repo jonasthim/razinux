@@ -4,6 +4,8 @@ mod deadline;
 mod endpoint;
 mod inventory;
 mod inventory_client;
+mod recording;
+mod recording_client;
 mod server;
 pub mod state;
 mod workspace;
