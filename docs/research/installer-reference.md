@@ -53,8 +53,8 @@ exit0 alone cannot establish completed installation.
 [Microsoft process-status contract](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getexitcodeprocess)
 
 The preceding phase reads a size and writes a Lua DLL to the previously traced
-temporary path. Its exact source-data position depends on unexpanded helper
-`0x401590`. Child scripts, public argument parsing and installation effects
+temporary path. That pass left the preceding extractor `0x401590` unexpanded;
+the next bounded trace below resolves its body. Child scripts, public argument parsing and installation effects
 remain unresolved; neither function is an offline-installation result.
 
 Evidence IDs:
@@ -67,3 +67,22 @@ exit0 and terminal exit0 are retained. All102 sampled process identities and the
 temporary project are absent. Sampling can miss fast descendants; observed
 absence is not independent proof of grandchild reaping. No vendor/VM execution
 or Rust behavior change occurred in this follow-up.
+
+## Extractor follow-up
+
+REA next recovered `0x401590..0x4016fa`, evidence
+`ev_c8551fefa9f2a951cdb6ac7008693dbe7830be59211725bdcbc1a65078ba0500`.
+It reads a state-supplied child size/offset, XORs the first minimum(size,2000)
+bytes with7, writes the temporary child and advances the source offset.
+Applying that exact transform at a separately selected source candidate yields
+a PE32 header with UPX0/UPX1/resource sections; adjacent bytes fit the subsequent
+Lua-file phase. Initializer `0x401abb` remains unrecovered, so these candidate
+offsets are not established runtime assignments. The derived partial header is
+not a validated executable child or installer script.
+
+Root reconciled31 sealed files, the source function range,13 call encodings,
+two literal ranges and the derived-header consistency in private
+`installer-extractor-followup/session-1796887430969727183`. Provider closure,
+direct-child/terminal exit0 and absence of104 sampled original process identities
+are retained, with the same sampling/grandchild-reaping limits. No vendor or VM
+execution, public installer option or Rust behavior follows from this pass.
