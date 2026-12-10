@@ -66,6 +66,12 @@ migrations before1.0. No new dependency is required.
   time; finish at that report boundary. This explicitly changes the old
   sample-time key-only completion policy while retaining observed timestamps.
   Whole-frame timestamp validation still precedes control-prefix processing.
+- Required `RecordingStatus.reports:u64` counts complete successfully consumed
+  driver reports, including filtered reports. It never counts admission, Pending
+  or synthetic releases; overflow discards. Clients reject regression and any
+  Completed count change. The CLI drains progressing reports without an idle
+  delay, yields1ms after64 progressing polls, and backs off10ms on no progress.
+  Every iteration still checks the timer and retains the original Stop budget.
 
 ## Transfer and client validation
 
@@ -85,6 +91,9 @@ migrations before1.0. No new dependency is required.
   Native frames must be balanced, use no reserved Stop key, and start with
   their first meaningful sample at0; the first report may be later than0.
   Final-page EOF cannot discard a fully validated local recording.
+- Require named event maps and string axes as well as named frame/sample/step
+  maps. Keep the active operation deadline through the first Completed socket
+  write, including backpressure; later requests use the completed-data window.
 
 ## Playback and editor integration
 
@@ -93,6 +102,9 @@ migrations before1.0. No new dependency is required.
   Player schedules one frame at the step's report time, preserving its payload.
   Before a potentially partial write it owns every potentially pressed key;
   success commits final held state, failure stops and retains release duties.
+- Grouped output returns `FrameOutputError::Unsupported` only for a guaranteed
+  no-write result; restore the pre-call lease set in that case. `Uncertain`
+  retains potential Down leases for cleanup. Neither case replays the frame.
 - Potential cleanup candidates can exceed the simultaneous-held limit after
   an uncertain frame. Release at most256 candidates per cancellation call,
   rotate failed attempts behind untouched candidates and retain pending state

@@ -213,3 +213,14 @@ fn recorder_reserves_all_held_releases_in_the_sample_budget() {
     assert_eq!(result.last(), Some(&step(1, vec![key(1, 30, false)])));
     program(result).validate().unwrap();
 }
+#[test]
+fn native_event_requires_named_object_shape() {
+    let bad = r#"{"samples":[{"at_us":0,"event":["key",30,true]}]}"#;
+    assert!(serde_json::from_str::<Frame>(bad).is_err());
+}
+#[test]
+fn native_axis_requires_a_string_shape() {
+    let bad =
+        r#"{"samples":[{"at_us":0,"event":{"kind":"relative","axis":{"x":null},"value":1}}]}"#;
+    assert!(serde_json::from_str::<Frame>(bad).is_err());
+}

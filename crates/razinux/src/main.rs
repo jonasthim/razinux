@@ -5,7 +5,7 @@ mod diagnostics;
 mod recording_cli;
 mod session;
 
-const USAGE: &str = "Usage: razinux devices [--sysfs-root PATH]\n       razinux hid-devices\n       razinux input-sources [--json]\n       razinux recording-sources [--runtime-dir PATH]\n       razinux record-input --source PATH --consent [--runtime-dir PATH] [--stop-after-ms N] [--stop-key CODE|none]\n       razinux naga-status [--device PATH]\n       razinux service run|status|stop|inventory|rescan [--runtime-dir PATH] [--state-dir PATH] [--devices off|native]\n       razinux --help\n       razinux --version\n\nrecord-input records global input: Linux keys/buttons and raw relative motion/wheel frames. No automatic save.";
+const USAGE: &str = "Usage: razinux devices [--sysfs-root PATH]\n       razinux hid-devices\n       razinux input-sources [--json]\n       razinux recording-sources [--runtime-dir PATH]\n       razinux record-input --source PATH --consent [--runtime-dir PATH] [--stop-after-ms N] [--stop-key CODE|none]\n       razinux naga-status [--device PATH]\n       razinux service run|status|stop|inventory|rescan [--runtime-dir PATH] [--state-dir PATH] [--devices off|native]\n       razinux --help\n       razinux --version\n\nrecord-input records global input: Linux keys/buttons and raw relative motion/wheel frames. Keep the source idle and release all keys/buttons before admission. No automatic save.";
 
 fn devices(root: &Path) -> ExitCode {
     let devices = match discover_razer_usb(root) {

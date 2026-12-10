@@ -73,6 +73,7 @@ struct Capture {
     touched: Instant,
     last: u64,
     origin_us: u64,
+    reports: u64,
     steps: Option<Vec<MacroStep>>,
     encoded_steps: Option<Vec<u8>>,
     stop_trigger: StopTrigger,
@@ -121,6 +122,7 @@ impl Capture {
                 RecordingPhase::Waiting
             },
             stop: self.stop_trigger,
+            reports: self.reports,
             steps: self.steps.as_ref().map_or_else(
                 || self.recorder.as_ref().map_or(0, |r| r.steps().len()),
                 Vec::len,
@@ -194,6 +196,10 @@ impl Capture {
                 }
             }
             Read::Frame(frame) if self.recorder.is_some() => {
+                let reports = self
+                    .reports
+                    .checked_add(1)
+                    .ok_or("Recording report counter overflow; the draft was discarded")?;
                 if frame.samples.len() > 4096
                     || frame.report_at_us < self.last
                     || frame.report_at_us.saturating_sub(self.origin_us) > MAX_DURATION_US
@@ -257,6 +263,7 @@ impl Capture {
                 if stopped {
                     self.finish(frame.report_at_us)?;
                 }
+                self.reports = reports;
             }
             _ => {
                 return Err(
@@ -445,6 +452,7 @@ impl Session {
                     touched: now,
                     last: 0,
                     origin_us: 0,
+                    reports: 0,
                     steps: None,
                     encoded_steps: None,
                     stop_trigger: stop,

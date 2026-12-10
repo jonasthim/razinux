@@ -45,14 +45,33 @@ fn update(held: &mut Vec<Held>, token: Held, down: bool) {
 mod recorder;
 pub use recorder::Recorder;
 
-/// An error can mean a partially completed write. The player therefore owns a
-/// Down before attempting it and retries releases until the backend confirms.
+/// Whether a failed grouped output could have written any input.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum FrameOutputError {
+    /// Grouped output is unsupported and no input was written.
+    Unsupported,
+    /// Some input may have been written; all possible Downs need cleanup.
+    Uncertain(String),
+}
+impl std::fmt::Display for FrameOutputError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Unsupported => f.write_str("Grouped Linux input output is unavailable"),
+            Self::Uncertain(error) => f.write_str(error),
+        }
+    }
+}
+impl std::error::Error for FrameOutputError {}
+
+/// An edge error can mean a partially completed write. The player therefore
+/// owns a Down before attempting it and retries releases until confirmed.
 pub trait MacroOutput {
     fn emit(&mut self, action: &StepAction) -> Result<(), String>;
     /// One report is one output operation. A backend must explicitly support
     /// grouping; silently falling back to individual writes loses semantics.
-    fn emit_linux_frame(&mut self, _frame: &LinuxInputFrame) -> Result<(), String> {
-        Err("Grouped Linux input output is unavailable".into())
+    /// Return `Unsupported` only when no input was written, otherwise `Uncertain`.
+    fn emit_linux_frame(&mut self, _frame: &LinuxInputFrame) -> Result<(), FrameOutputError> {
+        Err(FrameOutputError::Unsupported)
     }
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -239,10 +258,13 @@ impl Player {
                         update(&mut next, token, down);
                     }
                 }
-                self.held = possible;
+                let previous = std::mem::replace(&mut self.held, possible);
                 if let Err(error) = output.emit_linux_frame(frame) {
+                    if error == FrameOutputError::Unsupported {
+                        self.held = previous;
+                    }
                     self.state = PlaybackState::Stopping;
-                    return Err(error);
+                    return Err(error.to_string());
                 }
                 self.held = next;
             } else {

@@ -1,5 +1,106 @@
 use super::*;
 
+struct ReportSequence(std::collections::VecDeque<Read>);
+impl Driver for ReportSequence {
+    fn poll(&mut self, _: Instant, _: &AtomicBool) -> std::io::Result<Read> {
+        Ok(self.0.pop_front().unwrap_or(Read::Pending {
+            partial_frame: false,
+        }))
+    }
+}
+fn report_session() -> (Session, ProfileId) {
+    let rows = [
+        (110, 4, 4, 30),
+        (120, 1, 30, 2),
+        (130, 1, 30, 1),
+        (140, 1, 88, 1),
+    ];
+    let frames = rows.map(|(at_us, event_type, code, value)| {
+        Read::Frame(crate::recording::Frame {
+            report_at_us: at_us,
+            samples: vec![crate::recording::Sample {
+                at_us,
+                event_type,
+                code,
+                value,
+            }],
+        })
+    });
+    let now = Instant::now();
+    let id = ProfileId::new_v4();
+    let mut session = Session::new(Access::default());
+    session.capture = Some(Capture {
+        id,
+        driver: Some(Box::new(ReportSequence(
+            [
+                Read::Waiting,
+                Read::Started { at_us: 100 },
+                frames[0].clone(),
+                frames[1].clone(),
+                frames[2].clone(),
+                Read::Pending {
+                    partial_frame: false,
+                },
+                frames[3].clone(),
+            ]
+            .into(),
+        ))),
+        lease: None,
+        recorder: None,
+        started: now,
+        touched: now,
+        last: 0,
+        origin_us: 0,
+        reports: 0,
+        steps: None,
+        encoded_steps: None,
+        stop_trigger: StopTrigger::Key { code: 88 },
+        stop_until: None,
+        last_stop_clock: None,
+    });
+    (session, id)
+}
+#[test]
+fn consumed_filtered_reports_advance_progress_without_inventing_macro_steps() {
+    let (mut session, id) = report_session();
+    for (reports, steps) in [
+        (0, 0),
+        (0, 0),
+        (1, 0),
+        (2, 0),
+        (3, 1),
+        (3, 1),
+        (4, 2),
+        (4, 2),
+    ] {
+        let ResponseBody::RecordingStatus(status) = session.handle(
+            RequestBody::RecordingPoll { recording: id },
+            &AtomicBool::new(false),
+        ) else {
+            panic!("expected recording status")
+        };
+        assert_eq!(status.steps, steps);
+        assert_eq!(status.reports, reports);
+    }
+}
+#[test]
+fn consumed_report_counter_overflow_discards_the_capture() {
+    let (mut session, id) = report_session();
+    let cancel = AtomicBool::new(false);
+    for _ in 0..2 {
+        assert!(matches!(
+            session.handle(RequestBody::RecordingPoll { recording: id }, &cancel),
+            ResponseBody::RecordingStatus(_)
+        ));
+    }
+    session.capture.as_mut().unwrap().reports = u64::MAX;
+    assert!(matches!(
+        session.handle(RequestBody::RecordingPoll { recording: id }, &cancel),
+        ResponseBody::Error { .. }
+    ));
+    assert!(session.capture.is_none());
+}
+
 struct SlowRetirement {
     key_stop: bool,
 }
@@ -49,6 +150,7 @@ fn final_retirement_cannot_erase_the_original_stop_or_duration_deadline() {
             touched: now,
             last: 100,
             origin_us: 100,
+            reports: 0,
             steps: None,
             encoded_steps: None,
             stop_trigger: if key_stop {
@@ -88,6 +190,7 @@ fn duplicate_stop_never_renews_server_or_peer_deadlines_and_expiry_releases_leas
         touched: now,
         last: 100,
         origin_us: 100,
+        reports: 0,
         steps: None,
         encoded_steps: None,
         stop_trigger: StopTrigger::External {},
@@ -136,6 +239,7 @@ fn stopping_clock_work_cannot_cross_the_original_deadline_and_publish_a_draft() 
         touched: now,
         last: 100,
         origin_us: 100,
+        reports: 0,
         steps: None,
         encoded_steps: None,
         stop_trigger: StopTrigger::External {},
@@ -159,6 +263,7 @@ fn peer_frame_deadlines_keep_the_original_arm_budget_then_allow_capture() {
         touched: now,
         last: 0,
         origin_us: 0,
+        reports: 0,
         steps: None,
         encoded_steps: None,
         stop_trigger: StopTrigger::Key { code: 88 },
@@ -207,6 +312,7 @@ fn a_final_driver_poll_cannot_complete_after_the_resident_deadline() {
         touched: start,
         last: 100,
         origin_us: 100,
+        reports: 0,
         steps: None,
         encoded_steps: None,
         stop_trigger: StopTrigger::Key { code: 88 },
@@ -230,6 +336,7 @@ fn waiting_expiry_releases_the_original_admission_lease() {
         touched: now,
         last: 0,
         origin_us: 0,
+        reports: 0,
         steps: None,
         encoded_steps: None,
         stop_trigger: StopTrigger::Key { code: 88 },
@@ -258,6 +365,7 @@ fn expiry_releases_catalogue_and_finished_data_on_other_service_requests() {
         touched: now - LIFETIME,
         last: 0,
         origin_us: 0,
+        reports: 0,
         steps: Some(vec![]),
         encoded_steps: Some(b"[]".to_vec()),
         stop_trigger: StopTrigger::Key { code: 88 },
@@ -284,6 +392,7 @@ fn live_duration_expiry_releases_service_exclusion_even_without_recording_poll()
         touched: now,
         last: 0,
         origin_us: 0,
+        reports: 0,
         steps: None,
         encoded_steps: None,
         stop_trigger: StopTrigger::Key { code: 88 },

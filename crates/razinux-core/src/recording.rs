@@ -49,5 +49,8 @@ pub struct RecordingStatus {
     pub id: ProfileId,
     pub phase: RecordingPhase,
     pub steps: u32,
+    /// Successfully consumed native reports, including reports filtered from
+    /// macro intent. Admission and synthetic held releases do not add reports.
+    pub reports: u64,
     pub stop: StopTrigger,
 }

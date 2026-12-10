@@ -8,7 +8,12 @@ Published alpha.9 assets remain unchanged.
 
 The implementation is under milestone validation. Its transport prerequisite
 is [the independently checked C/Rust measurement](linux-relative-motion.md).
-Native acceptance, review and exact-source CI are recorded here when complete.
+The single milestone review found four Important and one Minor issue; one
+correction pass addresses output ownership, strict nested shapes, report-drain
+pacing, first-Completed publication deadlines and admission help. Corrected
+source passes699 ordinary tests (0 failed/1 ignored), four explicit native GUI
+checks, formatting, strict workspace Clippy and the locked build. Corrected
+native acceptance and exact-source CI remain pending.
 Unit tests do not establish hardware or vendor equivalence.
 
 ## Use and result
@@ -58,11 +63,18 @@ Identity, count, byte length, offsets, named object shapes, timing and ownership
 are checked. Stop retains its original2s budget through encoding and worker
 retirement. Nonpartial Pending is not a kernel queue fence.
 
+A required monotonic `reports` status counter includes consumed reports even
+when their samples are filtered. The CLI drains progress promptly, yielding1ms
+after64 progressing polls and backing off10ms on idle. Timer checks remain on
+every iteration. This avoids imposing a100-report/s limit; it does not promise
+lossless capture at every device rate.
+
 The editor shifts every sample equally when editing a frame's report time;
 individual samples are not edited there. Player uses one grouped-output call
 per report, with an explicit unsupported default. Potentially partial writes
 retain release duties and bounded fair cleanup. GUI Test remains a labelled
-demonstration.
+demonstration. A guaranteed unsupported/no-write result restores prior ownership;
+an uncertain output failure retains possible Down leases for cleanup.
 
 GUI global source selection/consent, system playback, multi-source capture,
 screen/foreground coordinates, installer access, vendor conformance and

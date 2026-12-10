@@ -88,6 +88,7 @@ fn status(id: ProfileId, phase: RecordingPhase, steps: u32) -> ResponseBody {
         id,
         phase,
         steps,
+        reports: u64::from(steps),
         stop: external(),
     })
 }
@@ -112,6 +113,7 @@ fn client_rejects_trigger_changes_and_phase_or_count_regression() {
                         id,
                         phase: RecordingPhase::Recording,
                         steps: 0,
+                        reports: 0,
                         stop: StopTrigger::Key { code: 88 },
                     });
                 }
@@ -176,6 +178,7 @@ fn caller_cannot_forge_completed_state_to_retrieve_live_data() {
         id: peer.recording,
         phase: RecordingPhase::Completed,
         steps: 0,
+        reports: 0,
         stop: external(),
     };
     assert!(c.recording_steps(&fake).is_err());
@@ -420,4 +423,29 @@ fn completed_byte_data_rejects_positional_step_objects() {
     c.poll_recording(peer.recording).unwrap();
     let done = c.stop_recording(peer.recording).unwrap();
     assert!(c.recording_steps(&done).is_err());
+}
+#[test]
+fn completed_byte_data_rejects_positional_events_and_object_axes() {
+    for text in [
+        r#"[{"at_us":0,"action":{"LinuxInputFrame":{"samples":[{"at_us":0,"event":["key",30,true]},{"at_us":0,"event":["key",30,false]}]}}}]"#,
+        r#"[{"at_us":0,"action":{"LinuxInputFrame":{"samples":[{"at_us":0,"event":{"kind":"relative","axis":{"x":null},"value":1}}]}}}]"#,
+    ] {
+        let bytes = text.as_bytes().to_vec();
+        let peer = Peer::new(move |body, id| match body {
+            RequestBody::RecordingStart { .. } => ResponseBody::RecordingStarted { recording: id },
+            RequestBody::RecordingPoll { .. } => status(id, RecordingPhase::Recording, 0),
+            RequestBody::RecordingStop { .. } => status(id, RecordingPhase::Completed, 1),
+            RequestBody::RecordingChunk { offset, .. } => ResponseBody::RecordingChunk {
+                recording: id,
+                offset,
+                total: bytes.len() as u32,
+                bytes: bytes.clone(),
+            },
+            _ => panic!("unexpected nested-shape fixture request"),
+        });
+        let mut c = peer.start();
+        c.poll_recording(peer.recording).unwrap();
+        let done = c.stop_recording(peer.recording).unwrap();
+        assert!(c.recording_steps(&done).is_err(), "{text}");
+    }
 }

@@ -3,7 +3,7 @@
 use eframe::egui::{Event, Key, Modifiers, PointerButton, Rect};
 use razinux_core::{
     ProfileId,
-    macro_runtime::{MacroOutput, PlaybackState, Player, Recorder},
+    macro_runtime::{FrameOutputError, MacroOutput, PlaybackState, Player, Recorder},
     settings::MouseAction,
     workspace::{Macro, MacroStep, RunMode, StepAction, Workspace},
 };
@@ -30,8 +30,9 @@ impl MacroOutput for DemoOutput {
     fn emit_linux_frame(
         &mut self,
         frame: &razinux_core::workspace::LinuxInputFrame,
-    ) -> Result<(), String> {
+    ) -> Result<(), FrameOutputError> {
         self.emit(&StepAction::LinuxInputFrame(frame.clone()))
+            .map_err(FrameOutputError::Uncertain)
     }
 }
 struct Recording {

@@ -12,6 +12,7 @@ fn help_advertises_global_input_with_consent_and_no_legacy_command() {
     assert!(help.contains("record-input --source PATH --consent"));
     assert!(!help.contains("record-keys"));
     assert!(help.contains("global input: Linux keys/buttons and raw relative motion/wheel frames"));
+    assert!(help.contains("Keep the source idle and release all keys/buttons before admission."));
 }
 
 #[test]
@@ -153,6 +154,7 @@ fn result_peer(case: &str) -> std::process::Output {
                         id: recording,
                         phase,
                         steps,
+                        reports: u64::from(steps),
                         stop: StopTrigger::Key { code: 88 },
                     })
                 }
@@ -341,4 +343,5 @@ fn invalid_record_input_arguments_describe_raw_motion_and_wheel_scope() {
     );
     assert!(usage.contains("Default F12 stops; a timer defaults to no reserved key"));
     assert!(usage.contains("No automatic save"));
+    assert!(usage.contains("Keep the source idle and release all keys/buttons before admission."));
 }

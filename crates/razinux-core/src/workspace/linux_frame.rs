@@ -9,7 +9,7 @@ use std::{fmt, marker::PhantomData};
 pub const MAX_LINUX_FRAME_SAMPLES: usize = 4096;
 pub const MAX_INPUT_SAMPLES: usize = 65_536;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum LinuxRelativeAxis {
     X,
@@ -18,6 +18,30 @@ pub enum LinuxRelativeAxis {
     HWheel,
     WheelHighResolution,
     HWheelHighResolution,
+}
+impl<'de> Deserialize<'de> for LinuxRelativeAxis {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let label = String::deserialize(d)?;
+        match label.as_str() {
+            "x" => Ok(Self::X),
+            "y" => Ok(Self::Y),
+            "wheel" => Ok(Self::Wheel),
+            "h_wheel" => Ok(Self::HWheel),
+            "wheel_high_resolution" => Ok(Self::WheelHighResolution),
+            "h_wheel_high_resolution" => Ok(Self::HWheelHighResolution),
+            _ => Err(de::Error::unknown_variant(
+                &label,
+                &[
+                    "x",
+                    "y",
+                    "wheel",
+                    "h_wheel",
+                    "wheel_high_resolution",
+                    "h_wheel_high_resolution",
+                ],
+            )),
+        }
+    }
 }
 impl LinuxRelativeAxis {
     pub fn linux_code(self) -> u16 {
@@ -42,11 +66,26 @@ impl LinuxRelativeAxis {
         })
     }
 }
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
 pub enum LinuxInputEvent {
     Key { code: u16, down: bool },
     Relative { axis: LinuxRelativeAxis, value: i32 },
+}
+impl<'de> Deserialize<'de> for LinuxInputEvent {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+        enum Fields {
+            Key { code: u16, down: bool },
+            Relative { axis: LinuxRelativeAxis, value: i32 },
+        }
+        let fields: Fields = map_only(d)?;
+        Ok(match fields {
+            Fields::Key { code, down } => Self::Key { code, down },
+            Fields::Relative { axis, value } => Self::Relative { axis, value },
+        })
+    }
 }
 impl LinuxInputEvent {
     pub(crate) fn valid(&self) -> bool {

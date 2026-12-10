@@ -5,7 +5,8 @@
 - Add a native input-frame recorder candidate: ordered button/motion/wheel
   samples, report timestamps, grouped held releases and chunked unsaved results.
   The CLI is now `record-input`; protocol8/schema5 replace prior private formats
-  without migration. Candidate native/review/CI acceptance is in progress.
+  without migration. The review correction pass and699 ordinary tests pass;
+  corrected native and exact-source CI acceptance remain in progress.
   GUI global source selection and system playback remain unfinished.
 
 - Add external/timed recorder Stop, configurable Stop keys and preservation of

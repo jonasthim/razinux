@@ -1,5 +1,5 @@
 use razinux_core::{
-    macro_runtime::{MacroOutput, PlaybackState, Player},
+    macro_runtime::{FrameOutputError, MacroOutput, PlaybackState, Player},
     workspace::{
         LinuxInputEvent as Event, LinuxInputFrame as Frame, LinuxInputSample as Sample,
         LinuxRelativeAxis as Axis, Macro, MacroKey, MacroStep, RunMode, StepAction,
@@ -22,10 +22,10 @@ impl MacroOutput for Output {
             Ok(())
         }
     }
-    fn emit_linux_frame(&mut self, frame: &Frame) -> Result<(), String> {
+    fn emit_linux_frame(&mut self, frame: &Frame) -> Result<(), FrameOutputError> {
         self.frames.push(frame.clone());
         if self.fail_frame {
-            Err("partial frame".into())
+            Err(FrameOutputError::Uncertain("partial frame".into()))
         } else {
             Ok(())
         }
@@ -148,6 +148,67 @@ fn unsupported_group_output_is_explicit_and_never_flattens_motion() {
     assert_eq!(o.0, 0);
     assert_eq!(p.poll(1, &mut o).unwrap(), PlaybackState::Finished);
 }
+fn assert_unsupported_keyed_frame_cleanup(paired: bool, previously_held: bool) {
+    #[derive(Default)]
+    struct EdgesOnly(Vec<StepAction>);
+    impl MacroOutput for EdgesOnly {
+        fn emit(&mut self, action: &StepAction) -> Result<(), String> {
+            self.0.push(action.clone());
+            Ok(())
+        }
+    }
+    let mut samples = vec![];
+    if previously_held {
+        // Even a planned Up cannot retire an existing lease when no write ran.
+        samples.push(key(10, 31, false));
+    }
+    samples.push(key(10, 30, true));
+    if paired {
+        samples.push(key(10, 30, false));
+    }
+    let mut m = program(vec![(10, samples)]);
+    if previously_held {
+        m.steps.insert(
+            0,
+            MacroStep {
+                at_us: 0,
+                action: StepAction::KeyDown(MacroKey::LinuxEvdev(31)),
+            },
+        );
+    }
+    let mut p = Player::new(m).unwrap();
+    let mut o = EdgesOnly::default();
+    p.trigger(true, 0, &mut o).unwrap();
+    assert_eq!(p.poll(0, &mut o).unwrap(), PlaybackState::Running);
+    assert!(p.poll(10, &mut o).is_err());
+    assert_eq!(p.state(), PlaybackState::Stopping);
+    assert_eq!(p.poll(11, &mut o).unwrap(), PlaybackState::Finished);
+    let expected = if previously_held {
+        vec![
+            StepAction::KeyDown(MacroKey::LinuxEvdev(31)),
+            StepAction::KeyUp(MacroKey::LinuxEvdev(31)),
+        ]
+    } else {
+        vec![]
+    };
+    assert_eq!(o.0, expected);
+}
+#[test]
+fn unsupported_paired_frame_never_releases_an_unowned_key() {
+    assert_unsupported_keyed_frame_cleanup(true, false);
+}
+#[test]
+fn unsupported_unpaired_frame_never_releases_an_unowned_key() {
+    assert_unsupported_keyed_frame_cleanup(false, false);
+}
+#[test]
+fn unsupported_paired_frame_retains_previous_release_duties() {
+    assert_unsupported_keyed_frame_cleanup(true, true);
+}
+#[test]
+fn unsupported_unpaired_frame_retains_previous_release_duties() {
+    assert_unsupported_keyed_frame_cleanup(false, true);
+}
 #[test]
 fn uncertain_frame_cleanup_yields_with_all_potential_keys_retained() {
     let rows = (1..=300)
@@ -185,8 +246,8 @@ fn failed_release_batch_cannot_starve_other_potential_keys() {
             self.released.push(*code);
             Ok(())
         }
-        fn emit_linux_frame(&mut self, _: &Frame) -> Result<(), String> {
-            Err("partial".into())
+        fn emit_linux_frame(&mut self, _: &Frame) -> Result<(), FrameOutputError> {
+            Err(FrameOutputError::Uncertain("partial".into()))
         }
     }
     let rows = (1..=300)

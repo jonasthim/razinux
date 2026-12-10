@@ -32,7 +32,7 @@ fn run(args: &[OsString], record: bool) -> io::Result<()> {
     let usage = || {
         io::Error::new(
             io::ErrorKind::InvalidInput,
-            "Use recording-sources [--runtime-dir PATH], or record-input --source PATH --consent [--runtime-dir PATH] [--stop-after-ms 1..86400000] [--stop-key CODE|none]. Records global input: Linux keys/buttons and raw relative motion/wheel frames. Default F12 stops; a timer defaults to no reserved key. No automatic save.",
+            "Use recording-sources [--runtime-dir PATH], or record-input --source PATH --consent [--runtime-dir PATH] [--stop-after-ms 1..86400000] [--stop-key CODE|none]. Records global input: Linux keys/buttons and raw relative motion/wheel frames. Keep the source idle and release all keys/buttons before admission. Default F12 stops; a timer defaults to no reserved key. No automatic save.",
         )
     };
     while i < args.len() {
@@ -120,6 +120,8 @@ fn run(args: &[OsString], record: bool) -> io::Result<()> {
     let id = client.start_recording(chosen.id, true, stop)?;
     let mut phase = None;
     let mut recording_since = None;
+    let mut previous_progress = None;
+    let mut progress_polls = 0;
     loop {
         let mut status = client.poll_recording(id)?;
         if status.phase == RecordingPhase::Recording {
@@ -163,6 +165,26 @@ fn run(args: &[OsString], record: bool) -> io::Result<()> {
             writeln!(out)?;
             return Ok(());
         }
-        std::thread::sleep(Duration::from_millis(10));
+        // Every complete consumed report advances reports, even when its
+        // samples are filtered from macro intent. Drain those reports promptly,
+        // while bounding uninterrupted control work and checking the timer on
+        // every pass above. Statuses with no consumed report retain idle backoff.
+        let progressing = matches!(
+            status.phase,
+            RecordingPhase::Recording | RecordingPhase::Stopping
+        ) && previous_progress.is_none_or(|(last_phase, last_reports)| {
+            status.phase != last_phase || status.reports > last_reports
+        });
+        previous_progress = Some((status.phase, status.reports));
+        if progressing {
+            progress_polls += 1;
+            if progress_polls == 64 {
+                std::thread::sleep(Duration::from_millis(1));
+                progress_polls = 0;
+            }
+        } else {
+            progress_polls = 0;
+            std::thread::sleep(Duration::from_millis(10));
+        }
     }
 }

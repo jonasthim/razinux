@@ -263,7 +263,10 @@ fn serve(
                 operation => transfers.handle(operation, now),
             }
         };
-        let until = recording.frame_deadline(Instant::now() + FRAME_TIMEOUT);
+        // Keep the active operation's budget through publication, even when
+        // finalisation or cancellation removes its capture deadline. Only a
+        // successful write advances to a new request and its ordinary budget.
+        let until = until.min(recording.frame_deadline(Instant::now() + FRAME_TIMEOUT));
         let result = write_message(
             &mut Deadline::until(&mut stream, until),
             &Response {
@@ -285,6 +288,235 @@ fn serve(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::recording::{Driver, Provider, Read, Source};
+    use nix::sys::socket::{MsgFlags, send, setsockopt, sockopt};
+    use razinux_core::recording::{RecordingPhase, StopTrigger};
+    use std::{io::Read as _, os::fd::AsRawFd, time::Duration};
+
+    struct ImmediateCapture {
+        admitted: bool,
+        retired: Arc<AtomicBool>,
+    }
+    impl Drop for ImmediateCapture {
+        fn drop(&mut self) {
+            self.retired.store(true, Ordering::Release);
+        }
+    }
+    impl Driver for ImmediateCapture {
+        fn poll(&mut self, _: Instant, _: &AtomicBool) -> io::Result<Read> {
+            Ok(if self.admitted {
+                Read::Pending {
+                    partial_frame: false,
+                }
+            } else {
+                self.admitted = true;
+                Read::Started { at_us: 100 }
+            })
+        }
+        fn clock_us(&mut self, _: &AtomicBool) -> io::Result<u64> {
+            Ok(200)
+        }
+    }
+    struct ImmediateSource(Arc<AtomicBool>);
+    impl Source for ImmediateSource {
+        fn path(&self) -> &[u8] {
+            b"/dev/authored-publication-test"
+        }
+        fn name(&self) -> Option<&[u8]> {
+            None
+        }
+        fn open(self: Box<Self>, _: &AtomicBool) -> io::Result<Box<dyn Driver>> {
+            Ok(Box::new(ImmediateCapture {
+                admitted: false,
+                retired: self.0,
+            }))
+        }
+    }
+    struct ImmediateProvider(Arc<AtomicBool>);
+    impl Provider for ImmediateProvider {
+        fn sources(&self, _: &AtomicBool) -> io::Result<Vec<Box<dyn Source>>> {
+            Ok(vec![Box::new(ImmediateSource(self.0.clone()))])
+        }
+    }
+    fn exchange(peer: &mut UnixStream, body: RequestBody) -> ResponseBody {
+        write_message(
+            peer,
+            &Request {
+                version: VERSION,
+                request_id: 1,
+                body,
+            },
+        )
+        .unwrap();
+        read_message::<Response>(peer).unwrap().unwrap().body
+    }
+    struct StoppingPeer {
+        peer: UnixStream,
+        outbound: UnixStream,
+        worker: JoinHandle<()>,
+        retired: Arc<AtomicBool>,
+        recording: ProfileId,
+    }
+    fn stopping_peer() -> StoppingPeer {
+        let (mut peer, stream) = UnixStream::pair().unwrap();
+        peer.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+        setsockopt(&stream, sockopt::SndBuf, &512).unwrap();
+        let outbound = stream.try_clone().unwrap();
+        let (wake, _wake_peer) = UnixStream::pair().unwrap();
+        let stopped = Arc::new(AtomicBool::new(false));
+        let stop = Shutdown {
+            stopped,
+            wake: Arc::new(wake),
+            active: Arc::new(AtomicUsize::new(1)),
+        };
+        let retired = Arc::new(AtomicBool::new(false));
+        let access =
+            super::super::recording::Access::new(Arc::new(ImmediateProvider(retired.clone())));
+        let worker = thread::spawn(move || {
+            serve(
+                stream,
+                stop,
+                ProfileId::new_v4(),
+                Instant::now(),
+                None,
+                super::super::inventory::Access::new(crate::inventory::Reader::disabled()),
+                access,
+            );
+        });
+        let ResponseBody::RecordingSources { catalogue, .. } =
+            exchange(&mut peer, RequestBody::RecordingSources {})
+        else {
+            panic!("missing source catalogue")
+        };
+        let ResponseBody::RecordingSource { source, .. } = exchange(
+            &mut peer,
+            RequestBody::RecordingSource {
+                catalogue,
+                offset: 0,
+            },
+        ) else {
+            panic!("missing selected source")
+        };
+        let ResponseBody::RecordingStarted { recording } = exchange(
+            &mut peer,
+            RequestBody::RecordingStart {
+                source: source.id,
+                consent: true,
+                stop: StopTrigger::External {},
+            },
+        ) else {
+            panic!("missing recording")
+        };
+        assert!(matches!(
+            exchange(&mut peer, RequestBody::RecordingPoll { recording }),
+            ResponseBody::RecordingStatus(status) if status.phase == RecordingPhase::Recording
+        ));
+        assert!(matches!(
+            exchange(&mut peer, RequestBody::RecordingStop { recording }),
+            ResponseBody::RecordingStatus(status) if status.phase == RecordingPhase::Stopping
+        ));
+        StoppingPeer {
+            peer,
+            outbound,
+            worker,
+            retired,
+            recording,
+        }
+    }
+    #[test]
+    fn first_completed_write_keeps_the_original_stop_budget_under_backpressure() {
+        let StoppingPeer {
+            mut peer,
+            outbound,
+            worker,
+            retired,
+            recording,
+        } = stopping_peer();
+        thread::sleep(Duration::from_millis(950));
+        // Fill only the owned socket's outbound queue, while serve waits for a
+        // request. No fabricated input or slow driver retirement is involved.
+        let mut filler_len = 0;
+        loop {
+            match send(outbound.as_raw_fd(), &[0; 4096], MsgFlags::MSG_DONTWAIT) {
+                Ok(count) => filler_len += count,
+                Err(nix::errno::Errno::EAGAIN) => break,
+                Err(error) => panic!("cannot fill owned socket: {error}"),
+            }
+        }
+        drop(outbound);
+        write_message(
+            &mut peer,
+            &Request {
+                version: VERSION,
+                request_id: 2,
+                body: RequestBody::RecordingPoll { recording },
+            },
+        )
+        .unwrap();
+        let retirement_until = Instant::now() + Duration::from_millis(250);
+        while !retired.load(Ordering::Acquire) && Instant::now() < retirement_until {
+            thread::sleep(Duration::from_millis(1));
+        }
+        let finished_before_backpressure = retired.load(Ordering::Acquire);
+        // Past the original Stop budget, inside a renewed write budget.
+        thread::sleep(Duration::from_millis(1_200));
+        let retired_peer_before_drain = worker.is_finished();
+        peer.read_exact(&mut vec![0; filler_len]).unwrap();
+        let published = read_message::<Response>(&mut peer).unwrap();
+        drop(peer);
+        worker.join().unwrap();
+        assert!(
+            finished_before_backpressure,
+            "capture finalisation was not immediate"
+        );
+        assert!(
+            published.is_none(),
+            "Completed was published after the original Stop deadline: {published:?}"
+        );
+        assert!(
+            retired_peer_before_drain,
+            "peer retained a renewed write budget after Stop expired"
+        );
+    }
+    #[test]
+    fn successful_completed_publication_releases_stop_budget_for_later_reads() {
+        let StoppingPeer {
+            mut peer,
+            outbound,
+            worker,
+            retired,
+            recording,
+        } = stopping_peer();
+        drop(outbound);
+        let completed = exchange(&mut peer, RequestBody::RecordingPoll { recording });
+        assert!(
+            matches!(&completed, ResponseBody::RecordingStatus(status) if status.phase == RecordingPhase::Completed && status.steps == 0)
+        );
+        assert!(retired.load(Ordering::Acquire));
+        // Keep ordinary frame reads alive beyond the old two-second Stop
+        // deadline. Completed data retains its independent fifteen-second life.
+        for _ in 0..5 {
+            thread::sleep(Duration::from_millis(450));
+            assert!(matches!(
+                exchange(&mut peer, RequestBody::Ping),
+                ResponseBody::Pong { .. }
+            ));
+        }
+        assert_eq!(
+            exchange(&mut peer, RequestBody::RecordingPoll { recording }),
+            completed
+        );
+        assert_eq!(
+            exchange(&mut peer, RequestBody::RecordingStop { recording }),
+            completed
+        );
+        assert!(matches!(
+            exchange(&mut peer, RequestBody::RecordingChunk { recording, offset: 0 }),
+            ResponseBody::RecordingChunk { recording: id, offset: 0, total: 2, bytes } if id == recording && bytes == b"[]"
+        ));
+        drop(peer);
+        worker.join().unwrap();
+    }
     #[test]
     fn shutdown_joins_every_owned_worker_even_when_one_panics() {
         let finished = Arc::new(AtomicBool::new(false));
