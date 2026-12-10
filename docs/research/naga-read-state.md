@@ -205,6 +205,23 @@ vendor index. React reported 18.2.0. The ReactDOM asset served under the
 fixture state, and the callback terminated in the harness. A live Synapse run
 must still establish which reports it sends and what the device returns.
 
+We passed the browser's edited row data to the pinned middleware conversion,
+normal runner, setter, getter and decoder. The bridge supplied a synthetic
+successful write acknowledgement, followed by a separate bank reply. With the
+same transaction IDs, the compiled Rust encoder and vendor middleware produced
+identical 90-byte SET and GET bodies. Neither encoder sent them to a device.
+
+| Bank supplied by the offline bridge | Vendor runner | Rust readback check |
+| --- | --- | --- |
+| Original measured bank with 1600 in row 3 | Rejected | Rejected |
+| Synthetic bank with row 3 changed to 1650/1650 | Accepted | Accepted |
+| Synthetic bank with an unexpected change to row 4's X value | Rejected | Rejected |
+| Synthetic bank with the requested axes but active field 4 instead of 3 | Accepted | Rejected |
+
+The last case shows why Razinux also compares the active field. The independent
+physical GET establishes the baseline. Only a separate physical measurement
+can establish the device's response after a write.
+
 The retained class 0 SET `04:05` caller is temporary clutch. Its getter's
 1800/1800 axes cannot substitute for a normal stage-bank baseline or establish
 instantaneous sensor DPI. Rust's first normal control must preserve the complete

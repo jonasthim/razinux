@@ -1,9 +1,9 @@
 # Viper Mini DPI reference
 
-This is recovered static behaviour for USB product `1532:008a`, not working
-Viper configuration support. No Viper firmware, current DPI, setting write or
-readback has been measured. The observed Linux USB parent reports three HID
-interfaces; that metadata does not establish capabilities.
+The product-specific UI and middleware for USB `1532:008a` have been inspected
+and exercised in an isolated renderer. Linux previously observed the Viper Mini
+with three HID interfaces. Its firmware and physical sensitivity settings still
+require measurement.
 
 ## Pinned reference assets
 
@@ -44,6 +44,18 @@ file or middleware 6120 chunk above, respectively.
 Middleware main module 93868 declares DPI 200–8500, step 100 and no independent
 X/Y support. Those are reference declarations, not measured firmware limits or
 authority to enable controls. No Naga observation is substituted for Viper.
+
+## Offline edit through the Viper components
+
+In Chromium 158, the pinned Viper UI's default profile supplied five coupled
+rows with stage 3 at 1600 DPI. Entering 1700 in its numeric field and pressing
+Enter emitted one complete bank callback, with that row at 1700 on both axes.
+The Viper normal conversion and middleware runner then generated class 1 SET
+`04:06` and GET `04:86` against a simulated device bridge. A synthetic reply
+containing the original bank failed the runner's comparison. A second run with
+the edited bank completed. Both runs used synthetic replies and sent zero USB
+reports. These observations establish software behaviour for the pinned Viper
+components only.
 
 Actual loaded-module identity, initialisation/mode behaviour, UI selection versus
 raw state, a paired reference edit/report/readback and independent Linux
