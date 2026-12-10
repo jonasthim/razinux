@@ -157,3 +157,7 @@ runtime preparation and cleanup functions; the installer scripts, launch helpers
 and runtime side effects remain unresolved. Package identity and static code do
 not establish offline installation or portable execution. This pass adds no Rust
 vendor behavior; owned runtime, hardware and DSP validation remain separate.
+The recovered initializer `0x401abb..0x401df7` now conditionally links the pinned
+artifact's header to the earlier engine offset/size. Original bytes, call and
+literal encodings reconcile independently; the opened path, I/O success, child
+execution and installation remain unobserved. See the linked initializer record.

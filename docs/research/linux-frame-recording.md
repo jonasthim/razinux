@@ -1,4 +1,4 @@
-# Native input frame recording — development candidate
+# Native input frame recording — accepted source milestone
 
 Current unreleased source extends the accepted resident key recorder with Linux
 button, relative motion and wheel frames. Session protocol8 and private
@@ -6,14 +6,16 @@ workspace schema5 replace the earlier formats. Old workspace files are refused
 unchanged; no migration or compatibility adapter is provided before1.0.
 Published alpha.9 assets remain unchanged.
 
-The implementation is under milestone validation. Its transport prerequisite
+The implementation passed milestone validation. Its transport prerequisite
 is [the independently checked C/Rust measurement](linux-relative-motion.md).
 The single milestone review found four Important and one Minor issue; one
 correction pass addresses output ownership, strict nested shapes, report-drain
 pacing, first-Completed publication deadlines and admission help. Corrected
 source passes700 ordinary tests (0 failed/1 ignored), four explicit native GUI
 checks, formatting, strict workspace Clippy and the locked build. Corrected
-native acceptance passes; exact-source CI remains pending.
+native acceptance and [all19 exact-source CI steps](https://github.com/jonasthim/razinux/actions/runs/48523920628)
+pass, including package assembly, extracted artifacts and disposable installer
+checks. Alpha.10 versioned release acceptance remains separate and in progress.
 Unit tests do not establish hardware or vendor equivalence.
 
 ## Use and result
@@ -83,7 +85,8 @@ regression. A deterministic SQLite-contention regression reproduces the lost
 response; the correction preserves the recording budget while restoring normal
 workspace response timing. All700 workspace tests and four GUI checks pass.
 The corrected-source native run and independent reconciliation pass atb49f4e8;
-exact-source CI remains pending.
+all19 exact-source CI steps pass. The completed task workspace was archived;
+full Task12, release acceptance and1.0 remain open.
 
 Eight production cases ran in one isolated512MiB Linux guest. The resident,
 fixed capture worker, public Client and actual `record-input` CLI ran as UID1000;

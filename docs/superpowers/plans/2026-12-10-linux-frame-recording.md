@@ -16,7 +16,7 @@
 - Schema5/protocol8/no adapters; frame4096/total samples65536/steps65536/held256/duration24h. Result16MiB/chunks8192/one15s read deadline; original Stop2s remains through all finalisation.
 - Six measured Linux relative axes only; no coordinate conversion, scaling, deduplication, vendor behavior, host input streams, physical writes or test policy changes.
 - Native acceptance uses owned isolated UID1000 subjects with independent C; synthetic policy tests do not establish kernel/vendor equivalence. Alpha9 unchanged.
-- Existing isolated worktree; execute inline under the user's continuous instruction, no routine design/checkpoint approval pauses. The explicit original Windows cold-start approval remains a separate pending requirement.
+- Existing isolated worktree; continuous execution with the user's explicitly requested parallel implementation lanes, no routine design/checkpoint approval pauses. The explicit original Windows cold-start approval remains a separate pending requirement.
 
 ## Review focus
 
@@ -36,7 +36,7 @@
 - [x] Write RED Player/demo/editor tests: one grouped callback at report time, sample-budget yielding, potentially partial frame error retains owned releases, validated macro loops/speed, checked report-time shift retaining payload. Read required Macros renders/HTML/tokens before UI edits. Implement and run focused GREEN.
 - [x] Write RED service/client/CLI tests for relative reports, exact prefix Stop/report finish, bad type/time/limits discard, actual Completed-only byte transfer, >64KiB payload, malformed/changed chunks and final EOF. Implement protocol8/chunk serialization within original deadlines; update source-compatible callers/tests and run GREEN.
 - [x] Set schema5 with unchanged refusal of old formats; run focused persistence/real fresh-store checks. Freeze shipping code; obtain owned production CLI/service C comparison and independent root reconciliation, retaining real failures. No host events/USB/package/policy changes.
-- [ ] Run required fmt/strict locked workspace Clippy/tests/build and explicit native GUI checks; one fresh whole-milestone review, one bounded correction pass and appropriate final native revalidation if code changes. Update docs/ledger, commit/push and follow exact-source CI to terminal artifact/package results. Archive only this task workspace, continue full scope and releases.
+- [x] Run required fmt/strict locked workspace Clippy/tests/build and explicit native GUI checks; one fresh whole-milestone review, one bounded correction pass and appropriate final native revalidation if code changes. Update docs/ledger, commit/push and follow exact-source CI to terminal artifact/package results. Archive only this task workspace, continue full scope and releases.
 
 **Commands and expected results:**
 

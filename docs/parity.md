@@ -14,8 +14,9 @@ match both actual Rust capture paths to independent C, including six axes,
 wide reports, delayed SYN, real loss and removal. A
 [frame-preserving recorder candidate](research/linux-frame-recording.md) is
 implemented:700 ordinary tests, four GUI checks and eight independently checked
-production guest cases pass after one review/correction pass. Exact-source CI is
-pending. Global GUI capture, installer event access and system playback remain
+production guest cases pass after one review/correction pass. All19
+[exact-source CI steps](https://github.com/jonasthim/razinux/actions/runs/48523920628)
+pass. Global GUI capture, installer event access and system playback remain
 open; transport observations alone establish no vendor conformance.
 
 Current development extends the resident recorder with external/timed Stop,

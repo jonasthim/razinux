@@ -40,14 +40,17 @@ matched244 samples and16 report timestamps through both actual Rust capture
 paths against independent C. Root checked2227 sealed files,502 Git blobs,
 281 current Rust/Cargo files, packed events/writer intervals, executed binaries,
 real loss/removal and normal cleanup. These measurements precede the
-[frame-preserving recorder candidate](research/linux-frame-recording.md), now
+[accepted frame-preserving recorder](research/linux-frame-recording.md), now
 implemented with `record-input`, protocol8/schema5 and byte-chunk transfer.
 The single review and correction pass is complete:700 ordinary tests, four
 explicit GUI checks, formatting, strict Clippy and the locked build pass.
 Eight corrected production guest cases pass at `b49f4e8`; root reconciled2633
 sealed files/all512 Git blobs/raw C results/executed binaries and normal cleanup.
-The paced actual CLI matches512 reports at255.99 reports/s. Exact-source CI
-remains pending. No native playback,
+The paced actual CLI matches512 reports at255.99 reports/s.
+[All19 exact-source CI steps](https://github.com/jonasthim/razinux/actions/runs/48523920628)
+pass, including packages, extracted artifacts and disposable Fedora/Ubuntu
+installer checks. This milestone is complete; full handoff Task12 and1.0 remain
+open. Alpha.10 release acceptance is in progress. No native playback,
 compositor, physical or vendor equivalence is proved.
 
 Separate [Linux foreground discovery](research/linux-foreground.md) identifies

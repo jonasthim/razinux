@@ -76,8 +76,8 @@ It reads a state-supplied child size/offset, XORs the first minimum(size,2000)
 bytes with7, writes the temporary child and advances the source offset.
 Applying that exact transform at a separately selected source candidate yields
 a PE32 header with UPX0/UPX1/resource sections; adjacent bytes fit the subsequent
-Lua-file phase. Initializer `0x401abb` remains unrecovered, so these candidate
-offsets are not established runtime assignments. The derived partial header is
+Lua-file phase. At that checkpoint initializer `0x401abb` was unrecovered; these
+candidate offsets were not established runtime assignments. The derived partial header is
 not a validated executable child or installer script.
 
 Root reconciled31 sealed files, the source function range,13 call encodings,
@@ -86,3 +86,29 @@ two literal ranges and the derived-header consistency in private
 direct-child/terminal exit0 and absence of104 sampled original process identities
 are retained, with the same sampling/grandchild-reaping limits. No vendor or VM
 execution, public installer option or Rust behavior follows from this pass.
+
+## Recovered initializer
+
+The same pinned artifact now has a recovered initializer at
+`0x401abb..0x401df7` (829 bytes), REA evidence
+`ev_8a43019dc6a48d3aadf5089d515bcd22e8c7919630b7fa6887d30a01a5ed8b65`.
+It opens the state-supplied path, scans from32000 in128000-byte blocks while the
+block base is below10MiB, and searches for the16-byte `e0e0..e7e7` marker. On
+successful reads it consumes a one-byte segment flag, one-byte compression
+indicator, eight-byte total and eight-byte engine size. This does not establish
+the compression algorithm or a public installer option.
+
+Applying that parser conditionally to the exact pinned file finds the marker at
+1799168, flags0/1, declared total227220254 and engine size1856744. The resulting
+cursor1799202 and extent ending3655946 agree with the prior extraction candidate.
+This ties the offsets to recovered code conditional on opening this artifact and
+successful I/O; no actual runtime assignment or installation is observed.
+
+Root independently reconciled all45 sealed files, original PE address mapping,
+829 function bytes,253 instruction encodings,23 call encodings, seven UTF16
+literals and the header reconstruction. Two register-call targets remain
+unresolved. Private evidence is retained under
+`installer-initializer-recovery/session-1796897880467167455`.
+The provider closed and its children were reaped; two adopted children exited
+with signal9, whose sender/cause is unproved. No vendor/child execution, Windows
+VM mutation or Rust vendor behavior follows from this static result.
