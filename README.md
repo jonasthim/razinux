@@ -126,8 +126,7 @@ selection or global recording; published alpha.9 downloads are unchanged.
 
 The next unreleased [recorder admission boundary](docs/research/recorder-admission.md)
 checks partial buffers, timed key observations and pre-start input races. Its
-production guest acceptance/review is in progress; service/GUI recording remains
-unfinished.
+corrected production guest checks pass; service/GUI recording remains unfinished.
 
 Saved macros in alpha.9 retain [explicit key identities](docs/research/macro-key-identity.md).
 Macro offsets and waits now retain [integer microseconds](docs/research/macro-timing.md),

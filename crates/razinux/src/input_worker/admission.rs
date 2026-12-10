@@ -72,16 +72,17 @@ impl RecorderInput {
         if self.session.is_none() {
             return Ok(RecorderRead::Input(CaptureRead::Closed));
         }
-        let until = deadline(timeout)?;
-        let until = if self.origin.is_none() {
-            until.min(self.arm_until)
-        } else {
-            until
-        };
-        let result = self.poll_until(until, cancel).and_then(|value| {
+        let result = (|| {
+            let until = deadline(timeout)?;
+            let until = if self.origin.is_none() {
+                until.min(self.arm_until)
+            } else {
+                until
+            };
+            let value = self.poll_until(until, cancel)?;
             check(until, cancel)?;
             Ok(value)
-        });
+        })();
         if result.is_err() {
             self.close();
         }
@@ -142,7 +143,7 @@ impl RecorderInput {
         if self
             .last_observation
             .is_some_and(|last| observation.before_us < last)
-            || observation.after_us < self.drained_report
+            || observation.before_us < self.drained_report
         {
             return Err(invalid(
                 "Input observation clock regressed or predates drained input",

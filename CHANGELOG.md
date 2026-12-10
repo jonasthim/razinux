@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add conditional recorder input admission with Rust partial-buffer state and timed
+  key observations. Pre-start frames drain before admission; backdated input and
+  impossible live clocks fail. Service/GUI recording remains unfinished.
+
 - Add metadata-only `input-sources [--json]` discovery in a guarded ordinary-user
   worker, with bounded frozen transfer and escaped human output.
 - Require the observed filesystem/inode/device stamp as well as input IDs when

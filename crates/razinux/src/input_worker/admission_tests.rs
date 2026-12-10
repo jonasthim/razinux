@@ -50,11 +50,19 @@ fn session(steps: Vec<Step>) -> (CaptureSession, WorkerPool) {
         .args(["-I", "-B", "-u", "-c", PEER])
         .arg(serde_json::to_string(&steps).unwrap());
     let worker = pool.spawn("admission-fixture", command).unwrap();
-    let client = CaptureSession::from_worker(
+    // These state-machine fixtures use logical timestamps. Independent live
+    // peer/guest tests exercise the default real receipt clock.
+    let mut before = true;
+    let client = CaptureSession::from_worker_with_clock(
         worker,
         &selection(),
         Instant::now() + Duration::from_secs(3),
         &AtomicBool::new(false),
+        move || {
+            let value = if before { 0 } else { u64::MAX };
+            before = !before;
+            Ok(value)
+        },
     )
     .unwrap();
     (client, pool)
@@ -267,6 +275,11 @@ fn observation_clock_cannot_regress_across_retries_or_predate_a_drained_report()
             pending(false),
             observe(100, 199, &[]),
         ],
+        vec![
+            frame(1, 200, vec![]),
+            pending(false),
+            observe(199, 201, &[]),
+        ],
     ];
     for steps in cases {
         let (mut input, pool) = gate(steps);
@@ -284,6 +297,25 @@ fn observation_clock_cannot_regress_across_retries_or_predate_a_drained_report()
         );
         empty(&pool);
     }
+}
+
+#[test]
+fn observation_may_begin_at_the_drained_report_at_microsecond_resolution() {
+    let (mut input, pool) = gate(vec![
+        frame(1, 200, vec![]),
+        pending(false),
+        observe(200, 200, &[]),
+    ]);
+    assert_eq!(
+        poll(&mut input).unwrap(),
+        RecorderRead::Waiting(RecorderWait::QueuedFrame)
+    );
+    assert_eq!(
+        poll(&mut input).unwrap(),
+        RecorderRead::Started { at_us: 200 }
+    );
+    input.close();
+    empty(&pool);
 }
 
 #[test]
@@ -377,6 +409,40 @@ fn cancellation_expiry_and_explicit_close_retire_the_session() {
         RecorderRead::Input(CaptureRead::Closed)
     );
     empty(&pool);
+}
+
+#[test]
+fn invalid_live_poll_budgets_retire_even_with_cancellation_and_do_not_resume() {
+    for started in [false, true] {
+        for cancel in [false, true] {
+            for timeout in [Duration::ZERO, Duration::from_secs(31)] {
+                let mut steps = vec![];
+                if started {
+                    steps.extend([pending(false), observe(100, 101, &[])]);
+                }
+                steps.extend([pending(false), observe(110, 111, &[])]);
+                let (mut input, pool) = gate(steps);
+                if started {
+                    assert!(matches!(
+                        poll(&mut input).unwrap(),
+                        RecorderRead::Started { .. }
+                    ));
+                }
+                assert_eq!(
+                    input
+                        .poll(timeout, &AtomicBool::new(cancel))
+                        .unwrap_err()
+                        .kind(),
+                    io::ErrorKind::InvalidInput
+                );
+                assert_eq!(
+                    poll(&mut input).unwrap(),
+                    RecorderRead::Input(CaptureRead::Closed)
+                );
+                empty(&pool);
+            }
+        }
+    }
 }
 
 #[test]

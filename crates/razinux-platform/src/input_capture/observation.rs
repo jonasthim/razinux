@@ -2,7 +2,9 @@ use nix::time::{ClockId, clock_gettime};
 use serde::{Deserialize, Serialize};
 use std::io;
 
-/// A state ioctl bracketed by CLOCK_MONOTONIC microseconds. The observation
+/// An independent-client state operation bracketed by CLOCK_MONOTONIC
+/// microseconds, including descriptor setup, ioctl, decoding and teardown.
+/// The observation
 /// is not atomic with the capture queue and cannot reconstruct prior edges.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -34,7 +36,9 @@ pub(super) fn clock_micros(seconds: i64, nanos: i64) -> io::Result<u64> {
         .and_then(|value| value.checked_add(nanos as u64 / 1000))
         .ok_or_else(|| invalid("Monotonic microsecond clock overflow"))
 }
-pub(super) fn clock_now_us() -> io::Result<u64> {
+/// Current CLOCK_MONOTONIC microseconds, also usable by the resident to bound
+/// observations from its child in the inherited clock namespace.
+pub fn monotonic_time_us() -> io::Result<u64> {
     let value = clock_gettime(ClockId::CLOCK_MONOTONIC)?;
     clock_micros(value.tv_sec(), value.tv_nsec())
 }

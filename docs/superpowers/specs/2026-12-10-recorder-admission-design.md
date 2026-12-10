@@ -22,9 +22,16 @@ actual native partial reads before their new fixtures are accepted.
 ## Native observations and wire
 
 `InputObservation {before_us:u64,after_us:u64,codes:Vec<u16>}` records safe
-CLOCK_MONOTONIC reads immediately before/after the existing independent-client
-key-state ioctl. It preserves sorted distinct Linux codes1..0x2ff and requires
-before<=after. It remains non-atomic with the event queue. Conversion from
+CLOCK_MONOTONIC reads before/after the existing independent-client key-state
+operation, including descriptor setup, ioctl, decoding and teardown. It preserves
+sorted distinct Linux codes1..0x2ff and requires
+before<=after. It remains non-atomic with the event queue. The wider interval can
+conservatively reject input arriving during userspace decoding/teardown.
+The live client additionally brackets its request with the resident's inherited
+CLOCK_MONOTONIC and requires the complete child interval to lie within that
+causal window. Pure codec/model capacity tests may still represent u64::MAX;
+inert state-machine fixtures inject logical clock windows privately, while the
+public spawn always fixes the real kernel clock. Conversion from
 seconds/nanoseconds uses checked arithmetic and truncates to integer microseconds.
 Enable only the existing pinned nix0.30.1 `time` feature; no new crate or version.
 
@@ -64,7 +71,8 @@ edges. Any later loss still invalidates the eventual recording. Microsecond
 equality follows the observed clock resolution, not a sub-microsecond guarantee.
 This conditional boundary does not promise that future input cannot be lost.
 
-Failure, cancellation, expiry, loss/end or explicit `close()` retires the owned
+Every live poll error, including an invalid timeout argument, as well as
+cancellation, expiry, loss/end or explicit `close()` retires the owned
 child; no reopen/replay. Closed polls return Input(Closed) locally. Successful
 admission ends only the arming deadline; later capture polls keep their own
 bounded operation budgets. Pool ownership includes asynchronous retirement until

@@ -9,7 +9,7 @@ use std::{collections::VecDeque, io};
 
 mod native;
 mod observation;
-pub use observation::InputObservation;
+pub use observation::{InputObservation, monotonic_time_us};
 
 pub const MAX_CAPTURE_FRAME_EVENTS: usize = 4096;
 const READ_BATCH: usize = 128;
@@ -31,7 +31,7 @@ impl LinuxInput {
     /// State through the independent evdev client, bracketed by reads of the
     /// same CLOCK_MONOTONIC domain used by the event stream. Not queue-atomic.
     pub fn observe(&self) -> io::Result<InputObservation> {
-        let before_us = observation::clock_now_us()?;
+        let before_us = monotonic_time_us()?;
         let codes = self
             .key_state()?
             .into_iter()
@@ -39,7 +39,7 @@ impl LinuxInput {
             .collect();
         let value = InputObservation {
             before_us,
-            after_us: observation::clock_now_us()?,
+            after_us: monotonic_time_us()?,
             codes,
         };
         value.validate()?;

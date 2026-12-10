@@ -41,8 +41,10 @@ or resynchronisation algorithm and cannot promise future input is never lost.
 
 ## Native observations and supervision
 
-`InputObservation {before_us,after_us,codes}` brackets the existing independent-
-client key-state ioctl with CLOCK_MONOTONIC reads. Codes remain sorted distinct
+`InputObservation {before_us,after_us,codes}` brackets the independent-client
+key-state operation with CLOCK_MONOTONIC reads, including descriptor setup,
+ioctl, decoding and teardown. The wider interval can conservatively reject input
+arriving during userspace work. Codes remain sorted distinct
 Linux1..0x2ff; the validated interval remains non-atomic with the queue. Checked
 seconds/nanoseconds arithmetic truncates to integer microseconds. The pinned
 nix0.30.1 gains its safe `time` feature; no new crate, lockfile package/version
@@ -60,26 +62,70 @@ guard remain. One original Instant covers spawn/open and all arming polls,
 above0 and at most30seconds. Per-poll budgets cannot extend it. A poll consumes
 at most one logical frame, or one Pending plus an observation. Observation
 clocks cannot regress across retries or predate the latest drained report.
+The observation must begin at or after that report, and its complete interval
+must fit the resident's own request/receipt clock window. The child inherits the
+resident clock namespace. Inert state tests use private logical clock injection;
+public spawn always uses the real kernel clock. Model/codec capacity still
+permits maximum integers without admitting them as live timestamps.
 Admitted input uses new bounded operation budgets. The process-spawn syscall
 itself is not made time-bounded.
 
-Cancellation, expiry, malformed data, loss/end and close retire the owned session;
+Every live poll error, including invalid timeout arguments, and cancellation,
+expiry, malformed data, loss/end and close retire the owned session;
 no automatic reopen/replay. Capacity stays held until collection. Public polls
 expose Waiting/Started/raw input rather than a completed macro or durable save.
 No GUI/public recording IPC is connected by this task.
 
-## Current acceptance status
+## Corrected acceptance and review
 
-Initial fmt/strict locked Clippy/build checks pass, with606 ordinary tests
+Final local fmt/strict locked Clippy/build checks pass, with609 ordinary tests
 (0 failed/1 ignored in109 groups) and four explicit native GUI checks. Owned
 inert peers cover the startup states, partial/queued blockers, named/maximum
 observations, clock regression, backdated samples/reports/empty frames, exact
-equality, original expiry, post-start budgets, cancellation and cleanup. The
-nested positional observation initially bypassed the model shape; retained RED
-tests drove its explicit named-object guard.
+microsecond equality, original expiry, post-start budgets and cleanup.
 
-Actual new-subject guest acceptance and the fresh whole-milestone review are
-in progress. Earlier wide/startup subjects are prerequisites, not proof of the
-new admission implementation. No host input/USB/uinput stream, live permission/
-package change, root app or physical setting write is tested. FullTask12/1.0,
-hardware and DSP equivalence remain required.
+One fresh review identified three Important errors: invalid poll budgets left
+capture live, an observation could overlap a drained report, and impossible
+worker clocks could become origins. Retained RED→GREEN tests drove one bounded
+correction pass. Every live poll error now retires; the observation must begin
+at/after the drained report and fit the resident's complete request/receipt
+clock window. Tests cover invalid budgets while arming/started and cancelled,
+straddling intervals, futureMAX/past0 and collection while the object stays alive.
+Pure codec/model maximum-value tests remain valid. The Minor interval-scope
+wording was clarified. No second review was requested.
+
+The corrected production CLI/RecorderInput and separate actual platform/worker
+observations ran in one owned UID1000 guest with an independent C source and
+observer. Eight cases covered pre-held, completed pre-open, clean, wide arming/
+admitted input, removal, cancellation, close and direct observation. Pre-held
+input waited, drained its release and started before new input. The200-key
+queued Down/Up reports required Partial/Queued waits before admission; subsequent
+wide input exposed partial=true until complete frames were available.
+
+All eight admitted future frames and four direct reference wide frames matched
+C samples/reports/timestamps exactly. Eight timed observations lay within the
+independent C call bounds, matched stable before/after C key bits and retained
+queued frames, including a mid-partial observation. Native removal returned
+Unavailable/partial=false then Closed; cancellation returned ConnectionAborted
+then Closed; explicit close stayed Closed. Invalid-budget/forged-clock branches
+are inert test evidence, not native injected faults.
+
+Root independently reconciled serial records,1228 packed C rows, all862 manifest
+files and all267 live Rust/Cargo files. Private corrected evidence:
+`linux-recorder-admission-corrected-1796873157194`. Measured CLI SHA-256:
+`a9327cae7c896eab6d91d106c8ea60ad39e137ff80f5e5c9303c5dd54e5be53a`.
+Raw serial SHA-256:
+`afb61d7c814dcd903935032e8c413f8f342485b1301d7e301ba2003df3146774`.
+The483-file corrected snapshot and precorrection861-file subject remain separate;
+the latter is not proof of the review fixes. Public waiting states do not
+independently count Observe calls; that branch rule has compiled-source and
+inert expected-operation evidence, without ptrace, syscall or private-wire taps.
+
+All eight subjects exited0 and were reaped; all eight identified UID1000 workers
+disappeared. Eight authored sources were destroyed and16 C clients closed. The
+supervisor and QEMU exited0 and were reaped. The guest had no network, disk,
+shared filesystem or host-device passthrough. No failed guest attempt occurred.
+No host input/USB/uinput stream, live permission/package change, root app or
+physical setting write was tested. Exact-source CI/integration is still pending;
+fullTask12/1.0, global service/GUI recording and hardware/DSP equivalence remain
+required. This is not a new public release.

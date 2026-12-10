@@ -1,6 +1,8 @@
 use super::{Selection, protocol::*};
 use razinux_platform::{
-    input_capture::{CaptureRead, InputFrame, InputObservation, MAX_CAPTURE_FRAME_EVENTS},
+    input_capture::{
+        CaptureRead, InputFrame, InputObservation, MAX_CAPTURE_FRAME_EVENTS, monotonic_time_us,
+    },
     input_output::LinuxKeyCode,
 };
 use razinux_service::isolated_worker::{ProcessWorker, WorkerPool};
@@ -19,6 +21,7 @@ pub struct CaptureSession {
     terminal: bool,
     last_frame: u64,
     last_report: u64,
+    observation_clock: Box<dyn FnMut() -> io::Result<u64> + Send>,
 }
 pub(super) fn deadline(timeout: Duration) -> io::Result<Instant> {
     if timeout.is_zero() || timeout > Duration::from_secs(30) {
@@ -60,12 +63,20 @@ impl CaptureSession {
         cancel: &AtomicBool,
     ) -> io::Result<InputObservation> {
         let result = (|| {
+            check(until, cancel)?;
+            let before = (self.observation_clock)()?;
             let Reply::Observed { observation } =
                 self.request(&Operation::Observe {}, until, cancel)?
             else {
                 return Err(invalid("Input worker returned no timed key observation"));
             };
             observation.validate()?;
+            let after = (self.observation_clock)()?;
+            if before > after || observation.before_us < before || observation.after_us > after {
+                return Err(invalid(
+                    "Input observation lies outside the resident monotonic request window",
+                ));
+            }
             check(until, cancel)?;
             Ok(observation)
         })();
@@ -124,7 +135,19 @@ impl CaptureSession {
         until: Instant,
         cancel: &AtomicBool,
     ) -> io::Result<Self> {
+        Self::from_worker_with_clock(worker, selection, until, cancel, monotonic_time_us)
+    }
+    // Private dependency seam for inert logical-time state tests; public spawn
+    // always uses the real resident CLOCK_MONOTONIC, never a caller clock.
+    pub(super) fn from_worker_with_clock(
+        worker: ProcessWorker,
+        selection: &Selection,
+        until: Instant,
+        cancel: &AtomicBool,
+        clock: impl FnMut() -> io::Result<u64> + Send + 'static,
+    ) -> io::Result<Self> {
         let mut session = Self {
+            observation_clock: Box::new(clock),
             worker: Some(worker),
             terminal: false,
             last_frame: 0,

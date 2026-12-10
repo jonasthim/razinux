@@ -433,8 +433,11 @@ while True:
  elif op=='open':r={'result':'ready'}
  elif op=='keys':r={'result':'keys','codes':[96,28] if mode=='badkeys' else [28,96]}
  elif op=='observe':
-  observation={'before_us':100002 if mode=='bad-observation-clock' else 100000,'after_us':100001,'codes':[30,28] if mode=='bad-observation-keys' else [28,96]}
-  if mode=='observation-array':observation=[100000,100001,[28,96]]
+  before=time.monotonic_ns()//1000;after=time.monotonic_ns()//1000
+  if mode=='future-observation':before=after=18446744073709551615
+  if mode=='past-observation':before=after=0
+  observation={'before_us':after+1 if mode=='bad-observation-clock' else before,'after_us':after,'codes':[30,28] if mode=='bad-observation-keys' else [28,96]}
+  if mode=='observation-array':observation=[before,after,[28,96]]
   r={'result':'observed','observation':observation}
  elif mode=='lost':r={'result':'lost','reason':'syn_dropped'}
  else:
@@ -724,18 +727,28 @@ fn parent_observation_validates_the_interval_and_keys_before_returning_and_retir
         let (mut client, pool) = client(mode);
         let result = client.observe(Duration::from_secs(1), &AtomicBool::new(false));
         if mode == "good" {
-            assert_eq!(
-                result.unwrap(),
-                InputObservation {
-                    before_us: 100000,
-                    after_us: 100001,
-                    codes: vec![28, 96]
-                }
-            );
+            let observation = result.unwrap();
+            observation.validate().unwrap();
+            assert_eq!(observation.codes, [28, 96]);
         } else {
             assert!(result.is_err(), "Accepted {mode}");
         }
         drop(client);
         empty(&pool);
+    }
+}
+
+#[test]
+fn live_observation_rejects_future_and_pre_request_clock_values_before_returning() {
+    for mode in ["future-observation", "past-observation"] {
+        let (mut client, pool) = client(mode);
+        assert_eq!(
+            client
+                .observe(Duration::from_secs(1), &AtomicBool::new(false))
+                .unwrap_err()
+                .kind(),
+            io::ErrorKind::InvalidData
+        );
+        empty(&pool); // Observe failure retires while the client is still alive.
     }
 }
