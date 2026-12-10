@@ -173,6 +173,8 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
         "Durable profiles, ordered app rules and internal JSON import/export",
         "Focused-window macro recording, editing and demonstration playback",
         "Private resident workspace service and nonblocking desktop persistence",
+        "Native GUI selected-source Linux input recording with explicit consent and transactional draft completion",
+        "Installer-managed Razer input-event access with exact observed-node refresh",
     ] {
         assert!(
             implemented.iter().any(|entry| entry == workflow),
@@ -181,7 +183,8 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
     }
     assert_eq!(manifest["hardware_settings_writes"], false);
     for boundary in [
-        "global input capture",
+        "physical GUI recording",
+        "live active/inactive-seat ACL acceptance",
         "system input playback",
         "device/input runtime",
     ] {
@@ -193,6 +196,12 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
             .unwrap()
             .contains("audio processing")
     );
+    for stale in [
+        "GUI global input capture/source selection/consent",
+        "installer-managed event-node access",
+    ] {
+        assert!(!manifest["limitations"].as_str().unwrap().contains(stale));
+    }
 
     assert!(!root.join(".analysis").exists());
     run("sha256sum", &["-c", "FILELIST.sha256"], &root);
