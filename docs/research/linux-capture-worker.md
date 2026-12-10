@@ -1,6 +1,6 @@
 # Isolated Linux capture worker
 
-Development source adds a dedicated ordinary-user input-worker role around the
+Alpha.9 includes a dedicated ordinary-user input-worker role around the
 accepted [Linux capture transport](linux-input-capture.md). The resident-side
 Rust API supervises an actual CLI child through the existing
 [worker pool](../runtime-workers.md). GUI recording and resident input/output
@@ -133,3 +133,8 @@ including candidate assembly, extracted artifacts, disposable Fedora RPM
 installation/removal and Ubuntu installer/resident checks. The retained artifact
 is a candidate, not a public release or physical/global-input acceptance.
 Full Task12/1.0 stays open.
+
+The component is included in [alpha.9](../releases.md#published-macro-data-and-capture-foundations--010-alpha9)
+from `7137ded`, after separate versioned package/public-download acceptance.
+The guest measurements above remain tied to their own recorded subjects; they
+are not fresh physical or global-input measurements of the release binaries.

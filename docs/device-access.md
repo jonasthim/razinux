@@ -23,7 +23,7 @@ and `--appimage-extract-and-run` when FUSE mounting is unavailable. Installer
 cancellation/success/retry checks passed in disposable Ubuntu; real desktop
 polkit-agent and live udev activation remain separate acceptance work.
 
-Razinux is still in development. The [alpha.8 prerelease](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.8) includes Debian, Arch and RPM packages with installer-managed access. The rule included in `packaging/70-razinux.rules` applies to every USB Razer HID product with USB parent vendor ID `1532`; it has no model or product-ID allowlist. It gives the active local desktop user access through the system seat manager. It does not require the GUI or user-session service to run as root.
+Razinux is still in development. The [alpha.9 prerelease](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.9) includes Debian, Arch and RPM packages with installer-managed access. The rule included in `packaging/70-razinux.rules` applies to every USB Razer HID product with USB parent vendor ID `1532`; it has no model or product-ID allowlist. It gives the active local desktop user access through the system seat manager. It does not require the GUI or user-session service to run as root.
 
 Applications can benefit from permissions installed by other software. For example, on the development workstation, Solaar already supplies a Logitech access rule, so Logilux needs no additional manual rule there. That existing Logitech rule does not grant Razer access. This is an operating-system permission difference, not a Razer-only application requirement.
 

@@ -10,6 +10,13 @@ observations. The [compatibility ledger](../parity.md) retains the complete goal
 including features without an implementation. No Logitech protocol code or
 OpenRazer source is used; shared Ghidra setup is tooling only.
 
+[Alpha.9 publication acceptance](../releases.md#published-macro-data-and-capture-foundations--010-alpha9)
+ties the packaged key/timing and isolated capture components to source
+`7137ded`, exact-source CI and matching public bytes. Packaging and private
+desktop checks do not establish native vendor behavior, global input, physical
+settings or DSP equivalence. The observations below keep their own subjects
+and measurement scopes.
+
 ## Current installed native reference
 
 Read-only VM observations at 22:15–22:18 UTC on 2026-12-09 found App Engine file

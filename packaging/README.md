@@ -1,6 +1,6 @@
 # Installer integration
 
-Razinux is in development. There is no verified 1.0. [Alpha.8](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.8) publishes portable, Debian, Arch, RPM and AppImage artifacts, a pinned binary AUR recipe, complete runtime source/relink materials, notes and checksums. All ten public assets match the accepted CI candidate. Physical controls remain unconnected; `--demo` exposes labelled sample workflows. Target desktop polkit/FUSE/live udev acceptance remains separate.
+Razinux is in development. There is no verified 1.0. [Alpha.9](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.9) publishes portable, Debian, Arch, RPM and AppImage artifacts, a pinned binary AUR recipe, complete runtime source/relink materials, notes and checksums. All ten public assets match the accepted CI candidate. Physical controls remain unconnected; `--demo` exposes labelled sample workflows. Target desktop polkit/FUSE/live udev acceptance remains separate.
 
 The native package owns `/usr/bin/razinux-setup`, installs `70-razinux.rules` under `/usr/lib/udev/rules.d`, and runs `razinux-setup install-access` during configuration and upgrades. That fixed Rust helper reuses the packaged rule, reloads udev, triggers hidraw children of Razer USB parents, and waits up to ten seconds for events. It reports refresh failures and retries even when the file is already installed. Removal hooks refresh access after removing the packaged policy. GUI and user-session service never run as root.
 
@@ -110,7 +110,9 @@ including ordinary-user GUI saved generation/document preservation across
 upgrade. That earlier removal gate checked path/sentinel retention, rather
 than database byte identity. Current versioned-upgrade tooling independently
 requires the declared new schema and checks old/fresh database digests after
-removal; alpha.9 still needs its own accepted version-pair run. This tests
+removal. [Alpha.8 → alpha.9 acceptance](https://github.com/jonasthim/razinux/actions/runs/48446725195)
+passed the explicit schema2 refusal, fresh schema4 reopen and old/fresh database
+checks after removal. This tests
 that particular pair without a pre1.0 compatibility promise. Live desktop udev
 activation remains separate.
 
@@ -189,11 +191,11 @@ prepared without sending the repository, target cache or private analysis as a
 Docker build context. Default native-only assembly remains available to the
 Arch VCS build without AppImage toolchain prerequisites.
 
-For alpha.8, grant execute permission before launching the explicit installer:
+For alpha.9, grant execute permission before launching the explicit installer:
 
 ```sh
-chmod +x Razinux-0.1.0-alpha.8-x86_64.AppImage
-./Razinux-0.1.0-alpha.8-x86_64.AppImage --install-access
+chmod +x Razinux-0.1.0-alpha.9-x86_64.AppImage
+./Razinux-0.1.0-alpha.9-x86_64.AppImage --install-access
 ```
 
 Add `--appimage-extract-and-run` when FUSE mounting is unavailable.

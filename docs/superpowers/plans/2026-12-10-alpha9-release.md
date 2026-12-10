@@ -34,8 +34,17 @@
 
 - [x] Author explicit shipped-scope and unsupported-schema upgrade notes; bump only workspace packages/Arch seed. Compare locked metadata to the intended version changes.
 - [x] Run fmt, strict locked Clippy, locked workspace tests/build and four native GUI checks; one fresh milestone review and at most one bounded Important/Critical correction pass. Version-only edits need no new tautological tests.
-- [ ] Commit/push clean candidate, follow its exact-source CI to terminal success, retain raw job/artifact metadata and download/check the complete candidate.
-- [ ] Independently inspect outer/inner hashes, manifest, executable identity across formats, notes/licences, frozen policy/hooks and ordinary-user private GUI/AppImage lifecycle. Retain all failed attempts separately.
-- [ ] Run exact alpha.8→alpha.9 disposable Fedora unsupported-schema upgrade plus fresh-workspace/reopen/removal acceptance, then nonpublishing preview and compare all ten assets.
-- [ ] Bind the accepted checksum digest in the annotated exact-source tag, publish once, download all public assets and compare candidate/preview/public bytes and public runtime/AUR-source acceptance.
-- [ ] Record publication evidence and remaining full-parity gaps; keep the continuous development goal active.
+- [x] Commit/push clean candidate, follow its exact-source CI to terminal success, retain raw job/artifact metadata and download/check the complete candidate.
+- [x] Independently inspect outer/inner hashes, manifest, executable identity across formats, notes/licences, frozen policy/hooks and ordinary-user private GUI/AppImage lifecycle. Retain all failed attempts separately.
+- [x] Run exact alpha.8→alpha.9 disposable Fedora unsupported-schema upgrade plus fresh-workspace/reopen/removal acceptance, then nonpublishing preview and compare all ten assets.
+- [x] Bind the accepted checksum digest in the annotated exact-source tag, publish once, download all public assets and compare candidate/preview/public bytes and public runtime/AUR-source acceptance.
+- [x] Record publication evidence and remaining full-parity gaps; keep the continuous development goal active.
+
+Published accepted source7137ded; CI48444458003, upgrade48446725195,
+preview48446740321, publisher48447157018. All10public/preview/candidate files
+byte-identical. Candidate/public private native/AppImage close/reopen/restart,
+schema4, extractioncleanup and actualpublicAURsourcedownload passed.
+561ordinary/0failed/1ignored plus4native;311notices; no newCargo dependency,
+hostinstall/livepolicy/devicewrite. Onefreshreview/2Important/oneboundedfixpass,
+noMinor/re-review. Laternetwork acquisition and inertfixture failures retained
+with scope/limitations in docs/releases.md. FullTask12/1.0 remainsopen.

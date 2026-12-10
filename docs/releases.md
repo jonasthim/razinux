@@ -60,7 +60,10 @@ These observations are printed in the retained job log. Earlier version-pair
 removal gates checked database-path existence and a separate sentinel; they did
 not establish post-removal database byte identity. Current source uses
 schema4 while alpha.8 uses schema2; earlier private schema3 is also refused.
-No migration is provided. Alpha.9 still needs its own corrected Fedora upgrade run.
+No migration is provided. [Alpha.8 → alpha.9 acceptance](https://github.com/jonasthim/razinux/actions/runs/48446725195)
+passed the corrected gate, including observed schema4 and post-removal hashes.
+The original old receipt remained private inside the container; printed results
+are checks by the tested helper, not a separately exported before/after dataset.
 This tests that particular version pair; it establishes no compatibility
 promise before 1.0. No package is installed on the developer workstation.
 
@@ -116,7 +119,7 @@ The initial version is0.1.0-alpha.1, a foundation preview. `cargo run --locked -
 
 Candidate artifacts are retained by CI for14days. A v0 prerelease tag publishes only a successful main build and attempt snapshot of that exact source revision, after manifest/version/target/support and checksum checks. The foundation pipeline refuses stable1.0 publication until it is deliberately updated after verified full-parity acceptance. No existing release asset is overwritten. A failed runtime or package check keeps a candidate unpublished; a public defect is fixed in a new prerelease with an explicit changelog.
 
-CI checks native package generation and staging. Full package installation on target desktop sessions remains open. The published alpha.7 desktop defaults to cached Razer HID interface inventory and offers labelled samples through `--demo`. Older alpha.5 opens demonstration devices by default. `naga-status` remains a limited Naga Pro getter diagnostic. Physical settings controls remain in development. See [development progress](progress.md).
+CI checks native package generation and staging. Full package installation on target desktop sessions remains open. The published alpha.9 desktop defaults to cached Razer HID interface inventory and offers labelled samples through `--demo`. Older alpha.5 opens demonstration devices by default. `naga-status` remains a limited Naga Pro getter diagnostic. Physical settings controls remain in development. See [development progress](progress.md).
 
 Release review gates include read-only pacman metadata/install-script validation, fakeroot VCS payload staging, collision-safe scratch cleanup, GitHub-safe download basenames (Debian control versions retain prerelease ordering), standard-library copyright notices from the actual compiler sysroot, and locked Cargo compilation before source provenance is assigned. These have explicit regression tests. Hosted artifact execution and actual target-desktop package installation remain distinct checks.
 
@@ -242,6 +245,73 @@ Disposable Fedora upgrade preserved the actual saved generation/document;
 the removal check retained the database path and a separate sentinel without
 checking the database's post-removal digest.
 Ubuntu installer success/cancellation/deferred activation/retry passed.
+
+## Published macro data and capture foundations — 0.1.0-alpha.9
+
+[Alpha.9](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.9)
+was published from `7137dedfbe994a8018a5a5ff214db5bf5c164b97` after
+[exact-source CI48444458003](https://github.com/jonasthim/razinux/actions/runs/48444458003),
+[Fedora upgrade48446725195](https://github.com/jonasthim/razinux/actions/runs/48446725195),
+[nonpublishing preview48446740321](https://github.com/jonasthim/razinux/actions/runs/48446740321)
+and [publication48447157018](https://github.com/jonasthim/razinux/actions/runs/48447157018)
+passed. All ten public downloads match the accepted candidate and preview byte
+for byte. The annotated tag binds SHA256SUMS digest
+`3a9372427116d0c0595fa95a122f1627f01a7d20a81a0d31c000e40af7e12026`.
+Older release tags and assets remain unchanged.
+
+This preview includes distinct saved key namespaces, integer microsecond macro
+intent with exact decimal millisecond editing, and the isolated Linux capture
+adapter/worker. Raw input, frame boundaries, loss and process ownership have
+their separately recorded Linux guest observations. These components do not
+enable global recording, resident output, physical settings or native playback
+conformance. Vendor behavior still requires pinned Razer REA/runtime evidence;
+hardware and DSP equivalence remain independent acceptance work.
+
+The versioned source passed 561 ordinary tests (0 failed/1 ignored), four
+explicit native GUI checks, formatting, strict Clippy and locked builds.
+Acceptance verified outer/inner hashes, versions/revision, 311 dependency
+notices and standard-library copyright, identical executables in five formats,
+frozen access policy/hooks/notes, RPM headers and Debian/Arch metadata. The
+public binary AUR recipe downloaded and verified the actual published native
+package. No AUR registry entry or credential was used.
+
+Alpha.9 uses private schema4 and preserves unsupported schemas2/3 without
+migration. The actual alpha.8 → alpha.9 Fedora run verified the exact schema2
+failure, unchanged old data, fresh schema4 creation/reopen and both database
+files after package removal. The new schema is checked against an independently
+declared value. The tested checkpoint helper compares old bytes with the original
+receipt and fresh bytes with its post-reopen receipt, printing schema/generation/
+document/database hashes. The original old receipt was not separately exported
+from the container; this is not an independent raw before/after dataset.
+The fresh create and post-removal schema4 records have the same database digest:
+`019464008c4a68c3113bbd131f78249fc44011a64e6fa18c9e22866e731f7943`.
+
+Candidate and public extracted desktop/AppImage builds separately passed private
+normal window close/reopen, resident reuse/restart and saved intent checks.
+AppImage acceptance also checked independent daemon extraction and cleanup.
+Those checks sent WM_DELETE_WINDOW to the owned window under private Xvfb;
+Fedora's SIGTERM/wait check alone does not establish a normal window close.
+No package was installed on the developer workstation, and no live permissions
+or hardware settings were changed. Live desktop FUSE/polkit/udev remains open.
+
+One fresh release review found two Important gaps in the upgrade gate: a
+consistently wrong fresh schema could pass, and removal checked only path/
+sentinel retention. One bounded RED→GREEN correction added the explicit schema
+and database-byte checks, including tests against the actual post-removal stage.
+No second review was requested.
+
+A later CI attempt rejected three undersized zlib source responses. The release
+uses the official GitHub asset with the original version/size/SHA unchanged;
+local downloads from both origins were byte-identical. The rejected CI bodies
+were not retained, so their exact cause is unproven. A separate local installer
+test returned126 once; 100 diagnostic attempts did not reproduce it. Inert
+executable creation now occurs in a waited child to avoid the known writable-
+descriptor inheritance hazard, with fuller diagnostics and unchanged hook
+assertions. This does not establish the cause of that exit126 failure.
+The final exact-source CI and public acceptance passed afterward.
+
+Full Task12/1.0, global source selection/permissions/admission, triggers, resident
+output, remaining device families and physical/DSP acceptance remain open.
 
 Alpha.8 ships standalone portable access setup and expanded read-only Naga
 queries. It does not enable physical controls or GUI/resident playback. Other

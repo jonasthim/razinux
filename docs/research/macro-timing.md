@@ -1,6 +1,6 @@
 # Saved macro timing
 
-Development source stores macro offsets as `at_us: u64` and explicit waits as
+Alpha.9 stores macro offsets as `at_us: u64` and explicit waits as
 `DelayUs(u64)`. Recorder and demonstration-player clock arguments use monotonic
 integer microseconds. The editor keeps its millisecond fields: `10.166 ms`
 roundtrips as 10166us without floating-point parsing; existing `40 ms` samples
@@ -44,9 +44,9 @@ does not improve hardware timestamp accuracy. The integer editor accepts up to
 three decimal millisecond places and rejects negative, nonfinite, overflowing
 or more precise values. Editing remains a draft until Save.
 
-Private workspace/document schema 4 refuses previous schemas 2 and 3 without
-migrating or replacing their files. Published alpha.8 remains schema 2; no
-released asset changes. No compatibility adapters are promised before 1.0.
+Alpha.9 uses private workspace/document schema4 and refuses previous schemas2/3
+without migrating or replacing their files. Alpha.8 remains schema2; its
+released assets are unchanged. No compatibility adapters are promised before 1.0.
 
 Tests cover fractional recording/stop releases, exact serialization, editor
 roundtrips/rejections, event deadlines/speed, duration limits and playback clock

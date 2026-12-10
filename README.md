@@ -14,8 +14,8 @@ inventory mode.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
-| [Published alpha.8](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.8) | Native interface inventory and durable saved workspace; portable, DEB, Arch, RPM, AppImage and a pinned binary AUR recipe. Portable setup now works independently of a native package. Physical controls remain unfinished. | Isolated discovery and expanded Naga Pro read-only diagnostics, measured on USB `1532:0090` firmware 2.1; incomplete profile lists stay explicit. |
-| [Earlier alpha.7](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.7) | Packaging preview with the earlier portable installer and the same native inventory scope. | Limited five-getter Naga diagnostic. |
+| [Published alpha.9](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.9) | Native inventory, durable workspace and exact microsecond macro intent with distinct key namespaces; portable, DEB, Arch, RPM, AppImage and a pinned binary AUR recipe. Private schema4 requires fresh state when upgrading from alpha.8. Physical controls remain unfinished. | Expanded Naga Pro read-only diagnostics, measured on USB `1532:0090` firmware 2.1; incomplete profile lists stay explicit. |
+| [Earlier alpha.8](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.8) | Installer and diagnostic preview with private schema2. | The same expanded read-only diagnostic; no physical setting writes. |
 
 Older milestones are recorded in the [release history](docs/releases.md).
 
@@ -26,7 +26,7 @@ presence. Stable physical and receiver-child identities, capability detection,
 and hardware controls remain open. The Rust application has yet to write a
 physical device setting. [Development progress](docs/progress.md)
 
-Alpha.8 expands the Naga Pro read-only diagnostic with measured
+The Naga Pro read-only diagnostic includes measured
 class1 stages, sideplate and onboard profile/identity fields. The profile list
 reports five entries but returns only one ID; the command labels it incomplete.
 It includes a reported serial display line, which should be removed before
@@ -35,7 +35,7 @@ sharing output.
 
 ## Downloads and installation
 
-[Alpha.8 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.8)
+[Alpha.9 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.9)
 include x86_64 Debian, Arch and RPM packages, an AppImage and portable archive,
 plus a checksum-pinned `razinux-bin` AUR recipe, complete AppImage runtime
 source/relink materials, release notes and SHA-256 checksums. Every format uses
@@ -56,13 +56,19 @@ resident service run as your ordinary user.
 For the AppImage, grant execute permission with `chmod +x` and launch it.
 Use `--appimage-extract-and-run` when FUSE mounting is unavailable; add
 `--install-access` for its explicit administrator-authenticated access setup.
-[AppImage instructions](docs/releases/v0.1.0-alpha.8.md)
+[AppImage and upgrade instructions](docs/releases/v0.1.0-alpha.9.md)
 
 To try an extracted archive, run `./bin/razinux-gui` from its root. To install it
 under `~/.local`, run `sh packaging/install.sh` as your ordinary desktop user.
-The alpha.8 portable installer requests administrator authentication and sets
+The alpha.9 portable installer requests administrator authentication and sets
 up device access independently, using the same fixed setup operation as
 AppImage. A native Razinux package is no longer a prerequisite. [Installer details](packaging/README.md)
+
+Before upgrading, close the GUI and stop the old resident service with
+`razinux service stop`. Alpha.9 preserves unsupported schema2/3 files unchanged;
+it cannot open them. Keep the old file and use a separate private
+`XDG_STATE_HOME` directory to start fresh. No migration is provided before1.0.
+[Upgrade details](docs/releases/v0.1.0-alpha.9.md#breaking-private-workspace-format)
 
 ## Build and run the current source
 
@@ -106,14 +112,14 @@ and remaining assumptions. Current installed native hashes have been rechecked.
 [Rust/Linux and hardware/DSP acceptance](docs/research/validation-evidence.md)
 remain independent requirements; no DSP-equivalence result is established.
 
-Development source now includes a [Rust Linux capture transport](docs/research/linux-input-capture.md)
+Alpha.9 includes a [Rust Linux capture transport](docs/research/linux-input-capture.md)
 with kernel monotonic timing, verified against an independent guest observer.
 Its [isolated capture worker](docs/research/linux-capture-worker.md) now transfers
 complete frames through a guarded child and bounded pipes, with actual Linux
 guest comparison. Global recording and resident playback integration remain in
 development.
 
-Saved macros in development source now retain [explicit key identities](docs/research/macro-key-identity.md).
+Saved macros in alpha.9 retain [explicit key identities](docs/research/macro-key-identity.md).
 Macro offsets and waits now retain [integer microseconds](docs/research/macro-timing.md),
 with exact decimal millisecond editing. Its private workspace format is schema4;
 previous schema2/3 files are preserved with an unsupported-format message.

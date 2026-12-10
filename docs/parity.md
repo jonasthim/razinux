@@ -4,6 +4,11 @@ Full Synapse 4 compatibility: **not achieved**.
 
 The target is the complete application. This table records the current boundaries; rows are not removed because their implementation is difficult. Device/firmware/transport-specific rows will expand from the recovered reference inventory.
 
+[Alpha.9](releases.md#published-macro-data-and-capture-foundations--010-alpha9)
+packages the current key/timing and isolated capture foundations with private
+schema4. Its package/public-download acceptance does not close the remaining
+global input, physical settings or DSP rows below.
+
 | Area | Current evidence and implementation | Remaining acceptance |
 | --- | --- | --- |
 | Reference installation | Official App Engine/Synapse 4.0.896 packages acquired; Windows Synapse UI runs and reports frontend 4.0.86.2610281118 | Pin installed frontend/module payloads, complete screen/action inventory |
@@ -22,6 +27,6 @@ The target is the complete application. This table records the current boundarie
 | Account/cloud/content/SDKs | In full scope | Recover contracts and perform authorized end-to-end conformance checks |
 | Pairing, firmware and onboard persistence | In full scope | Recover transactions, image validation/model checks, failure/recovery and controlled hardware tests |
 | Capture and diagnostics | Bounded local session, marks, finite authored demonstration reports, explicit local JSON export, retained failure/cleanup ownership and normal-close protection; native page and isolated-bus chooser tests | Actual USB/bus traffic observation, transport timing/identity, capture filtering, native chooser acceptance, forced-exit recovery and real-device acceptance |
-| Packaging and source release | Public MIT source and verified alpha.8 portable/Debian/Arch/RPM/AppImage release, pinned AUR recipe, runtime source/relink materials, installer access policy/notices and exact-source CI; disposable Fedora install/upgrade/remove and Ubuntu installer/resident checks. Standalone portable setup removes the native-package prerequisite | Real target-desktop polkit/FUSE/live udev acceptance, remaining distribution coverage, AUR registry publication |
+| Packaging and source release | Public MIT source and verified alpha.9 portable/Debian/Arch/RPM/AppImage release, pinned AUR recipe, runtime source/relink materials, installer access policy/notices and exact-source CI; all ten public/candidate/preview files match, actual public AUR source download verifies; disposable Fedora schema2 refusal/fresh schema4/post-removal byte checks and Ubuntu installer/resident checks. Standalone portable setup removes the native-package prerequisite | Real target-desktop polkit/FUSE/live udev acceptance, remaining distribution coverage, AUR registry publication |
 
 No device setting has been written by the Rust application. Static packet classification and enumeration do not establish device feature support.

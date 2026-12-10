@@ -1,6 +1,6 @@
 # Saved macro key identity
 
-Development source after alpha.8 stores a key's namespace with its value:
+Alpha.9 stores a key's namespace with its value:
 
 | Namespace | Meaning |
 | --- | --- |
@@ -27,7 +27,7 @@ See the [measured reference distinctions](native-recorder-runtime.md) and
 ## Private format boundary and verification
 
 This identity milestone introduced private workspace/document schema3.
-Current source uses [schema4 for microsecond timing](macro-timing.md). Published alpha.8 uses
+Alpha.9 uses [schema4 for microsecond timing](macro-timing.md). Alpha.8 uses
 schema2. Unsupported files are reported and preserved without migration or
 automatic reset. Use matching prereleases or separate development state; there
 is no pre-1.0 compatibility adapter. Published alpha.8 downloads are unchanged.
@@ -39,7 +39,7 @@ roundtrips, actual repository schema refusal and exact saved intent. The existin
 now accounts for tagged key overhead instead of overflowing before transfer.
 
 An ordinary-user private Xvfb experiment used the accepted alpha.8 portable
-binaries to create a real schema2 workspace. The current service, with device
+binaries to create a real schema2 workspace. The identity-milestone service, with device
 enumeration disabled, refused that schema explicitly and preserved the entire
 database byte for byte. A separate fresh schema3 desktop saved tagged demo keys
 and preserved the entire database through process termination/resident stop and

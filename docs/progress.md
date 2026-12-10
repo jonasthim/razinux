@@ -5,31 +5,37 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
-[0.1.0-alpha.8](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.8)
-is the installer and diagnostic preview from `86f15d8`. The native desktop lists
-cached Razer HID interface metadata and preserves saved workspace intent.
-Physical device controls remain unconnected; `--demo` retains labelled samples.
+[0.1.0-alpha.9](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.9)
+is the macro data and capture foundations preview from `7137ded`. Saved keys
+retain distinct namespaces and macro timing retains integer microseconds.
+The isolated capture component preserves raw Linux frames through a guarded
+child. Global recording, resident output and physical controls remain unfinished;
+`--demo` retains labelled samples.
 
-The release includes portable, Debian, Arch, RPM and AppImage formats, a
-checksum-pinned binary AUR recipe, complete runtime source/relink materials,
-notes and checksums. All ten public downloads match the accepted CI candidate
-byte for byte. The annotated version tag binds the accepted checksum manifest;
-a different successful CI attempt cannot silently replace the accepted bytes.
+Private schema4 refuses schemas2/3 unchanged. Close the GUI and stop the old
+service before upgrading; keep the old workspace and choose a separate private
+state directory to start fresh. There is no migration or compatibility guarantee
+before1.0. [Upgrade instructions](releases/v0.1.0-alpha.9.md#breaking-private-workspace-format)
 
-Versioned checks passed 516 ordinary tests, strict Clippy and four explicit GUI
-storage checks. Disposable Fedora alpha.7 → alpha.8 upgrade preserved saved
-workspace generation/document contents. Its removal gate retained the database
-path and a separate sentinel; post-removal database byte identity was not checked.
-Ubuntu installer cancellation,
-success/deferred activation/retry and resident checks passed. Both candidate and
-public extracted GUI/AppImage builds passed private close/reopen, resident reuse
-and service restart with unchanged saved intent. The public AUR recipe's actual
-native-package source download passed makepkg checksum validation; no AUR
-registry entry is published. [Release evidence](releases.md#published-installer-and-diagnostic-preview--010-alpha8)
+Portable, Debian, Arch, RPM and AppImage formats contain identical tested
+executables. All ten public downloads match the accepted CI candidate and
+nonpublishing preview byte for byte. The annotated tag binds the accepted
+checksum manifest. The runtime source/relink companion, 311 dependency notices,
+standard-library copyright, package hooks and access policy passed inspection.
+
+Versioned checks passed 561 ordinary tests, strict Clippy and four explicit native
+GUI checks. Disposable Fedora alpha.8 → alpha.9 acceptance verified the exact
+schema2 refusal, preserved old bytes, fresh schema4 creation/reopen and both
+files after removal through the tested checkpoint helper. Its raw schema/hash
+results are retained; the original old receipt was not separately exported from
+the container. Candidate and public desktop/AppImage builds passed private normal
+close/reopen, resident reuse/restart and saved intent checks. The public AUR recipe
+also downloaded and verified the actual native package. No AUR registry entry is
+published. [Release evidence](releases.md#published-macro-data-and-capture-foundations--010-alpha9)
 
 ## Recent implementation and remaining work
 
-Development source now includes an [isolated input capture worker](research/linux-capture-worker.md)
+Alpha.9 includes an [isolated input capture worker](research/linux-capture-worker.md)
 and resident-side typed client. Actual UID 1000 guest execution compared complete
 frames/times with an independent C observer, including two 40-sample frames,
 key-snapshot queue preservation, removal and cleanup. It preserves raw Linux
@@ -42,7 +48,7 @@ explicit native tests pass. Exact Rust commit `8a1b9c1` passed
 [all 19 candidate CI steps](https://github.com/jonasthim/razinux/actions/runs/48438559762),
 including isolated Fedora and Ubuntu package/installer acceptance.
 
-Development source now preserves [integer microsecond macro intent](research/macro-timing.md),
+Alpha.9 preserves [integer microsecond macro intent](research/macro-timing.md),
 including exact decimal millisecond editing and bounded playback clock horizons.
 Private schema4 refuses schemas2/3 unchanged; no released alpha.8 asset changes.
 This retains measured interval precision, without claiming native playback timing.
@@ -55,7 +61,7 @@ One reviewed clock-error fix ensures pending owned releases can retry even
 while the scheduling clock remains behind its last accepted value.
 Exact Rust commit 9c10fd7 passed [all 19 CI steps](https://github.com/jonasthim/razinux/actions/runs/48427235316),
 including candidate packaging and isolated Fedora/Ubuntu native acceptance.
-This adds no public release; alpha.8 downloads remain unchanged.
+Those timing changes are now included in alpha.9; alpha.8 downloads remain unchanged.
 
 The [retained Macro frontend trace](research/macro-frontend-mouse.md) follows
 measured raw mouse shapes into recovered editor/compiler branches. It exposes
@@ -85,7 +91,7 @@ executor construction and queued cleanup, without claiming completed releases.
 The [implementation evidence index](research/implementation-evidence.md) now
 separates recovered facts, measured behavior, project policy and remaining gaps.
 
-Development source now saves distinct Linux codes, focused physical/logical
+Alpha.9 saves distinct Linux codes, focused physical/logical
 labels and aggregate modifiers, retaining each namespace through recording,
 editing, held-state ownership and persistence. The identity milestone used private schema3 and deliberately
 refused older formats without changing them. Actual accepted alpha.8 binaries

@@ -68,7 +68,7 @@ Interface observations are exposed separately from `Device` entries. No stable d
 
 ## Isolated input capture
 
-Development source adds a separate fixed input-worker role, rather than mixing
+Alpha.9 includes a separate fixed input-worker role, rather than mixing
 continuous input with HID metadata/getter sessions. Its resident-side Rust client
 uses the same process pool, parent guard and bounded private pipes. Complete
 raw Linux frames cross in 32-sample pages under one absolute logical-frame
