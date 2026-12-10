@@ -27,6 +27,12 @@ impl MacroOutput for DemoOutput {
         self.total += 1;
         Ok(())
     }
+    fn emit_linux_frame(
+        &mut self,
+        frame: &razinux_core::workspace::LinuxInputFrame,
+    ) -> Result<(), String> {
+        self.emit(&StepAction::LinuxInputFrame(frame.clone()))
+    }
 }
 struct Recording {
     recorder: Recorder,

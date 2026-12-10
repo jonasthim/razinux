@@ -5,7 +5,7 @@ mod diagnostics;
 mod recording_cli;
 mod session;
 
-const USAGE: &str = "Usage: razinux devices [--sysfs-root PATH]\n       razinux hid-devices\n       razinux input-sources [--json]\n       razinux recording-sources [--runtime-dir PATH]\n       razinux record-keys --source PATH --consent [--runtime-dir PATH] [--stop-after-ms N] [--stop-key CODE|none]\n       razinux naga-status [--device PATH]\n       razinux service run|status|stop|inventory|rescan [--runtime-dir PATH] [--state-dir PATH] [--devices off|native]\n       razinux --help\n       razinux --version";
+const USAGE: &str = "Usage: razinux devices [--sysfs-root PATH]\n       razinux hid-devices\n       razinux input-sources [--json]\n       razinux recording-sources [--runtime-dir PATH]\n       razinux record-input --source PATH --consent [--runtime-dir PATH] [--stop-after-ms N] [--stop-key CODE|none]\n       razinux naga-status [--device PATH]\n       razinux service run|status|stop|inventory|rescan [--runtime-dir PATH] [--state-dir PATH] [--devices off|native]\n       razinux --help\n       razinux --version\n\nrecord-input records global input: Linux keys/buttons and raw relative motion/wheel frames. No automatic save.";
 
 fn devices(root: &Path) -> ExitCode {
     let devices = match discover_razer_usb(root) {
@@ -43,7 +43,7 @@ fn main() -> ExitCode {
         [command, rest @ ..] if command == "recording-sources" => {
             recording_cli::command(rest, false)
         }
-        [command, rest @ ..] if command == "record-keys" => recording_cli::command(rest, true),
+        [command, rest @ ..] if command == "record-input" => recording_cli::command(rest, true),
         [command] if command == "hid-devices" => diagnostics::list(),
         [command] if command == "input-sources" => diagnostics::input_sources(false),
         [command, flag] if command == "input-sources" && flag == "--json" => {

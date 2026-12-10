@@ -247,3 +247,43 @@ fn a_coalesced_focus_loss_stops_recording_and_playback_before_regained_input() {
         ))
     );
 }
+#[test]
+fn native_frame_demonstration_preserves_grouped_input_and_source_times() {
+    use razinux_core::workspace::{
+        LinuxInputEvent, LinuxInputFrame, LinuxInputSample, LinuxRelativeAxis,
+    };
+    let mut w = workspace();
+    let action = StepAction::LinuxInputFrame(LinuxInputFrame {
+        samples: vec![
+            LinuxInputSample {
+                at_us: 0,
+                event: LinuxInputEvent::Relative {
+                    axis: LinuxRelativeAxis::X,
+                    value: 7,
+                },
+            },
+            LinuxInputSample {
+                at_us: 5_000,
+                event: LinuxInputEvent::Relative {
+                    axis: LinuxRelativeAxis::WheelHighResolution,
+                    value: -15,
+                },
+            },
+        ],
+    });
+    w.macros[0].steps = vec![MacroStep {
+        at_us: 10_000,
+        action: action.clone(),
+    }];
+    let mut e = MacroEditor::default();
+    e.select(&w, w.macros[0].id).unwrap();
+    e.test_once(0).unwrap();
+    e.poll_test(9_999).unwrap();
+    assert_eq!(e.output.total, 0);
+    e.poll_test(10_000).unwrap();
+    assert_eq!(e.output.total, 1);
+    assert_eq!(e.output.events.front(), Some(&action));
+    assert!(!e.testing());
+    assert!(!e.dirty());
+    assert_eq!(e.draft.as_ref().unwrap().edited.steps, w.macros[0].steps);
+}

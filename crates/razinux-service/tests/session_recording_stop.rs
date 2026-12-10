@@ -182,7 +182,7 @@ fn stop_drains_queued_frames_waits_for_partial_and_publishes_only_completion() {
     }
     let done = c.poll_recording(id).unwrap();
     assert_eq!((done.phase, done.steps), (RecordingPhase::Completed, 2));
-    let steps = c.recording_steps(&done).unwrap();
+    let steps = project_keys(c.recording_steps(&done).unwrap());
     assert_eq!(steps[0].action, StepAction::KeyDown(key(30)));
     assert_eq!(steps[1].at_us, 10);
     assert_eq!(c.stop_recording(id).unwrap(), done);
@@ -205,7 +205,7 @@ fn external_stop_balances_held_inputs_at_the_pre_read_clock() {
     c.poll_recording(id).unwrap();
     c.stop_recording(id).unwrap();
     let done = c.poll_recording(id).unwrap();
-    let steps = c.recording_steps(&done).unwrap();
+    let steps = project_keys(c.recording_steps(&done).unwrap());
     assert_eq!(steps.len(), 2);
     assert_eq!(steps[1].at_us, 90);
     assert_eq!(steps[1].action, StepAction::KeyUp(key(30)));
@@ -286,10 +286,10 @@ fn external_trigger_preserves_f12_buttons_and_advanced_linux_codes() {
     );
     let (mut c, id) = r.start(external());
     c.poll_recording(id).unwrap();
-    assert_eq!(c.poll_recording(id).unwrap().steps, 8);
+    assert_eq!(c.poll_recording(id).unwrap().steps, 1);
     c.stop_recording(id).unwrap();
     let done = c.poll_recording(id).unwrap();
-    let steps = c.recording_steps(&done).unwrap();
+    let steps = project_keys(c.recording_steps(&done).unwrap());
     assert_eq!(steps.len(), 8);
     assert_eq!(steps[0].action, StepAction::KeyDown(key(88)));
     assert_eq!(steps[2].action, StepAction::KeyDown(key(656)));
@@ -307,9 +307,9 @@ fn configured_button_stop_excludes_only_its_control_and_later_samples() {
     let (mut c, id) = r.start(StopTrigger::Key { code: 272 });
     c.poll_recording(id).unwrap();
     let done = c.poll_recording(id).unwrap();
-    let steps = c.recording_steps(&done).unwrap();
+    let steps = project_keys(c.recording_steps(&done).unwrap());
     assert_eq!(steps.len(), 2);
-    assert_eq!(steps[1].at_us, 10);
+    assert_eq!(steps[1].at_us, 20);
     assert_eq!(steps[1].action, StepAction::KeyUp(key(30)));
 }
 #[test]
@@ -345,6 +345,195 @@ fn stop_clock_regression_or_overflowing_duration_discards_the_draft() {
         c.poll_recording(id).unwrap();
         c.poll_recording(id).unwrap();
         c.stop_recording(id).unwrap();
+        assert!(c.poll_recording(id).is_err());
+        r.dropped();
+    }
+}
+// Preserve old flat key-policy assertions while direct native tests check grouping.
+fn project_keys(
+    steps: Vec<razinux_core::workspace::MacroStep>,
+) -> Vec<razinux_core::workspace::MacroStep> {
+    use razinux_core::workspace::{LinuxInputEvent, MacroStep};
+    steps
+        .into_iter()
+        .flat_map(|step| {
+            let StepAction::LinuxInputFrame(frame) = step.action else {
+                panic!("missing native frame")
+            };
+            frame.samples.into_iter().map(|sample| {
+                let LinuxInputEvent::Key { code, down } = sample.event else {
+                    panic!("unexpected non-key sample")
+                };
+                MacroStep {
+                    at_us: sample.at_us,
+                    action: if down {
+                        StepAction::KeyDown(key(code))
+                    } else {
+                        StepAction::KeyUp(key(code))
+                    },
+                }
+            })
+        })
+        .collect()
+}
+fn native_frame(report_at_us: u64, rows: &[(u64, u16, u16, i32)]) -> Read {
+    Read::Frame(Frame {
+        report_at_us,
+        samples: rows
+            .iter()
+            .map(|&(at_us, event_type, code, value)| Sample {
+                at_us,
+                event_type,
+                code,
+                value,
+            })
+            .collect(),
+    })
+}
+fn as_native(
+    step: &razinux_core::workspace::MacroStep,
+) -> &razinux_core::workspace::LinuxInputFrame {
+    let StepAction::LinuxInputFrame(frame) = &step.action else {
+        panic!("lost native report grouping")
+    };
+    frame
+}
+#[test]
+fn relative_recording_keeps_six_axes_and_groups_synthetic_held_release() {
+    use razinux_core::workspace::{LinuxInputEvent as E, LinuxRelativeAxis as A};
+    let r = Running::new(
+        vec![
+            Read::Started { at_us: 100 },
+            native_frame(
+                120,
+                &[
+                    (110, 1, 272, 1),
+                    (111, 2, 0, 7),
+                    (111, 2, 1, -5),
+                    (112, 2, 8, 1),
+                    (113, 2, 6, -1),
+                    (114, 2, 11, 15),
+                    (115, 2, 12, -40),
+                ],
+            ),
+        ],
+        vec![200],
+    );
+    let (mut c, id) = r.start(external());
+    c.poll_recording(id).unwrap();
+    assert_eq!(c.poll_recording(id).unwrap().steps, 1);
+    c.stop_recording(id).unwrap();
+    let done = c.poll_recording(id).unwrap();
+    assert_eq!((done.phase, done.steps), (RecordingPhase::Completed, 2));
+    let steps = c.recording_steps(&done).unwrap();
+    assert_eq!(steps[0].at_us, 10);
+    let first = as_native(&steps[0]);
+    assert_eq!(first.samples.len(), 7);
+    assert_eq!(
+        first.samples.iter().map(|s| s.at_us).collect::<Vec<_>>(),
+        [0, 1, 1, 2, 3, 4, 5]
+    );
+    assert_eq!(
+        first.samples[5].event,
+        E::Relative {
+            axis: A::WheelHighResolution,
+            value: 15
+        }
+    );
+    assert_eq!(
+        first.samples[6].event,
+        E::Relative {
+            axis: A::HWheelHighResolution,
+            value: -40
+        }
+    );
+    assert_eq!(steps[1].at_us, 90);
+    let release = as_native(&steps[1]);
+    assert_eq!(release.samples.len(), 1);
+    assert_eq!(release.samples[0].at_us, 90);
+    assert_eq!(
+        release.samples[0].event,
+        E::Key {
+            code: 272,
+            down: false
+        }
+    );
+    r.dropped();
+}
+#[test]
+fn native_stop_prefix_uses_original_report_time_and_excludes_control_and_suffix() {
+    use razinux_core::workspace::LinuxInputEvent as E;
+    let r = Running::new(
+        vec![
+            Read::Started { at_us: 100 },
+            native_frame(
+                200,
+                &[
+                    (110, 1, 30, 1),
+                    (120, 2, 0, 9),
+                    (130, 1, 88, 1),
+                    (140, 2, 0, 999),
+                    (150, 1, 31, 1),
+                ],
+            ),
+        ],
+        vec![],
+    );
+    let (mut c, id) = r.start(StopTrigger::Key { code: 88 });
+    c.poll_recording(id).unwrap();
+    let done = c.poll_recording(id).unwrap();
+    assert_eq!(done.phase, RecordingPhase::Completed);
+    let steps = c.recording_steps(&done).unwrap();
+    assert_eq!(steps.len(), 2);
+    assert_eq!((steps[0].at_us, steps[1].at_us), (90, 90));
+    assert_eq!(as_native(&steps[0]).samples.len(), 2);
+    assert_eq!(as_native(&steps[0]).samples[1].at_us, 10);
+    assert_eq!(
+        as_native(&steps[1]).samples[0].event,
+        E::Key {
+            code: 30,
+            down: false
+        }
+    );
+    r.dropped();
+}
+#[test]
+fn native_result_larger_than_one_socket_frame_transfers_as_validated_chunks() {
+    let mut reads = vec![Read::Started { at_us: 100 }];
+    for frame_index in 0..16 {
+        let report = 110 + frame_index * 20;
+        let rows = (0..200)
+            .map(|i| (report, 2, [0, 1, 11, 12][i % 4], [1, -1, 15, -15][i % 4]))
+            .collect::<Vec<_>>();
+        reads.push(native_frame(report, &rows));
+    }
+    let r = Running::new(reads, vec![5000]);
+    let (mut c, id) = r.start(external());
+    c.poll_recording(id).unwrap();
+    for n in 1..=16 {
+        assert_eq!(c.poll_recording(id).unwrap().steps, n);
+    }
+    c.stop_recording(id).unwrap();
+    let done = c.poll_recording(id).unwrap();
+    assert_eq!((done.phase, done.steps), (RecordingPhase::Completed, 16));
+    let steps = c.recording_steps(&done).unwrap();
+    assert_eq!(steps.len(), 16);
+    assert!(serde_json::to_vec(&steps).unwrap().len() > razinux_core::ipc::MAX_FRAME);
+    assert!(steps.iter().all(|s| as_native(s).samples.len() == 200));
+    r.dropped();
+}
+#[test]
+fn unmapped_relative_axis_or_bad_suffix_time_discards_the_entire_recording() {
+    for rows in [
+        vec![(110, 2, 3, 1)],
+        vec![(110, 2, 0, 1), (120, 1, 88, 1), (201, 1, 31, 1)],
+    ] {
+        let r = Running::new(
+            vec![Read::Started { at_us: 100 }, native_frame(200, &rows)],
+            vec![],
+        );
+        let (mut c, id) = r.start(StopTrigger::Key { code: 88 });
+        c.poll_recording(id).unwrap();
         assert!(c.poll_recording(id).is_err());
         r.dropped();
     }

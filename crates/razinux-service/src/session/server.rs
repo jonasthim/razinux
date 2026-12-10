@@ -228,7 +228,7 @@ fn serve(
                     | RequestBody::RecordingStart { .. }
                     | RequestBody::RecordingStop { .. }
                     | RequestBody::RecordingPoll { .. }
-                    | RequestBody::RecordingSteps { .. }
+                    | RequestBody::RecordingChunk { .. }
                     | RequestBody::RecordingCancel { .. }
             )
         {
@@ -253,7 +253,7 @@ fn serve(
                 | RequestBody::RecordingStart { .. }
                 | RequestBody::RecordingStop { .. }
                 | RequestBody::RecordingPoll { .. }
-                | RequestBody::RecordingSteps { .. }
+                | RequestBody::RecordingChunk { .. }
                 | RequestBody::RecordingCancel { .. }) => {
                     recording.handle(operation, &stop.stopped)
                 }

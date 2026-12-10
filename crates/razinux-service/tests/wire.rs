@@ -132,7 +132,7 @@ fn recording_wire_rejects_positional_envelopes_arguments_and_nested_results() {
             r#"{{"version":7,"request_id":1,"body":{{"result":"recording_source","data":{{"catalogue":"{id}","offset":0,"source":["{id}",[47,97],null]}}}}}}"#
         ),
         format!(
-            r#"{{"version":7,"request_id":1,"body":{{"result":"recording_steps","data":{{"recording":"{id}","offset":0,"total":1,"steps":[[0,{{"KeyDown":{{"namespace":"linux_evdev","code":30}}}}]]}}}}}}"#
+            r#"{{"version":8,"request_id":1,"body":{{"result":"recording_chunk","data":["{id}",0,2,[91,93]]}}}}"#
         ),
     ] {
         let mut bytes = (body.len() as u32).to_le_bytes().to_vec();

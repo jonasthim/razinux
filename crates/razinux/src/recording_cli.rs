@@ -32,7 +32,7 @@ fn run(args: &[OsString], record: bool) -> io::Result<()> {
     let usage = || {
         io::Error::new(
             io::ErrorKind::InvalidInput,
-            "Use recording-sources [--runtime-dir PATH], or record-keys --source PATH --consent [--runtime-dir PATH] [--stop-after-ms 1..86400000] [--stop-key CODE|none]. Records Linux EV_KEY events. Default F12 stops; a timer defaults to no reserved key. No automatic save.",
+            "Use recording-sources [--runtime-dir PATH], or record-input --source PATH --consent [--runtime-dir PATH] [--stop-after-ms 1..86400000] [--stop-key CODE|none]. Records global input: Linux keys/buttons and raw relative motion/wheel frames. Default F12 stops; a timer defaults to no reserved key. No automatic save.",
         )
     };
     while i < args.len() {
@@ -114,7 +114,7 @@ fn run(args: &[OsString], record: bool) -> io::Result<()> {
             )
         })?;
     eprintln!(
-        "Selected path {:?}; name bytes {:?}. Release keys/buttons before admission. Unsupported input discards the draft.",
+        "Selected path {:?}; name bytes {:?}. Keep the source idle and release all keys/buttons before admission. Captures keys/buttons and raw relative motion/wheel frames. Unsupported input discards the draft.",
         source, chosen.name
     );
     let id = client.start_recording(chosen.id, true, stop)?;
@@ -131,17 +131,19 @@ fn run(args: &[OsString], record: bool) -> io::Result<()> {
         if phase != Some(status.phase) {
             match status.phase {
                 RecordingPhase::Waiting => {
-                    eprintln!("Waiting for source admission; release all keys.")
+                    eprintln!(
+                        "Waiting for source admission; keep the source idle and release all keys/buttons."
+                    )
                 }
                 RecordingPhase::Recording => match stop {
                     StopTrigger::Key { code: 88 } => {
-                        eprintln!("Recording global keys; press F12 to stop.")
+                        eprintln!("Recording global input; press F12 to stop.")
                     }
                     StopTrigger::Key { code } => {
-                        eprintln!("Recording global keys; Linux code {code} stops.")
+                        eprintln!("Recording global input; Linux code {code} stops.")
                     }
                     StopTrigger::External {} => {
-                        eprintln!("Recording global keys; timed Stop is enabled.")
+                        eprintln!("Recording global input; timed Stop is enabled.")
                     }
                 },
                 RecordingPhase::Stopping => eprintln!("Stopping; draining available input frames."),

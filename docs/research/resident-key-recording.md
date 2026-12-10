@@ -1,5 +1,10 @@
 # Resident global key recording
 
+This page retains accepted key-only checkpoints through protocol7.
+Current source is the [native frame recorder candidate](linux-frame-recording.md)
+with `record-input`, protocol8/schema5 and relative input. The older commands
+and acceptance results below describe their original checkpoint.
+
 Unreleased source adds an ordinary-user resident service/CLI key recorder.
 Published alpha.9 binaries do not contain these commands. GUI recording still
 uses focused-window input and GUI Test still produces demonstration output.

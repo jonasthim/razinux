@@ -7,48 +7,49 @@ fn unsupported_upgrade_requires_exact_schema_failure_and_unchanged_data() {
 import copy,importlib.util,sys,tempfile,sqlite3,pathlib,hashlib
 assert sys.dont_write_bytecode, 'Test must not generate files in the release checkout'
 s=importlib.util.spec_from_file_location('policy',sys.argv[1]);p=importlib.util.module_from_spec(s);s.loader.exec_module(p)
-saved={'schema':2,'generation':4,'document_sha256':'a'*64,'database_sha256':'b'*64}
-error='Session service: Unsupported workspace schema 2; the file was preserved\n'
-status={'returncode':1,'stdout':'','stderr':'Session service: No such file or directory (os error 2)\n'}
-p.verify_unsupported(saved,saved,1,error,2,stdout='',status=status)
-same_intent=copy.copy(saved);same_intent['database_sha256']='c'*64
-p.verify_supported(saved,same_intent)
-changed_intent=copy.copy(saved);changed_intent['generation']=5
-try:p.verify_supported(saved,changed_intent)
-except ValueError:pass
-else:raise AssertionError('Changed intent passed normal upgrade acceptance')
-cases=[]
-for key in saved:
- current=copy.copy(saved);current[key]=0;cases.append((saved,current,1,error,2))
-cases.extend([(saved,saved,0,error,2),(saved,saved,1,'other failure',2),(saved,saved,1,error,3)])
-for args in cases:
- try:p.verify_unsupported(*args,stdout='',status=status)
+for old_schema in [2,3,4]:
+ saved={'schema':old_schema,'generation':4,'document_sha256':'a'*64,'database_sha256':'b'*64}
+ error=f'Session service: Unsupported workspace schema {old_schema}; the file was preserved\n'
+ status={'returncode':1,'stdout':'','stderr':'Session service: No such file or directory (os error 2)\n'}
+ p.verify_unsupported(saved,saved,1,error,old_schema,stdout='',status=status)
+ same_intent=copy.copy(saved);same_intent['database_sha256']='c'*64
+ p.verify_supported(saved,same_intent)
+ changed_intent=copy.copy(saved);changed_intent['generation']=5
+ try:p.verify_supported(saved,changed_intent)
  except ValueError:pass
- else:raise AssertionError('Invalid upgrade proof accepted: '+repr(args))
-bad=[]
-for service_code,service_out,service_err,query in [
- (1,'',error+'cleanup failed\n',status),(-9,'',error,status),(1,'unexpected output',error,status),
- (1,'',error,dict(status,returncode=-9)),(1,'',error,dict(status,returncode=0)),
- (1,'',error,dict(status,stderr='Session service: Permission denied (os error 13)\n')),
- (1,'',error,dict(status,stderr=status['stderr']+'cleanup failed\n')),
- (1,'',error,dict(status,stdout='Workspace: connected\n'))]:
- try:p.verify_unsupported(saved,saved,service_code,service_err,2,stdout=service_out,status=query)
- except ValueError:bad.append(False)
- else:bad.append(True)
-assert not any(bad), 'Unrelated service/status failures accepted: '+repr(bad)
-with tempfile.TemporaryDirectory() as directory:
- path=pathlib.Path(directory)/'workspace.sqlite3'
- with sqlite3.connect(path) as db:
-  db.execute('CREATE TABLE workspace_snapshot(singleton INTEGER,generation INTEGER,document TEXT)')
-  db.execute('PRAGMA user_version=2')
- try:p.snapshot(path)
- except LookupError:pass
- else:raise AssertionError('Not-yet-seeded workspace was accepted')
- with sqlite3.connect(path) as db:db.execute("INSERT INTO workspace_snapshot VALUES(1,4,'saved')")
- record=p.snapshot(path)
- assert record['schema']==2 and record['generation']==4
- assert record['document_sha256']==hashlib.sha256(b'saved').hexdigest()
- assert record['database_sha256']==hashlib.sha256(path.read_bytes()).hexdigest()
+ else:raise AssertionError('Changed intent passed normal upgrade acceptance')
+ cases=[]
+ for key in saved:
+  current=copy.copy(saved);current[key]=0;cases.append((saved,current,1,error,old_schema))
+ cases.extend([(saved,saved,0,error,old_schema),(saved,saved,1,'other failure',old_schema),(saved,saved,1,error,old_schema+1)])
+ for args in cases:
+  try:p.verify_unsupported(*args,stdout='',status=status)
+  except ValueError:pass
+  else:raise AssertionError('Invalid upgrade proof accepted: '+repr(args))
+ bad=[]
+ for service_code,service_out,service_err,query in [
+  (1,'',error+'cleanup failed\n',status),(-9,'',error,status),(1,'unexpected output',error,status),
+  (1,'',error,dict(status,returncode=-9)),(1,'',error,dict(status,returncode=0)),
+  (1,'',error,dict(status,stderr='Session service: Permission denied (os error 13)\n')),
+  (1,'',error,dict(status,stderr=status['stderr']+'cleanup failed\n')),
+  (1,'',error,dict(status,stdout='Workspace: connected\n'))]:
+  try:p.verify_unsupported(saved,saved,service_code,service_err,old_schema,stdout=service_out,status=query)
+  except ValueError:bad.append(False)
+  else:bad.append(True)
+ assert not any(bad), 'Unrelated service/status failures accepted: '+repr(bad)
+ with tempfile.TemporaryDirectory() as directory:
+  path=pathlib.Path(directory)/'workspace.sqlite3'
+  with sqlite3.connect(path) as db:
+   db.execute('CREATE TABLE workspace_snapshot(singleton INTEGER,generation INTEGER,document TEXT)')
+   db.execute('PRAGMA user_version='+str(old_schema))
+  try:p.snapshot(path)
+  except LookupError:pass
+  else:raise AssertionError('Not-yet-seeded workspace was accepted')
+  with sqlite3.connect(path) as db:db.execute("INSERT INTO workspace_snapshot VALUES(1,4,'saved')")
+  record=p.snapshot(path)
+  assert record['schema']==old_schema and record['generation']==4
+  assert record['document_sha256']==hashlib.sha256(b'saved').hexdigest()
+  assert record['database_sha256']==hashlib.sha256(path.read_bytes()).hexdigest()
 "#;
     let out = Command::new("python3")
         .args(["-I", "-B", "-c", code])
@@ -100,7 +101,7 @@ fn upgraded_rpm_checks_fresh_persistence_after_an_unsupported_workspace() {
         ),
     )
     .unwrap();
-    for policy in ["", "2"] {
+    for policy in ["", "2", "3", "4"] {
         let log = root.join("calls");
         let _ = fs::remove_file(&log);
         let old = root.join("old-state");
@@ -114,7 +115,7 @@ fn upgraded_rpm_checks_fresh_persistence_after_an_unsupported_workspace() {
             .arg(policy)
             .arg(&fresh)
             .arg(&fresh_receipt)
-            .arg("4")
+            .arg("5")
             .env("XDG_STATE_HOME", &old)
             .env("FIXTURE_LOG", &log)
             .env(
@@ -180,15 +181,15 @@ if mode=='before':
  # Keep the actual checkpoint policy next to the relocated shell helper.
  for name in ['workspace-checkpoint.py','workspace-upgrade-state.py']:
   if (scripts/name).exists():(root/name).write_bytes((scripts/name).read_bytes())
- for schema in [5,4]:
+ for schema in [2,3,4,5,6]:
   state=root/('fresh-'+str(schema));receipt=root/('fresh-'+str(schema)+'.json')
   env=dict(os.environ,PATH=str(bin)+':'+os.environ['PATH'],XDG_STATE_HOME=str(root/'old'),FIXTURE_SCHEMA=str(schema))
-  result=subprocess.run(['bash',str(helper),str(validator),str(root/'old.json'),'2',str(state),str(receipt),'4'],env=env,capture_output=True,text=True)
-  assert result.returncode==0 if schema==4 else result.returncode!=0, (schema,result.stdout,result.stderr)
-  if schema==4:
+  result=subprocess.run(['bash',str(helper),str(validator),str(root/'old.json'),'2',str(state),str(receipt),'5'],env=env,capture_output=True,text=True)
+  assert result.returncode==0 if schema==5 else result.returncode!=0, (schema,result.stdout,result.stderr)
+  if schema==5:
    checkpoint=json.loads(pathlib.Path(str(receipt)+'.post-reopen.json').read_text())
-   assert checkpoint['schema']==4 and checkpoint['generation']==1
-   assert '"schema": 4' in result.stdout
+   assert checkpoint['schema']==5 and checkpoint['generation']==1
+   assert '"schema": 5' in result.stdout
 "#;
     let out = Command::new("python3")
         .args(["-I", "-B", "-c", code])
@@ -212,7 +213,7 @@ helper=pathlib.Path(sys.argv[1])
 def command(*args):return subprocess.run([sys.executable,'-I','-B',str(helper),*map(str,args)],capture_output=True,text=True)
 with tempfile.TemporaryDirectory() as directory:
  root=pathlib.Path(directory)
- for schema in [2,4]:
+ for schema in [2,3,4,5]:
   dbpath=root/('workspace-'+str(schema)+'.sqlite3');receipt=root/('saved-'+str(schema)+'.json')
   with sqlite3.connect(dbpath) as db:
    db.execute('CREATE TABLE workspace_snapshot(singleton INTEGER,generation INTEGER,document TEXT)')
@@ -229,7 +230,7 @@ with tempfile.TemporaryDirectory() as directory:
   dbpath.unlink();assert command('preserved',dbpath,receipt).returncode!=0
   dbpath.write_bytes(original);assert command('preserved',dbpath,receipt).returncode==0
   wrong=root/('wrong-'+str(schema)+'.json')
-  assert command('create',dbpath,wrong,5).returncode!=0 and not wrong.exists()
+  assert command('create',dbpath,wrong,6).returncode!=0 and not wrong.exists()
 "#;
     let out = Command::new("python3")
         .args(["-I", "-B", "-c", code])
@@ -259,8 +260,8 @@ with tempfile.TemporaryDirectory() as directory:
  launcher=root/'runuser';launcher.write_text('#!/bin/sh\nset -eu\ntest "$1" = -u; test "$2" = qa; test "$3" = --; shift 3; exec "$@"\n');launcher.chmod(0o755)
  body=body.replace('/usr/sbin/runuser',str(launcher)).replace('/usr/',str(root/'usr')+'/').replace('/tmp/razinux-upgrade',str(upgrade)).replace('/validation/',str(scripts)+'/')
  old=upgrade/'state/razinux/workspace.sqlite3';fresh=upgrade/'fresh-state/razinux/workspace.sqlite3'
- for schema,policy in [(2,'2'),(4,'')]:
-  for path,version in [(old,schema),(fresh,4)]:
+ for schema,policy in [(2,'2'),(3,'3'),(4,'4'),(5,'')]:
+  for path,version in [(old,schema),(fresh,5)]:
    path.parent.mkdir(parents=True,exist_ok=True)
    if path.exists():path.unlink()
    with sqlite3.connect(path) as db:

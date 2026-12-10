@@ -1,10 +1,5 @@
 use super::{Client, recording_control::Control};
-use razinux_core::{
-    ProfileId,
-    ipc::*,
-    recording::*,
-    workspace::{MAX_STEPS, MacroStep},
-};
+use razinux_core::{ProfileId, ipc::*, recording::*, workspace::MacroStep};
 use std::{
     io,
     time::{Duration, Instant},
@@ -118,36 +113,45 @@ impl Client {
         let recording = completed.id;
         let until = Instant::now() + Duration::from_secs(15);
         let mut result = Vec::new();
-        let expected_total = completed.steps;
+        let mut expected_bytes = None;
         loop {
             let offset = result.len() as u32;
-            let (total, steps) = match self
-                .request_before(RequestBody::RecordingSteps { recording, offset }, until)?
+            let (total, bytes) = match self
+                .request_before(RequestBody::RecordingChunk { recording, offset }, until)?
             {
-                ResponseBody::RecordingSteps {
+                ResponseBody::RecordingChunk {
                     recording: id,
                     offset: index,
                     total,
-                    steps,
+                    bytes,
                 } if id == recording
-                    && index == offset
                     && !id.is_nil()
-                    && total as usize <= MAX_STEPS
-                    && steps.len() <= STEP_PAGE
-                    && expected_total == total
-                    && steps.len()
-                        == (total as usize).saturating_sub(result.len()).min(STEP_PAGE) =>
+                    && index == offset
+                    && total > 0
+                    && total as usize <= MAX_RECORDING_BYTES
+                    && expected_bytes.is_none_or(|old| old == total)
+                    && result.len() < total as usize
+                    && bytes.len()
+                        == (total as usize - result.len()).min(RECORDING_CHUNK_BYTES) =>
                 {
-                    (total, steps)
+                    (total, bytes)
                 }
-                _ => return self.reject("Invalid completed recording page"),
+                _ => return self.reject("Invalid completed recording chunk"),
             };
-            result.extend(steps);
+            expected_bytes = Some(total);
+            result.extend(bytes);
             if result.len() == total as usize {
+                let steps: Vec<MacroStep> = match serde_json::from_slice(&result) {
+                    Ok(steps) => steps,
+                    Err(_) => return self.reject("Invalid completed recording data"),
+                };
+                if steps.len() != completed.steps as usize {
+                    return self.reject("Completed recording count changed");
+                }
                 let value = razinux_core::workspace::Macro {
                     id: recording,
                     name: "Recording".into(),
-                    steps: result,
+                    steps,
                     run: razinux_core::workspace::RunMode::Once,
                     speed_pct: 100,
                     keep_delays: true,
@@ -175,28 +179,39 @@ impl Client {
 }
 
 fn valid_steps(steps: &[MacroStep], stop: StopTrigger) -> bool {
-    use razinux_core::workspace::{MacroKey, StepAction};
+    use razinux_core::workspace::{LinuxInputEvent, StepAction};
     let mut held = std::collections::BTreeSet::new();
-    if steps.first().is_some_and(|s| s.at_us != 0) {
+    if steps.first().is_some_and(|s| match &s.action {
+        StepAction::LinuxInputFrame(frame) => {
+            frame.samples.first().is_none_or(|sample| sample.at_us != 0)
+        }
+        _ => true,
+    }) {
         return false;
     }
+    let mut previous = 0;
     for step in steps {
-        match step.action {
-            StepAction::KeyDown(MacroKey::LinuxEvdev(code))
-                if (1..=0x2ff).contains(&code) && stop != (StopTrigger::Key { code }) =>
-            {
-                if !held.insert(code) {
+        let StepAction::LinuxInputFrame(frame) = &step.action else {
+            return false;
+        };
+        if frame.validate(step.at_us, previous).is_err() {
+            return false;
+        }
+        previous = step.at_us;
+        for sample in &frame.samples {
+            if let LinuxInputEvent::Key { code, down } = sample.event {
+                if stop == (StopTrigger::Key { code }) {
+                    return false;
+                }
+                let changed = if down {
+                    held.insert(code)
+                } else {
+                    held.remove(&code)
+                };
+                if !changed {
                     return false;
                 }
             }
-            StepAction::KeyUp(MacroKey::LinuxEvdev(code))
-                if (1..=0x2ff).contains(&code) && stop != (StopTrigger::Key { code }) =>
-            {
-                if !held.remove(&code) {
-                    return false;
-                }
-            }
-            _ => return false,
         }
     }
     held.is_empty()
@@ -205,15 +220,16 @@ fn valid_steps(steps: &[MacroStep], stop: StopTrigger) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use razinux_core::workspace::{MacroKey, StepAction};
+    use razinux_core::workspace::{LinuxInputEvent, LinuxInputFrame, LinuxInputSample, StepAction};
     fn step(at_us: u64, code: u16, down: bool) -> MacroStep {
         MacroStep {
             at_us,
-            action: if down {
-                StepAction::KeyDown(MacroKey::LinuxEvdev(code))
-            } else {
-                StepAction::KeyUp(MacroKey::LinuxEvdev(code))
-            },
+            action: StepAction::LinuxInputFrame(LinuxInputFrame {
+                samples: vec![LinuxInputSample {
+                    at_us,
+                    event: LinuxInputEvent::Key { code, down },
+                }],
+            }),
         }
     }
     #[test]

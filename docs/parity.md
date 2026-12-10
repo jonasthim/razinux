@@ -11,8 +11,10 @@ global input, physical settings or DSP rows below.
 
 Separate [relative motion/wheel measurements](research/linux-relative-motion.md)
 match both actual Rust capture paths to independent C, including six axes,
-wide reports, delayed SYN, real loss and removal. Frame-preserving resident
-recording is planned; these transport observations do not close that gap.
+wide reports, delayed SYN, real loss and removal. A
+[frame-preserving recorder candidate](research/linux-frame-recording.md) is
+implemented and under validation; transport observations alone do not close
+that gap.
 
 Current development extends the resident recorder with external/timed Stop,
 configurable Stop keys and all Linux EV_KEY codes. After one review/correction

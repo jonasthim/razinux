@@ -2,7 +2,7 @@ use razinux_core::{
     ProfileId,
     ipc::*,
     recording::*,
-    workspace::{MacroKey, MacroStep, StepAction},
+    workspace::{LinuxInputEvent, LinuxInputFrame, LinuxInputSample, MacroStep, StepAction},
 };
 use razinux_service::wire::{read_message, write_message};
 use std::{
@@ -105,21 +105,43 @@ fn timed(args: &[&str]) -> (Output, Option<StopTrigger>, bool) {
                         stop,
                     })
                 }
-                RequestBody::RecordingSteps { offset, .. } => ResponseBody::RecordingSteps {
-                    recording: id,
-                    offset,
-                    total: 2,
-                    steps: vec![
+                RequestBody::RecordingChunk { offset, .. } => {
+                    let steps = vec![
                         MacroStep {
                             at_us: 0,
-                            action: StepAction::KeyDown(MacroKey::LinuxEvdev(88)),
+                            action: StepAction::LinuxInputFrame(LinuxInputFrame {
+                                samples: vec![LinuxInputSample {
+                                    at_us: 0,
+                                    event: LinuxInputEvent::Key {
+                                        code: 88,
+                                        down: true,
+                                    },
+                                }],
+                            }),
                         },
                         MacroStep {
                             at_us: 7,
-                            action: StepAction::KeyUp(MacroKey::LinuxEvdev(88)),
+                            action: StepAction::LinuxInputFrame(LinuxInputFrame {
+                                samples: vec![LinuxInputSample {
+                                    at_us: 7,
+                                    event: LinuxInputEvent::Key {
+                                        code: 88,
+                                        down: false,
+                                    },
+                                }],
+                            }),
                         },
-                    ],
-                },
+                    ];
+                    let payload = serde_json::to_vec(&steps).unwrap();
+                    let begin = offset as usize;
+                    ResponseBody::RecordingChunk {
+                        recording: id,
+                        offset,
+                        total: payload.len() as u32,
+                        bytes: payload[begin..(begin + RECORDING_CHUNK_BYTES).min(payload.len())]
+                            .to_vec(),
+                    }
+                }
                 _ => panic!("unexpected timed fixture operation"),
             };
             if write_message(
@@ -138,7 +160,7 @@ fn timed(args: &[&str]) -> (Output, Option<StopTrigger>, bool) {
     });
     let output = Command::new(env!("CARGO_BIN_EXE_razinux"))
         .args([
-            "record-keys",
+            "record-input",
             "--source",
             "/authored",
             "--consent",
@@ -177,11 +199,23 @@ fn timer_requests_external_completion_and_records_f12_with_no_reserved_key() {
         assert!(stopped);
         let steps: Vec<MacroStep> = serde_json::from_slice(&output.stdout).unwrap();
         assert_eq!(steps.len(), 2);
+        let StepAction::LinuxInputFrame(frame) = &steps[0].action else {
+            panic!("lost frame")
+        };
         assert_eq!(
-            steps[0].action,
-            StepAction::KeyDown(MacroKey::LinuxEvdev(88))
+            frame.samples[0].event,
+            LinuxInputEvent::Key {
+                code: 88,
+                down: true
+            }
         );
-        assert!(String::from_utf8_lossy(&output.stderr).contains("Stopping"));
+        let progress = String::from_utf8_lossy(&output.stderr);
+        assert!(progress.contains("Stopping"));
+        if expected == (StopTrigger::External {}) {
+            assert!(progress.contains("Recording global input; timed Stop is enabled."));
+        } else {
+            assert!(progress.contains("Recording global input; Linux code 272 stops."));
+        }
     }
 }
 #[test]
@@ -199,12 +233,14 @@ fn invalid_timer_and_trigger_arguments_fail_before_connecting() {
     ] {
         let output = Command::new(env!("CARGO_BIN_EXE_razinux"))
             .env_remove("XDG_RUNTIME_DIR")
-            .args(["record-keys", "--source", "/never-opened", "--consent"])
+            .args(["record-input", "--source", "/never-opened", "--consent"])
             .args(extra)
             .output()
             .unwrap();
         assert!(!output.status.success());
         assert!(output.stdout.is_empty());
-        assert!(String::from_utf8_lossy(&output.stderr).contains("--stop-after-ms"));
+        let error = String::from_utf8_lossy(&output.stderr);
+        assert!(error.starts_with("Recording: "));
+        assert!(error.contains("--stop-after-ms"));
     }
 }

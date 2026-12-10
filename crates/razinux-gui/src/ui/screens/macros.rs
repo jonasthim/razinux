@@ -102,6 +102,77 @@ mod timing_tests {
         );
     }
 }
+#[cfg(test)]
+mod native_frame_tests {
+    use super::*;
+    fn original() -> MacroStep {
+        MacroStep {
+            at_us: 10_000,
+            action: StepAction::LinuxInputFrame(LinuxInputFrame {
+                samples: vec![
+                    LinuxInputSample {
+                        at_us: 0,
+                        event: LinuxInputEvent::Relative {
+                            axis: LinuxRelativeAxis::X,
+                            value: 9,
+                        },
+                    },
+                    LinuxInputSample {
+                        at_us: 5_000,
+                        event: LinuxInputEvent::Relative {
+                            axis: LinuxRelativeAxis::WheelHighResolution,
+                            value: -15,
+                        },
+                    },
+                ],
+            }),
+        }
+    }
+    #[test]
+    fn frame_form_shifts_every_sample_without_losing_its_group_or_values() {
+        let source = original();
+        let mut form = StepForm::new(0, source.clone());
+        assert!(form.kind == StepKind::LinuxFrame);
+        assert_eq!(form.step().unwrap(), source);
+        form.at = "15".into();
+        let shifted = form.step().unwrap();
+        assert_eq!(shifted.at_us, 15_000);
+        let StepAction::LinuxInputFrame(frame) = shifted.action else {
+            panic!("frame lost")
+        };
+        assert_eq!(
+            frame.samples.iter().map(|s| s.at_us).collect::<Vec<_>>(),
+            [5_000, 10_000]
+        );
+        assert_eq!(
+            frame.samples[1].event,
+            LinuxInputEvent::Relative {
+                axis: LinuxRelativeAxis::WheelHighResolution,
+                value: -15
+            }
+        );
+        form.at = "4".into();
+        assert!(form.step().is_err());
+        form.at = "10".into();
+        assert_eq!(form.step().unwrap(), source);
+        assert_eq!(
+            action_label(&source.action),
+            ("Linux frame", "2 samples".into())
+        );
+    }
+    #[test]
+    fn a_plain_step_form_cannot_invent_missing_native_frame_data() {
+        let mut form = StepForm::new(
+            0,
+            MacroStep {
+                at_us: 0,
+                action: StepAction::DelayUs(0),
+            },
+        );
+        form.kind = StepKind::LinuxFrame;
+        assert!(form.step().is_err());
+    }
+}
 #[derive(Default)]
 pub struct PageState {
     pub dialog: Option<Dialog>,
@@ -119,6 +190,7 @@ pub enum StepKind {
     MouseDown,
     MouseUp,
     Delay,
+    LinuxFrame,
 }
 pub struct StepForm {
     pub index: usize,
@@ -128,6 +200,7 @@ pub struct StepForm {
     pub duration: String,
     pub kind: StepKind,
     pub button: MouseAction,
+    pub frame: Option<(u64, LinuxInputFrame)>,
 }
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum KeySource {
@@ -197,12 +270,19 @@ fn parse_ms(text: &str) -> Result<u64, String> {
 }
 impl StepForm {
     pub fn new(index: usize, step: MacroStep) -> Self {
+        let frame = match &step.action {
+            StepAction::LinuxInputFrame(frame) => Some((step.at_us, frame.clone())),
+            _ => None,
+        };
         let (kind, code, button, duration) = match step.action {
             StepAction::KeyDown(k) => (StepKind::KeyDown, Some(k), MouseAction::LeftClick, 0),
             StepAction::KeyUp(k) => (StepKind::KeyUp, Some(k), MouseAction::LeftClick, 0),
             StepAction::MouseDown(b) => (StepKind::MouseDown, None, b, 0),
             StepAction::MouseUp(b) => (StepKind::MouseUp, None, b, 0),
             StepAction::DelayUs(us) => (StepKind::Delay, None, MouseAction::LeftClick, us),
+            StepAction::LinuxInputFrame(_) => {
+                (StepKind::LinuxFrame, None, MouseAction::LeftClick, 0)
+            }
         };
         let (key_source, code) = code
             .map(KeySource::split)
@@ -215,6 +295,7 @@ impl StepForm {
             duration: format_ms(duration),
             kind,
             button,
+            frame,
         }
     }
     fn step(&self) -> Result<MacroStep, String> {
@@ -225,6 +306,21 @@ impl StepForm {
             StepKind::MouseDown => StepAction::MouseDown(self.button),
             StepKind::MouseUp => StepAction::MouseUp(self.button),
             StepKind::Delay => StepAction::DelayUs(parse_ms(&self.duration)?),
+            StepKind::LinuxFrame => {
+                let (original, frame) = self
+                    .frame
+                    .as_ref()
+                    .ok_or("Native frame data is unavailable")?;
+                let mut shifted = frame.clone();
+                for sample in &mut shifted.samples {
+                    let at = i128::from(sample.at_us) + i128::from(at_us) - i128::from(*original);
+                    sample.at_us = u64::try_from(at).map_err(
+                        |_| "The frame would begin before zero or exceed its time limit",
+                    )?;
+                }
+                shifted.validate(at_us, 0).map_err(|e| e.to_string())?;
+                StepAction::LinuxInputFrame(shifted)
+            }
         };
         Ok(MacroStep { at_us, action })
     }
@@ -737,6 +833,9 @@ fn action_label(action: &StepAction) -> (&'static str, String) {
         StepAction::MouseDown(b) => ("Mouse down", format!("{b:?}")),
         StepAction::MouseUp(b) => ("Mouse up", format!("{b:?}")),
         StepAction::DelayUs(us) => ("Delay", format!("Wait {} ms", format_ms(*us))),
+        StepAction::LinuxInputFrame(frame) => {
+            ("Linux frame", format!("{} samples", frame.samples.len()))
+        }
     }
 }
 fn macro_key_label(key: &MacroKey) -> String {

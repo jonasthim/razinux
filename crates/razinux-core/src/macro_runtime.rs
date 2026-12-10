@@ -3,7 +3,10 @@
 //! this module never captures or injects operating-system input.
 use crate::{
     settings::MouseAction,
-    workspace::{MAX_DURATION_US, MAX_STEPS, Macro, MacroKey, MacroStep, RunMode, StepAction},
+    workspace::{
+        LinuxInputEvent, LinuxInputFrame, MAX_DURATION_US, MAX_STEPS, Macro, MacroKey, RunMode,
+        StepAction,
+    },
 };
 pub const MAX_RECORDED_STEPS: usize = MAX_STEPS;
 pub const MAX_EVENTS_PER_POLL: usize = 256;
@@ -27,7 +30,7 @@ fn edge(action: &StepAction) -> Option<(Held, bool)> {
         StepAction::KeyUp(k) => Some((Held::Key(k.clone()), false)),
         StepAction::MouseDown(b) => Some((Held::Mouse(*b), true)),
         StepAction::MouseUp(b) => Some((Held::Mouse(*b), false)),
-        StepAction::DelayUs(_) => None,
+        StepAction::DelayUs(_) | StepAction::LinuxInputFrame(_) => None,
     }
 }
 fn update(held: &mut Vec<Held>, token: Held, down: bool) {
@@ -39,86 +42,18 @@ fn update(held: &mut Vec<Held>, token: Held, down: bool) {
         held.retain(|v| v != &token);
     }
 }
-pub struct Recorder {
-    origin: Option<u64>,
-    last: u64,
-    steps: Vec<MacroStep>,
-    held: Vec<Held>,
-    finished: bool,
-}
-impl Recorder {
-    pub fn new(now_us: u64) -> Self {
-        Self {
-            origin: None,
-            last: now_us,
-            steps: vec![],
-            held: vec![],
-            finished: false,
-        }
-    }
-    pub fn steps(&self) -> &[MacroStep] {
-        &self.steps
-    }
-    fn timestamp(&self, now_us: u64) -> Result<u64, String> {
-        if self.finished {
-            return Err("Recording has stopped".into());
-        }
-        if now_us < self.last {
-            return Err("Recording time moved backwards".into());
-        }
-        let delta = now_us - self.origin.unwrap_or(now_us);
-        (delta <= MAX_DURATION_US)
-            .then_some(delta)
-            .ok_or_else(|| "Recording exceeds the duration limit".into())
-    }
-    /// False means an autorepeat or release for an input not owned by this
-    /// recording. A rejected event leaves the existing recording untouched.
-    pub fn push(&mut self, action: StepAction, now_us: u64) -> Result<bool, String> {
-        let at_us = self.timestamp(now_us)?;
-        let (token, down) =
-            edge(&action).ok_or("A recording accepts key and mouse button edges")?;
-        match &token {
-            Held::Key(k) if k.validate().is_err() => {
-                return Err("Invalid recorded key".into());
-            }
-            Held::Mouse(MouseAction::ScrollUp | MouseAction::ScrollDown) => {
-                return Err("Wheel movement is not a held button".into());
-            }
-            _ => {}
-        }
-        if self.held.contains(&token) == down {
-            self.last = now_us;
-            return Ok(false);
-        }
-        let mut next = self.held.clone();
-        update(&mut next, token, down);
-        if next.len() > MAX_HELD_INPUTS || self.steps.len() + 1 + next.len() > MAX_RECORDED_STEPS {
-            return Err("Recording exceeds the input limit".into());
-        }
-        self.held = next;
-        self.origin.get_or_insert(now_us);
-        self.last = now_us;
-        self.steps.push(MacroStep { at_us, action });
-        Ok(true)
-    }
-    pub fn finish(&mut self, now_us: u64) -> Result<Vec<MacroStep>, String> {
-        if self.finished {
-            return Err("Recording has stopped".into());
-        }
-        let now_us = now_us.max(self.last);
-        let at_us = (now_us - self.origin.unwrap_or(now_us)).min(MAX_DURATION_US);
-        self.steps.extend(self.held.drain(..).map(|k| MacroStep {
-            at_us,
-            action: k.release(),
-        }));
-        self.finished = true;
-        Ok(self.steps.clone())
-    }
-}
+mod recorder;
+pub use recorder::Recorder;
+
 /// An error can mean a partially completed write. The player therefore owns a
 /// Down before attempting it and retries releases until the backend confirms.
 pub trait MacroOutput {
     fn emit(&mut self, action: &StepAction) -> Result<(), String>;
+    /// One report is one output operation. A backend must explicitly support
+    /// grouping; silently falling back to individual writes loses semantics.
+    fn emit_linux_frame(&mut self, _frame: &LinuxInputFrame) -> Result<(), String> {
+        Err("Grouped Linux input output is unavailable".into())
+    }
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PlaybackState {
@@ -161,6 +96,13 @@ impl Player {
                 schedule.push((scale(step.at_us), step.action.clone()));
             } else if let StepAction::DelayUs(us) = step.action {
                 end = end.max(scale(step.at_us + us));
+            } else if let StepAction::LinuxInputFrame(frame) = &step.action {
+                for sample in &frame.samples {
+                    if let LinuxInputEvent::Key { code, down } = sample.event {
+                        update(&mut held, Held::Key(MacroKey::LinuxEvdev(code)), down);
+                    }
+                }
+                schedule.push((scale(step.at_us), step.action.clone()));
             }
         }
         Ok(Self {
@@ -231,19 +173,28 @@ impl Player {
     pub fn cancel(&mut self, output: &mut dyn MacroOutput) -> Result<(), String> {
         self.state = PlaybackState::Stopping;
         let mut failure = None;
-        self.held
-            .retain(|token| match output.emit(&token.release()) {
-                Ok(()) => false,
+        // Rotate failed releases behind untouched candidates. A permanently
+        // failing first batch must not starve other possibly delivered keys.
+        let batch: Vec<_> = self
+            .held
+            .drain(..self.held.len().min(MAX_EVENTS_PER_POLL))
+            .collect();
+        for token in batch {
+            match output.emit(&token.release()) {
+                Ok(()) => {}
                 Err(error) => {
                     failure.get_or_insert(error);
-                    true
+                    self.held.push(token);
                 }
-            });
+            }
+        }
         if let Some(e) = failure {
             Err(e)
-        } else {
+        } else if self.held.is_empty() {
             self.state = PlaybackState::Finished;
             Ok(())
+        } else {
+            Err("Input release work is pending".into())
         }
     }
     pub fn poll(
@@ -269,23 +220,50 @@ impl Player {
             if *at > elapsed {
                 break;
             }
-            let (token, down) = edge(action).expect("scheduled input edge");
-            // Never release a key owned by another producer. Duplicate downs
-            // remain explicit repeat events, but do not acquire another lease.
-            if down || self.held.contains(&token) {
-                if down {
-                    update(&mut self.held, token.clone(), true);
+            let weight = match action {
+                StepAction::LinuxInputFrame(frame) => frame.samples.len(),
+                _ => 1,
+            };
+            if work > 0 && work + weight > MAX_EVENTS_PER_POLL {
+                break;
+            }
+            if let StepAction::LinuxInputFrame(frame) = action {
+                let mut next = self.held.clone();
+                let mut possible = self.held.clone();
+                for sample in &frame.samples {
+                    if let LinuxInputEvent::Key { code, down } = sample.event {
+                        let token = Held::Key(MacroKey::LinuxEvdev(code));
+                        if down {
+                            update(&mut possible, token.clone(), true);
+                        }
+                        update(&mut next, token, down);
+                    }
                 }
-                if let Err(error) = output.emit(action) {
+                self.held = possible;
+                if let Err(error) = output.emit_linux_frame(frame) {
                     self.state = PlaybackState::Stopping;
                     return Err(error);
                 }
-                if !down {
-                    update(&mut self.held, token, false);
+                self.held = next;
+            } else {
+                let (token, down) = edge(action).expect("scheduled input edge");
+                // Never release a key owned by another producer. Duplicate downs
+                // remain explicit repeat events, but do not acquire another lease.
+                if down || self.held.contains(&token) {
+                    if down {
+                        update(&mut self.held, token.clone(), true);
+                    }
+                    if let Err(error) = output.emit(action) {
+                        self.state = PlaybackState::Stopping;
+                        return Err(error);
+                    }
+                    if !down {
+                        update(&mut self.held, token, false);
+                    }
                 }
             }
             self.cursor += 1;
-            work += 1;
+            work += weight;
         }
         if self.cursor == self.schedule.len() && elapsed >= self.duration_us {
             self.cancel(output)?;

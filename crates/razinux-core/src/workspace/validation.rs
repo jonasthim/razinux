@@ -34,13 +34,22 @@ impl Macro {
         let mut next = 0;
         let mut keys = BTreeSet::new();
         let mut buttons = vec![];
+        let mut input_samples = 0usize;
         for step in &self.steps {
             if step.at_us < next || step.at_us > MAX_DURATION_US {
                 return Err(bad(
                     "Macro timestamps must follow the previous event or delay",
                 ));
             }
+            let previous = next;
             next = step.at_us;
+            input_samples = input_samples
+                .checked_add(match &step.action {
+                    StepAction::LinuxInputFrame(frame) => frame.samples.len(),
+                    _ => 1,
+                })
+                .filter(|count| *count <= MAX_INPUT_SAMPLES)
+                .ok_or(WorkspaceError::Limit)?;
             match &step.action {
                 StepAction::KeyDown(code) | StepAction::KeyUp(code) if code.validate().is_err() => {
                     return Err(bad("Invalid macro key code"));
@@ -56,7 +65,7 @@ impl Macro {
                         .ok_or_else(|| bad("Macro delay exceeds the duration limit"))?;
                 }
                 StepAction::KeyDown(code) => {
-                    keys.insert(code);
+                    keys.insert(code.clone());
                 }
                 StepAction::KeyUp(code) => {
                     keys.remove(code);
@@ -68,6 +77,25 @@ impl Macro {
                 }
                 StepAction::MouseUp(button) => {
                     buttons.retain(|b| b != button);
+                }
+                StepAction::LinuxInputFrame(frame) => {
+                    frame.validate(step.at_us, previous)?;
+                    for sample in &frame.samples {
+                        if let LinuxInputEvent::Key { code, down } = sample.event {
+                            let key = MacroKey::LinuxEvdev(code);
+                            let owned = if down {
+                                keys.insert(key)
+                            } else {
+                                keys.remove(&key)
+                            };
+                            if !owned {
+                                return Err(bad("Linux frame key ownership is invalid"));
+                            }
+                            if keys.len() + buttons.len() > MAX_HELD_INPUTS {
+                                return Err(WorkspaceError::Limit);
+                            }
+                        }
+                    }
                 }
             }
             if keys.len() + buttons.len() > MAX_HELD_INPUTS {

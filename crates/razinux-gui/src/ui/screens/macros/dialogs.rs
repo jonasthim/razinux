@@ -33,13 +33,16 @@ fn step_form(
             .color(theme::MUTED),
     );
     ui.add_space(theme::profiles::ICON_GAP);
-    let kinds = [
+    let mut kinds = vec![
         (StepKind::KeyDown, "Key down"),
         (StepKind::KeyUp, "Key up"),
         (StepKind::MouseDown, "Mouse down"),
         (StepKind::MouseUp, "Mouse up"),
         (StepKind::Delay, "Delay"),
     ];
+    if form.frame.is_some() {
+        kinds.push((StepKind::LinuxFrame, "Linux input frame"));
+    }
     if w::dropdown(
         ui,
         Id::unique("macro-step-kind"),
@@ -99,6 +102,20 @@ fn step_form(
             &mut form.duration,
         )
         .changed(),
+        StepKind::LinuxFrame => {
+            let count = form
+                .frame
+                .as_ref()
+                .map_or(0, |(_, frame)| frame.samples.len());
+            ui.label(
+                egui::RichText::new(format!(
+                    "{count} samples stay grouped when the report time changes."
+                ))
+                .font(FontRole::Hint.id())
+                .color(theme::MUTED),
+            );
+            false
+        }
         _ => w::dropdown(
             ui,
             Id::unique("macro-step-button"),

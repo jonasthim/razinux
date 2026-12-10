@@ -18,7 +18,7 @@ on:
       expected_new_workspace_schema:
         description: Independently expected new workspace schema; checked against observed SQLite data
         required: true
-        default: '4'
+        default: '5'
         type: string
 permissions:
   contents: read

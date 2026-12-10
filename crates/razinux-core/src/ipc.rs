@@ -1,7 +1,7 @@
 //! Internal session protocol. Readiness is distinct from device support.
 use crate::ProfileId;
 use serde::{Deserialize, Serialize};
-pub const VERSION: u16 = 7;
+pub const VERSION: u16 = 8;
 pub const MAX_FRAME: usize = 65_536;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -34,7 +34,7 @@ pub enum RequestBody {
     RecordingPoll {
         recording: ProfileId,
     },
-    RecordingSteps {
+    RecordingChunk {
         recording: ProfileId,
         offset: u32,
     },
@@ -116,11 +116,11 @@ pub enum ResponseBody {
         recording: ProfileId,
     },
     RecordingStatus(crate::recording::RecordingStatus),
-    RecordingSteps {
+    RecordingChunk {
         recording: ProfileId,
         offset: u32,
         total: u32,
-        steps: Vec<crate::workspace::MacroStep>,
+        bytes: Vec<u8>,
     },
     RecordingCancelled {},
     InventoryReadStarted {

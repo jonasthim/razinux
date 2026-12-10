@@ -89,7 +89,7 @@ impl Driver for Capture {
         razinux_platform::input_capture::monotonic_time_us()
     }
 }
-/// Preserve raw Linux fields; the service applies its explicit key-only policy.
+/// Preserve raw Linux fields; the service validates keys/buttons and raw relative frames.
 #[doc(hidden)]
 pub fn convert(value: RecorderRead) -> Read {
     match value {

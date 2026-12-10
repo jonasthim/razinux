@@ -12,6 +12,7 @@ source commands.
 | Linux input source discovery | [Metadata-only CLI, observed-node selection and evidence](research/linux-input-sources.md) |
 | Foreground application research | [Observed Linux interfaces and bounded snapshot admission](research/linux-foreground.md) |
 | Mouse/wheel transport research | [Actual Linux frame, high-resolution wheel and loss measurements](research/linux-relative-motion.md) |
+| Native frame recorder candidate | [Unreleased grouped input, byte transfer and current limits](research/linux-frame-recording.md) |
 | Desktop development | [UI handoff](design/HANDOFF.md), [implementation status](design/IMPLEMENTATION.md), [1.0 work plan](superpowers/plans/2026-12-08-handoff-to-1.0.md) |
 | Reference and protocol evidence | [Discovery notes](research/2026-12-08-discovery.md), [installer boundary](research/installer-reference.md), [protocol provenance](research/protocol-25.md), [native decompilation](research/native-control-boundaries.md), [Naga Pro reference](research/naga-pro-reference.md), [measured Naga read state](research/naga-read-state.md) |
 | Implementation provenance | [Artifact/function/runtime evidence index](research/implementation-evidence.md), [independent hardware and DSP validation](research/validation-evidence.md) |

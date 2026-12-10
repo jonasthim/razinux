@@ -4,7 +4,7 @@ use razinux_core::{
     ipc::*,
     macro_runtime::Recorder,
     recording::*,
-    workspace::{MAX_DURATION_US, MacroKey, MacroStep, StepAction},
+    workspace::{LinuxInputEvent, LinuxInputSample, LinuxRelativeAxis, MAX_DURATION_US, MacroStep},
 };
 use std::{
     sync::{
@@ -14,6 +14,28 @@ use std::{
     time::{Duration, Instant},
 };
 const LIFETIME: Duration = Duration::from_secs(15);
+fn encode_steps(steps: &[MacroStep]) -> Result<Vec<u8>, String> {
+    struct Bounded(Vec<u8>);
+    impl std::io::Write for Bounded {
+        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+            if bytes.len() > MAX_RECORDING_BYTES - self.0.len() {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::InvalidData,
+                    "Recording data exceeds its byte limit",
+                ));
+            }
+            self.0.extend_from_slice(bytes);
+            Ok(bytes.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+    let mut out = Bounded(Vec::new());
+    serde_json::to_writer(&mut out, steps)
+        .map_err(|e| format!("Recording encoding failed: {e}"))?;
+    Ok(out.0)
+}
 #[derive(Clone, Default)]
 pub(super) struct Access {
     provider: Option<Arc<dyn Provider>>,
@@ -52,6 +74,7 @@ struct Capture {
     last: u64,
     origin_us: u64,
     steps: Option<Vec<MacroStep>>,
+    encoded_steps: Option<Vec<u8>>,
     stop_trigger: StopTrigger,
     stop_until: Option<Instant>,
     last_stop_clock: Option<u64>,
@@ -72,12 +95,13 @@ impl Capture {
                 "Finish clock is outside the recording interval; the draft was discarded".into(),
             );
         }
-        self.steps = Some(
-            self.recorder
-                .as_mut()
-                .expect("admitted recorder")
-                .finish(at_us)?,
-        );
+        let steps = self
+            .recorder
+            .as_mut()
+            .expect("admitted recorder")
+            .finish(at_us)?;
+        self.encoded_steps = Some(encode_steps(&steps)?);
+        self.steps = Some(steps);
         self.driver = None;
         self.lease = None;
         self.recorder = None;
@@ -183,39 +207,56 @@ impl Capture {
                     }
                     last = sample.at_us;
                 }
-                let recorder = self.recorder.as_mut().expect("recording");
+                let mut samples = Vec::new();
+                let mut stopped = false;
                 for sample in frame.samples {
                     if sample.event_type == 4 && sample.code == 4 {
                         continue;
                     }
-                    if sample.event_type != 1
-                        || !(1..=0x2ff).contains(&sample.code)
-                        || !(0..=2).contains(&sample.value)
+                    let event = if sample.event_type == 1
+                        && (1..=0x2ff).contains(&sample.code)
+                        && (0..=2).contains(&sample.value)
                     {
+                        if self.stop_trigger == (StopTrigger::Key { code: sample.code }) {
+                            if sample.value == 1 {
+                                stopped = true;
+                                break;
+                            }
+                            continue;
+                        }
+                        if sample.value == 2 {
+                            continue;
+                        }
+                        LinuxInputEvent::Key {
+                            code: sample.code,
+                            down: sample.value == 1,
+                        }
+                    } else if sample.event_type == 2 {
+                        let axis = LinuxRelativeAxis::from_linux_code(sample.code)
+                            .ok_or("This relative axis is not mapped; the draft was discarded")?;
+                        LinuxInputEvent::Relative {
+                            axis,
+                            value: sample.value,
+                        }
+                    } else {
                         return Err(
-                            "This key recorder cannot preserve that input; the draft was discarded"
+                            "This recorder cannot preserve that input; the draft was discarded"
                                 .into(),
                         );
-                    }
-                    if self.stop_trigger == (StopTrigger::Key { code: sample.code }) {
-                        if sample.value == 1 {
-                            self.finish(sample.at_us)?;
-                            return Ok(());
-                        }
-                        continue;
-                    }
-                    if sample.value == 2 {
-                        continue;
-                    }
-                    let key = MacroKey::LinuxEvdev(sample.code);
-                    let action = if sample.value == 1 {
-                        StepAction::KeyDown(key)
-                    } else {
-                        StepAction::KeyUp(key)
                     };
-                    recorder.push(action, sample.at_us)?;
+                    samples.push(LinuxInputSample {
+                        at_us: sample.at_us,
+                        event,
+                    });
                 }
+                self.recorder
+                    .as_mut()
+                    .expect("recording")
+                    .push_linux_frame(&samples, frame.report_at_us)?;
                 self.last = frame.report_at_us;
+                if stopped {
+                    self.finish(frame.report_at_us)?;
+                }
             }
             _ => {
                 return Err(
@@ -405,6 +446,7 @@ impl Session {
                     last: 0,
                     origin_us: 0,
                     steps: None,
+                    encoded_steps: None,
                     stop_trigger: stop,
                     stop_until: None,
                     last_stop_clock: None,
@@ -437,23 +479,25 @@ impl Session {
                 c.touched = now;
                 Ok(ResponseBody::RecordingStatus(c.status()))
             }
-            RequestBody::RecordingSteps { recording, offset } => {
+            RequestBody::RecordingChunk { recording, offset } => {
                 let c = self
                     .capture
                     .as_mut()
                     .filter(|c| c.id == recording)
                     .ok_or_else(invalid)?;
-                let steps = c.steps.as_ref().ok_or_else(invalid)?;
+                let bytes = c.encoded_steps.as_ref().ok_or_else(invalid)?;
                 let offset_usize = offset as usize;
-                if offset_usize > steps.len() {
+                if offset_usize > bytes.len() {
                     return Err(invalid());
                 }
                 c.touched = now;
-                Ok(ResponseBody::RecordingSteps {
+                Ok(ResponseBody::RecordingChunk {
                     recording,
                     offset,
-                    total: steps.len() as u32,
-                    steps: steps[offset_usize..steps.len().min(offset_usize + STEP_PAGE)].to_vec(),
+                    total: bytes.len() as u32,
+                    bytes: bytes
+                        [offset_usize..bytes.len().min(offset_usize + RECORDING_CHUNK_BYTES)]
+                        .to_vec(),
                 })
             }
             RequestBody::RecordingCancel { recording } => {

@@ -151,7 +151,35 @@ fn read_steps(
     id: ProfileId,
 ) -> io::Result<Vec<razinux_core::workspace::MacroStep>> {
     let completed = c.poll_recording(id)?;
-    c.recording_steps(&completed)
+    Ok(project_keys(c.recording_steps(&completed)?))
+}
+// These older regressions concern key ownership/timing. Frame grouping is
+// asserted directly by session_recording_stop's native report cases.
+fn project_keys(
+    steps: Vec<razinux_core::workspace::MacroStep>,
+) -> Vec<razinux_core::workspace::MacroStep> {
+    use razinux_core::workspace::{LinuxInputEvent, MacroStep};
+    steps
+        .into_iter()
+        .flat_map(|step| {
+            let StepAction::LinuxInputFrame(frame) = step.action else {
+                panic!("missing native frame")
+            };
+            frame.samples.into_iter().map(|sample| {
+                let LinuxInputEvent::Key { code, down } = sample.event else {
+                    panic!("unexpected non-key sample")
+                };
+                MacroStep {
+                    at_us: sample.at_us,
+                    action: if down {
+                        StepAction::KeyDown(key(code))
+                    } else {
+                        StepAction::KeyUp(key(code))
+                    },
+                }
+            })
+        })
+        .collect()
 }
 
 #[test]
@@ -239,11 +267,11 @@ fn stop_preserves_prefix_and_balances_held_keys_without_stop_or_suffix() {
     );
     let done = c.poll_recording(id).unwrap();
     assert_eq!(done.phase, RecordingPhase::Completed);
-    assert_eq!(done.steps, 4);
+    assert_eq!(done.steps, 2);
     let steps = read_steps(&mut c, id).unwrap();
     assert_eq!(
         steps.iter().map(|s| s.at_us).collect::<Vec<_>>(),
-        [0, 10, 20, 20]
+        [0, 10, 30, 30]
     );
     assert_eq!(
         steps.iter().map(|s| s.action.clone()).collect::<Vec<_>>(),
@@ -265,7 +293,7 @@ fn lost_unsupported_and_backdated_input_never_return_partial_success() {
             samples: vec![Sample {
                 at_us: 120,
                 event_type: 2,
-                code: 0,
+                code: 3,
                 value: 1,
             }],
         }),
@@ -288,7 +316,7 @@ fn lost_unsupported_and_backdated_input_never_return_partial_success() {
     }
 }
 #[test]
-fn completed_steps_span_pages_and_cancel_discards_them() {
+fn completed_frame_spans_byte_chunks_and_cancel_discards_it() {
     let rows = (0..100)
         .flat_map(|i| [sample(110 + i * 2, 30, 1), sample(111 + i * 2, 30, 0)])
         .chain([sample(400, 88, 1)])
@@ -297,7 +325,7 @@ fn completed_steps_span_pages_and_cancel_discards_them() {
     let mut c = r.client();
     let id = r.start(&mut c);
     c.poll_recording(id).unwrap();
-    assert_eq!(c.poll_recording(id).unwrap().steps, 200);
+    assert_eq!(c.poll_recording(id).unwrap().steps, 1);
     let steps = read_steps(&mut c, id).unwrap();
     assert_eq!(steps.len(), 200);
     assert_eq!(steps.last().unwrap().at_us, 199);
@@ -372,7 +400,7 @@ fn malformed_frames_and_state_transitions_discard_the_draft() {
     }
 }
 #[test]
-fn recorded_step_limit_discards_instead_of_returning_a_truncated_macro() {
+fn recorded_sample_limit_discards_instead_of_returning_a_truncated_macro() {
     let mut rows = vec![Read::Started { at_us: 100 }];
     for chunk in 0..16 {
         rows.push(frame(
@@ -387,7 +415,7 @@ fn recorded_step_limit_discards_instead_of_returning_a_truncated_macro() {
     let id = r.start(&mut c);
     c.poll_recording(id).unwrap();
     for i in 0..16 {
-        assert_eq!(c.poll_recording(id).unwrap().steps, (i + 1) * 4096);
+        assert_eq!(c.poll_recording(id).unwrap().steps, i + 1);
     }
     assert!(c.poll_recording(id).is_err());
     r.await_drops(1);

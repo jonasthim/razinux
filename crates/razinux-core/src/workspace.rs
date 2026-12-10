@@ -38,14 +38,34 @@ pub enum StepAction {
     MouseDown(MouseAction),
     MouseUp(MouseAction),
     DelayUs(u64),
+    LinuxInputFrame(LinuxInputFrame),
 }
+mod linux_frame;
+pub use linux_frame::{
+    LinuxInputEvent, LinuxInputFrame, LinuxInputSample, LinuxRelativeAxis, MAX_INPUT_SAMPLES,
+    MAX_LINUX_FRAME_SAMPLES,
+};
 mod macro_key;
 pub use macro_key::{MacroKey, ModifierKey};
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct MacroStep {
     pub at_us: u64,
     pub action: StepAction,
+}
+impl<'de> Deserialize<'de> for MacroStep {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Fields {
+            at_us: u64,
+            action: StepAction,
+        }
+        let fields: Fields = linux_frame::map_only(d)?;
+        Ok(Self {
+            at_us: fields.at_us,
+            action: fields.action,
+        })
+    }
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

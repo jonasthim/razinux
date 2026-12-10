@@ -2,7 +2,8 @@
 use crate::ProfileId;
 use serde::{Deserialize, Serialize};
 pub const MAX_SOURCES: usize = 256;
-pub const STEP_PAGE: usize = 64;
+pub const RECORDING_CHUNK_BYTES: usize = 8192;
+pub const MAX_RECORDING_BYTES: usize = 16 * 1024 * 1024;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum StopTrigger {

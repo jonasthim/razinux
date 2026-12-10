@@ -99,7 +99,7 @@ fn invalid_edits_and_corrupt_documents_leave_previous_files_unchanged() {
 }
 #[test]
 fn legacy_and_unrelated_databases_are_refused_without_adoption_or_migration() {
-    for version in [0, 1, 2, 3, 7] {
+    for version in [0, 1, 2, 3, 4, 7] {
         let t = Temp::new();
         let db = rusqlite::Connection::open(t.path()).unwrap();
         db.execute_batch(&format!("CREATE TABLE user_data(secret TEXT);INSERT INTO user_data VALUES('preserve');PRAGMA user_version={version};")).unwrap();
@@ -130,13 +130,13 @@ fn prior_private_schema_is_preserved_and_tagged_key_documents_roundtrip() {
     assert_eq!(
         raw.pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0))
             .unwrap(),
-        4
+        5
     );
     drop(raw);
     let repo = Repository::open(&t.path()).unwrap();
     assert_eq!(repo.load().unwrap().unwrap().workspace, workspace);
     drop(repo);
-    for previous in [2, 3] {
+    for previous in [2, 3, 4] {
         let raw = rusqlite::Connection::open(t.path()).unwrap();
         raw.execute_batch(&format!("PRAGMA user_version={previous}"))
             .unwrap();
@@ -149,11 +149,137 @@ fn prior_private_schema_is_preserved_and_tagged_key_documents_roundtrip() {
     }
     let encoded = razinux_service::workspace_repository::encode_workspace(&workspace).unwrap();
     let value: serde_json::Value = serde_json::from_slice(&encoded).unwrap();
-    assert_eq!(value["version"], 4);
+    assert_eq!(value["version"], 5);
     assert_eq!(
         razinux_service::workspace_repository::decode_workspace(&encoded).unwrap(),
         workspace
     );
+}
+#[test]
+fn native_frames_survive_durable_reopen_and_profile_export_without_losing_samples() {
+    let t = Temp::new();
+    let mut workspace = sample();
+    let mut samples = vec![
+        LinuxInputSample {
+            at_us: 0,
+            event: LinuxInputEvent::Key {
+                code: 28,
+                down: true,
+            },
+        },
+        LinuxInputSample {
+            at_us: 3,
+            event: LinuxInputEvent::Key {
+                code: 272,
+                down: true,
+            },
+        },
+    ];
+    let raw_axes = [
+        (LinuxRelativeAxis::X, i32::MIN),
+        (LinuxRelativeAxis::Y, i32::MAX),
+        (LinuxRelativeAxis::Wheel, -1),
+        (LinuxRelativeAxis::HWheel, 2),
+        (LinuxRelativeAxis::WheelHighResolution, -17),
+        (LinuxRelativeAxis::HWheelHighResolution, 29),
+    ];
+    // Wide synthetic storage-policy input, after reading the measured Linux
+    // transport evidence. Repeated raw deltas must survive without combining.
+    for index in 0..4094 {
+        let (axis, value) = raw_axes[index % raw_axes.len()];
+        samples.push(LinuxInputSample {
+            at_us: 7 + index as u64 * 11,
+            event: LinuxInputEvent::Relative { axis, value },
+        });
+    }
+    workspace.macros[0].steps = vec![
+        MacroStep {
+            at_us: 50_000,
+            action: StepAction::LinuxInputFrame(LinuxInputFrame { samples }),
+        },
+        MacroStep {
+            at_us: 50_007,
+            action: StepAction::LinuxInputFrame(LinuxInputFrame {
+                samples: vec![
+                    LinuxInputSample {
+                        at_us: 50_001,
+                        event: LinuxInputEvent::Key {
+                            code: 28,
+                            down: false,
+                        },
+                    },
+                    LinuxInputSample {
+                        at_us: 50_003,
+                        event: LinuxInputEvent::Key {
+                            code: 272,
+                            down: false,
+                        },
+                    },
+                ],
+            }),
+        },
+    ];
+    let mut repo = Repository::open(&t.path()).unwrap();
+    repo.save(None, &workspace).unwrap();
+    drop(repo);
+    let raw = rusqlite::Connection::open(t.path()).unwrap();
+    assert_eq!(
+        raw.pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0))
+            .unwrap(),
+        5
+    );
+    let document: String = raw
+        .query_row("SELECT document FROM workspace_snapshot", [], |r| r.get(0))
+        .unwrap();
+    assert!(document.len() > 65_536);
+    let stored: serde_json::Value = serde_json::from_str(&document).unwrap();
+    assert_eq!(stored["version"], 5);
+    drop(raw);
+    let reopened = Repository::open(&t.path())
+        .unwrap()
+        .load()
+        .unwrap()
+        .unwrap();
+    assert_eq!(reopened.generation, 1);
+    assert_eq!(reopened.workspace, workspace);
+    let bundle = reopened
+        .workspace
+        .export_profile(workspace.profiles[0].id)
+        .unwrap();
+    assert!(
+        bundle
+            .macros
+            .iter()
+            .any(|m| m.steps == workspace.macros[0].steps)
+    );
+    assert_eq!(
+        decode_profile(&encode_profile(&bundle).unwrap()).unwrap(),
+        bundle
+    );
+}
+#[test]
+fn prior_workspace_and_profile_documents_are_refused_without_adapters() {
+    let workspace = sample();
+    let bundle = workspace.export_profile(workspace.profiles[0].id).unwrap();
+    let workspace_bytes =
+        razinux_service::workspace_repository::encode_workspace(&workspace).unwrap();
+    let profile_bytes = encode_profile(&bundle).unwrap();
+    for previous in [2, 3, 4] {
+        for (original, profile) in [(&workspace_bytes, false), (&profile_bytes, true)] {
+            let mut document: serde_json::Value = serde_json::from_slice(original).unwrap();
+            document["version"] = previous.into();
+            let bytes = serde_json::to_vec(&document).unwrap();
+            let result = if profile {
+                decode_profile(&bytes).map(|_| ())
+            } else {
+                razinux_service::workspace_repository::decode_workspace(&bytes).map(|_| ())
+            };
+            assert!(
+                matches!(result, Err(Error::Format)),
+                "schema {previous}, profile {profile}"
+            );
+        }
+    }
 }
 #[test]
 fn saved_key_decoding_requires_tagged_objects_and_scalar_modifier_codes() {

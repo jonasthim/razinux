@@ -37,6 +37,9 @@ migrations before1.0. No new dependency is required.
   respect ownership across the program; relative values never acquire a lease.
 - Private workspace schema5 and session protocol8 deliberately refuse old
   versions unchanged. No adapter, migration or backward guarantee is added.
+- The canonical CLI is `record-input`; remove the old `record-keys` dispatch
+  instead of retaining a compatibility alias. Help names raw motion/wheel
+  frames and idle/released-input admission.
 
 ## Recording and completion
 
@@ -90,6 +93,10 @@ migrations before1.0. No new dependency is required.
   Player schedules one frame at the step's report time, preserving its payload.
   Before a potentially partial write it owns every potentially pressed key;
   success commits final held state, failure stops and retains release duties.
+- Potential cleanup candidates can exceed the simultaneous-held limit after
+  an uncertain frame. Release at most256 candidates per cancellation call,
+  rotate failed attempts behind untouched candidates and retain pending state
+  until every release succeeds. Do not replay the failed frame.
 - Count frame samples against the per-poll work budget; a single bounded frame
   may run alone to preserve its atomic output call. Validate/precompute the
   full schedule before triggering, and never burst-replay missed cycles.

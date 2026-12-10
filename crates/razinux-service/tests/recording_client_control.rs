@@ -162,11 +162,11 @@ fn caller_cannot_forge_completed_state_to_retrieve_live_data() {
     let peer = Peer::new(|body, id| match body {
         RequestBody::RecordingStart { .. } => ResponseBody::RecordingStarted { recording: id },
         RequestBody::RecordingPoll { .. } => status(id, RecordingPhase::Recording, 0),
-        RequestBody::RecordingSteps { .. } => ResponseBody::RecordingSteps {
+        RequestBody::RecordingChunk { .. } => ResponseBody::RecordingChunk {
             recording: id,
             offset: 0,
-            total: 0,
-            steps: vec![],
+            total: 2,
+            bytes: b"[]".to_vec(),
         },
         _ => panic!("unexpected fixture operation"),
     });
@@ -258,4 +258,166 @@ fn external_completion_requires_observed_admission_and_a_stop_request() {
         }
         assert!(c.poll_recording(peer.recording).is_err());
     }
+}
+fn native_payload(frames: usize) -> Vec<u8> {
+    use razinux_core::workspace::*;
+    let steps = (0..frames)
+        .map(|i| MacroStep {
+            at_us: i as u64,
+            action: StepAction::LinuxInputFrame(LinuxInputFrame {
+                samples: vec![
+                    LinuxInputSample {
+                        at_us: i as u64,
+                        event: LinuxInputEvent::Relative {
+                            axis: LinuxRelativeAxis::X,
+                            value: 1
+                        }
+                    };
+                    200
+                ],
+            }),
+        })
+        .collect::<Vec<_>>();
+    serde_json::to_vec(&steps).unwrap()
+}
+#[test]
+fn byte_chunk_results_bind_identity_offsets_lengths_totals_and_completed_count() {
+    use razinux_core::recording::{MAX_RECORDING_BYTES, RECORDING_CHUNK_BYTES};
+    for mode in [
+        "identity",
+        "offset",
+        "zero-total",
+        "huge-total",
+        "short",
+        "count",
+        "changed-total",
+    ] {
+        let payload = native_payload(if mode == "changed-total" { 16 } else { 1 });
+        let mut chunks = 0;
+        let peer = Peer::new(move |body, id| match body {
+            RequestBody::RecordingStart { .. } => ResponseBody::RecordingStarted { recording: id },
+            RequestBody::RecordingPoll { .. } => status(id, RecordingPhase::Recording, 0),
+            RequestBody::RecordingStop { .. } => status(
+                id,
+                RecordingPhase::Completed,
+                if mode == "changed-total" {
+                    16
+                } else if mode == "count" {
+                    2
+                } else {
+                    1
+                },
+            ),
+            RequestBody::RecordingChunk { offset, .. } => {
+                chunks += 1;
+                let begin = offset as usize;
+                let mut bytes =
+                    payload[begin..(begin + RECORDING_CHUNK_BYTES).min(payload.len())].to_vec();
+                if mode == "short" {
+                    bytes.pop();
+                }
+                ResponseBody::RecordingChunk {
+                    recording: if mode == "identity" {
+                        ProfileId::new_v4()
+                    } else {
+                        id
+                    },
+                    offset: if mode == "offset" { offset + 1 } else { offset },
+                    total: match mode {
+                        "zero-total" => 0,
+                        "huge-total" => (MAX_RECORDING_BYTES + 1) as u32,
+                        "changed-total" if chunks == 2 => payload.len() as u32 + 1,
+                        _ => payload.len() as u32,
+                    },
+                    bytes,
+                }
+            }
+            _ => panic!("unexpected chunk fixture request"),
+        });
+        let mut c = peer.start();
+        c.poll_recording(peer.recording).unwrap();
+        let done = c.stop_recording(peer.recording).unwrap();
+        assert!(c.recording_steps(&done).is_err(), "{mode}");
+    }
+}
+#[test]
+fn chunked_result_accepts_first_report_after_zero_and_rejects_unbalanced_input() {
+    use razinux_core::workspace::*;
+    for unbalanced in [false, true] {
+        let steps = vec![MacroStep {
+            at_us: 10,
+            action: StepAction::LinuxInputFrame(LinuxInputFrame {
+                samples: vec![LinuxInputSample {
+                    at_us: 0,
+                    event: if unbalanced {
+                        LinuxInputEvent::Key {
+                            code: 30,
+                            down: true,
+                        }
+                    } else {
+                        LinuxInputEvent::Relative {
+                            axis: LinuxRelativeAxis::WheelHighResolution,
+                            value: -15,
+                        }
+                    },
+                }],
+            }),
+        }];
+        let expected = steps.clone();
+        let bytes = serde_json::to_vec(&steps).unwrap();
+        let peer = Peer::new(move |body, id| match body {
+            RequestBody::RecordingStart { .. } => ResponseBody::RecordingStarted { recording: id },
+            RequestBody::RecordingPoll { .. } => status(id, RecordingPhase::Recording, 0),
+            RequestBody::RecordingStop { .. } => status(id, RecordingPhase::Completed, 1),
+            RequestBody::RecordingChunk { offset, .. } => ResponseBody::RecordingChunk {
+                recording: id,
+                offset,
+                total: bytes.len() as u32,
+                bytes: bytes.clone(),
+            },
+            _ => panic!("unexpected chunk fixture request"),
+        });
+        let mut c = peer.start();
+        c.poll_recording(peer.recording).unwrap();
+        let done = c.stop_recording(peer.recording).unwrap();
+        if unbalanced {
+            assert!(c.recording_steps(&done).is_err());
+        } else {
+            assert_eq!(c.recording_steps(&done).unwrap(), expected);
+        }
+    }
+}
+#[test]
+fn worst_case_chunk_envelope_stays_below_session_wire_limit() {
+    let message = Response {
+        version: VERSION,
+        request_id: u64::MAX,
+        body: ResponseBody::RecordingChunk {
+            recording: ProfileId::new_v4(),
+            offset: u32::MAX,
+            total: u32::MAX,
+            bytes: vec![255; razinux_core::recording::RECORDING_CHUNK_BYTES],
+        },
+    };
+    assert!(serde_json::to_vec(&message).unwrap().len() < MAX_FRAME);
+}
+#[test]
+fn completed_byte_data_rejects_positional_step_objects() {
+    let bytes=br#"[[0,{"LinuxInputFrame":{"samples":[{"at_us":0,"event":{"kind":"relative","axis":"x","value":3}}]}}]]"#.to_vec();
+    let peer = Peer::new(move |body, id| match body {
+        RequestBody::RecordingStart { .. } => ResponseBody::RecordingStarted { recording: id },
+        RequestBody::RecordingPoll { .. } => status(id, RecordingPhase::Recording, 0),
+        RequestBody::RecordingStop { .. } => status(id, RecordingPhase::Completed, 1),
+        RequestBody::RecordingChunk { offset, .. } => ResponseBody::RecordingChunk {
+            recording: id,
+            offset,
+            total: bytes.len() as u32,
+            bytes: bytes.clone(),
+        },
+        _ => panic!("unexpected shape fixture request"),
+    });
+    let mut c = peer.start();
+    c.poll_recording(peer.recording).unwrap();
+    let done = c.stop_recording(peer.recording).unwrap();
+    assert!(c.recording_steps(&done).is_err());
 }
