@@ -20,8 +20,8 @@ REA6.7.0 with Ghidra12.1.4 recovered two launcher functions:
 - `0x401df8..0x402157` prepares a temporary directory and paths for `irsetup.exe`
   and `lua5.3.dll`, including free-space/error handling. Evidence
   `ev_c4f05044d26de8934f4718f04825208125226a3a29ac236f6631e99bc7e0f278`.
-- `0x4025fd..0x4026b0` sequences setup helpers and cleanup. Extraction, launch and
-  argument helpers remain unexpanded. Evidence
+- `0x4025fd..0x4026b0` sequences setup helpers and cleanup. This first pass left
+  extraction, launch and argument helpers unexpanded. Evidence
   `ev_d4afa70ed92224333401c6b7d74f162a5cfd6b1f171cc1ad1cd4d13097097e04`.
 
 Root independently reconciled all34 retained evidence files, full source bytes,
@@ -41,3 +41,29 @@ Ghidra project are absent. Child REA/Ghidra PIDs were not retained, so complete
 subprocess reaping cannot be proven. A separately sealed cleanup scan found no
 exact session/project matches; it cannot exclude an orphan lacking those tokens.
 No VM, device, host policy/package or physical setting operation occurred.
+
+## Child handoff follow-up
+
+Two later dossiers on the same source resolve `0x402158..0x4025fc` and
+`0x4016fb..0x4018bf`. The first constructs internal child arguments and calls
+`ShellExecuteExW` on the temporary `irsetup.exe`. An input flag controls waiting;
+its setter/parser remains unknown. The nonwaiting branch maps status0x103 to0.
+Windows defines259 as `STILL_ACTIVE` before process termination, so launcher
+exit0 alone cannot establish completed installation.
+[Microsoft process-status contract](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getexitcodeprocess)
+
+The preceding phase reads a size and writes a Lua DLL to the previously traced
+temporary path. Its exact source-data position depends on unexpanded helper
+`0x401590`. Child scripts, public argument parsing and installation effects
+remain unresolved; neither function is an offline-installation result.
+
+Evidence IDs:
+`ev_57cfbb59e071297f8dd50c9933617f3c630ee94245571a126052e3000a22493c`
+and `ev_1974f2eea20d0ded5443f4595901151a7461b58e45bc63ca08da6c74c4a8bb7b`.
+Root reconciled all26 sealed files, both source ranges,65 call encodings/import
+mappings and15 source literal ranges in private
+`installer-handoff-followup/session-1796885684598708217`. Close, direct REA-child
+exit0 and terminal exit0 are retained. All102 sampled process identities and the
+temporary project are absent. Sampling can miss fast descendants; observed
+absence is not independent proof of grandchild reaping. No vendor/VM execution
+or Rust behavior change occurred in this follow-up.
