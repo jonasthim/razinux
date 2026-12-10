@@ -106,8 +106,12 @@ algorithm-equivalence result is currently established.
 Current development extends this Linux policy with external/timed Stop,
 configurable Stop keys and all Linux EV_KEY codes. The client binds status and
 the original Stop deadline to the connection; the native worker receives an
-absolute deadline. Focused regressions pass; final review and production
-acceptance are pending. No new vendor behavior is inferred. The separately
+absolute deadline. After one review/correction pass, 649 workspace tests and four
+native GUI checks and six actual service/CLI guest cases pass at `a6e9a83`.
+Root matched real draft edges to packed C rows and bounded synthetic release
+times with independent final-poll intervals; all 771 sealed files and 502 frozen
+Git files match. Exact-source packaging CI remains pending.
+No new vendor behavior is inferred. The separately
 measured packet boundary and its limitations are recorded in the
 [recording evidence](resident-key-recording.md).
 

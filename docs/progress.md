@@ -37,8 +37,12 @@ published. [Release evidence](releases.md#published-macro-data-and-capture-found
 
 The current [recorder Stop extension](research/resident-key-recording.md) adds
 external completion, configurable Stop keys, a timed CLI and all Linux EV_KEY
-codes. Focused service/client/CLI/deadline regressions pass. Native production
-acceptance, the complete workspace checks and one final review remain pending.
+codes. After one review/correction pass, 649 ordinary tests (0 failed/1 ignored),
+four native GUI checks, fmt/strict Clippy/build and six production guest cases
+pass at `a6e9a83`. Root independently checked all 771 sealed evidence files, 502
+frozen Git files, 281 current Rust/Cargo files, raw C events, completed drafts,
+clock bounds, embedded binaries and cleanup. Exact-source packaging CI is
+[running](https://github.com/jonasthim/razinux/actions/runs/48486160225).
 It is Linux project policy, not recovered Synapse Stop behavior. A separately
 checked kernel prerequisite shows that nonpartial Pending can hide an unreported
 kernel packet; the drain boundary is explicitly not atomic. Published alpha.9 is

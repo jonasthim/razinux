@@ -25,7 +25,11 @@ separate namespaces. SYN_REPORT terminates a frame and supplies its timestamp;
 its undefined value is not interpreted as an edge.
 
 Each call performs at most one 128-event read and buffers at most 4096 samples
-per frame. Partial frames survive EAGAIN/EINTR. SYN_DROPPED (including overflow
+per frame. Partial frames survive EAGAIN. The alpha.9 implementation also treated
+EINTR as Pending; current unreleased source instead closes and returns the
+original Interrupted error. Interruption made no empty-queue observation and
+must not allow external Stop to finish while input remains unread.
+SYN_DROPPED (including overflow
 or clock-change loss), oversized frames,
 invalid timestamps and time regression invalidate and close the capture. EOF
 and ENODEV close it. ENODEV is labelled unavailable because removal and client

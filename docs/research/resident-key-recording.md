@@ -39,8 +39,9 @@ it is not a precise-duration guarantee. With a timer, no key is reserved by
 default, so F12 can be recorded. `--stop-key CODE` reserves a Linux EV_KEY code
 instead; `--stop-key none` requires a timer. The timer accepts 1..86400000 ms
 and a key accepts 1..0x2ff. Stopping is reported on stderr. This Stop extension
-has focused regression coverage; production acceptance and final review are
-pending. The accepted production/CI results below refer to the earlier F12 path.
+passes 649 workspace tests, four GUI checks and six actual service/CLI guest cases
+after one review/correction pass. Exact-source packaging CI is pending. The older
+629-test/19-step CI results below refer to the earlier F12 path.
 
 Stdout receives completed draft-step JSON only. This does not save a GUI macro,
 modify the workspace or assign/play the result. GUI consent/source selection,
@@ -81,9 +82,15 @@ available complete frames under one original 2 s deadline. Rust-buffered partial
 frames must complete; a continually nonempty or partial stream expires and
 discards. Duplicate Stop, Pings, peer reads/writes and worker pages cannot renew
 the deadline. The native driver receives the original absolute deadline.
+Potentially blocking unrelated work is refused on a live recording connection
+and discards its draft; use a separate connection for workspace/inventory work.
 The first nonpartial Pending finishes at a local CLOCK_MONOTONIC reading taken
 immediately before that poll. A regressing, late or failed clock discards instead
 of clipping; the existing Recorder balances owned keys at this finish boundary.
+Success is checked against the original deadline again after finalisation and
+driver retirement. Every observed stopping clock must be nondecreasing,
+independently of earlier queued reports. An interrupted native read discards
+with its actual error; it cannot masquerade as an empty-queue Pending.
 
 This is an observed drain boundary, not an atomic kernel queue fence. A separate
 owned-kernel C prerequisite found a held A and EAGAIN before SYN while both actual
@@ -97,6 +104,8 @@ instead use the previously measured 201-row report split over 128/73 reads.
 The client binds ID, Stop trigger, monotonic phase/count and first Stop deadline
 to the socket. Waiting cannot contain recorded steps. Only an observed Completed
 status retrieves data. Completed status fixes the exact step count; a changed page total is rejected.
+External completion requires observed admission and a Stop request on that socket;
+a configured key may complete after admission without an external Stop request.
 Once the full local draft is validated, EOF during redundant cleanup cannot lose
 it: the CLI drops the completed connection and prints the draft.
 Completed steps transfer in 64-step pages and expire after 15 s without a recording
@@ -125,7 +134,56 @@ strict Clippy/fmt/build and four native GUI checks pass. Exact Rust commit
 including package assembly, extracted binaries and isolated Fedora/Ubuntu installer
 checks. This source candidate is separate from the published alpha.9.
 
-## Production guest acceptance
+## External Stop production acceptance
+
+Six cases exercised corrected source `a6e9a83`, the actual ordinary-user service,
+fixed CLI/capture child and public Client in the isolated Linux6.18.67/uinput5
+guest. Root independently matched both completed drafts and actual timed CLI
+stdout against packed C input events. The queued case retained A Down/Up and B
+Down, then synthesized B Up at the finish boundary. The wide case read exactly
+128+73 rows for one 201-row report, retained 200 Downs and synthesized 200 Ups.
+Each reconstructed synthetic time lies inside the independent C interval around
+the final production poll. This bounds the operation; C did not directly observe
+the internal clock call, syscall count or Rust partial flag.
+
+The timed CLI captured all eight Down/Up edges for A, F12, BTN_LEFT272 and higher
+key584, preserving LinuxEvdev identities and exact C timing. With recording polls
+withheld after Stop, 47 Pings and47 duplicate Stops did not renew the original
+budget. The worker was observed gone2,013,411µs after the independent C Stop-return
+receipt, before the old poll failed. That includes scheduler/watch granularity;
+it is not a hard-real-time retirement guarantee. No completed draft was retrieved.
+
+Removal after a confirmed two-step draft and Stop caused discard. Owner
+disconnect while Stopping retired its worker. Three fresh explicit Start/open
+and Cancel sequences succeeded after expiry/removal/disconnect; these recovery
+checks did not poll for admission or complete another draft.
+
+All15 direct children were reaped,21 sampled product PIDs and nine capture workers
+disappeared, the resident stopped normally, and supervisor/QEMU exited0 and were
+reaped with no adoptions. The guest had no network/disk/shared filesystem or
+host-device passthrough. Apps remained UID1000; infrastructure grants applied only
+to authored nodes. No host input stream, permissions/package change or physical
+setting write occurred.
+
+Private `linux-recorder-stop-accept-1796882964399` retains771 sealed files.
+Root checked every file,502 frozen Git blobs and281 current Rust/Cargo files,
+raw serial/428 C rows, draft data, clock intervals, embedded binaries and cleanup.
+Production CLI SHA-256:
+`a0a798f6ca6034e2c2af9ed93da3b3f76061146e9c6a07c51672eba78dafe653`.
+Raw serial SHA-256:
+`7f532d6fde7b067acd13565e0e00eb2354632b54ab28e8935b4a10f30fe974ff`.
+One private postprocessing assertion initially grouped three recovery helpers by
+mode instead of child; its failure and correction remain retained. Root's checker
+also corrected a C write/read phase-name assumption and an unperformed recovery
+admission assumption against the raw receipts. No product/helper/binary change or
+additional guest run followed. One fresh review found five Important issues;
+all have RED→GREEN regressions in one correction pass, with no second review.
+
+This establishes authored guest Linux behavior. Target-desktop permission/GUI
+integration, Razer runtime conformance, physical hardware and DSP equivalence
+remain separate requirements. Published alpha.9 is unchanged.
+
+## Earlier F12 production checkpoint
 
 Seven cases exercised the actual UID1000 service, fixed CLI/guarded child and
 normal public Client in an owned Linux 6.18.67/uinput 5 guest. The catalogue worked

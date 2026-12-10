@@ -4,7 +4,7 @@
 
 - Add external/timed recorder Stop, configurable Stop keys and preservation of
   Linux EV_KEY codes 1..0x2ff. One original deadline bounds draining and all client
-  requests. This extension awaits production acceptance and final review; full
+  requests. Six production guest cases pass; exact-source CI is pending. Full
   mouse motion/wheel recording and GUI integration remain unfinished.
 
 - Add connection-owned global key recording through the resident service and CLI,

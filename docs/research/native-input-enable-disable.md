@@ -136,7 +136,8 @@ A constructor candidate0x12f2c2 binds table0x2f36f8 and zeros+0x38. Its full
 object-flow association, and that of the assignment helper, with the earlier
 cleanup receiver remain unproved. Shared offsets/nearby code are insufficient
 class identity. Constructor0x134e44's table and the virtual+0x10 target remain
-unanalysed. No native cancellation-completion or delivered-release claim follows.
+unanalysed in that earlier pass; the next bounded pass below resolves those
+bytes. No native cancellation-completion or delivered-release claim follows.
 
 Full evidence IDs: assignment bytes
 `ev_e42e60e15c2a0afa8a8728c9ae56f4ca804ce03c8f05a1ef9cdc5ac6559850f9`;
@@ -154,3 +155,39 @@ checks and the candidate table's RIP-relative address. No installed identity was
 refreshed in this static pass. Subsequent read-only [UI discovery](implementation-evidence.md#fresh-read-only-macro-ui-discovery) rechecked the App Engine, ASAR and mapping-module file hashes unchanged. No
 vendor execution, VM/driver/device/configuration operation or new Rust vendor
 behavior occurred; hardware/DSP equivalence remains unverified.
+
+### Constructed endpoint and cancellation boundary
+
+The next offline REA pass uses the same mapping_engine.dll 1.3.17.2 and SHA-256
+`c64e539437b50da2b1f2e4155d8cbb0fb1c3e1ebaad894caf509bad97e9857f9`.
+Constructor RVA0x134e44 carries `EndpointImpl` diagnostics from
+`endpoint_impl_win.cc`, installs primary table0x2f3e00 and secondary table0x2f3e38.
+The primary table's exact +0x10 entry resolves to0x1352c0. This is diagnostic
+wording and source bytes, not a separately recovered RTTI or physical endpoint
+identity. The unexpanded base initializer still receives the incoming argument.
+
+The resolved slot conditionally calls the PE import `KERNEL32.dll!CancelIo`
+on the carrier at receiver+0x68, handles a supplied callback and calls0x135334.
+It does not test the CancelIo return. The latter function conditionally detaches
+stored callbacks and submits them to the previously traced task-posting helper.
+Its diagnostic is `MaybeFireShutdownCallback`. The carrier/storage helpers and
+the producers of its outstanding-state field remain unexpanded.
+
+These are recovered code facts. No new runtime behavior was measured. Full
+object-flow binding from this construction/assignment chain to the earlier
+cleanup receiver remains unproved. A call to CancelIo or callback posting does
+not establish completed I/O cancellation, delivered releases or Rust/Linux,
+hardware, firmware or DSP equivalence. No Rust vendor behavior is chosen from
+this pass.
+
+Private session1796882322564 retains exactly three dossiers and one table read,
+four complete canonical records and22 hashed files. Constructor evidence:
+`ev_fa38e88ab7ad9fa49ab0de51566c42e89d947f8f8fa7b9bfe61e54e70ca96a8a`;
+slot evidence:
+`ev_c35fa796f0c77165acdc91eee1bbd9a84411c3019c8eedb4f7c5701b3605b887`;
+callback boundary:
+`ev_36e34476247f6bdce53584e5247459c0c05c0a95dd065c2c23e9caaa33abb7f5`.
+Root independently reconciled the manifest, PE exception ranges, table bytes,
+import lookup and18 call/branch/field checks. REA6.7.0/Ghidra12.1.4 provider closure
+and client/server/JVM absence are retained. No VM, media, guest, driver/device or
+vendor runtime operation occurred.

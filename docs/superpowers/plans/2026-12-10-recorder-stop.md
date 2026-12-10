@@ -32,9 +32,9 @@
 
 **Interfaces:** StopTrigger::{External{},Key{code}}, RecordingPhase::Stopping, RecordingStatus.stop; RecordingStart.stop, RecordingStop{recording}; Driver.poll(until,cancel)/clock_us(cancel), RecorderInput.poll_before(until,cancel), Read::Pending{partial_frame}; Client.start_recording(source,consent,stop), stop_recording(id), recording_steps(&observedCompleted); private per-socket control state.
 
-- [ ] Obtain and independently reconcile native packet-boundary prerequisite before new boundary fixtures. Write RED service Stop/queue/partial/clock/trigger/deadline tests; observe missing API/behavior failures.
-- [ ] Implement service/core protocol7, bounded drain, full EV_KEY preservation and fixed native clock/partial bridge. Run focused tests green, preserving all old recording cases with explicit triggers.
-- [ ] Write RED client/CLI tests for immutable state, single deadline, timer/trigger validation and completed-result recovery. Implement state binding and timed CLI, then focused green.
-- [ ] Freeze shipping code; verify actual service/CLI Stop with independent C in the owned kernel, queued/held/partial/unsupported/clock-bound scopes and cleanup. Root reconciles raw data/source/binaries/manifests, retaining failures.
-- [ ] Run fmt/strict locked Clippy/full workspace tests/build/four native GUI checks; one fresh whole-milestone review and one bounded Critical/Important correction pass, no re-review.
+- [x] Obtain and independently reconcile native packet-boundary prerequisite before new boundary fixtures. Write RED service Stop/queue/partial/clock/trigger/deadline tests; observe missing API/behavior failures.
+- [x] Implement service/core protocol7, bounded drain, full EV_KEY preservation and fixed native clock/partial bridge. Run focused tests green, preserving all old recording cases with explicit triggers.
+- [x] Write RED client/CLI tests for immutable state, single deadline, timer/trigger validation and completed-result recovery. Implement state binding and timed CLI, then focused green.
+- [x] Freeze shipping code; verify actual service/CLI Stop with independent C in the owned kernel, queued/held/partial/unsupported/clock-bound scopes and cleanup. Root reconciles raw data/source/binaries/manifests, retaining failures.
+- [x] Run fmt/strict locked Clippy/full workspace tests/build/four native GUI checks; one fresh whole-milestone review and one bounded Critical/Important correction pass, no re-review.
 - [ ] Update documentation, commit/integrate exact code, follow CI terminal checks, archive only this plan workspace; continue GUI/access/motion/playback/releases/full1.0.
