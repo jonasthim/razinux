@@ -24,6 +24,55 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y pkg-config libudev-dev libx11-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libgl1-mesa-dev xvfb xauth dbus-daemon binutils zstd libarchive-tools pacman-package-manager makepkg fakeroot rpm cpio librsvg2-bin curl
+      - name: Fingerprint compiler cache compatibility
+        id: cache-compatibility
+        run: |
+          set -euo pipefail
+          fingerprint="$RUNNER_TEMP/razinux-compiler-compatibility"
+          {
+            rustc -vV
+            cargo -vV
+            cc --version
+            ld --version
+            dpkg-query -W -f='${binary:Package}=${Version}\n' | LC_ALL=C sort
+            python3 - <<'PY'
+          import json, os
+          keys = {'ImageOS', 'ImageVersion', 'RUSTC', 'RUSTC_WRAPPER', 'RUSTC_WORKSPACE_WRAPPER', 'RUSTC_BOOTSTRAP', 'RUSTFLAGS', 'RUSTDOCFLAGS', 'CARGO_ENCODED_RUSTFLAGS', 'CARGO_INCREMENTAL', 'CARGO_BUILD_TARGET', 'CARGO_BUILD_RUSTFLAGS', 'CC', 'CXX', 'CFLAGS', 'CXXFLAGS', 'CPPFLAGS', 'LDFLAGS', 'AR', 'LD', 'PKG_CONFIG_PATH', 'PKG_CONFIG_LIBDIR', 'PKG_CONFIG_SYSROOT_DIR', 'LIBRARY_PATH', 'LD_LIBRARY_PATH'}
+          prefixes = ('CARGO_PROFILE_', 'CARGO_TARGET_', 'CC_', 'CXX_', 'CFLAGS_', 'CXXFLAGS_', 'CPPFLAGS_', 'LDFLAGS_', 'AR_')
+          print(json.dumps({k: v for k, v in os.environ.items() if k in keys or k.startswith(prefixes)}, sort_keys=True))
+          PY
+            printf 'release-remap=%s=. %s=/cargo\n' "$GITHUB_WORKSPACE" "${CARGO_HOME:-$HOME/.cargo}"
+          } > "$fingerprint"
+          compiler=$(sha256sum "$fingerprint" | cut -d ' ' -f 1)
+          printf 'compiler=%s\n' "$compiler" >> "$GITHUB_OUTPUT"
+      - name: Restore Cargo source cache
+        id: cache-cargo
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+          key: razinux-cargo-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', '**/Cargo.toml') }}
+          restore-keys: razinux-cargo-v1-${{ runner.os }}-${{ runner.arch }}-
+      - name: Restore compiler cache
+        id: cache-compiler
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            target/debug/deps/*.rlib
+            target/debug/deps/*.rmeta
+            target/debug/deps/*.so
+            target/debug/deps/*.d
+            target/debug/build
+            target/debug/.fingerprint
+            target/x86_64-unknown-linux-gnu/release/deps/*.rlib
+            target/x86_64-unknown-linux-gnu/release/deps/*.rmeta
+            target/x86_64-unknown-linux-gnu/release/deps/*.so
+            target/x86_64-unknown-linux-gnu/release/deps/*.d
+            target/x86_64-unknown-linux-gnu/release/build
+            target/x86_64-unknown-linux-gnu/release/.fingerprint
+          key: razinux-compiler-v1-${{ runner.os }}-${{ runner.arch }}-ubuntu24.04-x86_64-unknown-linux-gnu-${{ steps.cache-compatibility.outputs.compiler }}-${{ hashFiles('.github/workflows/ci.yml', '.cargo/config', '.cargo/config.toml', 'rust-toolchain', 'rust-toolchain.toml') }}-${{ hashFiles('Cargo.lock', '**/Cargo.toml') }}
+          restore-keys: razinux-compiler-v1-${{ runner.os }}-${{ runner.arch }}-ubuntu24.04-x86_64-unknown-linux-gnu-${{ steps.cache-compatibility.outputs.compiler }}-${{ hashFiles('.github/workflows/ci.yml', '.cargo/config', '.cargo/config.toml', 'rust-toolchain', 'rust-toolchain.toml') }}-
       - run: cargo fetch --locked --target x86_64-unknown-linux-gnu
       - run: cargo fmt --all -- --check
       - run: cargo clippy --locked --workspace --all-targets -- -D warnings
@@ -39,7 +88,8 @@ jobs:
           runtime_base=$(docker image inspect ubuntu:24.04 --format '{{index .RepoDigests 0}}')
           [[ "$runtime_base" == ubuntu@sha256:* ]]
           docker build --build-arg "BASE_IMAGE=$runtime_base" -t "razinux-runtime-builder:$GITHUB_SHA" - < packaging/appimage/Dockerfile
-          export RAZINUX_RUNTIME_BUILDER_IMAGE=$(docker image inspect "razinux-runtime-builder:$GITHUB_SHA" --format '{{.Id}}')
+          RAZINUX_RUNTIME_BUILDER_IMAGE=$(docker image inspect "razinux-runtime-builder:$GITHUB_SHA" --format '{{.Id}}')
+          export RAZINUX_RUNTIME_BUILDER_IMAGE
           export RAZINUX_RUNTIME_BUILDER_BASE="$runtime_base"
           ./target/debug/razinux-dist --fetch-appimage-tools target/appimage-tools
           export RUSTFLAGS="--remap-path-prefix=${GITHUB_WORKSPACE}=. --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo"
@@ -102,3 +152,29 @@ jobs:
           path: dist/*
           if-no-files-found: error
           retention-days: 14
+      - name: Save Cargo source cache after successful main push
+        if: ${{ success() && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.cache-cargo.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+          key: ${{ steps.cache-cargo.outputs.cache-primary-key }}
+      - name: Save compiler cache after successful main push
+        if: ${{ success() && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.cache-compiler.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            target/debug/deps/*.rlib
+            target/debug/deps/*.rmeta
+            target/debug/deps/*.so
+            target/debug/deps/*.d
+            target/debug/build
+            target/debug/.fingerprint
+            target/x86_64-unknown-linux-gnu/release/deps/*.rlib
+            target/x86_64-unknown-linux-gnu/release/deps/*.rmeta
+            target/x86_64-unknown-linux-gnu/release/deps/*.so
+            target/x86_64-unknown-linux-gnu/release/deps/*.d
+            target/x86_64-unknown-linux-gnu/release/build
+            target/x86_64-unknown-linux-gnu/release/.fingerprint
+          key: ${{ steps.cache-compiler.outputs.cache-primary-key }}
