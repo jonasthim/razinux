@@ -48,7 +48,7 @@ No environment override is added to the elevated public helper.
   resolve concrete findings in one correction wave.
 - [x] Run fmt, strict workspace Clippy and workspace tests; stage/package checks
   as appropriate. Reuse unchanged completed reference and GUI evidence.
-- [ ] Update device-access/install/progress docs with implemented behavior and
+- [x] Update device-access/install/progress docs with implemented behavior and
   explicit unmeasured seat ACL limits. Commit, fast-forward main, push and check CI.
 
 Actual live-seat acceptance remains open rather than being replaced by fixtures.
@@ -56,4 +56,8 @@ Actual live-seat acceptance remains open rather than being replaced by fixtures.
 Local acceptance: 743 passed, 0 failed, 1 ignored across 120 groups; fmt, strict
 workspace Clippy and workspace build pass. Fresh combined review: no Critical or
 Important findings; the one Minor packaging-description omission was corrected.
-Rule verification passed without device activation. Exact-source CI is pending.
+Rule verification passed without device activation. Exact-source CI and alpha.11 publication/public-byte acceptance passed.
+
+Published alpha.11 from `d7e21e0`; all ten public files match the accepted
+candidate/preview. Live-seat and physical acceptance remain open. This task
+checkpoint does not complete Handoff Task 12 or the full 1.0 goal.

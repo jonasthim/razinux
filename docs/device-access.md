@@ -23,7 +23,7 @@ and `--appimage-extract-and-run` when FUSE mounting is unavailable. Installer
 cancellation/success/retry checks passed in disposable Ubuntu; real desktop
 polkit-agent and live udev activation remain separate acceptance work.
 
-Razinux is still in development. The [alpha.10 prerelease](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.10) includes Debian, Arch and RPM packages with installer-managed access. The rule included in `packaging/70-razinux.rules` applies to every USB Razer HID product with USB parent vendor ID `1532`; it has no model or product-ID allowlist. It gives the active local desktop user access through the system seat manager. It does not require the GUI or user-session service to run as root.
+Razinux is still in development. The [alpha.11 prerelease](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.11) includes Debian, Arch and RPM packages with installer-managed access. The rule included in `packaging/70-razinux.rules` applies to every USB Razer HID product with USB parent vendor ID `1532`; it has no model or product-ID allowlist. It gives the active local desktop user access through the system seat manager. It does not require the GUI or user-session service to run as root.
 
 Applications can benefit from permissions installed by other software. For example, on the development workstation, Solaar already supplies a Logitech access rule, so Logilux needs no additional manual rule there. That existing Logitech rule does not grant Razer access. This is an operating-system permission difference, not a Razer-only application requirement.
 
@@ -44,7 +44,7 @@ The [metadata diagnostic](research/linux-input-sources.md) reads no event stream
 and does not check effective read access. Recording opens only the selected
 source after consent and admission checks.
 
-Unreleased source connects recording to the native GUI and extends the same
+Alpha.11 connects recording to the native GUI and extends the same
 installer policy with `uaccess` for `/dev/input/event*` nodes whose input parent
 reports vendor `1532`. This event rule has no model or transport allowlist. It
 does not grant access to unrelated input devices or `/dev/uinput`. Installer
@@ -52,7 +52,7 @@ activation and native-package final removal refresh only observed matching
 event nodes, alongside the existing USB hidraw targets. Every format stages the
 same policy bytes through its existing setup path.
 
-This policy extension is not in alpha.10 downloads. Four current Naga Pro USB
+This policy extension ships in alpha.11; alpha.10 downloads are unchanged. Four current Naga Pro USB
 event parents were observed with the matching vendor field; other transports
 and actual active/inactive-seat ACL changes remain unverified. A valid installed
 rule, effective access, recording support and device compatibility are separate

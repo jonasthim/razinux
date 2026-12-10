@@ -2,19 +2,24 @@
 
 ## Unreleased
 
+Development continues toward full Synapse parity; native playback and physical
+controls remain open. See the compatibility ledger.
+
+## 0.1.0-alpha.11 — Native GUI recording and installer access
+
 - Install scoped Razer input-event access through the existing native, portable
   and AppImage setup. Refresh exact observed nodes on installation and native
   package removal; preserve administrator overrides. Live active/inactive-seat
   ACL behavior remains unverified.
 - Prepare alpha.11 release metadata and synchronize the VCS recipe version with
   Cargo; actual makepkg metadata and packaged scope have regression coverage.
-
 - Connect native desktop macro recording to an explicitly selected global Linux
   input source through the resident service. Require fresh source consent, retain
   native frames, restore the previous draft on cancellation/loss, and wait
   asynchronously for capture cleanup on navigation/window close. Demonstration
   recording and playback remain explicitly separate. 731 workspace tests, four native GUI checks and all local build/static checks
-  pass after one review/correction pass. These changes are not in alpha.10.
+  pass at the GUI source checkpoint. The combined alpha.11 source passes 743 tests,
+  all 19 mandatory CI gates, preview/upgrade acceptance and public-byte checks.
 
 ## 0.1.0-alpha.10 — Linux input frame recording
 

@@ -1,8 +1,8 @@
 # Native desktop global input recording
 
-Status: unreleased source; local software integration acceptance passes.
-Published alpha.10 retains selected-source CLI recording and focused-window GUI
-recording. This work connects the accepted resident recorder to the native GUI;
+Status: published in [alpha.11](../releases/v0.1.0-alpha.11.md).
+Earlier alpha.10 retains selected-source CLI recording and focused-window GUI
+recording. Alpha.11 connects the accepted resident recorder to the native GUI;
 it does not change the device protocol, private schema5 or session protocol8.
 
 ## User path
@@ -68,8 +68,8 @@ existing verified client with no reconnect/replay. Progress is coalesced by
 phase; terminal events are retained until polled. Close/Cancel have an
 out-of-band priority signal, and terminal delivery follows client teardown.
 
-Multi-source capture, full key/layout conversion, automatic input permission
-installation, system/resident playback and physical vendor acceptance remain
+Multi-source capture, full key/layout conversion, live input-permission
+activation acceptance, system/resident playback and physical vendor acceptance remain
 open requirements. No new dependency or backward compatibility adapter is added.
 
 ## Exact-source CI checkpoint
@@ -88,3 +88,11 @@ The preceding `81c053e` run failed Rust1.95 Clippy on a negated Option expiry
 predicate; later gates were skipped. The equivalent `is_none_or` spelling fixed
 that failure. The failed run does not count as acceptance. Exact cache restores
 are observed; no pipeline speedup is inferred.
+
+## Alpha.11 publication
+
+Exact source `d7e21e0` passed 743 tests and all 19 mandatory CI gates, then preview,
+upgrade/removal and publication acceptance. All ten public downloads match the
+executed candidate/preview. The installer now stages scoped Razer input-event
+access; live active/inactive-seat ACLs and physical GUI recording remain
+unverified. [Release evidence](../releases.md#published-native-gui-recording-and-access--010-alpha11)

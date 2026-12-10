@@ -1,10 +1,10 @@
 # Installer integration
 
-Razinux is in development. There is no verified 1.0. [Alpha.10](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.10) publishes portable, Debian, Arch, RPM and AppImage artifacts, a pinned binary AUR recipe, complete runtime source/relink materials, notes and checksums. All ten public assets match the accepted CI candidate and preview. It adds selected-source CLI input recording with private schema 5; physical controls remain unconnected and `--demo` exposes labelled sample workflows. Target desktop polkit/FUSE/live udev acceptance remains separate.
+Razinux is in development. There is no verified 1.0. [Alpha.11](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.11) publishes portable, Debian, Arch, RPM and AppImage artifacts, a pinned binary AUR recipe, complete runtime source/relink materials, notes and checksums. All ten public assets match the accepted CI candidate and preview. It adds native GUI selected-source recording and scoped input-event access with private schema 5; physical controls remain unconnected and `--demo` exposes labelled sample workflows. Target desktop polkit/FUSE/live udev acceptance remains separate.
 
-The native package owns `/usr/bin/razinux-setup`, installs `70-razinux.rules` under `/usr/lib/udev/rules.d`, and runs `razinux-setup install-access` during configuration and upgrades. That fixed Rust helper reuses the packaged rule, reloads udev, triggers hidraw children of Razer USB parents and, in current source, exact input-event nodes with input parent vendor `1532`, and waits up to ten seconds for events. It reports refresh failures and retries even when the file is already installed. Removal hooks refresh access after removing the packaged policy. GUI and user-session service never run as root.
+The native package owns `/usr/bin/razinux-setup`, installs `70-razinux.rules` under `/usr/lib/udev/rules.d`, and runs `razinux-setup install-access` during configuration and upgrades. That fixed Rust helper reuses the packaged rule, reloads udev, triggers hidraw children of Razer USB parents and exact input-event nodes with input parent vendor `1532`, and waits up to ten seconds for events. It reports refresh failures and retries even when the file is already installed. Removal hooks refresh access after removing the packaged policy. GUI and user-session service never run as root.
 
-The independently written rule covers all Razer USB HID product IDs by matching `idVendor=1532` on the USB parent. It does not depend on USB event properties being copied to hidraw. It grants the active seat user access; it does not make devices world-writable. Current source also matches input-event parent `id/vendor=1532` without a transport restriction for selected-source recording. This extension is unreleased; alpha.10 contains only the USB hidraw rule. No global input or uinput grant is added. Live active/inactive-seat ACL behavior remains unverified, and Bluetooth/control integration still needs separate validation.
+The independently written rule covers all Razer USB HID product IDs by matching `idVendor=1532` on the USB parent. It does not depend on USB event properties being copied to hidraw. It grants the active seat user access; it does not make devices world-writable. Alpha.11 also matches input-event parent `id/vendor=1532` without a transport restriction for selected-source recording. Alpha.10 contains only the earlier USB hidraw rule. No global input or uinput grant is added. Live active/inactive-seat ACL behavior remains unverified, and Bluetooth/control integration still needs separate validation.
 
 The helper preserves different rules and masks at every udev priority location (`/etc`, `/run`, `/usr/local/lib`, `/usr/lib`), refuses symlink traversal and unsafe ownership/modes, and atomically creates new policy without replacing concurrently created files.
 
@@ -194,8 +194,8 @@ Arch VCS build without AppImage toolchain prerequisites.
 For alpha.10, grant execute permission before launching the explicit installer:
 
 ```sh
-chmod +x Razinux-0.1.0-alpha.10-x86_64.AppImage
-./Razinux-0.1.0-alpha.10-x86_64.AppImage --install-access
+chmod +x Razinux-0.1.0-alpha.11-x86_64.AppImage
+./Razinux-0.1.0-alpha.11-x86_64.AppImage --install-access
 ```
 
 Add `--appimage-extract-and-run` when FUSE mounting is unavailable.

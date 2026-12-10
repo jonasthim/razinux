@@ -11,11 +11,11 @@ Protocol8/schema 5 unchanged. No dependency changes or compatibility adapters.
 - [x] Set workspace/package versions to0.1.0-alpha.11 and author truthful notes.
 - [x] Run required fmt, strict Clippy, workspace tests and relevant staged package
   checks once on the final source; reuse unchanged GUI/native reference evidence.
-- [ ] Push main and require all 19 existing exact-source CI gates.
-- [ ] Use successful exact candidate artifacts, preview workflow and existing
+- [x] Push main and require all 19 existing exact-source CI gates.
+- [x] Use successful exact candidate artifacts, preview workflow and existing
   disposable upgrade/ordinary-user GUI/package acceptance. Record which flows
   were actually exercised; live seat ACL/hardware/DSP acceptance remains open.
-- [ ] Create immutable candidate-bound prerelease tag only after acceptance;
+- [x] Create immutable candidate-bound prerelease tag only after acceptance;
   publish without asset overwrite, download/check all public checksums and update
   latest-release docs after successful publication. No AUR registry publication.
 
@@ -28,3 +28,7 @@ or vendor/DSP equivalence. GUI/services remain ordinary-user processes.
 formats are refused unchanged; close GUI/stop old service before switching all
 components. Withdraw/label a defective preview and fix in a new prerelease;
 never rewrite public assets. No operational notification or host deployment.
+
+Published alpha.11 from `d7e21e0`; all ten public files match the accepted
+candidate/preview. Live-seat and physical acceptance remain open. This task
+checkpoint does not complete Handoff Task 12 or the full 1.0 goal.

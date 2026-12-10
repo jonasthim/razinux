@@ -14,7 +14,8 @@ inventory mode.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
-| [Published alpha.10](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.10) | Native inventory, durable workspace and macro editing; selected-source CLI recording preserves Linux keys, buttons, motion and wheel reports. Portable, DEB, Arch, RPM, AppImage and a pinned AUR recipe. Private schema5 requires separate fresh state for older formats. GUI global recording and physical controls remain unfinished. | Expanded Naga Pro read-only diagnostics, measured on USB `1532:0090` firmware2.1; incomplete profile lists stay explicit. |
+| [Published alpha.11](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.11) | Native GUI and CLI selected-source recording, explicit consent, Stop/Cancel and transactional drafts; installers stage scoped Razer input-event access. Portable, DEB, Arch, RPM, AppImage and a pinned downloadable AUR recipe. System playback and physical controls remain unfinished. | The same expanded Naga Pro read-only diagnostic; no physical setting writes. |
+| [Earlier alpha.10](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.10) | Native inventory, durable workspace and macro editing; selected-source CLI recording preserves Linux keys, buttons, motion and wheel reports. Portable, DEB, Arch, RPM, AppImage and a pinned AUR recipe. Private schema5 requires separate fresh state for older formats. GUI global recording and physical controls remain unfinished. | Expanded Naga Pro read-only diagnostics, measured on USB `1532:0090` firmware2.1; incomplete profile lists stay explicit. |
 | [Earlier alpha.9](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.9) | Macro data and capture foundations with private schema4. | The same read-only diagnostic; no physical setting writes. |
 | [Earlier alpha.8](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.8) | Installer and diagnostic preview with private schema2. | The same expanded read-only diagnostic; no physical setting writes. |
 
@@ -36,7 +37,7 @@ sharing output.
 
 ## Downloads and installation
 
-[Alpha.10 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.10)
+[Alpha.11 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.11)
 include x86_64 Debian, Arch and RPM packages, an AppImage and portable archive,
 plus a checksum-pinned `razinux-bin` AUR recipe, complete AppImage runtime
 source/relink materials, release notes and SHA-256 checksums. Every format uses
@@ -51,13 +52,13 @@ Logilux. [Packaging and installation details](packaging/README.md)
 
 Install the Debian, Arch or RPM package through your system package manager, then
 open **Razinux** from the app launcher. The package installs and refreshes the
-Razer USB HID access policy for the active desktop user. The desktop and its
+Razer USB HID and reported-vendor input-event access policy for the active desktop user. The desktop and its
 resident service run as your ordinary user.
 
 For the AppImage, grant execute permission with `chmod +x` and launch it.
 Use `--appimage-extract-and-run` when FUSE mounting is unavailable; add
 `--install-access` for its explicit administrator-authenticated access setup.
-[AppImage and upgrade instructions](docs/releases/v0.1.0-alpha.10.md)
+[AppImage and upgrade instructions](docs/releases/v0.1.0-alpha.11.md)
 
 To try an extracted archive, run `./bin/razinux-gui` from its root. To install it
 under `~/.local`, run `sh packaging/install.sh` as your ordinary desktop user.
@@ -66,10 +67,10 @@ up device access independently, using the same fixed setup operation as
 AppImage. A native Razinux package is no longer a prerequisite. [Installer details](packaging/README.md)
 
 Before upgrading, close the GUI and stop the old resident service with
-`razinux service stop`. Alpha.10 preserves unsupported schema2/3/4 files unchanged;
+`razinux service stop`. Alpha.11 retains schema5/protocol8 from alpha.10 and preserves unsupported schema2/3/4 files unchanged;
 it cannot open them. Keep the old file and use a separate private
 `XDG_STATE_HOME` directory to start fresh. No migration is provided before1.0.
-[Upgrade details](docs/releases/v0.1.0-alpha.10.md#breaking-private-workspace-and-session-formats)
+[Upgrade details](docs/releases/v0.1.0-alpha.11.md#downloads-and-private-formats)
 
 ## Build and run the current source
 
@@ -110,7 +111,7 @@ keys/buttons before admission. The result is an unsaved JSON draft. The timer
 requests Stop rather than promising an exact cutoff. Recording access to the
 selected event node is required; the installed USB HID rule does not grant it.
 GUI global source selection and system playback remain unfinished.
-[Recording behaviour and limits](docs/releases/v0.1.0-alpha.10.md)
+[Recording behaviour and limits](docs/releases/v0.1.0-alpha.11.md)
 
 ## Compatibility and development
 
@@ -138,19 +139,16 @@ Published alpha.10 includes the measured [Linux capture transport](docs/research
 Eight production guest cases,700 ordinary tests and the release checks passed.
 Its private workspace format is schema5; older formats are preserved and refused.
 
-Unreleased source connects [global source recording to the native GUI](docs/research/native-gui-recording.md)
-with explicit consent, truthful admission/progress, Stop/Cancel and draft rollback.
-731 workspace tests, four native GUI checks, strict Clippy, formatting and the
-build pass after independent review and one correction pass.
-[Exact-source CI](https://github.com/jonasthim/razinux/actions/runs/48550959250) also passes packaging and installer checks.
-Current source also stages active-seat input-event access for reported Razer
-vendor `1532` through the same native, portable and AppImage setup. Activation and
-native-package removal target exact observed event nodes; administrator overrides
-are preserved. [Access scope and unverified live-seat behavior](docs/device-access.md)
+Alpha.11 ships [global source recording in the native GUI](docs/research/native-gui-recording.md)
+with explicit consent, admission/progress, Stop/Cancel and complete draft rollback.
+Its 743 workspace tests, strict Clippy, formatting and build pass. All 19
+[exact-source CI gates](https://github.com/jonasthim/razinux/actions/runs/48571868525)
+and the preview/upgrade/public-download checks pass. Current installers also stage
+scoped active-seat input-event access for reported Razer vendor `1532`; exact-node
+activation preserves administrator overrides. [Access scope](docs/device-access.md)
 
-These changes are being prepared for alpha.11 and are not in alpha.10 downloads.
-Multi-source capture, live-seat access acceptance, system playback and physical
-controls remain open.
+Actual physical GUI recording, active/inactive-seat ACLs, multi-source capture,
+system playback and physical controls remain unverified or unfinished.
 
 Saved macros retain [explicit key identities](docs/research/macro-key-identity.md)
 and [integer microseconds](docs/research/macro-timing.md), with exact decimal

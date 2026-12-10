@@ -367,3 +367,43 @@ recording/source consent, installer event-node access, multi-source and absolute
 capture, system/resident playback, device settings, other families, Chroma,
 app switching, pairing/firmware and hardware/DSP acceptance remain full1.0
 requirements. No new dependency or backward adapter was added.
+
+## Published native GUI recording and access — 0.1.0-alpha.11
+
+[Alpha.11](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.11)
+ships native GUI selected-source recording and installer-managed input-event
+access from exact source `d7e21e0b671652d7a0ff00ce49503c45cafe404c`.
+The immutable annotated tag binds checksum-manifest SHA-256
+`cf762fcffca54849f31700526bb43136fcbca69745281801be967060d805867f`.
+All ten public assets match the accepted candidate and nonpublishing preview
+byte for byte; names, sizes and server digests also match.
+
+743 workspace tests, formatting, strict Clippy and the build pass. All 19
+mandatory [CI gates](https://github.com/jonasthim/razinux/actions/runs/48571868525),
+the [preview](https://github.com/jonasthim/razinux/actions/runs/48575579878),
+[upgrade/removal](https://github.com/jonasthim/razinux/actions/runs/48575587139)
+and [publication](https://github.com/jonasthim/razinux/actions/runs/48576833545)
+passed. Schema5/protocol8 are unchanged. The Fedora helper measured the same
+schema5 database digest after reopen and removal; its original old receipt
+remained inside the container and was not independently exported. This is a
+version-pair check, not a pre1.0 compatibility promise.
+
+Five package formats retain identical binaries, policy/hooks, exact authored
+notes and 311 dependency notices. Candidate ordinary-user portable/native and
+AppImage demo resident lifecycles passed; public execution evidence is reused
+through actual byte identity, without claiming a second public GUI execution.
+The fresh public AUR recipe actually fetched and verified the published Arch
+package. It remains a downloadable recipe, not an AUR registry entry.
+
+All 65 runtime-companion member contents/modes and the actual normalized AppImage
+runtime prefix match the earlier independent offline source/relink proof. Recipe,
+source manifest, build tools and changed-FUSE proof are unchanged. That proof is
+reused for identical content. The new CI builder-image ID differs and was not
+independently rebuilt or asserted identical; current CI covers its build.
+
+The initial candidate's stale release-scope metadata and VCS fallback version
+were corrected before publication, with regressions and full checks rerun. No
+older release asset was changed. Actual physical GUI recording, active/inactive
+seat ACLs, system playback, device settings/readback, other families, Chroma,
+DSP, pairing, firmware and full parity remain unverified or unfinished.
+[Release notes](releases/v0.1.0-alpha.11.md)

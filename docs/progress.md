@@ -5,41 +5,30 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
-[0.1.0-alpha.10](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.10)
-ships selected-source Linux CLI recording from `1276e1d`: keys, buttons, six raw
-relative axes, original report/sample timing and bounded completed draft transfer.
-The desktop retains native inventory, durable workspaces and labelled demo
-settings. GUI global source selection, system playback and physical controls
-remain unfinished.
+[0.1.0-alpha.11](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.11)
+ships native GUI selected-source recording with fresh consent, truthful phases,
+Stop/Cancel and complete draft rollback. Save remains explicit and Test remains
+demonstration playback. Installers stage scoped Razer input-event access through
+the existing native, portable and AppImage setup. No physical setting writes or
+full Synapse parity are claimed.
 
-Private schema5 refuses schemas2/3/4 unchanged; protocol8 requires matching
-client/service components. Stop the old service and close the GUI before
-upgrading. Keep old data and start fresh in a separate private state root; no
-migration or pre-1.0 compatibility guarantee is provided.
-[Upgrade instructions](releases/v0.1.0-alpha.10.md#breaking-private-workspace-and-session-formats)
+Exact source `d7e21e0` passes 743 workspace tests, formatting, strict Clippy, build
+and all 19 [mandatory CI gates](https://github.com/jonasthim/razinux/actions/runs/48571868525).
+The nonpublishing preview, disposable Fedora alpha.10 → alpha.11 upgrade/removal
+and tagged publication passed. All ten actual public downloads match candidate,
+preview and API hashes/sizes. A fresh public AUR recipe source check fetched and
+verified the published Arch package; no AUR registry entry is published.
 
-The versioned source passed700 ordinary tests, four explicit GUI checks, strict
-Clippy/fmt/build and [all19 CI steps](https://github.com/jonasthim/razinux/actions/runs/48525413097).
-Eight actual versioned CLI/service/worker cases passed against independent C in
-an owned UID1000 guest; root reconciled2645 sealed files and513 frozen Git blobs,
-raw events, executable identities and normal cleanup. These establish Linux
-integration behaviour, not Razer hardware setting or DSP equivalence.
+Schema5/protocol8 are unchanged from alpha.10. Stop the old service and close the
+GUI before updating all components. Older schemas are refused and preserved;
+there is no migration or compatibility guarantee before 1.0.
+[Release notes](releases/v0.1.0-alpha.11.md) and
+[release evidence](releases.md#published-native-gui-recording-and-access--010-alpha11)
+distinguish reused candidate execution, unchanged-content offline runtime proof
+and unverified physical GUI/live-seat behavior. Earlier alpha.10 kernel/capture
+acceptance remains in its [historical record](releases.md#published-linux-input-frame-recording--010-alpha10).
 
-All ten public downloads match the accepted CI candidate and nonpublishing
-preview byte for byte. Five executable formats,311 dependency notices, policy,
-hooks, exact notes and runtime source/relink materials passed acceptance.
-Portable/AppImage normal close/reopen, resident reuse/restart and fresh schema5
-checks passed; the actual companion rebuilt and relinked with changed FUSE as
-UID1000 without build-network access. The public AUR recipe fetched and verified
-the actual Arch package; no AUR registry entry is published.
-
-Disposable Fedora alpha.9 → alpha.10 acceptance verified exact schema4 refusal,
-fresh observed schema5 reopen and post-removal hashes. The tested helper checked
-old-byte preservation; its original old receipt remained inside the container,
-so it was not independently exported. Older tags/assets remain unchanged.
-[Release evidence](releases.md#published-linux-input-frame-recording--010-alpha10)
-
-## Unreleased native GUI recording
+## Released GUI recording and installer access
 
 Current source connects the accepted resident frame recorder to a native source
 picker, unchecked global-input consent and the existing macro editor. Focus loss
@@ -54,7 +43,7 @@ candidate artifacts. The initial Rust1.95 Clippy failure is retained; its
 equivalent expiry-condition correction passed the replacement run.
 [Behavior and evidence boundaries](research/native-gui-recording.md)
 
-These changes are not in alpha.10. Current source now also stages the scoped
+Alpha.11 now also stages the scoped
 Razer input-event access rule through each existing installer. Rust activation
 and native-package final removal refresh exact observed matching event nodes;
 conflicting administrator policy remains untouched. Private metadata/command
@@ -62,9 +51,8 @@ fixtures cover selection and lifecycle behavior. Actual active/inactive-seat
 ACL changes remain unverified. [Device-access scope](device-access.md)
 
 The combined alpha.11 source passes 743 workspace tests, formatting, strict
-Clippy and the build after a fresh review with no blocking findings. Package CI
-and publication remain pending. Alpha.11 is being prepared around GUI recording
-and installer access. Multi-source
+Clippy and the build after a fresh review with no blocking findings. Package CI,
+preview, upgrade, publication and public-byte acceptance have passed. Multi-source
 capture, live-seat acceptance, system playback, physical controls and full
 Synapse parity remain open.
 
@@ -120,7 +108,7 @@ kernel packet; the drain boundary is explicitly not atomic. Published alpha.9 is
 unchanged. GUI integration, full motion/wheel recording and installer access
 remain required.
 
-The earlier unreleased checkpoint adds [resident key recording](research/resident-key-recording.md)
+The earlier checkpoint adds [resident key recording](research/resident-key-recording.md)
 through explicit source tickets/consent, the actual guarded child and a new CLI.
 After one review/correction pass, 629 ordinary tests (0 failed/1 ignored), strict
 Clippy/fmt/build and four native GUI checks pass. Seven production guest cases
@@ -133,7 +121,7 @@ a new public release. GUI recording remains focused-window based; input-event
 access installation and system playback remain unfinished. No vendor behavior
 or workspace format changes in this Linux integration milestone.
 
-The earlier unreleased [recorder admission](research/recorder-admission.md) adds
+The earlier [recorder admission](research/recorder-admission.md) adds
 timed key observations, explicit Rust partial-buffer state and a resident-side
 gate that drains pre-start input and rejects later backdated frames. This is
 Linux validation policy, not recovered Razer behavior or an atomic-start claim.
@@ -144,7 +132,7 @@ observations against independent C evidence. Invalid poll budgets, overlapping
 clock intervals and impossible live times now retire instead of admitting input.
 Exact Rust commit `538ea01` passed [all 19 CI steps](https://github.com/jonasthim/razinux/actions/runs/48465905460), including package assembly, extracted binaries and isolated Fedora/Ubuntu installer checks. Global service/GUI recording is not enabled; this candidate is not a new public release.
 
-The earlier unreleased checkpoint adds [Linux input metadata discovery](research/linux-input-sources.md)
+The earlier checkpoint adds [Linux input metadata discovery](research/linux-input-sources.md)
 through the guarded worker, a fixed-root `input-sources [--json]` CLI and mandatory
 observed-node checks at capture open. Metadata does not establish access or stable
 identity. After one review/correction pass, checks pass 586 ordinary tests
