@@ -1,6 +1,8 @@
 //! Private ordinary-user capture process and its resident-side Rust client.
 //! This boundary preserves Linux events; it performs no vendor-key conversion.
+mod admission;
 mod client;
+pub use admission::{RecorderInput, RecorderRead, RecorderWait};
 mod host;
 mod protocol;
 mod server;
@@ -42,6 +44,8 @@ pub fn run(parent: &std::ffi::OsStr) -> ExitCode {
         }
     }
 }
+#[cfg(test)]
+mod admission_tests;
 #[cfg(test)]
 mod sources_tests;
 #[cfg(test)]

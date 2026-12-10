@@ -1,6 +1,6 @@
 use super::{Selection, protocol::*};
 use razinux_platform::{
-    input_capture::{CaptureRead, InputFrame, MAX_CAPTURE_FRAME_EVENTS},
+    input_capture::{CaptureRead, InputFrame, InputObservation, MAX_CAPTURE_FRAME_EVENTS},
     input_output::LinuxKeyCode,
 };
 use razinux_service::isolated_worker::{ProcessWorker, WorkerPool};
@@ -45,6 +45,35 @@ pub(super) fn check(until: Instant, cancel: &AtomicBool) -> io::Result<()> {
     Ok(())
 }
 impl CaptureSession {
+    /// State through the independent evdev client, bracketed by kernel
+    /// CLOCK_MONOTONIC reads. This is not atomic with the capture queue.
+    pub fn observe(
+        &mut self,
+        timeout: Duration,
+        cancel: &AtomicBool,
+    ) -> io::Result<InputObservation> {
+        self.observe_until(deadline(timeout)?, cancel)
+    }
+    pub(super) fn observe_until(
+        &mut self,
+        until: Instant,
+        cancel: &AtomicBool,
+    ) -> io::Result<InputObservation> {
+        let result = (|| {
+            let Reply::Observed { observation } =
+                self.request(&Operation::Observe {}, until, cancel)?
+            else {
+                return Err(invalid("Input worker returned no timed key observation"));
+            };
+            observation.validate()?;
+            check(until, cancel)?;
+            Ok(observation)
+        })();
+        if result.is_err() {
+            self.worker = None;
+        }
+        result
+    }
     /// `executable` must be a trusted fixed sibling CLI, never a path supplied
     /// through public IPC. Pool generations/capacity include retiring children.
     /// The ID/path match does not establish stable physical identity.
@@ -56,7 +85,24 @@ impl CaptureSession {
         timeout: Duration,
         cancel: &AtomicBool,
     ) -> io::Result<Self> {
-        let until = deadline(timeout)?;
+        Self::spawn_until(
+            executable,
+            pool,
+            generation,
+            selection,
+            deadline(timeout)?,
+            cancel,
+        )
+    }
+    pub(super) fn spawn_until(
+        executable: &Path,
+        pool: &WorkerPool,
+        generation: &str,
+        selection: Selection,
+        until: Instant,
+        cancel: &AtomicBool,
+    ) -> io::Result<Self> {
+        check(until, cancel)?;
         selection.validate()?;
         if razinux_platform::hid::current_user_id() == 0 {
             return Err(io::Error::new(
@@ -64,16 +110,11 @@ impl CaptureSession {
                 "Input workers must run as the ordinary desktop user",
             ));
         }
-        if cancel.load(Ordering::Acquire) {
-            return Err(io::Error::new(
-                io::ErrorKind::Interrupted,
-                "Input capture cancelled before spawn",
-            ));
-        }
         let mut command = Command::new(executable);
         command
             .arg("--internal-input-worker")
             .arg(std::process::id().to_string());
+        check(until, cancel)?;
         let worker = pool.spawn(generation, command)?;
         Self::from_worker(worker, &selection, until, cancel)
     }
@@ -166,7 +207,16 @@ impl CaptureSession {
         if self.terminal {
             return Ok(CaptureRead::Closed);
         }
-        let until = deadline(timeout)?;
+        self.poll_until(deadline(timeout)?, cancel)
+    }
+    pub(super) fn poll_until(
+        &mut self,
+        until: Instant,
+        cancel: &AtomicBool,
+    ) -> io::Result<CaptureRead> {
+        if self.terminal {
+            return Ok(CaptureRead::Closed);
+        }
         let result = self.poll_inner(until, cancel);
         if result.is_err() {
             self.worker = None;
@@ -176,7 +226,7 @@ impl CaptureSession {
     fn poll_inner(&mut self, until: Instant, cancel: &AtomicBool) -> io::Result<CaptureRead> {
         let first = self.request(&Operation::Poll {}, until, cancel)?;
         let mut page = match first {
-            Reply::Pending {} => return Ok(CaptureRead::Pending),
+            Reply::Pending { partial_frame } => return Ok(CaptureRead::Pending { partial_frame }),
             Reply::Lost { reason } => {
                 self.terminal = true;
                 self.worker = None;

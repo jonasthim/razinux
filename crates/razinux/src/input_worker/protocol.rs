@@ -1,5 +1,5 @@
 use super::Selection;
-use razinux_platform::input_capture::{InputEnd, InputLoss, InputSample};
+use razinux_platform::input_capture::{InputEnd, InputLoss, InputObservation, InputSample};
 use serde::{Deserialize, Serialize};
 use std::io;
 pub(super) const PAGE_EVENTS: usize = 32;
@@ -13,6 +13,7 @@ pub(super) enum Operation {
     Poll {},
     Continue { frame: u64, offset: u32 },
     Keys {},
+    Observe {},
 }
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(tag = "result", rename_all = "snake_case", deny_unknown_fields)]
@@ -30,7 +31,9 @@ pub(super) enum Reply {
         bytes: Vec<u8>,
         finished: bool,
     },
-    Pending {},
+    Pending {
+        partial_frame: bool,
+    },
     Frame {
         frame: u64,
         offset: u32,
@@ -40,6 +43,9 @@ pub(super) enum Reply {
     },
     Keys {
         codes: Vec<u16>,
+    },
+    Observed {
+        observation: InputObservation,
     },
     Lost {
         reason: InputLoss,
@@ -82,6 +88,12 @@ pub(super) fn decode_reply(bytes: &[u8]) -> io::Result<Reply> {
         serde_json::from_slice(bytes).map_err(|_| invalid("Invalid input reply JSON"))?;
     if !value.is_object() {
         return Err(invalid("Input reply must be a named object"));
+    }
+    if value
+        .get("observation")
+        .is_some_and(|value| !value.is_object())
+    {
+        return Err(invalid("Timed input observation must be a named object"));
     }
     if let Some(events) = value.get("events")
         && !events

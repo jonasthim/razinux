@@ -1,4 +1,56 @@
 use super::*;
+
+#[test]
+fn native_sized_read_batches_expose_only_rust_buffered_partial_state_until_report() {
+    let (mut capture, _) = make(vec![
+        Err(io::ErrorKind::WouldBlock.into()),
+        Ok(vec![raw(1, 4, 4, 0); 128]),
+        Ok([vec![raw(1, 4, 4, 0); 72], vec![raw(2, 0, 0, 0)]].concat()),
+        Err(io::ErrorKind::WouldBlock.into()),
+    ]);
+    assert_eq!(
+        capture.next().unwrap(),
+        CaptureRead::Pending {
+            partial_frame: false
+        }
+    );
+    assert_eq!(
+        capture.next().unwrap(),
+        CaptureRead::Pending {
+            partial_frame: true
+        }
+    );
+    let CaptureRead::Frame(frame) = capture.next().unwrap() else {
+        panic!("Complete frame required")
+    };
+    assert_eq!((frame.events.len(), frame.report_at_us), (200, 2));
+    assert_eq!(
+        capture.next().unwrap(),
+        CaptureRead::Pending {
+            partial_frame: false
+        }
+    );
+}
+
+#[test]
+fn observed_clock_conversion_is_checked_and_truncates_only_submicrosecond_fraction() {
+    use super::observation::clock_micros;
+    assert_eq!(clock_micros(1, 123_456_789).unwrap(), 1_123_456);
+    assert_eq!(clock_micros(0, 999).unwrap(), 0);
+    assert_eq!(
+        clock_micros(18_446_744_073_709, 551_615_000).unwrap(),
+        u64::MAX
+    );
+    for (seconds, nanos) in [
+        (-1, 0),
+        (0, -1),
+        (0, 1_000_000_000),
+        (18_446_744_073_709, 551_616_000),
+        (i64::MAX, 0),
+    ] {
+        assert!(clock_micros(seconds, nanos).is_err());
+    }
+}
 use std::collections::VecDeque;
 
 struct Inert {
@@ -97,7 +149,12 @@ fn partial_frame_survives_pending_and_interrupt_but_is_never_delivered_early() {
         Ok(vec![raw(2, 0, 0, 0)]),
     ]);
     for _ in 0..3 {
-        assert_eq!(c.next().unwrap(), CaptureRead::Pending);
+        assert_eq!(
+            c.next().unwrap(),
+            CaptureRead::Pending {
+                partial_frame: true
+            }
+        );
     }
     let CaptureRead::Frame(f) = c.next().unwrap() else {
         panic!()
@@ -147,7 +204,12 @@ fn oversized_frame_retires_bounded_capture() {
             .collect(),
     );
     for _ in 0..MAX_CAPTURE_FRAME_EVENTS / READ_BATCH {
-        assert_eq!(c.next().unwrap(), CaptureRead::Pending);
+        assert_eq!(
+            c.next().unwrap(),
+            CaptureRead::Pending {
+                partial_frame: true
+            }
+        );
     }
     assert_eq!(c.next().unwrap(), CaptureRead::Lost(InputLoss::FrameLimit));
     assert!(dropped.get());
@@ -162,7 +224,12 @@ fn eof_and_disconnect_report_discarded_partial_frame_and_close() {
         ),
     ] {
         let (mut c, dropped) = make(vec![Ok(vec![raw(1, 1, 30, 1)]), end]);
-        assert_eq!(c.next().unwrap(), CaptureRead::Pending);
+        assert_eq!(
+            c.next().unwrap(),
+            CaptureRead::Pending {
+                partial_frame: true
+            }
+        );
         assert_eq!(
             c.next().unwrap(),
             CaptureRead::Ended {
@@ -204,4 +271,20 @@ fn root_admission_is_inert_and_denied() {
         io::ErrorKind::PermissionDenied
     );
     native::admit(1000).unwrap();
+}
+
+#[test]
+fn a_closed_capture_cannot_manufacture_a_timed_key_observation() {
+    let input = LinuxInput {
+        capture: Capture {
+            source: None,
+            queued: VecDeque::new(),
+            frame: Vec::new(),
+            last_us: None,
+        },
+    };
+    assert_eq!(
+        input.observe().unwrap_err().kind(),
+        io::ErrorKind::BrokenPipe
+    );
 }

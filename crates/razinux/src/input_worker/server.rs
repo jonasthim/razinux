@@ -1,6 +1,8 @@
 use super::sources_codec::{SOURCE_CHUNK, encode_inventory};
 use super::{Selection, protocol::*};
-use razinux_platform::input_capture::{CaptureRead, InputFrame, MAX_CAPTURE_FRAME_EVENTS};
+use razinux_platform::input_capture::{
+    CaptureRead, InputFrame, InputObservation, MAX_CAPTURE_FRAME_EVENTS,
+};
 use razinux_platform::input_sources::InputInventory;
 use razinux_service::{
     isolated_worker::{MAX_BODY, Message, VERSION},
@@ -13,6 +15,7 @@ pub(super) trait Driver {
     fn open(&mut self, selection: &Selection) -> io::Result<()>;
     fn read_frame(&mut self) -> io::Result<CaptureRead>;
     fn key_state(&self) -> io::Result<Vec<u16>>;
+    fn observe(&self) -> io::Result<InputObservation>;
 }
 struct Catalogue {
     bytes: Vec<u8>,
@@ -102,7 +105,7 @@ pub(super) fn serve(
                     Ok(Reply::Ready {})
                 }
                 Operation::Poll {} if opened && transfer.is_none() => match driver.read_frame()? {
-                    CaptureRead::Pending => Ok(Reply::Pending {}),
+                    CaptureRead::Pending { partial_frame } => Ok(Reply::Pending { partial_frame }),
                     CaptureRead::Frame(frame) => {
                         if frame.events.len() > MAX_CAPTURE_FRAME_EVENTS {
                             return Err(invalid("Input frame exceeds event bound"));
@@ -149,6 +152,11 @@ pub(super) fn serve(
                     let codes = driver.key_state()?;
                     validate_keys(&codes)?;
                     Ok(Reply::Keys { codes })
+                }
+                Operation::Observe {} if opened => {
+                    let observation = driver.observe()?;
+                    observation.validate()?;
+                    Ok(Reply::Observed { observation })
                 }
                 _ => Err(invalid("Input worker operation is invalid in this state")),
             }

@@ -34,6 +34,85 @@ fn selection() -> Selection {
         },
     }
 }
+
+#[test]
+fn pending_requires_and_transfers_explicit_rust_partial_state() {
+    let mut ops = start();
+    ops.extend([Operation::Poll {}, Operation::Poll {}]);
+    let (replies, calls) = execute(
+        ops,
+        vec![
+            CaptureRead::Pending {
+                partial_frame: true,
+            },
+            CaptureRead::Pending {
+                partial_frame: false,
+            },
+        ],
+    );
+    assert!(matches!(
+        replies[2],
+        Reply::Pending {
+            partial_frame: true
+        }
+    ));
+    assert!(matches!(
+        replies[3],
+        Reply::Pending {
+            partial_frame: false
+        }
+    ));
+    assert_eq!(calls.lock().unwrap().reads, 2);
+    for bad in [
+        br#"{"result":"pending"}"#.as_slice(),
+        br#"{"result":"pending","partial_frame":0}"#,
+        br#"{"result":"pending","partial_frame":true,"partial_frame":false}"#,
+    ] {
+        assert!(decode_reply(bad).is_err());
+    }
+}
+
+#[test]
+fn observation_wire_is_named_bounded_and_preserves_its_clock_interval() {
+    let value = InputObservation {
+        before_us: u64::MAX,
+        after_us: u64::MAX,
+        codes: (1..=0x2ff).collect(),
+    };
+    let bytes = serde_json::to_vec(&Reply::Observed {
+        observation: value.clone(),
+    })
+    .unwrap();
+    assert!(bytes.len() <= MAX_BODY);
+    let Reply::Observed { observation } = decode_reply(&bytes).unwrap() else {
+        panic!()
+    };
+    assert_eq!(observation, value);
+    for bad in [
+        br#"{"result":"observed","observation":[1,2,[30]]}"#.as_slice(),
+        br#"{"result":"observed","observation":{"before_us":1,"after_us":2,"codes":[],"before_us":1}}"#,
+        br#"{"result":"observed","observation":{"before_us":1,"after_us":2,"codes":[],"extra":0}}"#,
+        br#"{"result":"observed","observation":{"before_us":1,"after_us":2}}"#,
+    ] { assert!(decode_reply(bad).is_err(), "Accepted {bad:?}"); }
+}
+
+#[test]
+fn an_observation_requires_an_open_capture_and_is_not_an_event_read() {
+    let (closed, calls) = execute(vec![Operation::Hello {}, Operation::Observe {}], vec![]);
+    assert!(matches!(closed.last(), Some(Reply::Failed { .. })));
+    {
+        let counts = calls.lock().unwrap();
+        assert_eq!((counts.reads, counts.snapshots), (0, 0));
+    }
+    let mut ops = start();
+    ops.extend([Operation::Observe {}, Operation::Poll {}]);
+    let (replies, calls) = execute(ops, vec![]);
+    assert!(
+        matches!(&replies[2], Reply::Observed { observation } if observation.before_us==100_000 && observation.after_us==100_001 && observation.codes==[28,96])
+    );
+    let counts = calls.lock().unwrap();
+    assert_eq!((counts.opens, counts.reads, counts.snapshots), (1, 1, 1));
+}
 #[test]
 fn selection_node_stamp_requires_named_fields_in_the_private_protocol() {
     let bytes=br#"{"operation":"open","selection":{"path":[47,120],"identity":{"bus":6,"vendor":0,"product":0,"version":1},"node":[6,137,3394]}}"#;
@@ -61,6 +140,14 @@ struct Fake {
     frames: VecDeque<CaptureRead>,
 }
 impl Driver for Fake {
+    fn observe(&self) -> io::Result<InputObservation> {
+        self.calls.lock().unwrap().snapshots += 1;
+        Ok(InputObservation {
+            before_us: 100000,
+            after_us: 100001,
+            codes: vec![28, 96],
+        })
+    }
     fn inventory(&mut self) -> io::Result<razinux_platform::input_sources::InputInventory> {
         panic!("An active capture must not start metadata enumeration")
     }
@@ -73,7 +160,9 @@ impl Driver for Fake {
     }
     fn read_frame(&mut self) -> io::Result<CaptureRead> {
         self.calls.lock().unwrap().reads += 1;
-        Ok(self.frames.pop_front().unwrap_or(CaptureRead::Pending))
+        Ok(self.frames.pop_front().unwrap_or(CaptureRead::Pending {
+            partial_frame: false,
+        }))
     }
     fn key_state(&self) -> io::Result<Vec<u16>> {
         self.calls.lock().unwrap().snapshots += 1;
@@ -343,6 +432,10 @@ while True:
  if op=='hello':r={'result':'hello','parent_pid':os.getppid(),'termination_guard':mode!='guard'}
  elif op=='open':r={'result':'ready'}
  elif op=='keys':r={'result':'keys','codes':[96,28] if mode=='badkeys' else [28,96]}
+ elif op=='observe':
+  observation={'before_us':100002 if mode=='bad-observation-clock' else 100000,'after_us':100001,'codes':[30,28] if mode=='bad-observation-keys' else [28,96]}
+  if mode=='observation-array':observation=[100000,100001,[28,96]]
+  r={'result':'observed','observation':observation}
  elif mode=='lost':r={'result':'lost','reason':'syn_dropped'}
  else:
   if mode=='slow':time.sleep(.08)
@@ -618,4 +711,31 @@ fn top_level_positional_typed_messages_and_envelopes_are_rejected() {
     )
     .unwrap();
     assert_eq!(calls.lock().unwrap().opens, 0);
+}
+
+#[test]
+fn parent_observation_validates_the_interval_and_keys_before_returning_and_retires_bad_peers() {
+    for mode in [
+        "good",
+        "bad-observation-clock",
+        "bad-observation-keys",
+        "observation-array",
+    ] {
+        let (mut client, pool) = client(mode);
+        let result = client.observe(Duration::from_secs(1), &AtomicBool::new(false));
+        if mode == "good" {
+            assert_eq!(
+                result.unwrap(),
+                InputObservation {
+                    before_us: 100000,
+                    after_us: 100001,
+                    codes: vec![28, 96]
+                }
+            );
+        } else {
+            assert!(result.is_err(), "Accepted {mode}");
+        }
+        drop(client);
+        empty(&pool);
+    }
 }

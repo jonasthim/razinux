@@ -8,6 +8,8 @@ use serde::{Deserialize, Serialize};
 use std::{collections::VecDeque, io};
 
 mod native;
+mod observation;
+pub use observation::InputObservation;
 
 pub const MAX_CAPTURE_FRAME_EVENTS: usize = 4096;
 const READ_BATCH: usize = 128;
@@ -26,6 +28,23 @@ pub struct LinuxInput {
     capture: Capture<native::NativeSource>,
 }
 impl LinuxInput {
+    /// State through the independent evdev client, bracketed by reads of the
+    /// same CLOCK_MONOTONIC domain used by the event stream. Not queue-atomic.
+    pub fn observe(&self) -> io::Result<InputObservation> {
+        let before_us = observation::clock_now_us()?;
+        let codes = self
+            .key_state()?
+            .into_iter()
+            .map(|key| key.code())
+            .collect();
+        let value = InputObservation {
+            before_us,
+            after_us: observation::clock_now_us()?,
+            codes,
+        };
+        value.validate()?;
+        Ok(value)
+    }
     /// Open an explicitly selected node read-only without grabbing it. No device
     /// discovery, unique-ID query, input injection or automatic reconnect occurs.
     pub fn open(selection: &InputSelection) -> io::Result<Self> {
@@ -130,7 +149,11 @@ pub enum InputEnd {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CaptureRead {
-    Pending,
+    /// Only samples already buffered in Rust, without a completed report.
+    /// False says nothing about unread kernel data or clean startup.
+    Pending {
+        partial_frame: bool,
+    },
     Frame(InputFrame),
     /// Terminal: the capture is incomplete. No synthetic resync edges are made.
     Lost(InputLoss),
@@ -208,7 +231,9 @@ impl<S: Source> Capture<S> {
                         io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted
                     ) =>
                 {
-                    return Ok(CaptureRead::Pending);
+                    return Ok(CaptureRead::Pending {
+                        partial_frame: !self.frame.is_empty(),
+                    });
                 }
                 Err(e) if e.raw_os_error() == Some(nix::libc::ENODEV) => {
                     return Ok(self.ended(InputEnd::Unavailable));
@@ -256,7 +281,9 @@ impl<S: Source> Capture<S> {
                 value: row.value,
             });
         }
-        Ok(CaptureRead::Pending)
+        Ok(CaptureRead::Pending {
+            partial_frame: !self.frame.is_empty(),
+        })
     }
 }
 

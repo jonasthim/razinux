@@ -60,6 +60,9 @@ struct Metadata {
     value: InputInventory,
 }
 impl Driver for Metadata {
+    fn observe(&self) -> io::Result<razinux_platform::input_capture::InputObservation> {
+        panic!("Source discovery must not observe input state")
+    }
     fn parent_state(&self) -> io::Result<(u32, bool)> {
         Ok((std::process::id(), true))
     }
@@ -149,6 +152,7 @@ fn catalogue_rejects_restarts_capture_interleaving_and_noncontiguous_reads() {
         Operation::Open { selection },
         Operation::Poll {},
         Operation::Keys {},
+        Operation::Observe {},
         Operation::SourcesRead { offset: 3 },
     ] {
         let (replies, calls) = exchange(

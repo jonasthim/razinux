@@ -124,6 +124,11 @@ Current source after alpha.9 adds a metadata-only
 an observed node stamp when opening a capture. It does not enable GUI source
 selection or global recording; published alpha.9 downloads are unchanged.
 
+The next unreleased [recorder admission boundary](docs/research/recorder-admission.md)
+checks partial buffers, timed key observations and pre-start input races. Its
+production guest acceptance/review is in progress; service/GUI recording remains
+unfinished.
+
 Saved macros in alpha.9 retain [explicit key identities](docs/research/macro-key-identity.md).
 Macro offsets and waits now retain [integer microseconds](docs/research/macro-timing.md),
 with exact decimal millisecond editing. Its private workspace format is schema4;

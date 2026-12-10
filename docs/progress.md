@@ -35,6 +35,14 @@ published. [Release evidence](releases.md#published-macro-data-and-capture-found
 
 ## Recent implementation and remaining work
 
+Current unreleased [recorder admission](research/recorder-admission.md) adds
+timed key observations, explicit Rust partial-buffer state and a resident-side
+gate that drains pre-start input and rejects later backdated frames. This is
+Linux validation policy, not recovered Razer behavior or an atomic-start claim.
+Initial checks pass606 ordinary tests (0 failed/1 ignored), strict
+Clippy/fmt/build and four native GUI checks. New production guest acceptance and
+the fresh review are in progress. Global service/GUI recording is not enabled.
+
 Current unreleased source adds [Linux input metadata discovery](research/linux-input-sources.md)
 through the guarded worker, a fixed-root `input-sources [--json]` CLI and mandatory
 observed-node checks at capture open. Metadata does not establish access or stable

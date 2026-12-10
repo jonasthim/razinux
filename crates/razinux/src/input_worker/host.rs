@@ -6,6 +6,12 @@ pub(super) struct Hardware {
     source: Option<LinuxInput>,
 }
 impl Driver for Hardware {
+    fn observe(&self) -> io::Result<razinux_platform::input_capture::InputObservation> {
+        self.source
+            .as_ref()
+            .ok_or_else(|| io::Error::other("Capture not open"))?
+            .observe()
+    }
     fn parent_state(&self) -> io::Result<(u32, bool)> {
         razinux_platform::worker_parent::state()
     }
