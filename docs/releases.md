@@ -407,3 +407,67 @@ older release asset was changed. Actual physical GUI recording, active/inactive
 seat ACLs, system playback, device settings/readback, other families, Chroma,
 DSP, pairing, firmware and full parity remain unverified or unfinished.
 [Release notes](releases/v0.1.0-alpha.11.md)
+
+## Published window resizing and installed-session recovery — 0.1.0-alpha.12
+
+[Alpha.12](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.12)
+was published from `0d354a0a3a8d8a70ef29be2b52e9ce7506d9756c` with all ten
+accepted assets. The immutable annotated tag binds checksum-manifest SHA-256
+`482ce04450b5d844785aad38abdcb56d54fa75414a15cea0f845a71141a22868`.
+All ten actual public downloads match candidate, preview and API hashes/sizes.
+The fresh credential-free AUR recipe check started with an empty cache and
+downloaded and verified the published 10,118,841-byte Arch package. No AUR
+registry entry is published.
+
+772 workspace tests pass (zero failed, two ignored), with formatting, strict
+Clippy and build. All 19 mandatory gates and all 24 terminal steps in
+[exact-source CI48596460864](https://github.com/jonasthim/razinux/actions/runs/48596460864)
+succeeded. The [nonpublishing preview48599498934](https://github.com/jonasthim/razinux/actions/runs/48599498934)
+and [Fedora alpha.11 → alpha.12 upgrade/removal48599504514](https://github.com/jonasthim/razinux/actions/runs/48599504514)
+passed. Schema5/protocol8 are unchanged. The upgrade helper printed matching
+post-reopen/removal database and document digests, generation1 and schema5;
+its original old receipt was not independently exported. This is version-pair
+acceptance, without a migration or pre1.0 compatibility promise.
+
+The [tagged publisher48601547413](https://github.com/jonasthim/razinux/actions/runs/48601547413)
+failed when GitHub returned HTTP 500 during release creation, after empty draft
+`477023682` existed. The maintainer-authorised recovery completed that same draft
+with the accepted ten assets, verified every API hash before publication, and
+published it as a prerelease. It created no replacement release, moved no tag
+and replaced no existing asset. The workflow remains failed; subsequent public
+download acceptance verifies the completed release separately.
+
+The custom frame now starts native resizing on every edge/corner, shows matching
+cursors and keeps resize presses separate from title dragging and controls.
+Fourteen private Xvfb/Fluxbox checks pass with normal cleanup. Default size remains
+1280 × 800; the minimum is 1056 × 726, derived from the existing layout. Wayland
+compositor acceptance remains unmeasured.
+
+Rescan can retry a failed initial workspace load after explicit resident
+replacement, subject to draft/recording/pending-operation guards. It never kills
+the resident or resets state. Setup archives only two exact historical
+installer-owned USB policy payloads without overwriting backups or unknown
+overrides, accepts the observed native udev 262 control alias and handles the
+actual sound-input topology during scoped refresh/removal.
+
+All 65 normalized runtime-companion member contents/modes, the runtime prefix,
+recipe, tools and source manifest match the prior independent offline
+source/relink proof. Reuse is scoped to identical content. The new CI
+builder-image ID differs and was not independently rebuilt or asserted
+identical; current CI covers its build.
+
+The separately repaired installed-alpha.11 environment retained its old schema4
+state and historical rule backup, started the matching resident and showed Gear
+devices as confirmed by the user. Local active-user access works for the eight
+current Razer HID interfaces across two USB parents: Viper Mini `008a` has three
+and Naga Pro `0090` has five. The UI still lists raw interfaces without grouping,
+detected capabilities or physical controls. No inactive-seat revocation or
+physical GUI recording acceptance follows from that local observation.
+
+Naga DPI edit → Apply → verified readback is the next functional priority; current
+work is static REA, read-only facts and capture preparation, without an
+operational setter or changed setting. Viper Mini remains unmapped. System
+playback, other device protocols, hardware settings/readback, Chroma, audio/DSP,
+pairing, firmware and full parity remain open. No new dependency was added;
+older tags/assets and the authored release notes are unchanged.
+[Release notes and upgrade instructions](releases/v0.1.0-alpha.12.md#upgrading-and-private-data)

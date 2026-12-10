@@ -14,7 +14,8 @@ inventory mode.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
-| [Published alpha.11](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.11) | Native GUI and CLI selected-source recording, explicit consent, Stop/Cancel and transactional drafts; installers stage scoped Razer input-event access. Portable, DEB, Arch, RPM, AppImage and a pinned downloadable AUR recipe. System playback and physical controls remain unfinished. | The same expanded Naga Pro read-only diagnostic; no physical setting writes. |
+| [Published alpha.12](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.12) | Native edge/corner window resizing, guarded initial Rescan retry after explicit resident replacement, and safe maintenance of known installer-owned access policies. Retains selected-source GUI/CLI recording and all five package formats plus a pinned downloadable AUR recipe. System playback and physical controls remain unfinished. | The same expanded Naga Pro read-only diagnostic; no physical setting writes. |
+| [Earlier alpha.11](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.11) | Native GUI and CLI selected-source recording, explicit consent, Stop/Cancel and transactional drafts; installers stage scoped Razer input-event access. Portable, DEB, Arch, RPM, AppImage and a pinned downloadable AUR recipe. System playback and physical controls remain unfinished. | The same expanded Naga Pro read-only diagnostic; no physical setting writes. |
 | [Earlier alpha.10](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.10) | Native inventory, durable workspace and macro editing; selected-source CLI recording preserves Linux keys, buttons, motion and wheel reports. Portable, DEB, Arch, RPM, AppImage and a pinned AUR recipe. Private schema5 requires separate fresh state for older formats. GUI global recording and physical controls remain unfinished. | Expanded Naga Pro read-only diagnostics, measured on USB `1532:0090` firmware2.1; incomplete profile lists stay explicit. |
 | [Earlier alpha.9](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.9) | Macro data and capture foundations with private schema4. | The same read-only diagnostic; no physical setting writes. |
 | [Earlier alpha.8](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.8) | Installer and diagnostic preview with private schema2. | The same expanded read-only diagnostic; no physical setting writes. |
@@ -28,6 +29,13 @@ presence. Stable physical and receiver-child identities, capability detection,
 and hardware controls remain open. The Rust application has yet to write a
 physical device setting. [Development progress](docs/progress.md)
 
+The current desktop observation contains two USB devices: a Viper Mini `008a`
+with three HID interfaces and a Naga Pro `0090` with five. Gear still lists raw
+interfaces; it does not yet group them into physical devices or expose mapped
+controls. The next functional priority is Naga DPI editing, Apply and verified
+readback. Only static reference research, read-only observations and capture
+preparation exist for that work; the Viper Mini remains unmapped.
+
 The Naga Pro read-only diagnostic includes measured
 class1 stages, sideplate and onboard profile/identity fields. The profile list
 reports five entries but returns only one ID; the command labels it incomplete.
@@ -37,7 +45,7 @@ sharing output.
 
 ## Downloads and installation
 
-[Alpha.11 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.11)
+[Alpha.12 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.12)
 include x86_64 Debian, Arch and RPM packages, an AppImage and portable archive,
 plus a checksum-pinned `razinux-bin` AUR recipe, complete AppImage runtime
 source/relink materials, release notes and SHA-256 checksums. Every format uses
@@ -58,7 +66,7 @@ resident service run as your ordinary user.
 For the AppImage, grant execute permission with `chmod +x` and launch it.
 Use `--appimage-extract-and-run` when FUSE mounting is unavailable; add
 `--install-access` for its explicit administrator-authenticated access setup.
-[AppImage and upgrade instructions](docs/releases/v0.1.0-alpha.11.md)
+[AppImage and upgrade instructions](docs/releases/v0.1.0-alpha.12.md)
 
 To try an extracted archive, run `./bin/razinux-gui` from its root. To install it
 under `~/.local`, run `sh packaging/install.sh` as your ordinary desktop user.
@@ -66,11 +74,13 @@ The portable installer requests administrator authentication and sets
 up device access independently, using the same fixed setup operation as
 AppImage. A native Razinux package is no longer a prerequisite. [Installer details](packaging/README.md)
 
-Before upgrading, close the GUI and stop the old resident service with
-`razinux service stop`. Alpha.11 retains schema5/protocol8 from alpha.10 and preserves unsupported schema2/3/4 files unchanged;
+Before upgrading, close the GUI and stop the old resident service with its
+matching previous-version `razinux service stop`. Keep that binary available
+until the resident stops, then update all components together. Alpha.12 retains
+schema5/protocol8 and preserves unsupported schema2/3/4 files unchanged;
 it cannot open them. Keep the old file and use a separate private
 `XDG_STATE_HOME` directory to start fresh. No migration is provided before1.0.
-[Upgrade details](docs/releases/v0.1.0-alpha.11.md#downloads-and-private-formats)
+[Upgrade details](docs/releases/v0.1.0-alpha.12.md#upgrading-and-private-data)
 
 ## Build and run the current source
 
@@ -109,9 +119,12 @@ razinux record-input --source /dev/input/eventX --consent --stop-after-ms 5000 >
 Use a source actually listed by the service; keep it idle and release its
 keys/buttons before admission. The result is an unsaved JSON draft. The timer
 requests Stop rather than promising an exact cutoff. Recording access to the
-selected event node is required; the installed USB HID rule does not grant it.
-GUI global source selection and system playback remain unfinished.
-[Recording behaviour and limits](docs/releases/v0.1.0-alpha.11.md)
+selected event node is required. The current installer policy covers input nodes
+whose input parent reports vendor `1532`; other sources need their OS access
+policy.
+The native GUI also offers source selection and explicit consent. System playback
+remains unfinished.
+[Recording behaviour and limits](docs/releases/v0.1.0-alpha.12.md#recording-and-downloads)
 
 ## Compatibility and development
 
@@ -139,16 +152,21 @@ Published alpha.10 includes the measured [Linux capture transport](docs/research
 Eight production guest cases,700 ordinary tests and the release checks passed.
 Its private workspace format is schema5; older formats are preserved and refused.
 
-Alpha.11 ships [global source recording in the native GUI](docs/research/native-gui-recording.md)
-with explicit consent, admission/progress, Stop/Cancel and complete draft rollback.
-Its 743 workspace tests, strict Clippy, formatting and build pass. All 19
-[exact-source CI gates](https://github.com/jonasthim/razinux/actions/runs/48571868525)
-and the preview/upgrade/public-download checks pass. Current installers also stage
-scoped active-seat input-event access for reported Razer vendor `1532`; exact-node
-activation preserves administrator overrides. [Access scope](docs/device-access.md)
+Alpha.12 retains [native GUI source recording](docs/research/native-gui-recording.md)
+and adds resizing and installed-session recovery. Its 772 workspace tests pass
+(two ignored), along with formatting, strict Clippy, build and all 19
+[mandatory CI gates](https://github.com/jonasthim/razinux/actions/runs/48596460864).
+The nonpublishing preview and disposable Fedora alpha.11 → alpha.12 upgrade/removal
+checks passed. All ten uploaded assets were verified against accepted hashes
+before publication. All ten fresh public downloads match candidate, preview and
+API hashes/sizes; the public AUR recipe fetched and verified the Arch package.
+[Release evidence](docs/releases.md#published-window-resizing-and-installed-session-recovery--010-alpha12)
 
-Actual physical GUI recording, active/inactive-seat ACLs, multi-source capture,
-system playback and physical controls remain unverified or unfinished.
+Fourteen private X11/Fluxbox checks exercise native resizing with the unchanged
+1280 × 800 default and a 1056 × 726 minimum. Wayland resizing remains unmeasured.
+Local active-user access was observed for the eight current Razer HID nodes;
+physical GUI recording, inactive-seat ACLs, multi-source capture, system playback
+and physical controls remain unverified or unfinished. [Access scope](docs/device-access.md)
 
 Saved macros retain [explicit key identities](docs/research/macro-key-identity.md)
 and [integer microseconds](docs/research/macro-timing.md), with exact decimal

@@ -3,47 +3,57 @@
 Razinux is working toward verified Synapse 4 parity in Rust. The
 [compatibility ledger](parity.md) tracks the full scope and evidence by feature.
 
-## Unreleased installed-desktop corrections
-
-The alpha.12 candidate includes guarded initial workspace retry, protected
-maintenance of known installer-owned rules and support for the observed native
-udev/input topology. The installed alpha.11 environment was repaired separately:
-old state and rule bytes were preserved, the matching resident was started and
-the user confirmed visible devices. That is a local observation, not acceptance
-of an alpha.12 download.
-
-A separate Handoff step1 correction adds native resizing to the frameless window.
-Default design size remains 1280 × 800; the smaller minimum is 1056 × 726, derived
-from the existing keyboard layout. Regression, private window-manager and release
-acceptance are recorded separately before publication. No new vendor behaviour,
-protocol/schema adapter or production dependency is introduced.
-
 ## Latest published release
 
-[0.1.0-alpha.11](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.11)
-ships native GUI selected-source recording with fresh consent, truthful phases,
-Stop/Cancel and complete draft rollback. Save remains explicit and Test remains
-demonstration playback. Installers stage scoped Razer input-event access through
-the existing native, portable and AppImage setup. No physical setting writes or
-full Synapse parity are claimed.
+[0.1.0-alpha.12](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.12)
+adds native edge/corner resizing, guarded initial Rescan retry after explicit
+resident replacement, and collision-safe archival of the two exact historical
+installer-owned access policies. Unknown administrator overrides remain protected.
+Access activation accepts the observed native udev 262 socket alias and actual
+sound-input topology. No automatic resident kill, state reset, schema conversion,
+hardware setting write or new production dependency is added.
 
-Exact source `d7e21e0` passes 743 workspace tests, formatting, strict Clippy, build
-and all 19 [mandatory CI gates](https://github.com/jonasthim/razinux/actions/runs/48571868525).
-The nonpublishing preview, disposable Fedora alpha.10 → alpha.11 upgrade/removal
-and tagged publication passed. All ten actual public downloads match candidate,
-preview and API hashes/sizes. A fresh public AUR recipe source check fetched and
-verified the published Arch package; no AUR registry entry is published.
+Exact source `0d354a0` passes 772 workspace tests (zero failed, two ignored),
+formatting, strict Clippy, build and all 19
+[mandatory CI gates](https://github.com/jonasthim/razinux/actions/runs/48596460864).
+The [nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/48599498934)
+and [Fedora alpha.11 → alpha.12 upgrade/removal](https://github.com/jonasthim/razinux/actions/runs/48599504514)
+passed. The publisher hit GitHub HTTP 500 after an empty draft existed; the same
+draft was completed with all ten accepted assets, verified before publication.
+All ten fresh public downloads match candidate, preview and API hashes/sizes.
+The public AUR recipe fetched and verified the Arch package in an empty
+credential-free cache; no AUR registry entry is published.
+[Release evidence](releases.md#published-window-resizing-and-installed-session-recovery--010-alpha12)
 
-Schema5/protocol8 are unchanged from alpha.10. Stop the old service and close the
-GUI before updating all components. Older schemas are refused and preserved;
-there is no migration or compatibility guarantee before 1.0.
-[Release notes](releases/v0.1.0-alpha.11.md) and
-[release evidence](releases.md#published-native-gui-recording-and-access--010-alpha11)
-distinguish reused candidate execution, unchanged-content offline runtime proof
-and unverified physical GUI/live-seat behavior. Earlier alpha.10 kernel/capture
-acceptance remains in its [historical record](releases.md#published-linux-input-frame-recording--010-alpha10).
+Fourteen private X11/Fluxbox resize checks pass with normal cleanup. The default
+remains 1280 × 800 and the layout-derived minimum is 1056 × 726; Wayland resizing
+is unmeasured. Native GUI selected-source recording, consent, Stop/Cancel and
+transactional drafts remain available. Save remains explicit and Test remains
+demonstration playback.
 
-## Released GUI recording and installer access
+Schema5/protocol8 are unchanged. Close the GUI and stop the old resident using
+its matching previous-version binary before updating all components. Older
+schemas are refused and preserved; no migration is provided before 1.0.
+[Upgrade instructions](releases/v0.1.0-alpha.12.md#upgrading-and-private-data)
+
+## Installed desktop and next device work
+
+The installed alpha.11 environment was repaired separately: its old schema4
+state and historical rule bytes were backed up, the matching resident was
+started and the user confirmed Gear visible. Current active-user access works
+for eight observed Razer HID nodes. This is a local observation, not inactive-seat
+revocation or physical GUI recording acceptance.
+
+Fresh sysfs observations identify two USB parents: Viper Mini `008a` with three
+HID interfaces and Naga Pro `0090` with five. Gear still lists raw interfaces;
+physical-device grouping, detected capabilities and physical controls are open.
+The next functional priority is Naga DPI edit → Apply → verified device readback.
+That work currently consists of static REA, read-only facts and capture
+preparation; no operational setter or changed setting is established. Viper Mini
+remains unmapped. System playback, other families, Chroma, audio/DSP, pairing,
+firmware and full Synapse parity remain unfinished.
+
+## Earlier GUI recording and installer access checkpoints
 
 Current source connects the accepted resident frame recorder to a native source
 picker, unchecked global-input consent and the existing macro editor. Focus loss
@@ -58,17 +68,18 @@ candidate artifacts. The initial Rust1.95 Clippy failure is retained; its
 equivalent expiry-condition correction passed the replacement run.
 [Behavior and evidence boundaries](research/native-gui-recording.md)
 
-Alpha.11 now also stages the scoped
+Alpha.11 also stages the scoped
 Razer input-event access rule through each existing installer. Rust activation
 and native-package final removal refresh exact observed matching event nodes;
 conflicting administrator policy remains untouched. Private metadata/command
-fixtures cover selection and lifecycle behavior. Actual active/inactive-seat
-ACL changes remain unverified. [Device-access scope](device-access.md)
+fixtures cover selection and lifecycle behavior. At that checkpoint, actual
+active/inactive-seat ACL changes remained unverified. Current local observations
+are scoped above. [Device-access scope](device-access.md)
 
 The combined alpha.11 source passes 743 workspace tests, formatting, strict
 Clippy and the build after a fresh review with no blocking findings. Package CI,
 preview, upgrade, publication and public-byte acceptance have passed. Multi-source
-capture, live-seat acceptance, system playback, physical controls and full
+capture, inactive-seat acceptance, system playback, physical controls and full
 Synapse parity remain open.
 
 Playback research found a concrete [output boundary](research/linux-output-bounds.md):

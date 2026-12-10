@@ -2,16 +2,26 @@
 
 ## Unreleased
 
+Development continues toward full Synapse parity; native playback and physical
+controls remain open. See the compatibility ledger.
+
+## 0.1.0-alpha.12 — Window resizing and installed-session recovery
+
 - Restore native edge/corner resizing of the custom desktop frame, with resize
-  cursors and a smaller layout-derived minimum. Keep title controls separate.
+  cursors, the unchanged 1280 × 800 default and a 1056 × 726 layout-derived
+  minimum. Keep title controls separate. Fourteen private X11/Fluxbox checks
+  pass; Wayland acceptance remains unmeasured.
 - Let Rescan retry a failed initial workspace load after explicit resident
   replacement, while protecting drafts and unconfirmed saves.
 - Archive exact historical installer-owned access rules without overwriting
   backups or custom overrides. Accept the measured native udev control alias
   and sound-input topology during scoped access activation/removal.
 
-Development continues toward full Synapse parity; native playback and physical
-controls remain open. See the compatibility ledger.
+- Publish all ten accepted assets after 772 passing workspace tests (two ignored),
+  all 19 mandatory CI gates, nonpublishing preview and alpha.11 → alpha.12
+  schema5 upgrade/removal checks. All ten public downloads match accepted bytes;
+  the fresh public AUR source check passes. No new dependency or hardware setting
+  write is added.
 
 ## 0.1.0-alpha.11 — Native GUI recording and installer access
 

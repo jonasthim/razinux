@@ -21,9 +21,16 @@ into administrator-private staging and verifies them before the fixed operation.
 The GUI and resident service stay unprivileged. Use `chmod +x` on a fresh download
 and `--appimage-extract-and-run` when FUSE mounting is unavailable. Installer
 cancellation/success/retry checks passed in disposable Ubuntu; real desktop
-polkit-agent and live udev activation remain separate acceptance work.
+polkit-agent and broader live udev/seat acceptance remain separate work; the
+current local active-user observation is scoped below.
 
-Razinux is still in development. The [alpha.11 prerelease](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.11) includes Debian, Arch and RPM packages with installer-managed access. The rule included in `packaging/70-razinux.rules` applies to every USB Razer HID product with USB parent vendor ID `1532`; it has no model or product-ID allowlist. It gives the active local desktop user access through the system seat manager. It does not require the GUI or user-session service to run as root.
+Razinux is still in development. The [alpha.12 prerelease](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.12) includes Debian, Arch and RPM packages with installer-managed access. The rule included in `packaging/70-razinux.rules` applies to every USB Razer HID product with USB parent vendor ID `1532`; it has no model or product-ID allowlist. It gives the active local desktop user access through the system seat manager. It does not require the GUI or user-session service to run as root.
+
+Alpha.12 accepts the observed native udev 262 varlink socket alias as well as
+the existing control interface. Scoped input refresh/removal handles the actual
+sound-input topology without letting unrelated sound nodes block Razer event
+maintenance. Matching targets still need observed metadata and revalidation;
+there is no global input or uinput grant.
 
 Applications can benefit from permissions installed by other software. For example, on the development workstation, Solaar already supplies a Logitech access rule, so Logilux needs no additional manual rule there. That existing Logitech rule does not grant Razer access. This is an operating-system permission difference, not a Razer-only application requirement.
 
@@ -52,11 +59,18 @@ activation and native-package final removal refresh only observed matching
 event nodes, alongside the existing USB hidraw targets. Every format stages the
 same policy bytes through its existing setup path.
 
-This policy extension ships in alpha.11; alpha.10 downloads are unchanged. Four current Naga Pro USB
-event parents were observed with the matching vendor field; other transports
-and actual active/inactive-seat ACL changes remain unverified. A valid installed
-rule, effective access, recording support and device compatibility are separate
-facts. See the [implementation scope](superpowers/specs/2026-12-10-input-access-design.md).
+The event policy extension first shipped in alpha.11; alpha.10 downloads are
+unchanged. Four Naga Pro USB event parents were observed with the matching vendor
+field. The separately repaired installed-alpha.11 desktop retained its old
+schema4 state and historical rule backup, started the matching resident and
+showed devices in Gear as confirmed by the user. Local active-user access now
+works for the eight observed HID interfaces: three Viper Mini `008a` and five
+Naga Pro `0090`, attached to two actual USB parents. Gear still lists interfaces,
+without physical-device grouping or mapped controls. These observations do not
+establish inactive-seat revocation, physical GUI recording or other transports.
+A valid installed rule, effective access, recording support and device
+compatibility are separate facts.
+[Implementation scope](superpowers/specs/2026-12-10-input-access-design.md)
 
 ## Access by transport
 
@@ -64,7 +78,7 @@ facts. See the [implementation scope](superpowers/specs/2026-12-10-input-access-
 | --- | --- | --- |
 | USB HID, including USB receivers | Active local desktop user; packaged Razer vendor rule when the OS needs it | General USB/HID discovery; the existing rule covers all Razer USB HID product IDs |
 | Bluetooth HID | Bluetooth pairing and the corresponding OS HID access policy | Razer-vendor HID metadata can be listed when the OS reports it; Bluetooth permission/control integration remains to be implemented |
-| Input events for recording | Current-source active-seat rule matches input parent vendor `1532` | Narrowly scoped installer activation; live seat ACL acceptance and other transports remain unverified |
+| Input events for recording | Published active-seat rule matches input parent vendor `1532` | Narrowly scoped installer activation; inactive-seat ACL acceptance, physical GUI recording and other transports remain unverified |
 | Other USB control interfaces | Backend-specific access for the actual interface | Remains part of the full device/backend implementation |
 | Audio, microphone and video interfaces | Existing desktop audio/video APIs and their OS permissions | Host processing and family-specific controls remain tracked in the compatibility ledger |
 
@@ -81,10 +95,22 @@ cargo run -p razinux-setup -- request-access
 
 This requests administrator authentication for the fixed access-policy operation.
 The application and resident service remain ordinary-user processes. The helper
-preserves conflicting rules and masks in `/etc`, `/run`, `/usr/local/lib` and
-`/usr/lib`; it does not overwrite an administrator's file. An older manually
-installed rule may therefore require administrator review before the current
-payload can be installed. No automatic rule migration is provided before 1.0.
+preserves unknown conflicting rules and masks in `/etc`, `/run`,
+`/usr/local/lib` and `/usr/lib`. Alpha.12 recognises only the two exact historical
+installer-owned USB policy payloads at `/etc/udev/rules.d/70-razinux.rules`.
+It archives recognised bytes under a collision-safe backup name before installing
+the current policy, without overwriting an existing backup. Unknown overrides,
+symlinks, unsafe ownership/modes and other conflicts remain protected and may
+require administrator review. This is narrow installer-owned policy maintenance,
+not general rule conversion or private-workspace migration.
+
+Close every Razinux window and stop the old resident using its matching
+previous-version binary before upgrading all components. If initial workspace
+loading failed while an old resident was running, explicitly replace that
+resident; Rescan can then retry the initial load when drafts, recording and
+pending operations permit. Rescan never kills a resident, resets state or
+converts an unsupported schema.
+[Upgrade instructions](releases/v0.1.0-alpha.12.md#upgrading-and-private-data)
 
 The rule must sort before the system seat-late access rule. Its `uaccess` policy
 requires an active graphical session managed by logind; headless access needs a
@@ -94,8 +120,9 @@ as root or making all device nodes world-writable.
 Native package removal reloads udev and refreshes matching devices' seat access.
 Deleting a rule file alone does not immediately revoke an existing device ACL,
 and another installed policy may continue granting access. The portable
-installer has no automatic policy-removal command. Real desktop polkit, live
-udev/logind activation and inactive-seat revocation remain acceptance work.
+installer has no automatic policy-removal command. Remaining desktop polkit,
+udev/logind and inactive-seat revocation checks remain separate from the local
+active-user observation above.
 
 ## Model-specific development diagnostics
 

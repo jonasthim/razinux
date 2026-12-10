@@ -33,9 +33,11 @@ and measured native udev/input topology support.
 - [x] Root inspect topology delta and activate reviewed helper successfully on desktop.
 - [x] Prepare all alpha.12 Cargo/Arch/manifest/notes metadata before candidate CI.
 - [x] Run required fmt, strict workspace Clippy, workspace tests and build (767 passed, 0 failed, 2 ignored).
-- [ ] Record local limits, commit/push and require exact-source CI gates.
-- [ ] Accept candidate/preview/upgrade/public bytes, publish immutable alpha.12 and update current docs.
+- [x] Record local limits, commit/push and require exact-source CI gates.
+- [x] Accept candidate/preview/upgrade/public bytes, publish immutable alpha.12 and update current docs.
 
 Local repair is separate from versioned publication and full1.0 acceptance.
 
 The read-only actual-sysfs selector diagnostic also passed explicitly: 23 Linux input entries, four Razer targets, inert callback only. The installed alpha.11 environment was repaired separately, old schema/rule bytes preserved, access activation succeeded and the user confirmed visible devices. These observations do not constitute alpha.12 package acceptance or physical setting verification.
+
+Combined alpha.12 source0d354a0 passes772 tests/0 failed/2 ignored and all19 CI gates. Public download/AUR acceptance passed after the same empty draft was completed following GitHub HTTP500; the tagged publisher remains failed. See docs/releases.md for the source-bound records.

@@ -1,12 +1,23 @@
 # Installer integration
 
-Razinux is in development. There is no verified 1.0. [Alpha.11](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.11) publishes portable, Debian, Arch, RPM and AppImage artifacts, a pinned binary AUR recipe, complete runtime source/relink materials, notes and checksums. All ten public assets match the accepted CI candidate and preview. It adds native GUI selected-source recording and scoped input-event access with private schema 5; physical controls remain unconnected and `--demo` exposes labelled sample workflows. Target desktop polkit/FUSE/live udev acceptance remains separate.
+Razinux is in development. There is no verified 1.0. [Alpha.12](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.12) publishes portable, Debian, Arch, RPM and AppImage artifacts, a pinned binary AUR recipe, complete runtime source/relink materials, notes and checksums. All ten public assets match the accepted CI candidate, preview and API hashes/sizes; a fresh credential-free AUR source check downloaded and verified the published Arch package. It adds native window resizing, guarded initial Rescan retry after explicit resident replacement and safe maintenance of known installer-owned access policies. Schema5/protocol8 are unchanged; physical controls remain unconnected and `--demo` exposes labelled sample workflows. Remaining desktop polkit/FUSE and inactive-seat acceptance is separate.
+
+Close the GUI and stop the old resident with its matching previous-version
+binary before updating all components. Keep unsupported older state backed up;
+no schema conversion or automatic reset is provided.
+[Upgrade instructions](../docs/releases/v0.1.0-alpha.12.md#upgrading-and-private-data)
 
 The native package owns `/usr/bin/razinux-setup`, installs `70-razinux.rules` under `/usr/lib/udev/rules.d`, and runs `razinux-setup install-access` during configuration and upgrades. That fixed Rust helper reuses the packaged rule, reloads udev, triggers hidraw children of Razer USB parents and exact input-event nodes with input parent vendor `1532`, and waits up to ten seconds for events. It reports refresh failures and retries even when the file is already installed. Removal hooks refresh access after removing the packaged policy. GUI and user-session service never run as root.
 
-The independently written rule covers all Razer USB HID product IDs by matching `idVendor=1532` on the USB parent. It does not depend on USB event properties being copied to hidraw. It grants the active seat user access; it does not make devices world-writable. Alpha.11 also matches input-event parent `id/vendor=1532` without a transport restriction for selected-source recording. Alpha.10 contains only the earlier USB hidraw rule. No global input or uinput grant is added. Live active/inactive-seat ACL behavior remains unverified, and Bluetooth/control integration still needs separate validation.
+The independently written rule covers all Razer USB HID product IDs by matching `idVendor=1532` on the USB parent. It does not depend on USB event properties being copied to hidraw. It grants the active seat user access; it does not make devices world-writable. Alpha.11 also matches input-event parent `id/vendor=1532` without a transport restriction for selected-source recording. Alpha.10 contains only the earlier USB hidraw rule. No global input or uinput grant is added. Input-event seat transitions remain unmeasured, and Bluetooth/control integration still needs separate validation.
 
-The helper preserves different rules and masks at every udev priority location (`/etc`, `/run`, `/usr/local/lib`, `/usr/lib`), refuses symlink traversal and unsafe ownership/modes, and atomically creates new policy without replacing concurrently created files.
+The helper preserves unknown rules and masks at every udev priority location (`/etc`, `/run`, `/usr/local/lib`, `/usr/lib`), refuses symlink traversal and unsafe ownership/modes, and atomically creates new policy without replacing concurrently created files. Alpha.12 archives only the two exact historical installer-owned USB payloads at `/etc/udev/rules.d/70-razinux.rules`, using collision-safe backup names without replacing existing backups. Unknown administrator overrides remain protected.
+
+Access activation accepts the observed native udev 262 varlink socket alias and
+actual sound-input topology while retaining exact-target metadata/revalidation.
+A separately repaired installed-alpha.11 desktop has active-user access to the
+current eight Razer HID nodes; inactive-seat revocation and physical GUI recording
+remain unverified. [Access scope](../docs/device-access.md)
 
 The current development GUI uses the desktop's XDG FileChooser portal for profile and capture file browsing. A working `xdg-desktop-portal` and desktop-specific backend are needed for that chooser; entering an absolute file path remains available if it is absent. Portal failures are explicit. The GUI uses D-Bus without a new native shared-library dependency. Real chooser interaction on target desktop sessions remains separate acceptance work.
 
@@ -191,11 +202,11 @@ prepared without sending the repository, target cache or private analysis as a
 Docker build context. Default native-only assembly remains available to the
 Arch VCS build without AppImage toolchain prerequisites.
 
-For alpha.10, grant execute permission before launching the explicit installer:
+For alpha.12, grant execute permission before launching the explicit installer:
 
 ```sh
-chmod +x Razinux-0.1.0-alpha.11-x86_64.AppImage
-./Razinux-0.1.0-alpha.11-x86_64.AppImage --install-access
+chmod +x Razinux-0.1.0-alpha.12-x86_64.AppImage
+./Razinux-0.1.0-alpha.12-x86_64.AppImage --install-access
 ```
 
 Add `--appimage-extract-and-run` when FUSE mounting is unavailable.
@@ -213,3 +224,13 @@ checksums and native documentation. An optional manual AUR workflow is prepared
 for accepted stable releases with a dedicated identity and verified host keys;
 current prereleases cannot pass that gate. No AUR key or live entry is required
 to build or download a recipe.
+
+Alpha.12 passed all 19 mandatory exact-source CI gates, nonpublishing preview and
+Fedora alpha.11 → alpha.12 schema5 upgrade/removal checks. Its tagged publisher
+failed on GitHub HTTP 500 after an empty draft existed; the same draft was
+completed with the accepted ten assets and verified before publication. Fresh
+public downloads and AUR source verification passed. All 65 normalized runtime
+companion members, runtime prefix, recipe, tools and manifest match the prior
+independent source/relink proof. The new builder-image ID differs; reuse is
+scoped to matching content, without claiming an independent rebuild of that
+image. [Alpha.12 release evidence](../docs/releases.md#published-window-resizing-and-installed-session-recovery--010-alpha12)
