@@ -134,7 +134,9 @@ checkpoint added external/timed Stop and all Linux EV_KEY codes;649 tests,
 four GUI checks, six guest cases and [all19 CI steps](https://github.com/jonasthim/razinux/actions/runs/48486160225)
 passed. Current source extends it with a [frame-preserving recorder candidate](docs/research/linux-frame-recording.md),
 `record-input`, six relative axes, chunked results and schema5. Candidate native
-acceptance, review and CI are in progress; this is not a new public release.
+acceptance passes eight production guest cases after one review/correction pass;
+700 ordinary tests and four GUI checks pass. Exact-source CI remains in progress;
+this is not a new public release.
 
 The earlier F12-only checkpoint passed seven production guest cases and all 19 exact-source CI steps, with 629
 ordinary tests and four native GUI checks. GUI source selection, durable recording

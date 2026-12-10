@@ -13,8 +13,10 @@ Separate [relative motion/wheel measurements](research/linux-relative-motion.md)
 match both actual Rust capture paths to independent C, including six axes,
 wide reports, delayed SYN, real loss and removal. A
 [frame-preserving recorder candidate](research/linux-frame-recording.md) is
-implemented and under validation; transport observations alone do not close
-that gap.
+implemented:700 ordinary tests, four GUI checks and eight independently checked
+production guest cases pass after one review/correction pass. Exact-source CI is
+pending. Global GUI capture, installer event access and system playback remain
+open; transport observations alone establish no vendor conformance.
 
 Current development extends the resident recorder with external/timed Stop,
 configurable Stop keys and all Linux EV_KEY codes. After one review/correction

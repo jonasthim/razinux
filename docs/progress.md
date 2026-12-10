@@ -42,9 +42,12 @@ paths against independent C. Root checked2227 sealed files,502 Git blobs,
 real loss/removal and normal cleanup. These measurements precede the
 [frame-preserving recorder candidate](research/linux-frame-recording.md), now
 implemented with `record-input`, protocol8/schema5 and byte-chunk transfer.
-The single review and correction pass is complete:699 ordinary tests, four
+The single review and correction pass is complete:700 ordinary tests, four
 explicit GUI checks, formatting, strict Clippy and the locked build pass.
-Corrected native acceptance and exact-source CI remain pending. No native playback,
+Eight corrected production guest cases pass at `b49f4e8`; root reconciled2633
+sealed files/all512 Git blobs/raw C results/executed binaries and normal cleanup.
+The paced actual CLI matches512 reports at255.99 reports/s. Exact-source CI
+remains pending. No native playback,
 compositor, physical or vendor equivalence is proved.
 
 Separate [Linux foreground discovery](research/linux-foreground.md) identifies
