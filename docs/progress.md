@@ -12,7 +12,7 @@ The isolated capture component preserves raw Linux frames through a guarded
 child. Global recording, resident output and physical controls remain unfinished;
 `--demo` retains labelled samples.
 
-Private schema4 refuses schemas2/3 unchanged. Close the GUI and stop the old
+Private schema 4 refuses schemas2/3 unchanged. Close the GUI and stop the old
 service before upgrading; keep the old workspace and choose a separate private
 state directory to start fresh. There is no migration or compatibility guarantee
 before1.0. [Upgrade instructions](releases/v0.1.0-alpha.9.md#breaking-private-workspace-format)
@@ -25,7 +25,7 @@ standard-library copyright, package hooks and access policy passed inspection.
 
 Versioned checks passed 561 ordinary tests, strict Clippy and four explicit native
 GUI checks. Disposable Fedora alpha.8 → alpha.9 acceptance verified the exact
-schema2 refusal, preserved old bytes, fresh schema4 creation/reopen and both
+schema2 refusal, preserved old bytes, fresh schema 4 creation/reopen and both
 files after removal through the tested checkpoint helper. Its raw schema/hash
 results are retained; the original old receipt was not separately exported from
 the container. Candidate and public desktop/AppImage builds passed private normal
@@ -35,12 +35,18 @@ published. [Release evidence](releases.md#published-macro-data-and-capture-found
 
 ## Recent implementation and remaining work
 
-Current source is adding [resident key recording](research/resident-key-recording.md)
+Current unreleased source adds [resident key recording](research/resident-key-recording.md)
 through explicit source tickets/consent, the actual guarded child and a new CLI.
-Initial623 ordinary tests and four native GUI checks pass; production guest
-comparison, fresh review and final source checks remain pending. GUI recording
-continues to use focused-window input. No vendor behavior or workspace format is
-changed by this Linux integration policy.
+After one review/correction pass, 629 ordinary tests (0 failed/1 ignored), strict
+Clippy/fmt/build and four native GUI checks pass. Seven production guest cases
+passed; root independently matched both completed drafts to C timing/Stop-prefix
+and held-key policy, verified all 780 evidence files and495 frozen source files,
+and reconciled cleanup. Exact Rust commit `2d7220c` passed
+[all 19 CI steps](https://github.com/jonasthim/razinux/actions/runs/48472096771),
+including packages, extracted binaries and isolated installer checks. This is not
+a new public release. GUI recording remains focused-window based; input-event
+access installation and system playback remain unfinished. No vendor behavior
+or workspace format changes in this Linux integration milestone.
 
 Current unreleased [recorder admission](research/recorder-admission.md) adds
 timed key observations, explicit Rust partial-buffer state and a resident-side
@@ -101,12 +107,12 @@ including isolated Fedora and Ubuntu package/installer acceptance.
 
 Alpha.9 preserves [integer microsecond macro intent](research/macro-timing.md),
 including exact decimal millisecond editing and bounded playback clock horizons.
-Private schema4 refuses schemas2/3 unchanged; no released alpha.8 asset changes.
+Private schema 4 refuses schemas2/3 unchanged; no released alpha.8 asset changes.
 This retains measured interval precision, without claiming native playback timing.
 The timing milestone passes 542 ordinary workspace tests (one native test is
 separately enabled), four explicit native CLI/storage checks, strict Clippy and
 the locked build. Actual private desktop/service execution preserved prior
-schema2/3 databases unchanged and retained a fresh schema4 database across
+schema2/3 databases unchanged and retained a fresh schema 4 database across
 SIGTERM/wait, resident stop and relaunch. This is not a versioned RPM upgrade.
 One reviewed clock-error fix ensures pending owned releases can retry even
 while the scheduling clock remains behind its last accepted value.
@@ -289,3 +295,9 @@ test synchronisation only; target-desktop file chooser acceptance remains open.
 - Implement and verify the remaining Synapse device families and feature
   areas, including Chroma, audio and microphone processing, integrations,
   onboard storage, pairing and firmware. [Full parity scope](parity.md)
+
+A bounded Razer REA follow-up recovered a candidate assignment/factory path
+through constructor 0x134e44. Its association to the earlier cleanup receiver and
+virtual target remain unproved. Root checked all27 evidence files and original
+PE ranges/branches. No new vendor behavior or runtime/hardware/DSP claim follows.
+[Static scope](research/native-input-enable-disable.md#bounded-constructorassignment-follow-up)

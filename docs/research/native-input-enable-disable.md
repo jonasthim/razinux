@@ -1,7 +1,7 @@
 # Native input enable/disable scheduling
 
 A bounded REA6.7.0/Ghidra12.1.4 pass traced eight additional functions in
-mapping_engine.dll1.3.17.2, SHA-256
+mapping_engine.dll 1.3.17.2, SHA-256
 `c64e539437b50da2b1f2e4155d8cbb0fb1c3e1ebaad894caf509bad97e9857f9`.
 These are static recovered facts; no enable/disable export was invoked.
 
@@ -106,7 +106,7 @@ is unresolved. These callback bodies do not make the separate receiver+0x38
 virtual+0x10 cleanup operation a no-op or establish completed releases.
 
 Private `native-decompilation/session-1796874072569` retains five canonical
-records and three new function dossiers. Root independently checked all19
+records and three new function dossiers. Root independently checked all 19
 manifest files, inclusive PE ranges and exact branch displacements. The large
 third dossier was recovered through retained evidence after a transport limit,
 without repeating analysis. Callback-body evidence:
@@ -121,3 +121,36 @@ or add a runtime/hardware/DSP acceptance claim.
 
 See the [actual activation attempt](native-macro-playback-runtime.md) and
 [remaining compatibility work](../parity.md).
+
+
+### Bounded constructor/assignment follow-up
+
+A separate offline REA pass on the same mapping_engine.dll 1.3.17.2
+(`c64e539437b50da2b1f2e4155d8cbb0fb1c3e1ebaad894caf509bad97e9857f9`)
+found exact assignment bytes at RVA0x12f444: it calls factory0x134e10,
+installs the returned pointer at its own receiver+0x38 and conditionally deletes
+the displaced object. The factory allocates0xd0, invokes constructor0x134e44
+and returns that pointer. This resolves the next concrete constructor boundary.
+
+A constructor candidate0x12f2c2 binds table0x2f36f8 and zeros+0x38. Its full
+object-flow association, and that of the assignment helper, with the earlier
+cleanup receiver remain unproved. Shared offsets/nearby code are insufficient
+class identity. Constructor0x134e44's table and the virtual+0x10 target remain
+unanalysed. No native cancellation-completion or delivered-release claim follows.
+
+Full evidence IDs: assignment bytes
+`ev_e42e60e15c2a0afa8a8728c9ae56f4ca804ce03c8f05a1ef9cdc5ac6559850f9`;
+constructor candidate
+`ev_66dda79b7072c77f551f06480834d7fc591c9b5e6d4764183f5e91f9c6caab7e`;
+factory
+`ev_68ea5e42a93b675d7a8050f24be83b29aec704a594aac18b291af49473cb6a38`.
+The second of three new dossiers,0x12f9b2, proved a mapping predicate rather
+than an assignment; its provisional filename does not establish that role.
+
+Private session1796876269965 retains five complete canonical records,27 hashed
+files, inclusive PE ranges, exact call/field bytes and provider closure. Root
+independently checked every manifest file, nine source ranges, ten branch/field
+checks and the candidate table's RIP-relative address. No installed identity was
+refreshed in this static pass. Subsequent read-only [UI discovery](implementation-evidence.md#fresh-read-only-macro-ui-discovery) rechecked the App Engine, ASAR and mapping-module file hashes unchanged. No
+vendor execution, VM/driver/device/configuration operation or new Rust vendor
+behavior occurred; hardware/DSP equivalence remains unverified.

@@ -33,7 +33,7 @@ modify the workspace or assign/play the result. GUI consent/source selection,
 editing the resident draft and explicit durable Save remain the next integration
 work. Do not treat this JSON as an implemented workspace import format.
 
-The first path preserves Linux codes1..255 in `LinuxEvdev` identities, with
+The first path preserves Linux codes 1..255 in `LinuxEvdev` identities, with
 integer microsecond offsets. It excludes F12 controls, ignores repeat and
 unowned releases under the existing Recorder policy, and balances held keys at
 Stop. MSC_SCAN is auxiliary metadata. Mouse button codes, relative/absolute
@@ -47,9 +47,9 @@ does not make the application root. Installer-managed input access remains open.
 
 ## Ownership and bounds
 
-Private session protocol6 refuses older protocol versions; workspace schema4 is
+Private session protocol 6 refuses older protocol versions; workspace schema 4 is
 unchanged. No pre1.0 adapter is provided. A source ticket is issued from a frozen
-catalogue and is valid only on that socket, for15s. Public Start supplies a
+catalogue and is valid only on that socket, for 15 s. Public Start supplies a
 ticket/consent, never an executable or arbitrary path. The resident fixes its own
 CLI and opens the retained observed selection through the existing guarded child.
 
@@ -64,9 +64,9 @@ excludes F12 and later samples, and releases owned keys in the draft.
 Completed status fixes the exact step count; a changed page total is rejected.
 Once the full local draft is validated, EOF during redundant cleanup cannot lose
 it: the CLI drops the completed connection and prints the draft.
-Completed steps transfer in64-step pages and expire after15s without a recording
-request. The existing2s peer idle/frame timeout retires abandoned connection-owned
-state. The original1s arming deadline also bounds idle reads/writes and unrelated
+Completed steps transfer in 64-step pages and expire after 15 s without a recording
+request. The existing 2 s peer idle/frame timeout retires abandoned connection-owned
+state. The original 1 s arming deadline also bounds idle reads/writes and unrelated
 requests while Waiting. Driver returns are checked against the original resident
 deadline before accepting admission or completion. Disconnect and service shutdown drop the owned capture; the worker pool
 retains process capacity until collection. No automatic replay occurs after an
@@ -84,13 +84,64 @@ it is not claimed as Synapse semantics.
 Real private-socket tests with inert authored providers cover consent/ticket
 ownership, service exclusion, disconnect/shutdown cleanup, stop prefixes/held-key
 balancing, paged results, malformed/lost/unsupported input and duration/step limits.
-An initial broad run passed623 ordinary tests (0 failed/1 ignored), strict
-Clippy/fmt/build and four native GUI checks. Additional completed-result validation
-passed its focused test afterward. Production guest comparison, fresh review and
-final exact-source checks remain pending. These software tests do not establish
-physical device behavior, vendor playback/cancellation or DSP equivalence.
+After one review/correction pass, 629 ordinary tests (0 failed/1 ignored),
+strict Clippy/fmt/build and four native GUI checks pass. Exact Rust commit
+`2d7220c` passed [all 19 CI steps](https://github.com/jonasthim/razinux/actions/runs/48472096771),
+including package assembly, extracted binaries and isolated Fedora/Ubuntu installer
+checks. This source candidate is separate from the published alpha.9.
 
-One fresh review identified four Important issues and one Minor wire-conformance
-issue. One correction pass has targeted RED→GREEN regressions for arming expiry,
-completed-draft recovery, immutable counts, late completion and positional bodies.
-Final full-source/production acceptance remains pending; no second review loop.
+## Production guest acceptance
+
+Seven cases exercised the actual UID1000 service, fixed CLI/guarded child and
+normal public Client in an owned Linux 6.18.67/uinput 5 guest. The catalogue worked
+while an independent event open returned EACCES; missing and false consent
+failed. The real `record-keys` command completed four steps. A pre-held source
+waited, drained its release, admitted and completed four more.
+
+For both successes, independent packed C events determine the three retained
+key edges and F12 Stop boundary. The two sets of four draft steps match those
+edges/times plus one held-key release synthesized at Stop. Later samples in
+the same stop frame are excluded even when their timestamp equals Stop. These
+are draft releases under project policy, not physical or injected releases.
+Root independently reconstructed both outputs from 38 raw C rows, including
+pre-start/cleanup rows, rather than treating every raw row as a recorded step.
+
+Removal and an authored unsupported ABS_MT_POSITION_X event, each after a
+confirmed two-step draft, returned discard errors without Completed. The helpers
+did not request completed pages afterward. Overflow-loss was not injected in
+this run. Killing the actual recording CLI retired its capture worker while
+the resident remained healthy; fresh explicit sessions recovered.
+
+An owner issued 24 normal Pings without any RecordPoll. Its opened worker
+disappeared 998,361 µs after the C start-return receipt, before owner disconnect;
+the old poll then failed BrokenPipe and a fresh session recovered. This is a
+bounded observed expiry near 1 s, not a hard-real-time scheduling guarantee.
+The controller enclosed Start with independent monotonic readings.
+
+All 19 direct children were reaped; all 26 sampled production PIDs and nine
+capture-worker PIDs disappeared. The service stopped normally. Supervisor and
+QEMU exited0 and were reaped; no adopted children remained. One early process
+sample caught PID73 before exec with inherited service argv. The later exact
+worker-argv/source-FD predicate and observed PPID identify it as the worker;
+it was not a second resident service.
+
+Private `linux-resident-key-recording-harnessfix-1796877396004` retains 780
+sealed files. Root checked every manifest file, all 495 frozen source files against
+Git2d7220c, all 276 live Rust/Cargo files, raw serial/packed events, completed JSON
+and the embedded initramfs binaries. CLI SHA-256:
+`41e5a0ef5ea0339ae3a942660a462364744c7927b0c8f28f6f94196b213cbd6b`.
+Raw serial SHA-256:
+`e1f85465f8f0de4021e2d21c08876980128aa212ab3adf8f90dd09f25030d608`.
+The first private helper build lacked its local core dependency; that pre-guest
+failure remains separately sealed. The corrected helper added that measurement
+dependency only. A postprocessing assertion initially mistook the pre-exec
+sample for final argv; the failure and corrected classification remain retained.
+No product change or additional guest run followed either harness correction.
+
+The guest had no network, disk, shared filesystem or host-device passthrough.
+Infrastructure granted access only to authored guest nodes; apps stayed ordinary
+users. No host input/USB stream, host permission/package change or physical
+setting write was used. Target-desktop permission/installer integration, GUI
+recording, native vendor playback/cancellation and hardware/DSP equivalence remain
+open. One fresh review found four Important and one Minor issue; all have
+RED→GREEN regressions in one correction pass, without a second review loop.

@@ -4,8 +4,8 @@
 
 - Add connection-owned global key recording through the resident service and CLI,
   with explicit source consent, reserved F12 Stop and paged unsaved results.
-  Unsupported input/loss invalidates the draft. Production acceptance is pending;
-  GUI integration, input-access installation and system playback remain open.
+  Unsupported input/loss invalidates the draft. Seven production guest cases and
+  exact-source CI passed. GUI integration, input-access installation and system playback remain open.
 
 - Add conditional recorder input admission with Rust partial-buffer state and timed
   key observations. Pre-start frames drain before admission; backdated input and
@@ -21,7 +21,7 @@
 
 - Save distinct Linux, focused physical/logical and modifier key identities,
   with integer microsecond offsets/delays and exact decimal millisecond editing.
-- Use private workspace schema4. Older schemas2/3 are refused unchanged; choose
+- Use private workspace schema 4. Older schemas2/3 are refused unchanged; choose
   a separate state directory to start fresh. No pre-1.0 migrations are provided.
 - Add the isolated Linux capture worker/client and independent guest frame/time
   comparisons. Global recording, resident playback and physical settings remain

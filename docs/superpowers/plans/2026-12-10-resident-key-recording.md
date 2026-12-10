@@ -35,6 +35,8 @@
 - [x] Write RED real-socket provider tests for the above review focus, source consent, states and paging; run and observe missing API.
 - [x] Implement core protocol6 and bounded per-peer state/client, keeping source/provider calls outside global locks; run focused tests green.
 - [x] Add actual fixed-worker adapter and consent-gated CLI; RED adapter tests against measured Linux sample shapes, then green. Explicit error for unmapped input, no vendor conversion.
-- [ ] Exercise production service/CLI/worker with independent C in an owned kernel guest, retain hashes/raw data/cleanup and independently reconcile results.
-- [ ] Run fmt/strict locked Clippy/full workspace tests/build/four native GUI checks; one fresh review and one bounded correction pass.
-- [ ] Update documentation, commit/integrate exact code, follow CI terminal checks, archive only this plan workspace and continue GUI integration/full1.0.
+- [x] Exercise production service/CLI/worker with independent C in an owned kernel guest, retain hashes/raw data/cleanup and independently reconcile results.
+- [x] Run fmt/strict locked Clippy/full workspace tests/build/four native GUI checks; one fresh review and one bounded correction pass.
+- [x] Update documentation, commit/integrate exact code, follow CI terminal checks, archive only this plan workspace and continue GUI integration/full1.0.
+
+Accepted code2d7220ce0eed3a402c37f7646b93f5e15d50195f:629ordinary0fail1ignored/4nativeGUI/fmtstrictlockedClippybuild; seven actual production guest cases/all780 files/all495 frozen sources independently reconciled; exactCI48472096771/job148898600458 all19SUCCESS. One fresh review/one fixpass resolved4Important+1Minor. FullTask12/originalBASE552.../1.0 remainopen, alpha9unchanged.

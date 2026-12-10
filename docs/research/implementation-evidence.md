@@ -50,9 +50,9 @@ raw observations and independent hash comparisons.
 | [HID diagnostic session](../../crates/razinux-platform/src/hid.rs) and [exchange](../../crates/razinux-platform/src/transport25.rs) | HID.node above: send/get registration RVA 0xcc90, handlers 0x7f40/0x7340, queue 0x50e0→0x4800; full canonical IDs in [native transport findings](native-control-boundaries.md) | Actual Linux report prefix/length/transaction matching and selected getter values | Windows transport completion is not a Linux byte-count rule or setting acknowledgement. Parent deadlines, no OUT replay and extra frame validation are deliberate Rust policy |
 | [Normal stage codec](../../crates/razinux-protocol/src/naga_pro/stages.rs) and [raw read state](../../crates/razinux-protocol/src/naga_pro/read_state.rs) | Same pinned middleware; `getDPIStages`/`setDPIStages`, decoders and exact source ranges in [protocol provenance](protocol-25.md) | Five class1 rows, raw IDs 1..5 and zero padding; independent profile-list observation reports5 but returns only ID1 | Setting-driven ID renumbering, missing IDs, sideplate capabilities and stable receiver/child identity are not inferred. Write constructors remain disconnected from physical Apply |
 | Windows control/input driver research | RzCommon/RzDev hashes above; KMDF 1.15 entry/queue/query-interface paths and callback functions indexed in [driver evidence](native-driver-boundaries.md) | Installed file identity, INF bindings and stopped service state | No live cross-driver call or delivered input. Windows UnitId markers are not Linux event codes or USB fields. No Linux driver-equivalence claim |
-| Native storage research versus [Rust persistence](../../crates/razinux-service/src/workspace_repository.rs) | mapping DLL above; export RVA 0x20920→0x2fa0→0xd4b80, [storage boundary](native-control-boundaries.md) | [Owned SDK storage callbacks and separate-process observation](native-storage-runtime.md); separately, actual Rust schema refusal/restart in [key identity evidence](macro-key-identity.md) | Native in-memory storage callbacks do not prove vendor disk persistence or hardware application. SQLite CAS/schema4 is project policy, not a Synapse import format |
+| Native storage research versus [Rust persistence](../../crates/razinux-service/src/workspace_repository.rs) | mapping DLL above; export RVA 0x20920→0x2fa0→0xd4b80, [storage boundary](native-control-boundaries.md) | [Owned SDK storage callbacks and separate-process observation](native-storage-runtime.md); separately, actual Rust schema refusal/restart in [key identity evidence](macro-key-identity.md) | Native in-memory storage callbacks do not prove vendor disk persistence or hardware application. SQLite CAS/schema 4 is project policy, not a Synapse import format |
 | [Saved macro identity](../../crates/razinux-core/src/workspace/macro_key.rs) and [focused recording](../../crates/razinux-gui/src/macro_editor.rs) | mapping DLL and pinned frontend hashes in [macro contracts](macro-execution-boundaries.md); raw/editor flag conversion and supporting functions in [recorder evidence](native-recorder-runtime.md) | Six native A/main Enter/keypad Enter edges distinguish scan/extended flags. Linux Enter 28/keypad 96 have separate guest observations. Rust namespace/persistence tests preserve those domains | Toolkit labels can omit native distinctions. No Windows VK/scan/flag/HID→Linux conversion is guessed. Other layouts, repeated/overlapping input and global capture integration remain open |
-| [Saved macro timing](macro-timing.md) | Same mapping DLL; recorder serialization `ev_29249acca44ccd604e2a891cdb24f0deacd01302d854cc353cb3fb0bfdd46a51` and item clock `ev_296078e7d07e8956da4b45e835dbd21bc5242251bccb0ef0712ee99b55051296` | Native six-key callback gaps include 10166us; independent Linux capture preserves monotonic microseconds | Integer Rust timing/schema4 is project policy. Native scheduler precision and global/resident integration remain unverified |
+| [Saved macro timing](macro-timing.md) | Same mapping DLL; recorder serialization `ev_29249acca44ccd604e2a891cdb24f0deacd01302d854cc353cb3fb0bfdd46a51` and item clock `ev_296078e7d07e8956da4b45e835dbd21bc5242251bccb0ef0712ee99b55051296` | Native six-key callback gaps include 10166us; independent Linux capture preserves monotonic microseconds | Integer Rust timing/schema 4 is project policy. Native scheduler precision and global/resident integration remain unverified |
 | [Native mouse recording](native-mouse-recorder.md) | Same mapping DLL; mouse hook RVA 0xda8c0 `ev_5ed6d46f5a4d0fb2442bfb713cec8e621a938ee7ec7e6c73d630dbf48d2a1bd9`, count helper 0x1b59c0 `ev_46311ba3ba6a44801ee76590b182ed100682fb929d5666cf2ad535fa5053bbf0` | 18 injected events/16 callbacks, signed wheel DWORDs, absolute screen coordinates and a motion batch; independent hook/window comparison. Full tag mismatched; lower 32 bits matched | Tag truncation cause, physical/high-resolution sources, compiled output, trailing motion and Linux units remain unresolved; no new Rust behavior |
 | [Retained mouse frontend trace](macro-frontend-mouse.md) | Separately acquired Macro main.027c37dd.js SHA-256 `83b888b88ebafaf1b557339083bf9ca30cdf58d7a57d96bf971fc7e8cfdc6d47`; REA projection `ev_aafd30f76ce6e891b2f0573a3a1b7d53164ec3f905d4fb08c9c61fdadf28b66f`, exact branch ranges in trace | The native 18-event observation is an input to static comparison; current executable/ASAR identity was rechecked without UI calls | Loaded frontend identity, actual editor/compiler outputs and coordinate semantics remain unverified. Derived projections are not runtime observations |
 | Native execution research versus [Rust demo player](../../crates/razinux-core/src/macro_runtime.rs) | mapping DLL above; manager enable/disable, input notification, dispatcher and wait/cleanup functions in [execution findings](native-input-enable-disable.md) | Actual UI-generated macro/shortcut projections and an [input-only activation attempt](native-macro-playback-runtime.md); no successful macro output observed in that attempt | Trigger admission, delivered output, repeat/queue/phased semantics, interruption and release ordering remain unverified. Rust scheduling/cleanup tests establish project behavior, not native conformance |
@@ -101,11 +101,36 @@ processing paths and reference-signal/output comparisons, justified tolerances,
 repeatability and latency on the actual Linux/hardware path. No Razer DSP
 algorithm-equivalence result is currently established.
 
-## Resident key recording (unreleased, acceptance pending)
+## Resident key recording (unreleased)
 
 The [service/CLI key path](resident-key-recording.md) uses the measured Linux
 source/admission components and existing Recorder, without adding vendor behavior.
 Connection-scoped tickets/consent, F12 Stop, key-only scope and invalidation are
-project policy. Initial623 ordinary tests/4nativeGUI checks and focused result
-validation pass; production guest comparison, fresh review and final checks remain
-pending. This supplies no hardware, Razer playback or DSP-equivalence evidence.
+project policy. After one review/correction pass, 629 ordinary tests/4nativeGUI checks and all 19
+exact-source CI steps pass for 2d7220c. Seven production guest cases passed; root
+reconstructed both drafts from independent C events plus the declared balancing
+policy and checked 780 files/495 source files/276 live Rust-Cargo files and cleanup.
+This supplies no physical hardware, Razer playback or DSP-equivalence evidence.
+
+
+## Fresh read-only Macro UI discovery
+
+A separate December10 file/UI observation rechecked App Engine 4.0.896.29,
+the ASAR and mapping_engine.dll 1.3.17.2 at the running reference's module path;
+all three digests match the pinned table above. This hashes files, not loaded
+memory or currently loaded frontend JavaScript. The guest clock was not
+independently validated against host time, so its reported UTC is not a timing
+comparison.
+
+The existing Synapse window already displayed Macro. Its complete 78-node
+ControlView tree includes RECORD, SAVE, New Macro and MY MACROS. RECORD's
+parent advertises InvokePattern. SAVE's parent has a disabled CSS class despite
+UIA reporting enabled. These are accessibility observations, not proof of action
+handlers. No recording, invocation, navigation, input or configuration change
+occurred. Start/Stop and control-input exclusion remain unmeasured.
+
+Private `ui-reference-discovery/session-1796877039751790391` retains 18 hashed
+files, sources, raw results, ownership checks and supervisor/cleanup receipts.
+Root reconciled all 18 files and 78 nodes, including the observed same-executable
+app child used by UIA. The 2240 ms worker completed/reaped; worker/supervisor were
+observed absent afterward. No playback, hardware or DSP equivalence follows.

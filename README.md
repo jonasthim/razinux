@@ -14,7 +14,7 @@ inventory mode.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
-| [Published alpha.9](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.9) | Native inventory, durable workspace and exact microsecond macro intent with distinct key namespaces; portable, DEB, Arch, RPM, AppImage and a pinned binary AUR recipe. Private schema4 requires fresh state when upgrading from alpha.8. Physical controls remain unfinished. | Expanded Naga Pro read-only diagnostics, measured on USB `1532:0090` firmware 2.1; incomplete profile lists stay explicit. |
+| [Published alpha.9](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.9) | Native inventory, durable workspace and exact microsecond macro intent with distinct key namespaces; portable, DEB, Arch, RPM, AppImage and a pinned binary AUR recipe. Private schema 4 requires fresh state when upgrading from alpha.8. Physical controls remain unfinished. | Expanded Naga Pro read-only diagnostics, measured on USB `1532:0090` firmware 2.1; incomplete profile lists stay explicit. |
 | [Earlier alpha.8](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.8) | Installer and diagnostic preview with private schema2. | The same expanded read-only diagnostic; no physical setting writes. |
 
 Older milestones are recorded in the [release history](docs/releases.md).
@@ -121,18 +121,21 @@ development.
 
 Current source after alpha.9 adds a metadata-only
 [`input-sources` diagnostic](docs/research/linux-input-sources.md) and requires
-an observed node stamp when opening a capture. It does not enable GUI source
-selection or global recording; published alpha.9 downloads are unchanged.
+an observed node stamp when opening a capture. The catalogue alone establishes neither access nor stable physical identity;
+published alpha.9 downloads are unchanged.
 
 The next unreleased [recorder admission boundary](docs/research/recorder-admission.md)
 checks partial buffers, timed key observations and pre-start input races. Its
-corrected production guest checks pass; service/GUI recording remains unfinished.
+corrected production guest checks pass; it supplies the start boundary used by
+the new resident CLI. GUI global recording remains unfinished.
 
-Unreleased source also adds a consent-gated [resident key recorder](docs/research/resident-key-recording.md) and CLI. F12 stops; unsupported input invalidates the draft. Production acceptance is pending. GUI source selection, durable recording edits, installer-managed event access and resident playback remain unfinished.
+Unreleased source also adds a consent-gated [resident key recorder](docs/research/resident-key-recording.md) and CLI. F12 stops; unsupported input invalidates the draft. Seven production guest cases and all 19 exact-source CI steps passed, with 629
+ordinary tests and four native GUI checks. GUI source selection, durable recording
+edits, installer-managed event access and resident playback remain unfinished.
 
 Saved macros in alpha.9 retain [explicit key identities](docs/research/macro-key-identity.md).
 Macro offsets and waits now retain [integer microseconds](docs/research/macro-timing.md),
-with exact decimal millisecond editing. Its private workspace format is schema4;
+with exact decimal millisecond editing. Its private workspace format is schema 4;
 previous schema2/3 files are preserved with an unsupported-format message.
 Pre-1.0 migrations are not provided.
 
