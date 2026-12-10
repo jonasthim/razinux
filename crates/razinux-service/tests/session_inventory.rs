@@ -38,6 +38,9 @@ struct Running {
 }
 impl Running {
     fn new(monitor: Option<Monitor>) -> Self {
+        Self::configured(monitor, |server| server)
+    }
+    fn configured(monitor: Option<Monitor>, configure: impl FnOnce(Server) -> Server) -> Self {
         let root = std::env::temp_dir().join(format!(
             "rz-inventory-rpc-{}",
             razinux_core::ProfileId::new_v4()
@@ -49,6 +52,7 @@ impl Running {
         } else {
             server
         };
+        let server = configure(server);
         let stop = server.shutdown_handle();
         let thread = Some(thread::spawn(move || server.run()));
         Self { root, stop, thread }
@@ -290,20 +294,20 @@ fn grouped_connections_and_maximal_parent_metadata_survive_actual_session_pages(
 
 #[test]
 fn previous_session_wire_is_refused_without_an_inventory_adapter() {
-    assert_eq!(VERSION, 9);
+    assert_eq!(VERSION, 10);
     let r = Running::new(None);
     let mut stream = r.raw();
     write_message(
         &mut stream,
         &Request {
-            version: 8,
+            version: 9,
             request_id: 1,
             body: RequestBody::InventoryBeginRead {},
         },
     )
     .unwrap();
     let response: Response = read_message(&mut stream).unwrap().unwrap();
-    assert_eq!(response.version, 9);
+    assert_eq!(response.version, VERSION);
     assert!(matches!(
         response.body,
         ResponseBody::Error {
@@ -311,4 +315,170 @@ fn previous_session_wire_is_refused_without_an_inventory_adapter() {
             ..
         }
     ));
+}
+
+/// Synthetic snapshot follows the wired Naga observation on interface zero.
+/// The provider never opens the path or sends hardware reports.
+fn wired_control() -> HidEndpoint {
+    use razinux_core::inventory::{HidAssociation, UsbConnectionId, UsbGeneration, UsbParent};
+    HidEndpoint {
+        path: b"/dev/hidraw10".to_vec(),
+        vendor_id: 0x1532,
+        product_id: 0x008f,
+        interface: 0,
+        transport: HidTransport::Usb,
+        product: Some("Razer Naga Pro".into()),
+        association: HidAssociation::Usb {
+            handle: UsbConnectionId::new_v4(),
+            parent: UsbParent {
+                generation: UsbGeneration {
+                    sysfs_path: b"/sys/devices/test/usb6/6-2".to_vec(),
+                    device: 27,
+                    inode: 123,
+                    changed: 123,
+                    changed_ns: 456,
+                },
+                vendor_id: 0x1532,
+                product_id: 0x008f,
+                product: Some("Razer Naga Pro".into()),
+            },
+        },
+    }
+}
+
+fn dpi_fixture() -> razinux_core::ipc::DpiObservation {
+    use razinux_core::ipc::{DpiObservation, DpiStage, DpiStageBank};
+    DpiObservation {
+        firmware: [2, 1],
+        mode: [0, 0],
+        bank: DpiStageBank {
+            class_id: 1,
+            active_stage: 3,
+            stages: [400, 800, 1600, 3200, 6400]
+                .into_iter()
+                .enumerate()
+                .map(|(i, v)| DpiStage {
+                    id: (i + 1) as u8,
+                    x: v,
+                    y: v,
+                    z: 0,
+                })
+                .collect(),
+            padding_bytes: 42,
+        },
+    }
+}
+
+#[test]
+fn dpi_reads_are_explicit_peer_owned_and_revalidate_the_connection_before_delivery() {
+    let present = Arc::new(AtomicBool::new(true));
+    let device_connected = present.clone();
+    let endpoint = wired_control();
+    let monitor = Monitor::start(
+        move |_| {
+            Ok(if device_connected.load(Ordering::Acquire) {
+                vec![endpoint.clone()]
+            } else {
+                Vec::new()
+            })
+        },
+        Duration::from_secs(60),
+    )
+    .unwrap();
+    let release = Arc::new(AtomicBool::new(false));
+    let gate = release.clone();
+    let (observed, targets) = std::sync::mpsc::channel();
+    let r = Running::configured(Some(monitor), |server| {
+        server.with_dpi_reader(move |target, cancel| {
+            observed.send(target.handle).unwrap();
+            let until = Instant::now() + Duration::from_secs(3);
+            while !gate.load(Ordering::Acquire)
+                && !cancel.load(Ordering::Acquire)
+                && Instant::now() < until
+            {
+                thread::sleep(Duration::from_millis(2));
+            }
+            Ok(dpi_fixture())
+        })
+    });
+    ready(&r);
+    let mut client = r.client();
+    let group = client
+        .load_inventory()
+        .unwrap()
+        .usb_connections()
+        .unwrap()
+        .remove(0);
+    assert!(group.supports_naga_dpi_read());
+    assert!(
+        targets.try_recv().is_err(),
+        "inventory triggered a device read"
+    );
+    let handle = group.handle;
+    let job = client.start_dpi_read(handle).unwrap();
+    assert_eq!(
+        targets.recv_timeout(Duration::from_secs(2)).unwrap(),
+        handle
+    );
+    assert!(r.client().poll_dpi_read(handle, job).is_err());
+    assert_eq!(client.poll_dpi_read(handle, job).unwrap(), None);
+    assert!(client.ping().is_ok());
+    release.store(true, Ordering::Release);
+    let until = Instant::now() + Duration::from_secs(2);
+    loop {
+        if let Some(data) = client.poll_dpi_read(handle, job).unwrap() {
+            assert_eq!(data, dpi_fixture());
+            break;
+        }
+        assert!(Instant::now() < until);
+        thread::sleep(Duration::from_millis(2));
+    }
+
+    release.store(false, Ordering::Release);
+    let job = client.start_dpi_read(handle).unwrap();
+    assert_eq!(
+        targets.recv_timeout(Duration::from_secs(2)).unwrap(),
+        handle
+    );
+    present.store(false, Ordering::Release);
+    r.client().refresh_inventory().unwrap();
+    let until = Instant::now() + Duration::from_secs(2);
+    while !r.client().load_inventory().unwrap().endpoints.is_empty() {
+        assert!(Instant::now() < until);
+        thread::sleep(Duration::from_millis(5));
+    }
+    release.store(true, Ordering::Release);
+    loop {
+        match client.poll_dpi_read(handle, job) {
+            Ok(None) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::Unsupported => break,
+            other => panic!("stale DPI result: {other:?}"),
+        }
+        assert!(Instant::now() < until);
+        thread::sleep(Duration::from_millis(2));
+    }
+    assert!(r.client().start_dpi_read(handle).is_err());
+    assert!(targets.try_recv().is_err());
+}
+
+#[test]
+fn disconnecting_the_dpi_client_retires_its_provider() {
+    let monitor = Monitor::start(|_| Ok(vec![wired_control()]), Duration::from_secs(60)).unwrap();
+    let (done, cancelled) = std::sync::mpsc::channel();
+    let r = Running::configured(Some(monitor), |server| {
+        server.with_dpi_reader(move |_, cancel| {
+            let until = Instant::now() + Duration::from_secs(3);
+            while !cancel.load(Ordering::Acquire) && Instant::now() < until {
+                thread::sleep(Duration::from_millis(2));
+            }
+            done.send(cancel.load(Ordering::Acquire)).unwrap();
+            Err("fixture stopped".into())
+        })
+    });
+    ready(&r);
+    let mut c = r.client();
+    let handle = c.load_inventory().unwrap().usb_connections().unwrap()[0].handle;
+    c.start_dpi_read(handle).unwrap();
+    drop(c);
+    assert!(cancelled.recv_timeout(Duration::from_secs(2)).unwrap());
 }

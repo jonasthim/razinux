@@ -5,10 +5,12 @@ Razinux targets full Synapse 4 compatibility. **Physical device controls are
 still in development.** See the [compatibility ledger](docs/parity.md) for
 coverage and remaining work.
 
-![Razinux Gear screen grouping synthetic Naga Pro and Viper Mini USB interfaces](docs/images/development/observed-usb-groups.png)
+![Razinux Gear showing the wired Naga Pro's five observed sensitivity stages](docs/images/development/wired-naga-sensitivity.png)
 
-Unreleased Rust desktop showing two USB cards with synthetic inventory data.
-This is a presentation example, not a physical-control acceptance result.
+In the development build, **Gear → Read sensitivity stages** reads the selected
+Naga Pro. The wired mouse shown here returned five rows from 400 to 6400 DPI
+on firmware 2.1. Published alpha.12 exposes these readings in the CLI.
+[Hardware observations](docs/research/naga-read-state.md)
 
 ## What you can use today
 
@@ -29,15 +31,11 @@ presence. Stable physical and receiver-child identities, capability detection,
 and hardware controls remain open. The Rust application has yet to write a
 physical device setting. [Development progress](docs/progress.md)
 
-The current desktop observation contains two USB devices: a Viper Mini `008a`
-with three HID interfaces and a Naga Pro `0090` with five. Published alpha.12
-lists raw interfaces. Unreleased source groups them into two observed USB cards
-with expandable interface details; 790 tests and exact-source CI pass. Grouping
-does not establish stable physical identity or enable controls. The next
-functional priority is Naga DPI editing, Apply and verified readback. Reference
-research and capture preparation continue; neither mouse has mapped controls.
-The [Viper Mini DPI path](docs/research/viper-mini-dpi.md) has been recovered from
-its own vendor assets, with runtime and hardware validation still required.
+Unreleased Gear groups interfaces by USB connection. Linux reported three
+interfaces for the Viper Mini, five for the Naga Pro receiver and four for the
+cabled Naga Pro. DPI editing and Apply still require a measured Synapse write,
+restoration and independent Rust readback. The Viper Mini remains inventory-only.
+[Viper Mini reference evidence](docs/research/viper-mini-dpi.md)
 
 The Naga Pro read-only diagnostic includes measured
 class1 stages, sideplate and onboard profile/identity fields. The profile list

@@ -41,6 +41,15 @@ pub struct UsbConnection {
     pub parent: UsbParent,
     pub endpoints: Vec<HidEndpoint>,
 }
+impl UsbConnection {
+    /// Metadata eligibility for requesting a read. The worker must still bind
+    /// the current interface and validate the firmware and operating mode.
+    pub fn supports_naga_dpi_read(&self) -> bool {
+        self.parent.vendor_id == 0x1532
+            && matches!(self.parent.product_id, 0x008f | 0x0090)
+            && self.endpoints.iter().filter(|e| e.interface == 0).count() == 1
+    }
+}
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum HidTransport {

@@ -44,18 +44,21 @@ rule backups remain preserved. Current active-user access works
 for eight observed Razer HID nodes. This is a local observation, not inactive-seat
 revocation or physical GUI recording acceptance.
 
-Fresh sysfs observations identify two USB parents: Viper Mini `008a` with three
-HID interfaces and Naga Pro `0090` with five. Published alpha.12 lists raw
-interfaces. Unreleased source `0b0c0df` groups them into two observed USB cards
-with expandable interface details and service-owned connection handles. Its
-790 workspace tests, formatting, strict Clippy, build and all 19
-[mandatory CI gates](https://github.com/jonasthim/razinux/actions/runs/48626524040)
-pass. The actual metadata worker matches fresh sysfs observations; this does not
-establish stable identity or configuration authority. Source protocol 9 and
-inventory document 2 replace prior private formats; schema 5 is unchanged.
-The next functional priority is Naga DPI edit → Apply → verified device readback.
-That work currently consists of static REA, read-only facts and capture
-preparation; no operational setter or changed setting is established. The
+The Viper Mini `008a` exposed three HID interfaces. The Naga Pro receiver
+`0090` exposed five. With the Naga connected by cable, Linux identified product
+`008f` and four interfaces. Published alpha.12 lists those interfaces
+individually. Source commit `0b0c0df` groups them by observed USB parent.
+Its 790 workspace tests and all 19 mandatory CI gates passed.
+[Grouping CI](https://github.com/jonasthim/razinux/actions/runs/48626524040)
+
+The Naga returned five sensitivity rows on both connections on firmware 2.1.
+Unreleased Gear adds **Read sensitivity stages** on eligible Naga cards.
+The resident checks the selected USB connection, firmware and mode before
+reading the bank. The next functional priority is DPI editing with Apply and
+independent device readback. The Synapse write and restoration experiment
+remains outstanding. [Naga observations](research/naga-read-state.md)
+
+The
 [Viper Mini normal DPI path](research/viper-mini-dpi.md) has also been recovered
 from its own pinned UI/middleware assets; runtime and physical validation remain
 open. Viper Mini remains unmapped. System playback, other families, Chroma, audio/DSP, pairing,

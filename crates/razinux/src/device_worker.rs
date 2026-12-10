@@ -1,11 +1,13 @@
 //! Fixed private metadata/getter process. No settings/write command is admitted here.
 mod client;
+mod dpi;
 mod host;
 mod inventory_client;
 mod inventory_transfer;
 mod protocol;
 mod server;
 pub(super) use client::Session;
+pub(crate) use dpi::read_naga_dpi;
 pub(crate) use inventory_client::capture as capture_inventory;
 use std::{io, process::ExitCode};
 pub(super) fn run(parent: &std::ffi::OsStr) -> ExitCode {

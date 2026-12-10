@@ -41,7 +41,7 @@ fn hex(bytes: &[u8]) -> io::Result<u32> {
     )
     .map_err(|_| invalid("Invalid kernel HID identity"))
 }
-fn interface(hid: &Path) -> io::Result<i32> {
+pub(super) fn interface(hid: &Path) -> io::Result<i32> {
     for parent in hid.ancestors() {
         match read(&parent.join("bInterfaceNumber"), 32) {
             Ok(bytes) => {
@@ -73,7 +73,11 @@ fn stamp(path: &Path) -> io::Result<(u64, u64, i64, i64)> {
         metadata.ctime_nsec(),
     ))
 }
-fn usb_parent(hid: &Path, vendor: u16, product: u16) -> io::Result<Option<UsbParentObservation>> {
+pub(super) fn usb_parent(
+    hid: &Path,
+    vendor: u16,
+    product: u16,
+) -> io::Result<Option<UsbParentObservation>> {
     for parent in hid.ancestors().skip(1) {
         let event = match read(&parent.join("uevent"), 65536) {
             Ok(event) => event,

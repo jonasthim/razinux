@@ -147,14 +147,7 @@ pub fn status(path: Option<&OsStr>) -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    let runtime = env::var_os("XDG_RUNTIME_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| {
-            PathBuf::from(format!(
-                "/run/user/{}",
-                razinux_platform::hid::current_user_id()
-            ))
-        });
+    let runtime = device_lock_directory();
     let mut session = match crate::device_worker::Session::open(candidate, &runtime) {
         Ok(session) => session,
         Err(error) => {
@@ -177,6 +170,18 @@ pub fn status(path: Option<&OsStr>) -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+/// Keep device locks common to CLI diagnostics and all private session sockets.
+pub(crate) fn device_lock_directory() -> PathBuf {
+    env::var_os("XDG_RUNTIME_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| {
+            PathBuf::from(format!(
+                "/run/user/{}",
+                razinux_platform::hid::current_user_id()
+            ))
+        })
 }
 
 /// The production getter sequence, shared by the CLI and inert pipe fixtures.

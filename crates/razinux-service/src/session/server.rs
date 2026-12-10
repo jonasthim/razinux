@@ -50,6 +50,7 @@ pub struct Server {
     _inventory_monitor: Option<crate::inventory::Monitor>,
     inventory: super::inventory::Access,
     recording: super::recording::Access,
+    dpi_reader: Option<super::dpi::Provider>,
     endpoint: Endpoint,
     stop: Shutdown,
     wake: UnixStream,
@@ -65,6 +66,7 @@ impl Server {
         wake.set_nonblocking(true)?;
         Ok(Self {
             _inventory_monitor: None,
+            dpi_reader: None,
             inventory: super::inventory::Access::new(crate::inventory::Reader::disabled()),
             recording: super::recording::Access::default(),
             endpoint,
@@ -92,6 +94,20 @@ impl Server {
     pub fn with_inventory(mut self, monitor: crate::inventory::Monitor) -> Self {
         self.inventory = super::inventory::Access::new(monitor.reader());
         self._inventory_monitor = Some(monitor);
+        self
+    }
+    /// The provider must honour cancellation and bound its hardware I/O.
+    pub fn with_dpi_reader(
+        mut self,
+        reader: impl Fn(
+            &razinux_core::inventory::UsbConnection,
+            &AtomicBool,
+        ) -> Result<DpiObservation, String>
+        + Send
+        + Sync
+        + 'static,
+    ) -> Self {
+        self.dpi_reader = Some(Arc::new(reader));
         self
     }
     pub fn socket_path(&self) -> PathBuf {
@@ -154,6 +170,7 @@ impl Server {
                 let workspace = self.workspace.clone();
                 let inventory = self.inventory.clone();
                 let recording = self.recording.clone();
+                let dpi_reader = self.dpi_reader.clone();
                 workers.push(
                     thread::Builder::new()
                         .name("razinux-session-peer".into())
@@ -161,6 +178,7 @@ impl Server {
                             let _lease = lease;
                             serve(
                                 stream, stop, instance, started, workspace, inventory, recording,
+                                dpi_reader,
                             );
                         })?,
                 );
@@ -195,7 +213,9 @@ fn serve(
     workspace: Option<Arc<super::workspace::Store>>,
     inventory: super::inventory::Access,
     recording: super::recording::Access,
+    dpi_reader: Option<super::dpi::Provider>,
 ) {
+    let mut dpi = super::dpi::Session::default();
     let mut recording = super::recording::Session::new(recording);
     let mut inventory_reads = super::inventory::Session::new(inventory.clone());
     let workspace_ready = workspace.is_some();
@@ -240,6 +260,12 @@ fn serve(
             recording.reject_unrelated()
         } else {
             match request.body {
+                RequestBody::DpiReadStart { connection } => {
+                    dpi.start(connection, &inventory.reader, dpi_reader.as_ref())
+                }
+                RequestBody::DpiReadPoll { connection, job } => {
+                    dpi.poll(connection, job, &inventory.reader)
+                }
                 RequestBody::Ping => ResponseBody::Pong { instance },
                 RequestBody::Status => ResponseBody::Status(SessionStatus {
                     instance,
@@ -385,6 +411,7 @@ mod tests {
                 None,
                 super::super::inventory::Access::new(crate::inventory::Reader::disabled()),
                 access,
+                None,
             );
         });
         let ResponseBody::RecordingSources { catalogue, .. } =
@@ -548,6 +575,7 @@ mod tests {
                 Some(store),
                 super::super::inventory::Access::new(crate::inventory::Reader::disabled()),
                 super::super::recording::Access::default(),
+                None,
             )
         });
         // The real repository's two-second busy timeout consumes the earlier

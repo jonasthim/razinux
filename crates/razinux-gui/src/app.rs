@@ -29,7 +29,8 @@ pub struct DesktopApp {
     pub macro_pages: crate::ui::screens::macros::PageState,
     pub native_recording: Option<crate::recording_control::Control>,
     native_macro_enabled: bool,
-    native_macro_service: Option<crate::workspace_connection::ServiceConfig>,
+    native_dpi: crate::native_dpi::DpiRead,
+    native_service: Option<crate::workspace_connection::ServiceConfig>,
     native_recording_open: bool,
     native_recording_focus: bool,
     native_recording_navigation: Option<Route>,
@@ -85,7 +86,8 @@ impl DesktopApp {
             macro_pages: Default::default(),
             native_recording: None,
             native_macro_enabled: false,
-            native_macro_service: None,
+            native_dpi: Default::default(),
+            native_service: None,
             native_recording_open: false,
             native_recording_focus: false,
             native_recording_navigation: None,
@@ -116,6 +118,10 @@ impl DesktopApp {
     }
 }
 impl DesktopApp {
+    pub fn configure_native_service(&mut self, config: crate::workspace_connection::ServiceConfig) {
+        self.native_service = Some(config);
+    }
+
     pub fn home_action(&mut self, action: crate::ui::screens::home::HomeAction) {
         if self.workspace_busy() {
             return;
@@ -123,6 +129,11 @@ impl DesktopApp {
         use crate::ui::screens::home::HomeAction;
         match action {
             HomeAction::Configure(id) => self.navigate(Route::Device(id, DeviceSection::Overview)),
+            HomeAction::ReadSensitivity(id) => {
+                if let Some(config) = self.native_service.as_ref() {
+                    self.native_dpi.start(id, config);
+                }
+            }
             HomeAction::Setup => self.navigate(Route::Setup),
             HomeAction::Catalogue => self.navigate(Route::Page(RailPage::Devices)),
             HomeAction::Manage => self.navigate(Route::Page(RailPage::Profiles)),
@@ -250,6 +261,9 @@ impl DesktopApp {
             if let Some(settings) = saved {
                 self.drafts.insert(id, Draft::new(settings));
             }
+        }
+        if self.route != route {
+            self.native_dpi.clear();
         }
         self.route = route;
     }
@@ -486,7 +500,14 @@ impl DesktopApp {
                     .find(|p| Some(p.id) == self.workspace.active_profile)
                     .map_or("No profile", |p| p.name.as_str());
                 if let Some(inventory) = self.backend.inventory() {
-                    crate::ui::screens::home::native::show(ui, content, inventory, profile)
+                    crate::ui::screens::home::native::show(
+                        ui,
+                        content,
+                        inventory,
+                        profile,
+                        &mut self.native_dpi,
+                        self.native_service.is_some(),
+                    )
                 } else {
                     crate::ui::screens::home::show(ui, content, &mut self.home.view, &gear, profile)
                 }

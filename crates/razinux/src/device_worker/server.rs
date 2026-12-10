@@ -13,6 +13,13 @@ use std::{
     path::Path,
 };
 pub(super) trait Driver {
+    fn read_dpi(
+        &mut self,
+        _: &super::dpi::Target,
+        _: &Path,
+    ) -> Result<razinux_core::ipc::DpiObservation, String> {
+        Err("DPI observation unavailable".into())
+    }
     fn inventory(&mut self) -> Result<Vec<HidEndpoint>, String> {
         Err("Metadata discovery unavailable".into())
     }
@@ -49,6 +56,15 @@ pub(super) fn serve(
             let operation: Operation = serde_json::from_slice(&message.bytes)
                 .map_err(|e| format!("Invalid device worker operation: {e}"))?;
             match operation {
+                Operation::ReadDpi { target, runtime } => {
+                    if opened || inventory_used || !runtime.is_absolute() {
+                        return Err("Invalid DPI worker role or runtime directory".into());
+                    }
+                    finished_capture = true;
+                    Ok(Reply::Dpi {
+                        observation: driver.read_dpi(&target, &runtime)?,
+                    })
+                }
                 Operation::InventoryBegin {} => {
                     if opened || inventory_used {
                         return Err("Worker role already selected".into());

@@ -18,6 +18,7 @@ pub mod preferences;
 pub mod search;
 
 pub mod native_backend;
+mod native_dpi;
 pub mod workspace_connection;
 
 pub mod recording_io;

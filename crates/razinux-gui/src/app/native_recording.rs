@@ -3,14 +3,9 @@ use super::*;
 use crate::{
     recording_control::Control,
     recording_io::{RecordingIo, Worker},
-    workspace_connection::ServiceConfig,
 };
 
 impl DesktopApp {
-    pub fn configure_macro_recording(&mut self, config: ServiceConfig) {
-        self.native_macro_service = Some(config);
-    }
-
     pub fn attach_macro_recorder(
         &mut self,
         io: Box<dyn RecordingIo>,
@@ -34,7 +29,7 @@ impl DesktopApp {
         if self.native_macro_pending() {
             return Err("Wait for the previous recorder to close".into());
         }
-        let config = self.native_macro_service.clone().ok_or("The recording service is unavailable. Reopen Razinux after resolving the session service error.")?;
+        let config = self.native_service.clone().ok_or("The recording service is unavailable. Reopen Razinux after resolving the session service error.")?;
         self.attach_macro_recorder(Box::new(Worker::open(config)?), new_macro)
     }
 

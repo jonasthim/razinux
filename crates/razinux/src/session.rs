@@ -66,6 +66,11 @@ pub fn command(args: &[OsString]) -> ExitCode {
             ));
             if devices.unwrap_or(false) {
                 let pool = razinux_service::isolated_worker::WorkerPool::new(16)?;
+                let dpi_pool = pool.clone();
+                let dpi_runtime = crate::diagnostics::device_lock_directory();
+                server = server.with_dpi_reader(move |connection, cancel| {
+                    crate::device_worker::read_naga_dpi(&dpi_pool, connection, &dpi_runtime, cancel)
+                });
                 let monitor = razinux_service::inventory::Monitor::start(
                     move |cancel: &std::sync::atomic::AtomicBool| {
                         crate::device_worker::capture_inventory(&pool, cancel)

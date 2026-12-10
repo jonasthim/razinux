@@ -1,5 +1,6 @@
 //! Observed USB connections group endpoints without implying mapped controls.
 use super::*;
+use crate::native_dpi::DpiRead;
 use razinux_core::inventory::{
     HidAssociation, HidTransport, InventoryPhase, InventoryView, UsbConnection,
 };
@@ -23,10 +24,26 @@ fn field(ui: &mut Ui, text: &str, role: FontRole, color: egui::Color32) {
     );
     w::elided_label(ui, response.id, r, text, role, color);
 }
-pub fn show(ui: &mut Ui, content: Rect, view: &InventoryView, profile: &str) -> Option<HomeAction> {
+pub(crate) fn show(
+    ui: &mut Ui,
+    content: Rect,
+    view: &InventoryView,
+    profile: &str,
+    dpi: &mut DpiRead,
+    can_read: bool,
+) -> Option<HomeAction> {
     let page = content.shrink2(Vec2::new(m::FULL_PAGE_PAD_X, m::PAGE_PAD_Y));
     let mut action = None;
     let connections = view.usb_connections();
+    let ready = view.status.phase == InventoryPhase::Ready;
+    dpi.poll(|handle| {
+        ready
+            && connections.as_ref().is_ok_and(|groups| {
+                groups
+                    .iter()
+                    .any(|group| group.handle == handle && group.supports_naga_dpi_read())
+            })
+    });
     let counts = counts(view, connections.as_ref().map(Vec::len).ok());
     label(
         ui,
@@ -108,7 +125,16 @@ pub fn show(ui: &mut Ui, content: Rect, view: &InventoryView, profile: &str) -> 
         .auto_shrink([false, false])
         .max_height(body.height())
         .show(&mut pane, |ui| {
-            contents(ui, view, connections.as_deref().ok(), &counts)
+            if let Some(read) = contents(
+                ui,
+                view,
+                connections.as_deref().ok(),
+                &counts,
+                dpi,
+                ready && can_read,
+            ) {
+                action = Some(read);
+            }
         });
     w::panel_at(ui, footer, theme::RADIUS_CARD, theme::CHROME);
     let manage_width = w::button_width(ui, "Manage profiles");
@@ -171,7 +197,10 @@ fn contents(
     view: &InventoryView,
     connections: Option<&[UsbConnection]>,
     counts: &str,
-) {
+    dpi: &DpiRead,
+    can_read: bool,
+) -> Option<HomeAction> {
+    let mut action = None;
     ui.spacing_mut().item_spacing.y = theme::GAP;
     match view.status.phase {
         InventoryPhase::Unavailable => {
@@ -282,7 +311,14 @@ fn contents(
         );
         if let Some(connections) = connections {
             for connection in connections {
-                ui.push_id(connection.handle, |ui| usb_device(ui, connection));
+                if ui
+                    .push_id(connection.handle, |ui| {
+                        usb_device(ui, connection, dpi, can_read)
+                    })
+                    .inner
+                {
+                    action = Some(HomeAction::ReadSensitivity(connection.handle));
+                }
             }
         } else {
             paragraph(
@@ -298,8 +334,9 @@ fn contents(
             }
         }
     }
+    action
 }
-fn usb_device(ui: &mut Ui, connection: &UsbConnection) {
+fn usb_device(ui: &mut Ui, connection: &UsbConnection, dpi: &DpiRead, can_read: bool) -> bool {
     w::card(ui, |ui| {
         let name = connection
             .parent
@@ -308,7 +345,30 @@ fn usb_device(ui: &mut Ui, connection: &UsbConnection) {
             .filter(|s| !s.is_empty())
             .unwrap_or("Razer USB device");
         field(ui, &escaped(name), FontRole::SectionHeading, theme::TEXT);
-        w::badge(ui, "Recognised only", w::BadgeKind::Muted);
+        let read = ui
+            .horizontal_wrapped(|ui| {
+                let observed = dpi.selected() == Some(connection.handle)
+                    && matches!(dpi.result(), Some(Ok(_)));
+                let support = if observed {
+                    "Read-only"
+                } else {
+                    "Recognised only"
+                };
+                w::badge(ui, support, w::BadgeKind::Muted);
+                connection.supports_naga_dpi_read() && dpi_button(ui, connection, dpi, can_read)
+            })
+            .inner;
+        if dpi.selected() == Some(connection.handle)
+            && let Some(result) = dpi.result()
+        {
+            match result {
+                Ok(reading) => sensitivity_stages(ui, reading),
+                Err(error) => {
+                    let message = format!("Could not read sensitivity stages: {}", escaped(error));
+                    paragraph(ui, &message, FontRole::Body, theme::CAUTION);
+                }
+            }
+        }
         field(
             ui,
             &format!(
@@ -335,8 +395,54 @@ fn usb_device(ui: &mut Ui, connection: &UsbConnection) {
                 }
             },
         );
-    });
+        read
+    })
+    .inner
 }
+fn dpi_button(ui: &mut Ui, connection: &UsbConnection, dpi: &DpiRead, can_read: bool) -> bool {
+    let label = if dpi.selected() == Some(connection.handle) && dpi.pending() {
+        "Reading sensitivity stages…"
+    } else {
+        "Read sensitivity stages"
+    };
+    let (rect, _) = ui.allocate_exact_size(
+        Vec2::new(w::button_width(ui, label), theme::CONTROL_HEIGHT),
+        egui::Sense::hover(),
+    );
+    w::button(
+        ui,
+        Id::unique(("native-read-dpi", connection.handle)),
+        rect,
+        label,
+        w::ButtonKind::Normal,
+        can_read && !dpi.pending(),
+    )
+    .clicked()
+}
+
+fn sensitivity_stages(ui: &mut Ui, reading: &razinux_core::ipc::DpiObservation) {
+    paragraph(
+        ui,
+        "Sensitivity stages",
+        FontRole::SectionHeading,
+        theme::TEXT,
+    );
+    let [major, minor] = reading.firmware;
+    let [mode, parameter] = reading.mode;
+    let summary = format!(
+        "Last read · Firmware {major}.{minor} · Mode {mode} (parameter {parameter}) · Raw active field {}",
+        reading.bank.active_stage
+    );
+    paragraph(ui, &summary, FontRole::Hint, theme::MUTED);
+    for row in &reading.bank.stages {
+        w::key_value(
+            ui,
+            &format!("ID {}", row.id),
+            &format!("X {} DPI · Y {} DPI · Z {}", row.x, row.y, row.z),
+        );
+    }
+}
+
 fn interface(ui: &mut Ui, endpoint: &razinux_core::inventory::HidEndpoint) {
     w::card(ui, |ui| {
         interface_fields(ui, endpoint);

@@ -1,7 +1,27 @@
 //! Internal session protocol. Readiness is distinct from device support.
 use crate::ProfileId;
+pub use razinux_protocol::naga_pro::stages::{
+    Observation as DpiStageBank, StageRecord as DpiStage,
+};
 use serde::{Deserialize, Serialize};
-pub const VERSION: u16 = 9;
+pub const VERSION: u16 = 10;
+
+/// An explicit read on the measured Naga Pro firmware and mode. The bank
+/// contains raw device rows; its active byte is not a sensor DPI reading.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DpiObservation {
+    pub firmware: [u8; 2],
+    pub mode: [u8; 2],
+    pub bank: DpiStageBank,
+}
+
+impl DpiObservation {
+    pub fn is_valid(&self) -> bool {
+        self.firmware == [2, 1] && self.mode == [0, 0] && self.bank.is_structurally_valid()
+    }
+}
+
 pub const MAX_FRAME: usize = 65_536;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -18,6 +38,13 @@ pub struct Request {
     deny_unknown_fields
 )]
 pub enum RequestBody {
+    DpiReadStart {
+        connection: crate::inventory::UsbConnectionId,
+    },
+    DpiReadPoll {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+    },
     RecordingSources {},
     RecordingSource {
         catalogue: ProfileId,
@@ -103,6 +130,15 @@ pub struct SessionStatus {
     deny_unknown_fields
 )]
 pub enum ResponseBody {
+    DpiReadStarted {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+    },
+    DpiReadStatus {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+        observation: Option<DpiObservation>,
+    },
     RecordingSources {
         catalogue: ProfileId,
         count: u16,

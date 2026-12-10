@@ -35,6 +35,7 @@ pub struct HomeState {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum HomeAction {
     Configure(DeviceId),
+    ReadSensitivity(razinux_core::inventory::UsbConnectionId),
     Rescan,
     Setup,
     Catalogue,

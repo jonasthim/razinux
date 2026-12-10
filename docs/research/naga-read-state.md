@@ -145,6 +145,21 @@ rows, raw active 3 and 42 trailing zero bytes. Both mode replies were identical.
 The selected Synapse UI stage and the result of a DPI write on the wired mouse
 still require measurement.
 
+## Native Gear readout
+
+In the development build **Gear → Read sensitivity stages** starts one bounded
+read for the selected Naga connection. The resident resolves the card's handle,
+binds interface 0 under the same kernel USB parent and takes the ordinary-user
+device lock. It reads firmware, mode, the complete class 1 bank and mode again.
+The readout currently requires firmware 2.1 and mode 0 with parameter 0.
+
+The production GUI was run on a private X11 display with its own resident socket
+and workspace. Clicking the wired mouse's card displayed IDs 1–5, each X/Y
+pair from the independent packet capture, Z=0 and the raw active field of 3.
+Holding the normal desktop diagnostic lock made the same action report a busy
+mouse. This GUI measurement covers the cabled connection. The receiver has
+independent getter evidence. [Gear screenshot](../images/development/wired-naga-sensitivity.png)
+
 ## First normal DPI control: reference preparation
 
 Further inspection of the same pinned middleware distinguishes normal

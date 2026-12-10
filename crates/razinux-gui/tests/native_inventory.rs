@@ -25,6 +25,15 @@ impl Fixture {
         + Send
         + 'static,
     ) -> Self {
+        Self::with_server(provider, |server| server)
+    }
+
+    fn with_server(
+        provider: impl FnMut(&std::sync::atomic::AtomicBool) -> Result<Vec<HidEndpoint>, String>
+        + Send
+        + 'static,
+        configure: impl FnOnce(Server) -> Server,
+    ) -> Self {
         let root = std::env::temp_dir().join(format!("rz-native-ui-{}", DeviceId::new_v4()));
         fs::DirBuilder::new().mode(0o700).create(&root).unwrap();
         fs::DirBuilder::new()
@@ -34,6 +43,7 @@ impl Fixture {
         let server = Server::bind_state(&root.join("run"), &root.join("state"))
             .unwrap()
             .with_inventory(Monitor::start(provider, Duration::from_secs(60)).unwrap());
+        let server = configure(server);
         let stop = server.shutdown_handle();
         let thread = Some(thread::spawn(move || server.run()));
         Self { root, stop, thread }
@@ -301,4 +311,135 @@ fn a_waiting_inventory_client_does_not_launch_a_competing_helper_and_stops_promp
         "inventory client launched a second service owner"
     );
     fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn gear_reads_the_selected_connections_stages_only_on_click() {
+    use eframe::egui;
+    use razinux_core::ipc::{DpiObservation, DpiStage, DpiStageBank};
+    use razinux_gui::ui::theme;
+
+    // Model/interface layout observed on the cabled Naga. Paths, directionally
+    // different axes and raw active field are controlled by this software fixture.
+    let parent = UsbParent {
+        generation: UsbGeneration {
+            sysfs_path: b"/sys/devices/testing/6-2".to_vec(),
+            device: 1,
+            inode: 9,
+            changed: 1,
+            changed_ns: 0,
+        },
+        vendor_id: 0x1532,
+        product_id: 0x008f,
+        product: Some("Fixture Naga".into()),
+    };
+    let endpoint = HidEndpoint {
+        association: HidAssociation::Usb {
+            handle: DeviceId::new_v4(),
+            parent,
+        },
+        path: b"/dev/fixture-naga".to_vec(),
+        vendor_id: 0x1532,
+        product_id: 0x008f,
+        transport: HidTransport::Usb,
+        interface: 0,
+        product: None,
+    };
+    let calls = Arc::new(AtomicUsize::new(0));
+    let sampled = calls.clone();
+    let fixture = Fixture::with_server(
+        move |_| Ok(vec![endpoint.clone()]),
+        |server| {
+            server.with_dpi_reader(move |target, _| {
+                assert_eq!(target.parent.product_id, 0x008f);
+                sampled.fetch_add(1, Ordering::AcqRel);
+                Ok(DpiObservation {
+                    firmware: [2, 1],
+                    mode: [0, 0],
+                    bank: DpiStageBank {
+                        class_id: 1,
+                        active_stage: 1,
+                        padding_bytes: 0,
+                        stages: vec![DpiStage {
+                            id: 5,
+                            x: 700,
+                            y: 450,
+                            z: 0,
+                        }],
+                    },
+                })
+            })
+        },
+    );
+    let config = fixture.config();
+    let mut backend = NativeBackend::connect(config.clone()).unwrap();
+    wait(&mut backend, |v| v.status.phase == InventoryPhase::Ready);
+    let handle = backend.inventory().unwrap().usb_connections().unwrap()[0].handle;
+    let mut app = DesktopApp::native(Box::new(backend));
+    app.configure_native_service(config);
+    let ctx = egui::Context::default();
+    DesktopApp::configure(&ctx);
+    let mut render = |events: Vec<egui::Event>| {
+        let mut output = ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    theme::WINDOW_SIZE.into(),
+                )),
+                events,
+                ..Default::default()
+            },
+            |ui| app.show(ui),
+        );
+        output.textures_delta.clear();
+        output
+            .shapes
+            .into_iter()
+            .filter_map(|s| match s.shape {
+                egui::Shape::Text(t) => Some(t.galley.text().to_owned()),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    };
+    for _ in 0..3 {
+        render(vec![]);
+    }
+    assert_eq!(calls.load(Ordering::Acquire), 0);
+    let point = ctx
+        .read_response(egui::Id::unique(("native-read-dpi", handle)))
+        .unwrap()
+        .rect
+        .center();
+    for pressed in [true, false] {
+        render(vec![
+            egui::Event::PointerMoved(point),
+            egui::Event::PointerButton {
+                pos: point,
+                button: egui::PointerButton::Primary,
+                pressed,
+                modifiers: Default::default(),
+            },
+        ]);
+    }
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        let labels = render(vec![]);
+        if labels
+            .iter()
+            .any(|label| label == "X 700 DPI · Y 450 DPI · Z 0")
+        {
+            assert!(labels.iter().any(|label| label == "Read-only"));
+            assert!(labels.iter().any(|label| label == "ID 5"));
+            assert!(
+                labels
+                    .iter()
+                    .any(|label| label.contains("Raw active field 1"))
+            );
+            assert!(!labels.iter().any(|label| label.contains("Apply to device")));
+            break;
+        }
+        assert!(Instant::now() < deadline, "{labels:?}");
+        thread::sleep(Duration::from_millis(5));
+    }
+    assert_eq!(calls.load(Ordering::Acquire), 1);
 }

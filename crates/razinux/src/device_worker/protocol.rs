@@ -6,6 +6,10 @@ use std::path::PathBuf;
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(tag = "operation", rename_all = "snake_case", deny_unknown_fields)]
 pub(super) enum Operation {
+    ReadDpi {
+        target: super::dpi::Target,
+        runtime: PathBuf,
+    },
     InventoryBegin {},
     InventoryRead {
         snapshot: ProfileId,
@@ -23,6 +27,9 @@ pub(super) enum Operation {
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(tag = "result", rename_all = "snake_case", deny_unknown_fields)]
 pub(super) enum Reply {
+    Dpi {
+        observation: razinux_core::ipc::DpiObservation,
+    },
     InventoryStarted {
         snapshot: ProfileId,
         length: u32,

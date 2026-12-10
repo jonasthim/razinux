@@ -1,5 +1,5 @@
 use super::{
-    client::{command, exchange},
+    client::{command, exchange_until},
     protocol::{Operation, Reply},
 };
 use razinux_core::inventory::HidEndpoint;
@@ -26,14 +26,10 @@ pub(super) fn from_worker(
         .checked_add(budget)
         .ok_or("Invalid metadata capture deadline")?;
     let mut request = |operation: &Operation| {
-        let left = until
-            .checked_duration_since(Instant::now())
-            .filter(|d| !d.is_zero())
-            .ok_or("Metadata capture deadline expired")?;
-        exchange(
+        exchange_until(
             &mut worker,
             operation,
-            left.min(Duration::from_secs(2)),
+            until.min(Instant::now() + Duration::from_secs(2)),
             cancel,
         )
     };

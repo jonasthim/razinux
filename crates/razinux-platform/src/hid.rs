@@ -149,6 +149,19 @@ impl ControlDevice {
             sysfs_identity: self.generation.sysfs_identity,
         }
     }
+    /// Read the current kernel USB ancestor of this exact control interface.
+    pub fn usb_parent(&self) -> io::Result<UsbParentObservation> {
+        self.generation.validate()?;
+        let target = &self.generation.sysfs_target;
+        if metadata::interface(target)? != self.identity.interface {
+            return Err(io::Error::other("USB control interface changed"));
+        }
+        let parent = metadata::usb_parent(target, self.identity.vendor, self.identity.product)?
+            .ok_or_else(|| io::Error::other("USB control parent unavailable"))?;
+        self.generation.validate()?;
+        Ok(parent)
+    }
+
     pub fn path(&self) -> &CStr {
         &self.path
     }

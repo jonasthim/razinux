@@ -7,6 +7,13 @@ pub(super) struct Hardware {
     session: Option<DiagnosticSession>,
 }
 impl Driver for Hardware {
+    fn read_dpi(
+        &mut self,
+        target: &super::dpi::Target,
+        runtime: &Path,
+    ) -> Result<razinux_core::ipc::DpiObservation, String> {
+        target.read(runtime)
+    }
     fn inventory(&mut self) -> Result<Vec<razinux_core::inventory::HidEndpoint>, String> {
         let entries = razinux_platform::hid::discover_razer_hid()
             .map_err(|e| format!("HID metadata discovery failed: {e}"))?;

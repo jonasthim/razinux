@@ -29,7 +29,7 @@ impl Desktop {
             && !demo
             && let Ok(config) = &service
         {
-            app.configure_macro_recording(config.clone());
+            app.configure_native_service(config.clone());
         }
         if !smoke {
             match service.and_then(|config| {

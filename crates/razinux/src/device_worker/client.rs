@@ -2,7 +2,12 @@ use super::protocol::{Operation, Reply};
 use razinux_platform::hid::{ControlDevice, ControlToken};
 use razinux_protocol::naga_pro::{Query, Response};
 use razinux_service::isolated_worker::{ProcessWorker, WorkerPool};
-use std::{path::Path, process::Command, sync::atomic::AtomicBool, time::Duration};
+use std::{
+    path::Path,
+    process::Command,
+    sync::atomic::AtomicBool,
+    time::{Duration, Instant},
+};
 pub(crate) struct Session {
     worker: Option<ProcessWorker>,
 }
@@ -45,10 +50,10 @@ impl Session {
                 .worker
                 .as_mut()
                 .ok_or("Getter worker is no longer usable; do not replay uncertain operations")?;
-            exchange(
+            exchange_until(
                 worker,
                 request,
-                Duration::from_secs(2),
+                Instant::now() + Duration::from_secs(2),
                 &AtomicBool::new(false),
             )
         })();
@@ -84,15 +89,15 @@ pub(super) fn command() -> Result<Command, String> {
         .arg(std::process::id().to_string());
     Ok(command)
 }
-pub(super) fn exchange(
+pub(super) fn exchange_until(
     worker: &mut ProcessWorker,
     request: &Operation,
-    timeout: Duration,
+    deadline: Instant,
     cancel: &AtomicBool,
 ) -> Result<Reply, String> {
     let bytes = serde_json::to_vec(request).map_err(|e| e.to_string())?;
     let reply = worker
-        .exchange(&bytes, timeout, cancel)
+        .exchange_until(&bytes, deadline, cancel)
         .map_err(|e| format!("Worker operation was not confirmed: {e}"))?;
     match serde_json::from_slice(&reply)
         .map_err(|e| format!("Invalid typed worker response: {e}"))?

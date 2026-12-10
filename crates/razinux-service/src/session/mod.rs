@@ -1,6 +1,7 @@
 //! Private ordinary-user IPC. Hardware and workspace RPC are separate work.
 mod client;
 mod deadline;
+mod dpi;
 mod endpoint;
 mod inventory;
 mod inventory_client;
