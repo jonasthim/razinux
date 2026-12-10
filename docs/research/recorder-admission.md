@@ -126,6 +126,8 @@ disappeared. Eight authored sources were destroyed and16 C clients closed. The
 supervisor and QEMU exited0 and were reaped. The guest had no network, disk,
 shared filesystem or host-device passthrough. No failed guest attempt occurred.
 No host input/USB/uinput stream, live permission/package change, root app or
-physical setting write was tested. Exact-source CI/integration is still pending;
-fullTask12/1.0, global service/GUI recording and hardware/DSP equivalence remain
+physical setting write was tested. Exact Rust commit `538ea01` passed
+[all 19 CI steps](https://github.com/jonasthim/razinux/actions/runs/48465905460),
+including package assembly, extracted binaries and isolated Fedora/Ubuntu
+installer checks. FullTask12/1.0, global service/GUI recording and hardware/DSP equivalence remain
 required. This is not a new public release.

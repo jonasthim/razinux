@@ -44,7 +44,7 @@ Clippy/fmt/build and four native GUI checks pass. Corrected production guest
 acceptance matched eight admitted frames, four direct wide frames and eight
 observations against independent C evidence. Invalid poll budgets, overlapping
 clock intervals and impossible live times now retire instead of admitting input.
-Exact-source CI/integration is pending; global service/GUI recording is not enabled.
+Exact Rust commit `538ea01` passed [all 19 CI steps](https://github.com/jonasthim/razinux/actions/runs/48465905460), including package assembly, extracted binaries and isolated Fedora/Ubuntu installer checks. Global service/GUI recording is not enabled; this candidate is not a new public release.
 
 Current unreleased source adds [Linux input metadata discovery](research/linux-input-sources.md)
 through the guarded worker, a fixed-root `input-sources [--json]` CLI and mandatory
@@ -72,6 +72,12 @@ queued cleanup continuations and their next virtual-call boundary on pinned
 mapping DLL1.3.17.2. Callback movement/posting does not prove delivered releases
 or completed cancellation. No Rust vendor behavior is inferred from this static
 pass; reference runtime, Linux and hardware/DSP acceptance remain separate.
+
+A later bounded REA pass resolves the wrapper's return-only target and its
+conditional branch/thunk companion. The concrete cleanup receiver operation
+remains unresolved; these bodies do not prove completed releases or cancellation.
+Inclusive source ranges and branch bytes were independently checked, with no
+new vendor execution or Rust behavior inferred. [Static findings](research/native-input-enable-disable.md)
 
 Alpha.9 includes an [isolated input capture worker](research/linux-capture-worker.md)
 and resident-side typed client. Actual UID 1000 guest execution compared complete

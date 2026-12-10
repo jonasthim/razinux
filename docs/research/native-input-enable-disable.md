@@ -98,5 +98,26 @@ virtual-call evidence is
 `ev_3d3938be3df93caa157b3ea8b94111252ab0a2016dcbfa4d5567c39e7c5ce087`.
 No new reference runtime or physical operation was measured in this pass.
 
+A bounded follow-up resolves the two wrapper targets supplied by0x5e2a6:
+0x549d0 is exactly one RET byte, while0x519b0 returns for a null pointer and
+otherwise branches to0x2a198c. That five-byte thunk jumps to0x1b4330; its
+expanded pseudocode reaches another indirect dispatch whose concrete operation
+is unresolved. These callback bodies do not make the separate receiver+0x38
+virtual+0x10 cleanup operation a no-op or establish completed releases.
+
+Private `native-decompilation/session-1796874072569` retains five canonical
+records and three new function dossiers. Root independently checked all19
+manifest files, inclusive PE ranges and exact branch displacements. The large
+third dossier was recovered through retained evidence after a transport limit,
+without repeating analysis. Callback-body evidence:
+`ev_271770cfaea1abf7e5037d74ecc510933bdf84ccb23676b98d7b37abf1cb2a63`;
+conditional branch:
+`ev_35bab6e4522c58191e96fdd96a5ef6189200bb248881cb0a0dec241b5d39adff`;
+thunk:
+`ev_69ab5b6b74c6a8730468f696434f72054c7d33f620f8dd71e8b0fdb0b5b8f556`.
+Provider closure and observed process absence are retained. The pinned subject
+is unchanged; this pass did not refresh installed identity, execute vendor code
+or add a runtime/hardware/DSP acceptance claim.
+
 See the [actual activation attempt](native-macro-playback-runtime.md) and
 [remaining compatibility work](../parity.md).
