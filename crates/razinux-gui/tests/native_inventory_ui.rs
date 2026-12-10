@@ -40,12 +40,12 @@ fn labels(view: InventoryView) -> Vec<String> {
             |ui| app.show(ui),
         );
         if let Some(tree) = out.platform_output.accesskit_update.as_ref() {
-            labels.extend(
-                tree.nodes
-                    .iter()
-                    .filter_map(|(_, n)| n.value().or(n.label()))
-                    .map(str::to_owned),
-            );
+            labels = tree
+                .nodes
+                .iter()
+                .filter_map(|(_, n)| n.value().or(n.label()))
+                .map(str::to_owned)
+                .collect();
         }
         out.textures_delta.clear();
     }
@@ -102,6 +102,7 @@ fn native_pending_failure_disabled_and_empty_states_cannot_become_demo_or_health
 fn reported_interface_is_accessible_escaped_and_has_no_fabricated_configure_action() {
     let mut view = view(InventoryPhase::Ready, true);
     view.endpoints.push(HidEndpoint {
+        association: razinux_core::inventory::HidAssociation::Unresolved,
         path: b"/dev/fixture\n\xff".to_vec(),
         vendor_id: 0x1532,
         product_id: 0xffff,
@@ -112,7 +113,7 @@ fn reported_interface_is_accessible_escaped_and_has_no_fabricated_configure_acti
     view.status.endpoints = 1;
     let labels = labels(view);
     for expected in [
-        "1 Razer HID interface reported",
+        "0 USB devices · 1 HID interface reported · 1 unresolved",
         "fixture\\nname",
         "1532:ffff · Unknown · interface -1",
         "/dev/fixture\\n\\xff",
@@ -140,6 +141,7 @@ fn reported_interface_is_accessible_escaped_and_has_no_fabricated_configure_acti
 fn failed_observation_labels_retained_data_as_cached() {
     let mut v = view(InventoryPhase::Unavailable, true);
     v.endpoints.push(HidEndpoint {
+        association: razinux_core::inventory::HidAssociation::Unresolved,
         path: b"/dev/fixture".to_vec(),
         vendor_id: 0x1532,
         product_id: 0xffff,
@@ -157,4 +159,286 @@ fn failed_observation_labels_retained_data_as_cached() {
         assert!(labels.iter().any(|s| s == expected), "{labels:?}");
     }
     assert!(!labels.iter().any(|s| s == "No Razer interfaces found"));
+}
+
+fn usb_endpoints(
+    handle: u128,
+    product_id: u16,
+    name: &str,
+    interfaces: &[i32],
+) -> Vec<HidEndpoint> {
+    let parent = UsbParent {
+        generation: UsbGeneration {
+            sysfs_path: format!("/sys/devices/fixture/usb/{handle}").into_bytes(),
+            device: 1,
+            inode: handle as u64,
+            changed: 1,
+            changed_ns: 0,
+        },
+        vendor_id: 0x1532,
+        product_id,
+        product: Some(name.into()),
+    };
+    interfaces
+        .iter()
+        .map(|interface| HidEndpoint {
+            path: format!("/dev/fixture-{handle}-{interface}").into_bytes(),
+            vendor_id: 0x1532,
+            product_id,
+            interface: *interface,
+            transport: HidTransport::Usb,
+            product: Some(format!("Razer {name}")),
+            association: HidAssociation::Usb {
+                handle: UsbConnectionId::from_u128(handle),
+                parent: parent.clone(),
+            },
+        })
+        .collect()
+}
+fn two_usb_devices() -> InventoryView {
+    let mut observation = view(InventoryPhase::Ready, true);
+    // Counts/interface membership reflect the recorded two-mouse sysfs observation;
+    // temporary paths and generation stamps are synthetic, never device IO.
+    observation.endpoints = usb_endpoints(1, 0x0090, "Razer Naga Pro", &[0, 1, 2, 4, 3]);
+    observation
+        .endpoints
+        .extend(usb_endpoints(2, 0x008a, "Razer Viper Mini", &[0, 1, 2]));
+    observation.status.endpoints = 8;
+    observation
+}
+#[test]
+fn observed_usb_parents_render_two_device_cards_without_fabricated_controls() {
+    let labels = labels(two_usb_devices());
+    for expected in [
+        "2 USB devices · 8 HID interfaces reported",
+        "Razer Naga Pro",
+        "Razer Viper Mini",
+        "1532:0090 · USB · 5 HID interfaces",
+        "1532:008a · USB · 3 HID interfaces",
+        "Recognised only",
+    ] {
+        assert!(
+            labels.iter().any(|s| s == expected),
+            "{expected}: {labels:?}"
+        );
+    }
+    for absent in [
+        "Razer Razer Naga Pro",
+        "Razer Razer Viper Mini",
+        "Configure",
+        "Apply to device",
+        "1600 DPI",
+    ] {
+        assert!(!labels.iter().any(|s| s == absent), "{absent}: {labels:?}");
+    }
+    assert_eq!(labels.iter().filter(|s| *s == "Recognised only").count(), 2);
+    assert_eq!(labels.iter().filter(|s| *s == "Razer Naga Pro").count(), 1);
+    assert_eq!(
+        labels.iter().filter(|s| *s == "Razer Viper Mini").count(),
+        1
+    );
+}
+#[test]
+fn matching_product_names_do_not_merge_separate_usb_connections_or_unresolved_interfaces() {
+    let mut observation = view(InventoryPhase::Ready, true);
+    observation.endpoints = usb_endpoints(1, 0x008a, "same\nname", &[0]);
+    observation
+        .endpoints
+        .extend(usb_endpoints(2, 0x008a, "same\nname", &[0]));
+    let mut unresolved = observation.endpoints[0].clone();
+    unresolved.path = b"/dev/unresolved".to_vec();
+    unresolved.association = HidAssociation::Unresolved;
+    observation.endpoints.push(unresolved);
+    observation.status.endpoints = 3;
+    let labels = labels(observation);
+    for expected in [
+        "2 USB devices · 3 HID interfaces reported · 1 unresolved",
+        "same\\nname",
+        "/dev/unresolved",
+    ] {
+        assert!(
+            labels.iter().any(|s| s == expected),
+            "{expected}: {labels:?}"
+        );
+    }
+    assert_eq!(labels.iter().filter(|s| *s == "same\\nname").count(), 2);
+    assert_eq!(labels.iter().filter(|s| *s == "Recognised only").count(), 3);
+}
+#[test]
+fn cached_usb_connections_keep_the_last_observation_label_after_failure() {
+    let mut observation = two_usb_devices();
+    observation.status.phase = InventoryPhase::Unavailable;
+    observation.status.error = Some("fixture service loss".into());
+    let labels = labels(observation);
+    for expected in [
+        "Inventory unavailable",
+        "Last successful observation (cached)",
+        "Razer Naga Pro",
+        "Razer Viper Mini",
+        "fixture service loss",
+    ] {
+        assert!(
+            labels.iter().any(|s| s == expected),
+            "{expected}: {labels:?}"
+        );
+    }
+}
+
+fn frame(ctx: &egui::Context, app: &mut DesktopApp, events: Vec<egui::Event>) -> egui::FullOutput {
+    let mut output = ctx.run_ui(
+        RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                theme::WINDOW_SIZE.into(),
+            )),
+            events,
+            ..Default::default()
+        },
+        |ui| app.show(ui),
+    );
+    output.textures_delta.clear();
+    output
+}
+fn painted_labels(output: &egui::FullOutput) -> Vec<&str> {
+    output
+        .shapes
+        .iter()
+        .filter_map(|s| match &s.shape {
+            egui::Shape::Text(text) => Some(text.galley.text()),
+            _ => None,
+        })
+        .collect()
+}
+#[test]
+fn a_usb_card_discloses_raw_member_interfaces_without_opening_a_configuration_route() {
+    let mut app = DesktopApp::native(Box::new(Fixed(two_usb_devices())));
+    let ctx = egui::Context::default();
+    DesktopApp::configure(&ctx);
+    for _ in 0..3 {
+        frame(&ctx, &mut app, vec![]);
+    }
+    let closed = frame(&ctx, &mut app, vec![]);
+    assert!(!painted_labels(&closed).contains(&"/dev/fixture-1-0"));
+    let button = ctx
+        .read_response(egui::Id::unique((
+            "native-usb-details",
+            UsbConnectionId::from_u128(1),
+        )))
+        .expect("USB card must offer an interface details disclosure");
+    let point = button.rect.center();
+    frame(
+        &ctx,
+        &mut app,
+        vec![
+            egui::Event::PointerMoved(point),
+            egui::Event::PointerButton {
+                pos: point,
+                button: egui::PointerButton::Primary,
+                pressed: true,
+                modifiers: Default::default(),
+            },
+        ],
+    );
+    frame(
+        &ctx,
+        &mut app,
+        vec![egui::Event::PointerButton {
+            pos: point,
+            button: egui::PointerButton::Primary,
+            pressed: false,
+            modifiers: Default::default(),
+        }],
+    );
+    let opened = frame(&ctx, &mut app, vec![]);
+    let labels = painted_labels(&opened);
+    for expected in [
+        "Razer Razer Naga Pro",
+        "/dev/fixture-1-0",
+        "/dev/fixture-1-1",
+        "/dev/fixture-1-2",
+        "/dev/fixture-1-4",
+        "/dev/fixture-1-3",
+    ] {
+        assert!(labels.contains(&expected), "{expected}: {labels:?}");
+    }
+    assert!(
+        !labels.contains(&"/dev/fixture-2-0"),
+        "Other USB card must remain closed"
+    );
+    assert_eq!(
+        app.route,
+        razinux_gui::ui::state::Route::Page(razinux_gui::ui::state::RailPage::Gear)
+    );
+    assert!(app.backend.devices().is_empty());
+
+    ctx.read_response(egui::Id::unique((
+        "native-usb-details",
+        UsbConnectionId::from_u128(1),
+    )))
+    .unwrap()
+    .request_focus();
+    for pressed in [true, false] {
+        frame(
+            &ctx,
+            &mut app,
+            vec![egui::Event::Key {
+                key: egui::Key::Space,
+                physical_key: Some(egui::Key::Space),
+                pressed,
+                repeat: false,
+                modifiers: Default::default(),
+            }],
+        );
+    }
+    let closed = frame(&ctx, &mut app, vec![]);
+    assert!(
+        !painted_labels(&closed).contains(&"/dev/fixture-1-0"),
+        "Focused details must close with the keyboard"
+    );
+}
+
+#[test]
+fn both_usb_cards_and_existing_home_actions_fit_the_default_viewport() {
+    let mut app = DesktopApp::native(Box::new(Fixed(two_usb_devices())));
+    let ctx = egui::Context::default();
+    DesktopApp::configure(&ctx);
+    for _ in 0..3 {
+        frame(&ctx, &mut app, vec![]);
+    }
+    let viewport = egui::Rect::from_min_size(egui::Pos2::ZERO, theme::WINDOW_SIZE.into());
+    let footer = ctx
+        .read_response(egui::Id::unique("native-manage-profiles"))
+        .unwrap()
+        .rect;
+    for handle in [1, 2] {
+        let details = ctx
+            .read_response(egui::Id::unique((
+                "native-usb-details",
+                UsbConnectionId::from_u128(handle),
+            )))
+            .unwrap()
+            .rect;
+        assert!(viewport.contains_rect(details), "{details:?}");
+        assert!(
+            details.bottom() < footer.top(),
+            "Details must stay above the existing footer: {details:?}"
+        );
+    }
+    for id in ["home-rescan", "home-permissions", "native-manage-profiles"] {
+        assert!(viewport.contains_rect(ctx.read_response(egui::Id::unique(id)).unwrap().rect));
+    }
+    let minimum = egui::Rect::from_min_size(egui::Pos2::ZERO, theme::WINDOW_MIN_SIZE.into());
+    for _ in 0..3 {
+        let mut output = ctx.run_ui(
+            RawInput {
+                screen_rect: Some(minimum),
+                ..Default::default()
+            },
+            |ui| app.show(ui),
+        );
+        output.textures_delta.clear();
+    }
+    for id in ["home-rescan", "home-permissions", "native-manage-profiles"] {
+        assert!(minimum.contains_rect(ctx.read_response(egui::Id::unique(id)).unwrap().rect));
+    }
 }

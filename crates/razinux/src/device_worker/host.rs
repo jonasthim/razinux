@@ -8,27 +8,9 @@ pub(super) struct Hardware {
 }
 impl Driver for Hardware {
     fn inventory(&mut self) -> Result<Vec<razinux_core::inventory::HidEndpoint>, String> {
-        use razinux_core::inventory::{HidEndpoint, HidTransport};
-        use razinux_platform::hid::{HidBus, discover_razer_hid};
-        let entries =
-            discover_razer_hid().map_err(|e| format!("HID metadata discovery failed: {e}"))?;
-        Ok(entries
-            .into_iter()
-            .map(|e| HidEndpoint {
-                path: e.path.as_bytes().to_vec(),
-                vendor_id: e.vendor_id,
-                product_id: e.product_id,
-                interface: e.interface,
-                product: e.product,
-                transport: match e.bus {
-                    HidBus::Usb => HidTransport::Usb,
-                    HidBus::Bluetooth => HidTransport::Bluetooth,
-                    HidBus::I2c => HidTransport::I2c,
-                    HidBus::Spi => HidTransport::Spi,
-                    HidBus::Unknown => HidTransport::Unknown,
-                },
-            })
-            .collect())
+        let entries = razinux_platform::hid::discover_razer_hid()
+            .map_err(|e| format!("HID metadata discovery failed: {e}"))?;
+        map_inventory(entries)
     }
     fn parent_state(&self) -> Result<(u32, bool), String> {
         razinux_platform::worker_parent::state().map_err(|e| e.to_string())
@@ -56,4 +38,60 @@ impl Driver for Hardware {
             .query(query)
             .map_err(|e| format!("Getter failed: {e:?}"))
     }
+}
+
+// The only platform -> private inventory conversion; no device IO is performed.
+pub(super) fn map_inventory(
+    entries: Vec<razinux_platform::hid::HidEntry>,
+) -> Result<Vec<razinux_core::inventory::HidEndpoint>, String> {
+    use razinux_core::inventory::{
+        HidAssociation, HidEndpoint, HidTransport, UsbConnectionId, UsbGeneration, UsbParent,
+        validate_endpoints,
+    };
+    use razinux_platform::hid::HidBus;
+    use std::{collections::HashMap, os::unix::ffi::OsStrExt};
+    let mut handles = HashMap::new();
+    let endpoints: Vec<_> = entries
+        .into_iter()
+        .map(|e| {
+            let association = e.usb_parent.map_or(HidAssociation::Unresolved, |observed| {
+                let generation = UsbGeneration {
+                    sysfs_path: observed.sysfs_path.as_os_str().as_bytes().to_vec(),
+                    device: observed.device,
+                    inode: observed.inode,
+                    changed: observed.changed,
+                    changed_ns: observed.changed_ns,
+                };
+                let handle = *handles
+                    .entry(generation.clone())
+                    .or_insert_with(UsbConnectionId::new_v4);
+                HidAssociation::Usb {
+                    handle,
+                    parent: UsbParent {
+                        generation,
+                        vendor_id: observed.vendor_id,
+                        product_id: observed.product_id,
+                        product: observed.product,
+                    },
+                }
+            });
+            HidEndpoint {
+                association,
+                path: e.path.as_bytes().to_vec(),
+                vendor_id: e.vendor_id,
+                product_id: e.product_id,
+                interface: e.interface,
+                product: e.product,
+                transport: match e.bus {
+                    HidBus::Usb => HidTransport::Usb,
+                    HidBus::Bluetooth => HidTransport::Bluetooth,
+                    HidBus::I2c => HidTransport::I2c,
+                    HidBus::Spi => HidTransport::Spi,
+                    HidBus::Unknown => HidTransport::Unknown,
+                },
+            }
+        })
+        .collect();
+    validate_endpoints(&endpoints).map_err(|e| e.to_string())?;
+    Ok(endpoints)
 }

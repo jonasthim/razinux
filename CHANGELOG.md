@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Group native HID interfaces by their observed Linux USB parent, with separate
+  Naga Pro and Viper Mini cards and expandable interface details. Service-owned
+  connection handles expire on observed removal or replacement. Session
+  protocol 9/document 2 replace the old private inventory format; schema 5 is
+  unchanged. Grouping does not enable configuration controls.
 - Keep Linux metadata/getter workers bound to the resident’s loaded executable
   after package replacement, preserving inventory when its old pathname is
   unlinked. A real copied-image unlink/replacement regression covers the case.

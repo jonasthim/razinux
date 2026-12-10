@@ -31,7 +31,7 @@ pub fn encode_inventory(endpoints: &[HidEndpoint]) -> io::Result<Vec<u8>> {
         &mut output,
         &Document {
             format: FORMAT.to_owned(),
-            version: 1,
+            version: 2,
             endpoints,
         },
     )
@@ -43,7 +43,7 @@ pub fn decode_inventory(bytes: &[u8]) -> io::Result<Vec<HidEndpoint>> {
         return Err(invalid("Inventory document exceeds limit"));
     }
     let document: Document<Vec<HidEndpoint>> = serde_json::from_slice(bytes).map_err(invalid)?;
-    if document.format != FORMAT || document.version != 1 {
+    if document.format != FORMAT || document.version != 2 {
         return Err(invalid("Unsupported inventory document"));
     }
     validate_endpoints(&document.endpoints).map_err(invalid)?;

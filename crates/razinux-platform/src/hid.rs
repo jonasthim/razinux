@@ -27,7 +27,19 @@ pub enum HidBus {
     Unknown,
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UsbParentObservation {
+    pub sysfs_path: PathBuf,
+    pub device: u64,
+    pub inode: u64,
+    pub changed: i64,
+    pub changed_ns: i64,
+    pub vendor_id: u16,
+    pub product_id: u16,
+    pub product: Option<String>,
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HidEntry {
+    pub usb_parent: Option<UsbParentObservation>,
     pub path: CString,
     pub vendor_id: u16,
     pub product_id: u16,

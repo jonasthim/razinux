@@ -1,9 +1,46 @@
 //! OS-reported Razer HID interfaces. These are not verified physical-device,
 //! receiver-child, capability or settings identities.
 use serde::{Deserialize, Serialize};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 pub const MAX_ENDPOINTS: usize = 1024;
 pub const MAX_PATH_BYTES: usize = 4096;
+/// Ephemeral observed-connection handle, unrelated to saved software profiles.
+pub use uuid::Uuid as UsbConnectionId;
+/// One observed canonical kernel node generation, never a stable device identity.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UsbGeneration {
+    pub sysfs_path: Vec<u8>,
+    pub device: u64,
+    pub inode: u64,
+    pub changed: i64,
+    pub changed_ns: i64,
+}
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UsbParent {
+    pub generation: UsbGeneration,
+    pub vendor_id: u16,
+    pub product_id: u16,
+    /// USB product text, separate from the unchanged raw HID product field.
+    pub product: Option<String>,
+}
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum HidAssociation {
+    Unresolved,
+    Usb {
+        handle: UsbConnectionId,
+        parent: UsbParent,
+    },
+}
+/// A read-only observation, never permission or authority to control a device.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UsbConnection {
+    pub handle: UsbConnectionId,
+    pub parent: UsbParent,
+    pub endpoints: Vec<HidEndpoint>,
+}
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum HidTransport {
@@ -23,6 +60,7 @@ pub struct HidEndpoint {
     pub transport: HidTransport,
     /// Device-controlled text, retained as data. Escape controls before display.
     pub product: Option<String>,
+    pub association: HidAssociation,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum InventoryError {
@@ -33,6 +71,7 @@ pub enum InventoryError {
     Name,
     Duplicate,
     Status,
+    Association,
 }
 impl std::fmt::Display for InventoryError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -44,6 +83,7 @@ impl std::fmt::Display for InventoryError {
             Self::Name => "Inventory product name exceeds the limit",
             Self::Duplicate => "Inventory contains duplicate endpoint paths",
             Self::Status => "Inventory status is inconsistent or exceeds its bound",
+            Self::Association => "Inventory USB association is inconsistent or invalid",
         })
     }
 }
@@ -53,6 +93,9 @@ pub fn validate_endpoints(endpoints: &[HidEndpoint]) -> Result<(), InventoryErro
         return Err(InventoryError::Limit);
     }
     let mut paths = HashSet::new();
+    let mut handles = HashMap::new();
+    let mut generations = HashMap::new();
+    let mut parents = HashMap::new();
     for e in endpoints {
         if e.vendor_id != 0x1532 {
             return Err(InventoryError::Vendor);
@@ -68,6 +111,37 @@ pub fn validate_endpoints(endpoints: &[HidEndpoint]) -> Result<(), InventoryErro
             .is_some_and(|p| p.len() > 1024 || p.chars().count() > 256)
         {
             return Err(InventoryError::Name);
+        }
+        if let HidAssociation::Usb { handle, parent } = &e.association {
+            let generation = &parent.generation;
+            if e.transport != HidTransport::Usb
+                || handle.is_nil()
+                || parent.vendor_id != e.vendor_id
+                || parent.product_id != e.product_id
+                || generation.inode == 0
+                || !(0..1_000_000_000).contains(&generation.changed_ns)
+                || generation.sysfs_path.first() != Some(&b'/')
+                || generation.sysfs_path.len() > MAX_PATH_BYTES
+                || generation.sysfs_path.contains(&0)
+                || generation.sysfs_path[1..]
+                    .split(|b| *b == b'/')
+                    .any(|part| part.is_empty() || part == b"." || part == b"..")
+                || parent
+                    .product
+                    .as_ref()
+                    .is_some_and(|p| p.len() > 1024 || p.chars().count() > 256)
+                || handles
+                    .insert(*handle, parent)
+                    .is_some_and(|previous| previous != parent)
+                || generations
+                    .insert(generation, (*handle, parent))
+                    .is_some_and(|previous| previous != (*handle, parent))
+                || parents
+                    .insert(&generation.sysfs_path, generation)
+                    .is_some_and(|previous| previous != generation)
+            {
+                return Err(InventoryError::Association);
+            }
         }
         if !paths.insert(e.path.as_slice()) {
             return Err(InventoryError::Duplicate);
@@ -131,6 +205,25 @@ pub struct InventoryView {
     pub endpoints: Vec<HidEndpoint>,
 }
 impl InventoryView {
+    pub fn usb_connections(&self) -> Result<Vec<UsbConnection>, InventoryError> {
+        self.validate()?;
+        let mut groups: Vec<UsbConnection> = Vec::new();
+        let mut indices = HashMap::new();
+        for entry in &self.endpoints {
+            if let HidAssociation::Usb { handle, parent } = &entry.association {
+                let index = *indices.entry(*handle).or_insert_with(|| {
+                    groups.push(UsbConnection {
+                        handle: *handle,
+                        parent: parent.clone(),
+                        endpoints: vec![],
+                    });
+                    groups.len() - 1
+                });
+                groups[index].endpoints.push(entry.clone());
+            }
+        }
+        Ok(groups)
+    }
     pub fn validate(&self) -> Result<(), InventoryError> {
         self.status.validate()?;
         validate_endpoints(&self.endpoints)?;

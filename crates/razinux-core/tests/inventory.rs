@@ -1,6 +1,7 @@
 use razinux_core::inventory::{HidEndpoint, HidTransport, MAX_ENDPOINTS, validate_endpoints};
 fn endpoint(path: Vec<u8>) -> HidEndpoint {
     HidEndpoint {
+        association: razinux_core::inventory::HidAssociation::Unresolved,
         path,
         vendor_id: 0x1532,
         product_id: 0xffff,
@@ -67,4 +68,100 @@ fn observation_status_distinguishes_empty_success_from_missing_or_failed_discove
     failed.validate().unwrap();
     failed.error = Some("x".repeat(1025));
     assert!(failed.validate().is_err());
+}
+
+use razinux_core::inventory::{
+    HidAssociation, InventoryPhase, InventoryStatus, InventoryView, UsbConnectionId, UsbGeneration,
+    UsbParent,
+};
+fn usb(index: u8, handle: UsbConnectionId, parent_index: u8) -> HidEndpoint {
+    let mut entry = endpoint(format!("/dev/hidraw{index}").into_bytes());
+    entry.transport = HidTransport::Usb;
+    entry.association = HidAssociation::Usb {
+        handle,
+        parent: UsbParent {
+            generation: UsbGeneration {
+                sysfs_path: format!("/sys/devices/usb/{parent_index}").into_bytes(),
+                device: 27,
+                inode: parent_index as u64 + 1,
+                changed: 123,
+                changed_ns: 456,
+            },
+            vendor_id: entry.vendor_id,
+            product_id: entry.product_id,
+            product: Some("USB product".into()),
+        },
+    };
+    entry
+}
+#[test]
+fn groups_only_observed_parents_and_preserves_every_raw_endpoint() {
+    let a = UsbConnectionId::new_v4();
+    let b = UsbConnectionId::new_v4();
+    let entries = vec![
+        usb(1, a, 1),
+        usb(2, a, 1),
+        usb(3, b, 2),
+        endpoint(b"/dev/hidraw4".to_vec()),
+    ];
+    let view = InventoryView {
+        status: InventoryStatus {
+            phase: InventoryPhase::Ready,
+            revision: 1,
+            endpoints: 4,
+            observed_ago_ms: Some(0),
+            refreshing: false,
+            error: None,
+        },
+        endpoints: entries.clone(),
+    };
+    let groups = view.usb_connections().unwrap();
+    assert_eq!(groups.len(), 2);
+    assert_eq!(groups[0].handle, a);
+    assert_eq!(groups[0].endpoints, entries[..2]);
+    assert_eq!(groups[1].handle, b);
+    assert_eq!(groups[1].endpoints, entries[2..3]);
+}
+#[test]
+fn rejects_conflicting_handles_generations_labels_and_transport_claims() {
+    let a = UsbConnectionId::new_v4();
+    let good = usb(1, a, 1);
+    let mut conflicts = vec![usb(2, a, 2), usb(2, UsbConnectionId::new_v4(), 1)];
+    let mut same_port_new_generation = usb(2, UsbConnectionId::new_v4(), 1);
+    if let HidAssociation::Usb { parent, .. } = &mut same_port_new_generation.association {
+        parent.generation.inode += 1;
+    }
+    conflicts.push(same_port_new_generation);
+    let mut bad = usb(2, a, 1);
+    if let HidAssociation::Usb { parent, .. } = &mut bad.association {
+        parent.product = Some("contradictory".into());
+    }
+    conflicts.push(bad);
+    let mut bad = usb(2, a, 1);
+    bad.transport = HidTransport::Bluetooth;
+    conflicts.push(bad);
+    let mut bad = usb(2, a, 1);
+    bad.product_id = 0x0090;
+    conflicts.push(bad);
+    let mut bad = usb(2, a, 1);
+    if let HidAssociation::Usb { handle, .. } = &mut bad.association {
+        *handle = UsbConnectionId::nil();
+    }
+    conflicts.push(bad);
+    let mut bad = usb(2, a, 1);
+    if let HidAssociation::Usb { parent, .. } = &mut bad.association {
+        parent.generation.changed_ns = 1_000_000_000;
+    }
+    conflicts.push(bad);
+    let mut bad = usb(2, a, 1);
+    if let HidAssociation::Usb { parent, .. } = &mut bad.association {
+        parent.generation.sysfs_path = b"relative".to_vec();
+    }
+    conflicts.push(bad);
+    for conflict in conflicts {
+        assert!(
+            validate_endpoints(&[good.clone(), conflict.clone()]).is_err(),
+            "{conflict:?}"
+        );
+    }
 }

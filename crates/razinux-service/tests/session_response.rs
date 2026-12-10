@@ -189,6 +189,7 @@ fn invalid_inventory_headers_and_first_entries_close_before_any_further_request(
             if problem >= 2 {
                 let request = read_message::<Request>(&mut stream).unwrap().unwrap();
                 let entry = HidEndpoint {
+                    association: razinux_core::inventory::HidAssociation::Unresolved,
                     path: b"/dev/fixture".to_vec(),
                     vendor_id: if problem == 2 { 0x046d } else { 0x1532 },
                     product_id: 0xffff,

@@ -4,6 +4,7 @@ use razinux_service::inventory_codec::{MAX_DOCUMENT, decode_inventory, encode_in
 fn a_valid_large_inventory_round_trips_without_frame_size_truncation() {
     let entries = (0..300)
         .map(|i| HidEndpoint {
+            association: razinux_core::inventory::HidAssociation::Unresolved,
             path: format!("/dev/hidraw{i}").into_bytes(),
             vendor_id: 0x1532,
             product_id: 0xffff,
@@ -21,8 +22,8 @@ fn inventory_codec_refuses_invalid_duplicate_unknown_or_truncated_documents() {
     for bytes in [
         br#"{"format":"other","version":1,"endpoints":[]}"#.as_slice(),
         br#"{"format":"razinux.hid-inventory","version":99,"endpoints":[]}"#.as_slice(),
-        br#"{"format":"razinux.hid-inventory","version":1,"endpoints":[],"extra":true}"#.as_slice(),
-        br#"{"format":"razinux.hid-inventory","version":1,"version":1,"endpoints":[]}"#.as_slice(),
+        br#"{"format":"razinux.hid-inventory","version":2,"endpoints":[],"extra":true}"#.as_slice(),
+        br#"{"format":"razinux.hid-inventory","version":2,"version":2,"endpoints":[]}"#.as_slice(),
     ] {
         assert!(decode_inventory(bytes).is_err());
     }
@@ -38,6 +39,7 @@ fn a_schema_valid_inventory_that_exceeds_the_document_bound_is_refused() {
             path[0] = b'/';
             path[4092..].copy_from_slice(format!("{i:04x}").as_bytes());
             HidEndpoint {
+                association: razinux_core::inventory::HidAssociation::Unresolved,
                 path,
                 vendor_id: 0x1532,
                 product_id: 0xffff,
@@ -49,4 +51,16 @@ fn a_schema_valid_inventory_that_exceeds_the_document_bound_is_refused() {
         .collect::<Vec<_>>();
     razinux_core::inventory::validate_endpoints(&entries).unwrap();
     assert!(encode_inventory(&entries).is_err());
+}
+
+#[test]
+fn document_two_requires_association_and_refuses_the_old_document_without_adapter() {
+    let encoded = encode_inventory(&[]).unwrap();
+    let document: serde_json::Value = serde_json::from_slice(&encoded).unwrap();
+    assert_eq!(document["version"], 2);
+    assert!(
+        decode_inventory(br#"{"format":"razinux.hid-inventory","version":1,"endpoints":[]}"#)
+            .is_err()
+    );
+    assert!(decode_inventory(br#"{"format":"razinux.hid-inventory","version":2,"endpoints":[{"path":[47,120],"vendor_id":5426,"product_id":144,"interface":0,"transport":"usb","product":null}]}"#).is_err());
 }

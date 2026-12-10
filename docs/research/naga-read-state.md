@@ -119,3 +119,29 @@ observations. The actual executable hash and private output are retained in
 `naga-alpha10-live-read-1796900896299499878`; serial data is not published.
 This is a read-only application observation, not a hardware test or setting write.
 Class0 axes and the class1 stage bank remain separate values.
+
+## First normal DPI control: reference preparation
+
+Further inspection of the same pinned middleware distinguishes normal
+Performance edits from temporary clutch settings. Module 85191, normal runner
+`et`, selects class 1 bank SET `04:06` followed by bank GET `04:86`. Its `xe`
+conversion sends visible row IDs starting at zero, selected visible rank plus
+one, and Z=0. Module 87969 contains the corresponding bank encoder, getter and
+decoder. These are recovered static facts tied to the chunk/main hashes and REA
+evidence above. The observed getter instead returned IDs 1–5. Their physical
+write/readback relationship and correspondence to the selected UI stage still
+need a paired reference observation.
+
+The retained class 0 SET `04:05` caller is temporary clutch. Its getter's
+1800/1800 axes cannot substitute for a normal stage-bank baseline or establish
+instantaneous sensor DPI. Rust's first normal control must preserve the complete
+observed bank, stage count and selection, then independently read the bank after
+an explicit Apply. A transport completion or protocol ACK alone is insufficient.
+
+The installed alpha.12 diagnostic repeated the same read-only firmware 2.1,
+mode 0, class 0 axes and five-row bank observation on 2026-12-10. No setting was
+written. Preparation of the current Windows app's built-in protocol logger
+failed before USB attachment; the temporary access grant was revoked and the
+normal app/log state restored. Neither this preparation nor the static assets
+proves that the current Naga UI executed the retained JavaScript. The normal
+DPI setter and physical GUI Apply acceptance remain open.

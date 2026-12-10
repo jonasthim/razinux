@@ -1,10 +1,10 @@
 //! Kernel metadata only. Never open hidraw, read descriptors or extract serials.
-use super::{HidBus, HidEntry};
+use super::{HidBus, HidEntry, UsbParentObservation};
 use std::{
     ffi::CString,
     fs,
     io::{self, Read},
-    os::unix::ffi::OsStrExt,
+    os::unix::{ffi::OsStrExt, fs::MetadataExt},
     path::Path,
 };
 fn invalid(message: &str) -> io::Error {
@@ -61,6 +61,70 @@ fn interface(hid: &Path) -> io::Result<i32> {
     }
     Ok(-1)
 }
+fn stamp(path: &Path) -> io::Result<(u64, u64, i64, i64)> {
+    let metadata = fs::metadata(path)?;
+    if !metadata.is_dir() {
+        return Err(invalid("Kernel device target is not a directory"));
+    }
+    Ok((
+        metadata.dev(),
+        metadata.ino(),
+        metadata.ctime(),
+        metadata.ctime_nsec(),
+    ))
+}
+fn usb_parent(hid: &Path, vendor: u16, product: u16) -> io::Result<Option<UsbParentObservation>> {
+    for parent in hid.ancestors().skip(1) {
+        let event = match read(&parent.join("uevent"), 65536) {
+            Ok(event) => event,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => continue,
+            Err(e) => return Err(e),
+        };
+        if property(&event, b"DEVTYPE=")? != Some(b"usb_device") {
+            continue;
+        }
+        let before = stamp(parent)?;
+        let attribute = |name| -> io::Result<u32> {
+            let bytes = read(&parent.join(name), 32)?;
+            hex(bytes.trim_ascii())
+        };
+        if attribute("idVendor")? != u32::from(vendor)
+            || attribute("idProduct")? != u32::from(product)
+        {
+            return Err(invalid("USB parent identity disagrees with HID identity"));
+        }
+        let product_name = match read(&parent.join("product"), 1025) {
+            Ok(mut bytes) => {
+                if bytes.last() == Some(&b'\n') {
+                    bytes.pop();
+                }
+                let text = String::from_utf8_lossy(&bytes).into_owned();
+                if text.len() > 1024 || text.chars().count() > 256 {
+                    return Err(invalid("USB product text exceeds its bound"));
+                }
+                Some(text)
+            }
+            Err(e) if e.kind() == io::ErrorKind::NotFound => None,
+            Err(e) => return Err(e),
+        };
+        if before != stamp(parent)? || parent.as_os_str().as_bytes().len() > 4096 {
+            return Err(invalid(
+                "USB parent generation changed or exceeds its bound",
+            ));
+        }
+        return Ok(Some(UsbParentObservation {
+            sysfs_path: parent.to_owned(),
+            device: before.0,
+            inode: before.1,
+            changed: before.2,
+            changed_ns: before.3,
+            vendor_id: vendor,
+            product_id: product,
+            product: product_name,
+        }));
+    }
+    Ok(None)
+}
 /// Scan an explicit hidraw class directory; the production caller fixes this to
 /// /sys/class/hidraw. Tests supply only private inert filesystem trees.
 pub fn discover_razer_hid_from_sysfs(root: &Path) -> io::Result<Vec<HidEntry>> {
@@ -74,6 +138,7 @@ pub fn discover_razer_hid_from_sysfs(root: &Path) -> io::Result<Vec<HidEntry>> {
             .filter(|s| !s.is_empty() && s.iter().all(u8::is_ascii_digit))
             .ok_or_else(|| invalid("Unexpected hidraw class entry"))?;
         let hid = fs::canonicalize(entry.path().join("device"))?;
+        let hid_stamp = stamp(&hid)?;
         let event = read(&hid.join("uevent"), 65536)?;
         let id =
             property(&event, b"HID_ID=")?.ok_or_else(|| invalid("Missing kernel HID identity"))?;
@@ -114,16 +179,34 @@ pub fn discover_razer_hid_from_sysfs(root: &Path) -> io::Result<Vec<HidEntry>> {
         if entries.len() >= 1024 {
             return Err(invalid("Kernel HID inventory exceeds the endpoint bound"));
         }
+        let usb = if bus == HidBus::Usb {
+            usb_parent(&hid, vendor as u16, product as u16)?
+        } else {
+            None
+        };
+        let interface = if bus == HidBus::Usb {
+            interface(&hid)?
+        } else {
+            -1
+        };
+        // Metadata is an observation, but never silently publish a changed binding.
+        if fs::canonicalize(entry.path().join("device"))? != hid
+            || stamp(&hid)? != hid_stamp
+            || read(&hid.join("uevent"), 65536)? != event
+            || read(&entry.path().join("uevent"), 65536)? != raw
+            || (bus == HidBus::Usb && usb_parent(&hid, vendor as u16, product as u16)? != usb)
+        {
+            return Err(invalid(
+                "Kernel HID/USB metadata changed during observation",
+            ));
+        }
         entries.push(HidEntry {
+            usb_parent: usb,
             path: CString::new([b"/dev/".as_slice(), bytes].concat())
                 .map_err(|_| invalid("Invalid kernel hidraw path"))?,
             vendor_id: vendor as u16,
             product_id: product as u16,
-            interface: if bus == HidBus::Usb {
-                interface(&hid)?
-            } else {
-                -1
-            },
+            interface,
             bus,
             product: product_name,
         });

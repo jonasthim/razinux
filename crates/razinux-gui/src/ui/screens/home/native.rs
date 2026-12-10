@@ -1,6 +1,8 @@
-//! Interface observations never substitute for resolved configurable devices.
+//! Observed USB connections group endpoints without implying mapped controls.
 use super::*;
-use razinux_core::inventory::{HidTransport, InventoryPhase, InventoryView};
+use razinux_core::inventory::{
+    HidAssociation, HidTransport, InventoryPhase, InventoryView, UsbConnection,
+};
 fn escaped(text: &str) -> String {
     text.chars().flat_map(|c| {
         if c.is_control() || matches!(c,'\u{061c}'|'\u{200e}'|'\u{200f}'|'\u{202a}'..='\u{202e}'|'\u{2066}'..='\u{2069}') {c.escape_default().collect::<Vec<_>>()}else{vec![c]}
@@ -24,6 +26,8 @@ fn field(ui: &mut Ui, text: &str, role: FontRole, color: egui::Color32) {
 pub fn show(ui: &mut Ui, content: Rect, view: &InventoryView, profile: &str) -> Option<HomeAction> {
     let page = content.shrink2(Vec2::new(m::FULL_PAGE_PAD_X, m::PAGE_PAD_Y));
     let mut action = None;
+    let connections = view.usb_connections();
+    let counts = counts(view, connections.as_ref().map(Vec::len).ok());
     label(
         ui,
         Id::unique("home-title"),
@@ -36,11 +40,7 @@ pub fn show(ui: &mut Ui, content: Rect, view: &InventoryView, profile: &str) -> 
         InventoryPhase::Pending => "Waiting for device inventory".into(),
         InventoryPhase::Disabled => "Device discovery is disabled".into(),
         InventoryPhase::Unavailable => "Inventory unavailable".into(),
-        InventoryPhase::Ready => format!(
-            "{} Razer HID interface{} reported",
-            view.endpoints.len(),
-            if view.endpoints.len() == 1 { "" } else { "s" }
-        ),
+        InventoryPhase::Ready => counts.clone(),
     };
     label(
         ui,
@@ -107,7 +107,9 @@ pub fn show(ui: &mut Ui, content: Rect, view: &InventoryView, profile: &str) -> 
         .id_salt("native-inventory-scroll")
         .auto_shrink([false, false])
         .max_height(body.height())
-        .show(&mut pane, |ui| contents(ui, view));
+        .show(&mut pane, |ui| {
+            contents(ui, view, connections.as_deref().ok(), &counts)
+        });
     w::panel_at(ui, footer, theme::RADIUS_CARD, theme::CHROME);
     let manage_width = w::button_width(ui, "Manage profiles");
     let manage = Rect::from_min_size(
@@ -144,7 +146,32 @@ pub fn show(ui: &mut Ui, content: Rect, view: &InventoryView, profile: &str) -> 
     action
 }
 
-fn contents(ui: &mut Ui, view: &InventoryView) {
+fn counts(view: &InventoryView, connections: Option<usize>) -> String {
+    let interfaces = view.endpoints.len();
+    let usb = match connections {
+        Some(count) => format!("{count} USB device{}", if count == 1 { "" } else { "s" }),
+        None => "USB grouping unavailable".into(),
+    };
+    let mut summary = format!(
+        "{usb} · {interfaces} HID interface{} reported",
+        if interfaces == 1 { "" } else { "s" }
+    );
+    let unresolved = view
+        .endpoints
+        .iter()
+        .filter(|e| matches!(e.association, HidAssociation::Unresolved))
+        .count();
+    if unresolved != 0 {
+        summary.push_str(&format!(" · {unresolved} unresolved"));
+    }
+    summary
+}
+fn contents(
+    ui: &mut Ui,
+    view: &InventoryView,
+    connections: Option<&[UsbConnection]>,
+    counts: &str,
+) {
     ui.spacing_mut().item_spacing.y = theme::GAP;
     match view.status.phase {
         InventoryPhase::Unavailable => {
@@ -220,9 +247,12 @@ fn contents(ui: &mut Ui, view: &InventoryView) {
         let heading = if view.status.phase == InventoryPhase::Unavailable {
             "Last successful observation (cached)"
         } else {
-            "Reported interfaces"
+            "Reported USB devices and interfaces"
         };
         paragraph(ui, heading, FontRole::SectionHeading, theme::TEXT);
+        if view.status.phase != InventoryPhase::Ready {
+            paragraph(ui, counts, FontRole::Body, theme::MUTED);
+        }
         let activity = if view.status.refreshing {
             " · refreshing"
         } else {
@@ -246,46 +276,104 @@ fn contents(ui: &mut Ui, view: &InventoryView) {
     if !view.endpoints.is_empty() {
         paragraph(
             ui,
-            "Interfaces describe Linux endpoints. Wireless child identity and configurable device controls are not mapped yet.",
+            "USB devices are grouped by their observed Linux parent. Wireless child identity and configurable device controls are not mapped yet.",
             FontRole::Body,
             theme::MUTED,
         );
-        for (index, endpoint) in view.endpoints.iter().enumerate() {
-            ui.push_id(index, |ui| interface(ui, endpoint));
+        if let Some(connections) = connections {
+            for connection in connections {
+                ui.push_id(connection.handle, |ui| usb_device(ui, connection));
+            }
+        } else {
+            paragraph(
+                ui,
+                "USB grouping unavailable. Individual interfaces are shown below.",
+                FontRole::Body,
+                theme::CAUTION,
+            );
+        }
+        for endpoint in &view.endpoints {
+            if connections.is_none() || matches!(endpoint.association, HidAssociation::Unresolved) {
+                ui.push_id(&endpoint.path, |ui| interface(ui, endpoint));
+            }
         }
     }
 }
-fn interface(ui: &mut Ui, endpoint: &razinux_core::inventory::HidEndpoint) {
+fn usb_device(ui: &mut Ui, connection: &UsbConnection) {
     w::card(ui, |ui| {
-        let product = endpoint
+        let name = connection
+            .parent
             .product
             .as_deref()
             .filter(|s| !s.is_empty())
-            .unwrap_or("Razer HID interface");
-        field(ui, &escaped(product), FontRole::SectionHeading, theme::TEXT);
+            .unwrap_or("Razer USB device");
+        field(ui, &escaped(name), FontRole::SectionHeading, theme::TEXT);
         w::badge(ui, "Recognised only", w::BadgeKind::Muted);
-        let transport = match endpoint.transport {
-            HidTransport::Usb => "USB",
-            HidTransport::Bluetooth => "Bluetooth",
-            HidTransport::I2c => "I2C",
-            HidTransport::Spi => "SPI",
-            HidTransport::Unknown => "Unknown",
-        };
         field(
             ui,
             &format!(
-                "{:04x}:{:04x} · {transport} · interface {}",
-                endpoint.vendor_id, endpoint.product_id, endpoint.interface
+                "{:04x}:{:04x} · USB · {} HID interface{}",
+                connection.parent.vendor_id,
+                connection.parent.product_id,
+                connection.endpoints.len(),
+                if connection.endpoints.len() == 1 {
+                    ""
+                } else {
+                    "s"
+                }
             ),
             FontRole::Mono,
             theme::MUTED,
         );
-        let path: String = endpoint
-            .path
-            .iter()
-            .flat_map(|b| std::ascii::escape_default(*b))
-            .map(char::from)
-            .collect();
-        field(ui, &path, FontRole::Mono, theme::MUTED);
+        w::details(
+            ui,
+            Id::unique(("native-usb-details", connection.handle)),
+            "Interface details",
+            |ui| {
+                for endpoint in &connection.endpoints {
+                    ui.push_id(&endpoint.path, |ui| interface_fields(ui, endpoint));
+                }
+            },
+        );
     });
+}
+fn interface(ui: &mut Ui, endpoint: &razinux_core::inventory::HidEndpoint) {
+    w::card(ui, |ui| {
+        interface_fields(ui, endpoint);
+        w::badge(ui, "Recognised only", w::BadgeKind::Muted);
+        if matches!(endpoint.association, HidAssociation::Unresolved) {
+            paragraph(ui, "Ungrouped interface", FontRole::Hint, theme::MUTED);
+        }
+    });
+}
+fn interface_fields(ui: &mut Ui, endpoint: &razinux_core::inventory::HidEndpoint) {
+    let product = endpoint
+        .product
+        .as_deref()
+        .filter(|s| !s.is_empty())
+        .unwrap_or("Razer HID interface");
+    field(ui, &escaped(product), FontRole::SectionHeading, theme::TEXT);
+    let transport = match endpoint.transport {
+        HidTransport::Usb => "USB",
+        HidTransport::Bluetooth => "Bluetooth",
+        HidTransport::I2c => "I2C",
+        HidTransport::Spi => "SPI",
+        HidTransport::Unknown => "Unknown",
+    };
+    field(
+        ui,
+        &format!(
+            "{:04x}:{:04x} · {transport} · interface {}",
+            endpoint.vendor_id, endpoint.product_id, endpoint.interface
+        ),
+        FontRole::Mono,
+        theme::MUTED,
+    );
+    let path: String = endpoint
+        .path
+        .iter()
+        .flat_map(|b| std::ascii::escape_default(*b))
+        .map(char::from)
+        .collect();
+    field(ui, &path, FontRole::Mono, theme::MUTED);
 }

@@ -1,7 +1,11 @@
 //! Service-owned metadata observations. Discovery runs off IPC/UI threads.
 use crate::inventory_codec::encode_inventory;
-use razinux_core::inventory::{HidEndpoint, InventoryPhase, InventoryStatus, InventoryView};
+use razinux_core::inventory::{
+    HidAssociation, HidEndpoint, InventoryPhase, InventoryStatus, InventoryView, UsbConnection,
+    UsbConnectionId, validate_endpoints,
+};
 use std::{
+    collections::HashMap,
     io,
     panic::{AssertUnwindSafe, catch_unwind},
     sync::{
@@ -35,6 +39,28 @@ pub(crate) struct Frozen {
     pub endpoints: Arc<Vec<HidEndpoint>>,
 }
 impl Reader {
+    /// Resolve only a current read-only observation; callers must separately
+    /// validate a control-node token and baseline before any future transaction.
+    pub fn resolve_connection(&self, handle: UsbConnectionId) -> io::Result<UsbConnection> {
+        let observation = self.snapshot();
+        if observation.status.phase != InventoryPhase::Ready {
+            return Err(io::Error::new(
+                io::ErrorKind::NotConnected,
+                "Inventory is not currently available",
+            ));
+        }
+        observation
+            .usb_connections()
+            .map_err(io::Error::other)?
+            .into_iter()
+            .find(|connection| connection.handle == handle)
+            .ok_or_else(|| {
+                io::Error::new(
+                    io::ErrorKind::NotFound,
+                    "USB connection is not currently observed",
+                )
+            })
+    }
     pub fn disabled() -> Self {
         Self::new(false)
     }
@@ -176,7 +202,26 @@ impl Monitor {
                         break;
                     }
                     match result {
-                        Ok(result) => match result.and_then(|entries| {
+                        Ok(result) => match result.and_then(|mut entries| {
+                            validate_endpoints(&entries).map_err(|e| e.to_string())?;
+                            // Worker UUIDs are scoped to that capture. Only the previous
+                            // successful observation can keep a service-owned handle alive.
+                            let previous = owner.freeze();
+                            let mut handles = HashMap::new();
+                            for entry in previous.endpoints.iter() {
+                                if let HidAssociation::Usb { handle, parent } = &entry.association {
+                                    handles.insert(parent.generation.clone(), *handle);
+                                }
+                            }
+                            for entry in &mut entries {
+                                if let HidAssociation::Usb { handle, parent } =
+                                    &mut entry.association
+                                {
+                                    *handle = *handles
+                                        .entry(parent.generation.clone())
+                                        .or_insert_with(UsbConnectionId::new_v4);
+                                }
+                            }
                             encode_inventory(&entries).map_err(|e| e.to_string())?;
                             Ok(entries)
                         }) {

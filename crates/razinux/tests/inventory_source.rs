@@ -31,6 +31,7 @@ fn a_production_parser_error_cannot_replace_the_last_observation_with_ready_empt
             Ok(entries
                 .into_iter()
                 .map(|e| HidEndpoint {
+                    association: razinux_core::inventory::HidAssociation::Unresolved,
                     path: e.path.to_bytes().to_vec(),
                     vendor_id: e.vendor_id,
                     product_id: e.product_id,

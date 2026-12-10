@@ -24,6 +24,7 @@ use std::{
 fn entries() -> Vec<HidEndpoint> {
     (0..300)
         .map(|i| HidEndpoint {
+            association: razinux_core::inventory::HidAssociation::Unresolved,
             path: format!("/dev/hidraw{i}").into_bytes(),
             vendor_id: 0x1532,
             product_id: 0xffff,
@@ -145,8 +146,8 @@ fn controlled_process_inventory_capture_round_trips_a_large_document() {
     let pool = WorkerPool::new(1).unwrap();
     let code = r#"
 import sys,struct,json,os
-entries=[{'path':list(('/dev/hidraw'+str(i)).encode()),'vendor_id':5426,'product_id':65535,'interface':-1,'transport':'unknown','product':'x'*256} for i in range(300)]
-doc=json.dumps({'format':'razinux.hid-inventory','version':1,'endpoints':entries}).encode();identity='12345678-1234-4234-8234-123456789abc'
+entries=[{'path':list(('/dev/hidraw'+str(i)).encode()),'vendor_id':5426,'product_id':65535,'interface':-1,'transport':'unknown','product':'x'*256,'association':{'kind':'unresolved'}} for i in range(300)]
+doc=json.dumps({'format':'razinux.hid-inventory','version':2,'endpoints':entries}).encode();identity='12345678-1234-4234-8234-123456789abc'
 while True:
  h=sys.stdin.buffer.read(4)
  if not h:break
@@ -235,7 +236,7 @@ fn malformed_or_incomplete_capture_is_rejected_without_partial_inventory() {
     let code = r#"
 import sys,struct,json,os
 mode=sys.argv[1];identity='12345678-1234-4234-8234-123456789abc'
-doc=json.dumps({'format':'razinux.hid-inventory','version':1,'endpoints':[]}).encode()
+doc=json.dumps({'format':'razinux.hid-inventory','version':2,'endpoints':[]}).encode()
 while True:
  h=sys.stdin.buffer.read(4)
  if not h:break
@@ -270,7 +271,7 @@ fn total_capture_budget_and_external_cancellation_cover_all_pages() {
     use std::{sync::atomic::Ordering, thread};
     let code = r#"
 import sys,struct,json,os,time
-doc=json.dumps({'format':'razinux.hid-inventory','version':1,'endpoints':[]}).encode();identity='12345678-1234-4234-8234-123456789abc'
+doc=json.dumps({'format':'razinux.hid-inventory','version':2,'endpoints':[]}).encode();identity='12345678-1234-4234-8234-123456789abc'
 while True:
  h=sys.stdin.buffer.read(4)
  if not h:break
@@ -317,4 +318,81 @@ while True:
         );
         assert!(start.elapsed() < Duration::from_secs(2));
     });
+}
+
+#[test]
+fn observed_parent_identity_and_labels_survive_worker_snapshot_with_scoped_handles() {
+    use razinux_core::inventory::{HidAssociation, UsbConnectionId};
+    use razinux_platform::hid::{HidBus, HidEntry, UsbParentObservation};
+    use std::{ffi::CString, path::PathBuf};
+    let input: Vec<_> = (0..9)
+        .map(|i| HidEntry {
+            path: CString::new(format!("/dev/hidraw{i}")).unwrap(),
+            vendor_id: 0x1532,
+            product_id: 0x0090,
+            interface: i,
+            bus: if i == 8 {
+                HidBus::Bluetooth
+            } else {
+                HidBus::Usb
+            },
+            product: Some("Razer Razer raw".into()),
+            usb_parent: if i == 8 {
+                None
+            } else {
+                Some(UsbParentObservation {
+                    sysfs_path: PathBuf::from(if i < 5 {
+                        "/sys/devices/pci/usb1/1-2.3.2"
+                    } else {
+                        "/sys/devices/pci/usb6/6-2"
+                    }),
+                    device: 27,
+                    inode: if i < 5 { 483229 } else { 565919 },
+                    changed: 123,
+                    changed_ns: 456,
+                    vendor_id: 0x1532,
+                    product_id: 0x0090,
+                    product: Some("USB product".into()),
+                })
+            },
+        })
+        .collect();
+    let mapped = super::host::map_inventory(input.clone()).unwrap();
+    let association = |i: usize| match &mapped[i].association {
+        HidAssociation::Usb { handle, parent } => (*handle, parent),
+        _ => panic!("missing observed parent"),
+    };
+    let (a, parent) = association(0);
+    assert!(!a.is_nil());
+    assert_eq!(parent.product.as_deref(), Some("USB product"));
+    assert_eq!(parent.generation.inode, 483229);
+    for i in 1..5 {
+        assert_eq!(association(i).0, a);
+    }
+    let b = association(5).0;
+    assert_ne!(a, b);
+    for i in 6..8 {
+        assert_eq!(association(i).0, b);
+    }
+    assert_eq!(mapped[8].association, HidAssociation::Unresolved);
+    assert_eq!(mapped[0].product.as_deref(), Some("Razer Razer raw"));
+    let second = super::host::map_inventory(input).unwrap();
+    assert_ne!(mapped[0].association, second[0].association);
+    let now = Instant::now();
+    let mut snapshot = Snapshot::new(&mapped, now).unwrap();
+    let (id, _) = snapshot.identity();
+    let mut bytes = vec![];
+    loop {
+        let (reply, done) = snapshot.read(id, bytes.len() as u32, now).unwrap();
+        if let Reply::InventoryChunk { bytes: chunk, .. } = reply {
+            bytes.extend(chunk);
+        } else {
+            panic!("chunk");
+        }
+        if done {
+            break;
+        }
+    }
+    assert_eq!(decode_inventory(&bytes).unwrap(), mapped);
+    assert_ne!(a, UsbConnectionId::nil());
 }

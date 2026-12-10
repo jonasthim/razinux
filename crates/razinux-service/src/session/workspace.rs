@@ -37,13 +37,18 @@ impl Store {
 }
 struct Permit(Arc<AtomicUsize>);
 impl Permit {
-    fn acquire(store: &Store) -> Result<Self, ResponseBody> {
+    fn acquire(store: &Store) -> Result<Self, Box<ResponseBody>> {
         store
             .active
             .fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| {
                 (n < MAX_TRANSFERS).then_some(n + 1)
             })
-            .map_err(|_| error(ErrorCode::Busy, "Workspace transfer capacity is in use"))?;
+            .map_err(|_| {
+                Box::new(error(
+                    ErrorCode::Busy,
+                    "Workspace transfer capacity is in use",
+                ))
+            })?;
         Ok(Self(store.active.clone()))
     }
 }
@@ -158,7 +163,7 @@ impl Session {
                 }
                 let permit = match Permit::acquire(store) {
                     Ok(p) => p,
-                    Err(e) => return e,
+                    Err(e) => return *e,
                 };
                 let snapshot = match store.repository.lock() {
                     Ok(repo) => repo.load(),
@@ -206,7 +211,7 @@ impl Session {
                 }
                 let permit = match Permit::acquire(store) {
                     Ok(p) => p,
-                    Err(e) => return e,
+                    Err(e) => return *e,
                 };
                 let id = ProfileId::new_v4();
                 self.transfer = Some(Transfer {

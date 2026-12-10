@@ -63,6 +63,39 @@ pub fn card<R>(ui: &mut Ui, body: impl FnOnce(&mut Ui) -> R) -> InnerResponse<R>
             .inner
         })
 }
+/// A keyboard-accessible disclosure using the standard ghost button and tokens.
+pub fn details<R>(ui: &mut Ui, id: Id, label: &str, body: impl FnOnce(&mut Ui) -> R) -> Option<R> {
+    let state = id.with("open");
+    let mut open = ui.data_mut(|data| data.get_temp::<bool>(state).unwrap_or(false));
+    let (rect, _) = ui.allocate_exact_size(
+        Vec2::new(
+            super::icon_button_width(ui, label).min(ui.available_width()),
+            theme::CONTROL_HEIGHT,
+        ),
+        Sense::hover(),
+    );
+    let response = super::labelled_icon_button(
+        ui,
+        id,
+        rect,
+        label,
+        if open {
+            crate::ui::icons::Icon::Down
+        } else {
+            crate::ui::icons::Icon::Right
+        },
+        false,
+        super::ButtonKind::Ghost,
+        true,
+    );
+    if response.clicked() {
+        open = !open;
+        ui.data_mut(|data| data.insert_temp(state, open));
+    }
+    ui.ctx()
+        .accesskit_node_builder(id, |node| node.set_expanded(open));
+    open.then(|| body(ui))
+}
 pub fn key_value(ui: &mut Ui, label: &str, value: &str) -> Response {
     let (rect, response) = ui.allocate_exact_size(
         Vec2::new(ui.available_width(), m::KEY_VALUE_HEIGHT),

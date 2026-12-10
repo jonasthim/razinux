@@ -58,6 +58,7 @@ impl Drop for Fixture {
 }
 fn endpoint() -> HidEndpoint {
     HidEndpoint {
+        association: razinux_core::inventory::HidAssociation::Unresolved,
         path: b"/dev/fixture-hidraw".to_vec(),
         vendor_id: 0x1532,
         product_id: 0xffff,
