@@ -5,11 +5,17 @@
 - Group native HID interfaces by their observed Linux USB parent, with separate
   Naga Pro and Viper Mini cards and expandable interface details. Service-owned
   connection handles expire on observed removal or replacement. Session
-  protocol 9/document 2 replace the old private inventory format; schema 5 is
+  protocol 10/document 2 replace the old private inventory format; schema 5 is
   unchanged. Grouping does not enable configuration controls.
 - Keep Linux metadata/getter workers bound to the resident’s loaded executable
   after package replacement, preserving inventory when its old pathname is
-  unlinked. A real copied-image unlink/replacement regression covers the case.
+  unlinked. The macro recorder and the CLI source picker also use the loaded
+  image after upgrades.
+- Read a connected Naga Pro’s sensitivity stages on its Gear card. The wired
+  mouse on firmware 2.1 returned five stages from 400 to 6400 DPI. Editing
+  requires a verified hardware write and readback.
+- Install the X11 cursor and input libraries required to open the GUI on clean
+  Arch and Ubuntu systems, including installations from the binary AUR recipe.
 
 Development continues toward full Synapse parity; native playback and physical
 controls remain open. See the compatibility ledger.

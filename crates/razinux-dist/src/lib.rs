@@ -402,7 +402,7 @@ pub fn build(input: &Build) -> io::Result<Vec<PathBuf>> {
     let control = scratch.0.join("control");
     fs::create_dir(&control)?;
     let text = format!(
-        "Package: razinux\nVersion: {deb_version}\nSection: utils\nPriority: optional\nArchitecture: {deb_arch}\nMaintainer: Razinux contributors\nHomepage: https://github.com/jonasthim/razinux\nDepends: libc6 (>= 2.39), libgcc-s1, libx11-6, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libgl1, udev, pkexec\nDescription: Independent Razer configuration foundation preview\n Demo GUI and limited Naga Pro getter diagnostics; full compatibility unfinished.\n"
+        "Package: razinux\nVersion: {deb_version}\nSection: utils\nPriority: optional\nArchitecture: {deb_arch}\nMaintainer: Razinux contributors\nHomepage: https://github.com/jonasthim/razinux\nDepends: libc6 (>= 2.39), libgcc-s1, libx11-6, libxcursor1, libxi6, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libgl1, udev, pkexec\nDescription: Independent Razer configuration foundation preview\n Demo GUI and limited Naga Pro getter diagnostics; full compatibility unfinished.\n"
     );
     write(&control.join("control"), text.as_bytes(), 0o644)?;
     for hook in ["postinst", "postrm"] {
@@ -438,7 +438,7 @@ pub fn build(input: &Build) -> io::Result<Vec<PathBuf>> {
         return Err(fail("Debian ar assembly failed"));
     }
     let pkginfo = format!(
-        "pkgname = razinux\npkgbase = razinux\npkgver = {arch_version}-1\npkgdesc = Independent Razer configuration foundation preview\nurl = https://github.com/jonasthim/razinux\nbuilddate = {}\npackager = Razinux contributors\nsize = {}\narch = {arch}\nlicense = MIT\nconflict = razinux-git\nconflict = razinux-bin\ndepend = glibc>=2.39\ndepend = gcc-libs\ndepend = systemd\ndepend = systemd-libs\ndepend = libx11\ndepend = libxkbcommon\ndepend = libxkbcommon-x11\ndepend = wayland\ndepend = libglvnd\ndepend = polkit\n",
+        "pkgname = razinux\npkgbase = razinux\npkgver = {arch_version}-1\npkgdesc = Independent Razer configuration foundation preview\nurl = https://github.com/jonasthim/razinux\nbuilddate = {}\npackager = Razinux contributors\nsize = {}\narch = {arch}\nlicense = MIT\nconflict = razinux-git\nconflict = razinux-bin\ndepend = glibc>=2.39\ndepend = gcc-libs\ndepend = systemd\ndepend = systemd-libs\ndepend = libx11\ndepend = libxcursor\ndepend = libxi\ndepend = libxkbcommon\ndepend = libxkbcommon-x11\ndepend = wayland\ndepend = libglvnd\ndepend = polkit\n",
         input.epoch,
         files(&native)?
             .iter()

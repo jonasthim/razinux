@@ -6,7 +6,7 @@ pkgdesc='Independent Rust configuration app for Razer peripherals (development p
 arch=('x86_64')
 url='https://github.com/jonasthim/razinux'
 license=('MIT')
-depends=('glibc' 'gcc-libs' 'systemd' 'systemd-libs' 'libx11' 'libxkbcommon' 'libxkbcommon-x11' 'wayland' 'libglvnd' 'polkit')
+depends=('glibc' 'gcc-libs' 'systemd' 'systemd-libs' 'libx11' 'libxcursor' 'libxi' 'libxkbcommon' 'libxkbcommon-x11' 'wayland' 'libglvnd' 'polkit')
 makedepends=('rust>=1.95' 'cargo' 'git' 'pkgconf')
 checkdepends=('python' 'dbus')
 provides=('razinux')

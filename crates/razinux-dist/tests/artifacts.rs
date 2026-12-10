@@ -265,7 +265,20 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
     let archdir = t.0.join("arch");
     fs::create_dir(&archdir).unwrap();
     run("tar", &["--zstd", "-xf", arch.to_str().unwrap()], &archdir);
-    assert!(archdir.join(".PKGINFO").is_file());
+    let arch_metadata = fs::read_to_string(archdir.join(".PKGINFO")).unwrap();
+    let control = fs::read_to_string(debdir.join("control")).unwrap();
+    let deb_depends = control
+        .lines()
+        .find_map(|line| line.strip_prefix("Depends: "))
+        .unwrap();
+    for (arch_name, deb_name) in [("libxcursor", "libxcursor1"), ("libxi", "libxi6")] {
+        assert!(
+            arch_metadata
+                .lines()
+                .any(|line| line == format!("depend = {arch_name}"))
+        );
+        assert!(deb_depends.split(", ").any(|name| name == deb_name));
+    }
     assert!(archdir.join(".INSTALL").is_file());
     assert!(
         archdir
@@ -320,6 +333,15 @@ fn release_binary_aur_recipe_matches_makepkg_and_stages_the_exact_native_payload
     assert_eq!(normalize(&printed), normalize(&stored));
     assert!(stored.contains("pkgname = razinux-bin"));
     assert!(stored.contains("depends = glibc>=2.39"));
+    let vcs = run(
+        "makepkg",
+        &["--printsrcinfo"],
+        &source().join("packaging/arch"),
+    );
+    for dep in ["depends = libxcursor", "depends = libxi"] {
+        assert!(stored.lines().any(|line| line.trim() == dep));
+        assert!(vcs.lines().any(|line| line.trim() == dep));
+    }
     let checksum = run("sha256sum", &[native.to_str().unwrap()], &t.0);
     assert!(stored.contains(checksum.split_whitespace().next().unwrap()));
     let url = format!(

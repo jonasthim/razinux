@@ -35,6 +35,8 @@ pub(crate) fn stage(
                 "systemd",
                 "systemd-libs",
                 "libx11",
+                "libxcursor",
+                "libxi",
                 "libxkbcommon",
                 "libxkbcommon-x11",
                 "wayland",
