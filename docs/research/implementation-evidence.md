@@ -148,3 +148,12 @@ files, sources, raw results, ownership checks and supervisor/cleanup receipts.
 Root reconciled all 18 files and 78 nodes, including the observed same-executable
 app child used by UIA. The 2240 ms worker completed/reaped; worker/supervisor were
 observed absent afterward. No playback, hardware or DSP equivalence follows.
+
+## Available installer preparation
+
+The cached full [App Engine installer](installer-reference.md) contains exact
+copies of the pinned AppEngine and mapping DLL bytes. REA recovered its temporary
+runtime preparation and cleanup functions; the installer scripts, launch helpers
+and runtime side effects remain unresolved. Package identity and static code do
+not establish offline installation or portable execution. This pass adds no Rust
+vendor behavior; owned runtime, hardware and DSP validation remain separate.
