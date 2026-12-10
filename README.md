@@ -165,8 +165,11 @@ API hashes/sizes; the public AUR recipe fetched and verified the Arch package.
 
 Fourteen private X11/Fluxbox checks exercise native resizing with the unchanged
 1280 × 800 default and a requested 1056 × 726 minimum. The development GUI
-also grew and shrank on Weston Wayland via edge and corner drags.
-Local active-user access was observed for the eight current Razer HID nodes;
+also grew and shrank on Weston Wayland via edge and corner drags. On KDE’s
+KWin Wayland 6.8.4 at 100% scale, both the installed alpha.12 and development
+GUI resized from an edge and a corner, reached the minimum and grew back to
+1280 × 800.
+The desktop user had access to all eight Razer HID nodes present during the inventory check;
 physical GUI recording, inactive-seat ACLs, multi-source capture, system playback
 and physical controls remain unverified or unfinished. [Access scope](docs/device-access.md)
 
