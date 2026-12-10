@@ -41,7 +41,7 @@
 - [x] Run actual UID1000 production child/client in the owned Linux guest against an independent C observer; compare complete frames/times, snapshot queue preservation and disconnect. Preserve startup/frame-width measurements and limitations.
 - [x] Run locked workspace fmt/strict Clippy/tests/build and native checks appropriate to the new CLI/library. Update research/progress/parity and evidence index.
 - [x] One fresh milestone review, one bounded Important/Critical RED→GREEN correction pass, no re-review loop. Record deferred Minor findings.
-- [ ] Commit/push and follow exact-source candidate/package CI. No public release or full parity claim is implied by this component.
+- [x] Commit/push and follow exact-source candidate/package CI. No public release or full parity claim is implied by this component.
 
 Final local acceptance:558 workspace tests/0failed/1ignored in105groups, strict
 Clippy/fmt/lockedbuild and four explicit native GUICLIchecks. Onefreshreview
@@ -52,4 +52,9 @@ Final actual UID1000guest parent+productionCLI repeats normal43rows/19frames,
 Snapshot f27223c84d03e383a9ff8a744b3baa2449abba70a6482e97d5bf41c5df50c59d;
 CLI48b1dd12d947c42b995c3c23fee12ebed42d9cefd221e579a897e10b42909561.
 Raw pipe pages were not independently tapped. Abruptchildexit0/signal0; no
-SIGKILLcausal claim. No newdependency/schema/physicalwrite. Exact-source CIpending.
+SIGKILLcausal claim. No newdependency/schema/physicalwrite. Exact-source
+CI8a1b9c1 passed all19steps in run48438559762/job148783798628, including
+candidate assembly and isolated Fedora/Ubuntu package/installer acceptance.
+All558ordinary tests plus4native tests passed. Artifact16352360871 ZIPdigest
+6ed0bf2b942cee8ca5603545d57bb3fcb0f27bcd25719b4f510b115c3dcd6872.
+This is a candidate result, not a public release or physical/global-input acceptance.

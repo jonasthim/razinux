@@ -128,5 +128,8 @@ against the corrected actual CLI/client. No second review was requested.
 
 Final local fmt/strict Clippy/locked build and 558 ordinary workspace tests pass
 (0 failed/1 ignored in 105 groups), plus four explicit native CLI/storage tests.
-Exact-source candidate/package CI remains required before publication acceptance.
+Exact Rust commit `8a1b9c1` passed [all 19 CI steps](https://github.com/jonasthim/razinux/actions/runs/48438559762),
+including candidate assembly, extracted artifacts, disposable Fedora RPM
+installation/removal and Ubuntu installer/resident checks. The retained artifact
+is a candidate, not a public release or physical/global-input acceptance.
 Full Task12/1.0 stays open.

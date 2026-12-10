@@ -36,7 +36,9 @@ source selection/permissions, triggers and resident output remain required.
 One fresh review led to strict top-level/envelope shape checks and original
 absolute-deadline forwarding. The corrected subject passed the same three guest
 scenarios; final 558 local workspace tests, strict Clippy/fmt/build and four
-explicit native tests pass. Exact-source candidate CI remains required.
+explicit native tests pass. Exact Rust commit `8a1b9c1` passed
+[all 19 candidate CI steps](https://github.com/jonasthim/razinux/actions/runs/48438559762),
+including isolated Fedora and Ubuntu package/installer acceptance.
 
 Development source now preserves [integer microsecond macro intent](research/macro-timing.md),
 including exact decimal millisecond editing and bounded playback clock horizons.
