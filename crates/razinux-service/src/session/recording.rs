@@ -54,6 +54,7 @@ struct Capture {
     steps: Option<Vec<MacroStep>>,
     stop_trigger: StopTrigger,
     stop_until: Option<Instant>,
+    last_stop_clock: Option<u64>,
 }
 impl Capture {
     fn until(&self) -> Instant {
@@ -107,6 +108,17 @@ impl Capture {
             return Ok(());
         }
         let until = self.until();
+        let result = self.poll_before(until, cancel);
+        // Finalisation includes step cloning and driver retirement. It must not
+        // erase the original budget before the service exposes Completed.
+        if Instant::now() >= until || cancel.load(Ordering::Acquire) {
+            return Err(
+                "Recording completion expired or was cancelled; the draft was discarded".into(),
+            );
+        }
+        result
+    }
+    fn poll_before(&mut self, until: Instant, cancel: &AtomicBool) -> Result<(), String> {
         if Instant::now() >= until {
             return Err("Recording duration limit exceeded".into());
         }
@@ -119,6 +131,7 @@ impl Capture {
                 .map_err(|e| format!("Finish clock failed: {e}"))?;
             if clock < self.last
                 || clock < self.origin_us
+                || self.last_stop_clock.is_some_and(|last| clock < last)
                 || clock - self.origin_us > MAX_DURATION_US
             {
                 return Err(
@@ -128,6 +141,7 @@ impl Capture {
             if Instant::now() >= until || cancel.load(Ordering::Acquire) {
                 return Err("Recording stop expired or was cancelled".into());
             }
+            self.last_stop_clock = Some(clock);
             Some(clock)
         } else {
             None
@@ -275,6 +289,12 @@ impl Session {
             .filter(|c| c.steps.is_none())
             .map_or(normal, |c| normal.min(c.until()))
     }
+    pub fn live(&self) -> bool {
+        self.capture.as_ref().is_some_and(|c| c.steps.is_none())
+    }
+    pub fn reject_unrelated(&mut self) -> ResponseBody {
+        self.fail(ErrorCode::Busy, "Use a separate connection for unrelated work during recording; the draft was discarded")
+    }
     fn operation(
         &mut self,
         request: RequestBody,
@@ -387,6 +407,7 @@ impl Session {
                     steps: None,
                     stop_trigger: stop,
                     stop_until: None,
+                    last_stop_clock: None,
                 });
                 Ok(ResponseBody::RecordingStarted { recording: id })
             }

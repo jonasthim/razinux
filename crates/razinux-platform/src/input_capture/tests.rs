@@ -1,6 +1,32 @@
 use super::*;
 
 #[test]
+fn an_interrupted_read_is_not_an_empty_queue_and_retires_even_with_a_partial() {
+    for partial in [false, true] {
+        let mut reads = vec![];
+        if partial {
+            reads.push(Ok(vec![raw(100, 1, 30, 1)]));
+        }
+        reads.extend([
+            Err(io::ErrorKind::Interrupted.into()),
+            Ok(vec![raw(110, 1, 30, 1), raw(110, 0, 0, 0)]),
+        ]);
+        let (mut c, dropped) = make(reads);
+        if partial {
+            assert_eq!(
+                c.next().unwrap(),
+                CaptureRead::Pending {
+                    partial_frame: true
+                }
+            );
+        }
+        assert_eq!(c.next().unwrap_err().kind(), io::ErrorKind::Interrupted);
+        assert!(dropped.get());
+        assert_eq!(c.next().unwrap(), CaptureRead::Closed);
+    }
+}
+
+#[test]
 fn native_sized_read_batches_expose_only_rust_buffered_partial_state_until_report() {
     let (mut capture, _) = make(vec![
         Err(io::ErrorKind::WouldBlock.into()),
@@ -141,14 +167,13 @@ fn complete_frames_keep_kernel_time_linux_identity_and_signed_values() {
     ));
 }
 #[test]
-fn partial_frame_survives_pending_and_interrupt_but_is_never_delivered_early() {
+fn partial_frame_survives_pending_but_is_never_delivered_early() {
     let (mut c, _) = make(vec![
         Ok(vec![raw(1, 1, 30, 1)]),
-        Err(io::ErrorKind::Interrupted.into()),
         Err(io::ErrorKind::WouldBlock.into()),
         Ok(vec![raw(2, 0, 0, 0)]),
     ]);
-    for _ in 0..3 {
+    for _ in 0..2 {
         assert_eq!(
             c.next().unwrap(),
             CaptureRead::Pending {

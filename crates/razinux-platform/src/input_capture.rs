@@ -225,12 +225,7 @@ impl<S: Source> Capture<S> {
                         "Input source exceeded its read bound",
                     ));
                 }
-                Err(e)
-                    if matches!(
-                        e.kind(),
-                        io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted
-                    ) =>
-                {
+                Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
                     return Ok(CaptureRead::Pending {
                         partial_frame: !self.frame.is_empty(),
                     });

@@ -87,6 +87,12 @@ impl Running {
         let drops = Arc::new(AtomicUsize::new(0));
         let server = Server::bind(&root)
             .unwrap()
+            .with_workspace(
+                razinux_service::workspace_repository::Repository::open(
+                    &root.join("workspace.sqlite3"),
+                )
+                .unwrap(),
+            )
             .with_recording(Arc::new(Fixture {
                 rows,
                 clocks,
@@ -204,6 +210,57 @@ fn external_stop_balances_held_inputs_at_the_pre_read_clock() {
     assert_eq!(steps[1].at_us, 90);
     assert_eq!(steps[1].action, StepAction::KeyUp(key(30)));
     r.dropped();
+}
+
+#[test]
+fn stopping_clocks_cannot_regress_even_above_the_last_input_report() {
+    let r = Running::new(
+        vec![
+            Read::Started { at_us: 100 },
+            frame(&[(110, 30, 1)]),
+            Read::Pending {
+                partial_frame: true,
+            },
+            Read::Pending {
+                partial_frame: false,
+            },
+        ],
+        vec![300, 200],
+    );
+    let (mut c, id) = r.start(external());
+    c.poll_recording(id).unwrap();
+    c.poll_recording(id).unwrap();
+    c.stop_recording(id).unwrap();
+    assert_eq!(
+        c.poll_recording(id).unwrap().phase,
+        RecordingPhase::Stopping
+    );
+    assert!(c.poll_recording(id).is_err());
+    r.dropped();
+}
+
+#[test]
+fn unrelated_storage_cannot_hold_a_stopping_driver_past_its_deadline() {
+    let r = Running::new(vec![Read::Started { at_us: 100 }], vec![]);
+    let (mut c, id) = r.start(external());
+    c.poll_recording(id).unwrap();
+    let db = rusqlite::Connection::open(r.root.join("workspace.sqlite3")).unwrap();
+    db.execute_batch("BEGIN EXCLUSIVE").unwrap();
+    c.stop_recording(id).unwrap();
+    thread::sleep(Duration::from_millis(900));
+    let began = Instant::now();
+    let result = c.load_workspace();
+    let retired = r.drops.load(Ordering::SeqCst) == 1;
+    db.execute_batch("ROLLBACK").unwrap();
+    assert!(result.is_err());
+    assert!(
+        retired,
+        "blocking storage retained capture after the client returned"
+    );
+    assert!(
+        began.elapsed() < Duration::from_secs(1),
+        "unrelated storage ran on capture socket"
+    );
 }
 #[test]
 fn external_trigger_preserves_f12_buttons_and_advanced_linux_codes() {

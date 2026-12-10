@@ -217,6 +217,24 @@ fn serve(
                 code: ErrorCode::UnsupportedVersion,
                 message: "Unsupported session protocol version".into(),
             }
+        } else if recording.live()
+            && !matches!(
+                &request.body,
+                RequestBody::Ping
+                    | RequestBody::Status
+                    | RequestBody::Shutdown
+                    | RequestBody::RecordingSources {}
+                    | RequestBody::RecordingSource { .. }
+                    | RequestBody::RecordingStart { .. }
+                    | RequestBody::RecordingStop { .. }
+                    | RequestBody::RecordingPoll { .. }
+                    | RequestBody::RecordingSteps { .. }
+                    | RequestBody::RecordingCancel { .. }
+            )
+        {
+            // SQLite, inventory and other unrelated work cannot occupy the
+            // socket owner while it must retire a live input by its deadline.
+            recording.reject_unrelated()
         } else {
             match request.body {
                 RequestBody::Ping => ResponseBody::Pong { instance },

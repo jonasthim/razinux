@@ -1,4 +1,77 @@
 use super::*;
+
+struct SlowRetirement {
+    key_stop: bool,
+}
+impl Drop for SlowRetirement {
+    fn drop(&mut self) {
+        std::thread::sleep(Duration::from_millis(80));
+    }
+}
+impl Driver for SlowRetirement {
+    fn clock_us(&mut self, _: &AtomicBool) -> std::io::Result<u64> {
+        Ok(200)
+    }
+    fn poll(&mut self, _: Instant, _: &AtomicBool) -> std::io::Result<Read> {
+        Ok(if self.key_stop {
+            Read::Frame(crate::recording::Frame {
+                report_at_us: 200,
+                samples: vec![crate::recording::Sample {
+                    at_us: 200,
+                    event_type: 1,
+                    code: 88,
+                    value: 1,
+                }],
+            })
+        } else {
+            Read::Pending {
+                partial_frame: false,
+            }
+        })
+    }
+}
+#[test]
+fn final_retirement_cannot_erase_the_original_stop_or_duration_deadline() {
+    for key_stop in [false, true] {
+        let now = Instant::now();
+        let id = ProfileId::new_v4();
+        let mut session = Session::new(Access::default());
+        session.capture = Some(Capture {
+            id,
+            driver: Some(Box::new(SlowRetirement { key_stop })),
+            lease: None,
+            recorder: Some(Recorder::new(100)),
+            started: if key_stop {
+                now - Duration::from_micros(MAX_DURATION_US) + Duration::from_millis(40)
+            } else {
+                now
+            },
+            touched: now,
+            last: 100,
+            origin_us: 100,
+            steps: None,
+            stop_trigger: if key_stop {
+                StopTrigger::Key { code: 88 }
+            } else {
+                StopTrigger::External {}
+            },
+            last_stop_clock: None,
+            stop_until: if key_stop {
+                None
+            } else {
+                Some(now + Duration::from_millis(40))
+            },
+        });
+        assert!(matches!(
+            session.handle(
+                RequestBody::RecordingPoll { recording: id },
+                &AtomicBool::new(false)
+            ),
+            ResponseBody::Error { .. }
+        ));
+        assert!(session.capture.is_none());
+    }
+}
 #[test]
 fn duplicate_stop_never_renews_server_or_peer_deadlines_and_expiry_releases_lease() {
     let now = Instant::now();
@@ -16,6 +89,7 @@ fn duplicate_stop_never_renews_server_or_peer_deadlines_and_expiry_releases_leas
         origin_us: 100,
         steps: None,
         stop_trigger: StopTrigger::External {},
+        last_stop_clock: None,
         stop_until: None,
     });
     let cancel = AtomicBool::new(false);
@@ -62,6 +136,7 @@ fn stopping_clock_work_cannot_cross_the_original_deadline_and_publish_a_draft() 
         origin_us: 100,
         steps: None,
         stop_trigger: StopTrigger::External {},
+        last_stop_clock: None,
         stop_until: Some(now + Duration::from_millis(40)),
     };
     assert!(capture.poll(&AtomicBool::new(false)).is_err());
@@ -83,6 +158,7 @@ fn peer_frame_deadlines_keep_the_original_arm_budget_then_allow_capture() {
         origin_us: 0,
         steps: None,
         stop_trigger: StopTrigger::Key { code: 88 },
+        last_stop_clock: None,
         stop_until: None,
     });
     assert_eq!(
@@ -129,6 +205,7 @@ fn a_final_driver_poll_cannot_complete_after_the_resident_deadline() {
         origin_us: 100,
         steps: None,
         stop_trigger: StopTrigger::Key { code: 88 },
+        last_stop_clock: None,
         stop_until: None,
     };
     assert!(capture.poll(&AtomicBool::new(false)).is_err());
@@ -150,6 +227,7 @@ fn waiting_expiry_releases_the_original_admission_lease() {
         origin_us: 0,
         steps: None,
         stop_trigger: StopTrigger::Key { code: 88 },
+        last_stop_clock: None,
         stop_until: None,
     });
     session.expire(now);
@@ -176,6 +254,7 @@ fn expiry_releases_catalogue_and_finished_data_on_other_service_requests() {
         origin_us: 0,
         steps: Some(vec![]),
         stop_trigger: StopTrigger::Key { code: 88 },
+        last_stop_clock: None,
         stop_until: None,
     });
     session.expire(now);
@@ -200,6 +279,7 @@ fn live_duration_expiry_releases_service_exclusion_even_without_recording_poll()
         origin_us: 0,
         steps: None,
         stop_trigger: StopTrigger::Key { code: 88 },
+        last_stop_clock: None,
         stop_until: None,
     });
     session.expire(now);

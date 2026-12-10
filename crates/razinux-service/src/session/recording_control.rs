@@ -47,6 +47,15 @@ impl Control {
             || (status.phase == RecordingPhase::Waiting && status.steps != 0)
             || status.steps < self.steps
             || rank(status.phase) < rank(self.phase)
+            || (self.phase == RecordingPhase::Waiting
+                && !matches!(
+                    status.phase,
+                    RecordingPhase::Waiting | RecordingPhase::Recording
+                ))
+            || (status.phase == RecordingPhase::Completed
+                && self.phase != RecordingPhase::Completed
+                && self.stop == (StopTrigger::External {})
+                && self.stop_until.is_none())
             || (self.phase == RecordingPhase::Completed && status.steps != self.steps)
             || (status.phase == RecordingPhase::Stopping && self.stop_until.is_none())
             || (self.stop_until.is_some()

@@ -61,6 +61,7 @@ fn result_peer(case: &str) -> std::process::Output {
         let catalogue = ProfileId::new_v4();
         let source = ProfileId::new_v4();
         let recording = ProfileId::new_v4();
+        let mut admitted = false;
         while let Some(request) = read_message::<Request>(&mut stream).unwrap() {
             let finish = matches!(request.body, RequestBody::RecordingSteps { .. });
             let body = match request.body {
@@ -79,10 +80,21 @@ fn result_peer(case: &str) -> std::process::Output {
                 },
                 RequestBody::RecordingStart { .. } => ResponseBody::RecordingStarted { recording },
                 RequestBody::RecordingPoll { .. } => {
+                    let phase = if admitted {
+                        RecordingPhase::Completed
+                    } else {
+                        RecordingPhase::Recording
+                    };
+                    let steps = if admitted {
+                        if mode == "count-changed" { 4 } else { 2 }
+                    } else {
+                        0
+                    };
+                    admitted = true;
                     ResponseBody::RecordingStatus(RecordingStatus {
                         id: recording,
-                        phase: RecordingPhase::Completed,
-                        steps: if mode == "count-changed" { 4 } else { 2 },
+                        phase,
+                        steps,
                         stop: StopTrigger::Key { code: 88 },
                     })
                 }

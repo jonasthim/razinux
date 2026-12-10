@@ -104,6 +104,7 @@ fn client_rejects_trigger_changes_and_phase_or_count_regression() {
         let mut polls = 0;
         let peer = Peer::new(move |body, id| match body {
             RequestBody::RecordingStart { .. } => ResponseBody::RecordingStarted { recording: id },
+            RequestBody::RecordingStop { .. } => status(id, RecordingPhase::Stopping, 0),
             RequestBody::RecordingPoll { .. } => {
                 polls += 1;
                 if mode == "trigger" {
@@ -127,7 +128,15 @@ fn client_rejects_trigger_changes_and_phase_or_count_regression() {
                     ),
                     "count" => status(id, RecordingPhase::Recording, if first { 2 } else { 1 }),
                     "completed-count" => {
-                        status(id, RecordingPhase::Completed, if first { 4 } else { 2 })
+                        if first {
+                            status(id, RecordingPhase::Recording, 0)
+                        } else {
+                            status(
+                                id,
+                                RecordingPhase::Completed,
+                                if polls == 2 { 4 } else { 2 },
+                            )
+                        }
                     }
                     "waiting-count" => {
                         status(id, RecordingPhase::Waiting, if first { 0 } else { 2 })
@@ -138,6 +147,10 @@ fn client_rejects_trigger_changes_and_phase_or_count_regression() {
             _ => panic!("unexpected fixture operation"),
         });
         let mut c = peer.start();
+        if mode == "completed-count" {
+            c.poll_recording(peer.recording).unwrap();
+            c.stop_recording(peer.recording).unwrap();
+        }
         if mode != "trigger" {
             c.poll_recording(peer.recording).unwrap();
         }
@@ -216,5 +229,33 @@ fn unsolicited_stopping_and_stop_before_admission_are_rejected() {
             c.stop_recording(peer.recording).is_err()
         };
         assert!(failed, "{mode}");
+    }
+}
+
+#[test]
+fn external_completion_requires_observed_admission_and_a_stop_request() {
+    for admitted in [false, true] {
+        let mut polls = 0;
+        let peer = Peer::new(move |body, id| match body {
+            RequestBody::RecordingStart { .. } => ResponseBody::RecordingStarted { recording: id },
+            RequestBody::RecordingPoll { .. } => {
+                polls += 1;
+                status(
+                    id,
+                    if admitted && polls == 1 {
+                        RecordingPhase::Recording
+                    } else {
+                        RecordingPhase::Completed
+                    },
+                    0,
+                )
+            }
+            _ => panic!("unrequested completion must retire before fetching data"),
+        });
+        let mut c = peer.start();
+        if admitted {
+            c.poll_recording(peer.recording).unwrap();
+        }
+        assert!(c.poll_recording(peer.recording).is_err());
     }
 }
