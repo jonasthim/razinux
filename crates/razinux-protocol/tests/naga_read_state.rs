@@ -1,5 +1,5 @@
-//! Measured 0090/firmware2.1/mode0 stage/list layouts plus explicitly synthetic
-//! malformed and serial-display cases. No test opens hardware or emits reports.
+//! Naga stage and list reads from measured firmware 2.1 in mode 0, plus an
+//! offline reference edit and synthetic replies. These tests run without hardware.
 use razinux_protocol::{
     frame25::{Protocol25Encoder, Reply},
     naga_pro::{Command, Query, Response},
@@ -256,4 +256,43 @@ fn typed_worker_correlation_rejects_malformed_nested_observations() {
     )
     .unwrap();
     assert!(!query("profile_list").matches_response(&observed));
+}
+
+#[test]
+fn wired_stage_edit_matches_reference_requests_and_requires_the_entire_readback() {
+    use razinux_protocol::{
+        frame25::decode_reply,
+        naga_pro::stages::{StageWrite, decode_observation, encode_query},
+    };
+    // Provenance and the difference between physical and simulated observations
+    // are recorded in docs/research/naga-read-state.md.
+    let frames: std::collections::BTreeMap<String, String> =
+        serde_json::from_str(include_str!("fixtures/naga-wired-stage-edit.json")).unwrap();
+    let mut encoder = Protocol25Encoder::default();
+    // The pinned middleware run started the normal edit at transaction 6.
+    for _ in 0..6 {
+        encode_query(&mut encoder).unwrap();
+    }
+    let intent =
+        StageWrite::new(2, &[[400; 2], [800; 2], [1650; 2], [3200; 2], [6400; 2]]).unwrap();
+    assert_eq!(
+        intent.encode(&mut encoder).unwrap().as_slice(),
+        bytes(&frames["middleware_set"])
+    );
+    let get = encode_query(&mut encoder).unwrap();
+    assert_eq!(get.as_slice(), bytes(&frames["wired_get"]));
+    for (name, matches_intent) in [
+        ("wired_baseline_reply", false),
+        ("synthetic_edited_reply", true),
+        ("synthetic_other_row_reply", false),
+        ("synthetic_wrong_active_reply", false),
+    ] {
+        let wire = bytes(&frames[name]);
+        let bank = decode_observation(decode_reply(&wire, &get).unwrap()).unwrap();
+        assert_eq!(
+            intent.verify_readback(&bank).is_ok(),
+            matches_intent,
+            "{name}"
+        );
+    }
 }

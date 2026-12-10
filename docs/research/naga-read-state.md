@@ -218,6 +218,12 @@ identical 90-byte SET and GET bodies. Neither encoder sent them to a device.
 | Synthetic bank with an unexpected change to row 4's X value | Rejected | Rejected |
 | Synthetic bank with the requested axes but active field 4 instead of 3 | Accepted | Rejected |
 
+The [replay fixture](../../crates/razinux-protocol/tests/fixtures/naga-wired-stage-edit.json)
+retains the middleware’s 90-byte SET, the wired GET and its 91-byte baseline
+reply, and the three synthetic comparison replies. Run
+`cargo test -p razinux-protocol --test naga_read_state wired_stage_edit` to
+compare the Rust encoder and decoder with these exact bytes offline.
+
 The last case shows why Razinux also compares the active field. The independent
 physical GET establishes the baseline. Only a separate physical measurement
 can establish the device's response after a write.
