@@ -38,19 +38,27 @@ schemas are refused and preserved; no migration is provided before 1.0.
 
 ## Installed desktop and next device work
 
-The installed alpha.11 environment was repaired separately: its old schema4
-state and historical rule bytes were backed up, the matching resident was
-started and the user confirmed Gear visible. Current active-user access works
+Installed alpha.12 inventory was recovered by replacing a stale alpha.11
+resident, and the user confirmed Gear visible. Earlier state and historical
+rule backups remain preserved. Current active-user access works
 for eight observed Razer HID nodes. This is a local observation, not inactive-seat
 revocation or physical GUI recording acceptance.
 
 Fresh sysfs observations identify two USB parents: Viper Mini `008a` with three
-HID interfaces and Naga Pro `0090` with five. Gear still lists raw interfaces;
-physical-device grouping, detected capabilities and physical controls are open.
+HID interfaces and Naga Pro `0090` with five. Published alpha.12 lists raw
+interfaces. Unreleased source `0b0c0df` groups them into two observed USB cards
+with expandable interface details and service-owned connection handles. Its
+790 workspace tests, formatting, strict Clippy, build and all 19
+[mandatory CI gates](https://github.com/jonasthim/razinux/actions/runs/48626524040)
+pass. The actual metadata worker matches fresh sysfs observations; this does not
+establish stable identity or configuration authority. Source protocol 9 and
+inventory document 2 replace prior private formats; schema 5 is unchanged.
 The next functional priority is Naga DPI edit → Apply → verified device readback.
 That work currently consists of static REA, read-only facts and capture
-preparation; no operational setter or changed setting is established. Viper Mini
-remains unmapped. System playback, other families, Chroma, audio/DSP, pairing,
+preparation; no operational setter or changed setting is established. The
+[Viper Mini normal DPI path](research/viper-mini-dpi.md) has also been recovered
+from its own pinned UI/middleware assets; runtime and physical validation remain
+open. Viper Mini remains unmapped. System playback, other families, Chroma, audio/DSP, pairing,
 firmware and full Synapse parity remain unfinished.
 
 ## Earlier GUI recording and installer access checkpoints

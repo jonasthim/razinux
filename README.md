@@ -5,10 +5,10 @@ Razinux targets full Synapse 4 compatibility. **Physical device controls are
 still in development.** See the [compatibility ledger](docs/parity.md) for
 coverage and remaining work.
 
-![Razinux Gear screen listing two synthetic HID interfaces](docs/images/development/native-inventory.png)
+![Razinux Gear screen grouping synthetic Naga Pro and Viper Mini USB interfaces](docs/images/development/observed-usb-groups.png)
 
-Current Rust desktop build showing synthetic interface metadata in native
-inventory mode.
+Unreleased Rust desktop showing two USB cards with synthetic inventory data.
+This is a presentation example, not a physical-control acceptance result.
 
 ## What you can use today
 
@@ -30,11 +30,14 @@ and hardware controls remain open. The Rust application has yet to write a
 physical device setting. [Development progress](docs/progress.md)
 
 The current desktop observation contains two USB devices: a Viper Mini `008a`
-with three HID interfaces and a Naga Pro `0090` with five. Gear still lists raw
-interfaces; it does not yet group them into physical devices or expose mapped
-controls. The next functional priority is Naga DPI editing, Apply and verified
-readback. Only static reference research, read-only observations and capture
-preparation exist for that work; the Viper Mini remains unmapped.
+with three HID interfaces and a Naga Pro `0090` with five. Published alpha.12
+lists raw interfaces. Unreleased source groups them into two observed USB cards
+with expandable interface details; 790 tests and exact-source CI pass. Grouping
+does not establish stable physical identity or enable controls. The next
+functional priority is Naga DPI editing, Apply and verified readback. Reference
+research and capture preparation continue; neither mouse has mapped controls.
+The [Viper Mini DPI path](docs/research/viper-mini-dpi.md) has been recovered from
+its own vendor assets, with runtime and hardware validation still required.
 
 The Naga Pro read-only diagnostic includes measured
 class1 stages, sideplate and onboard profile/identity fields. The profile list
