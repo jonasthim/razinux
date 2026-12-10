@@ -21,7 +21,29 @@ pub fn capture_sources(
     timeout: Duration,
     cancel: &AtomicBool,
 ) -> io::Result<InputInventory> {
+    capture_until(executable, pool, deadline(timeout)?, cancel)
+}
+/// One-shot callers use a private pool and confirm its retired children were
+/// collected before success. Resident callers keep asynchronous retirement.
+/// The original deadline also bounds this completion wait; a stuck child
+/// remains owned by the reaper rather than extending the operation.
+pub fn capture_sources_collected(
+    executable: &Path,
+    pool: &WorkerPool,
+    timeout: Duration,
+    cancel: &AtomicBool,
+) -> io::Result<InputInventory> {
     let until = deadline(timeout)?;
+    let inventory = capture_until(executable, pool, until, cancel)?;
+    wait_for_retirement(pool, until, cancel)?;
+    Ok(inventory)
+}
+fn capture_until(
+    executable: &Path,
+    pool: &WorkerPool,
+    until: Instant,
+    cancel: &AtomicBool,
+) -> io::Result<InputInventory> {
     check(until, cancel)?;
     if razinux_platform::hid::current_user_id() == 0 {
         return Err(io::Error::new(
@@ -92,4 +114,24 @@ pub(super) fn from_worker(
     let inventory = decode_inventory(&bytes)?;
     check(until, cancel)?;
     Ok(inventory)
+}
+
+pub(super) fn wait_for_retirement(
+    pool: &WorkerPool,
+    until: Instant,
+    cancel: &AtomicBool,
+) -> io::Result<()> {
+    loop {
+        check(until, cancel)?;
+        // Capacity is released only after the reaper confirms child exit.
+        if pool.active_count() == 0 {
+            check(until, cancel)?;
+            return Ok(());
+        }
+        std::thread::sleep(
+            until
+                .saturating_duration_since(Instant::now())
+                .min(Duration::from_millis(2)),
+        );
+    }
 }

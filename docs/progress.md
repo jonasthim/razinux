@@ -38,11 +38,19 @@ published. [Release evidence](releases.md#published-macro-data-and-capture-found
 Current unreleased source adds [Linux input metadata discovery](research/linux-input-sources.md)
 through the guarded worker, a fixed-root `input-sources [--json]` CLI and mandatory
 observed-node checks at capture open. Metadata does not establish access or stable
-identity. Initial checks pass 583 ordinary tests (0 failed/1 ignored), strict
-Clippy/fmt/build and four explicit native GUI checks. Host metadata matched an
-independent observation; production guest discovery/replacement acceptance and
-the milestone review are still in progress. This is separate from the published
+identity. After one review/correction pass, checks pass 586 ordinary tests
+(0 failed/1 ignored), strict Clippy/fmt/build and four explicit native GUI checks.
+Host metadata matched an independent observation. Corrected production guest
+acceptance matched three CLI/library inventories and 32 independent attributes,
+rejected stale selections, opened fresh selections after access setup and
+confirmed each successful CLI collected its own worker. This is separate from the published
 alpha.9 and adds no vendor behavior, dependency or workspace schema.
+
+Further [Razer REA tracing](research/native-input-enable-disable.md) recovers
+queued cleanup continuations and their next virtual-call boundary on pinned
+mapping DLL1.3.17.2. Callback movement/posting does not prove delivered releases
+or completed cancellation. No Rust vendor behavior is inferred from this static
+pass; reference runtime, Linux and hardware/DSP acceptance remain separate.
 
 Alpha.9 includes an [isolated input capture worker](research/linux-capture-worker.md)
 and resident-side typed client. Actual UID 1000 guest execution compared complete

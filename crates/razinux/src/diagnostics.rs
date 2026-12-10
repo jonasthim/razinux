@@ -109,7 +109,7 @@ pub fn input_sources(json: bool) -> ExitCode {
     let result = (|| -> io::Result<()> {
         let executable = env::current_exe()?;
         let pool = razinux_service::isolated_worker::WorkerPool::new(1)?;
-        let inventory = razinux::input_worker::capture_sources(
+        let inventory = razinux::input_worker::capture_sources_collected(
             &executable,
             &pool,
             std::time::Duration::from_secs(10),

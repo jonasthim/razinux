@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased
+
+- Add metadata-only `input-sources [--json]` discovery in a guarded ordinary-user
+  worker, with bounded frozen transfer and escaped human output.
+- Require the observed filesystem/inode/device stamp as well as input IDs when
+  opening a capture. This is a transient match check, not stable identity or
+  recording admission. GUI source selection and global recording remain open.
+
+## 0.1.0-alpha.9 — macro data and capture foundations
+
+- Save distinct Linux, focused physical/logical and modifier key identities,
+  with integer microsecond offsets/delays and exact decimal millisecond editing.
+- Use private workspace schema4. Older schemas2/3 are refused unchanged; choose
+  a separate state directory to start fresh. No pre-1.0 migrations are provided.
+- Add the isolated Linux capture worker/client and independent guest frame/time
+  comparisons. Global recording, resident playback and physical settings remain
+  unfinished.
+- Publish portable, Debian, Arch, RPM, AppImage and pinned binary AUR recipe
+  downloads after candidate/preview/public byte checks, private desktop lifecycle
+  and isolated upgrade/removal acceptance. The AUR registry entry is not published.
+- Verify independently declared fresh workspace schema and post-removal bytes;
+  retain the pinned zlib source bytes through its official release asset URL.
+
 ## 0.1.0-alpha.8 — installer and diagnostic preview
 
 - Let the portable installer authenticate its pinned setup helper directly; a native Razinux package is no longer a prerequisite. Cancellation preserves the existing user installation.

@@ -75,3 +75,11 @@ raw Linux frames cross in 32-sample pages under one absolute logical-frame
 operation deadline; input loss, end and non-atomic snapshots remain explicit.
 See [source, measured guest scope and remaining integration](research/linux-capture-worker.md).
 No GUI/public capture IPC or global recorder is enabled by this component.
+
+Current source after alpha.9 adds an exclusive metadata-catalogue mode to the
+same input role. `input_worker::capture_sources` and `input-sources [--json]`
+collect one bounded frozen sysfs/node observation without opening an event
+stream. Capture now requires its observed node stamp as well as input IDs.
+The [source evidence](research/linux-input-sources.md) separates transient matching,
+read access and recording readiness; GUI source selection and resident capture
+orchestration remain open. No alpha.9 download is replaced by this change.

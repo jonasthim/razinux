@@ -18,7 +18,12 @@ impl Fixture {
             std::process::id(),
             NEXT.fetch_add(1, Ordering::Relaxed)
         ));
-        fs::create_dir_all(p.join("device/id")).unwrap();
+        Self::create(p).unwrap()
+    }
+    fn create(p: PathBuf) -> io::Result<Self> {
+        fs::create_dir(&p)?;
+        let fixture = Self(p.clone());
+        fs::create_dir_all(p.join("device/id"))?;
         fs::create_dir(p.join("device/capabilities")).unwrap();
         for (key, value) in [
             ("bustype", "0006\n"),
@@ -50,7 +55,7 @@ impl Fixture {
             b"8000000000000000 0 0 0 0 0 0 10000 0 0 0 40000000\n",
         )
         .unwrap();
-        Self(p)
+        Ok(fixture)
     }
 }
 impl Drop for Fixture {
@@ -206,4 +211,21 @@ fn scanner_keeps_partial_failure_explicit_and_sorts_only_observed_source_paths()
             .collect::<Vec<_>>(),
         ["event0", "event10"]
     );
+}
+
+#[test]
+fn fixture_collision_never_adopts_or_removes_existing_contents() {
+    let parent = std::env::temp_dir().join(format!(
+        "rz-source-collision-{}-{}",
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::Relaxed)
+    ));
+    fs::create_dir(&parent).unwrap();
+    let path = parent.join("occupied");
+    fs::create_dir(&path).unwrap();
+    fs::write(path.join("unrelated"), b"preserve").unwrap();
+    let result = Fixture::create(path.clone());
+    assert!(result.is_err(), "an existing fixture root must be rejected");
+    assert_eq!(fs::read(path.join("unrelated")).unwrap(), b"preserve");
+    fs::remove_dir_all(parent).unwrap();
 }

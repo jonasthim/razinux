@@ -33,7 +33,8 @@ preserve authored bytes and word layout. Unknown/oversized optional fields becom
 explicitly unavailable, never truncated. No serial/uniq, event data or effective
 access check is read. Required ID/dev failures, node replacement, symlink or
 non-character nodes count as unavailable entries. Root enumeration failure and
-bound overflow are errors, never healthy empty inventories.
+bound overflow are errors, never healthy empty inventories. Here root enumeration
+means the sysfs class root; missing node lookups count per qualifying entry.
 
 Project bounds:512 path bytes;256 bytes per optional field;256 sources;1024 scanned
 directory entries;4MiB complete catalogue;512-byte transfer chunks. Sources are
@@ -47,3 +48,7 @@ empty progress fail closed. Native tests use private fixtures/controlled childre
 actual positive discovery and stale/fresh node binding use the owned guest. No
 host input/USB/uinput stream, root app, host permission or package change is tested.
 Metadata mode/owner never becomes a permission or clean-recording guarantee.
+
+The one-shot CLI additionally confirms its private pool has collected the retired
+child under the same original deadline before success. Resident discovery keeps
+asynchronous retirement; failed/expired collection does not become an indefinite wait.

@@ -21,27 +21,22 @@ fn public_help_advertises_read_only_input_source_discovery_and_rejects_root_over
 fn source_preflight_refuses_invalid_budget_or_cancellation_without_spawning() {
     let pool = WorkerPool::new(1).unwrap();
     let path = Path::new("/nonexistent-must-not-spawn-input-source-worker");
-    assert_eq!(
-        razinux::input_worker::capture_sources(
-            path,
-            &pool,
-            Duration::ZERO,
-            &AtomicBool::new(false)
-        )
-        .unwrap_err()
-        .kind(),
-        std::io::ErrorKind::InvalidInput
-    );
-    assert_eq!(
-        razinux::input_worker::capture_sources(
-            path,
-            &pool,
-            Duration::from_secs(3),
-            &AtomicBool::new(true)
-        )
-        .unwrap_err()
-        .kind(),
-        std::io::ErrorKind::ConnectionAborted
-    );
+    for capture in [
+        razinux::input_worker::capture_sources,
+        razinux::input_worker::capture_sources_collected,
+    ] {
+        assert_eq!(
+            capture(path, &pool, Duration::ZERO, &AtomicBool::new(false))
+                .unwrap_err()
+                .kind(),
+            std::io::ErrorKind::InvalidInput
+        );
+        assert_eq!(
+            capture(path, &pool, Duration::from_secs(3), &AtomicBool::new(true))
+                .unwrap_err()
+                .kind(),
+            std::io::ErrorKind::ConnectionAborted
+        );
+    }
     assert_eq!(pool.active_count(), 0);
 }

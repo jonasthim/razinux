@@ -8,6 +8,7 @@ use razinux_platform::{
     input_capture::{CaptureRead, InputIdentity},
     input_sources::*,
 };
+use razinux_service::isolated_worker::WorkerPool;
 use razinux_service::{
     isolated_worker::{MAX_BODY, Message},
     wire::{read_message, write_message},
@@ -18,6 +19,11 @@ use std::{
         Arc,
         atomic::{AtomicUsize, Ordering},
     },
+};
+use std::{
+    process::Command,
+    sync::atomic::AtomicBool,
+    time::{Duration, Instant},
 };
 fn inventory(count: usize) -> InputInventory {
     InputInventory {
@@ -372,4 +378,64 @@ fn catalogue_deadline_and_mid_transfer_cancellation_retire_owned_children() {
         "Peer never reached the actual catalogue header boundary"
     );
     assert_eq!(result.unwrap_err().kind(), io::ErrorKind::ConnectionAborted);
+}
+
+#[test]
+fn one_shot_completion_observes_original_deadline_and_cancellation_before_success() {
+    let pool = WorkerPool::new(1).unwrap();
+    let mut command = Command::new("python3");
+    command.args(["-I", "-B", "-c", "import time; time.sleep(30)"]);
+    let worker = pool.spawn("held-one-shot", command).unwrap();
+    let cancel = AtomicBool::new(false);
+    let result = super::sources_client::wait_for_retirement(
+        &pool,
+        Instant::now() + Duration::from_millis(20),
+        &cancel,
+    );
+    drop(worker);
+    super::sources_client::wait_for_retirement(
+        &pool,
+        Instant::now() + Duration::from_secs(2),
+        &cancel,
+    )
+    .unwrap();
+    assert_eq!(result.unwrap_err().kind(), io::ErrorKind::TimedOut);
+    assert_eq!(pool.active_count(), 0);
+    cancel.store(true, Ordering::Release);
+    assert_eq!(
+        super::sources_client::wait_for_retirement(
+            &pool,
+            Instant::now() + Duration::from_secs(2),
+            &cancel
+        )
+        .unwrap_err()
+        .kind(),
+        io::ErrorKind::ConnectionAborted
+    );
+    cancel.store(false, Ordering::Release);
+    assert_eq!(
+        super::sources_client::wait_for_retirement(
+            &pool,
+            Instant::now() - Duration::from_millis(1),
+            &cancel
+        )
+        .unwrap_err()
+        .kind(),
+        io::ErrorKind::TimedOut
+    );
+}
+#[test]
+fn one_shot_completion_confirms_collection_of_retiring_owned_child() {
+    let pool = WorkerPool::new(1).unwrap();
+    let mut command = Command::new("python3");
+    command.args(["-I", "-B", "-c", "import time; time.sleep(30)"]);
+    let worker = pool.spawn("retiring-one-shot", command).unwrap();
+    drop(worker);
+    super::sources_client::wait_for_retirement(
+        &pool,
+        Instant::now() + Duration::from_secs(2),
+        &AtomicBool::new(false),
+    )
+    .unwrap();
+    assert_eq!(pool.active_count(), 0);
 }

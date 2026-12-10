@@ -65,7 +65,7 @@ The exact manager-node field binding remains behind those insertion helpers.
 Assembly retains the incoming manager pointer for the factory call; a decompiler
 displayed zero there, so the pseudocode argument was not adopted as a fact.
 One traced cleanup branch, when executor+0x70 is null, reaches
-0x127c40→0x1312da→0x126b5e→queued0x126cb0, then an unrecovered continuation
+0x127c40→0x1312da→0x126b5e→queued0x126cb0, then continuation
 0x127170 or0x12f4ce. This still establishes neither
 delivered releases nor completed cancellation.
 
@@ -77,6 +77,26 @@ cleanup evidence is
 `ev_edeb5569df9552d5acdc0cac9e8b27339c2d28658fd228e871845c198fa6cb48`.
 The [implementation evidence index](implementation-evidence.md) records the
 fresh installed app/driver hash comparison and separates the remaining claims.
+
+A later static pass recovers those two continuations on the same mapping DLL
+1.3.17.2 subject. Function0x127170 removes a delegate-owned object and posts the
+moved continuation with `OnCleanupBeforeShutdownOnThread`. Function0x12f4ce
+calls0x12f562, clears its receiver's +0x38 object, then invokes the continuation.
+The helper calls that object's virtual+0x10 with a constructed callback wrapper.
+Its concrete object/vtable target and wrapper bodies remain unresolved. Included
+assembly confirms the incoming receiver at a call whose pseudocode omitted the
+argument. Callback posting/deletion is still not delivered release or cancellation
+completion, and no new Rust vendor behavior follows from this static result.
+
+Private `native-decompilation/session-1796868670317` retains five complete
+canonical records, independently mapped/hashed PE function ranges and closed
+provider receipts. Continuation evidence is
+`ev_047ef68409714fc56a5fb31190f4f351500cb45f29149730864db0a75bad1914`;
+object cleanup evidence is
+`ev_55663236e635121ef42022f85295f7879524594d5858f9e979fc37a62a3e2153`;
+virtual-call evidence is
+`ev_3d3938be3df93caa157b3ea8b94111252ab0a2016dcbfa4d5567c39e7c5ce087`.
+No new reference runtime or physical operation was measured in this pass.
 
 See the [actual activation attempt](native-macro-playback-runtime.md) and
 [remaining compatibility work](../parity.md).

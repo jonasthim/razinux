@@ -38,6 +38,13 @@ cargo run -p razinux -- hid-devices
 
 Discovery, permission to open an interface and implemented feature support are separate checks. Giving an application access to a device does not implement its protocol.
 
+Current source after alpha.9 also offers `cargo run -p razinux -- input-sources`
+and `input-sources --json` for Linux input metadata. The
+[source diagnostic](research/linux-input-sources.md) reads no event stream and
+does not check effective read access. The packaged USB hidraw rule does not
+provide keyboard/mouse event-stream access. GUI source consent, input access
+setup and recording admission remain unfinished; this command installs no policy.
+
 ## Access by transport
 
 | Device path | Access policy | Current implementation |

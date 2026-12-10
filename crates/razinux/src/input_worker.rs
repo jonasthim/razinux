@@ -7,7 +7,7 @@ mod server;
 mod sources_client;
 mod sources_codec;
 pub use client::CaptureSession;
-pub use sources_client::capture_sources;
+pub use sources_client::{capture_sources, capture_sources_collected};
 use std::{io, process::ExitCode};
 
 pub use razinux_platform::input_sources::InputSelection as Selection;

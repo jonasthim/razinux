@@ -37,8 +37,10 @@ inode reuse and matching IDs do not become permanent identity guarantees.
 The scanner removes exactly one framing LF and retains raw metadata bytes.
 Optional unreadable, invalid or oversized fields become `None`, never truncated
 values. Required identity/device-number failures, changed nodes, symlinks and
-non-character nodes count as unavailable entries. Root-directory and bound
-failures return errors rather than healthy empty results. A snapshot is not
+non-character nodes count as unavailable entries. Failure to enumerate the sysfs
+class root and bound failures return errors. A missing node root is counted per
+qualifying sysfs entry; with no such entries it is not separately checked.
+A snapshot is not
 atomic with device removal or replacement.
 
 Independent bounds are project policy: 512 path bytes, 256 bytes per optional
@@ -56,8 +58,60 @@ progress and completion markers are checked. One original absolute deadline
 and cancellation cover the handshake, scan, transfer and acceptance; failure
 retires the owned worker. The process-spawn syscall itself is not time-bounded.
 
+The one-shot CLI uses `capture_sources_collected`: its original deadline also
+bounds confirmation that the private pool has collected the retired worker
+before it prints a successful result. Resident callers keep asynchronous
+retirement through `capture_sources`. Expiry/failure cannot make a stuck child
+collected; the reaper retains ownership and capacity without an indefinite wait.
+
 No new dependency or workspace schema is introduced. Platform/private-wire APIs
 change before 1.0; schema4 and the immutable alpha.9 assets remain unchanged.
+
+## Production CLI/client acceptance and review
+
+An actual UID 1000 guest used the compiled CLI, public `capture_sources`, platform
+capture and production CaptureSession. The independent C source/collector
+retained 32 raw sysfs attributes across replacement. CLI and library inventories
+matched in three phases: original restricted, replacement restricted and
+replacement granted. Authored name/phys newlines and raw masks matched exactly.
+Enumeration succeeded while independent ordinary-user event opens returned
+EACCES. After guest-only access setup, the old selection failed in both platform
+and worker paths; a fresh selection opened and returned an empty key snapshot.
+Path, IDs and device number were reused, while inode137 became138.
+
+The first production subject passed metadata/binding checks but two one-shot
+CLI workers were collected by guest PID1 after their CLI parents exited.
+A fresh reviewer independently reproduced this cleanup race and also identified
+a test fixture that could adopt an existing temporary directory. One bounded
+RED→GREEN correction adds the CLI collection wait under its original deadline
+and exclusively claims the fixture root before writing/cleanup. The Minor
+sysfs-root versus node-lookup wording was clarified. No second review was used.
+
+The corrected guest repeated all three phases. Its independent C supervisor
+sampled each metadata worker's parent/UID/exact command, then verified the worker
+was absent after CLI exit0, before PID1 performed any orphan wait. All three
+CLI workers were collected by their CLI parents. Async library retirement is
+still a separate contract; zero adoptions in this particular sample is not a
+general guarantee. All 13 observed CLI/worker PIDs disappeared; subject and
+supervisor exited0 and were reaped, and both authored sources were destroyed.
+QEMU exited0 and was reaped. There was no event read or host passthrough.
+
+Private final evidence: `linux-input-source-production-collected-1796869071085`.
+Root independently reconciled serial records, three catalogues, all32 attributes,
+stale/fresh results, collection receipts, isolation arguments and all551 manifest
+files. All shipping Rust/Cargo inputs match the live source. One integration
+test expanded after freezing the474-file snapshot is recorded separately; final
+tests ran that expansion. Measured CLI SHA-256:
+`ebddc3ca62745ede25fe90ffa6120d9b27b9e537333d4fe902b5f930cc81f3ab`.
+Serial SHA-256:
+`405033cab62abbd0dbc55b1480e705aa43264fb1f9e8af764c8d4f3a8eac4e98`.
+The pre-correction subject remains separately retained at
+`linux-input-source-production-accept-1796868455952`.
+
+Final local fmt, strict locked Clippy/build and 586 ordinary workspace tests
+pass (0 failed/1 ignored in107 groups), plus four explicit native GUI checks.
+This is source-component acceptance, not a new release, physical-device
+acceptance, global recording or full Task12/1.0 completion.
 
 ## Separate key-state removal probe
 
