@@ -136,6 +136,7 @@ pub(crate) enum NagaReadout {
     TopButtons,
     Lighting,
     Effects,
+    Onboard,
 }
 
 pub fn status(path: Option<&OsStr>, readout: NagaReadout) -> ExitCode {
@@ -188,6 +189,7 @@ pub fn status(path: Option<&OsStr>, readout: NagaReadout) -> ExitCode {
         NagaReadout::TopButtons => report_assignments(&mut output, &TopButton::ALL, query),
         NagaReadout::Lighting => report_lighting(&mut output, query),
         NagaReadout::Effects => report_effects(&mut output, query),
+        NagaReadout::Onboard => report_onboard(&mut output, query),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,
@@ -366,6 +368,39 @@ pub(crate) fn report_status(
     Ok(())
 }
 
+fn report_onboard(
+    writer: &mut impl Write,
+    mut query_device: impl FnMut(Query) -> Result<Response, String>,
+) -> Result<(), String> {
+    let mut query = |request| {
+        query_device(request).map_err(|error| format!("Query {request:?} failed: {error}"))
+    };
+    if query(Query::FirmwareVersion {})? != (Response::Firmware { major: 2, minor: 1 }) {
+        return Err("Onboard profile readout requires measured firmware 2.1".into());
+    }
+    let mode = Response::DeviceMode {
+        mode: 0,
+        parameter: 0,
+    };
+    let active = Response::ActiveProfile { profile_id: 1 };
+    if query(Query::DeviceMode {})? != mode || query(Query::ActiveProfile {})? != active {
+        return Err("Onboard profile readout requires mode 0/0 and active profile 1".into());
+    }
+    let values = [
+        query(Query::ProfileCount {})?,
+        query(Query::ProfileList {})?,
+        query(Query::ProfileCapacity {})?,
+    ];
+    if query(Query::ActiveProfile {})? != active || query(Query::DeviceMode {})? != mode {
+        return Err("Device mode or active profile changed during the onboard readout".into());
+    }
+    for value in std::iter::once(&active).chain(&values) {
+        write_status_response(writer, value)
+            .map_err(|error| format!("Cannot print onboard profile observation: {error}"))?;
+    }
+    Ok(())
+}
+
 /// Render observations, keeping raw onboard IDs and incomplete lists explicit.
 /// Serial display is informational and is never used to bind a physical device.
 pub(crate) fn write_status_response(writer: &mut impl Write, value: &Response) -> io::Result<()> {
@@ -403,6 +438,9 @@ pub(crate) fn write_status_response(writer: &mut impl Write, value: &Response) -
             writeln!(writer, "Active onboard profile ID: {profile_id}")
         }
         Response::ProfileCount { count } => writeln!(writer, "Profile-count response: {count}"),
+        Response::ProfileCapacity { maximum } => {
+            writeln!(writer, "Maximum onboard profiles: {maximum}")
+        }
         Response::ProfileList { value } => writeln!(
             writer,
             "Profile list: reported total {}, IDs {:?} ({})",
@@ -551,6 +589,70 @@ mod tests {
         assert!(text.contains("Active onboard profile ID: 1"));
         assert!(text.contains("Reported serial (display only): \"\""));
         assert!(!text.contains("NOSERIALNUMBER"));
+    }
+
+    #[test]
+    fn onboard_readout_requires_the_original_context_before_displaying_capacity() {
+        use razinux_protocol::naga_pro::ProfileListObservation;
+        let firmware = Response::Firmware { major: 2, minor: 1 };
+        let mode = Response::DeviceMode {
+            mode: 0,
+            parameter: 0,
+        };
+        let active = Response::ActiveProfile { profile_id: 1 };
+        let readouts = [
+            (Query::FirmwareVersion {}, firmware),
+            (Query::DeviceMode {}, mode.clone()),
+            (Query::ActiveProfile {}, active.clone()),
+            (Query::ProfileCount {}, Response::ProfileCount { count: 1 }),
+            (
+                Query::ProfileList {},
+                Response::ProfileList {
+                    value: ProfileListObservation {
+                        reported_total: 5,
+                        returned: vec![1],
+                    },
+                },
+            ),
+            (
+                Query::ProfileCapacity {},
+                Response::ProfileCapacity { maximum: 5 },
+            ),
+            (Query::ActiveProfile {}, active),
+            (Query::DeviceMode {}, mode),
+        ];
+        let mut output = Vec::new();
+        let mut fixture = readouts.clone().into_iter();
+        report_onboard(&mut output, |query| {
+            let (expected, answer) = fixture.next().unwrap();
+            assert_eq!(query, expected);
+            Ok(answer)
+        })
+        .unwrap();
+        assert!(fixture.next().is_none());
+        let text = String::from_utf8(output).unwrap();
+        assert!(text.contains("Maximum onboard profiles: 5"));
+        assert!(text.contains("Profile-count response: 1"));
+        assert!(text.contains("reported total 5, IDs [1] (incomplete)"));
+
+        for at in [0, 1, 2, 6, 7] {
+            let mut output = Vec::new();
+            let mut fixture = readouts[..=at].iter().enumerate();
+            assert!(
+                report_onboard(&mut output, |query| {
+                    let (index, (expected, answer)) = fixture.next().unwrap();
+                    assert_eq!(query, *expected);
+                    Ok(if index == at {
+                        Response::ActiveProfile { profile_id: 2 }
+                    } else {
+                        answer.clone()
+                    })
+                })
+                .is_err()
+            );
+            assert!(fixture.next().is_none());
+            assert!(output.is_empty());
+        }
     }
     #[test]
     fn production_diagnostic_loop_stops_at_first_getter_failure_without_replay() {

@@ -73,17 +73,61 @@ source hashes remained unchanged afterward. The raw serial is not published.
 
 ## The short profile list
 
-The reference decoder treats byte0 as a total and slices at most that many
+The reference decoder treats byte 0 as a total and slices at most that many
 following bytes. The measured reply declared a two-byte payload `05 01`.
-Consequently it cannot supply five IDs. The separate count getter returned1;
-that does not explain whether5 represents a device capacity, an unusual firmware
-layout or another condition. Those interpretations remain assumptions.
+The separate count getter returned 1. A later capacity query on the wired
+device returned 5, which matches the list's first byte in this observation.
+The measurements do not establish how the list reports sparse slots or how
+visible slots map to hardware IDs. [Wired capacity readout](#wired-onboard-profile-capacity)
 
 Rust keeps reported total5 and returned bytes[1]. `ids()` exposes the available
 declared prefix; `is_complete()` means only that enough bytes arrived for the
 reported total. The diagnostic prints **incomplete** for this reply. It neither
 manufactures IDs2..5 nor calls the list a complete physical profile inventory.
 Unknown/raw ID values are preserved rather than matched to a software GUID.
+
+## Wired onboard profile capacity
+
+The independent Linux capture selected wired USB `1532:008f`, interface 0,
+and matched the endpoint generation before and after the batch. Firmware 2.1,
+mode/parameter `00 00` and active profile 1 passed the context checks. Eight
+getter exchanges returned:
+
+| Getter | Class and command | Payload |
+| --- | --- | --- |
+| Current profile count | `05:80` | `01` |
+| Profile ID list | `05:81` | `05 01` |
+| Maximum profile capacity | `05:8a` | `05` |
+
+REA 6.7.0 evidence
+`ev_287a8e9a6493d23db51a1e5d4c3d77b4cf45d21143b2fd035195204de692595b`
+locates the four base profile getters in Naga middleware module 87969,
+build 2611161215, chunk SHA-256
+`e7b6477504d0e44b3b4bb3e7fb21c89217c8e754d31edb0c8f3ccff655fd34b1`.
+The half-open UTF-16 ranges for capacity, count and list are
+`[2036835,2037161)`, `[2037161,2037472)` and `[2037472,2037822)`.
+The final expression in capacity header binding `si` `[1956955,1957035)`
+selects `[1,5,138]`.
+
+The pinned transport and getters ran in sandboxed Chromium with the
+unmodified physical replies. The complete logical requests matched the
+Linux capture, and the decoders returned `maxProfilesSupported: 5`,
+`numOfProfiles: 1` and `total: 5, idList: [1]`. The Linux capture SHA-256
+is `8ae956673026d7e1fe098a5ecba48d65cee3fd8e4b95f46d3d1ea9e68d8df412`.
+The browser replay SHA-256 is
+`a277500dca1c7ae4c8cc243128ee06646062d82d36e323187cbffe2eb09b6e0f`.
+The private evidence is in `naga-onboard-profile-read-current`.
+
+The `naga-onboard-status` CLI reads and labels the active ID, count, raw
+list and capacity separately. It checks the measured context before the read
+and rechecks mode and active ID before printing those observations. The
+profile ID list stays incomplete because only one of its five reported
+entries arrived. The source-built CLI returned the same values through the
+normal isolated device worker on the physical mouse. The private acceptance
+receipt SHA-256 is
+`07b13ab06a8c7660afdca4926099b91db5c78809b63b1f2f2bb0839eeab1c509`.
+Slot editing, mapping a physical ID to a desktop profile, and receiver or
+other firmware support remain open.
 
 ## Validation and acceptance limits
 
