@@ -23,6 +23,22 @@ assert {p.name for p in root.iterdir()} == names | {'SHA256SUMS'}, 'Incomplete o
 assert all((root / n).is_file() and not (root / n).is_symlink() for n in names | {'SHA256SUMS'})
 manifest = json.loads((root / 'release.json').read_text())
 assert manifest['version'] == version and manifest['target'] == 'x86_64-unknown-linux-gnu'
+if len(sys.argv) == 4:
+    revision = sys.argv[3]
+    assert re.fullmatch(r'[0-9a-f]{40}', revision) and manifest['revision'] == revision
+    assert version.startswith('0.') and '-' in version
+    assert manifest['full_synapse_compatibility'] is False
+    assert manifest['gui_backend'] == 'native-interface-inventory'
+    assert manifest['demo_backend_available'] is True
+    assert manifest['hardware_settings_writes'] is False
+    image = manifest['appimage']
+    companion = f'razinux-appimage-runtime-source-relink-{version}.tar.gz'
+    assert image['source_relink_artifact'] == companion
+    with (root / companion).open('rb') as stream:
+        assert hashlib.file_digest(stream, 'sha256').hexdigest() == image['source_relink_sha256']
+    assert image['offline_build'] is True
+    assert image['changed_fuse_relink_proof']['runtime_source_unchanged'] is True
+    assert image['changed_fuse_relink_proof']['all_link_inputs_private'] is True
 checksums = {}
 for line in (root / 'SHA256SUMS').read_text().splitlines():
     match = re.fullmatch(r'([0-9a-f]{64})  ([^/\\\x00-\x1f]+)', line)

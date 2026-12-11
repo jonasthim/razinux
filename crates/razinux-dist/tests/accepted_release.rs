@@ -101,3 +101,19 @@ fn publication_digest_requires_one_valid_annotation_at_the_exact_source_commit()
         }
     }
 }
+
+#[test]
+fn accepted_release_pipeline_keeps_invalid_candidates_from_publication() {
+    let script = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../scripts/fixtures/accepted-release-pipeline.py");
+    let result = Command::new("python3")
+        .args(["-I"])
+        .arg(script)
+        .output()
+        .unwrap();
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+}
