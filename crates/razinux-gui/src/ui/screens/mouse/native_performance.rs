@@ -93,6 +93,8 @@ pub(crate) fn show(
     );
     let mut button = inside;
     button.min.x = button.right() - p::PERF_XY_WIDTH;
+    #[cfg(feature = "naga-polling-write-lab")]
+    let can_read = can_read && read.polling_edit().is_none();
     let clicked = scope(ui, button, id.with("read"), |ui| {
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
             gear::dpi_button(
@@ -131,7 +133,7 @@ pub(crate) fn show(
                     ),
                 );
                 next = ui
-                    .add_enabled_ui(!read.applying(), |ui| {
+                    .add_enabled_ui(read.can_edit_sensitivity(), |ui| {
                         super::field_slider(
                             ui,
                             r,
@@ -177,6 +179,8 @@ pub(crate) fn show(
         Vec2::new(lower_width, p::PERFORMANCE_ROW_HEIGHT),
     );
     let lift = polling.translate(Vec2::new(lower_width + theme::GAP, s::ZERO));
+    #[cfg(feature = "naga-polling-write-lab")]
+    let mut next_rate = None;
     if connection.supports_naga_polling_read() {
         panel(ui, polling);
         let inner = polling.shrink(m::CARD_PADDING);
@@ -194,12 +198,38 @@ pub(crate) fn show(
             ),
             _ => "No reading yet".to_owned(),
         };
-        hint(
-            ui,
-            id.with("rate"),
-            inner.min + Vec2::new(s::ZERO, p::CONTROL_LABEL_GAP),
-            &value,
-        );
+        let rate_label = inner.min + Vec2::new(s::ZERO, p::CONTROL_LABEL_GAP);
+        #[cfg(feature = "naga-polling-write-lab")]
+        let rate_label = if let Some((rates, mut rate)) = read.polling_options()
+            && read.selected() == Some(connection.handle)
+        {
+            let names = rates.map(|rate| rate.hertz().to_string());
+            let choices: Vec<_> = rates
+                .into_iter()
+                .zip(names.iter().map(String::as_str))
+                .collect();
+            let r = Rect::from_min_max(rate_label + Vec2::new(s::ZERO, m::CARD_GAP), inner.max);
+            if scope(ui, r, id.with("poll-scope"), |ui| {
+                ui.add_enabled_ui(read.can_edit_polling(), |ui| {
+                    w::segmented(ui, id.with("poll-options"), &mut rate, &choices)
+                })
+                .inner
+            })
+            .changed()
+            {
+                next_rate = Some(rate);
+            }
+            hint(
+                ui,
+                id.with("poll-unit"),
+                rate_label + Vec2::new(s::ZERO, p::FIELD_STEP),
+                "Hertz. Higher rates use more battery.",
+            );
+            rate_label + Vec2::new(s::ZERO, p::FIELD_STEP + p::CONTROL_LABEL_GAP)
+        } else {
+            rate_label
+        };
+        hint(ui, id.with("rate"), rate_label, &value);
     } else {
         not_mapped_card(ui, polling, id.with("polling"), "Polling rate");
     }
@@ -207,6 +237,10 @@ pub(crate) fn show(
     #[cfg(feature = "naga-dpi-write-lab")]
     if let Some(value) = next {
         read.set_edit(value);
+    }
+    #[cfg(feature = "naga-polling-write-lab")]
+    if let Some(rate) = next_rate {
+        read.set_polling_edit(rate);
     }
     clicked.then_some(HomeAction::ReadSensitivity(connection.handle))
 }

@@ -61,7 +61,11 @@ pub fn macro_dock(ui: &Ui, content: Rect) -> Option<DockAction> {
         ],
     )
 }
-#[cfg(any(feature = "naga-dpi-write-lab", feature = "naga-lighting-write-lab"))]
+#[cfg(any(
+    feature = "naga-dpi-write-lab",
+    feature = "naga-lighting-write-lab",
+    feature = "naga-polling-write-lab"
+))]
 pub fn device_apply_dock(ui: &Ui, content: Rect, applying: bool) -> Option<DockAction> {
     let label = if applying {
         "Applying to device…"

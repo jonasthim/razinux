@@ -49,7 +49,7 @@ impl DpiRead {
     }
 
     pub fn set_edit(&mut self, value: u16) {
-        if self.pending()
+        if !self.can_edit_sensitivity()
             || !self
                 .editor_range()
                 .is_some_and(|range| range.contains(value))
@@ -71,7 +71,10 @@ impl DpiRead {
         handle: UsbConnectionId,
         config: &ServiceConfig,
     ) -> Result<(), String> {
-        if self.pending() || self.selected != Some(handle) || self.editor_range().is_none() {
+        if !self.can_edit_sensitivity()
+            || self.selected != Some(handle)
+            || self.editor_range().is_none()
+        {
             return Err("Read sensitivity stages before applying an edit.".into());
         }
         let Some(Ok(observation)) = self.result() else {
@@ -124,6 +127,14 @@ impl DpiRead {
             worker,
         });
         Ok(())
+    }
+
+    pub fn can_edit_sensitivity(&self) -> bool {
+        #[cfg(feature = "naga-polling-write-lab")]
+        if self.polling_edit().is_some() {
+            return false;
+        }
+        !self.pending()
     }
 
     pub fn poll_apply(&mut self) -> Option<DpiApplyOutcome> {

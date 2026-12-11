@@ -135,6 +135,29 @@ exercise the worker deadline deliberately.
 
 The private receipt in `naga-wired-polling-resident-current` has SHA-256
 `e23d879d561628cbd39369c9a7e1a15186713fd0bcd58c857ff986eb65f778fd`.
-It binds the seven guest traces, exact sources and binaries. The packaged
-Performance page still offers polling readback, and the lab desktop has
-yet to connect this writer.
+It binds the seven guest traces, exact sources and binaries.
+
+## Polling editor in the lab desktop
+
+On the simulated wired Naga Pro, **Read performance** loads the stored rate
+and the lab resident's available rates. Selecting a rate highlights the
+draft and keeps the last device read visible below it. The dock applies or
+discards one Performance edit at a time. Changing connections or leaving
+Performance clears the polling draft. An unconfirmed write clears the
+readout so the next edit requires a fresh read.
+
+![Lab Performance page with a 1000 Hz draft and a stored 500 Hz readout](../images/development/wired-naga-polling-lab.png)
+
+Three isolated 1280 × 800 X11 guests ran the actual desktop, resident and
+device worker on a dummy USB controller. The first applied 1000 Hz and
+restored 500 Hz through the dock, with matching readbacks. The second
+received a successful SET acknowledgement with an unchanged rate. It
+returned to the unread state and offered editing again after a fresh
+read. Drafting and discarding produced zero setting reports. The third ran
+the default desktop against the lab resident and issued only read requests.
+
+The private receipt in `naga-wired-polling-desktop-current` has SHA-256
+`a4b258747cacdeca7ba71f1d458afa2587de3721eacd753eb2ea42b5f3e50d64`.
+It ties the X11 screenshots to the USB transcripts, source and binaries.
+The packaged Performance page remains read-only. Physical polling-rate
+changes, measured report cadence and physical restoration remain open.
