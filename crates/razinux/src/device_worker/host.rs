@@ -36,6 +36,13 @@ impl Driver for Hardware {
     ) -> Result<razinux_core::ipc::NagaBatteryObservation, String> {
         target.read_battery(runtime)
     }
+    fn read_power(
+        &mut self,
+        target: &super::dpi::Target,
+        runtime: &Path,
+    ) -> Result<razinux_core::ipc::NagaPowerObservation, String> {
+        target.read_power(runtime)
+    }
     fn read_onboard(
         &mut self,
         target: &super::dpi::Target,

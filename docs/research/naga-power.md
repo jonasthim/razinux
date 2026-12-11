@@ -48,3 +48,18 @@ and final mode before printing the two observations. The source-built Rust
 diagnostic reproduced both values on the same wired mouse. The output has
 SHA-256 `d747c9a728cc85db13a077ec74e047965543cba8724fddb8a02a8c50ee5c14bd`.
 Wireless transports, automatic transitions and setting edits remain open.
+
+## Resident read
+
+The resident runs the same guarded read in its isolated worker. The request
+uses the current wired USB connection and returns the timeout in seconds and
+the raw threshold byte together. The guest replay used the physically captured
+frames on Linux `dummy_hcd` and `raw_gadget` with an ordinary-user resident.
+The normal case reproduced `60` and `13`, the changed-mode case discarded both
+values, and the receiver case rejected the request before any feature report.
+
+| Guest serial evidence in `naga-wired-power-resident-current` | SHA-256 |
+| --- | --- |
+| Wired success | `b2f8becf62570a2a5921e33e56cb424677c99dd5b6cacd40a0032d6e33adddeb` |
+| Changed final mode | `7d44018e570ce57b40893b3201ed8636f509b78f81bc7ad28a8234c91ab91c70` |
+| Receiver rejected | `6846a44b4cceede1db1f4495b2fff552ca8ef0bddb973ca1c10726aafb5f6445` |

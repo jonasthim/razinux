@@ -11,6 +11,7 @@ mod lighting_preview;
 mod onboard;
 #[cfg(feature = "naga-polling-write-lab")]
 mod polling_apply;
+mod power;
 use super::{Client, FRAME_TIMEOUT};
 use crate::inventory::Reader;
 use razinux_core::{
@@ -37,6 +38,7 @@ pub(super) struct Access {
     pub reader: Option<Provider>,
     pub buttons: Option<buttons::Provider>,
     pub lighting: Option<lighting::Provider>,
+    pub power: Option<power::Provider>,
     pub battery: Option<battery::Provider>,
     pub onboard: Option<onboard::Provider>,
     #[cfg(feature = "naga-lighting-write-lab")]
@@ -54,6 +56,7 @@ pub(super) struct Session {
     job: Option<Job<ResultData>>,
     buttons: Option<Job<buttons::ResultData>>,
     lighting: Option<Job<lighting::ResultData>>,
+    power: Option<Job<power::ResultData>>,
     battery: Option<Job<battery::ResultData>>,
     onboard: Option<Job<onboard::ResultData>>,
     #[cfg(feature = "naga-lighting-write-lab")]
