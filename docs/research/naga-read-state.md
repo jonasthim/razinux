@@ -126,6 +126,19 @@ entries arrived. The source-built CLI returned the same values through the
 normal isolated device worker on the physical mouse. The private acceptance
 receipt SHA-256 is
 `07b13ab06a8c7660afdca4926099b91db5c78809b63b1f2f2bb0839eeab1c509`.
+
+The resident's typed onboard read uses the same getter sequence and context
+checks as the CLI. An explicit request selects the current wired USB
+connection, and the isolated worker rechecks that generation during the read.
+The peer that starts the read owns its result. The response preserves the
+active ID, count, capacity and declared list with its raw bytes independently.
+An unprivileged resident in a QEMU Linux guest reproduced the eight captured
+getter exchanges through `dummy_hcd` and `raw_gadget`. With a simulated
+change in the final active-ID reply, it discarded the result after the seventh
+getter. It rejected the receiver before sending a report. The replay receipt
+in `naga-onboard-resident-current` has SHA-256
+`331f0060201eefd359cd8954118c3e2df3ab985289773370ac37f847a3f305c5`.
+
 Slot editing, mapping a physical ID to a desktop profile, and receiver or
 other firmware support remain open.
 

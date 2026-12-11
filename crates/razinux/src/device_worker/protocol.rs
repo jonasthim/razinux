@@ -20,6 +20,10 @@ pub(super) enum Operation {
         target: super::dpi::Target,
         runtime: PathBuf,
     },
+    ReadOnboard {
+        target: super::dpi::Target,
+        runtime: PathBuf,
+    },
     #[cfg(feature = "naga-dpi-write-lab")]
     ApplyWiredDpi {
         target: super::dpi::Target,
@@ -70,6 +74,9 @@ pub(super) enum Reply {
     },
     Buttons {
         observation: razinux_core::ipc::NagaButtonObservation,
+    },
+    Onboard {
+        observation: razinux_core::ipc::NagaOnboardObservation,
     },
     #[cfg(feature = "naga-dpi-write-lab")]
     DpiApplied {

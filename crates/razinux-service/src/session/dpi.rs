@@ -7,6 +7,7 @@ mod lighting;
 mod lighting_apply;
 #[cfg(feature = "naga-lighting-write-lab")]
 mod lighting_preview;
+mod onboard;
 #[cfg(feature = "naga-polling-write-lab")]
 mod polling_apply;
 use super::{Client, FRAME_TIMEOUT};
@@ -35,6 +36,7 @@ pub(super) struct Access {
     pub reader: Option<Provider>,
     pub buttons: Option<buttons::Provider>,
     pub lighting: Option<lighting::Provider>,
+    pub onboard: Option<onboard::Provider>,
     #[cfg(feature = "naga-lighting-write-lab")]
     pub lighting_applier: Option<lighting_apply::Provider>,
     #[cfg(feature = "naga-lighting-write-lab")]
@@ -50,6 +52,7 @@ pub(super) struct Session {
     job: Option<Job<ResultData>>,
     buttons: Option<Job<buttons::ResultData>>,
     lighting: Option<Job<lighting::ResultData>>,
+    onboard: Option<Job<onboard::ResultData>>,
     #[cfg(feature = "naga-lighting-write-lab")]
     lighting_apply_job: Option<Job<razinux_core::ipc::LightingApplyOutcome>>,
     #[cfg(feature = "naga-lighting-write-lab")]

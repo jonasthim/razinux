@@ -42,6 +42,8 @@ pub use naga_buttons::{
 
 mod naga_lighting;
 pub use naga_lighting::{BrightnessSample, NagaLightingObservation, brightness_percent};
+mod naga_onboard;
+pub use naga_onboard::{NagaOnboardObservation, ProfileListObservation};
 
 #[cfg(feature = "naga-lighting-write-lab")]
 mod lighting_apply;
@@ -86,6 +88,13 @@ pub enum RequestBody {
         connection: crate::inventory::UsbConnectionId,
     },
     NagaButtonReadPoll {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+    },
+    NagaOnboardReadStart {
+        connection: crate::inventory::UsbConnectionId,
+    },
+    NagaOnboardReadPoll {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
     },
@@ -272,6 +281,15 @@ pub enum ResponseBody {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
         observation: Option<NagaButtonObservation>,
+    },
+    NagaOnboardReadStarted {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+    },
+    NagaOnboardReadStatus {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+        observation: Option<NagaOnboardObservation>,
     },
     #[cfg(feature = "naga-lighting-write-lab")]
     LightingApplyCapability {

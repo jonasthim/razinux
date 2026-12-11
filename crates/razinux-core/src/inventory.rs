@@ -63,6 +63,10 @@ impl UsbConnection {
         self.parent.product_id == NAGA_PRO_WIRED_PID && self.supports_naga_dpi_read()
     }
 
+    pub fn supports_naga_onboard_read(&self) -> bool {
+        self.parent.product_id == NAGA_PRO_WIRED_PID && self.supports_naga_dpi_read()
+    }
+
     #[cfg(feature = "naga-dpi-write-lab")]
     pub fn is_naga_dpi_lab_connection(&self) -> bool {
         self.supports_naga_polling_read() && self.has_dummy_usb_parent()

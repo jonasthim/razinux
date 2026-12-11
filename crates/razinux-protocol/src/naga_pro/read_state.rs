@@ -33,6 +33,10 @@ pub struct ProfileListObservation {
     pub returned: Vec<u8>,
 }
 impl ProfileListObservation {
+    pub fn is_structurally_valid(&self) -> bool {
+        self.returned.len() < 80
+    }
+
     pub fn ids(&self) -> &[u8] {
         &self.returned[..usize::from(self.reported_total).min(self.returned.len())]
     }
