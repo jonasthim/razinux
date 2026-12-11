@@ -16,7 +16,21 @@ fn level(level: CapLevel) -> (&'static str, eframe::egui::Color32) {
     }
 }
 pub fn show(ui: &mut Ui, rect: Rect, data: &PageData<'_>) -> Vec<PageAction> {
-    let d = data.device;
+    let keyboard = if let DeviceSettings::Keyboard(settings) = data.settings {
+        Some(settings)
+    } else {
+        None
+    };
+    show_hardware(ui, rect, data.device, keyboard, None)
+}
+
+pub(super) fn show_hardware(
+    ui: &mut Ui,
+    rect: Rect,
+    d: &Device,
+    keyboard: Option<&KeyboardSettings>,
+    observed_slots: Option<&str>,
+) -> Vec<PageAction> {
     let mut actions = vec![];
     let id = Id::unique(("device-details", d.id));
     header(
@@ -46,10 +60,14 @@ pub fn show(ui: &mut Ui, rect: Rect, data: &PageData<'_>) -> Vec<PageAction> {
         Connection::Dongle => "Wireless dongle",
         Connection::Bluetooth => "Bluetooth",
     };
-    let keyboard = if let DeviceSettings::Keyboard(settings) = data.settings {
-        Some(settings)
-    } else {
-        None
+    let slots = || {
+        observed_slots.map(str::to_owned).unwrap_or_else(|| {
+            if d.limits.onboard_slots == 0 {
+                "—".into()
+            } else {
+                format!("{} total · usage unknown", d.limits.onboard_slots)
+            }
+        })
     };
     let rows = if let Some(settings) = keyboard {
         vec![
@@ -71,14 +89,7 @@ pub fn show(ui: &mut Ui, rect: Rect, data: &PageData<'_>) -> Vec<PageAction> {
                 d.firmware.clone().unwrap_or_else(|| "Unknown".into()),
             ),
             ("Lighting zones", d.limits.zones.len().to_string()),
-            (
-                "On-board slots",
-                if d.limits.onboard_slots == 0 {
-                    "—".into()
-                } else {
-                    format!("{} total · usage unknown", d.limits.onboard_slots)
-                },
-            ),
+            ("On-board slots", slots()),
         ]
     } else {
         vec![
@@ -92,14 +103,7 @@ pub fn show(ui: &mut Ui, rect: Rect, data: &PageData<'_>) -> Vec<PageAction> {
                 "Dongle firmware",
                 d.receiver_firmware.clone().unwrap_or_else(|| "—".into()),
             ),
-            (
-                "On-board slots",
-                if d.limits.onboard_slots == 0 {
-                    "—".into()
-                } else {
-                    format!("{} total · usage unknown", d.limits.onboard_slots)
-                },
-            ),
+            ("On-board slots", slots()),
         ]
     };
     for (i, (key, value)) in rows.into_iter().enumerate() {

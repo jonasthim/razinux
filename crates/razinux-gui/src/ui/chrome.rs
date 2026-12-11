@@ -252,6 +252,7 @@ pub fn rail(ui: &Ui, window: Rect, route: Route) -> Option<Route> {
         | Route::NativePerformance(_)
         | Route::NativeButtons(_)
         | Route::NativeLighting(_)
+        | Route::NativeDevice(_)
         | Route::Setup => RailPage::Gear,
         Route::Capture(_) => RailPage::Settings,
     };
@@ -394,6 +395,7 @@ pub(crate) fn native_mouse_side(
         |section| match section {
             DeviceSection::Buttons => Route::NativeButtons(device.id),
             DeviceSection::Lighting => Route::NativeLighting(device.id),
+            DeviceSection::Device => Route::NativeDevice(device.id),
             _ => Route::NativePerformance(device.id),
         },
     )
