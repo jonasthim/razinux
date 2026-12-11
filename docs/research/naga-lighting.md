@@ -222,9 +222,16 @@ and discards the result if the link changes. A desktop test checks that the
 linked receiver exposes the Lighting tab and routes an explicit brightness
 read through the resident.
 
+On a later physical receiver reading, the source-built Rust CLI and a
+1280 × 800 X11 desktop both reported 75% for the scroll wheel, logo and
+backlight. The backlight value differed from the first capture. Each run
+read the live stored values with no settings changes.
+
 This scope covers stored mouse brightness with the twelve-button plate.
 Wireless brightness editing, colour, effects, preview and visible light
 output remain open.
 
 - Physical capture SHA-256 `60d7a3fb0d0423b03af09b7f7c7590d2cd7bebd785857f19b9389ac24175b871`
 - Pinned Synapse replay SHA-256 `5de874cbfbced5818dca836cc88751d872e64c8ee53310f6e8fcd698a77e19f1`
+- Physical Rust diagnostic SHA-256 `a2c63ca981d07f6d575d20cdb3fd4bbd0f59544b0f70606db1fcb8a61fbde181`
+- Physical desktop receipt SHA-256 `38e1cf117edaa8652bd6a3138e7dbadec4ae55362a9502724d92a59ff2f05d0b`

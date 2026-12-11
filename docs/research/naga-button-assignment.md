@@ -323,8 +323,10 @@ and normal order. Both layer requests returned the same reports. The
 collector used monotonic transaction IDs. Offline comparison with the
 pinned renderer and the Rust frame test normalised request and matching
 reply transaction IDs to the recovered modulo-31 cycle. The assignment
-data and checksums stayed the same. A separate physical attempt using the
-cycle stopped at its first getter because the mouse link was inactive.
+data and checksums stayed the same. A later source-built Rust diagnostic
+completed the read over the physical receiver with the recovered cycle.
+An independent 1280 × 800 X11 desktop using that receiver showed
+Side button 12 after an explicit read and scroll.
 
 The native Buttons readout now accepts this receiver context and discards
 its result if the link or plate changes during the read. The six-button
@@ -339,3 +341,5 @@ expected workspace before requesting shutdown.
 
 - Physical capture SHA-256 `ecdfbf62d1676474e836550915bd6866aa34bc9d55280bd91ecf11f968eb6c36`
 - Pinned Synapse replay SHA-256 `6e09e511669a0114dde3fd65e1fc2e42f746fcbd12d5c670d14fa2678038e2b6`
+- Physical Rust diagnostic SHA-256 `4ee62d8954c0dd12393c27ec4d054931b9cd315a9ea2f72b7458feb93b8ec8ad`
+- Physical desktop receipt SHA-256 `38e1cf117edaa8652bd6a3138e7dbadec4ae55362a9502724d92a59ff2f05d0b`
