@@ -123,6 +123,20 @@ and masked hardware access.
 
 - Settings and alpha.27 transition receipt SHA-256 `5395befe9f9c243d963ddcf44a57107333a4668fd371e78ece4bd7d4853ef006`
 
+### Keep the desktop in the system tray
+
+Enable **Settings → Keep running in the system tray** to keep the desktop
+available after its window closes. Open it again from the tray icon or the
+normal Razinux launcher. The same desktop retains its page and drafts.
+Closing the window still finishes pending saves and restores any lighting
+preview. The tray menu can quit the desktop. The separate resident follows
+its usual service lifecycle.
+
+A tray host must be available before closing can leave the desktop parked.
+If the host disappears, a parked desktop reopens its window. On Plasma the
+desktop checks the shell's registered tray host because the watcher can
+still advertise a host after the panel has disappeared. [Plasma host](https://github.com/KDE/plasma-workspace/blob/v6.8.4/applets/systemtray/statusnotifieritemhost.cpp) · [Plasma watcher](https://github.com/KDE/plasma-workspace/blob/v6.8.4/statusnotifierwatcher/statusnotifierwatcher.cpp)
+
 ### Recover an outdated resident
 
 Close every Razinux window and stop the old resident using its matching

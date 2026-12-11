@@ -137,7 +137,7 @@ impl DesktopApp {
         Ok(())
     }
 
-    fn poll_native_macro_test(&mut self) {
+    pub(super) fn poll_native_macro_test(&mut self) {
         let Some(test) = &mut self.native_macro_test else {
             return;
         };

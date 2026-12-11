@@ -40,15 +40,19 @@ pub(super) fn show(ui: &mut Ui, general: Rect, id: Id, data: &Data<'_>, actions:
                 }
             }
             1 => {
-                toggle(
+                let mut value = data.tray_description.is_some() && data.preferences.tray();
+                if toggle(
                     ui,
                     r,
                     id.with(key),
                     text,
-                    &mut false,
-                    false,
-                    "System tray operation is not implemented yet.",
-                );
+                    &mut value,
+                    data.interactive && data.tray_description.is_some(),
+                    data.tray_description
+                        .unwrap_or("The system tray is unavailable in this session."),
+                ) {
+                    actions.push(Action::SystemTray(value));
+                }
             }
             2 => {
                 let mut value = data.workspace.app_switching;

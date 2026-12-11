@@ -2,13 +2,22 @@
 //! Native desktop with a cached service inventory and an explicit demo mode.
 use eframe::egui;
 use razinux_gui::{app::DesktopApp, ui::theme};
-use std::time::{Duration, Instant};
+use std::{
+    cell::RefCell,
+    rc::Rc,
+    time::{Duration, Instant},
+};
+mod tray;
 mod window_chrome;
 struct Desktop {
     app: DesktopApp,
     started: Instant,
     smoke: bool,
     close_after_workspace: bool,
+    tray: Option<tray::Tray>,
+    parked: bool,
+    quit_requested: bool,
+    deferred_quit: bool,
 }
 impl Desktop {
     fn new(
@@ -45,6 +54,10 @@ impl Desktop {
             started: Instant::now(),
             smoke,
             close_after_workspace: false,
+            tray: None,
+            parked: false,
+            quit_requested: false,
+            deferred_quit: false,
         }
     }
     fn defer_close(&mut self, requested: bool) -> bool {
@@ -79,6 +92,13 @@ impl Desktop {
             false
         }
     }
+
+    fn sync_tray(&mut self) {
+        if let Some(tray) = &mut self.tray {
+            tray.sync(self.app.preferences.tray());
+            self.app.set_tray_description(tray.description());
+        }
+    }
 }
 impl eframe::App for Desktop {
     fn raw_input_hook(&mut self, ctx: &egui::Context, input: &mut egui::RawInput) {
@@ -86,7 +106,14 @@ impl eframe::App for Desktop {
         eframe::App::raw_input_hook(&mut self.app, ctx, input);
     }
     fn on_exit(&mut self, gl: Option<&eframe::glow::Context>) {
-        eframe::App::on_exit(&mut self.app, gl);
+        if let Some(tray) = &self.tray {
+            tray.set_context(None);
+        }
+        if self.parked {
+            self.app.stop_window_previews();
+        } else {
+            eframe::App::on_exit(&mut self.app, gl);
+        }
     }
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
         if !self.smoke {
@@ -96,22 +123,89 @@ impl eframe::App for Desktop {
     fn persist_egui_memory(&self) -> bool {
         !self.smoke
     }
-    fn ui(&mut self, ui: &mut egui::Ui, _: &mut eframe::Frame) {
-        if self.defer_close(ui.input(|i| i.viewport().close_requested())) {
-            ui.ctx()
-                .send_viewport_cmd(egui::ViewportCommand::CancelClose);
+    fn logic(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
+        // A compositor close may run an eframe logic-only pass without drawing.
+        let close_requested = ctx.input(|input| input.viewport().close_requested());
+        self.sync_tray();
+        if close_requested || self.close_after_workspace {
+            self.app.poll_window_close();
         }
-        self.app.show(ui);
-        window_chrome::finish_frame(ui.ctx());
+        // Once the root window is committed to closing, a tray Open belongs
+        // to the next window, even if the compositor still asks for a frame.
+        let tray_action = if self.parked {
+            None
+        } else {
+            self.tray.as_ref().and_then(tray::Tray::poll)
+        };
+        match tray_action {
+            Some(tray::Action::Open) => {
+                ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
+                ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+            }
+            Some(tray::Action::Quit) => {
+                self.quit_requested = true;
+                if !close_requested {
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                }
+            }
+            Some(tray::Action::HostLost) | None => {}
+        }
+        if close_requested {
+            let quit = std::mem::take(&mut self.quit_requested) || self.deferred_quit;
+            if self.defer_close(true) {
+                self.deferred_quit = quit && self.close_after_workspace;
+                ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+                ctx.request_repaint();
+            } else {
+                self.parked = !quit && self.tray.as_ref().is_some_and(tray::Tray::ready);
+            }
+        }
         if self.resume_deferred_close() {
-            ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
+            self.quit_requested = std::mem::take(&mut self.deferred_quit);
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        } else if !self.close_after_workspace {
+            self.deferred_quit = false;
+        }
+        if self.close_after_workspace || self.tray.as_ref().is_some_and(tray::Tray::starting) {
+            ctx.request_repaint_after(Duration::from_millis(100));
         }
         if self.smoke {
             if self.started.elapsed() >= Duration::from_secs(2) {
-                ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
             }
-            ui.ctx().request_repaint_after(Duration::from_millis(100));
+            ctx.request_repaint_after(Duration::from_millis(100));
         }
+    }
+
+    fn ui(&mut self, ui: &mut egui::Ui, _: &mut eframe::Frame) {
+        self.app.show(ui);
+        self.sync_tray();
+        window_chrome::finish_frame(ui.ctx());
+    }
+}
+
+/// eframe owns each native window. The desktop state can survive that window
+/// so reopening the tray keeps its drafts and already-running observers.
+struct Window(Rc<RefCell<Desktop>>);
+
+impl eframe::App for Window {
+    fn raw_input_hook(&mut self, ctx: &egui::Context, input: &mut egui::RawInput) {
+        eframe::App::raw_input_hook(&mut *self.0.borrow_mut(), ctx, input);
+    }
+    fn on_exit(&mut self, gl: Option<&eframe::glow::Context>) {
+        eframe::App::on_exit(&mut *self.0.borrow_mut(), gl);
+    }
+    fn save(&mut self, storage: &mut dyn eframe::Storage) {
+        eframe::App::save(&mut *self.0.borrow_mut(), storage);
+    }
+    fn persist_egui_memory(&self) -> bool {
+        eframe::App::persist_egui_memory(&*self.0.borrow())
+    }
+    fn logic(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
+        eframe::App::logic(&mut *self.0.borrow_mut(), ctx, frame);
+    }
+    fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
+        eframe::App::ui(&mut *self.0.borrow_mut(), ui, frame);
     }
 }
 fn native_options() -> eframe::NativeOptions {
@@ -127,37 +221,74 @@ fn native_options() -> eframe::NativeOptions {
     }
 }
 fn run(smoke: bool, demo: bool) -> eframe::Result {
-    let mut options = native_options();
-    if smoke {
-        options.persist_window = false;
-        // Linux null storage prevents even framework startup from opening the
-        // normal application's preferences. All persistence hooks are off too.
-        options.persistence_path = Some("/dev/null".into());
+    let service = razinux_gui::workspace_connection::ServiceConfig::desktop().map(|mut config| {
+        config.devices = !demo;
+        config
+    });
+    let tray_name = if !smoke && !demo {
+        service.as_ref().ok().map(tray::name)
+    } else {
+        None
+    };
+    if let Some(name) = &tray_name
+        && tray::open_existing(name)
+    {
+        return Ok(());
     }
-    eframe::run_native(
-        if demo {
-            "Razinux — Demonstration"
-        } else {
-            "Razinux"
-        },
-        options,
-        Box::new(move |cc| {
-            DesktopApp::configure(&cc.egui_ctx);
-            let mut desktop = Desktop::new(
-                smoke,
-                demo,
-                razinux_gui::workspace_connection::ServiceConfig::desktop().map(|mut config| {
-                    config.devices = !demo;
-                    config
-                }),
-            );
-            if !smoke {
-                desktop.app.restore_preferences(cc.storage);
-            }
-            theme::apply_accent(&cc.egui_ctx, desktop.app.preferences.accent());
-            Ok(Box::new(desktop))
-        }),
-    )
+    let mut previous: Option<Rc<RefCell<Desktop>>> = None;
+    loop {
+        let mut options = native_options();
+        if smoke {
+            options.persist_window = false;
+            // Linux null storage prevents framework startup from opening the normal preferences.
+            options.persistence_path = Some("/dev/null".into());
+        }
+        eframe::run_native(
+            if demo {
+                "Razinux — Demonstration"
+            } else {
+                "Razinux"
+            },
+            options,
+            Box::new(|cc| {
+                DesktopApp::configure(&cc.egui_ctx);
+                let desktop = previous
+                    .get_or_insert_with(|| {
+                        let mut desktop = Desktop::new(smoke, demo, service.clone());
+                        desktop.tray = tray_name.clone().map(tray::Tray::new);
+                        if !smoke {
+                            desktop.app.restore_preferences(cc.storage);
+                        }
+                        Rc::new(RefCell::new(desktop))
+                    })
+                    .clone();
+                {
+                    let mut state = desktop.borrow_mut();
+                    state.parked = false;
+                    if let Some(tray) = &state.tray {
+                        tray.set_context(Some(cc.egui_ctx.clone()));
+                    }
+                    state.sync_tray();
+                    theme::apply_accent(&cc.egui_ctx, state.app.preferences.accent());
+                }
+                Ok(Box::new(Window(desktop)))
+            }),
+        )?;
+        let Some(desktop) = &previous else {
+            return Ok(());
+        };
+        let mut desktop = desktop.borrow_mut();
+        if !desktop.parked {
+            return Ok(());
+        }
+        if matches!(
+            desktop.tray.as_ref().map(tray::Tray::wait),
+            Some(tray::Action::Quit)
+        ) {
+            eframe::App::on_exit(&mut desktop.app, None);
+            return Ok(());
+        }
+    }
 }
 
 fn main() -> std::process::ExitCode {
@@ -314,30 +445,28 @@ mod tests {
 
     #[test]
     fn shipped_window_forwards_exit_to_restore_owned_lighting_preview() {
-        let mut desktop = Desktop {
-            app: DesktopApp::demo(),
-            started: Instant::now(),
-            smoke: false,
-            close_after_workspace: false,
-        };
-        let original = desktop.app.backend.read(MOUSE_ID).unwrap();
-        desktop
-            .app
-            .navigate(Route::Device(MOUSE_ID, DeviceSection::Lighting));
-        let zones: Vec<_> = original
-            .lighting()
-            .zones
-            .iter()
-            .map(|z| z.zone.clone())
-            .collect();
-        desktop
-            .app
-            .lighting_edit(MOUSE_ID, &zones, LightingEdit::Colour([255, 0, 0]))
-            .unwrap();
-        assert_ne!(desktop.app.backend.read(MOUSE_ID).unwrap(), original);
-        eframe::App::on_exit(&mut desktop, None);
-        assert_eq!(desktop.app.backend.read(MOUSE_ID).unwrap(), original);
-        assert!(!desktop.app.drafts[&MOUSE_ID].has_preview());
+        for parked in [false, true] {
+            let mut desktop = Desktop::new(true, true, Err("Smoke does not open storage".into()));
+            desktop.parked = parked;
+            let original = desktop.app.backend.read(MOUSE_ID).unwrap();
+            desktop
+                .app
+                .navigate(Route::Device(MOUSE_ID, DeviceSection::Lighting));
+            let zones: Vec<_> = original
+                .lighting()
+                .zones
+                .iter()
+                .map(|z| z.zone.clone())
+                .collect();
+            desktop
+                .app
+                .lighting_edit(MOUSE_ID, &zones, LightingEdit::Colour([255, 0, 0]))
+                .unwrap();
+            assert_ne!(desktop.app.backend.read(MOUSE_ID).unwrap(), original);
+            eframe::App::on_exit(&mut desktop, None);
+            assert_eq!(desktop.app.backend.read(MOUSE_ID).unwrap(), original);
+            assert!(!desktop.app.drafts[&MOUSE_ID].has_preview());
+        }
     }
 }
 
