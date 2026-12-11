@@ -100,6 +100,7 @@ impl ButtonRead {
             if let Some(Ok(raw)) = self.sideplate.result(id) {
                 if watch.status != Some(*raw) {
                     self.assignments.clear();
+                    watch.status = None;
                     if let Some(config) = active_config {
                         watch.status = Some(*raw);
                         self.read_assignments(id, config);

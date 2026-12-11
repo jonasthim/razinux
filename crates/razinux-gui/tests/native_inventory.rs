@@ -1029,7 +1029,10 @@ fn buttons_refresh_after_a_sideplate_change_and_preserve_an_unchanged_read() {
         AssignmentLayer, ButtonAssignmentReport, ButtonAssignmentSample, NagaButtonObservation,
     };
     use razinux_gui::ui::{screens::home::HomeAction, state::Route, theme};
-    use std::sync::atomic::AtomicU8;
+    use std::{
+        cell::Cell,
+        sync::atomic::{AtomicBool, AtomicU8},
+    };
 
     // Replay the measured wired control interface and the two observed layouts.
     // These callbacks produce only IPC observations.
@@ -1058,6 +1061,7 @@ fn buttons_refresh_after_a_sideplate_change_and_preserve_an_unchanged_read() {
     };
     let plate = Arc::new(AtomicU8::new(3));
     let full_reads = Arc::new(AtomicUsize::new(0));
+    let hold_probe = Arc::new(AtomicBool::new(false));
     let (observed, probes) = std::sync::mpsc::channel();
     let fixture = Fixture::with_server(
         move |_| Ok(vec![entry.clone()]),
@@ -1065,10 +1069,18 @@ fn buttons_refresh_after_a_sideplate_change_and_preserve_an_unchanged_read() {
             let state = plate.clone();
             let button_state = plate.clone();
             let reads = full_reads.clone();
+            let hold = hold_probe.clone();
             server
-                .with_naga_sideplate_reader(move |_, _| {
+                .with_naga_sideplate_reader(move |_, cancel| {
                     let status = state.load(Ordering::Acquire);
                     observed.send(status).unwrap();
+                    let deadline = Instant::now() + Duration::from_secs(3);
+                    while hold.load(Ordering::Acquire) && !cancel.load(Ordering::Acquire) {
+                        if Instant::now() >= deadline {
+                            return Err("The test did not release the sideplate observation".into());
+                        }
+                        thread::sleep(Duration::from_millis(5));
+                    }
                     Ok(status)
                 })
                 .with_naga_button_reader(move |target, _| {
@@ -1115,6 +1127,7 @@ fn buttons_refresh_after_a_sideplate_change_and_preserve_an_unchanged_read() {
     app.navigate(Route::NativeButtons(id));
     let ctx = egui::Context::default();
     DesktopApp::configure(&ctx);
+    let focused = Cell::new(true);
     let render = |app: &mut DesktopApp| {
         let mut output = ctx.run_ui(
             egui::RawInput {
@@ -1122,7 +1135,7 @@ fn buttons_refresh_after_a_sideplate_change_and_preserve_an_unchanged_read() {
                     egui::Pos2::ZERO,
                     theme::WINDOW_SIZE.into(),
                 )),
-                focused: true,
+                focused: focused.get(),
                 ..Default::default()
             },
             |ui| app.show(ui),
@@ -1163,9 +1176,27 @@ fn buttons_refresh_after_a_sideplate_change_and_preserve_an_unchanged_read() {
     });
     assert_eq!(full_reads.load(Ordering::Acquire), 1);
 
+    hold_probe.store(true, Ordering::Release);
+    plate.store(4, Ordering::Release);
+    wait(&mut app, &mut |_| probes.try_recv().ok() == Some(4));
+    focused.set(false);
+    render(&mut app);
+    hold_probe.store(false, Ordering::Release);
+    wait(&mut app, &mut |labels| {
+        labels.iter().any(|label| label == "No reading yet")
+    });
+    assert_eq!(full_reads.load(Ordering::Acquire), 1);
+
+    plate.store(3, Ordering::Release);
+    focused.set(true);
+    wait(&mut app, &mut |labels| {
+        full_reads.load(Ordering::Acquire) == 2 && labels.iter().any(|label| label == "64")
+    });
+    assert_eq!(probes.try_recv().unwrap(), 3);
+
     plate.store(4, Ordering::Release);
     wait(&mut app, &mut |labels| {
-        full_reads.load(Ordering::Acquire) == 2
+        full_reads.load(Ordering::Acquire) == 3
             && labels.iter().any(|label| label == "80")
             && !labels.iter().any(|label| label == "64")
     });
@@ -1175,5 +1206,5 @@ fn buttons_refresh_after_a_sideplate_change_and_preserve_an_unchanged_read() {
     wait(&mut app, &mut |labels| {
         labels.iter().any(|label| label == "No reading yet")
     });
-    assert_eq!(full_reads.load(Ordering::Acquire), 2);
+    assert_eq!(full_reads.load(Ordering::Acquire), 3);
 }
