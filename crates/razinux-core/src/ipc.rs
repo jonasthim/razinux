@@ -69,6 +69,15 @@ impl NagaBatteryObservation {
     }
 }
 
+/// Settings observed together on the guarded wired read. The timeout is the
+/// stored value for on-battery operation and carries no enabled-state claim.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NagaPowerObservation {
+    pub idle_timeout_seconds: u16,
+    pub critical_threshold_raw: u8,
+}
+
 pub const MAX_FRAME: usize = 65_536;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -110,6 +119,13 @@ pub enum RequestBody {
         connection: crate::inventory::UsbConnectionId,
     },
     NagaBatteryReadPoll {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+    },
+    NagaPowerReadStart {
+        connection: crate::inventory::UsbConnectionId,
+    },
+    NagaPowerReadPoll {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
     },
@@ -312,6 +328,15 @@ pub enum ResponseBody {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
         observation: Option<NagaBatteryObservation>,
+    },
+    NagaPowerReadStarted {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+    },
+    NagaPowerReadStatus {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+        observation: Option<NagaPowerObservation>,
     },
     NagaOnboardReadStarted {
         connection: crate::inventory::UsbConnectionId,

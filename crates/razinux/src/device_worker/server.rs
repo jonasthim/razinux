@@ -41,6 +41,13 @@ pub(super) trait Driver {
     ) -> Result<razinux_core::ipc::NagaBatteryObservation, String> {
         Err("Battery observation unavailable".into())
     }
+    fn read_power(
+        &mut self,
+        _: &super::dpi::Target,
+        _: &Path,
+    ) -> Result<razinux_core::ipc::NagaPowerObservation, String> {
+        Err("Power observation unavailable".into())
+    }
     fn read_onboard(
         &mut self,
         _: &super::dpi::Target,
@@ -164,6 +171,15 @@ pub(super) fn serve(
                     finished_one_shot = true;
                     Ok(Reply::Battery {
                         observation: driver.read_battery(&target, &runtime)?,
+                    })
+                }
+                Operation::ReadPower { target, runtime } => {
+                    if opened || inventory_used || !runtime.is_absolute() {
+                        return Err("Invalid power worker role or runtime directory".into());
+                    }
+                    finished_one_shot = true;
+                    Ok(Reply::Power {
+                        observation: driver.read_power(&target, &runtime)?,
                     })
                 }
                 Operation::ReadOnboard { target, runtime } => {

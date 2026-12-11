@@ -417,32 +417,15 @@ fn report_battery(
 
 fn report_power(
     writer: &mut impl Write,
-    mut query_device: impl FnMut(Query) -> Result<Response, String>,
+    query_device: impl FnMut(Query) -> Result<Response, String>,
 ) -> Result<(), String> {
-    let mut query = |request| {
-        let response =
-            query_device(request).map_err(|error| format!("Query {request:?} failed: {error}"))?;
-        if Query::matches_response(request, &response) {
-            Ok(response)
-        } else {
-            Err(format!("Unexpected response for {request:?}"))
-        }
+    let power = crate::device_worker::observe_power(query_device)?;
+    let timeout = Response::IdleSleepTimeout {
+        seconds: power.idle_timeout_seconds,
     };
-    if query(Query::FirmwareVersion {})? != (Response::Firmware { major: 2, minor: 1 }) {
-        return Err("Power settings readout requires measured firmware 2.1".into());
-    }
-    let mode = Response::DeviceMode {
-        mode: 0,
-        parameter: 0,
+    let threshold = Response::CriticalBatteryThreshold {
+        raw: power.critical_threshold_raw,
     };
-    if query(Query::DeviceMode {})? != mode {
-        return Err("Power settings readout requires mode 0/0".into());
-    }
-    let timeout = query(Query::IdleSleepTimeout {})?;
-    let threshold = query(Query::CriticalBatteryThreshold {})?;
-    if query(Query::DeviceMode {})? != mode {
-        return Err("Device mode changed during the power settings readout".into());
-    }
     for value in [timeout, threshold] {
         write_status_response(writer, &value)
             .map_err(|error| format!("Cannot print power settings observations: {error}"))?;

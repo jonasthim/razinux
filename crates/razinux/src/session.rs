@@ -98,6 +98,16 @@ pub fn command(args: &[OsString]) -> ExitCode {
                         cancel,
                     )
                 });
+                let power_pool = pool.clone();
+                let power_runtime = dpi_runtime.clone();
+                server = server.with_naga_power_reader(move |connection, cancel| {
+                    crate::device_worker::read_naga_power(
+                        &power_pool,
+                        connection,
+                        &power_runtime,
+                        cancel,
+                    )
+                });
                 let onboard_pool = pool.clone();
                 let onboard_runtime = dpi_runtime.clone();
                 server = server.with_naga_onboard_reader(move |connection, cancel| {
