@@ -34,6 +34,7 @@ pub struct DesktopApp {
     native_dpi: crate::native_dpi::DpiRead,
     native_buttons: crate::native_read::ConnectionRead<razinux_core::ipc::NagaButtonObservation>,
     native_lighting: crate::native_lighting::LightingRead,
+    native_onboard: crate::native_read::ConnectionRead<razinux_core::ipc::NagaOnboardObservation>,
     native_button_layer: AssignmentLayer,
     native_service: Option<crate::workspace_connection::ServiceConfig>,
     foreground: crate::kwin_foreground::control::Control,
@@ -96,6 +97,7 @@ impl DesktopApp {
             native_dpi: Default::default(),
             native_buttons: Default::default(),
             native_lighting: Default::default(),
+            native_onboard: Default::default(),
             native_button_layer: AssignmentLayer::Normal,
             native_service: None,
             foreground: Default::default(),
@@ -206,6 +208,20 @@ impl DesktopApp {
                     && let Some(config) = self.native_service.as_ref()
                 {
                     self.native_lighting.start(id, config);
+                }
+            }
+            HomeAction::ReadOnboard(id) => {
+                if self.route == Route::NativeDevice(id)
+                    && let Some(config) = self.native_service.as_ref()
+                {
+                    use razinux_service::session::Client;
+                    self.native_onboard.start(
+                        id,
+                        config,
+                        "onboard",
+                        Client::start_naga_onboard_read,
+                        Client::poll_naga_onboard_read,
+                    );
                 }
             }
             HomeAction::Setup => self.navigate(Route::Setup),
@@ -344,8 +360,12 @@ impl DesktopApp {
             (
                 Route::NativePerformance(from)
                 | Route::NativeButtons(from)
-                | Route::NativeLighting(from),
-                Route::NativePerformance(to) | Route::NativeButtons(to) | Route::NativeLighting(to),
+                | Route::NativeLighting(from)
+                | Route::NativeDevice(from),
+                Route::NativePerformance(to)
+                | Route::NativeButtons(to)
+                | Route::NativeLighting(to)
+                | Route::NativeDevice(to),
             ) => from == to,
             _ => false,
         };
@@ -359,6 +379,7 @@ impl DesktopApp {
             }
             self.native_buttons.clear();
             self.native_lighting.clear();
+            self.native_onboard.clear();
             self.native_button_layer = AssignmentLayer::Normal;
         }
         if route != self.route
@@ -525,7 +546,7 @@ impl DesktopApp {
         use crate::ui::{
             chrome,
             overlays::{self, DockAction},
-            screens::mouse::{native_buttons, native_lighting, native_performance},
+            screens::mouse::{native_buttons, native_device, native_lighting, native_performance},
             theme::{FontRole, metrics as m, shell as s},
             widgets as w,
         };
@@ -572,6 +593,7 @@ impl DesktopApp {
             Route::NativePerformance(handle) => Some((handle, DeviceSection::Performance)),
             Route::NativeButtons(handle) => Some((handle, DeviceSection::Buttons)),
             Route::NativeLighting(handle) => Some((handle, DeviceSection::Lighting)),
+            Route::NativeDevice(handle) => Some((handle, DeviceSection::Device)),
             _ => None,
         };
         let native_connection = match (native_page, self.backend.inventory()) {
@@ -582,6 +604,7 @@ impl DesktopApp {
                             && match section {
                                 DeviceSection::Buttons => group.supports_naga_button_read(),
                                 DeviceSection::Lighting => group.supports_naga_lighting_read(),
+                                DeviceSection::Device => group.supports_naga_onboard_read(),
                                 _ => group.supports_naga_dpi_read(),
                             }
                     })
@@ -601,15 +624,39 @@ impl DesktopApp {
         let lighting_connection =
             current.filter(|handle| self.route == Route::NativeLighting(*handle));
         self.native_lighting.poll(lighting_connection);
+        self.native_onboard
+            .poll(current.filter(|handle| self.route == Route::NativeDevice(*handle)));
         #[cfg(feature = "naga-lighting-write-lab")]
         {
             self.poll_native_lighting_apply(ui.ctx());
             self.poll_native_lighting_preview(lighting_connection);
         }
-        if self.native_buttons.pending() || self.native_lighting.pending() {
+        if self.native_buttons.pending()
+            || self.native_lighting.pending()
+            || self.native_onboard.pending()
+        {
             ui.ctx()
                 .request_repaint_after(std::time::Duration::from_millis(100));
         }
+        let native_mouse = native_page.map(|(handle, _)| {
+            let dpi = (self.native_dpi.selected() == Some(handle))
+                .then(|| self.native_dpi.result())
+                .flatten()
+                .and_then(Result::ok);
+            let mut device = native_performance::sidebar_device(
+                handle,
+                native_connection.as_ref(),
+                dpi.is_some(),
+                matches!(self.native_buttons.result(handle), Some(Ok(_))),
+                matches!(self.native_lighting.result(handle), Some(Ok(_))),
+                matches!(self.native_onboard.result(handle), Some(Ok(_))),
+            );
+            device.firmware = dpi.map(|observation| {
+                let [major, minor] = observation.firmware;
+                format!("{major}.{minor}")
+            });
+            device
+        });
         let side = if let (Some(device), Route::Device(_, section)) = (&device, self.route) {
             let colour = self
                 .drafts
@@ -619,7 +666,7 @@ impl DesktopApp {
                 self.navigate(route);
             }
             theme::SIDE_PANE
-        } else if let Some((handle, active)) = native_page {
+        } else if let (Some((_, active)), Some(device)) = (native_page, &native_mouse) {
             let mut available = vec![DeviceSection::Performance];
             let has_buttons = native_connection
                 .as_ref()
@@ -627,23 +674,19 @@ impl DesktopApp {
             let has_lighting = native_connection
                 .as_ref()
                 .is_some_and(|group| group.supports_naga_lighting_read());
+            let has_onboard = native_connection
+                .as_ref()
+                .is_some_and(|group| group.supports_naga_onboard_read());
             if has_buttons || active == DeviceSection::Buttons {
                 available.push(DeviceSection::Buttons);
             }
             if has_lighting || active == DeviceSection::Lighting {
                 available.push(DeviceSection::Lighting);
             }
-            let has_readback = self.native_dpi.selected() == Some(handle)
-                && matches!(self.native_dpi.result(), Some(Ok(_)));
-            let device = native_performance::sidebar_device(
-                handle,
-                native_connection.as_ref(),
-                has_readback,
-                matches!(self.native_buttons.result(handle), Some(Ok(_))),
-                matches!(self.native_lighting.result(handle), Some(Ok(_))),
-            );
-            if let Some(route) = chrome::native_mouse_side(ui, window, &device, active, &available)
-            {
+            if has_onboard || active == DeviceSection::Device {
+                available.push(DeviceSection::Device);
+            }
+            if let Some(route) = chrome::native_mouse_side(ui, window, device, active, &available) {
                 self.navigate(route);
             }
             theme::SIDE_PANE
@@ -669,6 +712,7 @@ impl DesktopApp {
             Route::NativePerformance(_) => "Performance",
             Route::NativeButtons(_) => "Buttons",
             Route::NativeLighting(_) => "Lighting",
+            Route::NativeDevice(_) => "Device",
             Route::Setup => "Give Razinux access to your devices",
             Route::Capture(_) => "Capture mode",
         };
@@ -815,6 +859,16 @@ impl DesktopApp {
                 &mut self.native_lighting,
                 self.native_service.is_some(),
             ),
+            Route::NativeDevice(_) => native_mouse.as_ref().and_then(|device| {
+                native_device::show(
+                    ui,
+                    content,
+                    device,
+                    inventory_phase,
+                    &self.native_onboard,
+                    self.native_service.is_some(),
+                )
+            }),
             Route::Device(_, section)
                 if device.as_ref().is_some_and(|d| {
                     matches!(

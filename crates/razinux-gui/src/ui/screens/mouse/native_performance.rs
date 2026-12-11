@@ -15,6 +15,7 @@ pub(crate) fn sidebar_device(
     has_sensitivity_readback: bool,
     has_button_readback: bool,
     has_lighting_readback: bool,
+    has_onboard_readback: bool,
 ) -> Device {
     Device {
         id: handle,
@@ -29,6 +30,7 @@ pub(crate) fn sidebar_device(
             (Capability::Sensitivity, has_sensitivity_readback),
             (Capability::Buttons, has_button_readback),
             (Capability::Lighting, has_lighting_readback),
+            (Capability::OnboardProfiles, has_onboard_readback),
         ]
         .map(|(capability, read)| {
             (

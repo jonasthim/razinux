@@ -106,6 +106,7 @@ pub fn show(
 
 mod buttons;
 pub(crate) mod native_buttons;
+pub(crate) mod native_device;
 pub(crate) mod native_lighting;
 pub(crate) mod native_performance;
 mod overview;

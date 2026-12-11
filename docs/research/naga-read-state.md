@@ -139,6 +139,14 @@ getter. It rejected the receiver before sending a report. The replay receipt
 in `naga-onboard-resident-current` has SHA-256
 `331f0060201eefd359cd8954118c3e2df3ab985289773370ac37f847a3f305c5`.
 
+The wired Naga Device tab shows the observed count and capacity after
+**Read on-board slots**. In the 1280 × 800 Linux guest, the desktop showed
+**1 of 5 used** and **Partial**. It cleared the readout when revisiting the
+page and offered no on-board action for the receiver. The USB trace contained
+eight getter exchanges in the wired scenario and zero receiver reports. The
+desktop replay receipt in `naga-onboard-desktop-current` has SHA-256
+`e29a335a56d0e48753412223058e21cd178e3496d73f1b91afb8bda769edd888`.
+
 Slot editing, mapping a physical ID to a desktop profile, and receiver or
 other firmware support remain open.
 
