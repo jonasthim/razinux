@@ -755,3 +755,27 @@ preserved the saved workspace with idle, busy and different-workspace
 alpha.23 residents.
 [Wireless button measurements](research/naga-button-assignment.md#twelve-button-sideplate-through-the-usb-receiver) ·
 [Wireless lighting measurements](research/naga-lighting.md#brightness-through-the-usb-receiver)
+
+## Published device catalogue and one-shot macros — 0.1.0-alpha.25
+
+The **Devices** page lists 297 models and works with the device service
+offline. The CLI runs a saved one-shot Linux macro in the focused window.
+The service requests a fresh permission grant on KDE Wayland.
+[Release notes and upgrades](releases/v0.1.0-alpha.25.md) ·
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.25)
+
+Main CI built source `b6e9f3529293ebfe6621b630e1831bfadf9cbf04`. The
+accepted `SHA256SUMS` digest is
+`a8c9688fc22289c01250ebb4544e23b5f981ad47f4f60d5695666b70978dbeb9`.
+All ten public downloads match the accepted files. The public AUR recipe
+verified the released package with `makepkg --verifysource`. That package
+installed, opened an ordinary-user X11 window and removed in disposable Arch.
+[Main CI](https://github.com/jonasthim/razinux/actions/runs/48785162604) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/48787603749)
+
+The exact packaged worker passed the four private KDE Wayland playback cases.
+The packaged desktop replayed 74 captured Naga Pro receiver exchanges in a
+Linux USB guest. The upgrade replay handled idle, busy and different-workspace
+alpha.24 residents and preserved the saved workspace.
+[Playback evidence](research/linux-output-bounds.md#resident-wayland-macro-playback) ·
+[Receiver evidence](research/naga-button-assignment.md#twelve-button-sideplate-through-the-usb-receiver)

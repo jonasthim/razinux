@@ -5,6 +5,16 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
+[0.1.0-alpha.25](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.25)
+adds a searchable **Devices** catalogue with 297 models and manual one-shot
+CLI playback for saved Linux macros. Packaged KDE Wayland playback passed
+permission, cancellation and held-input release tests. The Naga Pro receiver
+readouts passed the packaged Linux USB replay, and the Arch package and
+alpha.24 upgrade checks passed.
+[Alpha.25 release evidence](releases.md#published-device-catalogue-and-one-shot-macros--010-alpha25)
+
+## Earlier alpha.24 acceptance
+
 [0.1.0-alpha.24](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.24)
 reads the Naga Pro's twelve side assignments and stored brightness through
 its linked USB receiver when the mouse reports firmware 2.1 and the

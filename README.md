@@ -31,7 +31,8 @@ still need validation.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
-| [Published alpha.24](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.24) | Reads all twelve side assignments and stored brightness through the linked Naga Pro receiver with the twelve-button plate. Gear keeps idle receivers under **USB receivers**. | `razinux naga-buttons-status` and `razinux naga-lighting-status` support the measured receiver scope. |
+| [Published alpha.25](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.25) | **Devices** lists 297 models with search, type filters and measured support labels. The Naga Pro receiver retains its assignment and brightness readouts. | `razinux play-macro` runs a saved one-shot Linux macro on the tested Xorg and KDE Wayland stacks. |
+| [Earlier alpha.24](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.24) | Reads all twelve side assignments and stored brightness through the linked Naga Pro receiver with the twelve-button plate. Gear keeps idle receivers under **USB receivers**. | `razinux naga-buttons-status` and `razinux naga-lighting-status` support the measured receiver scope. |
 | [Earlier alpha.23](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.23) | Shows the wired Naga Pro's twelve side assignments and the measured top buttons. The Device page shows the reported firmware after a battery or on-board slot read. | `razinux naga-buttons-status` reads the measured six- and twelve-button wired plates. |
 | [Earlier alpha.22](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.22) | Shows the wired Naga Pro's six side assignments. Gear moves an inactive Naga dongle under USB receivers and keeps the cable-connected mouse configurable. | `razinux naga-buttons-status` reads the wired six-button sideplate and the measured top buttons. |
 | [Earlier alpha.21](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.21) | Reads DPI, polling and logo brightness on the measured Viper Mini. The active Naga Pro receiver adds battery, power, profile 1 polling and top-button readbacks. Gear labels the wireless dongle separately from the USB cable. | `razinux viper-mini-status`, `razinux viper-mini-lighting-status` and `razinux naga-receiver-status` expose the measured readouts and the receiver link state. |
@@ -77,7 +78,7 @@ sharing output.
 
 ## Downloads and installation
 
-[Alpha.24 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.24)
+[Alpha.25 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.25)
 include x86_64 Debian, Arch and RPM packages, an AppImage and portable archive,
 plus a checksum-pinned `razinux-bin` AUR recipe, complete AppImage runtime
 source/relink materials, release notes and SHA-256 checksums. Every format uses
@@ -178,9 +179,19 @@ requests Stop rather than promising an exact cutoff. Recording access to the
 selected event node is required. The current installer policy covers input nodes
 whose input parent reports vendor `1532`; other sources need their OS access
 policy.
-The native GUI also offers source selection and explicit consent. System playback
-remains unfinished.
+The native GUI also offers source selection and explicit consent.
 [Recording behaviour and limits](docs/releases/v0.1.0-alpha.12.md#recording-and-downloads)
+
+Alpha.25 runs saved one-shot macros with Linux input steps on Xorg and KDE
+Wayland. Switch to the target window before playback. KDE Wayland asks
+for permission for each run. The GUI **Test** action and hardware triggers
+remain in development.
+
+```sh
+razinux play-macro --name "Macro name" --consent
+```
+
+[Playback behaviour and limits](docs/research/linux-output-bounds.md#resident-wayland-macro-playback)
 
 ## Compatibility and development
 
@@ -194,9 +205,10 @@ The [Synapse device catalog](docs/research/device-catalog.md) indexes 336 produc
 and 335 middleware manifests. The compatibility ledger tracks which controls
 have passed Linux tests for each model and connection mode.
 
-Reference work now retains actual saved-macro and shortcut projections. In its
-first controlled activation attempt, the scratch window received no macro A edges
-after the trigger. Successful native playback remains unverified. [Measured boundaries](docs/research/native-macro-playback-runtime.md)
+The Synapse reference produced saved macro and shortcut projections. In the
+first controlled activation attempt, the scratch window received no A edges
+from the macro. Equivalent Synapse trigger and playback behaviour still
+requires reference measurements. [Measured boundaries](docs/research/native-macro-playback-runtime.md)
 
 [Implementation evidence](docs/research/implementation-evidence.md) links source
 boundaries to pinned Razer artifacts, recovered functions, direct observations
@@ -229,8 +241,8 @@ KWin Wayland 6.8.4 at 100% scale, both the installed alpha.12 and development
 GUI resized from an edge and a corner, reached the minimum and grew back to
 1280 × 800.
 The desktop user had access to all eight Razer HID nodes present during the inventory check;
-physical GUI recording, inactive-seat ACLs, multi-source capture, system playback
-and physical controls remain unverified or unfinished. [Access scope](docs/device-access.md)
+physical GUI recording, inactive-seat ACLs, multi-source capture and physical
+controls remain unverified or unfinished. [Access scope](docs/device-access.md)
 
 Saved macros retain [explicit key identities](docs/research/macro-key-identity.md)
 and [integer microseconds](docs/research/macro-timing.md), with exact decimal
