@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0-alpha.18 — On-board slots in the wired Naga Device tab
+
+- Add **Gear → Configure → Device → Read on-board slots** for the measured
+  wired Naga Pro. The native Device tab shows the mouse's profile count and
+  capacity. The readout retains the active ID and incomplete-list status.
+- Add explicit polling rate Apply and Discard to the isolated USB lab build.
+  The published desktop continues to offer readback on physical devices.
+
 ## 0.1.0-alpha.17 — Wired Naga Pro onboard profile readout
 
 - Add `naga-onboard-status` for wired Naga Pro firmware 2.1. Report the active
