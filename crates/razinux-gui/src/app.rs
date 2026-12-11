@@ -623,7 +623,10 @@ impl DesktopApp {
                             && match section {
                                 DeviceSection::Buttons => group.supports_naga_button_read(),
                                 DeviceSection::Lighting => group.supports_naga_lighting_read(),
-                                DeviceSection::Device => group.supports_naga_onboard_read(),
+                                DeviceSection::Device => {
+                                    group.supports_naga_onboard_read()
+                                        || group.supports_naga_battery_read()
+                                }
                                 _ => group.supports_naga_dpi_read(),
                             }
                     })
@@ -706,16 +709,16 @@ impl DesktopApp {
             let has_lighting = native_connection
                 .as_ref()
                 .is_some_and(|group| group.supports_naga_lighting_read());
-            let has_onboard = native_connection
-                .as_ref()
-                .is_some_and(|group| group.supports_naga_onboard_read());
+            let has_device_read = native_connection.as_ref().is_some_and(|group| {
+                group.supports_naga_onboard_read() || group.supports_naga_battery_read()
+            });
             if has_buttons || active == DeviceSection::Buttons {
                 available.push(DeviceSection::Buttons);
             }
             if has_lighting || active == DeviceSection::Lighting {
                 available.push(DeviceSection::Lighting);
             }
-            if has_onboard || active == DeviceSection::Device {
+            if has_device_read || active == DeviceSection::Device {
                 available.push(DeviceSection::Device);
             }
             if let Some(route) = chrome::native_mouse_side(ui, window, device, active, &available) {
@@ -899,7 +902,9 @@ impl DesktopApp {
                     inventory_phase,
                     &self.native_onboard,
                     &self.native_battery,
-                    self.native_service.is_some(),
+                    native_connection
+                        .as_ref()
+                        .filter(|_| self.native_service.is_some()),
                 )
             }),
             Route::Device(_, section)

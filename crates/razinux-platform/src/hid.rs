@@ -1,19 +1,21 @@
 //! General Razer HID metadata discovery and separately gated Naga diagnostic sessions.
 use crate::{
     session_lock::SessionLock,
-    transport25::{ExchangeError, FeatureReports, exchange},
+    transport25::{ExchangeError, exchange},
 };
-use hidapi::{BusType, HidApi, HidDevice, HidError};
 pub use razinux_protocol::naga_pro::Query;
 use razinux_protocol::{
     frame25::{Protocol25Encoder, ReplyError, decode_reply},
-    naga_pro::{Command, Error as CommandError, Response, WIRED_PRODUCT_ID},
+    naga_pro::{Command, Error as CommandError, RECEIVER_PRODUCT_ID, Response, WIRED_PRODUCT_ID},
 };
 use serde::{Deserialize, Serialize};
 use std::{
-    ffi::{CStr, CString},
+    ffi::{CStr, CString, OsStr},
     fs, io,
-    os::unix::fs::{FileTypeExt, MetadataExt},
+    os::unix::{
+        ffi::OsStrExt,
+        fs::{FileTypeExt, MetadataExt},
+    },
     path::{Path, PathBuf},
 };
 
@@ -47,6 +49,7 @@ pub struct HidEntry {
     pub bus: HidBus,
     pub product: Option<String>,
 }
+mod handle;
 mod metadata;
 #[cfg(feature = "naga-dpi-write-lab")]
 mod wired_dpi;
@@ -56,8 +59,9 @@ mod wired_lighting;
 mod wired_polling;
 #[cfg(feature = "naga-power-write-lab")]
 mod wired_power;
+use handle::HidHandle;
 pub use metadata::discover_razer_hid_from_sysfs;
-/// Metadata-only kernel scan. Unlike control discovery, no hidapi enumeration is used.
+/// Metadata-only kernel scan. It never opens a device node.
 pub fn discover_razer_hid() -> io::Result<Vec<HidEntry>> {
     discover_razer_hid_from_sysfs(Path::new("/sys/class/hidraw"))
 }
@@ -77,7 +81,7 @@ struct Identity {
 fn is_naga_control(identity: Identity) -> bool {
     identity.usb
         && identity.vendor == 0x1532
-        && matches!(identity.product, WIRED_PRODUCT_ID | 0x0090)
+        && matches!(identity.product, WIRED_PRODUCT_ID | RECEIVER_PRODUCT_ID)
         && identity.interface == 0
 }
 
@@ -178,50 +182,47 @@ impl ControlDevice {
     }
 }
 
-fn identity(info: &hidapi::DeviceInfo) -> Identity {
-    Identity {
-        vendor: info.vendor_id(),
-        product: info.product_id(),
-        interface: info.interface_number(),
-        usb: matches!(info.bus_type(), BusType::Usb),
-    }
-}
-
 /// Enumerate actual USB Naga control interfaces. A result is a candidate, not a
 /// connected-child identity or a claim that its features have been verified.
-pub fn discover_naga_controls() -> Result<Vec<ControlDevice>, HidError> {
-    let api = HidApi::new()?;
+pub fn discover_naga_controls() -> io::Result<Vec<ControlDevice>> {
+    let class = Path::new("/sys/class/hidraw");
+    match fs::metadata(class) {
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+        other => other?,
+    };
     let mut devices = Vec::new();
-    for info in api
-        .device_list()
-        .filter(|info| is_naga_control(identity(info)))
-    {
-        let Ok(path) = info.path().to_str() else {
-            continue;
+    for entry in discover_razer_hid_from_sysfs(class)? {
+        let identity = Identity {
+            vendor: entry.vendor_id,
+            product: entry.product_id,
+            interface: entry.interface,
+            usb: entry.bus == HidBus::Usb,
         };
-        let node = Path::new(path);
-        let Some(name) = node.file_name().and_then(|n| n.to_str()) else {
-            continue;
-        };
-        if node.parent() != Some(Path::new("/dev"))
-            || !name.strip_prefix("hidraw").is_some_and(|suffix| {
-                !suffix.is_empty() && suffix.bytes().all(|b| b.is_ascii_digit())
-            })
-        {
+        if !is_naga_control(identity) {
             continue;
         }
+        let node = Path::new(OsStr::from_bytes(entry.path.to_bytes()));
+        let Some(name) = node.file_name() else {
+            continue;
+        };
         if !fs::symlink_metadata(node).is_ok_and(|m| m.file_type().is_char_device()) {
             continue;
         }
-        let Ok(generation) = Generation::capture(node, &Path::new("/sys/class/hidraw").join(name))
-        else {
+        let Ok(generation) = Generation::capture(node, &class.join(name)) else {
             continue;
         };
-        devices.push(ControlDevice {
-            path: info.path().into(),
-            identity: identity(info),
+        let candidate = ControlDevice {
+            path: entry.path,
+            identity,
             generation,
-        });
+        };
+        if let Some(parent) = entry.usb_parent.as_ref()
+            && candidate
+                .usb_parent()
+                .is_ok_and(|observed| &observed == parent)
+        {
+            devices.push(candidate);
+        }
     }
     devices.sort_by(|a, b| a.path.as_bytes().cmp(b.path.as_bytes()));
     devices.dedup_by(|a, b| a.path == b.path);
@@ -231,7 +232,7 @@ pub fn discover_naga_controls() -> Result<Vec<ControlDevice>, HidError> {
 #[derive(Debug)]
 pub enum DiagnosticError {
     Io(io::Error),
-    Hid(HidError),
+    Hid(hidapi::HidError),
     IdentityChanged,
     Unusable,
     UnsupportedTransport,
@@ -244,27 +245,10 @@ impl From<io::Error> for DiagnosticError {
         Self::Io(error)
     }
 }
-impl From<HidError> for DiagnosticError {
-    fn from(error: HidError) -> Self {
-        Self::Hid(error)
-    }
-}
-
-impl FeatureReports for HidDevice {
-    fn send(&mut self, report: &[u8]) -> io::Result<()> {
-        self.send_feature_report(report)
-            .map_err(|e| io::Error::other(e.to_string()))
-    }
-    fn receive(&mut self, report: &mut [u8]) -> io::Result<usize> {
-        self.get_feature_report(report)
-            .map_err(|e| io::Error::other(e.to_string()))
-    }
-}
-
 /// Owns the advisory lock and pinned device handle. Native builds use it for queries.
 pub struct DiagnosticSession {
     _lock: SessionLock,
-    device: HidDevice,
+    device: HidHandle,
     control: ControlDevice,
     encoder: Protocol25Encoder,
     usable: bool,
@@ -279,13 +263,7 @@ impl DiagnosticSession {
             .and_then(|n| n.to_str())
             .ok_or(DiagnosticError::IdentityChanged)?;
         let lock = SessionLock::acquire(runtime, key)?;
-        let api = HidApi::new()?;
-        let device = api.open_path(&candidate.path)?;
-        let actual = device.get_device_info()?;
-        if identity(&actual) != candidate.identity || actual.path() != candidate.path.as_c_str() {
-            return Err(DiagnosticError::IdentityChanged);
-        }
-        candidate.generation.validate()?;
+        let device = HidHandle::open(candidate)?;
         Ok(Self {
             _lock: lock,
             device,
@@ -300,7 +278,7 @@ impl DiagnosticSession {
             return Err(DiagnosticError::Unusable);
         }
         let result = (|| {
-            if query.requires_wired() && self.control.product_id() != WIRED_PRODUCT_ID {
+            if !query.supports_usb_product(self.control.product_id()) {
                 return Err(DiagnosticError::UnsupportedTransport);
             }
             let command = Command::from(query);
@@ -348,7 +326,7 @@ impl DiagnosticSession {
 
 fn pinned_exchange(
     control: &ControlDevice,
-    device: &mut HidDevice,
+    device: &mut HidHandle,
     request: &[u8; 90],
 ) -> Result<[u8; 91], DiagnosticError> {
     control.generation.validate()?;

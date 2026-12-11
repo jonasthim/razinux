@@ -64,5 +64,80 @@ issued exactly five getter exchanges, and the receiver issued zero. The
 desktop receipt in `naga-wired-battery-desktop-current` has SHA-256
 `68fd9264513ed53ebabb3303998c50953cea40c231a07aec51d74427662cc9a0`.
 
-Wireless, other firmware, automatic battery updates and power-setting edits
+This wired observation covered firmware 2.1 and a manually requested read.
+
+## Receiver link diagnostic
+
+The receiver `1532:0090` on USB interface 0 reported an inactive link while
+the mouse was connected by cable. The read-only request `00:b8` returned a
+one-byte payload `00` and success. Linux reported the same endpoint generation
+before and after the observation. The hexadecimal USB release field was
+`0100`. It is a descriptor value.
+
+REA 6.7.0 inspected the pinned product 143 middleware build `2611161215`
+with receiver ID 144. Chunk 7846 SHA-256
+`e7b6477504d0e44b3b4bb3e7fb21c89217c8e754d31edb0c8f3ccff655fd34b1`
+contains the link method in module 87969 at [2004234,2004333), the command
+builder and raw result decoder in module 12844 at [126006,126130), and
+the `[1, 0, 184]` header in module 14397 at [169403,169430). The REA
+analysis evidence is
+`ev_723115e26d5098a418a2cb1e254fb25be1cd9fb6a288c5636bd4e307402b1848`.
+
+The isolated Chromium harness ran the pinned command builder and decoder
+at product ID 144. Its outbound report matched the captured Linux request,
+and feeding the unchanged physical reply produced `connected: 0`.
+Capture SHA-256
+`67cf031434b893a10a9eddb11b1e63f826037f835ea65af87ea4bd4201281087`.
+Vendor replay SHA-256
+`23653003aa6cb1941cb847d693c6a634489584425a04301ae695428a3d505b9c`.
+
+`razinux naga-receiver-status [--device PATH]` uses an isolated getter
+worker, admits only receiver product `0090`, and preserves unrecognised raw
+values. The physical receiver also reported raw `01` on an active link. The
+existing Linux metadata scanner identifies the control endpoint; the driver
+backend opens the checked hidraw node without enumerating live driver
+attributes. This followed an observed discovery stall before the first
+getter. The open verifies the node generation and USB parent again before
+using the transport.
+
+## Battery through the receiver
+
+A physical ordinary-user Linux capture on the same endpoint measured firmware
+2.1, mode `0/0`, active link `01`, charging payload `00 00`, and level payload
+`00 ff`. The link and mode stayed the same in the final replies. The capture
+`physical-receiver-active-context.json` has SHA-256
+`90adc60ef3925b1c74997846d231c88953ff104ade2842f8ccfd12cb7c20d61b`.
+The pinned Synapse middleware replay accepted the original replies and reported
+raw charging code `0` and 100% battery. Independent replay receipt SHA-256
+`c417e21b5c93f7ddf3cf9e2d979db221c91de069c2c6b0047eecb68480b6a00b`.
+
+Razinux checks the receiver link before firmware or battery queries. An
+inactive receiver answered the standalone link getter while its firmware
+query timed out. The same link code must still be active after the battery
+getters, and the final operating mode must still match. These checks are
+Razinux validation policy. The compiled Linux diagnostic later reported 100%
+and raw charging code `1` on an active receiver, as well as over USB, using
+ordinary-user device access. Receiver output SHA-256
+`aefb5c0ff8c0e76e756702bf2c89abbaaf13ffee472f9d7fcccf7c31c2b6a7c0`.
+
+The Linux hidraw emulation guest replayed the measured active replies and
+served synthetic inactive and changed-link cases. The CLI returned 100% on
+the active link, issued only the link getter when inactive, and discarded
+battery samples when the final link became inactive. Active, inactive and
+changed-link guest log SHA-256 values follow.
+
+- `531c2b2416f1a35c3781579b0b19d3135786be52cef58f7a5a0dc730ac482`
+- `610d58f9c84c616dfb89fe3172b742786984ac00c1b07505ade5b9ccba946ec0`
+- `5e9a5c2bc8196f5c17533177b18420b15c647efddaed630f9a4423df447a3d21`
+
+The 1280 × 800 Linux desktop replay used the actual GUI and ordinary-user
+resident. The receiver's Device page offered **Read battery** and showed
+**Wireless dongle · 100 %** after the explicit read. Opening the page and
+returning to it both left the battery blank until requested. The on-board
+slot control was absent and the seven recorded exchanges were getters. The
+desktop log SHA-256 is
+`6e04834c1deccccfb1f55df56400fce3f9ab92172757ded2d87c5e30667d9807`.
+
+The battery reading is scoped to the current receiver connection. Pairing,
+child identity, automatic refresh, other firmware and power-setting edits
 remain open.

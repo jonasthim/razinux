@@ -1,7 +1,7 @@
 use super::*;
 use crate::{native_read::ConnectionRead, ui::screens::home::HomeAction};
 use razinux_core::{
-    inventory::InventoryPhase,
+    inventory::{InventoryPhase, UsbConnection},
     ipc::{NagaBatteryObservation, NagaOnboardObservation},
 };
 
@@ -12,7 +12,7 @@ pub(crate) fn show(
     phase: Option<InventoryPhase>,
     read: &ConnectionRead<NagaOnboardObservation>,
     battery: &ConnectionRead<NagaBatteryObservation>,
-    can_read: bool,
+    connection: Option<&UsbConnection>,
 ) -> Option<HomeAction> {
     let rect = body_rect(content);
     if !device.connected {
@@ -37,30 +37,39 @@ pub(crate) fn show(
     };
     super::super::device::show_hardware(ui, rect, device, None, slots.as_deref());
 
-    let caption = if read.pending() {
-        "Reading…"
-    } else {
-        "Read on-board slots"
-    };
-    let size = Vec2::new(w::button_width(ui, caption), theme::CONTROL_HEIGHT);
-    let button = Rect::from_min_size(
-        Pos2::new(rect.right() - size.x, rect.top() + m::CARD_PADDING),
-        size,
-    );
-    let enabled = can_read && !read.pending() && !battery.pending();
-    let response = w::button(
-        ui,
-        Id::unique(("onboard-read", device.id)),
-        button,
-        caption,
-        w::ButtonKind::Primary,
-        enabled,
-    );
-    let response = if let Some(detail) = detail {
-        response.on_hover_text(detail)
-    } else {
-        response
-    };
+    let enabled = !read.pending() && !battery.pending();
+    let mut right = rect.right();
+    let top = rect.top() + m::CARD_PADDING;
+    if connection.is_some_and(UsbConnection::supports_naga_onboard_read) {
+        let caption = if read.pending() {
+            "Reading…"
+        } else {
+            "Read on-board slots"
+        };
+        let size = Vec2::new(w::button_width(ui, caption), theme::CONTROL_HEIGHT);
+        let button = Rect::from_min_size(Pos2::new(right - size.x, top), size);
+        let response = w::button(
+            ui,
+            Id::unique(("onboard-read", device.id)),
+            button,
+            caption,
+            w::ButtonKind::Primary,
+            enabled,
+        );
+        let response = if let Some(detail) = detail {
+            response.on_hover_text(detail)
+        } else {
+            response
+        };
+        if response.clicked() {
+            return Some(HomeAction::ReadOnboard(device.id));
+        }
+        right = button.left() - theme::GAP;
+    }
+    if !connection.is_some_and(UsbConnection::supports_naga_battery_read) {
+        return None;
+    }
+
     let battery_result = battery.result(device.id);
     let battery_caption = if battery.pending() {
         "Reading battery…"
@@ -70,10 +79,7 @@ pub(crate) fn show(
         "Read battery"
     };
     let battery_size = Vec2::new(w::button_width(ui, battery_caption), theme::CONTROL_HEIGHT);
-    let battery_button = Rect::from_min_size(
-        button.left_top() - Vec2::new(battery_size.x + theme::GAP, s::ZERO),
-        battery_size,
-    );
+    let battery_button = Rect::from_min_size(Pos2::new(right - battery_size.x, top), battery_size);
     let battery_response = w::button(
         ui,
         Id::unique(("battery-read", device.id)),
@@ -83,6 +89,9 @@ pub(crate) fn show(
         enabled,
     );
     let battery_response = match battery_result {
+        Some(Ok(observation)) if observation.charging_raw == 0 => {
+            battery_response.on_hover_text("Not charging")
+        }
         Some(Ok(observation)) if observation.charging_raw == 1 => {
             battery_response.on_hover_text("Charging")
         }
@@ -93,13 +102,9 @@ pub(crate) fn show(
         Some(Err(error)) => battery_response.on_hover_text(error),
         None => battery_response,
     };
-    if response.clicked() {
-        Some(HomeAction::ReadOnboard(device.id))
-    } else {
-        battery_response
-            .clicked()
-            .then_some(HomeAction::ReadBattery(device.id))
-    }
+    battery_response
+        .clicked()
+        .then_some(HomeAction::ReadBattery(device.id))
 }
 
 fn slot_usage(observation: &NagaOnboardObservation) -> String {

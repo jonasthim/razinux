@@ -4,7 +4,9 @@ use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 pub const MAX_ENDPOINTS: usize = 1024;
 pub const MAX_PATH_BYTES: usize = 4096;
-pub use razinux_protocol::naga_pro::WIRED_PRODUCT_ID as NAGA_PRO_WIRED_PID;
+pub use razinux_protocol::naga_pro::{
+    RECEIVER_PRODUCT_ID as NAGA_PRO_RECEIVER_PID, WIRED_PRODUCT_ID as NAGA_PRO_WIRED_PID,
+};
 /// Ephemeral observed-connection handle, unrelated to saved software profiles.
 pub use uuid::Uuid as UsbConnectionId;
 /// One observed canonical kernel node generation, never a stable device identity.
@@ -47,7 +49,10 @@ impl UsbConnection {
     /// the current interface and validate the firmware and operating mode.
     pub fn supports_naga_dpi_read(&self) -> bool {
         self.parent.vendor_id == 0x1532
-            && matches!(self.parent.product_id, NAGA_PRO_WIRED_PID | 0x0090)
+            && matches!(
+                self.parent.product_id,
+                NAGA_PRO_WIRED_PID | NAGA_PRO_RECEIVER_PID
+            )
             && self.endpoints.iter().filter(|e| e.interface == 0).count() == 1
     }
 
@@ -64,7 +69,7 @@ impl UsbConnection {
     }
 
     pub fn supports_naga_battery_read(&self) -> bool {
-        self.parent.product_id == NAGA_PRO_WIRED_PID && self.supports_naga_dpi_read()
+        self.supports_naga_dpi_read()
     }
 
     pub fn supports_naga_power_read(&self) -> bool {
