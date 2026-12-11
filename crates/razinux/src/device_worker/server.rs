@@ -34,6 +34,13 @@ pub(super) trait Driver {
     ) -> Result<razinux_core::ipc::NagaButtonObservation, String> {
         Err("Button observation unavailable".into())
     }
+    fn read_onboard(
+        &mut self,
+        _: &super::dpi::Target,
+        _: &Path,
+    ) -> Result<razinux_core::ipc::NagaOnboardObservation, String> {
+        Err("Onboard profile observation unavailable".into())
+    }
     #[cfg(feature = "naga-dpi-write-lab")]
     fn apply_wired_dpi(
         &mut self,
@@ -141,6 +148,17 @@ pub(super) fn serve(
                     finished_one_shot = true;
                     Ok(Reply::Buttons {
                         observation: driver.read_buttons(&target, &runtime)?,
+                    })
+                }
+                Operation::ReadOnboard { target, runtime } => {
+                    if opened || inventory_used || !runtime.is_absolute() {
+                        return Err(
+                            "Invalid onboard profile worker role or runtime directory".into()
+                        );
+                    }
+                    finished_one_shot = true;
+                    Ok(Reply::Onboard {
+                        observation: driver.read_onboard(&target, &runtime)?,
                     })
                 }
                 #[cfg(feature = "naga-dpi-write-lab")]

@@ -29,6 +29,13 @@ impl Driver for Hardware {
     ) -> Result<razinux_core::ipc::NagaButtonObservation, String> {
         target.read_buttons(runtime)
     }
+    fn read_onboard(
+        &mut self,
+        target: &super::dpi::Target,
+        runtime: &Path,
+    ) -> Result<razinux_core::ipc::NagaOnboardObservation, String> {
+        target.read_onboard(runtime)
+    }
     #[cfg(feature = "naga-dpi-write-lab")]
     fn apply_wired_dpi(
         &mut self,

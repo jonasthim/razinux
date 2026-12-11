@@ -164,7 +164,9 @@ impl Query {
             | (Self::ActiveProfile {}, Response::ActiveProfile { .. })
             | (Self::ProfileCapacity {}, Response::ProfileCapacity { .. })
             | (Self::ProfileCount {}, Response::ProfileCount { .. }) => true,
-            (Self::ProfileList {}, Response::ProfileList { value }) => value.returned.len() < 80,
+            (Self::ProfileList {}, Response::ProfileList { value }) => {
+                value.is_structurally_valid()
+            }
             (Self::NormalStages {}, Response::NormalStages { bank }) => {
                 bank.is_structurally_valid()
             }

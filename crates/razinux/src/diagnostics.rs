@@ -370,32 +370,24 @@ pub(crate) fn report_status(
 
 fn report_onboard(
     writer: &mut impl Write,
-    mut query_device: impl FnMut(Query) -> Result<Response, String>,
+    query_device: impl FnMut(Query) -> Result<Response, String>,
 ) -> Result<(), String> {
-    let mut query = |request| {
-        query_device(request).map_err(|error| format!("Query {request:?} failed: {error}"))
-    };
-    if query(Query::FirmwareVersion {})? != (Response::Firmware { major: 2, minor: 1 }) {
-        return Err("Onboard profile readout requires measured firmware 2.1".into());
-    }
-    let mode = Response::DeviceMode {
-        mode: 0,
-        parameter: 0,
-    };
-    let active = Response::ActiveProfile { profile_id: 1 };
-    if query(Query::DeviceMode {})? != mode || query(Query::ActiveProfile {})? != active {
-        return Err("Onboard profile readout requires mode 0/0 and active profile 1".into());
-    }
-    let values = [
-        query(Query::ProfileCount {})?,
-        query(Query::ProfileList {})?,
-        query(Query::ProfileCapacity {})?,
-    ];
-    if query(Query::ActiveProfile {})? != active || query(Query::DeviceMode {})? != mode {
-        return Err("Device mode or active profile changed during the onboard readout".into());
-    }
-    for value in std::iter::once(&active).chain(&values) {
-        write_status_response(writer, value)
+    let observation = crate::device_worker::observe_onboard(query_device)?;
+    for value in [
+        Response::ActiveProfile {
+            profile_id: observation.active_id,
+        },
+        Response::ProfileCount {
+            count: observation.count,
+        },
+        Response::ProfileList {
+            value: observation.profiles,
+        },
+        Response::ProfileCapacity {
+            maximum: observation.capacity,
+        },
+    ] {
+        write_status_response(writer, &value)
             .map_err(|error| format!("Cannot print onboard profile observation: {error}"))?;
     }
     Ok(())

@@ -88,6 +88,16 @@ pub fn command(args: &[OsString]) -> ExitCode {
                         cancel,
                     )
                 });
+                let onboard_pool = pool.clone();
+                let onboard_runtime = dpi_runtime.clone();
+                server = server.with_naga_onboard_reader(move |connection, cancel| {
+                    crate::device_worker::read_naga_onboard(
+                        &onboard_pool,
+                        connection,
+                        &onboard_runtime,
+                        cancel,
+                    )
+                });
                 #[cfg(feature = "naga-lighting-write-lab")]
                 {
                     let pool = pool.clone();

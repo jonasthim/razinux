@@ -371,6 +371,87 @@ fn dpi_fixture() -> razinux_core::ipc::DpiObservation {
 }
 
 #[test]
+fn onboard_read_is_scoped_to_the_wired_connection_and_owning_peer() {
+    use razinux_core::{
+        inventory::HidAssociation,
+        ipc::{NagaOnboardObservation, ProfileListObservation},
+    };
+    use std::io::ErrorKind;
+    let wired = wired_control();
+    let mut receiver = wired_control();
+    receiver.product_id = 0x0090;
+    receiver.path = b"/dev/hidraw11".to_vec();
+    let HidAssociation::Usb { parent, .. } = &mut receiver.association else {
+        unreachable!("fixture USB association");
+    };
+    parent.product_id = 0x0090;
+    parent.generation.sysfs_path = b"/sys/devices/test/usb6/6-3".to_vec();
+    let monitor = Monitor::start(
+        move |_| Ok(vec![wired.clone(), receiver.clone()]),
+        Duration::from_secs(60),
+    )
+    .unwrap();
+    let observed = NagaOnboardObservation {
+        active_id: 1,
+        count: 1,
+        capacity: 5,
+        profiles: ProfileListObservation {
+            reported_total: 5,
+            returned: vec![1],
+        },
+    };
+    let fixture = observed.clone();
+    let (observed_target, targets) = std::sync::mpsc::channel();
+    let running = Running::configured(Some(monitor), |server| {
+        server.with_naga_onboard_reader(move |target, _| {
+            observed_target.send(target.handle).unwrap();
+            Ok(fixture.clone())
+        })
+    });
+    ready(&running);
+    let mut client = running.client();
+    let groups = client.load_inventory().unwrap().usb_connections().unwrap();
+    let handle = |pid| {
+        groups
+            .iter()
+            .find(|group| group.parent.product_id == pid)
+            .unwrap()
+            .handle
+    };
+    assert_eq!(
+        running
+            .client()
+            .start_naga_onboard_read(handle(0x0090))
+            .unwrap_err()
+            .kind(),
+        ErrorKind::Unsupported
+    );
+    assert!(targets.try_recv().is_err());
+    let wired = handle(0x008f);
+    let job = client.start_naga_onboard_read(wired).unwrap();
+    assert_eq!(targets.recv_timeout(Duration::from_secs(2)).unwrap(), wired);
+    assert_eq!(
+        running
+            .client()
+            .poll_naga_onboard_read(wired, job)
+            .unwrap_err()
+            .kind(),
+        ErrorKind::InvalidData
+    );
+    let until = Instant::now() + Duration::from_secs(2);
+    loop {
+        if let Some(result) = client.poll_naga_onboard_read(wired, job).unwrap() {
+            assert_eq!(result, observed);
+            assert_eq!(result.profiles.ids(), &[1]);
+            assert!(!result.profiles.is_complete());
+            break;
+        }
+        assert!(Instant::now() < until);
+        thread::sleep(Duration::from_millis(5));
+    }
+}
+
+#[test]
 fn lighting_observation_is_explicit_and_stays_with_its_peer() {
     use razinux_core::ipc::NagaLightingObservation;
 

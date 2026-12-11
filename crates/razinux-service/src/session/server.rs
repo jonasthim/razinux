@@ -123,6 +123,19 @@ impl Server {
         self.dpi.buttons = Some(Arc::new(reader));
         self
     }
+    pub fn with_naga_onboard_reader(
+        mut self,
+        reader: impl Fn(
+            &razinux_core::inventory::UsbConnection,
+            &AtomicBool,
+        ) -> Result<razinux_core::ipc::NagaOnboardObservation, String>
+        + Send
+        + Sync
+        + 'static,
+    ) -> Self {
+        self.dpi.onboard = Some(Arc::new(reader));
+        self
+    }
     pub fn with_naga_lighting_reader(
         mut self,
         reader: impl Fn(
@@ -359,6 +372,14 @@ fn serve(
                 }
                 RequestBody::NagaButtonReadPoll { connection, job } => {
                     dpi.poll_buttons(connection, job, &inventory.reader)
+                }
+                RequestBody::NagaOnboardReadStart { connection } => dpi.start_onboard_read(
+                    connection,
+                    &inventory.reader,
+                    dpi_access.onboard.as_ref(),
+                ),
+                RequestBody::NagaOnboardReadPoll { connection, job } => {
+                    dpi.poll_onboard_read(connection, job, &inventory.reader)
                 }
                 RequestBody::NagaLightingReadStart { connection } => {
                     dpi.start_lighting(connection, &inventory.reader, dpi_access.lighting.as_ref())
