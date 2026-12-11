@@ -371,6 +371,47 @@ fn dpi_fixture() -> razinux_core::ipc::DpiObservation {
 }
 
 #[test]
+fn battery_read_is_explicit_and_preserves_a_raw_charging_code() {
+    use razinux_core::ipc::NagaBatteryObservation;
+    let monitor =
+        Monitor::start(move |_| Ok(vec![wired_control()]), Duration::from_secs(60)).unwrap();
+    let observed = NagaBatteryObservation {
+        level_raw: 127,
+        charging_raw: 255,
+    };
+    let (observed_target, targets) = std::sync::mpsc::channel();
+    let running = Running::configured(Some(monitor), |server| {
+        server.with_naga_battery_reader(move |target, _| {
+            observed_target.send(target.handle).unwrap();
+            Ok(observed)
+        })
+    });
+    ready(&running);
+    let mut client = running.client();
+    let groups = client.load_inventory().unwrap().usb_connections().unwrap();
+    assert!(matches!(
+        targets.try_recv(),
+        Err(std::sync::mpsc::TryRecvError::Empty)
+    ));
+    let connection = groups[0].handle;
+    let job = client.start_naga_battery_read(connection).unwrap();
+    assert_eq!(
+        targets.recv_timeout(Duration::from_secs(2)).unwrap(),
+        connection
+    );
+    let until = Instant::now() + Duration::from_secs(2);
+    loop {
+        if let Some(result) = client.poll_naga_battery_read(connection, job).unwrap() {
+            assert_eq!(result, observed);
+            assert_eq!(result.percent(), 49);
+            break;
+        }
+        assert!(Instant::now() < until);
+        thread::sleep(Duration::from_millis(5));
+    }
+}
+
+#[test]
 fn onboard_read_is_scoped_to_the_wired_connection_and_owning_peer() {
     use razinux_core::{
         inventory::HidAssociation,

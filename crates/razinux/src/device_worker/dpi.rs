@@ -111,6 +111,7 @@ impl Target {
 mod apply;
 #[cfg(feature = "naga-dpi-write-lab")]
 pub(crate) use apply::apply_naga_dpi;
+mod battery;
 mod buttons;
 mod lighting;
 #[cfg(feature = "naga-lighting-write-lab")]
@@ -120,6 +121,7 @@ mod lighting_preview;
 mod onboard;
 #[cfg(feature = "naga-polling-write-lab")]
 mod polling_apply;
+pub(crate) use battery::{observe_battery, read_naga_battery};
 pub(crate) use buttons::{observe_top_buttons, read_naga_buttons};
 pub(crate) use lighting::{observe_lighting, read_naga_lighting};
 #[cfg(feature = "naga-lighting-write-lab")]
