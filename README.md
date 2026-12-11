@@ -53,6 +53,8 @@ DPI and stored polling changes, and apply or restore one lighting zone's
 brightness. Current development source also reads sensitivity and device-wide
 polling on the wired Viper Mini, firmware 1.3. Open **Gear → Configure →
 Performance → Read sensitivity stages** or run `razinux viper-mini-status`.
+Its **Lighting → Read brightness** action reads the reported zone in slot 1.
+[Viper Mini brightness evidence](docs/research/viper-mini-lighting.md)
 [DPI lab](docs/research/naga-read-state.md#performance-editor-in-lab-builds) · [Polling lab](docs/research/naga-polling.md) · [Brightness lab](docs/research/naga-lighting.md#desktop-brightness-editor-in-the-lab) · [Viper Mini reference evidence](docs/research/viper-mini-dpi.md)
 
 On KDE Wayland, an open Razinux window can show the profile selected by the focused

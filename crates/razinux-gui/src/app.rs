@@ -642,7 +642,7 @@ impl DesktopApp {
                         group.handle == handle
                             && match section {
                                 DeviceSection::Buttons => group.supports_naga_button_read(),
-                                DeviceSection::Lighting => group.supports_naga_lighting_read(),
+                                DeviceSection::Lighting => group.supports_mouse_lighting_read(),
                                 DeviceSection::Device => {
                                     group.supports_naga_onboard_read()
                                         || group.supports_naga_battery_read()
@@ -739,7 +739,7 @@ impl DesktopApp {
                 .is_some_and(|group| group.supports_naga_button_read());
             let has_lighting = native_connection
                 .as_ref()
-                .is_some_and(|group| group.supports_naga_lighting_read());
+                .is_some_and(|group| group.supports_mouse_lighting_read());
             let has_device_read = native_connection.as_ref().is_some_and(|group| {
                 group.supports_naga_onboard_read() || group.supports_naga_battery_read()
             });

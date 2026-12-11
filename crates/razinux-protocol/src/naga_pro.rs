@@ -169,11 +169,13 @@ impl Query {
                 )
             }
             Self::ReceiverLink {} => product_id == RECEIVER_PRODUCT_ID,
+            // Viper Mini slot 1 brightness and its reported zone list were measured separately.
+            Self::LightingRegions {} | Self::SlotOneBrightness { .. } => {
+                matches!(product_id, WIRED_PRODUCT_ID | VIPER_MINI_PRODUCT_ID)
+            }
             Self::SlotOneTopButtonAssignment { .. }
-            | Self::LightingRegions {}
             | Self::LightingEffectList { .. }
             | Self::LightingEffect { .. }
-            | Self::SlotOneBrightness { .. }
             | Self::ProfileCapacity {}
             | Self::ProximitySensorList {}
             | Self::ProximitySensorState {}
