@@ -9,9 +9,12 @@ pub(crate) fn observe_lighting(
     mut query_device: impl FnMut(Query) -> Result<Response, String>,
 ) -> Result<NagaLightingObservation, String> {
     if product_id == WIRED_PRODUCT_ID {
-        return wired_slot_one::observe("Lighting", query_device, |query_device| {
-            read_slot_one(query_device).map_err(|error| error.to_string())
-        });
+        return wired_slot_one::observe_with_sideplates(
+            "Lighting",
+            query_device,
+            &[3, 4],
+            |query_device, _| read_slot_one(query_device).map_err(|error| error.to_string()),
+        );
     }
     if product_id != VIPER_MINI_PRODUCT_ID {
         return Err("Lighting reads require a measured wired mouse connection".into());

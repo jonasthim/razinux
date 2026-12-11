@@ -181,3 +181,27 @@ Apply, restoration and emitted light still need verification.
 
 Private evidence `naga-wired-lighting-desktop-apply-current/acceptance.json`
 has SHA-256 `693d331d1c0c6bd04f93055dcae7978ff4e359338e94ac45c29309323dbff431`.
+
+## Brightness with the wired twelve-button plate
+
+Two ordinary-user Linux captures on `1532:008f` verified firmware 2.1, mode
+0/0, slot 1 and raw sideplate status 3. The USB generation and region list
+matched across each batch. The three regions were the same as those observed
+with the six-button plate. In the first batch, the wheel and logo returned
+raw 191 (75%) and the backlight returned raw zero. The same pinned Synapse
+getter, decoder and 90-byte frame builder reproduced those requests and the
+parsed values in isolated Chromium. The follow-up batch returned zero for
+all three regions. The Rust CLI matched the follow-up byte values and the
+1280 × 800 X11 desktop showed the corresponding readout. Leaving Lighting
+cleared that observation. No settings were changed during either batch.
+
+The native brightness path now checks the reported plate before and after the
+read and accepts both measured statuses, 3 and 4. A plate change during the
+read discards the entire result. A pure Rust test replays the first physical
+byte sequence and a separate simulated change at the last context check.
+Editing, emitted light and effects on the twelve-button plate remain open.
+
+- First physical capture SHA-256 `660897dd3bf43878290141e7de6c3816c22afa68ec8b014c5a9053d93fbba3b0`
+- Pinned Synapse replay SHA-256 `d122766b66f31ded20e3185f76487cbf8ee2e13b34fa7231037fe6a0e6ac8d1e`
+- Follow-up physical capture SHA-256 `6d46912d21583cc9e85735954accb2db20126d3ba64531402391fc348b6a9229`
+- Desktop receipt SHA-256 `060ec92af8aaddd257e65fa2707fb550a261bb6948d58985d6720e1b24180a76`
