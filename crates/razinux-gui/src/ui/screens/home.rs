@@ -41,6 +41,7 @@ pub enum HomeAction {
     ReadLighting(razinux_core::inventory::UsbConnectionId),
     ReadOnboard(razinux_core::inventory::UsbConnectionId),
     ReadBattery(razinux_core::inventory::UsbConnectionId),
+    ReadPower(razinux_core::inventory::UsbConnectionId),
     Rescan,
     Setup,
     Catalogue,

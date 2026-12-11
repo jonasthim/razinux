@@ -9,9 +9,10 @@ use razinux_core::{
     ipc::DpiObservation,
 };
 use razinux_platform::hid::{
-    ControlDevice, DiagnosticError, DiagnosticSession, UsbParentObservation, discover_naga_controls,
+    ControlDevice, DiagnosticError, DiagnosticSession, UsbParentObservation,
+    discover_naga_controls, discover_viper_mini_controls,
 };
-use razinux_protocol::naga_pro::{PollingRate, Query, Response};
+use razinux_protocol::naga_pro::{PollingRate, Query, Response, VIPER_MINI_PRODUCT_ID};
 use razinux_service::isolated_worker::{ProcessWorker, WorkerPool};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -31,21 +32,25 @@ pub(super) struct Target {
 }
 impl Target {
     fn from_connection(connection: &UsbConnection) -> Result<Self, String> {
-        let parent = &connection.parent;
         if !connection.supports_naga_dpi_read() {
             return Err("Missing or ambiguous Naga control interface".into());
         }
+        Self::bind(connection)
+    }
+
+    fn bind(connection: &UsbConnection) -> Result<Self, String> {
+        let parent = &connection.parent;
         let control = connection
             .endpoints
             .iter()
             .find(|e| e.interface == 0)
-            .ok_or("Missing Naga control interface")?;
+            .ok_or("Missing mouse control interface")?;
         if control.transport != HidTransport::Usb
             || control.vendor_id != parent.vendor_id
             || control.product_id != parent.product_id
             || !matches!(&control.association, HidAssociation::Usb {handle, parent: owner} if *handle == connection.handle && owner == parent)
         {
-            return Err("Ambiguous or inconsistent Naga control interface".into());
+            return Err("Ambiguous or inconsistent mouse control interface".into());
         }
         Ok(Self {
             generation: parent.generation.clone(),
@@ -76,11 +81,15 @@ impl Target {
         &self,
         runtime: &Path,
     ) -> Result<(ControlDevice, UsbParentObservation, DiagnosticSession), String> {
-        let candidate = discover_naga_controls()
-            .map_err(|e| e.to_string())?
-            .into_iter()
-            .find(|c| c.product_id() == self.product_id && c.path().to_bytes() == self.node)
-            .ok_or("Selected Naga control interface has disappeared")?;
+        let candidate = if self.product_id == VIPER_MINI_PRODUCT_ID {
+            discover_viper_mini_controls()
+        } else {
+            discover_naga_controls()
+        }
+        .map_err(|e| e.to_string())?
+        .into_iter()
+        .find(|c| c.product_id() == self.product_id && c.path().to_bytes() == self.node)
+        .ok_or("Selected mouse control interface has disappeared")?;
         let parent = self.verify(&candidate)?;
         let session =
             DiagnosticSession::open(&candidate, runtime).map_err(|error| match error {
@@ -96,12 +105,17 @@ impl Target {
 
     pub(super) fn read(&self, runtime: &Path) -> Result<DpiObservation, String> {
         let (candidate, _, mut session) = self.open(runtime)?;
-        let observation = observe(self.product_id, |query| {
+        let mut query = |query| {
             self.verify(&candidate)?;
             session
                 .query(query)
                 .map_err(|e| format!("DPI observation failed: {e:?}"))
-        })?;
+        };
+        let observation = if self.product_id == VIPER_MINI_PRODUCT_ID {
+            observe_viper_mini(&mut query)?
+        } else {
+            observe(self.product_id, &mut query)?
+        };
         self.verify(&candidate)?;
         Ok(observation)
     }
@@ -124,7 +138,7 @@ mod polling_apply;
 mod power;
 pub(crate) use battery::{observe_battery, read_naga_battery};
 pub(crate) use buttons::{observe_top_buttons, read_naga_buttons};
-pub(crate) use lighting::{observe_lighting, read_naga_lighting};
+pub(crate) use lighting::{observe_lighting, read_mouse_lighting};
 #[cfg(feature = "naga-lighting-write-lab")]
 pub(crate) use lighting_apply::apply_naga_lighting;
 #[cfg(feature = "naga-lighting-write-lab")]
@@ -166,7 +180,21 @@ fn observe(
         mode: [0, 0],
         bank,
         profile_one_polling_rate,
+        device_polling_rate: None,
     })
+}
+
+fn require_active_receiver(
+    query: &mut impl FnMut(Query) -> Result<Response, String>,
+) -> Result<(), String> {
+    match query(Query::ReceiverLink {})? {
+        Response::ReceiverLink { raw: 1 } => Ok(()),
+        Response::ReceiverLink { raw: 0 } => Err("The receiver has no active mouse link".into()),
+        Response::ReceiverLink { raw } => {
+            Err(format!("Unrecognised receiver link status (raw {raw})"))
+        }
+        _ => Err("Unexpected receiver link response".into()),
+    }
 }
 
 fn observe_profile_one_polling(
@@ -186,14 +214,49 @@ fn observe_profile_one_polling(
     (query(Query::ActiveProfile {}).ok()? == active).then_some(rate)
 }
 
-pub(crate) fn read_naga_dpi(
+pub(crate) fn observe_viper_mini(
+    mut query: impl FnMut(Query) -> Result<Response, String>,
+) -> Result<DpiObservation, String> {
+    if query(Query::FirmwareVersion {})? != (Response::Firmware { major: 1, minor: 3 }) {
+        return Err("Viper Mini observation requires measured firmware 1.3".into());
+    }
+    let mode = Response::DeviceMode {
+        mode: 0,
+        parameter: 0,
+    };
+    if query(Query::DeviceMode {})? != mode {
+        return Err("Viper Mini observation requires mode 0/0".into());
+    }
+    let Response::Polling { rate } = query(Query::Polling {})? else {
+        return Err("Invalid device-wide polling response".into());
+    };
+    let bank = match query(Query::NormalStages {})? {
+        Response::NormalStages { bank } if bank.is_structurally_valid() => bank,
+        _ => return Err("Invalid normal DPI stage response".into()),
+    };
+    if query(Query::DeviceMode {})? != mode {
+        return Err("Device mode changed during the Viper Mini observation".into());
+    }
+    Ok(DpiObservation {
+        firmware: [1, 3],
+        mode: [0, 0],
+        bank,
+        profile_one_polling_rate: None,
+        device_polling_rate: Some(rate),
+    })
+}
+
+pub(crate) fn read_mouse_dpi(
     pool: &WorkerPool,
     connection: &UsbConnection,
     runtime: &Path,
     cancel: &AtomicBool,
 ) -> Result<DpiObservation, String> {
     let deadline = Instant::now() + Duration::from_secs(8);
-    let target = Target::from_connection(connection)?;
+    if !connection.supports_mouse_dpi_read() {
+        return Err("Missing or ambiguous mouse control interface".into());
+    }
+    let target = Target::bind(connection)?;
     if cancel.load(Ordering::Acquire) {
         return Err("DPI observation cancelled".into());
     }
@@ -211,13 +274,7 @@ pub(crate) fn read_naga_dpi(
         return Err("DPI observation cancelled or expired".into());
     }
     match reply {
-        Reply::Dpi { observation }
-            if observation.is_valid()
-                && (observation.profile_one_polling_rate.is_none()
-                    || connection.supports_naga_polling_read()) =>
-        {
-            Ok(observation)
-        }
+        Reply::Dpi { observation } if observation.is_valid_for(connection) => Ok(observation),
         _ => Err("Invalid DPI observation from worker".into()),
     }
 }
@@ -229,7 +286,7 @@ fn start_worker(
     cancel: &AtomicBool,
 ) -> Result<ProcessWorker, String> {
     let mut worker = pool
-        .spawn(&format!("naga-control:{}", connection.handle), command()?)
+        .spawn(&format!("mouse-control:{}", connection.handle), command()?)
         .map_err(|error| error.to_string())?;
     match exchange_until(
         &mut worker,

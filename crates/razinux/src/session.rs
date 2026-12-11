@@ -71,7 +71,7 @@ pub fn command(args: &[OsString]) -> ExitCode {
                 let lighting_pool = pool.clone();
                 let lighting_runtime = dpi_runtime.clone();
                 server = server.with_naga_lighting_reader(move |connection, cancel| {
-                    crate::device_worker::read_naga_lighting(
+                    crate::device_worker::read_mouse_lighting(
                         &lighting_pool,
                         connection,
                         &lighting_runtime,
@@ -159,7 +159,12 @@ pub fn command(args: &[OsString]) -> ExitCode {
                     });
                 }
                 server = server.with_dpi_reader(move |connection, cancel| {
-                    crate::device_worker::read_naga_dpi(&dpi_pool, connection, &dpi_runtime, cancel)
+                    crate::device_worker::read_mouse_dpi(
+                        &dpi_pool,
+                        connection,
+                        &dpi_runtime,
+                        cancel,
+                    )
                 });
                 let monitor = razinux_service::inventory::Monitor::start(
                     move |cancel: &std::sync::atomic::AtomicBool| {

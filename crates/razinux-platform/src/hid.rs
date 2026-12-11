@@ -6,7 +6,10 @@ use crate::{
 pub use razinux_protocol::naga_pro::Query;
 use razinux_protocol::{
     frame25::{Protocol25Encoder, ReplyError, decode_reply},
-    naga_pro::{Command, Error as CommandError, RECEIVER_PRODUCT_ID, Response, WIRED_PRODUCT_ID},
+    naga_pro::{
+        Command, Error as CommandError, RECEIVER_PRODUCT_ID, Response, VIPER_MINI_PRODUCT_ID,
+        WIRED_PRODUCT_ID,
+    },
 };
 use serde::{Deserialize, Serialize};
 use std::{
@@ -78,11 +81,18 @@ struct Identity {
     usb: bool,
 }
 
+impl Identity {
+    fn is_usb_control(self) -> bool {
+        self.usb && self.vendor == 0x1532 && self.interface == 0
+    }
+}
+
 fn is_naga_control(identity: Identity) -> bool {
-    identity.usb
-        && identity.vendor == 0x1532
-        && matches!(identity.product, WIRED_PRODUCT_ID | RECEIVER_PRODUCT_ID)
-        && identity.interface == 0
+    identity.is_usb_control() && matches!(identity.product, WIRED_PRODUCT_ID | RECEIVER_PRODUCT_ID)
+}
+
+fn is_viper_control(identity: Identity) -> bool {
+    identity.is_usb_control() && identity.product == VIPER_MINI_PRODUCT_ID
 }
 
 #[derive(Debug, Clone)]
@@ -185,6 +195,15 @@ impl ControlDevice {
 /// Enumerate actual USB Naga control interfaces. A result is a candidate, not a
 /// connected-child identity or a claim that its features have been verified.
 pub fn discover_naga_controls() -> io::Result<Vec<ControlDevice>> {
+    discover_controls(is_naga_control)
+}
+
+/// The measured Viper Mini USB interface 0. Other endpoints remain metadata only.
+pub fn discover_viper_mini_controls() -> io::Result<Vec<ControlDevice>> {
+    discover_controls(is_viper_control)
+}
+
+fn discover_controls(eligible: fn(Identity) -> bool) -> io::Result<Vec<ControlDevice>> {
     let class = Path::new("/sys/class/hidraw");
     match fs::metadata(class) {
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
@@ -198,7 +217,7 @@ pub fn discover_naga_controls() -> io::Result<Vec<ControlDevice>> {
             interface: entry.interface,
             usb: entry.bus == HidBus::Usb,
         };
-        if !is_naga_control(identity) {
+        if !eligible(identity) {
             continue;
         }
         let node = Path::new(OsStr::from_bytes(entry.path.to_bytes()));

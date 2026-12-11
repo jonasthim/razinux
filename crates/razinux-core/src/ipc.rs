@@ -7,8 +7,8 @@ pub use razinux_protocol::naga_pro::stages::{
 use serde::{Deserialize, Serialize};
 pub const VERSION: u16 = 11;
 
-/// An explicit read on the measured Naga Pro firmware and mode. The bank
-/// contains raw device rows; its active byte is not a sensor DPI reading.
+/// An explicit read on a measured mouse firmware and mode. The bank contains
+/// raw device rows. Its active byte identifies a reported stage.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DpiObservation {
@@ -18,11 +18,35 @@ pub struct DpiObservation {
     /// Stored profile 1 rate sampled while that profile was active on the
     /// measured wired connection. This is not a measurement of report timing.
     pub profile_one_polling_rate: Option<PollingRate>,
+    /// Device-wide polling setting sampled on the measured Viper Mini.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub device_polling_rate: Option<PollingRate>,
 }
 
 impl DpiObservation {
     pub fn is_valid(&self) -> bool {
-        self.firmware == [2, 1] && self.mode == [0, 0] && self.bank.is_structurally_valid()
+        self.mode == [0, 0]
+            && self.bank.is_structurally_valid()
+            && match self.firmware {
+                [2, 1] => self.device_polling_rate.is_none(),
+                [1, 3] => {
+                    self.profile_one_polling_rate.is_none() && self.device_polling_rate.is_some()
+                }
+                _ => false,
+            }
+    }
+
+    pub fn is_valid_for(&self, connection: &crate::inventory::UsbConnection) -> bool {
+        self.is_valid()
+            && match self.firmware {
+                [2, 1] => {
+                    connection.supports_naga_dpi_read()
+                        && (self.profile_one_polling_rate.is_none()
+                            || connection.supports_naga_polling_read())
+                }
+                [1, 3] => connection.supports_viper_mini_read(),
+                _ => false,
+            }
     }
 }
 
@@ -69,13 +93,19 @@ impl NagaBatteryObservation {
     }
 }
 
-/// Settings observed together on the guarded wired read. The timeout is the
-/// stored value for on-battery operation and carries no enabled-state claim.
+/// Settings observed together on the guarded power read. The timeout is the
+/// stored value for on-battery operation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct NagaPowerObservation {
     pub idle_timeout_seconds: u16,
     pub critical_threshold_raw: u8,
+}
+
+impl NagaPowerObservation {
+    pub fn critical_threshold_percent(self) -> u8 {
+        razinux_protocol::naga_pro::battery_percent(self.critical_threshold_raw)
+    }
 }
 
 pub const MAX_FRAME: usize = 65_536;

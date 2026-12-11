@@ -352,6 +352,7 @@ fn dpi_fixture() -> razinux_core::ipc::DpiObservation {
         firmware: [2, 1],
         mode: [0, 0],
         profile_one_polling_rate: None,
+        device_polling_rate: None,
         bank: DpiStageBank {
             class_id: 1,
             active_stage: 3,

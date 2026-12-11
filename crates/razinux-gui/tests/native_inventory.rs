@@ -365,6 +365,7 @@ fn native_performance_reads_only_on_click_and_drops_results_after_disconnect() {
                     firmware: [2, 1],
                     mode: [0, 0],
                     profile_one_polling_rate: Some(PollingRate::Hz500),
+                    device_polling_rate: None,
                     bank: DpiStageBank {
                         class_id: 1,
                         active_stage: 1,
@@ -480,7 +481,7 @@ fn native_performance_reads_only_on_click_and_drops_results_after_disconnect() {
         let labels = render(vec![]);
         if labels
             .iter()
-            .any(|label| label == "Razer Naga Pro is not connected")
+            .any(|label| label == "Selected mouse is not connected")
         {
             assert!(!labels.iter().any(|label| label == "700 × 450"));
             assert!(!labels.iter().any(|label| label == "500 Hz · Profile 1"));

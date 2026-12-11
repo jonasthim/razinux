@@ -22,7 +22,7 @@ impl Session {
             connection,
             inventory,
             provider,
-            UsbConnection::supports_naga_lighting_read,
+            UsbConnection::supports_mouse_lighting_read,
         )
         .map(|job| ResponseBody::NagaLightingReadStarted { connection, job })
         .unwrap_or_else(super::ReadFailure::response)

@@ -2,11 +2,12 @@
 use super::*;
 use crate::{
     native_dpi::DpiRead,
+    native_read::ConnectionRead,
     ui::screens::home::{HomeAction, native as gear},
 };
 use razinux_core::{
-    inventory::{InventoryPhase, NAGA_PRO_RECEIVER_PID, UsbConnection},
-    ipc::DpiObservation,
+    inventory::{InventoryPhase, NAGA_PRO_RECEIVER_PID, UsbConnection, VIPER_MINI_PID},
+    ipc::{DpiObservation, NagaPowerObservation},
 };
 
 pub(crate) fn sidebar_device(
@@ -17,11 +18,17 @@ pub(crate) fn sidebar_device(
     has_lighting_readback: bool,
     has_onboard_readback: bool,
 ) -> Device {
+    let product_id = connection.map(|group| group.parent.product_id);
     Device {
         id: handle,
-        model: "Razer Naga Pro".into(),
+        model: match product_id {
+            Some(VIPER_MINI_PID) => "Razer Viper Mini",
+            Some(_) => "Razer Naga Pro",
+            None => "Mouse",
+        }
+        .into(),
         kind: DeviceKind::Mouse,
-        connection: match connection.map(|group| group.parent.product_id) {
+        connection: match product_id {
             Some(NAGA_PRO_RECEIVER_PID) => Connection::Dongle,
             _ => Connection::Usb,
         },
@@ -57,6 +64,7 @@ pub(crate) fn show(
     connection: Option<&UsbConnection>,
     phase: Option<InventoryPhase>,
     read: &mut DpiRead,
+    power_read: &ConnectionRead<NagaPowerObservation>,
     can_read: bool,
 ) -> Option<HomeAction> {
     let rect = body_rect(content);
@@ -107,7 +115,7 @@ pub(crate) fn show(
                 Id::unique(("performance-read", connection.handle)),
                 connection,
                 read,
-                can_read,
+                can_read && !power_read.pending(),
             )
         })
         .inner
@@ -125,7 +133,7 @@ pub(crate) fn show(
                 badge,
                 w::BadgeKind::Ok,
             );
-            let standard_layout = show_stages(ui, id, card, observation, draft);
+            let standard_layout = show_stages(ui, id, card, observation, draft, connection);
             #[cfg(feature = "naga-dpi-write-lab")]
             if let Some(range) = read.editor_range() {
                 let active = usize::from(observation.bank.active_stage);
@@ -178,7 +186,9 @@ pub(crate) fn show(
             "No reading yet",
         ),
     }
-    let lower_width = (rect.width() - theme::GAP) / 2.;
+    let power_available = connection.supports_naga_wireless_power_read();
+    let columns = (2 + usize::from(power_available)) as f32;
+    let lower_width = (rect.width() - (columns - 1.) * theme::GAP) / columns;
     let polling = Rect::from_min_size(
         Pos2::new(rect.left(), card.bottom() + theme::GAP),
         Vec2::new(lower_width, p::PERFORMANCE_ROW_HEIGHT),
@@ -186,7 +196,7 @@ pub(crate) fn show(
     let lift = polling.translate(Vec2::new(lower_width + theme::GAP, s::ZERO));
     #[cfg(feature = "naga-polling-write-lab")]
     let mut next_rate = None;
-    if connection.supports_naga_polling_read() {
+    if connection.supports_naga_polling_read() || connection.supports_viper_mini_read() {
         panel(ui, polling);
         let inner = polling.shrink(m::CARD_PADDING);
         label(
@@ -197,10 +207,8 @@ pub(crate) fn show(
             FontRole::SectionHeading,
         );
         let value = match result {
-            Some(Ok(observation)) => observation.profile_one_polling_rate.map_or_else(
-                || "Unavailable".to_owned(),
-                |rate| format!("{} Hz · Profile 1", rate.hertz()),
-            ),
+            Some(Ok(observation)) => gear::polling_readout(connection, observation)
+                .unwrap_or_else(|| "Unavailable".to_owned()),
             _ => "No reading yet".to_owned(),
         };
         let rate_label = inner.min + Vec2::new(s::ZERO, p::CONTROL_LABEL_GAP);
@@ -247,7 +255,82 @@ pub(crate) fn show(
     if let Some(rate) = next_rate {
         read.set_polling_edit(rate);
     }
+    if power_available {
+        let power = lift.translate(Vec2::new(lower_width + theme::GAP, s::ZERO));
+        if show_power(
+            ui,
+            power,
+            id.with("power"),
+            connection.handle,
+            power_read,
+            can_read && !read.pending(),
+        ) {
+            return Some(HomeAction::ReadPower(connection.handle));
+        }
+    }
     clicked.then_some(HomeAction::ReadSensitivity(connection.handle))
+}
+
+fn show_power(
+    ui: &mut Ui,
+    rect: Rect,
+    id: Id,
+    connection: DeviceId,
+    read: &ConnectionRead<NagaPowerObservation>,
+    enabled: bool,
+) -> bool {
+    panel(ui, rect);
+    let inside = rect.shrink(m::CARD_PADDING);
+    label(
+        ui,
+        id.with("title"),
+        inside.min,
+        "Power",
+        FontRole::SectionHeading,
+    );
+    let caption = if read.pending() {
+        "Reading…"
+    } else {
+        "Read power settings"
+    };
+    let size = Vec2::new(w::button_width(ui, caption), theme::CONTROL_HEIGHT);
+    let button = Rect::from_min_size(Pos2::new(inside.right() - size.x, inside.top()), size);
+    let action = w::button(
+        ui,
+        id.with("read"),
+        button,
+        caption,
+        w::ButtonKind::Normal,
+        enabled && !read.pending(),
+    );
+    let result_top = Pos2::new(inside.left(), button.bottom() + theme::GAP);
+    match read.result(connection) {
+        Some(Ok(observation)) => {
+            let idle = format!(
+                "Sleep after · {} s (stored)",
+                observation.idle_timeout_seconds
+            );
+            let threshold = format!(
+                "Low-battery warning · {} %",
+                observation.critical_threshold_percent()
+            );
+            hint(ui, id.with("sleep"), result_top, &idle);
+            hint(
+                ui,
+                id.with("warning"),
+                result_top + Vec2::new(s::ZERO, p::CONTROL_LABEL_GAP),
+                &threshold,
+            );
+        }
+        Some(Err(error)) => paragraph(
+            ui,
+            id.with("error"),
+            Rect::from_min_max(result_top, inside.max),
+            &gear::escaped(error),
+        ),
+        None => hint(ui, id.with("empty"), result_top, "No reading yet"),
+    }
+    action.clicked()
 }
 
 fn show_stages(
@@ -256,16 +339,18 @@ fn show_stages(
     card: Rect,
     observation: &DpiObservation,
     draft: Option<u16>,
+    connection: &UsbConnection,
 ) -> bool {
     let inside = card.shrink(m::CARD_PADDING);
     let y = card.top() + p::SENSITIVITY_STAGES_Y;
     let rows = &observation.bank.stages;
     // Keep unfamiliar banks legible and preserve their raw IDs and axes.
     let standard_layout = rows.len() <= p::STAGE_COLUMNS
-        && rows
-            .iter()
-            .enumerate()
-            .all(|(index, row)| usize::from(row.id) == index + 1 && row.z == 0);
+        && rows.iter().enumerate().all(|(index, row)| {
+            usize::from(row.id) == index + 1
+                && (row.z == 0
+                    || (connection.supports_viper_mini_read() && row.z == row.x && row.z == row.y))
+        });
     if !standard_layout {
         let area = Rect::from_min_max(Pos2::new(inside.left(), y), inside.max);
         scope(ui, area, id.with("raw-stages"), |ui| {
@@ -319,7 +404,7 @@ pub(super) fn unavailable(
 ) -> Option<HomeAction> {
     let id = Id::unique("native-performance-unavailable");
     let title = match phase {
-        Some(InventoryPhase::Ready) => "Razer Naga Pro is not connected",
+        Some(InventoryPhase::Ready) => "Selected mouse is not connected",
         Some(InventoryPhase::Pending) => "Waiting for device inventory",
         _ => "Inventory unavailable",
     };

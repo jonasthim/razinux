@@ -231,7 +231,8 @@ fn wired_power_settings_match_the_two_supported_getters() {
             "0002050000000107810d000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008a00",
         ),
     ] {
-        assert!(is_wired_only(query));
+        assert!(query.supports_usb_product(WIRED_PRODUCT_ID));
+        assert!(query.supports_usb_product(RECEIVER_PRODUCT_ID));
         let command = Command::from(query);
         let request = command.encode(&mut encoder).unwrap();
         assert_eq!(request.as_slice(), bytes(outgoing));

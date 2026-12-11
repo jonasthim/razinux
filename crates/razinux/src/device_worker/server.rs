@@ -2,7 +2,9 @@ use super::inventory_transfer::Snapshot;
 use super::protocol::{Operation, Reply};
 use razinux_core::inventory::HidEndpoint;
 use razinux_platform::hid::ControlToken;
-use razinux_protocol::naga_pro::{Query, Response};
+use razinux_protocol::naga_pro::{
+    Query, RECEIVER_PRODUCT_ID, Response, VIPER_MINI_PRODUCT_ID, WIRED_PRODUCT_ID,
+};
 use razinux_service::{
     isolated_worker::{MAX_BODY, Message, VERSION},
     wire::{read_message, write_message},
@@ -285,8 +287,13 @@ pub(super) fn serve(
                     if opened || inventory_used {
                         return Err("Getter worker is already initialised".into());
                     }
-                    if !runtime.is_absolute() || !matches!(expected.product_id, 0x008f | 0x0090) {
-                        return Err("Invalid Naga control selection or runtime path".into());
+                    if !runtime.is_absolute()
+                        || !matches!(
+                            expected.product_id,
+                            WIRED_PRODUCT_ID | RECEIVER_PRODUCT_ID | VIPER_MINI_PRODUCT_ID
+                        )
+                    {
+                        return Err("Invalid device control selection or runtime path".into());
                     }
                     driver.open(&expected, &runtime)?;
                     opened = true;
