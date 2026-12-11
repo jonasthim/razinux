@@ -14,12 +14,7 @@ const SCRIPTING: &str = "org.kde.kwin.Scripting";
 const RECEIVER: &str = "/org/razinux/Foreground";
 const CALL_TIMEOUT: Duration = Duration::from_secs(3);
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Foreground {
-    pub sequence: u32,
-    /// None means KWin reported no usable active window class.
-    pub window_class: Option<String>,
-}
+pub use crate::foreground::Foreground;
 
 #[derive(Clone)]
 struct Receiver {
@@ -55,12 +50,9 @@ fn parse_sample(sample: &str) -> fdo::Result<Foreground> {
     if sequence == 0 {
         return Err(invalid());
     }
-    let usable = !class.trim().is_empty()
-        && class.chars().count() <= 512
-        && !class.chars().any(char::is_control);
     Ok(Foreground {
         sequence,
-        window_class: usable.then(|| class.to_owned()),
+        window_class: crate::foreground::usable_class(class).then(|| class.to_owned()),
     })
 }
 
@@ -224,6 +216,5 @@ async fn bounded<T, E: std::fmt::Display>(
     .await
 }
 
-pub(crate) mod control;
 #[cfg(test)]
 mod tests;

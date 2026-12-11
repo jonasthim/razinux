@@ -1,4 +1,4 @@
-use super::{Foreground, KwinForeground};
+use crate::{kwin_foreground::KwinForeground, x11_foreground};
 use std::{
     sync::{
         Arc, Mutex,
@@ -8,8 +8,22 @@ use std::{
     time::Duration,
 };
 
-const SAMPLE_INTERVAL: Duration = Duration::from_millis(250);
+pub(crate) const SAMPLE_INTERVAL: Duration = Duration::from_millis(250);
+pub(crate) const MAX_CLASS_LENGTH: usize = 512;
 const RETRY_DELAY: Duration = Duration::from_secs(2);
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Foreground {
+    pub sequence: u32,
+    /// An absent class represents an observed window with no usable match, or no active window.
+    pub window_class: Option<String>,
+}
+
+pub(crate) fn usable_class(class: &str) -> bool {
+    !class.trim().is_empty()
+        && class.chars().count() <= MAX_CLASS_LENGTH
+        && !class.chars().any(char::is_control)
+}
 
 #[derive(Clone, Debug)]
 pub(crate) enum Status {
@@ -94,8 +108,33 @@ fn update(status: &Mutex<Status>, next: Status) {
 }
 
 async fn observe(stop: &AtomicBool, status: &Mutex<Status>) {
+    let x11 = match std::env::var("XDG_SESSION_TYPE").as_deref() {
+        Ok("x11") => true,
+        Ok("wayland") => false,
+        _ => {
+            std::env::var_os("DISPLAY").is_some()
+                && std::env::var_os("WAYLAND_DISPLAY").is_none()
+                && std::env::var_os("WAYLAND_SOCKET").is_none()
+        }
+    };
     while !stop.load(Ordering::Acquire) {
-        if let Ok(provider) = KwinForeground::start().await {
+        if x11 {
+            let mut sequence = 0u32;
+            let _ = x11_foreground::observe(stop, |reading| match reading {
+                x11_foreground::Reading::Active(window_class) => {
+                    sequence = sequence.saturating_add(1);
+                    update(
+                        status,
+                        Status::Observed(Foreground {
+                            sequence,
+                            window_class,
+                        }),
+                    );
+                }
+                x11_foreground::Reading::Changed => update(status, Status::Starting),
+            })
+            .await;
+        } else if let Ok(provider) = KwinForeground::start().await {
             update(status, Status::Starting);
             while !stop.load(Ordering::Acquire) {
                 match provider.snapshot().await {
@@ -117,7 +156,7 @@ async fn observe(stop: &AtomicBool, status: &Mutex<Status>) {
     }
 }
 
-async fn wait(stop: &AtomicBool, mut duration: Duration) {
+pub(crate) async fn wait(stop: &AtomicBool, mut duration: Duration) {
     while !stop.load(Ordering::Acquire) && !duration.is_zero() {
         let step = duration.min(Duration::from_millis(50));
         async_io::Timer::after(step).await;

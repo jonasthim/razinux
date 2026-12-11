@@ -43,7 +43,7 @@ pub struct DesktopApp {
     native_button_layer: AssignmentLayer,
     native_receiver_links: crate::native_receiver_links::ReceiverLinks,
     native_service: Option<crate::workspace_connection::ServiceConfig>,
-    foreground: crate::kwin_foreground::control::Control,
+    foreground: crate::foreground::Control,
     native_recording_open: bool,
     native_recording_focus: bool,
     native_macro_navigation: Option<Route>,
@@ -180,7 +180,7 @@ impl DesktopApp {
     }
 
     fn foreground_note(&self) -> Option<String> {
-        use crate::kwin_foreground::control::Status;
+        use crate::foreground::Status;
 
         self.native_service.as_ref()?;
         if !self.workspace.app_switching {
@@ -190,8 +190,8 @@ impl DesktopApp {
             return Some("No enabled application rules.".into());
         }
         Some(match self.foreground.status() {
-            Status::Starting => "Waiting for KWin foreground information.".into(),
-            Status::Unavailable => "Foreground observation requires KWin.".into(),
+            Status::Starting => "Waiting for focused app information.".into(),
+            Status::Unavailable => "Focused app information is unavailable on this desktop.".into(),
             Status::Observed(current) => self
                 .workspace
                 .profile_for_foreground(current.window_class.as_deref())

@@ -12,7 +12,9 @@ mod window_picker;
 
 mod atomic_files;
 pub mod capture_files;
+mod foreground;
 mod login_startup;
+mod x11_foreground;
 
 pub mod capture_control;
 

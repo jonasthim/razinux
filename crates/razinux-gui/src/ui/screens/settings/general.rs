@@ -66,7 +66,7 @@ pub(super) fn show(ui: &mut Ui, general: Rect, id: Id, data: &Data<'_>, actions:
                     if data.demonstration {
                         "Saves the app-switching preference."
                     } else {
-                        "Selects the profile for the focused app on KDE. Device application is pending."
+                        "Shows the focused app profile on X11 and KDE Wayland."
                     },
                 ) {
                     actions.push(Action::AppSwitch(value));
