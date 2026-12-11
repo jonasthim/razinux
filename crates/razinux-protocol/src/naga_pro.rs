@@ -571,6 +571,27 @@ impl PollingRate {
     }
 }
 
+fn slot_one_brightness(region_id: NonZeroU8) -> crate::lighting25::StoredBrightness {
+    crate::lighting25::StoredBrightness {
+        profile_id: NonZeroU8::MIN,
+        region_id,
+    }
+}
+
+impl From<crate::lighting25::BrightnessReadError> for Error {
+    fn from(error: crate::lighting25::BrightnessReadError) -> Self {
+        use crate::lighting25::BrightnessReadError;
+        match error {
+            BrightnessReadError::DeviceStatus(status) => Self::DeviceStatus(status),
+            BrightnessReadError::PayloadLength(actual) => Self::PayloadLength {
+                expected: 3,
+                actual,
+            },
+            BrightnessReadError::SelectorMismatch => Self::SelectorMismatch,
+        }
+    }
+}
+
 impl Command {
     /// Encode the operation body. Class/profile selectors are raw protocol IDs;
     /// choosing a software or onboard context requires separately traced state.
@@ -612,7 +633,9 @@ impl Command {
                 [profile.byte(), region.get(), 0, 0, 0, 0, 0],
             ),
             Self::SlotOneBrightness { region } => {
-                ([3, 0x0f, 0x84], [1, region.get(), 0, 0, 0, 0, 0])
+                return slot_one_brightness(region)
+                    .encode(encoder)
+                    .map_err(Error::Frame);
             }
             Self::SlotOneButtonAssignment { button, layer } => (
                 [10, 2, 0x8c],
@@ -663,6 +686,12 @@ impl Command {
             Self::LightingEffect { region, profile } => {
                 return effects::decode_report(region, profile, reply.payload);
             }
+            Self::SlotOneBrightness { region } => {
+                return slot_one_brightness(region)
+                    .decode(reply)
+                    .map(|raw| Response::SlotOneBrightness { region, raw })
+                    .map_err(Error::from);
+            }
             _ => {}
         }
         if matches!(self, Self::ProfileList) {
@@ -679,7 +708,7 @@ impl Command {
         }
         let expected = match self {
             Self::Serial => 22,
-            Self::Edition | Self::SlotOneBrightness { .. } | Self::ProximitySensorState => 3,
+            Self::Edition | Self::ProximitySensorState => 3,
             Self::Polling
             | Self::Sideplate
             | Self::ReceiverLink
@@ -736,6 +765,7 @@ impl Command {
             Self::ProfileList
             | Self::NormalStages
             | Self::LightingRegions
+            | Self::SlotOneBrightness { .. }
             | Self::LightingEffectList { .. }
             | Self::LightingEffect { .. } => {
                 unreachable!("handled above")
@@ -755,15 +785,6 @@ impl Command {
                     parameters.copy_from_slice(&data[2..]);
                     Ok(Response::ProximitySensorConfiguration { parameters })
                 }
-            }
-            Self::SlotOneBrightness { region } => {
-                if data[..2] != [1, region.get()] {
-                    return Err(Error::SelectorMismatch);
-                }
-                Ok(Response::SlotOneBrightness {
-                    region,
-                    raw: data[2],
-                })
             }
             Self::SlotOneButtonAssignment { button, layer } => {
                 if data[..2] != [1, button.selector()] {
