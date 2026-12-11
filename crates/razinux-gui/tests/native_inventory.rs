@@ -795,3 +795,229 @@ fn native_performance_reads_only_on_click_and_drops_results_after_disconnect() {
     }
     assert_eq!(calls.load(Ordering::Acquire), 2);
 }
+
+#[cfg(feature = "naga-power-write-lab")]
+#[test]
+fn desktop_power_drafts_require_apply_and_fresh_reads_after_a_stale_baseline() {
+    use eframe::egui::{
+        self,
+        accesskit::{Action, ActionData, ActionRequest, NodeId, TreeId},
+    };
+    use razinux_core::ipc::{
+        NagaPowerObservation, PowerApplyDraft, PowerApplyOutcome, PowerSetting,
+    };
+    use razinux_gui::ui::{screens::home::HomeAction, state::Route, theme};
+    use std::sync::Mutex;
+
+    // Replay the measured dummy USB parent and control interface. The server
+    // callbacks stand in for the worker and never access any host interfaces.
+    let entry = HidEndpoint {
+        association: HidAssociation::Usb {
+            handle: UsbConnectionId::new_v4(),
+            parent: UsbParent {
+                generation: UsbGeneration {
+                    sysfs_path: b"/sys/devices/platform/dummy_hcd.0/usb1/1-1".to_vec(),
+                    device: 1,
+                    inode: 9,
+                    changed: 1,
+                    changed_ns: 0,
+                },
+                vendor_id: 0x1532,
+                product_id: NAGA_PRO_WIRED_PID,
+                product: Some("Razer Naga Pro".into()),
+            },
+        },
+        path: b"/dev/hidraw0".to_vec(),
+        vendor_id: 0x1532,
+        product_id: NAGA_PRO_WIRED_PID,
+        interface: 0,
+        transport: HidTransport::Usb,
+        product: None,
+    };
+    let observed = Arc::new(Mutex::new(NagaPowerObservation {
+        idle_timeout_seconds: 60,
+        critical_threshold_raw: 13,
+    }));
+    let (applied, edits) = std::sync::mpsc::channel();
+    let fixture = Fixture::with_server(
+        move |_| Ok(vec![entry.clone()]),
+        |server| {
+            let readback = observed.clone();
+            let device = observed.clone();
+            server
+                .with_naga_power_reader(move |_, _| Ok(*readback.lock().unwrap()))
+                .with_power_applier(move |_, draft, _| {
+                    let mut state = device.lock().unwrap();
+                    let value = draft.plan().unwrap().target();
+                    let outcome = match (*draft, value) {
+                        (
+                            PowerApplyDraft::IdleTimeout {
+                                baseline_seconds, ..
+                            },
+                            PowerSetting::IdleTimeout(seconds),
+                        ) if state.idle_timeout_seconds == baseline_seconds => {
+                            state.idle_timeout_seconds = seconds;
+                            PowerApplyOutcome::Verified { value }
+                        }
+                        (
+                            PowerApplyDraft::CriticalThreshold { baseline_raw, .. },
+                            PowerSetting::CriticalThreshold(raw),
+                        ) if state.critical_threshold_raw == baseline_raw => {
+                            state.critical_threshold_raw = raw;
+                            PowerApplyOutcome::Verified { value }
+                        }
+                        _ => PowerApplyOutcome::BaselineChanged {},
+                    };
+                    applied.send(*draft).unwrap();
+                    outcome
+                })
+        },
+    );
+    let config = fixture.config();
+    let mut backend = NativeBackend::connect(config.clone()).unwrap();
+    wait(&mut backend, |view| {
+        view.status.phase == InventoryPhase::Ready
+    });
+    let id = backend.inventory().unwrap().usb_connections().unwrap()[0].handle;
+    let mut app = DesktopApp::native(Box::new(backend));
+    app.configure_native_service(config);
+    app.navigate(Route::NativePerformance(id));
+    let ctx = egui::Context::default();
+    DesktopApp::configure(&ctx);
+    ctx.enable_accesskit();
+    let frame = |app: &mut DesktopApp, events| {
+        let mut output = ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    theme::WINDOW_SIZE.into(),
+                )),
+                events,
+                ..Default::default()
+            },
+            |ui| app.show(ui),
+        );
+        output.textures_delta.clear();
+        output.platform_output.accesskit_update.unwrap().nodes
+    };
+    let node = |nodes: &[(NodeId, egui::accesskit::Node)], role, label| {
+        nodes
+            .iter()
+            .find(|(_, node)| node.role() == role && node.label() == Some(label))
+            .map(|(id, _)| *id)
+    };
+    let wait_nodes = |app: &mut DesktopApp, role, label| {
+        let until = Instant::now() + Duration::from_secs(5);
+        loop {
+            let nodes = frame(app, vec![]);
+            if node(&nodes, role, label).is_some() {
+                break nodes;
+            }
+            assert!(Instant::now() < until, "missing {label}");
+            thread::sleep(Duration::from_millis(5));
+        }
+    };
+    let action = |id, action, data| {
+        egui::Event::AccessKitActionRequest(ActionRequest {
+            action,
+            data,
+            target_node: id,
+            target_tree: TreeId::ROOT,
+        })
+    };
+    let click = |app: &mut DesktopApp, label| {
+        let nodes = wait_nodes(app, egui::Role::Button, label);
+        frame(
+            app,
+            vec![action(
+                node(&nodes, egui::Role::Button, label).unwrap(),
+                Action::Click,
+                None,
+            )],
+        )
+    };
+    let set = |app: &mut DesktopApp, label, value| {
+        let nodes = wait_nodes(app, egui::Role::Slider, label);
+        frame(
+            app,
+            vec![action(
+                node(&nodes, egui::Role::Slider, label).unwrap(),
+                Action::SetValue,
+                Some(ActionData::NumericValue(value)),
+            )],
+        )
+    };
+    let value = |nodes: &[(NodeId, egui::accesskit::Node)], label| {
+        let id = node(nodes, egui::Role::Slider, label).unwrap();
+        nodes
+            .iter()
+            .find(|(candidate, _)| *candidate == id)
+            .unwrap()
+            .1
+            .numeric_value()
+    };
+    let sleep = "Sleep after";
+    let warning = "Low-battery warning";
+    let before = frame(&mut app, vec![]);
+    assert!(node(&before, egui::Role::Slider, sleep).is_none());
+    app.home_action(HomeAction::ReadPower(id));
+    let ready = wait_nodes(&mut app, egui::Role::Slider, sleep);
+    assert_eq!(value(&ready, sleep), Some(1.));
+    assert_eq!(value(&ready, warning), Some(5.));
+
+    set(&mut app, sleep, 2.);
+    wait_nodes(&mut app, egui::Role::Button, "Apply to device");
+    assert!(edits.try_recv().is_err());
+    click(&mut app, "Discard");
+    let ready = frame(&mut app, vec![]);
+    assert!(node(&ready, egui::Role::Button, "Apply to device").is_none());
+    assert_eq!(value(&ready, sleep), Some(1.));
+
+    set(&mut app, warning, 10.);
+    assert!(edits.try_recv().is_err());
+    click(&mut app, "Apply to device");
+    assert_eq!(
+        edits.recv_timeout(Duration::from_secs(2)).unwrap(),
+        PowerApplyDraft::CriticalThreshold {
+            baseline_raw: 13,
+            target_percent: 10,
+            restore: false
+        },
+    );
+    let until = Instant::now() + Duration::from_secs(5);
+    while node(
+        &frame(&mut app, vec![]),
+        egui::Role::Button,
+        "Apply to device",
+    )
+    .is_some()
+    {
+        assert!(Instant::now() < until);
+        thread::sleep(Duration::from_millis(5));
+    }
+    assert_eq!(value(&frame(&mut app, vec![]), warning), Some(10.));
+    assert_eq!(observed.lock().unwrap().critical_threshold_raw, 26);
+
+    set(&mut app, sleep, 2.);
+    observed.lock().unwrap().idle_timeout_seconds = 180;
+    click(&mut app, "Apply to device");
+    assert_eq!(
+        edits.recv_timeout(Duration::from_secs(2)).unwrap(),
+        PowerApplyDraft::IdleTimeout {
+            baseline_seconds: 60,
+            target_minutes: 2,
+            restore: false
+        },
+    );
+    let until = Instant::now() + Duration::from_secs(5);
+    while node(&frame(&mut app, vec![]), egui::Role::Slider, sleep).is_some() {
+        assert!(Instant::now() < until);
+        thread::sleep(Duration::from_millis(5));
+    }
+    app.home_action(HomeAction::ReadPower(id));
+    assert_eq!(
+        value(&wait_nodes(&mut app, egui::Role::Slider, sleep), sleep),
+        Some(3.)
+    );
+    assert!(edits.try_recv().is_err());
+}

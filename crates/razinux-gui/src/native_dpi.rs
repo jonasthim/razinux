@@ -55,6 +55,19 @@ impl DpiRead {
         self.reading()
     }
 
+    #[cfg(feature = "naga-power-write-lab")]
+    pub(crate) fn draft_active(&self) -> bool {
+        #[cfg(feature = "naga-dpi-write-lab")]
+        if self.edit_value().is_some() {
+            return true;
+        }
+        #[cfg(feature = "naga-polling-write-lab")]
+        if self.polling_edit().is_some() {
+            return true;
+        }
+        false
+    }
+
     pub fn reading(&self) -> bool {
         self.job.is_some()
     }

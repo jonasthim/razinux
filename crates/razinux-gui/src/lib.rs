@@ -23,6 +23,7 @@ pub mod native_backend;
 mod native_dpi;
 mod native_lighting;
 mod native_macro_test;
+mod native_power;
 mod native_read;
 mod native_receiver_links;
 pub mod workspace_connection;

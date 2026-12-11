@@ -32,21 +32,26 @@ pub struct WiredPowerEdit {
 }
 
 impl WiredPowerEdit {
+    pub const IDLE_MINUTES: std::ops::RangeInclusive<u8> = 1..=15;
+    pub const THRESHOLD_PERCENT: std::ops::RangeInclusive<u8> = 5..=100;
+    pub const THRESHOLD_STEP: u8 = 5;
+
     /// Stage an idle timeout within the recovered UI's 1–15 minute range.
     pub fn idle_timeout(baseline_seconds: u16, target_minutes: u8) -> Option<Self> {
         let target_seconds = u16::from(target_minutes) * 60;
-        ((1..=15).contains(&target_minutes) && baseline_seconds != target_seconds).then_some(Self {
-            baseline: PowerSetting::IdleTimeout(baseline_seconds),
-            target: PowerSetting::IdleTimeout(target_seconds),
-        })
+        (Self::IDLE_MINUTES.contains(&target_minutes) && baseline_seconds != target_seconds)
+            .then_some(Self {
+                baseline: PowerSetting::IdleTimeout(baseline_seconds),
+                target: PowerSetting::IdleTimeout(target_seconds),
+            })
     }
 
     /// Keep the observed byte for exact comparison and explicit restoration.
     pub fn critical_threshold(baseline_raw: u8, target_percent: u8) -> Option<Self> {
         let scaled = (u16::from(target_percent) * 255).div_ceil(100);
         let target_raw = u8::try_from(scaled).ok()?;
-        ((5..=100).contains(&target_percent)
-            && target_percent % 5 == 0
+        (Self::THRESHOLD_PERCENT.contains(&target_percent)
+            && target_percent % Self::THRESHOLD_STEP == 0
             && baseline_raw != target_raw)
             .then_some(Self {
                 baseline: PowerSetting::CriticalThreshold(baseline_raw),

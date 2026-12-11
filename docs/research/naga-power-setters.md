@@ -157,3 +157,20 @@ matching, stale and task-disabled cases. Its output SHA-256 is
 `04038c77335ce962cbf6d914f0cec7f762840302aa437c529e7b638bf6ea0526`.
 The resident replay receipt SHA-256 is
 `d8bb5985b255facf1cd6b31598a904e5039321f95c479ad80a6e26bf2ac7f76b`.
+
+
+## Desktop Apply experiment
+
+A desktop built with `naga-power-write-lab` can edit Sleep after and
+Low-battery warning for the simulated wired Naga Pro. The reported Apply
+capability and a fresh power read are required. The draft stays local until
+Apply to device. The client sends one setting per Apply and retains the
+observed raw baseline. Exact readback updates the corresponding field.
+An unconfirmed result or stale baseline clears the editor until the next
+read. Leaving the page discards a draft and closes any active Apply peer.
+
+A desktop regression uses the real resident socket and a software provider on
+the observed dummy USB topology. It exercises accessible controls, Discard,
+Apply, exact threshold readback and recovery from stale idle-time state. The
+setting and both UI paths remain an isolated experiment. The installed
+wireless Power page still presents the reported readback.

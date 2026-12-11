@@ -18,6 +18,17 @@ pub enum PowerApplyDraft {
 }
 
 impl PowerApplyDraft {
+    pub const IDLE_MINUTES: crate::device::Range = crate::device::Range {
+        min: *WiredPowerEdit::IDLE_MINUTES.start() as u16,
+        max: *WiredPowerEdit::IDLE_MINUTES.end() as u16,
+        step: 1,
+    };
+    pub const THRESHOLD_PERCENT: crate::device::Range = crate::device::Range {
+        min: *WiredPowerEdit::THRESHOLD_PERCENT.start() as u16,
+        max: *WiredPowerEdit::THRESHOLD_PERCENT.end() as u16,
+        step: WiredPowerEdit::THRESHOLD_STEP as u16,
+    };
+
     pub fn plan(&self) -> Option<WiredPowerEdit> {
         let (edit, restore) = match *self {
             Self::IdleTimeout {
