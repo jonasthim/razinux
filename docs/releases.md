@@ -697,3 +697,32 @@ helper with the same workspace.
 [Release notes and upgrades](releases/v0.1.0-alpha.22.md) ·
 [Wired sideplate measurements](research/naga-button-assignment.md#wired-six-button-sideplate) ·
 [Receiver status](research/naga-connection-identity.md#gear-presentation)
+
+
+## Published Naga Pro twelve-button sideplate — 0.1.0-alpha.23
+
+[Alpha.23](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.23)
+reads the twelve side-button assignments on the cabled Naga Pro with firmware
+2.1 and the twelve-button plate. The Device page shows the reported firmware
+after battery or on-board slot reads. Side-button editing, wireless plate
+readback and the two-button plate remain in development.
+[Release notes and upgrades](releases/v0.1.0-alpha.23.md)
+
+Source `7d4e02cbcf53acbeac39c0ec4d0ac99f2e1ea1e4` passed main CI on attempt 2.
+The first attempt's artifact upload failed after the package checks passed.
+The accepted and published `SHA256SUMS` digest is
+`e5f1126f55c8eb160d27944db218d60ff232a2e5de3046e4db3091dc7a0e9cf2`.
+All ten fresh downloads match that candidate byte for byte. The public AUR
+recipe fetched and verified the released Arch package.
+[Main CI](https://github.com/jonasthim/razinux/actions/runs/48765153298) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/48772307104)
+
+The packaged CLI and isolated X11 window verified the twelve-button read on the
+physical mouse. The first desktop attempt returned a correlation error. The
+read-only CLI check and a fresh desktop run both succeeded. The cause of the
+initial mismatched reply remains unknown. The upgrade replay verified idle,
+busy and different-workspace alpha.22 residents with their saved data intact.
+Six USB guest cases preserved the receiver and Viper Mini readouts. The rebuilt
+binary AUR package installed, opened an ordinary-user X11 window and removed
+cleanly in a disposable Arch environment.
+[Wired sideplate measurements](research/naga-button-assignment.md#wired-twelve-button-sideplate)

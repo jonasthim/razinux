@@ -5,6 +5,15 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
+[0.1.0-alpha.23](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.23)
+shows all twelve side-button assignments on the cabled Naga Pro with firmware
+2.1 and the twelve-button plate. The packaged X11 desktop also verified the
+second-layer read and cleared results when leaving the Buttons page. The Device
+page shows the firmware reported by battery and on-board slot reads.
+[Alpha.23 release evidence](releases.md#published-naga-pro-twelve-button-sideplate--010-alpha23)
+
+## Earlier alpha.22 acceptance
+
 [0.1.0-alpha.22](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.22)
 reads six side-button assignments on the measured wired Naga Pro plate. Gear
 shows the idle dongle under USB receivers. The packaged desktop and CLI

@@ -30,7 +30,8 @@ output and restoration still need validation.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
-| [Published alpha.22](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.22) | Shows the wired Naga Pro's six side assignments. Gear moves an inactive Naga dongle under USB receivers and keeps the cable-connected mouse configurable. | `razinux naga-buttons-status` reads the wired six-button sideplate and the measured top buttons. |
+| [Published alpha.23](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.23) | Shows the wired Naga Pro's twelve side assignments and the measured top buttons. The Device page shows the reported firmware after a battery or on-board slot read. | `razinux naga-buttons-status` reads the measured six- and twelve-button wired plates. |
+| [Earlier alpha.22](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.22) | Shows the wired Naga Pro's six side assignments. Gear moves an inactive Naga dongle under USB receivers and keeps the cable-connected mouse configurable. | `razinux naga-buttons-status` reads the wired six-button sideplate and the measured top buttons. |
 | [Earlier alpha.21](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.21) | Reads DPI, polling and logo brightness on the measured Viper Mini. The active Naga Pro receiver adds battery, power, profile 1 polling and top-button readbacks. Gear labels the wireless dongle separately from the USB cable. | `razinux viper-mini-status`, `razinux viper-mini-lighting-status` and `razinux naga-receiver-status` expose the measured readouts and the receiver link state. |
 | [Earlier alpha.20](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.20) | Recovers an idle alpha.12 service left running during an upgrade and reopens the existing workspace. The wired Naga Pro Device tab reads battery and on-board slots. | `razinux naga-sensor-status` reads the measured proximity sensor on wired firmware 2.1. |
 | [Earlier alpha.12](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.12) | Native edge/corner window resizing, guarded initial Rescan retry after explicit resident replacement, and safe maintenance of known installer-owned access policies. Retains selected-source GUI/CLI recording and all five package formats plus a pinned downloadable AUR recipe. System playback and physical controls remain unfinished. | The same expanded Naga Pro read-only diagnostic; no physical setting writes. |
@@ -74,7 +75,7 @@ sharing output.
 
 ## Downloads and installation
 
-[Alpha.22 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.22)
+[Alpha.23 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.23)
 include x86_64 Debian, Arch and RPM packages, an AppImage and portable archive,
 plus a checksum-pinned `razinux-bin` AUR recipe, complete AppImage runtime
 source/relink materials, release notes and SHA-256 checksums. Every format uses
@@ -95,7 +96,7 @@ resident service run as your ordinary user.
 For the AppImage, grant execute permission with `chmod +x` and launch it.
 Use `--appimage-extract-and-run` when FUSE mounting is unavailable; add
 `--install-access` for its explicit administrator-authenticated access setup.
-[AppImage and upgrade instructions](docs/releases/v0.1.0-alpha.22.md)
+[AppImage and upgrade instructions](docs/releases/v0.1.0-alpha.23.md)
 
 To try an extracted archive, run `./bin/razinux-gui` from its root. To install it
 under `~/.local`, run `sh packaging/install.sh` as your ordinary desktop user.
@@ -105,12 +106,12 @@ AppImage. A native Razinux package is no longer a prerequisite. [Installer detai
 
 Before upgrading, close the GUI and stop the old resident service with its
 matching previous-version `razinux service stop`. Keep that binary available
-until the resident stops, then update all components together. Alpha.22 uses
-workspace schema 5, session protocol 11 and inventory document 2. Unsupported
+until the resident stops, then update all components together. Alpha.23 uses
+workspace schema 5, session protocol 12 and inventory document 2. Unsupported
 workspaces are preserved. A separate private `XDG_STATE_HOME` starts a fresh
-workspace. Alpha.22 can ask an idle older resident using the same workspace to
+workspace. Alpha.23 can ask an idle alpha.22 resident using the same workspace to
 shut down gracefully before it starts the installed helper.
-[Upgrade details](docs/releases/v0.1.0-alpha.22.md#upgrading-and-private-data)
+[Upgrade details](docs/releases/v0.1.0-alpha.23.md#upgrade-from-alpha22)
 
 ## Build and run the current source
 
@@ -185,6 +186,10 @@ global macro recording and system playback, model-specific controls, Chroma,
 audio and microphone processing, integrations, onboard memory, pairing and
 firmware. Each feature needs its own software and physical acceptance where
 applicable. [Compatibility ledger](docs/parity.md)
+
+The [Synapse device catalog](docs/research/device-catalog.md) indexes 336 products
+and 335 middleware manifests. The compatibility ledger tracks which controls
+have passed Linux tests for each model and connection mode.
 
 Reference work now retains actual saved-macro and shortcut projections. In its
 first controlled activation attempt, the scratch window received no macro A edges
