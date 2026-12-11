@@ -74,6 +74,37 @@ use razinux_core::inventory::{
     HidAssociation, InventoryPhase, InventoryStatus, InventoryView, UsbConnectionId, UsbGeneration,
     UsbParent,
 };
+#[cfg(all(feature = "naga-dpi-write-lab", feature = "naga-polling-write-lab"))]
+#[test]
+fn receiver_polling_read_does_not_enable_writes_on_dummy_usb() {
+    use razinux_core::inventory::{NAGA_PRO_RECEIVER_PID, NAGA_PRO_WIRED_PID, UsbConnection};
+
+    let handle = UsbConnectionId::new_v4();
+    for (product_id, eligible_for_writes) in
+        [(NAGA_PRO_WIRED_PID, true), (NAGA_PRO_RECEIVER_PID, false)]
+    {
+        let mut endpoint = usb(1, handle, 1);
+        endpoint.interface = 0;
+        endpoint.product_id = product_id;
+        let HidAssociation::Usb { parent, .. } = &mut endpoint.association else {
+            unreachable!("fixture USB association");
+        };
+        parent.product_id = product_id;
+        parent.generation.sysfs_path = b"/sys/devices/platform/dummy_hcd.0/usb1/1-1".to_vec();
+        let connection = UsbConnection {
+            handle,
+            parent: parent.clone(),
+            endpoints: vec![endpoint],
+        };
+        assert!(connection.supports_naga_polling_read());
+        assert_eq!(connection.is_naga_dpi_lab_connection(), eligible_for_writes);
+        assert_eq!(
+            connection.is_naga_polling_lab_connection(),
+            eligible_for_writes
+        );
+    }
+}
+
 fn usb(index: u8, handle: UsbConnectionId, parent_index: u8) -> HidEndpoint {
     let mut entry = endpoint(format!("/dev/hidraw{index}").into_bytes());
     entry.transport = HidTransport::Usb;

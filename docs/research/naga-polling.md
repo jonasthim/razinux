@@ -1,4 +1,4 @@
-# Naga Pro wired polling-rate selection
+# Naga Pro polling-rate selection
 
 On 10 December 2026, an offline renderer ran the product 143 Performance control and its reducer. With the wired rate set to 500 Hz, clicking 500 left the state untouched. Clicking 1000 selected that button and dispatched one `POLLING_RATE_SET_RESULT` action. The reducer emitted one `ON_POLLING_RATE` message carrying `{"pollingRate":1000}`.
 
@@ -43,8 +43,8 @@ requests the stage bank and the stored rate for profile 1. The native worker
 requires USB `1532:008f`, firmware 2.1, mode/parameter `00 00` and the
 same connection generation. It checks active profile 1 before and after the
 rate query. An unavailable rate leaves a valid DPI observation visible if the
-connection and final mode still match. The receiver’s separate sensitivity
-read continues to use its own measured scope.
+connection and final mode still match. The receiver uses its own measured
+scope described below.
 
 On the connected wired mouse, the ordinary-user resident and source-built GUI
 displayed **500 Hz · Profile 1** and all five DPI stages after the explicit
@@ -64,6 +64,41 @@ receipt `naga-native-performance/runtime-receipt.json` has SHA-256
 `6faae913dcc4367443c6cb42ab870620a61d5cf3052fdaf6b9eff4841faa260a`.
 The software test also checks that the page clears its readouts when the
 selected USB generation disappears.
+
+## Active USB receiver readout
+
+The ordinary-user Linux capture queried interface 0 on the active Naga Pro
+USB receiver `1532:0090`. It observed firmware 2.1, mode/parameter
+`00 00`, and active profile 1 before and after the stored rate query.
+The getter `00:8e` with payload `01 00` returned `01 02`. The current
+connection generation stayed the same. In a separate Performance capture
+the link remained active before and after the bank and polling queries.
+
+The pinned middleware chunk 7846 identified above also serves product 144.
+The isolated runner exercised `be` and the profile getter with the receiver
+product and no HyperPolling or dual-link connection. It received the
+unchanged physical report body and decoded profile 1 at 500 Hz. The runner
+completed with one getter for a matching target. This confirms the stored
+rate for the measured context. The experiment did not measure report cadence.
+
+The Razinux worker checks the receiver link before and after reading
+Performance and verifies mode and connection generation. It requests the
+stored rate only when profile 1 is active and checks that profile again
+before returning it. Performance displays **500 Hz · Profile 1**
+for the captured settings. A separate Linux desktop replay exercised the
+native application and worker as UID 1000 against a dummy USB controller.
+The nine request/reply pairs matched the physical Performance capture after
+transaction-number normalisation. No settings reports were sent.
+
+Private evidence in `naga-receiver-polling-reference-current` includes the
+Linux polling capture SHA-256
+`2d97cbf1b808ae0196a7a629b6ad86981bfe58ccb91d4e671abaa46f5303cc54`,
+the pinned middleware replay
+`1cd8c876652459f7685d5267060d0aa638e37a6dd5bfa5087447c6646e0cdf14`,
+the physical Performance capture
+`705147da5ce2172f305e6e63d2dbbe2ea0b0f7307064023411f70d471f2bfca4`,
+and the desktop replay transcript
+`78b28f8b9e744f512b2264254e88cf39d35f1186dad1f28ebcc8f1a59a1e841e`.
 
 ## Linux USB lab transaction
 
