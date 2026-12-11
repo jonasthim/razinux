@@ -832,3 +832,117 @@ fn dpi_apply_does_not_confirm_a_provider_reply_with_the_old_bank() {
         thread::sleep(Duration::from_millis(5));
     }
 }
+
+#[cfg(feature = "naga-polling-write-lab")]
+#[test]
+fn polling_apply_rejects_physical_connections_and_verifies_the_requested_rate() {
+    use razinux_core::{
+        inventory::HidAssociation,
+        ipc::{
+            PollingApplyDraft, PollingApplyOutcome,
+            PollingRate::{Hz125, Hz500, Hz1000},
+        },
+    };
+    use std::io::ErrorKind;
+
+    let physical = wired_control();
+    let mut simulated = wired_control();
+    simulated.path = b"/dev/hidraw11".to_vec();
+    let HidAssociation::Usb { parent, .. } = &mut simulated.association else {
+        unreachable!("fixture USB association");
+    };
+    parent.generation.sysfs_path = b"/sys/devices/platform/dummy_hcd.0/usb1/1-1".to_vec();
+    let monitor = Monitor::start(
+        move |_| Ok(vec![physical.clone(), simulated.clone()]),
+        Duration::from_secs(60),
+    )
+    .unwrap();
+    let (observed, targets) = std::sync::mpsc::channel();
+    let running = Running::configured(Some(monitor), |server| {
+        server.with_polling_applier(move |target, _, _| {
+            observed.send(target.handle).unwrap();
+            PollingApplyOutcome::Verified { rate: Hz500 }
+        })
+    });
+    ready(&running);
+    let mut client = running.client();
+    let connections = client.load_inventory().unwrap().usb_connections().unwrap();
+    let physical = connections
+        .iter()
+        .find(|c| c.endpoints[0].path == b"/dev/hidraw10")
+        .unwrap()
+        .handle;
+    let simulated = connections
+        .iter()
+        .find(|c| c.endpoints[0].path == b"/dev/hidraw11")
+        .unwrap()
+        .handle;
+    let draft = PollingApplyDraft {
+        baseline: Hz500,
+        target: Hz1000,
+    };
+    assert_eq!(client.polling_apply_rates(physical).unwrap(), None);
+    assert_eq!(
+        client.polling_apply_rates(simulated).unwrap(),
+        Some([Hz125, Hz500, Hz1000])
+    );
+    assert_eq!(
+        running
+            .client()
+            .start_polling_apply(physical, &draft)
+            .unwrap_err()
+            .kind(),
+        ErrorKind::Unsupported
+    );
+    assert_eq!(
+        running
+            .client()
+            .start_polling_apply(
+                simulated,
+                &PollingApplyDraft {
+                    baseline: Hz500,
+                    target: Hz500,
+                }
+            )
+            .unwrap_err()
+            .kind(),
+        ErrorKind::InvalidData
+    );
+    assert!(targets.try_recv().is_err());
+    for (draft, expected) in [
+        (draft, None),
+        (
+            PollingApplyDraft {
+                baseline: Hz1000,
+                target: Hz500,
+            },
+            Some(Hz500),
+        ),
+    ] {
+        let job = client.start_polling_apply(simulated, &draft).unwrap();
+        assert_eq!(
+            targets.recv_timeout(Duration::from_secs(2)).unwrap(),
+            simulated
+        );
+        assert_eq!(
+            running
+                .client()
+                .poll_polling_apply(simulated, job, &draft)
+                .unwrap_err()
+                .kind(),
+            ErrorKind::InvalidData
+        );
+        let until = Instant::now() + Duration::from_secs(2);
+        loop {
+            if let Some(result) = client.poll_polling_apply(simulated, job, &draft).unwrap() {
+                match expected {
+                    Some(rate) => assert_eq!(result, PollingApplyOutcome::Verified { rate }),
+                    None => assert!(matches!(result, PollingApplyOutcome::Unconfirmed { .. })),
+                }
+                break;
+            }
+            assert!(Instant::now() < until);
+            thread::sleep(Duration::from_millis(5));
+        }
+    }
+}

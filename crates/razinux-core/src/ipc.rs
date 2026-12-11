@@ -30,6 +30,10 @@ impl DpiObservation {
 mod dpi_apply;
 #[cfg(feature = "naga-dpi-write-lab")]
 pub use dpi_apply::{DpiApplyDraft, DpiApplyOutcome};
+#[cfg(feature = "naga-polling-write-lab")]
+mod polling_apply;
+#[cfg(feature = "naga-polling-write-lab")]
+pub use polling_apply::{PollingApplyDraft, PollingApplyOutcome};
 mod naga_buttons;
 pub use naga_buttons::{
     AssignmentLayer, ButtonAssignmentReport, ButtonAssignmentSample, NagaButtonObservation,
@@ -127,6 +131,20 @@ pub enum RequestBody {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
     },
+    #[cfg(feature = "naga-polling-write-lab")]
+    PollingApplyCapability {
+        connection: crate::inventory::UsbConnectionId,
+    },
+    #[cfg(feature = "naga-polling-write-lab")]
+    PollingApplyStart {
+        connection: crate::inventory::UsbConnectionId,
+        draft: PollingApplyDraft,
+    },
+    #[cfg(feature = "naga-polling-write-lab")]
+    PollingApplyPoll {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+    },
     RecordingSources {},
     RecordingSource {
         catalogue: ProfileId,
@@ -212,6 +230,22 @@ pub struct SessionStatus {
     deny_unknown_fields
 )]
 pub enum ResponseBody {
+    #[cfg(feature = "naga-polling-write-lab")]
+    PollingApplyCapability {
+        connection: crate::inventory::UsbConnectionId,
+        rates: Option<[PollingRate; 3]>,
+    },
+    #[cfg(feature = "naga-polling-write-lab")]
+    PollingApplyStarted {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+    },
+    #[cfg(feature = "naga-polling-write-lab")]
+    PollingApplyStatus {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+        outcome: Option<PollingApplyOutcome>,
+    },
     DpiReadStarted {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,

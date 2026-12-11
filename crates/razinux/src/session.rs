@@ -118,6 +118,16 @@ pub fn command(args: &[OsString]) -> ExitCode {
                         )
                     });
                 }
+                #[cfg(feature = "naga-polling-write-lab")]
+                {
+                    let pool = pool.clone();
+                    let runtime = dpi_runtime.clone();
+                    server = server.with_polling_applier(move |connection, draft, cancel| {
+                        crate::device_worker::apply_naga_polling(
+                            &pool, connection, &runtime, draft, cancel,
+                        )
+                    });
+                }
                 server = server.with_dpi_reader(move |connection, cancel| {
                     crate::device_worker::read_naga_dpi(&dpi_pool, connection, &dpi_runtime, cancel)
                 });

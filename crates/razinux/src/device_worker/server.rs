@@ -46,6 +46,17 @@ pub(super) trait Driver {
             message: "DPI Apply unavailable".into(),
         }
     }
+    #[cfg(feature = "naga-polling-write-lab")]
+    fn apply_wired_polling(
+        &mut self,
+        _: &super::dpi::Target,
+        _: &Path,
+        _: &razinux_core::ipc::PollingApplyDraft,
+    ) -> razinux_core::ipc::PollingApplyOutcome {
+        razinux_core::ipc::PollingApplyOutcome::BeforeWrite {
+            message: "Polling Apply unavailable".into(),
+        }
+    }
     #[cfg(feature = "naga-lighting-write-lab")]
     fn apply_wired_lighting(
         &mut self,
@@ -145,6 +156,20 @@ pub(super) fn serve(
                     finished_one_shot = true;
                     Ok(Reply::DpiApplied {
                         outcome: driver.apply_wired_dpi(&target, &runtime, &baseline, dpi),
+                    })
+                }
+                #[cfg(feature = "naga-polling-write-lab")]
+                Operation::ApplyWiredPolling {
+                    target,
+                    runtime,
+                    draft,
+                } => {
+                    if opened || inventory_used || !runtime.is_absolute() {
+                        return Err("Invalid polling worker role or runtime directory".into());
+                    }
+                    finished_one_shot = true;
+                    Ok(Reply::PollingApplied {
+                        outcome: driver.apply_wired_polling(&target, &runtime, &draft),
                     })
                 }
                 #[cfg(feature = "naga-lighting-write-lab")]

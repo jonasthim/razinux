@@ -167,6 +167,24 @@ fn default_worker_treats_the_lab_apply_operation_as_unknown() {
     assert!(calls.queries.is_empty());
 }
 
+#[cfg(not(feature = "naga-polling-write-lab"))]
+#[test]
+fn default_worker_rejects_polling_apply_before_opening_a_device() {
+    let request = Message {
+        version: 1,
+        id: 1,
+        bytes: br#"{"operation":"apply_wired_polling"}"#.to_vec(),
+    };
+    let (result, replies, calls) = execute(vec![request], false);
+    result.unwrap();
+    assert!(matches!(
+        replies.as_slice(),
+        [Reply::Failed { message }] if message.contains("unknown variant")
+    ));
+    assert_eq!(calls.lock().unwrap().opens, 0);
+    assert!(calls.lock().unwrap().queries.is_empty());
+}
+
 #[test]
 fn duplicate_open_repeated_ids_and_provider_failures_stop_without_replay() {
     for second in [

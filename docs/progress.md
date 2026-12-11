@@ -101,6 +101,12 @@ stale baselines, Busy without resend, mode and slot changes, and disconnect
 after SET. The packaged polling row remains read-only pending physical
 validation. [Polling lab evidence](research/naga-polling.md#linux-usb-lab-transaction)
 
+The lab resident now carries polling edits through the isolated device
+worker. Seven USB guests exercised the normal socket, including readback
+after an edit and restore, and lock ownership across a deadline and peer
+disconnect. The lab Performance editor and physical validation remain open.
+[Resident polling evidence](research/naga-polling.md#resident-and-worker-in-the-usb-lab)
+
 The wired Naga returned identical payloads and Hypershift mode for both
 layer requests on five top buttons. The `naga-buttons-status` diagnostic
 reports the requested selector and returned fields separately. The wired desktop

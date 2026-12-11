@@ -105,3 +105,36 @@ source digests. The acceptance receipt SHA-256 is
 The guest has no physical USB passthrough. Packaged Performance still reads
 the stored rate. A physical Synapse edit, observed report cadence and an
 independently verified physical restore remain open.
+
+## Resident and worker in the USB lab
+
+The lab resident now accepts a staged polling-rate change over its ordinary
+user-session socket. It advertises 125, 500 and 1000 Hz only for the simulated
+wired Naga Pro. The request names an inventory connection and carries the old
+and desired rates. The resident resolves the selected generation, assigns a
+job to the requesting peer and sends the edit to an isolated device worker.
+The worker holds the USB lock through readback. The resident and client check
+that a verified outcome matches the requested rate.
+
+Seven isolated Linux guests exercised the source-built resident, its device
+worker and the captured HID descriptor. The normal case applied 1000 Hz
+from 500 Hz and restored 500 Hz. Separate Performance reads after each
+change returned the expected rates and the same sensitivity bank. The
+receiver and stale-draft scenarios sent zero setting commands. Acknowledged
+SET with an unchanged rate and a changed active slot both returned
+unconfirmed.
+
+Two additional transcripts held the USB acknowledgement until either the
+worker deadline elapsed or the client disconnected. A second Apply was
+refused before sending a setting report while the retiring worker retained
+its reservation and device lock. After the delayed reply and worker exit,
+a fresh Performance read observed the simulated changed rate. The initial
+timeout fixture hit the kernel's own timeout first and also returned
+unconfirmed. The revised fixture delayed the earlier firmware response to
+exercise the worker deadline deliberately.
+
+The private receipt in `naga-wired-polling-resident-current` has SHA-256
+`e23d879d561628cbd39369c9a7e1a15186713fd0bcd58c857ff986eb65f778fd`.
+It binds the seven guest traces, exact sources and binaries. The packaged
+Performance page still offers polling readback, and the lab desktop has
+yet to connect this writer.

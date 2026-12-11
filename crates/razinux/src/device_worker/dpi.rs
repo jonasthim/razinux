@@ -117,12 +117,16 @@ mod lighting;
 mod lighting_apply;
 #[cfg(feature = "naga-lighting-write-lab")]
 mod lighting_preview;
+#[cfg(feature = "naga-polling-write-lab")]
+mod polling_apply;
 pub(crate) use buttons::{observe_top_buttons, read_naga_buttons};
 pub(crate) use lighting::{observe_lighting, read_naga_lighting};
 #[cfg(feature = "naga-lighting-write-lab")]
 pub(crate) use lighting_apply::apply_naga_lighting;
 #[cfg(feature = "naga-lighting-write-lab")]
 pub(crate) use lighting_preview::preview_naga_lighting;
+#[cfg(feature = "naga-polling-write-lab")]
+pub(crate) use polling_apply::apply_naga_polling;
 
 fn observe(
     product_id: u16,
