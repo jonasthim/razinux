@@ -11,6 +11,7 @@ use std::{
 pub enum StoreEvent {
     Loaded(Result<Snapshot, String>),
     Committed(Result<u64, String>),
+    ResidentRestarted(Result<Snapshot, String>),
     Stopped(String),
 }
 pub trait Persistence {
@@ -20,11 +21,15 @@ pub trait Persistence {
     fn retry_initial_load(&mut self) -> Result<(), String> {
         Err("This workspace store cannot retry its initial load".into())
     }
+    fn restart_resident(&mut self) -> Result<(), String> {
+        Err("This workspace store does not own a resident.".into())
+    }
     fn finish(&mut self) -> Vec<StoreEvent>;
 }
 enum Request {
     Commit(u64, Workspace),
     RetryInitialLoad,
+    RestartResident,
     Close,
 }
 pub struct Worker {
@@ -78,6 +83,11 @@ impl Worker {
                     let event = match request {
                         Request::Close => break,
                         Request::RetryInitialLoad => StoreEvent::Loaded(load(&mut initial_save_unconfirmed)),
+                        Request::RestartResident => StoreEvent::ResidentRestarted(config.restart_resident().and_then(|mut client| {
+                            client.load_workspace()
+                                .map_err(|error| error.to_string())?
+                                .ok_or_else(|| "The restarted resident reports no saved workspace.".into())
+                        })),
                         Request::Commit(g, w) => StoreEvent::Committed(config.connect().and_then(|mut c| {
                             c.save_workspace(Some(g), &w).map_err(|e| format!("Workspace commit was not confirmed; reload before saving again: {e}"))
                         })),
@@ -112,8 +122,10 @@ impl Persistence for Worker {
         match self.rx.try_recv() {
             Ok(e) => {
                 self.pending = false;
-                if let StoreEvent::Loaded(result) = &e {
-                    self.ready = result.is_ok();
+                match &e {
+                    StoreEvent::Loaded(result) => self.ready = result.is_ok(),
+                    StoreEvent::ResidentRestarted(Ok(_)) => self.ready = true,
+                    _ => {}
                 }
                 Some(e)
             }
@@ -146,6 +158,16 @@ impl Persistence for Worker {
         self.tx
             .try_send(Request::RetryInitialLoad)
             .map_err(|e| e.to_string())?;
+        self.pending = true;
+        Ok(())
+    }
+    fn restart_resident(&mut self) -> Result<(), String> {
+        if self.pending || self.terminal {
+            return Err("Wait for the current workspace operation to finish.".into());
+        }
+        self.tx
+            .try_send(Request::RestartResident)
+            .map_err(|error| error.to_string())?;
         self.pending = true;
         Ok(())
     }

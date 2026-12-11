@@ -183,8 +183,23 @@ impl Client {
             && path_was_replaced(Path::new(&format!("/proc/{}/exe", peer.pid())), installed)
     }
 
+    pub fn shutdown_idle(
+        &mut self,
+        instance: ProfileId,
+        workspace: DirectoryIdentity,
+    ) -> io::Result<()> {
+        self.request_shutdown(RequestBody::ShutdownIdle {
+            instance,
+            workspace,
+        })
+    }
+
     pub fn shutdown(&mut self) -> io::Result<()> {
-        match self.request(RequestBody::Shutdown)? {
+        self.request_shutdown(RequestBody::Shutdown)
+    }
+
+    fn request_shutdown(&mut self, command: RequestBody) -> io::Result<()> {
+        match self.request(command)? {
             ResponseBody::ShutdownAccepted => {
                 self.stream = None;
                 self.recording = None;

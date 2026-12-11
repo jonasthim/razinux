@@ -16,18 +16,25 @@ pub(super) fn show(ui: &mut Ui, daemon: Rect, id: Id, data: &Data<'_>, actions: 
         ),
         Vec2::new(restart_width, theme::CONTROL_HEIGHT),
     );
-    scope(ui, restart, id.with("restart-area"), |ui| {
-        ui.disable();
+    let enabled = data.interactive && data.restart_available;
+    let clicked = scope(ui, restart, id.with("restart-area"), |ui| {
+        if !enabled {
+            ui.disable();
+        }
         w::button(
             ui,
             id.with("restart"),
             restart,
             "Restart",
             w::ButtonKind::Normal,
-            false,
+            enabled,
         )
-        .on_hover_text("Resident service restart is not implemented yet.");
+        .on_hover_text("Restart the resident service when it is idle.")
+        .clicked()
     });
+    if clicked {
+        actions.push(Action::RestartResident);
+    }
     let check_width = w::button_width(ui, "Check again");
     let check = Rect::from_min_size(
         Pos2::new(restart.left() - m::CARD_GAP - check_width, restart.top()),

@@ -29,6 +29,7 @@ impl DesktopApp {
                     self.workspace_failure("Could not save preference", &error.to_string());
                 }
             }
+            Action::RestartResident => self.restart_resident(),
             Action::CheckAgain => self.home.setup = Some(self.backend.setup_checks()),
             Action::Fix => self.navigate(Route::Setup),
             Action::StartCapture(device) => self.open_capture(device),

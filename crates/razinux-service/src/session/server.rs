@@ -11,7 +11,7 @@ use std::{
     os::{fd::AsFd, unix::net::UnixStream},
     path::{Path, PathBuf},
     sync::{
-        Arc,
+        Arc, Mutex,
         atomic::{AtomicBool, AtomicUsize, Ordering},
     },
     thread::{self, JoinHandle},
@@ -22,6 +22,7 @@ pub struct Shutdown {
     stopped: Arc<AtomicBool>,
     wake: Arc<UnixStream>,
     active: Arc<AtomicUsize>,
+    admission: Arc<Mutex<()>>,
 }
 impl Shutdown {
     pub fn stop(&self) -> io::Result<()> {
@@ -34,6 +35,27 @@ impl Shutdown {
             Err(e) if e.kind() == io::ErrorKind::WouldBlock => Ok(()),
             Err(e) => Err(e),
         }
+    }
+    fn admit(&self) -> Option<Lease> {
+        let _admission = self
+            .admission
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        if self.stopped.load(Ordering::Acquire) {
+            return None;
+        }
+        self.active.fetch_add(1, Ordering::AcqRel);
+        Some(Lease(self.active.clone()))
+    }
+    fn shutdown_idle(&self) -> io::Result<bool> {
+        let _admission = self
+            .admission
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        if self.stopped.load(Ordering::Acquire) || self.active_connections() != 1 {
+            return Ok(false);
+        }
+        self.stop().map(|()| true)
     }
     pub fn active_connections(&self) -> usize {
         self.active.load(Ordering::Acquire)
@@ -52,12 +74,13 @@ pub struct Server {
     recording: super::recording::Access,
     playback: super::playback::Access,
     dpi: super::dpi::Access,
+    // The workspace lock must be released before another listener can bind.
+    workspace: Option<Arc<super::workspace::Store>>,
     endpoint: Endpoint,
     stop: Shutdown,
     wake: UnixStream,
     instance: ProfileId,
     started: Instant,
-    workspace: Option<Arc<super::workspace::Store>>,
 }
 impl Server {
     pub fn bind(runtime: &Path) -> io::Result<Self> {
@@ -76,6 +99,7 @@ impl Server {
                 stopped: Arc::new(AtomicBool::new(false)),
                 wake: Arc::new(send),
                 active: Arc::new(AtomicUsize::new(0)),
+                admission: Arc::new(Mutex::new(())),
             },
             wake,
             instance: ProfileId::new_v4(),
@@ -361,8 +385,9 @@ impl Server {
                 if peer(&stream).is_err() || workers.len() >= MAX_CLIENTS {
                     continue;
                 }
-                self.stop.active.fetch_add(1, Ordering::AcqRel);
-                let lease = Lease(self.stop.active.clone());
+                let Some(lease) = self.stop.admit() else {
+                    break;
+                };
                 let stop = self.stop.clone();
                 let instance = self.instance;
                 let started = self.started;
@@ -424,6 +449,7 @@ fn serve(
     let mut playback =
         super::playback::Session::new(playback_access, workspace.clone(), stop.stopped.clone());
     let mut transfers = super::workspace::Session::new(workspace);
+    let mut maintenance_peer = true;
     while !stop.stopped.load(Ordering::Acquire) {
         let until = recording.frame_deadline(Instant::now() + FRAME_TIMEOUT);
         let request = match read_message::<Request>(&mut Deadline::until(&mut stream, until)) {
@@ -437,6 +463,10 @@ fn serve(
         recording.expire(now);
         transfers.expire(now);
         inventory_reads.expire(now);
+        maintenance_peer &= matches!(
+            request.body,
+            RequestBody::Status | RequestBody::Ping | RequestBody::ShutdownIdle { .. }
+        );
         let shutdown = request.version == VERSION && matches!(request.body, RequestBody::Shutdown);
         let body = if request.version != VERSION {
             ResponseBody::Error {
@@ -695,6 +725,33 @@ fn serve(
                     inventory: inventory.reader.freeze().status,
                 }),
                 RequestBody::Shutdown => ResponseBody::ShutdownAccepted,
+                RequestBody::ShutdownIdle {
+                    instance: expected,
+                    workspace,
+                } => {
+                    if expected != instance || workspace_directory.as_ref() != Some(&workspace) {
+                        super::workspace::error(
+                            ErrorCode::Conflict,
+                            "The resident or workspace changed before restart",
+                        )
+                    } else if !maintenance_peer {
+                        super::workspace::error(
+                            ErrorCode::Busy,
+                            "Restart requires a fresh maintenance connection",
+                        )
+                    } else {
+                        match stop.shutdown_idle() {
+                            Ok(true) => ResponseBody::ShutdownAccepted,
+                            Ok(false) => super::workspace::error(
+                                ErrorCode::Busy,
+                                "Another application is using the resident service",
+                            ),
+                            Err(error) => {
+                                super::workspace::error(ErrorCode::Unavailable, error.to_string())
+                            }
+                        }
+                    }
+                }
                 operation @ (RequestBody::RecordingSources {}
                 | RequestBody::RecordingSource { .. }
                 | RequestBody::RecordingStart { .. }
@@ -816,6 +873,7 @@ mod tests {
             stopped,
             wake: Arc::new(wake),
             active: Arc::new(AtomicUsize::new(1)),
+            admission: Arc::new(Mutex::new(())),
         };
         let retired = Arc::new(AtomicBool::new(false));
         let access =
@@ -984,6 +1042,7 @@ mod tests {
             stopped: Arc::new(AtomicBool::new(false)),
             wake: Arc::new(wake),
             active: Arc::new(AtomicUsize::new(1)),
+            admission: Arc::new(Mutex::new(())),
         };
         let worker = thread::spawn(move || {
             serve(
