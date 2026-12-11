@@ -308,7 +308,7 @@ fn report_lighting(
     let context = if product_id == VIPER_MINI_PRODUCT_ID {
         "firmware 1.3 · mode 0/0"
     } else {
-        "firmware 2.1 · mode 0/0 · sideplate 4"
+        "firmware 2.1 · mode 0/0"
     };
     let print = (|| {
         writeln!(writer, "Stored lighting brightness · slot 1 · {context}")?;
@@ -923,6 +923,67 @@ mod tests {
         assert_eq!(error, "Device mode changed during the battery readout");
         assert!(responses.next().is_none());
         assert!(output.is_empty());
+    }
+
+    #[test]
+    fn wired_twelve_plate_lighting_read_requires_a_stable_sideplate() {
+        use razinux_protocol::{
+            frame25::{Protocol25Encoder, decode_reply},
+            naga_pro::Command,
+        };
+
+        #[derive(serde::Deserialize)]
+        struct Exchange {
+            request: String,
+            reply: String,
+        }
+
+        fn frame(hex: &str) -> [u8; 90] {
+            assert_eq!(hex.len(), 180);
+            std::array::from_fn(|i| u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).unwrap())
+        }
+
+        let capture: Vec<Exchange> = serde_json::from_str(include_str!(
+            "fixtures/naga-wired-twelve-plate-lighting.json"
+        ))
+        .unwrap();
+        for change_plate in [false, true] {
+            let mut replies = capture.iter().enumerate();
+            let mut encoder = Protocol25Encoder::default();
+            for _ in 0..3 {
+                Command::FirmwareVersion.encode(&mut encoder).unwrap();
+            }
+            let mut output = Vec::new();
+            let result = report_lighting(&mut output, WIRED_PRODUCT_ID, |query| {
+                let (index, sample) = replies.next().expect("query in the physical capture");
+                let command = Command::from(query);
+                let request = command.encode(&mut encoder).unwrap();
+                assert_eq!(request, frame(&sample.request));
+                let response = frame(&sample.reply);
+                let decoded = command
+                    .decode(decode_reply(&response, &request).unwrap())
+                    .unwrap();
+                if change_plate && index == capture.len() - 1 {
+                    assert_eq!(query, Query::Sideplate {});
+                    assert_eq!(decoded, Response::Sideplate { status: 3 });
+                    return Ok(Response::Sideplate { status: 4 });
+                }
+                Ok(decoded)
+            });
+            assert!(replies.next().is_none(), "{result:?}");
+            if change_plate {
+                assert!(result.unwrap_err().contains("scope changed"));
+                assert!(output.is_empty());
+            } else {
+                result.unwrap();
+                let text = String::from_utf8(output).unwrap();
+                assert!(text.contains("slot 1 · firmware 2.1 · mode 0/0"));
+                assert!(text.contains("Scroll wheel (region 1): 75%, raw 191"));
+                assert!(text.contains("Logo (region 4): 75%, raw 191"));
+                assert!(text.contains("Backlight (region 5): 0%, raw 0"));
+                assert!(!text.contains("sideplate 4"));
+            }
+        }
     }
 
     #[test]
