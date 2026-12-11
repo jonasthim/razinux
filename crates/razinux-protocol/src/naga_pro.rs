@@ -23,6 +23,7 @@ pub mod wired_polling_edit;
 pub mod wired_power_edit;
 pub use read_state::{ProfileListObservation, ReportedSerial, battery_percent};
 pub const WIRED_PRODUCT_ID: u16 = 0x008f;
+pub const RECEIVER_PRODUCT_ID: u16 = 0x0090;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -113,6 +114,7 @@ const AVAGO_PROXIMITY_SELECTOR: [u8; 2] = [0, 4];
 pub enum Query {
     FirmwareVersion {},
     DeviceMode {},
+    ReceiverLink {},
     Polling {},
     Dpi {
         class_id: u8,
@@ -152,29 +154,29 @@ pub enum Query {
     },
 }
 impl Query {
-    pub fn requires_wired(self) -> bool {
-        matches!(
-            self,
+    pub fn supports_usb_product(self, product_id: u16) -> bool {
+        match self {
+            Self::ReceiverLink {} => product_id == RECEIVER_PRODUCT_ID,
             Self::SlotOneTopButtonAssignment { .. }
-                | Self::LightingRegions {}
-                | Self::LightingEffectList { .. }
-                | Self::LightingEffect { .. }
-                | Self::SlotOneBrightness { .. }
-                | Self::ProfileCapacity {}
-                | Self::BatteryLevel {}
-                | Self::ChargingStatus {}
-                | Self::IdleSleepTimeout {}
-                | Self::CriticalBatteryThreshold {}
-                | Self::ProximitySensorList {}
-                | Self::ProximitySensorState {}
-                | Self::ProximitySensorConfiguration {}
-        )
+            | Self::LightingRegions {}
+            | Self::LightingEffectList { .. }
+            | Self::LightingEffect { .. }
+            | Self::SlotOneBrightness { .. }
+            | Self::ProfileCapacity {}
+            | Self::IdleSleepTimeout {}
+            | Self::CriticalBatteryThreshold {}
+            | Self::ProximitySensorList {}
+            | Self::ProximitySensorState {}
+            | Self::ProximitySensorConfiguration {} => product_id == WIRED_PRODUCT_ID,
+            _ => matches!(product_id, WIRED_PRODUCT_ID | RECEIVER_PRODUCT_ID),
+        }
     }
 
     pub fn matches_response(self, response: &Response) -> bool {
         match (self, response) {
             (Self::FirmwareVersion {}, Response::Firmware { .. })
             | (Self::DeviceMode {}, Response::DeviceMode { .. })
+            | (Self::ReceiverLink {}, Response::ReceiverLink { .. })
             | (Self::Polling {}, Response::Polling { .. }) => true,
             (Self::Serial {}, Response::Serial { .. })
             | (Self::Edition {}, Response::Edition { .. })
@@ -252,6 +254,7 @@ impl From<Query> for Command {
         match query {
             Query::FirmwareVersion {} => Self::FirmwareVersion,
             Query::DeviceMode {} => Self::DeviceMode,
+            Query::ReceiverLink {} => Self::ReceiverLink,
             Query::Polling {} => Self::Polling,
             Query::Dpi { class_id } => Self::Dpi { class_id },
             Query::ProfilePolling { profile_id } => Self::ProfilePolling { profile_id },
@@ -285,6 +288,7 @@ impl From<Query> for Command {
 pub enum Command {
     FirmwareVersion,
     DeviceMode,
+    ReceiverLink,
     Polling,
     Dpi {
         class_id: u8,
@@ -363,6 +367,9 @@ pub enum Response {
         raw: u8,
     },
     ChargingStatus {
+        raw: u8,
+    },
+    ReceiverLink {
         raw: u8,
     },
     IdleSleepTimeout {
@@ -485,6 +492,7 @@ impl Command {
             Self::ProfileList => ([80, 5, 0x81], [0; 7]),
             Self::BatteryLevel => ([2, 7, 0x80], [0; 7]),
             Self::ChargingStatus => ([2, 7, 0x84], [0; 7]),
+            Self::ReceiverLink => ([1, 0, 0xb8], [0; 7]),
             Self::IdleSleepTimeout => ([2, 7, 0x83], [0; 7]),
             Self::CriticalBatteryThreshold => ([1, 7, 0x81], [0; 7]),
             Self::NormalStages => unreachable!("handled above"),
@@ -578,6 +586,7 @@ impl Command {
             Self::Edition | Self::SlotOneBrightness { .. } | Self::ProximitySensorState => 3,
             Self::Polling
             | Self::Sideplate
+            | Self::ReceiverLink
             | Self::ActiveProfile
             | Self::ProfileCount
             | Self::ProfileCapacity
@@ -607,6 +616,7 @@ impl Command {
                 firmware_id: data[2],
             }),
             Self::Sideplate => Ok(Response::Sideplate { status: data[0] }),
+            Self::ReceiverLink => Ok(Response::ReceiverLink { raw: data[0] }),
             Self::ActiveProfile => Ok(Response::ActiveProfile {
                 profile_id: data[0],
             }),

@@ -5,7 +5,7 @@ use crate::{
     ui::screens::home::{HomeAction, native as gear},
 };
 use razinux_core::{
-    inventory::{InventoryPhase, UsbConnection},
+    inventory::{InventoryPhase, NAGA_PRO_RECEIVER_PID, UsbConnection},
     ipc::DpiObservation,
 };
 
@@ -21,7 +21,10 @@ pub(crate) fn sidebar_device(
         id: handle,
         model: "Razer Naga Pro".into(),
         kind: DeviceKind::Mouse,
-        connection: Connection::Usb,
+        connection: match connection.map(|group| group.parent.product_id) {
+            Some(NAGA_PRO_RECEIVER_PID) => Connection::Dongle,
+            _ => Connection::Usb,
+        },
         connected: connection.is_some(),
         battery_pct: None,
         firmware: None,

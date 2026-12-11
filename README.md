@@ -140,8 +140,10 @@ capacity and available IDs on the wired Naga Pro. On the measured firmware 2.1,
 the count was 1 and capacity 5. The ID list remains labelled incomplete.
 [On-board profile measurements](docs/research/naga-read-state.md#wired-onboard-profile-capacity)
 
-A current source build also offers `razinux naga-battery-status` for wired
-Naga Pro firmware 2.1. It reports battery percentage and the charging code.
+In the current development source, the Naga Pro Device tab and
+`razinux naga-battery-status` can read battery level on the firmware 2.1 cable
+or active USB receiver connection. Use `razinux naga-receiver-status` to check
+the receiver link.
 [Battery measurements](docs/research/naga-battery.md)
 
 ## Record one Linux input source

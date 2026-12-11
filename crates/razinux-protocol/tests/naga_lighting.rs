@@ -1,6 +1,9 @@
 use razinux_protocol::{
     frame25::{Protocol25Encoder, Reply, decode_reply},
-    naga_pro::{Command, Error, Query, Response, effects, lighting::brightness_percent},
+    naga_pro::{
+        Command, Error, Query, RECEIVER_PRODUCT_ID, Response, WIRED_PRODUCT_ID, effects,
+        lighting::brightness_percent,
+    },
     protocol25::CommandStatus,
 };
 use serde::Deserialize;
@@ -43,7 +46,8 @@ fn wired_lighting_getters_match_the_full_physical_reports() {
     ];
     assert_eq!(capture.len(), requests.len());
     for (sample, query) in capture.iter().zip(requests) {
-        assert!(query.requires_wired());
+        assert!(query.supports_usb_product(WIRED_PRODUCT_ID));
+        assert!(!query.supports_usb_product(RECEIVER_PRODUCT_ID));
         let command = Command::from(query);
         let sent = command.encode(&mut encoder).unwrap();
         assert_eq!(sent.as_slice(), bytes(&sample.request));
@@ -120,7 +124,8 @@ fn lighting_effect_batch_matches_physical_reports_without_rewriting_profile() {
         Command::FirmwareVersion.encode(&mut encoder).unwrap();
     }
     let samples = effects::read(|query| {
-        assert!(query.requires_wired());
+        assert!(query.supports_usb_product(WIRED_PRODUCT_ID));
+        assert!(!query.supports_usb_product(RECEIVER_PRODUCT_ID));
         let sample = capture.next().expect("query in physical capture");
         let command = Command::from(query);
         let sent = command.encode(&mut encoder).unwrap();

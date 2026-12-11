@@ -1,6 +1,7 @@
 use razinux_platform::hid::{ControlDevice, Query, discover_naga_controls};
 use razinux_protocol::naga_pro::{
-    Response, TopButton, WIRED_PRODUCT_ID, battery_percent, effects, lighting::brightness_percent,
+    RECEIVER_PRODUCT_ID, Response, TopButton, WIRED_PRODUCT_ID, battery_percent, effects,
+    lighting::brightness_percent,
 };
 use std::{
     env,
@@ -140,6 +141,17 @@ pub(crate) enum NagaReadout {
     Battery,
     Power,
     Sensor,
+    Receiver,
+}
+
+impl NagaReadout {
+    fn target(self) -> (Option<u16>, &'static str) {
+        match self {
+            Self::Status | Self::Battery => (None, "Naga Pro"),
+            Self::Receiver => (Some(RECEIVER_PRODUCT_ID), "Naga Pro receiver (1532:0090)"),
+            _ => (Some(WIRED_PRODUCT_ID), "wired Naga Pro (1532:008f)"),
+        }
+    }
 }
 
 pub fn status(path: Option<&OsStr>, readout: NagaReadout) -> ExitCode {
@@ -147,20 +159,24 @@ pub fn status(path: Option<&OsStr>, readout: NagaReadout) -> ExitCode {
         Ok(devices) => devices,
         Err(code) => return code,
     };
+    let (mut product, target_name) = readout.target();
+    if readout == NagaReadout::Battery
+        && path.is_none()
+        && devices
+            .iter()
+            .any(|device| device.product_id() == WIRED_PRODUCT_ID)
+    {
+        product = Some(WIRED_PRODUCT_ID);
+    }
     let selected: Vec<_> = devices
         .iter()
         .filter(|device| path.is_none_or(|path| device.path().to_bytes() == path.as_bytes()))
-        .filter(|device| readout == NagaReadout::Status || device.product_id() == WIRED_PRODUCT_ID)
+        .filter(|device| product.is_none_or(|pid| device.product_id() == pid))
         .collect();
     let candidate = match selected.as_slice() {
         [candidate] => *candidate,
         [] => {
-            let required = if readout == NagaReadout::Status {
-                "Naga Pro"
-            } else {
-                "wired Naga Pro (1532:008f)"
-            };
-            eprintln!("No matching {required} USB control interface. Run razinux hid-devices.");
+            eprintln!("No matching {target_name} USB control interface. Run razinux hid-devices.");
             return ExitCode::FAILURE;
         }
         _ => {
@@ -185,7 +201,7 @@ pub fn status(path: Option<&OsStr>, readout: NagaReadout) -> ExitCode {
         candidate.path()
     );
     let mut output = io::stdout().lock();
-    let query = |query| session.query(query);
+    let mut query = |query| session.query(query);
     let result = match readout {
         NagaReadout::Status => report_status(&mut output, query),
         NagaReadout::Wheel => report_assignments(&mut output, &[TopButton::WheelClick], query),
@@ -193,9 +209,13 @@ pub fn status(path: Option<&OsStr>, readout: NagaReadout) -> ExitCode {
         NagaReadout::Lighting => report_lighting(&mut output, query),
         NagaReadout::Effects => report_effects(&mut output, query),
         NagaReadout::Onboard => report_onboard(&mut output, query),
-        NagaReadout::Battery => report_battery(&mut output, query),
+        NagaReadout::Battery => report_battery(&mut output, candidate.product_id(), query),
         NagaReadout::Power => report_power(&mut output, query),
         NagaReadout::Sensor => report_sensor(&mut output, query),
+        NagaReadout::Receiver => query(Query::ReceiverLink {}).and_then(|value| {
+            write_status_response(&mut output, &value)
+                .map_err(|error| format!("Cannot print receiver link observation: {error}"))
+        }),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,
@@ -401,9 +421,10 @@ fn report_onboard(
 
 fn report_battery(
     writer: &mut impl Write,
+    product_id: u16,
     query_device: impl FnMut(Query) -> Result<Response, String>,
 ) -> Result<(), String> {
-    let battery = crate::device_worker::observe_battery(query_device)?;
+    let battery = crate::device_worker::observe_battery(product_id, query_device)?;
     let level = Response::BatteryLevel {
         raw: battery.level_raw,
     };
@@ -528,10 +549,21 @@ pub(crate) fn write_status_response(writer: &mut impl Write, value: &Response) -
                 battery_percent(*raw)
             )
         }
+        Response::ChargingStatus { raw: 0 } => {
+            writeln!(writer, "Charging status: Not charging (raw 0)")
+        }
         Response::ChargingStatus { raw: 1 } => {
             writeln!(writer, "Charging status: Charging (raw 1)")
         }
         Response::ChargingStatus { raw } => writeln!(writer, "Charging status: raw {raw}"),
+        Response::ReceiverLink { raw } => {
+            let state = match raw {
+                0 => "inactive",
+                1 => "active",
+                _ => "unknown",
+            };
+            writeln!(writer, "Receiver link: {state} (raw {raw})")
+        }
         Response::IdleSleepTimeout { seconds } => {
             writeln!(writer, "On-battery idle timeout: {seconds} s")
         }
@@ -794,7 +826,7 @@ mod tests {
         ];
         let mut output = Vec::new();
         let mut responses = replies.into_iter();
-        report_battery(&mut output, |query| {
+        report_battery(&mut output, WIRED_PRODUCT_ID, |query| {
             let (expected, answer) = responses.next().unwrap();
             assert_eq!(query, expected);
             Ok(answer)
@@ -821,10 +853,70 @@ mod tests {
             },
         ]
         .into_iter();
-        let error = report_battery(&mut output, |_| Ok(responses.next().unwrap())).unwrap_err();
+        let error = report_battery(&mut output, WIRED_PRODUCT_ID, |_| {
+            Ok(responses.next().unwrap())
+        })
+        .unwrap_err();
         assert_eq!(error, "Device mode changed during the battery readout");
         assert!(responses.next().is_none());
         assert!(output.is_empty());
+    }
+
+    #[test]
+    fn receiver_battery_requires_an_active_link_before_and_after_the_sample() {
+        let mode = Response::DeviceMode {
+            mode: 0,
+            parameter: 0,
+        };
+        let firmware = Response::Firmware { major: 2, minor: 1 };
+        for (first, last, error) in [
+            (1, 1, None),
+            (0, 0, Some("The receiver has no active mouse link")),
+            (2, 0, Some("Unrecognised receiver link status (raw 2)")),
+            (
+                1,
+                0,
+                Some("Receiver link changed during the battery readout"),
+            ),
+        ] {
+            let mut replies = vec![(
+                Query::ReceiverLink {},
+                Response::ReceiverLink { raw: first },
+            )];
+            if first == 1 {
+                replies.extend([
+                    (Query::FirmwareVersion {}, firmware.clone()),
+                    (Query::DeviceMode {}, mode.clone()),
+                    (
+                        Query::ChargingStatus {},
+                        Response::ChargingStatus { raw: 0 },
+                    ),
+                    (Query::BatteryLevel {}, Response::BatteryLevel { raw: 255 }),
+                    (Query::ReceiverLink {}, Response::ReceiverLink { raw: last }),
+                ]);
+                if last == 1 {
+                    replies.push((Query::DeviceMode {}, mode.clone()));
+                }
+            }
+            let mut replies = replies.into_iter();
+            let mut output = Vec::new();
+            let result = report_battery(&mut output, RECEIVER_PRODUCT_ID, |query| {
+                let (expected, answer) = replies.next().unwrap();
+                assert_eq!(query, expected);
+                Ok(answer)
+            });
+            assert!(replies.next().is_none());
+            if let Some(error) = error {
+                assert_eq!(result.unwrap_err(), error);
+                assert!(output.is_empty());
+            } else {
+                result.unwrap();
+                assert_eq!(
+                    String::from_utf8(output).unwrap(),
+                    "Battery level: 100% (raw 255)\nCharging status: Not charging (raw 0)\n",
+                );
+            }
+        }
     }
 
     #[test]

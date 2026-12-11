@@ -2,13 +2,18 @@
 //! offline reference edit and synthetic replies. These tests run without hardware.
 use razinux_protocol::{
     frame25::{Protocol25Encoder, Reply, decode_reply},
-    naga_pro::{Command, Error, Query, Response, battery_percent},
+    naga_pro::{
+        Command, Error, Query, RECEIVER_PRODUCT_ID, Response, WIRED_PRODUCT_ID, battery_percent,
+    },
     protocol25::CommandStatus,
 };
 use serde_json::{Value, json};
 
 fn query(name: &str) -> Query {
     serde_json::from_value(json!({"query": name})).unwrap()
+}
+fn is_wired_only(query: Query) -> bool {
+    query.supports_usb_product(WIRED_PRODUCT_ID) && !query.supports_usb_product(RECEIVER_PRODUCT_ID)
 }
 fn decode(name: &str, payload: &[u8]) -> Response {
     Command::from(query(name))
@@ -127,7 +132,7 @@ fn fixed_read_state_replies_reject_wrong_lengths_and_unsuccessful_status() {
 #[test]
 fn measured_profile_capacity_is_independent_of_count_and_list_total() {
     let getter = query("profile_capacity");
-    assert!(getter.requires_wired());
+    assert!(is_wired_only(getter));
     let command = Command::from(getter);
     let mut encoder = Protocol25Encoder::default();
     for _ in 0..7 {
@@ -177,7 +182,8 @@ fn wired_battery_queries_match_the_measured_getters_and_keep_raw_samples() {
             "00020500000002078000ff0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007a00",
         ),
     ] {
-        assert!(query.requires_wired());
+        assert!(query.supports_usb_product(WIRED_PRODUCT_ID));
+        assert!(query.supports_usb_product(RECEIVER_PRODUCT_ID));
         let command = Command::from(query);
         let request = command.encode(&mut encoder).unwrap();
         assert_eq!(request.as_slice(), bytes(outgoing));
@@ -225,7 +231,7 @@ fn wired_power_settings_match_the_two_supported_getters() {
             "0002050000000107810d000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008a00",
         ),
     ] {
-        assert!(query.requires_wired());
+        assert!(is_wired_only(query));
         let command = Command::from(query);
         let request = command.encode(&mut encoder).unwrap();
         assert_eq!(request.as_slice(), bytes(outgoing));
@@ -448,7 +454,7 @@ fn proximity_sensor_getters_match_the_wired_capture_and_check_echoed_selectors()
         for _ in 0..captured_request[1] {
             Command::FirmwareVersion.encode(&mut encoder).unwrap();
         }
-        assert!(query.requires_wired());
+        assert!(is_wired_only(query));
         let command = Command::from(query);
         let request = command.encode(&mut encoder).unwrap();
         assert_eq!(request.as_slice(), captured_request);
@@ -471,4 +477,44 @@ fn proximity_sensor_getters_match_the_wired_capture_and_check_echoed_selectors()
             );
         }
     }
+}
+
+#[test]
+fn receiver_link_read_replays_the_observed_report_and_is_receiver_only() {
+    let fixture: Value =
+        serde_json::from_str(include_str!("fixtures/naga-receiver-link.json")).unwrap();
+    let mut request = bytes(fixture["request"].as_str().unwrap());
+    let mut reply = bytes(fixture["response"].as_str().unwrap());
+    let query = Query::ReceiverLink {};
+    let command = Command::from(query);
+    let frame = command.encode(&mut Protocol25Encoder::default()).unwrap();
+    request[1] = frame[1];
+    reply[2] = frame[1];
+    assert_eq!(frame.as_slice(), request);
+    let v = command
+        .decode(decode_reply(&reply, &frame).unwrap())
+        .unwrap();
+    assert_eq!(v, Response::ReceiverLink { raw: 0 });
+    assert!(query.matches_response(&v));
+    assert!(query.supports_usb_product(RECEIVER_PRODUCT_ID));
+    assert!(!query.supports_usb_product(WIRED_PRODUCT_ID));
+    assert!(!query.supports_usb_product(0x008a));
+    assert_eq!(
+        decode("receiver_link", &[1]),
+        Response::ReceiverLink { raw: 1 }
+    );
+    assert_eq!(
+        decode("receiver_link", &[200]),
+        Response::ReceiverLink { raw: 200 }
+    );
+    assert_eq!(
+        command.decode(Reply {
+            status: CommandStatus::Success,
+            payload: &[0, 0]
+        }),
+        Err(Error::PayloadLength {
+            expected: 1,
+            actual: 2
+        })
+    );
 }
