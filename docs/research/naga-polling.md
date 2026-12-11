@@ -64,3 +64,44 @@ receipt `naga-native-performance/runtime-receipt.json` has SHA-256
 `6faae913dcc4367443c6cb42ab870620a61d5cf3052fdaf6b9eff4841faa260a`.
 The software test also checks that the page clears its readouts when the
 selected USB generation disappears.
+
+## Linux USB lab transaction
+
+The feature-gated Rust polling transaction runs on the wired Naga Pro control
+interface in the dummy USB lab. It uses the above measured GET and pinned
+offline SET, with firmware 2.1, mode/parameter 0/0 and active profile 1. It
+checks the mode and profile on both sides of each rate read. A changed
+baseline refuses the draft before sending a setting command. The only SET
+uses the captured slot selector, and completion requires a separately
+correlated GET returning the requested rate.
+
+An admitted failure retires the locked session. An error after attempting
+SET leaves the rate unconfirmed. The transport polls a Busy acknowledgement
+without resending SET. The same lock and USB parent generation hold across
+the exchange. This admission and context policy is a Razinux guard informed
+by Linux observations. The vendor runner evidence above establishes its
+own rate comparison.
+
+Five Rust tests replay captured firmware, mode, slot and 500 Hz replies
+alongside synthetic responses. The complete GET and the 1000 Hz SET match
+the measured Linux and pinned middleware requests after transaction-number
+normalisation. Eight isolated Linux guests exercised the actual hidraw
+transport as UID 1000. Their independent Raw Gadget transcripts reported:
+
+| Case | Outcome |
+| --- | --- |
+| 500 → 1000 → 500 Hz | Two SET reports, a Busy poll without resend, separate readbacks and a fresh session reading 500 Hz |
+| Stale baseline | Zero SET reports |
+| Acknowledged SET and unchanged rate | Unconfirmed |
+| Mode or active slot changes after SET | Unconfirmed in both cases |
+| USB disconnect after SET | Unconfirmed and session retired |
+| Wrong parent or receiver PID | Zero feature requests in both cases |
+
+The guest used Linux 6.18.67-1-cachyos-lts and the retained wired HID report
+descriptor. Private evidence in `naga-wired-polling-apply-lab-current` includes
+the eight transcripts, request/response verifier, guest inputs and repository
+source digests. The acceptance receipt SHA-256 is
+`aefd31ae840f688cda1123b3653dcea20a96b327f42d2c715669f4511a2b5691`.
+The guest has no physical USB passthrough. Packaged Performance still reads
+the stored rate. A physical Synapse edit, observed report cadence and an
+independently verified physical restore remain open.

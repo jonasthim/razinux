@@ -95,6 +95,12 @@ Native editing and Apply still require the physical Synapse edit and
 restoration experiment and independent Linux readback. [Naga observations](research/naga-read-state.md#performance-editor-in-lab-builds)
 · [Polling observations](research/naga-polling.md)
 
+The wired Naga polling lab can now apply a stored rate and read it back in
+the same profile. Eight isolated Linux USB cases covered edit and restore,
+stale baselines, Busy without resend, mode and slot changes, and disconnect
+after SET. The packaged polling row remains read-only pending physical
+validation. [Polling lab evidence](research/naga-polling.md#linux-usb-lab-transaction)
+
 The wired Naga returned identical payloads and Hypershift mode for both
 layer requests on five top buttons. The `naga-buttons-status` diagnostic
 reports the requested selector and returned fields separately. The wired desktop

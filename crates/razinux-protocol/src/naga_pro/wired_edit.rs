@@ -136,7 +136,7 @@ pub(super) fn query<E>(
     command.decode(reply).map_err(ExchangeError::Command)
 }
 
-fn require_mode<E>(
+pub(super) fn require_mode<E>(
     encoder: &mut Protocol25Encoder,
     exchange: &mut impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
 ) -> Result<(), ExchangeError<E>> {
