@@ -1,6 +1,8 @@
 use super::server::Driver;
-use razinux_platform::hid::{ControlToken, DiagnosticSession, discover_naga_controls};
-use razinux_protocol::naga_pro::{Query, Response};
+use razinux_platform::hid::{
+    ControlToken, DiagnosticSession, discover_naga_controls, discover_viper_mini_controls,
+};
+use razinux_protocol::naga_pro::{Query, Response, VIPER_MINI_PRODUCT_ID};
 use std::path::Path;
 #[derive(Default)]
 pub(super) struct Hardware {
@@ -100,12 +102,16 @@ impl Driver for Hardware {
         if razinux_platform::hid::current_user_id() == 0 {
             return Err("Device workers must run as the ordinary desktop user".into());
         }
-        let candidates = discover_naga_controls()
-            .map_err(|e| format!("Cannot rediscover control interface: {e}"))?;
+        let candidates = if expected.product_id == VIPER_MINI_PRODUCT_ID {
+            discover_viper_mini_controls()
+        } else {
+            discover_naga_controls()
+        }
+        .map_err(|e| format!("Cannot rediscover control interface: {e}"))?;
         let candidate = candidates
             .iter()
             .find(|c| c.token() == *expected)
-            .ok_or("Selected Naga interface generation changed; rediscover before opening")?;
+            .ok_or("Selected interface generation changed; rediscover before opening")?;
         self.session = Some(
             DiagnosticSession::open(candidate, runtime)
                 .map_err(|e| format!("Cannot open selected control interface: {e:?}"))?,

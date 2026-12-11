@@ -41,7 +41,7 @@ pub(crate) fn show(
             && connections.as_ref().is_ok_and(|groups| {
                 groups
                     .iter()
-                    .any(|group| group.handle == handle && group.supports_naga_dpi_read())
+                    .any(|group| group.handle == handle && group.supports_mouse_dpi_read())
             })
     });
     let counts = counts(view, connections.as_ref().map(Vec::len).ok());
@@ -360,7 +360,7 @@ fn usb_device(
                     "Recognised only"
                 };
                 w::badge(ui, support, w::BadgeKind::Muted);
-                if !connection.supports_naga_dpi_read() {
+                if !connection.supports_mouse_dpi_read() {
                     return None;
                 }
                 let (rect, _) = ui.allocate_exact_size(
@@ -394,11 +394,7 @@ fn usb_device(
         {
             match result {
                 Ok(reading) => {
-                    if connection.supports_naga_polling_read() {
-                        let rate = reading.profile_one_polling_rate.map_or_else(
-                            || "Unavailable".to_owned(),
-                            |rate| format!("{} Hz · Profile 1", rate.hertz()),
-                        );
+                    if let Some(rate) = polling_readout(connection, reading) {
                         w::key_value(ui, "Polling rate", &rate);
                     }
                     sensitivity_stages(ui, reading);
@@ -466,6 +462,21 @@ pub(crate) fn dpi_button(
         can_read && !dpi.pending(),
     )
     .clicked()
+}
+
+pub(crate) fn polling_readout(
+    connection: &UsbConnection,
+    reading: &razinux_core::ipc::DpiObservation,
+) -> Option<String> {
+    if let Some(rate) = reading.device_polling_rate {
+        return Some(format!("{} Hz", rate.hertz()));
+    }
+    connection.supports_naga_polling_read().then(|| {
+        reading.profile_one_polling_rate.map_or_else(
+            || "Unavailable".to_owned(),
+            |rate| format!("{} Hz · Profile 1", rate.hertz()),
+        )
+    })
 }
 
 pub(crate) fn sensitivity_stages(ui: &mut Ui, reading: &razinux_core::ipc::DpiObservation) {

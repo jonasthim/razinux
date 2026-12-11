@@ -50,8 +50,9 @@ Gear groups interfaces by USB connection. Linux reported three
 interfaces for the Viper Mini, five for the Naga Pro receiver and four for the
 cabled Naga Pro. On a simulated wired Naga, lab builds can apply active-stage
 DPI and stored polling changes, and apply or restore one lighting zone's
-brightness. The physical-device pages offer readback. The Viper Mini remains
-inventory-only.
+brightness. Current development source also reads sensitivity and device-wide
+polling on the wired Viper Mini, firmware 1.3. Open **Gear → Configure →
+Performance → Read sensitivity stages** or run `razinux viper-mini-status`.
 [DPI lab](docs/research/naga-read-state.md#performance-editor-in-lab-builds) · [Polling lab](docs/research/naga-polling.md) · [Brightness lab](docs/research/naga-lighting.md#desktop-brightness-editor-in-the-lab) · [Viper Mini reference evidence](docs/research/viper-mini-dpi.md)
 
 On KDE Wayland, an open Razinux window can show the profile selected by the focused

@@ -5,7 +5,8 @@ use std::collections::{HashMap, HashSet};
 pub const MAX_ENDPOINTS: usize = 1024;
 pub const MAX_PATH_BYTES: usize = 4096;
 pub use razinux_protocol::naga_pro::{
-    RECEIVER_PRODUCT_ID as NAGA_PRO_RECEIVER_PID, WIRED_PRODUCT_ID as NAGA_PRO_WIRED_PID,
+    RECEIVER_PRODUCT_ID as NAGA_PRO_RECEIVER_PID, VIPER_MINI_PRODUCT_ID as VIPER_MINI_PID,
+    WIRED_PRODUCT_ID as NAGA_PRO_WIRED_PID,
 };
 /// Ephemeral observed-connection handle, unrelated to saved software profiles.
 pub use uuid::Uuid as UsbConnectionId;
@@ -48,11 +49,22 @@ impl UsbConnection {
     /// Metadata eligibility for requesting a read. The worker must still bind
     /// the current interface and validate the firmware and operating mode.
     pub fn supports_naga_dpi_read(&self) -> bool {
+        matches!(
+            self.parent.product_id,
+            NAGA_PRO_WIRED_PID | NAGA_PRO_RECEIVER_PID
+        ) && self.has_control_interface()
+    }
+
+    pub fn supports_viper_mini_read(&self) -> bool {
+        self.parent.product_id == VIPER_MINI_PID && self.has_control_interface()
+    }
+
+    pub fn supports_mouse_dpi_read(&self) -> bool {
+        self.supports_naga_dpi_read() || self.supports_viper_mini_read()
+    }
+
+    fn has_control_interface(&self) -> bool {
         self.parent.vendor_id == 0x1532
-            && matches!(
-                self.parent.product_id,
-                NAGA_PRO_WIRED_PID | NAGA_PRO_RECEIVER_PID
-            )
             && self.endpoints.iter().filter(|e| e.interface == 0).count() == 1
     }
 

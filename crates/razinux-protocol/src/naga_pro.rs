@@ -24,6 +24,8 @@ pub mod wired_power_edit;
 pub use read_state::{ProfileListObservation, ReportedSerial, battery_percent};
 pub const WIRED_PRODUCT_ID: u16 = 0x008f;
 pub const RECEIVER_PRODUCT_ID: u16 = 0x0090;
+/// Independently observed USB Protocol 2.5 getter endpoint.
+pub const VIPER_MINI_PRODUCT_ID: u16 = 0x008a;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -156,6 +158,16 @@ pub enum Query {
 impl Query {
     pub fn supports_usb_product(self, product_id: u16) -> bool {
         match self {
+            // Viper Mini admits only the four getters independently observed on firmware 1.3.
+            Self::FirmwareVersion {}
+            | Self::DeviceMode {}
+            | Self::Polling {}
+            | Self::NormalStages {} => {
+                matches!(
+                    product_id,
+                    WIRED_PRODUCT_ID | RECEIVER_PRODUCT_ID | VIPER_MINI_PRODUCT_ID
+                )
+            }
             Self::ReceiverLink {} => product_id == RECEIVER_PRODUCT_ID,
             Self::SlotOneTopButtonAssignment { .. }
             | Self::LightingRegions {}

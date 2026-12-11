@@ -144,6 +144,36 @@ fn responses() -> Vec<(Query, Response)> {
     ]
 }
 
+#[test]
+fn viper_mini_discards_the_sample_when_mode_changes_after_the_bank_read() {
+    let mut replies = responses();
+    replies[0].1 = Response::Firmware { major: 1, minor: 3 };
+    replies.insert(
+        2,
+        (
+            Query::Polling {},
+            Response::Polling {
+                rate: PollingRate::Hz500,
+            },
+        ),
+    );
+    replies[4].1 = Response::DeviceMode {
+        mode: 3,
+        parameter: 0,
+    };
+    let mut replies = replies.into_iter();
+    let result = observe_viper_mini(|query| {
+        let (expected, reply) = replies.next().expect("unexpected extra getter");
+        assert_eq!(query, expected);
+        Ok(reply)
+    });
+    assert!(replies.next().is_none());
+    assert_eq!(
+        result.unwrap_err(),
+        "Device mode changed during the Viper Mini observation"
+    );
+}
+
 fn run_expected(
     product_id: u16,
     expected: Vec<(Query, Response)>,

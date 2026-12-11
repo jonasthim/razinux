@@ -1,7 +1,9 @@
-use razinux_platform::hid::{ControlDevice, Query, discover_naga_controls};
+use razinux_platform::hid::{
+    ControlDevice, Query, discover_naga_controls, discover_viper_mini_controls,
+};
 use razinux_protocol::naga_pro::{
-    RECEIVER_PRODUCT_ID, Response, TopButton, WIRED_PRODUCT_ID, battery_percent, effects,
-    lighting::brightness_percent,
+    RECEIVER_PRODUCT_ID, Response, TopButton, VIPER_MINI_PRODUCT_ID, WIRED_PRODUCT_ID,
+    battery_percent, effects, lighting::brightness_percent,
 };
 use std::{
     env,
@@ -12,8 +14,12 @@ use std::{
     process::ExitCode,
 };
 
-fn discover() -> Result<Vec<ControlDevice>, ExitCode> {
-    discover_naga_controls().map_err(|error| {
+fn discover(readout: DeviceReadout) -> Result<Vec<ControlDevice>, ExitCode> {
+    let devices = match readout {
+        DeviceReadout::ViperMini => discover_viper_mini_controls(),
+        _ => discover_naga_controls(),
+    };
+    devices.map_err(|error| {
         eprintln!("Cannot enumerate HID control interfaces: {error}");
         ExitCode::FAILURE
     })
@@ -131,7 +137,7 @@ pub fn input_sources(json: bool) -> ExitCode {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(crate) enum NagaReadout {
+pub(crate) enum DeviceReadout {
     Status,
     Wheel,
     TopButtons,
@@ -142,25 +148,27 @@ pub(crate) enum NagaReadout {
     Power,
     Sensor,
     Receiver,
+    ViperMini,
 }
 
-impl NagaReadout {
+impl DeviceReadout {
     fn target(self) -> (Option<u16>, &'static str) {
         match self {
             Self::Status | Self::Battery => (None, "Naga Pro"),
             Self::Receiver => (Some(RECEIVER_PRODUCT_ID), "Naga Pro receiver (1532:0090)"),
+            Self::ViperMini => (Some(VIPER_MINI_PRODUCT_ID), "Viper Mini (1532:008a)"),
             _ => (Some(WIRED_PRODUCT_ID), "wired Naga Pro (1532:008f)"),
         }
     }
 }
 
-pub fn status(path: Option<&OsStr>, readout: NagaReadout) -> ExitCode {
-    let devices = match discover() {
+pub fn status(path: Option<&OsStr>, readout: DeviceReadout) -> ExitCode {
+    let devices = match discover(readout) {
         Ok(devices) => devices,
         Err(code) => return code,
     };
     let (mut product, target_name) = readout.target();
-    if readout == NagaReadout::Battery
+    if readout == DeviceReadout::Battery
         && path.is_none()
         && devices
             .iter()
@@ -180,7 +188,9 @@ pub fn status(path: Option<&OsStr>, readout: NagaReadout) -> ExitCode {
             return ExitCode::FAILURE;
         }
         _ => {
-            eprintln!("Multiple Naga Pro control interfaces found; select one with --device PATH.");
+            eprintln!(
+                "Multiple {target_name} control interfaces found; select one with --device PATH."
+            );
             return ExitCode::from(2);
         }
     };
@@ -203,16 +213,17 @@ pub fn status(path: Option<&OsStr>, readout: NagaReadout) -> ExitCode {
     let mut output = io::stdout().lock();
     let mut query = |query| session.query(query);
     let result = match readout {
-        NagaReadout::Status => report_status(&mut output, query),
-        NagaReadout::Wheel => report_assignments(&mut output, &[TopButton::WheelClick], query),
-        NagaReadout::TopButtons => report_assignments(&mut output, &TopButton::ALL, query),
-        NagaReadout::Lighting => report_lighting(&mut output, query),
-        NagaReadout::Effects => report_effects(&mut output, query),
-        NagaReadout::Onboard => report_onboard(&mut output, query),
-        NagaReadout::Battery => report_battery(&mut output, candidate.product_id(), query),
-        NagaReadout::Power => report_power(&mut output, query),
-        NagaReadout::Sensor => report_sensor(&mut output, query),
-        NagaReadout::Receiver => query(Query::ReceiverLink {}).and_then(|value| {
+        DeviceReadout::Status => report_status(&mut output, query),
+        DeviceReadout::Wheel => report_assignments(&mut output, &[TopButton::WheelClick], query),
+        DeviceReadout::TopButtons => report_assignments(&mut output, &TopButton::ALL, query),
+        DeviceReadout::Lighting => report_lighting(&mut output, query),
+        DeviceReadout::Effects => report_effects(&mut output, query),
+        DeviceReadout::Onboard => report_onboard(&mut output, query),
+        DeviceReadout::Battery => report_battery(&mut output, candidate.product_id(), query),
+        DeviceReadout::Power => report_power(&mut output, query),
+        DeviceReadout::ViperMini => report_viper_mini(&mut output, query),
+        DeviceReadout::Sensor => report_sensor(&mut output, query),
+        DeviceReadout::Receiver => query(Query::ReceiverLink {}).and_then(|value| {
             write_status_response(&mut output, &value)
                 .map_err(|error| format!("Cannot print receiver link observation: {error}"))
         }),
@@ -417,6 +428,27 @@ fn report_onboard(
             .map_err(|error| format!("Cannot print onboard profile observation: {error}"))?;
     }
     Ok(())
+}
+
+fn report_viper_mini(
+    writer: &mut impl Write,
+    query: impl FnMut(Query) -> Result<Response, String>,
+) -> Result<(), String> {
+    let reading = crate::device_worker::observe_viper_mini(query)?;
+    let [major, minor] = reading.firmware;
+    let [mode, parameter] = reading.mode;
+    for value in [
+        Response::Firmware { major, minor },
+        Response::DeviceMode { mode, parameter },
+    ] {
+        write_status_response(writer, &value).map_err(|error| error.to_string())?;
+    }
+    if let Some(rate) = reading.device_polling_rate {
+        write_status_response(writer, &Response::Polling { rate })
+            .map_err(|error| error.to_string())?;
+    }
+    write_status_response(writer, &Response::NormalStages { bank: reading.bank })
+        .map_err(|error| error.to_string())
 }
 
 fn report_battery(

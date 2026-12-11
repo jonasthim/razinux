@@ -627,7 +627,7 @@ impl DesktopApp {
                                     group.supports_naga_onboard_read()
                                         || group.supports_naga_battery_read()
                                 }
-                                _ => group.supports_naga_dpi_read(),
+                                _ => group.supports_mouse_dpi_read(),
                             }
                     })
                 })
