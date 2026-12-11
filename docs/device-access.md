@@ -121,7 +121,7 @@ also recovered after the fixture stopped the resident. In each case the saved
 workspace generation and document hash agreed. The test used private storage
 and masked hardware access.
 
-- Settings and alpha.27 transition receipt SHA-256 `6dcd0caf934c0627818c19de7c249a59c7af8a253c17586f2ee6fc8bbe972f20`
+- Settings and alpha.27 transition receipt SHA-256 `5395befe9f9c243d963ddcf44a57107333a4668fd371e78ece4bd7d4853ef006`
 
 ### Recover an outdated resident
 
