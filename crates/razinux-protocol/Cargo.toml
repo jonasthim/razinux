@@ -8,6 +8,7 @@ description = "Independently reconstructed Razer device protocol contracts"
 
 [features]
 naga-lighting-write-lab = []
+naga-polling-write-lab = []
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }

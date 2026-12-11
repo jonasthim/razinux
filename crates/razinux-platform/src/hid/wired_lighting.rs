@@ -4,13 +4,12 @@ use super::{
     UsbParentObservation, pinned_exchange, validate_parent,
 };
 use razinux_protocol::naga_pro::{
-    WIRED_PRODUCT_ID,
     lighting::Observation,
     wired_edit::{ApplyError, ExchangeError},
     wired_lighting_edit::WiredBrightnessEdit,
     wired_lighting_preview::{PreviewAttempt, PreviewError, PreviewTransport, preview_static},
 };
-use std::{path::Path, time::Duration};
+use std::time::Duration;
 
 impl DiagnosticSession {
     /// Apply one candidate brightness change while holding the existing device
@@ -21,7 +20,7 @@ impl DiagnosticSession {
         edit: &WiredBrightnessEdit,
     ) -> Result<Observation, ApplyError<DiagnosticError>> {
         let before_write = |error| ApplyError::BeforeWrite(ExchangeError::Transport(error));
-        self.admit_lighting_lab(expected_parent)
+        self.admit_wired_lab(expected_parent)
             .map_err(before_write)?;
 
         let result = edit.apply_with_transport(&mut self.encoder, |request| {
@@ -42,7 +41,7 @@ impl DiagnosticSession {
         colour: [u8; 3],
         duration: Duration,
     ) -> Result<PreviewAttempt<DiagnosticError>, PreviewError<DiagnosticError>> {
-        self.admit_lighting_lab(expected_parent)
+        self.admit_wired_lab(expected_parent)
             .map_err(|error| PreviewError::Exchange(ExchangeError::Transport(error)))?;
         let mut transport = LabPreview {
             control: &self.control,
@@ -55,29 +54,6 @@ impl DiagnosticSession {
             attempt.stream.is_ok() && attempt.reset.is_ok() && attempt.restored.is_ok()
         });
         result
-    }
-
-    fn admit_lighting_lab(
-        &self,
-        expected_parent: &UsbParentObservation,
-    ) -> Result<(), DiagnosticError> {
-        if !self.usable {
-            return Err(DiagnosticError::Unusable);
-        }
-        if self.control.product_id() != WIRED_PRODUCT_ID {
-            return Err(DiagnosticError::UnsupportedTransport);
-        }
-        let current = self.control.usb_parent()?;
-        if &current != expected_parent {
-            return Err(DiagnosticError::IdentityChanged);
-        }
-        if !current
-            .sysfs_path
-            .starts_with(Path::new("/sys/devices/platform/dummy_hcd.0"))
-        {
-            return Err(DiagnosticError::UnsupportedTransport);
-        }
-        Ok(())
     }
 }
 

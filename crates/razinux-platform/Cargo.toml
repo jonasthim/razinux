@@ -9,6 +9,7 @@ description = "Native operating-system integration for Razinux"
 [features]
 naga-dpi-write-lab = []
 naga-lighting-write-lab = ["razinux-protocol/naga-lighting-write-lab"]
+naga-polling-write-lab = ["razinux-protocol/naga-polling-write-lab"]
 
 [dependencies]
 evdev = { version = "=0.13.2", default-features = false }

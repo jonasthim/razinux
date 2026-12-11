@@ -52,6 +52,8 @@ mod metadata;
 mod wired_dpi;
 #[cfg(feature = "naga-lighting-write-lab")]
 mod wired_lighting;
+#[cfg(feature = "naga-polling-write-lab")]
+mod wired_polling;
 pub use metadata::discover_razer_hid_from_sysfs;
 /// Metadata-only kernel scan. Unlike control discovery, no hidapi enumeration is used.
 pub fn discover_razer_hid() -> io::Result<Vec<HidEntry>> {
@@ -312,6 +314,33 @@ impl DiagnosticSession {
         }
         result
     }
+
+    #[cfg(any(
+        feature = "naga-lighting-write-lab",
+        feature = "naga-polling-write-lab"
+    ))]
+    fn admit_wired_lab(
+        &self,
+        expected_parent: &UsbParentObservation,
+    ) -> Result<(), DiagnosticError> {
+        if !self.usable {
+            return Err(DiagnosticError::Unusable);
+        }
+        if self.control.product_id() != WIRED_PRODUCT_ID {
+            return Err(DiagnosticError::UnsupportedTransport);
+        }
+        let current = self.control.usb_parent()?;
+        if &current != expected_parent {
+            return Err(DiagnosticError::IdentityChanged);
+        }
+        if !current
+            .sysfs_path
+            .starts_with(Path::new("/sys/devices/platform/dummy_hcd.0"))
+        {
+            return Err(DiagnosticError::UnsupportedTransport);
+        }
+        Ok(())
+    }
 }
 
 fn pinned_exchange(
@@ -326,7 +355,11 @@ fn pinned_exchange(
     Ok(response)
 }
 
-#[cfg(any(feature = "naga-dpi-write-lab", feature = "naga-lighting-write-lab"))]
+#[cfg(any(
+    feature = "naga-dpi-write-lab",
+    feature = "naga-lighting-write-lab",
+    feature = "naga-polling-write-lab"
+))]
 fn validate_parent(
     control: &ControlDevice,
     expected: &UsbParentObservation,
