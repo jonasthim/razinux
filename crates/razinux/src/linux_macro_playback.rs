@@ -21,6 +21,13 @@ pub struct LinuxMacroPlan {
 
 impl LinuxMacroPlan {
     pub fn prepare(program: Macro) -> io::Result<Self> {
+        Self::prepare_with(program, |_| Ok(()))
+    }
+
+    pub(crate) fn prepare_with(
+        program: Macro,
+        mut validate: impl FnMut(&[OutputEvent]) -> io::Result<()>,
+    ) -> io::Result<Self> {
         program
             .validate()
             .map_err(|error| invalid(error.to_string()))?;
@@ -55,12 +62,22 @@ impl LinuxMacroPlan {
                             "Linux playback supports at most {MAX_REPORT_SAMPLES} samples in one report"
                         )));
                     }
-                    for sample in &frame.samples {
-                        register(linux_sample(&sample.event)?)?;
+                    let events = frame
+                        .samples
+                        .iter()
+                        .map(|sample| linux_sample(&sample.event))
+                        .collect::<Result<Vec<_>, _>>()?;
+                    validate(&events)?;
+                    for event in events {
+                        register(event)?;
                     }
                 }
                 StepAction::DelayUs(_) => {}
-                action => register(linux_edge(action)?)?,
+                action => {
+                    let event = linux_edge(action)?;
+                    validate(&[event])?;
+                    register(event)?;
+                }
             }
         }
 
@@ -82,6 +99,10 @@ impl LinuxMacroPlan {
             player: self.player,
             output: Some(output),
         })
+    }
+
+    pub(crate) fn into_player(self) -> Player {
+        self.player
     }
 }
 
@@ -126,7 +147,7 @@ impl LinuxMacroPlayback {
     }
 }
 
-struct MacroSink<F>(F);
+pub(crate) struct MacroSink<F>(pub(crate) F);
 
 impl<F: FnMut(&[OutputEvent]) -> io::Result<()>> MacroOutput for MacroSink<F> {
     fn emit(&mut self, action: &StepAction) -> Result<(), String> {

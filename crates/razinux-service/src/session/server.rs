@@ -50,6 +50,7 @@ pub struct Server {
     _inventory_monitor: Option<crate::inventory::Monitor>,
     inventory: super::inventory::Access,
     recording: super::recording::Access,
+    playback: super::playback::Access,
     dpi: super::dpi::Access,
     endpoint: Endpoint,
     stop: Shutdown,
@@ -69,6 +70,7 @@ impl Server {
             dpi: super::dpi::Access::default(),
             inventory: super::inventory::Access::new(crate::inventory::Reader::disabled()),
             recording: super::recording::Access::default(),
+            playback: super::playback::Access::default(),
             endpoint,
             stop: Shutdown {
                 stopped: Arc::new(AtomicBool::new(false)),
@@ -257,6 +259,21 @@ impl Server {
         self.recording = super::recording::Access::new(provider);
         self
     }
+    /// The provider owns its output and must stop and release it within a bounded time.
+    pub fn with_macro_playback(
+        mut self,
+        provider: impl Fn(
+            ProfileId,
+            razinux_core::workspace::Macro,
+            &super::PlaybackCancel,
+        ) -> Result<super::PlaybackOutcome, String>
+        + Send
+        + Sync
+        + 'static,
+    ) -> Self {
+        self.playback = super::playback::Access::new(provider);
+        self
+    }
     pub fn shutdown_handle(&self) -> Shutdown {
         self.stop.clone()
     }
@@ -310,6 +327,7 @@ impl Server {
                 let workspace = self.workspace.clone();
                 let inventory = self.inventory.clone();
                 let recording = self.recording.clone();
+                let playback = self.playback.clone();
                 let dpi = self.dpi.clone();
                 workers.push(
                     thread::Builder::new()
@@ -318,7 +336,7 @@ impl Server {
                             let _lease = lease;
                             serve(
                                 stream, stop, instance, started, workspace, inventory, recording,
-                                dpi,
+                                playback, dpi,
                             );
                         })?,
                 );
@@ -353,6 +371,7 @@ fn serve(
     workspace: Option<Arc<super::workspace::Store>>,
     inventory: super::inventory::Access,
     recording: super::recording::Access,
+    playback_access: super::playback::Access,
     dpi_access: super::dpi::Access,
 ) {
     let mut dpi = super::dpi::Session::default();
@@ -360,6 +379,8 @@ fn serve(
     let mut inventory_reads = super::inventory::Session::new(inventory.clone());
     let workspace_ready = workspace.is_some();
     let workspace_directory = workspace.as_ref().and_then(|w| w.identity());
+    let mut playback =
+        super::playback::Session::new(playback_access, workspace.clone(), stop.stopped.clone());
     let mut transfers = super::workspace::Session::new(workspace);
     while !stop.stopped.load(Ordering::Acquire) {
         let until = recording.frame_deadline(Instant::now() + FRAME_TIMEOUT);
@@ -398,8 +419,30 @@ fn serve(
             // SQLite, inventory and other unrelated work cannot occupy the
             // socket owner while it must retire a live input by its deadline.
             recording.reject_unrelated()
+        } else if playback.live()
+            && !matches!(
+                &request.body,
+                RequestBody::Ping
+                    | RequestBody::Status
+                    | RequestBody::Shutdown
+                    | RequestBody::MacroPlaybackStart { .. }
+                    | RequestBody::MacroPlaybackPoll { .. }
+                    | RequestBody::MacroPlaybackStop { .. }
+            )
+        {
+            super::workspace::error(
+                ErrorCode::Busy,
+                "Stop macro playback before starting another operation on this connection",
+            )
         } else {
             match request.body {
+                RequestBody::MacroPlaybackStart {
+                    macro_id,
+                    generation,
+                    consent,
+                } => playback.start(macro_id, generation, consent),
+                RequestBody::MacroPlaybackPoll { job } => playback.status(job, false),
+                RequestBody::MacroPlaybackStop { job } => playback.status(job, true),
                 RequestBody::DpiReadStart { connection } => {
                     dpi.start(connection, &inventory.reader, dpi_access.reader.as_ref())
                 }
@@ -689,6 +732,7 @@ mod tests {
                 None,
                 super::super::inventory::Access::new(crate::inventory::Reader::disabled()),
                 access,
+                super::super::playback::Access::default(),
                 super::super::dpi::Access::default(),
             );
         });
@@ -853,6 +897,7 @@ mod tests {
                 Some(store),
                 super::super::inventory::Access::new(crate::inventory::Reader::disabled()),
                 super::super::recording::Access::default(),
+                super::super::playback::Access::default(),
                 super::super::dpi::Access::default(),
             )
         });

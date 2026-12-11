@@ -1,9 +1,9 @@
 # Linux virtual-input output bounds
 
-Native system playback remains unfinished. The current Rust output adapter's
-256-event API bound does not establish one delivered kernel report. A separate
-C-only experiment measured an experimental six-axis descriptor; it did not run
-the Rust adapter, resident player or GUI Test.
+The Rust output adapter accepts up to 256 samples per API call. The native
+macro runner uses a smaller report bound based on Linux evdev measurements.
+The initial C-only experiment measured an experimental six-axis descriptor
+independently of the Rust scheduler and resident.
 
 ## Measured kernel behavior
 
@@ -142,7 +142,169 @@ events and skipped the later authored frames. All four virtual devices were
 removed and the QEMU processes reaped. The private receipt SHA-256 is
 `70ba571c00e598853c52102c625828aa4e210c95669e31cf4359af6ed8af7209`.
 
-This establishes the observed Linux evdev path. Desktop application delivery,
-resident admission and triggers, wider native frames and Synapse playback
-timing still require their own acceptance. The reference playback observations
-remain in [Macro producer and activation observations](native-macro-playback-runtime.md).
+## One-shot resident playback
+
+The development CLI runs an exact-name saved macro through the ordinary-user
+resident. The command requires explicit consent. Each invocation plays the
+macro once and leaves its saved run mode as entered. Playback is owned by the
+requesting connection and saved workspace generation.
+
+```sh
+razinux play-macro --name 'Linux macro' --consent
+```
+
+The service permits one run at a time. An isolated worker validates and owns
+the prepared Linux input, clocks playback monotonically and releases its
+held inputs. The resident requests cancellation on an explicit stop, a
+workspace commit, loss of the owner connection or service shutdown. Status
+reports completion only after a worker acknowledgement. The service tests
+exercise consent, stale generation, exclusivity, peer ownership, explicit
+stop, a workspace commit and socket disconnect without opening uinput.
+
+The production CLI, resident and guarded worker ran as UID 1000 in the owned
+Linux 6.18.67-1-cachyos-lts guest. An independent C observer attached to the
+virtual evdev device and recorded exact event order, values and report
+boundaries with all six relative axes. The authoring fixture allowed 350 ms
+before the first frame for the observer to attach. In the complete CLI run it
+left 150 ms after the final frame. The explicit Stop and disconnect cases
+released the two held inputs and skipped the later authored frames. All three
+virtual devices disappeared and each resident and guest exited cleanly.
+
+| Path | Observed evdev rows, including synchronisation |
+| --- | ---: |
+| CLI one-shot completion | 18 |
+| Explicit Stop RPC | 14 |
+| Owner socket disconnect | 14 |
+
+Private guest receipt SHA-256
+`3c8ce9811fb8060805889d741dcd01ae1a4a703b8943494a977e260fb8098d67`.
+The measurement covers a reader that was already listening when the first
+frame ran. A separate 4 ms macro delivered all 18 rows to an attached reader
+in three trials. In three otherwise equivalent trials, a reader that tried
+to reopen the node 50 ms after first discovering it found the device already
+gone. The CLI exited successfully in those trials. An independent reader's
+startup delay can determine whether it sees a short run.
+
+## Xorg admission and application observation
+
+An isolated playback worker on Xorg now waits for an enabled, attached XI2
+slave whose name **and** Device Node property match the worker's own Linux
+virtual output. The check is read-only and the worker starts the playback
+clock after acceptance. An unavailable or unresponsive Xorg server ends the
+run before the scheduler starts. This uses the workspace's locked x11rb
+version with the XInput extension enabled.
+
+The Rust scheduler and virtual input adapter ran under UID 1000 in the owned
+Linux 6.18.67-1-cachyos-lts guest with Ubuntu's Xorg package
+2:21.1.12-1ubuntu1.9 and libinput 1.25.0-1ubuntu3.7. The worker's Rust XI2
+check admitted the exact node and rejected a different instance name. A
+separate C observer then confirmed the focused window and pointer location
+before the Rust program started. Two variants performed the same four input
+reports. One advertised only the program's used controls. The other
+advertised the previously measured keyboard and pointer ranges through
+dormant steps that did not execute.
+
+| Variant | udev classification | Raw Linux rows | XI2 events in the focused window |
+| --- | --- | ---: | ---: |
+| Program controls | Mouse | 14 | 11 |
+| Expanded ranges | Keyboard and mouse | 14 | 11 |
+
+Both supplied A press/release, left click, pointer motion and the authored
+scroll directions. Xorg delivered its own window events, including wheel
+button events, from the exact attached source. Counts describe different
+layers of the same input. The mixed source without the udev keyboard flag
+still delivered both key edges in this setup. Both sources were removed and
+both guests exited normally. Private receipt SHA-256
+`91e39745b379846beaef9a7a69cd088c50fb6fde56734fe3efcf45a0249f3364`.
+
+A follow-up booted the same Xorg stack with a focused XI2 observer before
+launching the production CLI and resident. The CLI completed successfully
+in three independent guests. The observer attributed events to the Xorg
+slave IDs logged for the exact Razinux virtual source.
+
+| Macro | Authored length | XI2 events in the focused window |
+| --- | ---: | --- |
+| Keyboard | 2 ms | A press and release |
+| Mouse | 2 ms | Pointer motion and left button press and release |
+| Mixed | 4 ms | A press and release, pointer motion, left button press and release, and wheel events in both authored directions |
+
+The production tests used no authored leading or trailing delay. The
+window observer's normal shutdown drained its event queue. The resident and
+each isolated guest exited normally. Private receipt SHA-256
+`0bbe7809441c1b91ea49e2a0788186297c6df2ec41852390cb7c2cb0fb5968de`.
+
+The tested Xorg seat admitted the program's minimal descriptor and
+delivered these short runs. The vendor reference is tracked in
+[Macro producer and activation observations](native-macro-playback-runtime.md).
+
+
+## Wayland portal observation
+
+A separate Rust probe ran on a private KWin 6.8.4 Wayland session. Its zbus
+5.19.0 client created a RemoteDesktop portal session, requested keyboard
+and pointer control, and waited for the portal's consent response. It passed
+the resulting Unix socket to reis 0.7.1 and waited for the keyboard and
+pointer devices to resume before sending input. The test activated the
+standard consent button in its own desktop and D-Bus namespaces. It did
+not request screen sharing or retain a grant.
+[RemoteDesktop portal](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.RemoteDesktop.html) ·
+[Emulated Input sender](https://libinput.pages.freedesktop.org/libei/api/group__libei-sender.html)
+
+| Test | Observed result |
+| --- | --- |
+| Allow | The focused Qt window received a key press and release, relative motion, a left-button press and release, and horizontal and vertical scrolling. The portal session closed normally. |
+| Deny | The portal returned response 1 and closed the session. The probe received no EIS socket and the window received no test input. |
+| Drop the EIS connection while a key and the left button are held | The same observer saw a key release and no left-button release. The portal session closed. The compositor's internal button state was not measured. |
+
+The allowed probe sent discrete scroll values of -120 horizontally and
+120 vertically. Qt reported angle deltas of 120 and -120, respectively,
+then a zero-delta scroll event. This establishes the tested EIS-to-Qt path.
+Evdev wheel-pair conversion and longer schedules still require their own
+Linux measurements. Cancellation needs explicit input release before
+retiring the connection, and recovery after an unexpected disconnect needs
+independent verification.
+
+These measurements used a standalone Rust probe in an isolated desktop. The
+private three-run receipt has SHA-256
+`c12879475134af5f5fbfd0fab542db49f0e13791c52e6ed417fec71773278152`.
+
+## Resident Wayland macro playback
+
+The CLI now runs the same saved-macro scheduler over Xorg virtual input or
+a Wayland RemoteDesktop session. The Wayland playback worker requests only
+the keyboard and pointer access used by the macro, keeps the grant for one
+run, and waits for resumed EIS devices. It closes the outstanding request
+when the client stops during consent. During playback, an explicit Stop
+releases owned keys and buttons before ending emulation and closing the
+session. The worker uses the existing zbus and async-io workspace dependencies
+for the consent flow, rustix for monotonic event time, and reis 0.7.1 for EIS.
+[Portal requests](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.Request.html) ·
+[EIS device frames](https://libinput.pages.freedesktop.org/libei/interfaces/ei_device/index.html)
+
+The adapter preserves the order of button edges relative to one contiguous
+group of pointer motion or scroll samples. It converts the legacy wheel
+step to v120 where a report supplies no high-resolution axis and uses the
+high-resolution value where both are present. Reports with repeated edges
+for one key or separated motion or scroll groups are rejected before the
+permission request. [EIS scroll interface](https://libinput.pages.freedesktop.org/libei/interfaces/ei_scroll/index.html)
+
+The production CLI, resident and guarded worker ran on KWin 6.8.4 with
+RemoteDesktop portal version 2. The test isolated the desktop, D-Bus,
+network and device namespaces. Its Qt event observer was a different
+process from the playback worker.
+
+| Test | Result |
+| --- | --- |
+| Allow | The focused window received A press and release, pointer movement before a left click, and one 120-unit scroll event on each requested axis. |
+| Deny | The CLI reported cancellation. The observer received no playback events. |
+| Stop while consent was open | The owning client received cancellation. The observer received no playback events. |
+| Stop with A and the left button held | The observer received the matching releases before the macro's scheduled release time. |
+
+Each run ended with no matching portal request or session object and a clean
+resident exit. The later build passed the independent keyboard, mouse and
+mixed Xorg guest regressions. Wayland receipt SHA-256
+`292453120609f56e3cc76cce153037cfc7643e4a925d5df2704607e9f1c2c6c6`.
+Xorg receipt SHA-256
+`0dbc46f3844ba1967928c393ae321d06abd9754fca1d1ca9aa1243e244356862`.
+Other compositors, GUI Test, held or repeating triggers, abrupt process loss
+and equivalent Synapse scheduling remain open.

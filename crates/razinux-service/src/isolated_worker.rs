@@ -398,19 +398,22 @@ mod tests {
         use std::{
             fs::OpenOptions,
             io::Read,
-            os::unix::fs::{FileTypeExt, OpenOptionsExt},
+            os::{
+                fd::AsRawFd,
+                unix::fs::{FileTypeExt, OpenOptionsExt},
+            },
         };
         let pool = WorkerPool::new(1).unwrap();
         let mut worker = pool
             .spawn("absolute-expired", python("import time;time.sleep(30)"))
             .unwrap();
-        let pid = worker.owned.as_ref().unwrap().child.id();
+        let pipe = worker.stdin.as_ref().unwrap().as_raw_fd();
         // Observe our own anonymous pipe, not any input/USB node. Keeping a
         // reader does not prevent EOF once retirement closes the last writer.
         let mut observer = OpenOptions::new()
             .read(true)
             .custom_flags(nix::libc::O_NONBLOCK | nix::libc::O_CLOEXEC)
-            .open(format!("/proc/{pid}/fd/0"))
+            .open(format!("/proc/self/fd/{pipe}"))
             .unwrap();
         assert!(observer.metadata().unwrap().file_type().is_fifo());
         let expired = Instant::now() - Duration::from_millis(1);
