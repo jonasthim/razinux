@@ -93,7 +93,7 @@ impl DesktopApp {
         }
     }
     pub fn file_write_busy(&self) -> bool {
-        self.profile_file_busy() || self.capture_writer.is_some()
+        self.profile_file_busy() || self.capture_writer.is_some() || self.login_startup.pending()
     }
     pub fn begin_capture(&mut self, device: DeviceId, now_ms: u64) -> Result<(), String> {
         if self.workspace_busy() || self.file_write_busy() {

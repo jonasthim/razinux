@@ -11,6 +11,7 @@ use std::{
     time::{Duration, Instant},
 };
 mod launcher;
+pub(crate) use launcher::in_appimage;
 use launcher::launch;
 pub(crate) const HELPER_STARTUP_WAIT: Duration = Duration::from_secs(5);
 

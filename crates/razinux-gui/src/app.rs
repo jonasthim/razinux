@@ -22,6 +22,7 @@ pub struct DesktopApp {
     pub search_pages: crate::search::PageState,
     pub settings_pages: crate::ui::screens::settings::PageState,
     pub preferences: crate::preferences::UiPreferences,
+    login_startup: crate::login_startup::Control,
     pub capture: crate::capture_control::CaptureControl,
     pub capture_pages: crate::ui::screens::capture::PageState,
     capture_writer: Option<(razinux_core::ProfileId, crate::capture_files::WriteJob)>,
@@ -89,6 +90,7 @@ impl DesktopApp {
             search_pages: Default::default(),
             settings_pages: Default::default(),
             preferences: Default::default(),
+            login_startup: Default::default(),
             capture: Default::default(),
             capture_pages: Default::default(),
             capture_writer: None,
@@ -142,6 +144,10 @@ impl DesktopApp {
 impl DesktopApp {
     pub fn configure_native_service(&mut self, config: crate::workspace_connection::ServiceConfig) {
         self.native_service = Some(config);
+    }
+
+    pub fn configure_login_startup(&mut self) {
+        self.login_startup.configure();
     }
 
     fn has_enabled_app_rules(&self) -> bool {
@@ -399,6 +405,9 @@ impl DesktopApp {
             _ => false,
         };
         if self.route != route {
+            if route == Route::Page(RailPage::Settings) {
+                self.login_startup.refresh();
+            }
             #[cfg(feature = "naga-polling-write-lab")]
             if matches!(self.route, Route::NativePerformance(_)) {
                 self.native_dpi.leave_polling_page();
@@ -554,6 +563,7 @@ impl DesktopApp {
                 .request_repaint_after(std::time::Duration::from_millis(250));
         }
         self.poll_profile_page();
+        self.poll_login_startup();
         self.poll_capture_tools(self.started.elapsed().as_millis() as u64);
         self.macro_frame(ui);
         if self.profile_pages.loading
@@ -829,6 +839,7 @@ impl DesktopApp {
                     .collect::<Vec<_>>();
                 let data = crate::ui::screens::settings::Data {
                     preferences: &self.preferences,
+                    login_startup: self.login_startup.status(),
                     workspace: &self.workspace,
                     setup: self.home.setup.as_ref(),
                     devices: &devices,
@@ -1323,6 +1334,9 @@ impl eframe::App for DesktopApp {
             );
         }
         self.finish_capture_files();
+        if let Some(Err(error)) = self.login_startup.finish() {
+            eprintln!("Login preference on exit: {error}");
+        }
         if let Some(error) = &self.capture_pages.error {
             eprintln!("Capture file operation on exit: {error}");
         }

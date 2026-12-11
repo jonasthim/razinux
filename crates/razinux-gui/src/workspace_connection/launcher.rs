@@ -63,23 +63,26 @@ pub(super) fn launch(config: &ServiceConfig) -> Result<Startup, String> {
         control: Some(control),
     })
 }
+pub(crate) fn in_appimage(executable: &Path, appdir: Option<&OsStr>) -> bool {
+    appdir
+        .map(Path::new)
+        .filter(|path| path.is_absolute())
+        .is_some_and(|path| {
+            executable
+                .parent()
+                .and_then(|parent| parent.canonicalize().ok())
+                .zip(path.join("usr/bin").canonicalize().ok())
+                .is_some_and(|(binary, bundle)| binary == bundle)
+        })
+}
+
 fn service_command(
     config: &ServiceConfig,
     image: Option<&OsStr>,
     appdir: Option<&OsStr>,
 ) -> io::Result<(Command, Option<PathBuf>)> {
     // APPIMAGE may belong to a terminal that launched a native installation.
-    let own_appdir = appdir
-        .map(Path::new)
-        .filter(|p| p.is_absolute())
-        .is_some_and(|p| {
-            config
-                .executable
-                .parent()
-                .and_then(|p| p.canonicalize().ok())
-                .zip(p.join("usr/bin").canonicalize().ok())
-                .is_some_and(|(a, b)| a == b)
-        });
+    let own_appdir = in_appimage(&config.executable, appdir);
     let image = image.filter(|_| own_appdir).map(Path::new);
     let mut command;
     let cache;

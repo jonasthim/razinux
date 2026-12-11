@@ -30,6 +30,7 @@ impl Desktop {
             && let Ok(config) = &service
         {
             app.configure_native_service(config.clone());
+            app.configure_login_startup();
         }
         if !smoke {
             match service.and_then(|config| {

@@ -23,7 +23,23 @@ pub(super) fn show(ui: &mut Ui, general: Rect, id: Id, data: &Data<'_>, actions:
         );
         row(ui, r, id.with(("label", key)), text);
         match i {
-            0 | 1 => {
+            0 => {
+                let mut value = data.login_startup.unwrap_or(false);
+                if toggle(
+                    ui,
+                    r,
+                    id.with(key),
+                    text,
+                    &mut value,
+                    data.interactive && data.login_startup.is_ok(),
+                    data.login_startup
+                        .err()
+                        .unwrap_or("Opens Razinux when your desktop session starts."),
+                ) {
+                    actions.push(Action::LoginStartup(value));
+                }
+            }
+            1 => {
                 toggle(
                     ui,
                     r,
@@ -31,11 +47,7 @@ pub(super) fn show(ui: &mut Ui, general: Rect, id: Id, data: &Data<'_>, actions:
                     text,
                     &mut false,
                     false,
-                    if i == 0 {
-                        "Start at login requires the resident service, which is not implemented yet."
-                    } else {
-                        "System tray operation is not implemented yet."
-                    },
+                    "System tray operation is not implemented yet.",
                 );
             }
             2 => {
