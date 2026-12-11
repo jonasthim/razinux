@@ -29,6 +29,19 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
 
+## Local storage limit
+
+- Keep Razinux under 200 GB of local disk use in total. Count the main
+  checkout, its analysis and release data, and all linked worktrees and
+  build outputs. Count nested worktrees only once.
+- Use the main checkout's `target` as the shared `CARGO_TARGET_DIR` for local
+  worktrees. Disable incremental compilation for workspace verification to
+  limit cache growth.
+- Check disk use and allow for the next build or capture before starting it.
+  Stop local generation before it can exceed the limit. Reclaim inactive,
+  reproducible Cargo outputs when space is needed. Retain source, reference
+  artifacts, physical captures and release evidence.
+
 ## Working rules
 
 - Use REA on pinned Razer reference applications and drivers, and obtain direct
