@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-alpha.19 — Wired Naga Pro battery readback
+
+- Add **Gear → Configure → Device → Read battery** for the measured wired Naga
+  Pro. Show the reported charge percentage and charging flag.
+- Add wired Naga battery and power diagnostics. The power diagnostic reports
+  the stored idle timeout and battery threshold for the measured firmware.
+
 ## 0.1.0-alpha.18 — On-board slots in the wired Naga Device tab
 
 - Add **Gear → Configure → Device → Read on-board slots** for the measured
