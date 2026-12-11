@@ -44,22 +44,24 @@ impl DesktopApp {
     }
 
     pub fn native_macro_pending(&self) -> bool {
-        self.native_recording.as_ref().is_some_and(|c| !c.closed())
+        self.native_macro_test.is_some()
+            || self.native_recording.as_ref().is_some_and(|c| !c.closed())
     }
 
-    /// Normal window close keeps repainting until capture cleanup is observed.
+    /// Normal window close keeps repainting until native macro cleanup is observed.
     pub fn guard_macro_close(&mut self) -> bool {
         self.native_recording_open = false;
-        if let Some(control) = &mut self.native_recording {
-            if !control.closed()
-                && !control.closing()
-                && let Err(error) = control.close()
-            {
-                self.macro_editor.error = Some(error);
-            }
-            return !control.closed();
+        if let Some(test) = &self.native_macro_test {
+            test.stop();
         }
-        false
+        if let Some(control) = &mut self.native_recording
+            && !control.closed()
+            && !control.closing()
+            && let Err(error) = control.close()
+        {
+            self.macro_editor.error = Some(error);
+        }
+        self.native_macro_pending()
     }
 
     pub(super) fn poll_native_macro(&mut self, now_us: u64) {
@@ -82,9 +84,6 @@ impl DesktopApp {
             self.native_recording = None;
             self.native_recording_open = false;
             self.macro_pages.native_status = None;
-            if let Some(route) = self.native_recording_navigation.take() {
-                self.navigate(route);
-            }
         }
     }
 

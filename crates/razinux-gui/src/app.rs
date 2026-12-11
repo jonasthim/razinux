@@ -30,6 +30,7 @@ pub struct DesktopApp {
     pub macro_editor: crate::macro_editor::MacroEditor,
     pub macro_pages: crate::ui::screens::macros::PageState,
     pub native_recording: Option<crate::recording_control::Control>,
+    native_macro_test: Option<crate::native_macro_test::TestRun>,
     native_macro_enabled: bool,
     native_dpi: crate::native_dpi::DpiRead,
     native_buttons: crate::native_read::ConnectionRead<razinux_core::ipc::NagaButtonObservation>,
@@ -43,7 +44,7 @@ pub struct DesktopApp {
     foreground: crate::kwin_foreground::control::Control,
     native_recording_open: bool,
     native_recording_focus: bool,
-    native_recording_navigation: Option<Route>,
+    native_macro_navigation: Option<Route>,
     profile_reader: Option<(u64, crate::profile_files::ReadJob)>,
     profile_writer: Option<crate::profile_files::WriteJob>,
     window_picker: Option<crate::window_picker::WindowPicker>,
@@ -96,6 +97,7 @@ impl DesktopApp {
             macro_editor: Default::default(),
             macro_pages: Default::default(),
             native_recording: None,
+            native_macro_test: None,
             native_macro_enabled: false,
             native_dpi: Default::default(),
             native_buttons: Default::default(),
@@ -109,7 +111,7 @@ impl DesktopApp {
             foreground: Default::default(),
             native_recording_open: false,
             native_recording_focus: false,
-            native_recording_navigation: None,
+            native_macro_navigation: None,
             profile_reader: None,
             profile_writer: None,
             profile_picker: None,
@@ -322,7 +324,7 @@ impl DesktopApp {
             return;
         }
         if route != self.route && self.native_macro_pending() {
-            self.native_recording_navigation = Some(route);
+            self.native_macro_navigation = Some(route);
             self.guard_macro_close();
             return;
         }
@@ -1300,6 +1302,11 @@ impl eframe::App for DesktopApp {
     fn on_exit(&mut self, _: Option<&eframe::glow::Context>) {
         self.foreground.finish();
         self.guard_macro_close();
+        if let Some(test) = self.native_macro_test.take()
+            && let Some(Err(error)) = test.finish()
+        {
+            eprintln!("Macro test cleanup on exit: {error}");
+        }
         if let Err(error) = self
             .macro_editor
             .stop_recording(self.macro_editor.now_us)

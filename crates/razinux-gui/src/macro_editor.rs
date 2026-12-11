@@ -61,6 +61,7 @@ pub struct MacroEditor {
     pub now_us: u64,
     recording: Option<Recording>,
     native: Option<NativeRecording>,
+    pub(crate) native_testing: bool,
     player: Option<Player>,
 }
 impl MacroEditor {
@@ -133,9 +134,10 @@ impl MacroEditor {
         self.recording.as_ref().map_or(&[], |r| r.recorder.steps())
     }
     pub fn testing(&self) -> bool {
-        self.player
-            .as_ref()
-            .is_some_and(|p| matches!(p.state(), PlaybackState::Running | PlaybackState::Stopping))
+        self.native_testing
+            || self.player.as_ref().is_some_and(|p| {
+                matches!(p.state(), PlaybackState::Running | PlaybackState::Stopping)
+            })
     }
     fn can_select(&self) -> Result<(), String> {
         if self.recording() || self.testing() {

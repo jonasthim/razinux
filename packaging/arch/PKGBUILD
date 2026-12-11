@@ -1,6 +1,6 @@
 # Maintainer: Razinux contributors
 pkgname=razinux-git
-pkgver=0.1.0alpha.25.r0
+pkgver=0.1.0alpha.26.r0
 pkgrel=1
 pkgdesc='Independent Rust configuration app for Razer peripherals (development preview)'
 arch=('x86_64')

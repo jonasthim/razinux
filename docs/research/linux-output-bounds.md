@@ -306,5 +306,36 @@ mixed Xorg guest regressions. Wayland receipt SHA-256
 `292453120609f56e3cc76cce153037cfc7643e4a925d5df2704607e9f1c2c6c6`.
 Xorg receipt SHA-256
 `0dbc46f3844ba1967928c393ae321d06abd9754fca1d1ca9aa1243e244356862`.
-Other compositors, GUI Test, held or repeating triggers, abrupt process loss
-and equivalent Synapse scheduling remain open.
+Other compositors, held or repeating triggers, abrupt process loss and
+equivalent Synapse scheduling remain open.
+
+## Desktop macro test
+
+The Macros page **Test** action runs the selected saved macro once using
+the resident one-shot service. The GUI waits three seconds so the user can
+switch to a target app. Playback may then wait for the desktop's permission
+dialog. The saved trigger mode and steps are preserved. Edits must be saved
+before testing. A separate service connection owns the run and rejects a
+stale workspace generation. **Stop test**, navigation and window close
+request cancellation. Navigation and normal close wait for the worker
+result. Demo mode displays its own event log.
+
+The Rust desktop, service and playback worker ran together on private
+KWin Wayland 6.8.4. The test activated the desktop's actual accessibility
+controls and portal prompt. An independent focused Qt window recorded
+input with an authored **Toggle** macro on disk.
+
+| Test | Result |
+| --- | --- |
+| Allow | The focused window received exactly one A press and release. The editor reported completion. |
+| Deny, Stop during consent, Stop during the focus delay | No macro input reached the observer. The editor reported cancellation. |
+| Stop, navigate away or close with A held | The focused window received the A release before the authored ten-second hold ended. The desktop finished stopping, opened Profiles or exited, respectively. |
+| Workspace changed after load | The editor reported the generation conflict before a portal request was made. |
+
+Every case ended with no matching portal request or session object and a
+clean resident exit. Private receipt SHA-256
+`080be430fa112b4dbb9b802a10a7fd4e021fa8a5c0732b9cc74d58bc18631e86`.
+This verifies the original Razinux Test workflow on KDE Wayland. The
+Xorg scheduler has its own CLI evidence above. An installed desktop build,
+the native Test action on other display stacks and device-bound macro
+triggers are still awaiting acceptance.
