@@ -5,6 +5,16 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
+[0.1.0-alpha.22](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.22)
+reads six side-button assignments on the measured wired Naga Pro plate. Gear
+shows the idle dongle under USB receivers. The packaged desktop and CLI
+confirmed the wired readout, and six Linux USB guest replays covered the
+previous receiver and Viper Mini readouts. Assignment edits and other
+sideplate paths remain in development.
+[Alpha.22 release evidence](releases.md#published-naga-pro-side-buttons-and-receiver-status--010-alpha22)
+
+## Earlier alpha.21 acceptance
+
 [0.1.0-alpha.21](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.21)
 adds readouts for the measured Viper Mini USB connection and Naga Pro active USB
 receiver. Gear distinguishes the cable from the dongle. The exact packaged

@@ -674,3 +674,26 @@ On disposable Arch, the rebuilt binary AUR package installed, opened an
 ordinary-user X11 window and uninstalled. The public recipe fetched and
 verified the released package from an empty source cache.
 [Release notes and upgrades](releases/v0.1.0-alpha.21.md)
+
+
+## Published Naga Pro side buttons and receiver status — 0.1.0-alpha.22
+
+[Alpha.22](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.22)
+reads the six side assignments on the wired Naga Pro with the measured
+six-button plate and firmware 2.1. Gear places an inactive dongle under USB
+receivers. A cabled mouse remains configurable through its own connection.
+Assignment edits, other sideplates and association across two active
+connections remain in development.
+
+Source `97db9aa782fdd58e799129aa680633389d904f73` passed
+[main CI](https://github.com/jonasthim/razinux/actions/runs/48751547953). All ten
+public files match the accepted artifact bytes. Six Linux USB guest replays
+preserved the previous receiver and Viper Mini readouts. The exact AUR recipe
+built and installed in a clean Arch container, opened the desktop and removed
+cleanly. The ordinary-user desktop also recovered an idle published alpha.21
+helper with the same workspace.
+[Publication run](https://github.com/jonasthim/razinux/actions/runs/48754509481)
+
+[Release notes and upgrades](releases/v0.1.0-alpha.22.md) ·
+[Wired sideplate measurements](research/naga-button-assignment.md#wired-six-button-sideplate) ·
+[Receiver status](research/naga-connection-identity.md#gear-presentation)

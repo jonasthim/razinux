@@ -14,11 +14,11 @@ readback from Gear.
 [Hardware observations](docs/research/naga-read-state.md)
 
 On the wired Naga Pro, **Gear → Configure → Buttons → Read assignments**
-shows five top-button assignments on the observed firmware and slot. The
-Base layer and Second layer views show the requested mode and the mode
-reported by the mouse. Both requests returned the same assignments in the
-hardware check. [Desktop screenshot](docs/images/development/wired-naga-buttons.png)
-· [Button assignment evidence](docs/research/naga-button-assignment.md#wired-desktop-readback)
+shows the five measured top buttons plus six side assignments on the cabled
+Naga Pro with the six-button plate. The Base layer and Second layer views show
+the requested mode and the mode reported by the mouse. Both requests returned
+the same assignments in the hardware check.
+[Button assignment evidence](docs/research/naga-button-assignment.md#wired-six-button-sideplate)
 
 The wired Naga Pro's **Lighting → Read brightness** page shows stored
 brightness for the reported zones in onboard slot 1. The simulated-device lab
@@ -30,7 +30,8 @@ output and restoration still need validation.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
-| [Published alpha.21](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.21) | Reads DPI, polling and logo brightness on the measured Viper Mini. The active Naga Pro receiver adds battery, power, profile 1 polling and top-button readbacks. Gear labels the wireless dongle separately from the USB cable. | `razinux viper-mini-status`, `razinux viper-mini-lighting-status` and `razinux naga-receiver-status` expose the measured readouts and the receiver link state. |
+| [Published alpha.22](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.22) | Shows the wired Naga Pro's six side assignments. Gear moves an inactive Naga dongle under USB receivers and keeps the cable-connected mouse configurable. | `razinux naga-buttons-status` reads the wired six-button sideplate and the measured top buttons. |
+| [Earlier alpha.21](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.21) | Reads DPI, polling and logo brightness on the measured Viper Mini. The active Naga Pro receiver adds battery, power, profile 1 polling and top-button readbacks. Gear labels the wireless dongle separately from the USB cable. | `razinux viper-mini-status`, `razinux viper-mini-lighting-status` and `razinux naga-receiver-status` expose the measured readouts and the receiver link state. |
 | [Earlier alpha.20](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.20) | Recovers an idle alpha.12 service left running during an upgrade and reopens the existing workspace. The wired Naga Pro Device tab reads battery and on-board slots. | `razinux naga-sensor-status` reads the measured proximity sensor on wired firmware 2.1. |
 | [Earlier alpha.12](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.12) | Native edge/corner window resizing, guarded initial Rescan retry after explicit resident replacement, and safe maintenance of known installer-owned access policies. Retains selected-source GUI/CLI recording and all five package formats plus a pinned downloadable AUR recipe. System playback and physical controls remain unfinished. | The same expanded Naga Pro read-only diagnostic; no physical setting writes. |
 | [Earlier alpha.11](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.11) | Native GUI and CLI selected-source recording, explicit consent, Stop/Cancel and transactional drafts; installers stage scoped Razer input-event access. Portable, DEB, Arch, RPM, AppImage and a pinned downloadable AUR recipe. System playback and physical controls remain unfinished. | The same expanded Naga Pro read-only diagnostic; no physical setting writes. |
@@ -49,7 +50,8 @@ physical device setting. [Development progress](docs/progress.md)
 
 Gear groups interfaces by USB connection. Linux reported three
 interfaces for the Viper Mini, five for the Naga Pro receiver and four for the
-cabled Naga Pro. On a simulated wired Naga, lab builds can apply active-stage
+cabled Naga Pro. An inactive receiver appears under **USB receivers** with its
+link state. On a simulated wired Naga, lab builds can apply active-stage
 DPI and stored polling changes, and apply or restore one lighting zone's
 brightness. The current release reads sensitivity and device-wide
 polling on the wired Viper Mini, firmware 1.3. Open **Gear → Configure →
@@ -72,7 +74,7 @@ sharing output.
 
 ## Downloads and installation
 
-[Alpha.21 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.21)
+[Alpha.22 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.22)
 include x86_64 Debian, Arch and RPM packages, an AppImage and portable archive,
 plus a checksum-pinned `razinux-bin` AUR recipe, complete AppImage runtime
 source/relink materials, release notes and SHA-256 checksums. Every format uses
@@ -93,7 +95,7 @@ resident service run as your ordinary user.
 For the AppImage, grant execute permission with `chmod +x` and launch it.
 Use `--appimage-extract-and-run` when FUSE mounting is unavailable; add
 `--install-access` for its explicit administrator-authenticated access setup.
-[AppImage and upgrade instructions](docs/releases/v0.1.0-alpha.21.md)
+[AppImage and upgrade instructions](docs/releases/v0.1.0-alpha.22.md)
 
 To try an extracted archive, run `./bin/razinux-gui` from its root. To install it
 under `~/.local`, run `sh packaging/install.sh` as your ordinary desktop user.
@@ -103,12 +105,12 @@ AppImage. A native Razinux package is no longer a prerequisite. [Installer detai
 
 Before upgrading, close the GUI and stop the old resident service with its
 matching previous-version `razinux service stop`. Keep that binary available
-until the resident stops, then update all components together. Alpha.21 uses
+until the resident stops, then update all components together. Alpha.22 uses
 workspace schema 5, session protocol 11 and inventory document 2. Unsupported
 workspaces are preserved. A separate private `XDG_STATE_HOME` starts a fresh
-workspace. Alpha.21 can ask an idle older resident using the same workspace to
+workspace. Alpha.22 can ask an idle older resident using the same workspace to
 shut down gracefully before it starts the installed helper.
-[Upgrade details](docs/releases/v0.1.0-alpha.21.md#upgrading-and-private-data)
+[Upgrade details](docs/releases/v0.1.0-alpha.22.md#upgrading-and-private-data)
 
 ## Build and run the current source
 
