@@ -323,6 +323,115 @@ fn a_waiting_inventory_client_does_not_launch_a_competing_helper_and_stops_promp
 }
 
 #[test]
+fn gear_lists_only_the_wired_mouse_as_configurable_when_the_receiver_has_no_link() {
+    use eframe::egui;
+    use razinux_gui::ui::{screens::home::HomeAction, theme};
+
+    // Both observed Naga USB identities expose interface 0. Only their control
+    // interfaces are needed in this software fixture. No HID calls are made.
+    let connections = [NAGA_PRO_RECEIVER_PID, NAGA_PRO_WIRED_PID]
+        .into_iter()
+        .map(|product_id| HidEndpoint {
+            association: HidAssociation::Usb {
+                handle: UsbConnectionId::new_v4(),
+                parent: UsbParent {
+                    generation: UsbGeneration {
+                        sysfs_path: format!("/sys/devices/testing/{product_id}").into_bytes(),
+                        device: 1,
+                        inode: u64::from(product_id),
+                        changed: 1,
+                        changed_ns: 0,
+                    },
+                    vendor_id: 0x1532,
+                    product_id,
+                    product: Some("Razer Naga Pro".into()),
+                },
+            },
+            path: format!("/dev/fixture-{product_id}").into_bytes(),
+            vendor_id: 0x1532,
+            product_id,
+            interface: 0,
+            transport: HidTransport::Usb,
+            product: None,
+        })
+        .collect::<Vec<_>>();
+    let link = Arc::new(std::sync::atomic::AtomicU8::new(0));
+    let sampled = link.clone();
+    let fixture = Fixture::with_server(
+        move |_| Ok(connections.clone()),
+        |server| {
+            server.with_naga_receiver_link_reader(move |target, _| {
+                assert_eq!(target.parent.product_id, NAGA_PRO_RECEIVER_PID);
+                Ok(sampled.load(Ordering::Acquire))
+            })
+        },
+    );
+    let config = fixture.config();
+    let mut backend = NativeBackend::connect(config.clone()).unwrap();
+    wait(&mut backend, |v| v.status.phase == InventoryPhase::Ready);
+    let mut app = DesktopApp::native(Box::new(backend));
+    app.configure_native_service(config);
+    let ctx = egui::Context::default();
+    DesktopApp::configure(&ctx);
+    let wait_for_label = |app: &mut DesktopApp, expected| {
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(
+                        egui::Pos2::ZERO,
+                        theme::WINDOW_SIZE.into(),
+                    )),
+                    ..Default::default()
+                },
+                |ui| app.show(ui),
+            );
+            output.textures_delta.clear();
+            let labels = output
+                .shapes
+                .into_iter()
+                .filter_map(|s| match s.shape {
+                    egui::Shape::Text(t) => Some(t.galley.text().to_owned()),
+                    _ => None,
+                })
+                .collect::<Vec<_>>();
+            if labels.iter().any(|label| label == expected) {
+                break labels;
+            }
+            assert!(Instant::now() < deadline, "{expected}: {labels:?}");
+            thread::sleep(Duration::from_millis(5));
+        }
+    };
+    let labels = wait_for_label(&mut app, "No active mouse link");
+    assert!(labels.iter().any(|label| label == "USB receivers"));
+    assert!(
+        labels
+            .iter()
+            .any(|label| label == "Razer Naga Pro wireless dongle")
+    );
+    assert_eq!(
+        labels.iter().filter(|label| *label == "Configure").count(),
+        1
+    );
+    assert_eq!(
+        labels
+            .iter()
+            .filter(|label| *label == "Read performance")
+            .count(),
+        1
+    );
+
+    link.store(1, Ordering::Release);
+    app.home_action(HomeAction::Rescan);
+    let labels = wait_for_label(&mut app, "Mouse linked");
+    assert!(!labels.iter().any(|label| label == "USB receivers"));
+    assert_eq!(
+        labels.iter().filter(|label| *label == "Configure").count(),
+        2
+    );
+}
+
+#[test]
 fn native_performance_reads_only_on_click_and_drops_results_after_disconnect() {
     use eframe::egui;
     use razinux_core::ipc::{DpiObservation, DpiStage, DpiStageBank, PollingRate};

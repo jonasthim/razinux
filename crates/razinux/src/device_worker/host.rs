@@ -31,6 +31,13 @@ impl Driver for Hardware {
     ) -> Result<razinux_core::ipc::NagaButtonObservation, String> {
         target.read_buttons(runtime)
     }
+    fn read_receiver_link(
+        &mut self,
+        target: &super::dpi::Target,
+        runtime: &Path,
+    ) -> Result<u8, String> {
+        target.read_receiver_link(runtime)
+    }
     fn read_battery(
         &mut self,
         target: &super::dpi::Target,

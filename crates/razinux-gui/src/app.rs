@@ -38,6 +38,7 @@ pub struct DesktopApp {
     native_battery: crate::native_read::ConnectionRead<razinux_core::ipc::NagaBatteryObservation>,
     native_power: crate::native_read::ConnectionRead<razinux_core::ipc::NagaPowerObservation>,
     native_button_layer: AssignmentLayer,
+    native_receiver_links: crate::native_receiver_links::ReceiverLinks,
     native_service: Option<crate::workspace_connection::ServiceConfig>,
     foreground: crate::kwin_foreground::control::Control,
     native_recording_open: bool,
@@ -103,6 +104,7 @@ impl DesktopApp {
             native_battery: Default::default(),
             native_power: Default::default(),
             native_button_layer: AssignmentLayer::Normal,
+            native_receiver_links: Default::default(),
             native_service: None,
             foreground: Default::default(),
             native_recording_open: false,
@@ -268,6 +270,7 @@ impl DesktopApp {
             HomeAction::Back => self.navigate(Route::Page(RailPage::Gear)),
             HomeAction::CheckAgain => self.home.setup = Some(self.backend.setup_checks()),
             HomeAction::Rescan => {
+                self.native_receiver_links.clear();
                 self.retry_initial_workspace_load();
                 let (kind, title, message) = match self.backend.rescan() {
                     Ok(RescanOutcome::Queued) => (
@@ -418,6 +421,7 @@ impl DesktopApp {
             self.native_lighting.clear();
             self.native_onboard.clear();
             self.native_battery.clear();
+            self.native_receiver_links.clear();
             self.native_power.clear();
             self.native_button_layer = AssignmentLayer::Normal;
         }
@@ -804,7 +808,8 @@ impl DesktopApp {
                         inventory,
                         profile,
                         &mut self.native_dpi,
-                        self.native_service.is_some(),
+                        &mut self.native_receiver_links,
+                        self.native_service.as_ref(),
                     )
                 } else {
                     crate::ui::screens::home::show(ui, content, &mut self.home.view, &gear, profile)

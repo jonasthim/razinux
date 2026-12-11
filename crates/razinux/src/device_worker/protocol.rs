@@ -20,6 +20,10 @@ pub(super) enum Operation {
         target: super::dpi::Target,
         runtime: PathBuf,
     },
+    ReadReceiverLink {
+        target: super::dpi::Target,
+        runtime: PathBuf,
+    },
     ReadBattery {
         target: super::dpi::Target,
         runtime: PathBuf,
@@ -82,6 +86,9 @@ pub(super) enum Reply {
     },
     Buttons {
         observation: razinux_core::ipc::NagaButtonObservation,
+    },
+    ReceiverLink {
+        raw: u8,
     },
     Battery {
         observation: razinux_core::ipc::NagaBatteryObservation,

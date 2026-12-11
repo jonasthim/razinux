@@ -1,6 +1,10 @@
 //! Observed USB connections group endpoints without implying mapped controls.
 use super::*;
-use crate::native_dpi::DpiRead;
+use crate::{
+    native_dpi::DpiRead,
+    native_receiver_links::{ReceiverLink, ReceiverLinks},
+    workspace_connection::ServiceConfig,
+};
 use razinux_core::inventory::{
     HidAssociation, HidTransport, InventoryPhase, InventoryView, NAGA_PRO_RECEIVER_PID,
     UsbConnection,
@@ -31,18 +35,30 @@ pub(crate) fn show(
     view: &InventoryView,
     profile: &str,
     dpi: &mut DpiRead,
-    can_read: bool,
+    receiver_links: &mut ReceiverLinks,
+    config: Option<&ServiceConfig>,
 ) -> Option<HomeAction> {
     let page = content.shrink2(Vec2::new(m::FULL_PAGE_PAD_X, m::PAGE_PAD_Y));
     let mut action = None;
     let connections = view.usb_connections();
     let ready = view.status.phase == InventoryPhase::Ready;
+    if ready {
+        receiver_links.update(
+            connections.as_deref().unwrap_or_default(),
+            config,
+            !dpi.pending(),
+        );
+    } else {
+        receiver_links.clear();
+    }
     dpi.poll(|handle| {
         ready
             && connections.as_ref().is_ok_and(|groups| {
-                groups
-                    .iter()
-                    .any(|group| group.handle == handle && group.supports_mouse_dpi_read())
+                groups.iter().any(|group| {
+                    group.handle == handle
+                        && group.supports_mouse_dpi_read()
+                        && receiver_links.state(handle) != ReceiverLink::Inactive
+                })
             })
     });
     let counts = counts(view, connections.as_ref().map(Vec::len).ok());
@@ -132,7 +148,8 @@ pub(crate) fn show(
                 connections.as_deref().ok(),
                 &counts,
                 dpi,
-                ready && can_read,
+                receiver_links,
+                ready && config.is_some(),
             ) {
                 action = Some(read);
             }
@@ -202,6 +219,7 @@ fn contents(
     connections: Option<&[UsbConnection]>,
     counts: &str,
     dpi: &DpiRead,
+    receiver_links: &ReceiverLinks,
     can_read: bool,
 ) -> Option<HomeAction> {
     let mut action = None;
@@ -314,14 +332,27 @@ fn contents(
             theme::MUTED,
         );
         if let Some(connections) = connections {
-            for connection in connections {
+            let (receivers, devices): (Vec<_>, Vec<_>) =
+                connections.iter().partition(|connection| {
+                    receiver_links.state(connection.handle) == ReceiverLink::Inactive
+                });
+            for connection in devices {
+                let link = receiver_links.state(connection.handle);
                 if let Some(selected) = ui
                     .push_id(connection.handle, |ui| {
-                        usb_device(ui, connection, dpi, can_read)
+                        usb_device(ui, connection, dpi, link, can_read)
                     })
                     .inner
                 {
                     action = Some(selected);
+                }
+            }
+            if !receivers.is_empty() {
+                paragraph(ui, "USB receivers", FontRole::SectionHeading, theme::TEXT);
+                for connection in receivers {
+                    ui.push_id(connection.handle, |ui| {
+                        usb_device(ui, connection, dpi, ReceiverLink::Inactive, false);
+                    });
                 }
             }
         } else {
@@ -344,6 +375,7 @@ fn usb_device(
     ui: &mut Ui,
     connection: &UsbConnection,
     dpi: &DpiRead,
+    link: ReceiverLink,
     can_read: bool,
 ) -> Option<HomeAction> {
     w::card(ui, |ui| {
@@ -353,7 +385,13 @@ fn usb_device(
             .as_deref()
             .filter(|s| !s.is_empty())
             .unwrap_or("Razer USB device");
-        field(ui, &escaped(name), FontRole::SectionHeading, theme::TEXT);
+        let receiver = connection.parent.product_id == NAGA_PRO_RECEIVER_PID;
+        let name = if receiver && link != ReceiverLink::Active {
+            "Razer Naga Pro wireless dongle".into()
+        } else {
+            escaped(name)
+        };
+        field(ui, &name, FontRole::SectionHeading, theme::TEXT);
         let action = ui
             .horizontal_wrapped(|ui| {
                 let observed = dpi.selected() == Some(connection.handle)
@@ -364,7 +402,15 @@ fn usb_device(
                     "Recognised only"
                 };
                 w::badge(ui, support, w::BadgeKind::Muted);
-                if !connection.supports_mouse_dpi_read() {
+                if receiver {
+                    let label = match link {
+                        ReceiverLink::Active => "Mouse linked",
+                        ReceiverLink::Inactive => "No active mouse link",
+                        ReceiverLink::Unknown => "Mouse link unknown",
+                    };
+                    w::badge(ui, label, w::BadgeKind::Muted);
+                }
+                if link == ReceiverLink::Inactive || !connection.supports_mouse_dpi_read() {
                     return None;
                 }
                 let (rect, _) = ui.allocate_exact_size(
@@ -393,7 +439,8 @@ fn usb_device(
                 }
             })
             .inner;
-        if dpi.selected() == Some(connection.handle)
+        if link != ReceiverLink::Inactive
+            && dpi.selected() == Some(connection.handle)
             && let Some(result) = dpi.result()
         {
             match result {
@@ -409,7 +456,7 @@ fn usb_device(
                 }
             }
         }
-        let transport = if connection.parent.product_id == NAGA_PRO_RECEIVER_PID {
+        let transport = if receiver {
             Connection::Dongle
         } else {
             Connection::Usb

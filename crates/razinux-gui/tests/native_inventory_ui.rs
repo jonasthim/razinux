@@ -211,7 +211,7 @@ fn observed_usb_parents_render_two_device_cards_without_fabricated_controls() {
     let labels = labels(two_usb_devices());
     for expected in [
         "2 USB connections · 8 HID interfaces reported",
-        "Razer Naga Pro",
+        "Razer Naga Pro wireless dongle",
         "Razer Viper Mini",
         "1532:0090 · Wireless dongle · 5 HID interfaces",
         "1532:008a · USB · 3 HID interfaces",
@@ -243,7 +243,13 @@ fn observed_usb_parents_render_two_device_cards_without_fabricated_controls() {
         labels.iter().filter(|s| *s == "Read performance").count(),
         1
     );
-    assert_eq!(labels.iter().filter(|s| *s == "Razer Naga Pro").count(), 1);
+    assert_eq!(
+        labels
+            .iter()
+            .filter(|s| *s == "Razer Naga Pro wireless dongle")
+            .count(),
+        1
+    );
     assert_eq!(
         labels.iter().filter(|s| *s == "Razer Viper Mini").count(),
         1
@@ -261,6 +267,9 @@ fn gear_distinguishes_the_observed_naga_cable_and_receiver() {
     let labels = labels(observation);
     for expected in [
         "2 USB connections · 9 HID interfaces reported",
+        "Razer Naga Pro wireless dongle",
+        "Razer Naga Pro",
+        "Mouse link unknown",
         "1532:0090 · Wireless dongle · 5 HID interfaces",
         "1532:008f · USB · 4 HID interfaces",
     ] {
@@ -302,7 +311,7 @@ fn cached_usb_connections_keep_the_last_observation_label_after_failure() {
     for expected in [
         "Inventory unavailable",
         "Last successful observation (cached)",
-        "Razer Naga Pro",
+        "Razer Naga Pro wireless dongle",
         "Razer Viper Mini",
         "fixture service loss",
     ] {

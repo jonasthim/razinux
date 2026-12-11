@@ -145,6 +145,13 @@ pub enum RequestBody {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
     },
+    NagaReceiverLinkReadStart {
+        connection: crate::inventory::UsbConnectionId,
+    },
+    NagaReceiverLinkReadPoll {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+    },
     NagaBatteryReadStart {
         connection: crate::inventory::UsbConnectionId,
     },
@@ -349,6 +356,15 @@ pub enum ResponseBody {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
         observation: Option<NagaButtonObservation>,
+    },
+    NagaReceiverLinkReadStarted {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+    },
+    NagaReceiverLinkReadStatus {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+        raw: Option<u8>,
     },
     NagaBatteryReadStarted {
         connection: crate::inventory::UsbConnectionId,

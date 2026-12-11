@@ -36,6 +36,9 @@ pub(super) trait Driver {
     ) -> Result<razinux_core::ipc::NagaButtonObservation, String> {
         Err("Button observation unavailable".into())
     }
+    fn read_receiver_link(&mut self, _: &super::dpi::Target, _: &Path) -> Result<u8, String> {
+        Err("Receiver link observation unavailable".into())
+    }
     fn read_battery(
         &mut self,
         _: &super::dpi::Target,
@@ -164,6 +167,15 @@ pub(super) fn serve(
                     finished_one_shot = true;
                     Ok(Reply::Buttons {
                         observation: driver.read_buttons(&target, &runtime)?,
+                    })
+                }
+                Operation::ReadReceiverLink { target, runtime } => {
+                    if opened || inventory_used || !runtime.is_absolute() {
+                        return Err("Invalid receiver worker role or runtime directory".into());
+                    }
+                    finished_one_shot = true;
+                    Ok(Reply::ReceiverLink {
+                        raw: driver.read_receiver_link(&target, &runtime)?,
                     })
                 }
                 Operation::ReadBattery { target, runtime } => {
