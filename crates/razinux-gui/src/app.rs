@@ -37,7 +37,7 @@ pub struct DesktopApp {
     native_lighting: crate::native_lighting::LightingRead,
     native_onboard: crate::native_read::ConnectionRead<razinux_core::ipc::NagaOnboardObservation>,
     native_battery: crate::native_read::ConnectionRead<razinux_core::ipc::NagaBatteryObservation>,
-    native_power: crate::native_read::ConnectionRead<razinux_core::ipc::NagaPowerObservation>,
+    native_power: crate::native_power::PowerRead,
     native_button_layer: AssignmentLayer,
     native_receiver_links: crate::native_receiver_links::ReceiverLinks,
     native_service: Option<crate::workspace_connection::ServiceConfig>,
@@ -194,6 +194,7 @@ impl DesktopApp {
             HomeAction::OpenPerformance(id) => self.navigate(Route::NativePerformance(id)),
             HomeAction::ReadSensitivity(id) => {
                 if !self.native_power.pending()
+                    && !self.native_power.edit_active()
                     && let Some(config) = self.native_service.as_ref()
                 {
                     self.native_dpi.start(id, config);
@@ -255,14 +256,7 @@ impl DesktopApp {
                     && !self.native_dpi.pending()
                     && let Some(config) = self.native_service.as_ref()
                 {
-                    use razinux_service::session::Client;
-                    self.native_power.start(
-                        id,
-                        config,
-                        "power",
-                        Client::start_naga_power_read,
-                        Client::poll_naga_power_read,
-                    );
+                    self.native_power.start(id, config);
                 }
             }
             HomeAction::Setup => self.navigate(Route::Setup),
@@ -678,6 +672,8 @@ impl DesktopApp {
         let power_connection =
             current.filter(|handle| self.route == Route::NativePerformance(*handle));
         self.native_power.poll(power_connection);
+        #[cfg(feature = "naga-power-write-lab")]
+        self.poll_native_power_apply(power_connection);
         #[cfg(feature = "naga-lighting-write-lab")]
         {
             self.poll_native_lighting_apply(ui.ctx());
@@ -920,7 +916,7 @@ impl DesktopApp {
                 native_connection.as_ref(),
                 inventory_phase,
                 &mut self.native_dpi,
-                &self.native_power,
+                &mut self.native_power,
                 self.native_service.is_some(),
             ),
             Route::NativeButtons(_) => native_buttons::show(
@@ -1065,7 +1061,11 @@ impl DesktopApp {
         {
             self.home_action(action);
         }
-        #[cfg(any(feature = "naga-dpi-write-lab", feature = "naga-polling-write-lab"))]
+        #[cfg(any(
+            feature = "naga-dpi-write-lab",
+            feature = "naga-polling-write-lab",
+            feature = "naga-power-write-lab",
+        ))]
         if let Some(connection) = &native_connection
             && self.route == Route::NativePerformance(connection.handle)
             && !self.search_open
@@ -1078,6 +1078,8 @@ impl DesktopApp {
             self.native_dpi_dock(ui, bounds, connection.handle);
             #[cfg(feature = "naga-polling-write-lab")]
             self.native_polling_dock(ui, bounds, connection.handle);
+            #[cfg(feature = "naga-power-write-lab")]
+            self.native_power_dock(ui, bounds, connection.handle);
         }
         #[cfg(feature = "naga-lighting-write-lab")]
         if let Some(connection) = &native_connection
@@ -1355,6 +1357,8 @@ mod native_dpi_actions;
 mod native_lighting_actions;
 #[cfg(feature = "naga-polling-write-lab")]
 mod native_polling_actions;
+#[cfg(feature = "naga-power-write-lab")]
+mod native_power_actions;
 
 mod workspace_actions;
 pub use workspace_actions::{CommitStatus, ProfileApplication, WorkspaceActionError};

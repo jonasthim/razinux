@@ -9,6 +9,7 @@ license.workspace = true
 naga-dpi-write-lab = ["razinux-service/naga-dpi-write-lab"]
 naga-lighting-write-lab = ["razinux-service/naga-lighting-write-lab"]
 naga-polling-write-lab = ["razinux-service/naga-polling-write-lab"]
+naga-power-write-lab = ["razinux-service/naga-power-write-lab"]
 
 [dependencies]
 eframe = { version = "0.38.0", default-features = false, features = ["default_fonts", "glow", "x11", "wayland", "accesskit", "persistence"] }

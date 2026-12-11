@@ -87,6 +87,8 @@ jobs:
           cargo test --locked -p razinux-protocol --features naga-power-write-lab --test naga_wired_power_edit
           cargo test --locked -p razinux-platform --features naga-power-write-lab
           cargo test --locked -p razinux-core -p razinux-service -p razinux --features razinux/naga-power-write-lab
+          cargo test --locked -p razinux-gui --features naga-power-write-lab --lib native_power
+          cargo test --locked -p razinux-gui --features naga-power-write-lab --test native_inventory desktop_power_drafts
       - name: Replay the wired Naga side-button edit without hardware
         run: |
           cargo test --locked -p razinux-protocol --features naga-side-button-write-lab --test naga_wired_side_button_edit

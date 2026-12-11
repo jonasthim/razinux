@@ -2,12 +2,12 @@
 use super::*;
 use crate::{
     native_dpi::DpiRead,
-    native_read::ConnectionRead,
+    native_power::PowerRead,
     ui::screens::home::{HomeAction, native as gear},
 };
 use razinux_core::{
     inventory::{InventoryPhase, NAGA_PRO_RECEIVER_PID, UsbConnection, VIPER_MINI_PID},
-    ipc::{DpiObservation, NagaPowerObservation},
+    ipc::DpiObservation,
 };
 
 pub(crate) fn sidebar_device(
@@ -64,7 +64,7 @@ pub(crate) fn show(
     connection: Option<&UsbConnection>,
     phase: Option<InventoryPhase>,
     read: &mut DpiRead,
-    power_read: &ConnectionRead<NagaPowerObservation>,
+    power_read: &mut PowerRead,
     can_read: bool,
 ) -> Option<HomeAction> {
     let rect = body_rect(content);
@@ -115,7 +115,7 @@ pub(crate) fn show(
                 Id::unique(("performance-read", connection.handle)),
                 connection,
                 read,
-                can_read && !power_read.pending(),
+                can_read && !power_read.pending() && !power_read.edit_active(),
             )
         })
         .inner
@@ -146,18 +146,23 @@ pub(crate) fn show(
                     ),
                 );
                 next = ui
-                    .add_enabled_ui(read.can_edit_sensitivity(), |ui| {
-                        super::field_slider(
-                            ui,
-                            r,
-                            id.with("dpi"),
-                            &format!("Stage {active} sensitivity"),
-                            value,
-                            range,
-                            "DPI",
-                            p::DPI_WIDTH,
-                        )
-                    })
+                    .add_enabled_ui(
+                        read.can_edit_sensitivity()
+                            && !power_read.pending()
+                            && !power_read.edit_active(),
+                        |ui| {
+                            super::field_slider(
+                                ui,
+                                r,
+                                id.with("dpi"),
+                                &format!("Stage {active} sensitivity"),
+                                value,
+                                range,
+                                "DPI",
+                                p::DPI_WIDTH,
+                            )
+                        },
+                    )
                     .inner;
             } else if standard_layout {
                 dpi_unit(ui, id, card);
@@ -187,6 +192,8 @@ pub(crate) fn show(
         ),
     }
     let power_available = connection.supports_naga_wireless_power_read();
+    #[cfg(feature = "naga-power-write-lab")]
+    let power_available = power_available || connection.is_naga_power_lab_connection();
     let columns = (2 + usize::from(power_available)) as f32;
     let lower_width = (rect.width() - (columns - 1.) * theme::GAP) / columns;
     let polling = Rect::from_min_size(
@@ -223,9 +230,10 @@ pub(crate) fn show(
                 .collect();
             let r = Rect::from_min_max(rate_label + Vec2::new(s::ZERO, m::CARD_GAP), inner.max);
             if scope(ui, r, id.with("poll-scope"), |ui| {
-                ui.add_enabled_ui(read.can_edit_polling(), |ui| {
-                    w::segmented(ui, id.with("poll-options"), &mut rate, &choices)
-                })
+                ui.add_enabled_ui(
+                    read.can_edit_polling() && !power_read.pending() && !power_read.edit_active(),
+                    |ui| w::segmented(ui, id.with("poll-options"), &mut rate, &choices),
+                )
                 .inner
             })
             .changed()
@@ -257,13 +265,16 @@ pub(crate) fn show(
     }
     if power_available {
         let power = lift.translate(Vec2::new(lower_width + theme::GAP, s::ZERO));
+        let can_read_power = can_read && !read.pending();
+        #[cfg(feature = "naga-power-write-lab")]
+        let can_read_power = can_read_power && !read.draft_active();
         if show_power(
             ui,
             power,
             id.with("power"),
             connection.handle,
             power_read,
-            can_read && !read.pending(),
+            can_read_power,
         ) {
             return Some(HomeAction::ReadPower(connection.handle));
         }
@@ -276,7 +287,7 @@ fn show_power(
     rect: Rect,
     id: Id,
     connection: DeviceId,
-    read: &ConnectionRead<NagaPowerObservation>,
+    read: &mut PowerRead,
     enabled: bool,
 ) -> bool {
     panel(ui, rect);
@@ -288,7 +299,7 @@ fn show_power(
         "Power",
         FontRole::SectionHeading,
     );
-    let caption = if read.pending() {
+    let caption = if read.reading() {
         "Reading…"
     } else {
         "Read power settings"
@@ -301,7 +312,7 @@ fn show_power(
         button,
         caption,
         w::ButtonKind::Normal,
-        enabled && !read.pending(),
+        enabled && !read.pending() && !read.edit_active(),
     );
     let result_top = Pos2::new(inside.left(), button.bottom() + theme::GAP);
     match read.result(connection) {
@@ -314,6 +325,18 @@ fn show_power(
                 "Low-battery warning · {} %",
                 observation.critical_threshold_percent()
             );
+            #[cfg(feature = "naga-power-write-lab")]
+            if show_power_fields(
+                ui,
+                inside,
+                id,
+                connection,
+                read,
+                enabled,
+                [&idle, &threshold],
+            ) {
+                return action.clicked();
+            }
             hint(ui, id.with("sleep"), result_top, &idle);
             hint(
                 ui,
@@ -331,6 +354,62 @@ fn show_power(
         None => hint(ui, id.with("empty"), result_top, "No reading yet"),
     }
     action.clicked()
+}
+
+#[cfg(feature = "naga-power-write-lab")]
+fn show_power_fields(
+    ui: &mut Ui,
+    inside: Rect,
+    id: Id,
+    connection: DeviceId,
+    read: &mut PowerRead,
+    enabled: bool,
+    readout: [&str; 2],
+) -> bool {
+    use crate::native_power::PowerField;
+    let fields = [
+        (PowerField::Idle, "Sleep after", "min"),
+        (PowerField::Threshold, "Low-battery warning", "%"),
+    ];
+    if fields
+        .iter()
+        .all(|(field, _, _)| read.field_value(connection, *field).is_none())
+    {
+        return false;
+    }
+    for (index, (field, label, unit)) in fields.into_iter().enumerate() {
+        let row = Rect::from_min_size(
+            inside.min
+                + Vec2::new(
+                    s::ZERO,
+                    p::CONTROL_LABEL_GAP + m::CARD_GAP + index as f32 * p::FIELD_STEP,
+                ),
+            Vec2::new(inside.width(), p::FIELD_STEP),
+        );
+        let row_id = id.with(("field", index));
+        let Some(value) = read.field_value(connection, field) else {
+            hint(ui, row_id, row.min, readout[index]);
+            continue;
+        };
+        let next = ui
+            .add_enabled_ui(enabled && read.can_edit_field(connection, field), |ui| {
+                super::field_slider(
+                    ui,
+                    row,
+                    row_id,
+                    label,
+                    value,
+                    field.range(),
+                    unit,
+                    p::VALUE_WIDTH,
+                )
+            })
+            .inner;
+        if let Some(value) = next {
+            read.set_field(connection, field, value);
+        }
+    }
+    true
 }
 
 fn show_stages(
