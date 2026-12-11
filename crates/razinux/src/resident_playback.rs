@@ -1,6 +1,9 @@
 //! Own the virtual input in a guarded subprocess. Neither the service peer nor
 //! the GUI opens /dev/uinput. Every worker request has a bounded exchange.
-use razinux::linux_macro_playback::{LinuxMacroPlan, LinuxMacroPlayback};
+use razinux::{
+    linux_macro_playback::{LinuxMacroPlan, LinuxMacroPlayback},
+    xorg_playback::XorgAdmission,
+};
 use razinux_core::{
     ProfileId,
     macro_runtime::PlaybackState,
@@ -25,6 +28,8 @@ use std::{
 const CHUNK_BYTES: usize = 768;
 const EXCHANGE_TIMEOUT: Duration = Duration::from_millis(500);
 const POLL_INTERVAL: Duration = Duration::from_millis(2);
+const XORG_ADMISSION_TIMEOUT: Duration = Duration::from_secs(4);
+const XORG_ADMISSION_POLL: Duration = Duration::from_millis(20);
 
 #[derive(Serialize, Deserialize)]
 #[serde(tag = "operation", rename_all = "snake_case", deny_unknown_fields)]
@@ -33,6 +38,7 @@ enum Request {
     Prepare { length: usize },
     Chunk { offset: usize, bytes: Vec<u8> },
     Open { instance: u64 },
+    CheckXorg {},
     Tick {},
     Stop {},
 }
@@ -43,6 +49,7 @@ enum Reply {
     Hello { parent: u32 },
     Ready {},
     Uploaded { next: usize },
+    WaitingForXorg {},
     Running {},
     Finished {},
     Cancelled {},
@@ -106,13 +113,19 @@ fn play(
     if cancel.requested() {
         return Ok(PlaybackOutcome::Cancelled);
     }
-    require(
+    let opened = exchange(
         &mut worker,
         Request::Open {
             instance: (job.as_u128() as u64).max(1),
         },
-        Reply::Ready {},
     )?;
+    if opened == (Reply::WaitingForXorg {}) {
+        if !wait_for_xorg(&mut worker, cancel)? {
+            return Ok(PlaybackOutcome::Cancelled);
+        }
+    } else if opened != (Reply::Ready {}) {
+        return Err(invalid("Invalid macro worker output acknowledgement"));
+    }
     loop {
         if cancel.requested() {
             require(&mut worker, Request::Stop {}, Reply::Cancelled {})?;
@@ -124,6 +137,25 @@ fn play(
             _ => return Err(invalid("Unexpected macro worker tick response")),
         }
     }
+}
+
+fn wait_for_xorg(worker: &mut ProcessWorker, cancel: &PlaybackCancel) -> io::Result<bool> {
+    let until = Instant::now() + XORG_ADMISSION_TIMEOUT;
+    while Instant::now() < until {
+        if cancel.requested() {
+            require(worker, Request::Stop {}, Reply::Cancelled {})?;
+            return Ok(false);
+        }
+        match exchange(worker, Request::CheckXorg {})? {
+            Reply::Ready {} => return Ok(true),
+            Reply::WaitingForXorg {} => thread::sleep(XORG_ADMISSION_POLL),
+            _ => return Err(invalid("Unexpected Xorg input admission response")),
+        }
+    }
+    Err(io::Error::new(
+        io::ErrorKind::TimedOut,
+        "Xorg did not admit the macro output device",
+    ))
 }
 
 fn exchange(worker: &mut ProcessWorker, request: Request) -> io::Result<Reply> {
@@ -220,6 +252,7 @@ enum State {
     OwnsOutput {
         output: Box<LinuxMacroPlayback>,
         started: Option<Instant>,
+        xorg: Option<Box<XorgAdmission>>,
     },
     Done,
 }
@@ -268,14 +301,46 @@ impl State {
                     return Err(invalid("Manual playback must run exactly once"));
                 }
                 let output = LinuxMacroPlan::prepare(program)?.open(instance)?;
+                let xorg = XorgAdmission::session_display()?
+                    .map(|display| {
+                        let syspath = output
+                            .syspath()
+                            .ok_or_else(|| invalid("Missing virtual input device path"))?;
+                        XorgAdmission::connect(&display, syspath, instance).map(Box::new)
+                    })
+                    .transpose()?;
+                let reply = if xorg.is_some() {
+                    Reply::WaitingForXorg {}
+                } else {
+                    Reply::Ready {}
+                };
                 *state = Self::OwnsOutput {
                     output: Box::new(output),
                     started: None,
+                    xorg,
                 };
-                Ok(Reply::Ready {})
+                Ok(reply)
             }
-            (state @ Self::OwnsOutput { .. }, Request::Tick {}) => {
-                let Self::OwnsOutput { output, started } = state else {
+            (
+                Self::OwnsOutput {
+                    xorg: pending @ Some(_),
+                    ..
+                },
+                Request::CheckXorg {},
+            ) => {
+                let ready = pending.as_ref().expect("pending Xorg admission").ready()?;
+                if ready {
+                    *pending = None;
+                    Ok(Reply::Ready {})
+                } else {
+                    Ok(Reply::WaitingForXorg {})
+                }
+            }
+            (state @ Self::OwnsOutput { xorg: None, .. }, Request::Tick {}) => {
+                let Self::OwnsOutput {
+                    output, started, ..
+                } = state
+                else {
                     unreachable!()
                 };
                 if started.is_none() {

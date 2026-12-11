@@ -3,3 +3,5 @@
 pub mod input_worker;
 pub mod linux_macro_playback;
 pub mod resident_recording;
+
+pub mod xorg_playback;

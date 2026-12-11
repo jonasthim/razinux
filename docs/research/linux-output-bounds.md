@@ -179,7 +179,47 @@ virtual devices disappeared and each resident and guest exited cleanly.
 Private guest receipt SHA-256
 `3c8ce9811fb8060805889d741dcd01ae1a4a703b8943494a977e260fb8098d67`.
 The measurement covers a reader that was already listening when the first
-frame ran. Fast startup and teardown under a desktop compositor, GUI Test,
-held or repeating triggers, wider reports and Synapse timing remain open.
-The vendor reference is tracked in
+frame ran. A separate 4 ms macro delivered all 18 rows to an attached reader
+in three trials. In three otherwise equivalent trials, a reader that tried
+to reopen the node 50 ms after first discovering it found the device already
+gone. The CLI exited successfully in those trials. An independent reader's
+startup delay can determine whether it sees a short run.
+
+## Xorg admission and application observation
+
+An isolated playback worker on Xorg now waits for an enabled, attached XI2
+slave whose name **and** Device Node property match the worker's own Linux
+virtual output. The check is read-only and the worker starts the playback
+clock after acceptance. An unavailable or unresponsive Xorg server ends the
+run before the scheduler starts. This uses the workspace's locked x11rb
+version with the XInput extension enabled.
+
+The Rust scheduler and virtual input adapter ran under UID 1000 in the owned
+Linux 6.18.67-1-cachyos-lts guest with Ubuntu's Xorg package
+2:21.1.12-1ubuntu1.9 and libinput 1.25.0-1ubuntu3.7. The worker's Rust XI2
+check admitted the exact node and rejected a different instance name. A
+separate C observer then confirmed the focused window and pointer location
+before the Rust program started. Two variants performed the same four input
+reports. One advertised only the program's used controls. The other
+advertised the previously measured keyboard and pointer ranges through
+dormant steps that did not execute.
+
+| Variant | udev classification | Raw Linux rows | XI2 events in the focused window |
+| --- | --- | ---: | ---: |
+| Program controls | Mouse | 14 | 11 |
+| Expanded ranges | Keyboard and mouse | 14 | 11 |
+
+Both supplied A press/release, left click, pointer motion and the authored
+scroll directions. Xorg delivered its own window events, including wheel
+button events, from the exact attached source. Counts describe different
+layers of the same input. The mixed source without the udev keyboard flag
+still delivered both key edges in this setup. Both sources were removed and
+both guests exited normally. Private receipt SHA-256
+`91e39745b379846beaef9a7a69cd088c50fb6fde56734fe3efcf45a0249f3364`.
+
+This measures XI2 admission and focused-window delivery with the lab's
+explicit focus and teardown barriers. The full CLI-to-window path for very
+short macros, Wayland application delivery, GUI Test, held or repeating
+triggers, wider reports and Synapse timing remain open. The vendor reference
+is tracked in
 [Macro producer and activation observations](native-macro-playback-runtime.md).
