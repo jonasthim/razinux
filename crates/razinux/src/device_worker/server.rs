@@ -165,8 +165,9 @@ pub(super) fn serve(
                         return Err("Invalid button worker role or runtime directory".into());
                     }
                     finished_one_shot = true;
+                    let observation = driver.read_buttons(&target, &runtime)?;
                     Ok(Reply::Buttons {
-                        observation: driver.read_buttons(&target, &runtime)?,
+                        samples: observation.samples.into_iter().map(Into::into).collect(),
                     })
                 }
                 Operation::ReadReceiverLink { target, runtime } => {

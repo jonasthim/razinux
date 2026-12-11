@@ -1,9 +1,9 @@
-//! Assignment readback for the five observed top buttons on the Naga Pro.
+//! Assignment readback for the measured Naga Pro controls.
 use super::*;
 use crate::{native_read::ConnectionRead, ui::screens::home::HomeAction};
 use razinux_core::{
     inventory::{InventoryPhase, UsbConnection},
-    ipc::{AssignmentLayer, ButtonAssignmentReport, NagaButtonObservation, TopButton},
+    ipc::{AssignmentLayer, ButtonAssignmentReport, NagaButtonObservation},
 };
 
 pub(crate) fn show(
@@ -89,12 +89,17 @@ pub(crate) fn show(
         can_read && !read.pending(),
     )
     .clicked();
+    let footer_top = table.bottom() - p::MAINTENANCE_ROW;
     let area = Rect::from_min_max(
         Pos2::new(inside.left(), control.bottom() + m::CARD_GAP),
-        inside.max,
+        Pos2::new(inside.right(), footer_top - theme::GAP),
     );
     match result {
-        Some(Ok(observation)) => show_assignments(ui, id, area, observation, *selection),
+        Some(Ok(observation)) => scope(ui, area, id.with("assignments"), |ui| {
+            egui::ScrollArea::vertical()
+                .id_salt(id.with("scroll"))
+                .show(ui, |ui| show_assignments(ui, id, observation, *selection));
+        }),
         Some(Err(error)) => paragraph(
             ui,
             id.with("error"),
@@ -107,10 +112,7 @@ pub(crate) fn show(
         None if !read.pending() => hint(ui, id.with("no-read"), area.min, "No reading yet"),
         None => (),
     }
-    let footer = Rect::from_min_max(
-        Pos2::new(inside.left(), table.bottom() - p::MAINTENANCE_ROW),
-        inside.max,
-    );
+    let footer = Rect::from_min_max(Pos2::new(inside.left(), footer_top), inside.max);
     paragraph(
         ui,
         id.with("not-mapped"),
@@ -123,11 +125,16 @@ pub(crate) fn show(
 fn show_assignments(
     ui: &mut Ui,
     id: Id,
-    area: Rect,
     observation: &NagaButtonObservation,
     requested: AssignmentLayer,
 ) {
-    let count = TopButton::ALL.len();
+    let rows = observation.rows(requested);
+    let height =
+        m::TABLE_HEADER + rows.len() as f32 * m::TABLE_ROW + m::CARD_GAP + p::MAINTENANCE_ROW;
+    let (area, _) = ui.allocate_exact_size(
+        Vec2::new(ui.available_width(), height),
+        egui::Sense::hover(),
+    );
     let columns = [
         ("No.", m::TABLE_CELL_PAD),
         ("Button", p::NUMBER_COLUMN + m::TABLE_CELL_PAD),
@@ -146,8 +153,6 @@ fn show_assignments(
             theme::FAINT,
         );
     }
-    let start = usize::from(requested.selector()) * count;
-    let rows = &observation.samples[start..start + count];
     let row_top = area.top() + m::TABLE_HEADER;
     for (index, sample) in rows.iter().enumerate() {
         let y = row_top + index as f32 * m::TABLE_ROW;
@@ -189,9 +194,10 @@ fn show_assignments(
             FontRole::Body,
         );
     }
-    let repeated = observation.samples[..count]
+    let repeated = observation
+        .rows(AssignmentLayer::Normal)
         .iter()
-        .zip(&observation.samples[count..2 * count])
+        .zip(observation.rows(AssignmentLayer::Hypershift))
         .all(|(base, second)| base.report == second.report);
     let note = if repeated {
         " Both layer requests returned the same reports."
@@ -221,8 +227,29 @@ fn assignment(report: &ButtonAssignmentReport) -> String {
         (1, [1]) => "Left click".into(),
         (1, [2]) => "Right click".into(),
         (1, [3]) => "Middle click".into(),
+        (2, [0, usage @ 0x1e..=0x23]) => format!("Key {}", usage - 0x1d),
         (6, [1]) => "Sensitivity up".into(),
         (6, [2]) => "Sensitivity down".into(),
         (function, _) => format!("Function {function}"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn displays_the_measured_unmodified_sideplate_number_assignments() {
+        for (usage, label) in
+            (0x1e..=0x23).zip(["Key 1", "Key 2", "Key 3", "Key 4", "Key 5", "Key 6"])
+        {
+            let report = ButtonAssignmentReport {
+                reported_mode: 1,
+                function_id: 2,
+                data_size: 2,
+                data: [0, usage, 0, 0, 0],
+            };
+            assert_eq!(assignment(&report), label);
+        }
     }
 }

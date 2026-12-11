@@ -73,10 +73,10 @@ fn main() -> ExitCode {
             diagnostics::status(Some(path), DeviceReadout::Wheel)
         }
         [command] if command == "naga-buttons-status" => {
-            diagnostics::status(None, DeviceReadout::TopButtons)
+            diagnostics::status(None, DeviceReadout::ButtonAssignments)
         }
         [command, flag, path] if command == "naga-buttons-status" && flag == "--device" => {
-            diagnostics::status(Some(path), DeviceReadout::TopButtons)
+            diagnostics::status(Some(path), DeviceReadout::ButtonAssignments)
         }
         [command] if command == "naga-lighting-status" => {
             diagnostics::status(None, DeviceReadout::Lighting)

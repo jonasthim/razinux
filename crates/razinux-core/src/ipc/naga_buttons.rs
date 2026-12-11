@@ -1,10 +1,11 @@
-pub use razinux_protocol::naga_pro::{AssignmentLayer, ButtonAssignmentReport, TopButton};
+use crate::inventory::NAGA_PRO_WIRED_PID;
+pub use razinux_protocol::naga_pro::{AssignmentLayer, ButtonAssignmentReport, NagaButton};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ButtonAssignmentSample {
-    pub button: TopButton,
+    pub button: NagaButton,
     pub requested_layer: AssignmentLayer,
     pub report: ButtonAssignmentReport,
 }
@@ -17,11 +18,29 @@ pub struct NagaButtonObservation {
 }
 
 impl NagaButtonObservation {
+    pub fn buttons_for_product(product_id: u16) -> Vec<NagaButton> {
+        let mut buttons = NagaButton::TOP.to_vec();
+        if product_id == NAGA_PRO_WIRED_PID {
+            buttons.extend(NagaButton::SIX_KEY_SIDE);
+        }
+        buttons
+    }
+
     pub fn is_valid(&self) -> bool {
-        let count = TopButton::ALL.len();
+        let count = self.samples.len() / AssignmentLayer::READBACK_ORDER.len();
+        let side = match count.checked_sub(NagaButton::TOP.len()) {
+            Some(0) => &[][..],
+            Some(n) if n == NagaButton::SIX_KEY_SIDE.len() => &NagaButton::SIX_KEY_SIDE[..],
+            _ => return false,
+        };
         let expected = AssignmentLayer::READBACK_ORDER
             .into_iter()
-            .flat_map(|layer| TopButton::ALL.map(|button| (layer, button)));
+            .flat_map(|layer| {
+                NagaButton::TOP
+                    .into_iter()
+                    .chain(side.iter().copied())
+                    .map(move |button| (layer, button))
+            });
         self.samples.len() == count * AssignmentLayer::READBACK_ORDER.len()
             && self
                 .samples
@@ -34,6 +53,19 @@ impl NagaButtonObservation {
                 })
             && self.samples[..count] == self.samples[2 * count..]
     }
+
+    pub fn is_valid_for(&self, product_id: u16) -> bool {
+        self.is_valid()
+            && self.samples.len()
+                == Self::buttons_for_product(product_id).len()
+                    * AssignmentLayer::READBACK_ORDER.len()
+    }
+
+    pub fn rows(&self, layer: AssignmentLayer) -> &[ButtonAssignmentSample] {
+        let count = self.samples.len() / AssignmentLayer::READBACK_ORDER.len();
+        let start = usize::from(layer.selector()) * count;
+        &self.samples[start..start + count]
+    }
 }
 
 #[cfg(test)]
@@ -45,7 +77,7 @@ mod tests {
         let samples = AssignmentLayer::READBACK_ORDER
             .into_iter()
             .flat_map(|requested_layer| {
-                TopButton::ALL.map(|button| ButtonAssignmentSample {
+                NagaButton::TOP.map(|button| ButtonAssignmentSample {
                     button,
                     requested_layer,
                     report: ButtonAssignmentReport {
@@ -73,10 +105,10 @@ mod tests {
         assert!(!unstable.is_valid());
 
         let mut alternate = data;
-        let second_request = &mut alternate.samples[TopButton::ALL.len()];
+        let second_request = &mut alternate.samples[NagaButton::TOP.len()];
         second_request.report.reported_mode = 0;
         assert!(alternate.is_valid());
-        alternate.samples[TopButton::ALL.len()].report.data_size = 6;
+        alternate.samples[NagaButton::TOP.len()].report.data_size = 6;
         assert!(!alternate.is_valid());
     }
 }
