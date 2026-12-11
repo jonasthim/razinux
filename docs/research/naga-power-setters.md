@@ -105,3 +105,20 @@ still offer only power readback.
 
 The physical getter source has SHA-256
 `9de0a0d08e72ea1436e0dc90b68628c25c0b07bb5e63ad30f22835ae5e5940b2`.
+
+## Linux HID experiment
+
+The feature-gated Linux platform wrapper admits the wired product and an
+unchanged kernel USB parent under `dummy_hcd.0`. It rechecks the HID
+generation and parent on both sides of each transfer. Once an admitted edit
+fails, the session rejects further queries.
+
+A Linux guest ran the wrapper as UID 1000 against the measured report
+descriptor and a raw-gadget replay. The successful idle and threshold cases
+each verified an edit and a separate restoration over 14 exchanges, including
+two setting requests. The stale baseline issued zero setting requests. A
+synthetic stale readback and an unsupported acknowledgement each led to one
+unconfirmed setting request and no retry. The receiver and a mismatched parent
+were rejected before any application HID exchange. The test guest had no
+physical USB passthrough. Receipt SHA-256
+`56c96fbfc23be4cb4fa9bea4a49c3110d439a1ca9f33e9225e5fd8c28e8f370a`.

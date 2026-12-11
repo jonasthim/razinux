@@ -54,6 +54,8 @@ mod wired_dpi;
 mod wired_lighting;
 #[cfg(feature = "naga-polling-write-lab")]
 mod wired_polling;
+#[cfg(feature = "naga-power-write-lab")]
+mod wired_power;
 pub use metadata::discover_razer_hid_from_sysfs;
 /// Metadata-only kernel scan. Unlike control discovery, no hidapi enumeration is used.
 pub fn discover_razer_hid() -> io::Result<Vec<HidEntry>> {
@@ -317,7 +319,8 @@ impl DiagnosticSession {
 
     #[cfg(any(
         feature = "naga-lighting-write-lab",
-        feature = "naga-polling-write-lab"
+        feature = "naga-polling-write-lab",
+        feature = "naga-power-write-lab"
     ))]
     fn admit_wired_lab(
         &self,
@@ -358,7 +361,8 @@ fn pinned_exchange(
 #[cfg(any(
     feature = "naga-dpi-write-lab",
     feature = "naga-lighting-write-lab",
-    feature = "naga-polling-write-lab"
+    feature = "naga-polling-write-lab",
+    feature = "naga-power-write-lab"
 ))]
 fn validate_parent(
     control: &ControlDevice,
