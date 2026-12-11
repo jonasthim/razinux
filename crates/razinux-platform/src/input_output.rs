@@ -56,6 +56,8 @@ pub enum RelativeAxis {
     Y,
     Wheel,
     HWheel,
+    WheelHighResolution,
+    HWheelHighResolution,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -73,7 +75,7 @@ pub struct OutputCapabilities {
 impl OutputCapabilities {
     pub fn new(keys: &[LinuxKeyCode], axes: &[RelativeAxis]) -> io::Result<Self> {
         if keys.len() > usize::from(KEY_MAX)
-            || axes.len() > 4
+            || axes.len() > 6
             || (keys.is_empty() && axes.is_empty())
         {
             return Err(invalid(
