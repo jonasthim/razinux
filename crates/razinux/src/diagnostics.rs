@@ -1,6 +1,6 @@
 use razinux_platform::hid::{ControlDevice, Query, discover_naga_controls};
 use razinux_protocol::naga_pro::{
-    Response, TopButton, WIRED_PRODUCT_ID, effects, lighting::brightness_percent,
+    Response, TopButton, WIRED_PRODUCT_ID, battery_percent, effects, lighting::brightness_percent,
 };
 use std::{
     env,
@@ -137,6 +137,7 @@ pub(crate) enum NagaReadout {
     Lighting,
     Effects,
     Onboard,
+    Battery,
 }
 
 pub fn status(path: Option<&OsStr>, readout: NagaReadout) -> ExitCode {
@@ -190,6 +191,7 @@ pub fn status(path: Option<&OsStr>, readout: NagaReadout) -> ExitCode {
         NagaReadout::Lighting => report_lighting(&mut output, query),
         NagaReadout::Effects => report_effects(&mut output, query),
         NagaReadout::Onboard => report_onboard(&mut output, query),
+        NagaReadout::Battery => report_battery(&mut output, query),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,
@@ -393,6 +395,24 @@ fn report_onboard(
     Ok(())
 }
 
+fn report_battery(
+    writer: &mut impl Write,
+    query_device: impl FnMut(Query) -> Result<Response, String>,
+) -> Result<(), String> {
+    let battery = crate::device_worker::observe_battery(query_device)?;
+    let level = Response::BatteryLevel {
+        raw: battery.level_raw,
+    };
+    let charging = Response::ChargingStatus {
+        raw: battery.charging_raw,
+    };
+    for value in [level, charging] {
+        write_status_response(writer, &value)
+            .map_err(|error| format!("Cannot print battery observation: {error}"))?;
+    }
+    Ok(())
+}
+
 /// Render observations, keeping raw onboard IDs and incomplete lists explicit.
 /// Serial display is informational and is never used to bind a physical device.
 pub(crate) fn write_status_response(writer: &mut impl Write, value: &Response) -> io::Result<()> {
@@ -433,6 +453,17 @@ pub(crate) fn write_status_response(writer: &mut impl Write, value: &Response) -
         Response::ProfileCapacity { maximum } => {
             writeln!(writer, "Maximum onboard profiles: {maximum}")
         }
+        Response::BatteryLevel { raw } => {
+            writeln!(
+                writer,
+                "Battery level: {}% (raw {raw})",
+                battery_percent(*raw)
+            )
+        }
+        Response::ChargingStatus { raw: 1 } => {
+            writeln!(writer, "Charging status: Charging (raw 1)")
+        }
+        Response::ChargingStatus { raw } => writeln!(writer, "Charging status: raw {raw}"),
         Response::ProfileList { value } => writeln!(
             writer,
             "Profile list: reported total {}, IDs {:?} ({})",
@@ -646,6 +677,60 @@ mod tests {
             assert!(output.is_empty());
         }
     }
+    #[test]
+    fn battery_readout_discards_samples_if_the_final_mode_changes() {
+        let mode = Response::DeviceMode {
+            mode: 0,
+            parameter: 0,
+        };
+        let replies = [
+            (
+                Query::FirmwareVersion {},
+                Response::Firmware { major: 2, minor: 1 },
+            ),
+            (Query::DeviceMode {}, mode.clone()),
+            (
+                Query::ChargingStatus {},
+                Response::ChargingStatus { raw: 1 },
+            ),
+            (Query::BatteryLevel {}, Response::BatteryLevel { raw: 255 }),
+            (Query::DeviceMode {}, mode),
+        ];
+        let mut output = Vec::new();
+        let mut responses = replies.into_iter();
+        report_battery(&mut output, |query| {
+            let (expected, answer) = responses.next().unwrap();
+            assert_eq!(query, expected);
+            Ok(answer)
+        })
+        .unwrap();
+        assert!(responses.next().is_none());
+        assert_eq!(
+            String::from_utf8(output).unwrap(),
+            "Battery level: 100% (raw 255)\nCharging status: Charging (raw 1)\n",
+        );
+
+        let mut output = Vec::new();
+        let mut responses = [
+            Response::Firmware { major: 2, minor: 1 },
+            Response::DeviceMode {
+                mode: 0,
+                parameter: 0,
+            },
+            Response::ChargingStatus { raw: 1 },
+            Response::BatteryLevel { raw: 255 },
+            Response::DeviceMode {
+                mode: 3,
+                parameter: 0,
+            },
+        ]
+        .into_iter();
+        let error = report_battery(&mut output, |_| Ok(responses.next().unwrap())).unwrap_err();
+        assert_eq!(error, "Device mode changed during the battery readout");
+        assert!(responses.next().is_none());
+        assert!(output.is_empty());
+    }
+
     #[test]
     fn production_diagnostic_loop_stops_at_first_getter_failure_without_replay() {
         let mut calls = Vec::new();

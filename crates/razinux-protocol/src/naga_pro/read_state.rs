@@ -1,6 +1,11 @@
 //! Reported identity/profile data is distinct from verified physical identity.
 use serde::{Deserialize, Serialize};
 
+/// The measured Naga getter scales the returned byte with integer flooring.
+pub fn battery_percent(raw: u8) -> u8 {
+    (u16::from(raw) * 100 / 255) as u8
+}
+
 /// Exactly the 22 returned serial bytes, including NUL and nonprintable bytes.
 /// Neither these bytes nor their filtered display establish receiver/child or
 /// cross-transport identity. Empty text is not replaced with a storage sentinel.

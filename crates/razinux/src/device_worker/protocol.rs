@@ -20,6 +20,10 @@ pub(super) enum Operation {
         target: super::dpi::Target,
         runtime: PathBuf,
     },
+    ReadBattery {
+        target: super::dpi::Target,
+        runtime: PathBuf,
+    },
     ReadOnboard {
         target: super::dpi::Target,
         runtime: PathBuf,
@@ -74,6 +78,9 @@ pub(super) enum Reply {
     },
     Buttons {
         observation: razinux_core::ipc::NagaButtonObservation,
+    },
+    Battery {
+        observation: razinux_core::ipc::NagaBatteryObservation,
     },
     Onboard {
         observation: razinux_core::ipc::NagaOnboardObservation,

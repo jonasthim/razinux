@@ -34,6 +34,13 @@ pub(super) trait Driver {
     ) -> Result<razinux_core::ipc::NagaButtonObservation, String> {
         Err("Button observation unavailable".into())
     }
+    fn read_battery(
+        &mut self,
+        _: &super::dpi::Target,
+        _: &Path,
+    ) -> Result<razinux_core::ipc::NagaBatteryObservation, String> {
+        Err("Battery observation unavailable".into())
+    }
     fn read_onboard(
         &mut self,
         _: &super::dpi::Target,
@@ -148,6 +155,15 @@ pub(super) fn serve(
                     finished_one_shot = true;
                     Ok(Reply::Buttons {
                         observation: driver.read_buttons(&target, &runtime)?,
+                    })
+                }
+                Operation::ReadBattery { target, runtime } => {
+                    if opened || inventory_used || !runtime.is_absolute() {
+                        return Err("Invalid battery worker role or runtime directory".into());
+                    }
+                    finished_one_shot = true;
+                    Ok(Reply::Battery {
+                        observation: driver.read_battery(&target, &runtime)?,
                     })
                 }
                 Operation::ReadOnboard { target, runtime } => {

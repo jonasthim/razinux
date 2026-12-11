@@ -54,6 +54,21 @@ mod lighting_preview;
 #[cfg(feature = "naga-lighting-write-lab")]
 pub use lighting_preview::{LightingPreviewOutcome, PreviewStep};
 
+/// Raw values from the guarded wired read. The charging code remains available
+/// even when its meaning has not been measured.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NagaBatteryObservation {
+    pub level_raw: u8,
+    pub charging_raw: u8,
+}
+
+impl NagaBatteryObservation {
+    pub fn percent(self) -> u8 {
+        razinux_protocol::naga_pro::battery_percent(self.level_raw)
+    }
+}
+
 pub const MAX_FRAME: usize = 65_536;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -88,6 +103,13 @@ pub enum RequestBody {
         connection: crate::inventory::UsbConnectionId,
     },
     NagaButtonReadPoll {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+    },
+    NagaBatteryReadStart {
+        connection: crate::inventory::UsbConnectionId,
+    },
+    NagaBatteryReadPoll {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
     },
@@ -281,6 +303,15 @@ pub enum ResponseBody {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
         observation: Option<NagaButtonObservation>,
+    },
+    NagaBatteryReadStarted {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+    },
+    NagaBatteryReadStatus {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+        observation: Option<NagaBatteryObservation>,
     },
     NagaOnboardReadStarted {
         connection: crate::inventory::UsbConnectionId,
