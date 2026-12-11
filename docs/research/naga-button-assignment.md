@@ -261,3 +261,41 @@ slot, independent layer-selective readback, recorded input and restoration.
 - Renderer replay SHA-256 `dcbeaa2988cf1c6b84b4fb5b7022a4e34a35964c43a9a2bbd36fb133ce0a947e`
 - Linux receipt in `naga-six-key-remap-current/linux-replay` SHA-256 `b653da8df4c190d52778ad90d60b3bcc3c0e6ea9a34941be398b78e9b7a7b997`
 - Published CLI physical readout SHA-256 `b55e22a315d2862dc2da54a5a0d90af63db29cdb45231ca6f2f84160d711d7fa`
+
+## Wired twelve-button sideplate
+
+The pinned middleware build 2611161215 maps raw sideplate status 3 to the
+twelve-button layout in main module 3298 [14134,14293). Chunk 7846 module
+58701 [1030963,1033160) maps its numbered controls to selectors 64–75.
+The artifact digests are in the table above. REA 6.7.0 recorded these
+selections in
+`ev_8a1665422ae56c51a1e23bca0f65534503d8947a33517b33d621a98a0915e52c`.
+These are static findings from pinned assets.
+
+An ordinary-user Linux experiment read the cabled Naga Pro `1532:008f`
+on firmware 2.1, mode 0/0 and on-board slot 1. The USB generation and
+sideplate status 3 stayed the same throughout. All 17 buttons were read in
+the order normal, Hypershift, normal, for 51 correlated replies. Both layer
+requests returned the same reports. Side buttons 1–6 reported mode 0.
+Side buttons 7–12 and the five top buttons reported mode 1. The side
+assignments were key usages for 1–0, hyphen and equals. No settings were
+changed and no physical button presses were measured.
+
+The pinned Synapse getter and decoder ran in an offline Chromium renderer.
+They reproduced every request and every decoded assignment after the
+collector used the recovered 0–30 transaction ID cycle. The Rust CLI
+matched all 51 replies. The 1280 × 800 X11 desktop showed all 17 rows,
+including Side button 12, and cleared the displayed readout when leaving
+and reopening Buttons. Linux tests replay the captured frames without
+opening HID.
+
+Razinux selects the side buttons from the observed plate and checks it
+again before showing the result. Swapping the plate during the read
+invalidates that observation. Wireless side assignments and the two-button
+plate still require physical verification. The results describe stored
+assignments and the reported mode. Assignment editing and emitted
+keystrokes remain open.
+
+- Physical capture SHA-256 `083537741d414244bfe97c1b9360c49e11189769e2d2182e0561eb5317bb8f5a`
+- Pinned getter replay SHA-256 `4c6120e60604fa7d4e3e91e9b5b8e1e2b1ae2b86c34f44f6d41ace9538be8b72`
+- Rust CLI and desktop receipt SHA-256 `52ec6f5fe6affbfa1fa8310a69844e45dad35e5a1a6cdbfeff337ff957d3af07`

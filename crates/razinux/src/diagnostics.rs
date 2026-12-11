@@ -229,13 +229,11 @@ pub fn status(path: Option<&OsStr>, readout: DeviceReadout) -> ExitCode {
         DeviceReadout::Wheel => report_assignments(
             &mut output,
             candidate.product_id(),
-            &[NagaButton::WheelClick],
+            Some(NagaButton::WheelClick),
             query,
         ),
         DeviceReadout::ButtonAssignments => {
-            let product = candidate.product_id();
-            let buttons = razinux_core::ipc::NagaButtonObservation::buttons_for_product(product);
-            report_assignments(&mut output, product, &buttons, query)
+            report_assignments(&mut output, candidate.product_id(), None, query)
         }
         DeviceReadout::Lighting | DeviceReadout::ViperMiniLighting => {
             report_lighting(&mut output, candidate.product_id(), query)
@@ -263,24 +261,28 @@ pub fn status(path: Option<&OsStr>, readout: DeviceReadout) -> ExitCode {
 fn report_assignments(
     writer: &mut impl Write,
     product_id: u16,
-    buttons: &[NagaButton],
+    only: Option<NagaButton>,
     query_device: impl FnMut(Query) -> Result<Response, String>,
 ) -> Result<(), String> {
-    let subject = if buttons == [NagaButton::WheelClick] {
+    let subject = if only == Some(NagaButton::WheelClick) {
         "Wheel"
     } else {
         "Button"
     };
-    let observations =
-        crate::device_worker::observe_button_assignments(product_id, buttons, query_device)?;
+    let observation =
+        crate::device_worker::observe_button_assignments(product_id, only, query_device)?;
+    if only.is_none() && !observation.is_valid_for(product_id) {
+        return Err("Button readback was incomplete or changed during the observation".into());
+    }
     writeln!(
         writer,
-        "{subject} assignment observations · slot 1 · firmware 2.1 · mode 0/0 · sideplate 4"
+        "{subject} assignment observations · slot 1 · firmware 2.1 · mode 0/0 · sideplate {}",
+        observation.sideplate_status
     )
     .map_err(|error| error.to_string())?;
-    for sample in observations {
+    for sample in observation.samples {
         let button = sample.button;
-        if buttons.len() > 1 {
+        if only.is_none() {
             write!(writer, "{} (ID {}) · ", button.label(), button.selector())
                 .map_err(|error| error.to_string())?;
         }
@@ -1075,15 +1077,10 @@ mod tests {
     fn receiver_button_readout_stops_when_the_link_is_initially_inactive() {
         let mut output = Vec::new();
         let mut calls = Vec::new();
-        let error = report_assignments(
-            &mut output,
-            RECEIVER_PRODUCT_ID,
-            &NagaButton::TOP,
-            |actual| {
-                calls.push(actual);
-                Ok(Response::ReceiverLink { raw: 0 })
-            },
-        )
+        let error = report_assignments(&mut output, RECEIVER_PRODUCT_ID, None, |actual| {
+            calls.push(actual);
+            Ok(Response::ReceiverLink { raw: 0 })
+        })
         .unwrap_err();
         assert_eq!(calls, [Query::ReceiverLink {}]);
         assert!(error.contains("active mouse link"));
@@ -1169,12 +1166,16 @@ mod tests {
             }
             let mut replies = replies.into_iter();
             let mut output = Vec::new();
-            let result =
-                report_assignments(&mut output, product, &[NagaButton::WheelClick], |actual| {
+            let result = report_assignments(
+                &mut output,
+                product,
+                Some(NagaButton::WheelClick),
+                |actual| {
                     let (expected, answer) = replies.next().expect("unplanned getter");
                     assert_eq!(actual, expected);
                     Ok(answer)
-                });
+                },
+            );
             assert!(replies.next().is_none());
             if let Some(expected) = error_text {
                 assert!(result.unwrap_err().contains(expected));

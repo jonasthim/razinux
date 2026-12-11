@@ -167,6 +167,7 @@ pub(super) fn serve(
                     finished_one_shot = true;
                     let observation = driver.read_buttons(&target, &runtime)?;
                     Ok(Reply::Buttons {
+                        sideplate_status: observation.sideplate_status,
                         samples: observation.samples.into_iter().map(Into::into).collect(),
                     })
                 }

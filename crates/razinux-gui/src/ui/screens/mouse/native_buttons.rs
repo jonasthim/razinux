@@ -227,7 +227,10 @@ fn assignment(report: &ButtonAssignmentReport) -> String {
         (1, [1]) => "Left click".into(),
         (1, [2]) => "Right click".into(),
         (1, [3]) => "Middle click".into(),
-        (2, [0, usage @ 0x1e..=0x23]) => format!("Key {}", usage - 0x1d),
+        (2, [0, usage @ 0x1e..=0x26]) => format!("Key {}", usage - 0x1d),
+        (2, [0, 0x27]) => "Key 0".into(),
+        (2, [0, 0x2d]) => "Key -".into(),
+        (2, [0, 0x2e]) => "Key =".into(),
         (6, [1]) => "Sensitivity up".into(),
         (6, [2]) => "Sensitivity down".into(),
         (function, _) => format!("Function {function}"),
@@ -240,9 +243,10 @@ mod tests {
 
     #[test]
     fn displays_the_measured_unmodified_sideplate_number_assignments() {
-        for (usage, label) in
-            (0x1e..=0x23).zip(["Key 1", "Key 2", "Key 3", "Key 4", "Key 5", "Key 6"])
-        {
+        for (usage, label) in (0x1e..=0x27).chain([0x2d, 0x2e]).zip([
+            "Key 1", "Key 2", "Key 3", "Key 4", "Key 5", "Key 6", "Key 7", "Key 8", "Key 9",
+            "Key 0", "Key -", "Key =",
+        ]) {
             let report = ButtonAssignmentReport {
                 reported_mode: 1,
                 function_id: 2,

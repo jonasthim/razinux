@@ -17,9 +17,9 @@ use std::{
 
 pub(crate) fn observe_button_assignments(
     product_id: u16,
-    buttons: &[NagaButton],
+    only: Option<NagaButton>,
     mut query_device: impl FnMut(Query) -> Result<Response, String>,
-) -> Result<Vec<ButtonAssignmentSample>, String> {
+) -> Result<NagaButtonObservation, String> {
     if !matches!(product_id, NAGA_PRO_WIRED_PID | NAGA_PRO_RECEIVER_PID) {
         return Err("Button reads require a supported Naga Pro connection".into());
     }
@@ -28,13 +28,22 @@ pub(crate) fn observe_button_assignments(
     if receiver && query_device(Query::ReceiverLink {})? != active_link {
         return Err("The receiver did not report an active mouse link".into());
     }
-    crate::device_worker::wired_slot_one::observe(
+    let supported: &[u8] = if receiver { &[4] } else { &[3, 4] };
+    crate::device_worker::wired_slot_one::observe_with_sideplates(
         "Button assignment",
         query_device,
-        |query_device| {
-            let mut samples = Vec::new();
+        supported,
+        |query_device, sideplate_status| {
+            let buttons = if let Some(button) = only {
+                vec![button]
+            } else {
+                NagaButtonObservation::buttons_for_context(product_id, sideplate_status)
+                    .ok_or("Button reads require a measured sideplate")?
+            };
+            let mut samples =
+                Vec::with_capacity(buttons.len() * AssignmentLayer::READBACK_ORDER.len());
             for layer in AssignmentLayer::READBACK_ORDER {
-                for &button in buttons {
+                for &button in &buttons {
                     let query = Query::SlotOneButtonAssignment { button, layer };
                     let response = query_device(query)?;
                     match response {
@@ -64,7 +73,10 @@ pub(crate) fn observe_button_assignments(
             if receiver && query_device(Query::ReceiverLink {})? != active_link {
                 return Err("Receiver link changed during the button assignment readout".into());
             }
-            Ok(samples)
+            Ok(NagaButtonObservation {
+                sideplate_status,
+                samples,
+            })
         },
     )
 }
@@ -75,15 +87,14 @@ impl Target {
         runtime: &Path,
     ) -> Result<NagaButtonObservation, String> {
         let (candidate, _, mut session) = self.open(runtime)?;
-        let buttons = NagaButtonObservation::buttons_for_product(self.product_id);
-        let samples = observe_button_assignments(self.product_id, &buttons, |query| {
+        let observation = observe_button_assignments(self.product_id, None, |query| {
             self.verify(&candidate)?;
             session
                 .query(query)
                 .map_err(|error| format!("Button observation failed: {error:?}"))
         })?;
         self.verify(&candidate)?;
-        Ok(NagaButtonObservation { samples })
+        Ok(observation)
     }
 }
 
@@ -111,8 +122,13 @@ pub(crate) fn read_naga_buttons(
     if cancel.load(Ordering::Acquire) || Instant::now() >= deadline {
         return Err("Button observation cancelled or expired".into());
     }
-    if let Reply::Buttons { samples } = reply {
+    if let Reply::Buttons {
+        sideplate_status,
+        samples,
+    } = reply
+    {
         let observation = NagaButtonObservation {
+            sideplate_status,
             samples: samples.into_iter().map(Into::into).collect(),
         };
         if observation.is_valid_for(connection.parent.product_id) {

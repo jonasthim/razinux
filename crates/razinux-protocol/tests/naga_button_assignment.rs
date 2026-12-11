@@ -44,6 +44,12 @@ fn getters_preserve_button_identity_and_both_layer_fields() {
             7,
         ),
         (
+            include_str!("fixtures/naga-wired-twelve-key-assignments.json"),
+            &[&NagaButton::TOP[..], &NagaButton::TWELVE_KEY_SIDE[..]].concat()[..],
+            WIRED_PRODUCT_ID,
+            7,
+        ),
+        (
             include_str!("fixtures/naga-receiver-top-button-assignments.json"),
             &NagaButton::TOP[..],
             RECEIVER_PRODUCT_ID,
@@ -79,12 +85,23 @@ fn check_capture(fixture: &str, buttons: &[NagaButton], product: u16, first_sequ
         let decoded = command
             .decode(decode_reply(&answer, &sent).unwrap())
             .unwrap();
+        let reported_mode = u8::from(!matches!(button.selector(), 64..=69));
         let (function_id, data_size, data) = match button {
             NagaButton::Primary => (1, 1, [1, 0, 0, 0, 0]),
             NagaButton::Secondary => (1, 1, [2, 0, 0, 0, 0]),
             NagaButton::WheelClick => (1, 1, [3, 0, 0, 0, 0]),
             NagaButton::SensitivityUp => (6, 1, [1, 0, 0, 0, 0]),
             NagaButton::SensitivityDown => (6, 1, [2, 0, 0, 0, 0]),
+            side if NagaButton::TWELVE_KEY_SIDE.contains(&side) => {
+                assert!(!query.supports_usb_product(RECEIVER_PRODUCT_ID));
+                let usage = match side.selector() {
+                    64..=73 => side.selector() - 64 + 0x1e,
+                    74 => 0x2d,
+                    75 => 0x2e,
+                    _ => unreachable!(),
+                };
+                (2, 2, [0, usage, 0, 0, 0])
+            }
             side => {
                 assert!(!query.supports_usb_product(RECEIVER_PRODUCT_ID));
                 (2, 2, [0, side.selector() - 80 + 0x1e, 0, 0, 0])
@@ -96,7 +113,7 @@ fn check_capture(fixture: &str, buttons: &[NagaButton], product: u16, first_sequ
                 button,
                 requested_layer: layer,
                 report: ButtonAssignmentReport {
-                    reported_mode: 1,
+                    reported_mode,
                     function_id,
                     data_size,
                     data,

@@ -1,4 +1,4 @@
-use crate::inventory::NAGA_PRO_WIRED_PID;
+use crate::inventory::{NAGA_PRO_RECEIVER_PID, NAGA_PRO_WIRED_PID};
 pub use razinux_protocol::naga_pro::{AssignmentLayer, ButtonAssignmentReport, NagaButton};
 use serde::{Deserialize, Serialize};
 
@@ -10,37 +10,44 @@ pub struct ButtonAssignmentSample {
     pub report: ButtonAssignmentReport,
 }
 
-/// Slot 1 on wired firmware 2.1, mode 0/0 and sideplate status 4.
+/// Slot 1 on firmware 2.1 in mode 0/0 with a verified sideplate read.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct NagaButtonObservation {
+    pub sideplate_status: u8,
     pub samples: Vec<ButtonAssignmentSample>,
 }
 
 impl NagaButtonObservation {
-    pub fn buttons_for_product(product_id: u16) -> Vec<NagaButton> {
-        let mut buttons = NagaButton::TOP.to_vec();
-        if product_id == NAGA_PRO_WIRED_PID {
-            buttons.extend(NagaButton::SIX_KEY_SIDE);
-        }
-        buttons
+    pub fn buttons_for_context(product_id: u16, sideplate_status: u8) -> Option<Vec<NagaButton>> {
+        let side = match (product_id, sideplate_status) {
+            (NAGA_PRO_WIRED_PID, 3) => &NagaButton::TWELVE_KEY_SIDE[..],
+            (NAGA_PRO_WIRED_PID, 4) => &NagaButton::SIX_KEY_SIDE[..],
+            (NAGA_PRO_RECEIVER_PID, 4) => &[][..],
+            _ => return None,
+        };
+        Some(
+            NagaButton::TOP
+                .into_iter()
+                .chain(side.iter().copied())
+                .collect(),
+        )
     }
 
     pub fn is_valid(&self) -> bool {
-        let count = self.samples.len() / AssignmentLayer::READBACK_ORDER.len();
-        let side = match count.checked_sub(NagaButton::TOP.len()) {
-            Some(0) => &[][..],
-            Some(n) if n == NagaButton::SIX_KEY_SIDE.len() => &NagaButton::SIX_KEY_SIDE[..],
-            _ => return false,
+        [NAGA_PRO_WIRED_PID, NAGA_PRO_RECEIVER_PID]
+            .into_iter()
+            .any(|product_id| self.is_valid_for(product_id))
+    }
+
+    pub fn is_valid_for(&self, product_id: u16) -> bool {
+        let Some(buttons) = Self::buttons_for_context(product_id, self.sideplate_status) else {
+            return false;
         };
+        let count = buttons.len();
         let expected = AssignmentLayer::READBACK_ORDER
             .into_iter()
-            .flat_map(|layer| {
-                NagaButton::TOP
-                    .into_iter()
-                    .chain(side.iter().copied())
-                    .map(move |button| (layer, button))
-            });
+            .flat_map(|layer| buttons.iter().copied().map(move |button| (layer, button)));
         self.samples.len() == count * AssignmentLayer::READBACK_ORDER.len()
             && self
                 .samples
@@ -52,13 +59,6 @@ impl NagaButtonObservation {
                         && sample.report.is_valid()
                 })
             && self.samples[..count] == self.samples[2 * count..]
-    }
-
-    pub fn is_valid_for(&self, product_id: u16) -> bool {
-        self.is_valid()
-            && self.samples.len()
-                == Self::buttons_for_product(product_id).len()
-                    * AssignmentLayer::READBACK_ORDER.len()
     }
 
     pub fn rows(&self, layer: AssignmentLayer) -> &[ButtonAssignmentSample] {
@@ -89,7 +89,10 @@ mod tests {
                 })
             })
             .collect();
-        let data = NagaButtonObservation { samples };
+        let data = NagaButtonObservation {
+            sideplate_status: 4,
+            samples,
+        };
         assert!(data.is_valid());
 
         let mut partial = data.clone();

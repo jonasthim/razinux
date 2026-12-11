@@ -294,13 +294,12 @@ fn grouped_connections_and_maximal_parent_metadata_survive_actual_session_pages(
 
 #[test]
 fn previous_session_wire_is_refused_without_an_inventory_adapter() {
-    assert_eq!(VERSION, 11);
     let r = Running::new(None);
     let mut stream = r.raw();
     write_message(
         &mut stream,
         &Request {
-            version: 10,
+            version: VERSION - 1,
             request_id: 1,
             body: RequestBody::InventoryBeginRead {},
         },
