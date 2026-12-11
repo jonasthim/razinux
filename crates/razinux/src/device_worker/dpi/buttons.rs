@@ -28,11 +28,10 @@ pub(crate) fn observe_button_assignments(
     if receiver && query_device(Query::ReceiverLink {})? != active_link {
         return Err("The receiver did not report an active mouse link".into());
     }
-    let supported: &[u8] = if receiver { &[4] } else { &[3, 4] };
     crate::device_worker::wired_slot_one::observe_with_sideplates(
         "Button assignment",
         query_device,
-        supported,
+        &[3, 4],
         |query_device, sideplate_status| {
             let buttons = if let Some(button) = only {
                 vec![button]

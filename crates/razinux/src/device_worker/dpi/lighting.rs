@@ -1,23 +1,37 @@
 use crate::device_worker::wired_slot_one;
 use razinux_core::ipc::NagaLightingObservation;
 use razinux_protocol::naga_pro::{
-    Query, Response, VIPER_MINI_PRODUCT_ID, WIRED_PRODUCT_ID, lighting::read_slot_one,
+    Query, RECEIVER_PRODUCT_ID, Response, VIPER_MINI_PRODUCT_ID, WIRED_PRODUCT_ID,
+    lighting::read_slot_one,
 };
 
 pub(crate) fn observe_lighting(
     product_id: u16,
     mut query_device: impl FnMut(Query) -> Result<Response, String>,
 ) -> Result<NagaLightingObservation, String> {
-    if product_id == WIRED_PRODUCT_ID {
+    if matches!(product_id, WIRED_PRODUCT_ID | RECEIVER_PRODUCT_ID) {
+        let receiver = product_id == RECEIVER_PRODUCT_ID;
+        let active_link = Response::ReceiverLink { raw: 1 };
+        if receiver && query_device(Query::ReceiverLink {})? != active_link {
+            return Err("The receiver did not report an active mouse link".into());
+        }
+        let sideplates: &[u8] = if receiver { &[3] } else { &[3, 4] };
         return wired_slot_one::observe_with_sideplates(
             "Lighting",
             query_device,
-            &[3, 4],
-            |query_device, _| read_slot_one(query_device).map_err(|error| error.to_string()),
+            sideplates,
+            |query_device, _| {
+                let observation =
+                    read_slot_one(&mut *query_device).map_err(|error| error.to_string())?;
+                if receiver && query_device(Query::ReceiverLink {})? != active_link {
+                    return Err("Receiver link changed during the brightness readout".into());
+                }
+                Ok(observation)
+            },
         );
     }
     if product_id != VIPER_MINI_PRODUCT_ID {
-        return Err("Lighting reads require a measured wired mouse connection".into());
+        return Err("Lighting reads require a measured mouse connection".into());
     }
     if query_device(Query::FirmwareVersion {})? != (Response::Firmware { major: 1, minor: 3 }) {
         return Err("Viper Mini brightness requires measured firmware 1.3".into());

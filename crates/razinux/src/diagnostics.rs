@@ -157,9 +157,12 @@ pub(crate) enum DeviceReadout {
 impl DeviceReadout {
     fn target(self) -> (Option<u16>, &'static str) {
         match self {
-            Self::Status | Self::Battery | Self::Power | Self::Wheel | Self::ButtonAssignments => {
-                (None, "Naga Pro")
-            }
+            Self::Status
+            | Self::Battery
+            | Self::Power
+            | Self::Wheel
+            | Self::ButtonAssignments
+            | Self::Lighting => (None, "Naga Pro"),
             Self::Receiver => (Some(RECEIVER_PRODUCT_ID), "Naga Pro receiver (1532:0090)"),
             Self::ViperMini | Self::ViperMiniLighting => {
                 (Some(VIPER_MINI_PRODUCT_ID), "Viper Mini (1532:008a)")
@@ -181,6 +184,7 @@ pub fn status(path: Option<&OsStr>, readout: DeviceReadout) -> ExitCode {
             | DeviceReadout::Power
             | DeviceReadout::Wheel
             | DeviceReadout::ButtonAssignments
+            | DeviceReadout::Lighting
     ) && path.is_none()
         && devices
             .iter()
@@ -925,44 +929,128 @@ mod tests {
         assert!(output.is_empty());
     }
 
-    #[test]
-    fn wired_twelve_plate_lighting_read_requires_a_stable_sideplate() {
-        use razinux_protocol::{
-            frame25::{Protocol25Encoder, decode_reply},
-            naga_pro::Command,
-        };
+    #[derive(serde::Deserialize)]
+    struct CapturedExchange {
+        request: String,
+        reply: String,
+    }
 
-        #[derive(serde::Deserialize)]
-        struct Exchange {
-            request: String,
-            reply: String,
-        }
+    fn assert_captured_reply(
+        query: Query,
+        encoder: &mut razinux_protocol::frame25::Protocol25Encoder,
+        sample: &CapturedExchange,
+    ) -> Response {
+        use razinux_protocol::{frame25::decode_reply, naga_pro::Command};
 
         fn frame(hex: &str) -> [u8; 90] {
             assert_eq!(hex.len(), 180);
             std::array::from_fn(|i| u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).unwrap())
         }
+        let command = Command::from(query);
+        let request = command.encode(encoder).unwrap();
+        assert_eq!(request, frame(&sample.request), "{query:?}");
+        let reply = frame(&sample.reply);
+        command
+            .decode(decode_reply(&reply, &request).unwrap())
+            .unwrap()
+    }
 
-        let capture: Vec<Exchange> = serde_json::from_str(include_str!(
+    fn captured_encoder() -> razinux_protocol::frame25::Protocol25Encoder {
+        use razinux_protocol::naga_pro::Command;
+        let mut encoder = razinux_protocol::frame25::Protocol25Encoder::default();
+        for _ in 0..3 {
+            Command::FirmwareVersion.encode(&mut encoder).unwrap();
+        }
+        encoder
+    }
+
+    #[test]
+    fn receiver_reads_the_top_and_twelve_side_buttons_on_the_measured_plate() {
+        let captured: Vec<CapturedExchange> = serde_json::from_str(include_str!(
+            "fixtures/naga-receiver-twelve-plate-assignment.json"
+        ))
+        .unwrap();
+        let mut replies = captured.iter();
+        let mut encoder = captured_encoder();
+        let mut output = Vec::new();
+        report_assignments(&mut output, RECEIVER_PRODUCT_ID, None, |query| {
+            Ok(assert_captured_reply(
+                query,
+                &mut encoder,
+                replies.next().unwrap(),
+            ))
+        })
+        .unwrap();
+        assert!(replies.next().is_none());
+        let output = String::from_utf8(output).unwrap();
+        assert_eq!(output.matches("Side button 12").count(), 3);
+        assert!(output.contains("Primary click"));
+        assert!(output.contains("sideplate 3"));
+    }
+
+    #[test]
+    fn receiver_lighting_reads_observed_zones_and_discards_results_after_link_loss() {
+        let captured: Vec<CapturedExchange> = serde_json::from_str(include_str!(
+            "fixtures/naga-receiver-twelve-plate-lighting.json"
+        ))
+        .unwrap();
+        for lose_link in [false, true] {
+            let mut replies = captured.iter();
+            let mut encoder = captured_encoder();
+            let mut output = Vec::new();
+            let mut link_checks = 0;
+            let result = report_lighting(&mut output, RECEIVER_PRODUCT_ID, |query| {
+                let observed = assert_captured_reply(query, &mut encoder, replies.next().unwrap());
+                if query == (Query::ReceiverLink {}) {
+                    link_checks += 1;
+                    if lose_link && link_checks == 2 {
+                        return Ok(Response::ReceiverLink { raw: 0 });
+                    }
+                }
+                Ok(observed)
+            });
+            assert_eq!(link_checks, 2);
+            if lose_link {
+                assert!(result.unwrap_err().contains("Receiver link changed"));
+                assert!(output.is_empty());
+            } else {
+                result.unwrap();
+                assert!(replies.next().is_none());
+                let output = String::from_utf8(output).unwrap();
+                assert!(output.contains("Scroll wheel (region 1): 75%, raw 191"));
+                assert!(output.contains("Logo (region 4): 75%, raw 191"));
+                assert!(output.contains("Backlight (region 5): 0%, raw 0"));
+            }
+        }
+    }
+
+    #[test]
+    fn receiver_lighting_stops_before_querying_an_inactive_mouse() {
+        let mut output = Vec::new();
+        let mut calls = Vec::new();
+        let error = report_lighting(&mut output, RECEIVER_PRODUCT_ID, |query| {
+            calls.push(query);
+            Ok(Response::ReceiverLink { raw: 0 })
+        })
+        .unwrap_err();
+        assert_eq!(calls, [Query::ReceiverLink {}]);
+        assert!(error.contains("active mouse link"));
+        assert!(output.is_empty());
+    }
+
+    #[test]
+    fn wired_twelve_plate_lighting_read_requires_a_stable_sideplate() {
+        let capture: Vec<CapturedExchange> = serde_json::from_str(include_str!(
             "fixtures/naga-wired-twelve-plate-lighting.json"
         ))
         .unwrap();
         for change_plate in [false, true] {
             let mut replies = capture.iter().enumerate();
-            let mut encoder = Protocol25Encoder::default();
-            for _ in 0..3 {
-                Command::FirmwareVersion.encode(&mut encoder).unwrap();
-            }
+            let mut encoder = captured_encoder();
             let mut output = Vec::new();
             let result = report_lighting(&mut output, WIRED_PRODUCT_ID, |query| {
                 let (index, sample) = replies.next().expect("query in the physical capture");
-                let command = Command::from(query);
-                let request = command.encode(&mut encoder).unwrap();
-                assert_eq!(request, frame(&sample.request));
-                let response = frame(&sample.reply);
-                let decoded = command
-                    .decode(decode_reply(&response, &request).unwrap())
-                    .unwrap();
+                let decoded = assert_captured_reply(query, &mut encoder, sample);
                 if change_plate && index == capture.len() - 1 {
                     assert_eq!(query, Query::Sideplate {});
                     assert_eq!(decoded, Response::Sideplate { status: 3 });

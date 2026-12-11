@@ -21,7 +21,7 @@ pub struct NagaButtonObservation {
 impl NagaButtonObservation {
     pub fn buttons_for_context(product_id: u16, sideplate_status: u8) -> Option<Vec<NagaButton>> {
         let side = match (product_id, sideplate_status) {
-            (NAGA_PRO_WIRED_PID, 3) => &NagaButton::TWELVE_KEY_SIDE[..],
+            (NAGA_PRO_WIRED_PID | NAGA_PRO_RECEIVER_PID, 3) => &NagaButton::TWELVE_KEY_SIDE[..],
             (NAGA_PRO_WIRED_PID, 4) => &NagaButton::SIX_KEY_SIDE[..],
             (NAGA_PRO_RECEIVER_PID, 4) => &[][..],
             _ => return None,

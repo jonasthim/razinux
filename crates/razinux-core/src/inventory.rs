@@ -81,7 +81,7 @@ impl UsbConnection {
     }
 
     pub fn supports_naga_lighting_read(&self) -> bool {
-        self.parent.product_id == NAGA_PRO_WIRED_PID && self.supports_naga_dpi_read()
+        self.supports_naga_dpi_read()
     }
 
     pub fn supports_mouse_lighting_read(&self) -> bool {
@@ -113,7 +113,9 @@ impl UsbConnection {
 
     #[cfg(feature = "naga-lighting-write-lab")]
     pub fn is_naga_lighting_lab_connection(&self) -> bool {
-        self.supports_naga_lighting_read() && self.has_dummy_usb_parent()
+        self.parent.product_id == NAGA_PRO_WIRED_PID
+            && self.supports_naga_lighting_read()
+            && self.has_dummy_usb_parent()
     }
 
     #[cfg(feature = "naga-polling-write-lab")]

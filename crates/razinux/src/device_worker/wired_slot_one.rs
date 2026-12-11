@@ -1,6 +1,6 @@
 use razinux_protocol::naga_pro::{Query, Response, lighting::WIRED_SLOT_ONE_CONTEXT};
 
-/// Checks the measured wired operating context on both sides of a getter batch.
+/// Checks the measured slot-one operating context on both sides of a getter batch.
 pub(crate) fn observe<T, F>(
     subject: &str,
     query_device: F,

@@ -291,10 +291,9 @@ opening HID.
 
 Razinux selects the side buttons from the observed plate and checks it
 again before showing the result. Swapping the plate during the read
-invalidates that observation. Wireless side assignments and the two-button
-plate still require physical verification. The results describe stored
-assignments and the reported mode. Assignment editing and emitted
-keystrokes remain open.
+invalidates that observation. The results describe stored assignments and the
+reported mode. Assignment editing, emitted keystrokes and the two-button
+plate remain open.
 
 - Physical capture SHA-256 `083537741d414244bfe97c1b9360c49e11189769e2d2182e0561eb5317bb8f5a`
 - Pinned getter replay SHA-256 `4c6120e60604fa7d4e3e91e9b5b8e1e2b1ae2b86c34f44f6d41ace9538be8b72`
@@ -308,3 +307,30 @@ Separate runs preserved the old resident when another client was connected
 or the workspace differed. The stored workspace matched before and after
 all three runs. Upgrade receipt SHA-256
 `702acdf575711d2c9ed06ecd3ec8bb9b0f0e5b23c0a9603221b30326e97a8140`.
+
+## Twelve-button sideplate through the USB receiver
+
+The same build 2611161215 sideplate and selector ranges described above also
+produced the twelve-button requests in a pinned offline renderer configured
+for receiver product 144. REA 6.7.0 recorded the capability scope in
+`ev_1c165f5d8c5e1fb8a2beed52c03ea69edaca262e0c164ed4b860d4b1309b2e32`.
+
+An ordinary-user Linux capture queried receiver `1532:0090`, interface 0,
+linked to a Naga Pro reporting firmware 2.1, mode 0/0, slot 1 and raw
+sideplate status 3. Both link checks returned active and the USB generation
+stayed the same. All 17 buttons returned assignments in normal, Hypershift
+and normal order. Both layer requests returned the same reports. The
+collector used monotonic transaction IDs. Offline comparison with the
+pinned renderer and the Rust frame test normalised request and matching
+reply transaction IDs to the recovered modulo-31 cycle. The assignment
+data and checksums stayed the same. A separate physical attempt using the
+cycle stopped at its first getter because the mouse link was inactive.
+
+The native Buttons readout now accepts this receiver context and discards
+its result if the link or plate changes during the read. The six-button
+receiver readout still covers the five top buttons. Side buttons on the
+six-button receiver, the two-button plate, assignment editing and emitted
+keystrokes remain open.
+
+- Physical capture SHA-256 `ecdfbf62d1676474e836550915bd6866aa34bc9d55280bd91ecf11f968eb6c36`
+- Pinned Synapse replay SHA-256 `6e09e511669a0114dde3fd65e1fc2e42f746fcbd12d5c670d14fa2678038e2b6`

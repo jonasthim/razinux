@@ -205,3 +205,26 @@ Editing, emitted light and effects on the twelve-button plate remain open.
 - Pinned Synapse replay SHA-256 `d122766b66f31ded20e3185f76487cbf8ee2e13b34fa7231037fe6a0e6ac8d1e`
 - Follow-up physical capture SHA-256 `6d46912d21583cc9e85735954accb2db20126d3ba64531402391fc348b6a9229`
 - Desktop receipt SHA-256 `060ec92af8aaddd257e65fa2707fb550a261bb6948d58985d6720e1b24180a76`
+
+## Brightness through the USB receiver
+
+The same pinned build 2611161215 and chunk 7846 getter and decoder described
+above reproduced the region and brightness requests in an offline renderer
+configured for receiver product 144. REA 6.7.0 recorded the capability scope
+in `ev_1c165f5d8c5e1fb8a2beed52c03ea69edaca262e0c164ed4b860d4b1309b2e32`.
+
+An ordinary-user Linux capture measured `1532:0090` interface 0 with an
+active radio link, mouse firmware 2.1, mode 0/0, slot 1 and sideplate status
+3. The link, generation, context and region list agreed throughout the
+batch. The mouse reported raw 191 (75%) for the wheel and logo and raw zero
+for the backlight. The Rust read path replays the measured frames in tests
+and discards the result if the link changes. A desktop test checks that the
+linked receiver exposes the Lighting tab and routes an explicit brightness
+read through the resident.
+
+This scope covers stored mouse brightness with the twelve-button plate.
+Wireless brightness editing, colour, effects, preview and visible light
+output remain open.
+
+- Physical capture SHA-256 `60d7a3fb0d0423b03af09b7f7c7590d2cd7bebd785857f19b9389ac24175b871`
+- Pinned Synapse replay SHA-256 `5de874cbfbced5818dca836cc88751d872e64c8ee53310f6e8fcd698a77e19f1`
