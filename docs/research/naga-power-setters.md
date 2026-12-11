@@ -43,3 +43,43 @@ Offline output SHA-256
 `794edac3836dc7d6fb3e031193b6c1049416a269367c17bcc3ea8729c778e223`.
 Physical GET capture SHA-256
 `fd627b5d991d4bdd19fa8a4f76304de6e752401326ef2ce37defbae69bc2591b`.
+
+## Power page event routing
+
+The earlier Windows reference capture showed the Naga Pro receiver's Power
+page with a 1–15 minute idle control and a 5–100% low-battery threshold.
+The pinned [Naga UI](naga-pro-reference.md#frontend-and-middleware-are-separate-artifacts)
+build `2610141010` declares these bounds. Its retained
+`main.060d6222.js` has SHA-256
+`2e67bfb6a55b63fb9cf2cab9a3f9243f08d1dd6e699630e081039eb8b6f610aa`.
+The Windows capture establishes the displayed controls. It did not capture
+a setting change.
+
+REA 6.7.0 traced the two action creators, reducer broadcasts and middleware
+dispatch through the pinned UI and middleware. The analysis evidence is
+`ev_f4504257a610414ca10dbc51a35c140fe34ad6c5235e0dd3498110f27624a47a`.
+The ranges below are half-open UTF-16 offsets in the UI main file or middleware
+chunk 7846 as indicated.
+
+| UI action | UI creator and reducer | Middleware dispatch and task wrapper |
+| --- | --- | --- |
+| Idle timer | [5253610, 5253679) and [4649661, 4650429) emit `ON_SET_POWER_SAVING_VALUE`. | Module `87190` [1754353, 1754577) dispatches to module `30525` [643247, 644445), which enqueues the generic idle task. |
+| Battery threshold | [5255211, 5255281) and [4648860, 4649570) emit `ON_SET_LOW_POWER_MODE`. | Module `87190` [1754577, 1754793) dispatches to module `30525` [646576, 647535), which enqueues the generic threshold task. |
+
+An offline Chromium harness linked those original action creators, reducer
+branches, middleware dispatch cases, task wrappers and device codec. It
+supplied the middleware admission decisions, bypassed persisted state and
+provided scripted HID replies. The idle action for 2 minutes emitted the
+120-second wire value and a separate getter. The 10% action emitted raw 26
+and a separate getter. Both tasks completed on matching replies and rejected
+stale replies. With hardware task admission disabled the UI events reached
+the middleware and sent zero reports.
+
+This Power page emits the scalar idle event. The separate extended event
+`ON_SET_POWER_SAVING` routes through another wrapper to the legacy path.
+The earlier unsupported auto-sleep reply constrains that legacy path. The
+wired and receiver firmware's acceptance of the scalar-setting requests
+still needs direct measurement and independent restoration checks.
+
+Offline event-to-packet output SHA-256
+`3130bce9eade6e87449d8808c8469bcd60b1b54363fc99fd6786459e34e9730a`.
