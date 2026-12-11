@@ -30,7 +30,7 @@ product_id,device_name,manifest_icon_family,declared_dongle_id,declared_ble_id,v
 132,RAZER DEATHADDER V2,MOUSE,,,1.0.0,2610140919,https://apps.razer.com/synapse/products/132/mw/manifest.json,dee4fc9f41f9c9f819ae5b75ff62e59937c328f6c5b11f67a37e2b9147d8c78e,acquired,not implemented
 133,Razer Basilisk V2,MOUSE,,,1.0.0,2610140919,https://apps.razer.com/synapse/products/133/mw/manifest.json,94adfb15580dd07ad400573d23e5345d1660ba128c2be452a18b0ee736b317c2,acquired,not implemented
 134,Razer Basilisk Ultimate,MOUSE,136,,1.0.0,2611250618,https://apps.razer.com/synapse/products/134/mw/manifest.json,36a3eae73562cb740599213553d7522e7650c897520bb1e1abbd652cf045e09f,acquired,not implemented
-138,Razer Viper Mini,MOUSE,,,1.0.0,2610140919,https://apps.razer.com/synapse/products/138/mw/manifest.json,e78c6be5b7b0861b3f527eb474f8bad051041e0968c70ee07fce09be67af907f,acquired,not implemented
+138,Razer Viper Mini,MOUSE,,,1.0.0,2610140919,https://apps.razer.com/synapse/products/138/mw/manifest.json,e78c6be5b7b0861b3f527eb474f8bad051041e0968c70ee07fce09be67af907f,acquired,wired firmware 1.3 sensitivity and polling and logo brightness
 140,Razer Deathadder V2 Mini,MOUSE,,,1.0.1,2610140922,https://apps.razer.com/synapse/products/140/mw/manifest.json,1928a75d12f3a8cee78555e92e80e6ce5935fc153a13d77bdfe90ae38396bee1,acquired,not implemented
 141,RAZER NAGA LEFT-HANDED EDITION,MOUSE,,,1.0.0,2610140924,https://apps.razer.com/synapse/products/141/mw/manifest.json,91e4cf0332855069bfd450ec0a59875cc5aad46200168e42de221a4f4f8ca6b8,acquired,not implemented
 143,RAZER NAGA PRO,MOUSE,144,146,1.0.0,2611161215,https://apps.razer.com/synapse/products/143/mw/manifest.json,ff7315dd5a72441eb4cb6deec33c7aa0bb47631179c97a5c9fa19972e0a41e14,acquired,query diagnostic; full support unverified
