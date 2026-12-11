@@ -4,6 +4,12 @@ Full Synapse 4 compatibility: **not achieved**.
 
 The target is the complete application. This table records the current boundaries; rows are not removed because their implementation is difficult. Device/firmware/transport-specific rows will expand from the recovered reference inventory.
 
+[Alpha.21](releases/v0.1.0-alpha.21.md) adds measured Viper Mini USB
+sensitivity, polling and brightness readouts, and Naga Pro USB receiver
+battery, power, stored polling and top-button readouts. Gear labels each
+connection. Automatic cross-transport grouping and physical edits remain
+in development.
+
 [Alpha.20](releases/v0.1.0-alpha.20.md) fixes the reported idle alpha.12
 resident upgrade and adds a wired Naga Pro proximity sensor diagnostic.
 

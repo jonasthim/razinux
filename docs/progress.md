@@ -5,6 +5,15 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
+[0.1.0-alpha.21](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.21)
+adds readouts for the measured Viper Mini USB connection and Naga Pro active USB
+receiver. Gear distinguishes the cable from the dongle. The exact packaged
+readouts passed six Linux USB guest replays, and the upgrade replay used the
+published alpha.19 helper. Automatic grouping and physical edits remain in
+development. [Alpha.21 release evidence](releases.md#published-viper-mini-and-naga-pro-receiver-readouts--010-alpha21)
+
+## Earlier alpha.20 acceptance
+
 [0.1.0-alpha.20](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.20)
 recovers an idle alpha.12 helper left running during the reported upgrade.
 It also adds the wired Naga Pro proximity sensor diagnostic. The AppImage,

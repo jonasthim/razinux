@@ -648,3 +648,29 @@ AUR recipe fetched and verified the Arch package from an empty source cache.
 It installed, opened an ordinary-user X11 window and uninstalled on disposable
 Arch. The AUR registry listing is pending.
 [Release notes and upgrades](releases/v0.1.0-alpha.20.md)
+
+## Published Viper Mini and Naga Pro receiver readouts — 0.1.0-alpha.21
+
+[Alpha.21](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.21)
+ships source `4a2ef746d258e536ba4f6efe27de1424aece8a96` from
+[main CI 48743871415](https://github.com/jonasthim/razinux/actions/runs/48743871415)
+attempt 1. Its annotated tag records the accepted `SHA256SUMS` digest
+`85818789fc6b99794d71c3bce40776b8c7a1439e8af72e5318e61e91c6c9f2df`.
+All ten public downloads match that candidate.
+[Publication workflow](https://github.com/jonasthim/razinux/actions/runs/48746117068)
+
+Six isolated Linux USB guest replays verified the packaged readouts. The
+Viper Mini showed the observed sensitivity stages, device-wide polling and
+logo brightness. The active Naga receiver showed battery, stored idle
+timeout and low-battery threshold, five top-button assignments and the
+stored profile 1 polling rate. The captured mouse returned the same reports
+for both button-layer requests. Physical edits remain in development.
+
+The exact packaged desktop replaced an idle published alpha.19 helper in a
+private X11 session. The busy, different-workspace and other-location cases
+preserved the saved workspace. The replay receipt has SHA-256
+`a2ead1cfbd526fb401f58f19482a3127faabab9f632d34755bd5d9f3cddb4954`.
+On disposable Arch, the rebuilt binary AUR package installed, opened an
+ordinary-user X11 window and uninstalled. The public recipe fetched and
+verified the released package from an empty source cache.
+[Release notes and upgrades](releases/v0.1.0-alpha.21.md)
