@@ -1,7 +1,7 @@
 //! Naga stage and list reads from measured firmware 2.1 in mode 0, plus an
 //! offline reference edit and synthetic replies. These tests run without hardware.
 use razinux_protocol::{
-    frame25::{Protocol25Encoder, Reply},
+    frame25::{Protocol25Encoder, Reply, decode_reply},
     naga_pro::{Command, Query, Response},
     protocol25::CommandStatus,
 };
@@ -34,6 +34,7 @@ fn read_state_queries_emit_recovered_getters_without_mode_or_setting_writes() {
         ("sideplate", [1, 0, 0xb9], 0),
         ("active_profile", [1, 5, 0x84], 0),
         ("profile_count", [1, 5, 0x80], 0),
+        ("profile_capacity", [1, 5, 0x8a], 0),
         ("profile_list", [80, 5, 0x81], 0),
         ("normal_stages", [80, 4, 0x86], 1),
     ] {
@@ -91,6 +92,7 @@ fn fixed_read_state_replies_reject_wrong_lengths_and_unsuccessful_status() {
         ("sideplate", 1),
         ("active_profile", 1),
         ("profile_count", 1),
+        ("profile_capacity", 1),
     ] {
         for size in [0, required - 1, required + 1, 80] {
             let payload = vec![0; size];
@@ -120,6 +122,39 @@ fn fixed_read_state_replies_reject_wrong_lengths_and_unsuccessful_status() {
             );
         }
     }
+}
+
+#[test]
+fn measured_profile_capacity_is_independent_of_count_and_list_total() {
+    let getter = query("profile_capacity");
+    assert!(getter.requires_wired());
+    let command = Command::from(getter);
+    let mut encoder = Protocol25Encoder::default();
+    for _ in 0..7 {
+        Command::from(query("active_profile"))
+            .encode(&mut encoder)
+            .unwrap();
+    }
+    let request = command.encode(&mut encoder).unwrap();
+    assert_eq!(
+        request.as_slice(),
+        bytes(
+            "000700000001058a00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008e00"
+        )
+    );
+    let captured = bytes(
+        "00020700000001058a05000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008b00",
+    );
+    let observed = command
+        .decode(decode_reply(&captured, &request).unwrap())
+        .unwrap();
+    assert_eq!(observed, Response::ProfileCapacity { maximum: 5 });
+    assert!(getter.matches_response(&observed));
+    assert!(!query("profile_count").matches_response(&observed));
+    assert!(!query("profile_list").matches_response(&observed));
+    let wire = serde_json::to_value(&observed).unwrap();
+    assert_eq!(wire, json!({"response":"profile_capacity","maximum":5}));
+    assert_eq!(serde_json::from_value::<Response>(wire).unwrap(), observed);
 }
 
 #[test]

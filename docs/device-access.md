@@ -154,4 +154,14 @@ cargo run -p razinux -- naga-wheel-status --device /dev/hidrawN
 
 Choose the Naga control interface from the general HID inventory; this command rejects other products or interfaces. Paths are assigned by Linux and may change after reconnecting. Read-only diagnostics still transmit getter requests, so the kernel may require read/write access to the HID node.
 
+The development CLI also offers `naga-onboard-status` for wired Naga Pro
+firmware 2.1 in mode 0/0 with active profile 1. It reports the active ID,
+profile count, ID list and maximum onboard profile capacity. The measured
+mouse reported capacity 5, count 1 and a list with only ID 1.
+[Wired profile evidence](research/naga-read-state.md#wired-onboard-profile-capacity)
+
+```sh
+cargo run -p razinux -- naga-onboard-status --device /dev/hidrawN
+```
+
 The diagnostic takes a private per-interface lock, revalidates device identity/generation and invalidates a failed session. Its bounded busy-response polling does not make a kernel ioctl cancellable. The [protocol notes](research/protocol-25.md) and [Naga reference record](research/naga-pro-reference.md) describe the evidence and remaining acceptance work. Successful discovery or a successful getter is not a full-compatibility claim.

@@ -121,6 +121,7 @@ pub enum Query {
     Sideplate {},
     ActiveProfile {},
     ProfileCount {},
+    ProfileCapacity {},
     ProfileList {},
     NormalStages {},
     LightingRegions {},
@@ -148,6 +149,7 @@ impl Query {
                 | Self::LightingEffectList { .. }
                 | Self::LightingEffect { .. }
                 | Self::SlotOneBrightness { .. }
+                | Self::ProfileCapacity {}
         )
     }
 
@@ -160,6 +162,7 @@ impl Query {
             | (Self::Edition {}, Response::Edition { .. })
             | (Self::Sideplate {}, Response::Sideplate { .. })
             | (Self::ActiveProfile {}, Response::ActiveProfile { .. })
+            | (Self::ProfileCapacity {}, Response::ProfileCapacity { .. })
             | (Self::ProfileCount {}, Response::ProfileCount { .. }) => true,
             (Self::ProfileList {}, Response::ProfileList { value }) => value.returned.len() < 80,
             (Self::NormalStages {}, Response::NormalStages { bank }) => {
@@ -227,6 +230,7 @@ impl From<Query> for Command {
             Query::Sideplate {} => Self::Sideplate,
             Query::ActiveProfile {} => Self::ActiveProfile,
             Query::ProfileCount {} => Self::ProfileCount,
+            Query::ProfileCapacity {} => Self::ProfileCapacity,
             Query::ProfileList {} => Self::ProfileList,
             Query::NormalStages {} => Self::NormalStages,
             Query::LightingRegions {} => Self::LightingRegions,
@@ -265,6 +269,7 @@ pub enum Command {
     Sideplate,
     ActiveProfile,
     ProfileCount,
+    ProfileCapacity,
     ProfileList,
     NormalStages,
     LightingRegions,
@@ -303,6 +308,9 @@ pub enum Response {
     },
     ProfileCount {
         count: u8,
+    },
+    ProfileCapacity {
+        maximum: u8,
     },
     ProfileList {
         value: ProfileListObservation,
@@ -407,6 +415,7 @@ impl Command {
             Self::Sideplate => ([1, 0, 0xb9], [0; 7]),
             Self::ActiveProfile => ([1, 5, 0x84], [0; 7]),
             Self::ProfileCount => ([1, 5, 0x80], [0; 7]),
+            Self::ProfileCapacity => ([1, 5, 0x8a], [0; 7]),
             Self::ProfileList => ([80, 5, 0x81], [0; 7]),
             Self::NormalStages => unreachable!("handled above"),
             Self::LightingRegions => ([80, 0x0f, 0x80], [0; 7]),
@@ -486,7 +495,11 @@ impl Command {
         let expected = match self {
             Self::Serial => 22,
             Self::Edition | Self::SlotOneBrightness { .. } => 3,
-            Self::Polling | Self::Sideplate | Self::ActiveProfile | Self::ProfileCount => 1,
+            Self::Polling
+            | Self::Sideplate
+            | Self::ActiveProfile
+            | Self::ProfileCount
+            | Self::ProfileCapacity => 1,
             Self::Dpi { .. } | Self::SetDpi { .. } => 7,
             Self::SlotOneTopButtonAssignment { .. } => 10,
             _ => 2,
@@ -516,6 +529,7 @@ impl Command {
                 profile_id: data[0],
             }),
             Self::ProfileCount => Ok(Response::ProfileCount { count: data[0] }),
+            Self::ProfileCapacity => Ok(Response::ProfileCapacity { maximum: data[0] }),
             Self::ProfileList
             | Self::NormalStages
             | Self::LightingRegions
