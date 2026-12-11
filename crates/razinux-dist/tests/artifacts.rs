@@ -185,6 +185,9 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
         "KWin window class selection opens a profile rule draft for explicit Save",
         "Wired Naga Pro slot 1 top-button readback with separate requested and reported modes",
         "Focused-application profile selection in the open KDE Wayland desktop",
+        "Naga Pro firmware 2.1 battery and power readback through its active USB receiver",
+        "Wired Viper Mini firmware 1.3 sensitivity, device-wide polling and slot 1 brightness readback",
+        "Automatic idle resident replacement in the same workspace after an update",
     ] {
         assert!(
             implemented.iter().any(|entry| entry == workflow),
