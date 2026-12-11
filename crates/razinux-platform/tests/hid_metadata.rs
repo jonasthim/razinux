@@ -2,22 +2,32 @@
 use razinux_platform::hid::{HidBus, discover_razer_hid_from_sysfs};
 use std::{
     fs,
+    io::ErrorKind,
     os::unix::fs::{DirBuilderExt, symlink},
     path::PathBuf,
+    sync::atomic::{AtomicU64, Ordering},
 };
+
+static NEXT_ROOT: AtomicU64 = AtomicU64::new(0);
+
 struct Fixture(PathBuf);
 impl Fixture {
     fn new() -> Self {
-        let root = std::env::temp_dir().join(format!(
-            "rz-hid-metadata-{}",
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
-        ));
-        fs::DirBuilder::new().mode(0o700).create(&root).unwrap();
-        fs::create_dir(root.join("class")).unwrap();
-        Self(root)
+        loop {
+            let root = std::env::temp_dir().join(format!(
+                "rz-hid-metadata-{}-{}",
+                std::process::id(),
+                NEXT_ROOT.fetch_add(1, Ordering::Relaxed),
+            ));
+            match fs::DirBuilder::new().mode(0o700).create(&root) {
+                Ok(()) => {
+                    fs::create_dir(root.join("class")).unwrap();
+                    return Self(root);
+                }
+                Err(error) if error.kind() == ErrorKind::AlreadyExists => {}
+                Err(error) => panic!("cannot create test root: {error}"),
+            }
+        }
     }
     fn root(&self) -> PathBuf {
         self.0.join("class")
