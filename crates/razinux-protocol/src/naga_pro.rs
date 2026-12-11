@@ -21,6 +21,8 @@ pub mod wired_lighting_preview;
 pub mod wired_polling_edit;
 #[cfg(feature = "naga-power-write-lab")]
 pub mod wired_power_edit;
+#[cfg(feature = "naga-side-button-write-lab")]
+pub mod wired_side_button_edit;
 pub use read_state::{ProfileListObservation, ReportedSerial, battery_percent};
 pub const WIRED_PRODUCT_ID: u16 = 0x008f;
 pub const RECEIVER_PRODUCT_ID: u16 = 0x0090;
