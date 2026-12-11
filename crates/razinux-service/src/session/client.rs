@@ -57,10 +57,11 @@ impl Client {
             .map_err(wire_error)?
             .ok_or_else(|| io::Error::new(io::ErrorKind::UnexpectedEof, "Session disconnected"))?;
         if reply.version != VERSION || reply.request_id != id {
-            if is_status && reply.request_id == id && super::upgrade::is_v8_rejection(&reply) {
+            if is_status && reply.request_id == id && super::upgrade::is_retirable_rejection(&reply)
+            {
                 return Err(io::Error::new(
                     io::ErrorKind::InvalidData,
-                    super::OutdatedSession,
+                    super::OutdatedSession(reply.version),
                 ));
             }
             return Err(invalid(

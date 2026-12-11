@@ -15,7 +15,7 @@ mod workspace;
 mod workspace_client;
 pub use client::Client;
 pub use server::{Server, Shutdown};
-pub use upgrade::{OutdatedSession, retire_idle_v8};
+pub use upgrade::{OutdatedSession, retire_idle_outdated};
 pub use workspace::{CHUNK_BYTES, MAX_TRANSFERS, TRANSFER_LIFETIME};
 pub const MAX_CLIENTS: usize = 8;
 pub const FRAME_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(2);

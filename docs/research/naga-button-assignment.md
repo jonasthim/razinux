@@ -299,3 +299,12 @@ keystrokes remain open.
 - Physical capture SHA-256 `083537741d414244bfe97c1b9360c49e11189769e2d2182e0561eb5317bb8f5a`
 - Pinned getter replay SHA-256 `4c6120e60604fa7d4e3e91e9b5b8e1e2b1ae2b86c34f44f6d41ace9538be8b72`
 - Rust CLI and desktop receipt SHA-256 `52ec6f5fe6affbfa1fa8310a69844e45dad35e5a1a6cdbfeff337ff957d3af07`
+
+The Buttons observation now carries the reported plate in session protocol
+12. A package upgrade can retire an idle protocol 11 resident that owns
+the expected workspace before bringing up the new one. The published
+alpha.22 portable binary verified this path in an isolated X11 session.
+Separate runs preserved the old resident when another client was connected
+or the workspace differed. The stored workspace matched before and after
+all three runs. Upgrade receipt SHA-256
+`702acdf575711d2c9ed06ecd3ec8bb9b0f0e5b23c0a9603221b30326e97a8140`.
