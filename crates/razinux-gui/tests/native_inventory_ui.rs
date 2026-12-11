@@ -113,7 +113,7 @@ fn reported_interface_is_accessible_escaped_and_has_no_fabricated_configure_acti
     view.status.endpoints = 1;
     let labels = labels(view);
     for expected in [
-        "0 USB devices · 1 HID interface reported · 1 unresolved",
+        "0 USB connections · 1 HID interface reported · 1 unresolved",
         "fixture\\nname",
         "1532:ffff · Unknown · interface -1",
         "/dev/fixture\\n\\xff",
@@ -210,10 +210,10 @@ fn two_usb_devices() -> InventoryView {
 fn observed_usb_parents_render_two_device_cards_without_fabricated_controls() {
     let labels = labels(two_usb_devices());
     for expected in [
-        "2 USB devices · 8 HID interfaces reported",
+        "2 USB connections · 8 HID interfaces reported",
         "Razer Naga Pro",
         "Razer Viper Mini",
-        "1532:0090 · USB · 5 HID interfaces",
+        "1532:0090 · Wireless dongle · 5 HID interfaces",
         "1532:008a · USB · 3 HID interfaces",
         "Recognised only",
     ] {
@@ -246,6 +246,24 @@ fn observed_usb_parents_render_two_device_cards_without_fabricated_controls() {
     );
 }
 #[test]
+fn gear_distinguishes_the_observed_naga_cable_and_receiver() {
+    let mut observation = two_usb_devices();
+    observation.endpoints = usb_endpoints(1, 0x0090, "Razer Naga Pro", &[0, 1, 2, 4, 3]);
+    observation
+        .endpoints
+        .extend(usb_endpoints(2, 0x008f, "Razer Naga Pro", &[0, 1, 2, 3]));
+    observation.status.endpoints = 9;
+
+    let labels = labels(observation);
+    for expected in [
+        "2 USB connections · 9 HID interfaces reported",
+        "1532:0090 · Wireless dongle · 5 HID interfaces",
+        "1532:008f · USB · 4 HID interfaces",
+    ] {
+        assert!(labels.iter().any(|label| label == expected), "{expected}");
+    }
+}
+#[test]
 fn matching_product_names_do_not_merge_separate_usb_connections_or_unresolved_interfaces() {
     let mut observation = view(InventoryPhase::Ready, true);
     observation.endpoints = usb_endpoints(1, 0x008a, "same\nname", &[0]);
@@ -259,7 +277,7 @@ fn matching_product_names_do_not_merge_separate_usb_connections_or_unresolved_in
     observation.status.endpoints = 3;
     let labels = labels(observation);
     for expected in [
-        "2 USB devices · 3 HID interfaces reported · 1 unresolved",
+        "2 USB connections · 3 HID interfaces reported · 1 unresolved",
         "same\\nname",
         "/dev/unresolved",
     ] {
