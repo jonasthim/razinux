@@ -1,6 +1,6 @@
 //! Assignment readback for the measured Naga Pro controls.
 use super::*;
-use crate::{native_read::ConnectionRead, ui::screens::home::HomeAction};
+use crate::{native_buttons::ButtonRead, ui::screens::home::HomeAction};
 use razinux_core::{
     inventory::{InventoryPhase, UsbConnection},
     ipc::{AssignmentLayer, ButtonAssignmentReport, NagaButtonObservation},
@@ -11,7 +11,7 @@ pub(crate) fn show(
     content: Rect,
     connection: Option<&UsbConnection>,
     phase: Option<InventoryPhase>,
-    read: &ConnectionRead<NagaButtonObservation>,
+    read: &ButtonRead,
     can_read: bool,
     selection: &mut AssignmentLayer,
 ) -> Option<HomeAction> {
@@ -86,7 +86,7 @@ pub(crate) fn show(
         control,
         caption,
         w::ButtonKind::Primary,
-        can_read && !read.pending(),
+        can_read && !read.pending() && !read.checking_plate(),
     )
     .clicked();
     let footer_top = table.bottom() - p::MAINTENANCE_ROW;

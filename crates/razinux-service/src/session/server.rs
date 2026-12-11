@@ -125,6 +125,17 @@ impl Server {
         self.dpi.buttons = Some(Arc::new(reader));
         self
     }
+    pub fn with_naga_sideplate_reader(
+        mut self,
+        reader: impl Fn(&razinux_core::inventory::UsbConnection, &AtomicBool) -> Result<u8, String>
+        + Send
+        + Sync
+        + 'static,
+    ) -> Self {
+        self.dpi.sideplate = Some(Arc::new(reader));
+        self
+    }
+
     pub fn with_naga_receiver_link_reader(
         mut self,
         reader: impl Fn(&razinux_core::inventory::UsbConnection, &AtomicBool) -> Result<u8, String>
@@ -469,6 +480,14 @@ fn serve(
                 }
                 RequestBody::NagaButtonReadPoll { connection, job } => {
                     dpi.poll_buttons(connection, job, &inventory.reader)
+                }
+                RequestBody::NagaSideplateReadStart { connection } => dpi.start_sideplate(
+                    connection,
+                    &inventory.reader,
+                    dpi_access.sideplate.as_ref(),
+                ),
+                RequestBody::NagaSideplateReadPoll { connection, job } => {
+                    dpi.poll_sideplate(connection, job, &inventory.reader)
                 }
                 RequestBody::NagaReceiverLinkReadStart { connection } => dpi
                     .start_receiver_link_read(

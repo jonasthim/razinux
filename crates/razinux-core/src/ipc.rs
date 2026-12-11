@@ -5,7 +5,7 @@ pub use razinux_protocol::naga_pro::stages::{
     Observation as DpiStageBank, StageRecord as DpiStage,
 };
 use serde::{Deserialize, Serialize};
-pub const VERSION: u16 = 14;
+pub const VERSION: u16 = 15;
 
 /// An explicit read on a measured mouse firmware and mode. The bank contains
 /// raw device rows. Its active byte identifies a reported stage.
@@ -162,6 +162,13 @@ pub enum RequestBody {
         connection: crate::inventory::UsbConnectionId,
     },
     NagaButtonReadPoll {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+    },
+    NagaSideplateReadStart {
+        connection: crate::inventory::UsbConnectionId,
+    },
+    NagaSideplateReadPoll {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
     },
@@ -413,6 +420,15 @@ pub enum ResponseBody {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
         observation: Option<NagaButtonObservation>,
+    },
+    NagaSideplateReadStarted {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+    },
+    NagaSideplateReadStatus {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+        status: Option<u8>,
     },
     NagaReceiverLinkReadStarted {
         connection: crate::inventory::UsbConnectionId,

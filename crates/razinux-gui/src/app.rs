@@ -33,7 +33,7 @@ pub struct DesktopApp {
     native_macro_test: Option<crate::native_macro_test::TestRun>,
     native_macro_enabled: bool,
     native_dpi: crate::native_dpi::DpiRead,
-    native_buttons: crate::native_read::ConnectionRead<razinux_core::ipc::NagaButtonObservation>,
+    native_buttons: crate::native_buttons::ButtonRead,
     native_lighting: crate::native_lighting::LightingRead,
     native_onboard: crate::native_read::ConnectionRead<razinux_core::ipc::NagaOnboardObservation>,
     native_battery: crate::native_read::ConnectionRead<razinux_core::ipc::NagaBatteryObservation>,
@@ -204,14 +204,7 @@ impl DesktopApp {
                 if self.route == Route::NativeButtons(id)
                     && let Some(config) = self.native_service.as_ref()
                 {
-                    use razinux_service::session::Client;
-                    self.native_buttons.start(
-                        id,
-                        config,
-                        "button",
-                        Client::start_naga_button_read,
-                        Client::poll_naga_button_read,
-                    );
+                    self.native_buttons.start(id, config);
                 }
             }
             HomeAction::ReadLighting(id) => {
@@ -662,7 +655,15 @@ impl DesktopApp {
         }
         #[cfg(feature = "naga-polling-write-lab")]
         self.poll_native_polling_apply(ui.ctx());
-        self.native_buttons.poll(current);
+        let buttons_connection =
+            current.filter(|handle| self.route == Route::NativeButtons(*handle));
+        if let Some(after) = self.native_buttons.update(
+            buttons_connection,
+            self.native_service.as_ref(),
+            ui.input(|input| input.focused),
+        ) {
+            ui.ctx().request_repaint_after(after);
+        }
         let lighting_connection =
             current.filter(|handle| self.route == Route::NativeLighting(*handle));
         self.native_lighting.poll(lighting_connection);
@@ -679,8 +680,7 @@ impl DesktopApp {
             self.poll_native_lighting_apply(ui.ctx());
             self.poll_native_lighting_preview(lighting_connection);
         }
-        if self.native_buttons.pending()
-            || self.native_lighting.pending()
+        if self.native_lighting.pending()
             || self.native_onboard.pending()
             || self.native_battery.pending()
             || self.native_power.pending()

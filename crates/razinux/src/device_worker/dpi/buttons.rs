@@ -80,7 +80,41 @@ pub(crate) fn observe_button_assignments(
     )
 }
 
+fn observe_sideplate(
+    product_id: u16,
+    mut query_device: impl FnMut(Query) -> Result<Response, String>,
+) -> Result<u8, String> {
+    if !matches!(product_id, NAGA_PRO_WIRED_PID | NAGA_PRO_RECEIVER_PID) {
+        return Err("Sideplate reads require a supported Naga Pro connection".into());
+    }
+    let receiver = product_id == NAGA_PRO_RECEIVER_PID;
+    if receiver {
+        super::require_active_receiver(&mut query_device)?;
+    }
+    let status = crate::device_worker::wired_slot_one::observe_slot_one_context(
+        "Sideplate",
+        &mut query_device,
+        |_, status| Ok(status),
+    )?;
+    if receiver {
+        super::require_active_receiver(&mut query_device)?;
+    }
+    Ok(status)
+}
+
 impl Target {
+    pub(in crate::device_worker) fn read_sideplate(&self, runtime: &Path) -> Result<u8, String> {
+        let (candidate, _, mut session) = self.open(runtime)?;
+        let status = observe_sideplate(self.product_id, |query| {
+            self.verify(&candidate)?;
+            session
+                .query(query)
+                .map_err(|error| format!("Sideplate observation failed: {error:?}"))
+        })?;
+        self.verify(&candidate)?;
+        Ok(status)
+    }
+
     pub(in crate::device_worker) fn read_buttons(
         &self,
         runtime: &Path,
@@ -118,6 +152,9 @@ pub(crate) fn read_naga_buttons(
         deadline,
         cancel,
     )?;
+    worker
+        .finish_one_shot(deadline, cancel)
+        .map_err(|error| error.to_string())?;
     if cancel.load(Ordering::Acquire) || Instant::now() >= deadline {
         return Err("Button observation cancelled or expired".into());
     }
@@ -135,4 +172,103 @@ pub(crate) fn read_naga_buttons(
         }
     }
     Err("Button readback was incomplete or changed during the observation".into())
+}
+
+pub(crate) fn read_naga_sideplate(
+    pool: &WorkerPool,
+    connection: &UsbConnection,
+    runtime: &Path,
+    cancel: &AtomicBool,
+) -> Result<u8, String> {
+    let deadline = Instant::now() + Duration::from_secs(8);
+    if !connection.supports_naga_button_read() || cancel.load(Ordering::Acquire) {
+        return Err("Sideplate read is unavailable for this connection".into());
+    }
+    let target = Target::from_connection(connection)?;
+    let mut worker = start_worker(pool, connection, deadline, cancel)?;
+    let reply = exchange_until(
+        &mut worker,
+        &Operation::ReadSideplate {
+            target,
+            runtime: runtime.into(),
+        },
+        deadline,
+        cancel,
+    )?;
+    worker
+        .finish_one_shot(deadline, cancel)
+        .map_err(|error| error.to_string())?;
+    if cancel.load(Ordering::Acquire) || Instant::now() >= deadline {
+        return Err("Sideplate observation cancelled or expired".into());
+    }
+    match reply {
+        Reply::Sideplate { status } => Ok(status),
+        _ => Err("Invalid sideplate observation".into()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sideplate_watch_uses_only_guarded_getters_and_rejects_a_changed_link_or_plate() {
+        let mode = (
+            Query::DeviceMode {},
+            Response::DeviceMode {
+                mode: 0,
+                parameter: 0,
+            },
+        );
+        let slot = (
+            Query::ActiveProfile {},
+            Response::ActiveProfile { profile_id: 1 },
+        );
+        let firmware = (
+            Query::FirmwareVersion {},
+            Response::Firmware { major: 2, minor: 1 },
+        );
+        let plate = |status| (Query::Sideplate {}, Response::Sideplate { status });
+        let link = |raw| (Query::ReceiverLink {}, Response::ReceiverLink { raw });
+        // Firmware, mode and slot context come from the physical button captures.
+        for (product, initial, final_plate, final_link, expected) in [
+            (NAGA_PRO_WIRED_PID, 3, 3, 1, Ok(3)),
+            (NAGA_PRO_WIRED_PID, 3, 4, 1, Err("scope changed")),
+            (NAGA_PRO_RECEIVER_PID, 3, 3, 1, Ok(3)),
+            (NAGA_PRO_RECEIVER_PID, 3, 3, 0, Err("no active mouse link")),
+        ] {
+            let mut replies = vec![
+                firmware.clone(),
+                mode.clone(),
+                slot.clone(),
+                plate(initial),
+                mode.clone(),
+                slot.clone(),
+                plate(final_plate),
+            ];
+            if product == NAGA_PRO_RECEIVER_PID {
+                replies.insert(0, link(1));
+                replies.push(link(final_link));
+            }
+            let mut replies = replies.into_iter();
+            let observed = observe_sideplate(product, |query| {
+                let (wanted, answer) = replies.next().expect("unplanned getter");
+                assert_eq!(query, wanted);
+                Ok(answer)
+            });
+            assert!(replies.next().is_none());
+            match expected {
+                Ok(status) => assert_eq!(observed.unwrap(), status),
+                Err(message) => assert!(observed.unwrap_err().contains(message)),
+            }
+        }
+        let mut queries = Vec::new();
+        let error = observe_sideplate(NAGA_PRO_RECEIVER_PID, |query| {
+            queries.push(query);
+            Ok(Response::ReceiverLink { raw: 0 })
+        })
+        .unwrap_err();
+        assert_eq!(queries, [Query::ReceiverLink {}]);
+        assert!(error.contains("no active mouse link"));
+    }
 }

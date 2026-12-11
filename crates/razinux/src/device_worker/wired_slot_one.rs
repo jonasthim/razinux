@@ -14,8 +14,26 @@ where
 
 pub(crate) fn observe_with_sideplates<T, F>(
     subject: &str,
-    mut query_device: F,
+    query_device: F,
     supported: &[u8],
+    read: impl FnOnce(&mut F, u8) -> Result<T, String>,
+) -> Result<T, String>
+where
+    F: FnMut(Query) -> Result<Response, String>,
+{
+    observe_slot_one_context(subject, query_device, |device, status| {
+        if !supported.contains(&status) {
+            return Err(format!(
+                "{subject} is not mapped for sideplate status {status}"
+            ));
+        }
+        read(device, status)
+    })
+}
+
+pub(super) fn observe_slot_one_context<T, F>(
+    subject: &str,
+    mut query_device: F,
     read: impl FnOnce(&mut F, u8) -> Result<T, String>,
 ) -> Result<T, String>
 where
@@ -40,11 +58,6 @@ where
             "{subject} returned an unexpected sideplate response"
         ));
     };
-    if !supported.contains(&status) {
-        return Err(format!(
-            "{subject} is not mapped for sideplate status {status}"
-        ));
-    }
 
     let observation = read(&mut query_device, status)?;
     for (query, expected) in [

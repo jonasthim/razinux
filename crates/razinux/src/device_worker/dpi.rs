@@ -141,7 +141,7 @@ mod power;
 #[cfg(feature = "naga-power-write-lab")]
 mod power_apply;
 pub(crate) use battery::{observe_battery, read_naga_battery};
-pub(crate) use buttons::{observe_button_assignments, read_naga_buttons};
+pub(crate) use buttons::{observe_button_assignments, read_naga_buttons, read_naga_sideplate};
 pub(crate) use lighting::{observe_lighting, read_mouse_lighting};
 #[cfg(feature = "naga-lighting-write-lab")]
 pub(crate) use lighting_apply::apply_naga_lighting;

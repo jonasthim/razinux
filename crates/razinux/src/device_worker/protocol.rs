@@ -23,6 +23,10 @@ pub(super) enum Operation {
         target: super::dpi::Target,
         runtime: PathBuf,
     },
+    ReadSideplate {
+        target: super::dpi::Target,
+        runtime: PathBuf,
+    },
     ReadReceiverLink {
         target: super::dpi::Target,
         runtime: PathBuf,
@@ -96,6 +100,9 @@ pub(super) enum Reply {
     Buttons {
         sideplate_status: u8,
         samples: Vec<WorkerButtonSample>,
+    },
+    Sideplate {
+        status: u8,
     },
     ReceiverLink {
         raw: u8,
