@@ -52,9 +52,36 @@ acquisition across link transitions, handling two physical mice of the same
 model and revalidating the selected connection before an operation. The
 Linux USB parent and interface generation remain the route for device I/O.
 
+### Multi-device status with an inactive receiver
+
+The inactive receiver on interface 0 answered the **Get Multiple Device
+Wireless Connection Status V2** getter. It received a zero-filled 80-byte
+payload at class `00`, command `bf`. The control endpoint's generation
+matched across the capture. The link readback was `00` before and after the
+query.
+
+The pinned decoder produced two rows, both with status `00`. The first
+product was `0090`, the receiver itself, and the second was `ffff`. All 73
+bytes after those rows were zero. The dual-link mapping path excludes the
+receiver's own product and `ffff` from its candidate peer list. This reply
+leaves the inactive receiver's mouse identity unresolved.
+
+For middleware build 2611161215, REA evidence
+`ev_ef8c01a3c421caf3c2620d5b72df53b8283c1ad9fc146600b2001f82a93d9ea8`
+pins the [middleware artifacts](naga-pro-reference.md). In chunk 7846,
+module 14397 has the descriptor [169739,169823), module 12844 has the getter
+and decoder [131964,132314), and module 87969 provides the device method
+[2005661,2005770). Module 66825 applies the peer filter at [1235700,1235784). The
+big-endian product ID reader is in main module 76912 [158159,158184). A
+local replay executed the pinned getter and decoder against the measured
+reply. It matched the request descriptor and confirmed the count, rows and
+padding.
+
 | Private evidence | SHA-256 |
 | --- | --- |
 | Wired Linux serial capture | `f91b2914c1210636cf78f0ac76d8058006599e82de4a0a4b7c31f8b44989e972` |
 | Active receiver Linux serial capture | `adeee6b58005cff17efec1f8c2cb32355bef241ac09e715c7aa977b2d7475b30` |
 | Inactive receiver serial query | `b94d1015ea4d95af883268ca75d5a16ae784116d92811a790c562da251147698` |
 | Offline replay receipt in `naga-cross-transport-identity-current` | `1c3d12562007ff9dd9b9edf379d8989f0c3087f822974d5895c6a1b1fbb66e17` |
+| Inactive receiver multi-device query | `37ec3a1f4a9ae941e7730bd08f00c0cb8d1cd1efbf54fb57d2814a74d4280a5e` |
+| Multi-device decoder replay | `df19e20d82ea3481234c3986a4b1d1f221cd63833b77d3c64dcdd8fe122095f3` |

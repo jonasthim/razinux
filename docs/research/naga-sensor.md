@@ -66,3 +66,37 @@ printed no sensor observation. The receiver case rejected the product before
 sending any report. These cases used no physical USB passthrough.
 The replay receipt has SHA-256
 `0d6c0485a46c717b2d8e9d6ad1e25059c16b01f5e71078d0b7e19ef753184851`.
+
+## Smart Tracking middleware replay
+
+The pinned product 143 middleware build 2611161215 selects
+`smartPixartCalibrationEngine` in main [261390,262050). In chunk 7846,
+module 19373 selects that engine at [252718,252850), converts the tracking
+inputs in `Qe` [256645,257678), and uses the mode and height tables
+[249528,249574). The selected engine is
+`smartPixartEngineManager.0c5e67ea36c84e424226.js`, SHA-256
+`f200c62929e74e50ae237be6d4b98bf612629dd01709a9ba7776b57d3e8bcabb`.
+Its Smart Tracking Apply state [3048,4263) sends the sensor-state request
+before the lift-setting request. REA 6.7.0 evidence for the engine is
+`ev_cef3e10c7fda42239a4f68c267432477c8614edeef245dd082579e62ea401749`.
+
+The replay passed six profile inputs through the pinned conversion, Apply
+state and module 87969 request builders. It intercepted the transmission
+boundary and supplied synthetic replies. Every successful case issued
+`0b:03` with class `00`, sensor `04` and state `00`, then `0b:0b`
+with class `00`, sensor `04`, and the selected mode and height bytes.
+The request builders are [2015417,2015837) and [2023070,2023714).
+
+| Input to the middleware | Lift mode | Height codes |
+| --- | --- | --- |
+| Symmetric tracking distance 1, 2, or 3 | `01` | `00`, `01`, or `02` |
+| Asymmetric landing and lift-off indices (1, 2), (1, 3), or (2, 3) | `02` | `00`, `01`, or `02` |
+
+A failed sensor-state reply skipped the lift request. A failed lift reply
+produced a failure notification after both sends, with no restore request
+in this Apply state. The replay receipt in `naga-smart-tracking-current`
+has SHA-256
+`4a35fcd78c93e7633205e76a7dad95acaf398f2e3b6735f241f481c3faf4d3b7`.
+Live asset loading, physical tracking distances, the active lift-setting
+readback and safe restore remain unverified. The earlier configuration
+getter's zero bytes still carry no verified Smart Tracking selection.
