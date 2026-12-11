@@ -4,8 +4,10 @@
 
 - Read the measured wired Viper Mini's DPI stages, active stage, stored polling
   and logo brightness from Gear.
-- Read charge, charging state, idle timeout, low-battery threshold and wireless
-  power saving through the active Naga Pro USB receiver.
+- Read charge, charging state, stored idle timeout, low-battery threshold,
+  stored profile 1 polling and five top-button assignments through the active
+  Naga Pro USB receiver.
+- Distinguish the USB cable and wireless dongle in Gear's connection list.
 - Recover an idle resident left running by an upgrade when it shares the
   desktop's workspace, including when both versions use the same protocol.
 
