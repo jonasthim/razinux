@@ -212,3 +212,52 @@ same cabled mouse. The ordinary-user X11 run at 1280 × 800 scrolled to the
 sixth side button, switched request layers and returned to Buttons with the
 read cleared. The desktop receipt SHA-256 is
 `98cadbbc9ee34c4677a322a2b8a296fca61f91e47af1a9d0cb0a1ed19e028efc`.
+
+## Six-button assignment edit in the USB lab
+
+A sandboxed replay changed side button 6 from key 6 to key 7 and staged the
+reverse edit from the simulated updated state. It used the same pinned UI
+and middleware builds listed above. REA 6.7.0 evidence
+`ev_10a70c04787c052e9f441ac59908a5070fed71705a92929967bb7f6f7eb70e6d`
+covers the side-panel action [4346272,4346351), reducer [4635984,4636387),
+default middleware task maker and the slot task and packet routines documented
+above. The UI fixture supplied six side buttons, view index 2 and raw plate
+status 4. The recovered path updated the six-button list while retaining the
+separate top mapping. The slot runner used the unchanged physical selector
+85 with `KeyCode` function 2 and two data bytes. The browser bridge and slot
+persistence were fixtures.
+
+The synthetic edit wrote the bytes `00 24` after the function and size fields.
+The reverse edit wrote `00 23`. The saved slot task reported completion when
+a correlated acknowledgement arrived without the requested change, when the
+simulated setter rejected the command, and when the subsequent getter echoed
+layer 1 for the normal request. Those results establish the exercised
+reference control flow. They do not measure physical firmware writes or
+input behaviour.
+
+The Rust proof is gated by `naga-side-button-write-lab`. It checks firmware
+2.1, mode 0/0, active slot 1 and plate status 4. A candidate write requires
+a distinct returned selector for each requested layer and an exact saved
+normal assignment. The operation retains the raw alternate assignment and
+asks for both layers again after one correlated SET. A changed alternate
+report, unchanged normal readback, altered slot or uncertain acknowledgement
+leaves the result unconfirmed. Restore is a separate guarded transaction.
+The platform only admits the checked wired generation under `dummy_hcd.0`.
+
+Nine disposable Linux USB cases passed. The normal case issued one edit and
+one restore, followed by a fresh read of both layers. The physical alias
+reply and stale baseline each stopped before SET. A changed alternate layer,
+a stale readback, a changed slot and a refused SET each stopped after one
+assignment SET. Receiver and wrong-generation cases sent zero reports.
+The guest replay combines captured context and the exact physical alias
+reply with explicitly synthetic distinct layers, edit and restore replies.
+
+A fresh ordinary-user read from the published alpha.22 binary on the wired
+mouse again returned mode 1 for requests 0, 1 and 0, so that observation
+cannot admit a normal-layer write. Physical enablement requires a measured
+Synapse session with the matching loaded assets, operating mode and profile
+slot, independent layer-selective readback, recorded input and restoration.
+
+- Renderer replay SHA-256 `dcbeaa2988cf1c6b84b4fb5b7022a4e34a35964c43a9a2bbd36fb133ce0a947e`
+- Linux receipt in `naga-six-key-remap-current/linux-replay` SHA-256 `b653da8df4c190d52778ad90d60b3bcc3c0e6ea9a34941be398b78e9b7a7b997`
+- Published CLI physical readout SHA-256 `b55e22a315d2862dc2da54a5a0d90af63db29cdb45231ca6f2f84160d711d7fa`

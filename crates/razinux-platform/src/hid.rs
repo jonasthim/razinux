@@ -62,6 +62,8 @@ mod wired_lighting;
 mod wired_polling;
 #[cfg(feature = "naga-power-write-lab")]
 mod wired_power;
+#[cfg(feature = "naga-side-button-write-lab")]
+mod wired_side_button;
 use handle::HidHandle;
 pub use metadata::discover_razer_hid_from_sysfs;
 /// Metadata-only kernel scan. It never opens a device node.
@@ -317,7 +319,8 @@ impl DiagnosticSession {
     #[cfg(any(
         feature = "naga-lighting-write-lab",
         feature = "naga-polling-write-lab",
-        feature = "naga-power-write-lab"
+        feature = "naga-power-write-lab",
+        feature = "naga-side-button-write-lab"
     ))]
     fn admit_wired_lab(
         &self,
@@ -359,7 +362,8 @@ fn pinned_exchange(
     feature = "naga-dpi-write-lab",
     feature = "naga-lighting-write-lab",
     feature = "naga-polling-write-lab",
-    feature = "naga-power-write-lab"
+    feature = "naga-power-write-lab",
+    feature = "naga-side-button-write-lab"
 ))]
 fn validate_parent(
     control: &ControlDevice,

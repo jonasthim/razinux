@@ -7,6 +7,7 @@ license.workspace = true
 description = "Native operating-system integration for Razinux"
 
 [features]
+naga-side-button-write-lab = ["razinux-protocol/naga-side-button-write-lab"]
 naga-dpi-write-lab = []
 naga-lighting-write-lab = ["razinux-protocol/naga-lighting-write-lab"]
 naga-polling-write-lab = ["razinux-protocol/naga-polling-write-lab"]

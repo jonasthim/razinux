@@ -7,6 +7,7 @@ license.workspace = true
 description = "Independently reconstructed Razer device protocol contracts"
 
 [features]
+naga-side-button-write-lab = []
 naga-lighting-write-lab = []
 naga-polling-write-lab = []
 naga-power-write-lab = []
