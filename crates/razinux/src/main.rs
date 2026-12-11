@@ -5,7 +5,7 @@ mod diagnostics;
 mod recording_cli;
 mod session;
 
-const USAGE: &str = "Usage: razinux devices [--sysfs-root PATH]\n       razinux hid-devices\n       razinux input-sources [--json]\n       razinux recording-sources [--runtime-dir PATH]\n       razinux record-input --source PATH --consent [--runtime-dir PATH] [--stop-after-ms N] [--stop-key CODE|none]\n       razinux naga-status [--device PATH]\n       razinux naga-wheel-status [--device PATH]\n       razinux naga-buttons-status [--device PATH]\n       razinux naga-lighting-status [--device PATH]\n       razinux naga-effects-status [--device PATH]\n       razinux naga-onboard-status [--device PATH]\n       razinux naga-battery-status [--device PATH]\n       razinux service run|status|stop|inventory|rescan [--runtime-dir PATH] [--state-dir PATH] [--devices off|native]\n       razinux --help\n       razinux --version\n\nrecord-input records global input: Linux keys/buttons and raw relative motion/wheel frames. Keep the source idle and release all keys/buttons before admission. No automatic save.";
+const USAGE: &str = "Usage: razinux devices [--sysfs-root PATH]\n       razinux hid-devices\n       razinux input-sources [--json]\n       razinux recording-sources [--runtime-dir PATH]\n       razinux record-input --source PATH --consent [--runtime-dir PATH] [--stop-after-ms N] [--stop-key CODE|none]\n       razinux naga-status [--device PATH]\n       razinux naga-wheel-status [--device PATH]\n       razinux naga-buttons-status [--device PATH]\n       razinux naga-lighting-status [--device PATH]\n       razinux naga-effects-status [--device PATH]\n       razinux naga-onboard-status [--device PATH]\n       razinux naga-battery-status [--device PATH]\n       razinux naga-power-status [--device PATH]\n       razinux service run|status|stop|inventory|rescan [--runtime-dir PATH] [--state-dir PATH] [--devices off|native]\n       razinux --help\n       razinux --version\n\nrecord-input records global input: Linux keys/buttons and raw relative motion/wheel frames. Keep the source idle and release all keys/buttons before admission. No automatic save.";
 
 /// Keep worker processes on the same CLI image when a package upgrade replaces it.
 fn worker_executable() -> std::io::Result<std::path::PathBuf> {
@@ -101,6 +101,12 @@ fn main() -> ExitCode {
         }
         [command, flag, path] if command == "naga-battery-status" && flag == "--device" => {
             diagnostics::status(Some(path), NagaReadout::Battery)
+        }
+        [command] if command == "naga-power-status" => {
+            diagnostics::status(None, NagaReadout::Power)
+        }
+        [command, flag, path] if command == "naga-power-status" && flag == "--device" => {
+            diagnostics::status(Some(path), NagaReadout::Power)
         }
         [command] if command == "devices" => devices(Path::new("/sys/bus/usb/devices")),
         [command, flag, root] if command == "devices" && flag == "--sysfs-root" => {

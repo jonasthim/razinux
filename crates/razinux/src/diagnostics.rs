@@ -138,6 +138,7 @@ pub(crate) enum NagaReadout {
     Effects,
     Onboard,
     Battery,
+    Power,
 }
 
 pub fn status(path: Option<&OsStr>, readout: NagaReadout) -> ExitCode {
@@ -192,6 +193,7 @@ pub fn status(path: Option<&OsStr>, readout: NagaReadout) -> ExitCode {
         NagaReadout::Effects => report_effects(&mut output, query),
         NagaReadout::Onboard => report_onboard(&mut output, query),
         NagaReadout::Battery => report_battery(&mut output, query),
+        NagaReadout::Power => report_power(&mut output, query),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,
@@ -413,6 +415,24 @@ fn report_battery(
     Ok(())
 }
 
+fn report_power(
+    writer: &mut impl Write,
+    query_device: impl FnMut(Query) -> Result<Response, String>,
+) -> Result<(), String> {
+    let power = crate::device_worker::observe_power(query_device)?;
+    let timeout = Response::IdleSleepTimeout {
+        seconds: power.idle_timeout_seconds,
+    };
+    let threshold = Response::CriticalBatteryThreshold {
+        raw: power.critical_threshold_raw,
+    };
+    for value in [timeout, threshold] {
+        write_status_response(writer, &value)
+            .map_err(|error| format!("Cannot print power settings observations: {error}"))?;
+    }
+    Ok(())
+}
+
 /// Render observations, keeping raw onboard IDs and incomplete lists explicit.
 /// Serial display is informational and is never used to bind a physical device.
 pub(crate) fn write_status_response(writer: &mut impl Write, value: &Response) -> io::Result<()> {
@@ -464,6 +484,16 @@ pub(crate) fn write_status_response(writer: &mut impl Write, value: &Response) -
             writeln!(writer, "Charging status: Charging (raw 1)")
         }
         Response::ChargingStatus { raw } => writeln!(writer, "Charging status: raw {raw}"),
+        Response::IdleSleepTimeout { seconds } => {
+            writeln!(writer, "On-battery idle timeout: {seconds} s")
+        }
+        Response::CriticalBatteryThreshold { raw } => {
+            writeln!(
+                writer,
+                "Critical battery threshold: {}% (raw {raw})",
+                battery_percent(*raw)
+            )
+        }
         Response::ProfileList { value } => writeln!(
             writer,
             "Profile list: reported total {}, IDs {:?} ({})",

@@ -20,6 +20,7 @@ pub(crate) use dpi::read_naga_dpi;
 pub(crate) use dpi::{observe_battery, read_naga_battery};
 pub(crate) use dpi::{observe_lighting, read_naga_lighting};
 pub(crate) use dpi::{observe_onboard, read_naga_onboard};
+pub(crate) use dpi::{observe_power, read_naga_power};
 pub(crate) use dpi::{observe_top_buttons, read_naga_buttons};
 pub(crate) use inventory_client::capture as capture_inventory;
 use std::{io, process::ExitCode};
