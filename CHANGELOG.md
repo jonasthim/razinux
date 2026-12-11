@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0-alpha.21 — Viper Mini and Naga Pro receiver readouts
+
+- Read the measured wired Viper Mini's DPI stages, active stage, stored polling
+  and logo brightness from Gear.
+- Read charge, charging state, idle timeout, low-battery threshold and wireless
+  power saving through the active Naga Pro USB receiver.
+- Recover an idle resident left running by an upgrade when it shares the
+  desktop's workspace, including when both versions use the same protocol.
+
 ## 0.1.0-alpha.20 — Resident recovery after upgrading
 
 - If an idle alpha.12 resident still owns the expected workspace, the desktop
