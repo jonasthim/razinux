@@ -726,3 +726,32 @@ Six USB guest cases preserved the receiver and Viper Mini readouts. The rebuilt
 binary AUR package installed, opened an ordinary-user X11 window and removed
 cleanly in a disposable Arch environment.
 [Wired sideplate measurements](research/naga-button-assignment.md#wired-twelve-button-sideplate)
+
+## Published Naga Pro receiver readouts — 0.1.0-alpha.24
+
+[Alpha.24](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.24)
+reads the five mapped top buttons, all twelve side assignments and stored
+brightness through a linked Naga Pro receiver with firmware 2.1 and the
+twelve-button plate. The wired Lighting page also covers that plate. Gear
+groups inactive receivers under **USB receivers**. The update can recover an
+idle alpha.23 resident that owns the expected workspace.
+[Release notes and upgrades](releases/v0.1.0-alpha.24.md)
+
+Main CI built source `14e077c516ac3f587fb7100ecf40dee61181ef96`.
+The accepted `SHA256SUMS` digest is
+`c60e01428fa9aca844749d553670873fba404460f4055931de978b23cee35508`.
+GitHub lists the accepted size and SHA-256 digest for all ten published
+files. The rebuilt Arch recipe installed the package, opened an
+ordinary-user X11 window and removed cleanly in a disposable Arch environment.
+The retry used repository-verified cached dependencies after the initial
+mirror timed out.
+[Main CI](https://github.com/jonasthim/razinux/actions/runs/48777781298) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/48781441101)
+
+The source-built Rust CLI and desktop read assignments and brightness on the
+physical receiver. The packaged desktop and isolated worker replayed all 74
+captured report exchanges in a Linux USB guest. The release upgrade test
+preserved the saved workspace with idle, busy and different-workspace
+alpha.23 residents.
+[Wireless button measurements](research/naga-button-assignment.md#twelve-button-sideplate-through-the-usb-receiver) ·
+[Wireless lighting measurements](research/naga-lighting.md#brightness-through-the-usb-receiver)

@@ -110,7 +110,13 @@ Close every Razinux window and stop the old resident using its matching
 previous-version binary before upgrading all components. If Gear reports an
 outdated resident, stop that resident and choose **Rescan** to retry the initial
 workspace load. Rescan protects drafts, recordings and pending operations.
-[Alpha.20 upgrade instructions](releases/v0.1.0-alpha.20.md#upgrading-and-private-data)
+[Current upgrade instructions](releases/v0.1.0-alpha.24.md#downloads-and-upgrades)
+
+Alpha.24 can replace an idle alpha.23 resident that owns the same workspace.
+It checks the resident's identity and active client count, requests graceful
+shutdown, then opens the workspace with the installed helper. A busy
+resident or a different workspace stays in place. The verified upgrade
+preserved the saved workspace in all three cases.
 
 Alpha.20 can also recover from the alpha.12 upgrade failure.
 During initial workspace loading it checks whether the protocol 8 resident

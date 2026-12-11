@@ -13,24 +13,26 @@ rows from 400 to 6400 DPI on firmware 2.1. The receiver offers sensitivity
 readback from Gear.
 [Hardware observations](docs/research/naga-read-state.md)
 
-On the wired Naga Pro, **Gear → Configure → Buttons → Read assignments**
-shows the five measured top buttons plus six side assignments on the cabled
-Naga Pro with the six-button plate. The Base layer and Second layer views show
-the requested mode and the mode reported by the mouse. Both requests returned
-the same assignments in the hardware check.
-[Button assignment evidence](docs/research/naga-button-assignment.md#wired-six-button-sideplate)
+**Gear → Configure → Buttons → Read assignments** shows the five mapped top
+buttons and all twelve side assignments on the measured Naga Pro with the
+twelve-button plate, over cable or a linked USB receiver. The cabled
+six-button plate also shows its six side assignments. The Base layer and
+Second layer views display the requested mode and the mode reported by the mouse.
+[Button assignment evidence](docs/research/naga-button-assignment.md)
 
-The wired Naga Pro's **Lighting → Read brightness** page shows stored
-brightness for the reported zones in onboard slot 1. The simulated-device lab
-also previews a static colour from the swatches and hex field. Physical light
-output and restoration still need validation.
+**Lighting → Read brightness** shows stored per-zone brightness in onboard
+slot 1. It covers both measured plates over cable and the twelve-button plate
+over the linked receiver. The simulated-device lab also previews a static
+colour from the swatches and hex field. Physical light output and restoration
+still need validation.
 [Lighting readback](docs/research/naga-lighting.md) · [Static preview](docs/research/naga-static-preview.md#desktop-preview)
 
 ## What you can use today
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
-| [Published alpha.23](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.23) | Shows the wired Naga Pro's twelve side assignments and the measured top buttons. The Device page shows the reported firmware after a battery or on-board slot read. | `razinux naga-buttons-status` reads the measured six- and twelve-button wired plates. |
+| [Published alpha.24](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.24) | Reads all twelve side assignments and stored brightness through the linked Naga Pro receiver with the twelve-button plate. Gear keeps idle receivers under **USB receivers**. | `razinux naga-buttons-status` and `razinux naga-lighting-status` support the measured receiver scope. |
+| [Earlier alpha.23](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.23) | Shows the wired Naga Pro's twelve side assignments and the measured top buttons. The Device page shows the reported firmware after a battery or on-board slot read. | `razinux naga-buttons-status` reads the measured six- and twelve-button wired plates. |
 | [Earlier alpha.22](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.22) | Shows the wired Naga Pro's six side assignments. Gear moves an inactive Naga dongle under USB receivers and keeps the cable-connected mouse configurable. | `razinux naga-buttons-status` reads the wired six-button sideplate and the measured top buttons. |
 | [Earlier alpha.21](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.21) | Reads DPI, polling and logo brightness on the measured Viper Mini. The active Naga Pro receiver adds battery, power, profile 1 polling and top-button readbacks. Gear labels the wireless dongle separately from the USB cable. | `razinux viper-mini-status`, `razinux viper-mini-lighting-status` and `razinux naga-receiver-status` expose the measured readouts and the receiver link state. |
 | [Earlier alpha.20](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.20) | Recovers an idle alpha.12 service left running during an upgrade and reopens the existing workspace. The wired Naga Pro Device tab reads battery and on-board slots. | `razinux naga-sensor-status` reads the measured proximity sensor on wired firmware 2.1. |
@@ -51,8 +53,8 @@ physical device setting. [Development progress](docs/progress.md)
 
 Gear groups interfaces by USB connection. Linux reported three
 interfaces for the Viper Mini, five for the Naga Pro receiver and four for the
-cabled Naga Pro. An inactive receiver appears under **USB receivers** with its
-link state. On a simulated wired Naga, lab builds can apply active-stage
+cabled Naga Pro. Expand **USB receivers** to see idle receivers and devices
+whose link state is still unknown. On a simulated wired Naga, lab builds can apply active-stage
 DPI and stored polling changes, and apply or restore one lighting zone's
 brightness. The current release reads sensitivity and device-wide
 polling on the wired Viper Mini, firmware 1.3. Open **Gear → Configure →
@@ -75,7 +77,7 @@ sharing output.
 
 ## Downloads and installation
 
-[Alpha.23 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.23)
+[Alpha.24 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.24)
 include x86_64 Debian, Arch and RPM packages, an AppImage and portable archive,
 plus a checksum-pinned `razinux-bin` AUR recipe, complete AppImage runtime
 source/relink materials, release notes and SHA-256 checksums. Every format uses
@@ -96,7 +98,7 @@ resident service run as your ordinary user.
 For the AppImage, grant execute permission with `chmod +x` and launch it.
 Use `--appimage-extract-and-run` when FUSE mounting is unavailable; add
 `--install-access` for its explicit administrator-authenticated access setup.
-[AppImage and upgrade instructions](docs/releases/v0.1.0-alpha.23.md)
+[AppImage and upgrade instructions](docs/releases/v0.1.0-alpha.24.md#downloads-and-upgrades)
 
 To try an extracted archive, run `./bin/razinux-gui` from its root. To install it
 under `~/.local`, run `sh packaging/install.sh` as your ordinary desktop user.
@@ -106,12 +108,12 @@ AppImage. A native Razinux package is no longer a prerequisite. [Installer detai
 
 Before upgrading, close the GUI and stop the old resident service with its
 matching previous-version `razinux service stop`. Keep that binary available
-until the resident stops, then update all components together. Alpha.23 uses
-workspace schema 5, session protocol 12 and inventory document 2. Unsupported
+until the resident stops, then update all components together. Alpha.24 uses
+workspace schema 5, session protocol 13 and inventory document 2. Unsupported
 workspaces are preserved. A separate private `XDG_STATE_HOME` starts a fresh
-workspace. Alpha.23 can ask an idle alpha.22 resident using the same workspace to
+workspace. Alpha.24 can ask an idle alpha.23 resident using the same workspace to
 shut down gracefully before it starts the installed helper.
-[Upgrade details](docs/releases/v0.1.0-alpha.23.md#upgrade-from-alpha22)
+[Upgrade details](docs/releases/v0.1.0-alpha.24.md#downloads-and-upgrades)
 
 ## Build and run the current source
 
@@ -136,9 +138,10 @@ with sample data. To inspect reported interfaces from the CLI, run
 `./target/debug/razinux devices` or `./target/debug/razinux hid-devices`.
 `naga-status` queries specific Naga Pro USB interfaces.
 `naga-buttons-status` reads the five measured top buttons over USB and an
-active dongle. On a cabled Naga Pro with the six-button plate, it also reads
-all six side assignments. The diagnostic displays the requested layer and
-returned mode separately. [Device access and diagnostics](docs/device-access.md) · [Sideplate measurements](docs/research/naga-button-assignment.md#wired-six-button-sideplate)
+active dongle. For the twelve-button plate it also reads all twelve side
+assignments. For the six-button plate it reads the six side assignments over
+cable. The diagnostic displays the requested layer and returned mode separately.
+[Device access and diagnostics](docs/device-access.md) · [Sideplate measurements](docs/research/naga-button-assignment.md)
 
 `naga-effects-status` reads the effect IDs and effect replies from each
 reported wired Naga Pro lighting zone. It displays the requested profile

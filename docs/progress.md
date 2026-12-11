@@ -5,6 +5,17 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
+[0.1.0-alpha.24](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.24)
+reads the Naga Pro's twelve side assignments and stored brightness through
+its linked USB receiver when the mouse reports firmware 2.1 and the
+twelve-button plate. Gear puts idle receivers and receivers with an unknown
+link state under **USB receivers**. The Linux desktop showed both readouts
+on the physical device. Assignment editing and wireless lighting editing
+remain in development.
+[Alpha.24 release evidence](releases.md#published-naga-pro-receiver-readouts--010-alpha24)
+
+## Earlier alpha.23 acceptance
+
 [0.1.0-alpha.23](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.23)
 shows all twelve side-button assignments on the cabled Naga Pro with firmware
 2.1 and the twelve-button plate. The packaged X11 desktop also verified the
