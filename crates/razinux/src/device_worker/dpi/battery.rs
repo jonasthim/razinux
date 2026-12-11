@@ -1,4 +1,4 @@
-use super::{Target, start_worker};
+use super::{Target, require_active_receiver, start_worker};
 use crate::device_worker::{
     client::exchange_until,
     protocol::{Operation, Reply},
@@ -24,16 +24,7 @@ pub(crate) fn observe_battery(
     };
     let receiver = product_id == RECEIVER_PRODUCT_ID;
     if receiver {
-        match query(Query::ReceiverLink {})? {
-            Response::ReceiverLink { raw: 1 } => {}
-            Response::ReceiverLink { raw: 0 } => {
-                return Err("The receiver has no active mouse link".into());
-            }
-            Response::ReceiverLink { raw } => {
-                return Err(format!("Unrecognised receiver link status (raw {raw})"));
-            }
-            _ => return Err("Unexpected receiver link response".into()),
-        }
+        require_active_receiver(&mut query)?;
     }
     if query(Query::FirmwareVersion {})? != (Response::Firmware { major: 2, minor: 1 }) {
         return Err("Battery readout requires measured firmware 2.1".into());

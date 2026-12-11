@@ -154,7 +154,7 @@ pub(crate) enum DeviceReadout {
 impl DeviceReadout {
     fn target(self) -> (Option<u16>, &'static str) {
         match self {
-            Self::Status | Self::Battery => (None, "Naga Pro"),
+            Self::Status | Self::Battery | Self::Power => (None, "Naga Pro"),
             Self::Receiver => (Some(RECEIVER_PRODUCT_ID), "Naga Pro receiver (1532:0090)"),
             Self::ViperMini => (Some(VIPER_MINI_PRODUCT_ID), "Viper Mini (1532:008a)"),
             _ => (Some(WIRED_PRODUCT_ID), "wired Naga Pro (1532:008f)"),
@@ -168,7 +168,7 @@ pub fn status(path: Option<&OsStr>, readout: DeviceReadout) -> ExitCode {
         Err(code) => return code,
     };
     let (mut product, target_name) = readout.target();
-    if readout == DeviceReadout::Battery
+    if matches!(readout, DeviceReadout::Battery | DeviceReadout::Power)
         && path.is_none()
         && devices
             .iter()
@@ -220,7 +220,7 @@ pub fn status(path: Option<&OsStr>, readout: DeviceReadout) -> ExitCode {
         DeviceReadout::Effects => report_effects(&mut output, query),
         DeviceReadout::Onboard => report_onboard(&mut output, query),
         DeviceReadout::Battery => report_battery(&mut output, candidate.product_id(), query),
-        DeviceReadout::Power => report_power(&mut output, query),
+        DeviceReadout::Power => report_power(&mut output, candidate.product_id(), query),
         DeviceReadout::ViperMini => report_viper_mini(&mut output, query),
         DeviceReadout::Sensor => report_sensor(&mut output, query),
         DeviceReadout::Receiver => query(Query::ReceiverLink {}).and_then(|value| {
@@ -472,9 +472,10 @@ fn report_battery(
 
 fn report_power(
     writer: &mut impl Write,
+    product_id: u16,
     query_device: impl FnMut(Query) -> Result<Response, String>,
 ) -> Result<(), String> {
-    let power = crate::device_worker::observe_power(query_device)?;
+    let power = crate::device_worker::observe_power(product_id, query_device)?;
     let timeout = Response::IdleSleepTimeout {
         seconds: power.idle_timeout_seconds,
     };

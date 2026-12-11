@@ -144,8 +144,11 @@ the count was 1 and capacity 5. The ID list remains labelled incomplete.
 In the current development source, the Naga Pro Device tab and
 `razinux naga-battery-status` can read battery level on the firmware 2.1 cable
 or active USB receiver connection. Use `razinux naga-receiver-status` to check
-the receiver link.
-[Battery measurements](docs/research/naga-battery.md)
+the receiver link. Its **Performance → Read power settings** action reports
+the stored on-battery timeout and low-battery warning. The same read is
+available from `razinux naga-power-status`.
+[Wireless power evidence](docs/research/naga-power.md#active-usb-receiver-read)
+· [Battery measurements](docs/research/naga-battery.md)
 
 ## Record one Linux input source
 

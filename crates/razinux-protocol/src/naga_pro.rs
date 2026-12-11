@@ -175,8 +175,6 @@ impl Query {
             | Self::LightingEffect { .. }
             | Self::SlotOneBrightness { .. }
             | Self::ProfileCapacity {}
-            | Self::IdleSleepTimeout {}
-            | Self::CriticalBatteryThreshold {}
             | Self::ProximitySensorList {}
             | Self::ProximitySensorState {}
             | Self::ProximitySensorConfiguration {} => product_id == WIRED_PRODUCT_ID,

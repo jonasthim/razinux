@@ -85,7 +85,11 @@ impl UsbConnection {
     }
 
     pub fn supports_naga_power_read(&self) -> bool {
-        self.parent.product_id == NAGA_PRO_WIRED_PID && self.supports_naga_dpi_read()
+        self.supports_naga_dpi_read()
+    }
+
+    pub fn supports_naga_wireless_power_read(&self) -> bool {
+        self.parent.product_id == NAGA_PRO_RECEIVER_PID && self.supports_naga_power_read()
     }
 
     pub fn supports_naga_onboard_read(&self) -> bool {

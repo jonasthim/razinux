@@ -2,11 +2,12 @@
 use super::*;
 use crate::{
     native_dpi::DpiRead,
+    native_read::ConnectionRead,
     ui::screens::home::{HomeAction, native as gear},
 };
 use razinux_core::{
     inventory::{InventoryPhase, NAGA_PRO_RECEIVER_PID, UsbConnection, VIPER_MINI_PID},
-    ipc::DpiObservation,
+    ipc::{DpiObservation, NagaPowerObservation},
 };
 
 pub(crate) fn sidebar_device(
@@ -63,6 +64,7 @@ pub(crate) fn show(
     connection: Option<&UsbConnection>,
     phase: Option<InventoryPhase>,
     read: &mut DpiRead,
+    power_read: &ConnectionRead<NagaPowerObservation>,
     can_read: bool,
 ) -> Option<HomeAction> {
     let rect = body_rect(content);
@@ -113,7 +115,7 @@ pub(crate) fn show(
                 Id::unique(("performance-read", connection.handle)),
                 connection,
                 read,
-                can_read,
+                can_read && !power_read.pending(),
             )
         })
         .inner
@@ -184,7 +186,9 @@ pub(crate) fn show(
             "No reading yet",
         ),
     }
-    let lower_width = (rect.width() - theme::GAP) / 2.;
+    let power_available = connection.supports_naga_wireless_power_read();
+    let columns = (2 + usize::from(power_available)) as f32;
+    let lower_width = (rect.width() - (columns - 1.) * theme::GAP) / columns;
     let polling = Rect::from_min_size(
         Pos2::new(rect.left(), card.bottom() + theme::GAP),
         Vec2::new(lower_width, p::PERFORMANCE_ROW_HEIGHT),
@@ -251,7 +255,82 @@ pub(crate) fn show(
     if let Some(rate) = next_rate {
         read.set_polling_edit(rate);
     }
+    if power_available {
+        let power = lift.translate(Vec2::new(lower_width + theme::GAP, s::ZERO));
+        if show_power(
+            ui,
+            power,
+            id.with("power"),
+            connection.handle,
+            power_read,
+            can_read && !read.pending(),
+        ) {
+            return Some(HomeAction::ReadPower(connection.handle));
+        }
+    }
     clicked.then_some(HomeAction::ReadSensitivity(connection.handle))
+}
+
+fn show_power(
+    ui: &mut Ui,
+    rect: Rect,
+    id: Id,
+    connection: DeviceId,
+    read: &ConnectionRead<NagaPowerObservation>,
+    enabled: bool,
+) -> bool {
+    panel(ui, rect);
+    let inside = rect.shrink(m::CARD_PADDING);
+    label(
+        ui,
+        id.with("title"),
+        inside.min,
+        "Power",
+        FontRole::SectionHeading,
+    );
+    let caption = if read.pending() {
+        "Reading…"
+    } else {
+        "Read power settings"
+    };
+    let size = Vec2::new(w::button_width(ui, caption), theme::CONTROL_HEIGHT);
+    let button = Rect::from_min_size(Pos2::new(inside.right() - size.x, inside.top()), size);
+    let action = w::button(
+        ui,
+        id.with("read"),
+        button,
+        caption,
+        w::ButtonKind::Normal,
+        enabled && !read.pending(),
+    );
+    let result_top = Pos2::new(inside.left(), button.bottom() + theme::GAP);
+    match read.result(connection) {
+        Some(Ok(observation)) => {
+            let idle = format!(
+                "Sleep after · {} s (stored)",
+                observation.idle_timeout_seconds
+            );
+            let threshold = format!(
+                "Low-battery warning · {} %",
+                observation.critical_threshold_percent()
+            );
+            hint(ui, id.with("sleep"), result_top, &idle);
+            hint(
+                ui,
+                id.with("warning"),
+                result_top + Vec2::new(s::ZERO, p::CONTROL_LABEL_GAP),
+                &threshold,
+            );
+        }
+        Some(Err(error)) => paragraph(
+            ui,
+            id.with("error"),
+            Rect::from_min_max(result_top, inside.max),
+            &gear::escaped(error),
+        ),
+        None => hint(ui, id.with("empty"), result_top, "No reading yet"),
+    }
+    action.clicked()
 }
 
 fn show_stages(
