@@ -79,6 +79,7 @@ pub(super) struct WorkspaceSession {
     generation: Option<u64>,
     pending: Option<Pending>,
     restarting: bool,
+    progress_notice: Option<u64>,
     error: Option<String>,
 }
 impl DesktopApp {
@@ -111,7 +112,10 @@ impl DesktopApp {
         match store.restart_resident() {
             Ok(()) => {
                 self.workspace_session.restarting = true;
-                self.workspace_progress("Restarting resident");
+                self.workspace_progress(
+                    "Restarting resident",
+                    "Reconnecting to the saved workspace",
+                );
             }
             Err(error) => self.workspace_failure("Could not restart resident", &error),
         }
@@ -133,12 +137,12 @@ impl DesktopApp {
             return;
         }
         self.workspace_change = None;
-        self.workspace_progress("Loading workspace");
         self.workspace_session = WorkspaceSession {
             store: Some(store),
             phase: Phase::Loading,
             ..Default::default()
         };
+        self.workspace_progress("Loading workspace", "Waiting for workspace storage");
     }
     pub(super) fn retry_initial_workspace_load(&mut self) {
         if self.workspace_session.phase != Phase::Failed
@@ -155,7 +159,7 @@ impl DesktopApp {
         if store.retry_initial_load().is_ok() {
             self.workspace_session.phase = Phase::Loading;
             self.workspace_session.error = None;
-            self.workspace_progress("Loading workspace");
+            self.workspace_progress("Loading workspace", "Waiting for workspace storage");
         }
     }
     pub fn workspace_store_failed(&mut self, error: String) {
@@ -302,7 +306,7 @@ impl DesktopApp {
             })?
             .commit(expected, next.clone())
             .map_err(WorkspaceActionError::Storage)?;
-        self.workspace_progress("Saving workspace");
+        self.workspace_progress("Saving workspace", "Waiting for workspace storage");
         self.workspace_session.pending = Some(Pending {
             next,
             action,
@@ -641,19 +645,19 @@ impl DesktopApp {
             self.workspace_session.error = Some(error);
         }
     }
-    fn workspace_progress(&mut self, title: &str) {
+    fn workspace_progress(&mut self, title: &str, message: &str) {
         self.clear_workspace_progress();
-        self.notices.push(
+        self.workspace_session.progress_notice = Some(self.notices.push(
             NoticeKind::Information,
             title.into(),
-            "Waiting for workspace storage".into(),
+            message.into(),
             self.started.elapsed().as_millis() as u64,
-        );
+        ));
     }
     fn clear_workspace_progress(&mut self) {
-        self.notices
-            .items
-            .retain(|n| n.title != "Loading workspace" && n.title != "Saving workspace");
+        if let Some(notice) = self.workspace_session.progress_notice.take() {
+            self.notices.dismiss(notice);
+        }
     }
     pub(super) fn workspace_failure(&mut self, title: &str, error: &str) {
         self.workspace_session.error = Some(error.into());
