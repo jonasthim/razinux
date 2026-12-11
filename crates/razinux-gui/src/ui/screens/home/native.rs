@@ -29,6 +29,10 @@ fn field(ui: &mut Ui, text: &str, role: FontRole, color: egui::Color32) {
     );
     w::elided_label(ui, response.id, r, text, role, color);
 }
+fn shows_as_receiver(connection: &UsbConnection, link: ReceiverLink) -> bool {
+    connection.parent.product_id == NAGA_PRO_RECEIVER_PID && link != ReceiverLink::Active
+}
+
 pub(crate) fn show(
     ui: &mut Ui,
     content: Rect,
@@ -57,7 +61,7 @@ pub(crate) fn show(
                 groups.iter().any(|group| {
                     group.handle == handle
                         && group.supports_mouse_dpi_read()
-                        && receiver_links.state(handle) != ReceiverLink::Inactive
+                        && !shows_as_receiver(group, receiver_links.state(handle))
                 })
             })
     });
@@ -325,19 +329,12 @@ fn contents(
         }
     }
     if !view.endpoints.is_empty() {
-        paragraph(
-            ui,
-            "Each card represents one USB connection. A mouse and its wireless dongle can appear separately.",
-            FontRole::Body,
-            theme::MUTED,
-        );
         if let Some(connections) = connections {
-            let (receivers, devices): (Vec<_>, Vec<_>) =
-                connections.iter().partition(|connection| {
-                    receiver_links.state(connection.handle) == ReceiverLink::Inactive
-                });
-            for connection in devices {
-                let link = receiver_links.state(connection.handle);
+            let (receivers, devices): (Vec<_>, Vec<_>) = connections
+                .iter()
+                .map(|connection| (connection, receiver_links.state(connection.handle)))
+                .partition(|(connection, link)| shows_as_receiver(connection, *link));
+            for (connection, link) in devices {
                 if let Some(selected) = ui
                     .push_id(connection.handle, |ui| {
                         usb_device(ui, connection, dpi, link, can_read)
@@ -348,12 +345,18 @@ fn contents(
                 }
             }
             if !receivers.is_empty() {
-                paragraph(ui, "USB receivers", FontRole::SectionHeading, theme::TEXT);
-                for connection in receivers {
-                    ui.push_id(connection.handle, |ui| {
-                        usb_device(ui, connection, dpi, ReceiverLink::Inactive, false);
-                    });
-                }
+                w::details(
+                    ui,
+                    Id::unique("native-usb-receivers"),
+                    "USB receivers",
+                    |ui| {
+                        for (connection, link) in receivers {
+                            ui.push_id(connection.handle, |ui| {
+                                usb_device(ui, connection, dpi, link, false);
+                            });
+                        }
+                    },
+                );
             }
         } else {
             paragraph(
@@ -386,7 +389,8 @@ fn usb_device(
             .filter(|s| !s.is_empty())
             .unwrap_or("Razer USB device");
         let receiver = connection.parent.product_id == NAGA_PRO_RECEIVER_PID;
-        let name = if receiver && link != ReceiverLink::Active {
+        let receiver_only = shows_as_receiver(connection, link);
+        let name = if receiver_only {
             "Razer Naga Pro wireless dongle".into()
         } else {
             escaped(name)
@@ -410,7 +414,7 @@ fn usb_device(
                     };
                     w::badge(ui, label, w::BadgeKind::Muted);
                 }
-                if link == ReceiverLink::Inactive || !connection.supports_mouse_dpi_read() {
+                if receiver_only || !connection.supports_mouse_dpi_read() {
                     return None;
                 }
                 let (rect, _) = ui.allocate_exact_size(
@@ -439,7 +443,7 @@ fn usb_device(
                 }
             })
             .inner;
-        if link != ReceiverLink::Inactive
+        if !receiver_only
             && dpi.selected() == Some(connection.handle)
             && let Some(result) = dpi.result()
         {

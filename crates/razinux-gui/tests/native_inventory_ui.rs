@@ -207,13 +207,12 @@ fn two_usb_devices() -> InventoryView {
     observation
 }
 #[test]
-fn observed_usb_parents_render_two_device_cards_without_fabricated_controls() {
+fn observed_usb_parents_render_a_mouse_and_receiver_disclosure() {
     let labels = labels(two_usb_devices());
     for expected in [
         "2 USB connections · 8 HID interfaces reported",
-        "Razer Naga Pro wireless dongle",
+        "USB receivers",
         "Razer Viper Mini",
-        "1532:0090 · Wireless dongle · 5 HID interfaces",
         "1532:008a · USB · 3 HID interfaces",
         "Recognised only",
     ] {
@@ -224,14 +223,16 @@ fn observed_usb_parents_render_two_device_cards_without_fabricated_controls() {
     }
     for absent in [
         "Razer Razer Naga Pro",
+        "Razer Naga Pro wireless dongle",
+        "1532:0090 · Wireless dongle · 5 HID interfaces",
         "Razer Razer Viper Mini",
         "Apply to device",
         "1600 DPI",
     ] {
         assert!(!labels.iter().any(|s| s == absent), "{absent}: {labels:?}");
     }
-    assert_eq!(labels.iter().filter(|s| *s == "Recognised only").count(), 2);
-    assert_eq!(labels.iter().filter(|s| *s == "Configure").count(), 2);
+    assert_eq!(labels.iter().filter(|s| *s == "Recognised only").count(), 1);
+    assert_eq!(labels.iter().filter(|s| *s == "Configure").count(), 1);
     assert_eq!(
         labels
             .iter()
@@ -241,14 +242,7 @@ fn observed_usb_parents_render_two_device_cards_without_fabricated_controls() {
     );
     assert_eq!(
         labels.iter().filter(|s| *s == "Read performance").count(),
-        1
-    );
-    assert_eq!(
-        labels
-            .iter()
-            .filter(|s| *s == "Razer Naga Pro wireless dongle")
-            .count(),
-        1
+        0
     );
     assert_eq!(
         labels.iter().filter(|s| *s == "Razer Viper Mini").count(),
@@ -267,14 +261,13 @@ fn gear_distinguishes_the_observed_naga_cable_and_receiver() {
     let labels = labels(observation);
     for expected in [
         "2 USB connections · 9 HID interfaces reported",
-        "Razer Naga Pro wireless dongle",
+        "USB receivers",
         "Razer Naga Pro",
-        "Mouse link unknown",
-        "1532:0090 · Wireless dongle · 5 HID interfaces",
         "1532:008f · USB · 4 HID interfaces",
     ] {
         assert!(labels.iter().any(|label| label == expected), "{expected}");
     }
+    assert_eq!(labels.iter().filter(|s| *s == "Configure").count(), 1);
 }
 #[test]
 fn matching_product_names_do_not_merge_separate_usb_connections_or_unresolved_interfaces() {
@@ -311,7 +304,7 @@ fn cached_usb_connections_keep_the_last_observation_label_after_failure() {
     for expected in [
         "Inventory unavailable",
         "Last successful observation (cached)",
-        "Razer Naga Pro wireless dongle",
+        "USB receivers",
         "Razer Viper Mini",
         "fixture service loss",
     ] {
@@ -347,6 +340,29 @@ fn painted_labels(output: &egui::FullOutput) -> Vec<&str> {
         })
         .collect()
 }
+fn click(ctx: &egui::Context, app: &mut DesktopApp, id: egui::Id) {
+    let point = ctx
+        .read_response(id)
+        .expect("visible control")
+        .rect
+        .center();
+    for pressed in [true, false] {
+        frame(
+            ctx,
+            app,
+            vec![
+                egui::Event::PointerMoved(point),
+                egui::Event::PointerButton {
+                    pos: point,
+                    button: egui::PointerButton::Primary,
+                    pressed,
+                    modifiers: Default::default(),
+                },
+            ],
+        );
+    }
+}
+
 #[test]
 fn a_usb_card_discloses_raw_member_interfaces_without_opening_a_configuration_route() {
     let mut app = DesktopApp::native(Box::new(Fixed(two_usb_devices())));
@@ -357,36 +373,13 @@ fn a_usb_card_discloses_raw_member_interfaces_without_opening_a_configuration_ro
     }
     let closed = frame(&ctx, &mut app, vec![]);
     assert!(!painted_labels(&closed).contains(&"/dev/fixture-1-0"));
-    let button = ctx
-        .read_response(egui::Id::unique((
-            "native-usb-details",
-            UsbConnectionId::from_u128(1),
-        )))
-        .expect("USB card must offer an interface details disclosure");
-    let point = button.rect.center();
-    frame(
-        &ctx,
-        &mut app,
-        vec![
-            egui::Event::PointerMoved(point),
-            egui::Event::PointerButton {
-                pos: point,
-                button: egui::PointerButton::Primary,
-                pressed: true,
-                modifiers: Default::default(),
-            },
-        ],
-    );
-    frame(
-        &ctx,
-        &mut app,
-        vec![egui::Event::PointerButton {
-            pos: point,
-            button: egui::PointerButton::Primary,
-            pressed: false,
-            modifiers: Default::default(),
-        }],
-    );
+    click(&ctx, &mut app, egui::Id::unique("native-usb-receivers"));
+    let receivers = frame(&ctx, &mut app, vec![]);
+    let labels = painted_labels(&receivers);
+    assert!(labels.contains(&"Razer Naga Pro wireless dongle"));
+    assert!(labels.contains(&"Mouse link unknown"));
+    let details = egui::Id::unique(("native-usb-details", UsbConnectionId::from_u128(1)));
+    click(&ctx, &mut app, details);
     let opened = frame(&ctx, &mut app, vec![]);
     let labels = painted_labels(&opened);
     for expected in [
@@ -409,12 +402,7 @@ fn a_usb_card_discloses_raw_member_interfaces_without_opening_a_configuration_ro
     );
     assert!(app.backend.devices().is_empty());
 
-    ctx.read_response(egui::Id::unique((
-        "native-usb-details",
-        UsbConnectionId::from_u128(1),
-    )))
-    .unwrap()
-    .request_focus();
+    ctx.read_response(details).unwrap().request_focus();
     for pressed in [true, false] {
         frame(
             &ctx,
@@ -443,6 +431,9 @@ fn both_usb_cards_and_existing_home_actions_fit_the_default_viewport() {
     for _ in 0..3 {
         frame(&ctx, &mut app, vec![]);
     }
+    let disclosure = egui::Id::unique("native-usb-receivers");
+    click(&ctx, &mut app, disclosure);
+    frame(&ctx, &mut app, vec![]);
     let viewport = egui::Rect::from_min_size(egui::Pos2::ZERO, theme::WINDOW_SIZE.into());
     let footer = ctx
         .read_response(egui::Id::unique("native-manage-profiles"))

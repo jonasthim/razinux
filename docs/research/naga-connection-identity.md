@@ -85,17 +85,21 @@ currently observed `1532:0090` control interface. The resident and isolated
 worker check the USB generation. Raw `00` moves the dongle under **USB
 receivers** and hides its mouse actions. Raw `01` makes the linked mouse
 available through that receiver. Unrecognised replies and missing observations
-leave the link unknown. Gear drops observations when the connection disappears
-or inventory becomes unavailable. These presentation rules leave the physical
-USB counts intact and require no setting changes.
+leave the link unknown. Gear groups inactive and unknown receivers under one
+collapsed **USB receivers** disclosure. Expanding it shows the receiver's
+status and interface details. Gear drops observations when the connection
+disappears or inventory becomes unavailable. These presentation rules leave
+the physical USB counts intact and require no setting changes.
 
 An ordinary-user Linux run of the source-built desktop on X11 at 1280 × 800
 observed both USB parents and all nine interfaces. Gear showed one configurable
 cabled mouse, with **No active mouse link** on the receiver entry below it.
 The screenshot SHA-256 in `naga-cross-transport-identity-current/gear-link-desktop`
 is `7b605b8570d2c74d867f110afbc75377dd4abecdbfd2677fafff7bd1a30a9d67`.
-The active transition was checked through the native desktop and resident with
-a software provider. [REA source and receiver replay](naga-battery.md#receiver-link-diagnostic)
+The collapsed state and the transition from unknown to inactive to active
+were checked through the native desktop and resident with a software
+provider. Establishing shared identity between two simultaneously active
+connections remains open. [REA source and receiver replay](naga-battery.md#receiver-link-diagnostic)
 
 | Private evidence | SHA-256 |
 | --- | --- |

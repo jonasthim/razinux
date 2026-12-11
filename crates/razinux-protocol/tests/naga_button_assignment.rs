@@ -93,7 +93,7 @@ fn check_capture(fixture: &str, buttons: &[NagaButton], product: u16, first_sequ
             NagaButton::SensitivityUp => (6, 1, [1, 0, 0, 0, 0]),
             NagaButton::SensitivityDown => (6, 1, [2, 0, 0, 0, 0]),
             side if NagaButton::TWELVE_KEY_SIDE.contains(&side) => {
-                assert!(!query.supports_usb_product(RECEIVER_PRODUCT_ID));
+                assert!(query.supports_usb_product(RECEIVER_PRODUCT_ID));
                 let usage = match side.selector() {
                     64..=73 => side.selector() - 64 + 0x1e,
                     74 => 0x2d,

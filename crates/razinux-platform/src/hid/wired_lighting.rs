@@ -1,8 +1,9 @@
 //! Candidate lighting writes use only synthetic USB devices on dummy_hcd.
 use super::{
-    ControlDevice, DiagnosticError, DiagnosticSession, FeatureReports, HidDevice,
-    UsbParentObservation, pinned_exchange, validate_parent,
+    ControlDevice, DiagnosticError, DiagnosticSession, HidHandle, UsbParentObservation,
+    pinned_exchange, validate_parent,
 };
+use crate::transport25::FeatureReports;
 use razinux_protocol::naga_pro::{
     lighting::Observation,
     wired_edit::{ApplyError, ExchangeError},
@@ -60,7 +61,7 @@ impl DiagnosticSession {
 struct LabPreview<'a> {
     control: &'a ControlDevice,
     parent: &'a UsbParentObservation,
-    device: &'a mut HidDevice,
+    device: &'a mut HidHandle,
     duration: Duration,
 }
 

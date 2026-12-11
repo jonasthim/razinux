@@ -404,9 +404,13 @@ fn battery_readback_shows_observed_firmware_on_the_device_page() {
 }
 
 #[test]
-fn gear_lists_only_the_wired_mouse_as_configurable_when_the_receiver_has_no_link() {
+fn gear_collapses_the_idle_receiver_and_opens_it_as_a_mouse_when_linked() {
     use eframe::egui;
-    use razinux_gui::ui::{screens::home::HomeAction, theme};
+    use razinux_core::ipc::{
+        AssignmentLayer, ButtonAssignmentReport, ButtonAssignmentSample, NagaButtonObservation,
+        NagaLightingObservation,
+    };
+    use razinux_gui::ui::{screens::home::HomeAction, state::Route, theme};
 
     // Both observed Naga USB identities expose interface 0. Only their control
     // interfaces are needed in this software fixture. No HID calls are made.
@@ -436,46 +440,95 @@ fn gear_lists_only_the_wired_mouse_as_configurable_when_the_receiver_has_no_link
             product: None,
         })
         .collect::<Vec<_>>();
-    let link = Arc::new(std::sync::atomic::AtomicU8::new(0));
+    let link = Arc::new(std::sync::atomic::AtomicU8::new(2));
     let sampled = link.clone();
+    let brightness_reads = Arc::new(AtomicUsize::new(0));
+    let read_count = brightness_reads.clone();
     let fixture = Fixture::with_server(
         move |_| Ok(connections.clone()),
         |server| {
-            server.with_naga_receiver_link_reader(move |target, _| {
-                assert_eq!(target.parent.product_id, NAGA_PRO_RECEIVER_PID);
-                Ok(sampled.load(Ordering::Acquire))
-            })
+            server
+                .with_naga_receiver_link_reader(move |target, _| {
+                    assert_eq!(target.parent.product_id, NAGA_PRO_RECEIVER_PID);
+                    Ok(sampled.load(Ordering::Acquire))
+                })
+                .with_naga_lighting_reader(move |target, _| {
+                    assert_eq!(target.parent.product_id, NAGA_PRO_RECEIVER_PID);
+                    read_count.fetch_add(1, Ordering::Release);
+                    Ok(NagaLightingObservation { samples: vec![] })
+                })
+                .with_naga_button_reader(|target, _| {
+                    assert_eq!(target.parent.product_id, NAGA_PRO_RECEIVER_PID);
+                    let buttons =
+                        NagaButtonObservation::buttons_for_context(NAGA_PRO_RECEIVER_PID, 3)
+                            .unwrap();
+                    let samples = AssignmentLayer::READBACK_ORDER
+                        .into_iter()
+                        .flat_map(|requested_layer| {
+                            buttons
+                                .iter()
+                                .copied()
+                                .map(move |button| ButtonAssignmentSample {
+                                    button,
+                                    requested_layer,
+                                    report: ButtonAssignmentReport {
+                                        reported_mode: 1,
+                                        function_id: 1,
+                                        data_size: 1,
+                                        data: [1, 0, 0, 0, 0],
+                                    },
+                                })
+                        })
+                        .collect();
+                    Ok(NagaButtonObservation {
+                        sideplate_status: 3,
+                        samples,
+                    })
+                })
         },
     );
     let config = fixture.config();
     let mut backend = NativeBackend::connect(config.clone()).unwrap();
     wait(&mut backend, |v| v.status.phase == InventoryPhase::Ready);
+    let receiver = backend
+        .inventory()
+        .unwrap()
+        .usb_connections()
+        .unwrap()
+        .into_iter()
+        .find(|connection| connection.parent.product_id == NAGA_PRO_RECEIVER_PID)
+        .unwrap()
+        .handle;
     let mut app = DesktopApp::native(Box::new(backend));
     app.configure_native_service(config);
     let ctx = egui::Context::default();
     DesktopApp::configure(&ctx);
+    let render = |app: &mut DesktopApp, events| {
+        let mut output = ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    theme::WINDOW_SIZE.into(),
+                )),
+                events,
+                ..Default::default()
+            },
+            |ui| app.show(ui),
+        );
+        output.textures_delta.clear();
+        output
+            .shapes
+            .into_iter()
+            .filter_map(|s| match s.shape {
+                egui::Shape::Text(t) => Some(t.galley.text().to_owned()),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    };
     let wait_for_label = |app: &mut DesktopApp, expected| {
         let deadline = Instant::now() + Duration::from_secs(5);
         loop {
-            let mut output = ctx.run_ui(
-                egui::RawInput {
-                    screen_rect: Some(egui::Rect::from_min_size(
-                        egui::Pos2::ZERO,
-                        theme::WINDOW_SIZE.into(),
-                    )),
-                    ..Default::default()
-                },
-                |ui| app.show(ui),
-            );
-            output.textures_delta.clear();
-            let labels = output
-                .shapes
-                .into_iter()
-                .filter_map(|s| match s.shape {
-                    egui::Shape::Text(t) => Some(t.galley.text().to_owned()),
-                    _ => None,
-                })
-                .collect::<Vec<_>>();
+            let labels = render(app, vec![]);
             if labels.iter().any(|label| label == expected) {
                 break labels;
             }
@@ -483,13 +536,49 @@ fn gear_lists_only_the_wired_mouse_as_configurable_when_the_receiver_has_no_link
             thread::sleep(Duration::from_millis(5));
         }
     };
-    let labels = wait_for_label(&mut app, "No active mouse link");
-    assert!(labels.iter().any(|label| label == "USB receivers"));
+    let labels = wait_for_label(&mut app, "USB receivers");
+    assert!(
+        !labels
+            .iter()
+            .any(|label| label == "Razer Naga Pro wireless dongle")
+    );
+    assert_eq!(
+        labels.iter().filter(|label| *label == "Configure").count(),
+        1
+    );
+    let point = ctx
+        .read_response(egui::Id::unique("native-usb-receivers"))
+        .unwrap()
+        .rect
+        .center();
+    for pressed in [true, false] {
+        render(
+            &mut app,
+            vec![
+                egui::Event::PointerMoved(point),
+                egui::Event::PointerButton {
+                    pos: point,
+                    button: egui::PointerButton::Primary,
+                    pressed,
+                    modifiers: Default::default(),
+                },
+            ],
+        );
+    }
+    let labels = wait_for_label(&mut app, "Mouse link unknown");
     assert!(
         labels
             .iter()
             .any(|label| label == "Razer Naga Pro wireless dongle")
     );
+    assert_eq!(
+        labels.iter().filter(|label| *label == "Configure").count(),
+        1
+    );
+
+    link.store(0, Ordering::Release);
+    app.home_action(HomeAction::Rescan);
+    let labels = wait_for_label(&mut app, "No active mouse link");
     assert_eq!(
         labels.iter().filter(|label| *label == "Configure").count(),
         1
@@ -510,6 +599,20 @@ fn gear_lists_only_the_wired_mouse_as_configurable_when_the_receiver_has_no_link
         labels.iter().filter(|label| *label == "Configure").count(),
         2
     );
+
+    app.home_action(HomeAction::OpenPerformance(receiver));
+    let labels = wait_for_label(&mut app, "Lighting");
+    assert!(labels.iter().any(|label| label == "Buttons"));
+    app.navigate(Route::NativeLighting(receiver));
+    wait_for_label(&mut app, "Read brightness");
+    assert_eq!(brightness_reads.load(Ordering::Acquire), 0);
+    app.home_action(HomeAction::ReadLighting(receiver));
+    wait_for_label(&mut app, "No lighting zones reported");
+    assert_eq!(brightness_reads.load(Ordering::Acquire), 1);
+    app.navigate(Route::NativeButtons(receiver));
+    wait_for_label(&mut app, "Read assignments");
+    app.home_action(HomeAction::ReadAssignments(receiver));
+    wait_for_label(&mut app, "Side button 1");
 }
 
 #[test]

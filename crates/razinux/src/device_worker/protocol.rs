@@ -179,7 +179,10 @@ impl From<WorkerButtonSample> for ButtonAssignmentSample {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use razinux_core::{inventory::NAGA_PRO_WIRED_PID, ipc::NagaButtonObservation};
+    use razinux_core::{
+        inventory::{NAGA_PRO_RECEIVER_PID, NAGA_PRO_WIRED_PID},
+        ipc::NagaButtonObservation,
+    };
     use razinux_service::isolated_worker::MAX_BODY;
 
     #[test]
@@ -234,7 +237,7 @@ mod tests {
             samples: samples.into_iter().map(Into::into).collect(),
         };
         assert!(observation.is_valid_for(NAGA_PRO_WIRED_PID));
-        assert!(!observation.is_valid_for(razinux_core::inventory::NAGA_PRO_RECEIVER_PID));
+        assert!(observation.is_valid_for(NAGA_PRO_RECEIVER_PID));
         observation.sideplate_status = 4;
         assert!(!observation.is_valid());
     }
