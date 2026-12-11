@@ -1,6 +1,6 @@
 //! Ordinary-user helper startup and storage binding, used only off the UI thread.
 use razinux_core::ipc::DirectoryIdentity;
-use razinux_service::session::{Client, state::StateDirectory};
+use razinux_service::session::{Client, OutdatedSession, retire_idle_v8, state::StateDirectory};
 use std::{
     io,
     path::PathBuf,
@@ -13,11 +13,12 @@ use launcher::launch;
 enum CheckError {
     Transport(String),
     Binding(String),
+    Outdated(String),
 }
 impl CheckError {
     fn message(self) -> String {
         match self {
-            Self::Transport(e) | Self::Binding(e) => e,
+            Self::Transport(e) | Self::Binding(e) | Self::Outdated(e) => e,
         }
     }
 }
@@ -56,6 +57,11 @@ impl ServiceConfig {
     ) -> Result<Client, CheckError> {
         check_cancel(cancel).map_err(CheckError::Transport)?;
         let status = client.status().map_err(|e| {
+            if e.get_ref()
+                .is_some_and(|cause| cause.is::<OutdatedSession>())
+            {
+                return CheckError::Outdated(e.to_string());
+            }
             CheckError::Transport(format!(
                 "Session status failed; restart an outdated service: {e}"
             ))
@@ -78,10 +84,27 @@ impl ServiceConfig {
             .map_err(CheckError::message)
     }
     pub fn connect(&self) -> Result<Client, String> {
+        self.connect_workspace(false)
+    }
+
+    pub(crate) fn connect_initial(&self) -> Result<Client, String> {
+        self.connect_workspace(true)
+    }
+
+    fn connect_workspace(&self, retire_old: bool) -> Result<Client, String> {
         let directory = StateDirectory::prepare(&self.state).map_err(|e| e.to_string())?;
         let expected = directory.identity().map_err(|e| e.to_string())?;
         match Client::connect(&self.runtime) {
-            Ok(c) => return self.verify(c, &expected, None).map_err(CheckError::message),
+            Ok(c) => match self.verify(c, &expected, None) {
+                Ok(c) => return Ok(c),
+                Err(CheckError::Outdated(_)) if retire_old => {
+                    retire_idle_v8(&self.runtime, &expected).map_err(|e| e.to_string())?;
+                    if let Some(replacement) = self.wait_for_retirement(&expected)? {
+                        return Ok(replacement);
+                    }
+                }
+                Err(error) => return Err(error.message()),
+            },
             Err(e)
                 if matches!(
                     e.kind(),
@@ -102,7 +125,7 @@ impl ServiceConfig {
                         return Ok(c);
                     }
                     Err(CheckError::Binding(e)) => return Err(e),
-                    Err(CheckError::Transport(_)) => {}
+                    Err(CheckError::Transport(_) | CheckError::Outdated(_)) => {}
                 }
             }
             if let Ok(message) = startup.exited.try_recv() {
@@ -115,6 +138,24 @@ impl ServiceConfig {
             }
             thread::sleep(Duration::from_millis(10));
         }
+    }
+
+    fn wait_for_retirement(&self, expected: &DirectoryIdentity) -> Result<Option<Client>, String> {
+        let until = Instant::now() + Duration::from_secs(3);
+        while Instant::now() < until {
+            match Client::connect(&self.runtime) {
+                Ok(client) => match self.verify(client, expected, None) {
+                    Ok(current) => return Ok(Some(current)),
+                    Err(CheckError::Binding(error)) => return Err(error),
+                    Err(CheckError::Transport(_) | CheckError::Outdated(_)) => {}
+                },
+                Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
+                Err(error) if error.kind() == io::ErrorKind::ConnectionRefused => {}
+                Err(error) => return Err(error.to_string()),
+            }
+            thread::sleep(Duration::from_millis(25));
+        }
+        Err("The outdated resident accepted shutdown but its endpoint remained busy".into())
     }
 }
 pub(crate) fn check_cancel(cancel: Option<&AtomicBool>) -> Result<(), String> {
