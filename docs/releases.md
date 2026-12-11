@@ -579,3 +579,24 @@ isolated Linux USB guest and showed count 1, capacity 5 and an incomplete ID
 list. The earlier physical capture used the wired Naga Pro on firmware 2.1.
 The packaged device pages remain read-only.
 [Release notes and upgrades](releases/v0.1.0-alpha.17.md)
+
+## Published on-board slots in the wired Naga Device tab — 0.1.0-alpha.18
+
+[Alpha.18](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.18)
+ships source `a9498fd7828dac71bfdab77c207728f0c21d88f2` from
+[main CI 48717689795](https://github.com/jonasthim/razinux/actions/runs/48717689795)
+attempt 1. Its annotated tag records the accepted `SHA256SUMS` digest
+`2367added01a385b62a678213bf31cbbcb87449de5fa5d58183cde15f0326d47`.
+All ten fresh downloads match that candidate and GitHub's published hashes.
+[Publication workflow](https://github.com/jonasthim/razinux/actions/runs/48720313883)
+
+The packaged Device tab reproduced eight getter exchanges from the wired Naga
+Pro firmware 2.1 capture in an isolated Linux USB guest. It displayed 1 of 5
+slots used and cleared the observation when opened again. The receiver fixture
+sent zero on-board profile reports. The physical-device pages are read-only.
+
+The downloadable binary AUR recipe fetched and checked the public Arch
+package in an empty source cache. The rebuilt package installed, opened an
+ordinary-user X11 window and uninstalled on disposable Arch. The hosted Fedora
+and Ubuntu installer checks passed. The AUR registry listing is pending.
+[Release notes and upgrades](releases/v0.1.0-alpha.18.md)

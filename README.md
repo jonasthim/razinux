@@ -30,7 +30,7 @@ output and restoration still need validation.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
-| [Published alpha.17](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.17) | Gear groups interfaces by USB connection. The wired Naga Pro has read-only Performance, Buttons and Lighting pages. | Adds the wired Naga Pro on-board profile readout, including the active ID, current count, stated capacity and available profile IDs. |
+| [Published alpha.18](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.18) | On a wired Naga Pro, **Gear → Configure → Device → Read on-board slots** shows profile slot usage. Performance, Buttons and Lighting also offer readback. | `razinux naga-onboard-status` reports the active ID, current count, stated capacity and available profile IDs. |
 | [Earlier alpha.12](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.12) | Native edge/corner window resizing, guarded initial Rescan retry after explicit resident replacement, and safe maintenance of known installer-owned access policies. Retains selected-source GUI/CLI recording and all five package formats plus a pinned downloadable AUR recipe. System playback and physical controls remain unfinished. | The same expanded Naga Pro read-only diagnostic; no physical setting writes. |
 | [Earlier alpha.11](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.11) | Native GUI and CLI selected-source recording, explicit consent, Stop/Cancel and transactional drafts; installers stage scoped Razer input-event access. Portable, DEB, Arch, RPM, AppImage and a pinned downloadable AUR recipe. System playback and physical controls remain unfinished. | The same expanded Naga Pro read-only diagnostic; no physical setting writes. |
 | [Earlier alpha.10](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.10) | Native inventory, durable workspace and macro editing; selected-source CLI recording preserves Linux keys, buttons, motion and wheel reports. Portable, DEB, Arch, RPM, AppImage and a pinned AUR recipe. Private schema5 requires separate fresh state for older formats. GUI global recording and physical controls remain unfinished. | Expanded Naga Pro read-only diagnostics, measured on USB `1532:0090` firmware2.1; incomplete profile lists stay explicit. |
@@ -68,7 +68,7 @@ sharing output.
 
 ## Downloads and installation
 
-[Alpha.17 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.17)
+[Alpha.18 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.18)
 include x86_64 Debian, Arch and RPM packages, an AppImage and portable archive,
 plus a checksum-pinned `razinux-bin` AUR recipe, complete AppImage runtime
 source/relink materials, release notes and SHA-256 checksums. Every format uses
@@ -89,7 +89,7 @@ resident service run as your ordinary user.
 For the AppImage, grant execute permission with `chmod +x` and launch it.
 Use `--appimage-extract-and-run` when FUSE mounting is unavailable; add
 `--install-access` for its explicit administrator-authenticated access setup.
-[AppImage and upgrade instructions](docs/releases/v0.1.0-alpha.17.md)
+[AppImage and upgrade instructions](docs/releases/v0.1.0-alpha.18.md)
 
 To try an extracted archive, run `./bin/razinux-gui` from its root. To install it
 under `~/.local`, run `sh packaging/install.sh` as your ordinary desktop user.
@@ -99,10 +99,10 @@ AppImage. A native Razinux package is no longer a prerequisite. [Installer detai
 
 Before upgrading, close the GUI and stop the old resident service with its
 matching previous-version `razinux service stop`. Keep that binary available
-until the resident stops, then update all components together. Alpha.17 uses
+until the resident stops, then update all components together. Alpha.18 uses
 workspace schema 5, session protocol 11 and inventory document 2. Unsupported
 workspaces are preserved. A separate private `XDG_STATE_HOME` starts a fresh
-workspace. [Upgrade details](docs/releases/v0.1.0-alpha.17.md#upgrading-and-private-data)
+workspace. [Upgrade details](docs/releases/v0.1.0-alpha.18.md#upgrading-and-private-data)
 
 ## Build and run the current source
 

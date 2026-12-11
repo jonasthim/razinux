@@ -24,7 +24,7 @@ cancellation/success/retry checks passed in disposable Ubuntu; real desktop
 polkit-agent and broader live udev/seat acceptance remain separate work; the
 current local active-user observation is scoped below.
 
-Razinux is still in development. The [alpha.12 prerelease](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.12) includes Debian, Arch and RPM packages with installer-managed access. The rule included in `packaging/70-razinux.rules` applies to every USB Razer HID product with USB parent vendor ID `1532`; it has no model or product-ID allowlist. It gives the active local desktop user access through the system seat manager. It does not require the GUI or user-session service to run as root.
+Razinux is still in development. The [alpha.18 prerelease](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.18) includes Debian, Arch and RPM packages with installer-managed access. The rule included in `packaging/70-razinux.rules` applies to every USB Razer HID product with USB parent vendor ID `1532`; it has no model or product-ID allowlist. It gives the active local desktop user access through the system seat manager. It does not require the GUI or user-session service to run as root.
 
 Alpha.12 accepts the observed native udev 262 varlink socket alias as well as
 the existing control interface. Scoped input refresh/removal handles the actual
@@ -154,7 +154,8 @@ cargo run -p razinux -- naga-wheel-status --device /dev/hidrawN
 
 Choose the Naga control interface from the general HID inventory; this command rejects other products or interfaces. Paths are assigned by Linux and may change after reconnecting. Read-only diagnostics still transmit getter requests, so the kernel may require read/write access to the HID node.
 
-Alpha.17 also offers `naga-onboard-status` for wired Naga Pro
+In alpha.18, open **Gear → Configure → Device → Read on-board slots** to see
+slot usage on the wired Naga Pro. The diagnostic `naga-onboard-status` supports
 firmware 2.1 in mode 0/0 with active profile 1. It reports the active ID,
 profile count, ID list and maximum onboard profile capacity. The measured
 mouse reported capacity 5, count 1 and a list with only ID 1.

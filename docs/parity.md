@@ -4,10 +4,10 @@ Full Synapse 4 compatibility: **not achieved**.
 
 The target is the complete application. This table records the current boundaries; rows are not removed because their implementation is difficult. Device/firmware/transport-specific rows will expand from the recovered reference inventory.
 
-[Alpha.16](releases/v0.1.0-alpha.16.md) groups devices by USB connection and
-offers wired Naga Pro sensitivity, polling, button and brightness readback,
-plus a firmware effect diagnostic. All ten downloads match the accepted main
-build. The public device controls remain read-only.
+[Alpha.18](releases/v0.1.0-alpha.18.md) adds on-board profile slot readback to
+the wired Naga Pro Device tab. The published desktop also reads wired Naga Pro
+sensitivity, polling, buttons and brightness. All ten downloads match the
+accepted main build. The published device pages are read-only.
 
 [Alpha.12](releases/v0.1.0-alpha.12.md) adds native window resizing, guarded initial
 Rescan retry after explicit resident replacement and protected maintenance of
