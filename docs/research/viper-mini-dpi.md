@@ -2,8 +2,8 @@
 
 The product-specific UI and middleware for USB `1532:008a` have been inspected
 and exercised in an isolated renderer. Linux previously observed the Viper Mini
-with three HID interfaces. Its firmware and physical sensitivity settings still
-require measurement.
+with three HID interfaces. The direct Linux readback below covers interface 0
+and firmware 1.3.
 
 ## Pinned reference assets
 
@@ -152,3 +152,39 @@ The receipt in `viper-mini-polling-reference-current` has SHA-256
 The Viper Mini was absent from the host USB inventory. Installed Synapse
 module identity, physical GET and SET behavior, report cadence and restore
 verification remain open.
+
+
+## Physical Linux readback
+
+The directly observed Viper Mini (`1532:008a`) had USB descriptor release
+`0200` and three HID interfaces. Interface 0 reported an actual 94-byte report
+descriptor with SHA-256
+`7617239978ffd0d1a82b5d22ee7038ccc51881e019af72cb4d78185db54ad9b4`.
+The ordinary-user Linux capture exercised the four getter packets from the
+pinned product 138 Chromium bridge above. It preserved the same interface,
+node and USB parent generation before and after the exchanges. The capture
+receipt SHA-256 is
+`c048220ef2ee18b25a965cf604106c880b8ccafd423d1bfee11c7d1f994447ff`.
+
+The selected interface returned firmware `01 03`, mode `00 00`, global polling
+byte `02` and a class-1 DPI bank. The final mode was `00 00`. Its five rows
+were 400, 800, 1600, 3200 and 6400 DPI with active rank 4. Each returned Z value
+matched X and Y. The decoder sees these as raw fields. The pinned Chromium
+middleware independently replayed the unchanged physical replies and returned
+firmware 1.3, normal mode, 500 Hz and the same stage bank. Replay receipt
+SHA-256 is
+`4e7bb570ac6a671b5fd3edf4b062faff6108ee61096bc931a4d1f2ff370627cc`.
+
+`razinux viper-mini-status [--device PATH]` sends these getters through the
+isolated ordinary-user worker. It requires firmware 1.3 and mode `0/0`, and
+publishes the sample after the final mode check. The physical Rust diagnostic
+matched the captured responses. Its output SHA-256 is
+`3992e2281a4b3803e96ccc107db407eedd8d983f60b70fe515a39291306d1ac6`.
+
+The native Performance page reads the same sample on request from **Gear →
+Configure → Performance → Read sensitivity stages**. The Linux USB guest
+replayed all five measured responses through the ordinary-user resident
+and desktop. It showed 500 Hz and highlighted stage 4 at 3200 DPI. No
+reports were sent just by opening the page. The desktop replay SHA-256 is
+`5b6bbd746ed4be6c9446f75ca615368a3ecfddfa65ee2b90fb7eb5eafe99950f`.
+The packaged release, other firmware and physical Apply remain open.

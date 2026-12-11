@@ -326,7 +326,7 @@ impl Session {
         let snapshot = inventory.freeze();
         let inventory_revision = snapshot.status.revision;
         let target = match snapshot.resolve_connection(connection) {
-            Ok(target) if target.supports_naga_dpi_read() => target,
+            Ok(target) if target.supports_mouse_dpi_read() => target,
             Ok(_) => {
                 return error(
                     ErrorCode::Unavailable,
@@ -381,18 +381,13 @@ impl Session {
             };
         }
         let job = self.job.take().expect("active DPI read");
-        let wired_polling = job.target.supports_naga_polling_read();
+        let target = job.target.clone();
         match job.finish() {
-            Ok(Ok(data))
-                if data.is_valid()
-                    && (data.profile_one_polling_rate.is_none() || wired_polling) =>
-            {
-                ResponseBody::DpiReadStatus {
-                    connection,
-                    job: id,
-                    observation: Some(data),
-                }
-            }
+            Ok(Ok(data)) if data.is_valid_for(&target) => ResponseBody::DpiReadStatus {
+                connection,
+                job: id,
+                observation: Some(data),
+            },
             Ok(Ok(_)) => error(ErrorCode::Unavailable, "Invalid DPI observation"),
             Ok(Err(message)) => error(
                 ErrorCode::Unavailable,
