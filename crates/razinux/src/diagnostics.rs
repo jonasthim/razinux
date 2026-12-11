@@ -397,32 +397,15 @@ fn report_onboard(
 
 fn report_battery(
     writer: &mut impl Write,
-    mut query_device: impl FnMut(Query) -> Result<Response, String>,
+    query_device: impl FnMut(Query) -> Result<Response, String>,
 ) -> Result<(), String> {
-    let mut query = |request| {
-        query_device(request).map_err(|error| format!("Query {request:?} failed: {error}"))
+    let battery = crate::device_worker::observe_battery(query_device)?;
+    let level = Response::BatteryLevel {
+        raw: battery.level_raw,
     };
-    if query(Query::FirmwareVersion {})? != (Response::Firmware { major: 2, minor: 1 }) {
-        return Err("Battery readout requires measured firmware 2.1".into());
-    }
-    let mode = Response::DeviceMode {
-        mode: 0,
-        parameter: 0,
+    let charging = Response::ChargingStatus {
+        raw: battery.charging_raw,
     };
-    if query(Query::DeviceMode {})? != mode {
-        return Err("Battery readout requires mode 0/0".into());
-    }
-    let charging = query(Query::ChargingStatus {})?;
-    if !matches!(charging, Response::ChargingStatus { .. }) {
-        return Err("Unexpected charging status response".into());
-    }
-    let level = query(Query::BatteryLevel {})?;
-    if !matches!(level, Response::BatteryLevel { .. }) {
-        return Err("Unexpected battery level response".into());
-    }
-    if query(Query::DeviceMode {})? != mode {
-        return Err("Device mode changed during the battery readout".into());
-    }
     for value in [level, charging] {
         write_status_response(writer, &value)
             .map_err(|error| format!("Cannot print battery observation: {error}"))?;

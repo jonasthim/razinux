@@ -1,6 +1,7 @@
 //! Peer-owned DPI jobs. The provider owns a bounded, cancellable hardware worker.
 #[cfg(feature = "naga-dpi-write-lab")]
 mod apply;
+mod battery;
 mod buttons;
 mod lighting;
 #[cfg(feature = "naga-lighting-write-lab")]
@@ -36,6 +37,7 @@ pub(super) struct Access {
     pub reader: Option<Provider>,
     pub buttons: Option<buttons::Provider>,
     pub lighting: Option<lighting::Provider>,
+    pub battery: Option<battery::Provider>,
     pub onboard: Option<onboard::Provider>,
     #[cfg(feature = "naga-lighting-write-lab")]
     pub lighting_applier: Option<lighting_apply::Provider>,
@@ -52,6 +54,7 @@ pub(super) struct Session {
     job: Option<Job<ResultData>>,
     buttons: Option<Job<buttons::ResultData>>,
     lighting: Option<Job<lighting::ResultData>>,
+    battery: Option<Job<battery::ResultData>>,
     onboard: Option<Job<onboard::ResultData>>,
     #[cfg(feature = "naga-lighting-write-lab")]
     lighting_apply_job: Option<Job<razinux_core::ipc::LightingApplyOutcome>>,

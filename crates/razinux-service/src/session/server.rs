@@ -123,6 +123,20 @@ impl Server {
         self.dpi.buttons = Some(Arc::new(reader));
         self
     }
+    pub fn with_naga_battery_reader(
+        mut self,
+        reader: impl Fn(
+            &razinux_core::inventory::UsbConnection,
+            &AtomicBool,
+        ) -> Result<razinux_core::ipc::NagaBatteryObservation, String>
+        + Send
+        + Sync
+        + 'static,
+    ) -> Self {
+        self.dpi.battery = Some(Arc::new(reader));
+        self
+    }
+
     pub fn with_naga_onboard_reader(
         mut self,
         reader: impl Fn(
@@ -372,6 +386,14 @@ fn serve(
                 }
                 RequestBody::NagaButtonReadPoll { connection, job } => {
                     dpi.poll_buttons(connection, job, &inventory.reader)
+                }
+                RequestBody::NagaBatteryReadStart { connection } => dpi.start_battery_read(
+                    connection,
+                    &inventory.reader,
+                    dpi_access.battery.as_ref(),
+                ),
+                RequestBody::NagaBatteryReadPoll { connection, job } => {
+                    dpi.poll_battery_read(connection, job, &inventory.reader)
                 }
                 RequestBody::NagaOnboardReadStart { connection } => dpi.start_onboard_read(
                     connection,

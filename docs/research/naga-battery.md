@@ -47,5 +47,15 @@ sample. The display keeps each raw byte and labels the measured charging code.
 The source-built Rust command reproduced the two values on the same wired
 mouse. The diagnostic output has SHA-256
 `a289132741fdd4ec3c8b7ca0ee21a6446e79bf26f2ac6ac32598aaa860ac39bc`.
+
+The resident reuses the same observation on explicit requests for the wired
+connection. It checks the current connection generation and returns the raw
+samples only to the client that started the read. The capture replayed through
+the ordinary-user resident and actual Linux hidraw in a QEMU guest. A changed
+mode in the fifth reply discarded the result, and the receiver was refused
+before any report. The resident replay receipt in
+`naga-wired-battery-resident-current` has SHA-256
+`0513669c648f2bfbe1fc0c625233ff6d3e0f8fee3c121de7438bc670dd4abd3e`.
+
 Wireless, other firmware, automatic battery updates and power-setting edits
 remain open.
