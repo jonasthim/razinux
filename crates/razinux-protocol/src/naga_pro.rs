@@ -19,7 +19,7 @@ pub mod wired_lighting_frame;
 pub mod wired_lighting_preview;
 #[cfg(feature = "naga-polling-write-lab")]
 pub mod wired_polling_edit;
-pub use read_state::{ProfileListObservation, ReportedSerial};
+pub use read_state::{ProfileListObservation, ReportedSerial, battery_percent};
 pub const WIRED_PRODUCT_ID: u16 = 0x008f;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -123,6 +123,8 @@ pub enum Query {
     ProfileCount {},
     ProfileCapacity {},
     ProfileList {},
+    BatteryLevel {},
+    ChargingStatus {},
     NormalStages {},
     LightingRegions {},
     LightingEffectList {
@@ -150,6 +152,8 @@ impl Query {
                 | Self::LightingEffect { .. }
                 | Self::SlotOneBrightness { .. }
                 | Self::ProfileCapacity {}
+                | Self::BatteryLevel {}
+                | Self::ChargingStatus {}
         )
     }
 
@@ -162,6 +166,8 @@ impl Query {
             | (Self::Edition {}, Response::Edition { .. })
             | (Self::Sideplate {}, Response::Sideplate { .. })
             | (Self::ActiveProfile {}, Response::ActiveProfile { .. })
+            | (Self::BatteryLevel {}, Response::BatteryLevel { .. })
+            | (Self::ChargingStatus {}, Response::ChargingStatus { .. })
             | (Self::ProfileCapacity {}, Response::ProfileCapacity { .. })
             | (Self::ProfileCount {}, Response::ProfileCount { .. }) => true,
             (Self::ProfileList {}, Response::ProfileList { value }) => {
@@ -234,6 +240,8 @@ impl From<Query> for Command {
             Query::ProfileCount {} => Self::ProfileCount,
             Query::ProfileCapacity {} => Self::ProfileCapacity,
             Query::ProfileList {} => Self::ProfileList,
+            Query::BatteryLevel {} => Self::BatteryLevel,
+            Query::ChargingStatus {} => Self::ChargingStatus,
             Query::NormalStages {} => Self::NormalStages,
             Query::LightingRegions {} => Self::LightingRegions,
             Query::LightingEffectList { region } => Self::LightingEffectList { region },
@@ -273,6 +281,8 @@ pub enum Command {
     ProfileCount,
     ProfileCapacity,
     ProfileList,
+    BatteryLevel,
+    ChargingStatus,
     NormalStages,
     LightingRegions,
     LightingEffectList {
@@ -316,6 +326,12 @@ pub enum Response {
     },
     ProfileList {
         value: ProfileListObservation,
+    },
+    BatteryLevel {
+        raw: u8,
+    },
+    ChargingStatus {
+        raw: u8,
     },
     NormalStages {
         bank: stages::Observation,
@@ -419,6 +435,8 @@ impl Command {
             Self::ProfileCount => ([1, 5, 0x80], [0; 7]),
             Self::ProfileCapacity => ([1, 5, 0x8a], [0; 7]),
             Self::ProfileList => ([80, 5, 0x81], [0; 7]),
+            Self::BatteryLevel => ([2, 7, 0x80], [0; 7]),
+            Self::ChargingStatus => ([2, 7, 0x84], [0; 7]),
             Self::NormalStages => unreachable!("handled above"),
             Self::LightingRegions => ([80, 0x0f, 0x80], [0; 7]),
             Self::LightingEffectList { region } => {
@@ -532,6 +550,15 @@ impl Command {
             }),
             Self::ProfileCount => Ok(Response::ProfileCount { count: data[0] }),
             Self::ProfileCapacity => Ok(Response::ProfileCapacity { maximum: data[0] }),
+            Self::BatteryLevel | Self::ChargingStatus => {
+                if data[0] != 0 {
+                    return Err(Error::SelectorMismatch);
+                }
+                Ok(match self {
+                    Self::BatteryLevel => Response::BatteryLevel { raw: data[1] },
+                    _ => Response::ChargingStatus { raw: data[1] },
+                })
+            }
             Self::ProfileList
             | Self::NormalStages
             | Self::LightingRegions

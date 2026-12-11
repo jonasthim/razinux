@@ -2,7 +2,7 @@
 //! offline reference edit and synthetic replies. These tests run without hardware.
 use razinux_protocol::{
     frame25::{Protocol25Encoder, Reply, decode_reply},
-    naga_pro::{Command, Query, Response},
+    naga_pro::{Command, Error, Query, Response, battery_percent},
     protocol25::CommandStatus,
 };
 use serde_json::{Value, json};
@@ -155,6 +155,54 @@ fn measured_profile_capacity_is_independent_of_count_and_list_total() {
     let wire = serde_json::to_value(&observed).unwrap();
     assert_eq!(wire, json!({"response":"profile_capacity","maximum":5}));
     assert_eq!(serde_json::from_value::<Response>(wire).unwrap(), observed);
+}
+
+#[test]
+fn wired_battery_queries_match_the_measured_getters_and_keep_raw_samples() {
+    let mut encoder = Protocol25Encoder::default();
+    for _ in 0..4 {
+        Command::FirmwareVersion.encode(&mut encoder).unwrap();
+    }
+    for (query, expected, outgoing, incoming) in [
+        (
+            Query::ChargingStatus {},
+            Response::ChargingStatus { raw: 1 },
+            "000400000002078400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008100",
+            "00020400000002078400010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008000",
+        ),
+        (
+            Query::BatteryLevel {},
+            Response::BatteryLevel { raw: 255 },
+            "000500000002078000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008500",
+            "00020500000002078000ff0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007a00",
+        ),
+    ] {
+        assert!(query.requires_wired());
+        let command = Command::from(query);
+        let request = command.encode(&mut encoder).unwrap();
+        assert_eq!(request.as_slice(), bytes(outgoing));
+        let reply = bytes(incoming);
+        let decoded = command
+            .decode(decode_reply(&reply, &request).unwrap())
+            .unwrap();
+        assert!(query.matches_response(&decoded));
+        assert_eq!(decoded, expected);
+        assert!(matches!(
+            command.decode(Reply {
+                status: CommandStatus::Success,
+                payload: &[1, 200]
+            }),
+            Err(Error::SelectorMismatch)
+        ));
+    }
+    assert_eq!(
+        decode("charging_status", &[0, 255]),
+        Response::ChargingStatus { raw: 255 }
+    );
+    // The pinned renderer evaluated these raw values with synthetic responses.
+    for (raw, expected) in [(0, 0), (1, 0), (127, 49), (128, 50), (254, 99), (255, 100)] {
+        assert_eq!(battery_percent(raw), expected);
+    }
 }
 
 #[test]
