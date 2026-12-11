@@ -703,10 +703,7 @@ impl DesktopApp {
                 matches!(self.native_lighting.result(handle), Some(Ok(_))),
                 matches!(self.native_onboard.result(handle), Some(Ok(_))),
             );
-            device.firmware = dpi.map(|observation| {
-                let [major, minor] = observation.firmware;
-                format!("{major}.{minor}")
-            });
+            let mut firmware = dpi.map(|observation| observation.firmware);
             use razinux_core::device::{CapLevel, Capability};
             if self.route == Route::NativePerformance(handle)
                 && matches!(self.native_power.result(handle), Some(Ok(_)))
@@ -718,6 +715,15 @@ impl DesktopApp {
             if self.route == Route::NativeDevice(handle) {
                 let battery = self.native_battery.result(handle).and_then(Result::ok);
                 device.battery_pct = battery.map(|observation| observation.percent());
+                firmware = battery
+                    .map(|observation| observation.firmware)
+                    .or_else(|| {
+                        self.native_onboard
+                            .result(handle)
+                            .and_then(Result::ok)
+                            .map(|observation| observation.firmware)
+                    })
+                    .or(firmware);
                 let level = if battery.is_some() {
                     CapLevel::Partial
                 } else {
@@ -725,6 +731,7 @@ impl DesktopApp {
                 };
                 device.capabilities.insert(Capability::Battery, level);
             }
+            device.firmware = firmware.map(|[major, minor]| format!("{major}.{minor}"));
             device
         });
         let side = if let (Some(device), Route::Device(_, section)) = (&device, self.route) {

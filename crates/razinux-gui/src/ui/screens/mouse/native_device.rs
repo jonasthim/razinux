@@ -126,6 +126,7 @@ mod tests {
     #[test]
     fn slot_usage_uses_the_count_and_capacity_with_an_incomplete_list() {
         let mut observation = NagaOnboardObservation {
+            firmware: [2, 1],
             active_id: 1,
             count: 1,
             capacity: 5,

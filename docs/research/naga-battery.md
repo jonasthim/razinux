@@ -141,3 +141,24 @@ desktop log SHA-256 is
 The battery reading is scoped to the current receiver connection. Pairing,
 child identity, automatic refresh, other firmware and power-setting edits
 remain open.
+
+## Mouse firmware on the Device page
+
+The pinned middleware build 2611161215 decodes the mouse firmware major and
+minor bytes from the `00:81` reply. Chunk 7846 has SHA-256
+`e7b6477504d0e44b3b4bb3e7fb21c89217c8e754d31edb0c8f3ccff655fd34b1`.
+REA 6.7.0 evidence
+`ev_d66343eef7e27dbe65178df9a52f9ac1a6de1c754fb8d4e53fc3c075bc5229ed`
+records the base `getFirmwareVersion` wrapper [1992479,1992563), helper and
+reply decoder [123159,123295), and two-byte command header [167312,167362).
+The wired and active-receiver battery captures above both measured 2.1.
+
+**Read battery** and **Read on-board slots** now carry their existing mouse
+firmware reply through the resident and show it under **Device → Firmware**.
+The ordinary-user Linux desktop on physical cable `1532:008f` showed 2.1
+following either read. Leaving and reopening Device cleared the earlier
+reading. These are the existing getter batches. The USB descriptor and the
+mouse firmware reply provide no independent dongle firmware reading.
+
+The private wired desktop receipt in `naga-firmware-device-info-current` has
+SHA-256 `2fcfe6242aa06865b0205d6171768c05f8746d2d9877bab31384ca21b2972069`.

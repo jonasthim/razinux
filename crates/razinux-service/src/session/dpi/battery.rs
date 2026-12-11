@@ -34,13 +34,19 @@ impl Session {
         job: ProfileId,
         inventory: &Reader,
     ) -> ResponseBody {
-        poll_wired_read(&mut self.battery, connection, job, inventory, |_| true)
-            .map(|observation| ResponseBody::NagaBatteryReadStatus {
-                connection,
-                job,
-                observation,
-            })
-            .unwrap_or_else(super::ReadFailure::response)
+        poll_wired_read(
+            &mut self.battery,
+            connection,
+            job,
+            inventory,
+            NagaBatteryObservation::is_valid,
+        )
+        .map(|observation| ResponseBody::NagaBatteryReadStatus {
+            connection,
+            job,
+            observation,
+        })
+        .unwrap_or_else(super::ReadFailure::response)
     }
 }
 
@@ -74,7 +80,14 @@ impl Client {
                 connection: returned,
                 job: id,
                 observation,
-            } if returned == connection && id == job => Ok(observation),
+            } if returned == connection
+                && id == job
+                && observation
+                    .as_ref()
+                    .is_none_or(NagaBatteryObservation::is_valid) =>
+            {
+                Ok(observation)
+            }
             _ => self.reject("Invalid battery read response"),
         }
     }
