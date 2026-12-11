@@ -5,15 +5,15 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
-[0.1.0-alpha.19](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.19)
-adds **Gear → Configure → Device → Read battery** for the wired Naga Pro. The
-battery and power diagnostics also run from the command line. The AppImage,
-Arch, Debian, RPM, portable and downloadable AUR formats use the same binaries.
+[0.1.0-alpha.20](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.20)
+recovers an idle alpha.12 helper left running during the reported upgrade.
+It also adds the wired Naga Pro proximity sensor diagnostic. The AppImage,
+Arch, Debian, RPM, portable and downloadable AUR formats share the same binaries.
 
-All ten public downloads match the accepted main build at `ff528db`. The
-packaged Device tab replayed five measured getter exchanges in an isolated
-Linux USB guest and displayed 100%. The receiver fixture issued zero reports.
-[Release evidence](releases.md#published-wired-naga-pro-battery-readback--010-alpha19)
+The published builds match the accepted main build at `19c3041`. The packaged
+desktop replaced the actual idle alpha.12 helper and preserved the saved
+workspace. A busy helper or a different workspace remained in use.
+[Release evidence](releases.md#published-resident-upgrade-recovery--010-alpha20)
 
 ## Earlier alpha.12 acceptance
 

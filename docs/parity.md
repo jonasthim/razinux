@@ -4,6 +4,9 @@ Full Synapse 4 compatibility: **not achieved**.
 
 The target is the complete application. This table records the current boundaries; rows are not removed because their implementation is difficult. Device/firmware/transport-specific rows will expand from the recovered reference inventory.
 
+[Alpha.20](releases/v0.1.0-alpha.20.md) fixes the reported idle alpha.12
+resident upgrade and adds a wired Naga Pro proximity sensor diagnostic.
+
 [Alpha.19](releases/v0.1.0-alpha.19.md) adds battery readback for the wired
 Naga Pro Device tab and command-line diagnostics for charge, charging, stored
 idle timeout and low-battery threshold. All ten downloads match the accepted

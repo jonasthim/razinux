@@ -24,7 +24,7 @@ cancellation/success/retry checks passed in disposable Ubuntu; real desktop
 polkit-agent and broader live udev/seat acceptance remain separate work; the
 current local active-user observation is scoped below.
 
-Razinux is still in development. The [alpha.19 prerelease](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.19) includes Debian, Arch and RPM packages with installer-managed access. The rule included in `packaging/70-razinux.rules` applies to every USB Razer HID product with USB parent vendor ID `1532`; it has no model or product-ID allowlist. It gives the active local desktop user access through the system seat manager. It does not require the GUI or user-session service to run as root.
+Razinux is still in development. The [alpha.20 prerelease](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.20) includes Debian, Arch and RPM packages with installer-managed access. The rule included in `packaging/70-razinux.rules` applies to every USB Razer HID product with USB parent vendor ID `1532`; it has no model or product-ID allowlist. It gives the active local desktop user access through the system seat manager. It does not require the GUI or user-session service to run as root.
 
 Alpha.12 accepts the observed native udev 262 varlink socket alias as well as
 the existing control interface. Scoped input refresh/removal handles the actual
@@ -110,9 +110,9 @@ Close every Razinux window and stop the old resident using its matching
 previous-version binary before upgrading all components. If Gear reports an
 outdated resident, stop that resident and choose **Rescan** to retry the initial
 workspace load. Rescan protects drafts, recordings and pending operations.
-[Alpha.19 upgrade instructions](releases/v0.1.0-alpha.19.md#upgrading-and-private-data)
+[Alpha.20 upgrade instructions](releases/v0.1.0-alpha.20.md#upgrading-and-private-data)
 
-The development desktop can also recover from the alpha.12 upgrade failure.
+Alpha.20 can also recover from the alpha.12 upgrade failure.
 During initial workspace loading it checks whether the protocol 8 resident
 owns the expected workspace and reports no other active clients. It requests
 graceful shutdown on that same connection and starts the installed helper once

@@ -625,3 +625,26 @@ package in an empty source cache. The rebuilt package installed, opened an
 ordinary-user X11 window and uninstalled on disposable Arch. The hosted Fedora
 and Ubuntu installer checks passed. The AUR registry listing is pending.
 [Release notes and upgrades](releases/v0.1.0-alpha.19.md)
+
+
+## Published resident upgrade recovery — 0.1.0-alpha.20
+
+[Alpha.20](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.20)
+ships source `19c30419db0c10ecaeed718adcf55648de14dfce` from
+[main CI 48731298107](https://github.com/jonasthim/razinux/actions/runs/48731298107)
+attempt 1. Its annotated tag records the accepted `SHA256SUMS` digest
+`97029359bf973a04ed96e2ed8c11c9f59d1509226d07f88027837198cc9bf787`.
+All ten public downloads match that candidate.
+[Publication workflow](https://github.com/jonasthim/razinux/actions/runs/48734302435)
+
+The exact portable GUI replaced an idle alpha.12 helper in a private X11
+session and preserved the workspace generation, profiles and macros. A busy
+helper and a different workspace remained in use. The upgrade replay receipt
+has SHA-256 `6c0b2e8f20c429ffd72212a786a223856b150072ebefc7cd445e090117f18dfe`.
+
+The packaged desktop reproduced five wired battery and eight on-board
+profile getters in an isolated Linux USB guest. The checksum-pinned binary
+AUR recipe fetched and verified the Arch package from an empty source cache.
+It installed, opened an ordinary-user X11 window and uninstalled on disposable
+Arch. The AUR registry listing is pending.
+[Release notes and upgrades](releases/v0.1.0-alpha.20.md)
