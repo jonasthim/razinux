@@ -40,6 +40,7 @@ const RESULT_LIFETIME: Duration = Duration::from_secs(15);
 pub(super) struct Access {
     pub reader: Option<Provider>,
     pub buttons: Option<buttons::Provider>,
+    pub sideplate: Option<WiredProvider<u8>>,
     pub lighting: Option<lighting::Provider>,
     pub power: Option<power::Provider>,
     pub receiver_link: Option<WiredProvider<u8>>,
@@ -61,6 +62,7 @@ pub(super) struct Access {
 pub(super) struct Session {
     job: Option<Job<ResultData>>,
     buttons: Option<Job<buttons::ResultData>>,
+    sideplate: Option<Job<Result<u8, String>>>,
     lighting: Option<Job<lighting::ResultData>>,
     power: Option<Job<power::ResultData>>,
     receiver_link: Option<Job<Result<u8, String>>>,

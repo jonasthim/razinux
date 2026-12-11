@@ -88,6 +88,16 @@ pub fn command(args: &[OsString]) -> ExitCode {
                         cancel,
                     )
                 });
+                let sideplate_pool = pool.clone();
+                let sideplate_runtime = dpi_runtime.clone();
+                server = server.with_naga_sideplate_reader(move |connection, cancel| {
+                    crate::device_worker::read_naga_sideplate(
+                        &sideplate_pool,
+                        connection,
+                        &sideplate_runtime,
+                        cancel,
+                    )
+                });
                 let receiver_pool = pool.clone();
                 let receiver_runtime = dpi_runtime.clone();
                 server = server.with_naga_receiver_link_reader(move |connection, cancel| {

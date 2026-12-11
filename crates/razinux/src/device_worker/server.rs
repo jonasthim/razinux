@@ -36,6 +36,9 @@ pub(super) trait Driver {
     ) -> Result<razinux_core::ipc::NagaButtonObservation, String> {
         Err("Button observation unavailable".into())
     }
+    fn read_sideplate(&mut self, _: &super::dpi::Target, _: &Path) -> Result<u8, String> {
+        Err("Sideplate observation unavailable".into())
+    }
     fn read_receiver_link(&mut self, _: &super::dpi::Target, _: &Path) -> Result<u8, String> {
         Err("Receiver link observation unavailable".into())
     }
@@ -180,6 +183,15 @@ pub(super) fn serve(
                     Ok(Reply::Buttons {
                         sideplate_status: observation.sideplate_status,
                         samples: observation.samples.into_iter().map(Into::into).collect(),
+                    })
+                }
+                Operation::ReadSideplate { target, runtime } => {
+                    if opened || inventory_used || !runtime.is_absolute() {
+                        return Err("Invalid sideplate worker role or runtime directory".into());
+                    }
+                    finished_one_shot = true;
+                    Ok(Reply::Sideplate {
+                        status: driver.read_sideplate(&target, &runtime)?,
                     })
                 }
                 Operation::ReadReceiverLink { target, runtime } => {

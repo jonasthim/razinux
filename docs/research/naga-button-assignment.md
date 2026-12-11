@@ -374,7 +374,23 @@ lengths. A physical swap with before-and-after getters is still required
 to identify the actual report and confirm that it tracks the plate change.
 The prepared capture retains only time and the first three bytes of events
 matching the candidate record and event IDs. No physical input reports were
-recorded in this check. **Read assignments** remains the explicit refresh.
+recorded in this check.
+
+After an explicit **Read assignments**, the alpha.27 desktop checks the
+current plate every five seconds while Buttons has focus. The interval is
+a Razinux choice. A changed status clears the old table and starts a full
+read. A lost receiver link or failed context check also clears the table.
+Leaving the page stops observation. The resident uses firmware 2.1, mode
+0/0 and slot 1 bookends, and checks the active link on both sides of a
+receiver read. It uses the measured status getter rather than listening
+for the candidate notification packet.
+
+The installed-desktop protocol advances to 15. The existing upgrade
+guard recognises an idle protocol 14 resident that owns the matching
+workspace. The regression with a software provider confirmed one full read
+for the initial twelve-button context, one lightweight check with no
+assignment transfer on the unchanged context, and one full refresh after
+switching to the six-button context. Reopening Buttons cleared the result.
 
 An independent check of the installed Arch alpha.26 build also read all
 twelve side assignments from the cabled firmware 2.1 mouse with plate

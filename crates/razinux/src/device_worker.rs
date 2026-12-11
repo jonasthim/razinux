@@ -20,7 +20,7 @@ pub(crate) use dpi::apply_naga_power;
 pub(crate) use dpi::preview_naga_lighting;
 pub(crate) use dpi::read_naga_receiver_link;
 pub(crate) use dpi::{observe_battery, read_naga_battery};
-pub(crate) use dpi::{observe_button_assignments, read_naga_buttons};
+pub(crate) use dpi::{observe_button_assignments, read_naga_buttons, read_naga_sideplate};
 pub(crate) use dpi::{observe_lighting, read_mouse_lighting};
 pub(crate) use dpi::{observe_onboard, read_naga_onboard};
 pub(crate) use dpi::{observe_power, read_naga_power};
