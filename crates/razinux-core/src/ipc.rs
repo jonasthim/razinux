@@ -60,8 +60,8 @@ mod polling_apply;
 pub use polling_apply::{PollingApplyDraft, PollingApplyOutcome};
 mod naga_buttons;
 pub use naga_buttons::{
-    AssignmentLayer, ButtonAssignmentReport, ButtonAssignmentSample, NagaButtonObservation,
-    TopButton,
+    AssignmentLayer, ButtonAssignmentReport, ButtonAssignmentSample, NagaButton,
+    NagaButtonObservation,
 };
 
 mod naga_lighting;

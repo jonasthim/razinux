@@ -132,9 +132,10 @@ Use `./target/debug/razinux-gui --smoke-test` for an isolated, timed launch
 with sample data. To inspect reported interfaces from the CLI, run
 `./target/debug/razinux devices` or `./target/debug/razinux hid-devices`.
 `naga-status` queries specific Naga Pro USB interfaces.
-`naga-buttons-status` reads five top-button reports on the wired
-Naga Pro and displays the requested layer alongside the mode the device
-actually returned. [Device access and diagnostics](docs/device-access.md) · [Top-button measurements](docs/research/naga-button-assignment.md#wired-slot-1-top-buttons)
+`naga-buttons-status` reads the five measured top buttons over USB and an
+active dongle. On a cabled Naga Pro with the six-button plate, it also reads
+all six side assignments. The diagnostic displays the requested layer and
+returned mode separately. [Device access and diagnostics](docs/device-access.md) · [Sideplate measurements](docs/research/naga-button-assignment.md#wired-six-button-sideplate)
 
 `naga-effects-status` reads the effect IDs and effect replies from each
 reported wired Naga Pro lighting zone. It displays the requested profile

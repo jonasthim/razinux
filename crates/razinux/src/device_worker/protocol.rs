@@ -1,6 +1,9 @@
-use razinux_core::ProfileId;
 #[cfg(feature = "naga-dpi-write-lab")]
 pub(super) use razinux_core::ipc::DpiApplyOutcome;
+use razinux_core::{
+    ProfileId,
+    ipc::{AssignmentLayer, ButtonAssignmentReport, ButtonAssignmentSample, NagaButton},
+};
 use razinux_platform::hid::ControlToken;
 use razinux_protocol::naga_pro::{Query, Response};
 use serde::{Deserialize, Serialize};
@@ -85,7 +88,7 @@ pub(super) enum Reply {
         observation: razinux_core::ipc::NagaLightingObservation,
     },
     Buttons {
-        observation: razinux_core::ipc::NagaButtonObservation,
+        samples: Vec<WorkerButtonSample>,
     },
     ReceiverLink {
         raw: u8,
@@ -136,4 +139,60 @@ pub(super) enum Reply {
     Failed {
         message: String,
     },
+}
+
+/// Positional samples keep the complete readback within the private worker budget.
+#[derive(Debug, Deserialize, Serialize)]
+pub(super) struct WorkerButtonSample(NagaButton, AssignmentLayer, ButtonAssignmentReport);
+
+impl From<ButtonAssignmentSample> for WorkerButtonSample {
+    fn from(sample: ButtonAssignmentSample) -> Self {
+        Self(sample.button, sample.requested_layer, sample.report)
+    }
+}
+
+impl From<WorkerButtonSample> for ButtonAssignmentSample {
+    fn from(WorkerButtonSample(button, requested_layer, report): WorkerButtonSample) -> Self {
+        Self {
+            button,
+            requested_layer,
+            report,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use razinux_core::{inventory::NAGA_PRO_WIRED_PID, ipc::NagaButtonObservation};
+    use razinux_service::isolated_worker::MAX_BODY;
+
+    #[test]
+    fn complete_six_key_button_readback_fits_the_worker_message_limit() {
+        let buttons = NagaButtonObservation::buttons_for_product(NAGA_PRO_WIRED_PID);
+        let report = ButtonAssignmentReport {
+            reported_mode: u8::MAX,
+            function_id: u8::MAX,
+            data_size: 5,
+            data: [u8::MAX; 5],
+        };
+        let samples = AssignmentLayer::READBACK_ORDER
+            .into_iter()
+            .flat_map(|layer| {
+                buttons.iter().copied().map({
+                    let report = report.clone();
+                    move |button| WorkerButtonSample(button, layer, report.clone())
+                })
+            })
+            .collect();
+        let encoded = serde_json::to_vec(&Reply::Buttons { samples }).unwrap();
+        assert!(encoded.len() <= MAX_BODY, "{} bytes", encoded.len());
+        let Reply::Buttons { samples } = serde_json::from_slice(&encoded).unwrap() else {
+            panic!("expected a button readback");
+        };
+        let observation = NagaButtonObservation {
+            samples: samples.into_iter().map(Into::into).collect(),
+        };
+        assert!(observation.is_valid_for(NAGA_PRO_WIRED_PID));
+    }
 }

@@ -2,7 +2,7 @@ use razinux_platform::hid::{
     ControlDevice, Query, discover_naga_controls, discover_viper_mini_controls,
 };
 use razinux_protocol::naga_pro::{
-    RECEIVER_PRODUCT_ID, Response, TopButton, VIPER_MINI_PRODUCT_ID, WIRED_PRODUCT_ID,
+    NagaButton, RECEIVER_PRODUCT_ID, Response, VIPER_MINI_PRODUCT_ID, WIRED_PRODUCT_ID,
     battery_percent, effects, lighting::brightness_percent,
 };
 use std::{
@@ -142,7 +142,7 @@ pub fn input_sources(json: bool) -> ExitCode {
 pub(crate) enum DeviceReadout {
     Status,
     Wheel,
-    TopButtons,
+    ButtonAssignments,
     Lighting,
     Effects,
     Onboard,
@@ -157,7 +157,7 @@ pub(crate) enum DeviceReadout {
 impl DeviceReadout {
     fn target(self) -> (Option<u16>, &'static str) {
         match self {
-            Self::Status | Self::Battery | Self::Power | Self::Wheel | Self::TopButtons => {
+            Self::Status | Self::Battery | Self::Power | Self::Wheel | Self::ButtonAssignments => {
                 (None, "Naga Pro")
             }
             Self::Receiver => (Some(RECEIVER_PRODUCT_ID), "Naga Pro receiver (1532:0090)"),
@@ -180,7 +180,7 @@ pub fn status(path: Option<&OsStr>, readout: DeviceReadout) -> ExitCode {
         DeviceReadout::Battery
             | DeviceReadout::Power
             | DeviceReadout::Wheel
-            | DeviceReadout::TopButtons
+            | DeviceReadout::ButtonAssignments
     ) && path.is_none()
         && devices
             .iter()
@@ -229,11 +229,13 @@ pub fn status(path: Option<&OsStr>, readout: DeviceReadout) -> ExitCode {
         DeviceReadout::Wheel => report_assignments(
             &mut output,
             candidate.product_id(),
-            &[TopButton::WheelClick],
+            &[NagaButton::WheelClick],
             query,
         ),
-        DeviceReadout::TopButtons => {
-            report_assignments(&mut output, candidate.product_id(), &TopButton::ALL, query)
+        DeviceReadout::ButtonAssignments => {
+            let product = candidate.product_id();
+            let buttons = razinux_core::ipc::NagaButtonObservation::buttons_for_product(product);
+            report_assignments(&mut output, product, &buttons, query)
         }
         DeviceReadout::Lighting | DeviceReadout::ViperMiniLighting => {
             report_lighting(&mut output, candidate.product_id(), query)
@@ -261,16 +263,16 @@ pub fn status(path: Option<&OsStr>, readout: DeviceReadout) -> ExitCode {
 fn report_assignments(
     writer: &mut impl Write,
     product_id: u16,
-    buttons: &[TopButton],
+    buttons: &[NagaButton],
     query_device: impl FnMut(Query) -> Result<Response, String>,
 ) -> Result<(), String> {
-    let subject = if buttons == [TopButton::WheelClick] {
+    let subject = if buttons == [NagaButton::WheelClick] {
         "Wheel"
     } else {
-        "Top button"
+        "Button"
     };
     let observations =
-        crate::device_worker::observe_top_buttons(product_id, buttons, query_device)?;
+        crate::device_worker::observe_button_assignments(product_id, buttons, query_device)?;
     writeln!(
         writer,
         "{subject} assignment observations · slot 1 · firmware 2.1 · mode 0/0 · sideplate 4"
@@ -284,7 +286,7 @@ fn report_assignments(
         }
         write_status_response(
             writer,
-            &Response::SlotOneTopButtonAssignment {
+            &Response::SlotOneButtonAssignment {
                 button,
                 requested_layer: sample.requested_layer,
                 report: sample.report,
@@ -691,7 +693,7 @@ pub(crate) fn write_status_response(writer: &mut impl Write, value: &Response) -
             "Brightness slot 1, region {region}: {}%, raw {raw}",
             brightness_percent(*raw)
         ),
-        Response::SlotOneTopButtonAssignment {
+        Response::SlotOneButtonAssignment {
             requested_layer,
             report,
             ..
@@ -1076,7 +1078,7 @@ mod tests {
         let error = report_assignments(
             &mut output,
             RECEIVER_PRODUCT_ID,
-            &TopButton::ALL,
+            &NagaButton::TOP,
             |actual| {
                 calls.push(actual);
                 Ok(Response::ReceiverLink { raw: 0 })
@@ -1125,12 +1127,12 @@ mod tests {
             ]
             .map(|layer| {
                 (
-                    Query::SlotOneTopButtonAssignment {
-                        button: TopButton::WheelClick,
+                    Query::SlotOneButtonAssignment {
+                        button: NagaButton::WheelClick,
                         layer,
                     },
-                    Response::SlotOneTopButtonAssignment {
-                        button: TopButton::WheelClick,
+                    Response::SlotOneButtonAssignment {
+                        button: NagaButton::WheelClick,
                         requested_layer: layer,
                         report: report.clone(),
                     },
@@ -1168,7 +1170,7 @@ mod tests {
             let mut replies = replies.into_iter();
             let mut output = Vec::new();
             let result =
-                report_assignments(&mut output, product, &[TopButton::WheelClick], |actual| {
+                report_assignments(&mut output, product, &[NagaButton::WheelClick], |actual| {
                     let (expected, answer) = replies.next().expect("unplanned getter");
                     assert_eq!(actual, expected);
                     Ok(answer)

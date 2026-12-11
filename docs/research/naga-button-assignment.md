@@ -177,3 +177,38 @@ physical Rust diagnostic SHA-256
 `1fc553c8696606274d3db91880faf186dd2d7702380db185a0b458ade3f7bf4c`
 and guest desktop transcript SHA-256
 `5cc36ede1ba883bad2de62234e3c3b0b3c504e7204c95cf90f9dfb87e550981a`.
+
+## Wired six-button sideplate
+
+REA 6.7.0 inspected bounded source from pinned middleware build 2611161215
+and recorded `ev_eaf116a442f7ee5d4e9104a52dd3354551085206de1c7f39623ad061266c79fa`.
+The artifact digests are in the table above. Main module 3298
+`getButtonSideName` [14134,14293) maps raw sideplate status 4 to the
+six-button layout. Chunk 7846 module 58701 [1033160,1034258) lists
+`HPAD_NUM_1` through `HPAD_NUM_6` with selectors 80–85. The existing
+`getSingleButtonAssignment` and decoder ranges apply to these selectors.
+These are static observations from the pinned artifacts.
+
+Ordinary-user Linux read the six assignments over cable on `1532:008f`.
+Before and after the batch, firmware was 2.1, mode was 0/0, the active slot
+was 1, and the sideplate status was 4 on the same USB generation. All 18
+correlated replies across requested layers 0, 1 and 0 reported mode 1 and
+function `KeyCode` with two data bytes. The first byte was 0 and the second
+was `1e` through `23`, the keyboard usages for 1–6. Independently, the pinned
+Synapse getter reproduced every 90-byte request in a sandboxed renderer and
+its decoder reported the same fields. No settings or input were changed.
+
+Razinux uses the verified context checks before and after the same getter
+batch. The wired desktop and CLI include the six side assignments alongside
+the top buttons. Other plates and the side assignments over the dongle still
+need physical verification. The results describe stored assignments and the
+reported mode. Layer differences and the emitted keystrokes remain unverified.
+
+- Getter capture SHA-256 `4cacec736198e47d5eb02b1e5455f486e0576c85ba9760011eccbcf6432e0d93`
+- Pinned getter replay SHA-256 `2b05d791d111b0fdd3195cb9fe8cedd99a7067b62c0811c86eb0ab9d91e5af9f`
+
+The source-built Rust CLI and desktop confirmed the 11 assignments on the
+same cabled mouse. The ordinary-user X11 run at 1280 × 800 scrolled to the
+sixth side button, switched request layers and returned to Buttons with the
+read cleared. The desktop receipt SHA-256 is
+`98cadbbc9ee34c4677a322a2b8a296fca61f91e47af1a9d0cb0a1ed19e028efc`.

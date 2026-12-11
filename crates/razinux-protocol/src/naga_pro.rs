@@ -47,21 +47,37 @@ impl AssignmentLayer {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum TopButton {
+pub enum NagaButton {
     Primary,
     Secondary,
     WheelClick,
     SensitivityUp,
     SensitivityDown,
+    Side1,
+    Side2,
+    Side3,
+    Side4,
+    Side5,
+    Side6,
 }
 
-impl TopButton {
-    pub const ALL: [Self; 5] = [
+impl NagaButton {
+    pub const TOP: [Self; 5] = [
         Self::Primary,
         Self::Secondary,
         Self::WheelClick,
         Self::SensitivityUp,
         Self::SensitivityDown,
+    ];
+
+    /// Selectors observed on the wired six-button plate.
+    pub const SIX_KEY_SIDE: [Self; 6] = [
+        Self::Side1,
+        Self::Side2,
+        Self::Side3,
+        Self::Side4,
+        Self::Side5,
+        Self::Side6,
     ];
 
     pub const fn selector(self) -> u8 {
@@ -71,6 +87,12 @@ impl TopButton {
             Self::WheelClick => 3,
             Self::SensitivityUp => 11,
             Self::SensitivityDown => 12,
+            Self::Side1 => 80,
+            Self::Side2 => 81,
+            Self::Side3 => 82,
+            Self::Side4 => 83,
+            Self::Side5 => 84,
+            Self::Side6 => 85,
         }
     }
 
@@ -81,6 +103,12 @@ impl TopButton {
             Self::WheelClick => "Wheel click",
             Self::SensitivityUp => "Sensitivity up",
             Self::SensitivityDown => "Sensitivity down",
+            Self::Side1 => "Side button 1",
+            Self::Side2 => "Side button 2",
+            Self::Side3 => "Side button 3",
+            Self::Side4 => "Side button 4",
+            Self::Side5 => "Side button 5",
+            Self::Side6 => "Side button 6",
         }
     }
 }
@@ -150,8 +178,8 @@ pub enum Query {
     SlotOneBrightness {
         region: NonZeroU8,
     },
-    SlotOneTopButtonAssignment {
-        button: TopButton,
+    SlotOneButtonAssignment {
+        button: NagaButton,
         layer: AssignmentLayer,
     },
 }
@@ -169,6 +197,11 @@ impl Query {
                 )
             }
             Self::ReceiverLink {} => product_id == RECEIVER_PRODUCT_ID,
+            Self::SlotOneButtonAssignment { button, .. }
+                if NagaButton::SIX_KEY_SIDE.contains(&button) =>
+            {
+                product_id == WIRED_PRODUCT_ID
+            }
             // Viper Mini slot 1 brightness and its reported zone list were measured separately.
             Self::LightingRegions {} | Self::SlotOneBrightness { .. } => {
                 matches!(product_id, WIRED_PRODUCT_ID | VIPER_MINI_PRODUCT_ID)
@@ -236,8 +269,8 @@ impl Query {
                 },
             ) => region == *returned,
             (
-                Self::SlotOneTopButtonAssignment { button, layer },
-                Response::SlotOneTopButtonAssignment {
+                Self::SlotOneButtonAssignment { button, layer },
+                Response::SlotOneButtonAssignment {
                     button: returned_button,
                     requested_layer,
                     report,
@@ -288,8 +321,8 @@ impl From<Query> for Command {
             Query::LightingEffectList { region } => Self::LightingEffectList { region },
             Query::LightingEffect { region, profile } => Self::LightingEffect { region, profile },
             Query::SlotOneBrightness { region } => Self::SlotOneBrightness { region },
-            Query::SlotOneTopButtonAssignment { button, layer } => {
-                Self::SlotOneTopButtonAssignment { button, layer }
+            Query::SlotOneButtonAssignment { button, layer } => {
+                Self::SlotOneButtonAssignment { button, layer }
             }
         }
     }
@@ -342,8 +375,8 @@ pub enum Command {
     SlotOneBrightness {
         region: NonZeroU8,
     },
-    SlotOneTopButtonAssignment {
-        button: TopButton,
+    SlotOneButtonAssignment {
+        button: NagaButton,
         layer: AssignmentLayer,
     },
 }
@@ -418,8 +451,8 @@ pub enum Response {
         region: NonZeroU8,
         raw: u8,
     },
-    SlotOneTopButtonAssignment {
-        button: TopButton,
+    SlotOneButtonAssignment {
+        button: NagaButton,
         requested_layer: AssignmentLayer,
         report: ButtonAssignmentReport,
     },
@@ -529,7 +562,7 @@ impl Command {
             Self::SlotOneBrightness { region } => {
                 ([3, 0x0f, 0x84], [1, region.get(), 0, 0, 0, 0, 0])
             }
-            Self::SlotOneTopButtonAssignment { button, layer } => (
+            Self::SlotOneButtonAssignment { button, layer } => (
                 [10, 2, 0x8c],
                 [1, button.selector(), layer.selector(), 0, 0, 0, 0],
             ),
@@ -603,7 +636,7 @@ impl Command {
             | Self::ProfileCapacity
             | Self::CriticalBatteryThreshold => 1,
             Self::Dpi { .. } | Self::SetDpi { .. } => 7,
-            Self::SlotOneTopButtonAssignment { .. } | Self::ProximitySensorConfiguration => 10,
+            Self::SlotOneButtonAssignment { .. } | Self::ProximitySensorConfiguration => 10,
             _ => 2,
         };
         if reply.payload.len() != expected {
@@ -680,7 +713,7 @@ impl Command {
                     raw: data[2],
                 })
             }
-            Self::SlotOneTopButtonAssignment { button, layer } => {
+            Self::SlotOneButtonAssignment { button, layer } => {
                 if data[..2] != [1, button.selector()] {
                     return Err(Error::SelectorMismatch);
                 }
@@ -689,7 +722,7 @@ impl Command {
                 if usize::from(data[4]) > assignment_data.len() {
                     return Err(Error::AssignmentDataSize(data[4]));
                 }
-                Ok(Response::SlotOneTopButtonAssignment {
+                Ok(Response::SlotOneButtonAssignment {
                     button,
                     requested_layer: layer,
                     report: ButtonAssignmentReport {
