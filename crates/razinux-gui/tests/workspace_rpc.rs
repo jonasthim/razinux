@@ -287,8 +287,7 @@ fn rescan_retries_an_initial_old_resident_failure_after_explicit_service_replace
     let listener = UnixListener::bind(&socket).unwrap();
     fs::set_permissions(&socket, fs::Permissions::from_mode(0o600)).unwrap();
     listener.set_nonblocking(true).unwrap();
-    // Reproduce only the incompatible response envelope. No old protocol adapter,
-    // user service, package installation or hardware is involved.
+    // A protocol 10 peer requires explicit retirement before Rescan can recover.
     let old_peer = thread::spawn(move || {
         let until = Instant::now() + Duration::from_secs(5);
         let mut stream = loop {
@@ -308,11 +307,12 @@ fn rescan_retries_an_initial_old_resident_failure_after_explicit_service_replace
             .set_write_timeout(Some(Duration::from_secs(2)))
             .unwrap();
         let request: Request = read_message(&mut stream).unwrap().unwrap();
+        assert_eq!(request.version, VERSION);
         assert_eq!(request.body, RequestBody::Status);
         write_message(
             &mut stream,
             &Response {
-                version: VERSION - 1,
+                version: 10,
                 request_id: request.request_id,
                 body: ResponseBody::Error {
                     code: ErrorCode::UnsupportedVersion,

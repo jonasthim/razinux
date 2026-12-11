@@ -1,6 +1,8 @@
 //! Ordinary-user helper startup and storage binding, used only off the UI thread.
 use razinux_core::{ProfileId, ipc::DirectoryIdentity};
-use razinux_service::session::{Client, OutdatedSession, retire_idle_v8, state::StateDirectory};
+use razinux_service::session::{
+    Client, OutdatedSession, retire_idle_outdated, state::StateDirectory,
+};
 use std::{
     io,
     path::PathBuf,
@@ -144,7 +146,7 @@ impl ServiceConfig {
                 }
                 Ok(c) => return Ok(c),
                 Err(CheckError::Outdated(_)) if retire_old => {
-                    retire_idle_v8(&self.runtime, &expected).map_err(|e| e.to_string())?;
+                    retire_idle_outdated(&self.runtime, &expected).map_err(|e| e.to_string())?;
                     if let Some(replacement) = self.wait_for_retirement(&expected, None)? {
                         return Ok(replacement);
                     }

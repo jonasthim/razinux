@@ -61,6 +61,18 @@ pub enum NagaButton {
     Side4,
     Side5,
     Side6,
+    TwelveSide1,
+    TwelveSide2,
+    TwelveSide3,
+    TwelveSide4,
+    TwelveSide5,
+    TwelveSide6,
+    TwelveSide7,
+    TwelveSide8,
+    TwelveSide9,
+    TwelveSide10,
+    TwelveSide11,
+    TwelveSide12,
 }
 
 impl NagaButton {
@@ -82,6 +94,22 @@ impl NagaButton {
         Self::Side6,
     ];
 
+    /// Selectors observed on the wired twelve-button plate.
+    pub const TWELVE_KEY_SIDE: [Self; 12] = [
+        Self::TwelveSide1,
+        Self::TwelveSide2,
+        Self::TwelveSide3,
+        Self::TwelveSide4,
+        Self::TwelveSide5,
+        Self::TwelveSide6,
+        Self::TwelveSide7,
+        Self::TwelveSide8,
+        Self::TwelveSide9,
+        Self::TwelveSide10,
+        Self::TwelveSide11,
+        Self::TwelveSide12,
+    ];
+
     pub const fn selector(self) -> u8 {
         match self {
             Self::Primary => 1,
@@ -95,6 +123,18 @@ impl NagaButton {
             Self::Side4 => 83,
             Self::Side5 => 84,
             Self::Side6 => 85,
+            Self::TwelveSide1 => 64,
+            Self::TwelveSide2 => 65,
+            Self::TwelveSide3 => 66,
+            Self::TwelveSide4 => 67,
+            Self::TwelveSide5 => 68,
+            Self::TwelveSide6 => 69,
+            Self::TwelveSide7 => 70,
+            Self::TwelveSide8 => 71,
+            Self::TwelveSide9 => 72,
+            Self::TwelveSide10 => 73,
+            Self::TwelveSide11 => 74,
+            Self::TwelveSide12 => 75,
         }
     }
 
@@ -111,6 +151,18 @@ impl NagaButton {
             Self::Side4 => "Side button 4",
             Self::Side5 => "Side button 5",
             Self::Side6 => "Side button 6",
+            Self::TwelveSide1 => "Side button 1",
+            Self::TwelveSide2 => "Side button 2",
+            Self::TwelveSide3 => "Side button 3",
+            Self::TwelveSide4 => "Side button 4",
+            Self::TwelveSide5 => "Side button 5",
+            Self::TwelveSide6 => "Side button 6",
+            Self::TwelveSide7 => "Side button 7",
+            Self::TwelveSide8 => "Side button 8",
+            Self::TwelveSide9 => "Side button 9",
+            Self::TwelveSide10 => "Side button 10",
+            Self::TwelveSide11 => "Side button 11",
+            Self::TwelveSide12 => "Side button 12",
         }
     }
 }
@@ -199,9 +251,7 @@ impl Query {
                 )
             }
             Self::ReceiverLink {} => product_id == RECEIVER_PRODUCT_ID,
-            Self::SlotOneButtonAssignment { button, .. }
-                if NagaButton::SIX_KEY_SIDE.contains(&button) =>
-            {
+            Self::SlotOneButtonAssignment { button, .. } if !NagaButton::TOP.contains(&button) => {
                 product_id == WIRED_PRODUCT_ID
             }
             // Viper Mini slot 1 brightness and its reported zone list were measured separately.
