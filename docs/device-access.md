@@ -120,6 +120,15 @@ the old endpoint closes. A busy resident or a different workspace requires
 manual resolution. The recovery path leaves saved settings and workspace
 formats untouched and applies only to the verified shutdown exchange.
 
+The development desktop also handles an idle helper with the current session
+protocol after its executable is replaced at the same installed path. It checks
+the socket peer's executable identity and the workspace before requesting a
+graceful shutdown. The matching installed helper must be executable. In a
+private X11 test the development desktop replaced the published alpha.19
+helper and reopened the same workspace. A busy helper, a different workspace,
+and a helper started from another location stayed in use. The replay receipt
+has SHA-256 `48c8785281647dd94202fe5075f6c713a0cdbfa9416fbda39af69e5e4ce1a54e`.
+
 The rule must sort before the system seat-late access rule. Its `uaccess` policy
 requires an active graphical session managed by logind; headless access needs a
 separate installation policy. Do not solve an access error by launching the app

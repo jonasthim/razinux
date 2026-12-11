@@ -1,7 +1,13 @@
 use super::{FRAME_TIMEOUT, deadline::Deadline, endpoint, invalid};
 use crate::wire::{read_message, write_message};
 use razinux_core::{ProfileId, ipc::*};
-use std::{io, os::unix::net::UnixStream, path::Path};
+use std::{
+    fs, io,
+    os::unix::{fs::MetadataExt, net::UnixStream},
+    path::Path,
+    thread,
+    time::Duration,
+};
 pub struct Client {
     stream: Option<UnixStream>,
     next: u64,
@@ -129,6 +135,53 @@ impl Client {
             _ => self.reject("Unexpected status response"),
         }
     }
+    /// Retire the helper left running after its installed path was replaced.
+    /// A differently located or still-linked helper stays in use.
+    pub fn retire_replaced_helper(
+        &mut self,
+        installed: &Path,
+        expected: &DirectoryIdentity,
+    ) -> io::Result<Option<ProfileId>> {
+        if !self.has_replaced_executable(installed) {
+            return Ok(None);
+        }
+        for _ in 0..5 {
+            let status = self.status()?;
+            if !status.workspace_ready || status.workspace_directory.as_ref() != Some(expected) {
+                return Err(invalid("The outdated resident does not own this workspace"));
+            }
+            if status.active_connections == 1 {
+                if !self.has_replaced_executable(installed) {
+                    return Err(invalid(
+                        "The installed helper changed during upgrade recovery",
+                    ));
+                }
+                self.shutdown()?;
+                return Ok(Some(status.instance));
+            }
+            // Startup inventory checks can still be closing their connections.
+            thread::sleep(Duration::from_millis(40));
+        }
+        Err(io::Error::new(
+            io::ErrorKind::WouldBlock,
+            "The outdated resident reports other active connections. Close them before retrying",
+        ))
+    }
+
+    fn has_replaced_executable(&self, installed: &Path) -> bool {
+        let Some(stream) = self.stream.as_ref() else {
+            return false;
+        };
+        let Ok(peer) =
+            nix::sys::socket::getsockopt(stream, nix::sys::socket::sockopt::PeerCredentials)
+        else {
+            return false;
+        };
+        peer.uid() == nix::unistd::geteuid().as_raw()
+            && peer.pid() > 0
+            && path_was_replaced(Path::new(&format!("/proc/{}/exe", peer.pid())), installed)
+    }
+
     pub fn shutdown(&mut self) -> io::Result<()> {
         match self.request(RequestBody::Shutdown)? {
             ResponseBody::ShutdownAccepted => {
@@ -139,6 +192,28 @@ impl Client {
             _ => self.reject("Unexpected shutdown response"),
         }
     }
+}
+
+fn path_was_replaced(executable: &Path, installed: &Path) -> bool {
+    if !installed.is_absolute() {
+        return false;
+    }
+    let (Ok(running), Ok(path)) = (fs::read_link(executable), fs::canonicalize(installed)) else {
+        return false;
+    };
+    let mut previous = path.as_os_str().to_os_string();
+    previous.push(" (deleted)");
+    if running.as_os_str() != previous.as_os_str() {
+        return false;
+    }
+    let (Ok(old), Ok(new)) = (fs::metadata(executable), fs::metadata(path)) else {
+        return false;
+    };
+    old.is_file()
+        && new.is_file()
+        && new.mode() & 0o111 != 0
+        && old.nlink() == 0
+        && (old.dev(), old.ino()) != (new.dev(), new.ino())
 }
 
 pub(super) fn wire_error(error: crate::wire::Error) -> io::Error {
