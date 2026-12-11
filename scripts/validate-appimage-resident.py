@@ -49,12 +49,26 @@ def read_saved():
     except sqlite3.Error:
         return None
 
-def start_gui():
-    log = (root / f'gui-{len(owned)}.log').open('wb')
-    child = S.Popen([str(image), '--appimage-extract-and-run', '--demo'], env=env, stdout=log, stderr=log, start_new_session=True)
+def start_window(phase):
+    log_path = root / f'gui-{phase}.log'
+    with log_path.open('wb') as log:
+        child = S.Popen([str(image), '--appimage-extract-and-run', '--demo'], env=env,
+                        stdout=log, stderr=log, start_new_session=True)
     owned.append(child)
-    log.close()
-    return child
+
+    def running_window():
+        status = child.poll()
+        assert status is None, f'GUI exited with status {status}'
+        return window()
+
+    try:
+        return child, until(running_window)
+    except AssertionError as error:
+        with log_path.open('rb') as log:
+            log.seek(max(0, log_path.stat().st_size - 8192))
+            detail = log.read().decode(errors='replace').strip()
+        reason = detail or 'No GUI output was captured.'
+        raise AssertionError(f'AppImage GUI during {phase}: {error}\n{reason}') from error
 
 def window():
     x=C.CDLL('libX11.so.6')
@@ -109,7 +123,7 @@ def instance():
     return result.stdout.splitlines()[0]
 
 try:
-    first=start_gui();identifier=until(window);saved=until(read_saved);identity=until(instance)
+    first,identifier=start_window('first-launch');saved=until(read_saved);identity=until(instance)
     import socket,struct
     with socket.socket(socket.AF_UNIX) as peer:
         peer.connect(str(runtime/'razinux/session.sock'))
@@ -122,14 +136,14 @@ try:
     close_window(identifier,first)
     assert executable.is_file(), 'GUI cleanup retired resident extraction'
     assert instance()==identity and read_saved()==saved
-    second=start_gui();identifier=until(window)
+    second,identifier=start_window('resident-reuse')
     assert until(instance)==identity and until(read_saved)==saved
     close_window(identifier,second)
     assert instance()==identity and read_saved()==saved
     assert command('service','stop').returncode==0
     until(lambda: command('service','status').returncode != 0)
     until(lambda: not daemon_cache.exists())
-    third=start_gui();identifier=until(window)
+    third,identifier=start_window('resident-restart')
     assert until(read_saved)==saved
     restarted=until(instance);assert restarted != identity
     close_window(identifier,third)
