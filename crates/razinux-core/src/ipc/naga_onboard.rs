@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct NagaOnboardObservation {
+    pub firmware: [u8; 2],
     pub active_id: u8,
     pub count: u8,
     pub capacity: u8,
@@ -14,6 +15,6 @@ pub struct NagaOnboardObservation {
 
 impl NagaOnboardObservation {
     pub fn is_valid(&self) -> bool {
-        self.active_id == 1 && self.profiles.is_structurally_valid()
+        self.firmware == [2, 1] && self.active_id == 1 && self.profiles.is_structurally_valid()
     }
 }

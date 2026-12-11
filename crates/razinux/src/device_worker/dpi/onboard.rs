@@ -27,7 +27,10 @@ pub(crate) fn observe_onboard(
             Err(format!("Unexpected response for {request:?}"))
         }
     };
-    if query(Query::FirmwareVersion {})? != (Response::Firmware { major: 2, minor: 1 }) {
+    let Response::Firmware { major, minor } = query(Query::FirmwareVersion {})? else {
+        return Err("Unexpected firmware response".into());
+    };
+    if [major, minor] != [2, 1] {
         return Err("Onboard profile readout requires measured firmware 2.1".into());
     }
     let mode = Response::DeviceMode {
@@ -57,6 +60,7 @@ pub(crate) fn observe_onboard(
         return Err("Device mode or active profile changed during the onboard readout".into());
     }
     Ok(NagaOnboardObservation {
+        firmware: [major, minor],
         active_id,
         count,
         capacity,

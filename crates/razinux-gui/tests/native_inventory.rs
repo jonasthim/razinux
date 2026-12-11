@@ -323,6 +323,87 @@ fn a_waiting_inventory_client_does_not_launch_a_competing_helper_and_stops_promp
 }
 
 #[test]
+fn battery_readback_shows_observed_firmware_on_the_device_page() {
+    use eframe::egui;
+    use razinux_core::ipc::NagaBatteryObservation;
+    use razinux_gui::ui::{screens::home::HomeAction, state::Route, theme};
+
+    let entry = HidEndpoint {
+        association: HidAssociation::Usb {
+            handle: UsbConnectionId::new_v4(),
+            parent: UsbParent {
+                generation: UsbGeneration {
+                    sysfs_path: b"/sys/devices/testing/6-2".to_vec(),
+                    device: 1,
+                    inode: 9,
+                    changed: 1,
+                    changed_ns: 0,
+                },
+                vendor_id: 0x1532,
+                product_id: NAGA_PRO_WIRED_PID,
+                product: Some("Fixture Naga".into()),
+            },
+        },
+        path: b"/dev/fixture-naga".to_vec(),
+        vendor_id: 0x1532,
+        product_id: NAGA_PRO_WIRED_PID,
+        interface: 0,
+        transport: HidTransport::Usb,
+        product: None,
+    };
+    let fixture = Fixture::with_server(
+        move |_| Ok(vec![entry.clone()]),
+        |server| {
+            server.with_naga_battery_reader(|_, _| {
+                Ok(NagaBatteryObservation {
+                    firmware: [2, 1],
+                    level_raw: 255,
+                    charging_raw: 0,
+                })
+            })
+        },
+    );
+    let config = fixture.config();
+    let mut backend = NativeBackend::connect(config.clone()).unwrap();
+    wait(&mut backend, |v| v.status.phase == InventoryPhase::Ready);
+    let handle = backend.inventory().unwrap().usb_connections().unwrap()[0].handle;
+    let mut app = DesktopApp::native(Box::new(backend));
+    app.configure_native_service(config);
+    app.navigate(Route::NativeDevice(handle));
+    app.home_action(HomeAction::ReadBattery(handle));
+    let ctx = egui::Context::default();
+    DesktopApp::configure(&ctx);
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        let mut output = ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    theme::WINDOW_SIZE.into(),
+                )),
+                ..Default::default()
+            },
+            |ui| app.show(ui),
+        );
+        output.textures_delta.clear();
+        let labels = output
+            .shapes
+            .into_iter()
+            .filter_map(|s| match s.shape {
+                egui::Shape::Text(t) => Some(t.galley.text().to_owned()),
+                _ => None,
+            })
+            .collect::<Vec<_>>();
+        if labels.iter().any(|label| label.contains("100 %")) {
+            assert!(labels.iter().any(|label| label == "2.1"), "{labels:?}");
+            break;
+        }
+        assert!(Instant::now() < deadline, "{labels:?}");
+        thread::sleep(Duration::from_millis(5));
+    }
+}
+
+#[test]
 fn gear_lists_only_the_wired_mouse_as_configurable_when_the_receiver_has_no_link() {
     use eframe::egui;
     use razinux_gui::ui::{screens::home::HomeAction, theme};

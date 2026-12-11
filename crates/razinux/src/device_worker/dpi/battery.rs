@@ -26,7 +26,10 @@ pub(crate) fn observe_battery(
     if receiver {
         require_active_receiver(&mut query)?;
     }
-    if query(Query::FirmwareVersion {})? != (Response::Firmware { major: 2, minor: 1 }) {
+    let Response::Firmware { major, minor } = query(Query::FirmwareVersion {})? else {
+        return Err("Unexpected firmware response".into());
+    };
+    if [major, minor] != [2, 1] {
         return Err("Battery readout requires measured firmware 2.1".into());
     }
     let mode = Response::DeviceMode {
@@ -49,6 +52,7 @@ pub(crate) fn observe_battery(
         return Err("Device mode changed during the battery readout".into());
     }
     Ok(NagaBatteryObservation {
+        firmware: [major, minor],
         level_raw,
         charging_raw,
     })
@@ -94,7 +98,7 @@ pub(crate) fn read_naga_battery(
         return Err("Battery observation cancelled or expired".into());
     }
     match reply {
-        Reply::Battery { observation } => Ok(observation),
+        Reply::Battery { observation } if observation.is_valid() => Ok(observation),
         _ => Err("Invalid battery readback".into()),
     }
 }

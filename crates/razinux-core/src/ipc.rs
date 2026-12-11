@@ -78,16 +78,21 @@ mod lighting_preview;
 #[cfg(feature = "naga-lighting-write-lab")]
 pub use lighting_preview::{LightingPreviewOutcome, PreviewStep};
 
-/// Raw values from the guarded wired read. The charging code remains available
+/// Raw values from a guarded Naga Pro battery read. The charging code remains available
 /// even when its meaning has not been measured.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct NagaBatteryObservation {
+    pub firmware: [u8; 2],
     pub level_raw: u8,
     pub charging_raw: u8,
 }
 
 impl NagaBatteryObservation {
+    pub fn is_valid(&self) -> bool {
+        self.firmware == [2, 1]
+    }
+
     pub fn percent(self) -> u8 {
         razinux_protocol::naga_pro::battery_percent(self.level_raw)
     }

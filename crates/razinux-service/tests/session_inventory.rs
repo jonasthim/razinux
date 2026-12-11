@@ -377,6 +377,7 @@ fn battery_read_is_explicit_and_preserves_a_raw_charging_code() {
     let monitor =
         Monitor::start(move |_| Ok(vec![wired_control()]), Duration::from_secs(60)).unwrap();
     let observed = NagaBatteryObservation {
+        firmware: [2, 1],
         level_raw: 127,
         charging_raw: 255,
     };
@@ -434,6 +435,7 @@ fn onboard_read_is_scoped_to_the_wired_connection_and_owning_peer() {
     )
     .unwrap();
     let observed = NagaOnboardObservation {
+        firmware: [2, 1],
         active_id: 1,
         count: 1,
         capacity: 5,
