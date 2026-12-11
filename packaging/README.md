@@ -54,6 +54,28 @@ retrying also refreshes an already installed policy. The GUI and service remain
 unprivileged. This build includes the standalone flow; alpha.7 retained its
 native-package prerequisite.
 
+## Start at desktop login
+
+The development desktop can register **Start Razinux when I log in** in
+Settings. The enabled entry opens the desktop through the current installation
+when the desktop session starts. Razinux creates the entry only when the
+switch is turned on and removes its entry when the switch is turned off.
+Settings preserves entries edited externally. Standard installations and
+portable builds use the current executable. An AppImage entry uses the saved
+AppImage and its extraction launcher. After moving a portable installation or
+replacing an AppImage at a new path, cycle the switch to register that path.
+[Desktop Application Autostart Specification](https://specifications.freedesktop.org/autostart/latest/)
+
+The entry is `org.razinux.Razinux.desktop` under `$XDG_CONFIG_HOME/autostart`,
+defaulting to `~/.config/autostart`. Its `TryExec` points to the chosen launcher.
+The verified 1280 × 800 X11 run used a private config directory and a portable
+location containing a space, percent sign and accented letter. It exercised
+opt-in, the systemd XDG generator, GIO launch of the exact entry, survival of
+the setting after relaunch and opt-out. The unit test covers the AppImage
+command. The X11 receipt in `login-startup-current/desktop-6` has SHA-256
+`31ab8be8560e08e3e62249440101e1dfff2327ef0a94442ca91313976118efb3`.
+[Desktop Entry Exec specification](https://specifications.freedesktop.org/desktop-entry/latest/exec-variables.html)
+
 ## Stage a native package without system changes
 
 ```sh

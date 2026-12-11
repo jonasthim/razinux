@@ -1,5 +1,11 @@
 use super::*;
 impl DesktopApp {
+    pub(super) fn poll_login_startup(&mut self) {
+        if let Some(Err(error)) = self.login_startup.poll() {
+            self.workspace_failure("Could not change start at login", &error);
+        }
+    }
+
     pub(super) fn settings_action(
         &mut self,
         action: crate::ui::screens::settings::Action,
@@ -11,6 +17,11 @@ impl DesktopApp {
         }
         match action {
             Action::Accent(accent) => self.set_ui_accent(accent, ctx),
+            Action::LoginStartup(value) => {
+                if let Err(error) = self.login_startup.set(value) {
+                    self.workspace_failure("Could not change start at login", &error);
+                }
+            }
             Action::AppSwitch(value) => {
                 if let Err(error) = self.edit_workspace(
                     razinux_core::workspace::WorkspaceEdit::SetAppSwitching(value),
