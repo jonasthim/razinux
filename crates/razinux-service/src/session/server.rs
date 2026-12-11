@@ -151,6 +151,21 @@ impl Server {
         self.dpi.applier = Some(Arc::new(apply));
         self
     }
+    #[cfg(feature = "naga-polling-write-lab")]
+    pub fn with_polling_applier(
+        mut self,
+        apply: impl Fn(
+            &razinux_core::inventory::UsbConnection,
+            &razinux_core::ipc::PollingApplyDraft,
+            &AtomicBool,
+        ) -> razinux_core::ipc::PollingApplyOutcome
+        + Send
+        + Sync
+        + 'static,
+    ) -> Self {
+        self.dpi.polling_applier = Some(Arc::new(apply));
+        self
+    }
     #[cfg(feature = "naga-lighting-write-lab")]
     pub fn with_lighting_applier(
         mut self,
@@ -374,6 +389,30 @@ fn serve(
                 #[cfg(feature = "naga-dpi-write-lab")]
                 RequestBody::DpiApplyPoll { connection, job } => {
                     dpi.poll_apply(connection, job, &inventory.reader)
+                }
+                #[cfg(feature = "naga-polling-write-lab")]
+                RequestBody::PollingApplyCapability { connection } => {
+                    ResponseBody::PollingApplyCapability {
+                        connection,
+                        rates: (dpi_access.polling_applier.is_some()
+                            && inventory
+                                .reader
+                                .freeze()
+                                .resolve_connection(connection)
+                                .is_ok_and(|target| target.is_naga_polling_lab_connection()))
+                        .then_some(razinux_core::ipc::PollingApplyDraft::LAB_RATES),
+                    }
+                }
+                #[cfg(feature = "naga-polling-write-lab")]
+                RequestBody::PollingApplyStart { connection, draft } => dpi.start_polling_apply(
+                    connection,
+                    draft,
+                    &inventory.reader,
+                    dpi_access.polling_applier.as_ref(),
+                ),
+                #[cfg(feature = "naga-polling-write-lab")]
+                RequestBody::PollingApplyPoll { connection, job } => {
+                    dpi.poll_polling_apply(connection, job, &inventory.reader)
                 }
                 #[cfg(feature = "naga-lighting-write-lab")]
                 RequestBody::LightingApplyCapability { connection } => {

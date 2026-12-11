@@ -73,7 +73,16 @@ impl UsbConnection {
         self.supports_naga_lighting_read() && self.has_dummy_usb_parent()
     }
 
-    #[cfg(any(feature = "naga-dpi-write-lab", feature = "naga-lighting-write-lab"))]
+    #[cfg(feature = "naga-polling-write-lab")]
+    pub fn is_naga_polling_lab_connection(&self) -> bool {
+        self.supports_naga_polling_read() && self.has_dummy_usb_parent()
+    }
+
+    #[cfg(any(
+        feature = "naga-dpi-write-lab",
+        feature = "naga-lighting-write-lab",
+        feature = "naga-polling-write-lab"
+    ))]
     fn has_dummy_usb_parent(&self) -> bool {
         let path = &self.parent.generation.sysfs_path;
         path == b"/sys/devices/platform/dummy_hcd.0"

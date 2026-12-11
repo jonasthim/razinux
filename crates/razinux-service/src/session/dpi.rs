@@ -7,6 +7,8 @@ mod lighting;
 mod lighting_apply;
 #[cfg(feature = "naga-lighting-write-lab")]
 mod lighting_preview;
+#[cfg(feature = "naga-polling-write-lab")]
+mod polling_apply;
 use super::{Client, FRAME_TIMEOUT};
 use crate::inventory::Reader;
 use razinux_core::{
@@ -39,6 +41,8 @@ pub(super) struct Access {
     pub lighting_previewer: Option<lighting_preview::Provider>,
     #[cfg(feature = "naga-dpi-write-lab")]
     pub applier: Option<apply::Provider>,
+    #[cfg(feature = "naga-polling-write-lab")]
+    pub polling_applier: Option<polling_apply::Provider>,
 }
 
 #[derive(Default)]
@@ -52,6 +56,8 @@ pub(super) struct Session {
     lighting_preview_job: Option<Job<razinux_core::ipc::LightingPreviewOutcome>>,
     #[cfg(feature = "naga-dpi-write-lab")]
     apply_job: Option<Job<apply::ResultData>>,
+    #[cfg(feature = "naga-polling-write-lab")]
+    polling_apply_job: Option<Job<razinux_core::ipc::PollingApplyOutcome>>,
 }
 
 struct Job<T> {
@@ -246,7 +252,11 @@ fn poll_wired_read<T: Send + 'static>(
     }
 }
 
-#[cfg(any(feature = "naga-dpi-write-lab", feature = "naga-lighting-write-lab"))]
+#[cfg(any(
+    feature = "naga-dpi-write-lab",
+    feature = "naga-lighting-write-lab",
+    feature = "naga-polling-write-lab"
+))]
 fn poll_write_job<T: Send + 'static>(
     slot: &mut Option<Job<T>>,
     connection: UsbConnectionId,
@@ -463,14 +473,7 @@ mod tests {
                 cancel: cancel.clone(),
                 worker: Some(worker),
             }),
-            buttons: None,
-            lighting: None,
-            #[cfg(feature = "naga-lighting-write-lab")]
-            lighting_apply_job: None,
-            #[cfg(feature = "naga-lighting-write-lab")]
-            lighting_preview_job: None,
-            #[cfg(feature = "naga-dpi-write-lab")]
-            apply_job: None,
+            ..Session::default()
         };
         let inventory = Reader::disabled();
         assert!(matches!(

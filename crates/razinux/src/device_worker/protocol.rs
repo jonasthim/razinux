@@ -27,6 +27,12 @@ pub(super) enum Operation {
         baseline: razinux_core::ipc::DpiStageBank,
         dpi: u16,
     },
+    #[cfg(feature = "naga-polling-write-lab")]
+    ApplyWiredPolling {
+        target: super::dpi::Target,
+        runtime: PathBuf,
+        draft: razinux_core::ipc::PollingApplyDraft,
+    },
     #[cfg(feature = "naga-lighting-write-lab")]
     ApplyWiredLighting {
         target: super::dpi::Target,
@@ -68,6 +74,10 @@ pub(super) enum Reply {
     #[cfg(feature = "naga-dpi-write-lab")]
     DpiApplied {
         outcome: DpiApplyOutcome,
+    },
+    #[cfg(feature = "naga-polling-write-lab")]
+    PollingApplied {
+        outcome: razinux_core::ipc::PollingApplyOutcome,
     },
     #[cfg(feature = "naga-lighting-write-lab")]
     LightingApplied {
