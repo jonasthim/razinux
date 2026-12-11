@@ -1,7 +1,8 @@
 use razinux_protocol::{
     frame25::{Protocol25Encoder, Reply, decode_reply},
     naga_pro::{
-        AssignmentLayer, ButtonAssignmentReport, Command, Error, Query, Response, TopButton,
+        AssignmentLayer, ButtonAssignmentReport, Command, Error, Query, RECEIVER_PRODUCT_ID,
+        Response, TopButton, WIRED_PRODUCT_ID,
     },
     protocol25::CommandStatus,
 };
@@ -22,25 +23,35 @@ fn bytes(hex: &str) -> Vec<u8> {
 }
 
 #[test]
-fn wired_getters_preserve_button_identity_and_both_layer_fields() {
-    for (fixture, buttons) in [
+fn getters_preserve_button_identity_and_both_layer_fields() {
+    for (fixture, buttons, product, first_sequence) in [
         (
             include_str!("fixtures/naga-wired-wheel-assignment.json"),
             &[TopButton::WheelClick][..],
+            WIRED_PRODUCT_ID,
+            7,
         ),
         (
             include_str!("fixtures/naga-wired-top-button-assignments.json"),
             &TopButton::ALL[..],
+            WIRED_PRODUCT_ID,
+            7,
+        ),
+        (
+            include_str!("fixtures/naga-receiver-top-button-assignments.json"),
+            &TopButton::ALL[..],
+            RECEIVER_PRODUCT_ID,
+            8,
         ),
     ] {
-        check_capture(fixture, buttons);
+        check_capture(fixture, buttons, product, first_sequence);
     }
 }
 
-fn check_capture(fixture: &str, buttons: &[TopButton]) {
+fn check_capture(fixture: &str, buttons: &[TopButton], product: u16, first_sequence: u8) {
     let capture: Vec<Capture> = serde_json::from_str(fixture).unwrap();
     let mut encoder = Protocol25Encoder::default();
-    for _ in 0..7 {
+    for _ in 0..first_sequence {
         Command::FirmwareVersion.encode(&mut encoder).unwrap();
     }
     let requests = [
@@ -53,6 +64,8 @@ fn check_capture(fixture: &str, buttons: &[TopButton]) {
     assert_eq!(capture.len(), requests.clone().count());
     for (sample, (button, layer)) in capture.iter().zip(requests) {
         let query = Query::SlotOneTopButtonAssignment { button, layer };
+        assert!(query.supports_usb_product(product));
+        assert!(!query.supports_usb_product(0x008a));
         let command = Command::from(query);
         let sent = command.encode(&mut encoder).unwrap();
         assert_eq!(sent.as_slice(), bytes(&sample.request));

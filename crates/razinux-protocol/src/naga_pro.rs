@@ -157,8 +157,7 @@ impl Query {
     pub fn supports_usb_product(self, product_id: u16) -> bool {
         match self {
             Self::ReceiverLink {} => product_id == RECEIVER_PRODUCT_ID,
-            Self::SlotOneTopButtonAssignment { .. }
-            | Self::LightingRegions {}
+            Self::LightingRegions {}
             | Self::LightingEffectList { .. }
             | Self::LightingEffect { .. }
             | Self::SlotOneBrightness { .. }
