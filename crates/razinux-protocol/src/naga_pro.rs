@@ -125,6 +125,8 @@ pub enum Query {
     ProfileList {},
     BatteryLevel {},
     ChargingStatus {},
+    IdleSleepTimeout {},
+    CriticalBatteryThreshold {},
     NormalStages {},
     LightingRegions {},
     LightingEffectList {
@@ -154,6 +156,8 @@ impl Query {
                 | Self::ProfileCapacity {}
                 | Self::BatteryLevel {}
                 | Self::ChargingStatus {}
+                | Self::IdleSleepTimeout {}
+                | Self::CriticalBatteryThreshold {}
         )
     }
 
@@ -168,6 +172,8 @@ impl Query {
             | (Self::ActiveProfile {}, Response::ActiveProfile { .. })
             | (Self::BatteryLevel {}, Response::BatteryLevel { .. })
             | (Self::ChargingStatus {}, Response::ChargingStatus { .. })
+            | (Self::IdleSleepTimeout {}, Response::IdleSleepTimeout { .. })
+            | (Self::CriticalBatteryThreshold {}, Response::CriticalBatteryThreshold { .. })
             | (Self::ProfileCapacity {}, Response::ProfileCapacity { .. })
             | (Self::ProfileCount {}, Response::ProfileCount { .. }) => true,
             (Self::ProfileList {}, Response::ProfileList { value }) => {
@@ -242,6 +248,8 @@ impl From<Query> for Command {
             Query::ProfileList {} => Self::ProfileList,
             Query::BatteryLevel {} => Self::BatteryLevel,
             Query::ChargingStatus {} => Self::ChargingStatus,
+            Query::IdleSleepTimeout {} => Self::IdleSleepTimeout,
+            Query::CriticalBatteryThreshold {} => Self::CriticalBatteryThreshold,
             Query::NormalStages {} => Self::NormalStages,
             Query::LightingRegions {} => Self::LightingRegions,
             Query::LightingEffectList { region } => Self::LightingEffectList { region },
@@ -283,6 +291,8 @@ pub enum Command {
     ProfileList,
     BatteryLevel,
     ChargingStatus,
+    IdleSleepTimeout,
+    CriticalBatteryThreshold,
     NormalStages,
     LightingRegions,
     LightingEffectList {
@@ -331,6 +341,12 @@ pub enum Response {
         raw: u8,
     },
     ChargingStatus {
+        raw: u8,
+    },
+    IdleSleepTimeout {
+        seconds: u16,
+    },
+    CriticalBatteryThreshold {
         raw: u8,
     },
     NormalStages {
@@ -437,6 +453,8 @@ impl Command {
             Self::ProfileList => ([80, 5, 0x81], [0; 7]),
             Self::BatteryLevel => ([2, 7, 0x80], [0; 7]),
             Self::ChargingStatus => ([2, 7, 0x84], [0; 7]),
+            Self::IdleSleepTimeout => ([2, 7, 0x83], [0; 7]),
+            Self::CriticalBatteryThreshold => ([1, 7, 0x81], [0; 7]),
             Self::NormalStages => unreachable!("handled above"),
             Self::LightingRegions => ([80, 0x0f, 0x80], [0; 7]),
             Self::LightingEffectList { region } => {
@@ -519,7 +537,8 @@ impl Command {
             | Self::Sideplate
             | Self::ActiveProfile
             | Self::ProfileCount
-            | Self::ProfileCapacity => 1,
+            | Self::ProfileCapacity
+            | Self::CriticalBatteryThreshold => 1,
             Self::Dpi { .. } | Self::SetDpi { .. } => 7,
             Self::SlotOneTopButtonAssignment { .. } => 10,
             _ => 2,
@@ -550,6 +569,12 @@ impl Command {
             }),
             Self::ProfileCount => Ok(Response::ProfileCount { count: data[0] }),
             Self::ProfileCapacity => Ok(Response::ProfileCapacity { maximum: data[0] }),
+            Self::IdleSleepTimeout => Ok(Response::IdleSleepTimeout {
+                seconds: u16::from_be_bytes([data[0], data[1]]),
+            }),
+            Self::CriticalBatteryThreshold => {
+                Ok(Response::CriticalBatteryThreshold { raw: data[0] })
+            }
             Self::BatteryLevel | Self::ChargingStatus => {
                 if data[0] != 0 {
                     return Err(Error::SelectorMismatch);

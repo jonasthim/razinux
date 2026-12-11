@@ -206,6 +206,44 @@ fn wired_battery_queries_match_the_measured_getters_and_keep_raw_samples() {
 }
 
 #[test]
+fn wired_power_settings_match_the_two_supported_getters() {
+    let mut encoder = Protocol25Encoder::default();
+    for _ in 0..4 {
+        Command::FirmwareVersion.encode(&mut encoder).unwrap();
+    }
+    for (query, expected, outgoing, incoming) in [
+        (
+            Query::IdleSleepTimeout {},
+            Response::IdleSleepTimeout { seconds: 60 },
+            "000400000002078300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008600",
+            "000204000000020783003c000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ba00",
+        ),
+        (
+            Query::CriticalBatteryThreshold {},
+            Response::CriticalBatteryThreshold { raw: 13 },
+            "000500000001078100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008700",
+            "0002050000000107810d000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008a00",
+        ),
+    ] {
+        assert!(query.requires_wired());
+        let command = Command::from(query);
+        let request = command.encode(&mut encoder).unwrap();
+        assert_eq!(request.as_slice(), bytes(outgoing));
+        let reply = bytes(incoming);
+        let result = command
+            .decode(decode_reply(&reply, &request).unwrap())
+            .unwrap();
+        assert_eq!(result, expected);
+        assert!(query.matches_response(&result));
+    }
+    assert_eq!(
+        decode("idle_sleep_timeout", &[1, 44]),
+        Response::IdleSleepTimeout { seconds: 300 },
+    );
+    assert_eq!(battery_percent(13), 5);
+}
+
+#[test]
 fn measured_stage_bank_survives_typed_worker_serialisation_with_raw_ids() {
     // Actual class1 response: active3/count5, IDs1..5, 400..6400 on each axis,
     // Z0 and 42 zero padding bytes. Captured independently before this feature.
