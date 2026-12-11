@@ -1,0 +1,312 @@
+//! The live Performance page consumes the resident's bounded observations.
+use super::*;
+use crate::{
+    native_dpi::DpiRead,
+    ui::screens::home::{HomeAction, native as gear},
+};
+use razinux_core::{
+    inventory::{InventoryPhase, UsbConnection},
+    ipc::DpiObservation,
+};
+
+pub(crate) fn sidebar_device(
+    handle: DeviceId,
+    connection: Option<&UsbConnection>,
+    has_sensitivity_readback: bool,
+    has_button_readback: bool,
+    has_lighting_readback: bool,
+) -> Device {
+    Device {
+        id: handle,
+        model: "Razer Naga Pro".into(),
+        kind: DeviceKind::Mouse,
+        connection: Connection::Usb,
+        connected: connection.is_some(),
+        battery_pct: None,
+        firmware: None,
+        receiver_firmware: None,
+        capabilities: [
+            (Capability::Sensitivity, has_sensitivity_readback),
+            (Capability::Buttons, has_button_readback),
+            (Capability::Lighting, has_lighting_readback),
+        ]
+        .map(|(capability, read)| {
+            (
+                capability,
+                if read {
+                    CapLevel::Partial
+                } else {
+                    CapLevel::NotYet
+                },
+            )
+        })
+        .into(),
+        gaps: Default::default(),
+        limits: Default::default(),
+    }
+}
+
+pub(crate) fn show(
+    ui: &mut Ui,
+    content: Rect,
+    connection: Option<&UsbConnection>,
+    phase: Option<InventoryPhase>,
+    read: &mut DpiRead,
+    can_read: bool,
+) -> Option<HomeAction> {
+    let rect = body_rect(content);
+    let Some(connection) = connection else {
+        return unavailable(ui, rect, phase);
+    };
+    let id = Id::unique(("native-performance", connection.handle));
+    header(
+        ui,
+        rect,
+        id,
+        "Performance",
+        "Sensitivity, polling and sensor behaviour.",
+        false,
+    );
+    let result = if read.selected() == Some(connection.handle) {
+        read.result()
+    } else {
+        None
+    };
+    #[cfg(feature = "naga-dpi-write-lab")]
+    let draft = read.edit_value();
+    #[cfg(not(feature = "naga-dpi-write-lab"))]
+    let draft = None;
+    #[cfg(feature = "naga-dpi-write-lab")]
+    let mut next = None;
+    let card = Rect::from_min_size(
+        rect.min + Vec2::new(s::ZERO, p::HEADER_HEIGHT),
+        Vec2::new(rect.width(), p::SENSITIVITY_HEIGHT),
+    );
+    panel(ui, card);
+    let inside = card.shrink(m::CARD_PADDING);
+    label(
+        ui,
+        id.with("sensitivity-title"),
+        inside.min,
+        "Sensitivity stages",
+        FontRole::SectionHeading,
+    );
+    let mut button = inside;
+    button.min.x = button.right() - p::PERF_XY_WIDTH;
+    let clicked = scope(ui, button, id.with("read"), |ui| {
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
+            gear::dpi_button(
+                ui,
+                Id::unique(("performance-read", connection.handle)),
+                connection,
+                read,
+                can_read,
+            )
+        })
+        .inner
+    });
+
+    match result {
+        Some(Ok(observation)) => {
+            let badge = "Reads back from device";
+            let width =
+                w::galley(ui, badge, FontRole::Badge, theme::OK).size().x + 2. * m::BADGE_PAD_X;
+            w::badge_at(
+                ui,
+                id.with("readback"),
+                Pos2::new(rect.right() - width, rect.top() + m::BUTTON_PAD_Y),
+                badge,
+                w::BadgeKind::Ok,
+            );
+            let standard_layout = show_stages(ui, id, card, observation, draft);
+            #[cfg(feature = "naga-dpi-write-lab")]
+            if let Some(range) = read.editor_range() {
+                let active = usize::from(observation.bank.active_stage);
+                let value = draft.unwrap_or(observation.bank.stages[active - 1].x);
+                let r = Rect::from_min_size(
+                    Pos2::new(inside.left(), card.top() + p::SENSITIVITY_SLIDER_Y),
+                    Vec2::new(
+                        inside.width() - p::PERF_XY_WIDTH - m::CARD_GAP,
+                        p::FIELD_STEP,
+                    ),
+                );
+                next = ui
+                    .add_enabled_ui(!read.applying(), |ui| {
+                        super::field_slider(
+                            ui,
+                            r,
+                            id.with("dpi"),
+                            &format!("Stage {active} sensitivity"),
+                            value,
+                            range,
+                            "DPI",
+                            p::DPI_WIDTH,
+                        )
+                    })
+                    .inner;
+            } else if standard_layout {
+                dpi_unit(ui, id, card);
+            }
+            #[cfg(not(feature = "naga-dpi-write-lab"))]
+            if standard_layout {
+                dpi_unit(ui, id, card);
+            }
+        }
+        Some(Err(error)) => paragraph(
+            ui,
+            id.with("error"),
+            Rect::from_min_max(
+                inside.min + Vec2::new(s::ZERO, p::SENSITIVITY_STAGES_Y),
+                inside.max,
+            ),
+            &format!(
+                "Could not read sensitivity stages. {}",
+                gear::escaped(error)
+            ),
+        ),
+        None => hint(
+            ui,
+            id.with("no-read"),
+            Pos2::new(inside.left(), card.top() + p::SENSITIVITY_STAGES_Y),
+            "No reading yet",
+        ),
+    }
+    let lower_width = (rect.width() - theme::GAP) / 2.;
+    let polling = Rect::from_min_size(
+        Pos2::new(rect.left(), card.bottom() + theme::GAP),
+        Vec2::new(lower_width, p::PERFORMANCE_ROW_HEIGHT),
+    );
+    let lift = polling.translate(Vec2::new(lower_width + theme::GAP, s::ZERO));
+    if connection.supports_naga_polling_read() {
+        panel(ui, polling);
+        let inner = polling.shrink(m::CARD_PADDING);
+        label(
+            ui,
+            id.with("polling"),
+            inner.min,
+            "Polling rate",
+            FontRole::SectionHeading,
+        );
+        let value = match result {
+            Some(Ok(observation)) => observation.profile_one_polling_rate.map_or_else(
+                || "Unavailable".to_owned(),
+                |rate| format!("{} Hz · Profile 1", rate.hertz()),
+            ),
+            _ => "No reading yet".to_owned(),
+        };
+        hint(
+            ui,
+            id.with("rate"),
+            inner.min + Vec2::new(s::ZERO, p::CONTROL_LABEL_GAP),
+            &value,
+        );
+    } else {
+        not_mapped_card(ui, polling, id.with("polling"), "Polling rate");
+    }
+    not_mapped_card(ui, lift, id.with("lift"), "Lift-off distance");
+    #[cfg(feature = "naga-dpi-write-lab")]
+    if let Some(value) = next {
+        read.set_edit(value);
+    }
+    clicked.then_some(HomeAction::ReadSensitivity(connection.handle))
+}
+
+fn show_stages(
+    ui: &mut Ui,
+    id: Id,
+    card: Rect,
+    observation: &DpiObservation,
+    draft: Option<u16>,
+) -> bool {
+    let inside = card.shrink(m::CARD_PADDING);
+    let y = card.top() + p::SENSITIVITY_STAGES_Y;
+    let rows = &observation.bank.stages;
+    // Keep unfamiliar banks legible and preserve their raw IDs and axes.
+    let standard_layout = rows.len() <= p::STAGE_COLUMNS
+        && rows
+            .iter()
+            .enumerate()
+            .all(|(index, row)| usize::from(row.id) == index + 1 && row.z == 0);
+    if !standard_layout {
+        let area = Rect::from_min_max(Pos2::new(inside.left(), y), inside.max);
+        scope(ui, area, id.with("raw-stages"), |ui| {
+            egui::ScrollArea::vertical().show(ui, |ui| gear::sensitivity_stages(ui, observation));
+        });
+        return false;
+    }
+    let width = (inside.width() - p::STAGE_GAP * rows.len().saturating_sub(1) as f32)
+        / rows.len().max(1) as f32;
+    for (index, row) in rows.iter().enumerate() {
+        let tile = Rect::from_min_size(
+            Pos2::new(inside.left() + index as f32 * (width + p::STAGE_GAP), y),
+            Vec2::new(width, m::SENSITIVITY_STAGE_HEIGHT),
+        );
+        let active = usize::from(observation.bank.active_stage) == index + 1;
+        let value = if active && let Some(dpi) = draft {
+            dpi.to_string()
+        } else if row.x == row.y {
+            row.x.to_string()
+        } else {
+            format!("{} × {}", row.x, row.y)
+        };
+        w::sensitivity_stage_readout(
+            ui,
+            id.with(("stage", index)),
+            tile,
+            usize::from(row.id),
+            &value,
+            active,
+        );
+    }
+    true
+}
+
+fn dpi_unit(ui: &mut Ui, id: Id, card: Rect) {
+    hint(
+        ui,
+        id.with("sensitivity-units"),
+        Pos2::new(
+            card.left() + m::CARD_PADDING,
+            card.top() + p::SENSITIVITY_SLIDER_Y,
+        ),
+        "DPI",
+    );
+}
+
+pub(super) fn unavailable(
+    ui: &mut Ui,
+    rect: Rect,
+    phase: Option<InventoryPhase>,
+) -> Option<HomeAction> {
+    let id = Id::unique("native-performance-unavailable");
+    let title = match phase {
+        Some(InventoryPhase::Ready) => "Razer Naga Pro is not connected",
+        Some(InventoryPhase::Pending) => "Waiting for device inventory",
+        _ => "Inventory unavailable",
+    };
+    w::label_center(
+        ui,
+        id.with("title"),
+        rect.center(),
+        title,
+        FontRole::EmptyTitle,
+        theme::TEXT,
+    );
+    let centre = rect.center() + Vec2::new(s::ZERO, p::CONTROL_LABEL_GAP + m::BUTTON_PAD_Y);
+    let button = Rect::from_center_size(
+        centre,
+        Vec2::new(w::icon_button_width(ui, "Rescan"), theme::CONTROL_HEIGHT),
+    );
+    w::labelled_icon_button(
+        ui,
+        id.with("rescan"),
+        button,
+        "Rescan",
+        Icon::Refresh,
+        false,
+        w::ButtonKind::Primary,
+        phase != Some(InventoryPhase::Disabled),
+    )
+    .clicked()
+    .then_some(HomeAction::Rescan)
+}

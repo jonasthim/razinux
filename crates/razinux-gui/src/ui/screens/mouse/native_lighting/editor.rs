@@ -1,0 +1,87 @@
+use super::*;
+use razinux_core::{inventory::UsbConnectionId, ipc::BrightnessDraft};
+
+pub(super) fn show(
+    ui: &mut Ui,
+    id: Id,
+    card: Rect,
+    inner: Rect,
+    read: &mut LightingRead,
+    handle: UsbConnectionId,
+) -> Rect {
+    let table = Rect::from_min_max(
+        Pos2::new(
+            inner.left(),
+            card.top() + p::LIGHTING_EFFECT_Y + p::CONTROL_LABEL_GAP,
+        ),
+        Pos2::new(
+            inner.right(),
+            card.top() + p::LIGHTING_BRIGHTNESS_Y - m::CARD_GAP,
+        ),
+    );
+    let Some(Ok(observation)) = read.result(handle) else {
+        return table;
+    };
+    let Some(mut region) = read.selected_zone(handle) else {
+        return table;
+    };
+    let zones: Vec<_> = observation
+        .samples
+        .iter()
+        .map(|sample| (sample.region.id, zone_name(sample)))
+        .collect();
+    let choices: Vec<_> = zones
+        .iter()
+        .map(|(zone, label)| (*zone, label.as_str()))
+        .collect();
+    hint(ui, id.with("zone-label"), inner.min, "Zone");
+    let selector = Rect::from_min_size(
+        inner.min + Vec2::new(s::ZERO, p::CONTROL_LABEL_GAP),
+        Vec2::new(inner.width(), theme::CONTROL_HEIGHT),
+    );
+    let enabled = !read.pending();
+    scope(ui, selector, id.with("zone-scope"), |ui| {
+        ui.add_enabled_ui(enabled && read.draft_value(handle).is_none(), |ui| {
+            egui::ScrollArea::horizontal()
+                .id_salt(id.with("zone-scroll"))
+                .show(ui, |ui| {
+                    w::segmented(ui, id.with("zone"), &mut region, &choices)
+                });
+        });
+    });
+    let Some(stored) = observation
+        .samples
+        .iter()
+        .find(|sample| sample.region.id == region)
+    else {
+        return table;
+    };
+    let raw = stored.raw;
+    read.select_zone(handle, region);
+    let value = read
+        .draft_value(handle)
+        .unwrap_or_else(|| brightness_percent(raw));
+    let field = Rect::from_min_size(
+        Pos2::new(inner.left(), card.top() + p::LIGHTING_BRIGHTNESS_Y),
+        Vec2::new(inner.width(), p::FIELD_STEP),
+    );
+    if let Some(value) = ui
+        .add_enabled_ui(enabled, |ui| {
+            super::super::field_slider(
+                ui,
+                field,
+                id.with(("edit-brightness", region)),
+                "Brightness",
+                u16::from(value),
+                BrightnessDraft::LAB_RANGE,
+                "%",
+                p::VALUE_WIDTH,
+            )
+        })
+        .inner
+        && let Ok(percent) = u8::try_from(value)
+    {
+        read.set_brightness(handle, region, percent);
+    }
+    table
+}

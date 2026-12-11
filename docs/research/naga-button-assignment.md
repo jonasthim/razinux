@@ -31,3 +31,115 @@ The fixture supplied the slot, input map, replies and mutex bridge. The pinned e
 ## Physical acceptance still needed
 
 The earlier Windows session opened the assignment editor and closed it without saving. A future authorised test needs the live build, transport, firmware, sideplate and selected profile-to-slot mapping, followed by a baseline read of the chosen button. Capture the reference edit, status, separate GET and resulting physical input, then confirm the original assignment and input after restoration. Wired, receiver, other layers and other sideplates require their own scope. [Reference screen observations](reference-screen-map.md)
+
+## Wired slot 1 wheel readback and the layer byte
+
+An ordinary-user Linux capture queried the wired `1532:008f` mouse on
+firmware 2.1 using slot 1, physical button 3 and successive layer selectors
+`0, 1, 0`. The control interface generation, device mode/parameter
+`00 00`, active onboard profile 1 and raw sideplate status 4 agreed before
+and after. All commands were getters. No wheel press or input-event
+capture was part of this test.
+
+All three correlated `02:8c` replies contained these ten payload bytes.
+
+```text
+01 03 01 01 01 03 00 00 00 00
+```
+
+The pinned getter in chunk 7846 [2042717,2043147) emitted all three complete
+requests byte for byte in a sandboxed replay. Its decoder [1947224,1947523)
+consumed each unmodified reply body. It reported slot 1, `ScrollButton`,
+`HypershiftMode`, `ButtonCode`, declared size 1 and first data byte 3 on
+every reply. The slot reader in chunk 7303 [11812,13260) stores the
+assignment under the requested layer. The differing reply byte would not
+change that key in the slot reader. REA 6.7.0 record
+`ev_42ec7e3b6d34973c294e9b7550d72d67adee5ce7f706024da3a693aab0e4df98`
+covers the bounded getter, decoder and slot-reader projections. The
+artifact pins are listed above.
+
+The first capture stopped after the getter because it expected the
+requested layer to equal the reply byte. The follow-up kept both bytes and
+completed the pre- and post-checks. The captures establish that this reply
+cannot distinguish the normal and Hypershift wheel assignments on this
+fixture. The cause of the shared response and the resulting wheel behaviour
+remain open.
+
+The source-built Rust command `naga-wheel-status` repeated the bounded
+ordinary-user batch through the isolated device worker and displayed the
+requested layer, reported mode, function ID, declared size and raw bytes.
+Its test keeps the two layer fields separate and rejects unexpected
+selectors and changes to the observed scope before presenting results.
+
+Private capture `physical-wired-layer-comparison/physical-assignment.json`
+has SHA-256 `70d1f48594b3ce23e32bcfdd7aaa72deed846a1b3d972046b17837e789b063cb`.
+Its offline `replay.json` has SHA-256
+`f5bd261a02b084db094ac49942e2616bb0a21a38bab8eb6d862a9ca0061d6ff6`.
+The physical Rust command output has SHA-256
+`f48fd27753499a3245464892f8f3ba18b488ead22b045f836c676657ca4608a4`.
+The repo fixture extracts only the three slot 1 request and reply pairs.
+
+## Wired slot 1 top buttons
+
+The same wired interface and firmware 2.1 were observed with active onboard
+profile 1, mode/parameter 0/0 and raw sideplate status 4. A getter-only
+capture queried the five selectors below in each of three passes
+(normal, Hypershift, normal). The USB parent and HID generation, profile,
+mode and sideplate matched the pre-capture observations afterward.
+All 15 correlated replies returned the Hypershift mode byte, including the
+two normal passes. Each button's full payload was identical across passes.
+No buttons were pressed.
+
+| Requested top button | ID | Reported function from pinned decoder | Raw first data byte |
+| --- | --- | --- | --- |
+| Primary click | 1 | ButtonCode (1) | 1 |
+| Secondary click | 2 | ButtonCode (1) | 2 |
+| Wheel click | 3 | ButtonCode (1) | 3 |
+| Sensitivity up | 11 | DPI (6) | 1 |
+| Sensitivity down | 12 | DPI (6) | 2 |
+
+REA 6.7.0 analysed the two pinned middleware chunks listed above
+(`ev_6a6d862a3c3c43fbfaac0843ee03d6959add8aa1dfc82eb282c8214c54e13984`).
+The recovered top-button selectors come from module 58701
+`[1028069,1041408)` in chunk 7846. An isolated Chromium run executed
+the existing getter and decoder ranges against all 15 physical responses.
+It reproduced every 90-byte request, including the requested normal
+or Hypershift selector. The decoder returned the fields in the table.
+The installed Synapse assignment path and its effect on physical input
+remain unobserved.
+
+The source-built Rust command `naga-buttons-status` ran through the locked
+diagnostic worker on that same generation and matched the independent
+capture for each button, requested layer, reported mode, function and
+payload. The diagnostic only requests wired slot 1 and retains the
+requested and reported layer fields separately. `naga-wheel-status`
+remains available as the wheel-only query.
+
+Private evidence `naga-wired-top-button-baseline-current` binds the
+capture and execution to Rust commit `cdbd93e`. Verification SHA-256
+`92e8acb716c1c356838024fe1f8ef21138442253591fa9198962aacc8a2ba606`.
+These observations support a readout of the five top buttons. Distinct
+Normal and Hypershift assignments, emitted input, sideplate button mapping
+and any assignment write and restoration remain unverified.
+
+## Wired desktop readback
+
+In source commit `1fdcfb4`, **Gear → Razer Naga Pro → Configure → Buttons**
+requests the same getter sequence only after **Read assignments**. The resident
+checks firmware 2.1, mode/parameter 0/0, active slot 1 and sideplate status 4.
+It returns a complete observation only when the two normal requests agree and
+the USB connection is still current. The desktop discards the read when the
+connection disappears or the user leaves Buttons.
+
+The source-built desktop ran at 1280 × 800 under X11 as the ordinary user
+with private workspace and session directories. On physical USB `1532:008f`,
+it displayed Left click, Right click, Middle click, Sensitivity up and
+Sensitivity down. The Base layer view displayed requested mode 0 and the Second
+layer view displayed requested mode 1. Both displayed returned mode 1 in
+all five rows. Leaving Buttons and reopening it cleared the observation.
+The page sent the getter sequence and no configuration writes. Assignment
+editing and sideplate mapping remain open. [Desktop screenshot](../images/development/wired-naga-buttons.png)
+
+Private evidence `naga-wired-button-page-current/acceptance.json` records the
+binary and screenshot hashes. Its SHA-256 is
+`64b4065d7d35b2cc233a716022ff428e673ff229f06e4c72255a8f8eb84fc437`.

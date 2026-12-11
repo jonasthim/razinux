@@ -47,21 +47,27 @@ pub(super) fn show(ui: &mut Ui, general: Rect, id: Id, data: &Data<'_>, actions:
                     text,
                     &mut value,
                     data.interactive,
-                    "Saves the app-switching preference. Foreground-window switching is not implemented in the demonstration.",
+                    if data.demonstration {
+                        "Saves the app-switching preference."
+                    } else {
+                        "Selects the profile for the focused app on KDE. Device application is pending."
+                    },
                 ) {
                     actions.push(Action::AppSwitch(value));
                 }
-                w::label_at(
-                    ui,
-                    id.with("intent-note"),
-                    Pos2::new(
-                        r.right() - p::INTENT_NOTE_WIDTH,
-                        r.center().y - FontRole::Badge.size() / 2.,
-                    ),
-                    "Saved preference only",
-                    FontRole::Badge,
-                    theme::FAINT,
-                );
+                if data.demonstration {
+                    w::label_at(
+                        ui,
+                        id.with("intent-note"),
+                        Pos2::new(
+                            r.right() - p::INTENT_NOTE_WIDTH,
+                            r.center().y - FontRole::Badge.size() / 2.,
+                        ),
+                        "Saved preference only",
+                        FontRole::Badge,
+                        theme::FAINT,
+                    );
+                }
             }
             _ => {
                 let mut accent = data.preferences.accent();

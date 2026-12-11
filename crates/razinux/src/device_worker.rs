@@ -1,4 +1,4 @@
-//! Fixed private metadata/getter process. No settings/write command is admitted here.
+//! Fixed private device process. Native builds admit metadata and getters.
 mod client;
 mod dpi;
 mod host;
@@ -6,10 +6,20 @@ mod inventory_client;
 mod inventory_transfer;
 mod protocol;
 mod server;
+mod wired_slot_one;
 pub(super) use client::Session;
+#[cfg(feature = "naga-dpi-write-lab")]
+pub(crate) use dpi::apply_naga_dpi;
+#[cfg(feature = "naga-lighting-write-lab")]
+pub(crate) use dpi::apply_naga_lighting;
+#[cfg(feature = "naga-lighting-write-lab")]
+pub(crate) use dpi::preview_naga_lighting;
 pub(crate) use dpi::read_naga_dpi;
+pub(crate) use dpi::{observe_lighting, read_naga_lighting};
+pub(crate) use dpi::{observe_top_buttons, read_naga_buttons};
 pub(crate) use inventory_client::capture as capture_inventory;
 use std::{io, process::ExitCode};
+pub(crate) use wired_slot_one::observe as observe_wired_slot_one;
 pub(super) fn run(parent: &std::ffi::OsStr) -> ExitCode {
     if razinux_platform::hid::current_user_id() == 0 {
         eprintln!("Device workers must run as the ordinary desktop user");

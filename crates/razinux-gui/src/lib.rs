@@ -4,6 +4,7 @@ pub mod ui;
 pub mod workspace_io;
 
 pub mod file_picker;
+pub mod kwin_foreground;
 pub mod macro_editor;
 pub mod profile_files;
 pub mod recording_control;
@@ -20,6 +21,8 @@ pub mod search;
 
 pub mod native_backend;
 mod native_dpi;
+mod native_lighting;
+mod native_read;
 pub mod workspace_connection;
 
 pub mod recording_io;

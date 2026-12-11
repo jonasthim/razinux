@@ -1,0 +1,108 @@
+use super::{Target, start_worker};
+use crate::device_worker::{
+    client::exchange_until,
+    protocol::{Operation, Reply},
+};
+use razinux_core::{
+    inventory::{NAGA_PRO_WIRED_PID, UsbConnection},
+    ipc::{AssignmentLayer, ButtonAssignmentSample, NagaButtonObservation, TopButton},
+};
+use razinux_protocol::naga_pro::{Query, Response};
+use razinux_service::isolated_worker::WorkerPool;
+use std::{
+    path::Path,
+    sync::atomic::{AtomicBool, Ordering},
+    time::{Duration, Instant},
+};
+
+pub(crate) fn observe_top_buttons(
+    buttons: &[TopButton],
+    query_device: impl FnMut(Query) -> Result<Response, String>,
+) -> Result<Vec<ButtonAssignmentSample>, String> {
+    crate::device_worker::wired_slot_one::observe(
+        "Button assignment",
+        query_device,
+        |query_device| {
+            let mut samples = Vec::new();
+            for layer in AssignmentLayer::READBACK_ORDER {
+                for &button in buttons {
+                    let query = Query::SlotOneTopButtonAssignment { button, layer };
+                    let response = query_device(query)?;
+                    match response {
+                        Response::SlotOneTopButtonAssignment {
+                            button: returned,
+                            requested_layer,
+                            report,
+                        } if returned == button
+                            && requested_layer == layer
+                            && report.is_valid() =>
+                        {
+                            samples.push(ButtonAssignmentSample {
+                                button,
+                                requested_layer,
+                                report,
+                            });
+                        }
+                        _ => {
+                            return Err(format!(
+                                "Unexpected {} assignment response",
+                                button.label()
+                            ));
+                        }
+                    }
+                }
+            }
+            Ok(samples)
+        },
+    )
+}
+
+impl Target {
+    pub(in crate::device_worker) fn read_buttons(
+        &self,
+        runtime: &Path,
+    ) -> Result<NagaButtonObservation, String> {
+        if self.product_id != NAGA_PRO_WIRED_PID {
+            return Err("Button reads require the wired Naga Pro connection".into());
+        }
+        let (candidate, _, mut session) = self.open(runtime)?;
+        let samples = observe_top_buttons(&TopButton::ALL, |query| {
+            self.verify(&candidate)?;
+            session
+                .query(query)
+                .map_err(|error| format!("Button observation failed: {error:?}"))
+        })?;
+        self.verify(&candidate)?;
+        Ok(NagaButtonObservation { samples })
+    }
+}
+
+pub(crate) fn read_naga_buttons(
+    pool: &WorkerPool,
+    connection: &UsbConnection,
+    runtime: &Path,
+    cancel: &AtomicBool,
+) -> Result<NagaButtonObservation, String> {
+    let deadline = Instant::now() + Duration::from_secs(8);
+    if !connection.supports_naga_button_read() || cancel.load(Ordering::Acquire) {
+        return Err("Button read is unavailable for this connection".into());
+    }
+    let target = Target::from_connection(connection)?;
+    let mut worker = start_worker(pool, connection, deadline, cancel)?;
+    let reply = exchange_until(
+        &mut worker,
+        &Operation::ReadButtons {
+            target,
+            runtime: runtime.into(),
+        },
+        deadline,
+        cancel,
+    )?;
+    if cancel.load(Ordering::Acquire) || Instant::now() >= deadline {
+        return Err("Button observation cancelled or expired".into());
+    }
+    match reply {
+        Reply::Buttons { observation } if observation.is_valid() => Ok(observation),
+        _ => Err("Button readback was incomplete or changed during the observation".into()),
+    }
+}

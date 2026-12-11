@@ -235,9 +235,206 @@ observed bank, stage count and selection, then independently read the bank after
 an explicit Apply. A transport completion or protocol ACK alone is insufficient.
 
 The installed alpha.12 diagnostic repeated the same read-only firmware 2.1,
-mode 0, class 0 axes and five-row bank observation on 2026-12-10. No setting was
-written. Preparation of the current Windows app's built-in protocol logger
-failed before USB attachment; the temporary access grant was revoked and the
-normal app/log state restored. Neither this preparation nor the static assets
-proves that the current Naga UI executed the retained JavaScript. The normal
-DPI setter and physical GUI Apply acceptance remain open.
+mode 0, class 0 axes and five-row bank observation on 2026-12-10.
+
+The original logger preparation stopped before USB attachment because it
+sent an empty baseline array through the PowerShell pipeline. That provided
+no JSON text for UTF-8 encoding. The corrected serializer passes the value
+as an explicit input object and handles null explicitly. A Windows
+software-only test armed and restored the App Engine 4.0.896 logger (engine
+SHA-256 `a66a5e3755f4d2520f03e1a63753796cc57f07bacd129e5bec3bec261ae2e447`).
+The independent observer timed out in that run. A separate capture run
+completed its runtime checks with insufficient time left in its lease to
+attach. A later handoff stopped before attachment when VirtualBox could
+not uniquely match the USB proxy. [PowerShell 5.1 ConvertTo-Json](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/convertto-json?view=powershell-5.1)
+
+An isolated Linux PowerShell 7.5.8 replay reproduced the old failure and
+verified that the corrected function preserves empty and populated arrays,
+records, null and exclusive file creation. The result SHA-256 is
+`30afeb324e94301ef296882641a1ba3214b6e185ba82db7e42adce0e43862b2c`.
+These runs establish logger preparation behavior. The normal DPI setter and
+physical GUI Apply still require a device capture and restoration readback.
+
+## Replay of the Rust edit and restore transaction
+
+The candidate transaction in
+[`wired_edit.rs`](../../crates/razinux-protocol/src/naga_pro/wired_edit.rs)
+uses the pinned normal class 1 runner and the captured wired GETs above.
+The first supported draft covers the active row of a five-stage coupled
+bank. It preserves the selection, stage IDs and the other four values.
+A fresh firmware 2.1, mode/parameter 0/0 and full-bank read must agree with
+the draft baseline before the transaction attempts its SET. It rechecks mode
+before the SET and after the independent full-bank readback.
+
+The replay tests exercise both edit and restore. With the transaction counter
+aligned, the Rust SET and GET bodies match the full vendor requests. For
+restore, the pinned middleware received the original 1600/1600 value from the
+captured baseline with the other four rows intact. Its isolated bridge
+returned a synthetic acknowledgement. The runner rejected a synthetic
+1650/1650 readback and completed when the bridge replayed the older measured
+1600/1600 reply. Those two cases do not establish physical restoration.
+The independent restore experiment is retained in `offline-restoration`
+under the wired evidence directory. Its result has SHA-256
+`83ec1c2ac23590f92287a1aa62201495b08f21c3f9d1964928485b932c00d51b`.
+
+The replay fixture retains the physical firmware, mode and class 1 replies.
+The firmware and mode replies are from the six-exchange capture identified in
+[Naga polling](naga-polling.md). The SET acknowledgements and edited replies
+are simulated. The tests verify that a stale baseline or a changed mode
+prevents a SET. A lost, rejected or miscorrelated acknowledgement leaves the
+write unconfirmed. So do a stale readback, a changed active row, a change to
+another stage, or a readback failure. The transaction issues one SET per
+attempt. A caller needs a fresh observation before offering a retry.
+
+Run `cargo test -p razinux-protocol --test naga_wired_edit` to replay the
+transaction without a device.
+
+## Linux USB replay
+
+The wired Naga control interface `1532:008f` exposed a 94-byte report descriptor
+in sysfs with one unnumbered 90-byte feature report. Its SHA-256 was
+`7617239978ffd0d1a82b5d22ee7038ccc51881e019af72cb4d78185db54ad9b4`.
+A disposable Linux 6.18.67 QEMU guest used that descriptor on a simulated
+full-speed USB interface 0. The guest enumerated it through `dummy_hcd`,
+`usbhid`, and `hidraw`. An ordinary-user Rust client read the baseline using
+`DiagnosticSession`, then exercised the candidate transaction using the
+shipping `transport25::exchange` with hidapi 2.6.7 and the per-device advisory
+lock. The fixture used no physical USB passthrough. [Linux USB Raw Gadget](https://docs.kernel.org/usb/raw-gadget.html)
+
+| Guest scenario | Result observed on the USB control endpoint |
+| --- | --- |
+| Edit 1600 → 1650 and restore 1600 | Exactly two DPI SET reports, one per transaction. A Busy reply caused one extra IN and no additional OUT. Full-bank readback matched the edited bank and the original bank after restoration. A fresh diagnostic session also read the original bank. |
+| Changed baseline | The Rust transaction rejected the newer bank before emitting a DPI SET. |
+| Successful acknowledgement with the wrong active stage | Exactly one DPI SET. The transaction returned an unconfirmed outcome after checking the whole bank. |
+| USB removal immediately after the SET reached the endpoint | Exactly one DPI SET and no correlated reply. Linux removed the interface and the transaction returned an unconfirmed outcome. |
+
+The endpoint trace matched the retained REA middleware's SET and GET bytes
+after adjusting the transaction counter. Firmware, mode and baseline replies
+replay physical measurements. The gadget synthesizes SET acknowledgements,
+edited replies and the fault scenarios. All four guest processes shut down
+normally and removed the synthetic interface. The private evidence
+`naga-wired-kernel-replay-current` includes the descriptor, build and launch
+inputs, kernel traces and independent verifier. The acceptance record
+SHA-256 is `90154d62abd1288bed35128a1c1258c62ec6244a7987355ad199205697a36424`.
+This verifies the candidate through the Linux transport. Physical Synapse
+edit and restoration, independent Linux device readback and native resident
+and GUI Apply remain open.
+
+### Locked HID session
+
+The `naga-dpi-write-lab` feature lets the test guest call the candidate edit
+through [DiagnosticSession](../../crates/razinux-platform/src/hid/wired_dpi.rs).
+The session owns one pinned handle, transaction counter and advisory lock
+across the entire edit and its readback. The platform checks the expected USB
+parent generation before and after each exchange. If an admitted transaction
+fails, the session rejects subsequent queries and edits. The lock remains
+held until the session closes, so a new attempt starts with a new session and
+a fresh observation. The default CLI and GUI builds exclude the lab feature.
+
+REA 6.7.0 reanalysed the pinned middleware chunk from build 2611161215,
+SHA-256 `e7b6477504d0e44b3b4bb3e7fb21c89217c8e754d31edb0c8f3ccff655fd34b1`
+and evidence ID
+`ev_d0d25bcb7f3eda223a11529fdb10b4edb9e9c3a93845362884efc9d7f2d218ba`.
+The isolated runtime executed the same normal `et` runner and
+`Ml.setDPIStages` and `Ml.getDPIStages` source ranges described above.
+It reproduced the command bytes and the vendor comparison's acceptance of a
+wrong active stage. The runtime record SHA-256 is
+`e825ae679b0d678ca41f683b7302e915fd064e919c217c139d2888bccffcf441`.
+This is offline execution, with measured baseline bytes and synthetic
+acknowledgements and changed readbacks.
+
+The locked-session guest repeated the four Linux USB cases above. Two more
+cases supplied a mismatched USB parent and a device advertising the receiver
+PID `0090`. Both failed before the Apply transaction sent a report. The
+receiver case reuses the wired descriptor to test admission only. The guest
+confirmed that a second lock attempt failed until the first session closed
+and that uncertain results produced no automatic retry. All six guests
+exited cleanly. The private evidence `naga-wired-session-apply-current`
+binds the runs to platform source `1c35aca`; the acceptance record SHA-256 is
+`6a69310fd12f38b684f33c362bf7beee033fe4a32753014e567a865409af9dc8`.
+
+### Isolated device worker
+
+The lab feature routes one candidate edit through the existing private
+device worker. The worker binds the expected USB generation and returns
+a verified whole bank, a stale-baseline result, a failure before any SET,
+or an unconfirmed outcome. The tagged response belongs to the same worker
+request and the worker exits after replying. A default-build test confirms
+the lab operation is unknown outside the feature.
+
+The Linux guest repeated the six session cases through the compiled
+`razinux` worker and checked two additional cases. A second owner holding
+the device lock prevented the worker from starting the transaction. In the
+deadline case the USB endpoint received one SET and held its response until
+the test client timed out. The pending ioctl kept both the worker slot and
+the advisory lock occupied. Once the endpoint completed the transfer, the
+worker exited and the lock became available. The late acknowledgement did
+not confirm the timed-out request and no second SET was sent. A fresh
+diagnostic read then observed the edited synthetic bank.
+
+The private evidence `naga-wired-device-worker-current` binds all eight
+guest runs to worker source `dd4945f`. The acceptance record SHA-256 is
+`c9eb7aa9e32f58d0183220d570047224b9409944358afd2308375bedbed99bef`.
+The guest client exercised the private worker exchange directly. The
+physical edit, readback and restoration still need independent validation.
+
+### Resident session replay
+
+The lab feature routes an explicit DPI Apply through the ordinary per-user
+Unix socket and the isolated worker. The request names the observed USB
+connection and supplies the baseline bank and one target DPI. The resident
+assigns a job to that peer and checks the USB generation before reporting a
+result. The resident and client both check that a verified bank agrees with
+the requested edit. The native lab provider admits only the simulated
+`dummy_hcd.0` USB controller. Default builds exclude that operation.
+
+Six disposable Linux guests ran the actual resident and a Rust session
+client. The normal case covered inventory, the normal DPI read including
+the sampled profile 1 polling rate, Apply, restoration and a fresh read.
+A stale draft produced zero DPI SET reports, the receiver was refused,
+and matching axes with a different active stage remained unconfirmed.
+
+After a client disconnected during the simulated USB write, the resident
+retired its operation. A second peer's Apply was refused before writing
+while the kernel still held the earlier worker slot and device lock. The
+deadline case explicitly returned an unconfirmed outcome under the same
+conditions. Each case received a late acknowledgement and a new read then
+observed the edited synthetic bank. The endpoint recorded one DPI SET in
+each case. No retry or restoration was inferred from the missing result.
+
+The private evidence `naga-wired-resident-apply-current` binds the six guest
+runs to source `d16faa2`. Acceptance record SHA-256
+`e0d70409331ea2ffde97277825ca8c3ae6e9057167c2e168bcb77faa36cfb5fa`.
+These runs cover the resident path with simulated firmware on the measured
+descriptor. Physical edit, readback and restoration remain open.
+
+### Performance editor in lab builds
+
+The lab desktop shows a slider and number field for the active stage after
+the resident reports the simulated wired connection's Apply capability and
+the returned bank passes the existing wired validation. The input range
+uses the pinned product metadata's 100–20,000 DPI in increments of 50. Edits
+stay in the draft until **Apply to device** in the floating dock. **Discard**
+clears the draft. Profile storage is outside this lab workflow.
+
+An isolated X11 run exercised the lab and default desktop binaries against
+the normal resident IPC with an inert provider. The lab editor accepted
+keyboard entry. Discard left the observed 1600 DPI and produced no Apply
+request. Explicit Apply displayed the confirmed 1650 DPI bank. After an
+unconfirmed attempt, the editor cleared its baseline and a new read showed
+1700 DPI from the fixture. The workspace snapshot was preserved. The
+default desktop displayed only the readout in the same fixture.
+
+Separately, a disposable USB guest verified that the native lab resident
+advertises the candidate range for the simulated wired connection and
+withholds the capability for the receiver PID. The wired case repeated the
+verified edit and restoration. Guest and X11 runs did not write to a
+physical mouse.
+
+Both evidence records bind to source `838f2bc`. The
+`naga-wired-desktop-apply-current` record SHA-256 is
+`dddcf1e245e09f7c43ed8bbf3e3a50802aa5a194e2ab89b68620c00d4f102fcc`.
+The `naga-dpi-advertised-capability-current` record SHA-256 is
+`09a9f280acd216080e50a4487ddfdc0588a9252fdbcb443ecb94184755960a2b`.
+The physical wired Naga still uses the read-only Performance page pending
+physical edit, independent readback and restoration.

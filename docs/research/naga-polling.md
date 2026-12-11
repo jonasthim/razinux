@@ -35,3 +35,32 @@ The UI and middleware pins correspond to REA records `ev_71f2df67a219ea2450f12f4
 Private evidence under `naga-wired-008f-current/offline-polling` includes the renderer harnesses, captured calls, frames and Rust comparison. The UI trace SHA-256 is `a8d60d6d0f5d0d48cbaa57e99992ef4ce26cd99aa3a21e47e3f6ed0e83a76edf`. The middleware trace SHA-256 is `851fe561cd9f60b7edde3ee593fa96a4684dbc4edce8e1720fd45574d1c0cb44`. The separate raw Linux polling capture SHA-256 is `2934bb9b409a87f9ef5580d90c1361066f1ff993e3c2ced8322d688c6febe238`. The vendor replay of that capture has SHA-256 `88da3cf8cc18335ffe7c287798655a438756e8244a527c1d873dbecb06fa3a72`.
 
 Sandboxed Chrome 158.0.8127.107 delivered the clicks. The harness supplied a presentation wrapper, captured the reducer's outgoing message, and passed its rate to the runner. The isolated bridge supplied synthetic replies for the edit cases and the recorded Linux reply for the separate getter replay. Installed Synapse loading, cross-process message delivery, wireless modes and physical setting changes were outside this experiment.
+
+## Razinux Gear readout
+
+In the development GUI, **Read performance** on the wired Naga Pro card
+requests the stage bank and the stored rate for profile 1. The native worker
+requires USB `1532:008f`, firmware 2.1, mode/parameter `00 00` and the
+same connection generation. It checks active profile 1 before and after the
+rate query. An unavailable rate leaves a valid DPI observation visible if the
+connection and final mode still match. The receiver’s separate sensitivity
+read continues to use its own measured scope.
+
+On the connected wired mouse, the ordinary-user resident and source-built GUI
+displayed **500 Hz · Profile 1** and all five DPI stages after the explicit
+Gear action in a private X11 session. The polling row was absent before the
+click. This is a stored profile value. Measuring report frequency and
+changing and restoring the rate on hardware remain separate tests.
+
+The private receipt `naga-wired-polling-gear/acceptance.json` has SHA-256
+`3283ef8c10435cc074bacef2ddb5b0b18534bf9e065c67280830261e7b23cab8`.
+It records both executable hashes and the before and after screenshots.
+
+**Configure** opens the read-only Performance page for the selected Naga
+connection. The 1280 × 800 source GUI displayed the five stages, highlighted
+the reported active rank 3 and showed **500 Hz · Profile 1** after the
+explicit read. **All gear** returned to the same observation. The runtime
+receipt `naga-native-performance/runtime-receipt.json` has SHA-256
+`6faae913dcc4367443c6cb42ab870620a61d5cf3052fdaf6b9eff4841faa260a`.
+The software test also checks that the page clears its readouts when the
+selected USB generation disappears.

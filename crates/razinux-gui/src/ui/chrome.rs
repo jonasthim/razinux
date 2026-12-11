@@ -248,7 +248,11 @@ pub fn rail(ui: &Ui, window: Rect, route: Route) -> Option<Route> {
     );
     let active = match route {
         Route::Page(p) => p,
-        Route::Device(..) | Route::Setup => RailPage::Gear,
+        Route::Device(..)
+        | Route::NativePerformance(_)
+        | Route::NativeButtons(_)
+        | Route::NativeLighting(_)
+        | Route::Setup => RailPage::Gear,
         Route::Capture(_) => RailPage::Settings,
     };
     let mut target = None;
@@ -362,6 +366,48 @@ pub fn side(
     active: DeviceSection,
     colour: Option<egui::Color32>,
 ) -> Option<Route> {
+    device_side(
+        ui,
+        window,
+        device,
+        active,
+        colour,
+        &sections(device),
+        |section| Route::Device(device.id, section),
+    )
+}
+
+pub(crate) fn native_mouse_side(
+    ui: &mut Ui,
+    window: Rect,
+    device: &Device,
+    active: DeviceSection,
+    available: &[DeviceSection],
+) -> Option<Route> {
+    device_side(
+        ui,
+        window,
+        device,
+        active,
+        None,
+        available,
+        |section| match section {
+            DeviceSection::Buttons => Route::NativeButtons(device.id),
+            DeviceSection::Lighting => Route::NativeLighting(device.id),
+            _ => Route::NativePerformance(device.id),
+        },
+    )
+}
+
+fn device_side(
+    ui: &mut Ui,
+    window: Rect,
+    device: &Device,
+    active: DeviceSection,
+    colour: Option<egui::Color32>,
+    available: &[DeviceSection],
+    navigate: impl Fn(DeviceSection) -> Route,
+) -> Option<Route> {
     let rect = Rect::from_min_max(
         Pos2::new(window.left() + theme::RAIL, window.top() + theme::TITLE_BAR),
         Pos2::new(
@@ -445,7 +491,7 @@ pub fn side(
         theme::MUTED,
     );
     y += s::SIDE_CONNECTION_HEIGHT + s::SIDE_NAV_TOP;
-    for (i, section) in sections(device).into_iter().enumerate() {
+    for (i, section) in available.iter().copied().enumerate() {
         let item = Rect::from_min_size(Pos2::new(x, y), Vec2::new(width, m::LIST_ROW_HEIGHT));
         let response = w::interaction(
             ui,
@@ -494,7 +540,7 @@ pub fn side(
             },
         );
         if response.clicked() {
-            target = Some(Route::Device(device.id, section));
+            target = Some(navigate(section));
         }
         y += m::LIST_ROW_HEIGHT + s::SIDE_NAV_GAP;
     }

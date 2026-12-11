@@ -141,6 +141,17 @@ ID1 and is labelled **incomplete**. The installed alpha.12 diagnostic also
 read these fields on a cabled `1532:008f` running firmware 2.1. It reported the
 same five DPI rows and incomplete profile list. Other firmware remains unverified. [Measurement details](research/naga-read-state.md)
 
+Development builds also provide a wheel assignment diagnostic for the
+wired Naga Pro. It checks firmware 2.1, mode 0/0, active profile 1 and
+sideplate status 4 before displaying the slot 1 replies. The output shows
+both the requested selector and the reported mode. On the measured mouse,
+normal and Hypershift requests returned the same reported mode.
+[Wheel assignment evidence](research/naga-button-assignment.md)
+
+```sh
+cargo run -p razinux -- naga-wheel-status --device /dev/hidrawN
+```
+
 Choose the Naga control interface from the general HID inventory; this command rejects other products or interfaces. Paths are assigned by Linux and may change after reconnecting. Read-only diagnostics still transmit getter requests, so the kernel may require read/write access to the HID node.
 
 The diagnostic takes a private per-interface lock, revalidates device identity/generation and invalidates a failed session. Its bounded busy-response polling does not make a kernel ioctl cancellable. The [protocol notes](research/protocol-25.md) and [Naga reference record](research/naga-pro-reference.md) describe the evidence and remaining acceptance work. Successful discovery or a successful getter is not a full-compatibility claim.

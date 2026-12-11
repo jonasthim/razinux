@@ -225,13 +225,20 @@ fn observed_usb_parents_render_two_device_cards_without_fabricated_controls() {
     for absent in [
         "Razer Razer Naga Pro",
         "Razer Razer Viper Mini",
-        "Configure",
         "Apply to device",
         "1600 DPI",
     ] {
         assert!(!labels.iter().any(|s| s == absent), "{absent}: {labels:?}");
     }
     assert_eq!(labels.iter().filter(|s| *s == "Recognised only").count(), 2);
+    assert_eq!(labels.iter().filter(|s| *s == "Configure").count(), 1);
+    assert_eq!(
+        labels
+            .iter()
+            .filter(|s| *s == "Read sensitivity stages")
+            .count(),
+        1
+    );
     assert_eq!(labels.iter().filter(|s| *s == "Razer Naga Pro").count(), 1);
     assert_eq!(
         labels.iter().filter(|s| *s == "Razer Viper Mini").count(),

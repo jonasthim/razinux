@@ -68,6 +68,56 @@ pub fn command(args: &[OsString]) -> ExitCode {
                 let pool = razinux_service::isolated_worker::WorkerPool::new(16)?;
                 let dpi_pool = pool.clone();
                 let dpi_runtime = crate::diagnostics::device_lock_directory();
+                let lighting_pool = pool.clone();
+                let lighting_runtime = dpi_runtime.clone();
+                server = server.with_naga_lighting_reader(move |connection, cancel| {
+                    crate::device_worker::read_naga_lighting(
+                        &lighting_pool,
+                        connection,
+                        &lighting_runtime,
+                        cancel,
+                    )
+                });
+                let button_pool = pool.clone();
+                let button_runtime = dpi_runtime.clone();
+                server = server.with_naga_button_reader(move |connection, cancel| {
+                    crate::device_worker::read_naga_buttons(
+                        &button_pool,
+                        connection,
+                        &button_runtime,
+                        cancel,
+                    )
+                });
+                #[cfg(feature = "naga-lighting-write-lab")]
+                {
+                    let pool = pool.clone();
+                    let runtime = dpi_runtime.clone();
+                    server = server.with_lighting_applier(move |connection, draft, cancel| {
+                        crate::device_worker::apply_naga_lighting(
+                            &pool, connection, &runtime, draft, cancel,
+                        )
+                    });
+                }
+                #[cfg(feature = "naga-lighting-write-lab")]
+                {
+                    let pool = pool.clone();
+                    let runtime = dpi_runtime.clone();
+                    server = server.with_lighting_previewer(move |connection, colour, cancel| {
+                        crate::device_worker::preview_naga_lighting(
+                            &pool, connection, &runtime, colour, cancel,
+                        )
+                    });
+                }
+                #[cfg(feature = "naga-dpi-write-lab")]
+                {
+                    let pool = pool.clone();
+                    let runtime = dpi_runtime.clone();
+                    server = server.with_dpi_applier(move |connection, draft, cancel| {
+                        crate::device_worker::apply_naga_dpi(
+                            &pool, connection, &runtime, draft, cancel,
+                        )
+                    });
+                }
                 server = server.with_dpi_reader(move |connection, cancel| {
                     crate::device_worker::read_naga_dpi(&dpi_pool, connection, &dpi_runtime, cancel)
                 });

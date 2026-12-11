@@ -1,10 +1,11 @@
 //! Internal session protocol. Readiness is distinct from device support.
 use crate::ProfileId;
+pub use razinux_protocol::naga_pro::PollingRate;
 pub use razinux_protocol::naga_pro::stages::{
     Observation as DpiStageBank, StageRecord as DpiStage,
 };
 use serde::{Deserialize, Serialize};
-pub const VERSION: u16 = 10;
+pub const VERSION: u16 = 11;
 
 /// An explicit read on the measured Naga Pro firmware and mode. The bank
 /// contains raw device rows; its active byte is not a sensor DPI reading.
@@ -14,6 +15,9 @@ pub struct DpiObservation {
     pub firmware: [u8; 2],
     pub mode: [u8; 2],
     pub bank: DpiStageBank,
+    /// Stored profile 1 rate sampled while that profile was active on the
+    /// measured wired connection. This is not a measurement of report timing.
+    pub profile_one_polling_rate: Option<PollingRate>,
 }
 
 impl DpiObservation {
@@ -21,6 +25,28 @@ impl DpiObservation {
         self.firmware == [2, 1] && self.mode == [0, 0] && self.bank.is_structurally_valid()
     }
 }
+
+#[cfg(feature = "naga-dpi-write-lab")]
+mod dpi_apply;
+#[cfg(feature = "naga-dpi-write-lab")]
+pub use dpi_apply::{DpiApplyDraft, DpiApplyOutcome};
+mod naga_buttons;
+pub use naga_buttons::{
+    AssignmentLayer, ButtonAssignmentReport, ButtonAssignmentSample, NagaButtonObservation,
+    TopButton,
+};
+
+mod naga_lighting;
+pub use naga_lighting::{BrightnessSample, NagaLightingObservation, brightness_percent};
+
+#[cfg(feature = "naga-lighting-write-lab")]
+mod lighting_apply;
+#[cfg(feature = "naga-lighting-write-lab")]
+pub use lighting_apply::{BrightnessDraft, LightingApplyDraft, LightingApplyOutcome};
+#[cfg(feature = "naga-lighting-write-lab")]
+mod lighting_preview;
+#[cfg(feature = "naga-lighting-write-lab")]
+pub use lighting_preview::{LightingPreviewOutcome, PreviewStep};
 
 pub const MAX_FRAME: usize = 65_536;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -42,6 +68,62 @@ pub enum RequestBody {
         connection: crate::inventory::UsbConnectionId,
     },
     DpiReadPoll {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+    },
+    NagaLightingReadStart {
+        connection: crate::inventory::UsbConnectionId,
+    },
+    NagaLightingReadPoll {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+    },
+    NagaButtonReadStart {
+        connection: crate::inventory::UsbConnectionId,
+    },
+    NagaButtonReadPoll {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+    },
+    #[cfg(feature = "naga-lighting-write-lab")]
+    LightingApplyCapability {
+        connection: crate::inventory::UsbConnectionId,
+    },
+    #[cfg(feature = "naga-lighting-write-lab")]
+    LightingApplyStart {
+        connection: crate::inventory::UsbConnectionId,
+        draft: LightingApplyDraft,
+    },
+    #[cfg(feature = "naga-lighting-write-lab")]
+    LightingApplyPoll {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+    },
+    #[cfg(feature = "naga-lighting-write-lab")]
+    LightingPreviewCapability {
+        connection: crate::inventory::UsbConnectionId,
+    },
+    #[cfg(feature = "naga-lighting-write-lab")]
+    LightingPreviewStart {
+        connection: crate::inventory::UsbConnectionId,
+        colour: [u8; 3],
+    },
+    #[cfg(feature = "naga-lighting-write-lab")]
+    LightingPreviewPoll {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+    },
+    #[cfg(feature = "naga-dpi-write-lab")]
+    DpiApplyCapability {
+        connection: crate::inventory::UsbConnectionId,
+    },
+    #[cfg(feature = "naga-dpi-write-lab")]
+    DpiApplyStart {
+        connection: crate::inventory::UsbConnectionId,
+        draft: DpiApplyDraft,
+    },
+    #[cfg(feature = "naga-dpi-write-lab")]
+    DpiApplyPoll {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
     },
@@ -138,6 +220,72 @@ pub enum ResponseBody {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
         observation: Option<DpiObservation>,
+    },
+    NagaLightingReadStarted {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+    },
+    NagaLightingReadStatus {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+        observation: Option<NagaLightingObservation>,
+    },
+    NagaButtonReadStarted {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+    },
+    NagaButtonReadStatus {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+        observation: Option<NagaButtonObservation>,
+    },
+    #[cfg(feature = "naga-lighting-write-lab")]
+    LightingApplyCapability {
+        connection: crate::inventory::UsbConnectionId,
+        enabled: bool,
+    },
+    #[cfg(feature = "naga-lighting-write-lab")]
+    LightingApplyStarted {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+    },
+    #[cfg(feature = "naga-lighting-write-lab")]
+    LightingApplyStatus {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+        outcome: Option<LightingApplyOutcome>,
+    },
+    #[cfg(feature = "naga-lighting-write-lab")]
+    LightingPreviewCapability {
+        connection: crate::inventory::UsbConnectionId,
+        enabled: bool,
+    },
+    #[cfg(feature = "naga-lighting-write-lab")]
+    LightingPreviewStarted {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+    },
+    #[cfg(feature = "naga-lighting-write-lab")]
+    LightingPreviewStatus {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+        outcome: Option<LightingPreviewOutcome>,
+    },
+    #[cfg(feature = "naga-dpi-write-lab")]
+    DpiApplyCapability {
+        connection: crate::inventory::UsbConnectionId,
+        range: Option<crate::device::Range>,
+    },
+    #[cfg(feature = "naga-dpi-write-lab")]
+    DpiApplyStarted {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+    },
+    #[cfg(feature = "naga-dpi-write-lab")]
+    DpiApplyStatus {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+        outcome: Option<DpiApplyOutcome>,
     },
     RecordingSources {
         catalogue: ProfileId,

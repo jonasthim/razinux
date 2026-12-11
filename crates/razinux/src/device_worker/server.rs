@@ -20,6 +20,55 @@ pub(super) trait Driver {
     ) -> Result<razinux_core::ipc::DpiObservation, String> {
         Err("DPI observation unavailable".into())
     }
+    fn read_lighting(
+        &mut self,
+        _: &super::dpi::Target,
+        _: &Path,
+    ) -> Result<razinux_core::ipc::NagaLightingObservation, String> {
+        Err("Lighting observation unavailable".into())
+    }
+    fn read_buttons(
+        &mut self,
+        _: &super::dpi::Target,
+        _: &Path,
+    ) -> Result<razinux_core::ipc::NagaButtonObservation, String> {
+        Err("Button observation unavailable".into())
+    }
+    #[cfg(feature = "naga-dpi-write-lab")]
+    fn apply_wired_dpi(
+        &mut self,
+        _: &super::dpi::Target,
+        _: &Path,
+        _: &razinux_core::ipc::DpiStageBank,
+        _: u16,
+    ) -> super::protocol::DpiApplyOutcome {
+        super::protocol::DpiApplyOutcome::BeforeWrite {
+            message: "DPI Apply unavailable".into(),
+        }
+    }
+    #[cfg(feature = "naga-lighting-write-lab")]
+    fn apply_wired_lighting(
+        &mut self,
+        _: &super::dpi::Target,
+        _: &Path,
+        _: &razinux_core::ipc::LightingApplyDraft,
+    ) -> razinux_core::ipc::LightingApplyOutcome {
+        razinux_core::ipc::LightingApplyOutcome::BeforeWrite {
+            message: "Lighting Apply unavailable".into(),
+        }
+    }
+    #[cfg(feature = "naga-lighting-write-lab")]
+    fn preview_wired_lighting(
+        &mut self,
+        _: &super::dpi::Target,
+        _: &Path,
+        _: [u8; 3],
+    ) -> razinux_core::ipc::LightingPreviewOutcome {
+        razinux_core::ipc::LightingPreviewOutcome::BeforeWrite {
+            message: "Lighting preview unavailable".into(),
+        }
+    }
+
     fn inventory(&mut self) -> Result<Vec<HidEndpoint>, String> {
         Err("Metadata discovery unavailable".into())
     }
@@ -51,7 +100,7 @@ pub(super) fn serve(
             ));
         }
         previous = message.id;
-        let mut finished_capture = false;
+        let mut finished_one_shot = false;
         let result: Result<Reply, String> = (|| {
             let operation: Operation = serde_json::from_slice(&message.bytes)
                 .map_err(|e| format!("Invalid device worker operation: {e}"))?;
@@ -60,9 +109,72 @@ pub(super) fn serve(
                     if opened || inventory_used || !runtime.is_absolute() {
                         return Err("Invalid DPI worker role or runtime directory".into());
                     }
-                    finished_capture = true;
+                    finished_one_shot = true;
                     Ok(Reply::Dpi {
                         observation: driver.read_dpi(&target, &runtime)?,
+                    })
+                }
+                Operation::ReadLighting { target, runtime } => {
+                    if opened || inventory_used || !runtime.is_absolute() {
+                        return Err("Invalid lighting worker role or runtime directory".into());
+                    }
+                    finished_one_shot = true;
+                    Ok(Reply::Lighting {
+                        observation: driver.read_lighting(&target, &runtime)?,
+                    })
+                }
+                Operation::ReadButtons { target, runtime } => {
+                    if opened || inventory_used || !runtime.is_absolute() {
+                        return Err("Invalid button worker role or runtime directory".into());
+                    }
+                    finished_one_shot = true;
+                    Ok(Reply::Buttons {
+                        observation: driver.read_buttons(&target, &runtime)?,
+                    })
+                }
+                #[cfg(feature = "naga-dpi-write-lab")]
+                Operation::ApplyWiredDpi {
+                    target,
+                    runtime,
+                    baseline,
+                    dpi,
+                } => {
+                    if opened || inventory_used || !runtime.is_absolute() {
+                        return Err("Invalid DPI worker role or runtime directory".into());
+                    }
+                    finished_one_shot = true;
+                    Ok(Reply::DpiApplied {
+                        outcome: driver.apply_wired_dpi(&target, &runtime, &baseline, dpi),
+                    })
+                }
+                #[cfg(feature = "naga-lighting-write-lab")]
+                Operation::ApplyWiredLighting {
+                    target,
+                    runtime,
+                    draft,
+                } => {
+                    if opened || inventory_used || !runtime.is_absolute() {
+                        return Err("Invalid lighting worker role or runtime directory".into());
+                    }
+                    finished_one_shot = true;
+                    Ok(Reply::LightingApplied {
+                        outcome: driver.apply_wired_lighting(&target, &runtime, &draft),
+                    })
+                }
+                #[cfg(feature = "naga-lighting-write-lab")]
+                Operation::PreviewWiredLighting {
+                    target,
+                    runtime,
+                    colour,
+                } => {
+                    if opened || inventory_used || !runtime.is_absolute() {
+                        return Err(
+                            "Invalid lighting preview worker role or runtime directory".into()
+                        );
+                    }
+                    finished_one_shot = true;
+                    Ok(Reply::LightingPreviewed {
+                        outcome: driver.preview_wired_lighting(&target, &runtime, colour),
                     })
                 }
                 Operation::InventoryBegin {} => {
@@ -83,7 +195,7 @@ pub(super) fn serve(
                         .read(snapshot, offset, Instant::now())?;
                     if done {
                         inventory = None;
-                        finished_capture = true;
+                        finished_one_shot = true;
                     }
                     Ok(reply)
                 }
@@ -117,7 +229,7 @@ pub(super) fn serve(
                 }
             }
         })();
-        let stop = result.is_err() || finished_capture;
+        let stop = result.is_err() || finished_one_shot;
         let reply = result.unwrap_or_else(|message| Reply::Failed {
             message: message.chars().take(256).collect(),
         });

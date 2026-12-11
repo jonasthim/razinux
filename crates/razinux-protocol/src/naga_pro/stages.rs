@@ -14,6 +14,9 @@ const HEADER_BYTES: usize = 3;
 const ROW_BYTES: usize = 7;
 const WIRE_ROWS: usize = (PAYLOAD_CAPACITY - HEADER_BYTES) / ROW_BYTES;
 const NAGA_ROWS: usize = 5;
+pub const DPI_MIN: u16 = 100;
+pub const DPI_MAX: u16 = 20_000;
+pub const DPI_STEP: u16 = 50;
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Error {
@@ -79,7 +82,7 @@ impl StageWrite {
             return Err(Error::ActiveStage(active));
         }
         for value in levels.iter().flatten().copied() {
-            if !(100..=20_000).contains(&value) || value % 50 != 0 {
+            if !(DPI_MIN..=DPI_MAX).contains(&value) || value % DPI_STEP != 0 {
                 return Err(Error::DpiValue(value));
             }
         }
@@ -117,7 +120,7 @@ impl StageWrite {
     /// this comparison also requires the entire count, selection and every row.
     /// It never treats a write acknowledgement or an empty prefix as readback.
     pub fn verify_readback(&self, observation: &Observation) -> Result<(), Error> {
-        if observation.class_id != CLASS
+        if !observation.is_structurally_valid()
             || usize::from(observation.active_stage) != self.active + 1
             || observation.stages.len() != self.levels.len()
             || observation.stages.iter().zip(&self.levels).enumerate().any(

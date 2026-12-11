@@ -331,19 +331,44 @@ pub fn sensitivity_stage(
     value: &str,
     active: bool,
 ) -> Response {
-    use crate::ui::theme::mouse as p;
-    let title = format!(
-        "Stage {}{}",
-        index + 1,
-        if active { " · active" } else { "" }
-    );
+    let title = sensitivity_stage_label(index + 1, active);
     let response = super::interaction(ui, id, rect, &title, true);
+    paint_sensitivity_stage(ui, id, rect, &title, value, active, response.hovered());
+    response
+}
+
+pub(crate) fn sensitivity_stage_readout(
+    ui: &Ui,
+    id: Id,
+    rect: Rect,
+    number: usize,
+    value: &str,
+    active: bool,
+) {
+    let title = sensitivity_stage_label(number, active);
+    paint_sensitivity_stage(ui, id, rect, &title, value, active, false);
+}
+
+fn sensitivity_stage_label(number: usize, active: bool) -> String {
+    format!("Stage {number}{}", if active { " · active" } else { "" })
+}
+
+fn paint_sensitivity_stage(
+    ui: &Ui,
+    id: Id,
+    rect: Rect,
+    title: &str,
+    value: &str,
+    active: bool,
+    hovered: bool,
+) {
+    use crate::ui::theme::mouse as p;
     ui.painter().rect(
         rect,
         m::SENSITIVITY_STAGE_RADIUS,
         if active {
             theme::accent_tint(ui)
-        } else if response.hovered() {
+        } else if hovered {
             theme::HOVER
         } else {
             theme::RAISED
@@ -362,7 +387,7 @@ pub fn sensitivity_stage(
         ui,
         id.with("label"),
         rect.min + Vec2::splat(p::STAGE_PADDING),
-        &title,
+        title,
         FontRole::Caps,
         if active { theme::TEXT } else { theme::MUTED },
     );
@@ -386,7 +411,6 @@ pub fn sensitivity_stage(
         value_role,
         theme::TEXT,
     );
-    response
 }
 pub fn diagram_number(ui: &Ui, id: Id, centre: Pos2, index: usize) {
     let r = crate::ui::theme::mouse::CALL_OUT_RADIUS;

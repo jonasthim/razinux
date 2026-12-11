@@ -457,7 +457,7 @@ pub fn hex_field(ui: &mut Ui, id: Id, text: &mut String, width: f32) -> Response
         theme::RAISED,
         Stroke::new(
             m::HAIRLINE,
-            if parse_hex_rgb(text).is_some() {
+            if text.is_empty() || parse_hex_rgb(text).is_some() {
                 theme::LINE_STRONG
             } else {
                 theme::DANGER

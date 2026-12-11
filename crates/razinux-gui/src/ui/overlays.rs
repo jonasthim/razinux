@@ -61,6 +61,48 @@ pub fn macro_dock(ui: &Ui, content: Rect) -> Option<DockAction> {
         ],
     )
 }
+#[cfg(any(feature = "naga-dpi-write-lab", feature = "naga-lighting-write-lab"))]
+pub fn device_apply_dock(ui: &Ui, content: Rect, applying: bool) -> Option<DockAction> {
+    let label = if applying {
+        "Applying to device…"
+    } else {
+        "1 unsaved change"
+    };
+    dock_buttons(
+        ui,
+        content,
+        label,
+        vec![
+            ("Discard", DockAction::Discard, ButtonKind::Ghost, !applying),
+            (
+                "Apply to device",
+                DockAction::Apply,
+                ButtonKind::Primary,
+                !applying,
+            ),
+        ],
+    )
+}
+#[cfg(feature = "naga-lighting-write-lab")]
+pub fn lighting_restore_dock(ui: &Ui, content: Rect, restoring: bool) -> Option<DockAction> {
+    let label = if restoring {
+        "Restoring brightness…"
+    } else {
+        "Brightness verified"
+    };
+    dock_buttons(
+        ui,
+        content,
+        label,
+        vec![(
+            "Restore brightness",
+            DockAction::Apply,
+            ButtonKind::Primary,
+            !restoring,
+        )],
+    )
+}
+
 fn dock_buttons(
     ui: &Ui,
     content: Rect,

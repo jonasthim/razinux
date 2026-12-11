@@ -6,6 +6,9 @@ rust-version.workspace = true
 license.workspace = true
 description = "Independently reconstructed Razer device protocol contracts"
 
+[features]
+naga-lighting-write-lab = []
+
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 

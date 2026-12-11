@@ -205,6 +205,25 @@ impl Workspace {
             .map(|r| r.profile)
             .or(self.fallback_profile))
     }
+
+    /// Resolve a live foreground observation without changing the saved
+    /// active profile. An empty observation takes the fallback directly.
+    pub fn profile_for_foreground(
+        &self,
+        window_class: Option<&str>,
+    ) -> Result<Option<uuid::Uuid>, WorkspaceError> {
+        if let Some(window_class) = window_class.filter(|class| !class.trim().is_empty()) {
+            return self
+                .profile_for_window(window_class)
+                .map(|profile| profile.or(self.active_profile));
+        }
+        self.validate()?;
+        Ok(if self.app_switching {
+            self.fallback_profile.or(self.active_profile)
+        } else {
+            self.active_profile
+        })
+    }
 }
 pub(super) fn assignments(settings: &DeviceSettings) -> Box<dyn Iterator<Item = &Assignment> + '_> {
     match settings {

@@ -1,0 +1,183 @@
+# Wired Naga Pro lighting readback
+
+The development desktop's **Gear → Razer Naga Pro → Configure → Lighting**
+can read stored brightness for each reported zone in onboard slot 1. The
+read uses the wired `1532:008f` control interface 0, firmware 2.1, mode
+and parameter 0/0, and sideplate status 4. Effects, preview, colour and
+physical brightness editing remain open.
+
+## Recovered reference path
+
+REA 6.7.0 analysed the pinned product 143 middleware build 2611161215.
+Its evidence ID is
+`ev_0a2ae4722b8e17de1a305c83d18a23d380227c576324169116a8961a10c7b61a`.
+The selected chunk `7846.f61ac09d901526264e32.js` has SHA-256
+`e7b6477504d0e44b3b4bb3e7fb21c89217c8e754d31edb0c8f3ccff655fd34b1`.
+The pinned loader, other selected artifacts and model context are listed
+with the original acquisition. [Reference acquisition](naga-pro-reference.md)
+
+| Function in chunk 7846 | UTF-16 range | Recovered behaviour |
+| --- | --- | --- |
+| Class method `getBrightness` | [2072611,2072884) | For all regions, requests the Chroma region list and uses its first returned ID. For an explicit region, reads that ID. |
+| Module 65430 `_Q` | [1154077,1155410) includes its module prologue and decoder | Iterates five-byte region descriptors comprising ID, update value, data type, array X and array Y. |
+| Module 65430 `mR` and brightness decoder | [1159011,1159465) | Sends profile and region selectors. Reads the echoed profile and region and converts the third byte with `ceil(raw / 255 × 100)`. |
+| Module 87771 | [1887679,1889125) includes the command headers | Region list uses `[80, 0x0f, 0x80]`. Brightness uses `[3, 0x0f, 0x84]`. |
+
+The offline replay executed the pinned getter, decoder and 90-byte frame
+builder in sandboxed Chromium 158.0.8127.107. Its bridge matched each complete
+request against the physical capture and supplied the captured replies. An
+all-regions request resolved to the scroll-wheel region. Separate explicit
+requests addressed the logo and backlight. Installed Synapse loading and any
+write or lighting output were outside this observation.
+
+## Direct Linux observation
+
+The ordinary-user Linux collector pinned the USB parent and interface
+generation and used the same advisory lock as the Rust worker. It recorded
+five lighting exchanges with correlated success and checksums. The region list
+matched before and after the brightness reads, and mode, active slot and
+sideplate matched afterward.
+
+| Region | ID | Update value | Data type | Array X/Y | Stored brightness byte |
+| --- | --- | --- | --- | --- | --- |
+| Scroll wheel | 1 | 25 | 3 | 2/2 | 0 |
+| Logo | 4 | 25 | 3 | 11/11 | 0 |
+| Backlight | 5 | 25 | 3 | 11/11 | 0 |
+
+All three percentages were 0%. The descriptor array fields remain raw. This
+capture establishes neither the physical LED count nor the currently emitted
+light. Rust reads each reported zone explicitly, preserves unknown IDs and
+rejects partial, repeated or zero-ID descriptors and mismatched selector
+echoes. It discards the observation if the region list or operating context
+changes during the read. The exact physical lighting frames are fixture input
+for pure codec tests. The command `razinux naga-lighting-status` matched all
+three observations through the isolated ordinary-user worker.
+
+Private evidence `naga-wired-lighting-readback-current` includes the capture
+(SHA-256 `32baaf12b904603a9eeea2aeebe33913015122367dfd02441400ce1517d46d00`)
+and pinned renderer replay
+(SHA-256 `79859e673fa7a0fb70a4f0d1d338ad8e871b5a9a3860737bc8244a5ddd320c3b`).
+
+## Desktop acceptance
+
+The source-built desktop and resident ran under X11 as the ordinary user
+with private session and workspace directories. **Read brightness** showed
+Scroll wheel, Logo and Backlight, each at 0%. Leaving Lighting and returning
+cleared the read. The page reported that editing is unmapped and displayed
+no Apply action. [Desktop screenshot](../images/development/wired-naga-lighting.png)
+
+Private evidence `desktop-acceptance.json` binds the screenshots and binaries
+to commit `fd47afc`. SHA-256 `0425bea233422ba264081d4af04a1c0579cfe3d7a09fa76ea3598fc0297a9717`.
+
+## Brightness setter in an offline renderer
+
+A separate run executed the pinned class `setBrightness` wrapper
+[2072884,2073007) and module 65430 setter [1159454,1159825) against a synthetic
+bridge. For slot 1 and region 1, the setter used `[3, 0x0f, 0x04]` and
+encoded 25% as raw 63. The wrapper completed after the SET acknowledgement.
+A separately invoked GET read 25% when the fixture returned raw 63 and 0%
+when the fixture returned its original value after the same acknowledgement.
+A fixture restoring 0% encoded raw zero.
+
+These cases exercise the pinned encoding and the distinction between an
+acknowledgement and an independent readback. A physical Synapse edit,
+observable output, Linux readback and restoration remain outstanding.
+Private `synthetic-brightness-setter.json` has SHA-256
+`b095dfcec4dbee4069ea78fa5bdbd590dc7951a99ba3f18a440c2f2e5bb9429c`.
+
+## Candidate Apply in the Linux USB lab
+
+Commit `f90ee0a` adds a lab-only platform transaction for slot 1 brightness.
+It requires the pinned wired Naga identity under Linux `dummy_hcd.0`.
+The transaction retains one HID session and advisory lock, checks the full
+baseline and measured operating context, sends one SET, and then reads
+every zone and the context independently. The edit plan can restore the
+original raw brightness byte even when the percentage input cannot encode
+it exactly. A failed or uncertain transaction requires a new session and
+observation before another edit.
+
+The acceptance guest used QEMU, Linux 6.18.67, `dummy_hcd`, USB Raw Gadget,
+`usbhid`, and the shipping hidapi adapter as UID 1000. The HID report
+descriptor was the 94-byte descriptor observed on the wired Naga interface,
+SHA-256 `7617239978ffd0d1a82b5d22ee7038ccc51881e019af72cb4d78185db54ad9b4`.
+Lighting getter inputs replayed the measured capture. SET acknowledgements,
+changed values and faults were synthetic. The guest used no physical USB
+passthrough.
+
+| Guest case | Result |
+| --- | --- |
+| Apply 25%, then restore 0% | Exactly two writes. The Apply readback showed wheel raw 63 and both other zones at zero. Restoration and a fresh session confirmed zero. A Busy reply during Apply produced one extra IN and no new SET. |
+| Stale starting value | Rejected before SET. |
+| Successful acknowledgement with unchanged brightness | Unconfirmed after reading all three zones. Exactly one SET. |
+| Successful acknowledgement with an extra changed zone | Unconfirmed after reading all three zones. Exactly one SET. |
+| Slot changed after SET | Unconfirmed before reading another slot. Exactly one SET. |
+| USB removed after SET | Unconfirmed. Exactly one SET and no correlated reply. |
+| Wrong parent generation or wireless receiver | Rejected before SET. The receiver case emitted no feature requests. |
+
+The trace validator compared the two normal SET reports with the pinned
+offline renderer's bytes after aligning the transaction counter. All eight
+guests reaped the gadget and removed its HID node on exit. Private evidence
+`naga-wired-lighting-apply-lab-current/acceptance.json` has SHA-256
+`30ae17efb55366a8d6a161480990be70e43394ffc462db279ba5f227ca46443b`.
+The default workspace feature graph excludes this writer. Physical Synapse
+edit and restoration and confirmation of actual emitted light remain open.
+
+## Candidate Apply through the resident
+
+Commit `1c42c44` routes brightness Apply and exact restoration through the
+private Unix session and its isolated hardware worker. The
+`naga-lighting-write-lab` feature is disabled by default. In a lab build the
+resident exposes Apply only for the simulated wired Naga. The worker and
+platform check the pinned USB parent separately. Apply and reads share the
+same per-connection worker slot and device lock.
+
+The ordinary-user resident and client ran in ten disposable Linux USB
+guests with the same measured descriptor and getter bytes. The socket
+accepted a brightness draft or restoration of its original raw byte.
+The trace checked these results.
+
+| Guest case | Resident result |
+| --- | --- |
+| 0% → 25% → 0% | Verified both requests and confirmed the original values in a new read. A Busy reply produced one extra IN. |
+| Synthetic original raw byte 1 → 25% → raw byte 1 | Verified exact restoration of the original byte, which the integer percentage setter cannot represent. |
+| Stale baseline | Returned baseline changed before sending a SET. |
+| Unchanged value, changed second zone, or changed slot after SET | Reported unconfirmed after one SET. |
+| USB removal immediately after SET | Reported unconfirmed without retrying. |
+| Receiver | Capability disabled and Apply rejected before feature I/O. |
+| Deadline while a SET acknowledgement was pending | Reported unconfirmed. The retiring worker held the slot and lock until the delayed USB reply completed. A fresh read then observed the change. |
+| Client dropped its peer while a SET acknowledgement was pending | Cancelled the job while retaining the device lock and worker slot. A competing Apply sent no report. A fresh read after the acknowledgement confirmed the simulated value. |
+
+The resident validates a provider's claimed readback against the whole
+draft before returning success. A software regression test simulates a
+provider claiming success with stale brightness and checks the physical
+connection gate. The guest receipt is
+`naga-wired-lighting-resident-apply-current/acceptance.json`, SHA-256
+`9c8fe2b12dc47116023e9779a22c4e4a7d7a554e95d858d921de3e2cdf1900aa`.
+The physical mouse was outside these write tests.
+
+## Desktop brightness editor in the lab
+
+Commit `f6c3af0` adds a zone selector and brightness draft to Lighting
+when the lab resident advertises Apply for the selected connection.
+**Read brightness** supplies the baseline. **Discard** clears the draft.
+**Apply to device** sends one draft through the existing resident socket.
+After verified readback, **Restore brightness** offers to restore the
+previous raw value. A stale baseline or unconfirmed write clears the
+observation and requires another read.
+
+The ordinary-user X11 desktop exercised the production IPC server with an
+inert provider. The simulated wheel started at raw 1. Discard produced no
+Apply, a 25% draft verified raw 63, and the original raw 1 was restored
+after leaving Lighting, returning and reading again. An unconfirmed 75%
+edit hid Apply and Restore until a fresh read showed the new observation.
+Workspace state was unchanged. The default build and the lab build with a
+physical-path fixture each displayed readback, with the editor absent.
+
+The [desktop screenshot](../images/development/wired-naga-lighting-lab.png)
+shows the verified 25% result from the simulated fixture. This test
+exercised the GUI and socket. It sent no physical USB reports. The Linux
+USB lab above provides separate worker and transport evidence. Physical
+Apply, restoration and emitted light still need verification.
+
+Private evidence `naga-wired-lighting-desktop-apply-current/acceptance.json`
+has SHA-256 `693d331d1c0c6bd04f93055dcae7978ff4e359338e94ac45c29309323dbff431`.

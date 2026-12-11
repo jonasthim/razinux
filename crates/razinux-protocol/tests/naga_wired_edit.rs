@@ -1,0 +1,265 @@
+//! Replays measured GETs plus synthetic SET acknowledgements/readback.
+//! The exchange closure never opens a device.
+use razinux_protocol::{
+    frame25::{Protocol25Encoder, ReplyError, decode_reply},
+    naga_pro::{
+        stages::{Error as StageError, Observation, decode_observation, encode_query},
+        wired_edit::{ApplyError, ExchangeError, PlanError, WiredStageEdit},
+    },
+    protocol25::CommandStatus,
+};
+use std::collections::{BTreeMap, VecDeque};
+
+const FIRMWARE: [u8; 2] = [0, 0x81];
+const MODE: [u8; 2] = [0, 0x84];
+const GET: [u8; 2] = [4, 0x86];
+const SET: [u8; 2] = [4, 0x06];
+
+type Case = ([u8; 2], Result<Vec<u8>, &'static str>);
+
+struct Capture(BTreeMap<String, String>);
+
+impl Capture {
+    fn new() -> Self {
+        Self(serde_json::from_str(include_str!("fixtures/naga-wired-stage-edit.json")).unwrap())
+    }
+
+    fn bytes(&self, label: &str) -> Vec<u8> {
+        self.0[label]
+            .as_bytes()
+            .chunks_exact(2)
+            .map(|pair| u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap())
+            .collect()
+    }
+
+    fn reply(&self, label: &str, command: [u8; 2], transaction: u8) -> Case {
+        let mut bytes = self.bytes(label);
+        let prefix = match bytes.len() {
+            90 => 0,
+            91 => 1,
+            _ => panic!("unexpected capture size"),
+        };
+        // The protocol checksum excludes transaction and status bytes.
+        bytes[prefix + 1] = transaction;
+        (command, Ok(bytes))
+    }
+
+    fn baseline(&self) -> Observation {
+        let request: [u8; 90] = self.bytes("wired_get").try_into().unwrap();
+        decode_observation(decode_reply(&self.bytes("wired_baseline_reply"), &request).unwrap())
+            .unwrap()
+    }
+
+    fn preflight(&self) -> Vec<Case> {
+        vec![
+            self.reply("wired_firmware_reply", FIRMWARE, 2),
+            self.reply("wired_mode_reply", MODE, 3),
+            self.reply("wired_baseline_reply", GET, 4),
+            self.reply("wired_mode_reply", MODE, 5),
+        ]
+    }
+}
+
+fn synthetic_reply(code: [u8; 2], transaction: u8, status: u8, payload: &[u8]) -> Case {
+    let mut packet = vec![0u8; 90];
+    packet[0] = status;
+    packet[1] = transaction;
+    packet[5] = payload.len() as u8;
+    packet[6..8].copy_from_slice(&code);
+    packet[8..8 + payload.len()].copy_from_slice(payload);
+    packet[88] = packet[2..88].iter().fold(0, |sum, byte| sum ^ byte);
+    (code, Ok(packet))
+}
+
+fn run(
+    edit: &WiredStageEdit,
+    replies: Vec<Case>,
+) -> (Result<Observation, ApplyError<&'static str>>, Vec<[u8; 90]>) {
+    let mut encoder = Protocol25Encoder::default();
+    for _ in 0..2 {
+        encode_query(&mut encoder).unwrap();
+    }
+    let mut replies = VecDeque::from(replies);
+    let mut requests = Vec::new();
+    let result = edit.apply_with_transport(&mut encoder, |frame| {
+        let (expected, answer) = replies.pop_front().expect("unplanned HID exchange");
+        assert_eq!(frame[6..8], expected);
+        assert_eq!(frame[1], 2 + requests.len() as u8);
+        requests.push(*frame);
+        answer
+    });
+    assert!(replies.is_empty(), "planned exchange did not occur");
+    (result, requests)
+}
+
+#[test]
+fn edit_then_restore_preserves_full_observation_and_sends_one_set_each_time() {
+    let capture = Capture::new();
+    let baseline = capture.baseline();
+    let edit = WiredStageEdit::new(&baseline, 1650).unwrap();
+    let mut replies = capture.preflight();
+    replies.extend([
+        synthetic_reply(SET, 6, 2, &[]),
+        capture.reply("synthetic_edited_reply", GET, 7),
+        capture.reply("wired_mode_reply", MODE, 8),
+    ]);
+    let (result, requests) = run(&edit, replies);
+    assert_eq!(requests[4].as_slice(), capture.bytes("middleware_set"));
+    assert_eq!(requests[5].as_slice(), capture.bytes("wired_get"));
+    let edited = result.unwrap();
+    let mut expected = baseline.clone();
+    expected.stages[2].x = 1650;
+    expected.stages[2].y = 1650;
+    assert_eq!(edited, expected);
+
+    let restore = WiredStageEdit::new(&edited, 1600).unwrap();
+    let mut replies = capture.preflight();
+    replies[2] = capture.reply("synthetic_edited_reply", GET, 4);
+    replies.extend([
+        synthetic_reply(SET, 6, 2, &[]),
+        capture.reply("wired_baseline_reply", GET, 7),
+        capture.reply("wired_mode_reply", MODE, 8),
+    ]);
+    let (result, requests) = run(&restore, replies);
+    assert_eq!(result, Ok(baseline));
+    assert_eq!(
+        requests[4].as_slice(),
+        capture.bytes("middleware_restore_set")
+    );
+    assert_eq!(&requests[4][26..30], &[0x06, 0x40, 0x06, 0x40]);
+}
+
+#[test]
+fn refuses_unknown_or_unchanged_banks_before_encoding_any_write() {
+    let baseline = Capture::new().baseline();
+    assert!(WiredStageEdit::supports_baseline(&baseline));
+    assert_eq!(
+        WiredStageEdit::new(&baseline, 1600),
+        Err(PlanError::Unchanged)
+    );
+    assert_eq!(
+        WiredStageEdit::new(&baseline, 1610),
+        Err(PlanError::StageBank(StageError::DpiValue(1610)))
+    );
+    let mut wrong_count = baseline.clone();
+    wrong_count.stages.pop();
+    let mut wrong_selection = baseline.clone();
+    wrong_selection.active_stage = 0;
+    let mut wrong_id = baseline.clone();
+    wrong_id.stages[4].id = 0;
+    let mut split_axes = baseline.clone();
+    split_axes.stages[1].y = 200;
+    let mut unknown_z = baseline.clone();
+    unknown_z.stages[0].z = 1;
+    let mut wrong_padding = baseline;
+    wrong_padding.padding_bytes += 1;
+    for unexpected in [
+        wrong_count,
+        wrong_selection,
+        wrong_id,
+        split_axes,
+        unknown_z,
+        wrong_padding,
+    ] {
+        assert!(!WiredStageEdit::supports_baseline(&unexpected));
+        assert_eq!(
+            WiredStageEdit::new(&unexpected, 1650),
+            Err(PlanError::UnsupportedBank),
+            "{unexpected:?}"
+        );
+    }
+}
+
+#[test]
+fn preflight_refuses_changed_observation_or_operating_mode_without_a_set() {
+    let capture = Capture::new();
+    let edit = WiredStageEdit::new(&capture.baseline(), 1650).unwrap();
+    let mut changed = capture.preflight();
+    changed.truncate(3);
+    changed[2] = capture.reply("synthetic_edited_reply", GET, 4);
+    assert_eq!(run(&edit, changed).0, Err(ApplyError::BaselineChanged));
+
+    let mut wrong_mode = capture.preflight();
+    wrong_mode[3] = synthetic_reply(MODE, 5, 2, &[0, 1]);
+    let failure = ApplyError::BeforeWrite(ExchangeError::UnexpectedDeviceState);
+    assert_eq!(run(&edit, wrong_mode).0, Err(failure));
+    assert_eq!(
+        run(&edit, vec![synthetic_reply(FIRMWARE, 2, 2, &[2, 2])]).0,
+        Err(ApplyError::BeforeWrite(
+            ExchangeError::UnexpectedDeviceState
+        ))
+    );
+}
+
+#[test]
+fn failed_write_reply_is_unconfirmed_and_never_resends_the_set() {
+    let capture = Capture::new();
+    let edit = WiredStageEdit::new(&capture.baseline(), 1650).unwrap();
+    for (reply, expected) in [
+        (
+            (SET, Err("reply lost")),
+            ExchangeError::Transport("reply lost"),
+        ),
+        (
+            synthetic_reply(SET, 6, 5, &[]),
+            ExchangeError::Rejected(CommandStatus::NotSupported),
+        ),
+        (
+            synthetic_reply(SET, 7, 2, &[]),
+            ExchangeError::Reply(ReplyError::Correlation),
+        ),
+    ] {
+        let mut replies = capture.preflight();
+        replies.push(reply);
+        assert_eq!(
+            run(&edit, replies).0,
+            Err(ApplyError::Unconfirmed(expected))
+        );
+    }
+}
+
+#[test]
+fn acknowledgement_requires_correct_readback_and_rechecked_mode() {
+    let capture = Capture::new();
+    let edit = WiredStageEdit::new(&capture.baseline(), 1650).unwrap();
+    for readback in [
+        "wired_baseline_reply",
+        "synthetic_other_row_reply",
+        "synthetic_wrong_active_reply",
+    ] {
+        let mut replies = capture.preflight();
+        replies.extend([
+            synthetic_reply(SET, 6, 2, &[]),
+            capture.reply(readback, GET, 7),
+            capture.reply("wired_mode_reply", MODE, 8),
+        ]);
+        assert_eq!(
+            run(&edit, replies).0,
+            Err(ApplyError::Unconfirmed(ExchangeError::StageBank(
+                StageError::ReadbackMismatch
+            ))),
+            "{readback}"
+        );
+    }
+    let mut wrong_mode = capture.preflight();
+    wrong_mode.extend([
+        synthetic_reply(SET, 6, 2, &[]),
+        capture.reply("synthetic_edited_reply", GET, 7),
+        synthetic_reply(MODE, 8, 2, &[3, 0]),
+    ]);
+    assert_eq!(
+        run(&edit, wrong_mode).0,
+        Err(ApplyError::Unconfirmed(
+            ExchangeError::UnexpectedDeviceState
+        ))
+    );
+
+    let mut no_readback = capture.preflight();
+    no_readback.extend([synthetic_reply(SET, 6, 2, &[]), (GET, Err("unplugged"))]);
+    assert_eq!(
+        run(&edit, no_readback).0,
+        Err(ApplyError::Unconfirmed(ExchangeError::Transport(
+            "unplugged"
+        )))
+    );
+}

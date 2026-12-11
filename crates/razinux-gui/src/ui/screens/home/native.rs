@@ -4,7 +4,7 @@ use crate::native_dpi::DpiRead;
 use razinux_core::inventory::{
     HidAssociation, HidTransport, InventoryPhase, InventoryView, UsbConnection,
 };
-fn escaped(text: &str) -> String {
+pub(crate) fn escaped(text: &str) -> String {
     text.chars().flat_map(|c| {
         if c.is_control() || matches!(c,'\u{061c}'|'\u{200e}'|'\u{200f}'|'\u{202a}'..='\u{202e}'|'\u{2066}'..='\u{2069}') {c.escape_default().collect::<Vec<_>>()}else{vec![c]}
     }).collect()
@@ -311,13 +311,13 @@ fn contents(
         );
         if let Some(connections) = connections {
             for connection in connections {
-                if ui
+                if let Some(selected) = ui
                     .push_id(connection.handle, |ui| {
                         usb_device(ui, connection, dpi, can_read)
                     })
                     .inner
                 {
-                    action = Some(HomeAction::ReadSensitivity(connection.handle));
+                    action = Some(selected);
                 }
             }
         } else {
@@ -336,7 +336,12 @@ fn contents(
     }
     action
 }
-fn usb_device(ui: &mut Ui, connection: &UsbConnection, dpi: &DpiRead, can_read: bool) -> bool {
+fn usb_device(
+    ui: &mut Ui,
+    connection: &UsbConnection,
+    dpi: &DpiRead,
+    can_read: bool,
+) -> Option<HomeAction> {
     w::card(ui, |ui| {
         let name = connection
             .parent
@@ -345,7 +350,7 @@ fn usb_device(ui: &mut Ui, connection: &UsbConnection, dpi: &DpiRead, can_read: 
             .filter(|s| !s.is_empty())
             .unwrap_or("Razer USB device");
         field(ui, &escaped(name), FontRole::SectionHeading, theme::TEXT);
-        let read = ui
+        let action = ui
             .horizontal_wrapped(|ui| {
                 let observed = dpi.selected() == Some(connection.handle)
                     && matches!(dpi.result(), Some(Ok(_)));
@@ -355,14 +360,49 @@ fn usb_device(ui: &mut Ui, connection: &UsbConnection, dpi: &DpiRead, can_read: 
                     "Recognised only"
                 };
                 w::badge(ui, support, w::BadgeKind::Muted);
-                connection.supports_naga_dpi_read() && dpi_button(ui, connection, dpi, can_read)
+                if !connection.supports_naga_dpi_read() {
+                    return None;
+                }
+                let (rect, _) = ui.allocate_exact_size(
+                    Vec2::new(w::button_width(ui, "Configure"), theme::CONTROL_HEIGHT),
+                    egui::Sense::hover(),
+                );
+                let configure = w::button(
+                    ui,
+                    Id::unique(("native-configure", connection.handle)),
+                    rect,
+                    "Configure",
+                    w::ButtonKind::Normal,
+                    can_read,
+                );
+                let read = dpi_button(
+                    ui,
+                    Id::unique(("native-read-dpi", connection.handle)),
+                    connection,
+                    dpi,
+                    can_read,
+                );
+                if configure.clicked() {
+                    Some(HomeAction::OpenPerformance(connection.handle))
+                } else {
+                    read.then_some(HomeAction::ReadSensitivity(connection.handle))
+                }
             })
             .inner;
         if dpi.selected() == Some(connection.handle)
             && let Some(result) = dpi.result()
         {
             match result {
-                Ok(reading) => sensitivity_stages(ui, reading),
+                Ok(reading) => {
+                    if connection.supports_naga_polling_read() {
+                        let rate = reading.profile_one_polling_rate.map_or_else(
+                            || "Unavailable".to_owned(),
+                            |rate| format!("{} Hz · Profile 1", rate.hertz()),
+                        );
+                        w::key_value(ui, "Polling rate", &rate);
+                    }
+                    sensitivity_stages(ui, reading);
+                }
                 Err(error) => {
                     let message = format!("Could not read sensitivity stages: {}", escaped(error));
                     paragraph(ui, &message, FontRole::Body, theme::CAUTION);
@@ -395,15 +435,23 @@ fn usb_device(ui: &mut Ui, connection: &UsbConnection, dpi: &DpiRead, can_read: 
                 }
             },
         );
-        read
+        action
     })
     .inner
 }
-fn dpi_button(ui: &mut Ui, connection: &UsbConnection, dpi: &DpiRead, can_read: bool) -> bool {
-    let label = if dpi.selected() == Some(connection.handle) && dpi.pending() {
-        "Reading sensitivity stages…"
-    } else {
-        "Read sensitivity stages"
+pub(crate) fn dpi_button(
+    ui: &mut Ui,
+    id: Id,
+    connection: &UsbConnection,
+    dpi: &DpiRead,
+    can_read: bool,
+) -> bool {
+    let pending = dpi.selected() == Some(connection.handle) && dpi.reading();
+    let label = match (connection.supports_naga_polling_read(), pending) {
+        (true, true) => "Reading performance…",
+        (true, false) => "Read performance",
+        (false, true) => "Reading sensitivity stages…",
+        (false, false) => "Read sensitivity stages",
     };
     let (rect, _) = ui.allocate_exact_size(
         Vec2::new(w::button_width(ui, label), theme::CONTROL_HEIGHT),
@@ -411,7 +459,7 @@ fn dpi_button(ui: &mut Ui, connection: &UsbConnection, dpi: &DpiRead, can_read: 
     );
     w::button(
         ui,
-        Id::unique(("native-read-dpi", connection.handle)),
+        id,
         rect,
         label,
         w::ButtonKind::Normal,
@@ -420,7 +468,7 @@ fn dpi_button(ui: &mut Ui, connection: &UsbConnection, dpi: &DpiRead, can_read: 
     .clicked()
 }
 
-fn sensitivity_stages(ui: &mut Ui, reading: &razinux_core::ipc::DpiObservation) {
+pub(crate) fn sensitivity_stages(ui: &mut Ui, reading: &razinux_core::ipc::DpiObservation) {
     paragraph(
         ui,
         "Sensitivity stages",

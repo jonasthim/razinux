@@ -50,7 +50,7 @@ pub struct Server {
     _inventory_monitor: Option<crate::inventory::Monitor>,
     inventory: super::inventory::Access,
     recording: super::recording::Access,
-    dpi_reader: Option<super::dpi::Provider>,
+    dpi: super::dpi::Access,
     endpoint: Endpoint,
     stop: Shutdown,
     wake: UnixStream,
@@ -66,7 +66,7 @@ impl Server {
         wake.set_nonblocking(true)?;
         Ok(Self {
             _inventory_monitor: None,
-            dpi_reader: None,
+            dpi: super::dpi::Access::default(),
             inventory: super::inventory::Access::new(crate::inventory::Reader::disabled()),
             recording: super::recording::Access::default(),
             endpoint,
@@ -107,9 +107,82 @@ impl Server {
         + Sync
         + 'static,
     ) -> Self {
-        self.dpi_reader = Some(Arc::new(reader));
+        self.dpi.reader = Some(Arc::new(reader));
         self
     }
+    pub fn with_naga_button_reader(
+        mut self,
+        reader: impl Fn(
+            &razinux_core::inventory::UsbConnection,
+            &AtomicBool,
+        ) -> Result<razinux_core::ipc::NagaButtonObservation, String>
+        + Send
+        + Sync
+        + 'static,
+    ) -> Self {
+        self.dpi.buttons = Some(Arc::new(reader));
+        self
+    }
+    pub fn with_naga_lighting_reader(
+        mut self,
+        reader: impl Fn(
+            &razinux_core::inventory::UsbConnection,
+            &AtomicBool,
+        ) -> Result<razinux_core::ipc::NagaLightingObservation, String>
+        + Send
+        + Sync
+        + 'static,
+    ) -> Self {
+        self.dpi.lighting = Some(Arc::new(reader));
+        self
+    }
+    #[cfg(feature = "naga-dpi-write-lab")]
+    pub fn with_dpi_applier(
+        mut self,
+        apply: impl Fn(
+            &razinux_core::inventory::UsbConnection,
+            &razinux_core::ipc::DpiApplyDraft,
+            &AtomicBool,
+        ) -> razinux_core::ipc::DpiApplyOutcome
+        + Send
+        + Sync
+        + 'static,
+    ) -> Self {
+        self.dpi.applier = Some(Arc::new(apply));
+        self
+    }
+    #[cfg(feature = "naga-lighting-write-lab")]
+    pub fn with_lighting_applier(
+        mut self,
+        apply: impl Fn(
+            &razinux_core::inventory::UsbConnection,
+            &razinux_core::ipc::LightingApplyDraft,
+            &AtomicBool,
+        ) -> razinux_core::ipc::LightingApplyOutcome
+        + Send
+        + Sync
+        + 'static,
+    ) -> Self {
+        self.dpi.lighting_applier = Some(Arc::new(apply));
+        self
+    }
+
+    #[cfg(feature = "naga-lighting-write-lab")]
+    pub fn with_lighting_previewer(
+        mut self,
+        preview: impl Fn(
+            &razinux_core::inventory::UsbConnection,
+            [u8; 3],
+            &AtomicBool,
+        ) -> razinux_core::ipc::LightingPreviewOutcome
+        + Send
+        + Sync
+        + 'static,
+    ) -> Self {
+        self.dpi.lighting_previewer = Some(Arc::new(preview));
+        self
+    }
+
     pub fn socket_path(&self) -> PathBuf {
         self.endpoint.display()
     }
@@ -170,7 +243,7 @@ impl Server {
                 let workspace = self.workspace.clone();
                 let inventory = self.inventory.clone();
                 let recording = self.recording.clone();
-                let dpi_reader = self.dpi_reader.clone();
+                let dpi = self.dpi.clone();
                 workers.push(
                     thread::Builder::new()
                         .name("razinux-session-peer".into())
@@ -178,7 +251,7 @@ impl Server {
                             let _lease = lease;
                             serve(
                                 stream, stop, instance, started, workspace, inventory, recording,
-                                dpi_reader,
+                                dpi,
                             );
                         })?,
                 );
@@ -213,7 +286,7 @@ fn serve(
     workspace: Option<Arc<super::workspace::Store>>,
     inventory: super::inventory::Access,
     recording: super::recording::Access,
-    dpi_reader: Option<super::dpi::Provider>,
+    dpi_access: super::dpi::Access,
 ) {
     let mut dpi = super::dpi::Session::default();
     let mut recording = super::recording::Session::new(recording);
@@ -261,10 +334,93 @@ fn serve(
         } else {
             match request.body {
                 RequestBody::DpiReadStart { connection } => {
-                    dpi.start(connection, &inventory.reader, dpi_reader.as_ref())
+                    dpi.start(connection, &inventory.reader, dpi_access.reader.as_ref())
                 }
                 RequestBody::DpiReadPoll { connection, job } => {
                     dpi.poll(connection, job, &inventory.reader)
+                }
+                RequestBody::NagaButtonReadStart { connection } => {
+                    dpi.start_buttons(connection, &inventory.reader, dpi_access.buttons.as_ref())
+                }
+                RequestBody::NagaButtonReadPoll { connection, job } => {
+                    dpi.poll_buttons(connection, job, &inventory.reader)
+                }
+                RequestBody::NagaLightingReadStart { connection } => {
+                    dpi.start_lighting(connection, &inventory.reader, dpi_access.lighting.as_ref())
+                }
+                RequestBody::NagaLightingReadPoll { connection, job } => {
+                    dpi.poll_lighting(connection, job, &inventory.reader)
+                }
+                #[cfg(feature = "naga-dpi-write-lab")]
+                RequestBody::DpiApplyCapability { connection } => {
+                    ResponseBody::DpiApplyCapability {
+                        connection,
+                        range: (dpi_access.applier.is_some()
+                            && inventory
+                                .reader
+                                .freeze()
+                                .resolve_connection(connection)
+                                .is_ok_and(|target| target.is_naga_dpi_lab_connection()))
+                        .then_some(razinux_core::ipc::DpiApplyDraft::LAB_RANGE),
+                    }
+                }
+                #[cfg(feature = "naga-dpi-write-lab")]
+                RequestBody::DpiApplyStart { connection, draft } => dpi.start_apply(
+                    connection,
+                    draft,
+                    &inventory.reader,
+                    dpi_access.applier.as_ref(),
+                ),
+                #[cfg(feature = "naga-dpi-write-lab")]
+                RequestBody::DpiApplyPoll { connection, job } => {
+                    dpi.poll_apply(connection, job, &inventory.reader)
+                }
+                #[cfg(feature = "naga-lighting-write-lab")]
+                RequestBody::LightingApplyCapability { connection } => {
+                    ResponseBody::LightingApplyCapability {
+                        connection,
+                        enabled: dpi_access.lighting_applier.is_some()
+                            && inventory
+                                .reader
+                                .freeze()
+                                .resolve_connection(connection)
+                                .is_ok_and(|target| target.is_naga_lighting_lab_connection()),
+                    }
+                }
+                #[cfg(feature = "naga-lighting-write-lab")]
+                RequestBody::LightingApplyStart { connection, draft } => dpi.start_lighting_apply(
+                    connection,
+                    draft,
+                    &inventory.reader,
+                    dpi_access.lighting_applier.as_ref(),
+                ),
+                #[cfg(feature = "naga-lighting-write-lab")]
+                RequestBody::LightingApplyPoll { connection, job } => {
+                    dpi.poll_lighting_apply(connection, job, &inventory.reader)
+                }
+                #[cfg(feature = "naga-lighting-write-lab")]
+                RequestBody::LightingPreviewCapability { connection } => {
+                    ResponseBody::LightingPreviewCapability {
+                        connection,
+                        enabled: dpi_access.lighting_previewer.is_some()
+                            && inventory
+                                .reader
+                                .freeze()
+                                .resolve_connection(connection)
+                                .is_ok_and(|target| target.is_naga_lighting_lab_connection()),
+                    }
+                }
+                #[cfg(feature = "naga-lighting-write-lab")]
+                RequestBody::LightingPreviewStart { connection, colour } => dpi
+                    .start_lighting_preview(
+                        connection,
+                        colour,
+                        &inventory.reader,
+                        dpi_access.lighting_previewer.as_ref(),
+                    ),
+                #[cfg(feature = "naga-lighting-write-lab")]
+                RequestBody::LightingPreviewPoll { connection, job } => {
+                    dpi.poll_lighting_preview(connection, job, &inventory.reader)
                 }
                 RequestBody::Ping => ResponseBody::Pong { instance },
                 RequestBody::Status => ResponseBody::Status(SessionStatus {
@@ -411,7 +567,7 @@ mod tests {
                 None,
                 super::super::inventory::Access::new(crate::inventory::Reader::disabled()),
                 access,
-                None,
+                super::super::dpi::Access::default(),
             );
         });
         let ResponseBody::RecordingSources { catalogue, .. } =
@@ -575,7 +731,7 @@ mod tests {
                 Some(store),
                 super::super::inventory::Access::new(crate::inventory::Reader::disabled()),
                 super::super::recording::Access::default(),
-                None,
+                super::super::dpi::Access::default(),
             )
         });
         // The real repository's two-second busy timeout consumes the earlier

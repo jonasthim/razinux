@@ -314,9 +314,9 @@ fn a_waiting_inventory_client_does_not_launch_a_competing_helper_and_stops_promp
 }
 
 #[test]
-fn gear_reads_the_selected_connections_stages_only_on_click() {
+fn native_performance_reads_only_on_click_and_drops_results_after_disconnect() {
     use eframe::egui;
-    use razinux_core::ipc::{DpiObservation, DpiStage, DpiStageBank};
+    use razinux_core::ipc::{DpiObservation, DpiStage, DpiStageBank, PollingRate};
     use razinux_gui::ui::theme;
 
     // Model/interface layout observed on the cabled Naga. Paths, directionally
@@ -347,21 +347,30 @@ fn gear_reads_the_selected_connections_stages_only_on_click() {
     };
     let calls = Arc::new(AtomicUsize::new(0));
     let sampled = calls.clone();
+    let disconnected = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let presence = disconnected.clone();
     let fixture = Fixture::with_server(
-        move |_| Ok(vec![endpoint.clone()]),
+        move |_| {
+            if presence.load(Ordering::Acquire) {
+                Ok(vec![])
+            } else {
+                Ok(vec![endpoint.clone()])
+            }
+        },
         |server| {
             server.with_dpi_reader(move |target, _| {
                 assert_eq!(target.parent.product_id, 0x008f);
-                sampled.fetch_add(1, Ordering::AcqRel);
+                let count = sampled.fetch_add(1, Ordering::AcqRel);
                 Ok(DpiObservation {
                     firmware: [2, 1],
                     mode: [0, 0],
+                    profile_one_polling_rate: Some(PollingRate::Hz500),
                     bank: DpiStageBank {
                         class_id: 1,
                         active_stage: 1,
                         padding_bytes: 0,
                         stages: vec![DpiStage {
-                            id: 5,
+                            id: if count == 0 { 5 } else { 1 },
                             x: 700,
                             y: 450,
                             z: 0,
@@ -402,25 +411,25 @@ fn gear_reads_the_selected_connections_stages_only_on_click() {
             .collect::<Vec<_>>()
     };
     for _ in 0..3 {
-        render(vec![]);
+        let labels = render(vec![]);
+        assert!(!labels.iter().any(|label| label.starts_with("500 Hz")));
     }
     assert_eq!(calls.load(Ordering::Acquire), 0);
-    let point = ctx
-        .read_response(egui::Id::unique(("native-read-dpi", handle)))
-        .unwrap()
-        .rect
-        .center();
-    for pressed in [true, false] {
-        render(vec![
-            egui::Event::PointerMoved(point),
-            egui::Event::PointerButton {
-                pos: point,
-                button: egui::PointerButton::Primary,
-                pressed,
-                modifiers: Default::default(),
-            },
-        ]);
-    }
+    let click = |render: &mut dyn FnMut(Vec<egui::Event>) -> Vec<String>, id: egui::Id| {
+        let point = ctx.read_response(id).unwrap().rect.center();
+        for pressed in [true, false] {
+            render(vec![
+                egui::Event::PointerMoved(point),
+                egui::Event::PointerButton {
+                    pos: point,
+                    button: egui::PointerButton::Primary,
+                    pressed,
+                    modifiers: Default::default(),
+                },
+            ]);
+        }
+    };
+    click(&mut render, egui::Id::unique(("native-read-dpi", handle)));
     let deadline = Instant::now() + Duration::from_secs(5);
     loop {
         let labels = render(vec![]);
@@ -429,6 +438,8 @@ fn gear_reads_the_selected_connections_stages_only_on_click() {
             .any(|label| label == "X 700 DPI · Y 450 DPI · Z 0")
         {
             assert!(labels.iter().any(|label| label == "Read-only"));
+            assert!(labels.iter().any(|label| label == "Polling rate"));
+            assert!(labels.iter().any(|label| label == "500 Hz · Profile 1"));
             assert!(labels.iter().any(|label| label == "ID 5"));
             assert!(
                 labels
@@ -442,4 +453,41 @@ fn gear_reads_the_selected_connections_stages_only_on_click() {
         thread::sleep(Duration::from_millis(5));
     }
     assert_eq!(calls.load(Ordering::Acquire), 1);
+    click(&mut render, egui::Id::unique(("native-configure", handle)));
+    let labels = render(vec![]);
+    assert!(labels.iter().any(|label| label == "Reads back from device"));
+    assert!(labels.iter().any(|label| label == "ID 5"));
+    assert_eq!(calls.load(Ordering::Acquire), 1);
+    click(&mut render, egui::Id::unique(("performance-read", handle)));
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        let labels = render(vec![]);
+        if labels.iter().any(|label| label == "700 × 450") {
+            assert!(labels.iter().any(|label| label == "Stage 1 · active"));
+            assert!(labels.iter().any(|label| label == "500 Hz · Profile 1"));
+            assert!(!labels.iter().any(|label| label.contains("Apply to device")));
+            break;
+        }
+        assert!(Instant::now() < deadline, "{labels:?}");
+        thread::sleep(Duration::from_millis(5));
+    }
+
+    disconnected.store(true, Ordering::Release);
+    let mut client = razinux_service::session::Client::connect(&fixture.config().runtime).unwrap();
+    client.refresh_inventory().unwrap();
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        let labels = render(vec![]);
+        if labels
+            .iter()
+            .any(|label| label == "Razer Naga Pro is not connected")
+        {
+            assert!(!labels.iter().any(|label| label == "700 × 450"));
+            assert!(!labels.iter().any(|label| label == "500 Hz · Profile 1"));
+            break;
+        }
+        assert!(Instant::now() < deadline, "{labels:?}");
+        thread::sleep(Duration::from_millis(5));
+    }
+    assert_eq!(calls.load(Ordering::Acquire), 2);
 }

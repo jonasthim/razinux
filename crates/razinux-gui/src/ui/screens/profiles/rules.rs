@@ -260,7 +260,9 @@ pub(super) fn show(
         if data.picking_window {
             "KWin is waiting for a window. Press Escape to cancel."
         } else {
-            "Rules are checked top to bottom. Foreground-window switching requires the resident service, which is still being built."
+            data.foreground_note.unwrap_or(
+                "Rules are checked top to bottom. The window class comes from your compositor.",
+            )
         },
     );
     ui.allocate_rect(note, egui::Sense::hover());

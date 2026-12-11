@@ -1,4 +1,6 @@
 use razinux_core::ProfileId;
+#[cfg(feature = "naga-dpi-write-lab")]
+pub(super) use razinux_core::ipc::DpiApplyOutcome;
 use razinux_platform::hid::ControlToken;
 use razinux_protocol::naga_pro::{Query, Response};
 use serde::{Deserialize, Serialize};
@@ -9,6 +11,33 @@ pub(super) enum Operation {
     ReadDpi {
         target: super::dpi::Target,
         runtime: PathBuf,
+    },
+    ReadLighting {
+        target: super::dpi::Target,
+        runtime: PathBuf,
+    },
+    ReadButtons {
+        target: super::dpi::Target,
+        runtime: PathBuf,
+    },
+    #[cfg(feature = "naga-dpi-write-lab")]
+    ApplyWiredDpi {
+        target: super::dpi::Target,
+        runtime: PathBuf,
+        baseline: razinux_core::ipc::DpiStageBank,
+        dpi: u16,
+    },
+    #[cfg(feature = "naga-lighting-write-lab")]
+    ApplyWiredLighting {
+        target: super::dpi::Target,
+        runtime: PathBuf,
+        draft: razinux_core::ipc::LightingApplyDraft,
+    },
+    #[cfg(feature = "naga-lighting-write-lab")]
+    PreviewWiredLighting {
+        target: super::dpi::Target,
+        runtime: PathBuf,
+        colour: [u8; 3],
     },
     InventoryBegin {},
     InventoryRead {
@@ -29,6 +58,24 @@ pub(super) enum Operation {
 pub(super) enum Reply {
     Dpi {
         observation: razinux_core::ipc::DpiObservation,
+    },
+    Lighting {
+        observation: razinux_core::ipc::NagaLightingObservation,
+    },
+    Buttons {
+        observation: razinux_core::ipc::NagaButtonObservation,
+    },
+    #[cfg(feature = "naga-dpi-write-lab")]
+    DpiApplied {
+        outcome: DpiApplyOutcome,
+    },
+    #[cfg(feature = "naga-lighting-write-lab")]
+    LightingApplied {
+        outcome: razinux_core::ipc::LightingApplyOutcome,
+    },
+    #[cfg(feature = "naga-lighting-write-lab")]
+    LightingPreviewed {
+        outcome: razinux_core::ipc::LightingPreviewOutcome,
     },
     InventoryStarted {
         snapshot: ProfileId,

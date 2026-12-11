@@ -7,7 +7,7 @@ use hidapi::{BusType, HidApi, HidDevice, HidError};
 pub use razinux_protocol::naga_pro::Query;
 use razinux_protocol::{
     frame25::{Protocol25Encoder, ReplyError, decode_reply},
-    naga_pro::{Command, Error as CommandError, Response},
+    naga_pro::{Command, Error as CommandError, Response, WIRED_PRODUCT_ID},
 };
 use serde::{Deserialize, Serialize};
 use std::{
@@ -48,6 +48,10 @@ pub struct HidEntry {
     pub product: Option<String>,
 }
 mod metadata;
+#[cfg(feature = "naga-dpi-write-lab")]
+mod wired_dpi;
+#[cfg(feature = "naga-lighting-write-lab")]
+mod wired_lighting;
 pub use metadata::discover_razer_hid_from_sysfs;
 /// Metadata-only kernel scan. Unlike control discovery, no hidapi enumeration is used.
 pub fn discover_razer_hid() -> io::Result<Vec<HidEntry>> {
@@ -69,7 +73,7 @@ struct Identity {
 fn is_naga_control(identity: Identity) -> bool {
     identity.usb
         && identity.vendor == 0x1532
-        && matches!(identity.product, 0x008f | 0x0090)
+        && matches!(identity.product, WIRED_PRODUCT_ID | 0x0090)
         && identity.interface == 0
 }
 
@@ -226,6 +230,7 @@ pub enum DiagnosticError {
     Hid(HidError),
     IdentityChanged,
     Unusable,
+    UnsupportedTransport,
     Exchange(ExchangeError),
     Frame(ReplyError),
     Command(CommandError),
@@ -252,12 +257,11 @@ impl FeatureReports for HidDevice {
     }
 }
 
-/// Owns the advisory lock and pinned device handle. Only query operations are
-/// exposed while the independent setting/readback workflows remain unverified.
+/// Owns the advisory lock and pinned device handle. Native builds use it for queries.
 pub struct DiagnosticSession {
     _lock: SessionLock,
     device: HidDevice,
-    generation: Generation,
+    control: ControlDevice,
     encoder: Protocol25Encoder,
     usable: bool,
 }
@@ -281,7 +285,7 @@ impl DiagnosticSession {
         Ok(Self {
             _lock: lock,
             device,
-            generation: candidate.generation.clone(),
+            control: candidate.clone(),
             encoder: Protocol25Encoder::default(),
             usable: true,
         })
@@ -292,13 +296,14 @@ impl DiagnosticSession {
             return Err(DiagnosticError::Unusable);
         }
         let result = (|| {
-            self.generation.validate()?;
+            if query.requires_wired() && self.control.product_id() != WIRED_PRODUCT_ID {
+                return Err(DiagnosticError::UnsupportedTransport);
+            }
             let command = Command::from(query);
             let request = command
                 .encode(&mut self.encoder)
                 .map_err(DiagnosticError::Command)?;
-            let response = exchange(&mut self.device, &request, &mut std::thread::sleep)
-                .map_err(DiagnosticError::Exchange)?;
+            let response = pinned_exchange(&self.control, &mut self.device, &request)?;
             let reply = decode_reply(&response, &request).map_err(DiagnosticError::Frame)?;
             command.decode(reply).map_err(DiagnosticError::Command)
         })();
@@ -307,6 +312,29 @@ impl DiagnosticSession {
         }
         result
     }
+}
+
+fn pinned_exchange(
+    control: &ControlDevice,
+    device: &mut HidDevice,
+    request: &[u8; 90],
+) -> Result<[u8; 91], DiagnosticError> {
+    control.generation.validate()?;
+    let response =
+        exchange(device, request, &mut std::thread::sleep).map_err(DiagnosticError::Exchange)?;
+    control.generation.validate()?;
+    Ok(response)
+}
+
+#[cfg(any(feature = "naga-dpi-write-lab", feature = "naga-lighting-write-lab"))]
+fn validate_parent(
+    control: &ControlDevice,
+    expected: &UsbParentObservation,
+) -> Result<(), DiagnosticError> {
+    if &control.usb_parent()? != expected {
+        return Err(DiagnosticError::IdentityChanged);
+    }
+    Ok(())
 }
 
 #[cfg(test)]

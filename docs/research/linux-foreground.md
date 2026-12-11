@@ -66,3 +66,113 @@ pressing Save advanced the stored generation from 1 to 2. Existing rules,
 profiles and other workspace fields matched their original values. This
 covers explicit rule creation. Applying profiles automatically as focus moves
 still requires separate foreground tracking and device validation.
+
+## Foreground state and the class stored in a rule
+
+A private KWin Wayland 6.8.4 session moved focus between two native Qt
+windows, then between a native window and an XWayland window. The KDE portal
+backend's `GetAppState` returned state 2 for the focused fixture and state 1
+for the other. Two consecutive `RunningApplicationsChanged` signals arrived
+on each of the two measured native focus changes, so a signal count does
+not identify a particular transition.
+
+| Focused fixture | KWin window class | Foreground key returned by KDE’s portal backend |
+| --- | --- | --- |
+| Native Wayland fixture | `org.razinux.FocusAlpha` | `org.razinux.FocusAlpha` |
+| XWayland fixture with no desktop file | `RazinuxPickerXClass` | `RazinuxPickerXClass` |
+| Same XWayland class with an explicit desktop entry | `RazinuxPickerXClass` | `org.razinux.DifferentDesktopEntry` |
+
+For the last row, X11 `WM_CLASS`, the `_KDE_NET_WM_DESKTOP_FILE` property,
+KWin's own window dictionary and the foreground snapshot were all recorded
+in the same session. Matching a saved window class against that snapshot
+alone would miss this application. These measurements cover the private KDE
+backend with synthetic windows. The picker fills the class supplied by KWin. Automatic rule activation remains open.
+
+The private evidence records are `kwin-private-app-switch-current`,
+`kwin-private-mixed-app-switch-current` and
+`kwin-private-desktop-id-switch-current`. The latter two capture digests are
+`fa2c89e44f838f190350d20782eaca22cf6193729597f6201cb2e736c9757aae` and
+`69a67da4bea94fa4e7f9b8b008c5188730bcc02bfa16e4d1274ac6c04456c792`.
+
+## Observing the rule’s class in KWin
+
+A private KWin Wayland 6.8.4 session loaded a short script using KWin’s
+scripting API. The script reported `workspace.activeWindow.resourceClass`
+at startup and after `workspace.windowActivated`. It also watched
+`windowClassChanged` on the active window. The receiver got only the class
+string. Its recorded D-Bus sender matched KWin’s unique name across the run.
+
+| Action in the private session | Class received |
+| --- | --- |
+| Start the script while the native fixture has focus | `org.razinux.FocusAlpha` |
+| Focus the XWayland fixture with a different desktop entry ID | `RazinuxPickerXClass` |
+| Change the focused XWayland fixture’s `WM_CLASS` using Xlib | `RazinuxPickerRenamedClass` |
+| Close the XWayland fixture and return focus to the native fixture | `org.razinux.FocusAlpha` |
+| Close the remaining fixture | Empty string |
+
+KWin’s window dictionary independently returned the renamed class. Focus
+remained on the same window during the change. The script unloaded at the
+end of the run. The empty event represents a live observation of no active
+window in this test.
+
+A second run stopped the receiver while a native window had focus, then
+started a fresh receiver under the same bus name. No snapshot arrived during
+the next 900 ms. Reloading the test script returned the original class
+immediately. A subsequent change to the XWayland window delivered its class
+once. A listener that reconnects therefore needs an explicit initial
+observation from this style of event source. The private
+`kwin-private-class-reconnect-current` result has SHA-256
+`d2f89090813cc139d9cd593841ba922d6cc1b67b8502cedd8af00ecb335884ab`.
+
+The private capture `kwin-private-class-observer-current` includes the
+reproduction harness, script, D-Bus sequence and window metadata. The
+result SHA-256 is `4ddffacf69c3b8218182b5e2dbd9be62aca851a4c6daed1767a33dc89fd1cc0d`.
+The tested KWin executable SHA-256 is
+`93a719f16454e814d2ac1bb1a0071ded5b7d43f3e7bf056c2572d44e6f160b07`.
+The experiment used a disposable desktop and synthetic windows. The
+packaged app currently uses KWin for explicit rule creation. [KWin scripting
+API](https://develop.kde.org/docs/plasma/kwin/api/) · [Synapse profile switching](synapse-profile-switching.md)
+
+## Razinux foreground observer
+
+The Rust observer loads a temporary script through the confirmed KWin
+D-Bus owner. The script sends only a sequence number and the exact window
+class to the observer's unique bus address. The Rust receiver checks the
+sender and discards older sequence numbers. Each snapshot also checks that
+the original compositor still owns the service name. The desktop starts the
+observer while its window is open, the saved app-switching preference is
+enabled, and the workspace has at least one enabled application rule.
+Disabling observation or closing the app unloads the script. If the private
+receiver disappears abruptly, the script unloads itself at the next focus or
+active class event.
+
+On a private KWin Wayland 6.8.4 display, the Rust observer received the native
+fixture's class at startup. Focusing the XWayland fixture selected the
+profile for its window class, even though its desktop entry had a different
+ID. Renaming that window's class without changing focus restored the
+configured fallback. Restarting the observer returned a fresh initial
+snapshot. Closing the remaining fixtures produced an empty observation,
+which selected the fallback directly. The original workspace generation
+and SQLite bytes were identical after the run. A separate caller using the
+private bus received AccessDenied when it tried to submit an observation.
+After a forced observer bus disconnect, the next focus event removed the
+abandoned script from KWin.
+
+The opted-in test is
+`kwin_foreground::tests::private_kwin_observations_resolve_rules_and_restart_with_a_snapshot`.
+The private harness is in `kwin-foreground-loss-current`. It isolates the
+display, bus, process namespace and fixture workspace. The test binary
+SHA-256 was
+`654e34209a54af1581c9ae97f18866bfb292034ab784d36583ecdb16aa515f24`
+and its passing log SHA-256 was
+`d59ceb11a4e5e90ed412511980921ccbc58aa29cbf7f224992262d096a121d2d`.
+In a second private KWin Wayland 6.8.4 run, clicking the native Settings
+toggle committed the preference. The App switching screen showed the
+Desktop fallback while Razinux was focused and Shooter while the linked
+Qt fixture was focused. SQLite generations advanced only for the three
+explicit preference edits. A private D-Bus query confirmed the script
+unloaded both when the preference was disabled and on normal GUI exit.
+The `kwin-gui-foreground-current` acceptance record has SHA-256
+`3e108f17e62cec53c33e74160e60fe9601e5d877b8e2da02f6bf65c1db029894`.
+Device application, operation with the GUI closed, and other desktops
+remain pending.

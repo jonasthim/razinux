@@ -14,6 +14,50 @@ impl Driver for Hardware {
     ) -> Result<razinux_core::ipc::DpiObservation, String> {
         target.read(runtime)
     }
+    fn read_lighting(
+        &mut self,
+        target: &super::dpi::Target,
+        runtime: &Path,
+    ) -> Result<razinux_core::ipc::NagaLightingObservation, String> {
+        target.read_lighting(runtime)
+    }
+
+    fn read_buttons(
+        &mut self,
+        target: &super::dpi::Target,
+        runtime: &Path,
+    ) -> Result<razinux_core::ipc::NagaButtonObservation, String> {
+        target.read_buttons(runtime)
+    }
+    #[cfg(feature = "naga-dpi-write-lab")]
+    fn apply_wired_dpi(
+        &mut self,
+        target: &super::dpi::Target,
+        runtime: &Path,
+        baseline: &razinux_core::ipc::DpiStageBank,
+        dpi: u16,
+    ) -> super::protocol::DpiApplyOutcome {
+        target.apply_wired(runtime, baseline, dpi)
+    }
+    #[cfg(feature = "naga-lighting-write-lab")]
+    fn apply_wired_lighting(
+        &mut self,
+        target: &super::dpi::Target,
+        runtime: &Path,
+        draft: &razinux_core::ipc::LightingApplyDraft,
+    ) -> razinux_core::ipc::LightingApplyOutcome {
+        target.apply_wired_lighting(runtime, draft)
+    }
+    #[cfg(feature = "naga-lighting-write-lab")]
+    fn preview_wired_lighting(
+        &mut self,
+        target: &super::dpi::Target,
+        runtime: &Path,
+        colour: [u8; 3],
+    ) -> razinux_core::ipc::LightingPreviewOutcome {
+        target.preview_wired_lighting(runtime, colour)
+    }
+
     fn inventory(&mut self) -> Result<Vec<razinux_core::inventory::HidEndpoint>, String> {
         let entries = razinux_platform::hid::discover_razer_hid()
             .map_err(|e| format!("HID metadata discovery failed: {e}"))?;

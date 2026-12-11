@@ -1,0 +1,228 @@
+//! Assignment readback for the five observed top buttons on the wired Naga Pro.
+use super::*;
+use crate::{native_read::ConnectionRead, ui::screens::home::HomeAction};
+use razinux_core::{
+    inventory::{InventoryPhase, UsbConnection},
+    ipc::{AssignmentLayer, ButtonAssignmentReport, NagaButtonObservation, TopButton},
+};
+
+pub(crate) fn show(
+    ui: &mut Ui,
+    content: Rect,
+    connection: Option<&UsbConnection>,
+    phase: Option<InventoryPhase>,
+    read: &ConnectionRead<NagaButtonObservation>,
+    can_read: bool,
+    selection: &mut AssignmentLayer,
+) -> Option<HomeAction> {
+    let rect = body_rect(content);
+    let Some(connection) = connection else {
+        return super::native_performance::unavailable(ui, rect, phase);
+    };
+    let id = Id::unique(("native-buttons", connection.handle));
+    header(
+        ui,
+        rect,
+        id,
+        "Buttons",
+        "Read assignments from the connected mouse.",
+        false,
+    );
+    let layers = ["Base layer", "Second layer"];
+    let selector_width = w::segmented_width(ui, &layers);
+    let selector = Rect::from_min_size(
+        Pos2::new(rect.right() - selector_width, rect.top() + m::CARD_PADDING),
+        Vec2::new(selector_width, theme::CONTROL_HEIGHT),
+    );
+    let result = read.result(connection.handle);
+    scope(ui, selector, id.with("layer-scope"), |ui| {
+        ui.add_enabled_ui(matches!(result, Some(Ok(_))), |ui| {
+            w::segmented(
+                ui,
+                id.with("layer"),
+                selection,
+                &[
+                    (AssignmentLayer::Normal, layers[0]),
+                    (AssignmentLayer::Hypershift, layers[1]),
+                ],
+            );
+        });
+    });
+
+    let top = rect.top() + p::HEADER_HEIGHT;
+    let right = rect.right() - p::BUTTONS_RIGHT;
+    let stage = Rect::from_min_max(
+        Pos2::new(rect.left(), top),
+        Pos2::new(right - theme::GAP, top + m::DEVICE_STAGE_HEIGHT),
+    );
+    w::stage_at(ui, stage, theme::RADIUS_STAGE, theme::BASE);
+    scope(ui, stage, id.with("stage"), |ui| {
+        let _ = art::paint(
+            ui,
+            id.with("art"),
+            Rect::from_center_size(stage.center(), p::ART_BUTTONS.into()),
+            DeviceKind::Mouse,
+            theme::MUTED,
+        );
+    });
+    let table = Rect::from_min_size(
+        Pos2::new(right, top),
+        Vec2::new(p::BUTTONS_RIGHT, m::DEVICE_STAGE_HEIGHT),
+    );
+    panel(ui, table);
+    let inside = table.shrink2(Vec2::new(p::TABLE_PAD_X, p::TABLE_PAD_Y));
+    let caption = if read.pending() {
+        "Reading…"
+    } else {
+        "Read assignments"
+    };
+    let control = Rect::from_min_size(
+        inside.min,
+        Vec2::new(w::button_width(ui, caption), theme::CONTROL_HEIGHT),
+    );
+    let clicked = w::button(
+        ui,
+        id.with("read"),
+        control,
+        caption,
+        w::ButtonKind::Primary,
+        can_read && !read.pending(),
+    )
+    .clicked();
+    let area = Rect::from_min_max(
+        Pos2::new(inside.left(), control.bottom() + m::CARD_GAP),
+        inside.max,
+    );
+    match result {
+        Some(Ok(observation)) => show_assignments(ui, id, area, observation, *selection),
+        Some(Err(error)) => paragraph(
+            ui,
+            id.with("error"),
+            area,
+            &format!(
+                "Could not read button assignments. {}",
+                crate::ui::screens::home::native::escaped(error)
+            ),
+        ),
+        None if !read.pending() => hint(ui, id.with("no-read"), area.min, "No reading yet"),
+        None => (),
+    }
+    let footer = Rect::from_min_max(
+        Pos2::new(inside.left(), table.bottom() - p::MAINTENANCE_ROW),
+        inside.max,
+    );
+    paragraph(
+        ui,
+        id.with("not-mapped"),
+        footer,
+        "Assignment editing · Not mapped yet",
+    );
+    clicked.then_some(HomeAction::ReadAssignments(connection.handle))
+}
+
+fn show_assignments(
+    ui: &mut Ui,
+    id: Id,
+    area: Rect,
+    observation: &NagaButtonObservation,
+    requested: AssignmentLayer,
+) {
+    let count = TopButton::ALL.len();
+    let columns = [
+        ("No.", m::TABLE_CELL_PAD),
+        ("Button", p::NUMBER_COLUMN + m::TABLE_CELL_PAD),
+        (
+            "Assignment",
+            p::NUMBER_COLUMN + p::NAME_COLUMN + m::TABLE_CELL_PAD,
+        ),
+    ];
+    for (heading, x) in columns {
+        w::label_at(
+            ui,
+            id.with(heading),
+            area.min + Vec2::new(x, p::TABLE_PAD_Y),
+            &heading.to_uppercase(),
+            FontRole::Caps,
+            theme::FAINT,
+        );
+    }
+    let start = usize::from(requested.selector()) * count;
+    let rows = &observation.samples[start..start + count];
+    let row_top = area.top() + m::TABLE_HEADER;
+    for (index, sample) in rows.iter().enumerate() {
+        let y = row_top + index as f32 * m::TABLE_ROW;
+        let row_id = id.with(("row", index));
+        ui.painter().hline(
+            area.x_range(),
+            y,
+            egui::Stroke::new(m::HAIRLINE, theme::LINE),
+        );
+        scope(
+            ui,
+            Rect::from_min_size(
+                Pos2::new(
+                    area.left() + columns[0].1,
+                    y + (m::TABLE_ROW - m::NUMBER_CHIP) / 2.,
+                ),
+                Vec2::splat(m::NUMBER_CHIP),
+            ),
+            row_id.with("chip"),
+            |ui| w::chip(ui, &sample.button.selector().to_string()),
+        );
+        let label_y = y + (m::TABLE_ROW - FontRole::Body.size()) / 2.;
+        label(
+            ui,
+            row_id.with("button"),
+            Pos2::new(area.left() + columns[1].1, label_y),
+            sample.button.label(),
+            FontRole::BodyStrong,
+        );
+        label(
+            ui,
+            row_id.with("assignment"),
+            Pos2::new(area.left() + columns[2].1, label_y),
+            &format!(
+                "{} · Mode {}",
+                assignment(&sample.report),
+                sample.report.reported_mode
+            ),
+            FontRole::Body,
+        );
+    }
+    let repeated = observation.samples[..count]
+        .iter()
+        .zip(&observation.samples[count..2 * count])
+        .all(|(base, second)| base.report == second.report);
+    let note = if repeated {
+        " Both layer requests returned the same reports."
+    } else {
+        ""
+    };
+    paragraph(
+        ui,
+        id.with("mode"),
+        Rect::from_min_max(
+            Pos2::new(
+                area.left(),
+                row_top + rows.len() as f32 * m::TABLE_ROW + m::CARD_GAP,
+            ),
+            area.max,
+        ),
+        &format!(
+            "Requested mode {}. Each row shows the reported mode.{note}",
+            requested.selector()
+        ),
+    );
+}
+
+fn assignment(report: &ButtonAssignmentReport) -> String {
+    let bytes = &report.data[..usize::from(report.data_size)];
+    match (report.function_id, bytes) {
+        (1, [1]) => "Left click".into(),
+        (1, [2]) => "Right click".into(),
+        (1, [3]) => "Middle click".into(),
+        (6, [1]) => "Sensitivity up".into(),
+        (6, [2]) => "Sensitivity down".into(),
+        (function, _) => format!("Function {function}"),
+    }
+}

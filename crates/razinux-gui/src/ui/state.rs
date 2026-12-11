@@ -60,6 +60,9 @@ pub enum Route {
     Capture(DeviceId),
     Page(RailPage),
     Device(DeviceId, DeviceSection),
+    NativePerformance(razinux_core::inventory::UsbConnectionId),
+    NativeButtons(razinux_core::inventory::UsbConnectionId),
+    NativeLighting(razinux_core::inventory::UsbConnectionId),
 }
 pub fn sections(device: &Device) -> Vec<DeviceSection> {
     let has = |cap| device.level(cap) != razinux_core::device::CapLevel::Absent;
