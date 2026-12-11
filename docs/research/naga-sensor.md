@@ -100,3 +100,37 @@ has SHA-256
 Live asset loading, physical tracking distances, the active lift-setting
 readback and safe restore remain unverified. The earlier configuration
 getter's zero bytes still carry no verified Smart Tracking selection.
+
+## Lift read and profile state boundary
+
+A follow-up REA 6.7.0 pass used the same pinned middleware chunk and recorded
+`ev_a0c5d8990df1794c9ee7633dc70dd965e93a1196958aa70a381ee533a213d938`.
+The original `getProximitySensorLiftedIndicator` at [2022245,2022640) sends
+`0b:8a` with class and sensor selectors. Its decoder [1962686,1962849)
+decodes the third byte as `lifted` only after a successful reply. An
+earlier descriptor expression [1958915,1959156) evaluates a candidate
+`0b:8b` descriptor and discards it. The path that actually uses the
+bound descriptor sends `0b:0b` to set the lift mode and height.
+
+A guarded read on the cabled firmware 2.1 Naga sent the recovered
+`0b:8a` getter for class 0 and sensor 4. It returned status 3 with reply
+bytes `00 04 00`. The control endpoint's USB generation and mode 0/0
+matched before and after the batch. The pinned getter and decoder replayed
+the same reply and produced no decoded indicator. No setting or mode
+was changed.
+
+The profile task at [592299,593964) separately persists a selected
+calibration profile and the supplied lift-off range. It preserves the
+stored `smartTracking`, `presetTracking` and calibration mode fields. An
+offline run with software storage confirmed that the save can complete
+without queuing application, and that the save can precede the queued
+calibration task when both are requested. The accessor [256347,256643)
+reads `presetTracking` from local storage. Neither path establishes the
+firmware's current mode or height. The recovered setter still needs an
+independent measurement of the effective setting and restoration before
+Razinux can expose a physical Smart Tracking editor.
+
+| Evidence | SHA-256 |
+| --- | --- |
+| Getter-only Linux capture | `718be58f6d9da70c6b361923e9322ddf1e9452037c0b0394c5b82d0bd647b0b1` |
+| Pinned getter and profile storage replay | `fd4504c07b93802bbe8b8824c4abd82fac872362be0265c5b20a842fff27087d` |
