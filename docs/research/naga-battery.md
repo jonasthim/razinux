@@ -57,5 +57,12 @@ before any report. The resident replay receipt in
 `naga-wired-battery-resident-current` has SHA-256
 `0513669c648f2bfbe1fc0c625233ff6d3e0f8fee3c121de7438bc670dd4abd3e`.
 
+The wired Naga Device tab offers **Read battery**. The Linux desktop replay at
+1280 × 800 showed **100%** in the connection status and **Partial** for battery
+support. Reopening the tab cleared the prior reading. The wired desktop
+issued exactly five getter exchanges, and the receiver issued zero. The
+desktop receipt in `naga-wired-battery-desktop-current` has SHA-256
+`68fd9264513ed53ebabb3303998c50953cea40c231a07aec51d74427662cc9a0`.
+
 Wireless, other firmware, automatic battery updates and power-setting edits
 remain open.
