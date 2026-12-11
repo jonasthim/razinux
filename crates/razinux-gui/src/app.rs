@@ -36,6 +36,7 @@ pub struct DesktopApp {
     native_lighting: crate::native_lighting::LightingRead,
     native_onboard: crate::native_read::ConnectionRead<razinux_core::ipc::NagaOnboardObservation>,
     native_battery: crate::native_read::ConnectionRead<razinux_core::ipc::NagaBatteryObservation>,
+    native_power: crate::native_read::ConnectionRead<razinux_core::ipc::NagaPowerObservation>,
     native_button_layer: AssignmentLayer,
     native_service: Option<crate::workspace_connection::ServiceConfig>,
     foreground: crate::kwin_foreground::control::Control,
@@ -100,6 +101,7 @@ impl DesktopApp {
             native_lighting: Default::default(),
             native_onboard: Default::default(),
             native_battery: Default::default(),
+            native_power: Default::default(),
             native_button_layer: AssignmentLayer::Normal,
             native_service: None,
             foreground: Default::default(),
@@ -187,7 +189,9 @@ impl DesktopApp {
             HomeAction::Configure(id) => self.navigate(Route::Device(id, DeviceSection::Overview)),
             HomeAction::OpenPerformance(id) => self.navigate(Route::NativePerformance(id)),
             HomeAction::ReadSensitivity(id) => {
-                if let Some(config) = self.native_service.as_ref() {
+                if !self.native_power.pending()
+                    && let Some(config) = self.native_service.as_ref()
+                {
                     self.native_dpi.start(id, config);
                 }
             }
@@ -239,6 +243,21 @@ impl DesktopApp {
                         "battery",
                         Client::start_naga_battery_read,
                         Client::poll_naga_battery_read,
+                    );
+                }
+            }
+            HomeAction::ReadPower(id) => {
+                if self.route == Route::NativePerformance(id)
+                    && !self.native_dpi.pending()
+                    && let Some(config) = self.native_service.as_ref()
+                {
+                    use razinux_service::session::Client;
+                    self.native_power.start(
+                        id,
+                        config,
+                        "power",
+                        Client::start_naga_power_read,
+                        Client::poll_naga_power_read,
                     );
                 }
             }
@@ -399,6 +418,7 @@ impl DesktopApp {
             self.native_lighting.clear();
             self.native_onboard.clear();
             self.native_battery.clear();
+            self.native_power.clear();
             self.native_button_layer = AssignmentLayer::Normal;
         }
         if route != self.route
@@ -649,6 +669,9 @@ impl DesktopApp {
         let device_connection = current.filter(|handle| self.route == Route::NativeDevice(*handle));
         self.native_onboard.poll(device_connection);
         self.native_battery.poll(device_connection);
+        let power_connection =
+            current.filter(|handle| self.route == Route::NativePerformance(*handle));
+        self.native_power.poll(power_connection);
         #[cfg(feature = "naga-lighting-write-lab")]
         {
             self.poll_native_lighting_apply(ui.ctx());
@@ -658,6 +681,7 @@ impl DesktopApp {
             || self.native_lighting.pending()
             || self.native_onboard.pending()
             || self.native_battery.pending()
+            || self.native_power.pending()
         {
             ui.ctx()
                 .request_repaint_after(std::time::Duration::from_millis(100));
@@ -679,8 +703,15 @@ impl DesktopApp {
                 let [major, minor] = observation.firmware;
                 format!("{major}.{minor}")
             });
+            use razinux_core::device::{CapLevel, Capability};
+            if self.route == Route::NativePerformance(handle)
+                && matches!(self.native_power.result(handle), Some(Ok(_)))
+            {
+                device
+                    .capabilities
+                    .insert(Capability::Power, CapLevel::Partial);
+            }
             if self.route == Route::NativeDevice(handle) {
-                use razinux_core::device::{CapLevel, Capability};
                 let battery = self.native_battery.result(handle).and_then(Result::ok);
                 device.battery_pct = battery.map(|observation| observation.percent());
                 let level = if battery.is_some() {
@@ -875,6 +906,7 @@ impl DesktopApp {
                 native_connection.as_ref(),
                 inventory_phase,
                 &mut self.native_dpi,
+                &self.native_power,
                 self.native_service.is_some(),
             ),
             Route::NativeButtons(_) => native_buttons::show(

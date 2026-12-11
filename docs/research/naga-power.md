@@ -1,4 +1,4 @@
-# Wired Naga Pro power settings readback
+# Naga Pro power settings readback
 
 The wired Naga Pro on USB `1532:008f` and firmware 2.1 reported a 60-second
 on-battery idle timeout and a 5% critical battery threshold. The Linux HID
@@ -47,7 +47,7 @@ worker. The command checks the measured firmware and mode, both reply lengths
 and final mode before printing the two observations. The source-built Rust
 diagnostic reproduced both values on the same wired mouse. The output has
 SHA-256 `d747c9a728cc85db13a077ec74e047965543cba8724fddb8a02a8c50ee5c14bd`.
-Wireless transports, automatic transitions and setting edits remain open.
+Automatic transitions and setting edits remain open.
 
 ## Resident read
 
@@ -63,3 +63,27 @@ values, and the receiver case rejected the request before any feature report.
 | Wired success | `b2f8becf62570a2a5921e33e56cb424677c99dd5b6cacd40a0032d6e33adddeb` |
 | Changed final mode | `7d44018e570ce57b40893b3201ed8636f509b78f81bc7ad28a8234c91ab91c70` |
 | Receiver rejected | `6846a44b4cceede1db1f4495b2fff552ca8ef0bddb973ca1c10726aafb5f6445` |
+
+
+## Active USB receiver read
+
+The Naga Pro receiver (`1532:0090`, interface 0) reported the same timer and
+threshold on firmware 2.1, mode `0/0`, with link status `01` on both sides of
+the observation. The capture retained the same Linux HID node and USB parent
+generation. Chromium replayed the unchanged replies in the pinned Synapse
+middleware with receiver ID 144. Its existing REA-analyzed getters decoded
+60 seconds and 5%. All packets were read requests.
+
+| Receiver evidence | SHA-256 |
+| --- | --- |
+| Physical Linux capture | `a4df5d580bf406257002a9684624a2f80bdc616b7c5dd4ef83b49ae0d4253ae6` |
+| Pinned middleware replay | `33c66026cdd51ef7f6e28ccdbd40839c37adcd4e65f0da913f4a739417537931` |
+| Ordinary-user Rust command | `7f7f8e221131ad8d3c140fe012ded290323b8d0dee3f407e2aae79aea093b7c5` |
+| Native desktop on Linux USB replay | `6dbe1130c3f3be80bfa4d62535e5ce00b35133919eebd7e5094ca03e2a76ea43` |
+
+Use **Gear → Configure → Performance → Read power settings** for the receiver.
+The isolated Linux desktop guest showed the stored 60-second timeout and 5%
+warning after the click, and sent no application getter on page entry. The
+worker checks the active link before requesting settings, then checks the
+link and operating mode again. The timeout's enabled state, actual sleep
+transition and write behavior remain open.

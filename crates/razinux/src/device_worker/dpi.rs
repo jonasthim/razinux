@@ -184,6 +184,19 @@ fn observe(
     })
 }
 
+fn require_active_receiver(
+    query: &mut impl FnMut(Query) -> Result<Response, String>,
+) -> Result<(), String> {
+    match query(Query::ReceiverLink {})? {
+        Response::ReceiverLink { raw: 1 } => Ok(()),
+        Response::ReceiverLink { raw: 0 } => Err("The receiver has no active mouse link".into()),
+        Response::ReceiverLink { raw } => {
+            Err(format!("Unrecognised receiver link status (raw {raw})"))
+        }
+        _ => Err("Unexpected receiver link response".into()),
+    }
+}
+
 fn observe_profile_one_polling(
     query: &mut impl FnMut(Query) -> Result<Response, String>,
 ) -> Option<PollingRate> {

@@ -93,13 +93,19 @@ impl NagaBatteryObservation {
     }
 }
 
-/// Settings observed together on the guarded wired read. The timeout is the
-/// stored value for on-battery operation and carries no enabled-state claim.
+/// Settings observed together on the guarded power read. The timeout is the
+/// stored value for on-battery operation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct NagaPowerObservation {
     pub idle_timeout_seconds: u16,
     pub critical_threshold_raw: u8,
+}
+
+impl NagaPowerObservation {
+    pub fn critical_threshold_percent(self) -> u8 {
+        razinux_protocol::naga_pro::battery_percent(self.critical_threshold_raw)
+    }
 }
 
 pub const MAX_FRAME: usize = 65_536;
