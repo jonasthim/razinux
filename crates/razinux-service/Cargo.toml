@@ -6,6 +6,7 @@ rust-version = "1.89"
 license.workspace = true
 
 [features]
+naga-side-button-write-lab = ["razinux-core/naga-side-button-write-lab"]
 naga-dpi-write-lab = ["razinux-core/naga-dpi-write-lab"]
 naga-lighting-write-lab = ["razinux-core/naga-lighting-write-lab"]
 naga-polling-write-lab = ["razinux-core/naga-polling-write-lab"]

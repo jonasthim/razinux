@@ -93,6 +93,7 @@ jobs:
         run: |
           cargo test --locked -p razinux-protocol --features naga-side-button-write-lab --test naga_wired_side_button_edit
           cargo test --locked -p razinux-platform --features naga-side-button-write-lab
+          cargo test --locked -p razinux-core -p razinux-service -p razinux --features razinux/naga-side-button-write-lab
       - name: Native desktop storage isolation regression without hardware
         run: cargo test --locked -p razinux-gui --test cli -- --include-ignored
       - name: Native desktop smoke test without hardware

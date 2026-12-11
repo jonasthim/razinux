@@ -178,6 +178,16 @@ pub fn command(args: &[OsString]) -> ExitCode {
                         )
                     });
                 }
+                #[cfg(feature = "naga-side-button-write-lab")]
+                {
+                    let pool = pool.clone();
+                    let runtime = dpi_runtime.clone();
+                    server = server.with_side_button_applier(move |connection, draft, cancel| {
+                        crate::device_worker::apply_naga_side_button(
+                            &pool, connection, &runtime, draft, cancel,
+                        )
+                    });
+                }
                 #[cfg(feature = "naga-power-write-lab")]
                 {
                     let pool = pool.clone();

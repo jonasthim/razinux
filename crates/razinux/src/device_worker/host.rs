@@ -85,6 +85,15 @@ impl Driver for Hardware {
     ) -> razinux_core::ipc::PollingApplyOutcome {
         target.apply_wired_polling(runtime, draft)
     }
+    #[cfg(feature = "naga-side-button-write-lab")]
+    fn apply_wired_side_button(
+        &mut self,
+        target: &super::dpi::Target,
+        runtime: &Path,
+        draft: &razinux_core::ipc::SideButtonApplyDraft,
+    ) -> razinux_core::ipc::SideButtonApplyOutcome {
+        target.apply_wired_side_button(runtime, draft)
+    }
     #[cfg(feature = "naga-power-write-lab")]
     fn apply_wired_power(
         &mut self,

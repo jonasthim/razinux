@@ -86,6 +86,17 @@ pub(super) trait Driver {
             message: "Polling Apply unavailable".into(),
         }
     }
+    #[cfg(feature = "naga-side-button-write-lab")]
+    fn apply_wired_side_button(
+        &mut self,
+        _: &super::dpi::Target,
+        _: &Path,
+        _: &razinux_core::ipc::SideButtonApplyDraft,
+    ) -> razinux_core::ipc::SideButtonApplyOutcome {
+        razinux_core::ipc::SideButtonApplyOutcome::BeforeWrite {
+            message: "Side-button Apply unavailable".into(),
+        }
+    }
     #[cfg(feature = "naga-power-write-lab")]
     fn apply_wired_power(
         &mut self,
@@ -259,6 +270,20 @@ pub(super) fn serve(
                     finished_one_shot = true;
                     Ok(Reply::PollingApplied {
                         outcome: driver.apply_wired_polling(&target, &runtime, &draft),
+                    })
+                }
+                #[cfg(feature = "naga-side-button-write-lab")]
+                Operation::ApplyWiredSideButton {
+                    target,
+                    runtime,
+                    draft,
+                } => {
+                    if opened || inventory_used || !runtime.is_absolute() {
+                        return Err("Invalid power worker role or runtime directory".into());
+                    }
+                    finished_one_shot = true;
+                    Ok(Reply::SideButtonApplied {
+                        outcome: driver.apply_wired_side_button(&target, &runtime, &draft),
                     })
                 }
                 #[cfg(feature = "naga-power-write-lab")]
