@@ -1,4 +1,5 @@
 use super::*;
+use razinux_core::inventory::NAGA_PRO_WIRED_PID;
 use razinux_core::inventory::{HidEndpoint, UsbConnectionId, UsbParent};
 use razinux_protocol::naga_pro::stages::{Observation, StageRecord};
 
@@ -188,9 +189,20 @@ fn run_expected(
     out
 }
 
+fn without_profile_one(mut batch: Vec<(Query, Response)>) -> Vec<(Query, Response)> {
+    batch.insert(
+        3,
+        (
+            Query::ActiveProfile {},
+            Response::ActiveProfile { profile_id: 2 },
+        ),
+    );
+    batch
+}
+
 #[test]
 fn returns_the_complete_observed_bank_only_between_matching_mode_reads() {
-    let observation = run_expected(0x0090, responses()).unwrap();
+    let observation = run_expected(NAGA_PRO_WIRED_PID, without_profile_one(responses())).unwrap();
     assert_eq!(observation.profile_one_polling_rate, None);
     assert_eq!(observation.bank.active_stage, 3);
     assert_eq!(observation.bank.stages.len(), 5);
@@ -209,7 +221,7 @@ fn returns_the_complete_observed_bank_only_between_matching_mode_reads() {
         mode: 3,
         parameter: 0,
     };
-    assert!(run_expected(0x0090, changed).is_err());
+    assert!(run_expected(NAGA_PRO_WIRED_PID, without_profile_one(changed)).is_err());
     let mut unsupported = responses();
     unsupported.truncate(1);
     unsupported[0].1 = Response::Firmware { major: 2, minor: 2 };
@@ -262,4 +274,43 @@ fn wired_polling_requires_profile_one_on_both_sides_of_the_read() {
         assert_eq!(observation.profile_one_polling_rate, expected);
         assert_eq!(observation.bank.active_stage, 3);
     }
+}
+
+#[test]
+fn receiver_performance_requires_an_active_link_before_and_after_the_read() {
+    let link = (Query::ReceiverLink {}, Response::ReceiverLink { raw: 1 });
+    let profile = (
+        Query::ActiveProfile {},
+        Response::ActiveProfile { profile_id: 1 },
+    );
+    let polling = (
+        Query::ProfilePolling { profile_id: 1 },
+        Response::ProfilePolling {
+            profile_id: 1,
+            rate: PollingRate::Hz500,
+        },
+    );
+    let mut replies = responses();
+    replies.insert(0, link.clone());
+    replies.splice(4..4, [profile.clone(), polling, profile, link]);
+    for final_link in [1, 0] {
+        let mut batch = replies.clone();
+        batch[7].1 = Response::ReceiverLink { raw: final_link };
+        if final_link == 0 {
+            batch.pop();
+        }
+        let result = run_expected(NAGA_PRO_RECEIVER_PID, batch);
+        if final_link == 1 {
+            let observation = result.unwrap();
+            assert_eq!(
+                observation.profile_one_polling_rate,
+                Some(PollingRate::Hz500)
+            );
+            assert_eq!(observation.bank.active_stage, 3);
+        } else {
+            assert!(result.unwrap_err().contains("confirm receiver link"));
+        }
+    }
+    let initially_inactive = vec![(Query::ReceiverLink {}, Response::ReceiverLink { raw: 0 })];
+    assert!(run_expected(NAGA_PRO_RECEIVER_PID, initially_inactive).is_err());
 }

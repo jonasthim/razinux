@@ -5,7 +5,9 @@ use super::{
     protocol::{Operation, Reply},
 };
 use razinux_core::{
-    inventory::{HidAssociation, HidTransport, NAGA_PRO_WIRED_PID, UsbConnection, UsbGeneration},
+    inventory::{
+        HidAssociation, HidTransport, NAGA_PRO_RECEIVER_PID, UsbConnection, UsbGeneration,
+    },
     ipc::DpiObservation,
 };
 use razinux_platform::hid::{
@@ -152,6 +154,10 @@ fn observe(
     product_id: u16,
     mut query: impl FnMut(Query) -> Result<Response, String>,
 ) -> Result<DpiObservation, String> {
+    let receiver = product_id == NAGA_PRO_RECEIVER_PID;
+    if receiver {
+        require_active_receiver(&mut query)?;
+    }
     let firmware = match query(Query::FirmwareVersion {})? {
         Response::Firmware { major: 2, minor: 1 } => [2, 1],
         _ => return Err("DPI observation requires measured firmware 2.1".into()),
@@ -167,11 +173,12 @@ fn observe(
         Response::NormalStages { bank } if bank.is_structurally_valid() => bank,
         _ => return Err("Invalid normal DPI stage response".into()),
     };
-    let profile_one_polling_rate = if product_id == NAGA_PRO_WIRED_PID {
-        observe_profile_one_polling(&mut query)
-    } else {
-        None
-    };
+    let profile_one_polling_rate = observe_profile_one_polling(&mut query);
+    if receiver {
+        require_active_receiver(&mut query).map_err(|error| {
+            format!("Could not confirm receiver link after performance read: {error}")
+        })?;
+    }
     if query(Query::DeviceMode {})? != mode {
         return Err("Device mode changed during DPI observation".into());
     }

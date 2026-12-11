@@ -237,7 +237,11 @@ fn observed_usb_parents_render_two_device_cards_without_fabricated_controls() {
             .iter()
             .filter(|s| *s == "Read sensitivity stages")
             .count(),
-        2
+        1
+    );
+    assert_eq!(
+        labels.iter().filter(|s| *s == "Read performance").count(),
+        1
     );
     assert_eq!(labels.iter().filter(|s| *s == "Razer Naga Pro").count(), 1);
     assert_eq!(
