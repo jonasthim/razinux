@@ -23,6 +23,7 @@ pub enum Action {
     Accent(theme::Accent),
     LoginStartup(bool),
     AppSwitch(bool),
+    RestartResident,
     CheckAgain,
     Fix,
     StartCapture(DeviceId),
@@ -38,6 +39,7 @@ pub struct Data<'a> {
     pub capture: &'a CaptureControl,
     pub demonstration: bool,
     pub interactive: bool,
+    pub restart_available: bool,
 }
 fn row(ui: &Ui, rect: Rect, id: Id, text: &str) {
     ui.painter().line_segment(

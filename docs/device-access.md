@@ -104,6 +104,25 @@ symlinks, unsafe ownership/modes and other conflicts remain protected and may
 require administrator review. This is narrow installer-owned policy maintenance,
 not general rule conversion or private-workspace migration.
 
+### Restart the resident from Settings
+
+The development desktop exposes **Settings → Daemon → Restart**. The resident
+checks that the request identifies its current instance and workspace and
+comes from a fresh connection. It accepts the request when that connection
+is the only client. The application opens the same saved workspace after
+connecting to the replacement service. If the resident has already exited,
+the button starts it through the ordinary per-user launcher.
+
+A private X11 test replaced the published alpha.27 resident with the development
+protocol 16 helper and retained the saved workspace. The test kept a second
+client connected while Restart was pressed and observed that it continued to
+receive replies. After it disconnected, Restart created a new resident. It
+also recovered after the fixture stopped the resident. In each case the saved
+workspace generation and document hash agreed. The test used private storage
+and masked hardware access.
+
+- Settings and alpha.27 transition receipt SHA-256 `6dcd0caf934c0627818c19de7c249a59c7af8a253c17586f2ee6fc8bbe972f20`
+
 ### Recover an outdated resident
 
 Close every Razinux window and stop the old resident using its matching

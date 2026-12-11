@@ -5,7 +5,7 @@ pub use razinux_protocol::naga_pro::stages::{
     Observation as DpiStageBank, StageRecord as DpiStage,
 };
 use serde::{Deserialize, Serialize};
-pub const VERSION: u16 = 15;
+pub const VERSION: u16 = 16;
 
 /// An explicit read on a measured mouse firmware and mode. The bank contains
 /// raw device rows. Its active byte identifies a reported stage.
@@ -320,6 +320,10 @@ pub enum RequestBody {
     Ping,
     Status,
     Shutdown,
+    ShutdownIdle {
+        instance: ProfileId,
+        workspace: DirectoryIdentity,
+    },
     WorkspaceBeginRead,
     WorkspaceRead {
         transfer: ProfileId,

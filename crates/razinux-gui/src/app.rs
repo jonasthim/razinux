@@ -838,6 +838,7 @@ impl DesktopApp {
                     .map(|d| d.id)
                     .collect::<Vec<_>>();
                 let data = crate::ui::screens::settings::Data {
+                    restart_available: self.can_restart_resident(),
                     preferences: &self.preferences,
                     login_startup: self.login_startup.status(),
                     workspace: &self.workspace,

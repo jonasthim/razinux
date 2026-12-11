@@ -128,6 +128,14 @@ impl ServiceConfig {
 
     fn connect_workspace(&self, retire_old: bool) -> Result<Client, String> {
         let directory = StateDirectory::prepare(&self.state).map_err(|e| e.to_string())?;
+        self.connect_workspace_in(&directory, retire_old)
+    }
+
+    fn connect_workspace_in(
+        &self,
+        directory: &StateDirectory,
+        retire_old: bool,
+    ) -> Result<Client, String> {
         let expected = directory.identity().map_err(|e| e.to_string())?;
         match Client::connect(&self.runtime) {
             Ok(c) => match self.verify(c, &expected, None) {
@@ -164,6 +172,7 @@ impl ServiceConfig {
         if !self.executable.is_absolute() {
             return Err("The session helper path must be absolute".into());
         }
+        directory.check().map_err(|error| error.to_string())?;
         let mut startup = launch(self)?;
         let until = Instant::now() + HELPER_STARTUP_WAIT;
         loop {
@@ -186,6 +195,54 @@ impl ServiceConfig {
                 );
             }
             thread::sleep(Duration::from_millis(10));
+        }
+    }
+
+    /// Restart the verified resident without taking an active peer's session away.
+    pub(crate) fn restart_resident(&self) -> Result<Client, String> {
+        let directory = StateDirectory::prepare(&self.state).map_err(|error| error.to_string())?;
+        let expected = directory.identity().map_err(|error| error.to_string())?;
+        let mut target = None;
+        let retry_until = Instant::now() + Duration::from_millis(250);
+        loop {
+            let client = match Client::connect(&self.runtime) {
+                Ok(client) => client,
+                Err(error)
+                    if matches!(
+                        error.kind(),
+                        io::ErrorKind::NotFound | io::ErrorKind::ConnectionRefused
+                    ) =>
+                {
+                    // There is no live resident at this endpoint. The regular
+                    // launcher preserves the state-directory ownership check.
+                    return self.connect_workspace_in(&directory, false);
+                }
+                Err(error) => return Err(error.to_string()),
+            };
+            let mut client = self
+                .verify(client, &expected, None)
+                .map_err(|error| error.message())?;
+            let instance = client.ping().map_err(|error| error.to_string())?;
+            if *target.get_or_insert(instance) != instance {
+                return Err("The resident changed before accepting restart.".into());
+            }
+            directory.check().map_err(|error| error.to_string())?;
+            match client.shutdown_idle(instance, expected.clone()) {
+                Ok(()) => {
+                    let replacement = match self.wait_for_retirement(&expected, Some(instance))? {
+                        Some(client) => client,
+                        None => self.connect_workspace_in(&directory, false)?,
+                    };
+                    return Ok(replacement);
+                }
+                Err(error)
+                    if error.kind() == io::ErrorKind::WouldBlock
+                        && Instant::now() < retry_until =>
+                {
+                    thread::sleep(Duration::from_millis(45));
+                }
+                Err(error) => return Err(error.to_string()),
+            }
         }
     }
 
@@ -216,7 +273,7 @@ impl ServiceConfig {
             }
             thread::sleep(Duration::from_millis(25));
         }
-        Err("The outdated resident accepted shutdown but its endpoint remained busy".into())
+        Err("The resident accepted shutdown but its endpoint remained busy".into())
     }
 }
 pub(crate) fn check_cancel(cancel: Option<&AtomicBool>) -> Result<(), String> {

@@ -78,6 +78,7 @@ pub(super) struct WorkspaceSession {
     phase: Phase,
     generation: Option<u64>,
     pending: Option<Pending>,
+    restarting: bool,
     error: Option<String>,
 }
 impl DesktopApp {
@@ -85,7 +86,35 @@ impl DesktopApp {
         self.workspace_session.error.as_deref()
     }
     pub fn workspace_busy(&self) -> bool {
-        self.workspace_session.phase == Phase::Loading || self.workspace_session.pending.is_some()
+        self.workspace_session.phase == Phase::Loading
+            || self.workspace_session.pending.is_some()
+            || self.workspace_session.restarting
+    }
+
+    pub(super) fn can_restart_resident(&self) -> bool {
+        self.native_service.is_some()
+            && self.workspace_session.store.is_some()
+            && !self.workspace_busy()
+            && !self.file_write_busy()
+            && !self.capture.active()
+            && !self.has_unsaved_drafts()
+            && !self.native_macro_pending()
+    }
+
+    pub(super) fn restart_resident(&mut self) {
+        if !self.can_restart_resident() {
+            return;
+        }
+        let Some(store) = self.workspace_session.store.as_mut() else {
+            return;
+        };
+        match store.restart_resident() {
+            Ok(()) => {
+                self.workspace_session.restarting = true;
+                self.workspace_progress("Restarting resident");
+            }
+            Err(error) => self.workspace_failure("Could not restart resident", &error),
+        }
     }
 
     pub(super) fn saved_workspace_generation(&self) -> Option<u64> {
@@ -157,28 +186,44 @@ impl DesktopApp {
         }
         self.workspace_session.phase = Phase::Closed;
     }
+    fn restore_snapshot(&mut self, snapshot: Snapshot) -> Result<(), String> {
+        snapshot
+            .workspace
+            .validate()
+            .map_err(|error| error.to_string())?;
+        if snapshot.generation == 0 || snapshot.generation > i64::MAX as u64 {
+            return Err("Invalid workspace generation".into());
+        }
+        self.workspace = snapshot.workspace;
+        self.workspace_session.generation = Some(snapshot.generation);
+        self.workspace_session.phase = Phase::Ready;
+        self.workspace_session.error = None;
+        self.refresh_idle_drafts();
+        Ok(())
+    }
+
     fn store_event(&mut self, event: StoreEvent) {
         match event {
             StoreEvent::Loaded(result) if self.workspace_session.phase == Phase::Loading => {
                 self.clear_workspace_progress();
-                match result.and_then(|snapshot| {
-                    snapshot.workspace.validate().map_err(|e| e.to_string())?;
-                    if snapshot.generation == 0 || snapshot.generation > i64::MAX as u64 {
-                        return Err("Invalid workspace generation".into());
+                if let Err(error) = result.and_then(|snapshot| self.restore_snapshot(snapshot)) {
+                    self.workspace_store_failed(error);
+                }
+            }
+            StoreEvent::ResidentRestarted(result) if self.workspace_session.restarting => {
+                self.workspace_session.restarting = false;
+                self.clear_workspace_progress();
+                match result.and_then(|snapshot| self.restore_snapshot(snapshot)) {
+                    Ok(()) => {
+                        self.home.setup = Some(self.backend.setup_checks());
+                        self.notices.push(
+                            NoticeKind::Success,
+                            "Resident restarted".into(),
+                            "Reopened the saved workspace.".into(),
+                            self.started.elapsed().as_millis() as u64,
+                        );
                     }
-                    Ok(snapshot)
-                }) {
-                    Ok(Snapshot {
-                        generation,
-                        workspace,
-                    }) => {
-                        self.workspace = workspace;
-                        self.workspace_session.generation = Some(generation);
-                        self.workspace_session.phase = Phase::Ready;
-                        self.workspace_session.error = None;
-                        self.refresh_idle_drafts();
-                    }
-                    Err(error) => self.workspace_store_failed(error),
+                    Err(error) => self.workspace_failure("Could not restart resident", &error),
                 }
             }
             StoreEvent::Committed(result) => {
@@ -205,10 +250,12 @@ impl DesktopApp {
                 }
             }
             StoreEvent::Stopped(error)
-                if self.workspace_session.phase != Phase::Failed
-                    && self.workspace_session.phase != Phase::Closed =>
+                if self.workspace_session.restarting
+                    || (self.workspace_session.phase != Phase::Failed
+                        && self.workspace_session.phase != Phase::Closed) =>
             {
                 self.clear_workspace_progress();
+                self.workspace_session.restarting = false;
                 self.workspace_session.pending = None;
                 self.workspace_session.phase = Phase::Failed;
                 self.workspace_session.error = Some(error.clone());
