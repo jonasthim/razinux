@@ -1,10 +1,10 @@
 //! One bounded transfer per peer; only a validated complete upload may commit.
 use crate::workspace_repository::{self as repository, MAX_DOCUMENT, Repository};
-use razinux_core::{ProfileId, ipc::*};
+use razinux_core::{ProfileId, ipc::*, workspace::Macro};
 use std::{
     sync::{
         Arc, Mutex,
-        atomic::{AtomicUsize, Ordering},
+        atomic::{AtomicU64, AtomicUsize, Ordering},
     },
     time::{Duration, Instant},
 };
@@ -15,6 +15,7 @@ pub(super) struct Store {
     repository: Mutex<Repository>,
     active: Arc<AtomicUsize>,
     owner: Option<super::state::Owner>,
+    revision: AtomicU64,
 }
 impl Store {
     pub fn new(repository: Repository) -> Self {
@@ -22,6 +23,7 @@ impl Store {
             repository: Mutex::new(repository),
             active: Arc::new(AtomicUsize::new(0)),
             owner: None,
+            revision: AtomicU64::new(0),
         }
     }
     pub fn owned(repository: Repository, owner: super::state::Owner) -> Self {
@@ -29,8 +31,48 @@ impl Store {
             repository: Mutex::new(repository),
             active: Arc::new(AtomicUsize::new(0)),
             owner: Some(owner),
+            revision: AtomicU64::new(0),
         }
     }
+    pub(super) fn revision(&self) -> u64 {
+        self.revision.load(Ordering::Acquire)
+    }
+
+    pub(super) fn playback_macro(
+        &self,
+        id: ProfileId,
+        generation: u64,
+    ) -> Result<(Macro, u64), Box<ResponseBody>> {
+        if let Some(owner) = &self.owner {
+            owner
+                .check()
+                .map_err(|e| Box::new(error(ErrorCode::Storage, e)))?;
+        }
+        let repo = self
+            .repository
+            .lock()
+            .map_err(|_| Box::new(error(ErrorCode::Storage, "Workspace storage worker failed")))?;
+        let snapshot = repo.load().map_err(|e| Box::new(storage_error(e)))?;
+        let Some(snapshot) = snapshot.filter(|snapshot| snapshot.generation == generation) else {
+            return Err(Box::new(error(
+                ErrorCode::Conflict,
+                "The saved workspace generation has changed",
+            )));
+        };
+        let program = snapshot
+            .workspace
+            .macros
+            .into_iter()
+            .find(|program| program.id == id)
+            .ok_or_else(|| {
+                Box::new(error(
+                    ErrorCode::InvalidRequest,
+                    "The macro is missing from the saved workspace",
+                ))
+            })?;
+        Ok((program, self.revision()))
+    }
+
     pub fn identity(&self) -> Option<DirectoryIdentity> {
         self.owner.as_ref().and_then(|o| o.identity().ok())
     }
@@ -325,7 +367,9 @@ impl Session {
                     Err(e) => return document_error(e),
                 };
                 let saved = match store.repository.lock() {
-                    Ok(mut repo) => repo.save(*expected, &workspace),
+                    Ok(mut repo) => repo.save(*expected, &workspace).inspect(|_| {
+                        store.revision.fetch_add(1, Ordering::Release);
+                    }),
                     Err(_) => return error(ErrorCode::Storage, "Workspace storage worker failed"),
                 };
                 match saved {

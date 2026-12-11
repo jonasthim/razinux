@@ -184,7 +184,7 @@ pub fn command(args: &[OsString]) -> ExitCode {
                 )?;
                 server = server.with_inventory(monitor);
             }
-            return server.run();
+            return crate::resident_playback::configure(server)?.run();
         }
         let mut c = Client::connect(&runtime)?;
         if mode == "status" {

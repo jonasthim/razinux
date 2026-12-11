@@ -1,9 +1,9 @@
 # Linux virtual-input output bounds
 
-Native system playback remains unfinished. The current Rust output adapter's
-256-event API bound does not establish one delivered kernel report. A separate
-C-only experiment measured an experimental six-axis descriptor; it did not run
-the Rust adapter, resident player or GUI Test.
+The Rust output adapter accepts up to 256 samples per API call. The native
+macro runner uses a smaller report bound based on Linux evdev measurements.
+The initial C-only experiment measured an experimental six-axis descriptor
+independently of the Rust scheduler and resident.
 
 ## Measured kernel behavior
 
@@ -142,7 +142,44 @@ events and skipped the later authored frames. All four virtual devices were
 removed and the QEMU processes reaped. The private receipt SHA-256 is
 `70ba571c00e598853c52102c625828aa4e210c95669e31cf4359af6ed8af7209`.
 
-This establishes the observed Linux evdev path. Desktop application delivery,
-resident admission and triggers, wider native frames and Synapse playback
-timing still require their own acceptance. The reference playback observations
-remain in [Macro producer and activation observations](native-macro-playback-runtime.md).
+## One-shot resident playback
+
+The development CLI runs an exact-name saved macro through the ordinary-user
+resident. The command requires explicit consent. Each invocation plays the
+macro once and leaves its saved run mode as entered. Playback is owned by the
+requesting connection and saved workspace generation.
+
+```sh
+razinux play-macro --name 'Linux macro' --consent
+```
+
+The service permits one run at a time. An isolated worker validates and owns
+the prepared Linux input, clocks playback monotonically and releases its
+held inputs. The resident requests cancellation on an explicit stop, a
+workspace commit, loss of the owner connection or service shutdown. Status
+reports completion only after a worker acknowledgement. The service tests
+exercise consent, stale generation, exclusivity, peer ownership, explicit
+stop, a workspace commit and socket disconnect without opening uinput.
+
+The production CLI, resident and guarded worker ran as UID 1000 in the owned
+Linux 6.18.67-1-cachyos-lts guest. An independent C observer attached to the
+virtual evdev device and recorded exact event order, values and report
+boundaries with all six relative axes. The authoring fixture allowed 350 ms
+before the first frame for the observer to attach. In the complete CLI run it
+left 150 ms after the final frame. The explicit Stop and disconnect cases
+released the two held inputs and skipped the later authored frames. All three
+virtual devices disappeared and each resident and guest exited cleanly.
+
+| Path | Observed evdev rows, including synchronisation |
+| --- | ---: |
+| CLI one-shot completion | 18 |
+| Explicit Stop RPC | 14 |
+| Owner socket disconnect | 14 |
+
+Private guest receipt SHA-256
+`3c8ce9811fb8060805889d741dcd01ae1a4a703b8943494a977e260fb8098d67`.
+The measurement covers a reader that was already listening when the first
+frame ran. Fast startup and teardown under a desktop compositor, GUI Test,
+held or repeating triggers, wider reports and Synapse timing remain open.
+The vendor reference is tracked in
+[Macro producer and activation observations](native-macro-playback-runtime.md).
