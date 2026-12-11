@@ -83,3 +83,25 @@ still needs direct measurement and independent restoration checks.
 
 Offline event-to-packet output SHA-256
 `3130bce9eade6e87449d8808c8469bcd60b1b54363fc99fd6786459e34e9730a`.
+
+## Rust protocol experiment
+
+The protocol crate's optional `naga-power-write-lab` feature implements
+guarded idle-time and threshold candidate transactions over an injected
+transport. It requires firmware 2.1, mode 0/0 and an exact fresh baseline,
+checks mode again before sending one SET, then checks a fresh getter and the
+final mode. Restoration is a second explicitly requested transaction. A
+failed or ambiguous post-SET result requires a fresh observation before retry.
+The lab compares threshold bytes exactly so the original byte can be restored.
+The Synapse task compares the decoded percentage.
+
+The test fixture uses the earlier physical getter frames and the offline
+reference's matching SET requests. SET acknowledgements, setting changes,
+restorations and negative replies are scripted. The Rust tests check whole
+frames, no SET on a stale baseline, explicit restoration, rejection or lost
+acknowledgement, stale readback and mode change. The crate provides no
+physical transport binding for these setters. The standard desktop and CLI
+still offer only power readback.
+
+The physical getter source has SHA-256
+`9de0a0d08e72ea1436e0dc90b68628c25c0b07bb5e63ad30f22835ae5e5940b2`.
