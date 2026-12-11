@@ -1,0 +1,60 @@
+# Naga Pro connection identity
+
+The Synapse 4 dashboard groups device connections using the model's canonical
+product ID and the device-reported serial. When the serial is unavailable,
+the dashboard uses the Windows device container ID to keep the connections
+separate. Razinux Gear currently groups Linux interfaces by USB parent.
+A wired mouse and its plugged-in receiver therefore appear on separate cards.
+
+## Recovered device and dashboard paths
+
+REA 6.7.0 inspected the pinned background manager and dashboard files below.
+The dashboard build is 2610281118. The catalog identifies product 143 as
+the wired Naga Pro, 144 as its receiver and 146 as its Bluetooth product.
+The JavaScript ranges use half-open UTF-16 offsets.
+[Reference acquisition](naga-pro-reference.md) · [Device catalog](device-catalog.md)
+
+| Artifact and evidence | Source range and behavior |
+| --- | --- |
+| Background manager `index-42d42381.js`, SHA-256 `6bdad24882200cc2e778c8136681579737d1c6a5dbcd62615949a02b0f7a286b`, REA `ev_44e25ae99603279a52d3e32e67097c576c8191e20f4c49d4c4dddd95af0e5816` | `_checkUSBDetail` [407844,411596) uses catalog product and dongle IDs. The supported Windows path maps both 143 and 144 to canonical product 143 and retains the original ID and connection type. |
+| Dashboard `App.2b77f3ac.chunk.js`, SHA-256 `01c3ea63593a89651268ee0684d57970dded28a5c961bc3e3531edf444fc1e5b`, REA `ev_771430fbc88e6f34e8447aafa93af47d5e1b7b7e62bcd7aa8d94a5e6fe38fdfe` | Module 65153 [178834,178954) excludes blank and unavailable serial values. `Ts` [139611,139794) uses the serial or container ID in combination with the canonical product. Startup [143554,144016) selects among matching records using their device and power state. `xs` [139795,142052) and `Ps` [142053,142801) manage the active connection and backups as records change or disappear. |
+
+The offline replay executed the pinned background classifier using the retained
+catalog and ran the dashboard grouping, update and removal paths. With the
+same serial on both connections, a wired record and an off receiver produced
+one wired card at initial load in either input order. The update path cached
+the second connection and promoted it on a later update when the primary
+was off. Removing the primary promoted the remaining cached connection.
+Different, blank and unavailable serials kept the connections separate.
+The startup visibility predicate [144889,145372) also kept a ready battery
+receiver with an empty serial and an off power state on a separate card in
+the replay. Container IDs and power state were fixture inputs. The harness
+supplied the window-management callbacks and used an empty special-device list
+for this model. A live Windows run with both paths present remains open.
+
+## Linux observations
+
+The ordinary-user Linux captures independently received the same 22-byte
+`00:82` serial payload on the wired USB product `1532:008f` and the active
+receiver `1532:0090`. Both captures preserved the Linux connection generation.
+The bytes remain private. A later host inspection found both USB parents
+present at the same time and both USB descriptor serials set to twelve
+zeroes. In that inspection the wired mouse answered and the receiver link
+getter reported inactive. A separate serial query between two inactive-link
+readings returned command status 4 (timeout) with the same USB generation.
+Those returned bytes cannot establish the receiver's paired mouse identity.
+[Original Linux getter captures](naga-read-state.md)
+· [Receiver status](naga-battery.md#receiver-link-diagnostic)
+
+This establishes a serial match for one Naga Pro across the two observed
+paths. A unified Gear card still requires validating receiver identity
+acquisition across link transitions, handling two physical mice of the same
+model and revalidating the selected connection before an operation. The
+Linux USB parent and interface generation remain the route for device I/O.
+
+| Private evidence | SHA-256 |
+| --- | --- |
+| Wired Linux serial capture | `f91b2914c1210636cf78f0ac76d8058006599e82de4a0a4b7c31f8b44989e972` |
+| Active receiver Linux serial capture | `adeee6b58005cff17efec1f8c2cb32355bef241ac09e715c7aa977b2d7475b30` |
+| Inactive receiver serial query | `b94d1015ea4d95af883268ca75d5a16ae784116d92811a790c562da251147698` |
+| Offline replay receipt in `naga-cross-transport-identity-current` | `1c3d12562007ff9dd9b9edf379d8989f0c3087f822974d5895c6a1b1fbb66e17` |

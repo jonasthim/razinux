@@ -43,3 +43,6 @@ The Windows-installed Common components and PID008f/PID0092 driver directories w
 ## Physical scope
 
 Only `1532:0090` was transferred temporarily to the existing Windows VM. Device pages, available controls and current displayed values were captured. No assignment was saved, no calibration or pairing operation was run, and no firmware was flashed. No physical USB transaction trace was captured. Firmware identity and packet-level hardware comparisons remain open requirements.
+
+[Connection identity](naga-connection-identity.md) records how Synapse groups
+the cable and receiver and compares its grouping inputs with the Linux reads.
