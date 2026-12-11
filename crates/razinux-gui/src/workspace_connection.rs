@@ -10,6 +10,21 @@ use std::{
 };
 mod launcher;
 use launcher::launch;
+pub(crate) const HELPER_STARTUP_WAIT: Duration = Duration::from_secs(5);
+
+pub(crate) enum ExistingConnectionError {
+    Waiting(io::Error),
+    Failed(String),
+}
+impl ExistingConnectionError {
+    pub(crate) fn message(self) -> String {
+        match self {
+            Self::Waiting(error) => error.to_string(),
+            Self::Failed(message) => message,
+        }
+    }
+}
+
 enum CheckError {
     Transport(String),
     Binding(String),
@@ -75,13 +90,30 @@ impl ServiceConfig {
     /// The workspace worker alone launches the resident process. A native
     /// inventory client must not own/kill a competing startup during close.
     pub fn connect_existing_cancellable(&self, cancel: &AtomicBool) -> Result<Client, String> {
-        check_cancel(Some(cancel))?;
-        let directory = StateDirectory::prepare(&self.state).map_err(|e| e.to_string())?;
-        let expected = directory.identity().map_err(|e| e.to_string())?;
-        check_cancel(Some(cancel))?;
-        let client = Client::connect(&self.runtime).map_err(|e| e.to_string())?;
+        self.observe_existing_cancellable(cancel)
+            .map_err(ExistingConnectionError::message)
+    }
+    pub(crate) fn observe_existing_cancellable(
+        &self,
+        cancel: &AtomicBool,
+    ) -> Result<Client, ExistingConnectionError> {
+        use ExistingConnectionError::{Failed, Waiting};
+        check_cancel(Some(cancel)).map_err(Failed)?;
+        let directory = StateDirectory::prepare(&self.state).map_err(|e| Failed(e.to_string()))?;
+        let expected = directory.identity().map_err(|e| Failed(e.to_string()))?;
+        check_cancel(Some(cancel)).map_err(Failed)?;
+        let client = Client::connect(&self.runtime).map_err(|error| {
+            if matches!(
+                error.kind(),
+                io::ErrorKind::NotFound | io::ErrorKind::ConnectionRefused
+            ) {
+                Waiting(error)
+            } else {
+                Failed(error.to_string())
+            }
+        })?;
         self.verify(client, &expected, Some(cancel))
-            .map_err(CheckError::message)
+            .map_err(|error| Failed(error.message()))
     }
     pub fn connect(&self) -> Result<Client, String> {
         self.connect_workspace(false)
@@ -130,7 +162,7 @@ impl ServiceConfig {
             return Err("The session helper path must be absolute".into());
         }
         let mut startup = launch(self)?;
-        let until = Instant::now() + Duration::from_secs(5);
+        let until = Instant::now() + HELPER_STARTUP_WAIT;
         loop {
             if let Ok(c) = Client::connect(&self.runtime) {
                 match self.verify(c, &expected, None) {

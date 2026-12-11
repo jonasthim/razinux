@@ -1,6 +1,6 @@
 //! Cached native metadata, without inventing physical identity or settings.
 //! All IPC runs on the owned background thread; workspace IO owns service startup.
-use crate::workspace_connection::ServiceConfig;
+use crate::workspace_connection::{ExistingConnectionError, HELPER_STARTUP_WAIT, ServiceConfig};
 use razinux_core::{backend::*, device::*, inventory::*, settings::*};
 use std::{
     sync::{
@@ -101,13 +101,24 @@ impl NativeBackend {
             .spawn(move || {
                 let mut current = Observation::pending();
                 let mut rescan = false;
+                let startup_deadline = Instant::now() + HELPER_STARTUP_WAIT;
                 loop {
                     if cancelled.load(Ordering::Acquire) {
                         break;
                     }
                     let mut verified = false;
                     let result = (|| {
-                        let mut client = config.connect_existing_cancellable(&cancelled)?;
+                        let mut client = match config.observe_existing_cancellable(&cancelled) {
+                            Ok(client) => client,
+                            Err(ExistingConnectionError::Waiting(_))
+                                if !current.connected
+                                    && current.view.status.phase == InventoryPhase::Pending
+                                    && Instant::now() < startup_deadline =>
+                            {
+                                return Ok(None);
+                            }
+                            Err(error) => return Err(error.message()),
+                        };
                         verified = true;
                         crate::workspace_connection::check_cancel(Some(&cancelled))?;
                         if rescan {
@@ -118,10 +129,12 @@ impl NativeBackend {
                         crate::workspace_connection::check_cancel(Some(&cancelled))?;
                         client
                             .load_inventory_cancellable(&cancelled)
+                            .map(Some)
                             .map_err(|e| format!("Inventory observation failed: {e}"))
                     })();
                     match result {
-                        Ok(view) => current.accept(view),
+                        Ok(Some(view)) => current.accept(view),
+                        Ok(None) => {}
                         Err(error) => {
                             current.fail(error);
                             current.connected = verified;

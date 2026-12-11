@@ -300,9 +300,18 @@ fn a_waiting_inventory_client_does_not_launch_a_competing_helper_and_stops_promp
         devices: false,
     })
     .unwrap();
-    wait(&mut backend, |v| {
-        v.status.phase == InventoryPhase::Unavailable
-    });
+    let startup = Instant::now();
+    loop {
+        backend.poll();
+        let phase = backend.inventory().unwrap().status.phase;
+        if phase == InventoryPhase::Unavailable {
+            assert!(startup.elapsed() >= Duration::from_secs(4));
+            break;
+        }
+        assert_eq!(phase, InventoryPhase::Pending);
+        assert!(startup.elapsed() < Duration::from_secs(7));
+        thread::sleep(Duration::from_millis(5));
+    }
     let started = Instant::now();
     drop(backend);
     assert!(started.elapsed() < Duration::from_secs(1));
