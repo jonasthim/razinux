@@ -350,6 +350,10 @@ impl DesktopApp {
             _ => false,
         };
         if self.route != route {
+            #[cfg(feature = "naga-polling-write-lab")]
+            if matches!(self.route, Route::NativePerformance(_)) {
+                self.native_dpi.leave_polling_page();
+            }
             if !carry_native_read {
                 self.native_dpi.clear();
             }
@@ -591,6 +595,8 @@ impl DesktopApp {
         if native_page.is_some() {
             self.native_dpi.poll(|handle| current == Some(handle));
         }
+        #[cfg(feature = "naga-polling-write-lab")]
+        self.poll_native_polling_apply(ui.ctx());
         self.native_buttons.poll(current);
         let lighting_connection =
             current.filter(|handle| self.route == Route::NativeLighting(*handle));
@@ -921,19 +927,19 @@ impl DesktopApp {
         {
             self.home_action(action);
         }
-        #[cfg(feature = "naga-dpi-write-lab")]
+        #[cfg(any(feature = "naga-dpi-write-lab", feature = "naga-polling-write-lab"))]
         if let Some(connection) = &native_connection
             && self.route == Route::NativePerformance(connection.handle)
             && !self.search_open
         {
-            self.native_dpi_dock(
-                ui,
-                Rect::from_min_max(
-                    Pos2::new(window.left() + theme::RAIL, content.top()),
-                    window.max,
-                ),
-                connection.handle,
+            let bounds = Rect::from_min_max(
+                Pos2::new(window.left() + theme::RAIL, content.top()),
+                window.max,
             );
+            #[cfg(feature = "naga-dpi-write-lab")]
+            self.native_dpi_dock(ui, bounds, connection.handle);
+            #[cfg(feature = "naga-polling-write-lab")]
+            self.native_polling_dock(ui, bounds, connection.handle);
         }
         #[cfg(feature = "naga-lighting-write-lab")]
         if let Some(connection) = &native_connection
@@ -1204,6 +1210,8 @@ mod device_actions;
 mod native_dpi_actions;
 #[cfg(feature = "naga-lighting-write-lab")]
 mod native_lighting_actions;
+#[cfg(feature = "naga-polling-write-lab")]
+mod native_polling_actions;
 
 mod workspace_actions;
 pub use workspace_actions::{CommitStatus, ProfileApplication, WorkspaceActionError};

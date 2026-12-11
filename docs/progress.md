@@ -104,8 +104,11 @@ validation. [Polling lab evidence](research/naga-polling.md#linux-usb-lab-transa
 The lab resident now carries polling edits through the isolated device
 worker. Seven USB guests exercised the normal socket, including readback
 after an edit and restore, and lock ownership across a deadline and peer
-disconnect. The lab Performance editor and physical validation remain open.
-[Resident polling evidence](research/naga-polling.md#resident-and-worker-in-the-usb-lab)
+disconnect. The lab Performance page now stages the advertised rates and
+applies them through the dock. Three desktop guests verified discard
+without a setting report, edit and restore, an unconfirmed readback and
+default read-only behaviour. Physical validation remains open.
+[Lab desktop polling evidence](research/naga-polling.md#polling-editor-in-the-lab-desktop)
 
 The wired Naga returned identical payloads and Hypershift mode for both
 layer requests on five top buttons. The `naga-buttons-status` diagnostic

@@ -16,10 +16,14 @@ struct Readout {
     observation: DpiObservation,
     #[cfg(feature = "naga-dpi-write-lab")]
     range: Option<razinux_core::device::Range>,
+    #[cfg(feature = "naga-polling-write-lab")]
+    polling_rates: Option<[razinux_core::ipc::PollingRate; 3]>,
 }
 
 #[cfg(feature = "naga-dpi-write-lab")]
 mod apply;
+#[cfg(feature = "naga-polling-write-lab")]
+mod polling;
 
 struct Job {
     handle: UsbConnectionId,
@@ -34,12 +38,18 @@ pub(crate) struct DpiRead {
     result: Option<Reading>,
     #[cfg(feature = "naga-dpi-write-lab")]
     editor: apply::Editor,
+    #[cfg(feature = "naga-polling-write-lab")]
+    polling: polling::Editor,
 }
 
 impl DpiRead {
     pub fn pending(&self) -> bool {
         #[cfg(feature = "naga-dpi-write-lab")]
         if self.applying() {
+            return true;
+        }
+        #[cfg(feature = "naga-polling-write-lab")]
+        if self.polling_applying() {
             return true;
         }
         self.reading()
@@ -67,10 +77,16 @@ impl DpiRead {
         self.result = None;
         #[cfg(feature = "naga-dpi-write-lab")]
         self.discard_edit();
+        #[cfg(feature = "naga-polling-write-lab")]
+        self.polling.clear();
     }
 
     pub fn start(&mut self, handle: UsbConnectionId, config: &ServiceConfig) {
         if self.pending() {
+            return;
+        }
+        #[cfg(feature = "naga-polling-write-lab")]
+        if self.selected == Some(handle) && self.polling_edit().is_some() {
             return;
         }
         self.clear();
@@ -97,6 +113,8 @@ impl DpiRead {
                         return Ok(Readout {
                             #[cfg(feature = "naga-dpi-write-lab")]
                             range: client.dpi_apply_range(handle).ok().flatten(),
+                            #[cfg(feature = "naga-polling-write-lab")]
+                            polling_rates: client.polling_apply_rates(handle).ok().flatten(),
                             observation: reading,
                         });
                     }
@@ -146,6 +164,79 @@ impl Drop for DpiRead {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(feature = "naga-polling-write-lab")]
+    #[test]
+    fn polling_selection_requires_the_current_read_and_capability() {
+        use razinux_core::ipc::{
+            DpiStage, DpiStageBank,
+            PollingRate::{Hz125, Hz500, Hz1000},
+        };
+        let current = UsbConnectionId::new_v4();
+        let mut read = DpiRead {
+            selected: Some(current),
+            job: None,
+            result: Some(Ok(Readout {
+                observation: DpiObservation {
+                    firmware: [2, 1],
+                    mode: [0, 0],
+                    bank: DpiStageBank {
+                        class_id: 1,
+                        active_stage: 1,
+                        stages: vec![DpiStage {
+                            id: 1,
+                            x: 400,
+                            y: 400,
+                            z: 0,
+                        }],
+                        padding_bytes: 70,
+                    },
+                    profile_one_polling_rate: Some(Hz500),
+                },
+                #[cfg(feature = "naga-dpi-write-lab")]
+                range: None,
+                polling_rates: Some([Hz125, Hz500, Hz1000]),
+            })),
+            #[cfg(feature = "naga-dpi-write-lab")]
+            editor: Default::default(),
+            polling: Default::default(),
+        };
+        assert_eq!(
+            read.polling_options(),
+            Some(([Hz125, Hz500, Hz1000], Hz500))
+        );
+        read.set_polling_edit(Hz1000);
+        assert_eq!(read.polling_edit(), Some(Hz1000));
+        assert!(!read.pending());
+        assert_eq!(
+            read.result().unwrap().unwrap().profile_one_polling_rate,
+            Some(Hz500)
+        );
+        read.set_polling_edit(Hz500);
+        assert!(read.polling_edit().is_none());
+        read.set_polling_edit(Hz125);
+        read.leave_polling_page();
+        assert!(read.polling_edit().is_none());
+        assert!(read.polling_options().is_some());
+
+        read.result
+            .as_mut()
+            .unwrap()
+            .as_mut()
+            .unwrap()
+            .polling_rates = None;
+        read.set_polling_edit(Hz1000);
+        assert!(read.polling_edit().is_none());
+        assert!(read.polling_options().is_none());
+
+        let data = read.result.as_mut().unwrap().as_mut().unwrap();
+        data.polling_rates = Some([Hz125, Hz500, Hz1000]);
+        data.observation.profile_one_polling_rate = None;
+        assert!(read.polling_options().is_none());
+        read.poll(|_| false);
+        assert!(read.selected().is_none());
+        assert!(read.polling_options().is_none());
+    }
+
     #[test]
     fn late_reply_is_discarded_after_its_usb_connection_disappears() {
         let handle = UsbConnectionId::new_v4();
@@ -165,6 +256,8 @@ mod tests {
             }),
             #[cfg(feature = "naga-dpi-write-lab")]
             editor: Default::default(),
+            #[cfg(feature = "naga-polling-write-lab")]
+            polling: Default::default(),
         };
         read.poll(|id| id == other);
         assert!(cancel.load(Ordering::Acquire));
