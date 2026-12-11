@@ -1,4 +1,5 @@
 use super::*;
+use crate::native_macro_test::{TestOutcome, TestRun};
 use crate::ui::screens::macros::{Action, Dialog};
 use razinux_core::workspace::WorkspaceEdit;
 impl DesktopApp {
@@ -59,6 +60,12 @@ impl DesktopApp {
             }
         };
         self.poll_native_macro(now);
+        self.poll_native_macro_test();
+        if !self.native_macro_pending()
+            && let Some(route) = self.native_macro_navigation.take()
+        {
+            self.navigate(route);
+        }
         let controls = ui.ctx().memory(|m| m.focused().is_some());
         let window = ui.max_rect();
         let region = eframe::egui::Rect::from_min_max(
@@ -98,11 +105,66 @@ impl DesktopApp {
             self.macro_editor.error = Some(error);
         }
     }
+
+    fn start_native_macro_test(&mut self) -> Result<(), String> {
+        if self.native_macro_pending()
+            || self.macro_editor.recording()
+            || self.macro_editor.testing()
+        {
+            return Err("Finish the current macro operation before starting another".into());
+        }
+        let draft = self
+            .macro_editor
+            .draft
+            .as_ref()
+            .ok_or("Select a macro first")?;
+        if self.macro_editor.dirty() || !self.workspace.macros.contains(&draft.edited) {
+            return Err("Save the macro before testing it".into());
+        }
+        if draft.edited.steps.is_empty() {
+            return Err("Add a step before testing the macro".into());
+        }
+        let generation = self
+            .saved_workspace_generation()
+            .ok_or("The saved workspace is unavailable")?;
+        let config = self
+            .native_service
+            .clone()
+            .ok_or("The playback service is unavailable")?;
+        self.native_macro_test = Some(TestRun::start(config, draft.edited.id, generation)?);
+        self.macro_editor.native_testing = true;
+        self.poll_native_macro_test();
+        Ok(())
+    }
+
+    fn poll_native_macro_test(&mut self) {
+        let Some(test) = &mut self.native_macro_test else {
+            return;
+        };
+        let Some(result) = test.poll() else {
+            self.macro_pages.native_test_feedback = Some(test.status());
+            return;
+        };
+        self.native_macro_test = None;
+        self.macro_editor.native_testing = false;
+        self.macro_pages.native_test_feedback = match result {
+            Ok(TestOutcome::Completed) => Some("Test complete."),
+            Ok(TestOutcome::Stopped) => Some("Test stopped."),
+            Err(message) => {
+                self.macro_editor.error = Some(format!("Could not test macro. {message}"));
+                None
+            }
+        };
+    }
+
     pub(super) fn macro_action(&mut self, action: Action, ctx: &eframe::egui::Context) {
         if self.workspace_busy() || self.file_write_busy() || self.search_open {
             return;
         }
         let now = self.macro_editor.now_us;
+        if !matches!(action, Action::StopTest) {
+            self.macro_pages.native_test_feedback = None;
+        }
         let result = match action {
             Action::Select(id) => self.macro_editor.select(&self.workspace, id),
             Action::New(true) if self.native_macro_enabled => self.choose_native_macro_source(true),
@@ -124,7 +186,14 @@ impl DesktopApp {
                 self.macro_editor.cancel_recording();
                 Ok(())
             }
+            Action::Test if self.native_macro_enabled => self.start_native_macro_test(),
             Action::Test => self.macro_editor.test_once(now),
+            Action::StopTest if self.native_macro_enabled => {
+                if let Some(test) = &self.native_macro_test {
+                    test.stop();
+                }
+                Ok(())
+            }
             Action::StopTest => self.macro_editor.stop_test(),
             Action::Discard => self.macro_editor.discard(&self.workspace),
             Action::Save => self

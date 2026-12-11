@@ -87,6 +87,14 @@ impl DesktopApp {
     pub fn workspace_busy(&self) -> bool {
         self.workspace_session.phase == Phase::Loading || self.workspace_session.pending.is_some()
     }
+
+    pub(super) fn saved_workspace_generation(&self) -> Option<u64> {
+        if self.workspace_session.phase == Phase::Ready && !self.workspace_busy() {
+            self.workspace_session.generation
+        } else {
+            None
+        }
+    }
     pub fn attach_workspace_store(&mut self, store: Box<dyn Persistence>) {
         if self.workspace_session.store.is_some() || self.has_unsaved_drafts() {
             self.workspace_failure(

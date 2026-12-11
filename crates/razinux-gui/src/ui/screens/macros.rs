@@ -182,6 +182,7 @@ pub struct PageState {
     pub waiting: bool,
     pub native_enabled: bool,
     pub native_status: Option<razinux_core::recording::RecordingStatus>,
+    pub native_test_feedback: Option<&'static str>,
 }
 fn native_phase(state: &PageState) -> RecordingPhase {
     state
@@ -567,9 +568,9 @@ pub fn show(
                 inner.max,
             ),
             if state.native_enabled {
-                "Record a selected global input source with explicit consent. Test uses demonstration output; system playback is not connected yet."
+                "Record from a selected input source. Test sends a saved macro to the focused app once."
             } else {
-                "Recording is limited to this focused window. Test uses demonstration output; system playback is not connected yet."
+                "Recording is limited to this focused window. Test uses demonstration output."
             },
         );
     }
@@ -631,6 +632,8 @@ pub fn show(
             editor.now_us.saturating_sub(editor.recording_started_us) / 60_000_000,
             editor.now_us.saturating_sub(editor.recording_started_us) / 1_000_000 % 60
         )
+    } else if state.native_enabled && testing {
+        "Test in progress".into()
     } else {
         format!("{} steps · {} ms", steps.len(), format_ms(duration))
     };
@@ -694,6 +697,20 @@ pub fn show(
     } else {
         "Test"
     };
+    let test_needs_saved_steps = editor.dirty() || steps.is_empty();
+    let secondary_hint = if recording {
+        "Discard the current recording."
+    } else if testing {
+        "Stop the current macro test."
+    } else if !state.native_enabled {
+        "Play one cycle into demonstration output."
+    } else if editor.dirty() {
+        "Save the macro before testing it."
+    } else if steps.is_empty() {
+        "Add a step before testing the macro."
+    } else {
+        "Run the saved macro once in the focused app after a three-second delay."
+    };
     let sw = w::button_width(ui, secondary);
     let sr = Rect::from_min_size(
         Pos2::new(pr.left() - theme::GAP - sw, pr.top()),
@@ -713,9 +730,10 @@ pub fn show(
         } else {
             w::ButtonKind::Normal
         },
-        !locked,
+        !locked && (recording || testing || !state.native_enabled || !test_needs_saved_steps),
     )
-    .on_hover_text("Test plays one cycle into demonstration output. It sends no system input.")
+    .on_hover_text(secondary_hint)
+    .on_disabled_hover_text(secondary_hint)
     .clicked()
     {
         actions.push(if recording {
@@ -846,6 +864,13 @@ fn render_body(
     if let Some(error) = editor.error.as_deref() {
         ui.add_space(theme::GAP);
         ui.colored_label(theme::DANGER, error);
+    } else if let Some(status) = state.native_test_feedback {
+        ui.add_space(theme::GAP);
+        ui.label(
+            egui::RichText::new(status)
+                .font(FontRole::Hint.id())
+                .color(theme::MUTED),
+        );
     }
     if editor.output.total > 0 && !recording {
         ui.add_space(theme::GAP);
