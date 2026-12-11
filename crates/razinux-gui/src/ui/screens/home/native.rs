@@ -2,7 +2,8 @@
 use super::*;
 use crate::native_dpi::DpiRead;
 use razinux_core::inventory::{
-    HidAssociation, HidTransport, InventoryPhase, InventoryView, UsbConnection,
+    HidAssociation, HidTransport, InventoryPhase, InventoryView, NAGA_PRO_RECEIVER_PID,
+    UsbConnection,
 };
 pub(crate) fn escaped(text: &str) -> String {
     text.chars().flat_map(|c| {
@@ -175,7 +176,10 @@ pub(crate) fn show(
 fn counts(view: &InventoryView, connections: Option<usize>) -> String {
     let interfaces = view.endpoints.len();
     let usb = match connections {
-        Some(count) => format!("{count} USB device{}", if count == 1 { "" } else { "s" }),
+        Some(count) => format!(
+            "{count} USB connection{}",
+            if count == 1 { "" } else { "s" }
+        ),
         None => "USB grouping unavailable".into(),
     };
     let mut summary = format!(
@@ -276,7 +280,7 @@ fn contents(
         let heading = if view.status.phase == InventoryPhase::Unavailable {
             "Last successful observation (cached)"
         } else {
-            "Reported USB devices and interfaces"
+            "Reported USB connections and interfaces"
         };
         paragraph(ui, heading, FontRole::SectionHeading, theme::TEXT);
         if view.status.phase != InventoryPhase::Ready {
@@ -305,7 +309,7 @@ fn contents(
     if !view.endpoints.is_empty() {
         paragraph(
             ui,
-            "USB devices are grouped by their observed Linux parent. Wireless child identity and configurable device controls are not mapped yet.",
+            "Each card represents one USB connection. A mouse and its wireless dongle can appear separately.",
             FontRole::Body,
             theme::MUTED,
         );
@@ -405,12 +409,18 @@ fn usb_device(
                 }
             }
         }
+        let transport = if connection.parent.product_id == NAGA_PRO_RECEIVER_PID {
+            Connection::Dongle
+        } else {
+            Connection::Usb
+        };
         field(
             ui,
             &format!(
-                "{:04x}:{:04x} · USB · {} HID interface{}",
+                "{:04x}:{:04x} · {} · {} HID interface{}",
                 connection.parent.vendor_id,
                 connection.parent.product_id,
+                connection_label(transport),
                 connection.endpoints.len(),
                 if connection.endpoints.len() == 1 {
                     ""

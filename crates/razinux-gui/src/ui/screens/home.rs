@@ -150,8 +150,8 @@ fn support(device: &Device) -> (&'static str, w::BadgeKind) {
 fn badge_width(ui: &Ui, text: &str) -> f32 {
     w::galley(ui, text, FontRole::Badge, theme::TEXT).size().x + m::BADGE_PAD_X * 2.
 }
-fn connection(device: &Device) -> &'static str {
-    match device.connection {
+fn connection_label(connection: Connection) -> &'static str {
+    match connection {
         Connection::Usb => "USB",
         Connection::Dongle => "Wireless dongle",
         Connection::Bluetooth => "Bluetooth",
@@ -361,7 +361,7 @@ fn tile(ui: &mut Ui, pos: Pos2, gear: &Gear) -> bool {
         if d.connection == Connection::Dongle {
             "Dongle"
         } else {
-            connection(d)
+            connection_label(d.connection)
         }
         .into(),
     );
@@ -519,7 +519,7 @@ fn list(ui: &mut Ui, width: f32, gear: &[Gear]) -> Option<DeviceId> {
                     ui,
                     id.with("connection"),
                     pos,
-                    connection(&g.device),
+                    connection_label(g.device.connection),
                     FontRole::Body,
                     theme::MUTED,
                 ),
