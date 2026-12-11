@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.1.0-alpha.17 — Wired Naga Pro onboard profile readout
+
+- Add `naga-onboard-status` for wired Naga Pro firmware 2.1. Report the active
+  hardware profile, count, ID list and maximum capacity separately. The
+  measured mouse reported active ID 1, count 1 and capacity 5.
+- Add an isolated USB polling edit and readback path for source builds. The
+  packaged device pages remain read-only.
+
+## 0.1.0-alpha.16 — Wired Naga Pro lighting readback
+
+- Read stored brightness for each reported wired Naga Pro zone. The CLI
+  also reads the firmware's effect list and current effect responses.
+- Group HID interfaces by USB connection. Open wired sensitivity, stored
+  polling, top-button assignments and lighting through Gear.
+- Resolve the active foreground profile in an open KDE Wayland session
+  when application switching is enabled.
+
 ## 0.1.0-alpha.13 — Naga Pro sensitivity readout and profile rule picker
 
 - Read a connected Naga Pro’s sensitivity stages on its Gear card. The wired mouse on firmware 2.1 returned five stages from 400 to 6400 DPI. Hardware settings remain read-only.
