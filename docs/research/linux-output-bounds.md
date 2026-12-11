@@ -234,7 +234,39 @@ each isolated guest exited normally. Private receipt SHA-256
 `0bbe7809441c1b91ea49e2a0788186297c6df2ec41852390cb7c2cb0fb5968de`.
 
 The tested Xorg seat admitted the program's minimal descriptor and
-delivered these short runs. Additional display stacks, Wayland application
-delivery, GUI Test, held or repeating triggers, wider reports and Synapse
+delivered these short runs. Additional display stacks, production Wayland
+playback, GUI Test, held or repeating triggers, wider reports and Synapse
 timing remain open. The vendor reference is tracked in
 [Macro producer and activation observations](native-macro-playback-runtime.md).
+
+
+## Wayland portal observation
+
+A separate Rust probe ran on a private KWin 6.8.4 Wayland session. Its zbus
+5.19.0 client created a RemoteDesktop portal session, requested keyboard
+and pointer control, and waited for the portal's consent response. It passed
+the resulting Unix socket to reis 0.7.1 and waited for the keyboard and
+pointer devices to resume before sending input. The test activated the
+standard consent button in its own desktop and D-Bus namespaces. It did
+not request screen sharing or retain a grant.
+[RemoteDesktop portal](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.RemoteDesktop.html) ·
+[Emulated Input sender](https://libinput.pages.freedesktop.org/libei/api/group__libei-sender.html)
+
+| Test | Observed result |
+| --- | --- |
+| Allow | The focused Qt window received a key press and release, relative motion, a left-button press and release, and horizontal and vertical scrolling. The portal session closed normally. |
+| Deny | The portal returned response 1 and closed the session. The probe received no EIS socket and the window received no test input. |
+| Drop the EIS connection while a key and the left button are held | The same observer saw a key release and no left-button release. The portal session closed. The compositor's internal button state was not measured. |
+
+The allowed probe sent discrete scroll values of -120 horizontally and
+120 vertically. Qt reported angle deltas of 120 and -120, respectively,
+then a zero-delta scroll event. This establishes the tested EIS-to-Qt path.
+Evdev wheel-pair conversion and longer schedules still require their own
+Linux measurements. Cancellation needs explicit input release before
+retiring the connection, and recovery after an unexpected disconnect needs
+independent verification.
+
+The Rust probe has not been connected to the resident macro scheduler or the
+GUI. It does not use a physical device or the real desktop. The private
+three-run receipt has SHA-256
+`c12879475134af5f5fbfd0fab542db49f0e13791c52e6ed417fec71773278152`.
