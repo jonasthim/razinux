@@ -558,3 +558,24 @@ packaged desktop read all three wired Naga Pro brightness regions in an
 isolated Linux USB guest with no physical passthrough. The installed
 physical device pages remain read-only.
 [Release notes and upgrades](releases/v0.1.0-alpha.16.md)
+
+## Published wired Naga Pro onboard profile readout — 0.1.0-alpha.17
+
+[Alpha.17](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.17)
+ships exact source `d0a08fee2a520157b41c311c862129d17c89888b`, built by
+[main CI 48712242497](https://github.com/jonasthim/razinux/actions/runs/48712242497)
+attempt 1. The annotated tag binds the accepted `SHA256SUMS` digest
+`e018c03864126d84a497b28afd03e94254170ec4adf8ffe6332085c7a9ac0680`.
+The [publication workflow](https://github.com/jonasthim/razinux/actions/runs/48714430864)
+retained the preview and published the same ten files. Fresh public downloads
+matched GitHub's displayed hashes and the exact hosted candidate. The
+downloadable AUR recipe fetched and checked the Arch payload in an empty source
+cache.
+
+The rebuilt binary recipe passed installation, ordinary-user X11 launch and
+removal on disposable Arch. The hosted Fedora and Ubuntu installer checks
+passed. The packaged CLI replayed all eight captured getter exchanges in an
+isolated Linux USB guest and showed count 1, capacity 5 and an incomplete ID
+list. The earlier physical capture used the wired Naga Pro on firmware 2.1.
+The packaged device pages remain read-only.
+[Release notes and upgrades](releases/v0.1.0-alpha.17.md)

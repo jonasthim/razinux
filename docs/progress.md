@@ -5,15 +5,16 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
-[0.1.0-alpha.16](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.16)
-ships USB connection grouping, wired Naga Pro sensitivity, polling,
-button and brightness readback, and the firmware effect diagnostic. The
-physical device pages remain read-only. The AppImage, Arch, Debian, RPM,
+[0.1.0-alpha.17](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.17)
+adds the wired Naga Pro on-board profile readout via `razinux naga-onboard-status`.
+The physical device pages remain read-only. The AppImage, Arch, Debian, RPM,
 portable and downloadable AUR formats share the same tested binaries.
 
-All ten public downloads match the accepted main build at `a8894e9`.
-The alpha.12-to-alpha.16 Arch upgrade test preserved a fixture workspace.
-[Release evidence](releases.md#published-wired-naga-pro-lighting-readback--010-alpha16)
+All ten public downloads match the accepted main build at `d0a08fe`.
+The packaged CLI reproduced the measured on-board replies in the isolated
+Linux USB guest, and the downloadable Arch recipe passed install, native
+window launch and removal in disposable Arch.
+[Release evidence](releases.md#published-wired-naga-pro-onboard-profile-readout--010-alpha17)
 
 ## Earlier alpha.12 acceptance
 

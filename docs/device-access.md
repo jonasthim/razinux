@@ -154,7 +154,7 @@ cargo run -p razinux -- naga-wheel-status --device /dev/hidrawN
 
 Choose the Naga control interface from the general HID inventory; this command rejects other products or interfaces. Paths are assigned by Linux and may change after reconnecting. Read-only diagnostics still transmit getter requests, so the kernel may require read/write access to the HID node.
 
-The development CLI also offers `naga-onboard-status` for wired Naga Pro
+Alpha.17 also offers `naga-onboard-status` for wired Naga Pro
 firmware 2.1 in mode 0/0 with active profile 1. It reports the active ID,
 profile count, ID list and maximum onboard profile capacity. The measured
 mouse reported capacity 5, count 1 and a list with only ID 1.

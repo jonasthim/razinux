@@ -1,20 +1,20 @@
 # Installer integration
 
-Razinux is in development. [Alpha.16](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.16)
+Razinux is in development. [Alpha.17](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.17)
 ships portable, Debian, Arch, RPM and AppImage packages, a checksum-pinned binary
 AUR recipe, AppImage runtime source and relink materials, release notes and
 checksums. All ten public files match the accepted main build. A fresh AUR
 source cache downloaded and verified the published Arch package.
 
-Alpha.16 groups interfaces by USB connection and adds wired Naga Pro
-Performance, Buttons and Lighting readback. The packaged device controls are
-read-only. `--demo` opens labelled sample workflows. Target desktop
+Alpha.17 adds a wired Naga Pro on-board profile readout through
+`razinux naga-onboard-status`. The packaged Performance, Buttons and Lighting
+pages remain read-only. `--demo` opens labelled sample workflows. Target desktop
 authentication and inactive-seat access still require validation.
 
 Close the GUI and stop the old resident with its matching previous-version
 binary before updating all components. Keep unsupported older state backed up;
 no schema conversion or automatic reset is provided.
-[Upgrade instructions](../docs/releases/v0.1.0-alpha.16.md#upgrading-and-private-data)
+[Upgrade instructions](../docs/releases/v0.1.0-alpha.17.md#upgrading-and-private-data)
 
 The native package owns `/usr/bin/razinux-setup`, installs `70-razinux.rules` under `/usr/lib/udev/rules.d`, and runs `razinux-setup install-access` during configuration and upgrades. That fixed Rust helper reuses the packaged rule, reloads udev, triggers hidraw children of Razer USB parents and exact input-event nodes with input parent vendor `1532`, and waits up to ten seconds for events. It reports refresh failures and retries even when the file is already installed. Removal hooks refresh access after removing the packaged policy. GUI and user-session service never run as root.
 
@@ -214,8 +214,8 @@ Arch VCS build without AppImage toolchain prerequisites.
 Grant execute permission before launching the explicit installer:
 
 ```sh
-chmod +x Razinux-0.1.0-alpha.16-x86_64.AppImage
-./Razinux-0.1.0-alpha.16-x86_64.AppImage --install-access
+chmod +x Razinux-0.1.0-alpha.17-x86_64.AppImage
+./Razinux-0.1.0-alpha.17-x86_64.AppImage --install-access
 ```
 
 Add `--appimage-extract-and-run` when FUSE mounting is unavailable.
