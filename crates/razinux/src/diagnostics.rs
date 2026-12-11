@@ -16,7 +16,9 @@ use std::{
 
 fn discover(readout: DeviceReadout) -> Result<Vec<ControlDevice>, ExitCode> {
     let devices = match readout {
-        DeviceReadout::ViperMini => discover_viper_mini_controls(),
+        DeviceReadout::ViperMini | DeviceReadout::ViperMiniLighting => {
+            discover_viper_mini_controls()
+        }
         _ => discover_naga_controls(),
     };
     devices.map_err(|error| {
@@ -149,6 +151,7 @@ pub(crate) enum DeviceReadout {
     Sensor,
     Receiver,
     ViperMini,
+    ViperMiniLighting,
 }
 
 impl DeviceReadout {
@@ -156,7 +159,9 @@ impl DeviceReadout {
         match self {
             Self::Status | Self::Battery | Self::Power => (None, "Naga Pro"),
             Self::Receiver => (Some(RECEIVER_PRODUCT_ID), "Naga Pro receiver (1532:0090)"),
-            Self::ViperMini => (Some(VIPER_MINI_PRODUCT_ID), "Viper Mini (1532:008a)"),
+            Self::ViperMini | Self::ViperMiniLighting => {
+                (Some(VIPER_MINI_PRODUCT_ID), "Viper Mini (1532:008a)")
+            }
             _ => (Some(WIRED_PRODUCT_ID), "wired Naga Pro (1532:008f)"),
         }
     }
@@ -216,7 +221,9 @@ pub fn status(path: Option<&OsStr>, readout: DeviceReadout) -> ExitCode {
         DeviceReadout::Status => report_status(&mut output, query),
         DeviceReadout::Wheel => report_assignments(&mut output, &[TopButton::WheelClick], query),
         DeviceReadout::TopButtons => report_assignments(&mut output, &TopButton::ALL, query),
-        DeviceReadout::Lighting => report_lighting(&mut output, query),
+        DeviceReadout::Lighting | DeviceReadout::ViperMiniLighting => {
+            report_lighting(&mut output, candidate.product_id(), query)
+        }
         DeviceReadout::Effects => report_effects(&mut output, query),
         DeviceReadout::Onboard => report_onboard(&mut output, query),
         DeviceReadout::Battery => report_battery(&mut output, candidate.product_id(), query),
@@ -274,14 +281,17 @@ fn report_assignments(
 
 fn report_lighting(
     writer: &mut impl Write,
+    product_id: u16,
     query_device: impl FnMut(Query) -> Result<Response, String>,
 ) -> Result<(), String> {
-    let samples = crate::device_worker::observe_lighting(query_device)?.samples;
+    let samples = crate::device_worker::observe_lighting(product_id, query_device)?.samples;
+    let context = if product_id == VIPER_MINI_PRODUCT_ID {
+        "firmware 1.3 · mode 0/0"
+    } else {
+        "firmware 2.1 · mode 0/0 · sideplate 4"
+    };
     let print = (|| {
-        writeln!(
-            writer,
-            "Stored lighting brightness · slot 1 · firmware 2.1 · mode 0/0 · sideplate 4"
-        )?;
+        writeln!(writer, "Stored lighting brightness · slot 1 · {context}")?;
         if samples.is_empty() {
             writeln!(writer, "No lighting regions returned.")?;
         }
@@ -893,6 +903,55 @@ mod tests {
         assert_eq!(error, "Device mode changed during the battery readout");
         assert!(responses.next().is_none());
         assert!(output.is_empty());
+    }
+
+    #[test]
+    fn viper_lighting_reports_its_measured_context_and_brightness() {
+        use razinux_protocol::naga_pro::lighting::Region;
+        let region = Region {
+            id: std::num::NonZeroU8::new(4).unwrap(),
+            update_rate: 25,
+            data_type: 3,
+            array_x: 1,
+            array_y: 1,
+        };
+        let mode = Response::DeviceMode {
+            mode: 0,
+            parameter: 0,
+        };
+        let regions = Response::LightingRegions {
+            regions: vec![region],
+        };
+        let mut replies = [
+            (
+                Query::FirmwareVersion {},
+                Response::Firmware { major: 1, minor: 3 },
+            ),
+            (Query::DeviceMode {}, mode.clone()),
+            (Query::LightingRegions {}, regions.clone()),
+            (
+                Query::SlotOneBrightness { region: region.id },
+                Response::SlotOneBrightness {
+                    region: region.id,
+                    raw: 191,
+                },
+            ),
+            (Query::LightingRegions {}, regions),
+            (Query::DeviceMode {}, mode),
+        ]
+        .into_iter();
+        let mut output = Vec::new();
+        report_lighting(&mut output, VIPER_MINI_PRODUCT_ID, |query| {
+            let (expected, answer) = replies.next().unwrap();
+            assert_eq!(query, expected);
+            Ok(answer)
+        })
+        .unwrap();
+        assert!(replies.next().is_none());
+        let text = String::from_utf8(output).unwrap();
+        assert!(text.contains("slot 1 · firmware 1.3 · mode 0/0"));
+        assert!(text.contains("Logo (region 4): 75%, raw 191"));
+        assert!(!text.contains("sideplate"));
     }
 
     #[test]

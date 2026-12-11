@@ -138,7 +138,7 @@ mod polling_apply;
 mod power;
 pub(crate) use battery::{observe_battery, read_naga_battery};
 pub(crate) use buttons::{observe_top_buttons, read_naga_buttons};
-pub(crate) use lighting::{observe_lighting, read_naga_lighting};
+pub(crate) use lighting::{observe_lighting, read_mouse_lighting};
 #[cfg(feature = "naga-lighting-write-lab")]
 pub(crate) use lighting_apply::apply_naga_lighting;
 #[cfg(feature = "naga-lighting-write-lab")]

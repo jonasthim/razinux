@@ -80,6 +80,10 @@ impl UsbConnection {
         self.parent.product_id == NAGA_PRO_WIRED_PID && self.supports_naga_dpi_read()
     }
 
+    pub fn supports_mouse_lighting_read(&self) -> bool {
+        self.supports_naga_lighting_read() || self.supports_viper_mini_read()
+    }
+
     pub fn supports_naga_battery_read(&self) -> bool {
         self.supports_naga_dpi_read()
     }
