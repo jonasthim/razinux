@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0-alpha.20 — Resident recovery after upgrading
+
+- If an idle alpha.12 resident still owns the expected workspace, the desktop
+  requests a graceful shutdown during initial loading and starts the installed
+  helper.
+- Add a wired Naga Pro proximity sensor diagnostic for the measured
+  firmware. It reads the sensor ID, state and configuration bytes.
+
 ## 0.1.0-alpha.19 — Wired Naga Pro battery readback
 
 - Add **Gear → Configure → Device → Read battery** for the measured wired Naga
