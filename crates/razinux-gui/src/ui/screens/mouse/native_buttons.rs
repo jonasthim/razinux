@@ -1,4 +1,4 @@
-//! Assignment readback for the five observed top buttons on the wired Naga Pro.
+//! Assignment readback for the five observed top buttons on the Naga Pro.
 use super::*;
 use crate::{native_read::ConnectionRead, ui::screens::home::HomeAction};
 use razinux_core::{

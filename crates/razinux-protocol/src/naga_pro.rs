@@ -173,8 +173,7 @@ impl Query {
             Self::LightingRegions {} | Self::SlotOneBrightness { .. } => {
                 matches!(product_id, WIRED_PRODUCT_ID | VIPER_MINI_PRODUCT_ID)
             }
-            Self::SlotOneTopButtonAssignment { .. }
-            | Self::LightingEffectList { .. }
+            Self::LightingEffectList { .. }
             | Self::LightingEffect { .. }
             | Self::ProfileCapacity {}
             | Self::ProximitySensorList {}

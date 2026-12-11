@@ -73,7 +73,7 @@ impl UsbConnection {
     }
 
     pub fn supports_naga_button_read(&self) -> bool {
-        self.parent.product_id == NAGA_PRO_WIRED_PID && self.supports_naga_dpi_read()
+        self.supports_naga_dpi_read()
     }
 
     pub fn supports_naga_lighting_read(&self) -> bool {

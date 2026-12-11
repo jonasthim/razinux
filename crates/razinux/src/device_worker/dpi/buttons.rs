@@ -4,7 +4,7 @@ use crate::device_worker::{
     protocol::{Operation, Reply},
 };
 use razinux_core::{
-    inventory::{NAGA_PRO_WIRED_PID, UsbConnection},
+    inventory::{NAGA_PRO_RECEIVER_PID, NAGA_PRO_WIRED_PID, UsbConnection},
     ipc::{AssignmentLayer, ButtonAssignmentSample, NagaButtonObservation, TopButton},
 };
 use razinux_protocol::naga_pro::{Query, Response};
@@ -16,9 +16,18 @@ use std::{
 };
 
 pub(crate) fn observe_top_buttons(
+    product_id: u16,
     buttons: &[TopButton],
-    query_device: impl FnMut(Query) -> Result<Response, String>,
+    mut query_device: impl FnMut(Query) -> Result<Response, String>,
 ) -> Result<Vec<ButtonAssignmentSample>, String> {
+    if !matches!(product_id, NAGA_PRO_WIRED_PID | NAGA_PRO_RECEIVER_PID) {
+        return Err("Button reads require a supported Naga Pro connection".into());
+    }
+    let receiver = product_id == NAGA_PRO_RECEIVER_PID;
+    let active_link = Response::ReceiverLink { raw: 1 };
+    if receiver && query_device(Query::ReceiverLink {})? != active_link {
+        return Err("The receiver did not report an active mouse link".into());
+    }
     crate::device_worker::wired_slot_one::observe(
         "Button assignment",
         query_device,
@@ -52,6 +61,9 @@ pub(crate) fn observe_top_buttons(
                     }
                 }
             }
+            if receiver && query_device(Query::ReceiverLink {})? != active_link {
+                return Err("Receiver link changed during the button assignment readout".into());
+            }
             Ok(samples)
         },
     )
@@ -62,11 +74,8 @@ impl Target {
         &self,
         runtime: &Path,
     ) -> Result<NagaButtonObservation, String> {
-        if self.product_id != NAGA_PRO_WIRED_PID {
-            return Err("Button reads require the wired Naga Pro connection".into());
-        }
         let (candidate, _, mut session) = self.open(runtime)?;
-        let samples = observe_top_buttons(&TopButton::ALL, |query| {
+        let samples = observe_top_buttons(self.product_id, &TopButton::ALL, |query| {
             self.verify(&candidate)?;
             session
                 .query(query)

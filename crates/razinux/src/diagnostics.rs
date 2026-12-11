@@ -157,7 +157,9 @@ pub(crate) enum DeviceReadout {
 impl DeviceReadout {
     fn target(self) -> (Option<u16>, &'static str) {
         match self {
-            Self::Status | Self::Battery | Self::Power => (None, "Naga Pro"),
+            Self::Status | Self::Battery | Self::Power | Self::Wheel | Self::TopButtons => {
+                (None, "Naga Pro")
+            }
             Self::Receiver => (Some(RECEIVER_PRODUCT_ID), "Naga Pro receiver (1532:0090)"),
             Self::ViperMini | Self::ViperMiniLighting => {
                 (Some(VIPER_MINI_PRODUCT_ID), "Viper Mini (1532:008a)")
@@ -173,8 +175,13 @@ pub fn status(path: Option<&OsStr>, readout: DeviceReadout) -> ExitCode {
         Err(code) => return code,
     };
     let (mut product, target_name) = readout.target();
-    if matches!(readout, DeviceReadout::Battery | DeviceReadout::Power)
-        && path.is_none()
+    if matches!(
+        readout,
+        DeviceReadout::Battery
+            | DeviceReadout::Power
+            | DeviceReadout::Wheel
+            | DeviceReadout::TopButtons
+    ) && path.is_none()
         && devices
             .iter()
             .any(|device| device.product_id() == WIRED_PRODUCT_ID)
@@ -219,8 +226,15 @@ pub fn status(path: Option<&OsStr>, readout: DeviceReadout) -> ExitCode {
     let mut query = |query| session.query(query);
     let result = match readout {
         DeviceReadout::Status => report_status(&mut output, query),
-        DeviceReadout::Wheel => report_assignments(&mut output, &[TopButton::WheelClick], query),
-        DeviceReadout::TopButtons => report_assignments(&mut output, &TopButton::ALL, query),
+        DeviceReadout::Wheel => report_assignments(
+            &mut output,
+            candidate.product_id(),
+            &[TopButton::WheelClick],
+            query,
+        ),
+        DeviceReadout::TopButtons => {
+            report_assignments(&mut output, candidate.product_id(), &TopButton::ALL, query)
+        }
         DeviceReadout::Lighting | DeviceReadout::ViperMiniLighting => {
             report_lighting(&mut output, candidate.product_id(), query)
         }
@@ -246,6 +260,7 @@ pub fn status(path: Option<&OsStr>, readout: DeviceReadout) -> ExitCode {
 
 fn report_assignments(
     writer: &mut impl Write,
+    product_id: u16,
     buttons: &[TopButton],
     query_device: impl FnMut(Query) -> Result<Response, String>,
 ) -> Result<(), String> {
@@ -254,7 +269,8 @@ fn report_assignments(
     } else {
         "Top button"
     };
-    let observations = crate::device_worker::observe_top_buttons(buttons, query_device)?;
+    let observations =
+        crate::device_worker::observe_top_buttons(product_id, buttons, query_device)?;
     writeln!(
         writer,
         "{subject} assignment observations · slot 1 · firmware 2.1 · mode 0/0 · sideplate 4"
@@ -1054,6 +1070,25 @@ mod tests {
     }
 
     #[test]
+    fn receiver_button_readout_stops_when_the_link_is_initially_inactive() {
+        let mut output = Vec::new();
+        let mut calls = Vec::new();
+        let error = report_assignments(
+            &mut output,
+            RECEIVER_PRODUCT_ID,
+            &TopButton::ALL,
+            |actual| {
+                calls.push(actual);
+                Ok(Response::ReceiverLink { raw: 0 })
+            },
+        )
+        .unwrap_err();
+        assert_eq!(calls, [Query::ReceiverLink {}]);
+        assert!(error.contains("active mouse link"));
+        assert!(output.is_empty());
+    }
+
+    #[test]
     fn wheel_readout_keeps_requested_and_reported_layers_separate_and_checks_the_final_scope() {
         use razinux_protocol::naga_pro::{AssignmentLayer, ButtonAssignmentReport};
 
@@ -1104,20 +1139,45 @@ mod tests {
         );
         replies.extend_from_slice(&scope);
 
-        for final_sideplate in [4, 5] {
+        let cases = [
+            (WIRED_PRODUCT_ID, 4, 1, None),
+            (WIRED_PRODUCT_ID, 5, 1, Some("scope changed")),
+            (RECEIVER_PRODUCT_ID, 4, 1, None),
+            (RECEIVER_PRODUCT_ID, 4, 0, Some("Receiver link changed")),
+        ];
+        for (product, final_sideplate, final_link, error_text) in cases {
             let mut replies = replies.clone();
             replies.last_mut().unwrap().1 = Response::Sideplate {
                 status: final_sideplate,
             };
+            if product == RECEIVER_PRODUCT_ID {
+                replies.insert(
+                    0,
+                    (Query::ReceiverLink {}, Response::ReceiverLink { raw: 1 }),
+                );
+                let insert_at = replies.len() - scope.len();
+                let final_scope = replies.split_off(insert_at);
+                replies.push((
+                    Query::ReceiverLink {},
+                    Response::ReceiverLink { raw: final_link },
+                ));
+                if final_link == 1 {
+                    replies.extend(final_scope);
+                }
+            }
             let mut replies = replies.into_iter();
             let mut output = Vec::new();
-            let result = report_assignments(&mut output, &[TopButton::WheelClick], |actual| {
-                let (expected, answer) = replies.next().expect("unplanned getter");
-                assert_eq!(actual, expected);
-                Ok(answer)
-            });
+            let result =
+                report_assignments(&mut output, product, &[TopButton::WheelClick], |actual| {
+                    let (expected, answer) = replies.next().expect("unplanned getter");
+                    assert_eq!(actual, expected);
+                    Ok(answer)
+                });
             assert!(replies.next().is_none());
-            if final_sideplate == 4 {
+            if let Some(expected) = error_text {
+                assert!(result.unwrap_err().contains(expected));
+                assert!(output.is_empty());
+            } else {
                 result.unwrap();
                 let output = String::from_utf8(output).unwrap();
                 assert_eq!(
@@ -1127,9 +1187,6 @@ mod tests {
                     2
                 );
                 assert!(output.contains("Requested Hypershift (1), reported mode 1"));
-            } else {
-                assert!(result.unwrap_err().contains("scope changed"));
-                assert!(output.is_empty());
             }
         }
     }

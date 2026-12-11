@@ -143,3 +143,37 @@ editing and sideplate mapping remain open. [Desktop screenshot](../images/develo
 Private evidence `naga-wired-button-page-current/acceptance.json` records the
 binary and screenshot hashes. Its SHA-256 is
 `64b4065d7d35b2cc233a716022ff428e673ff229f06e4c72255a8f8eb84fc437`.
+
+## USB receiver button readback
+
+The active USB receiver `1532:0090` returned the same five assignments in
+three ordered passes using normal, Hypershift and normal selectors. The
+ordinary-user Linux collector checked interface 0, firmware 2.1, mode `0/0`,
+active profile 1 and sideplate status 4. It checked the receiver link before
+and after the batch. All 15 assignment replies reported mode 1. No button
+presses were generated or collected.
+
+The pinned middleware getter and decoder from the wired readback ran in an
+offline Chromium context configured as receiver product 144. The original
+firmware replies supplied the data. The getter reproduced all 15 request
+bodies and the decoder reported the same five functions and mode bytes.
+
+**Gear → Configure → Buttons → Read assignments** now uses the receiver
+readback. `razinux naga-buttons-status` and `razinux naga-wheel-status` accept
+its control interface as well. The 1280 × 800 Linux guest replayed all 24
+captured exchanges through the native desktop, resident and USB worker.
+Opening Buttons sent no reports. Clicking **Read assignments** showed the
+five readbacks, switching layers showed the requested mode separately,
+and reopening Buttons cleared the result. The receiver worker discards the
+batch if the link or the measured context changes. Distinct layer assignments,
+physical input behaviour and assignment editing still require verification.
+
+Private evidence directory `naga-receiver-button-reference-current` records
+physical capture SHA-256
+`b72741878ad1154ebe66fe0549dd411582d57c52e31198d6e9139203cb009b97`,
+vendor replay SHA-256
+`a509e9a699b3809a94ef259781bda0d46dbd702c196fa939fda5cce0a834af01`,
+physical Rust diagnostic SHA-256
+`1fc553c8696606274d3db91880faf186dd2d7702380db185a0b458ade3f7bf4c`
+and guest desktop transcript SHA-256
+`5cc36ede1ba883bad2de62234e3c3b0b3c504e7204c95cf90f9dfb87e550981a`.
