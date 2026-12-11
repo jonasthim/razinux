@@ -22,6 +22,7 @@ pub struct PageState {
 pub enum Action {
     Accent(theme::Accent),
     LoginStartup(bool),
+    SystemTray(bool),
     AppSwitch(bool),
     RestartResident,
     CheckAgain,
@@ -32,6 +33,7 @@ pub enum Action {
 pub struct Data<'a> {
     pub preferences: &'a UiPreferences,
     pub login_startup: Result<bool, &'a str>,
+    pub tray_description: Option<&'a str>,
     pub workspace: &'a Workspace,
     pub setup: Option<&'a Result<SetupReport, BackendError>>,
     pub devices: &'a [Device],

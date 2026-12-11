@@ -17,6 +17,7 @@ impl DesktopApp {
         }
         match action {
             Action::Accent(accent) => self.set_ui_accent(accent, ctx),
+            Action::SystemTray(enabled) => self.preferences.set_tray(enabled),
             Action::LoginStartup(value) => {
                 if let Err(error) = self.login_startup.set(value) {
                     self.workspace_failure("Could not change start at login", &error);

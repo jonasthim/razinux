@@ -23,6 +23,7 @@ pub struct DesktopApp {
     pub settings_pages: crate::ui::screens::settings::PageState,
     pub preferences: crate::preferences::UiPreferences,
     login_startup: crate::login_startup::Control,
+    tray_description: Option<&'static str>,
     pub capture: crate::capture_control::CaptureControl,
     pub capture_pages: crate::ui::screens::capture::PageState,
     capture_writer: Option<(razinux_core::ProfileId, crate::capture_files::WriteJob)>,
@@ -91,6 +92,7 @@ impl DesktopApp {
             settings_pages: Default::default(),
             preferences: Default::default(),
             login_startup: Default::default(),
+            tray_description: None,
             capture: Default::default(),
             capture_pages: Default::default(),
             capture_writer: None,
@@ -148,6 +150,29 @@ impl DesktopApp {
 
     pub fn configure_login_startup(&mut self) {
         self.login_startup.configure();
+    }
+
+    pub fn set_tray_description(&mut self, description: &'static str) {
+        self.tray_description = Some(description);
+    }
+
+    pub fn stop_window_previews(&mut self) {
+        for (id, draft) in &mut self.drafts {
+            if let Err(error) = draft.stop_preview(*id, self.backend.as_mut()) {
+                eprintln!("Could not restore lighting for {id} on exit: {error}");
+            }
+        }
+    }
+
+    /// Close guards must be able to finish even if the compositor skips drawing.
+    pub fn poll_window_close(&mut self) {
+        self.poll_workspace();
+        self.poll_profile_page();
+        self.poll_login_startup();
+        let now = self.started.elapsed();
+        self.poll_capture_tools(now.as_millis() as u64);
+        self.poll_native_macro(now.as_micros() as u64);
+        self.poll_native_macro_test();
     }
 
     fn has_enabled_app_rules(&self) -> bool {
@@ -843,6 +868,7 @@ impl DesktopApp {
                     restart_available: self.can_restart_resident(),
                     preferences: &self.preferences,
                     login_startup: self.login_startup.status(),
+                    tray_description: self.tray_description,
                     workspace: &self.workspace,
                     setup: self.home.setup.as_ref(),
                     devices: &devices,
@@ -1362,11 +1388,7 @@ impl eframe::App for DesktopApp {
         if let Some(error) = self.workspace_error() {
             eprintln!("Workspace storage on exit: {error}");
         }
-        for (id, draft) in &mut self.drafts {
-            if let Err(error) = draft.stop_preview(*id, self.backend.as_mut()) {
-                eprintln!("Could not restore lighting for {id} on exit: {error}");
-            }
-        }
+        self.stop_window_previews();
     }
 
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
