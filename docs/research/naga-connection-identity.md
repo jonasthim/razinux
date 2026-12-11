@@ -4,7 +4,8 @@ The Synapse 4 dashboard groups device connections using the model's canonical
 product ID and the device-reported serial. When the serial is unavailable,
 the dashboard uses the Windows device container ID to keep the connections
 separate. Razinux Gear currently groups Linux interfaces by USB parent.
-A wired mouse and its plugged-in receiver therefore appear on separate cards.
+Gear uses the Naga Pro receiver's measured link state to distinguish a
+connected mouse from an idle USB receiver.
 
 ## Recovered device and dashboard paths
 
@@ -76,6 +77,25 @@ big-endian product ID reader is in main module 76912 [158159,158184). A
 local replay executed the pinned getter and decoder against the measured
 reply. It matched the request descriptor and confirmed the count, rows and
 padding.
+
+## Gear presentation
+
+Gear asks the resident for the already validated `00:b8` link getter on the
+currently observed `1532:0090` control interface. The resident and isolated
+worker check the USB generation. Raw `00` moves the dongle under **USB
+receivers** and hides its mouse actions. Raw `01` makes the linked mouse
+available through that receiver. Unrecognised replies and missing observations
+leave the link unknown. Gear drops observations when the connection disappears
+or inventory becomes unavailable. These presentation rules leave the physical
+USB counts intact and require no setting changes.
+
+An ordinary-user Linux run of the source-built desktop on X11 at 1280 × 800
+observed both USB parents and all nine interfaces. Gear showed one configurable
+cabled mouse, with **No active mouse link** on the receiver entry below it.
+The screenshot SHA-256 in `naga-cross-transport-identity-current/gear-link-desktop`
+is `7b605b8570d2c74d867f110afbc75377dd4abecdbfd2677fafff7bd1a30a9d67`.
+The active transition was checked through the native desktop and resident with
+a software provider. [REA source and receiver replay](naga-battery.md#receiver-link-diagnostic)
 
 | Private evidence | SHA-256 |
 | --- | --- |

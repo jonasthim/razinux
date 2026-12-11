@@ -88,6 +88,16 @@ pub fn command(args: &[OsString]) -> ExitCode {
                         cancel,
                     )
                 });
+                let receiver_pool = pool.clone();
+                let receiver_runtime = dpi_runtime.clone();
+                server = server.with_naga_receiver_link_reader(move |connection, cancel| {
+                    crate::device_worker::read_naga_receiver_link(
+                        &receiver_pool,
+                        connection,
+                        &receiver_runtime,
+                        cancel,
+                    )
+                });
                 let battery_pool = pool.clone();
                 let battery_runtime = dpi_runtime.clone();
                 server = server.with_naga_battery_reader(move |connection, cancel| {

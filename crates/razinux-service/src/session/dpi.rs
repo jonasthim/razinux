@@ -12,6 +12,7 @@ mod onboard;
 #[cfg(feature = "naga-polling-write-lab")]
 mod polling_apply;
 mod power;
+mod receiver_link;
 use super::{Client, FRAME_TIMEOUT};
 use crate::inventory::Reader;
 use razinux_core::{
@@ -39,6 +40,7 @@ pub(super) struct Access {
     pub buttons: Option<buttons::Provider>,
     pub lighting: Option<lighting::Provider>,
     pub power: Option<power::Provider>,
+    pub receiver_link: Option<WiredProvider<u8>>,
     pub battery: Option<battery::Provider>,
     pub onboard: Option<onboard::Provider>,
     #[cfg(feature = "naga-lighting-write-lab")]
@@ -57,6 +59,7 @@ pub(super) struct Session {
     buttons: Option<Job<buttons::ResultData>>,
     lighting: Option<Job<lighting::ResultData>>,
     power: Option<Job<power::ResultData>>,
+    receiver_link: Option<Job<Result<u8, String>>>,
     battery: Option<Job<battery::ResultData>>,
     onboard: Option<Job<onboard::ResultData>>,
     #[cfg(feature = "naga-lighting-write-lab")]
@@ -206,7 +209,7 @@ fn start_wired_read<T: Send + 'static>(
         .ok_or_else(|| {
             read_failure(
                 ErrorCode::Unavailable,
-                "Read requires the wired Naga Pro connection",
+                "The selected USB connection does not support this read",
             )
         })?;
     let job = Job::launch(

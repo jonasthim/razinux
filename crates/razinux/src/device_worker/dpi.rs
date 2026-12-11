@@ -286,6 +286,52 @@ pub(crate) fn read_mouse_dpi(
     }
 }
 
+impl Target {
+    pub(super) fn read_receiver_link(&self, runtime: &Path) -> Result<u8, String> {
+        let query = Query::ReceiverLink {};
+        if !query.supports_usb_product(self.product_id) {
+            return Err("Link reads require the Naga Pro wireless dongle".into());
+        }
+        let (candidate, _, mut session) = self.open(runtime)?;
+        let response = session.query(query).map_err(|error| format!("{error:?}"))?;
+        self.verify(&candidate)?;
+        match response {
+            Response::ReceiverLink { raw } => Ok(raw),
+            _ => Err("Unexpected receiver link response".into()),
+        }
+    }
+}
+
+pub(crate) fn read_naga_receiver_link(
+    pool: &WorkerPool,
+    connection: &UsbConnection,
+    runtime: &Path,
+    cancel: &AtomicBool,
+) -> Result<u8, String> {
+    if !connection.supports_naga_receiver_link_read() || cancel.load(Ordering::Acquire) {
+        return Err("Receiver link read is unavailable for this connection".into());
+    }
+    let target = Target::from_connection(connection)?;
+    let deadline = Instant::now() + Duration::from_secs(2);
+    let mut worker = start_worker(pool, connection, deadline, cancel)?;
+    let reply = exchange_until(
+        &mut worker,
+        &Operation::ReadReceiverLink {
+            target,
+            runtime: runtime.into(),
+        },
+        deadline,
+        cancel,
+    )?;
+    if cancel.load(Ordering::Acquire) || Instant::now() >= deadline {
+        return Err("Receiver link observation cancelled or expired".into());
+    }
+    match reply {
+        Reply::ReceiverLink { raw } => Ok(raw),
+        _ => Err("Invalid receiver link readback".into()),
+    }
+}
+
 fn start_worker(
     pool: &WorkerPool,
     connection: &UsbConnection,
