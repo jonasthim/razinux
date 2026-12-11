@@ -2,6 +2,7 @@ use eframe::egui::{self, Event, Id, Key, Modifiers, RawInput};
 use razinux_core::catalogue::TypeFilter;
 use razinux_gui::{
     app::DesktopApp,
+    native_backend::NativeBackend,
     ui::{state::*, theme},
 };
 fn frame(ctx: &egui::Context, app: &mut DesktopApp, events: Vec<Event>) -> Vec<String> {
@@ -96,4 +97,27 @@ fn catalogue_type_segments_are_keyboard_accessible() {
         }],
     );
     assert_eq!(app.catalogue_pages.kind, TypeFilter::Headsets);
+}
+
+#[test]
+fn native_catalogue_displays_tested_and_unmapped_models_without_a_resident() {
+    let ctx = egui::Context::default();
+    DesktopApp::configure(&ctx);
+    ctx.enable_accesskit();
+    let backend = NativeBackend::unavailable("No resident in this test".into());
+    let mut app = DesktopApp::native(Box::new(backend));
+    app.navigate(Route::Page(RailPage::Devices));
+    app.catalogue_pages.query = "naga pro".into();
+    let labels = warm(&ctx, &mut app);
+    assert!(labels.iter().any(|label| label == "RAZER NAGA PRO"));
+    assert!(labels.iter().any(|label| label == "Partly mapped"));
+    assert!(!labels.iter().any(|label| label == "Fully mapped"));
+
+    app.catalogue_pages.kind = TypeFilter::Keyboards;
+    app.catalogue_pages.query = "BlackWidow V4".into();
+    let labels = warm(&ctx, &mut app);
+    assert!(labels.iter().any(|label| label.contains("BlackWidow V4")));
+    assert!(labels.iter().any(|label| label == "Recognised only"));
+    assert!(!labels.iter().any(|label| label == "Partly mapped"));
+    assert!(!labels.iter().any(|label| label == "Configure"));
 }

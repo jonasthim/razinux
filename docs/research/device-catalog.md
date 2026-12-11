@@ -13,6 +13,13 @@ described in the [compatibility ledger](../parity.md). An entry in this catalog
 records its presence in Synapse. The ledger records which features Razinux
 implements and verifies.
 
+The native **Devices** page uses this pinned table even when the resident
+is offline. Repeated display names within the same device type share a row.
+Entries without a name show their catalogue ID, including product 680. The
+page marks verified Naga Pro and Viper Mini readouts as **Partial**. Other
+entries show **Recognised only** for catalogued model metadata. The
+catalogue supplies no USB routing IDs and opens no device controls.
+
 ## Shared middleware and model-specific boundaries
 
 The 335 pinned manifests declare four middleware dependencies. A manifest can
