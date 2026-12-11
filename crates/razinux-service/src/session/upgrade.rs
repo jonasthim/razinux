@@ -1,0 +1,281 @@
+//! Gracefully retire an idle alpha.12 resident during initial desktop startup.
+use super::{FRAME_TIMEOUT, client::wire_error, deadline::Deadline, endpoint, invalid};
+use crate::wire::{read_message, write_message};
+use razinux_core::{
+    ProfileId,
+    ipc::{DirectoryIdentity, ErrorCode, Request, RequestBody, Response, ResponseBody, VERSION},
+};
+use serde::Deserialize;
+use std::{
+    fmt, io,
+    os::unix::net::UnixStream,
+    path::Path,
+    thread,
+    time::{Duration, Instant},
+};
+
+const LEGACY_VERSION: u16 = 8;
+
+#[derive(Debug)]
+pub struct OutdatedSession;
+
+impl fmt::Display for OutdatedSession {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("The resident is still using session protocol 8")
+    }
+}
+
+impl std::error::Error for OutdatedSession {}
+
+pub(super) fn is_v8_rejection(reply: &Response) -> bool {
+    reply.version == LEGACY_VERSION
+        && matches!(
+            reply.body,
+            ResponseBody::Error {
+                code: ErrorCode::UnsupportedVersion,
+                ..
+            }
+        )
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct LegacyResponse {
+    version: u16,
+    request_id: u64,
+    body: LegacyBody,
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "result", content = "data", rename_all = "snake_case")]
+enum LegacyBody {
+    Status(LegacyWorkspace),
+    ShutdownAccepted,
+}
+
+#[derive(Deserialize)]
+struct LegacyWorkspace {
+    instance: ProfileId,
+    active_connections: u16,
+    workspace_ready: bool,
+    workspace_directory: Option<DirectoryIdentity>,
+}
+
+/// Repeat the version probe and retire the same peer only when it reports
+/// exclusive use of the expected workspace. No other old RPCs are issued.
+pub fn retire_idle_v8(runtime: &Path, expected: &DirectoryIdentity) -> io::Result<()> {
+    retire_peer(endpoint::client(runtime)?, expected)
+}
+
+fn retire_peer(mut stream: UnixStream, expected: &DirectoryIdentity) -> io::Result<()> {
+    let until = Instant::now() + FRAME_TIMEOUT;
+    let mut wire = Deadline::until(&mut stream, until);
+    write_message(&mut wire, &request(VERSION, 1, RequestBody::Status)).map_err(wire_error)?;
+    let rejection: Response = read_message(&mut wire)
+        .map_err(wire_error)?
+        .ok_or_else(|| disconnected("Session changed before upgrade recovery"))?;
+    if rejection.request_id != 1 || !is_v8_rejection(&rejection) {
+        return Err(invalid("Session changed before upgrade recovery"));
+    }
+
+    for id in 2..=6 {
+        let LegacyBody::Status(status) = exchange(&mut stream, until, id, RequestBody::Status)?
+        else {
+            return Err(invalid("Unexpected status from outdated session"));
+        };
+        if status.instance.is_nil()
+            || !status.workspace_ready
+            || status.workspace_directory.as_ref() != Some(expected)
+        {
+            return Err(invalid("The outdated resident does not own this workspace"));
+        }
+        if status.active_connections == 1 {
+            return match exchange(&mut stream, until, id + 1, RequestBody::Shutdown)? {
+                LegacyBody::ShutdownAccepted => Ok(()),
+                LegacyBody::Status(_) => {
+                    Err(invalid("The outdated resident did not confirm shutdown"))
+                }
+            };
+        }
+        // Startup probes on other short-lived connections may still be closing.
+        thread::sleep(Duration::from_millis(40));
+    }
+    Err(io::Error::new(
+        io::ErrorKind::WouldBlock,
+        "The outdated resident reports other active connections. Close them before retrying",
+    ))
+}
+
+fn request(version: u16, request_id: u64, body: RequestBody) -> Request {
+    Request {
+        version,
+        request_id,
+        body,
+    }
+}
+
+fn exchange(
+    stream: &mut UnixStream,
+    until: Instant,
+    id: u64,
+    body: RequestBody,
+) -> io::Result<LegacyBody> {
+    let mut wire = Deadline::until(stream, until);
+    write_message(&mut wire, &request(LEGACY_VERSION, id, body)).map_err(wire_error)?;
+    let reply: LegacyResponse = read_message(&mut wire)
+        .map_err(wire_error)?
+        .ok_or_else(|| disconnected("The outdated resident disconnected during recovery"))?;
+    if reply.version != LEGACY_VERSION || reply.request_id != id {
+        return Err(invalid(
+            "Upgrade response version or request identity does not match",
+        ));
+    }
+    Ok(reply.body)
+}
+
+fn disconnected(message: &'static str) -> io::Error {
+    io::Error::new(io::ErrorKind::UnexpectedEof, message)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn workspace() -> DirectoryIdentity {
+        DirectoryIdentity {
+            device: 2,
+            inode: 3,
+        }
+    }
+
+    struct Peer {
+        version: u16,
+        probe_id: u64,
+        workspace: DirectoryIdentity,
+        connections: u16,
+        status_requests: usize,
+        expects_shutdown: bool,
+    }
+
+    impl Default for Peer {
+        fn default() -> Self {
+            Self {
+                version: LEGACY_VERSION,
+                probe_id: 1,
+                workspace: workspace(),
+                connections: 1,
+                status_requests: 1,
+                expects_shutdown: true,
+            }
+        }
+    }
+
+    fn exchange_with(peer: Peer) -> io::Result<()> {
+        let (client, mut old) = UnixStream::pair().unwrap();
+        old.set_read_timeout(Some(FRAME_TIMEOUT)).unwrap();
+        let daemon = thread::spawn(move || {
+            let probe: Request = read_message(&mut old).unwrap().unwrap();
+            assert_eq!(probe, request(VERSION, 1, RequestBody::Status));
+            write_message(
+                &mut old,
+                &Response {
+                    version: peer.version,
+                    request_id: peer.probe_id,
+                    body: ResponseBody::Error {
+                        code: ErrorCode::UnsupportedVersion,
+                        message: "Unsupported session protocol version".into(),
+                    },
+                },
+            )
+            .unwrap();
+
+            let instance = ProfileId::new_v4();
+            for id in 2..2 + peer.status_requests as u64 {
+                assert_eq!(
+                    read_message::<Request>(&mut old).unwrap(),
+                    Some(request(LEGACY_VERSION, id, RequestBody::Status))
+                );
+                write_message(
+                    &mut old,
+                    &json!({
+                        "version": LEGACY_VERSION,
+                        "request_id": id,
+                        "body": {"result": "status", "data": {
+                            "instance": instance,
+                            "active_connections": peer.connections,
+                            "workspace_ready": true,
+                            "workspace_directory": peer.workspace,
+                            "device_control_ready": false
+                        }}
+                    }),
+                )
+                .unwrap();
+            }
+            if peer.expects_shutdown {
+                let id = 2 + peer.status_requests as u64;
+                assert_eq!(
+                    read_message::<Request>(&mut old).unwrap(),
+                    Some(request(LEGACY_VERSION, id, RequestBody::Shutdown)),
+                );
+                write_message(
+                    &mut old,
+                    &Response {
+                        version: LEGACY_VERSION,
+                        request_id: id,
+                        body: ResponseBody::ShutdownAccepted,
+                    },
+                )
+                .unwrap();
+            }
+            assert_eq!(read_message::<Request>(&mut old).unwrap(), None);
+        });
+
+        let result = retire_peer(client, &workspace());
+        daemon.join().unwrap();
+        result
+    }
+
+    #[test]
+    fn acknowledges_graceful_shutdown_only_for_the_idle_expected_workspace() {
+        exchange_with(Peer::default()).unwrap();
+    }
+
+    #[test]
+    fn refuses_a_busy_resident_or_the_wrong_workspace_without_sending_shutdown() {
+        let other_workspace = exchange_with(Peer {
+            workspace: DirectoryIdentity {
+                device: 2,
+                inode: 4,
+            },
+            expects_shutdown: false,
+            ..Peer::default()
+        })
+        .unwrap_err();
+        assert_eq!(other_workspace.kind(), io::ErrorKind::InvalidData);
+
+        let busy = exchange_with(Peer {
+            connections: 2,
+            status_requests: 5,
+            expects_shutdown: false,
+            ..Peer::default()
+        })
+        .unwrap_err();
+        assert_eq!(busy.kind(), io::ErrorKind::WouldBlock);
+    }
+
+    #[test]
+    fn rejects_other_versions_and_unmatched_responses_without_downgrading() {
+        for (version, probe_id) in [(VERSION + 1, 1), (LEGACY_VERSION, 7)] {
+            let error = exchange_with(Peer {
+                version,
+                probe_id,
+                status_requests: 0,
+                expects_shutdown: false,
+                ..Peer::default()
+            })
+            .unwrap_err();
+            assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+        }
+    }
+}

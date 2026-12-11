@@ -37,6 +37,7 @@ impl Client {
             let normal = std::time::Instant::now() + budget;
             until.map_or(normal, |u| u.min(normal))
         };
+        let is_status = matches!(body, RequestBody::Status);
         write_message(
             &mut Deadline::until(stream, deadline(FRAME_TIMEOUT)),
             &Request {
@@ -50,6 +51,12 @@ impl Client {
             .map_err(wire_error)?
             .ok_or_else(|| io::Error::new(io::ErrorKind::UnexpectedEof, "Session disconnected"))?;
         if reply.version != VERSION || reply.request_id != id {
+            if is_status && reply.request_id == id && super::upgrade::is_v8_rejection(&reply) {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    super::OutdatedSession,
+                ));
+            }
             return Err(invalid(
                 "Session response version or request identity does not match",
             ));
@@ -134,7 +141,7 @@ impl Client {
     }
 }
 
-fn wire_error(error: crate::wire::Error) -> io::Error {
+pub(super) fn wire_error(error: crate::wire::Error) -> io::Error {
     match error {
         crate::wire::Error::Io(error) => error,
         other => invalid(format!("Invalid session frame: {other:?}")),

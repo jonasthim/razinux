@@ -104,13 +104,21 @@ symlinks, unsafe ownership/modes and other conflicts remain protected and may
 require administrator review. This is narrow installer-owned policy maintenance,
 not general rule conversion or private-workspace migration.
 
+### Recover an outdated resident
+
 Close every Razinux window and stop the old resident using its matching
-previous-version binary before upgrading all components. If initial workspace
-loading failed while an old resident was running, explicitly replace that
-resident; Rescan can then retry the initial load when drafts, recording and
-pending operations permit. Rescan never kills a resident, resets state or
-converts an unsupported schema.
-[Upgrade instructions](releases/v0.1.0-alpha.12.md#upgrading-and-private-data)
+previous-version binary before upgrading all components. If Gear reports an
+outdated resident, stop that resident and choose **Rescan** to retry the initial
+workspace load. Rescan protects drafts, recordings and pending operations.
+[Alpha.19 upgrade instructions](releases/v0.1.0-alpha.19.md#upgrading-and-private-data)
+
+The development desktop can also recover from the alpha.12 upgrade failure.
+During initial workspace loading it checks whether the protocol 8 resident
+owns the expected workspace and reports no other active clients. It requests
+graceful shutdown on that same connection and starts the installed helper once
+the old endpoint closes. A busy resident or a different workspace requires
+manual resolution. The recovery path leaves saved settings and workspace
+formats untouched and applies only to the verified shutdown exchange.
 
 The rule must sort before the system seat-late access rule. Its `uaccess` policy
 requires an active graphical session managed by logind; headless access needs a

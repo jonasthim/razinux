@@ -44,7 +44,11 @@ impl Worker {
             .spawn(move || {
                 let mut initial_save_unconfirmed = false;
                 let load = |initial_save_unconfirmed: &mut bool| {
-                    let mut client = config.connect()?;
+                    let mut client = if *initial_save_unconfirmed {
+                        config.connect()?
+                    } else {
+                        config.connect_initial()?
+                    };
                     if let Some(snapshot) = client.load_workspace().map_err(|e| e.to_string())? {
                         return Ok(snapshot);
                     }
