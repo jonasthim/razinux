@@ -379,3 +379,58 @@ fn wired_stage_edit_matches_reference_requests_and_requires_the_entire_readback(
         );
     }
 }
+
+#[test]
+fn proximity_sensor_getters_match_the_wired_capture_and_check_echoed_selectors() {
+    for (query, expected, outgoing, incoming) in [
+        (
+            Query::ProximitySensorList {},
+            Response::ProximitySensorList {
+                reported_total: 1,
+                sensor_id: 4,
+            },
+            "0004000000020b8000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008900",
+            "000204000000020b8001040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008c00",
+        ),
+        (
+            Query::ProximitySensorState {},
+            Response::ProximitySensorState { raw: 0 },
+            "0005000000030b8300040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008f00",
+            "000205000000030b8300040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008f00",
+        ),
+        (
+            Query::ProximitySensorConfiguration {},
+            Response::ProximitySensorConfiguration { parameters: [0; 8] },
+            "00050000000a0b8500040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008000",
+            "0002050000000a0b8500040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008000",
+        ),
+    ] {
+        let captured_request = bytes(outgoing);
+        let mut encoder = Protocol25Encoder::default();
+        for _ in 0..captured_request[1] {
+            Command::FirmwareVersion.encode(&mut encoder).unwrap();
+        }
+        assert!(query.requires_wired());
+        let command = Command::from(query);
+        let request = command.encode(&mut encoder).unwrap();
+        assert_eq!(request.as_slice(), captured_request);
+        let response = bytes(incoming);
+        let reply = decode_reply(&response, &request).unwrap();
+        let decoded = command
+            .decode(decode_reply(&response, &request).unwrap())
+            .unwrap();
+        assert!(query.matches_response(&decoded));
+        assert_eq!(decoded, expected);
+        if query != (Query::ProximitySensorList {}) {
+            let mut foreign_sensor = reply.payload.to_vec();
+            foreign_sensor[1] = 5;
+            assert_eq!(
+                command.decode(Reply {
+                    payload: &foreign_sensor,
+                    ..reply
+                }),
+                Err(Error::SelectorMismatch)
+            );
+        }
+    }
+}

@@ -1,0 +1,57 @@
+# Wired Naga Pro proximity sensor readback
+
+On the wired Naga Pro `1532:008f` with firmware 2.1, the sensor list reported
+one sensor with ID `04`. The state and configuration reads echoed class `00`
+and sensor `04`. State was `00` and all eight configuration parameter bytes
+were `00`. Linux observed the same USB endpoint and device mode `00 00`
+before and after each successful capture. These values describe raw stored
+replies. Their meaning as a lift distance or as the current Synapse selection
+remains unverified.
+
+| Getter | Class and command | Request payload | Observed reply |
+| --- | --- | --- | --- |
+| Sensor list | `0b:80` | `00 00` | `01 04` |
+| Sensor state | `0b:83` | `00 04 00` | `00 04 00` |
+| Sensor configuration | `0b:85` | `00 04 00 00 00 00 00 00 00 00` | `00 04 00 00 00 00 00 00 00 00` |
+
+The calibration-data and sensor-control queries returned device status 3 in
+separate attempts and are excluded from the diagnostic. Calibration and
+tracking changes require their own measured transactions and restoration checks.
+
+## Recovered behaviour and replay
+
+REA 6.7.0 evidence
+`ev_b6671f2257b57d376d4f49cb1036a1fb5098c7af268b7f64a1973bbbe66a19fe`
+covers Synapse middleware product 143 build 2611161215. The selector comes from
+`main.bee4eb8d6801f212d751.js`, SHA-256
+`e83245a2ab46bc3f12461510d872de8523661af09f55e8910438071e8561e04b`, range
+[146153,146192). The packet routines are in module 87969 of
+`7846.f61ac09d901526264e32.js`, SHA-256
+`e7b6477504d0e44b3b4bb3e7fb21c89217c8e754d31edb0c8f3ccff655fd34b1`.
+The half-open UTF-16 ranges for `getProximitySensorIDList`,
+`getProximitySensorState` and `getProximitySensorConfiguration` are
+[2012430,2012930), [2015032,2015417) and [2016721,2017114).
+
+An offline Chromium renderer used these request builders and decoders with the
+unchanged Linux replies. The complete requests matched the physical captures.
+Synapse decoded ID 4 as the Avago proximity sensor. The configuration
+response contained eight parameters. A ninth parameter was absent.
+
+Private evidence is in `naga-wired-sensor-reference-current`.
+
+| Evidence | SHA-256 |
+| --- | --- |
+| Linux sensor list | `c27c962fe569744c02d1c8eff2fe8b70ba2f38f955155119716395851330f772` |
+| Linux state | `abf1ffd44bea6a82a871f127e6cdbc28bde72bb649060d8c77f0ea362c073e3f` |
+| Linux configuration | `1cccbd17cec578a73eab98370a01d9b46694c390b1bd83ed91b9100a3cf0ed7f` |
+| Renderer list replay | `031c0ba825c61274e6abc616ed4d0310f51f02fe665d32157544e54f4288db27` |
+| Renderer state replay | `e27e08a9c472cb520d276810f583e7f96b323bb74dfce57a2328563c07d85d63` |
+| Renderer configuration replay | `056ff61bc6eabf7b859aff1846955aabef3d29f00c8bcddf4c67d652ce05ba08` |
+| Rust diagnostic on the same wired device | `0a6200435271edc63da75169c82b89e60bd8f8d23caf0f8a0a754ffcc336aee9` |
+
+## Linux diagnostic
+
+`razinux naga-sensor-status [--device PATH]` checks the wired product and the
+reported firmware, mode and sensor list before querying state and configuration.
+It checks the echoed selectors and final device mode before reporting the raw
+values. Receiver behaviour and other firmware versions remain unverified.

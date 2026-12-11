@@ -103,6 +103,8 @@ pub enum PollingRate {
     Hz1000,
 }
 
+const AVAGO_PROXIMITY_SELECTOR: [u8; 2] = [0, 4];
+
 /// Getter-only operations admitted by an isolated diagnostic worker.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "query", rename_all = "snake_case", deny_unknown_fields)]
@@ -126,6 +128,9 @@ pub enum Query {
     BatteryLevel {},
     ChargingStatus {},
     NormalStages {},
+    ProximitySensorList {},
+    ProximitySensorState {},
+    ProximitySensorConfiguration {},
     LightingRegions {},
     LightingEffectList {
         region: NonZeroU8,
@@ -154,6 +159,9 @@ impl Query {
                 | Self::ProfileCapacity {}
                 | Self::BatteryLevel {}
                 | Self::ChargingStatus {}
+                | Self::ProximitySensorList {}
+                | Self::ProximitySensorState {}
+                | Self::ProximitySensorConfiguration {}
         )
     }
 
@@ -168,6 +176,12 @@ impl Query {
             | (Self::ActiveProfile {}, Response::ActiveProfile { .. })
             | (Self::BatteryLevel {}, Response::BatteryLevel { .. })
             | (Self::ChargingStatus {}, Response::ChargingStatus { .. })
+            | (Self::ProximitySensorList {}, Response::ProximitySensorList { .. })
+            | (Self::ProximitySensorState {}, Response::ProximitySensorState { .. })
+            | (
+                Self::ProximitySensorConfiguration {},
+                Response::ProximitySensorConfiguration { .. },
+            )
             | (Self::ProfileCapacity {}, Response::ProfileCapacity { .. })
             | (Self::ProfileCount {}, Response::ProfileCount { .. }) => true,
             (Self::ProfileList {}, Response::ProfileList { value }) => {
@@ -243,6 +257,9 @@ impl From<Query> for Command {
             Query::BatteryLevel {} => Self::BatteryLevel,
             Query::ChargingStatus {} => Self::ChargingStatus,
             Query::NormalStages {} => Self::NormalStages,
+            Query::ProximitySensorList {} => Self::ProximitySensorList,
+            Query::ProximitySensorState {} => Self::ProximitySensorState,
+            Query::ProximitySensorConfiguration {} => Self::ProximitySensorConfiguration,
             Query::LightingRegions {} => Self::LightingRegions,
             Query::LightingEffectList { region } => Self::LightingEffectList { region },
             Query::LightingEffect { region, profile } => Self::LightingEffect { region, profile },
@@ -284,6 +301,9 @@ pub enum Command {
     BatteryLevel,
     ChargingStatus,
     NormalStages,
+    ProximitySensorList,
+    ProximitySensorState,
+    ProximitySensorConfiguration,
     LightingRegions,
     LightingEffectList {
         region: NonZeroU8,
@@ -335,6 +355,16 @@ pub enum Response {
     },
     NormalStages {
         bank: stages::Observation,
+    },
+    ProximitySensorList {
+        reported_total: u8,
+        sensor_id: u8,
+    },
+    ProximitySensorState {
+        raw: u8,
+    },
+    ProximitySensorConfiguration {
+        parameters: [u8; 8],
     },
     LightingRegions {
         regions: Vec<lighting::Region>,
@@ -438,6 +468,17 @@ impl Command {
             Self::BatteryLevel => ([2, 7, 0x80], [0; 7]),
             Self::ChargingStatus => ([2, 7, 0x84], [0; 7]),
             Self::NormalStages => unreachable!("handled above"),
+            Self::ProximitySensorList => ([2, 0x0b, 0x80], [0; 7]),
+            Self::ProximitySensorState | Self::ProximitySensorConfiguration => {
+                let mut payload = [0; 7];
+                payload[..2].copy_from_slice(&AVAGO_PROXIMITY_SELECTOR);
+                let header = if matches!(self, Self::ProximitySensorState) {
+                    [3, 0x0b, 0x83]
+                } else {
+                    [10, 0x0b, 0x85]
+                };
+                (header, payload)
+            }
             Self::LightingRegions => ([80, 0x0f, 0x80], [0; 7]),
             Self::LightingEffectList { region } => {
                 ([80, 0x0f, 0x81], [region.get(), 0, 0, 0, 0, 0, 0])
@@ -514,14 +555,14 @@ impl Command {
         }
         let expected = match self {
             Self::Serial => 22,
-            Self::Edition | Self::SlotOneBrightness { .. } => 3,
+            Self::Edition | Self::SlotOneBrightness { .. } | Self::ProximitySensorState => 3,
             Self::Polling
             | Self::Sideplate
             | Self::ActiveProfile
             | Self::ProfileCount
             | Self::ProfileCapacity => 1,
             Self::Dpi { .. } | Self::SetDpi { .. } => 7,
-            Self::SlotOneTopButtonAssignment { .. } => 10,
+            Self::SlotOneTopButtonAssignment { .. } | Self::ProximitySensorConfiguration => 10,
             _ => 2,
         };
         if reply.payload.len() != expected {
@@ -565,6 +606,22 @@ impl Command {
             | Self::LightingEffectList { .. }
             | Self::LightingEffect { .. } => {
                 unreachable!("handled above")
+            }
+            Self::ProximitySensorList => Ok(Response::ProximitySensorList {
+                reported_total: data[0],
+                sensor_id: data[1],
+            }),
+            Self::ProximitySensorState | Self::ProximitySensorConfiguration => {
+                if data[..2] != AVAGO_PROXIMITY_SELECTOR {
+                    return Err(Error::SelectorMismatch);
+                }
+                if matches!(self, Self::ProximitySensorState) {
+                    Ok(Response::ProximitySensorState { raw: data[2] })
+                } else {
+                    let mut parameters = [0; 8];
+                    parameters.copy_from_slice(&data[2..]);
+                    Ok(Response::ProximitySensorConfiguration { parameters })
+                }
             }
             Self::SlotOneBrightness { region } => {
                 if data[..2] != [1, region.get()] {
