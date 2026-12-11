@@ -473,3 +473,37 @@ playback, other device protocols, hardware settings/readback, Chroma, audio/DSP,
 pairing, firmware and full parity remain open. No new dependency was added;
 older tags/assets and the authored release notes are unchanged.
 [Release notes and upgrade instructions](releases/v0.1.0-alpha.12.md#upgrading-and-private-data)
+
+## Local Naga button readback preview — 0.1.0-alpha.15
+
+The unpublished local preview was built from
+`d2519d4e006c54b8073e90b289b1ff8a08582a2d`. Its complete ten-file set
+passed the release checksum verifier. The portable, Arch, Debian, RPM and
+AppImage payloads contain the same three executables. The release-generated
+Arch binary recipe was also built and checked separately. A clean install
+and removal passed, along with an alpha.12 upgrade that preserved the saved
+workspace. [Preview release notes](releases/v0.1.0-alpha.15.md)
+
+The local AppImage independently rebuilt its runtime offline from the
+shipped source companion. The changed FUSE build linked only private
+inputs and produced a different runtime from the same runtime source. An
+ordinary-user X11 run checked GUI close and reopen, resident stop and
+restart, extraction cleanup, and unchanged saved workspace. The portable
+and AppImage installer checks covered approval, cancellation, deferred
+activation and retry in disposable Ubuntu 24.04. A separate ordinary-user
+launch mounted the AppImage through FUSE, opened its GUI and left no mount
+behind. Live desktop authentication remains a separate check.
+
+The AppImage's extract-and-run path also displayed five assignments from
+the physical wired Naga Pro. The Base layer and Second layer requests
+returned the same five assignments and mode. Configuration remains
+read-only on physical devices. [Button evidence](research/naga-button-assignment.md#wired-desktop-readback)
+
+Private evidence is under `alpha15-local-preview`. The Arch receipt
+`acceptance.json` has SHA-256
+`1bf03b57a362498b33987d54ec906bb2de0089c53322bf93858122c9f1b43ba0`.
+The full asset and AppImage receipt `appimage-local/acceptance.json`
+has SHA-256
+`8cac478a7c2a4d926c64670b52e4480f4164baf19ba23839915a733135ed9d1e`.
+GitHub publication still requires an accepted hosted build and the tagged
+publisher.

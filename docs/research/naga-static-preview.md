@@ -1,0 +1,136 @@
+# Wired Naga Pro static preview in the USB lab
+
+The lab can enter software lighting mode, send a static RGB frame and
+independently check the original settings after restoring mode 0/0. Commit
+`e34595c` adds this transaction to the pinned Linux device session under
+the existing `naga-lighting-write-lab` feature. The platform admits it
+only for the wired Naga identity under `dummy_hcd.0`.
+
+## Reference and scope
+
+The [Quick Effects trace](naga-quick-effects.md) pins Razer Lighting Engine
+0.0.353, build 2610290805. Its JavaScript chunk has SHA-256
+`e9fa1f45b7507c6c0de9db72253e80d17f97c92f909a1b557ad6c47249965522`
+and REA evidence ID
+`ev_16734fc6174372d9c2d3a8f667387ab2b083b82c940b4bb4e6b0ced5ebeef332`.
+The pinned renderer replay executed the exact mode setter [1562519,1562950),
+effect encoder [1086122,1086777), custom-frame wrapper [540236,540587),
+frame payload builder [504545,504833) and frame encoder [508606,508900)
+in Chromium 158.0.8127.107. These are UTF-16 offsets in that chunk.
+
+The replay generated the mode 3/0 request, the custom-frame setup
+for profile 0, region 0, effect 8, the static frame and the mode 0/0
+request. The three aggregate pixels use the [wired render manifest](naga-lighting-frames.md).
+The replay used an inert transport with fixture colour `#2468ac`.
+
+## Razinux transaction
+
+The session retains its advisory lock. It checks firmware 2.1, mode 0/0,
+active slot 1 and sideplate status 4, then observes the whole brightness
+bank and both effect selectors for each reported firmware region. It verifies
+the operating context and region list across these reads.
+
+The lab requests mode 3/0 and checks it through a fresh GET, arms custom
+frames, checks software mode again, and sends one aggregate RGB report
+without a feature-report readback. The session keeps ownership during the
+requested hold interval. Its stream result describes mode and transport
+observations. Physical light output remains a separate measurement.
+
+After an attempted mode change the transaction asks to return to mode 0/0,
+then compares fresh brightness and effect observations with the initial
+values. Razinux leaves the stored effects untouched during cleanup.
+The [reference teardown's Spectrum fallback](naga-quick-effects.md#offline-runtime-findings)
+uses selector 1 and would be a separate setting write. A reset
+acknowledgement and an independently matching restored observation are
+reported separately. The platform rechecks the pinned device before every
+operation and retires the session when the attempt or cleanup fails.
+
+## Linux USB acceptance
+
+Eleven disposable QEMU guests ran the source-built client as UID 1000
+through Linux 6.18.67, hidapi, `usbhid`, `dummy_hcd` and USB Raw Gadget.
+The gadget replayed the measured wired HID report descriptor and getter
+replies. Changes made by the simulated firmware were scripted. It compared
+each preview report byte for byte with the pinned renderer, aligning the
+transaction counter. All guests reaped the gadget and removed its HID node.
+
+| Guest case | Observed transaction |
+| --- | --- |
+| Static preview | Entered mode 3/0, armed the frame, sent it once and restored the original mode, brightness and effect observations. |
+| Entry rejected or mode stayed at 0/0 | Sent the cleanup request. The original lighting reads matched. |
+| Custom-frame setup rejected or mode changed after setup | Issued no frame. Restored and verified the original observations. |
+| Reset acknowledgement rejected | The fresh read still confirmed mode 0/0 and the original lighting observations. The reset acknowledgement remained a failure. |
+| Effect changed despite successful reset | Reported restoration unconfirmed after detecting the changed effect reply. |
+| USB removed after receiving the frame | The retired connection received no cleanup write. Restoration remained unconfirmed. |
+| Stale initial mode | Read the baseline mode and rejected the preview before any settings write. |
+| Wrong device generation or receiver | Rejected before feature I/O. |
+
+A separate Rust test covers a failed frame write with the connection still
+available. It verifies that cleanup is attempted and the original settings
+are confirmed. Native rendering, physical light output and device
+restoration remain open. The preview has no normal desktop control.
+
+Private evidence in `naga-wired-lighting-preview-current` includes the
+renderer receipt, SHA-256 `ed3014bb428e37d31f9eb9877bf428abf0f47cab58708a93497ebbe4eea480ad`,
+and the source-bound USB acceptance receipt, SHA-256
+`bbe712de1e6a11ba0177d649f5540b9f5937e60fdcd335c8a7367009d49de0e3`.
+
+## Resident and cleanup
+
+Commit `4dd4c82` adds capability, start and poll requests over the normal
+resident Unix socket under `naga-lighting-write-lab`. The resident checks the
+current USB connection generation. An isolated worker shares the existing Naga
+control slot and advisory HID lock with other device operations. Only the peer
+that started the preview can poll its result. The request starts one static
+frame with a 100 ms hold, a lab choice.
+
+The result expires after 15 seconds. Once the operation has been dispatched,
+the worker keeps its slot and lock through cleanup after expiry, peer disconnect
+or a service shutdown request. The worker's separate 20-second budget bounds
+that wait. The poll result distinguishes a failure before any write, a reported
+attempt with separate stream, reset and restoration statuses, and an unconfirmed
+attempt after a deadline, connection change or lost worker reply.
+
+Seven disposable Linux USB guests exercised the source-built resident as an
+ordinary user. The normal case rejected a poll from a second peer and completed
+the preview and restoration for the starting peer. The disconnect and expiry
+cases delayed a mode reply after the frame, rejected a competing preview while
+cleanup was pending and read brightness again through the resident after the
+worker exited. The expiry case used several individually bounded getter delays
+to reach the result deadline. The shutdown case waited for reset and fresh
+readback before exiting. Changed effect readback and unplugging after the frame
+left restoration unconfirmed. The simulated receiver sent no feature reports.
+
+The runner compared the four preview reports with the same renderer receipt,
+verified response correlation and checked the mode, brightness and effect
+readback in the USB trace. The private evidence receipt in
+`naga-wired-lighting-resident-preview-current` binds the source, binaries,
+fixture and all seven serial traces. Its SHA-256 is `154f6cc1d969688286cc0d9abde0a2f1eeb7293b7c15184b95cfd13f7df63fca`.
+Physical light output and restoration remain open.
+
+## Desktop preview
+
+Commit `9ae3faf` connects the existing Lighting swatches and hex field to the
+lab resident. **Read brightness** checks whether the resident offers the
+preview for the selected connection. Each valid edit requests one temporary
+static colour across all zones. The app keeps only the latest queued colour
+while a preview is running. Leaving Lighting drops the queue. An unconfirmed
+reset or restoration clears the observation and requires a fresh read before
+the controls return. Colour selection leaves the workspace and profile intact.
+
+A source-built desktop on private Xvfb exercised the real Unix socket with an
+inert provider. It observed exact RGB values, coalescing during cleanup,
+rejection of partial hex, retry after a refused request, and invalidation after
+a mismatched effect result. The ordinary build and tests with a production
+USB path or a resident without preview capability exposed brightness readback
+without the colour controls. No test used physical mouse writes.
+
+A separate QEMU guest ran the desktop and native resident as an ordinary user
+against its simulated USB gadget, with no USB passthrough. Typing `2468AC`
+recoloured the mouse drawing. The four host-to-device reports matched the
+pinned renderer byte for byte after aligning transaction counters. The simulated
+USB trace recorded one frame, return to mode 0/0 and fresh brightness and
+effect replies matching the baseline. The resident and HID node were removed
+on shutdown. The private desktop and guest receipt in
+`naga-wired-lighting-desktop-preview-current` has SHA-256
+`40414f09deb1e8102602553a2df29288812f887ed56ca154e39649394cde8d0d`.

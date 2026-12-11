@@ -589,6 +589,7 @@ pub mod mouse {
     pub const SENSITIVITY_SLIDER_Y: f32 = 162.;
     pub const SENSITIVITY_XY_Y: f32 = 188.;
     pub const STAGE_GAP: f32 = 10.;
+    pub const STAGE_COLUMNS: usize = 5;
     pub const STAGE_PADDING: f32 = 12.;
     pub const STAGE_REMOVE: f32 = 18.;
     pub const PERFORMANCE_ROW_HEIGHT: f32 = 177.;

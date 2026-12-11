@@ -6,6 +6,10 @@ rust-version.workspace = true
 license.workspace = true
 description = "Independent Rust reconstruction of Razer Synapse"
 
+[features]
+naga-dpi-write-lab = ["razinux-platform/naga-dpi-write-lab", "razinux-service/naga-dpi-write-lab"]
+naga-lighting-write-lab = ["razinux-platform/naga-lighting-write-lab", "razinux-service/naga-lighting-write-lab"]
+
 [dependencies]
 razinux-platform = { path = "../razinux-platform" }
 razinux-protocol = { path = "../razinux-protocol" }

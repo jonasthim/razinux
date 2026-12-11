@@ -125,6 +125,29 @@ fn window_rules_use_first_enabled_match_including_wildcards_and_fixed_fallback()
     w.edit(WorkspaceEdit::SetAppSwitching(false)).unwrap();
     assert_eq!(w.profile_for_window("steam_app_123").unwrap(), None);
 }
+
+#[test]
+fn temporary_foreground_selection_preserves_the_saved_profile_and_uses_the_configured_fallback() {
+    let mut workspace = sample();
+    let base = workspace.active_profile;
+    let fallback = Some(workspace.profiles[2].id);
+    workspace.fallback_profile = fallback;
+    let mut blanket = workspace.rules[0].clone();
+    blanket.window_class = "*".into();
+    let rule_profile = Some(blanket.profile);
+    workspace.rules = vec![blanket];
+    let saved = workspace.clone();
+    assert_eq!(
+        workspace.profile_for_foreground(Some("AnyApp")),
+        Ok(rule_profile)
+    );
+    assert_eq!(workspace.profile_for_foreground(None), Ok(fallback));
+    assert_eq!(workspace, saved);
+
+    workspace.app_switching = false;
+    assert_eq!(workspace.profile_for_foreground(Some("AnyApp")), Ok(base));
+    assert_eq!(workspace.profile_for_foreground(None), Ok(base));
+}
 #[test]
 fn duplicate_ids_dangling_macro_references_and_invalid_stored_shapes_are_rejected() {
     let good = sample();

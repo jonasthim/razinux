@@ -12,6 +12,19 @@ Naga Pro. The wired mouse shown here returned five rows from 400 to 6400 DPI
 on firmware 2.1. Published alpha.12 exposes these readings in the CLI.
 [Hardware observations](docs/research/naga-read-state.md)
 
+On the wired Naga Pro, **Gear → Configure → Buttons → Read assignments**
+shows five top-button assignments on the observed firmware and slot. The
+Base layer and Second layer views show the requested mode and the mode
+reported by the mouse. Both requests returned the same assignments in the
+hardware check. [Desktop screenshot](docs/images/development/wired-naga-buttons.png)
+· [Button assignment evidence](docs/research/naga-button-assignment.md#wired-desktop-readback)
+
+The wired Naga Pro's **Lighting → Read brightness** page shows stored
+brightness for the reported zones in onboard slot 1. The simulated-device lab
+also previews a static colour from the swatches and hex field. Physical light
+output and restoration still need validation.
+[Lighting readback](docs/research/naga-lighting.md) · [Static preview](docs/research/naga-static-preview.md#desktop-preview)
+
 ## What you can use today
 
 | Version | Desktop | Device diagnostics |
@@ -33,9 +46,16 @@ physical device setting. [Development progress](docs/progress.md)
 
 Unreleased Gear groups interfaces by USB connection. Linux reported three
 interfaces for the Viper Mini, five for the Naga Pro receiver and four for the
-cabled Naga Pro. DPI editing and Apply still require a measured Synapse write,
-restoration and independent Rust readback. The Viper Mini remains inventory-only.
-[Viper Mini reference evidence](docs/research/viper-mini-dpi.md)
+cabled Naga Pro. On a simulated wired Naga, the lab Performance page can apply
+an active-stage DPI change and Lighting can apply or restore one zone's
+brightness. The physical-device pages offer readback while physical writes and
+restoration are being validated. The Viper Mini remains inventory-only.
+[Naga Pro DPI lab](docs/research/naga-read-state.md#performance-editor-in-lab-builds) · [Naga Pro brightness lab](docs/research/naga-lighting.md#desktop-brightness-editor-in-the-lab) · [Viper Mini reference evidence](docs/research/viper-mini-dpi.md)
+
+Unreleased builds on KDE Wayland can show the profile selected by the focused
+app under **Profiles → App switching**. Enable **Switch profiles by focused app**
+in Settings and add an enabled application rule. Device application remains
+pending. [KDE verification](docs/research/linux-foreground.md#razinux-foreground-observer)
 
 The Naga Pro read-only diagnostic includes measured
 class1 stages, sideplate and onboard profile/identity fields. The profile list
@@ -104,8 +124,15 @@ Use the demo flag to open the labelled sample devices.
 Use `./target/debug/razinux-gui --smoke-test` for an isolated, timed launch
 with sample data. To inspect reported interfaces from the CLI, run
 `./target/debug/razinux devices` or `./target/debug/razinux hid-devices`.
-`naga-status` is a separate query command for specific Naga Pro USB
-interfaces. [Device access and diagnostics](docs/device-access.md)
+`naga-status` queries specific Naga Pro USB interfaces. The development
+command `naga-buttons-status` reads five top-button reports on the wired
+Naga Pro and displays the requested layer alongside the mode the device
+actually returned. [Device access and diagnostics](docs/device-access.md) · [Top-button measurements](docs/research/naga-button-assignment.md#wired-slot-1-top-buttons)
+
+`naga-effects-status` reads the effect IDs and effect replies from each
+reported wired Naga Pro lighting zone. It displays the requested profile
+selector and returned profile byte separately.
+[Effect measurements](docs/research/naga-effects.md#razinux-diagnostic)
 
 ## Record one Linux input source
 

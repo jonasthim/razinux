@@ -10,7 +10,16 @@ use std::{
     time::{Duration, Instant},
 };
 
-type Reading = Result<DpiObservation, String>;
+type Reading = Result<Readout, String>;
+
+struct Readout {
+    observation: DpiObservation,
+    #[cfg(feature = "naga-dpi-write-lab")]
+    range: Option<razinux_core::device::Range>,
+}
+
+#[cfg(feature = "naga-dpi-write-lab")]
+mod apply;
 
 struct Job {
     handle: UsbConnectionId,
@@ -23,10 +32,20 @@ pub(crate) struct DpiRead {
     selected: Option<UsbConnectionId>,
     job: Option<Job>,
     result: Option<Reading>,
+    #[cfg(feature = "naga-dpi-write-lab")]
+    editor: apply::Editor,
 }
 
 impl DpiRead {
     pub fn pending(&self) -> bool {
+        #[cfg(feature = "naga-dpi-write-lab")]
+        if self.applying() {
+            return true;
+        }
+        self.reading()
+    }
+
+    pub fn reading(&self) -> bool {
         self.job.is_some()
     }
 
@@ -34,8 +53,10 @@ impl DpiRead {
         self.selected
     }
 
-    pub fn result(&self) -> Option<&Reading> {
-        self.result.as_ref()
+    pub fn result(&self) -> Option<Result<&DpiObservation, &String>> {
+        self.result
+            .as_ref()
+            .map(|value| value.as_ref().map(|data| &data.observation))
     }
 
     pub fn clear(&mut self) {
@@ -44,14 +65,16 @@ impl DpiRead {
         }
         self.selected = None;
         self.result = None;
+        #[cfg(feature = "naga-dpi-write-lab")]
+        self.discard_edit();
     }
 
     pub fn start(&mut self, handle: UsbConnectionId, config: &ServiceConfig) {
         if self.pending() {
             return;
         }
+        self.clear();
         self.selected = Some(handle);
-        self.result = None;
         let cancel = Arc::new(AtomicBool::new(false));
         let cancelled = cancel.clone();
         let config = config.clone();
@@ -71,7 +94,11 @@ impl DpiRead {
                         .poll_dpi_read(handle, job)
                         .map_err(|e| e.to_string())?
                     {
-                        return Ok(reading);
+                        return Ok(Readout {
+                            #[cfg(feature = "naga-dpi-write-lab")]
+                            range: client.dpi_apply_range(handle).ok().flatten(),
+                            observation: reading,
+                        });
                     }
                     thread::sleep(Duration::from_millis(100));
                 }
@@ -136,6 +163,8 @@ mod tests {
                     Err("Old connection error".into())
                 }),
             }),
+            #[cfg(feature = "naga-dpi-write-lab")]
+            editor: Default::default(),
         };
         read.poll(|id| id == other);
         assert!(cancel.load(Ordering::Acquire));

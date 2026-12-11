@@ -1,5 +1,7 @@
 use razinux_platform::hid::{ControlDevice, Query, discover_naga_controls};
-use razinux_protocol::naga_pro::Response;
+use razinux_protocol::naga_pro::{
+    Response, TopButton, WIRED_PRODUCT_ID, effects, lighting::brightness_percent,
+};
 use std::{
     env,
     ffi::OsStr,
@@ -127,7 +129,16 @@ pub fn input_sources(json: bool) -> ExitCode {
     }
 }
 
-pub fn status(path: Option<&OsStr>) -> ExitCode {
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum NagaReadout {
+    Status,
+    Wheel,
+    TopButtons,
+    Lighting,
+    Effects,
+}
+
+pub fn status(path: Option<&OsStr>, readout: NagaReadout) -> ExitCode {
     let devices = match discover() {
         Ok(devices) => devices,
         Err(code) => return code,
@@ -135,11 +146,17 @@ pub fn status(path: Option<&OsStr>) -> ExitCode {
     let selected: Vec<_> = devices
         .iter()
         .filter(|device| path.is_none_or(|path| device.path().to_bytes() == path.as_bytes()))
+        .filter(|device| readout == NagaReadout::Status || device.product_id() == WIRED_PRODUCT_ID)
         .collect();
     let candidate = match selected.as_slice() {
         [candidate] => *candidate,
         [] => {
-            eprintln!("No matching Naga Pro USB control interface. Run razinux hid-devices.");
+            let required = if readout == NagaReadout::Status {
+                "Naga Pro"
+            } else {
+                "wired Naga Pro (1532:008f)"
+            };
+            eprintln!("No matching {required} USB control interface. Run razinux hid-devices.");
             return ExitCode::FAILURE;
         }
         _ => {
@@ -159,17 +176,153 @@ pub fn status(path: Option<&OsStr>) -> ExitCode {
         }
     };
     println!(
-        "1532:{:04x} {:?} (read-only diagnostics; hardware comparison pending)",
+        "1532:{:04x} {:?} (read-only diagnostics)",
         candidate.product_id(),
         candidate.path()
     );
-    match report_status(&mut io::stdout().lock(), |query| session.query(query)) {
+    let mut output = io::stdout().lock();
+    let query = |query| session.query(query);
+    let result = match readout {
+        NagaReadout::Status => report_status(&mut output, query),
+        NagaReadout::Wheel => report_assignments(&mut output, &[TopButton::WheelClick], query),
+        NagaReadout::TopButtons => report_assignments(&mut output, &TopButton::ALL, query),
+        NagaReadout::Lighting => report_lighting(&mut output, query),
+        NagaReadout::Effects => report_effects(&mut output, query),
+    };
+    match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("{error}");
             ExitCode::FAILURE
         }
     }
+}
+
+fn report_assignments(
+    writer: &mut impl Write,
+    buttons: &[TopButton],
+    query_device: impl FnMut(Query) -> Result<Response, String>,
+) -> Result<(), String> {
+    let subject = if buttons == [TopButton::WheelClick] {
+        "Wheel"
+    } else {
+        "Top button"
+    };
+    let observations = crate::device_worker::observe_top_buttons(buttons, query_device)?;
+    writeln!(
+        writer,
+        "{subject} assignment observations · slot 1 · firmware 2.1 · mode 0/0 · sideplate 4"
+    )
+    .map_err(|error| error.to_string())?;
+    for sample in observations {
+        let button = sample.button;
+        if buttons.len() > 1 {
+            write!(writer, "{} (ID {}) · ", button.label(), button.selector())
+                .map_err(|error| error.to_string())?;
+        }
+        write_status_response(
+            writer,
+            &Response::SlotOneTopButtonAssignment {
+                button,
+                requested_layer: sample.requested_layer,
+                report: sample.report,
+            },
+        )
+        .map_err(|error| error.to_string())?;
+    }
+    Ok(())
+}
+
+fn report_lighting(
+    writer: &mut impl Write,
+    query_device: impl FnMut(Query) -> Result<Response, String>,
+) -> Result<(), String> {
+    let samples = crate::device_worker::observe_lighting(query_device)?.samples;
+    let print = (|| {
+        writeln!(
+            writer,
+            "Stored lighting brightness · slot 1 · firmware 2.1 · mode 0/0 · sideplate 4"
+        )?;
+        if samples.is_empty() {
+            writeln!(writer, "No lighting regions returned.")?;
+        }
+        for sample in samples {
+            let region = sample.region;
+            writeln!(
+                writer,
+                "{} (region {}): {}%, raw {}; descriptor update={}, type={}, X={}, Y={}",
+                region.label().unwrap_or("Unknown region"),
+                region.id,
+                brightness_percent(sample.raw),
+                sample.raw,
+                region.update_rate,
+                region.data_type,
+                region.array_x,
+                region.array_y
+            )?;
+        }
+        Ok::<(), io::Error>(())
+    })();
+    print.map_err(|error| error.to_string())
+}
+
+fn report_effects(
+    writer: &mut impl Write,
+    query_device: impl FnMut(Query) -> Result<Response, String>,
+) -> Result<(), String> {
+    let regions = crate::device_worker::observe_wired_slot_one(
+        "Lighting effects",
+        query_device,
+        |query_device| effects::read(query_device).map_err(|error| error.to_string()),
+    )?;
+    let print = (|| {
+        writeln!(writer, "Effect query responses with onboard slot 1 active:")?;
+        for sample in regions {
+            let region = sample.region.id;
+            write_effect_list(writer, region, &sample.available_ids)?;
+            write_effect_report(
+                writer,
+                region,
+                effects::ProfileSelector::Zero,
+                &sample.selector_zero,
+            )?;
+            write_effect_report(
+                writer,
+                region,
+                effects::ProfileSelector::One,
+                &sample.selector_one,
+            )?;
+        }
+        Ok::<(), io::Error>(())
+    })();
+    print.map_err(|error| error.to_string())
+}
+
+fn write_effect_list(
+    writer: &mut impl Write,
+    region: std::num::NonZeroU8,
+    ids: &[u8],
+) -> io::Result<()> {
+    writeln!(writer, "Region {region} available effect IDs: {ids:?}")
+}
+
+fn write_effect_report(
+    writer: &mut impl Write,
+    region: std::num::NonZeroU8,
+    profile: effects::ProfileSelector,
+    report: &effects::EffectReport,
+) -> io::Result<()> {
+    writeln!(
+        writer,
+        "Region {region}, requested selector {}, returned profile {}, effect {}, flags {}, rate {}, colour count {}, trailing bytes {:?}",
+        profile.byte(),
+        report.returned_profile,
+        report.effect_id,
+        report.flags,
+        report.rate,
+        report.colour_count,
+        report.trailing_bytes,
+    )
 }
 
 /// Keep device locks common to CLI diagnostics and all private session sockets.
@@ -278,6 +431,31 @@ pub(crate) fn write_status_response(writer: &mut impl Write, value: &Response) -
             }
             Ok(())
         }
+        Response::LightingRegions { regions } => writeln!(writer, "Lighting regions: {regions:?}"),
+        Response::LightingEffectList { region, ids } => write_effect_list(writer, *region, ids),
+        Response::LightingEffect {
+            region,
+            requested_profile,
+            report,
+        } => write_effect_report(writer, *region, *requested_profile, report),
+        Response::SlotOneBrightness { region, raw } => writeln!(
+            writer,
+            "Brightness slot 1, region {region}: {}%, raw {raw}",
+            brightness_percent(*raw)
+        ),
+        Response::SlotOneTopButtonAssignment {
+            requested_layer,
+            report,
+            ..
+        } => writeln!(
+            writer,
+            "Requested {requested_layer:?} ({}), reported mode {}, function {}, size {}, raw data {:?}",
+            requested_layer.selector(),
+            report.reported_mode,
+            report.function_id,
+            report.data_size,
+            report.data
+        ),
     }
 }
 
@@ -414,5 +592,86 @@ mod tests {
             .is_err()
         );
         assert_eq!(calls, vec![Query::FirmwareVersion {}]);
+    }
+
+    #[test]
+    fn wheel_readout_keeps_requested_and_reported_layers_separate_and_checks_the_final_scope() {
+        use razinux_protocol::naga_pro::{AssignmentLayer, ButtonAssignmentReport};
+
+        let scope = [
+            (
+                Query::DeviceMode {},
+                Response::DeviceMode {
+                    mode: 0,
+                    parameter: 0,
+                },
+            ),
+            (
+                Query::ActiveProfile {},
+                Response::ActiveProfile { profile_id: 1 },
+            ),
+            (Query::Sideplate {}, Response::Sideplate { status: 4 }),
+        ];
+        let report = ButtonAssignmentReport {
+            reported_mode: 1,
+            function_id: 1,
+            data_size: 1,
+            data: [3, 0, 0, 0, 0],
+        };
+        let mut replies = vec![(
+            Query::FirmwareVersion {},
+            Response::Firmware { major: 2, minor: 1 },
+        )];
+        replies.extend_from_slice(&scope);
+        replies.extend(
+            [
+                AssignmentLayer::Normal,
+                AssignmentLayer::Hypershift,
+                AssignmentLayer::Normal,
+            ]
+            .map(|layer| {
+                (
+                    Query::SlotOneTopButtonAssignment {
+                        button: TopButton::WheelClick,
+                        layer,
+                    },
+                    Response::SlotOneTopButtonAssignment {
+                        button: TopButton::WheelClick,
+                        requested_layer: layer,
+                        report: report.clone(),
+                    },
+                )
+            }),
+        );
+        replies.extend_from_slice(&scope);
+
+        for final_sideplate in [4, 5] {
+            let mut replies = replies.clone();
+            replies.last_mut().unwrap().1 = Response::Sideplate {
+                status: final_sideplate,
+            };
+            let mut replies = replies.into_iter();
+            let mut output = Vec::new();
+            let result = report_assignments(&mut output, &[TopButton::WheelClick], |actual| {
+                let (expected, answer) = replies.next().expect("unplanned getter");
+                assert_eq!(actual, expected);
+                Ok(answer)
+            });
+            assert!(replies.next().is_none());
+            if final_sideplate == 4 {
+                result.unwrap();
+                let output = String::from_utf8(output).unwrap();
+                assert_eq!(
+                    output
+                        .matches("Requested Normal (0), reported mode 1")
+                        .count(),
+                    2
+                );
+                assert!(output.contains("Requested Hypershift (1), reported mode 1"));
+            } else {
+                assert!(result.unwrap_err().contains("scope changed"));
+                assert!(output.is_empty());
+            }
+        }
     }
 }

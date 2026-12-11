@@ -1,0 +1,130 @@
+use razinux_protocol::{
+    frame25::{Protocol25Encoder, Reply, decode_reply},
+    naga_pro::{
+        AssignmentLayer, ButtonAssignmentReport, Command, Error, Query, Response, TopButton,
+    },
+    protocol25::CommandStatus,
+};
+use serde::Deserialize;
+
+#[derive(Deserialize)]
+struct Capture {
+    request: String,
+    reply: String,
+}
+
+fn bytes(hex: &str) -> Vec<u8> {
+    assert_eq!(hex.len() % 2, 0);
+    (0..hex.len())
+        .step_by(2)
+        .map(|start| u8::from_str_radix(&hex[start..start + 2], 16).unwrap())
+        .collect()
+}
+
+#[test]
+fn wired_getters_preserve_button_identity_and_both_layer_fields() {
+    for (fixture, buttons) in [
+        (
+            include_str!("fixtures/naga-wired-wheel-assignment.json"),
+            &[TopButton::WheelClick][..],
+        ),
+        (
+            include_str!("fixtures/naga-wired-top-button-assignments.json"),
+            &TopButton::ALL[..],
+        ),
+    ] {
+        check_capture(fixture, buttons);
+    }
+}
+
+fn check_capture(fixture: &str, buttons: &[TopButton]) {
+    let capture: Vec<Capture> = serde_json::from_str(fixture).unwrap();
+    let mut encoder = Protocol25Encoder::default();
+    for _ in 0..7 {
+        Command::FirmwareVersion.encode(&mut encoder).unwrap();
+    }
+    let requests = [
+        AssignmentLayer::Normal,
+        AssignmentLayer::Hypershift,
+        AssignmentLayer::Normal,
+    ]
+    .into_iter()
+    .flat_map(|layer| buttons.iter().copied().map(move |button| (button, layer)));
+    assert_eq!(capture.len(), requests.clone().count());
+    for (sample, (button, layer)) in capture.iter().zip(requests) {
+        let query = Query::SlotOneTopButtonAssignment { button, layer };
+        let command = Command::from(query);
+        let sent = command.encode(&mut encoder).unwrap();
+        assert_eq!(sent.as_slice(), bytes(&sample.request));
+        let answer = bytes(&sample.reply);
+        let decoded = command
+            .decode(decode_reply(&answer, &sent).unwrap())
+            .unwrap();
+        let (function_id, code) = match button {
+            TopButton::Primary => (1, 1),
+            TopButton::Secondary => (1, 2),
+            TopButton::WheelClick => (1, 3),
+            TopButton::SensitivityUp => (6, 1),
+            TopButton::SensitivityDown => (6, 2),
+        };
+        assert_eq!(
+            decoded,
+            Response::SlotOneTopButtonAssignment {
+                button,
+                requested_layer: layer,
+                report: ButtonAssignmentReport {
+                    reported_mode: 1,
+                    function_id,
+                    data_size: 1,
+                    data: [code, 0, 0, 0, 0],
+                }
+            }
+        );
+        let other_button = if button == TopButton::Primary {
+            TopButton::Secondary
+        } else {
+            TopButton::Primary
+        };
+        assert!(
+            !Query::SlotOneTopButtonAssignment {
+                button: other_button,
+                layer,
+            }
+            .matches_response(&decoded)
+        );
+        let mut too_large = serde_json::to_value(decoded).unwrap();
+        too_large["report"]["data_size"] = 6.into();
+        assert!(!query.matches_response(&serde_json::from_value(too_large).unwrap()));
+    }
+}
+
+#[test]
+fn assignment_getter_rejects_bad_slot_button_and_length() {
+    let command = Command::SlotOneTopButtonAssignment {
+        button: TopButton::WheelClick,
+        layer: AssignmentLayer::Normal,
+    };
+    let measured = [1, 3, 1, 1, 1, 3, 0, 0, 0, 0];
+    let decode = |payload: &[u8]| {
+        command.decode(Reply {
+            status: CommandStatus::Success,
+            payload,
+        })
+    };
+    let mut wrong_slot = measured;
+    wrong_slot[0] = 2;
+    let mut wrong_button = measured;
+    wrong_button[1] = 2;
+    let mut wrong_length = measured;
+    wrong_length[4] = 6;
+    assert_eq!(decode(&wrong_slot), Err(Error::SelectorMismatch));
+    assert_eq!(decode(&wrong_button), Err(Error::SelectorMismatch));
+    assert_eq!(decode(&wrong_length), Err(Error::AssignmentDataSize(6)));
+    assert_eq!(
+        decode(&measured[..9]),
+        Err(Error::PayloadLength {
+            expected: 10,
+            actual: 9
+        })
+    );
+}

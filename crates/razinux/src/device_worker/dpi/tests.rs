@@ -59,6 +59,34 @@ fn targets_only_one_control_endpoint_associated_with_this_connection() {
     assert!(Target::from_connection(&group).is_err());
 }
 
+#[cfg(feature = "naga-dpi-write-lab")]
+#[test]
+fn lab_applier_rejects_a_usb_parent_outside_the_guest_controller() {
+    let pool = WorkerPool::new(1).unwrap();
+    let draft = razinux_core::ipc::DpiApplyDraft {
+        baseline: responses()
+            .into_iter()
+            .find_map(|(_, response)| match response {
+                Response::NormalStages { bank } => Some(bank),
+                _ => None,
+            })
+            .unwrap(),
+        dpi: 1650,
+    };
+    assert!(matches!(
+        apply_naga_dpi(
+            &pool,
+            &wired_connection(),
+            Path::new("/unused-test-runtime"),
+            &draft,
+            &AtomicBool::new(false),
+        ),
+        razinux_core::ipc::DpiApplyOutcome::BeforeWrite { message }
+            if message.contains("simulated USB controller")
+    ));
+    assert_eq!(pool.active_count(), 0);
+}
+
 #[test]
 fn reused_device_and_interface_paths_do_not_match_a_new_kernel_generation() {
     let t = Target::from_connection(&wired_connection()).unwrap();
@@ -116,9 +144,12 @@ fn responses() -> Vec<(Query, Response)> {
     ]
 }
 
-fn run_expected(expected: Vec<(Query, Response)>) -> Result<DpiObservation, String> {
+fn run_expected(
+    product_id: u16,
+    expected: Vec<(Query, Response)>,
+) -> Result<DpiObservation, String> {
     let mut it = expected.into_iter();
-    let out = observe(|q| {
+    let out = observe(product_id, |q| {
         let (want, reply) = it.next().expect("unplanned getter");
         assert_eq!(q, want);
         Ok(reply)
@@ -129,7 +160,8 @@ fn run_expected(expected: Vec<(Query, Response)>) -> Result<DpiObservation, Stri
 
 #[test]
 fn returns_the_complete_observed_bank_only_between_matching_mode_reads() {
-    let observation = run_expected(responses()).unwrap();
+    let observation = run_expected(0x0090, responses()).unwrap();
+    assert_eq!(observation.profile_one_polling_rate, None);
     assert_eq!(observation.bank.active_stage, 3);
     assert_eq!(observation.bank.stages.len(), 5);
     assert_eq!(
@@ -147,16 +179,57 @@ fn returns_the_complete_observed_bank_only_between_matching_mode_reads() {
         mode: 3,
         parameter: 0,
     };
-    assert!(run_expected(changed).is_err());
+    assert!(run_expected(0x0090, changed).is_err());
     let mut unsupported = responses();
     unsupported.truncate(1);
     unsupported[0].1 = Response::Firmware { major: 2, minor: 2 };
-    assert!(run_expected(unsupported).is_err());
+    assert!(run_expected(NAGA_PRO_WIRED_PID, unsupported).is_err());
     let mut unsupported = responses();
     unsupported.truncate(2);
     unsupported[1].1 = Response::DeviceMode {
         mode: 0,
         parameter: 1,
     };
-    assert!(run_expected(unsupported).is_err());
+    assert!(run_expected(NAGA_PRO_WIRED_PID, unsupported).is_err());
+}
+
+#[test]
+fn wired_polling_requires_profile_one_on_both_sides_of_the_read() {
+    let profile = (
+        Query::ActiveProfile {},
+        Response::ActiveProfile { profile_id: 1 },
+    );
+    let polling = (
+        Query::ProfilePolling { profile_id: 1 },
+        Response::ProfilePolling {
+            profile_id: 1,
+            rate: PollingRate::Hz500,
+        },
+    );
+    let other = (
+        Query::ActiveProfile {},
+        Response::ActiveProfile { profile_id: 2 },
+    );
+    let unrelated = (
+        Query::ProfilePolling { profile_id: 1 },
+        Response::ProfilePolling {
+            profile_id: 2,
+            rate: PollingRate::Hz1000,
+        },
+    );
+    for (reads, expected) in [
+        (
+            vec![profile.clone(), polling.clone(), profile.clone()],
+            Some(PollingRate::Hz500),
+        ),
+        (vec![other.clone()], None),
+        (vec![profile.clone(), unrelated], None),
+        (vec![profile, polling, other], None),
+    ] {
+        let mut batch = responses();
+        batch.splice(3..3, reads);
+        let observation = run_expected(NAGA_PRO_WIRED_PID, batch).unwrap();
+        assert_eq!(observation.profile_one_polling_rate, expected);
+        assert_eq!(observation.bank.active_stage, 3);
+    }
 }

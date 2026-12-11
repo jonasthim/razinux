@@ -183,6 +183,8 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
         "Resident getter, discovery and input workers survive executable replacement",
         "Arch and Debian X11 runtime dependencies and offline native package removal",
         "KWin window class selection opens a profile rule draft for explicit Save",
+        "Wired Naga Pro slot 1 top-button readback with separate requested and reported modes",
+        "Focused-application profile selection in the open KDE Wayland desktop",
     ] {
         assert!(
             implemented.iter().any(|entry| entry == workflow),
@@ -194,7 +196,7 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
         "physical GUI recording",
         "live active/inactive-seat ACL acceptance",
         "system input playback",
-        "foreground-triggered profile switching",
+        "focus observation while the desktop is closed and automatic hardware profile application",
         "device/input runtime",
     ] {
         assert!(manifest["limitations"].as_str().unwrap().contains(boundary));

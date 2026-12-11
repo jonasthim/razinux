@@ -45,6 +45,11 @@ Middleware response handling compares transaction, class and command before inte
 | Active DPI set | [7, 4, 5] | Class ID, big-endian X/Y/Z words; Naga setter supplies Z=0 |
 | Profile polling query | [2, 0, 0x8e] | Profile ID, zero |
 | Profile polling set | [2, 0, 14] | Profile ID, polling period code |
+| Wired lighting-region list | [80, 0x0f, 0x80] | Zero-filled request, five-byte descriptors in response |
+| Wired slot 1 brightness | [3, 0x0f, 0x84] | Slot 1, reported region ID, zero. Response echoes the selectors and returns a raw brightness byte. |
+
+[Wired lighting evidence](naga-lighting.md) records the verified context,
+descriptor fields and recovered percentage conversion.
 
 DPI responses contain class ID and big-endian X/Y/Z. Profile polling responses contain profile ID and period code. The Naga-specific Rust API admits its declared UI choices 125/500/1000 Hz, encoded as 8/2/1. The generic middleware also recognizes other rates; its unknown-code fallback to 100 Hz is deliberately not copied into a successful Naga observation. Unknown/unsupported codes produce an error.
 

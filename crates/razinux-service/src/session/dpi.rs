@@ -1,5 +1,12 @@
-//! One explicit DPI read per peer. The provider owns a bounded, cancellable
-//! hardware worker. A terminal result can only be collected for its connection.
+//! Peer-owned DPI jobs. The provider owns a bounded, cancellable hardware worker.
+#[cfg(feature = "naga-dpi-write-lab")]
+mod apply;
+mod buttons;
+mod lighting;
+#[cfg(feature = "naga-lighting-write-lab")]
+mod lighting_apply;
+#[cfg(feature = "naga-lighting-write-lab")]
+mod lighting_preview;
 use super::{Client, FRAME_TIMEOUT};
 use crate::inventory::Reader;
 use razinux_core::{
@@ -21,23 +28,70 @@ type ResultData = Result<DpiObservation, String>;
 pub(super) type Provider = Arc<dyn Fn(&UsbConnection, &AtomicBool) -> ResultData + Send + Sync>;
 const RESULT_LIFETIME: Duration = Duration::from_secs(15);
 
-#[derive(Default)]
-pub(super) struct Session {
-    job: Option<Job>,
+#[derive(Clone, Default)]
+pub(super) struct Access {
+    pub reader: Option<Provider>,
+    pub buttons: Option<buttons::Provider>,
+    pub lighting: Option<lighting::Provider>,
+    #[cfg(feature = "naga-lighting-write-lab")]
+    pub lighting_applier: Option<lighting_apply::Provider>,
+    #[cfg(feature = "naga-lighting-write-lab")]
+    pub lighting_previewer: Option<lighting_preview::Provider>,
+    #[cfg(feature = "naga-dpi-write-lab")]
+    pub applier: Option<apply::Provider>,
 }
 
-struct Job {
+#[derive(Default)]
+pub(super) struct Session {
+    job: Option<Job<ResultData>>,
+    buttons: Option<Job<buttons::ResultData>>,
+    lighting: Option<Job<lighting::ResultData>>,
+    #[cfg(feature = "naga-lighting-write-lab")]
+    lighting_apply_job: Option<Job<razinux_core::ipc::LightingApplyOutcome>>,
+    #[cfg(feature = "naga-lighting-write-lab")]
+    lighting_preview_job: Option<Job<razinux_core::ipc::LightingPreviewOutcome>>,
+    #[cfg(feature = "naga-dpi-write-lab")]
+    apply_job: Option<Job<apply::ResultData>>,
+}
+
+struct Job<T> {
     id: ProfileId,
     target: UsbConnection,
     inventory_revision: u64,
     expires: Instant,
     cancel: Arc<AtomicBool>,
-    worker: Option<JoinHandle<ResultData>>,
+    worker: Option<JoinHandle<T>>,
 }
 
-impl Job {
+impl<T: Send + 'static> Job<T> {
+    fn launch(
+        name: &str,
+        target: UsbConnection,
+        inventory_revision: u64,
+        run: impl FnOnce(&UsbConnection, &AtomicBool) -> T + Send + 'static,
+    ) -> io::Result<Self> {
+        let expires = Instant::now() + RESULT_LIFETIME;
+        let selected = target.clone();
+        let cancel = Arc::new(AtomicBool::new(false));
+        let stopping = cancel.clone();
+        let worker = thread::Builder::new()
+            .name(name.into())
+            .spawn(move || run(&selected, &stopping))?;
+        Ok(Self {
+            id: ProfileId::new_v4(),
+            target,
+            inventory_revision,
+            expires,
+            cancel,
+            worker: Some(worker),
+        })
+    }
+
     fn is_finished(&self) -> bool {
-        self.worker.as_ref().expect("active DPI read").is_finished()
+        self.worker
+            .as_ref()
+            .expect("active device read job")
+            .is_finished()
     }
 
     fn cancel_if_expired(&self, now: Instant) -> bool {
@@ -47,15 +101,181 @@ impl Job {
         }
         expired
     }
+
+    fn blocks_new(&self) -> bool {
+        self.cancel_if_expired(Instant::now());
+        !self.cancel.load(Ordering::Acquire) || !self.is_finished()
+    }
+
+    fn target_is_current(&mut self, inventory: &Reader) -> bool {
+        let snapshot = inventory.freeze();
+        let revision = snapshot.status.revision;
+        if snapshot.status.phase != InventoryPhase::Ready
+            || (revision != self.inventory_revision
+                && !snapshot
+                    .resolve_connection(self.target.handle)
+                    .is_ok_and(|current| current == self.target))
+        {
+            return false;
+        }
+        self.inventory_revision = revision;
+        true
+    }
+
+    fn finish(mut self) -> thread::Result<T> {
+        self.worker.take().expect("active device read job").join()
+    }
+
+    fn read_finished(&mut self, inventory: &Reader) -> Result<bool, ErrorCode> {
+        if self.cancel_if_expired(Instant::now()) {
+            return Err(ErrorCode::Expired);
+        }
+        let finished = self.is_finished();
+        if self.cancel.load(Ordering::Acquire) || !self.target_is_current(inventory) {
+            self.cancel.store(true, Ordering::Release);
+            return Err(ErrorCode::Unavailable);
+        }
+        Ok(finished)
+    }
 }
 
-impl Drop for Job {
+impl<T> Drop for Job<T> {
     fn drop(&mut self) {
         self.cancel.store(true, Ordering::Release);
         if let Some(worker) = self.worker.take() {
             let _ = worker.join();
         }
     }
+}
+
+type WiredProvider<T> = Arc<dyn Fn(&UsbConnection, &AtomicBool) -> Result<T, String> + Send + Sync>;
+
+struct ReadFailure(ErrorCode, String);
+
+impl ReadFailure {
+    fn response(self) -> ResponseBody {
+        error(self.0, self.1)
+    }
+}
+
+fn read_failure(code: ErrorCode, message: impl Into<String>) -> ReadFailure {
+    ReadFailure(code, message.into())
+}
+
+fn start_wired_read<T: Send + 'static>(
+    slot: &mut Option<Job<Result<T, String>>>,
+    connection: UsbConnectionId,
+    inventory: &Reader,
+    provider: Option<&WiredProvider<T>>,
+    supports_read: impl FnOnce(&UsbConnection) -> bool,
+) -> Result<ProfileId, ReadFailure> {
+    if slot.as_ref().is_some_and(Job::blocks_new) {
+        return Err(read_failure(
+            ErrorCode::Busy,
+            "A read is already active on this connection",
+        ));
+    }
+    *slot = None;
+    let provider = provider.cloned().ok_or_else(|| {
+        read_failure(
+            ErrorCode::Unavailable,
+            "The read is unavailable in this resident",
+        )
+    })?;
+    let snapshot = inventory.freeze();
+    let revision = snapshot.status.revision;
+    let target = snapshot
+        .resolve_connection(connection)
+        .ok()
+        .filter(supports_read)
+        .ok_or_else(|| {
+            read_failure(
+                ErrorCode::Unavailable,
+                "Read requires the wired Naga Pro connection",
+            )
+        })?;
+    let job = Job::launch(
+        "razinux-naga-read",
+        target,
+        revision,
+        move |target, stop| provider(target, stop),
+    )
+    .map_err(|failure| read_failure(ErrorCode::Unavailable, failure.to_string()))?;
+    let id = job.id;
+    *slot = Some(job);
+    Ok(id)
+}
+
+fn poll_wired_read<T: Send + 'static>(
+    slot: &mut Option<Job<Result<T, String>>>,
+    connection: UsbConnectionId,
+    id: ProfileId,
+    inventory: &Reader,
+    validate: impl FnOnce(&T) -> bool,
+) -> Result<Option<T>, ReadFailure> {
+    let job = slot
+        .as_mut()
+        .ok_or_else(|| read_failure(ErrorCode::InvalidRequest, "No active read"))?;
+    if job.target.handle != connection || job.id != id {
+        return Err(read_failure(
+            ErrorCode::InvalidRequest,
+            "Read identity does not match",
+        ));
+    }
+    let finished = job.read_finished(inventory).map_err(|code| {
+        let message = if code == ErrorCode::Expired {
+            "The read expired"
+        } else {
+            "USB connection changed during the read"
+        };
+        read_failure(code, message)
+    })?;
+    if !finished {
+        return Ok(None);
+    }
+    match slot.take().expect("active wired read").finish() {
+        Ok(Ok(data)) if validate(&data) => Ok(Some(data)),
+        Ok(Err(failure)) => Err(read_failure(
+            ErrorCode::Unavailable,
+            failure.chars().take(512).collect::<String>(),
+        )),
+        _ => Err(read_failure(
+            ErrorCode::Unavailable,
+            "Incomplete or invalid observation",
+        )),
+    }
+}
+
+#[cfg(any(feature = "naga-dpi-write-lab", feature = "naga-lighting-write-lab"))]
+fn poll_write_job<T: Send + 'static>(
+    slot: &mut Option<Job<T>>,
+    connection: UsbConnectionId,
+    id: ProfileId,
+    inventory: &Reader,
+    unconfirmed: impl Fn(&str) -> T,
+) -> Result<Option<T>, ReadFailure> {
+    let job = slot
+        .as_mut()
+        .ok_or_else(|| read_failure(ErrorCode::InvalidRequest, "No active device write"))?;
+    if job.target.handle != connection || job.id != id {
+        return Err(read_failure(
+            ErrorCode::InvalidRequest,
+            "Device write identity does not match",
+        ));
+    }
+    let outcome = match job.read_finished(inventory) {
+        Ok(false) => None,
+        Ok(true) => {
+            let job = slot.take().expect("active device write");
+            Some(
+                job.finish()
+                    .unwrap_or_else(|_| unconfirmed("Device worker stopped unexpectedly")),
+            )
+        }
+        Err(ErrorCode::Expired) => Some(unconfirmed("Device write expired before confirmation")),
+        Err(_) => Some(unconfirmed("USB connection changed during device write")),
+    };
+    Ok(outcome)
 }
 
 fn error(code: ErrorCode, message: impl Into<String>) -> ResponseBody {
@@ -72,10 +292,8 @@ impl Session {
         inventory: &Reader,
         provider: Option<&Provider>,
     ) -> ResponseBody {
-        let now = Instant::now();
         if let Some(job) = &self.job {
-            job.cancel_if_expired(now);
-            if !job.cancel.load(Ordering::Acquire) || !job.is_finished() {
+            if job.blocks_new() {
                 return error(
                     ErrorCode::Busy,
                     "A DPI read is already active on this connection",
@@ -98,23 +316,15 @@ impl Session {
             }
             Err(e) => return error(ErrorCode::Unavailable, e.to_string()),
         };
-        let selected = target.clone();
-        let cancel = Arc::new(AtomicBool::new(false));
-        let stopping = cancel.clone();
-        match thread::Builder::new()
-            .name("razinux-dpi-read".into())
-            .spawn(move || provider(&selected, &stopping))
-        {
-            Ok(worker) => {
-                let id = ProfileId::new_v4();
-                self.job = Some(Job {
-                    id,
-                    target,
-                    inventory_revision,
-                    expires: now + RESULT_LIFETIME,
-                    cancel,
-                    worker: Some(worker),
-                });
+        match Job::launch(
+            "razinux-dpi-read",
+            target,
+            inventory_revision,
+            move |target, stop| provider(target, stop),
+        ) {
+            Ok(job) => {
+                let id = job.id;
+                self.job = Some(job);
                 ResponseBody::DpiReadStarted {
                     connection,
                     job: id,
@@ -139,28 +349,11 @@ impl Session {
                 "DPI read identity does not match",
             );
         }
-        if job.cancel_if_expired(Instant::now()) {
-            return error(ErrorCode::Expired, "DPI read expired");
-        }
-        let finished = job.is_finished();
-        let snapshot = inventory.freeze();
-        let revision = snapshot.status.revision;
-        if job.cancel.load(Ordering::Acquire)
-            || snapshot.status.phase != InventoryPhase::Ready
-            || (revision != job.inventory_revision
-                && !snapshot
-                    .resolve_connection(connection)
-                    .is_ok_and(|current| current == job.target))
-        {
-            // Keep ownership until the worker exits. A poll must not join an
-            // in-flight device operation on the IPC thread.
-            job.cancel.store(true, Ordering::Release);
-            return error(
-                ErrorCode::Unavailable,
-                "USB connection changed during the DPI read",
-            );
-        }
-        job.inventory_revision = revision;
+        let finished = match job.read_finished(inventory) {
+            Ok(finished) => finished,
+            Err(ErrorCode::Expired) => return error(ErrorCode::Expired, "DPI read expired"),
+            Err(code) => return error(code, "USB connection changed during the DPI read"),
+        };
         if !finished {
             return ResponseBody::DpiReadStatus {
                 connection,
@@ -168,13 +361,19 @@ impl Session {
                 observation: None,
             };
         }
-        let mut job = self.job.take().expect("active DPI read");
-        match job.worker.take().expect("active DPI read").join() {
-            Ok(Ok(data)) if data.is_valid() => ResponseBody::DpiReadStatus {
-                connection,
-                job: id,
-                observation: Some(data),
-            },
+        let job = self.job.take().expect("active DPI read");
+        let wired_polling = job.target.supports_naga_polling_read();
+        match job.finish() {
+            Ok(Ok(data))
+                if data.is_valid()
+                    && (data.profile_one_polling_rate.is_none() || wired_polling) =>
+            {
+                ResponseBody::DpiReadStatus {
+                    connection,
+                    job: id,
+                    observation: Some(data),
+                }
+            }
             Ok(Ok(_)) => error(ErrorCode::Unavailable, "Invalid DPI observation"),
             Ok(Err(message)) => error(
                 ErrorCode::Unavailable,
@@ -264,6 +463,14 @@ mod tests {
                 cancel: cancel.clone(),
                 worker: Some(worker),
             }),
+            buttons: None,
+            lighting: None,
+            #[cfg(feature = "naga-lighting-write-lab")]
+            lighting_apply_job: None,
+            #[cfg(feature = "naga-lighting-write-lab")]
+            lighting_preview_job: None,
+            #[cfg(feature = "naga-dpi-write-lab")]
+            apply_job: None,
         };
         let inventory = Reader::disabled();
         assert!(matches!(

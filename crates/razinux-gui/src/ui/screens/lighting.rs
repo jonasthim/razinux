@@ -145,64 +145,22 @@ pub fn show(
     }
     let fields = effect_fields(zone.effect);
     if fields.colour {
-        hint(
-            ui,
-            id.with("colour-label"),
-            Pos2::new(inner.left(), card.top() + p::LIGHTING_COLOUR_Y),
-            "Colour",
-        );
-        for (i, colour) in theme::LIGHTING_SWATCHES.iter().enumerate() {
-            let r = Rect::from_min_size(
-                Pos2::new(
-                    inner.left() + i as f32 * (m::SWATCH_SIZE + gap),
-                    card.top() + p::LIGHTING_COLOUR_Y + p::CONTROL_LABEL_GAP,
-                ),
-                Vec2::splat(m::SWATCH_SIZE),
-            );
-            let rgb = [colour.r(), colour.g(), colour.b()];
-            if scope(ui, r, id.with(("swatch-scope", i)), |ui| {
-                w::swatch(ui, id.with(("swatch", i)), *colour, rgb == zone.color)
-            })
-            .clicked()
-            {
-                actions.push(PageAction::Light(
-                    targets.clone(),
-                    LightingEdit::Colour(rgb),
-                ))
-            }
-        }
         let source = (targets.clone(), zone.color);
         if state.hex_source.as_ref() != Some(&source) {
-            state.hex = format!(
-                "{:02X}{:02X}{:02X}",
-                zone.color[0], zone.color[1], zone.color[2]
-            );
-            state.hex_source = Some(source)
+            state.hex = rgb_hex(zone.color);
+            state.hex_source = Some(source);
         }
-        let r = Rect::from_min_size(
-            Pos2::new(inner.left(), card.top() + p::LIGHTING_HEX_Y),
-            Vec2::new(p::HEX_WIDTH, theme::CONTROL_HEIGHT),
-        );
-        let response = scope(ui, r, id.with("hex-scope"), |ui| {
-            w::hex_field(ui, id.with("hex-input"), &mut state.hex, p::HEX_WIDTH)
-        });
-        if response.changed()
+        let top = Pos2::new(inner.left(), card.top() + p::LIGHTING_COLOUR_Y);
+        if colour_field(ui, id, top, Some(zone.color), &mut state.hex)
             && let Some(rgb) = w::parse_hex_rgb(&state.hex)
         {
             actions.push(PageAction::Light(
                 targets.clone(),
                 LightingEdit::Colour(rgb),
-            ))
-        }
-        if w::parse_hex_rgb(&state.hex).is_none() {
-            hint(
-                ui,
-                id.with("hex-error"),
-                Pos2::new(r.right() + gap, r.top()),
-                "Six hex digits needed",
-            )
+            ));
         }
     }
+
     if zone.effect != Effect::Off {
         let r = Rect::from_min_size(
             Pos2::new(inner.left(), card.top() + p::LIGHTING_BRIGHTNESS_Y),
@@ -286,4 +244,51 @@ pub fn show(
         theme::FAINT,
     );
     actions
+}
+
+fn rgb_hex([red, green, blue]: Rgb) -> String {
+    format!("{red:02X}{green:02X}{blue:02X}")
+}
+
+pub(super) fn colour_field(
+    ui: &mut Ui,
+    id: Id,
+    top: Pos2,
+    selected: Option<Rgb>,
+    hex: &mut String,
+) -> bool {
+    hint(ui, id.with("colour-label"), top, "Colour");
+    let gap = p::LIGHTING_EFFECT_GAP;
+    let mut changed = false;
+    for (i, colour) in theme::LIGHTING_SWATCHES.iter().enumerate() {
+        let r = Rect::from_min_size(
+            top + Vec2::new(i as f32 * (m::SWATCH_SIZE + gap), p::CONTROL_LABEL_GAP),
+            Vec2::splat(m::SWATCH_SIZE),
+        );
+        let rgb = [colour.r(), colour.g(), colour.b()];
+        if scope(ui, r, id.with(("swatch-scope", i)), |ui| {
+            w::swatch(ui, id.with(("swatch", i)), *colour, selected == Some(rgb))
+        })
+        .clicked()
+        {
+            *hex = rgb_hex(rgb);
+            changed = true;
+        }
+    }
+    let r = Rect::from_min_size(
+        top + Vec2::new(s::ZERO, p::LIGHTING_HEX_Y - p::LIGHTING_COLOUR_Y),
+        Vec2::new(p::HEX_WIDTH, theme::CONTROL_HEIGHT),
+    );
+    let response = scope(ui, r, id.with("hex-scope"), |ui| {
+        w::hex_field(ui, id.with("hex-input"), hex, p::HEX_WIDTH)
+    });
+    if !hex.is_empty() && w::parse_hex_rgb(hex).is_none() {
+        hint(
+            ui,
+            id.with("hex-error"),
+            Pos2::new(r.right() + gap, r.top()),
+            "Six hex digits needed",
+        );
+    }
+    changed || response.changed()
 }

@@ -105,6 +105,9 @@ pub fn show(
 }
 
 mod buttons;
+pub(crate) mod native_buttons;
+pub(crate) mod native_lighting;
+pub(crate) mod native_performance;
 mod overview;
 mod performance;
 pub(crate) use performance::field_slider;

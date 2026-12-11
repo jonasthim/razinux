@@ -95,6 +95,7 @@ pub struct Data<'a> {
     pub application: Option<&'a ProfileApplication>,
     pub busy: bool,
     pub picking_window: bool,
+    pub foreground_note: Option<&'a str>,
     pub interactive: bool,
 }
 pub fn show(ui: &mut Ui, content: Rect, data: &Data<'_>, state: &mut PageState) -> Vec<Action> {

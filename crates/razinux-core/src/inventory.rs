@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 pub const MAX_ENDPOINTS: usize = 1024;
 pub const MAX_PATH_BYTES: usize = 4096;
+pub use razinux_protocol::naga_pro::WIRED_PRODUCT_ID as NAGA_PRO_WIRED_PID;
 /// Ephemeral observed-connection handle, unrelated to saved software profiles.
 pub use uuid::Uuid as UsbConnectionId;
 /// One observed canonical kernel node generation, never a stable device identity.
@@ -46,8 +47,37 @@ impl UsbConnection {
     /// the current interface and validate the firmware and operating mode.
     pub fn supports_naga_dpi_read(&self) -> bool {
         self.parent.vendor_id == 0x1532
-            && matches!(self.parent.product_id, 0x008f | 0x0090)
+            && matches!(self.parent.product_id, NAGA_PRO_WIRED_PID | 0x0090)
             && self.endpoints.iter().filter(|e| e.interface == 0).count() == 1
+    }
+
+    pub fn supports_naga_polling_read(&self) -> bool {
+        self.parent.product_id == NAGA_PRO_WIRED_PID && self.supports_naga_dpi_read()
+    }
+
+    pub fn supports_naga_button_read(&self) -> bool {
+        self.parent.product_id == NAGA_PRO_WIRED_PID && self.supports_naga_dpi_read()
+    }
+
+    pub fn supports_naga_lighting_read(&self) -> bool {
+        self.parent.product_id == NAGA_PRO_WIRED_PID && self.supports_naga_dpi_read()
+    }
+
+    #[cfg(feature = "naga-dpi-write-lab")]
+    pub fn is_naga_dpi_lab_connection(&self) -> bool {
+        self.supports_naga_polling_read() && self.has_dummy_usb_parent()
+    }
+
+    #[cfg(feature = "naga-lighting-write-lab")]
+    pub fn is_naga_lighting_lab_connection(&self) -> bool {
+        self.supports_naga_lighting_read() && self.has_dummy_usb_parent()
+    }
+
+    #[cfg(any(feature = "naga-dpi-write-lab", feature = "naga-lighting-write-lab"))]
+    fn has_dummy_usb_parent(&self) -> bool {
+        let path = &self.parent.generation.sysfs_path;
+        path == b"/sys/devices/platform/dummy_hcd.0"
+            || path.starts_with(b"/sys/devices/platform/dummy_hcd.0/")
     }
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

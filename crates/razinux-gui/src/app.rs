@@ -1,6 +1,8 @@
 //! Native application; all device operations cross the core backend trait.
 use crate::ui::{state::*, theme};
-use razinux_core::{backend::*, device::DeviceId, mock::MockBackend, workspace::Workspace};
+use razinux_core::{
+    backend::*, device::DeviceId, ipc::AssignmentLayer, mock::MockBackend, workspace::Workspace,
+};
 use std::{collections::BTreeMap, time::Instant};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RetryError {
@@ -30,7 +32,11 @@ pub struct DesktopApp {
     pub native_recording: Option<crate::recording_control::Control>,
     native_macro_enabled: bool,
     native_dpi: crate::native_dpi::DpiRead,
+    native_buttons: crate::native_read::ConnectionRead<razinux_core::ipc::NagaButtonObservation>,
+    native_lighting: crate::native_lighting::LightingRead,
+    native_button_layer: AssignmentLayer,
     native_service: Option<crate::workspace_connection::ServiceConfig>,
+    foreground: crate::kwin_foreground::control::Control,
     native_recording_open: bool,
     native_recording_focus: bool,
     native_recording_navigation: Option<Route>,
@@ -88,7 +94,11 @@ impl DesktopApp {
             native_recording: None,
             native_macro_enabled: false,
             native_dpi: Default::default(),
+            native_buttons: Default::default(),
+            native_lighting: Default::default(),
+            native_button_layer: AssignmentLayer::Normal,
             native_service: None,
+            foreground: Default::default(),
             native_recording_open: false,
             native_recording_focus: false,
             native_recording_navigation: None,
@@ -124,6 +134,46 @@ impl DesktopApp {
         self.native_service = Some(config);
     }
 
+    fn has_enabled_app_rules(&self) -> bool {
+        self.workspace.rules.iter().any(|rule| rule.enabled)
+    }
+
+    fn foreground_note(&self) -> Option<String> {
+        use crate::kwin_foreground::control::Status;
+
+        self.native_service.as_ref()?;
+        if !self.workspace.app_switching {
+            return Some("App switching is off.".into());
+        }
+        if !self.has_enabled_app_rules() {
+            return Some("No enabled application rules.".into());
+        }
+        Some(match self.foreground.status() {
+            Status::Starting => "Waiting for KWin foreground information.".into(),
+            Status::Unavailable => "Foreground observation requires KWin.".into(),
+            Status::Observed(current) => self
+                .workspace
+                .profile_for_foreground(current.window_class.as_deref())
+                .ok()
+                .flatten()
+                .and_then(|id| {
+                    self.workspace
+                        .profiles
+                        .iter()
+                        .find(|profile| profile.id == id)
+                })
+                .map_or_else(
+                    || "No profile selected for the focused app.".into(),
+                    |profile| {
+                        format!(
+                            "Focused app profile · {}. Device application is pending.",
+                            profile.name
+                        )
+                    },
+                ),
+        })
+    }
+
     pub fn home_action(&mut self, action: crate::ui::screens::home::HomeAction) {
         if self.workspace_busy() {
             return;
@@ -131,9 +181,31 @@ impl DesktopApp {
         use crate::ui::screens::home::HomeAction;
         match action {
             HomeAction::Configure(id) => self.navigate(Route::Device(id, DeviceSection::Overview)),
+            HomeAction::OpenPerformance(id) => self.navigate(Route::NativePerformance(id)),
             HomeAction::ReadSensitivity(id) => {
                 if let Some(config) = self.native_service.as_ref() {
                     self.native_dpi.start(id, config);
+                }
+            }
+            HomeAction::ReadAssignments(id) => {
+                if self.route == Route::NativeButtons(id)
+                    && let Some(config) = self.native_service.as_ref()
+                {
+                    use razinux_service::session::Client;
+                    self.native_buttons.start(
+                        id,
+                        config,
+                        "button",
+                        Client::start_naga_button_read,
+                        Client::poll_naga_button_read,
+                    );
+                }
+            }
+            HomeAction::ReadLighting(id) => {
+                if self.route == Route::NativeLighting(id)
+                    && let Some(config) = self.native_service.as_ref()
+                {
+                    self.native_lighting.start(id, config);
                 }
             }
             HomeAction::Setup => self.navigate(Route::Setup),
@@ -264,8 +336,26 @@ impl DesktopApp {
                 self.drafts.insert(id, Draft::new(settings));
             }
         }
+        let carry_native_read = match (self.route, route) {
+            (Route::Page(RailPage::Gear), Route::NativePerformance(handle))
+            | (Route::NativePerformance(handle), Route::Page(RailPage::Gear)) => {
+                self.native_dpi.selected() == Some(handle)
+            }
+            (
+                Route::NativePerformance(from)
+                | Route::NativeButtons(from)
+                | Route::NativeLighting(from),
+                Route::NativePerformance(to) | Route::NativeButtons(to) | Route::NativeLighting(to),
+            ) => from == to,
+            _ => false,
+        };
         if self.route != route {
-            self.native_dpi.clear();
+            if !carry_native_read {
+                self.native_dpi.clear();
+            }
+            self.native_buttons.clear();
+            self.native_lighting.clear();
+            self.native_button_layer = AssignmentLayer::Normal;
         }
         if route != self.route
             && let Some(picker) = &mut self.window_picker
@@ -390,12 +480,22 @@ impl DesktopApp {
     }
     pub fn show(&mut self, ui: &mut eframe::egui::Ui) {
         self.backend.poll();
+        #[cfg(feature = "naga-dpi-write-lab")]
+        self.poll_native_dpi_apply(ui.ctx());
         if self.backend.inventory().is_some() {
             ui.ctx()
                 .request_repaint_after(std::time::Duration::from_millis(100));
         }
         theme::apply_accent(ui.ctx(), self.preferences.accent());
         self.poll_workspace();
+        let observe_foreground = self.native_service.is_some()
+            && self.workspace.app_switching
+            && self.has_enabled_app_rules();
+        self.foreground.update(observe_foreground);
+        if observe_foreground {
+            ui.ctx()
+                .request_repaint_after(std::time::Duration::from_millis(250));
+        }
         self.poll_profile_page();
         self.poll_capture_tools(self.started.elapsed().as_millis() as u64);
         self.macro_frame(ui);
@@ -421,6 +521,7 @@ impl DesktopApp {
         use crate::ui::{
             chrome,
             overlays::{self, DockAction},
+            screens::mouse::{native_buttons, native_lighting, native_performance},
             theme::{FontRole, metrics as m, shell as s},
             widgets as w,
         };
@@ -461,12 +562,82 @@ impl DesktopApp {
             Route::Device(id, _) => devices.into_iter().find(|d| d.id == id),
             _ => None,
         };
+        use razinux_core::inventory::InventoryPhase;
+        let inventory_phase = self.backend.inventory().map(|view| view.status.phase);
+        let native_page = match self.route {
+            Route::NativePerformance(handle) => Some((handle, DeviceSection::Performance)),
+            Route::NativeButtons(handle) => Some((handle, DeviceSection::Buttons)),
+            Route::NativeLighting(handle) => Some((handle, DeviceSection::Lighting)),
+            _ => None,
+        };
+        let native_connection = match (native_page, self.backend.inventory()) {
+            (Some((handle, section)), Some(view)) if view.status.phase == InventoryPhase::Ready => {
+                view.usb_connections().ok().and_then(|connections| {
+                    connections.into_iter().find(|group| {
+                        group.handle == handle
+                            && match section {
+                                DeviceSection::Buttons => group.supports_naga_button_read(),
+                                DeviceSection::Lighting => group.supports_naga_lighting_read(),
+                                _ => group.supports_naga_dpi_read(),
+                            }
+                    })
+                })
+            }
+            _ => None,
+        };
+        let current = native_connection
+            .as_ref()
+            .map(|connection| connection.handle);
+        if native_page.is_some() {
+            self.native_dpi.poll(|handle| current == Some(handle));
+        }
+        self.native_buttons.poll(current);
+        let lighting_connection =
+            current.filter(|handle| self.route == Route::NativeLighting(*handle));
+        self.native_lighting.poll(lighting_connection);
+        #[cfg(feature = "naga-lighting-write-lab")]
+        {
+            self.poll_native_lighting_apply(ui.ctx());
+            self.poll_native_lighting_preview(lighting_connection);
+        }
+        if self.native_buttons.pending() || self.native_lighting.pending() {
+            ui.ctx()
+                .request_repaint_after(std::time::Duration::from_millis(100));
+        }
         let side = if let (Some(device), Route::Device(_, section)) = (&device, self.route) {
             let colour = self
                 .drafts
                 .get(&device.id)
                 .map(|d| crate::ui::screens::common::colour(&d.edited));
             if let Some(route) = chrome::side(ui, window, device, section, colour) {
+                self.navigate(route);
+            }
+            theme::SIDE_PANE
+        } else if let Some((handle, active)) = native_page {
+            let mut available = vec![DeviceSection::Performance];
+            let has_buttons = native_connection
+                .as_ref()
+                .is_some_and(|group| group.supports_naga_button_read());
+            let has_lighting = native_connection
+                .as_ref()
+                .is_some_and(|group| group.supports_naga_lighting_read());
+            if has_buttons || active == DeviceSection::Buttons {
+                available.push(DeviceSection::Buttons);
+            }
+            if has_lighting || active == DeviceSection::Lighting {
+                available.push(DeviceSection::Lighting);
+            }
+            let has_readback = self.native_dpi.selected() == Some(handle)
+                && matches!(self.native_dpi.result(), Some(Ok(_)));
+            let device = native_performance::sidebar_device(
+                handle,
+                native_connection.as_ref(),
+                has_readback,
+                matches!(self.native_buttons.result(handle), Some(Ok(_))),
+                matches!(self.native_lighting.result(handle), Some(Ok(_))),
+            );
+            if let Some(route) = chrome::native_mouse_side(ui, window, &device, active, &available)
+            {
                 self.navigate(route);
             }
             theme::SIDE_PANE
@@ -489,6 +660,9 @@ impl DesktopApp {
                 RailPage::Settings => "Settings and diagnostics",
             },
             Route::Device(_, section) => section.label(),
+            Route::NativePerformance(_) => "Performance",
+            Route::NativeButtons(_) => "Buttons",
+            Route::NativeLighting(_) => "Lighting",
             Route::Setup => "Give Razinux access to your devices",
             Route::Capture(_) => "Capture mode",
         };
@@ -577,11 +751,13 @@ impl DesktopApp {
             }
             Route::Page(RailPage::Profiles) => {
                 let devices = self.backend.devices();
+                let foreground_note = self.foreground_note();
                 let data = crate::ui::screens::profiles::Data {
                     workspace: &self.workspace,
                     devices: &devices,
                     application: self.profile_application.as_ref(),
                     picking_window: self.window_picker.is_some(),
+                    foreground_note: foreground_note.as_deref(),
                     busy: self.workspace_busy() || self.file_write_busy(),
                     interactive: !self.search_open,
                 };
@@ -608,6 +784,31 @@ impl DesktopApp {
                 None
             }
             Route::Setup => crate::ui::screens::setup::show(ui, content, self.home.setup.as_ref()),
+            Route::NativePerformance(_) => native_performance::show(
+                ui,
+                content,
+                native_connection.as_ref(),
+                inventory_phase,
+                &mut self.native_dpi,
+                self.native_service.is_some(),
+            ),
+            Route::NativeButtons(_) => native_buttons::show(
+                ui,
+                content,
+                native_connection.as_ref(),
+                inventory_phase,
+                &self.native_buttons,
+                self.native_service.is_some(),
+                &mut self.native_button_layer,
+            ),
+            Route::NativeLighting(_) => native_lighting::show(
+                ui,
+                content,
+                native_connection.as_ref(),
+                inventory_phase,
+                &mut self.native_lighting,
+                self.native_service.is_some(),
+            ),
             Route::Device(_, section)
                 if device.as_ref().is_some_and(|d| {
                     matches!(
@@ -719,6 +920,34 @@ impl DesktopApp {
             && !self.search_open
         {
             self.home_action(action);
+        }
+        #[cfg(feature = "naga-dpi-write-lab")]
+        if let Some(connection) = &native_connection
+            && self.route == Route::NativePerformance(connection.handle)
+            && !self.search_open
+        {
+            self.native_dpi_dock(
+                ui,
+                Rect::from_min_max(
+                    Pos2::new(window.left() + theme::RAIL, content.top()),
+                    window.max,
+                ),
+                connection.handle,
+            );
+        }
+        #[cfg(feature = "naga-lighting-write-lab")]
+        if let Some(connection) = &native_connection
+            && self.route == Route::NativeLighting(connection.handle)
+            && !self.search_open
+        {
+            self.native_lighting_dock(
+                ui,
+                Rect::from_min_max(
+                    Pos2::new(window.left() + theme::RAIL, content.top()),
+                    window.max,
+                ),
+                connection.handle,
+            );
         }
         if let Some(device) = &device
             && !self.search_open
@@ -927,6 +1156,7 @@ impl eframe::App for DesktopApp {
         input.events = events;
     }
     fn on_exit(&mut self, _: Option<&eframe::glow::Context>) {
+        self.foreground.finish();
         self.guard_macro_close();
         if let Err(error) = self
             .macro_editor
@@ -970,6 +1200,10 @@ impl eframe::App for DesktopApp {
 }
 
 mod device_actions;
+#[cfg(feature = "naga-dpi-write-lab")]
+mod native_dpi_actions;
+#[cfg(feature = "naga-lighting-write-lab")]
+mod native_lighting_actions;
 
 mod workspace_actions;
 pub use workspace_actions::{CommitStatus, ProfileApplication, WorkspaceActionError};

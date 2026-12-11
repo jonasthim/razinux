@@ -5,6 +5,10 @@ edition.workspace = true
 rust-version = "1.95"
 license.workspace = true
 
+[features]
+naga-dpi-write-lab = ["razinux-service/naga-dpi-write-lab"]
+naga-lighting-write-lab = ["razinux-service/naga-lighting-write-lab"]
+
 [dependencies]
 eframe = { version = "0.38.0", default-features = false, features = ["default_fonts", "glow", "x11", "wayland", "accesskit", "persistence"] }
 egui_extras = { version = "0.38.0", default-features = false, features = ["svg"] }

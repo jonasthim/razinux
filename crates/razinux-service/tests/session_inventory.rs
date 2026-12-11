@@ -294,13 +294,13 @@ fn grouped_connections_and_maximal_parent_metadata_survive_actual_session_pages(
 
 #[test]
 fn previous_session_wire_is_refused_without_an_inventory_adapter() {
-    assert_eq!(VERSION, 10);
+    assert_eq!(VERSION, 11);
     let r = Running::new(None);
     let mut stream = r.raw();
     write_message(
         &mut stream,
         &Request {
-            version: 9,
+            version: 10,
             request_id: 1,
             body: RequestBody::InventoryBeginRead {},
         },
@@ -351,6 +351,7 @@ fn dpi_fixture() -> razinux_core::ipc::DpiObservation {
     DpiObservation {
         firmware: [2, 1],
         mode: [0, 0],
+        profile_one_polling_rate: None,
         bank: DpiStageBank {
             class_id: 1,
             active_stage: 3,
@@ -366,6 +367,148 @@ fn dpi_fixture() -> razinux_core::ipc::DpiObservation {
                 .collect(),
             padding_bytes: 42,
         },
+    }
+}
+
+#[test]
+fn lighting_observation_is_explicit_and_stays_with_its_peer() {
+    use razinux_core::ipc::NagaLightingObservation;
+
+    let monitor = Monitor::start(|_| Ok(vec![wired_control()]), Duration::from_secs(60)).unwrap();
+    let (observed, targets) = std::sync::mpsc::channel();
+    let observation: NagaLightingObservation = serde_json::from_value(serde_json::json!({
+        "samples": [{
+            "region": {"id": 1, "update_rate": 25, "data_type": 3, "array_x": 2, "array_y": 2},
+            "raw": 0
+        }]
+    }))
+    .unwrap();
+    let expected = observation.clone();
+    let running = Running::configured(Some(monitor), |server| {
+        server.with_naga_lighting_reader(move |target, _| {
+            observed.send(target.handle).unwrap();
+            Ok(observation.clone())
+        })
+    });
+    ready(&running);
+    let mut client = running.client();
+    let handle = client.load_inventory().unwrap().usb_connections().unwrap()[0].handle;
+    assert!(matches!(
+        targets.try_recv(),
+        Err(std::sync::mpsc::TryRecvError::Empty)
+    ));
+    let job = client.start_naga_lighting_read(handle).unwrap();
+    assert_eq!(
+        targets.recv_timeout(Duration::from_secs(2)).unwrap(),
+        handle
+    );
+    assert!(
+        running
+            .client()
+            .poll_naga_lighting_read(handle, job)
+            .is_err()
+    );
+    let deadline = Instant::now() + Duration::from_secs(2);
+    loop {
+        if let Some(data) = client.poll_naga_lighting_read(handle, job).unwrap() {
+            assert_eq!(data, expected);
+            break;
+        }
+        assert!(Instant::now() < deadline);
+        thread::sleep(Duration::from_millis(2));
+    }
+}
+
+#[cfg(feature = "naga-lighting-write-lab")]
+#[test]
+fn lighting_apply_keeps_physical_connections_closed_and_checks_provider_readback() {
+    use razinux_core::{
+        inventory::HidAssociation,
+        ipc::{BrightnessDraft, LightingApplyDraft, LightingApplyOutcome, NagaLightingObservation},
+    };
+    use std::{io::ErrorKind, num::NonZeroU8};
+
+    let physical = wired_control();
+    let mut simulated = wired_control();
+    simulated.path = b"/dev/hidraw11".to_vec();
+    let HidAssociation::Usb { parent, .. } = &mut simulated.association else {
+        unreachable!("fixture USB association");
+    };
+    parent.generation.sysfs_path = b"/sys/devices/platform/dummy_hcd.0/usb1/1-1".to_vec();
+    let monitor = Monitor::start(
+        move |_| Ok(vec![physical.clone(), simulated.clone()]),
+        Duration::from_secs(60),
+    )
+    .unwrap();
+    let (observed, targets) = std::sync::mpsc::channel();
+    let baseline: NagaLightingObservation = serde_json::from_value(serde_json::json!({
+        "samples": [{
+            "region": {"id": 1, "update_rate": 25, "data_type": 3, "array_x": 2, "array_y": 2},
+            "raw": 0
+        }]
+    }))
+    .unwrap();
+    let draft = LightingApplyDraft::Set {
+        edit: BrightnessDraft {
+            baseline: baseline.clone(),
+            region: NonZeroU8::new(1).unwrap(),
+            percent: 25,
+        },
+    };
+    let running = Running::configured(Some(monitor), |server| {
+        server.with_lighting_applier(move |target, _, _| {
+            observed.send(target.handle).unwrap();
+            LightingApplyOutcome::Verified {
+                observation: baseline.clone(),
+            }
+        })
+    });
+    ready(&running);
+    let mut client = running.client();
+    let connections = client.load_inventory().unwrap().usb_connections().unwrap();
+    let simulated = connections
+        .iter()
+        .find(|c| c.is_naga_lighting_lab_connection())
+        .unwrap()
+        .handle;
+    let physical = connections
+        .iter()
+        .find(|c| c.handle != simulated)
+        .unwrap()
+        .handle;
+    assert!(!client.lighting_apply_enabled(physical).unwrap());
+    assert_eq!(
+        client
+            .start_lighting_apply(physical, &draft)
+            .unwrap_err()
+            .kind(),
+        ErrorKind::Unsupported
+    );
+    assert!(matches!(
+        targets.try_recv(),
+        Err(std::sync::mpsc::TryRecvError::Empty)
+    ));
+
+    let mut client = running.client();
+    assert!(client.lighting_apply_enabled(simulated).unwrap());
+    let job = client.start_lighting_apply(simulated, &draft).unwrap();
+    assert_eq!(
+        targets.recv_timeout(Duration::from_secs(2)).unwrap(),
+        simulated
+    );
+    let deadline = Instant::now() + Duration::from_secs(2);
+    loop {
+        if let Some(outcome) = client.poll_lighting_apply(simulated, job, &draft).unwrap() {
+            assert_eq!(
+                outcome,
+                LightingApplyOutcome::Unconfirmed {
+                    message: "Invalid lighting Apply result from the provider".into()
+                }
+            );
+            break;
+        }
+        assert!(Instant::now() < deadline);
+        thread::sleep(Duration::from_millis(2));
     }
 }
 
@@ -659,4 +802,33 @@ fn disconnecting_the_dpi_client_retires_its_provider() {
     c.start_dpi_read(handle).unwrap();
     drop(c);
     assert!(cancelled.recv_timeout(Duration::from_secs(2)).unwrap());
+}
+
+#[cfg(feature = "naga-dpi-write-lab")]
+#[test]
+fn dpi_apply_does_not_confirm_a_provider_reply_with_the_old_bank() {
+    use razinux_core::ipc::{DpiApplyDraft, DpiApplyOutcome};
+    let monitor = Monitor::start(|_| Ok(vec![wired_control()]), Duration::from_secs(60)).unwrap();
+    let resident = Running::configured(Some(monitor), |server| {
+        server.with_dpi_applier(|_, draft, _| DpiApplyOutcome::Verified {
+            bank: draft.baseline.clone(),
+        })
+    });
+    ready(&resident);
+    let mut client = resident.client();
+    let handle = client.load_inventory().unwrap().usb_connections().unwrap()[0].handle;
+    let baseline = dpi_fixture().bank;
+    let active = usize::from(baseline.active_stage - 1);
+    let dpi = baseline.stages[active].x + 50;
+    let draft = DpiApplyDraft { baseline, dpi };
+    let job = client.start_dpi_apply(handle, &draft).unwrap();
+    let until = Instant::now() + Duration::from_secs(2);
+    loop {
+        if let Some(result) = client.poll_dpi_apply(handle, job, &draft).unwrap() {
+            assert!(matches!(result, DpiApplyOutcome::Unconfirmed { .. }));
+            break;
+        }
+        assert!(Instant::now() < until);
+        thread::sleep(Duration::from_millis(5));
+    }
 }

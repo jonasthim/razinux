@@ -5,7 +5,7 @@ mod diagnostics;
 mod recording_cli;
 mod session;
 
-const USAGE: &str = "Usage: razinux devices [--sysfs-root PATH]\n       razinux hid-devices\n       razinux input-sources [--json]\n       razinux recording-sources [--runtime-dir PATH]\n       razinux record-input --source PATH --consent [--runtime-dir PATH] [--stop-after-ms N] [--stop-key CODE|none]\n       razinux naga-status [--device PATH]\n       razinux service run|status|stop|inventory|rescan [--runtime-dir PATH] [--state-dir PATH] [--devices off|native]\n       razinux --help\n       razinux --version\n\nrecord-input records global input: Linux keys/buttons and raw relative motion/wheel frames. Keep the source idle and release all keys/buttons before admission. No automatic save.";
+const USAGE: &str = "Usage: razinux devices [--sysfs-root PATH]\n       razinux hid-devices\n       razinux input-sources [--json]\n       razinux recording-sources [--runtime-dir PATH]\n       razinux record-input --source PATH --consent [--runtime-dir PATH] [--stop-after-ms N] [--stop-key CODE|none]\n       razinux naga-status [--device PATH]\n       razinux naga-wheel-status [--device PATH]\n       razinux naga-buttons-status [--device PATH]\n       razinux naga-lighting-status [--device PATH]\n       razinux naga-effects-status [--device PATH]\n       razinux service run|status|stop|inventory|rescan [--runtime-dir PATH] [--state-dir PATH] [--devices off|native]\n       razinux --help\n       razinux --version\n\nrecord-input records global input: Linux keys/buttons and raw relative motion/wheel frames. Keep the source idle and release all keys/buttons before admission. No automatic save.";
 
 /// Keep worker processes on the same CLI image when a package upgrade replaces it.
 fn worker_executable() -> std::io::Result<std::path::PathBuf> {
@@ -46,6 +46,7 @@ fn devices(root: &Path) -> ExitCode {
 
 fn main() -> ExitCode {
     let args: Vec<OsString> = env::args_os().skip(1).collect();
+    use diagnostics::NagaReadout;
     match args.as_slice() {
         [command, parent] if command == "--internal-input-worker" => {
             razinux::input_worker::run(parent)
@@ -61,9 +62,33 @@ fn main() -> ExitCode {
         [command, flag] if command == "input-sources" && flag == "--json" => {
             diagnostics::input_sources(true)
         }
-        [command] if command == "naga-status" => diagnostics::status(None),
+        [command] if command == "naga-status" => diagnostics::status(None, NagaReadout::Status),
         [command, flag, path] if command == "naga-status" && flag == "--device" => {
-            diagnostics::status(Some(path))
+            diagnostics::status(Some(path), NagaReadout::Status)
+        }
+        [command] if command == "naga-wheel-status" => {
+            diagnostics::status(None, NagaReadout::Wheel)
+        }
+        [command, flag, path] if command == "naga-wheel-status" && flag == "--device" => {
+            diagnostics::status(Some(path), NagaReadout::Wheel)
+        }
+        [command] if command == "naga-buttons-status" => {
+            diagnostics::status(None, NagaReadout::TopButtons)
+        }
+        [command, flag, path] if command == "naga-buttons-status" && flag == "--device" => {
+            diagnostics::status(Some(path), NagaReadout::TopButtons)
+        }
+        [command] if command == "naga-lighting-status" => {
+            diagnostics::status(None, NagaReadout::Lighting)
+        }
+        [command, flag, path] if command == "naga-lighting-status" && flag == "--device" => {
+            diagnostics::status(Some(path), NagaReadout::Lighting)
+        }
+        [command] if command == "naga-effects-status" => {
+            diagnostics::status(None, NagaReadout::Effects)
+        }
+        [command, flag, path] if command == "naga-effects-status" && flag == "--device" => {
+            diagnostics::status(Some(path), NagaReadout::Effects)
         }
         [command] if command == "devices" => devices(Path::new("/sys/bus/usb/devices")),
         [command, flag, root] if command == "devices" && flag == "--sysfs-root" => {

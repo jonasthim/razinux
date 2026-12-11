@@ -1,0 +1,99 @@
+use crate::{native_read::ConnectionRead, workspace_connection::ServiceConfig};
+use razinux_core::{inventory::UsbConnectionId, ipc::NagaLightingObservation};
+use std::io;
+
+#[cfg(feature = "naga-lighting-write-lab")]
+mod apply;
+#[cfg(feature = "naga-lighting-write-lab")]
+mod preview;
+#[cfg(feature = "naga-lighting-write-lab")]
+pub(crate) use apply::LightingDock;
+
+#[derive(Default)]
+pub(crate) struct LightingRead {
+    read: ConnectionRead<Readout>,
+    #[cfg(feature = "naga-lighting-write-lab")]
+    editor: apply::Editor,
+    #[cfg(feature = "naga-lighting-write-lab")]
+    preview: preview::Preview,
+}
+
+struct Readout {
+    observation: NagaLightingObservation,
+    #[cfg(feature = "naga-lighting-write-lab")]
+    lab_enabled: bool,
+    #[cfg(feature = "naga-lighting-write-lab")]
+    preview_enabled: bool,
+}
+
+impl LightingRead {
+    pub fn pending(&self) -> bool {
+        #[cfg(feature = "naga-lighting-write-lab")]
+        if self.applying() || self.preview.pending() {
+            return true;
+        }
+        self.read.pending()
+    }
+
+    pub fn reading(&self) -> bool {
+        self.read.pending()
+    }
+
+    pub fn result(
+        &self,
+        handle: UsbConnectionId,
+    ) -> Option<Result<&NagaLightingObservation, &str>> {
+        self.read
+            .result(handle)
+            .map(|result| result.map(|reading| &reading.observation))
+    }
+
+    pub fn clear(&mut self) {
+        self.read.clear();
+        #[cfg(feature = "naga-lighting-write-lab")]
+        {
+            self.editor.clear_draft();
+            self.preview.clear();
+        }
+    }
+
+    pub fn start(&mut self, handle: UsbConnectionId, config: &ServiceConfig) {
+        if self.pending() {
+            return;
+        }
+        #[cfg(feature = "naga-lighting-write-lab")]
+        {
+            self.editor.clear_draft();
+            self.preview.clear();
+        }
+        self.read.start(
+            handle,
+            config,
+            "lighting",
+            razinux_service::session::Client::start_naga_lighting_read,
+            |client, handle, job| -> io::Result<Option<Readout>> {
+                let Some(observation) = client.poll_naga_lighting_read(handle, job)? else {
+                    return Ok(None);
+                };
+                Ok(Some(Readout {
+                    observation,
+                    #[cfg(feature = "naga-lighting-write-lab")]
+                    lab_enabled: client.lighting_apply_enabled(handle).unwrap_or(false),
+                    #[cfg(feature = "naga-lighting-write-lab")]
+                    preview_enabled: client.lighting_preview_enabled(handle).unwrap_or(false),
+                }))
+            },
+        );
+    }
+
+    pub fn poll(&mut self, current: Option<UsbConnectionId>) {
+        self.read.poll(current);
+        #[cfg(feature = "naga-lighting-write-lab")]
+        {
+            self.recheck_editor(current);
+            if current.is_none_or(|handle| !self.preview_enabled(handle)) {
+                self.preview.clear();
+            }
+        }
+    }
+}

@@ -6,6 +6,10 @@ rust-version.workspace = true
 license.workspace = true
 description = "Native operating-system integration for Razinux"
 
+[features]
+naga-dpi-write-lab = []
+naga-lighting-write-lab = ["razinux-protocol/naga-lighting-write-lab"]
+
 [dependencies]
 evdev = { version = "=0.13.2", default-features = false }
 input-linux = { version = "=0.7.1", default-features = false }

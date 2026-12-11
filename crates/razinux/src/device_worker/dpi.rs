@@ -5,14 +5,14 @@ use super::{
     protocol::{Operation, Reply},
 };
 use razinux_core::{
-    inventory::{HidAssociation, HidTransport, UsbConnection, UsbGeneration},
+    inventory::{HidAssociation, HidTransport, NAGA_PRO_WIRED_PID, UsbConnection, UsbGeneration},
     ipc::DpiObservation,
 };
 use razinux_platform::hid::{
     ControlDevice, DiagnosticError, DiagnosticSession, UsbParentObservation, discover_naga_controls,
 };
-use razinux_protocol::naga_pro::{Query, Response};
-use razinux_service::isolated_worker::WorkerPool;
+use razinux_protocol::naga_pro::{PollingRate, Query, Response};
+use razinux_service::isolated_worker::{ProcessWorker, WorkerPool};
 use serde::{Deserialize, Serialize};
 use std::{
     os::unix::ffi::OsStrExt,
@@ -64,23 +64,26 @@ impl Target {
             && parent.changed_ns == self.generation.changed_ns
     }
 
-    fn verify(&self, candidate: &ControlDevice) -> Result<(), String> {
+    fn verify(&self, candidate: &ControlDevice) -> Result<UsbParentObservation, String> {
         let parent = candidate.usb_parent().map_err(|e| e.to_string())?;
         if !self.matches_parent(&parent) {
             return Err("Selected USB connection generation changed".into());
         }
-        Ok(())
+        Ok(parent)
     }
 
-    pub(super) fn read(&self, runtime: &Path) -> Result<DpiObservation, String> {
-        let candidates = discover_naga_controls().map_err(|e| e.to_string())?;
-        let candidate = candidates
-            .iter()
+    fn open(
+        &self,
+        runtime: &Path,
+    ) -> Result<(ControlDevice, UsbParentObservation, DiagnosticSession), String> {
+        let candidate = discover_naga_controls()
+            .map_err(|e| e.to_string())?
+            .into_iter()
             .find(|c| c.product_id() == self.product_id && c.path().to_bytes() == self.node)
             .ok_or("Selected Naga control interface has disappeared")?;
-        self.verify(candidate)?;
-        let mut session =
-            DiagnosticSession::open(candidate, runtime).map_err(|error| match error {
+        let parent = self.verify(&candidate)?;
+        let session =
+            DiagnosticSession::open(&candidate, runtime).map_err(|error| match error {
                 DiagnosticError::Io(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
                     "Another operation is using this mouse. Try again when it finishes.".to_owned()
                 }
@@ -88,18 +91,41 @@ impl Target {
                 DiagnosticError::Hid(e) => format!("Cannot open the selected Naga: {e}"),
                 other => format!("Cannot open the selected Naga: {other:?}"),
             })?;
-        let observation = observe(|query| {
-            self.verify(candidate)?;
+        Ok((candidate, parent, session))
+    }
+
+    pub(super) fn read(&self, runtime: &Path) -> Result<DpiObservation, String> {
+        let (candidate, _, mut session) = self.open(runtime)?;
+        let observation = observe(self.product_id, |query| {
+            self.verify(&candidate)?;
             session
                 .query(query)
                 .map_err(|e| format!("DPI observation failed: {e:?}"))
         })?;
-        self.verify(candidate)?;
+        self.verify(&candidate)?;
         Ok(observation)
     }
 }
 
+#[cfg(feature = "naga-dpi-write-lab")]
+mod apply;
+#[cfg(feature = "naga-dpi-write-lab")]
+pub(crate) use apply::apply_naga_dpi;
+mod buttons;
+mod lighting;
+#[cfg(feature = "naga-lighting-write-lab")]
+mod lighting_apply;
+#[cfg(feature = "naga-lighting-write-lab")]
+mod lighting_preview;
+pub(crate) use buttons::{observe_top_buttons, read_naga_buttons};
+pub(crate) use lighting::{observe_lighting, read_naga_lighting};
+#[cfg(feature = "naga-lighting-write-lab")]
+pub(crate) use lighting_apply::apply_naga_lighting;
+#[cfg(feature = "naga-lighting-write-lab")]
+pub(crate) use lighting_preview::preview_naga_lighting;
+
 fn observe(
+    product_id: u16,
     mut query: impl FnMut(Query) -> Result<Response, String>,
 ) -> Result<DpiObservation, String> {
     let firmware = match query(Query::FirmwareVersion {})? {
@@ -117,6 +143,11 @@ fn observe(
         Response::NormalStages { bank } if bank.is_structurally_valid() => bank,
         _ => return Err("Invalid normal DPI stage response".into()),
     };
+    let profile_one_polling_rate = if product_id == NAGA_PRO_WIRED_PID {
+        observe_profile_one_polling(&mut query)
+    } else {
+        None
+    };
     if query(Query::DeviceMode {})? != mode {
         return Err("Device mode changed during DPI observation".into());
     }
@@ -124,7 +155,25 @@ fn observe(
         firmware,
         mode: [0, 0],
         bank,
+        profile_one_polling_rate,
     })
+}
+
+fn observe_profile_one_polling(
+    query: &mut impl FnMut(Query) -> Result<Response, String>,
+) -> Option<PollingRate> {
+    let active = Response::ActiveProfile { profile_id: 1 };
+    if query(Query::ActiveProfile {}).ok()? != active {
+        return None;
+    }
+    let Response::ProfilePolling {
+        profile_id: 1,
+        rate,
+    } = query(Query::ProfilePolling { profile_id: 1 }).ok()?
+    else {
+        return None;
+    };
+    (query(Query::ActiveProfile {}).ok()? == active).then_some(rate)
 }
 
 pub(crate) fn read_naga_dpi(
@@ -138,21 +187,7 @@ pub(crate) fn read_naga_dpi(
     if cancel.load(Ordering::Acquire) {
         return Err("DPI observation cancelled".into());
     }
-    let mut worker = pool
-        .spawn(&format!("dpi:{}", connection.handle), command()?)
-        .map_err(|e| e.to_string())?;
-    match exchange_until(
-        &mut worker,
-        &Operation::Hello {},
-        deadline.min(Instant::now() + Duration::from_secs(2)),
-        cancel,
-    )? {
-        Reply::Hello {
-            parent_pid,
-            termination_guard: true,
-        } if parent_pid == std::process::id() => {}
-        _ => return Err("DPI worker parent guard not confirmed".into()),
-    }
+    let mut worker = start_worker(pool, connection, deadline, cancel)?;
     let reply = exchange_until(
         &mut worker,
         &Operation::ReadDpi {
@@ -166,8 +201,37 @@ pub(crate) fn read_naga_dpi(
         return Err("DPI observation cancelled or expired".into());
     }
     match reply {
-        Reply::Dpi { observation } if observation.is_valid() => Ok(observation),
+        Reply::Dpi { observation }
+            if observation.is_valid()
+                && (observation.profile_one_polling_rate.is_none()
+                    || connection.supports_naga_polling_read()) =>
+        {
+            Ok(observation)
+        }
         _ => Err("Invalid DPI observation from worker".into()),
+    }
+}
+
+fn start_worker(
+    pool: &WorkerPool,
+    connection: &UsbConnection,
+    deadline: Instant,
+    cancel: &AtomicBool,
+) -> Result<ProcessWorker, String> {
+    let mut worker = pool
+        .spawn(&format!("naga-control:{}", connection.handle), command()?)
+        .map_err(|error| error.to_string())?;
+    match exchange_until(
+        &mut worker,
+        &Operation::Hello {},
+        deadline.min(Instant::now() + Duration::from_secs(2)),
+        cancel,
+    )? {
+        Reply::Hello {
+            parent_pid,
+            termination_guard: true,
+        } if parent_pid == std::process::id() => Ok(worker),
+        _ => Err("Device worker parent guard not confirmed".into()),
     }
 }
 

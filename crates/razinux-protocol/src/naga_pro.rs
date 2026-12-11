@@ -4,10 +4,94 @@ use crate::{
     protocol25::CommandStatus,
 };
 use serde::{Deserialize, Serialize};
+use std::num::NonZeroU8;
 
+pub mod effects;
+pub mod lighting;
 mod read_state;
 pub mod stages;
+pub mod wired_edit;
+#[cfg(feature = "naga-lighting-write-lab")]
+pub mod wired_lighting_edit;
+#[cfg(feature = "naga-lighting-write-lab")]
+pub mod wired_lighting_frame;
+#[cfg(feature = "naga-lighting-write-lab")]
+pub mod wired_lighting_preview;
 pub use read_state::{ProfileListObservation, ReportedSerial};
+pub const WIRED_PRODUCT_ID: u16 = 0x008f;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AssignmentLayer {
+    Normal,
+    Hypershift,
+}
+
+impl AssignmentLayer {
+    pub const READBACK_ORDER: [Self; 3] = [Self::Normal, Self::Hypershift, Self::Normal];
+
+    pub fn selector(self) -> u8 {
+        match self {
+            Self::Normal => 0,
+            Self::Hypershift => 1,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TopButton {
+    Primary,
+    Secondary,
+    WheelClick,
+    SensitivityUp,
+    SensitivityDown,
+}
+
+impl TopButton {
+    pub const ALL: [Self; 5] = [
+        Self::Primary,
+        Self::Secondary,
+        Self::WheelClick,
+        Self::SensitivityUp,
+        Self::SensitivityDown,
+    ];
+
+    pub const fn selector(self) -> u8 {
+        match self {
+            Self::Primary => 1,
+            Self::Secondary => 2,
+            Self::WheelClick => 3,
+            Self::SensitivityUp => 11,
+            Self::SensitivityDown => 12,
+        }
+    }
+
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Primary => "Primary click",
+            Self::Secondary => "Secondary click",
+            Self::WheelClick => "Wheel click",
+            Self::SensitivityUp => "Sensitivity up",
+            Self::SensitivityDown => "Sensitivity down",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ButtonAssignmentReport {
+    /// The observed byte can differ from the requested layer selector.
+    pub reported_mode: u8,
+    pub function_id: u8,
+    pub data_size: u8,
+    pub data: [u8; 5],
+}
+impl ButtonAssignmentReport {
+    pub fn is_valid(&self) -> bool {
+        usize::from(self.data_size) <= self.data.len()
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -24,8 +108,12 @@ pub enum Query {
     FirmwareVersion {},
     DeviceMode {},
     Polling {},
-    Dpi { class_id: u8 },
-    ProfilePolling { profile_id: u8 },
+    Dpi {
+        class_id: u8,
+    },
+    ProfilePolling {
+        profile_id: u8,
+    },
     Serial {},
     Edition {},
     Sideplate {},
@@ -33,8 +121,34 @@ pub enum Query {
     ProfileCount {},
     ProfileList {},
     NormalStages {},
+    LightingRegions {},
+    LightingEffectList {
+        region: NonZeroU8,
+    },
+    LightingEffect {
+        region: NonZeroU8,
+        profile: effects::ProfileSelector,
+    },
+    SlotOneBrightness {
+        region: NonZeroU8,
+    },
+    SlotOneTopButtonAssignment {
+        button: TopButton,
+        layer: AssignmentLayer,
+    },
 }
 impl Query {
+    pub fn requires_wired(self) -> bool {
+        matches!(
+            self,
+            Self::SlotOneTopButtonAssignment { .. }
+                | Self::LightingRegions {}
+                | Self::LightingEffectList { .. }
+                | Self::LightingEffect { .. }
+                | Self::SlotOneBrightness { .. }
+        )
+    }
+
     pub fn matches_response(self, response: &Response) -> bool {
         match (self, response) {
             (Self::FirmwareVersion {}, Response::Firmware { .. })
@@ -49,6 +163,38 @@ impl Query {
             (Self::NormalStages {}, Response::NormalStages { bank }) => {
                 bank.is_structurally_valid()
             }
+            (Self::LightingRegions {}, Response::LightingRegions { regions }) => {
+                lighting::valid_regions(regions)
+            }
+            (
+                Self::LightingEffectList { region },
+                Response::LightingEffectList {
+                    region: returned,
+                    ids,
+                },
+            ) => region == *returned && effects::valid_list(ids),
+            (
+                Self::LightingEffect { region, profile },
+                Response::LightingEffect {
+                    region: returned,
+                    requested_profile,
+                    report,
+                },
+            ) => region == *returned && profile == *requested_profile && report.is_valid(),
+            (
+                Self::SlotOneBrightness { region },
+                Response::SlotOneBrightness {
+                    region: returned, ..
+                },
+            ) => region == *returned,
+            (
+                Self::SlotOneTopButtonAssignment { button, layer },
+                Response::SlotOneTopButtonAssignment {
+                    button: returned_button,
+                    requested_layer,
+                    report,
+                },
+            ) => button == *returned_button && layer == *requested_layer && report.is_valid(),
             (
                 Self::Dpi { class_id },
                 Response::Dpi {
@@ -81,6 +227,13 @@ impl From<Query> for Command {
             Query::ProfileCount {} => Self::ProfileCount,
             Query::ProfileList {} => Self::ProfileList,
             Query::NormalStages {} => Self::NormalStages,
+            Query::LightingRegions {} => Self::LightingRegions,
+            Query::LightingEffectList { region } => Self::LightingEffectList { region },
+            Query::LightingEffect { region, profile } => Self::LightingEffect { region, profile },
+            Query::SlotOneBrightness { region } => Self::SlotOneBrightness { region },
+            Query::SlotOneTopButtonAssignment { button, layer } => {
+                Self::SlotOneTopButtonAssignment { button, layer }
+            }
         }
     }
 }
@@ -90,10 +243,21 @@ pub enum Command {
     FirmwareVersion,
     DeviceMode,
     Polling,
-    Dpi { class_id: u8 },
-    SetDpi { class_id: u8, x: u16, y: u16 },
-    ProfilePolling { profile_id: u8 },
-    SetProfilePolling { profile_id: u8, rate: PollingRate },
+    Dpi {
+        class_id: u8,
+    },
+    SetDpi {
+        class_id: u8,
+        x: u16,
+        y: u16,
+    },
+    ProfilePolling {
+        profile_id: u8,
+    },
+    SetProfilePolling {
+        profile_id: u8,
+        rate: PollingRate,
+    },
     Serial,
     Edition,
     Sideplate,
@@ -101,6 +265,21 @@ pub enum Command {
     ProfileCount,
     ProfileList,
     NormalStages,
+    LightingRegions,
+    LightingEffectList {
+        region: NonZeroU8,
+    },
+    LightingEffect {
+        region: NonZeroU8,
+        profile: effects::ProfileSelector,
+    },
+    SlotOneBrightness {
+        region: NonZeroU8,
+    },
+    SlotOneTopButtonAssignment {
+        button: TopButton,
+        layer: AssignmentLayer,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -128,6 +307,27 @@ pub enum Response {
     },
     NormalStages {
         bank: stages::Observation,
+    },
+    LightingRegions {
+        regions: Vec<lighting::Region>,
+    },
+    LightingEffectList {
+        region: NonZeroU8,
+        ids: Vec<u8>,
+    },
+    LightingEffect {
+        region: NonZeroU8,
+        requested_profile: effects::ProfileSelector,
+        report: effects::EffectReport,
+    },
+    SlotOneBrightness {
+        region: NonZeroU8,
+        raw: u8,
+    },
+    SlotOneTopButtonAssignment {
+        button: TopButton,
+        requested_layer: AssignmentLayer,
+        report: ButtonAssignmentReport,
     },
     DeviceMode {
         mode: u8,
@@ -161,6 +361,9 @@ pub enum Error {
     SelectorMismatch,
     PollingPeriod(u8),
     ProfileListLength(usize),
+    LightingRegions,
+    LightingEffectLength(usize),
+    AssignmentDataSize(u8),
     Stages(stages::Error),
 }
 
@@ -204,6 +407,21 @@ impl Command {
             Self::ProfileCount => ([1, 5, 0x80], [0; 7]),
             Self::ProfileList => ([80, 5, 0x81], [0; 7]),
             Self::NormalStages => unreachable!("handled above"),
+            Self::LightingRegions => ([80, 0x0f, 0x80], [0; 7]),
+            Self::LightingEffectList { region } => {
+                ([80, 0x0f, 0x81], [region.get(), 0, 0, 0, 0, 0, 0])
+            }
+            Self::LightingEffect { region, profile } => (
+                [80, 0x0f, 0x82],
+                [profile.byte(), region.get(), 0, 0, 0, 0, 0],
+            ),
+            Self::SlotOneBrightness { region } => {
+                ([3, 0x0f, 0x84], [1, region.get(), 0, 0, 0, 0, 0])
+            }
+            Self::SlotOneTopButtonAssignment { button, layer } => (
+                [10, 2, 0x8c],
+                [1, button.selector(), layer.selector(), 0, 0, 0, 0],
+            ),
             Self::DeviceMode => ([2, 0, 0x84], [0; 7]),
             Self::Polling => ([1, 0, 0x85], [0; 7]),
             Self::FirmwareVersion => ([2, 0, 0x81], [0; 7]),
@@ -238,6 +456,19 @@ impl Command {
                 .map(|bank| Response::NormalStages { bank })
                 .map_err(Error::Stages);
         }
+        if matches!(self, Self::LightingRegions) {
+            return lighting::decode_regions(reply.payload)
+                .map(|regions| Response::LightingRegions { regions });
+        }
+        match self {
+            Self::LightingEffectList { region } => {
+                return effects::decode_list(region, reply.payload);
+            }
+            Self::LightingEffect { region, profile } => {
+                return effects::decode_report(region, profile, reply.payload);
+            }
+            _ => {}
+        }
         if matches!(self, Self::ProfileList) {
             let data = reply.payload;
             if !(1..=80).contains(&data.len()) {
@@ -252,9 +483,10 @@ impl Command {
         }
         let expected = match self {
             Self::Serial => 22,
-            Self::Edition => 3,
+            Self::Edition | Self::SlotOneBrightness { .. } => 3,
             Self::Polling | Self::Sideplate | Self::ActiveProfile | Self::ProfileCount => 1,
             Self::Dpi { .. } | Self::SetDpi { .. } => 7,
+            Self::SlotOneTopButtonAssignment { .. } => 10,
             _ => 2,
         };
         if reply.payload.len() != expected {
@@ -282,7 +514,42 @@ impl Command {
                 profile_id: data[0],
             }),
             Self::ProfileCount => Ok(Response::ProfileCount { count: data[0] }),
-            Self::ProfileList | Self::NormalStages => unreachable!("handled above"),
+            Self::ProfileList
+            | Self::NormalStages
+            | Self::LightingRegions
+            | Self::LightingEffectList { .. }
+            | Self::LightingEffect { .. } => {
+                unreachable!("handled above")
+            }
+            Self::SlotOneBrightness { region } => {
+                if data[..2] != [1, region.get()] {
+                    return Err(Error::SelectorMismatch);
+                }
+                Ok(Response::SlotOneBrightness {
+                    region,
+                    raw: data[2],
+                })
+            }
+            Self::SlotOneTopButtonAssignment { button, layer } => {
+                if data[..2] != [1, button.selector()] {
+                    return Err(Error::SelectorMismatch);
+                }
+                let mut assignment_data = [0; 5];
+                assignment_data.copy_from_slice(&data[5..10]);
+                if usize::from(data[4]) > assignment_data.len() {
+                    return Err(Error::AssignmentDataSize(data[4]));
+                }
+                Ok(Response::SlotOneTopButtonAssignment {
+                    button,
+                    requested_layer: layer,
+                    report: ButtonAssignmentReport {
+                        reported_mode: data[2],
+                        function_id: data[3],
+                        data_size: data[4],
+                        data: assignment_data,
+                    },
+                })
+            }
             Self::DeviceMode => Ok(Response::DeviceMode {
                 mode: data[0],
                 parameter: data[1],

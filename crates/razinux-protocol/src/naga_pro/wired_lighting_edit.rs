@@ -1,0 +1,194 @@
+//! Candidate slot 1 brightness change. Only the USB lab platform admits writes.
+use super::{
+    Error as CommandError, Query, Response,
+    lighting::{Observation, ReadError, WIRED_SLOT_ONE_CONTEXT, read_slot_one},
+    wired_edit::{ApplyError, ExchangeError, query},
+};
+use crate::{
+    frame25::{Protocol25Encoder, decode_reply},
+    protocol25::CommandStatus,
+};
+use std::num::NonZeroU8;
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum PlanError {
+    InvalidObservation,
+    UnknownRegion,
+    PercentOutOfRange,
+    Unchanged,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct WiredBrightnessEdit {
+    region: NonZeroU8,
+    raw: u8,
+    baseline: Observation,
+    expected: Observation,
+}
+
+impl WiredBrightnessEdit {
+    /// The reference floors percent × 255 / 100 to the nearest byte below.
+    pub fn new(baseline: &Observation, region: NonZeroU8, percent: u8) -> Result<Self, PlanError> {
+        if percent > 100 {
+            return Err(PlanError::PercentOutOfRange);
+        }
+        let raw = (u16::from(percent) * 255 / 100) as u8;
+        Self::with_raw(baseline, region, raw)
+    }
+
+    pub fn verifies(&self, observation: &Observation) -> bool {
+        &self.expected == observation
+    }
+
+    /// Restore the exact previous byte, including values not representable by
+    /// integer percentage input. Reject drift outside this transaction.
+    pub fn restoration(&self, applied: &Observation) -> Result<Self, PlanError> {
+        if !self.verifies(applied) {
+            return Err(PlanError::InvalidObservation);
+        }
+        let previous = self
+            .baseline
+            .samples
+            .iter()
+            .find(|sample| sample.region.id == self.region)
+            .expect("validated region");
+        Self::with_raw(applied, self.region, previous.raw)
+    }
+
+    fn with_raw(baseline: &Observation, region: NonZeroU8, raw: u8) -> Result<Self, PlanError> {
+        if !baseline.is_valid() {
+            return Err(PlanError::InvalidObservation);
+        }
+        let mut expected = baseline.clone();
+        let sample = expected
+            .samples
+            .iter_mut()
+            .find(|sample| sample.region.id == region)
+            .ok_or(PlanError::UnknownRegion)?;
+        if sample.raw == raw {
+            return Err(PlanError::Unchanged);
+        }
+        sample.raw = raw;
+        Ok(Self {
+            region,
+            raw,
+            baseline: baseline.clone(),
+            expected,
+        })
+    }
+
+    /// Check the full baseline before sending at most one SET and require an
+    /// independent full readback before reporting success.
+    pub fn apply_with_transport<E>(
+        &self,
+        encoder: &mut Protocol25Encoder,
+        mut exchange: impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
+    ) -> Result<Observation, ApplyError<E>> {
+        let firmware = query(Query::FirmwareVersion {}, encoder, &mut exchange)
+            .map_err(ApplyError::BeforeWrite)?;
+        if firmware != (Response::Firmware { major: 2, minor: 1 }) {
+            return Err(ApplyError::BeforeWrite(
+                ExchangeError::UnexpectedDeviceState,
+            ));
+        }
+        let current = read_in_context(encoder, &mut exchange).map_err(ApplyError::BeforeWrite)?;
+        if current != self.baseline {
+            return Err(ApplyError::BaselineChanged);
+        }
+
+        let sent = encoder
+            .encode([3, 0x0f, 0x04], &[1, self.region.get(), self.raw], None)
+            .map_err(|error| {
+                ApplyError::BeforeWrite(ExchangeError::Command(CommandError::Frame(error)))
+            })?;
+        let answered = exchange(&sent)
+            .map_err(|error| ApplyError::Unconfirmed(ExchangeError::Transport(error)))?;
+        let ack = decode_reply(&answered, &sent)
+            .map_err(|error| ApplyError::Unconfirmed(ExchangeError::Reply(error)))?;
+        if ack.status != CommandStatus::Success {
+            return Err(ApplyError::Unconfirmed(ExchangeError::Rejected(ack.status)));
+        }
+        let readback = read_in_context(encoder, &mut exchange).map_err(ApplyError::Unconfirmed)?;
+        if !self.verifies(&readback) {
+            return Err(ApplyError::Unconfirmed(
+                ExchangeError::UnexpectedDeviceState,
+            ));
+        }
+        Ok(readback)
+    }
+}
+
+fn read_in_context<E>(
+    encoder: &mut Protocol25Encoder,
+    exchange: &mut impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
+) -> Result<Observation, ExchangeError<E>> {
+    require_context(encoder, exchange)?;
+    let data =
+        read_slot_one(|request| query(request, encoder, exchange)).map_err(
+            |error| match error {
+                ReadError::Query(error) => error,
+                _ => ExchangeError::UnexpectedDeviceState,
+            },
+        )?;
+    require_context(encoder, exchange)?;
+    Ok(data)
+}
+
+pub(super) fn require_context<E>(
+    encoder: &mut Protocol25Encoder,
+    exchange: &mut impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
+) -> Result<(), ExchangeError<E>> {
+    for (request, expected) in WIRED_SLOT_ONE_CONTEXT {
+        if query(request, encoder, exchange)? != expected {
+            return Err(ExchangeError::UnexpectedDeviceState);
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::naga_pro::lighting::{BrightnessSample, Region, brightness_percent};
+
+    #[test]
+    fn restoration_keeps_the_exact_original_byte_and_rejects_other_zone_drift() {
+        let wheel = NonZeroU8::new(1).unwrap();
+        let logo = NonZeroU8::new(4).unwrap();
+        let baseline = Observation {
+            samples: [(wheel, 2, 1), (logo, 11, 0)]
+                .map(|(id, size, raw)| BrightnessSample {
+                    region: Region {
+                        id,
+                        update_rate: 25,
+                        data_type: 3,
+                        array_x: size,
+                        array_y: size,
+                    },
+                    raw,
+                })
+                .into(),
+        };
+        let edit = WiredBrightnessEdit::new(&baseline, wheel, 25).unwrap();
+        assert_eq!(edit.raw, 63);
+        assert_eq!(brightness_percent(edit.raw), 25);
+
+        let restore = edit.restoration(&edit.expected).unwrap();
+        assert_eq!(restore.raw, 1);
+        assert_eq!(restore.expected, baseline);
+        let mut changed = edit.expected.clone();
+        changed.samples[1].raw = 5;
+        assert_eq!(
+            edit.restoration(&changed),
+            Err(PlanError::InvalidObservation)
+        );
+        assert_eq!(
+            WiredBrightnessEdit::new(&baseline, logo, 101),
+            Err(PlanError::PercentOutOfRange)
+        );
+        assert_eq!(
+            WiredBrightnessEdit::new(&baseline, logo, 0),
+            Err(PlanError::Unchanged)
+        );
+    }
+}

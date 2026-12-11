@@ -62,3 +62,56 @@ raw state, a paired reference edit/report/readback and independent Linux
 validation remain required. Private acquisition receipts, source slices, loader
 REA records and compressed source evidence are retained in
 `viper-mini-dpi-reference-current`; vendor assets are excluded from releases.
+
+## Connection and readback in the offline middleware
+
+The follow-up used the same pinned middleware main and chunk 6120. REA 6.7.0
+parsed twenty exact-range source projections and exported evidence
+`ev_42364728864862ca1c6541f9e74f0b3bfba8b01aceba7fde3ecfea626830f7dd`.
+The export records partial relationship coverage. The separate scoped provider
+check found Ghidra 12.1.4 and Java 27.0.1.1 ready for native work.
+
+The product startup registers the `rzDevice25` and onboard feature flags
+in the main chunk at `[178952,178995)` and `[179235,179371)`. In chunk 6120,
+factory `z` in module 96204 `[2341137,2344891)` selects the wired constructor
+in module 7755. Product 138 leaves the claim interface unspecified. The base
+constructor in module 62023 `[772010,774678)` supplies interface 0. The product
+declares one onboard slot and enables DPI storage. Its onboard polling-rate
+flag is false.
+
+Four sandboxed Chromium contexts ran the selected factory, original device
+class and original report codecs against an inert Electron bridge. The connect
+method `[819863,821098)` supplied a firmware query with a leading report ID 0.
+A forced connect failure repeated the same probe before synthetic success.
+The harness then called four getters explicitly and observed the following
+90-byte logical reports. This was a targeted read sequence.
+
+| Read | Class and command | Declared length | Selector |
+| --- | --- | --- | --- |
+| Firmware | `00:81` | 2 | — |
+| Device mode | `00:84` | 2 | — |
+| Device-wide polling rate | `00:85` | 1 | — |
+| DPI stage bank | `04:86` | 80 | Class 1 |
+
+The polling selector `be` in module 96204 `[2358973,2359348)` took the
+device-wide branch after the product's high-speed and onboard-rate flags were
+evaluated. The pinned app offers 125, 500 and 1000 Hz. The decoder in module
+84816 `[662360,662649)` returned those values from synthetic bytes `08`, `02`
+and `01`, respectively. The same decoder returned its 100 Hz fallback for
+synthetic `fe`. That fallback does not establish a Viper Mini firmware rate.
+All replies, including the firmware version and stage rows, came from the
+fixture. The installed Synapse process and physical device did not participate.
+
+Current Linux metadata showed only the wired Naga Pro. The retained physical
+Viper Mini observation identifies interfaces 0, 1 and 2, without descriptors
+or a feature exchange. Use the actual interface descriptors and the selected
+parent identity to validate the proposed read path when the mouse is present.
+The first hardware checks remain firmware, mode, the raw device-wide polling
+byte and the class-1 bank with a repeated identity and mode check. That run
+requires no mode switch or settings change. Keep the Viper Mini inventory-only
+until the read path has direct Linux evidence.
+
+Private evidence in `viper-mini-read-reference-current` binds the original
+source ranges, four bridge traces, scoped provider check and Linux observation.
+The acceptance receipt SHA-256 is
+`8b6f3d6756a57ee247d7de937a6f972468bb84085ab24e9122cf565cf6414bf2`.

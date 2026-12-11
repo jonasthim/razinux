@@ -5,6 +5,10 @@ edition.workspace = true
 rust-version = "1.89"
 license.workspace = true
 
+[features]
+naga-dpi-write-lab = []
+naga-lighting-write-lab = ["razinux-protocol/naga-lighting-write-lab"]
+
 [dependencies]
 razinux-protocol = { path = "../razinux-protocol" }
 serde = { version = "1", features = ["derive"] }

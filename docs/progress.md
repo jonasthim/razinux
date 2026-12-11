@@ -56,16 +56,103 @@ Its 790 workspace tests and all 19 mandatory CI gates passed.
 [Grouping CI](https://github.com/jonasthim/razinux/actions/runs/48626524040)
 
 The Naga returned five sensitivity rows on both connections on firmware 2.1.
-Unreleased Gear adds **Read sensitivity stages** on eligible Naga cards.
-The resident checks the selected USB connection, firmware and mode before
-reading the bank. The next functional priority is DPI editing with Apply and
-independent device readback. The Synapse write and restoration experiment
-remains outstanding. [Naga observations](research/naga-read-state.md)
+In development builds, **Configure** opens the read-only Performance page for
+the observed Naga Pro connection. **Read performance** on the wired mouse
+displays the stage bank and the stored polling rate when profile 1 is active.
+The receiver card offers **Read sensitivity stages**. The resident checks the
+selected connection, firmware and mode before accepting the observation.
+The Rust DPI transaction passed a USB replay in a disposable Linux guest
+using the measured interface descriptor. The replay covered edit and restore,
+Busy handling, a stale draft, a wrong active stage and disconnect after SET.
+The lab build now runs the same transaction through the locked HID session.
+A wrong USB parent and the receiver PID were rejected before the Apply
+transaction sent a report.
+The isolated device worker returned separate results for pre-write failures,
+stale baselines, verified readback and uncertain writes. The guest reproduced
+a timeout after SET and observed the worker slot and lock held until the
+pending USB reply completed.
+The lab resident now exercises read, Apply, restoration and fresh readback
+over the normal Unix socket. A client disconnect or deadline kept the result
+unconfirmed and prevented a second write while the kernel held the first
+worker's slot and lock.
+The lab Performance page now exercises an explicit DPI draft and Apply
+against the simulated wired connection. Discard sent no Apply and an
+unconfirmed result required a fresh read before another edit. The normal
+desktop build remains read-only.
+Native editing and Apply still require the physical Synapse edit and
+restoration experiment and independent Linux readback. [Naga observations](research/naga-read-state.md#performance-editor-in-lab-builds)
+· [Polling observations](research/naga-polling.md)
 
-The
-[Viper Mini normal DPI path](research/viper-mini-dpi.md) has also been recovered
-from its own pinned UI/middleware assets; runtime and physical validation remain
-open. Viper Mini remains unmapped. System playback, other families, Chroma, audio/DSP, pairing,
+The wired Naga returned identical payloads and Hypershift mode for both
+layer requests on five top buttons. The `naga-buttons-status` diagnostic
+reports the requested selector and returned fields separately. The wired desktop
+**Buttons** page shows the same five assignments and preserves the returned mode
+when switching the selected request. The source-built GUI and resident passed
+an ordinary-user X11 hardware read. Assignment editing still needs
+layer-specific readback and observed input. [Desktop readback](research/naga-button-assignment.md#wired-desktop-readback)
+
+The wired Naga Pro's Lighting page reads stored slot 1 brightness for each
+reported zone. On USB `1532:008f`, the scroll wheel, logo and backlight all
+returned 0%. The recovered decoder, independent Linux capture, Rust CLI and
+desktop agreed. Effects, live output and colour remain unmapped.
+[Lighting observations](research/naga-lighting.md)
+
+A lab-only brightness Apply verifies a complete brightness readback and
+exact restoration through Linux USB and the native resident. Ten disposable
+resident cases passed, including a deadline and peer disconnect while a USB
+reply was pending. The lab desktop now exercises brightness drafts, verified
+Apply and exact restoration through the resident socket. Discard sent no
+write and an unconfirmed outcome required a fresh read. The release build
+offers readback. Physical brightness writes still need validation.
+[Desktop acceptance](research/naga-lighting.md#desktop-brightness-editor-in-the-lab)
+
+REA recovered the wired Naga effect-list and effect-read queries. Linux
+measurements returned six effect IDs per zone and identical effect payloads
+for profile selectors 0 and 1. The source-built `naga-effects-status` CLI
+matched all nine independently observed replies through the device worker.
+Effect editing and observed light output remain open.
+[Effect query evidence](research/naga-effects.md)
+
+REA identified the separate Lighting Engine behind all six Naga Quick Effects.
+Offline replay captured software-mode requests, native effect arguments and
+device-default teardown frames. The render manifest and the wired getters
+reported different region lists. Physical colour, frame delivery and
+restoration remain open.
+[Quick Effects trace](research/naga-quick-effects.md)
+
+The lighting lab now has a Rust render-frame encoder. Four reports matched
+the pinned JavaScript renderer byte for byte through a simulated Linux USB
+device. REA also traced the archived Windows native writer and found its
+different transaction-counter handling. Frame delivery to the physical Naga
+and verification of emitted light remain open.
+[Frame transport evidence](research/naga-lighting-frames.md)
+
+The lighting lab now runs a guarded static preview as a complete USB
+transaction. Eleven guest cases covered mode and frame setup, a lost
+connection, and independent restoration checks for brightness and effects.
+Seven further Linux guests exercised the normal resident socket. A client
+disconnect, expired result or shutdown request kept the preview's device
+reservation through cleanup. A changed effect or lost connection left
+restoration unconfirmed.
+The lab Lighting page sends the latest colour from its swatches or hex field
+and verifies restoration through the resident. In the desktop test, leaving
+the page dropped the queued colour and an unconfirmed outcome required a fresh
+read. Physical light output and restoration remain open.
+[Static preview evidence](research/naga-static-preview.md)
+
+On KDE Wayland, the open desktop app shows the profile selected by saved
+application rules and the fallback. Private KWin tests covered native Wayland
+and XWayland class matching, unchanged workspace during focus changes, and
+observer unloading after disabling the preference or closing the app.
+Device application and observation with the GUI closed remain pending. [Foreground observations](research/linux-foreground.md)
+
+The Viper Mini's pinned middleware selected the wired `rzDevice25` path,
+read device-wide polling and used class 1 for the DPI stage bank in the offline
+bridge. Current Linux metadata showed only the Naga Pro. The Viper Mini remains
+inventory-only pending direct Linux reads.
+[Viper Mini evidence](research/viper-mini-dpi.md#connection-and-readback-in-the-offline-middleware)
+
+System playback, other families, Chroma, audio/DSP, pairing,
 firmware and full Synapse parity remain unfinished.
 
 ## Earlier GUI recording and installer access checkpoints
@@ -129,9 +216,8 @@ compositor, physical or vendor equivalence is proved.
 
 Separate [Linux foreground discovery](research/linux-foreground.md) identifies
 the actual KDE backend schema and a successful normal-caller snapshot read.
-Only types/counts were retained. Tracking, identity mapping and profile switching
-remain unimplemented and require controlled runtime validation; no vendor
-behavior is inferred from this OS-interface research.
+Only types and counts were retained in that initial probe. Later KWin scripting
+measurements used the window class that Razinux stores in each rule.
 
 The current [recorder Stop extension](research/resident-key-recording.md) adds
 external completion, configurable Stop keys, a timed CLI and all Linux EV_KEY
