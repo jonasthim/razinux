@@ -332,5 +332,10 @@ receiver readout still covers the five top buttons. Side buttons on the
 six-button receiver, the two-button plate, assignment editing and emitted
 keystrokes remain open.
 
+The receiver update uses session protocol 13 so the desktop can detect a
+resident that still enforces the previous receiver scope. The existing
+idle-resident recovery also accepts protocol 12 and checks ownership of the
+expected workspace before requesting shutdown.
+
 - Physical capture SHA-256 `ecdfbf62d1676474e836550915bd6866aa34bc9d55280bd91ecf11f968eb6c36`
 - Pinned Synapse replay SHA-256 `6e09e511669a0114dde3fd65e1fc2e42f746fcbd12d5c670d14fa2678038e2b6`
