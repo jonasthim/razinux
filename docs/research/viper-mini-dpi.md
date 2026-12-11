@@ -115,3 +115,40 @@ Private evidence in `viper-mini-read-reference-current` binds the original
 source ranges, four bridge traces, scoped provider check and Linux observation.
 The acceptance receipt SHA-256 is
 `8b6f3d6756a57ee247d7de937a6f972468bb84085ab24e9122cf565cf6414bf2`.
+
+## Device-wide polling-rate edit in the offline middleware
+
+REA 6.7.0 evidence
+`ev_edcdb6d9978eb2e5453512262c264016bdc30d50b77fef013be161a4322ccd05`
+ties the polling runner and device-wide setter to the pinned chunk 6120
+above. In module 96571, runner `it` at `[1773737,1774892)` reads the
+current rate and skips the write when it already matches. Otherwise it calls
+the selected setter and compares a fresh GET with the requested rate.
+In module 96204, setter selection `Ne` at `[2359352,2359615)` chose the
+device-wide branch using the product's startup flags. The wired device
+method at `[843571,843654)` delegates to codec `w` in module 84816 at
+`[662749,663374)`. The locations are half-open UTF-16 ranges in the
+artifact with SHA-256 `ece242a1ecc05db1e7d12587f8ea44ecc053948df0f5274919dca2b8d4645758`.
+
+Five isolated Chromium 158 contexts ran the selected factory, original
+device class, polling runner and codecs. The bridge supplied a synthetic
+reply for each report. Each rate GET used `00:85` with declared length 1.
+The device-wide SET used `00:05` with a single rate byte. The bridge recorded
+claim interface 0 and report ID 0. No profile selector was sent.
+
+| Target and synthetic state | Reports after connect | Runner result |
+| --- | --- | --- |
+| 500 → 1000 Hz, GET returns 1000 Hz | GET, SET `01`, GET | Completed |
+| 500 → 1000 Hz, SET succeeds, GET still returns 500 Hz | GET, SET `01`, GET | `data not match` |
+| Already at 1000 Hz | GET | Completed |
+| 500 → 125 Hz, GET returns 125 Hz | GET, SET `08`, GET | Completed |
+| 8000 Hz passed directly to the runner at 500 Hz | GET, SET `01`, GET | Clamped to 1000 Hz and completed |
+
+The final case exercised the runner directly. The product declares 125, 500
+and 1000 Hz. The Chromium trace SHA-256 is
+`99d07df035d4c55d721072571bb0dba5175a54a62ae2bba42594ce7a84f9ec66`.
+The receipt in `viper-mini-polling-reference-current` has SHA-256
+`bc967dfdb92e7a4e1d353644e69528fc55a2e8ecbd9bc83b83e72509bb723e45`.
+The Viper Mini was absent from the host USB inventory. Installed Synapse
+module identity, physical GET and SET behavior, report cadence and restore
+verification remain open.

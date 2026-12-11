@@ -158,11 +158,12 @@ and XWayland class matching, unchanged workspace during focus changes, and
 observer unloading after disabling the preference or closing the app.
 Device application and observation with the GUI closed remain pending. [Foreground observations](research/linux-foreground.md)
 
-The Viper Mini's pinned middleware selected the wired `rzDevice25` path,
-read device-wide polling and used class 1 for the DPI stage bank in the offline
-bridge. Current Linux metadata showed only the Naga Pro. The Viper Mini remains
-inventory-only pending direct Linux reads.
-[Viper Mini evidence](research/viper-mini-dpi.md#connection-and-readback-in-the-offline-middleware)
+The Viper Mini's pinned middleware selected the wired `rzDevice25` path
+and used class 1 for the DPI stage bank. Five further offline cases confirmed
+that its device-wide polling runner skips an already matching rate and
+requires matching readback after an edit. Linux currently sees only the Naga
+Pro. The Viper Mini remains inventory-only pending direct Linux reads.
+[Viper Mini polling evidence](research/viper-mini-dpi.md#device-wide-polling-rate-edit-in-the-offline-middleware)
 
 System playback, other families, Chroma, audio/DSP, pairing,
 firmware and full Synapse parity remain unfinished.
