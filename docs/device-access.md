@@ -24,7 +24,7 @@ cancellation/success/retry checks passed in disposable Ubuntu; real desktop
 polkit-agent and broader live udev/seat acceptance remain separate work; the
 current local active-user observation is scoped below.
 
-Razinux is still in development. The [alpha.18 prerelease](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.18) includes Debian, Arch and RPM packages with installer-managed access. The rule included in `packaging/70-razinux.rules` applies to every USB Razer HID product with USB parent vendor ID `1532`; it has no model or product-ID allowlist. It gives the active local desktop user access through the system seat manager. It does not require the GUI or user-session service to run as root.
+Razinux is still in development. The [alpha.19 prerelease](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.19) includes Debian, Arch and RPM packages with installer-managed access. The rule included in `packaging/70-razinux.rules` applies to every USB Razer HID product with USB parent vendor ID `1532`; it has no model or product-ID allowlist. It gives the active local desktop user access through the system seat manager. It does not require the GUI or user-session service to run as root.
 
 Alpha.12 accepts the observed native udev 262 varlink socket alias as well as
 the existing control interface. Scoped input refresh/removal handles the actual
@@ -164,5 +164,16 @@ mouse reported capacity 5, count 1 and a list with only ID 1.
 ```sh
 cargo run -p razinux -- naga-onboard-status --device /dev/hidrawN
 ```
+
+On the measured wired mouse, alpha.19 adds **Gear → Configure → Device →
+Read battery**. For the command-line charge and power readouts, use the same
+wired control interface.
+
+```sh
+razinux naga-battery-status --device /dev/hidrawN
+razinux naga-power-status --device /dev/hidrawN
+```
+
+[Battery evidence](research/naga-battery.md) · [Power evidence](research/naga-power.md)
 
 The diagnostic takes a private per-interface lock, revalidates device identity/generation and invalidates a failed session. Its bounded busy-response polling does not make a kernel ioctl cancellable. The [protocol notes](research/protocol-25.md) and [Naga reference record](research/naga-pro-reference.md) describe the evidence and remaining acceptance work. Successful discovery or a successful getter is not a full-compatibility claim.

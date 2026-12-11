@@ -600,3 +600,28 @@ package in an empty source cache. The rebuilt package installed, opened an
 ordinary-user X11 window and uninstalled on disposable Arch. The hosted Fedora
 and Ubuntu installer checks passed. The AUR registry listing is pending.
 [Release notes and upgrades](releases/v0.1.0-alpha.18.md)
+
+## Published wired Naga Pro battery readback — 0.1.0-alpha.19
+
+[Alpha.19](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.19)
+ships source `ff528db2934998e53ed83c90e4f4d8ce69ba3cd7` from
+[main CI 48723299574](https://github.com/jonasthim/razinux/actions/runs/48723299574)
+attempt 1. Its annotated tag records the accepted `SHA256SUMS` digest
+`d727d2d9fac73b90afc4864accb39fe97cea6229d34f8865eb27b51784c6cdaf`.
+All ten fresh downloads match that candidate and GitHub's published hashes.
+[Publication workflow](https://github.com/jonasthim/razinux/actions/runs/48725330275)
+
+In an isolated Linux USB guest, the packaged Device tab reproduced five
+battery getters and eight on-board profile getters. It displayed 100% and
+1 of 5 slots used together and cleared both values when reopened. The
+battery-only receiver replay sent zero application reports.
+
+A manual ordinary-user read from the packaged CLI on the wired Naga Pro
+firmware 2.1 reported 100%, charging, a 60-second idle timeout and a 5%
+low-battery threshold. The published device pages are read-only.
+
+The downloadable binary AUR recipe fetched and checked the public Arch
+package in an empty source cache. The rebuilt package installed, opened an
+ordinary-user X11 window and uninstalled on disposable Arch. The hosted Fedora
+and Ubuntu installer checks passed. The AUR registry listing is pending.
+[Release notes and upgrades](releases/v0.1.0-alpha.19.md)
