@@ -262,6 +262,26 @@ slot, independent layer-selective readback, recorded input and restoration.
 - Linux receipt in `naga-six-key-remap-current/linux-replay` SHA-256 `b653da8df4c190d52778ad90d60b3bcc3c0e6ea9a34941be398b78e9b7a7b997`
 - Published CLI physical readout SHA-256 `b55e22a315d2862dc2da54a5a0d90af63db29cdb45231ca6f2f84160d711d7fa`
 
+### Resident service replay
+
+The optional lab feature exposes the same side-button 6 edit and restore to an
+ordinary-user client through the resident and its isolated device worker. The
+staged operations are key 6 to key 7 and key 7 to key 6. Each operation requires
+a currently admitted simulated wired connection. The client that starts an
+operation owns its result.
+
+Eight disposable guest cases verified 95 request and reply pairs through the
+resident, native HID worker and Linux `dummy_hcd.0`. Editing and restoring used
+one assignment SET each and verified both layers. The physical alias fixture
+and stale baseline stopped before SET. Changed alternate readback, stale normal
+readback, a changed slot and a refused SET returned an unconfirmed outcome.
+The receiver was rejected without issuing any HID reports. An independent
+client could not collect the owner's result. The public build keeps the
+assignment editor disabled.
+
+- Resident Linux replay SHA-256 `5a01829e5eb7f782267807369e3db583503dd42c0d81aa95bb11f4527ccbbb49`
+- Evidence directory `naga-side-button-resident-current`
+
 ## Wired twelve-button sideplate
 
 The pinned middleware build 2611161215 maps raw sideplate status 3 to the

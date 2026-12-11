@@ -231,6 +231,22 @@ impl Server {
         self.dpi.polling_applier = Some(Arc::new(apply));
         self
     }
+    #[cfg(feature = "naga-side-button-write-lab")]
+    pub fn with_side_button_applier(
+        mut self,
+        apply: impl Fn(
+            &razinux_core::inventory::UsbConnection,
+            &razinux_core::ipc::SideButtonApplyDraft,
+            &AtomicBool,
+        ) -> razinux_core::ipc::SideButtonApplyOutcome
+        + Send
+        + Sync
+        + 'static,
+    ) -> Self {
+        self.dpi.side_button_applier = Some(Arc::new(apply));
+        self
+    }
+
     #[cfg(feature = "naga-power-write-lab")]
     pub fn with_power_applier(
         mut self,
@@ -573,6 +589,30 @@ fn serve(
                 #[cfg(feature = "naga-polling-write-lab")]
                 RequestBody::PollingApplyPoll { connection, job } => {
                     dpi.poll_polling_apply(connection, job, &inventory.reader)
+                }
+                #[cfg(feature = "naga-side-button-write-lab")]
+                RequestBody::SideButtonApplyCapability { connection } => {
+                    ResponseBody::SideButtonApplyCapability {
+                        connection,
+                        enabled: dpi_access.side_button_applier.is_some()
+                            && inventory
+                                .reader
+                                .freeze()
+                                .resolve_connection(connection)
+                                .is_ok_and(|target| target.is_naga_side_button_lab_connection()),
+                    }
+                }
+                #[cfg(feature = "naga-side-button-write-lab")]
+                RequestBody::SideButtonApplyStart { connection, draft } => dpi
+                    .start_side_button_apply(
+                        connection,
+                        draft,
+                        &inventory.reader,
+                        dpi_access.side_button_applier.as_ref(),
+                    ),
+                #[cfg(feature = "naga-side-button-write-lab")]
+                RequestBody::SideButtonApplyPoll { connection, job } => {
+                    dpi.poll_side_button_apply(connection, job, &inventory.reader)
                 }
                 #[cfg(feature = "naga-power-write-lab")]
                 RequestBody::PowerApplyCapability { connection } => {

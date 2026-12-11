@@ -58,6 +58,10 @@ pub use dpi_apply::{DpiApplyDraft, DpiApplyOutcome};
 mod polling_apply;
 #[cfg(feature = "naga-polling-write-lab")]
 pub use polling_apply::{PollingApplyDraft, PollingApplyOutcome};
+#[cfg(feature = "naga-side-button-write-lab")]
+mod side_button_apply;
+#[cfg(feature = "naga-side-button-write-lab")]
+pub use side_button_apply::{SideButtonApplyDraft, SideButtonApplyOutcome, SideButtonKey};
 #[cfg(feature = "naga-power-write-lab")]
 mod power_apply;
 #[cfg(feature = "naga-power-write-lab")]
@@ -256,6 +260,20 @@ pub enum RequestBody {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
     },
+    #[cfg(feature = "naga-side-button-write-lab")]
+    SideButtonApplyCapability {
+        connection: crate::inventory::UsbConnectionId,
+    },
+    #[cfg(feature = "naga-side-button-write-lab")]
+    SideButtonApplyStart {
+        connection: crate::inventory::UsbConnectionId,
+        draft: SideButtonApplyDraft,
+    },
+    #[cfg(feature = "naga-side-button-write-lab")]
+    SideButtonApplyPoll {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+    },
     #[cfg(feature = "naga-power-write-lab")]
     PowerApplyCapability {
         connection: crate::inventory::UsbConnectionId,
@@ -377,6 +395,22 @@ pub enum ResponseBody {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
         outcome: Option<PollingApplyOutcome>,
+    },
+    #[cfg(feature = "naga-side-button-write-lab")]
+    SideButtonApplyCapability {
+        connection: crate::inventory::UsbConnectionId,
+        enabled: bool,
+    },
+    #[cfg(feature = "naga-side-button-write-lab")]
+    SideButtonApplyStarted {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+    },
+    #[cfg(feature = "naga-side-button-write-lab")]
+    SideButtonApplyStatus {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+        outcome: Option<SideButtonApplyOutcome>,
     },
     #[cfg(feature = "naga-power-write-lab")]
     PowerApplyCapability {

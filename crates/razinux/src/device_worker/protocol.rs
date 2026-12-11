@@ -56,6 +56,12 @@ pub(super) enum Operation {
         runtime: PathBuf,
         draft: razinux_core::ipc::PollingApplyDraft,
     },
+    #[cfg(feature = "naga-side-button-write-lab")]
+    ApplyWiredSideButton {
+        target: super::dpi::Target,
+        runtime: PathBuf,
+        draft: razinux_core::ipc::SideButtonApplyDraft,
+    },
     #[cfg(feature = "naga-power-write-lab")]
     ApplyWiredPower {
         target: super::dpi::Target,
@@ -123,6 +129,10 @@ pub(super) enum Reply {
     #[cfg(feature = "naga-polling-write-lab")]
     PollingApplied {
         outcome: razinux_core::ipc::PollingApplyOutcome,
+    },
+    #[cfg(feature = "naga-side-button-write-lab")]
+    SideButtonApplied {
+        outcome: razinux_core::ipc::SideButtonApplyOutcome,
     },
     #[cfg(feature = "naga-power-write-lab")]
     PowerApplied {

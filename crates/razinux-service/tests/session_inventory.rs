@@ -1213,3 +1213,102 @@ fn power_apply_routes_only_lab_edits_and_rejects_an_unrelated_readback() {
         ErrorKind::Unsupported
     );
 }
+
+#[cfg(feature = "naga-side-button-write-lab")]
+#[test]
+fn side_button_apply_is_bound_to_the_dummy_connection_and_owning_peer() {
+    use razinux_core::{
+        inventory::HidAssociation,
+        ipc::{SideButtonApplyDraft, SideButtonApplyOutcome, SideButtonKey},
+    };
+    use std::io::ErrorKind;
+
+    let physical = wired_control();
+    // The test provider sees the guest replay's USB path and never opens it.
+    let mut simulated = wired_control();
+    simulated.path = b"/dev/hidraw11".to_vec();
+    let HidAssociation::Usb { parent, .. } = &mut simulated.association else {
+        unreachable!("fixture USB association");
+    };
+    parent.generation.sysfs_path = b"/sys/devices/platform/dummy_hcd.0/usb1/1-1".to_vec();
+    let monitor = Monitor::start(
+        move |_| Ok(vec![physical.clone(), simulated.clone()]),
+        Duration::from_secs(60),
+    )
+    .unwrap();
+    let (observed, targets) = std::sync::mpsc::channel();
+    let running = Running::configured(Some(monitor), |server| {
+        server.with_side_button_applier(move |target, draft, _| {
+            observed.send((target.handle, *draft)).unwrap();
+            // The incorrect verified key on restore must be rejected.
+            SideButtonApplyOutcome::Verified {
+                key: SideButtonKey::Seven,
+            }
+        })
+    });
+    ready(&running);
+    let mut client = running.client();
+    let connections = client.load_inventory().unwrap().usb_connections().unwrap();
+    let handle = |path: &[u8]| {
+        connections
+            .iter()
+            .find(|c| c.endpoints[0].path == path)
+            .unwrap()
+            .handle
+    };
+    let physical = handle(b"/dev/hidraw10");
+    let simulated = handle(b"/dev/hidraw11");
+    let change = SideButtonApplyDraft::AssignKeySeven;
+    assert!(!client.side_button_apply_available(physical).unwrap());
+    assert!(client.side_button_apply_available(simulated).unwrap());
+    assert_eq!(
+        running
+            .client()
+            .start_side_button_apply(physical, &change)
+            .unwrap_err()
+            .kind(),
+        ErrorKind::Unsupported,
+    );
+    assert!(targets.try_recv().is_err());
+
+    for draft in [change, SideButtonApplyDraft::RestoreKeySix] {
+        let job = client.start_side_button_apply(simulated, &draft).unwrap();
+        assert_eq!(
+            targets.recv_timeout(Duration::from_secs(2)).unwrap(),
+            (simulated, draft)
+        );
+        assert_eq!(
+            running
+                .client()
+                .poll_side_button_apply(simulated, job, &draft)
+                .unwrap_err()
+                .kind(),
+            ErrorKind::InvalidData,
+        );
+        let until = Instant::now() + Duration::from_secs(2);
+        let outcome = loop {
+            if let Some(result) = client
+                .poll_side_button_apply(simulated, job, &draft)
+                .unwrap()
+            {
+                break result;
+            }
+            assert!(Instant::now() < until);
+            thread::sleep(Duration::from_millis(5));
+        };
+        match draft {
+            SideButtonApplyDraft::AssignKeySeven => assert_eq!(
+                outcome,
+                SideButtonApplyOutcome::Verified {
+                    key: SideButtonKey::Seven
+                },
+            ),
+            SideButtonApplyDraft::RestoreKeySix => {
+                assert!(matches!(
+                    outcome,
+                    SideButtonApplyOutcome::Unconfirmed { .. }
+                ));
+            }
+        }
+    }
+}

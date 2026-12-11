@@ -7,6 +7,7 @@ license.workspace = true
 description = "Independent Rust reconstruction of Razer Synapse"
 
 [features]
+naga-side-button-write-lab = ["razinux-platform/naga-side-button-write-lab", "razinux-service/naga-side-button-write-lab"]
 naga-dpi-write-lab = ["razinux-platform/naga-dpi-write-lab", "razinux-service/naga-dpi-write-lab"]
 naga-lighting-write-lab = ["razinux-platform/naga-lighting-write-lab", "razinux-service/naga-lighting-write-lab"]
 naga-polling-write-lab = ["razinux-platform/naga-polling-write-lab", "razinux-service/naga-polling-write-lab"]
