@@ -60,28 +60,7 @@ jobs:
           read -r release_run release_attempt <<< "$release_snapshot"
           [[ "$release_run" =~ ^[0-9]+$ && "$release_attempt" =~ ^[0-9]+$ ]] || { echo 'No successful main CI attempt exists for this commit.' >&2; exit 1; }
           gh run download "$release_run" --name "razinux-linux-x86_64-$release_attempt" --dir artifacts
-          python3 -I scripts/validate-release-assets.py artifacts "$RELEASE_TAG"
-          python3 - "$release_commit" "$RELEASE_TAG" <<'PY'
-          import hashlib, json, pathlib, sys, tomllib
-          manifest = json.loads(pathlib.Path('artifacts/release.json').read_text())
-          version = tomllib.loads(pathlib.Path('Cargo.toml').read_text())['workspace']['package']['version']
-          assert manifest['revision'] == sys.argv[1]
-          assert sys.argv[2] == 'v' + version == 'v' + manifest['version']
-          assert version.startswith('0.') and '-' in version
-          assert manifest['full_synapse_compatibility'] is False
-          assert manifest['gui_backend'] == 'native-interface-inventory'
-          assert manifest['demo_backend_available'] is True
-          assert manifest['hardware_settings_writes'] is False
-          assert manifest['target'] == 'x86_64-unknown-linux-gnu'
-          image = manifest['appimage']
-          name = image['source_relink_artifact']
-          assert isinstance(name, str) and pathlib.Path(name).name == name
-          assert hashlib.sha256((pathlib.Path('artifacts') / name).read_bytes()).hexdigest() == image['source_relink_sha256']
-          assert image['offline_build'] is True
-          assert image['changed_fuse_relink_proof']['runtime_source_unchanged'] is True
-          assert image['changed_fuse_relink_proof']['all_link_inputs_private'] is True
-          assert (pathlib.Path('artifacts') / ('Razinux-' + version + '-x86_64.AppImage')).is_file()
-          PY
+          python3 -I scripts/validate-release-assets.py artifacts "$RELEASE_TAG" "$release_commit"
       - name: Publish explicitly labelled prerelease
         if: github.event_name == 'push' || inputs.publish
         run: |

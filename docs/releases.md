@@ -28,6 +28,30 @@ CI is defined in .github/workflows/ci.yml, with pinned action commits and a Rust
    silently replace the accepted preview. The workflow publishes a labelled prerelease. Manual publication is also possible
    from main or the matching tag after that exact version tag exists.
 
+### Publish a reviewed acceptance record from GitHub Actions
+
+`Publish accepted prerelease` also supports publishing an exact successful
+main build from `packaging/accepted-release.json`. After reviewing the full
+downloaded asset set, merge a record on `main` with the version tag, source
+commit, CI run ID, attempt and SHA-256 of that candidate's `SHA256SUMS`.
+
+```json
+{
+  "tag": "v0.1.0-alpha.16",
+  "source": "<40 lowercase hex characters>",
+  "run_id": 123456789,
+  "attempt": 1,
+  "checksums_sha256": "<64 lowercase hex characters>"
+}
+```
+
+The preview job has read access. It checks the recorded CI attempt, release
+manifest, authored notes and every asset against the accepted source and
+checksum, then retains that preview. The publication job rechecks the preview,
+creates the annotated tag for the recorded source and uses the existing draft
+publisher. To retry a transient job failure, rerun all jobs so the new attempt
+retains its own preview. The original CLI and version-tag route remains available.
+
 Publication refuses existing releases and drafts. Each run creates a draft with
 a unique title. If GitHub reports a creation error, the run checks whether its
 own empty prerelease draft exists for the exact tag. Once confirmed, it can
