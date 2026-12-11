@@ -1,5 +1,5 @@
 //! Ordinary-user helper startup and storage binding, used only off the UI thread.
-use razinux_core::ipc::DirectoryIdentity;
+use razinux_core::{ProfileId, ipc::DirectoryIdentity};
 use razinux_service::session::{Client, OutdatedSession, retire_idle_v8, state::StateDirectory};
 use std::{
     io,
@@ -96,10 +96,24 @@ impl ServiceConfig {
         let expected = directory.identity().map_err(|e| e.to_string())?;
         match Client::connect(&self.runtime) {
             Ok(c) => match self.verify(c, &expected, None) {
+                Ok(mut c) if retire_old => {
+                    if let Some(retired) = c
+                        .retire_replaced_helper(&self.executable, &expected)
+                        .map_err(|error| error.to_string())?
+                    {
+                        if let Some(replacement) =
+                            self.wait_for_retirement(&expected, Some(retired))?
+                        {
+                            return Ok(replacement);
+                        }
+                    } else {
+                        return Ok(c);
+                    }
+                }
                 Ok(c) => return Ok(c),
                 Err(CheckError::Outdated(_)) if retire_old => {
                     retire_idle_v8(&self.runtime, &expected).map_err(|e| e.to_string())?;
-                    if let Some(replacement) = self.wait_for_retirement(&expected)? {
+                    if let Some(replacement) = self.wait_for_retirement(&expected, None)? {
                         return Ok(replacement);
                     }
                 }
@@ -140,12 +154,24 @@ impl ServiceConfig {
         }
     }
 
-    fn wait_for_retirement(&self, expected: &DirectoryIdentity) -> Result<Option<Client>, String> {
+    fn wait_for_retirement(
+        &self,
+        expected: &DirectoryIdentity,
+        retired: Option<ProfileId>,
+    ) -> Result<Option<Client>, String> {
         let until = Instant::now() + Duration::from_secs(3);
         while Instant::now() < until {
             match Client::connect(&self.runtime) {
                 Ok(client) => match self.verify(client, expected, None) {
-                    Ok(current) => return Ok(Some(current)),
+                    Ok(mut current) => {
+                        if retired.is_none()
+                            || current
+                                .status()
+                                .is_ok_and(|status| Some(status.instance) != retired)
+                        {
+                            return Ok(Some(current));
+                        }
+                    }
                     Err(CheckError::Binding(error)) => return Err(error),
                     Err(CheckError::Transport(_) | CheckError::Outdated(_)) => {}
                 },
