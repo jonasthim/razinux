@@ -296,6 +296,36 @@ slot, independent layer-selective readback, recorded input and restoration.
 - Linux receipt in `naga-six-key-remap-current/linux-replay` SHA-256 `b653da8df4c190d52778ad90d60b3bcc3c0e6ea9a34941be398b78e9b7a7b997`
 - Published CLI physical readout SHA-256 `b55e22a315d2862dc2da54a5a0d90af63db29cdb45231ca6f2f84160d711d7fa`
 
+### App Engine and onboard mapping routes
+
+In middleware build 2611161215, the mapping task [594054,598385) supplies
+the active sideplate mappings to the App Engine payload builder
+[549509,550744). The builder calls the mapping encoder and filters its output
+at [582737,583285). REA 6.7.0 recorded the bounded chunk 7846 analysis as
+`ev_c51f916113cda7cc9a152750a5c76853fc8102f6b936f341167a0d7e3ee3c7ba`.
+The main and chunk 7846 digests are listed above. The renderer additionally
+loaded dependency chunk 432, SHA-256
+`98f883ea364dd49b2156e3772cf1c5e88a17f4154429a04a89585ccc4d62ad64`.
+
+With fixture plate status 4 and selected view 2, the pinned task passed all
+six side-button assignments to the engine formatter. With fixture plate
+status 3, it saved the six-button edit in the software profile and supplied
+an empty active mapping list. The onboard flag controlled whether the task
+queued an onboard update. Its two active-plate cases produced identical
+engine payloads.
+
+The formatter's keyboard input resolver could not obtain a scancode for
+the `HPAD_NUM_*` identifiers in this fixture, so the engine payload contained
+no mappings. A synthetic `KEY_6` input identifier produced a press and a
+release entry in the same formatter. The profile, plate selection, storage
+and scheduler were fixtures. The result does not establish how the live
+App Engine or driver handles a Naga side-button event. A live test needs the
+engine mapping payload if one is emitted, the independently correlated
+onboard reports and the input seen by a focused test application.
+
+Private renderer receipt `naga-app-engine-route-current/route-proof.json`
+SHA-256 `b9ebbcda69ae59149ed3a14d8beb5c3600ddf7d670287976d7384cf265e332db`.
+
 ### Resident service replay
 
 The optional lab feature exposes the same side-button 6 edit and restore to an
