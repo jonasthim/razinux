@@ -79,6 +79,40 @@ The physical Rust command output has SHA-256
 `f48fd27753499a3245464892f8f3ba18b488ead22b045f836c676657ca4608a4`.
 The repo fixture extracts only the three slot 1 request and reply pairs.
 
+## How the Synapse slot reader imports layer replies
+
+The pinned mouse slot reader in chunk 7303 [11144,13260) reads the selected
+slot twice. It stores each function and payload under the requested layer
+and passes that same layer to the mapping constructor [13948,14658). The
+getter and reply decoder in chunk 7846 retain the layer reported by the
+device. REA 6.7.0 recorded the bounded reader and wire-decoder projections in
+`ev_8f0d17aaf5ec55d3060c9265d3b9d98c318532db09824050d4dbee965b224ffe`.
+The bundle versions and SHA-256 values are listed above.
+
+Offline Chromium executed the pinned getter, decoder and complete slot
+reader. It replayed the first twelve side-button exchanges from the wired
+six-button capture with firmware 2.1, mode 0/0 and slot 1. The harness
+matched every outgoing report byte, including the transaction byte, and
+fed the captured replies unchanged. All twelve replies reported mode 1.
+The slot reader populated both assignment maps and marked only the second
+map as Hypershift. For side button 6, both maps held key 6.
+
+A separate replay changed only the six returned Normal-mode bytes to 0
+and recomputed the checksums. The resulting assignment cache was identical.
+Changing only the Hypershift payload for side button 6 to key 7 in a third
+replay changed only that entry. Both comparisons used synthetic replies.
+The selected slot, active side-button list and HID bridge were fixtures.
+The replay executed no SET and measured no physical input.
+
+The returned layer byte alone cannot explain the alias or confirm which
+layer the hardware uses. Capture the live Synapse profile-to-slot mapping
+and the emitted input in each layer during the physical edit and restore.
+The Linux editor's current eligibility check still requires distinct
+reported layers for the lab transaction.
+
+- Six-button physical capture SHA-256 `4cacec736198e47d5eb02b1e5455f486e0576c85ba9760011eccbcf6432e0d93`
+- Slot import replay SHA-256 `5d052e35933e4bf8e7c5134c354cf6f00a877fb4c1dcbf64e8bbae61eef86cd5` in `naga-slot-layer-import-current`
+
 ## Wired slot 1 top buttons
 
 The same wired interface and firmware 2.1 were observed with active onboard
