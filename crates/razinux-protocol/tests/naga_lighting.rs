@@ -47,7 +47,7 @@ fn wired_lighting_getters_match_the_full_physical_reports() {
     assert_eq!(capture.len(), requests.len());
     for (sample, query) in capture.iter().zip(requests) {
         assert!(query.supports_usb_product(WIRED_PRODUCT_ID));
-        assert!(!query.supports_usb_product(RECEIVER_PRODUCT_ID));
+        assert!(query.supports_usb_product(RECEIVER_PRODUCT_ID));
         let command = Command::from(query);
         let sent = command.encode(&mut encoder).unwrap();
         assert_eq!(sent.as_slice(), bytes(&sample.request));
@@ -125,7 +125,10 @@ fn lighting_effect_batch_matches_physical_reports_without_rewriting_profile() {
     }
     let samples = effects::read(|query| {
         assert!(query.supports_usb_product(WIRED_PRODUCT_ID));
-        assert!(!query.supports_usb_product(RECEIVER_PRODUCT_ID));
+        assert_eq!(
+            query.supports_usb_product(RECEIVER_PRODUCT_ID),
+            matches!(query, Query::LightingRegions {})
+        );
         let sample = capture.next().expect("query in physical capture");
         let command = Command::from(query);
         let sent = command.encode(&mut encoder).unwrap();

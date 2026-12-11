@@ -251,12 +251,17 @@ impl Query {
                 )
             }
             Self::ReceiverLink {} => product_id == RECEIVER_PRODUCT_ID,
-            Self::SlotOneButtonAssignment { button, .. } if !NagaButton::TOP.contains(&button) => {
+            Self::SlotOneButtonAssignment { button, .. }
+                if NagaButton::SIX_KEY_SIDE.contains(&button) =>
+            {
                 product_id == WIRED_PRODUCT_ID
             }
             // Viper Mini slot 1 brightness and its reported zone list were measured separately.
             Self::LightingRegions {} | Self::SlotOneBrightness { .. } => {
-                matches!(product_id, WIRED_PRODUCT_ID | VIPER_MINI_PRODUCT_ID)
+                matches!(
+                    product_id,
+                    WIRED_PRODUCT_ID | RECEIVER_PRODUCT_ID | VIPER_MINI_PRODUCT_ID
+                )
             }
             Self::LightingEffectList { .. }
             | Self::LightingEffect { .. }

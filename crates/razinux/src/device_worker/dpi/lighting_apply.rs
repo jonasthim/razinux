@@ -1,10 +1,10 @@
-use super::{NAGA_PRO_WIRED_PID, Target, start_worker};
+use super::{Target, start_worker};
 use crate::device_worker::{
     client::exchange_until,
     protocol::{Operation, Reply},
 };
 use razinux_core::{
-    inventory::UsbConnection,
+    inventory::{NAGA_PRO_WIRED_PID, UsbConnection},
     ipc::{LightingApplyDraft, LightingApplyOutcome},
 };
 use razinux_protocol::naga_pro::wired_edit::ApplyError;

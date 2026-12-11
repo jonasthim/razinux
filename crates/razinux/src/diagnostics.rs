@@ -974,6 +974,7 @@ mod tests {
         let mut encoder = captured_encoder();
         let mut output = Vec::new();
         report_assignments(&mut output, RECEIVER_PRODUCT_ID, None, |query| {
+            assert!(query.supports_usb_product(RECEIVER_PRODUCT_ID));
             Ok(assert_captured_reply(
                 query,
                 &mut encoder,
@@ -1000,6 +1001,7 @@ mod tests {
             let mut output = Vec::new();
             let mut link_checks = 0;
             let result = report_lighting(&mut output, RECEIVER_PRODUCT_ID, |query| {
+                assert!(query.supports_usb_product(RECEIVER_PRODUCT_ID));
                 let observed = assert_captured_reply(query, &mut encoder, replies.next().unwrap());
                 if query == (Query::ReceiverLink {}) {
                     link_checks += 1;
