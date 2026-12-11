@@ -5,6 +5,15 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
+[0.1.0-alpha.26](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.26)
+connects **Macros → Test** to saved one-shot playback. The packaged KDE
+Wayland desktop passed permission, cancellation, stale workspace rejection
+and release of a held key on Stop, navigation and close. It also ran
+against the published alpha.25 resident in the same workspace.
+[Alpha.26 release evidence](releases.md#published-desktop-macro-test--010-alpha26)
+
+## Earlier alpha.25 acceptance
+
 [0.1.0-alpha.25](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.25)
 adds a searchable **Devices** catalogue with 297 models and manual one-shot
 CLI playback for saved Linux macros. Packaged KDE Wayland playback passed

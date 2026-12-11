@@ -779,3 +779,27 @@ Linux USB guest. The upgrade replay handled idle, busy and different-workspace
 alpha.24 residents and preserved the saved workspace.
 [Playback evidence](research/linux-output-bounds.md#resident-wayland-macro-playback) ·
 [Receiver evidence](research/naga-button-assignment.md#twelve-button-sideplate-through-the-usb-receiver)
+
+## Published desktop macro test — 0.1.0-alpha.26
+
+**Macros → Test** runs a saved macro with Linux input steps once.
+The three-second delay gives the user time to focus the target app.
+**Stop test**, navigation and window close request cancellation.
+[Release notes](releases/v0.1.0-alpha.26.md) ·
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.26)
+
+Main CI built source `eff1f44be9a27164ecea49cc0f9c703462c2936c`. The
+accepted `SHA256SUMS` digest is
+`8a4c47b8f75ff3292ff97a2cb5c678a33d52579d36354f665e576b3c23e54eac`.
+All ten public downloads match the accepted files. The public binary AUR
+recipe verified the released Arch package with `makepkg --verifysource`.
+The package installed, opened an ordinary-user X11 window and removed in
+disposable Arch.
+[Main CI](https://github.com/jonasthim/razinux/actions/runs/48789332960) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/48791862377)
+
+The exact packaged desktop and resident passed ten KDE Wayland playback
+cases, including a run through the published alpha.25 resident in the same
+workspace. The receiver regression replayed 74 Naga Pro exchanges in a
+Linux USB guest.
+[Desktop playback evidence](research/linux-output-bounds.md#desktop-macro-test)

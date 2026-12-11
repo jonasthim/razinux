@@ -60,6 +60,28 @@ The device command handlers still require separate comparison.
 | `RzDev_0287.sys` | 23.0.0.0 | `215722d6659847f4a060b4b64c920e37a196b9ccfe26ca7016ad60e874dc5e28` | `0x140007afc` · `ev_53bc088a93b035575be0d1f5acbf8afdb519c29eab088b0a9b4297455683bc3a` |
 | `RzDev_02a6.sys` | 25.0.1.0 | `60034e6250365a9e572b3607601ac2f9424339df67ba35d157e4d2c50f856381` | `0x140008e6c` · `ev_847b1ce54fb40693094ee1b6a5bf8b8b11225f94a4578b31865aabdb1ff88b14` |
 
+REA also resolved the device-add paths in these exact driver files.
+Both register a device-add callback and create a KMDF filter device.
+Their device contexts select separate startup routines through the first
+slot of each device method table.
+
+| Model | Device-add callback and filter creation | Device-context startup |
+| --- | --- | --- |
+| BlackWidow V4 | `0x14000d000` → `0x14000523c` · `ev_c9ffdcf617e52ce793430fcb59e41188e1349ab6257f00b02427424257c5dfc2` | `0x1400027b0` · `ev_efeb80263f7df7ac1ec6044685b552c5a7c4578cd19890c00df66ece5c5e03af` |
+| Huntsman V3 Pro | `0x14000f000` → `0x1400058cc` · `ev_041001b1737788d3e9c0fd0ccdc21ad5eae9161ca1f3c64d7136eee63d763bf5` | `0x140002910` · `ev_451d6e67d309ab5c713d366133455393ff99a43ea7014f458baa10841a7620e4` |
+
+Both startup routines inspect virtual keyboard and mouse configuration keys.
+The Huntsman routine also checks `AnalogKeyDevice` and registers an internal
+device control callback at `0x140004960`. The callback retrieves the device
+context from the queue's device and delegates to a context method.
+This identifies a Windows driver boundary for subsequent capture. The
+Linux interface, actuation values, profile semantics and delivered input
+still need runtime measurement. The scoped REA/Ghidra run used the pinned
+WDF table and queue layout. Its private manifest SHA-256 is
+`67ce3c9480b293b921b27d7d6eb220ddca81035f502423d5f21493fe241ab670`.
+[WDF function table](https://github.com/microsoft/Windows-Driver-Frameworks/blob/b6191d9543441329154da32f7ab9bdd97228dd3c/src/publicinc/wdf/kmdf/1.15/wdffuncenum.h) ·
+[WDF queue layout](https://github.com/microsoft/Windows-Driver-Frameworks/blob/b6191d9543441329154da32f7ab9bdd97228dd3c/src/publicinc/wdf/kmdf/1.15/wdfio.h)
+
 The pinned protocol 2.5 middleware contains matching region discovery and
 brightness read paths in the two products. REA examined those source ranges
 in `ev_a3d09432f730db63f7f2c24cebe9a1b1399e6f6e601541da9e7dcb5b36fc51e0`.

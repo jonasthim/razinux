@@ -31,7 +31,8 @@ still need validation.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
-| [Published alpha.25](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.25) | **Devices** lists 297 models with search, type filters and measured support labels. The Naga Pro receiver retains its assignment and brightness readouts. | `razinux play-macro` runs a saved one-shot Linux macro on the tested Xorg and KDE Wayland stacks. |
+| [Published alpha.26](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.26) | **Macros → Test** runs a saved macro with Linux input steps once. **Stop test**, leaving the page or closing Razinux ends the run. | The Naga Pro receiver retains its assignment and brightness readouts. |
+| [Earlier alpha.25](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.25) | **Devices** lists 297 models with search, type filters and measured support labels. The Naga Pro receiver retains its assignment and brightness readouts. | `razinux play-macro` runs a saved one-shot Linux macro on the tested Xorg and KDE Wayland stacks. |
 | [Earlier alpha.24](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.24) | Reads all twelve side assignments and stored brightness through the linked Naga Pro receiver with the twelve-button plate. Gear keeps idle receivers under **USB receivers**. | `razinux naga-buttons-status` and `razinux naga-lighting-status` support the measured receiver scope. |
 | [Earlier alpha.23](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.23) | Shows the wired Naga Pro's twelve side assignments and the measured top buttons. The Device page shows the reported firmware after a battery or on-board slot read. | `razinux naga-buttons-status` reads the measured six- and twelve-button wired plates. |
 | [Earlier alpha.22](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.22) | Shows the wired Naga Pro's six side assignments. Gear moves an inactive Naga dongle under USB receivers and keeps the cable-connected mouse configurable. | `razinux naga-buttons-status` reads the wired six-button sideplate and the measured top buttons. |
@@ -46,8 +47,8 @@ still need validation.
 Older milestones are recorded in the [release history](docs/releases.md).
 
 The desktop demonstrations cover draft settings, lighting previews, profile
-management, focused-window macro recording and sample capture export. Macro
-tests show demonstration output. The native inventory reports interface
+management, focused-window macro recording and sample capture export. The
+demo's **Test** action shows an event log. The native inventory reports interface
 presence. Stable physical and receiver-child identities, capability detection,
 and hardware controls remain open. The Rust application has yet to write a
 physical device setting. [Development progress](docs/progress.md)
@@ -78,7 +79,7 @@ sharing output.
 
 ## Downloads and installation
 
-[Alpha.25 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.25)
+[Alpha.26 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.26)
 include x86_64 Debian, Arch and RPM packages, an AppImage and portable archive,
 plus a checksum-pinned `razinux-bin` AUR recipe, complete AppImage runtime
 source/relink materials, release notes and SHA-256 checksums. Every format uses
@@ -182,10 +183,14 @@ policy.
 The native GUI also offers source selection and explicit consent.
 [Recording behaviour and limits](docs/releases/v0.1.0-alpha.12.md#recording-and-downloads)
 
-Alpha.25 runs saved one-shot macros with Linux input steps on Xorg and KDE
-Wayland. Switch to the target window before playback. KDE Wayland asks
-for permission for each run. The GUI **Test** action and hardware triggers
-remain in development.
+In alpha.26, save a macro with Linux input steps and choose **Macros → Test**.
+The three-second delay gives you time to switch to the target app.
+On the tested KDE Wayland desktop, the portal asks for permission for each
+run. **Stop test** cancels the run. Hardware triggers remain in development.
+[Desktop test evidence](docs/research/linux-output-bounds.md#desktop-macro-test)
+
+The CLI also supports one-shot playback. Switch focus to the target window
+before the command emits input.
 
 ```sh
 razinux play-macro --name "Macro name" --consent

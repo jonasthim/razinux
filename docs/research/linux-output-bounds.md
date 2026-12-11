@@ -336,6 +336,13 @@ Every case ended with no matching portal request or session object and a
 clean resident exit. Private receipt SHA-256
 `080be430fa112b4dbb9b802a10a7fd4e021fa8a5c0732b9cc74d58bc18631e86`.
 This verifies the original Razinux Test workflow on KDE Wayland. The
-Xorg scheduler has its own CLI evidence above. An installed desktop build,
-the native Test action on other display stacks and device-bound macro
+Xorg scheduler has its own CLI evidence above.
+
+The exact alpha.26 packages passed the same KDE Wayland cases and
+additional demo and resident reuse checks. The alpha.26 desktop ran once
+through the published alpha.25 resident in the same workspace. All ten
+playback cases preserved the saved generation and document and closed
+their portal objects. The packaged receipt SHA-256 is
+`142cbb99984206cce7d04bc64269ebb053814119c34c3958aea6ea6f47643342`.
+The native Test action on other display stacks and device-bound macro
 triggers are still awaiting acceptance.
