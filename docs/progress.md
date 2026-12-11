@@ -168,6 +168,13 @@ without a setting report, edit and restore, an unconfirmed readback and
 default read-only behaviour. Physical validation remains open.
 [Lab desktop polling evidence](research/naga-polling.md#polling-editor-in-the-lab-desktop)
 
+The wired Naga power experiment now stages sleep timer and battery warning
+edits through the resident and isolated USB worker. Nine Linux USB guest
+cases verified readback, exact restoration, stale drafts and the device
+lock after a timeout or peer disconnect. The native editor still needs to
+connect to this path, and physical changes still need validation.
+[Power Apply evidence](research/naga-power-setters.md#resident-power-experiment)
+
 The wired Naga returned identical payloads and Hypershift mode for both
 layer requests on five top buttons. The `naga-buttons-status` diagnostic
 reports the requested selector and returned fields separately. The wired desktop

@@ -185,6 +185,25 @@ fn default_worker_rejects_polling_apply_before_opening_a_device() {
     assert!(calls.lock().unwrap().queries.is_empty());
 }
 
+#[cfg(not(feature = "naga-power-write-lab"))]
+#[test]
+fn default_worker_rejects_power_apply_before_opening_a_device() {
+    let request = Message {
+        version: razinux_service::isolated_worker::VERSION,
+        id: 1,
+        bytes: br#"{"operation":"apply_wired_power"}"#.to_vec(),
+    };
+    let (result, replies, calls) = execute(vec![request], false);
+    result.unwrap();
+    assert!(matches!(
+        replies.as_slice(),
+        [Reply::Failed { message }] if message.contains("unknown variant")
+    ));
+    let calls = calls.lock().unwrap();
+    assert_eq!(calls.opens, 0);
+    assert!(calls.queries.is_empty());
+}
+
 #[test]
 fn duplicate_open_repeated_ids_and_provider_failures_stop_without_replay() {
     for second in [

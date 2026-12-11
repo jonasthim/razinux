@@ -188,6 +188,42 @@ impl ProcessWorker {
             .as_ref()
             .is_some_and(|o| o._permit.inner.alive.load(Ordering::Acquire))
     }
+
+    /// Reap a worker after its terminal reply before publishing the result.
+    /// If exit cannot be confirmed within the original budget, Drop passes the
+    /// child and its generation permit to the reaper.
+    pub fn finish_one_shot(mut self, until: Instant, cancel: &AtomicBool) -> io::Result<()> {
+        self.stdin = None;
+        self.stdout = None;
+        let owned = self.owned.as_mut().ok_or_else(|| {
+            io::Error::new(io::ErrorKind::NotConnected, "Worker is already retired")
+        })?;
+        loop {
+            if let Some(status) = owned.child.try_wait()? {
+                self.owned = None;
+                return if status.success() {
+                    Ok(())
+                } else {
+                    Err(io::Error::other(format!("Worker exited with {status}")))
+                };
+            }
+            if cancel.load(Ordering::Acquire) {
+                return Err(io::Error::new(
+                    io::ErrorKind::ConnectionAborted,
+                    "Worker exit confirmation was cancelled",
+                ));
+            }
+            let remaining = until.saturating_duration_since(Instant::now());
+            if remaining.is_zero() {
+                return Err(io::Error::new(
+                    io::ErrorKind::TimedOut,
+                    "Worker did not exit after the final response",
+                ));
+            }
+            thread::sleep(remaining.min(Duration::from_millis(2)));
+        }
+    }
+
     fn retire(&mut self) {
         self.stdin = None;
         self.stdout = None;

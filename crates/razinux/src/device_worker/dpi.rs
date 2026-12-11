@@ -138,6 +138,8 @@ mod onboard;
 #[cfg(feature = "naga-polling-write-lab")]
 mod polling_apply;
 mod power;
+#[cfg(feature = "naga-power-write-lab")]
+mod power_apply;
 pub(crate) use battery::{observe_battery, read_naga_battery};
 pub(crate) use buttons::{observe_button_assignments, read_naga_buttons};
 pub(crate) use lighting::{observe_lighting, read_mouse_lighting};
@@ -149,6 +151,8 @@ pub(crate) use onboard::{observe_onboard, read_naga_onboard};
 #[cfg(feature = "naga-polling-write-lab")]
 pub(crate) use polling_apply::apply_naga_polling;
 pub(crate) use power::{observe_power, read_naga_power};
+#[cfg(feature = "naga-power-write-lab")]
+pub(crate) use power_apply::apply_naga_power;
 
 fn observe(
     product_id: u16,

@@ -1070,3 +1070,146 @@ fn polling_apply_rejects_physical_connections_and_verifies_the_requested_rate() 
         }
     }
 }
+
+#[cfg(feature = "naga-power-write-lab")]
+#[test]
+fn power_apply_routes_only_lab_edits_and_rejects_an_unrelated_readback() {
+    use razinux_core::{
+        inventory::{HidAssociation, NAGA_PRO_RECEIVER_PID, UsbConnectionId},
+        ipc::{PowerApplyDraft, PowerApplyOutcome, PowerSetting},
+    };
+    use std::io::ErrorKind;
+
+    let physical = wired_control();
+    // The guest replay enumerated this exact dummy controller and port. The
+    // test resident uses a closure and never opens any of these paths.
+    let mut simulated = wired_control();
+    simulated.path = b"/dev/hidraw11".to_vec();
+    let HidAssociation::Usb { parent, .. } = &mut simulated.association else {
+        unreachable!("fixture USB association");
+    };
+    parent.generation.sysfs_path = b"/sys/devices/platform/dummy_hcd.0/usb1/1-1".to_vec();
+    let monitor = Monitor::start(
+        move |_| Ok(vec![physical.clone(), simulated.clone()]),
+        Duration::from_secs(60),
+    )
+    .unwrap();
+    let (observed, targets) = std::sync::mpsc::channel();
+    let running = Running::configured(Some(monitor), |server| {
+        server.with_power_applier(move |target, draft, _| {
+            observed.send((target.handle, *draft)).unwrap();
+            let value = match *draft {
+                PowerApplyDraft::IdleTimeout { .. } => PowerSetting::IdleTimeout(120),
+                PowerApplyDraft::CriticalThreshold { .. } => PowerSetting::CriticalThreshold(13),
+            };
+            PowerApplyOutcome::Verified { value }
+        })
+    });
+    ready(&running);
+    let mut client = running.client();
+    let connections = client.load_inventory().unwrap().usb_connections().unwrap();
+    let handle = |path: &[u8]| {
+        connections
+            .iter()
+            .find(|c| c.endpoints[0].path == path)
+            .unwrap()
+            .handle
+    };
+    let physical = handle(b"/dev/hidraw10");
+    let simulated = handle(b"/dev/hidraw11");
+    let idle = PowerApplyDraft::IdleTimeout {
+        baseline_seconds: 60,
+        target_minutes: 2,
+        restore: false,
+    };
+    let threshold = PowerApplyDraft::CriticalThreshold {
+        baseline_raw: 13,
+        target_percent: 10,
+        restore: false,
+    };
+    assert!(!client.power_apply_available(physical).unwrap());
+    assert!(client.power_apply_available(simulated).unwrap());
+    assert_eq!(
+        running
+            .client()
+            .start_power_apply(physical, &idle)
+            .unwrap_err()
+            .kind(),
+        ErrorKind::Unsupported
+    );
+    let invalid = PowerApplyDraft::IdleTimeout {
+        baseline_seconds: 60,
+        target_minutes: 1,
+        restore: false,
+    };
+    assert_eq!(
+        running
+            .client()
+            .start_power_apply(simulated, &invalid)
+            .unwrap_err()
+            .kind(),
+        ErrorKind::InvalidData
+    );
+    assert!(targets.try_recv().is_err());
+
+    for draft in [idle, threshold] {
+        let job = client.start_power_apply(simulated, &draft).unwrap();
+        assert_eq!(
+            targets.recv_timeout(Duration::from_secs(2)).unwrap(),
+            (simulated, draft)
+        );
+        assert_eq!(
+            running
+                .client()
+                .poll_power_apply(simulated, job, &draft)
+                .unwrap_err()
+                .kind(),
+            ErrorKind::InvalidData
+        );
+        let until = Instant::now() + Duration::from_secs(2);
+        let outcome = loop {
+            if let Some(result) = client.poll_power_apply(simulated, job, &draft).unwrap() {
+                break result;
+            }
+            assert!(Instant::now() < until);
+            thread::sleep(Duration::from_millis(5));
+        };
+        match draft {
+            PowerApplyDraft::IdleTimeout { .. } => assert_eq!(
+                outcome,
+                PowerApplyOutcome::Verified {
+                    value: PowerSetting::IdleTimeout(120)
+                },
+            ),
+            PowerApplyDraft::CriticalThreshold { .. } => {
+                assert!(matches!(outcome, PowerApplyOutcome::Unconfirmed { .. }));
+            }
+        }
+    }
+
+    // Receiver replay enumerated at the same dummy port in its own guest.
+    let mut receiver = wired_control();
+    receiver.product_id = NAGA_PRO_RECEIVER_PID;
+    let HidAssociation::Usb { parent, handle } = &mut receiver.association else {
+        unreachable!("fixture USB association");
+    };
+    parent.product_id = NAGA_PRO_RECEIVER_PID;
+    parent.generation.sysfs_path = b"/sys/devices/platform/dummy_hcd.0/usb1/1-1".to_vec();
+    *handle = UsbConnectionId::new_v4();
+    let monitor =
+        Monitor::start(move |_| Ok(vec![receiver.clone()]), Duration::from_secs(60)).unwrap();
+    let running = Running::configured(Some(monitor), |server| {
+        server.with_power_applier(|_, _, _| panic!("A receiver must never reach the provider"))
+    });
+    ready(&running);
+    let mut client = running.client();
+    let receiver = client.load_inventory().unwrap().usb_connections().unwrap()[0].handle;
+    assert!(!client.power_apply_available(receiver).unwrap());
+    assert_eq!(
+        client
+            .start_power_apply(receiver, &idle)
+            .unwrap_err()
+            .kind(),
+        ErrorKind::Unsupported
+    );
+}

@@ -58,6 +58,10 @@ pub use dpi_apply::{DpiApplyDraft, DpiApplyOutcome};
 mod polling_apply;
 #[cfg(feature = "naga-polling-write-lab")]
 pub use polling_apply::{PollingApplyDraft, PollingApplyOutcome};
+#[cfg(feature = "naga-power-write-lab")]
+mod power_apply;
+#[cfg(feature = "naga-power-write-lab")]
+pub use power_apply::{PowerApplyDraft, PowerApplyOutcome, PowerSetting};
 mod naga_buttons;
 pub use naga_buttons::{
     AssignmentLayer, ButtonAssignmentReport, ButtonAssignmentSample, NagaButton,
@@ -245,6 +249,20 @@ pub enum RequestBody {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
     },
+    #[cfg(feature = "naga-power-write-lab")]
+    PowerApplyCapability {
+        connection: crate::inventory::UsbConnectionId,
+    },
+    #[cfg(feature = "naga-power-write-lab")]
+    PowerApplyStart {
+        connection: crate::inventory::UsbConnectionId,
+        draft: PowerApplyDraft,
+    },
+    #[cfg(feature = "naga-power-write-lab")]
+    PowerApplyPoll {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+    },
     RecordingSources {},
     RecordingSource {
         catalogue: ProfileId,
@@ -352,6 +370,22 @@ pub enum ResponseBody {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
         outcome: Option<PollingApplyOutcome>,
+    },
+    #[cfg(feature = "naga-power-write-lab")]
+    PowerApplyCapability {
+        connection: crate::inventory::UsbConnectionId,
+        enabled: bool,
+    },
+    #[cfg(feature = "naga-power-write-lab")]
+    PowerApplyStarted {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+    },
+    #[cfg(feature = "naga-power-write-lab")]
+    PowerApplyStatus {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+        outcome: Option<PowerApplyOutcome>,
     },
     DpiReadStarted {
         connection: crate::inventory::UsbConnectionId,

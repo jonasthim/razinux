@@ -45,6 +45,69 @@ fn native_worker_serialises_correlated_exchanges_and_maximum_body() {
     await_empty(&pool);
 }
 #[test]
+fn terminal_reply_cleanup_releases_the_generation_before_a_follow_up() {
+    let pool = WorkerPool::new(1).unwrap();
+    let mut worker = pool.spawn("one-shot", python(ECHO)).unwrap();
+    let cancel = AtomicBool::new(false);
+    let until = Instant::now() + Duration::from_secs(3);
+    assert_eq!(
+        worker.exchange_until(b"verified", until, &cancel).unwrap(),
+        b"verified"
+    );
+    worker.finish_one_shot(until, &cancel).unwrap();
+    assert_eq!(pool.active_count(), 0);
+    drop(pool.spawn("one-shot", python(ECHO)).unwrap());
+    await_empty(&pool);
+}
+#[test]
+fn terminal_reply_cleanup_reclaims_workers_that_timeout_cancel_or_fail() {
+    use std::io::ErrorKind;
+    for (after_input, cancellation, expected) in [
+        ("import time; time.sleep(30)", false, ErrorKind::TimedOut),
+        (
+            "import time; time.sleep(30)",
+            true,
+            ErrorKind::ConnectionAborted,
+        ),
+        ("sys.exit(19)", false, ErrorKind::Other),
+    ] {
+        let pool = WorkerPool::new(1).unwrap();
+        let code = format!("{ECHO}\n{after_input}");
+        let mut worker = pool.spawn("one-shot", python(&code)).unwrap();
+        let cancel = AtomicBool::new(false);
+        assert_eq!(
+            worker
+                .exchange(b"terminal", Duration::from_secs(3), &cancel)
+                .unwrap(),
+            b"terminal"
+        );
+        assert!(pool.spawn("one-shot", python(ECHO)).is_err());
+        let error = thread::scope(|scope| {
+            if cancellation {
+                scope.spawn(|| {
+                    thread::sleep(Duration::from_millis(30));
+                    cancel.store(true, Ordering::Release);
+                });
+            }
+            let budget = if expected == ErrorKind::TimedOut {
+                Duration::from_millis(100)
+            } else {
+                Duration::from_secs(3)
+            };
+            worker
+                .finish_one_shot(Instant::now() + budget, &cancel)
+                .unwrap_err()
+        });
+        assert_eq!(error.kind(), expected, "{error}");
+        if expected == ErrorKind::Other {
+            assert!(error.to_string().contains("19"), "{error}");
+        }
+        await_empty(&pool);
+        drop(pool.spawn("one-shot", python(ECHO)).unwrap());
+        await_empty(&pool);
+    }
+}
+#[test]
 fn capacity_and_generation_leases_include_owned_children() {
     assert!(WorkerPool::new(0).is_err());
     assert!(WorkerPool::new(17).is_err());

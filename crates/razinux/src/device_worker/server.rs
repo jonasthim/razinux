@@ -83,6 +83,17 @@ pub(super) trait Driver {
             message: "Polling Apply unavailable".into(),
         }
     }
+    #[cfg(feature = "naga-power-write-lab")]
+    fn apply_wired_power(
+        &mut self,
+        _: &super::dpi::Target,
+        _: &Path,
+        _: &razinux_core::ipc::PowerApplyDraft,
+    ) -> razinux_core::ipc::PowerApplyOutcome {
+        razinux_core::ipc::PowerApplyOutcome::BeforeWrite {
+            message: "Power Apply unavailable".into(),
+        }
+    }
     #[cfg(feature = "naga-lighting-write-lab")]
     fn apply_wired_lighting(
         &mut self,
@@ -236,6 +247,20 @@ pub(super) fn serve(
                     finished_one_shot = true;
                     Ok(Reply::PollingApplied {
                         outcome: driver.apply_wired_polling(&target, &runtime, &draft),
+                    })
+                }
+                #[cfg(feature = "naga-power-write-lab")]
+                Operation::ApplyWiredPower {
+                    target,
+                    runtime,
+                    draft,
+                } => {
+                    if opened || inventory_used || !runtime.is_absolute() {
+                        return Err("Invalid power worker role or runtime directory".into());
+                    }
+                    finished_one_shot = true;
+                    Ok(Reply::PowerApplied {
+                        outcome: driver.apply_wired_power(&target, &runtime, &draft),
                     })
                 }
                 #[cfg(feature = "naga-lighting-write-lab")]
