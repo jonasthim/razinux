@@ -830,3 +830,32 @@ including a simulated twelve-to-six plate transition.
 - Physical read and upgrade receipt SHA-256 `d048ff5990c822e58a306915d71e2e06cf4955056a82c5ced95fe9f189395790`
 - Physical background probe receipt SHA-256 `0d0c77b4364368bda45247920b43bf6d4e172eb18649d165f504f8ab3f53030a`
 - Linux USB replay receipt SHA-256 `cad8c21d20faf616d6411c8935fa33ef1d7f95487cda61d4d74061eb51c6c710`
+
+## Published desktop login and Naga Pro power readback — 0.1.0-alpha.28
+
+**Settings → Start Razinux when I log in** registers a per-user XDG autostart
+entry. **Performance → Read power settings** shows the stored sleep timeout
+and low-battery threshold for the measured, cabled Naga Pro. The release
+keeps button assignment and power settings read-only.
+[Release notes](releases/v0.1.0-alpha.28.md) ·
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.28)
+
+Main CI built `818263705911fe45c86ba376c3fd3076c2034e3c`. The accepted
+`SHA256SUMS` digest is
+`98c4c9e4777f52b380a3f78828e77250b035f4aa054aaf73e4c1e89c7362fb66`.
+All ten public downloads matched the accepted build. The binary AUR recipe
+staged the verified payload and the resulting package passed installation,
+ordinary-user X11 launch and removal in disposable Arch.
+[Main CI](https://github.com/jonasthim/razinux/actions/runs/48821512284) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/48825986528)
+
+The exact portable and AppImage builds passed login opt-in, systemd desktop
+entry generation, GIO relaunch and opt-out on private X11. The native desktop
+read 60 seconds and 5% from the real, cabled `1532:008f` Naga Pro with firmware
+2.1. A separate disposable Linux USB replay used the release resident and
+matched 119 request and reply pairs through a simulated sideplate change.
+
+- Portable login receipt SHA-256 `20c8b70dce9bf215fdef78185d480ae1b914e47a13a0069cc8bcfe6cdd7b2857`
+- AppImage login receipt SHA-256 `cf2342fdb8e41e0b01deb5f65381208957d1bc5974b044a931cc52e2767fd065`
+- Physical wired power read receipt SHA-256 `7b0a952d7812d60edbd18778c9ee5bdbea308bb47a569c53e9e07f2f2d1e6d07`
+- Simulated sideplate transition receipt SHA-256 `0c8c045b504a49002b758d39c428e3b15d33496269eb489358a2bd2d985b8153`
