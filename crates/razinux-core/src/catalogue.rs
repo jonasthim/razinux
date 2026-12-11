@@ -2,6 +2,9 @@
 //! Demonstration entries never establish physical device support.
 use crate::device::{CapLevel, Capability, Device, DeviceKind, Support};
 use std::collections::BTreeMap;
+
+mod reference;
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Catalogue {
     pub demonstration: bool,
@@ -50,6 +53,11 @@ pub enum Area {
     Battery,
 }
 impl Catalogue {
+    /// Reference model names with support scoped to verified native readouts.
+    pub fn native() -> &'static Self {
+        reference::catalogue()
+    }
+
     pub fn matching(&self, kind: TypeFilter, query: &str) -> Vec<&ModelSupport> {
         let query = query.trim().to_lowercase();
         self.models

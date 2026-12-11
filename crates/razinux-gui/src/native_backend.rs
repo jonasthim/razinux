@@ -182,6 +182,9 @@ impl DeviceBackend for NativeBackend {
     fn inventory(&self) -> Option<&InventoryView> {
         Some(&self.current.view)
     }
+    fn catalogue(&self) -> razinux_core::catalogue::Catalogue {
+        razinux_core::catalogue::Catalogue::native().clone()
+    }
     fn rescan(&mut self) -> Result<RescanOutcome, BackendError> {
         if self.current.view.status.phase == InventoryPhase::Disabled {
             return Err(BackendError::Disconnected);

@@ -95,8 +95,9 @@ fn actual_background_ipc_exposes_interfaces_without_inventing_physical_devices_o
     wait(&mut backend, |v| v.status.phase == InventoryPhase::Ready);
     assert_eq!(backend.inventory().unwrap().endpoints, vec![endpoint()]);
     assert!(backend.devices().is_empty());
-    assert!(backend.catalogue().models.is_empty());
-    assert!(!backend.catalogue().demonstration);
+    let catalogue = backend.catalogue();
+    assert!(!catalogue.demonstration);
+    assert_eq!(&catalogue, razinux_core::catalogue::Catalogue::native());
     assert_eq!(
         backend.read(DeviceId::new_v4()),
         Err(BackendError::NotFound)
