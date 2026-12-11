@@ -34,6 +34,8 @@ CI is defined in .github/workflows/ci.yml, with pinned action commits and a Rust
 main build from `packaging/accepted-release.json`. After reviewing the full
 downloaded asset set, merge a record on `main` with the version tag, source
 commit, CI run ID, attempt and SHA-256 of that candidate's `SHA256SUMS`.
+Keep the accepted source at the tip of a release branch while the receipt
+advances `main`. GitHub allows the workflow token to tag that branch head.
 
 ```json
 {
@@ -531,3 +533,28 @@ has SHA-256
 `8cac478a7c2a4d926c64670b52e4480f4164baf19ba23839915a733135ed9d1e`.
 GitHub publication still requires an accepted hosted build and the tagged
 publisher.
+
+## Published wired Naga Pro lighting readback — 0.1.0-alpha.16
+
+[Alpha.16](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.16)
+ships exact source `a8894e962ee3217253a4802838ff5cca0403581f`, built by
+[main CI 48701866853](https://github.com/jonasthim/razinux/actions/runs/48701866853)
+attempt 1. The accepted `SHA256SUMS` digest is
+`7dffddf1b31d555d4b8c8114ce391e43f002375d95bbe7015a5bad817e300da5`.
+The annotated version tag records that digest.
+
+[Publication attempt 2](https://github.com/jonasthim/razinux/actions/runs/48704728253/attempts/2)
+passed after a release source branch was added at the exact accepted commit.
+GitHub refused the tag ref in attempt 1 after the acceptance receipt moved
+`main` ahead of the source. The successful attempt retained the preview and
+published those same bytes. Each of the ten public downloads matched the
+accepted candidate digest and size. The downloadable AUR recipe fetched the
+public Arch package into an empty credential-free source cache and verified
+its checksum.
+
+Installer checks passed in disposable Arch, Fedora and Ubuntu containers.
+An alpha.12-to-alpha.16 Arch upgrade preserved the fixture workspace. The
+packaged desktop read all three wired Naga Pro brightness regions in an
+isolated Linux USB guest with no physical passthrough. The installed
+physical device pages remain read-only.
+[Release notes and upgrades](releases/v0.1.0-alpha.16.md)

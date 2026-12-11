@@ -5,6 +5,18 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
+[0.1.0-alpha.16](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.16)
+ships USB connection grouping, wired Naga Pro sensitivity, polling,
+button and brightness readback, and the firmware effect diagnostic. The
+physical device pages remain read-only. The AppImage, Arch, Debian, RPM,
+portable and downloadable AUR formats share the same tested binaries.
+
+All ten public downloads match the accepted main build at `a8894e9`.
+The alpha.12-to-alpha.16 Arch upgrade test preserved a fixture workspace.
+[Release evidence](releases.md#published-wired-naga-pro-lighting-readback--010-alpha16)
+
+## Earlier alpha.12 acceptance
+
 [0.1.0-alpha.12](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.12)
 adds native edge/corner resizing, guarded initial Rescan retry after explicit
 resident replacement, and collision-safe archival of the two exact historical
@@ -50,13 +62,13 @@ revocation or physical GUI recording acceptance.
 
 The Viper Mini `008a` exposed three HID interfaces. The Naga Pro receiver
 `0090` exposed five. With the Naga connected by cable, Linux identified product
-`008f` and four interfaces. Published alpha.12 lists those interfaces
-individually. Source commit `0b0c0df` groups them by observed USB parent.
+`008f` and four interfaces. Published alpha.12 listed those interfaces
+individually. Source commit `0b0c0df` grouped them by observed USB parent.
 Its 790 workspace tests and all 19 mandatory CI gates passed.
 [Grouping CI](https://github.com/jonasthim/razinux/actions/runs/48626524040)
 
 The Naga returned five sensitivity rows on both connections on firmware 2.1.
-In development builds, **Configure** opens the read-only Performance page for
+In alpha.16, **Configure** opens the read-only Performance page for
 the observed Naga Pro connection. **Read performance** on the wired mouse
 displays the stage bank and the stored polling rate when profile 1 is active.
 The receiver card offers **Read sensitivity stages**. The resident checks the

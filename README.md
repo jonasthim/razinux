@@ -7,9 +7,10 @@ coverage and remaining work.
 
 ![Razinux Gear showing the wired Naga Pro's five observed sensitivity stages](docs/images/development/wired-naga-sensitivity.png)
 
-In the development build, **Gear → Read sensitivity stages** reads the selected
-Naga Pro. The wired mouse shown here returned five rows from 400 to 6400 DPI
-on firmware 2.1. Published alpha.12 exposes these readings in the CLI.
+On the wired Naga Pro, **Gear → Configure → Performance** reads sensitivity
+stages and the stored polling rate. The wired mouse shown here returned five
+rows from 400 to 6400 DPI on firmware 2.1. The receiver offers sensitivity
+readback from Gear.
 [Hardware observations](docs/research/naga-read-state.md)
 
 On the wired Naga Pro, **Gear → Configure → Buttons → Read assignments**
@@ -29,7 +30,8 @@ output and restoration still need validation.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
-| [Published alpha.12](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.12) | Native edge/corner window resizing, guarded initial Rescan retry after explicit resident replacement, and safe maintenance of known installer-owned access policies. Retains selected-source GUI/CLI recording and all five package formats plus a pinned downloadable AUR recipe. System playback and physical controls remain unfinished. | The same expanded Naga Pro read-only diagnostic; no physical setting writes. |
+| [Published alpha.16](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.16) | Gear groups interfaces by USB connection. The wired Naga Pro has read-only Performance, Buttons and Lighting pages. | Read sensitivity, stored polling rate, five top-button assignments, slot 1 brightness and firmware effects on the measured wired device. |
+| [Earlier alpha.12](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.12) | Native edge/corner window resizing, guarded initial Rescan retry after explicit resident replacement, and safe maintenance of known installer-owned access policies. Retains selected-source GUI/CLI recording and all five package formats plus a pinned downloadable AUR recipe. System playback and physical controls remain unfinished. | The same expanded Naga Pro read-only diagnostic; no physical setting writes. |
 | [Earlier alpha.11](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.11) | Native GUI and CLI selected-source recording, explicit consent, Stop/Cancel and transactional drafts; installers stage scoped Razer input-event access. Portable, DEB, Arch, RPM, AppImage and a pinned downloadable AUR recipe. System playback and physical controls remain unfinished. | The same expanded Naga Pro read-only diagnostic; no physical setting writes. |
 | [Earlier alpha.10](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.10) | Native inventory, durable workspace and macro editing; selected-source CLI recording preserves Linux keys, buttons, motion and wheel reports. Portable, DEB, Arch, RPM, AppImage and a pinned AUR recipe. Private schema5 requires separate fresh state for older formats. GUI global recording and physical controls remain unfinished. | Expanded Naga Pro read-only diagnostics, measured on USB `1532:0090` firmware2.1; incomplete profile lists stay explicit. |
 | [Earlier alpha.9](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.9) | Macro data and capture foundations with private schema4. | The same read-only diagnostic; no physical setting writes. |
@@ -44,7 +46,7 @@ presence. Stable physical and receiver-child identities, capability detection,
 and hardware controls remain open. The Rust application has yet to write a
 physical device setting. [Development progress](docs/progress.md)
 
-Unreleased Gear groups interfaces by USB connection. Linux reported three
+Gear groups interfaces by USB connection. Linux reported three
 interfaces for the Viper Mini, five for the Naga Pro receiver and four for the
 cabled Naga Pro. On a simulated wired Naga, the lab Performance page can apply
 an active-stage DPI change and Lighting can apply or restore one zone's
@@ -52,7 +54,7 @@ brightness. The physical-device pages offer readback while physical writes and
 restoration are being validated. The Viper Mini remains inventory-only.
 [Naga Pro DPI lab](docs/research/naga-read-state.md#performance-editor-in-lab-builds) · [Naga Pro brightness lab](docs/research/naga-lighting.md#desktop-brightness-editor-in-the-lab) · [Viper Mini reference evidence](docs/research/viper-mini-dpi.md)
 
-Unreleased builds on KDE Wayland can show the profile selected by the focused
+On KDE Wayland, an open Razinux window can show the profile selected by the focused
 app under **Profiles → App switching**. Enable **Switch profiles by focused app**
 in Settings and add an enabled application rule. Device application remains
 pending. [KDE verification](docs/research/linux-foreground.md#razinux-foreground-observer)
@@ -66,7 +68,7 @@ sharing output.
 
 ## Downloads and installation
 
-[Alpha.12 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.12)
+[Alpha.16 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.16)
 include x86_64 Debian, Arch and RPM packages, an AppImage and portable archive,
 plus a checksum-pinned `razinux-bin` AUR recipe, complete AppImage runtime
 source/relink materials, release notes and SHA-256 checksums. Every format uses
@@ -87,7 +89,7 @@ resident service run as your ordinary user.
 For the AppImage, grant execute permission with `chmod +x` and launch it.
 Use `--appimage-extract-and-run` when FUSE mounting is unavailable; add
 `--install-access` for its explicit administrator-authenticated access setup.
-[AppImage and upgrade instructions](docs/releases/v0.1.0-alpha.12.md)
+[AppImage and upgrade instructions](docs/releases/v0.1.0-alpha.16.md)
 
 To try an extracted archive, run `./bin/razinux-gui` from its root. To install it
 under `~/.local`, run `sh packaging/install.sh` as your ordinary desktop user.
@@ -97,11 +99,10 @@ AppImage. A native Razinux package is no longer a prerequisite. [Installer detai
 
 Before upgrading, close the GUI and stop the old resident service with its
 matching previous-version `razinux service stop`. Keep that binary available
-until the resident stops, then update all components together. Alpha.12 retains
-schema5/protocol8 and preserves unsupported schema2/3/4 files unchanged;
-it cannot open them. Keep the old file and use a separate private
-`XDG_STATE_HOME` directory to start fresh. No migration is provided before1.0.
-[Upgrade details](docs/releases/v0.1.0-alpha.12.md#upgrading-and-private-data)
+until the resident stops, then update all components together. Alpha.16 uses
+workspace schema 5, session protocol 11 and inventory document 2. Unsupported
+workspaces are preserved. A separate private `XDG_STATE_HOME` starts a fresh
+workspace. [Upgrade details](docs/releases/v0.1.0-alpha.16.md#upgrading-and-private-data)
 
 ## Build and run the current source
 
@@ -124,8 +125,8 @@ Use the demo flag to open the labelled sample devices.
 Use `./target/debug/razinux-gui --smoke-test` for an isolated, timed launch
 with sample data. To inspect reported interfaces from the CLI, run
 `./target/debug/razinux devices` or `./target/debug/razinux hid-devices`.
-`naga-status` queries specific Naga Pro USB interfaces. The development
-command `naga-buttons-status` reads five top-button reports on the wired
+`naga-status` queries specific Naga Pro USB interfaces.
+`naga-buttons-status` reads five top-button reports on the wired
 Naga Pro and displays the requested layer alongside the mode the device
 actually returned. [Device access and diagnostics](docs/device-access.md) · [Top-button measurements](docs/research/naga-button-assignment.md#wired-slot-1-top-buttons)
 

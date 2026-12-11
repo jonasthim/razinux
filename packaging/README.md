@@ -1,11 +1,20 @@
 # Installer integration
 
-Razinux is in development. There is no verified 1.0. [Alpha.12](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.12) publishes portable, Debian, Arch, RPM and AppImage artifacts, a pinned binary AUR recipe, complete runtime source/relink materials, notes and checksums. All ten public assets match the accepted CI candidate, preview and API hashes/sizes; a fresh credential-free AUR source check downloaded and verified the published Arch package. It adds native window resizing, guarded initial Rescan retry after explicit resident replacement and safe maintenance of known installer-owned access policies. Schema5/protocol8 are unchanged; physical controls remain unconnected and `--demo` exposes labelled sample workflows. Remaining desktop polkit/FUSE and inactive-seat acceptance is separate.
+Razinux is in development. [Alpha.16](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.16)
+ships portable, Debian, Arch, RPM and AppImage packages, a checksum-pinned binary
+AUR recipe, AppImage runtime source and relink materials, release notes and
+checksums. All ten public files match the accepted main build. A fresh AUR
+source cache downloaded and verified the published Arch package.
+
+Alpha.16 groups interfaces by USB connection and adds wired Naga Pro
+Performance, Buttons and Lighting readback. The packaged device controls are
+read-only. `--demo` opens labelled sample workflows. Target desktop
+authentication and inactive-seat access still require validation.
 
 Close the GUI and stop the old resident with its matching previous-version
 binary before updating all components. Keep unsupported older state backed up;
 no schema conversion or automatic reset is provided.
-[Upgrade instructions](../docs/releases/v0.1.0-alpha.12.md#upgrading-and-private-data)
+[Upgrade instructions](../docs/releases/v0.1.0-alpha.16.md#upgrading-and-private-data)
 
 The native package owns `/usr/bin/razinux-setup`, installs `70-razinux.rules` under `/usr/lib/udev/rules.d`, and runs `razinux-setup install-access` during configuration and upgrades. That fixed Rust helper reuses the packaged rule, reloads udev, triggers hidraw children of Razer USB parents and exact input-event nodes with input parent vendor `1532`, and waits up to ten seconds for events. It reports refresh failures and retries even when the file is already installed. Removal hooks refresh access after removing the packaged policy. GUI and user-session service never run as root.
 
@@ -202,11 +211,11 @@ prepared without sending the repository, target cache or private analysis as a
 Docker build context. Default native-only assembly remains available to the
 Arch VCS build without AppImage toolchain prerequisites.
 
-For alpha.12, grant execute permission before launching the explicit installer:
+Grant execute permission before launching the explicit installer:
 
 ```sh
-chmod +x Razinux-0.1.0-alpha.12-x86_64.AppImage
-./Razinux-0.1.0-alpha.12-x86_64.AppImage --install-access
+chmod +x Razinux-0.1.0-alpha.16-x86_64.AppImage
+./Razinux-0.1.0-alpha.16-x86_64.AppImage --install-access
 ```
 
 Add `--appimage-extract-and-run` when FUSE mounting is unavailable.
