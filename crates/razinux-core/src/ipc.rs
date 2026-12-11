@@ -5,7 +5,7 @@ pub use razinux_protocol::naga_pro::stages::{
     Observation as DpiStageBank, StageRecord as DpiStage,
 };
 use serde::{Deserialize, Serialize};
-pub const VERSION: u16 = 13;
+pub const VERSION: u16 = 14;
 
 /// An explicit read on a measured mouse firmware and mode. The bank contains
 /// raw device rows. Its active byte identifies a reported stage.
@@ -129,6 +129,17 @@ pub struct Request {
     deny_unknown_fields
 )]
 pub enum RequestBody {
+    MacroPlaybackStart {
+        macro_id: ProfileId,
+        generation: u64,
+        consent: bool,
+    },
+    MacroPlaybackPoll {
+        job: ProfileId,
+    },
+    MacroPlaybackStop {
+        job: ProfileId,
+    },
     DpiReadStart {
         connection: crate::inventory::UsbConnectionId,
     },
@@ -319,6 +330,13 @@ pub struct SessionStatus {
     deny_unknown_fields
 )]
 pub enum ResponseBody {
+    MacroPlaybackStarted {
+        job: ProfileId,
+    },
+    MacroPlaybackStatus {
+        job: ProfileId,
+        phase: MacroPlaybackPhase,
+    },
     #[cfg(feature = "naga-polling-write-lab")]
     PollingApplyCapability {
         connection: crate::inventory::UsbConnectionId,
@@ -508,6 +526,15 @@ pub enum ResponseBody {
         code: ErrorCode,
         message: String,
     },
+}
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "state", rename_all = "snake_case", deny_unknown_fields)]
+pub enum MacroPlaybackPhase {
+    Running,
+    Stopping,
+    Completed,
+    Cancelled,
+    Failed { message: String },
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

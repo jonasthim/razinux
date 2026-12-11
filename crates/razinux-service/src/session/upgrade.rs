@@ -14,7 +14,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-const RETIRABLE_VERSIONS: [u16; 3] = [8, 11, 12];
+const RETIRABLE_VERSIONS: [u16; 4] = [8, 11, 12, 13];
 
 #[derive(Debug)]
 pub struct OutdatedSession(pub(super) u16);
@@ -276,7 +276,7 @@ mod tests {
 
     #[test]
     fn rejects_other_versions_and_unmatched_responses_without_downgrading() {
-        for (version, probe_id) in [(VERSION + 1, 1), (10, 1), (8, 7), (11, 7), (12, 7)] {
+        for (version, probe_id) in [(VERSION + 1, 1), (10, 1), (8, 7), (11, 7), (12, 7), (13, 7)] {
             let error = exchange_with(Peer {
                 version,
                 probe_id,

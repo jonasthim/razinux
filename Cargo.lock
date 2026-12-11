@@ -2648,12 +2648,18 @@ checksum = "20675572f6f24e9e76ef639bc5552774ed45f1c30e2951e1e99c59888861c539"
 name = "razinux"
 version = "0.1.0-alpha.24"
 dependencies = [
+ "async-io",
+ "futures-lite",
  "razinux-core",
  "razinux-platform",
  "razinux-protocol",
  "razinux-service",
+ "reis",
+ "rustix 1.1.6",
  "serde",
  "serde_json",
+ "x11rb",
+ "zbus",
 ]
 
 [[package]]
@@ -2767,6 +2773,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "580c875845b41ecb1564ad1ae4703044cef774145e3d7a94dc2b3fa7c97868fd"
 dependencies = [
  "bitflags 2.13.2",
+]
+
+[[package]]
+name = "reis"
+version = "0.7.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4b967ec6489a42067a20724f11987bb96178ea796873cbe1afd25fb93ee6f85f"
+dependencies = [
+ "async-io",
+ "enumflags2",
+ "futures-util",
+ "log",
+ "rustix 1.1.6",
 ]
 
 [[package]]
