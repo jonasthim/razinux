@@ -35,9 +35,9 @@ In the legacy scenario, the GET auto-sleep mode reply was the unchanged measured
 status-5 reply from the wired `008f` mouse running firmware 2.1. The original task
 caught the unsupported-command error after just that getter, before sending SET
 or GET timer. This is separate from the successful physical timer and threshold
-getters described in the [readback evidence](naga-power.md). Timeout and threshold writes stay unimplemented
-until an actual selected path and firmware response can be validated through
-a bounded write, independent readback and restoration.
+getters described in the [readback evidence](naga-power.md). Physical
+timeout and threshold writes require validating the selected path and
+firmware response through a bounded write, independent readback and restoration.
 
 Offline output SHA-256
 `794edac3836dc7d6fb3e031193b6c1049416a269367c17bcc3ea8729c778e223`.
@@ -99,10 +99,12 @@ The test fixture uses the earlier physical getter frames and the offline
 reference's matching SET requests. SET acknowledgements, setting changes,
 restorations and negative replies are scripted. The Rust tests check whole
 frames, no SET on a stale baseline, explicit restoration, rejection or lost
-acknowledgement, stale readback and mode change. The crate provides no
-physical transport binding for these setters. The standard desktop and CLI
+acknowledgement, stale readback and mode change. The Linux transport
+experiment below exercises those requests. The standard desktop and CLI
 still offer only power readback.
 
+The setters have an isolated Linux transport binding. The standard desktop
+and CLI still offer only power readback.
 The physical getter source has SHA-256
 `9de0a0d08e72ea1436e0dc90b68628c25c0b07bb5e63ad30f22835ae5e5940b2`.
 
@@ -122,3 +124,36 @@ unconfirmed setting request and no retry. The receiver and a mismatched parent
 were rejected before any application HID exchange. The test guest had no
 physical USB passthrough. Receipt SHA-256
 `56c96fbfc23be4cb4fa9bea4a49c3110d439a1ca9f33e9225e5fd8c28e8f370a`.
+
+## Resident power experiment
+
+The `naga-power-write-lab` resident accepts one idle-time or battery-threshold
+draft over its Unix socket. It resolves the observed connection handle and
+checks the wired product and dummy controller before launching an isolated
+worker. The worker keeps the selected USB generation locked through the
+existing firmware, mode, baseline and readback checks. After a successful
+read or edit, the resident reaps the completed worker before returning the
+result so an immediate follow-up can acquire the same generation. A timeout
+or disconnect after dispatch retains the generation permit until the worker
+exits.
+
+Nine Linux USB guest cases exercised 118 request and reply pairs. The
+sleep timer changed from 60 to 120 seconds and back. The battery threshold
+changed from raw 13 to raw 26 and back. Fresh resident reads matched both
+edits and both restorations. A stale baseline, an invalid draft and a
+receiver target sent zero setting requests. An unsupported acknowledgement
+and an unchanged readback produced an unconfirmed outcome after one SET.
+With the SET acknowledgement held in the kernel, both a transport deadline
+and a peer disconnect kept the lock and blocked another write. The next
+fresh read confirmed the scripted value after the acknowledgement was released.
+
+The edited and restored values were simulated. Enabling these controls on
+the physical device requires a measured firmware edit and restoration.
+The installed desktop continues to offer power readback.
+
+The physical getter source retained in the replay is the capture above.
+An independent run of the pinned Synapse Power event harness reproduced the
+matching, stale and task-disabled cases. Its output SHA-256 is
+`04038c77335ce962cbf6d914f0cec7f762840302aa437c529e7b638bf6ea0526`.
+The resident replay receipt SHA-256 is
+`d8bb5985b255facf1cd6b31598a904e5039321f95c479ad80a6e26bf2ac7f76b`.

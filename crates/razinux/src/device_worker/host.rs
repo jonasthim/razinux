@@ -78,6 +78,15 @@ impl Driver for Hardware {
     ) -> razinux_core::ipc::PollingApplyOutcome {
         target.apply_wired_polling(runtime, draft)
     }
+    #[cfg(feature = "naga-power-write-lab")]
+    fn apply_wired_power(
+        &mut self,
+        target: &super::dpi::Target,
+        runtime: &Path,
+        draft: &razinux_core::ipc::PowerApplyDraft,
+    ) -> razinux_core::ipc::PowerApplyOutcome {
+        target.apply_wired_power(runtime, draft)
+    }
     #[cfg(feature = "naga-lighting-write-lab")]
     fn apply_wired_lighting(
         &mut self,

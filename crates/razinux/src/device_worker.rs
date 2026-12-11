@@ -14,6 +14,8 @@ pub(crate) use dpi::apply_naga_dpi;
 pub(crate) use dpi::apply_naga_lighting;
 #[cfg(feature = "naga-polling-write-lab")]
 pub(crate) use dpi::apply_naga_polling;
+#[cfg(feature = "naga-power-write-lab")]
+pub(crate) use dpi::apply_naga_power;
 #[cfg(feature = "naga-lighting-write-lab")]
 pub(crate) use dpi::preview_naga_lighting;
 pub(crate) use dpi::read_naga_receiver_link;

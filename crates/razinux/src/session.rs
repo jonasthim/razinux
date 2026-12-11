@@ -168,6 +168,16 @@ pub fn command(args: &[OsString]) -> ExitCode {
                         )
                     });
                 }
+                #[cfg(feature = "naga-power-write-lab")]
+                {
+                    let pool = pool.clone();
+                    let runtime = dpi_runtime.clone();
+                    server = server.with_power_applier(move |connection, draft, cancel| {
+                        crate::device_worker::apply_naga_power(
+                            &pool, connection, &runtime, draft, cancel,
+                        )
+                    });
+                }
                 server = server.with_dpi_reader(move |connection, cancel| {
                     crate::device_worker::read_mouse_dpi(
                         &dpi_pool,

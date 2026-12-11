@@ -11,16 +11,24 @@ use crate::{
     protocol25::CommandStatus,
 };
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Setting {
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(
+    tag = "setting",
+    content = "value",
+    rename_all = "snake_case",
+    deny_unknown_fields
+)]
+pub enum PowerSetting {
     IdleTimeout(u16),
     CriticalThreshold(u8),
 }
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct WiredPowerEdit {
-    baseline: Setting,
-    target: Setting,
+    baseline: PowerSetting,
+    target: PowerSetting,
 }
 
 impl WiredPowerEdit {
@@ -28,8 +36,8 @@ impl WiredPowerEdit {
     pub fn idle_timeout(baseline_seconds: u16, target_minutes: u8) -> Option<Self> {
         let target_seconds = u16::from(target_minutes) * 60;
         ((1..=15).contains(&target_minutes) && baseline_seconds != target_seconds).then_some(Self {
-            baseline: Setting::IdleTimeout(baseline_seconds),
-            target: Setting::IdleTimeout(target_seconds),
+            baseline: PowerSetting::IdleTimeout(baseline_seconds),
+            target: PowerSetting::IdleTimeout(target_seconds),
         })
     }
 
@@ -41,8 +49,8 @@ impl WiredPowerEdit {
             && target_percent % 5 == 0
             && baseline_raw != target_raw)
             .then_some(Self {
-                baseline: Setting::CriticalThreshold(baseline_raw),
-                target: Setting::CriticalThreshold(target_raw),
+                baseline: PowerSetting::CriticalThreshold(baseline_raw),
+                target: PowerSetting::CriticalThreshold(target_raw),
             })
     }
 
@@ -52,6 +60,10 @@ impl WiredPowerEdit {
             baseline: self.target,
             target: self.baseline,
         }
+    }
+
+    pub fn target(&self) -> PowerSetting {
+        self.target
     }
 
     /// Issue one SET at most. A failed or ambiguous result after SET requires
@@ -105,7 +117,7 @@ impl WiredPowerEdit {
     }
 }
 
-impl Setting {
+impl PowerSetting {
     fn encode(self, encoder: &mut Protocol25Encoder) -> Result<[u8; 90], Error> {
         match self {
             Self::IdleTimeout(seconds) => {

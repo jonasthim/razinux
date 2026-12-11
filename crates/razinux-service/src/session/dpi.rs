@@ -12,6 +12,8 @@ mod onboard;
 #[cfg(feature = "naga-polling-write-lab")]
 mod polling_apply;
 mod power;
+#[cfg(feature = "naga-power-write-lab")]
+mod power_apply;
 mod receiver_link;
 use super::{Client, FRAME_TIMEOUT};
 use crate::inventory::Reader;
@@ -51,6 +53,8 @@ pub(super) struct Access {
     pub applier: Option<apply::Provider>,
     #[cfg(feature = "naga-polling-write-lab")]
     pub polling_applier: Option<polling_apply::Provider>,
+    #[cfg(feature = "naga-power-write-lab")]
+    pub power_applier: Option<power_apply::Provider>,
 }
 
 #[derive(Default)]
@@ -70,6 +74,8 @@ pub(super) struct Session {
     apply_job: Option<Job<apply::ResultData>>,
     #[cfg(feature = "naga-polling-write-lab")]
     polling_apply_job: Option<Job<razinux_core::ipc::PollingApplyOutcome>>,
+    #[cfg(feature = "naga-power-write-lab")]
+    power_apply_job: Option<Job<razinux_core::ipc::PowerApplyOutcome>>,
 }
 
 struct Job<T> {
@@ -267,7 +273,8 @@ fn poll_wired_read<T: Send + 'static>(
 #[cfg(any(
     feature = "naga-dpi-write-lab",
     feature = "naga-lighting-write-lab",
-    feature = "naga-polling-write-lab"
+    feature = "naga-polling-write-lab",
+    feature = "naga-power-write-lab"
 ))]
 fn poll_write_job<T: Send + 'static>(
     slot: &mut Option<Job<T>>,

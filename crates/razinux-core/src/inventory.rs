@@ -125,10 +125,18 @@ impl UsbConnection {
             && self.has_dummy_usb_parent()
     }
 
+    #[cfg(feature = "naga-power-write-lab")]
+    pub fn is_naga_power_lab_connection(&self) -> bool {
+        self.parent.product_id == NAGA_PRO_WIRED_PID
+            && self.supports_naga_power_read()
+            && self.has_dummy_usb_parent()
+    }
+
     #[cfg(any(
         feature = "naga-dpi-write-lab",
         feature = "naga-lighting-write-lab",
-        feature = "naga-polling-write-lab"
+        feature = "naga-polling-write-lab",
+        feature = "naga-power-write-lab"
     ))]
     fn has_dummy_usb_parent(&self) -> bool {
         let path = &self.parent.generation.sysfs_path;

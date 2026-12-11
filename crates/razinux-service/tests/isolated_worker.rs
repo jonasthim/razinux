@@ -45,6 +45,21 @@ fn native_worker_serialises_correlated_exchanges_and_maximum_body() {
     await_empty(&pool);
 }
 #[test]
+fn terminal_reply_cleanup_releases_the_generation_before_a_follow_up() {
+    let pool = WorkerPool::new(1).unwrap();
+    let mut worker = pool.spawn("one-shot", python(ECHO)).unwrap();
+    let cancel = AtomicBool::new(false);
+    let until = Instant::now() + Duration::from_secs(3);
+    assert_eq!(
+        worker.exchange_until(b"verified", until, &cancel).unwrap(),
+        b"verified"
+    );
+    worker.finish_one_shot(until, &cancel).unwrap();
+    assert_eq!(pool.active_count(), 0);
+    drop(pool.spawn("one-shot", python(ECHO)).unwrap());
+    await_empty(&pool);
+}
+#[test]
 fn capacity_and_generation_leases_include_owned_children() {
     assert!(WorkerPool::new(0).is_err());
     assert!(WorkerPool::new(17).is_err());

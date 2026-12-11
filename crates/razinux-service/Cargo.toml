@@ -9,6 +9,7 @@ license.workspace = true
 naga-dpi-write-lab = ["razinux-core/naga-dpi-write-lab"]
 naga-lighting-write-lab = ["razinux-core/naga-lighting-write-lab"]
 naga-polling-write-lab = ["razinux-core/naga-polling-write-lab"]
+naga-power-write-lab = ["razinux-core/naga-power-write-lab"]
 
 [dependencies]
 razinux-core = { path = "../razinux-core" }
