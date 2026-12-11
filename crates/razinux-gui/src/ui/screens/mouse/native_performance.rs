@@ -191,9 +191,7 @@ pub(crate) fn show(
             "No reading yet",
         ),
     }
-    let power_available = connection.supports_naga_wireless_power_read();
-    #[cfg(feature = "naga-power-write-lab")]
-    let power_available = power_available || connection.is_naga_power_lab_connection();
+    let power_available = connection.supports_naga_power_read();
     let columns = (2 + usize::from(power_available)) as f32;
     let lower_width = (rect.width() - (columns - 1.) * theme::GAP) / columns;
     let polling = Rect::from_min_size(
@@ -318,7 +316,7 @@ fn show_power(
     match read.result(connection) {
         Some(Ok(observation)) => {
             let idle = format!(
-                "Sleep after · {} s (stored)",
+                "Sleep after · {} s (on battery)",
                 observation.idle_timeout_seconds
             );
             let threshold = format!(

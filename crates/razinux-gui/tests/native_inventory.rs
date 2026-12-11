@@ -619,7 +619,9 @@ fn gear_collapses_the_idle_receiver_and_opens_it_as_a_mouse_when_linked() {
 #[test]
 fn native_performance_reads_only_on_click_and_drops_results_after_disconnect() {
     use eframe::egui;
-    use razinux_core::ipc::{DpiObservation, DpiStage, DpiStageBank, PollingRate};
+    use razinux_core::ipc::{
+        DpiObservation, DpiStage, DpiStageBank, NagaPowerObservation, PollingRate,
+    };
     use razinux_gui::ui::theme;
 
     // Model/interface layout observed on the cabled Naga. Paths, directionally
@@ -650,6 +652,8 @@ fn native_performance_reads_only_on_click_and_drops_results_after_disconnect() {
     };
     let calls = Arc::new(AtomicUsize::new(0));
     let sampled = calls.clone();
+    let power_reads = Arc::new(AtomicUsize::new(0));
+    let sampled_power = power_reads.clone();
     let disconnected = Arc::new(std::sync::atomic::AtomicBool::new(false));
     let presence = disconnected.clone();
     let fixture = Fixture::with_server(
@@ -661,27 +665,36 @@ fn native_performance_reads_only_on_click_and_drops_results_after_disconnect() {
             }
         },
         |server| {
-            server.with_dpi_reader(move |target, _| {
-                assert_eq!(target.parent.product_id, 0x008f);
-                let count = sampled.fetch_add(1, Ordering::AcqRel);
-                Ok(DpiObservation {
-                    firmware: [2, 1],
-                    mode: [0, 0],
-                    profile_one_polling_rate: Some(PollingRate::Hz500),
-                    device_polling_rate: None,
-                    bank: DpiStageBank {
-                        class_id: 1,
-                        active_stage: 1,
-                        padding_bytes: 0,
-                        stages: vec![DpiStage {
-                            id: if count == 0 { 5 } else { 1 },
-                            x: 700,
-                            y: 450,
-                            z: 0,
-                        }],
-                    },
+            server
+                .with_dpi_reader(move |target, _| {
+                    assert_eq!(target.parent.product_id, 0x008f);
+                    let count = sampled.fetch_add(1, Ordering::AcqRel);
+                    Ok(DpiObservation {
+                        firmware: [2, 1],
+                        mode: [0, 0],
+                        profile_one_polling_rate: Some(PollingRate::Hz500),
+                        device_polling_rate: None,
+                        bank: DpiStageBank {
+                            class_id: 1,
+                            active_stage: 1,
+                            padding_bytes: 0,
+                            stages: vec![DpiStage {
+                                id: if count == 0 { 5 } else { 1 },
+                                x: 700,
+                                y: 450,
+                                z: 0,
+                            }],
+                        },
+                    })
                 })
-            })
+                .with_naga_power_reader(move |target, _| {
+                    assert_eq!(target.parent.product_id, NAGA_PRO_WIRED_PID);
+                    sampled_power.fetch_add(1, Ordering::AcqRel);
+                    Ok(NagaPowerObservation {
+                        idle_timeout_seconds: 60,
+                        critical_threshold_raw: 13,
+                    })
+                })
         },
     );
     let config = fixture.config();
@@ -762,6 +775,33 @@ fn native_performance_reads_only_on_click_and_drops_results_after_disconnect() {
     assert!(labels.iter().any(|label| label == "Reads back from device"));
     assert!(labels.iter().any(|label| label == "ID 5"));
     assert_eq!(calls.load(Ordering::Acquire), 1);
+    assert!(labels.iter().any(|label| label == "Read power settings"));
+    assert_eq!(power_reads.load(Ordering::Acquire), 0);
+    click(
+        &mut render,
+        egui::Id::unique(("native-performance", handle))
+            .with("power")
+            .with("read"),
+    );
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        let labels = render(vec![]);
+        if labels
+            .iter()
+            .any(|label| label == "Sleep after · 60 s (on battery)")
+        {
+            assert!(
+                labels
+                    .iter()
+                    .any(|label| label == "Low-battery warning · 5 %")
+            );
+            assert!(!labels.iter().any(|label| label == "Apply to device"));
+            break;
+        }
+        assert!(Instant::now() < deadline, "{labels:?}");
+        thread::sleep(Duration::from_millis(5));
+    }
+    assert_eq!(power_reads.load(Ordering::Acquire), 1);
     click(&mut render, egui::Id::unique(("performance-read", handle)));
     let deadline = Instant::now() + Duration::from_secs(5);
     loop {
@@ -788,6 +828,11 @@ fn native_performance_reads_only_on_click_and_drops_results_after_disconnect() {
         {
             assert!(!labels.iter().any(|label| label == "700 × 450"));
             assert!(!labels.iter().any(|label| label == "500 Hz · Profile 1"));
+            assert!(
+                !labels
+                    .iter()
+                    .any(|label| label.starts_with("Sleep after ·"))
+            );
             break;
         }
         assert!(Instant::now() < deadline, "{labels:?}");

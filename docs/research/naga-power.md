@@ -81,9 +81,19 @@ middleware with receiver ID 144. Its existing REA-analyzed getters decoded
 | Ordinary-user Rust command | `7f7f8e221131ad8d3c140fe012ded290323b8d0dee3f407e2aae79aea093b7c5` |
 | Native desktop on Linux USB replay | `6dbe1130c3f3be80bfa4d62535e5ce00b35133919eebd7e5094ca03e2a76ea43` |
 
-Use **Gear → Configure → Performance → Read power settings** for the receiver.
-The isolated Linux desktop guest showed the stored 60-second timeout and 5%
-warning after the click, and sent no application getter on page entry. The
-worker checks the active link before requesting settings, then checks the
-link and operating mode again. The timeout's enabled state, actual sleep
-transition and write behavior remain open.
+## Desktop read
+
+Use **Gear → Configure → Performance → Read power settings** with the Naga Pro
+connected by cable or an active receiver. The sleep timeout applies on battery
+power. The receiver desktop replay showed the stored 60-second timeout and 5%
+warning after the click. The wired desktop regression verified the same
+display, an explicit read and removal of the readout after disconnect. The
+worker checks the operating mode for both routes and brackets receiver reads
+with active link checks. The timeout's enabled state, actual sleep transition
+and physical setting edits remain open.
+
+A source-built 1280 × 800 X11 desktop independently read the stored
+60-second on-battery timeout and 5% warning from the cabled firmware 2.1
+mouse. Both values appeared after the explicit read. The receipt stored
+with the private desktop snapshots has SHA-256
+`52bae4bc876e77ae06e592f8a5605c40ca3e9a81f8ea062f64b522264381f96a`.
