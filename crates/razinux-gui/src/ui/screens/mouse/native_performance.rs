@@ -5,7 +5,7 @@ use crate::{
     ui::screens::home::{HomeAction, native as gear},
 };
 use razinux_core::{
-    inventory::{InventoryPhase, NAGA_PRO_RECEIVER_PID, UsbConnection},
+    inventory::{InventoryPhase, NAGA_PRO_RECEIVER_PID, UsbConnection, VIPER_MINI_PID},
     ipc::DpiObservation,
 };
 
@@ -17,11 +17,17 @@ pub(crate) fn sidebar_device(
     has_lighting_readback: bool,
     has_onboard_readback: bool,
 ) -> Device {
+    let product_id = connection.map(|group| group.parent.product_id);
     Device {
         id: handle,
-        model: "Razer Naga Pro".into(),
+        model: match product_id {
+            Some(VIPER_MINI_PID) => "Razer Viper Mini",
+            Some(_) => "Razer Naga Pro",
+            None => "Mouse",
+        }
+        .into(),
         kind: DeviceKind::Mouse,
-        connection: match connection.map(|group| group.parent.product_id) {
+        connection: match product_id {
             Some(NAGA_PRO_RECEIVER_PID) => Connection::Dongle,
             _ => Connection::Usb,
         },
@@ -125,7 +131,7 @@ pub(crate) fn show(
                 badge,
                 w::BadgeKind::Ok,
             );
-            let standard_layout = show_stages(ui, id, card, observation, draft);
+            let standard_layout = show_stages(ui, id, card, observation, draft, connection);
             #[cfg(feature = "naga-dpi-write-lab")]
             if let Some(range) = read.editor_range() {
                 let active = usize::from(observation.bank.active_stage);
@@ -186,7 +192,7 @@ pub(crate) fn show(
     let lift = polling.translate(Vec2::new(lower_width + theme::GAP, s::ZERO));
     #[cfg(feature = "naga-polling-write-lab")]
     let mut next_rate = None;
-    if connection.supports_naga_polling_read() {
+    if connection.supports_naga_polling_read() || connection.supports_viper_mini_read() {
         panel(ui, polling);
         let inner = polling.shrink(m::CARD_PADDING);
         label(
@@ -197,10 +203,8 @@ pub(crate) fn show(
             FontRole::SectionHeading,
         );
         let value = match result {
-            Some(Ok(observation)) => observation.profile_one_polling_rate.map_or_else(
-                || "Unavailable".to_owned(),
-                |rate| format!("{} Hz · Profile 1", rate.hertz()),
-            ),
+            Some(Ok(observation)) => gear::polling_readout(connection, observation)
+                .unwrap_or_else(|| "Unavailable".to_owned()),
             _ => "No reading yet".to_owned(),
         };
         let rate_label = inner.min + Vec2::new(s::ZERO, p::CONTROL_LABEL_GAP);
@@ -256,16 +260,18 @@ fn show_stages(
     card: Rect,
     observation: &DpiObservation,
     draft: Option<u16>,
+    connection: &UsbConnection,
 ) -> bool {
     let inside = card.shrink(m::CARD_PADDING);
     let y = card.top() + p::SENSITIVITY_STAGES_Y;
     let rows = &observation.bank.stages;
     // Keep unfamiliar banks legible and preserve their raw IDs and axes.
     let standard_layout = rows.len() <= p::STAGE_COLUMNS
-        && rows
-            .iter()
-            .enumerate()
-            .all(|(index, row)| usize::from(row.id) == index + 1 && row.z == 0);
+        && rows.iter().enumerate().all(|(index, row)| {
+            usize::from(row.id) == index + 1
+                && (row.z == 0
+                    || (connection.supports_viper_mini_read() && row.z == row.x && row.z == row.y))
+        });
     if !standard_layout {
         let area = Rect::from_min_max(Pos2::new(inside.left(), y), inside.max);
         scope(ui, area, id.with("raw-stages"), |ui| {
@@ -319,7 +325,7 @@ pub(super) fn unavailable(
 ) -> Option<HomeAction> {
     let id = Id::unique("native-performance-unavailable");
     let title = match phase {
-        Some(InventoryPhase::Ready) => "Razer Naga Pro is not connected",
+        Some(InventoryPhase::Ready) => "Selected mouse is not connected",
         Some(InventoryPhase::Pending) => "Waiting for device inventory",
         _ => "Inventory unavailable",
     };

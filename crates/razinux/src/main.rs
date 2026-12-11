@@ -5,7 +5,7 @@ mod diagnostics;
 mod recording_cli;
 mod session;
 
-const USAGE: &str = "Usage: razinux devices [--sysfs-root PATH]\n       razinux hid-devices\n       razinux input-sources [--json]\n       razinux recording-sources [--runtime-dir PATH]\n       razinux record-input --source PATH --consent [--runtime-dir PATH] [--stop-after-ms N] [--stop-key CODE|none]\n       razinux naga-status [--device PATH]\n       razinux naga-wheel-status [--device PATH]\n       razinux naga-buttons-status [--device PATH]\n       razinux naga-lighting-status [--device PATH]\n       razinux naga-effects-status [--device PATH]\n       razinux naga-onboard-status [--device PATH]\n       razinux naga-battery-status [--device PATH]\n       razinux naga-power-status [--device PATH]\n       razinux naga-sensor-status [--device PATH]\n       razinux naga-receiver-status [--device PATH]\n       razinux service run|status|stop|inventory|rescan [--runtime-dir PATH] [--state-dir PATH] [--devices off|native]\n       razinux --help\n       razinux --version\n\nrecord-input records global input: Linux keys/buttons and raw relative motion/wheel frames. Keep the source idle and release all keys/buttons before admission. No automatic save.";
+const USAGE: &str = "Usage: razinux devices [--sysfs-root PATH]\n       razinux hid-devices\n       razinux input-sources [--json]\n       razinux recording-sources [--runtime-dir PATH]\n       razinux record-input --source PATH --consent [--runtime-dir PATH] [--stop-after-ms N] [--stop-key CODE|none]\n       razinux naga-status [--device PATH]\n       razinux naga-wheel-status [--device PATH]\n       razinux naga-buttons-status [--device PATH]\n       razinux naga-lighting-status [--device PATH]\n       razinux naga-effects-status [--device PATH]\n       razinux naga-onboard-status [--device PATH]\n       razinux naga-battery-status [--device PATH]\n       razinux naga-power-status [--device PATH]\n       razinux naga-sensor-status [--device PATH]\n       razinux naga-receiver-status [--device PATH]\n       razinux viper-mini-status [--device PATH]\n       razinux service run|status|stop|inventory|rescan [--runtime-dir PATH] [--state-dir PATH] [--devices off|native]\n       razinux --help\n       razinux --version\n\nrecord-input records global input: Linux keys/buttons and raw relative motion/wheel frames. Keep the source idle and release all keys/buttons before admission. No automatic save.";
 
 /// Keep worker processes on the same CLI image when a package upgrade replaces it.
 fn worker_executable() -> std::io::Result<std::path::PathBuf> {
@@ -46,7 +46,7 @@ fn devices(root: &Path) -> ExitCode {
 
 fn main() -> ExitCode {
     let args: Vec<OsString> = env::args_os().skip(1).collect();
-    use diagnostics::NagaReadout;
+    use diagnostics::DeviceReadout;
     match args.as_slice() {
         [command, parent] if command == "--internal-input-worker" => {
             razinux::input_worker::run(parent)
@@ -62,63 +62,69 @@ fn main() -> ExitCode {
         [command, flag] if command == "input-sources" && flag == "--json" => {
             diagnostics::input_sources(true)
         }
-        [command] if command == "naga-status" => diagnostics::status(None, NagaReadout::Status),
+        [command] if command == "naga-status" => diagnostics::status(None, DeviceReadout::Status),
         [command, flag, path] if command == "naga-status" && flag == "--device" => {
-            diagnostics::status(Some(path), NagaReadout::Status)
+            diagnostics::status(Some(path), DeviceReadout::Status)
         }
         [command] if command == "naga-wheel-status" => {
-            diagnostics::status(None, NagaReadout::Wheel)
+            diagnostics::status(None, DeviceReadout::Wheel)
         }
         [command, flag, path] if command == "naga-wheel-status" && flag == "--device" => {
-            diagnostics::status(Some(path), NagaReadout::Wheel)
+            diagnostics::status(Some(path), DeviceReadout::Wheel)
         }
         [command] if command == "naga-buttons-status" => {
-            diagnostics::status(None, NagaReadout::TopButtons)
+            diagnostics::status(None, DeviceReadout::TopButtons)
         }
         [command, flag, path] if command == "naga-buttons-status" && flag == "--device" => {
-            diagnostics::status(Some(path), NagaReadout::TopButtons)
+            diagnostics::status(Some(path), DeviceReadout::TopButtons)
         }
         [command] if command == "naga-lighting-status" => {
-            diagnostics::status(None, NagaReadout::Lighting)
+            diagnostics::status(None, DeviceReadout::Lighting)
         }
         [command, flag, path] if command == "naga-lighting-status" && flag == "--device" => {
-            diagnostics::status(Some(path), NagaReadout::Lighting)
+            diagnostics::status(Some(path), DeviceReadout::Lighting)
         }
         [command] if command == "naga-effects-status" => {
-            diagnostics::status(None, NagaReadout::Effects)
+            diagnostics::status(None, DeviceReadout::Effects)
         }
         [command, flag, path] if command == "naga-effects-status" && flag == "--device" => {
-            diagnostics::status(Some(path), NagaReadout::Effects)
+            diagnostics::status(Some(path), DeviceReadout::Effects)
         }
         [command] if command == "naga-onboard-status" => {
-            diagnostics::status(None, NagaReadout::Onboard)
+            diagnostics::status(None, DeviceReadout::Onboard)
         }
         [command, flag, path] if command == "naga-onboard-status" && flag == "--device" => {
-            diagnostics::status(Some(path), NagaReadout::Onboard)
+            diagnostics::status(Some(path), DeviceReadout::Onboard)
         }
         [command] if command == "naga-sensor-status" => {
-            diagnostics::status(None, NagaReadout::Sensor)
+            diagnostics::status(None, DeviceReadout::Sensor)
         }
         [command, flag, path] if command == "naga-sensor-status" && flag == "--device" => {
-            diagnostics::status(Some(path), NagaReadout::Sensor)
+            diagnostics::status(Some(path), DeviceReadout::Sensor)
         }
         [command] if command == "naga-battery-status" => {
-            diagnostics::status(None, NagaReadout::Battery)
+            diagnostics::status(None, DeviceReadout::Battery)
         }
         [command, flag, path] if command == "naga-battery-status" && flag == "--device" => {
-            diagnostics::status(Some(path), NagaReadout::Battery)
+            diagnostics::status(Some(path), DeviceReadout::Battery)
         }
         [command] if command == "naga-receiver-status" => {
-            diagnostics::status(None, NagaReadout::Receiver)
+            diagnostics::status(None, DeviceReadout::Receiver)
         }
         [command, flag, path] if command == "naga-receiver-status" && flag == "--device" => {
-            diagnostics::status(Some(path), NagaReadout::Receiver)
+            diagnostics::status(Some(path), DeviceReadout::Receiver)
         }
         [command] if command == "naga-power-status" => {
-            diagnostics::status(None, NagaReadout::Power)
+            diagnostics::status(None, DeviceReadout::Power)
         }
         [command, flag, path] if command == "naga-power-status" && flag == "--device" => {
-            diagnostics::status(Some(path), NagaReadout::Power)
+            diagnostics::status(Some(path), DeviceReadout::Power)
+        }
+        [command] if command == "viper-mini-status" => {
+            diagnostics::status(None, DeviceReadout::ViperMini)
+        }
+        [command, flag, path] if command == "viper-mini-status" && flag == "--device" => {
+            diagnostics::status(Some(path), DeviceReadout::ViperMini)
         }
         [command] if command == "devices" => devices(Path::new("/sys/bus/usb/devices")),
         [command, flag, root] if command == "devices" && flag == "--sysfs-root" => {

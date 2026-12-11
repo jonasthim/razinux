@@ -159,7 +159,12 @@ pub fn command(args: &[OsString]) -> ExitCode {
                     });
                 }
                 server = server.with_dpi_reader(move |connection, cancel| {
-                    crate::device_worker::read_naga_dpi(&dpi_pool, connection, &dpi_runtime, cancel)
+                    crate::device_worker::read_mouse_dpi(
+                        &dpi_pool,
+                        connection,
+                        &dpi_runtime,
+                        cancel,
+                    )
                 });
                 let monitor = razinux_service::inventory::Monitor::start(
                     move |cancel: &std::sync::atomic::AtomicBool| {

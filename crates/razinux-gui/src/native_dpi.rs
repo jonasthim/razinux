@@ -191,6 +191,7 @@ mod tests {
                         padding_bytes: 70,
                     },
                     profile_one_polling_rate: Some(Hz500),
+                    device_polling_rate: None,
                 },
                 #[cfg(feature = "naga-dpi-write-lab")]
                 range: None,
