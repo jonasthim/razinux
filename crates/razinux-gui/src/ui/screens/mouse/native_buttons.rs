@@ -6,12 +6,15 @@ use razinux_core::{
     ipc::{AssignmentLayer, ButtonAssignmentReport, NagaButtonObservation},
 };
 
+#[cfg(feature = "naga-side-button-write-lab")]
+use razinux_core::ipc::{SideButtonApplyDraft, SideButtonKey};
+
 pub(crate) fn show(
     ui: &mut Ui,
     content: Rect,
     connection: Option<&UsbConnection>,
     phase: Option<InventoryPhase>,
-    read: &ButtonRead,
+    read: &mut ButtonRead,
     can_read: bool,
     selection: &mut AssignmentLayer,
 ) -> Option<HomeAction> {
@@ -86,7 +89,7 @@ pub(crate) fn show(
         control,
         caption,
         w::ButtonKind::Primary,
-        can_read && !read.pending() && !read.checking_plate(),
+        can_read && !read.pending() && !read.checking_plate() && !read.edit_active(),
     )
     .clicked();
     let footer_top = table.bottom() - p::MAINTENANCE_ROW;
@@ -94,11 +97,24 @@ pub(crate) fn show(
         Pos2::new(inside.left(), control.bottom() + m::CARD_GAP),
         Pos2::new(inside.right(), footer_top - theme::GAP),
     );
+    #[cfg(feature = "naga-side-button-write-lab")]
+    let editor = read.edit_value(connection.handle);
+    #[cfg(feature = "naga-side-button-write-lab")]
+    let mut selected = editor;
     match result {
         Some(Ok(observation)) => scope(ui, area, id.with("assignments"), |ui| {
             egui::ScrollArea::vertical()
                 .id_salt(id.with("scroll"))
-                .show(ui, |ui| show_assignments(ui, id, observation, *selection));
+                .show(ui, |ui| {
+                    show_assignments(
+                        ui,
+                        id,
+                        observation,
+                        *selection,
+                        #[cfg(feature = "naga-side-button-write-lab")]
+                        (&mut selected, read.edit_available()),
+                    );
+                });
         }),
         Some(Err(error)) => paragraph(
             ui,
@@ -112,13 +128,20 @@ pub(crate) fn show(
         None if !read.pending() => hint(ui, id.with("no-read"), area.min, "No reading yet"),
         None => (),
     }
+    #[cfg(feature = "naga-side-button-write-lab")]
+    if let Some(key) = selected.filter(|key| Some(*key) != editor) {
+        read.set_key(connection.handle, key);
+    }
     let footer = Rect::from_min_max(Pos2::new(inside.left(), footer_top), inside.max);
-    paragraph(
-        ui,
-        id.with("not-mapped"),
-        footer,
-        "Assignment editing · Not mapped yet",
-    );
+    #[cfg(feature = "naga-side-button-write-lab")]
+    let footer_label = if editor.is_some() {
+        "Left click stays assigned to at least one button so the mouse is always usable."
+    } else {
+        "Assignment editing · Not mapped yet"
+    };
+    #[cfg(not(feature = "naga-side-button-write-lab"))]
+    let footer_label = "Assignment editing · Not mapped yet";
+    paragraph(ui, id.with("assignment-status"), footer, footer_label);
     clicked.then_some(HomeAction::ReadAssignments(connection.handle))
 }
 
@@ -127,6 +150,7 @@ fn show_assignments(
     id: Id,
     observation: &NagaButtonObservation,
     requested: AssignmentLayer,
+    #[cfg(feature = "naga-side-button-write-lab")] editor: (&mut Option<SideButtonKey>, bool),
 ) {
     let rows = observation.rows(requested);
     let height =
@@ -182,6 +206,35 @@ fn show_assignments(
             sample.button.label(),
             FontRole::BodyStrong,
         );
+        #[cfg(feature = "naga-side-button-write-lab")]
+        if requested == AssignmentLayer::Normal
+            && sample.button == SideButtonApplyDraft::BUTTON
+            && let Some(key) = editor.0.as_mut()
+        {
+            let left = area.left() + columns[2].1;
+            let top = y + (m::TABLE_ROW - theme::CONTROL_HEIGHT) / 2.;
+            let width = area.right() - left - m::TABLE_CELL_PAD - theme::CONTROL_HEIGHT;
+            let field = Rect::from_min_size(
+                Pos2::new(left, top),
+                Vec2::new(width, theme::CONTROL_HEIGHT),
+            );
+            scope(ui, field, row_id.with("assignment-editor"), |ui| {
+                ui.add_enabled_ui(editor.1, |ui| {
+                    w::dropdown(
+                        ui,
+                        row_id.with("assignment"),
+                        "Assignment",
+                        key,
+                        &[
+                            (SideButtonKey::Six, "Key 6"),
+                            (SideButtonKey::Seven, "Key 7"),
+                        ],
+                        width,
+                    );
+                });
+            });
+            continue;
+        }
         label(
             ui,
             row_id.with("assignment"),

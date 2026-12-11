@@ -37,6 +37,16 @@ impl WiredSideButtonEdit {
         }
     }
 
+    /// Match the assignment readback needed before offering this candidate.
+    pub fn matches_readback(
+        &self,
+        normal: &ButtonAssignmentReport,
+        alternate: &ButtonAssignmentReport,
+    ) -> bool {
+        *normal == normal_key(self.baseline_key)
+            && alternate.reported_mode == AssignmentLayer::Hypershift.selector()
+    }
+
     /// Check both layers, send one SET and require a correlated readback.
     /// A failed transaction after SET leaves the result unconfirmed.
     pub fn apply_with_transport<E>(

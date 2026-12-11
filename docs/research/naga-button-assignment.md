@@ -316,6 +316,24 @@ assignment editor disabled.
 - Resident Linux replay SHA-256 `5a01829e5eb7f782267807369e3db583503dd42c0d81aa95bb11f4527ccbbb49`
 - Evidence directory `naga-side-button-resident-current`
 
+### Buttons page in the lab
+
+The optional editor appears for the measured normal-layer side button after
+the resident admits the simulated wired connection and the current readout
+matches one of the two staged operations. The dropdown changes a draft.
+**Discard** clears that draft. **Apply to device** starts the guarded operation.
+A confirmed result triggers a fresh assignment read before the next edit.
+An uncertain result clears the displayed assignments and leaves readback to
+the user. The desktop does not offer a dropdown when both requests return the
+same layer for that button.
+
+The 1280 × 800 headless desktop test used a private service with software
+providers and a replayed dummy USB parent. It verified that staging and
+discarding do not reach the Apply provider. A separate click sent each of
+the edit and restore, and a fresh read showed the restored value. Replaying
+the physical layer alias suppressed the editor. The USB replay above records
+the native worker and transport separately from this UI test.
+
 ## Wired twelve-button sideplate
 
 The pinned middleware build 2611161215 maps raw sideplate status 3 to the

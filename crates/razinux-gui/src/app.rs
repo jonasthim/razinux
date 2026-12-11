@@ -667,6 +667,8 @@ impl DesktopApp {
         self.poll_native_polling_apply(ui.ctx());
         let buttons_connection =
             current.filter(|handle| self.route == Route::NativeButtons(*handle));
+        #[cfg(feature = "naga-side-button-write-lab")]
+        self.poll_native_side_button_apply(buttons_connection);
         if let Some(after) = self.native_buttons.update(
             buttons_connection,
             self.native_service.as_ref(),
@@ -935,7 +937,7 @@ impl DesktopApp {
                 content,
                 native_connection.as_ref(),
                 inventory_phase,
-                &self.native_buttons,
+                &mut self.native_buttons,
                 self.native_service.is_some(),
                 &mut self.native_button_layer,
             ),
@@ -1091,6 +1093,17 @@ impl DesktopApp {
             self.native_polling_dock(ui, bounds, connection.handle);
             #[cfg(feature = "naga-power-write-lab")]
             self.native_power_dock(ui, bounds, connection.handle);
+        }
+        #[cfg(feature = "naga-side-button-write-lab")]
+        if let Some(handle) = buttons_connection
+            && self.route == Route::NativeButtons(handle)
+            && !self.search_open
+        {
+            let bounds = Rect::from_min_max(
+                Pos2::new(window.left() + theme::RAIL, content.top()),
+                window.max,
+            );
+            self.native_side_button_dock(ui, bounds, handle);
         }
         #[cfg(feature = "naga-lighting-write-lab")]
         if let Some(connection) = &native_connection
@@ -1373,6 +1386,8 @@ mod native_lighting_actions;
 mod native_polling_actions;
 #[cfg(feature = "naga-power-write-lab")]
 mod native_power_actions;
+#[cfg(feature = "naga-side-button-write-lab")]
+mod native_side_button_actions;
 
 mod workspace_actions;
 pub use workspace_actions::{CommitStatus, ProfileApplication, WorkspaceActionError};

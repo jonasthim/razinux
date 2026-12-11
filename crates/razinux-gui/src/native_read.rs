@@ -118,7 +118,11 @@ impl<T> ConnectionRead<T> {
         }
     }
 
-    #[cfg(any(feature = "naga-lighting-write-lab", feature = "naga-power-write-lab"))]
+    #[cfg(any(
+        feature = "naga-lighting-write-lab",
+        feature = "naga-power-write-lab",
+        feature = "naga-side-button-write-lab",
+    ))]
     pub fn take_result(&mut self, handle: UsbConnectionId) -> Option<Reading<T>> {
         (self.selected == Some(handle))
             .then(|| self.result.take())

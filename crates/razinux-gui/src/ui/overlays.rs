@@ -66,6 +66,7 @@ pub fn macro_dock(ui: &Ui, content: Rect) -> Option<DockAction> {
     feature = "naga-lighting-write-lab",
     feature = "naga-polling-write-lab",
     feature = "naga-power-write-lab",
+    feature = "naga-side-button-write-lab",
 ))]
 pub fn device_apply_dock(ui: &Ui, content: Rect, applying: bool) -> Option<DockAction> {
     let label = if applying {
