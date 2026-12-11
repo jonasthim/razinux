@@ -1,6 +1,9 @@
 use super::*;
 use crate::{native_read::ConnectionRead, ui::screens::home::HomeAction};
-use razinux_core::{inventory::InventoryPhase, ipc::NagaOnboardObservation};
+use razinux_core::{
+    inventory::InventoryPhase,
+    ipc::{NagaBatteryObservation, NagaOnboardObservation},
+};
 
 pub(crate) fn show(
     ui: &mut Ui,
@@ -8,6 +11,7 @@ pub(crate) fn show(
     device: &Device,
     phase: Option<InventoryPhase>,
     read: &ConnectionRead<NagaOnboardObservation>,
+    battery: &ConnectionRead<NagaBatteryObservation>,
     can_read: bool,
 ) -> Option<HomeAction> {
     let rect = body_rect(content);
@@ -43,22 +47,59 @@ pub(crate) fn show(
         Pos2::new(rect.right() - size.x, rect.top() + m::CARD_PADDING),
         size,
     );
+    let enabled = can_read && !read.pending() && !battery.pending();
     let response = w::button(
         ui,
         Id::unique(("onboard-read", device.id)),
         button,
         caption,
         w::ButtonKind::Primary,
-        can_read && !read.pending(),
+        enabled,
     );
     let response = if let Some(detail) = detail {
         response.on_hover_text(detail)
     } else {
         response
     };
-    response
-        .clicked()
-        .then_some(HomeAction::ReadOnboard(device.id))
+    let battery_result = battery.result(device.id);
+    let battery_caption = if battery.pending() {
+        "Reading battery…"
+    } else if matches!(battery_result, Some(Err(_))) {
+        "Retry battery read"
+    } else {
+        "Read battery"
+    };
+    let battery_size = Vec2::new(w::button_width(ui, battery_caption), theme::CONTROL_HEIGHT);
+    let battery_button = Rect::from_min_size(
+        button.left_top() - Vec2::new(battery_size.x + theme::GAP, s::ZERO),
+        battery_size,
+    );
+    let battery_response = w::button(
+        ui,
+        Id::unique(("battery-read", device.id)),
+        battery_button,
+        battery_caption,
+        w::ButtonKind::Normal,
+        enabled,
+    );
+    let battery_response = match battery_result {
+        Some(Ok(observation)) if observation.charging_raw == 1 => {
+            battery_response.on_hover_text("Charging")
+        }
+        Some(Ok(observation)) => battery_response.on_hover_text(format!(
+            "Reported charging code {}",
+            observation.charging_raw
+        )),
+        Some(Err(error)) => battery_response.on_hover_text(error),
+        None => battery_response,
+    };
+    if response.clicked() {
+        Some(HomeAction::ReadOnboard(device.id))
+    } else {
+        battery_response
+            .clicked()
+            .then_some(HomeAction::ReadBattery(device.id))
+    }
 }
 
 fn slot_usage(observation: &NagaOnboardObservation) -> String {
