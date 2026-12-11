@@ -343,3 +343,45 @@ expected workspace before requesting shutdown.
 - Pinned Synapse replay SHA-256 `6e09e511669a0114dde3fd65e1fc2e42f746fcbd12d5c670d14fa2678038e2b6`
 - Physical Rust diagnostic SHA-256 `4ee62d8954c0dd12393c27ec4d054931b9cd315a9ea2f72b7458feb93b8ec8ad`
 - Physical desktop receipt SHA-256 `38e1cf117edaa8652bd6a3138e7dbadec4ae55362a9502724d92a59ff2f05d0b`
+
+## Automatic refresh reference
+
+Synapse's pinned middleware build 2611161215 routes a keypad module change
+through a fresh hardware-module status read. The handler then publishes the
+layout and may refresh mappings from the active profile. REA 6.7.0 recorded
+the handler and getter path in
+`ev_8aedc3319ff79f25c7f632f2e7b6f44168d20141652447d25d91feea1c5b2fe5`.
+In middleware chunk 7846, see the event table at [938690, 938725) and the
+handler at [1461817, 1462917).
+
+The same build lazily loads
+`rzHardwareEventsProtocol25Parser.11cde63e824e4c16d359.js`
+(SHA-256 `a487d0e0d6eca3b179c45fe1c6a6693e727507b49d95d44f249a81e3ef5813e0`).
+Parser module 87262 [622, 1415) takes the record ID from byte 0.
+The notification branch [1415, 1844) reads the event ID from byte 1 and
+the module value from byte 2 for event 14. The middleware maps ordinary
+notifications to record 5 and secondary receiver notifications to record 9
+in module 49065 [936755, 937305). REA evidence
+`ev_9bfef7df9fe1f158e4c5a28f12a5adfd7bf29c76c1534dc9398ff4b49e8c17ce`
+covers the pinned parser. An offline Chromium replay of that module
+decoded sixteen constructed notifications spanning both record IDs, four
+values and the profile-change control case.
+
+Linux exposed a 16-byte numbered report 5 on interface 01 of both
+`1532:008f` and `1532:0090`. The receiver also exposed a 16-byte report 9
+on that interface. The descriptor observations establish report IDs and
+lengths. A physical swap with before-and-after getters is still required
+to identify the actual report and confirm that it tracks the plate change.
+The prepared capture retains only time and the first three bytes of events
+matching the candidate record and event IDs. No physical input reports were
+recorded in this check. **Read assignments** remains the explicit refresh.
+
+An independent check of the installed Arch alpha.26 build also read all
+twelve side assignments from the cabled firmware 2.1 mouse with plate
+status 3. It reopened Buttons in a private 1280 × 800 X11 desktop, confirmed
+Side button 12, switched the displayed layer and confirmed that leaving and
+returning cleared the observation. The dongle reported an inactive link.
+
+- Linux descriptor receipt SHA-256 `a2d985dffe6701949320b4d6e071a5643b41a6b489ba45e52bc118cb2bb55979`
+- Offline parser replay SHA-256 `44e36a0c191c749a982c81d34e85ffa0e29da509a1a31b126b2312a3d4d26416`
+- Installed desktop receipt SHA-256 `c52473f5b9657001b2494031a63c3be10787aa6e59a04ee764b68993aa204f06`
