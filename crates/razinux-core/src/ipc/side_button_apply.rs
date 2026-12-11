@@ -1,3 +1,4 @@
+use super::{AssignmentLayer, NagaButton, NagaButtonObservation};
 use razinux_protocol::naga_pro::wired_side_button_edit::WiredSideButtonEdit;
 use serde::{Deserialize, Serialize};
 
@@ -17,6 +18,33 @@ pub enum SideButtonKey {
 }
 
 impl SideButtonApplyDraft {
+    pub const BUTTON: NagaButton = NagaButton::Side6;
+
+    pub fn from_observation(observation: &NagaButtonObservation) -> Option<Self> {
+        if observation.sideplate_status != 4 {
+            return None;
+        }
+        let report = |layer| {
+            observation
+                .rows(layer)
+                .iter()
+                .find(|sample| sample.button == Self::BUTTON)
+                .map(|sample| &sample.report)
+        };
+        let normal = report(AssignmentLayer::Normal)?;
+        let alternate = report(AssignmentLayer::Hypershift)?;
+        [Self::AssignKeySeven, Self::RestoreKeySix]
+            .into_iter()
+            .find(|draft| draft.plan().matches_readback(normal, alternate))
+    }
+
+    pub fn baseline(self) -> SideButtonKey {
+        match self {
+            Self::AssignKeySeven => SideButtonKey::Six,
+            Self::RestoreKeySix => SideButtonKey::Seven,
+        }
+    }
+
     pub fn plan(self) -> WiredSideButtonEdit {
         let edit = WiredSideButtonEdit::key_six_to_seven();
         match self {

@@ -1253,3 +1253,285 @@ fn buttons_refresh_after_a_sideplate_change_and_preserve_an_unchanged_read() {
     });
     assert_eq!(full_reads.load(Ordering::Acquire), 3);
 }
+
+#[cfg(feature = "naga-side-button-write-lab")]
+#[test]
+fn desktop_side_button_draft_only_writes_after_apply_and_can_restore() {
+    use eframe::egui::{
+        self, Event, Pos2, Vec2,
+        accesskit::{Action, ActionRequest, Node, TreeId},
+    };
+    use razinux_core::ipc::{
+        AssignmentLayer, ButtonAssignmentReport, ButtonAssignmentSample, NagaButton,
+        NagaButtonObservation, SideButtonApplyDraft, SideButtonApplyOutcome,
+    };
+    use razinux_gui::ui::{screens::home::HomeAction, state::Route, theme};
+    use std::sync::atomic::{AtomicBool, AtomicU8};
+
+    // Replay the dummy USB parent and control interface measured by the lab.
+    let entry = HidEndpoint {
+        association: HidAssociation::Usb {
+            handle: UsbConnectionId::new_v4(),
+            parent: UsbParent {
+                generation: UsbGeneration {
+                    sysfs_path: b"/sys/devices/platform/dummy_hcd.0/usb1/1-1".to_vec(),
+                    device: 1,
+                    inode: 9,
+                    changed: 1,
+                    changed_ns: 0,
+                },
+                vendor_id: 0x1532,
+                product_id: NAGA_PRO_WIRED_PID,
+                product: Some("Razer Naga Pro".into()),
+            },
+        },
+        path: b"/dev/hidraw0".to_vec(),
+        vendor_id: 0x1532,
+        product_id: NAGA_PRO_WIRED_PID,
+        interface: 0,
+        transport: HidTransport::Usb,
+        product: None,
+    };
+    let key = Arc::new(AtomicU8::new(0x23));
+    let alias = Arc::new(AtomicBool::new(false));
+    let (applied, edits) = std::sync::mpsc::channel();
+    let fixture = Fixture::with_server(
+        move |_| Ok(vec![entry.clone()]),
+        |server| {
+            let reports_alias = alias.clone();
+            let readback = key.clone();
+            let device = key.clone();
+            server
+                .with_naga_button_reader(move |_, _| {
+                    let usage = readback.load(Ordering::Acquire);
+                    let aliases = reports_alias.load(Ordering::Acquire);
+                    let buttons =
+                        NagaButtonObservation::buttons_for_context(NAGA_PRO_WIRED_PID, 4).unwrap();
+                    let samples = AssignmentLayer::READBACK_ORDER
+                        .into_iter()
+                        .flat_map(|requested_layer| {
+                            buttons.iter().copied().map(move |button| {
+                                let key_usage = if button == NagaButton::Side6
+                                    && requested_layer == AssignmentLayer::Normal
+                                {
+                                    usage
+                                } else {
+                                    0x23
+                                };
+                                ButtonAssignmentSample {
+                                    button,
+                                    requested_layer,
+                                    report: ButtonAssignmentReport {
+                                        reported_mode: if aliases && button == NagaButton::Side6 {
+                                            AssignmentLayer::Hypershift.selector()
+                                        } else {
+                                            requested_layer.selector()
+                                        },
+                                        function_id: if button == NagaButton::Primary {
+                                            1
+                                        } else {
+                                            2
+                                        },
+                                        data_size: if button == NagaButton::Primary {
+                                            1
+                                        } else {
+                                            2
+                                        },
+                                        data: if button == NagaButton::Primary {
+                                            [1, 0, 0, 0, 0]
+                                        } else {
+                                            [0, key_usage, 0, 0, 0]
+                                        },
+                                    },
+                                }
+                            })
+                        })
+                        .collect();
+                    Ok(NagaButtonObservation {
+                        sideplate_status: 4,
+                        samples,
+                    })
+                })
+                .with_naga_sideplate_reader(|_, _| Ok(4))
+                .with_side_button_applier(move |_, draft, _| {
+                    let usage = match draft {
+                        SideButtonApplyDraft::AssignKeySeven => 0x24,
+                        SideButtonApplyDraft::RestoreKeySix => 0x23,
+                    };
+                    device.store(usage, Ordering::Release);
+                    applied.send(*draft).unwrap();
+                    SideButtonApplyOutcome::Verified {
+                        key: draft.target(),
+                    }
+                })
+        },
+    );
+    let config = fixture.config();
+    let mut backend = NativeBackend::connect(config.clone()).unwrap();
+    wait(&mut backend, |view| {
+        view.status.phase == InventoryPhase::Ready
+    });
+    let id = backend.inventory().unwrap().usb_connections().unwrap()[0].handle;
+    let mut app = DesktopApp::native(Box::new(backend));
+    app.configure_native_service(config);
+    app.navigate(Route::NativeButtons(id));
+
+    let ctx = egui::Context::default();
+    DesktopApp::configure(&ctx);
+    ctx.enable_accesskit();
+    let frame = |app: &mut DesktopApp, events| {
+        let mut output = ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    Pos2::ZERO,
+                    theme::WINDOW_SIZE.into(),
+                )),
+                events,
+                ..Default::default()
+            },
+            |ui| app.show(ui),
+        );
+        output.textures_delta.clear();
+        output.platform_output.accesskit_update.unwrap().nodes
+    };
+    let wait_node = |app: &mut DesktopApp, context: &str, predicate: &dyn Fn(&Node) -> bool| {
+        let until = Instant::now() + Duration::from_secs(5);
+        loop {
+            let nodes = frame(app, vec![]);
+            if let Some((id, _)) = nodes.iter().find(|(_, node)| predicate(node)) {
+                break *id;
+            }
+            assert!(
+                Instant::now() < until,
+                "missing {context}: {:?}",
+                nodes
+                    .iter()
+                    .filter(|(_, node)| node.role() == egui::Role::ComboBox
+                        || node.supports_action(Action::Click))
+                    .map(|(_, node)| (node.role(), node.label(), node.value()))
+                    .collect::<Vec<_>>(),
+            );
+            thread::sleep(Duration::from_millis(5));
+        }
+    };
+    let click = |app: &mut DesktopApp, id| {
+        frame(
+            app,
+            vec![Event::AccessKitActionRequest(ActionRequest {
+                action: Action::Click,
+                data: None,
+                target_node: id,
+                target_tree: TreeId::ROOT,
+            })],
+        );
+    };
+    let button = |app: &mut DesktopApp, label| {
+        wait_node(app, label, &|node| {
+            node.role() == egui::Role::Button && node.label() == Some(label)
+        })
+    };
+    let pointer_click = |app: &mut DesktopApp, id| {
+        let nodes = frame(app, vec![]);
+        let bounds = nodes
+            .iter()
+            .find(|(candidate, _)| *candidate == id)
+            .and_then(|(_, node)| node.bounds())
+            .expect("click target bounds");
+        let pos = Pos2::new(
+            ((bounds.x0 + bounds.x1) / 2.) as f32,
+            ((bounds.y0 + bounds.y1) / 2.) as f32,
+        );
+        frame(app, vec![Event::PointerMoved(pos)]);
+        for pressed in [true, false] {
+            frame(
+                app,
+                vec![Event::PointerButton {
+                    pos,
+                    button: egui::PointerButton::Primary,
+                    pressed,
+                    modifiers: egui::Modifiers::NONE,
+                }],
+            );
+        }
+    };
+    let choose = |app: &mut DesktopApp, old, target| {
+        let combo = wait_node(app, old, &|node| {
+            node.role() == egui::Role::ComboBox && node.value() == Some(old) && !node.is_disabled()
+        });
+        pointer_click(app, combo);
+        let option = wait_node(app, target, &|node| {
+            node.label().or(node.value()) == Some(target) && node.supports_action(Action::Click)
+        });
+        pointer_click(app, option);
+    };
+    let before = frame(&mut app, vec![]);
+    assert!(
+        !before
+            .iter()
+            .any(|(_, node)| node.role() == egui::Role::ComboBox && node.value() == Some("Key 6"))
+    );
+    app.home_action(HomeAction::ReadAssignments(id));
+    wait_node(&mut app, "Side button 1", &|node| {
+        node.label().or(node.value()) == Some("Side button 1")
+    });
+    frame(&mut app, vec![Event::PointerMoved(Pos2::new(1120., 370.))]);
+    frame(
+        &mut app,
+        vec![Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Point,
+            delta: Vec2::new(0., -600.),
+            source: egui::MouseWheelSource::Wheel,
+            phase: egui::TouchPhase::Move,
+            modifiers: egui::Modifiers::NONE,
+        }],
+    );
+
+    choose(&mut app, "Key 6", "Key 7");
+    let discard = button(&mut app, "Discard");
+    assert!(edits.try_recv().is_err());
+    click(&mut app, discard);
+    let nodes = frame(&mut app, vec![]);
+    assert!(
+        !nodes
+            .iter()
+            .any(|(_, node)| node.label() == Some("Apply to device"))
+    );
+
+    choose(&mut app, "Key 6", "Key 7");
+    let apply = button(&mut app, "Apply to device");
+    assert!(edits.try_recv().is_err());
+    click(&mut app, apply);
+    assert_eq!(
+        edits.recv_timeout(Duration::from_secs(2)).unwrap(),
+        SideButtonApplyDraft::AssignKeySeven,
+    );
+
+    choose(&mut app, "Key 7", "Key 6");
+    let apply = button(&mut app, "Apply to device");
+    assert!(edits.try_recv().is_err());
+    click(&mut app, apply);
+    assert_eq!(
+        edits.recv_timeout(Duration::from_secs(2)).unwrap(),
+        SideButtonApplyDraft::RestoreKeySix,
+    );
+    wait_node(&mut app, "restored Key 6", &|node| {
+        node.role() == egui::Role::ComboBox && node.value() == Some("Key 6") && !node.is_disabled()
+    });
+    assert_eq!(key.load(Ordering::Acquire), 0x23);
+
+    alias.store(true, Ordering::Release);
+    app.navigate(Route::NativePerformance(id));
+    app.navigate(Route::NativeButtons(id));
+    app.home_action(HomeAction::ReadAssignments(id));
+    wait_node(&mut app, "aliased report", &|node| {
+        node.label().or(node.value()) == Some("Key 6 · Mode 1")
+    });
+    let aliased = frame(&mut app, vec![]);
+    assert!(
+        !aliased
+            .iter()
+            .any(|(_, node)| node.role() == egui::Role::ComboBox
+                && node.label() == Some("Assignment"))
+    );
+    assert!(edits.try_recv().is_err());
+}
