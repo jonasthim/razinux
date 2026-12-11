@@ -35,6 +35,7 @@ pub struct DesktopApp {
     native_buttons: crate::native_read::ConnectionRead<razinux_core::ipc::NagaButtonObservation>,
     native_lighting: crate::native_lighting::LightingRead,
     native_onboard: crate::native_read::ConnectionRead<razinux_core::ipc::NagaOnboardObservation>,
+    native_battery: crate::native_read::ConnectionRead<razinux_core::ipc::NagaBatteryObservation>,
     native_button_layer: AssignmentLayer,
     native_service: Option<crate::workspace_connection::ServiceConfig>,
     foreground: crate::kwin_foreground::control::Control,
@@ -98,6 +99,7 @@ impl DesktopApp {
             native_buttons: Default::default(),
             native_lighting: Default::default(),
             native_onboard: Default::default(),
+            native_battery: Default::default(),
             native_button_layer: AssignmentLayer::Normal,
             native_service: None,
             foreground: Default::default(),
@@ -212,6 +214,7 @@ impl DesktopApp {
             }
             HomeAction::ReadOnboard(id) => {
                 if self.route == Route::NativeDevice(id)
+                    && !self.native_battery.pending()
                     && let Some(config) = self.native_service.as_ref()
                 {
                     use razinux_service::session::Client;
@@ -221,6 +224,21 @@ impl DesktopApp {
                         "onboard",
                         Client::start_naga_onboard_read,
                         Client::poll_naga_onboard_read,
+                    );
+                }
+            }
+            HomeAction::ReadBattery(id) => {
+                if self.route == Route::NativeDevice(id)
+                    && !self.native_onboard.pending()
+                    && let Some(config) = self.native_service.as_ref()
+                {
+                    use razinux_service::session::Client;
+                    self.native_battery.start(
+                        id,
+                        config,
+                        "battery",
+                        Client::start_naga_battery_read,
+                        Client::poll_naga_battery_read,
                     );
                 }
             }
@@ -380,6 +398,7 @@ impl DesktopApp {
             self.native_buttons.clear();
             self.native_lighting.clear();
             self.native_onboard.clear();
+            self.native_battery.clear();
             self.native_button_layer = AssignmentLayer::Normal;
         }
         if route != self.route
@@ -624,8 +643,9 @@ impl DesktopApp {
         let lighting_connection =
             current.filter(|handle| self.route == Route::NativeLighting(*handle));
         self.native_lighting.poll(lighting_connection);
-        self.native_onboard
-            .poll(current.filter(|handle| self.route == Route::NativeDevice(*handle)));
+        let device_connection = current.filter(|handle| self.route == Route::NativeDevice(*handle));
+        self.native_onboard.poll(device_connection);
+        self.native_battery.poll(device_connection);
         #[cfg(feature = "naga-lighting-write-lab")]
         {
             self.poll_native_lighting_apply(ui.ctx());
@@ -634,6 +654,7 @@ impl DesktopApp {
         if self.native_buttons.pending()
             || self.native_lighting.pending()
             || self.native_onboard.pending()
+            || self.native_battery.pending()
         {
             ui.ctx()
                 .request_repaint_after(std::time::Duration::from_millis(100));
@@ -655,6 +676,17 @@ impl DesktopApp {
                 let [major, minor] = observation.firmware;
                 format!("{major}.{minor}")
             });
+            if self.route == Route::NativeDevice(handle) {
+                use razinux_core::device::{CapLevel, Capability};
+                let battery = self.native_battery.result(handle).and_then(Result::ok);
+                device.battery_pct = battery.map(|observation| observation.percent());
+                let level = if battery.is_some() {
+                    CapLevel::Partial
+                } else {
+                    CapLevel::NotYet
+                };
+                device.capabilities.insert(Capability::Battery, level);
+            }
             device
         });
         let side = if let (Some(device), Route::Device(_, section)) = (&device, self.route) {
@@ -866,6 +898,7 @@ impl DesktopApp {
                     device,
                     inventory_phase,
                     &self.native_onboard,
+                    &self.native_battery,
                     self.native_service.is_some(),
                 )
             }),
