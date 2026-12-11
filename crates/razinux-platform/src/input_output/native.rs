@@ -25,6 +25,8 @@ fn axis_code(axis: RelativeAxis) -> RelativeAxisCode {
         RelativeAxis::Y => RelativeAxisCode::REL_Y,
         RelativeAxis::Wheel => RelativeAxisCode::REL_WHEEL,
         RelativeAxis::HWheel => RelativeAxisCode::REL_HWHEEL,
+        RelativeAxis::WheelHighResolution => RelativeAxisCode::REL_WHEEL_HI_RES,
+        RelativeAxis::HWheelHighResolution => RelativeAxisCode::REL_HWHEEL_HI_RES,
     }
 }
 

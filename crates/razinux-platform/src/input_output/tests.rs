@@ -49,7 +49,7 @@ fn inspected_linux_key_namespace_and_capabilities_are_validated_without_os_acces
     assert_eq!(key(0x2ff).code(), 0x2ff);
     assert!(OutputCapabilities::new(&[], &[]).is_err());
     assert!(OutputCapabilities::new(&vec![key(30); 768], &[]).is_err());
-    assert!(OutputCapabilities::new(&[], &[RelativeAxis::X; 5]).is_err());
+    assert!(OutputCapabilities::new(&[], &[RelativeAxis::X; 7]).is_err());
     let caps =
         OutputCapabilities::new(&[key(30), key(30)], &[RelativeAxis::X, RelativeAxis::X]).unwrap();
     assert_eq!(caps.keys.len(), 1);

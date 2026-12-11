@@ -115,3 +115,34 @@ cleanup. The private packet is
 `linux-output-wide-measure/session-1796908444008456926`, manifest SHA-256
 `24a23ffa9835f8b6a34cdd23d45730139827e2e24543b0b98b232892e68a4824`.
 This finding changes the playback plan; it is not a new working feature.
+
+## Rust scheduler to uinput
+
+The development runner prepares a complete Linux-native macro before opening
+its output device. It accepts explicitly recorded EV_KEY codes and all six
+Linux relative axes. The caller supplies the monotonic clock and trigger.
+A recorded frame remains one output batch at its report time. Individual
+sample offsets remain part of the recording. The runner releases its own
+held keys on cancellation and drops the device after a scheduling or writer
+failure.
+
+An independent evdev reader in the owned Linux 6.18.67-1-cachyos-lts guest
+observed an eight-key keyboard-only report end in a kernel-inserted SYN_REPORT
+with value 1. The development runner sets its per-report maximum to seven
+samples. It rejects the entire macro before opening uinput when a frame is
+wider, a relative sample is zero, a key belongs to a different namespace,
+or a press or release conflicts with the macro's owned inputs.
+
+The ordinary-user guest writer used the Rust runner. The reader checked exact
+event order, values, SYN_REPORT boundaries, signed motion, distinct main and
+keypad Enter codes and both high-resolution wheel axes. Four cases passed:
+Play once, the seven-key frame limit, explicit cancellation and release of a
+While held trigger. Both cancellation cases emitted the two owned key-up
+events and skipped the later authored frames. All four virtual devices were
+removed and the QEMU processes reaped. The private receipt SHA-256 is
+`70ba571c00e598853c52102c625828aa4e210c95669e31cf4359af6ed8af7209`.
+
+This establishes the observed Linux evdev path. Desktop application delivery,
+resident admission and triggers, wider native frames and Synapse playback
+timing still require their own acceptance. The reference playback observations
+remain in [Macro producer and activation observations](native-macro-playback-runtime.md).
