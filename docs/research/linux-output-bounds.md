@@ -217,9 +217,24 @@ still delivered both key edges in this setup. Both sources were removed and
 both guests exited normally. Private receipt SHA-256
 `91e39745b379846beaef9a7a69cd088c50fb6fde56734fe3efcf45a0249f3364`.
 
-This measures XI2 admission and focused-window delivery with the lab's
-explicit focus and teardown barriers. The full CLI-to-window path for very
-short macros, Wayland application delivery, GUI Test, held or repeating
-triggers, wider reports and Synapse timing remain open. The vendor reference
-is tracked in
+A follow-up booted the same Xorg stack with a focused XI2 observer before
+launching the production CLI and resident. The CLI completed successfully
+in three independent guests. The observer attributed events to the Xorg
+slave IDs logged for the exact Razinux virtual source.
+
+| Macro | Authored length | XI2 events in the focused window |
+| --- | ---: | --- |
+| Keyboard | 2 ms | A press and release |
+| Mouse | 2 ms | Pointer motion and left button press and release |
+| Mixed | 4 ms | A press and release, pointer motion, left button press and release, and wheel events in both authored directions |
+
+The production tests used no authored leading or trailing delay. The
+window observer's normal shutdown drained its event queue. The resident and
+each isolated guest exited normally. Private receipt SHA-256
+`0bbe7809441c1b91ea49e2a0788186297c6df2ec41852390cb7c2cb0fb5968de`.
+
+The tested Xorg seat admitted the program's minimal descriptor and
+delivered these short runs. Additional display stacks, Wayland application
+delivery, GUI Test, held or repeating triggers, wider reports and Synapse
+timing remain open. The vendor reference is tracked in
 [Macro producer and activation observations](native-macro-playback-runtime.md).
