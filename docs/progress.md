@@ -5,6 +5,15 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
+[0.1.0-alpha.27](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.27)
+refreshes Naga Pro assignments after a supported sideplate change. The
+packaged desktop preserved the six-button readout through an unchanged
+hardware check. The isolated Linux replay verified the twelve-to-six
+transition. Physical remapping remains in development.
+[Alpha.27 release evidence](releases.md#published-naga-pro-sideplate-refresh--010-alpha27)
+
+## Earlier alpha.26 acceptance
+
 [0.1.0-alpha.26](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.26)
 connects **Macros → Test** to saved one-shot playback. The packaged KDE
 Wayland desktop passed permission, cancellation, stale workspace rejection

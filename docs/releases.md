@@ -803,3 +803,30 @@ cases, including a run through the published alpha.25 resident in the same
 workspace. The receiver regression replayed 74 Naga Pro exchanges in a
 Linux USB guest.
 [Desktop playback evidence](research/linux-output-bounds.md#desktop-macro-test)
+
+## Published Naga Pro sideplate refresh — 0.1.0-alpha.27
+
+While **Buttons** has focus after the first read, the desktop checks the
+plate every five seconds. It refreshes assignments when a supported plate
+changes. An unchanged plate preserves the rows and their scroll position.
+[Release notes](releases/v0.1.0-alpha.27.md) ·
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.27)
+
+Main CI built source `2a6f8bd6a4997c8d24be6d865b86f09fe5220b6f`. The accepted
+`SHA256SUMS` digest is
+`201965b25d6892a4a1c2c8a79d103cb6ee85cb4d2c6d3ecc3da774d9987789b9`.
+All ten fresh public downloads match the accepted files. The staged binary
+AUR package installed, opened an ordinary-user X11 window and removed in
+disposable Arch.
+[Main CI](https://github.com/jonasthim/razinux/actions/runs/48802807627) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/48806784150)
+
+The packaged 1280 × 800 X11 desktop preserved the six-button readout through
+an unchanged plate check on the cabled Naga Pro with firmware 2.1. A separate
+run retired an idle alpha.26 resident in a private workspace. The exact
+packaged resident replayed 119 exchanges in a disposable Linux USB guest,
+including a simulated twelve-to-six plate transition.
+
+- Physical read and upgrade receipt SHA-256 `d048ff5990c822e58a306915d71e2e06cf4955056a82c5ced95fe9f189395790`
+- Physical background probe receipt SHA-256 `0d0c77b4364368bda45247920b43bf6d4e172eb18649d165f504f8ab3f53030a`
+- Linux USB replay receipt SHA-256 `cad8c21d20faf616d6411c8935fa33ef1d7f95487cda61d4d74061eb51c6c710`

@@ -31,7 +31,8 @@ still need validation.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
-| [Published alpha.26](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.26) | **Macros → Test** runs a saved macro with Linux input steps once. **Stop test**, leaving the page or closing Razinux ends the run. | The Naga Pro receiver retains its assignment and brightness readouts. |
+| [Published alpha.27](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.27) | **Buttons** refreshes the measured six- and twelve-button Naga Pro layouts after detecting a sideplate change. | Assignment readback remains available on the supported wired and receiver configurations. |
+| [Earlier alpha.26](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.26) | **Macros → Test** runs a saved macro with Linux input steps once. **Stop test**, leaving the page or closing Razinux ends the run. | The Naga Pro receiver retains its assignment and brightness readouts. |
 | [Earlier alpha.25](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.25) | **Devices** lists 297 models with search, type filters and measured support labels. The Naga Pro receiver retains its assignment and brightness readouts. | `razinux play-macro` runs a saved one-shot Linux macro on the tested Xorg and KDE Wayland stacks. |
 | [Earlier alpha.24](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.24) | Reads all twelve side assignments and stored brightness through the linked Naga Pro receiver with the twelve-button plate. Gear keeps idle receivers under **USB receivers**. | `razinux naga-buttons-status` and `razinux naga-lighting-status` support the measured receiver scope. |
 | [Earlier alpha.23](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.23) | Shows the wired Naga Pro's twelve side assignments and the measured top buttons. The Device page shows the reported firmware after a battery or on-board slot read. | `razinux naga-buttons-status` reads the measured six- and twelve-button wired plates. |
@@ -79,7 +80,7 @@ sharing output.
 
 ## Downloads and installation
 
-[Alpha.26 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.26)
+[Alpha.27 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.27)
 include x86_64 Debian, Arch and RPM packages, an AppImage and portable archive,
 plus a checksum-pinned `razinux-bin` AUR recipe, complete AppImage runtime
 source/relink materials, release notes and SHA-256 checksums. Every format uses
