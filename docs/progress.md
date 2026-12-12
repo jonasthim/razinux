@@ -5,6 +5,15 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
+[0.1.0-alpha.28](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.28)
+adds opt-in desktop login startup and reads the stored sleep timeout and
+low-battery threshold on the tested wired Naga Pro. The packaged desktop
+passed the login and power readback checks. Physical button remapping remains
+in development.
+[Alpha.28 release evidence](releases.md#published-desktop-login-and-naga-pro-power-readback--010-alpha28)
+
+## Earlier alpha.27 acceptance
+
 [0.1.0-alpha.27](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.27)
 refreshes Naga Pro assignments after a supported sideplate change. The
 packaged desktop preserved the six-button readout through an unchanged
