@@ -356,9 +356,8 @@ to the mode interface did not populate the input lanes.
 
 Raw allocated neither the slot table entries nor a block processor. Its
 counter stayed zero and the signal again passed through bit-for-bit. The
-absence of the installed service was measured separately. Joining the
-stream effect to a Default-mode mixer and obtaining active, audible output
-still need runtime validation.
+absence of the installed service was measured separately. The following
+paired run tested the missing connection with the same virtual endpoint.
 
 | Observed field | Offset in the pinned Default-mode object |
 | --- | --- |
@@ -373,6 +372,46 @@ The private receipt SHA-256 is
 in `blackshark-v2-pro-apo-stream-slot-current/guest`. The VM returned to
 its original powered-off configuration and the Linux USB inventory matched
 the baseline.
+
+### Paired Default-mode signal with an active slot
+
+REA traced the shared process-local map. The mode effect's
+`LockForProcess` inserts an entry by software I/O device ID.
+`CVSOutAPOSFXBase::ConnectMixerBypass` looks up that ID and calls
+`CVSOutAPOMFXBase::ConnectMixerBypass`, which searches the 16 slots to
+attach the stream. This path connects the stream and mode effects inside
+the host process.
+
+| Method | Address and REA evidence |
+| --- | --- |
+| Stream `ConnectMixerBypass` | `0x180059250` · `ev_052e260b8d7195fd91f7ac4d6b74882cb89058fe5f7e72172038dea8f278ad81` |
+| Mode `ConnectMixerBypass` | `0x180044ae0` · `ev_ab4588ace8e6754557ab60fb411c0f9fe2e4c1eb9db028c64dbb207d1c34dc88` |
+
+The isolated probe locked the mode effect first and the stream effect
+second. Both used the same Windows software I/O device ID and Default mode.
+One mixer slot changed from inactive to active after stream lock. The
+probe passed each stream-effect output buffer to the mode effect and
+recorded both outputs plus the slot count after each call.
+
+All six paired 256-frame calls returned valid buffers. The first stream
+buffer replaced the first stereo impulse with samples near `1e-6` in
+magnitude. Across the six stream buffers, the other 3,070 samples matched
+the input bit-for-bit. The mode output began with 512 zero frames and then contained the impulse at frame
+512. Its first nonzero pair was approximately `(0.12488435, -0.06244218)`.
+Aligning the output to the original source by 512 frames gave a maximum
+absolute sample error of `0.000348869`. A pure delay therefore captures the
+alignment and leaves a measured residual. The observed 512-frame delay
+agrees with the post-lock getter for this route.
+
+This establishes a nonzero reference for the isolated virtual endpoint,
+the supplied product config and empty effects settings. Enabled effect
+settings, repeatability across stimuli and real hardware, and independent
+Rust/Linux equivalence still need verification.
+
+| Private evidence | SHA-256 |
+| --- | --- |
+| Paired run, `blackshark-v2-pro-apo-paired-current/guest` | `1a254d3e549c808d0ee45a6e262a858e201b4a4601c2de8236f61d9c2cb56143` |
+| Interleaved float32 mode output | `07b22c0be6d4d9088b81546946f1c5099a154a67d6118939e03a960eb2734ad4` |
 
 ## Output acceptance
 
