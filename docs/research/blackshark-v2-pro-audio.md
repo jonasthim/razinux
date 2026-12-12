@@ -129,17 +129,39 @@ independently against the original opposite descriptor.
 | Stereo float32 from 44.1 to 48 kHz | Both `S_FALSE`. Suggested 48 kHz input and 44.1 kHz output. | Same suggestions |
 | Stereo PCM16 to float32 at 48 kHz | Input `S_FALSE` with float32 suggested. Output `0x887d0003` (`APOERR_FORMAT_NOT_SUPPORTED`) with no descriptor. | Same results |
 
-The guest found three Windows endpoint entries and zero present Razer devices.
-The empty-collection discovery trial was skipped. No class was initialized
-against an endpoint, locked for processing or fed audio frames. The guest
-removed the staged files, confirmed zero registry entries for the three classes
-and shut down normally. A separate host check confirmed poweroff, unchanged VM
-audio and network settings and the same Linux Razer USB inventory.
+The format-query run found three Windows endpoint entries and zero present
+Razer devices. Its discovery test was skipped because it queried all endpoint
+states. The probe submitted zero audio frames.
 
 The private receipt SHA-256 is
 `22ebbf5b8a8025790ad2c8003b66a3873cb3ba48bf2354b3ee659cb3eba6e905`
 in `blackshark-v2-pro-apo-format-current/guest`. It pins the two vendor
 DLLs, the probe and its activation manifest alongside the raw results.
+
+## Measured stream discovery with no active endpoint
+
+The next registration-free run queried active render and capture endpoints
+separately. Windows retained two render entries and one capture entry, all
+with state `0x4` (`DEVICE_STATE_NOTPRESENT`). Two IDs matched the lab's
+nonpresent generic High Definition Audio speakers and microphone in the PnP
+inventory. The second render entry had no matching audio endpoint PnP record.
+Both active collections were empty. The default console render lookup
+returned `0x80070490`.
+[Endpoint state definitions](https://learn.microsoft.com/en-us/windows/win32/coreaudio/device-state-xxx-constants) ·
+[Endpoint enumeration](https://learn.microsoft.com/en-us/windows/win32/api/mmdeviceapi/nf-mmdeviceapi-immdeviceenumerator-enumaudioendpoints)
+
+The playback stream probe passed the actual empty Windows active render
+collection, index zero, the Default processing mode, two in-memory property
+stores and the discovery-only flag in the recovered 88-byte initialization
+record. Windows returned `0x80070057` (`E_INVALIDARG`) for
+`IMMDeviceCollection::Item(0)`. The pinned `CVSOutAPOSFXBase::Initialize`
+returned the same HRESULT. This is measured failure at the missing endpoint
+boundary. Successful initialization and DSP output require separate tests.
+
+The guest again reported zero present Razer devices, zero installed THX class
+entries and zero processed audio frames. The private receipt SHA-256 is
+`2baba0a00986e9c2cb901690a39546f9d539e56b0ee571b17af855126d285b00`
+in `blackshark-v2-pro-apo-endpoint-current/guest`.
 
 ## Output acceptance
 
