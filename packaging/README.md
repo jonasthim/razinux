@@ -159,6 +159,14 @@ checks after removal. This tests
 that particular pair without a pre1.0 compatibility promise. Live desktop udev
 activation remains separate.
 
+The Fedora gate also runs the packaged EQ worker from both the installed
+RPM and the AppImage as an ordinary user. A private PipeWire server and
+built-in copy filter exercise filter removal and a server restart on the
+same socket. The worker must reject the old graph cookie even when the
+replacement sink reuses its serial. The Windows signal comparison and
+physical headset acceptance have their own evidence.
+[PipeWire copy filter](https://pipewire.pages.freedesktop.org/pipewire/page_module_filter_chain.html) · [BlackShark playback evidence](../docs/research/blackshark-v2-pro-audio.md#selecting-a-playback-sink-from-the-cli)
+
 ## AppImage
 
 The pinned zlib1.3.2 source tarball uses its
