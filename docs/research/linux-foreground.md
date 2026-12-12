@@ -174,8 +174,7 @@ explicit preference edits. A private D-Bus query confirmed the script
 unloaded both when the preference was disabled and on normal GUI exit.
 The `kwin-gui-foreground-current` acceptance record has SHA-256
 `3e108f17e62cec53c33e74160e60fe9601e5d877b8e2da02f6bf65c1db029894`.
-Device application and observation while the GUI window is closed remain
-pending.
+The desktop preview has no device application path.
 
 ## X11 foreground observation
 
@@ -243,3 +242,39 @@ cancelled an active selection and released input. Closing the GUI while
 another selection was active also released both input grabs. The test
 masked hardware access. The GUI acceptance receipt SHA-256 is
 `91f1fccdc5157a92512eb66eb2b31f2041d0046348a7049d349cff5f4b93f273`.
+
+## Foreground profile resolution in the resident
+
+Run `razinux service focused-profile` from the same user session as the
+resident. The command prints a JSON state and, when resolution succeeds, the
+selected saved profile ID. The resident observes focus only when **App
+switching** is enabled in the saved workspace and at least one rule is
+enabled. It uses the X11 and KDE Wayland providers described above, so the
+resident needs access to the matching desktop session.
+
+`disabled` and `no_enabled_rules` report the saved configuration. `waiting`
+means that a current selection is pending. `unavailable` means that the
+resident cannot observe or resolve focus. In `resolved` state, a null
+`profile` means that the workspace has no matching rule, fallback, or active
+profile. The command does not return window titles or classes.
+
+The service uses the same rule order and fallback as the desktop preview.
+Resolution leaves the saved profile and workspace generation intact. Applying
+the selected settings to physical devices is a separate, pending feature.
+
+A source-built CLI was tested with devices disabled and no Razinux window.
+The private Xvfb/Fluxbox run resolved two focused windows, picked up a class
+change on the same window, cleared the selection when Fluxbox stopped, and
+recovered after Fluxbox restarted. Before the first window opened, Fluxbox
+had not set the active-window property and the resident reported
+`unavailable`. After the test windows closed, the zero-valued property
+selected the fallback. The private KWin Wayland run selected profiles for
+both native Wayland and XWayland windows, picked up a class change, and
+selected the fallback after both windows closed. In both tests, the saved
+document and generation stayed identical through the focus changes.
+
+Private acceptance records in `resident-foreground-selection-current`
+
+- Native CLI SHA-256 `c30e1d62c6737c3fad9a9531d5a0cd9783152b2401cf8cf10b372c6d620d63b1`
+- X11 receipt SHA-256 `e9e451b0495589c739afffb2027c98b07a9529199cfb1fed718f298f96982e94`
+- KWin receipt SHA-256 `f9f483a583fea447495da51e221ab31dbe0c05472ba0222b8d6bb8b79fffd274`

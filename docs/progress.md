@@ -313,7 +313,10 @@ On KDE Wayland, the open desktop app shows the profile selected by saved
 application rules and the fallback. Private KWin tests covered native Wayland
 and XWayland class matching, unchanged workspace during focus changes, and
 observer unloading after disabling the preference or closing the app.
-Device application and observation with the GUI closed remain pending. [Foreground observations](research/linux-foreground.md)
+The resident can resolve the saved rules while the GUI is closed. Query the
+current selection with `razinux service focused-profile`. Applying the
+selected settings to devices remains pending.
+[Foreground observations](research/linux-foreground.md)
 
 Linux read DPI stages, device-wide polling and slot 1 logo brightness on the
 wired Viper Mini `1532:008a` with firmware 1.3. The captured replies matched

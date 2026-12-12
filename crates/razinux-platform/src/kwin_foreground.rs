@@ -63,7 +63,7 @@ struct ScriptFile {
 
 impl ScriptFile {
     fn write(destination: &OwnedUniqueName) -> Result<Self, String> {
-        let name = format!("razinux-foreground-{}", razinux_core::ProfileId::new_v4());
+        let name = format!("razinux-foreground-{}", uuid::Uuid::new_v4());
         let directory = std::env::temp_dir().join(&name);
         DirBuilder::new()
             .mode(0o700)

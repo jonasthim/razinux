@@ -27,7 +27,7 @@ const CROSSHAIR_GLYPH: u16 = 34;
 const MAX_MANAGED_WINDOWS: u32 = 8_192;
 const MAX_FRAME_WINDOWS: usize = 128;
 
-pub(crate) async fn select(cancel: &AtomicBool) -> Result<Option<String>, &'static str> {
+pub async fn select(cancel: &AtomicBool) -> Result<Option<String>, &'static str> {
     futures_lite::future::or(select_window(), async {
         wait(cancel, SELECTION_TIMEOUT).await;
         if cancel.load(Ordering::Acquire) {

@@ -26,14 +26,14 @@ pub(crate) fn usable_class(class: &str) -> bool {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) enum Status {
+pub enum Status {
     Starting,
     Observed(Foreground),
     Unavailable,
 }
 
 #[derive(Default)]
-pub(crate) struct Control {
+pub struct Control {
     worker: Option<Worker>,
     spawn_failed: bool,
 }
@@ -107,7 +107,7 @@ fn update(status: &Mutex<Status>, next: Status) {
     *status.lock().unwrap_or_else(|error| error.into_inner()) = next;
 }
 
-pub(crate) fn desktop_is_x11() -> bool {
+pub fn desktop_is_x11() -> bool {
     match std::env::var("XDG_SESSION_TYPE").as_deref() {
         Ok("x11") => true,
         Ok("wayland") => false,

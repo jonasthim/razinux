@@ -4,7 +4,7 @@ pub mod ui;
 pub mod workspace_io;
 
 pub mod file_picker;
-pub mod kwin_foreground;
+pub use razinux_platform::kwin_foreground;
 pub mod macro_editor;
 pub mod profile_files;
 pub mod recording_control;
@@ -12,10 +12,9 @@ mod window_picker;
 
 mod atomic_files;
 pub mod capture_files;
-mod foreground;
+use razinux_platform::foreground;
 mod login_startup;
-mod x11_foreground;
-mod x11_window_picker;
+use razinux_platform::x11_window_picker;
 
 pub mod capture_control;
 

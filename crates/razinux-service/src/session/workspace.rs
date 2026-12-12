@@ -1,7 +1,12 @@
 //! One bounded transfer per peer; only a validated complete upload may commit.
 use crate::workspace_repository::{self as repository, MAX_DOCUMENT, Repository};
-use razinux_core::{ProfileId, ipc::*, workspace::Macro};
+use razinux_core::{
+    ProfileId,
+    ipc::*,
+    workspace::{Macro, Workspace},
+};
 use std::{
+    io,
     sync::{
         Arc, Mutex,
         atomic::{AtomicU64, AtomicUsize, Ordering},
@@ -36,6 +41,28 @@ impl Store {
     }
     pub(super) fn revision(&self) -> u64 {
         self.revision.load(Ordering::Acquire)
+    }
+
+    pub(super) fn foreground_workspace(
+        &self,
+        known_revision: Option<u64>,
+    ) -> io::Result<Option<(u64, Workspace)>> {
+        if let Some(owner) = &self.owner {
+            owner.check()?;
+        }
+        if known_revision == Some(self.revision()) {
+            return Ok(None);
+        }
+        let repo = self
+            .repository
+            .lock()
+            .map_err(|_| io::Error::other("Workspace storage worker failed"))?;
+        let workspace = repo
+            .load()
+            .map_err(io::Error::other)?
+            .map(|snapshot| snapshot.workspace)
+            .unwrap_or_default();
+        Ok(Some((self.revision(), workspace)))
     }
 
     pub(super) fn playback_macro(
