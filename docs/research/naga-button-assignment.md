@@ -326,6 +326,65 @@ onboard reports and the input seen by a focused test application.
 Private renderer receipt `naga-app-engine-route-current/route-proof.json`
 SHA-256 `b9ebbcda69ae59149ed3a14d8beb5c3600ddf7d670287976d7384cf265e332db`.
 
+### Software mapping by sideplate
+
+The pinned product 143 UI build 2610141010 identifies the two-button editor's
+first position as `Button5` and its second as `Button4`. Both are `MouseInput`
+sources. The middleware's firmware table gives those identities selectors 5
+and 4, respectively. Display order and firmware selector are separate fields.
+The six- and twelve-button firmware identities use `HPAD_NUM_*` and
+`SPAD_NUM_*` respectively. The
+[artifact inventory](naga-pro-reference.md#frontend-and-middleware-are-separate-artifacts)
+pins the UI main bundle. The middleware hashes are listed above.
+
+REA 6.7.0 recorded the selected UI reducer, middleware task and formatter
+bodies in
+`ev_fccfa1545576b5a82beb46ff7c64c6de3ad49c8dff4af695a4c647b8c5504ee4`.
+Ranges are UTF-16 offsets with an exclusive end.
+
+| Artifact | Range and recovered boundary |
+| --- | --- |
+| UI main `main.060d6222.js` | [74274,75226) two-button editor rows, [4535445,4535581) editor view names, [4635984,4636387) reducer that sends the selected view and current hardware layout separately |
+| Middleware main, build 2611161215 | [15602,25435) default mapping entries in both layers |
+| Middleware chunk 7846 | [1029441,1029721) selectors 4 and 5, [593964,598385) mapping task and active-layout normalization |
+| Middleware chunk 432 | [80394,80583) keyboard lookup, [82702,83585) mouse input encoding, [83980,84541) keyboard input encoding, [86819,87531) input/output pairing |
+
+An offline Chromium renderer executed the pinned reducer and middleware task,
+then passed the actual task output through the pinned App Engine formatter.
+The harness supplied the edited assignments, active layout, profile storage
+and task queue. The two-button replay set the first position to key 6 in
+Normal and key 7 in Hypershift. Its native mapping payload had down/up entries
+for both layers, distinguished by the input's Hypershift field and the
+output scan codes 7 and 8. Enabling the onboard flag kept the same software
+payload and added an onboard task to the fixture queue.
+
+Editing the two-button view while the fixture reported raw plate 4 saved the
+two-button mappings but generated no active entries. With the matching
+views, the six- and twelve-button tests passed 12 and 24 default assignments
+to the formatter respectively. Neither set produced software entries for
+those stock side-button IDs. These results establish distinct replayed routes
+for the tested payloads. Capturing a live edit still needs to show which
+route changes the delivered input for each plate and layer.
+
+The alpha.30 CLI repeated the read-only measurement on the attached wired
+firmware 2.1 Naga Pro. It again reported plate 4, slot 1 and mode 0/0. The
+two-button plate was outside the Linux observation. Its selectors remain
+unadmitted until the firmware reports the plate and returns correlated
+assignment replies for them.
+
+The private focused-input checker now records a matched Back or Forward
+press and release as well as key 6 or 7. It records only the matched event
+in an armed, focused trial and stops on a mismatched sequence, focus loss or
+timeout. The replay verified the checker with synthetic Chromium input. A
+physical acceptance trial should collect this receipt alongside the loaded
+reference assets, independent assignment reads and restore readback.
+
+| Private evidence in `naga-sideplate-assignment-boundary-current` | SHA-256 |
+| --- | --- |
+| Pinned UI and middleware replay | `7b865485704ed177eecdad5db2b2584f3c95bee29acd46f053e3a2233e8666bb` |
+| Focused input checker verification | `bc480b7cd1347b5488bea7bc5c08769309d4b53ccf7a543db4a1ce213e7a6787` |
+| Current wired Linux readback | `dc2aff9d95faded5c7c5073a6d0fd8632d89b7bc82bb65a244e2105067df447f` |
+
 ### Publishing the profile to the native mapping engine
 
 The same pinned middleware build 2611161215 prepares the storage document in
