@@ -802,6 +802,42 @@ library in the selected prefix. The binary AUR recipe imports the exact
 Arch payload. Device Audio controls, physical headset output and
 target-desktop acceptance remain open.
 
+## BlackShark V2 Pro (2023) package comparison
+
+The pinned Synapse 1365 manifest, build 2611120908, supplies APO installer
+3.2.3.0 with SHA-256
+`8fb66381e7548f5c6dcdea16adb7289e8c368354f03b4074e83e8fc2f3b37d07`.
+The 2023 USB INF binds `1532:0555` interface 0. Its `thx_spatial.conf.json`
+is byte-identical to the 2020 file. The 2023 playback DLL SHA-256 is
+`fc2bb0bcee9332872a0e9da17e65fc2d1d30be5e7064cef8140a5786c3f9063c`.
+The playback and microphone DLL pairs have identical PE sections.
+Removing the checksum and certificate data and clearing the certificate
+directory entry yields identical file bytes in each pair.
+REA 6.7.0 and Ghidra 12.1.4 independently inspected the 2023 playback
+stream `APOProcess` at `0x1805059f0` under evidence ID
+`ev_48aab9d33f929bebf1e31dde8ef33c880df3deea575476326f166f70b2c0e24e`.
+[Razer 2023 middleware manifest](https://apps.razer.com/synapse/products/1365/mw/manifest.json)
+
+In the USB-free Windows lab, the only files changed from the earlier
+comparison were the two pinned DLLs. Flat, mixed and high EQ runs each
+submitted 4,096 stereo frames at 48 kHz. Both packages returned identical
+stream and mode samples throughout. Their APO-reported latency was
+10.6666 ms. On an isolated Linux graph, the accepted alpha.32 portable
+plug-in using the 2023 configuration matched all 3,584 aligned
+mixed-EQ samples per channel from the 2023 Windows run. The two monitor
+links were verified by channel before and after the assay.
+
+The comparison covers a shared playback EQ path on the virtual endpoint.
+Physical output, microphone processing, preset behaviour, other rates and
+desktop Audio controls require separate acceptance.
+
+| Private comparison evidence | SHA-256 |
+| --- | --- |
+| PE image comparison | `e168be53588c813a9ba92193f8c086ef7f3c65b1cec8cfb588f719993f99f85d` |
+| Windows 2023 receipt | `45c1f9944d9947b2ed48bf03d45d5ec6e408684d17115d0ad74b004ddf60a49d` |
+| Windows output comparison | `51105d4e31d1fdb3c2b094597b2031656115f1cc4c90c136448e79c91611fe92` |
+| Linux capture receipt | `afaa5940b26b159fd458df3a4e73d1c603641049b6e5e2dfd8d6d70e21e6065f` |
+
 ## Output acceptance
 
 A reference capture still needs the actual endpoint, loaded component and
