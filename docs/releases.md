@@ -1002,3 +1002,31 @@ grouping and physical remapping remain in development.
 
 - Accepted `SHA256SUMS` SHA-256 `5a417dc418ba4bccd20863355368e9d57aa20d46cff33c8bb6da0b81d5d3036d`
 - Expected aligned capture SHA-256 `a6105f2de1320f21249e15d03ca2c30502a541dcc7011e81a8815274889f59c1`
+
+## Published Naga Pro grouping and readback — 0.1.0-alpha.34
+
+The release tag points to exact main commit
+`13ea4fb3cec7480e92fb1c59f714f1db98dc37b0`. All ten public downloads matched the
+accepted main build and the non-publishing preview. The portable, Debian,
+Arch, RPM, AppImage and rebuilt binary AUR payloads contained the same
+stereo EQ plug-in.
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49030977327) ·
+[Preview](https://github.com/jonasthim/razinux/actions/runs/49032574018) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/49033242105) ·
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.34) ·
+[Release notes](releases/v0.1.0-alpha.34.md)
+
+The packaged Naga Pro desktop read the wired mouse's numbered button
+assignments and on-board profile IDs. The packaged CLI reported one
+occupied profile, capacity five and an idle receiver. An active cable and
+receiver pair was exercised separately with a simulated device.
+
+The installed portable, binary AUR and AppImage builds reproduced 3,584
+aligned Windows samples per channel at 48 kHz on isolated PipeWire graphs.
+When the graph disconnected, the native EQ worker exited cleanly and a
+stale graph cookie was refused after restarting the activated listener.
+Physical remapping, profile selection and audio output remain in
+development.
+
+- Accepted `SHA256SUMS` SHA-256 `a7a5b1e86bc3425572161f23e76fd1500e6cf55372360d8988444b40f08baf0a`
+- Expected aligned capture SHA-256 `a6105f2de1320f21249e15d03ca2c30502a541dcc7011e81a8815274889f59c1`
