@@ -806,11 +806,16 @@ A socket activation test restarted PipeWire while retaining the listener
 inode. The same sink serial reappeared with a different core cookie. The
 worker rejected the old cookie, and the replacement core received no EQ
 nodes. These were isolated PipeWire 1.6.12 and WirePlumber 0.5.21 runs.
+The same route and sink-removal checks passed in a locally repacked
+alpha.32 AppImage using extract-and-run mode with the updated CLI.
 
 | Private evidence in `graph-bound-eq-current` | SHA-256 |
 | --- | --- |
 | Graph-bound route, comparison and sink removal | `1f1792b0338044b071e59b8cd2feebd7c69b7592a27bf26784c8c196855afd63` |
 | Activated listener restart and stale cookie rejection | `35d0a2e2bfd1fe96bae349205ddd39cc63efdcf1032035ed3d751141497e257f` |
+
+The transcript in `graph-bound-eq-appimage-current` has SHA-256
+`ee1e86b3912eb6246ef01acd1d66c5f33ae5a6e3e2896e41051d5e6d7e21447f`.
 
 The alpha.32 packaging includes the Rust plug-in beside the portable
 payload and under the private application library directory in Debian,
