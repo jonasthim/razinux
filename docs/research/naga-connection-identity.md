@@ -53,6 +53,43 @@ acquisition across link transitions, handling two physical mice of the same
 model and revalidating the selected connection before an operation. The
 Linux USB parent and interface generation remain the route for device I/O.
 
+### Current wired and receiver serial comparison
+
+`razinux naga-connection-status` compares a cabled Naga Pro with a USB
+receiver. It selects a unique control interface for each transport. With
+multiple devices, pass both paths from `razinux hid-devices` using
+`--wired DEVICE --receiver DEVICE`.
+
+The worker checks the receiver link before reading serials. While it observes
+an active link, it reads the receiver's device serial, the wired device serial
+and then the receiver serial and link again. The existing worker pins the USB
+generation on every exchange. Razinux compares the complete raw 22-byte
+reports after checking for printable serials with NUL padding. It treats
+blank or zero-only values and the Synapse unavailable marker as inconclusive.
+Changed links, changed receiver serials and failed reports cannot establish
+a match. The command displays only the outcome.
+
+On the current Linux host, the Naga Pro firmware 2.1 was cabled and its
+receiver was plugged in with link state 0. Both automatic and explicit
+interface selection reported an inactive receiver. The native worker's
+ioctl trace recorded just the `00:b8` link query, with no serial request.
+The earlier Linux captures from each active transport contained byte-for-byte
+equal serial reports. The pinned middleware decoder at UTF-16
+`[123296,123428)` accepted both retained replies. REA 6.7.0 application
+evidence `ev_892ce488f589206472c9249631ad0ed9bb6d1d702a2cf506cb17ecd115020f5f`
+rechecked the pinned middleware chunk from the [read-state study](naga-read-state.md).
+
+The comparison describes one observation. Gear integration and live acceptance
+with simultaneous active connections, link transitions and two matching-model
+mice remain open. The controlled comparator tests cover changed links,
+different or changed serials and unavailable values.
+
+| Private evidence in `naga-connection-relation-current` | SHA-256 |
+| --- | --- |
+| Pinned serial decoder replay on earlier measured replies | `21c1836ce93dcff9fc7689bcf9702114cb41263cc75e787bbdeff55bb35e9314` |
+| Current inactive receiver reply as reported by Razinux | `35fd80fe0a67322ea54f80622dbbe8e6e21408fc9269ef7738d918074dc0c007` |
+| Live feature-report header trace | `f6d7c81f81d149903c60da126225b11b70d8564fd16ca705d076c8ef393c6c63` |
+
 ### Multi-device status with an inactive receiver
 
 The inactive receiver on interface 0 answered the **Get Multiple Device
