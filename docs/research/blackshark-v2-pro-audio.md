@@ -277,6 +277,142 @@ remains unverified.
 The isolated VM returned to its original powered-off configuration and
 the host USB inventory matched the baseline.
 
+## Processing mode control and service boundary
+
+One VM boot repeated the configured mode experiment in separate processes
+with the same pinned binaries, endpoint adapter, file, buffer layout and
+1,536 stereo input frames. The only probe argument that changed was the
+Windows processing mode GUID. The driver INF declares Default for this
+effect. The direct Raw invocation served as a lab control.
+[Windows processing modes](https://learn.microsoft.com/en-us/windows-hardware/drivers/audio/audio-signal-processing-modes)
+
+| Mode | Returned samples | Post-lock latency getter | Read-write endpoint store requests |
+| --- | --- | --- | --- |
+| Default | All 3,072 samples zero | `106666` × 100 ns | 1 |
+| Raw | All 3,072 samples bit-identical to input | `106666` × 100 ns | 0 |
+
+Both returned six valid 256-frame buffers. Raw returned the first impulse
+at frame zero in this direct call sequence despite the identical reported
+latency. The getter and observed buffer timing are separate measurements.
+REA located the non-Default pass-through branch in
+`CVSOutAPOMFXBase::LockForProcess` at `0x18002a850`
+(`ev_7fa8a446a174ec6a3c5fd7ed6158dc7bc1177d70e626909f296bcd9b798c97e9`).
+The latency getter at `0x18002a7f0` divides by the negotiated rate
+(`ev_4a9624d15482a6cfe5acc47eb549e5d22fb57e0be6d7041520816e34b5c48264`).
+
+The pinned driver archive also contains the THX service, helper and setup
+components. `THXRTSVC.inf` invokes the managed `VSSrvInit.exe` installer.
+REA's PE/CLI inspection of `Program.Main` (method token `0x06000001`)
+found service lookup and startup calls and the `vssrv` string
+(`ev_f3f1812954d6efaf84a2d712591feac298c5be8969eda47a821e2b2d2c855696`).
+The native service's PDB matches its PE debug GUID and age.
+
+| Service artifact from the pinned archive | SHA-256 |
+| --- | --- |
+| `VSSrv.exe` | `35d5d89574a58b4eb044936e41aea315af77626ae76c6a78e18e3f5a9c6cc388` |
+| `VSSrv.pdb` | `5dd5d31027d23dd39667399d19ef3c525af25e2110895a14998e1e49038065ec` |
+| `VSSrvInit.exe` | `c63ac665ae0a8b8834f091a0c4b495a46d39457c76150ecfc10ce12a9fc987b2` |
+
+REA recovered two relevant methods on `CVSSrvOutMFXAPO` in the
+service. Both read from the same keyed service record. `GetProcessingState`
+returns a state value. `GetParams` zeroes a 256-byte output region and
+fills parts of it with the record's parameter values. The probe did not
+exercise service calls at runtime.
+
+| Service method | Address and REA evidence |
+| --- | --- |
+| `GetProcessingState` | `0x140066b70` · `ev_4a2107af6465f13e5742c6dbed7873bb12da10095525415af690c82e08d13752` |
+| `GetParams` | `0x1400674a0` · `ev_c5d864cc807274410a07ac991a3fb168c1b1d4125cabd385f962232ac4883a7e` |
+
+The isolated Windows inventory at build 26300 found zero matching THX
+services and processes, none of the tested APO class registrations, no
+service AppID registration and no config at the product install path.
+The comparison passed the file privately to the APO. Nothing in that run
+measured what the installed service sends for the actual BlackShark endpoint.
+[Windows service inventory interface](https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-service)
+
+| Private evidence | SHA-256 |
+| --- | --- |
+| Default and Raw comparison, `blackshark-v2-pro-apo-mode-control-current/guest` | `ea5242820e750209a1e6fa0b8fb6ab1e0fdb0cbb2a7777d23907a83cde4c111a` |
+| Windows service inventory, `blackshark-v2-pro-thx-service-current/guest-inventory` | `bd638a14619e448d420653413b3d4cb61452ae7702bb6ef45e6e7686dfea7068` |
+
+### Why the direct Default-mode probe returned silence
+
+The recovered Default `Process` body at `0x1805044e0`
+(`ev_d43ef078e3a06404c01b2438ccf48a4ec4889f58acc2dca0eb6bab888b06a208`)
+contains a direct input branch and a stream mixing branch. The latter clears
+the eight internal input lanes for each frame and adds samples only from
+active stream slots. It runs block processing every 512 frames.
+
+A repeat of the Default and Raw comparison read the relevant fields of the
+owned probe's live COM object at the pinned offsets. The read-only probe
+confirmed the offsets against the locked 48 kHz stereo format before reading
+the counter, slot table, active bytes and processor pointer. The Default
+object had a processor and 16 allocated slots, with all 16 inactive. The
+counter alternated between 256 and zero across the six 256-frame calls.
+Those readings match the recovered stream mixing path. It received no
+active stream input in this probe, so the nonzero stimulus supplied directly
+to the mode interface did not populate the input lanes.
+
+Raw allocated neither the slot table entries nor a block processor. Its
+counter stayed zero and the signal again passed through bit-for-bit. The
+absence of the installed service was measured separately. The following
+paired run tested the missing connection with the same virtual endpoint.
+
+| Observed field | Offset in the pinned Default-mode object |
+| --- | --- |
+| Frame counter | `0x1424` |
+| Sixteen slot pointers | `0x1428` |
+| Stream mixing branch flag | `0x14a8` |
+| Active flag | `0x14` relative to each slot object |
+| Block processor pointer | `0x15a8` |
+
+The private receipt SHA-256 is
+`5ab512a36ddee470950d7f3f5582aeffab2a9431221706f35321e4f0c7f62c5d`
+in `blackshark-v2-pro-apo-stream-slot-current/guest`. The VM returned to
+its original powered-off configuration and the Linux USB inventory matched
+the baseline.
+
+### Paired Default-mode signal with an active slot
+
+REA traced the shared process-local map. The mode effect's
+`LockForProcess` inserts an entry by software I/O device ID.
+`CVSOutAPOSFXBase::ConnectMixerBypass` looks up that ID and calls
+`CVSOutAPOMFXBase::ConnectMixerBypass`, which searches the 16 slots to
+attach the stream. This path connects the stream and mode effects inside
+the host process.
+
+| Method | Address and REA evidence |
+| --- | --- |
+| Stream `ConnectMixerBypass` | `0x180059250` · `ev_052e260b8d7195fd91f7ac4d6b74882cb89058fe5f7e72172038dea8f278ad81` |
+| Mode `ConnectMixerBypass` | `0x180044ae0` · `ev_ab4588ace8e6754557ab60fb411c0f9fe2e4c1eb9db028c64dbb207d1c34dc88` |
+
+The isolated probe locked the mode effect first and the stream effect
+second. Both used the same Windows software I/O device ID and Default mode.
+One mixer slot changed from inactive to active after stream lock. The
+probe passed each stream-effect output buffer to the mode effect and
+recorded both outputs plus the slot count after each call.
+
+All six paired 256-frame calls returned valid buffers. The first stream
+buffer replaced the first stereo impulse with samples near `1e-6` in
+magnitude. Across the six stream buffers, the other 3,070 samples matched
+the input bit-for-bit. The mode output began with 512 zero frames and then contained the impulse at frame
+512. Its first nonzero pair was approximately `(0.12488435, -0.06244218)`.
+Aligning the output to the original source by 512 frames gave a maximum
+absolute sample error of `0.000348869`. A pure delay therefore captures the
+alignment and leaves a measured residual. The observed 512-frame delay
+agrees with the post-lock getter for this route.
+
+This establishes a nonzero reference for the isolated virtual endpoint,
+the supplied product config and empty effects settings. Enabled effect
+settings, repeatability across stimuli and real hardware, and independent
+Rust/Linux equivalence still need verification.
+
+| Private evidence | SHA-256 |
+| --- | --- |
+| Paired run, `blackshark-v2-pro-apo-paired-current/guest` | `1a254d3e549c808d0ee45a6e262a858e201b4a4601c2de8236f61d9c2cb56143` |
+| Interleaved float32 mode output | `07b22c0be6d4d9088b81546946f1c5099a154a67d6118939e03a960eb2734ad4` |
+
 ## Output acceptance
 
 A reference capture still needs the actual endpoint, loaded component and

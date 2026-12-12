@@ -607,9 +607,12 @@ processors. A separate discovery call reproduced the Windows endpoint lookup
 error when the lab had no active render endpoint. The stream effect then
 initialised with the lab's generic virtual render endpoint and returned
 1,536 stereo frames unchanged in a locked run with empty effects settings.
-The configured mode effect reported approximately 10.67 ms of latency and
-returned zero samples for the same signal in the isolated lab. Enabled
-effects on the Razer endpoint and matched Rust/Linux captures remain open.
+The configured mode effect returned silence in Default and passed the same
+signal through bit-for-bit in a direct Raw control. Both calls reported
+approximately 10.67 ms. Pairing the stream and mode effects activated one
+mixer slot and yielded a nonzero signal delayed by 512 frames. The Windows
+lab inventory found no installed THX service. Enabled effect settings on
+the actual headset and matched Rust/Linux captures remain open.
 [Audio reference evidence](research/blackshark-v2-pro-audio.md)
 
 ## Acceptance still open
