@@ -1,10 +1,10 @@
-use super::{Target, start_worker};
+use super::{Target, require_active_receiver, start_worker};
 use crate::device_worker::{
     client::exchange_until,
     protocol::{Operation, Reply},
 };
 use razinux_core::{
-    inventory::{NAGA_PRO_WIRED_PID, UsbConnection},
+    inventory::{NAGA_PRO_RECEIVER_PID, NAGA_PRO_WIRED_PID, UsbConnection},
     ipc::NagaOnboardObservation,
 };
 use razinux_protocol::naga_pro::{Query, Response};
@@ -16,6 +16,7 @@ use std::{
 };
 
 pub(crate) fn observe_onboard(
+    product_id: u16,
     mut query_device: impl FnMut(Query) -> Result<Response, String>,
 ) -> Result<NagaOnboardObservation, String> {
     let mut query = |request| {
@@ -27,6 +28,14 @@ pub(crate) fn observe_onboard(
             Err(format!("Unexpected response for {request:?}"))
         }
     };
+    let receiver = match product_id {
+        NAGA_PRO_WIRED_PID => false,
+        NAGA_PRO_RECEIVER_PID => true,
+        _ => return Err("Onboard profile reads require a measured Naga Pro connection".into()),
+    };
+    if receiver {
+        require_active_receiver(&mut query)?;
+    }
     let Response::Firmware { major, minor } = query(Query::FirmwareVersion {})? else {
         return Err("Unexpected firmware response".into());
     };
@@ -47,17 +56,28 @@ pub(crate) fn observe_onboard(
     let [
         Response::ProfileCount { count },
         Response::ProfileList { value: profiles },
-        Response::ProfileCapacity { maximum: capacity },
     ] = [
         query(Query::ProfileCount {})?,
         query(Query::ProfileList {})?,
-        query(Query::ProfileCapacity {})?,
     ]
     else {
         return Err("Unexpected onboard profile responses".into());
     };
+    let capacity = if receiver {
+        None
+    } else {
+        let Response::ProfileCapacity { maximum } = query(Query::ProfileCapacity {})? else {
+            return Err("Unexpected onboard capacity response".into());
+        };
+        Some(maximum)
+    };
     if query(Query::ActiveProfile {})? != active || query(Query::DeviceMode {})? != mode {
         return Err("Device mode or active profile changed during the onboard readout".into());
+    }
+    if receiver {
+        require_active_receiver(&mut query).map_err(|error| {
+            format!("Could not confirm receiver link after onboard read: {error}")
+        })?;
     }
     Ok(NagaOnboardObservation {
         firmware: [major, minor],
@@ -73,11 +93,11 @@ impl Target {
         &self,
         runtime: &Path,
     ) -> Result<NagaOnboardObservation, String> {
-        if self.product_id != NAGA_PRO_WIRED_PID {
-            return Err("Onboard profile reads require the wired Naga Pro connection".into());
+        if !matches!(self.product_id, NAGA_PRO_WIRED_PID | NAGA_PRO_RECEIVER_PID) {
+            return Err("Onboard profile reads require a measured Naga Pro connection".into());
         }
         let (candidate, _, mut session) = self.open(runtime)?;
-        let observation = observe_onboard(|query| {
+        let observation = observe_onboard(self.product_id, |query| {
             self.verify(&candidate)?;
             session.query(query).map_err(|error| format!("{error:?}"))
         })?;
@@ -111,7 +131,11 @@ pub(crate) fn read_naga_onboard(
         return Err("Onboard profile observation cancelled or expired".into());
     }
     match reply {
-        Reply::Onboard { observation } if observation.is_valid() => Ok(observation),
+        Reply::Onboard { observation }
+            if observation.is_valid_for(connection.parent.product_id) =>
+        {
+            Ok(observation)
+        }
         _ => Err("Invalid onboard profile readback".into()),
     }
 }
