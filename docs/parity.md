@@ -105,6 +105,10 @@ completion, configurable Stop keys and all Linux EV_KEY codes. Those changes and
 the frame recorder are included in alpha.10; their historical guest counts refer
 to the named checkpoints, not current full application coverage.
 
+The [BlackWidow V4 and Huntsman V3 Pro assignment study](research/keyboard-assignment-transport.md)
+replayed a shared command path in the pinned middleware. Stock Windows
+assignment routing and physical acceptance remain open.
+
 | Area | Current evidence and implementation | Remaining acceptance |
 | --- | --- | --- |
 | Reference installation | Official App Engine/Synapse 4.0.896 packages acquired; Windows Synapse UI runs and reports frontend 4.0.86.2610281118 | Pin installed frontend/module payloads, complete screen/action inventory |

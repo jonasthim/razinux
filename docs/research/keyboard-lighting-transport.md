@@ -65,3 +65,5 @@ The keyboard USB product IDs remain outside native lighting admission. Native
 support requires direct Linux enumeration of the control interface and
 firmware-specific readbacks, including returned regions and profile
 selection. Editing and actual LED output have separate acceptance.
+
+The same selected class exposes a [shared assignment command path](keyboard-assignment-transport.md).
