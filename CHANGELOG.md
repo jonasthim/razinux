@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.34 — Naga Pro connection grouping and readback
+
+- Group cable and active receiver paths for a uniquely matched Naga Pro.
+- Show numbered diagrams for measured six- and twelve-button sideplates.
+- Show the wired mouse's active and reported on-board profile IDs.
+
 ## 0.1.0-alpha.33 — Playback routing and Naga connection diagnostics
 
 - List playback sinks and corroborated USB parents from the CLI and the

@@ -3,6 +3,13 @@
 Razinux is working toward verified Synapse 4 parity in Rust. The
 [compatibility ledger](parity.md) tracks the full scope and evidence by feature.
 
+## Alpha.34 candidate
+
+The next preview adds matching cable and receiver paths in Gear, numbered
+Naga Pro sideplate diagrams and the wired Device page's observed profile
+IDs. The desktop continues to offer readback while physical remapping is
+in development. [Candidate release notes](releases/v0.1.0-alpha.34.md)
+
 ## Latest published release
 
 Alpha.33 exposes USB playback observations through the CLI and resident and
