@@ -85,6 +85,10 @@ impl UsbConnection {
             && self.endpoints.iter().filter(|e| e.interface == 0).count() == 1
     }
 
+    pub fn supports_naga_wired_identity_read(&self) -> bool {
+        self.parent.product_id == NAGA_PRO_WIRED_PID && self.supports_naga_dpi_read()
+    }
+
     pub fn supports_naga_receiver_link_read(&self) -> bool {
         self.parent.product_id == NAGA_PRO_RECEIVER_PID && self.supports_naga_dpi_read()
     }

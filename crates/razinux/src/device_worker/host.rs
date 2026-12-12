@@ -60,6 +60,14 @@ impl Driver for Hardware {
     ) -> Result<u8, String> {
         target.read_receiver_link(runtime)
     }
+    fn read_naga_connections(
+        &mut self,
+        wired: &super::dpi::Target,
+        receiver: &super::dpi::Target,
+        runtime: &Path,
+    ) -> Result<razinux_core::ipc::NagaConnectionObservation, String> {
+        receiver.compare_naga_connections(wired, runtime)
+    }
     fn read_battery(
         &mut self,
         target: &super::dpi::Target,

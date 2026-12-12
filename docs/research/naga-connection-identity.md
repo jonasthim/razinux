@@ -90,6 +90,32 @@ different or changed serials and unavailable values.
 | Current inactive receiver reply as reported by Razinux | `35fd80fe0a67322ea54f80622dbbe8e6e21408fc9269ef7738d918074dc0c007` |
 | Live feature-report header trace | `f6d7c81f81d149903c60da126225b11b70d8564fd16ca705d076c8ef393c6c63` |
 
+### Read-only comparison through the desktop resident
+
+The Linux resident can run the same comparison for two observed USB connection
+handles. It resolves both from one inventory observation. The initiating
+client polls on the same connection using the pair and job ID. The isolated
+worker rechecks each opened control interface against the selected Linux USB
+generation. The resident rejects the result if a newer inventory observation
+replaces either connection. The reply carries only the comparison outcome.
+The USB connection generations remain the routes for device operations.
+
+On the Linux host, the native resident resolved the cabled Naga Pro
+`1532:008f` and the inactive USB receiver `1532:0090`. It returned
+`receiver_inactive` to the initiating socket. The feature-report trace showed
+one `00:b8` link query and its reply read. No serial query appeared in that
+trace. The socket regression uses inert providers to verify successful
+correlation, rejection from another client and invalidation when either USB
+generation changes.
+
+| Private evidence in `naga-resident-connections-current` | SHA-256 |
+| --- | --- |
+| Ordinary-user resident observation | `160412f27178b606a83fac8a67c63522cb5e87690f0a9d9564946499e6c71728` |
+| Live feature-report header trace | `f6d7c81f81d149903c60da126225b11b70d8564fd16ca705d076c8ef393c6c63` |
+
+Gear still uses the reported USB connections. A live match with an active
+receiver and a wired device simultaneously present remains unverified.
+
 ### Multi-device status with an inactive receiver
 
 The inactive receiver on interface 0 answered the **Get Multiple Device

@@ -184,6 +184,21 @@ impl Server {
         self
     }
 
+    pub fn with_naga_connection_reader(
+        mut self,
+        reader: impl Fn(
+            &razinux_core::inventory::UsbConnection,
+            &razinux_core::inventory::UsbConnection,
+            &AtomicBool,
+        ) -> Result<NagaConnectionObservation, String>
+        + Send
+        + Sync
+        + 'static,
+    ) -> Self {
+        self.dpi.connection = Some(Arc::new(reader));
+        self
+    }
+
     pub fn with_naga_battery_reader(
         mut self,
         reader: impl Fn(
@@ -593,6 +608,14 @@ fn serve(
                     ),
                 RequestBody::NagaReceiverLinkReadPoll { connection, job } => {
                     dpi.poll_receiver_link_read(connection, job, &inventory.reader)
+                }
+                RequestBody::NagaConnectionReadStart { pair } => dpi.start_connection_read(
+                    pair,
+                    &inventory.reader,
+                    dpi_access.connection.as_ref(),
+                ),
+                RequestBody::NagaConnectionReadPoll { pair, job } => {
+                    dpi.poll_connection_read(pair, job, &inventory.reader)
                 }
                 RequestBody::NagaBatteryReadStart { connection } => dpi.start_battery_read(
                     connection,
