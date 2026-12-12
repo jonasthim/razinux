@@ -196,6 +196,50 @@ transfer. The receiver and other plate layouts need their own observations.
 | Linux HID descriptor report inventory | `97d577cbf84f53141c8743c8edb252f4f105fded594ebfd9fa6d075460ad6063` |
 | Published alpha.32 wired assignment readback | `dc2aff9d95faded5c7c5073a6d0fd8632d89b7bc82bb65a244e2105067df447f` |
 
+## Viper Mini USB input filter
+
+The verified product 138 middleware manifest, build 2610140919, declares
+`PID008aDrv_v0.1.2.0.exe` with SHA-256
+`01c2e5bde571ab16acd92d5f8154054892c86e34eba166a5561a551bba53450a`.
+The archive matched that checksum. Static extraction retained both x64
+variants. The modern `RzDev_008a.sys` reports file version 1.0.0.71 and has
+SHA-256 `64edb0596a9c58f579035a51961c2c2302ea80a943e9d4cee16bef7429d4e2cc`.
+Its lower-filter INF has SHA-256
+`ee3d67539d2fe1d24d056ef92a0728412f07f37ddb051dfacb7fa6822a149c43`
+and binds `1532:008a` interface 01 with `DkmKeyDevice` and
+`DkmMouseDevice` enabled. [Viper Mini manifest](https://apps.razer.com/synapse/products/138/mw/manifest.json)
+
+REA 6.7.0 and Ghidra 12.1.4 resolved the modern binary's KMDF entry,
+device context and input paths. At `0x140002510` the keyboard role sets bit
+`0x10` and the mouse role sets bit `0x08` in the device context.
+The internal control path establishes a completion routine for the
+bulk or interrupt USB request. On successful completion it passes the
+transfer buffer and byte count to the context's input method.
+
+| Boundary | Address | REA evidence |
+| --- | --- | --- |
+| WDF bind and driver startup | `0x140006b24` | `ev_3e1b15cfe94159e4d251ff28054370b7614d7b0178a46621a9c511e7e5a4f1c3` |
+| Device filter creation | `0x140004a08` | `ev_1a54390fab1b6cfe654ddb0f404bdfbaf86e31e15d04a737a31ed1ea73e580c9` |
+| Input role configuration | `0x140002510` | `ev_4aa2d9f5c654bb95a2c6e94c597d8d8a97b88b7858af8c82ffec8c51325d0c49` |
+| USB request handling | `0x140002ed4` | `ev_3a55b0efe692266b8a283f2ac4afad6d159b437c0fefa127a7429969214a0122` |
+| USB completion | `0x140003604` | `ev_444ffe0ce798b58411659b1a156e040ac478a3af28f93efa4335ce0387ccc61b` |
+| Input processing | `0x1400037d0` | `ev_f3a104e141642658c3b8cccdd2b7b38dde3b12561f3c8e4617ce0ee6ea93bf4c` |
+
+The extracted bytes for the 168-byte completion routine and the 910-byte
+input method match the corresponding [Naga Pro functions](#usb-input-reports-and-remapping-capture).
+The Viper driver's input method offers a key-list route for report IDs 4
+and 8 and a notification route for IDs 5 and 9 under the same role flags.
+This identifies a shared Windows host path. The byte comparison receipt in
+`viper-mini-driver-reference-current` has SHA-256
+`29eca6a193fb6359ee8ccb3c182da0aceda41aa7ecc44ed7d07d1d38e9997db1`.
+
+Earlier Linux metadata identified a hidraw endpoint on Viper Mini
+interface 01. The [measured Viper control readback](viper-mini-dpi.md#physical-linux-readback)
+used interface 00. An interface 01 report descriptor and raw press and release
+capture are still needed to establish the physical Viper's input reports.
+The installed Windows driver selection and the input seen by the focused
+application need separate checks.
+
 ## Capture preparation and remaining work
 
 The installed VirtualBox 7.2.22 command help advertises attachment with an
