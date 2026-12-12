@@ -113,6 +113,8 @@ pub(crate) fn show(
         FontRole::SectionHeading,
     );
     let effect_clicked = scope(ui, list, id.with("regions"), |ui| {
+        // Keep the scrollbar clear of the right-aligned values.
+        ui.spacing_mut().scroll.floating = false;
         egui::ScrollArea::vertical()
             .id_salt(id.with("scroll"))
             .show(ui, |ui| {
