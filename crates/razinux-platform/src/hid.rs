@@ -31,7 +31,7 @@ pub enum HidBus {
     Spi,
     Unknown,
 }
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct UsbParentObservation {
     pub sysfs_path: PathBuf,
     pub device: u64,
@@ -42,6 +42,7 @@ pub struct UsbParentObservation {
     pub product_id: u16,
     pub product: Option<String>,
 }
+pub(crate) use metadata::usb_parent as observe_usb_parent;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HidEntry {
     pub usb_parent: Option<UsbParentObservation>,

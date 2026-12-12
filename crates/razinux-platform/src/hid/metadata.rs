@@ -73,12 +73,12 @@ fn stamp(path: &Path) -> io::Result<(u64, u64, i64, i64)> {
         metadata.ctime_nsec(),
     ))
 }
-pub(super) fn usb_parent(
-    hid: &Path,
+pub(crate) fn usb_parent(
+    child: &Path,
     vendor: u16,
     product: u16,
 ) -> io::Result<Option<UsbParentObservation>> {
-    for parent in hid.ancestors().skip(1) {
+    for parent in child.ancestors().skip(1) {
         let event = match read(&parent.join("uevent"), 65536) {
             Ok(event) => event,
             Err(e) if e.kind() == io::ErrorKind::NotFound => continue,
@@ -95,7 +95,9 @@ pub(super) fn usb_parent(
         if attribute("idVendor")? != u32::from(vendor)
             || attribute("idProduct")? != u32::from(product)
         {
-            return Err(invalid("USB parent identity disagrees with HID identity"));
+            return Err(invalid(
+                "USB parent identity disagrees with the observed identity",
+            ));
         }
         let product_name = match read(&parent.join("product"), 1025) {
             Ok(mut bytes) => {

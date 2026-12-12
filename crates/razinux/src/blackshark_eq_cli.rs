@@ -1,4 +1,5 @@
 use razinux_audio::{BlackSharkEqConfig, GAINS, SAMPLE_RATE};
+use razinux_platform::playback_endpoints::{has_stereo_input_ports, read_graph};
 use rustix::{
     fs::{self, FlockOperation, MemfdFlags, OFlags, SealFlags},
     io::{FdFlags, fcntl_setfd},
@@ -103,16 +104,6 @@ fn descriptor_path(file: &File) -> PathBuf {
     PathBuf::from(format!("/proc/self/fd/{}", file.as_raw_fd()))
 }
 
-fn current_graph() -> Result<Vec<Value>, Box<dyn std::error::Error>> {
-    let result = Command::new("/usr/bin/timeout")
-        .args(["--signal=KILL", "5s", "/usr/bin/pw-dump"])
-        .output()?;
-    if !result.status.success() {
-        return Err(io::Error::other("could not inspect the current user PipeWire server").into());
-    }
-    Ok(serde_json::from_slice(&result.stdout)?)
-}
-
 fn route_target(graph: &[Value], serial: u64, group: &str) -> io::Result<String> {
     let policy_available = graph.iter().any(|item| {
         let props = &item["info"]["props"];
@@ -142,9 +133,10 @@ fn route_target(graph: &[Value], serial: u64, group: &str) -> io::Result<String>
         .ok_or_else(|| io::Error::other("the selected sink is absent"))?;
     let props = &node["info"]["props"];
     let name = props["node.name"].as_str().filter(|name| !name.is_empty());
-    let id = node["id"].as_u64();
+    let id = node["id"]
+        .as_u64()
+        .ok_or_else(|| io::Error::other("the selected sink has no node ID"))?;
     if matches.next().is_some()
-        || id.is_none()
         || props["media.class"] != "Audio/Sink"
         || props["filter.smart"] == true
     {
@@ -152,18 +144,7 @@ fn route_target(graph: &[Value], serial: u64, group: &str) -> io::Result<String>
             "the selected serial does not identify a single playback sink",
         ));
     }
-    let mut channels: Vec<_> = graph
-        .iter()
-        .filter_map(|port| {
-            let info = &port["info"];
-            (port["type"] == "PipeWire:Interface:Port"
-                && info["direction"] == "input"
-                && info["props"]["node.id"].as_u64() == id)
-                .then(|| info["props"]["audio.channel"].as_str().unwrap_or_default())
-        })
-        .collect();
-    channels.sort_unstable();
-    if channels != ["FL", "FR"] {
+    if !has_stereo_input_ports(graph, id) {
         return Err(io::Error::other(
             "the selected sink does not expose stereo playback ports",
         ));
@@ -262,7 +243,7 @@ fn run(options: Options<'_>) -> Result<std::convert::Infallible, Box<dyn std::er
     );
     let group = format!("razinux.blackshark.eq.{}", options.serial);
     let mut file = route_configuration(&runtime.join(&name))?;
-    let target = route_target(&current_graph()?, options.serial, &group)?;
+    let target = route_target(&read_graph()?, options.serial, &group)?;
 
     let reference = snapshot("razinux-eq-reference", &reference)?;
     let gains = snapshot("razinux-eq-gains", &gains)?;

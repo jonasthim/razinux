@@ -10,3 +10,4 @@ pub mod worker_parent;
 pub mod input_capture;
 pub mod input_output;
 pub mod input_sources;
+pub mod playback_endpoints;
