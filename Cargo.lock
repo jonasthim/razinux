@@ -175,7 +175,7 @@ dependencies = [
  "percent-encoding",
  "windows-sys 0.61.2",
  "wl-clipboard-rs",
- "x11rb",
+ "x11rb 0.13.2",
 ]
 
 [[package]]
@@ -2711,7 +2711,7 @@ dependencies = [
  "rustix 1.1.6",
  "serde",
  "serde_json",
- "x11rb",
+ "x11rb 0.13.2",
  "zbus",
 ]
 
@@ -2747,6 +2747,7 @@ dependencies = [
  "razinux-core",
  "razinux-service",
  "rustix 1.1.6",
+ "x11rb-async",
  "zbus",
 ]
 
@@ -4253,7 +4254,7 @@ dependencies = [
  "web-time",
  "windows-sys 0.52.0",
  "x11-dl",
- "x11rb",
+ "x11rb 0.13.2",
  "xkbcommon-dl",
 ]
 
@@ -4316,7 +4317,34 @@ dependencies = [
  "libloading",
  "once_cell",
  "rustix 1.1.6",
- "x11rb-protocol",
+ "x11rb-protocol 0.13.2",
+]
+
+[[package]]
+name = "x11rb"
+version = "0.14.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5a8885a854a8bfdf87a301e53e41b17c5f8f33639903131338b997b1eb614f44"
+dependencies = [
+ "gethostname",
+ "rustix 1.1.6",
+ "x11rb-protocol 0.14.0",
+]
+
+[[package]]
+name = "x11rb-async"
+version = "0.14.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "057b09440bd8a51c2e8b8f71e2520d0f074d815e6d1d79ee81082f1201d021dc"
+dependencies = [
+ "async-io",
+ "async-lock",
+ "blocking",
+ "event-listener",
+ "futures-lite",
+ "tracing",
+ "x11rb 0.14.0",
+ "x11rb-protocol 0.14.0",
 ]
 
 [[package]]
@@ -4324,6 +4352,12 @@ name = "x11rb-protocol"
 version = "0.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ea6fc2961e4ef194dcbfe56bb845534d0dc8098940c7e5c012a258bfec6701bd"
+
+[[package]]
+name = "x11rb-protocol"
+version = "0.14.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "acf4d1bc32aa46eec18caa634ec3cf4c05bfa151f12b93b510b15190f69a1ca8"
 
 [[package]]
 name = "xcursor"

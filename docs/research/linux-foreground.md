@@ -1,8 +1,8 @@
 # Linux foreground interface observations
 
-Linked-application switching remains unfinished. This discovery records actual
-Linux interfaces before selecting a provider or writing behavior fixtures. It
-does not establish Razer profile-switching semantics.
+These observations cover the Linux interfaces used to resolve linked application
+profiles. Automatic device application remains pending. Synapse behavior is
+tracked in [Synapse profile switching](synapse-profile-switching.md).
 
 The observed active local session is KDE Wayland. Installed KWin, Plasma and KDE
 portal backend versions are6.8.4-1.1; xdg-desktop-portal is1.22.1-2.1. These are
@@ -174,5 +174,40 @@ explicit preference edits. A private D-Bus query confirmed the script
 unloaded both when the preference was disabled and on normal GUI exit.
 The `kwin-gui-foreground-current` acceptance record has SHA-256
 `3e108f17e62cec53c33e74160e60fe9601e5d877b8e2da02f6bf65c1db029894`.
-Device application, operation with the GUI closed, and other desktops
-remain pending.
+Device application and observation while the GUI window is closed remain
+pending.
+
+## X11 foreground observation
+
+A disposable Xvfb display ran Fluxbox, executable SHA-256
+`d53bd0cc55b5aff8cb685172876a081f6a2be781b95e7206b9c2fde7a24edfe6`.
+The root window and the window manager's supporting window agreed on
+`_NET_SUPPORTING_WM_CHECK`. The root `_NET_ACTIVE_WINDOW` property was
+absent before Fluxbox started. With Fluxbox running, it held the focused
+window ID as `WINDOW/32` and reported zero after both fixtures closed.
+Each fixture's `WM_CLASS` held two null-terminated strings. Changing the
+application class while focus stayed on the same window updated the property.
+The accented character in the test class arrived as the Latin-1 byte
+`e9`. [EWMH window properties](https://specifications.freedesktop.org/wm/latest/ar01s03.html) · [ICCCM window class](https://xorg.freedesktop.org/archive/current/doc/xorg-docs/icccm/icccm.html#wm_class_property)
+
+On X11 the Rust observer reads the EWMH active window and the application
+class in `WM_CLASS`. It checks the active window again after reading its
+class and checks that the original window manager still owns the supporting
+window. It retries when the provider becomes unavailable. On KDE Wayland
+the observer still receives the class through KWin. The click-to-select
+picker uses KWin. On X11, enter the window class when creating a rule.
+
+In the native GUI on the private X11 display, enabling app switching showed
+the Desktop fallback. Focusing the two fixture windows selected Editor and
+Shooter in turn. Changing the focused window's class to
+`RazinuxFocusRénamed` selected Editor with the same window ID. Focusing
+Razinux again restored Desktop. The workspace generation advanced from
+1 to 2 on enable and from 2 to 3 on disable. The stored document and generation
+were identical throughout the focus transitions. The test masked hardware
+access and stopped its private resident at the end.
+
+The private evidence is in `x11-foreground-current`. The raw property
+observation SHA-256 is
+`c5981110e83874202ff5d2322d81406b3c7f7d612537f330d93ac239cfe0ca5e`.
+The native GUI acceptance record SHA-256 is
+`fda9e51cf41976aeb2fdfff3e9a6e749994b4177c8941bff22b33e61b1241591`.
