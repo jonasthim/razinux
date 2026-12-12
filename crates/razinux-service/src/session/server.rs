@@ -225,6 +225,19 @@ impl Server {
         self.dpi.lighting = Some(Arc::new(reader));
         self
     }
+    pub fn with_naga_effects_reader(
+        mut self,
+        reader: impl Fn(
+            &razinux_core::inventory::UsbConnection,
+            &AtomicBool,
+        ) -> Result<razinux_core::ipc::NagaEffectsObservation, String>
+        + Send
+        + Sync
+        + 'static,
+    ) -> Self {
+        self.dpi.effects = Some(Arc::new(reader));
+        self
+    }
     #[cfg(feature = "naga-dpi-write-lab")]
     pub fn with_dpi_applier(
         mut self,
@@ -571,6 +584,12 @@ fn serve(
                 }
                 RequestBody::NagaLightingReadPoll { connection, job } => {
                     dpi.poll_lighting(connection, job, &inventory.reader)
+                }
+                RequestBody::NagaEffectsReadStart { connection } => {
+                    dpi.start_effects(connection, &inventory.reader, dpi_access.effects.as_ref())
+                }
+                RequestBody::NagaEffectsReadPoll { connection, job } => {
+                    dpi.poll_effects(connection, job, &inventory.reader)
                 }
                 #[cfg(feature = "naga-dpi-write-lab")]
                 RequestBody::DpiApplyCapability { connection } => {

@@ -245,6 +245,13 @@ impl DesktopApp {
                     self.native_lighting.start(id, config);
                 }
             }
+            HomeAction::ReadEffects(id) => {
+                if self.route == Route::NativeLighting(id)
+                    && let Some(config) = self.native_service.as_ref()
+                {
+                    self.native_lighting.start_effects(id, config);
+                }
+            }
             HomeAction::ReadOnboard(id) => {
                 if self.route == Route::NativeDevice(id)
                     && !self.native_battery.pending()
@@ -735,7 +742,8 @@ impl DesktopApp {
                 native_connection.as_ref(),
                 dpi.is_some(),
                 matches!(self.native_buttons.result(handle), Some(Ok(_))),
-                matches!(self.native_lighting.result(handle), Some(Ok(_))),
+                matches!(self.native_lighting.result(handle), Some(Ok(_)))
+                    || matches!(self.native_lighting.effect_result(handle), Some(Ok(_))),
                 matches!(self.native_onboard.result(handle), Some(Ok(_))),
             );
             let mut firmware = dpi.map(|observation| observation.firmware);

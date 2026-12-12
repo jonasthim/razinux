@@ -2,7 +2,7 @@ use super::*;
 use crate::{native_lighting::LightingRead, ui::screens::home::HomeAction};
 use razinux_core::{
     inventory::{InventoryPhase, UsbConnection},
-    ipc::{BrightnessSample, brightness_percent},
+    ipc::{BrightnessSample, brightness_percent, naga_effect_label},
 };
 #[cfg(feature = "naga-lighting-write-lab")]
 mod editor;
@@ -20,6 +20,7 @@ pub(crate) fn show(
         return super::native_performance::unavailable(ui, rect, phase);
     };
     let id = Id::unique(("native-lighting", connection.handle));
+    let effects_supported = connection.supports_naga_effect_read();
     #[cfg(feature = "naga-lighting-write-lab")]
     let editing = read.editing_enabled(connection.handle);
     #[cfg(not(feature = "naga-lighting-write-lab"))]
@@ -111,39 +112,41 @@ pub(crate) fn show(
         },
         FontRole::SectionHeading,
     );
-    match read.result(connection.handle) {
-        Some(Ok(observation)) if observation.samples.is_empty() => {
-            hint(ui, id.with("empty"), list.min, "No lighting zones reported")
-        }
-        Some(Ok(observation)) => scope(ui, list, id.with("regions"), |ui| {
-            egui::ScrollArea::vertical()
-                .id_salt(id.with("scroll"))
-                .show(ui, |ui| {
-                    for sample in &observation.samples {
-                        w::key_value(
-                            ui,
-                            &zone_name(sample),
-                            &format!("{} %", brightness_percent(sample.raw)),
-                        );
+    let effect_clicked = scope(ui, list, id.with("regions"), |ui| {
+        egui::ScrollArea::vertical()
+            .id_salt(id.with("scroll"))
+            .show(ui, |ui| {
+                match read.result(connection.handle) {
+                    Some(Ok(observation)) if observation.samples.is_empty() => {
+                        w::hint(ui, "No lighting zones reported");
                     }
-                });
-        }),
-        Some(Err(error)) => paragraph(
-            ui,
-            id.with("error"),
-            list,
-            &format!(
-                "Could not read brightness. {}",
-                crate::ui::screens::home::native::escaped(error)
-            ),
-        ),
-        None if !read.pending() => hint(ui, id.with("unread"), list.min, "No reading yet"),
-        None => (),
-    }
+                    Some(Ok(observation)) => {
+                        for sample in &observation.samples {
+                            w::key_value(
+                                ui,
+                                &zone_name(sample),
+                                &format!("{} %", brightness_percent(sample.raw)),
+                            );
+                        }
+                    }
+                    Some(Err(error)) => w::hint(
+                        ui,
+                        &format!(
+                            "Could not read brightness. {}",
+                            crate::ui::screens::home::native::escaped(error)
+                        ),
+                    ),
+                    None if !read.reading() => w::hint(ui, "No reading yet"),
+                    None => (),
+                }
+                effects_supported && show_effects(ui, id, connection, read, can_read)
+            })
+            .inner
+    });
     #[cfg(feature = "naga-lighting-write-lab")]
     if preview {
         let selected = read.preview_colour();
-        let enabled = !read.applying();
+        let enabled = !read.applying() && !read.effects_reading();
         let changed = read.preview_hex(connection.handle).is_some_and(|hex| {
             let top = Pos2::new(inner.left(), card.top() + p::LIGHTING_COLOUR_Y);
             ui.add_enabled_ui(enabled, |ui| {
@@ -165,7 +168,11 @@ pub(crate) fn show(
         ui,
         id.with("unmapped"),
         Rect::from_min_max(footer, inner.max),
-        if preview {
+        if effects_supported && !editing {
+            "Effect and brightness editing · Not mapped yet"
+        } else if effects_supported {
+            "Effect editing · Not mapped yet"
+        } else if preview {
             "Stored effects · Not mapped yet"
         } else if editing {
             "Effects · Not mapped yet"
@@ -209,7 +216,86 @@ pub(crate) fn show(
             theme::FAINT,
         );
     }
-    clicked.then_some(HomeAction::ReadLighting(connection.handle))
+    if clicked {
+        Some(HomeAction::ReadLighting(connection.handle))
+    } else {
+        effect_clicked.then_some(HomeAction::ReadEffects(connection.handle))
+    }
+}
+
+fn show_effects(
+    ui: &mut Ui,
+    id: Id,
+    connection: &UsbConnection,
+    read: &LightingRead,
+    can_read: bool,
+) -> bool {
+    ui.add_space(m::CARD_GAP);
+    w::section_heading(ui, "Effect");
+    let caption = if read.effects_reading() {
+        "Reading…"
+    } else {
+        "Read effects"
+    };
+    let size = Vec2::new(w::button_width(ui, caption), theme::CONTROL_HEIGHT);
+    let (button, _) = ui.allocate_exact_size(size, egui::Sense::hover());
+    let clicked = w::button(
+        ui,
+        id.with("read-effects"),
+        button,
+        caption,
+        w::ButtonKind::Normal,
+        can_read && !read.pending(),
+    )
+    .clicked();
+    match read.effect_result(connection.handle) {
+        Some(Ok(observation)) if observation.samples.is_empty() => {
+            w::hint(ui, "No lighting zones reported");
+        }
+        Some(Ok(observation)) => {
+            w::hint(ui, "Each row shows the returned profile.");
+            for sample in &observation.samples {
+                ui.add_space(m::CARD_GAP);
+                let region = sample
+                    .region
+                    .label()
+                    .map_or_else(|| format!("Zone {}", sample.region.id), str::to_owned);
+                w::section_heading(ui, &region);
+                for (selector, report) in [&sample.selector_zero, &sample.selector_one]
+                    .into_iter()
+                    .enumerate()
+                {
+                    let name = naga_effect_label(report.effect_id)
+                        .map_or_else(|| format!("Effect {}", report.effect_id), str::to_owned);
+                    w::key_value(
+                        ui,
+                        &format!("Selector {selector}"),
+                        &format!("{name} · Profile {}", report.returned_profile),
+                    );
+                }
+                let names = sample
+                    .available_ids
+                    .iter()
+                    .map(|&effect| {
+                        naga_effect_label(effect)
+                            .map_or_else(|| format!("Effect {effect}"), str::to_owned)
+                    })
+                    .collect::<Vec<_>>();
+                if !names.is_empty() {
+                    w::hint(ui, &format!("Reported effects · {}", names.join(", ")));
+                }
+            }
+        }
+        Some(Err(error)) => w::hint(
+            ui,
+            &format!(
+                "Could not read effects. {}",
+                crate::ui::screens::home::native::escaped(error)
+            ),
+        ),
+        None => (),
+    }
+    clicked
 }
 
 fn zone_name(sample: &BrightnessSample) -> String {

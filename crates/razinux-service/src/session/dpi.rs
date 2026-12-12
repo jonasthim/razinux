@@ -3,6 +3,7 @@
 mod apply;
 mod battery;
 mod buttons;
+mod effects;
 mod lighting;
 #[cfg(feature = "naga-lighting-write-lab")]
 mod lighting_apply;
@@ -44,6 +45,7 @@ pub(super) struct Access {
     pub buttons: Option<buttons::Provider>,
     pub sideplate: Option<WiredProvider<u8>>,
     pub lighting: Option<lighting::Provider>,
+    pub effects: Option<effects::Provider>,
     pub power: Option<power::Provider>,
     pub receiver_link: Option<WiredProvider<u8>>,
     pub battery: Option<battery::Provider>,
@@ -68,6 +70,7 @@ pub(super) struct Session {
     buttons: Option<Job<buttons::ResultData>>,
     sideplate: Option<Job<Result<u8, String>>>,
     lighting: Option<Job<lighting::ResultData>>,
+    effects: Option<Job<effects::ResultData>>,
     power: Option<Job<power::ResultData>>,
     receiver_link: Option<Job<Result<u8, String>>>,
     battery: Option<Job<battery::ResultData>>,

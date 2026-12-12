@@ -78,6 +78,16 @@ pub fn command(args: &[OsString]) -> ExitCode {
                         cancel,
                     )
                 });
+                let effects_pool = pool.clone();
+                let effects_runtime = dpi_runtime.clone();
+                server = server.with_naga_effects_reader(move |connection, cancel| {
+                    crate::device_worker::read_naga_effects(
+                        &effects_pool,
+                        connection,
+                        &effects_runtime,
+                        cancel,
+                    )
+                });
                 let button_pool = pool.clone();
                 let button_runtime = dpi_runtime.clone();
                 server = server.with_naga_button_reader(move |connection, cancel| {

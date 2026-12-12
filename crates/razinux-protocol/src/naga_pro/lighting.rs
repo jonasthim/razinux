@@ -61,7 +61,7 @@ pub const WIRED_SLOT_ONE_CONTEXT: [(Query, Response); 3] = [
     (Query::Sideplate {}, Response::Sideplate { status: 4 }),
 ];
 
-fn valid_ids(mut ids: impl ExactSizeIterator<Item = NonZeroU8>) -> bool {
+pub(super) fn valid_ids(mut ids: impl ExactSizeIterator<Item = NonZeroU8>) -> bool {
     let mut seen = [false; 256];
     ids.len() <= MAX_REGIONS
         && ids.all(|id| !std::mem::replace(&mut seen[usize::from(id.get())], true))

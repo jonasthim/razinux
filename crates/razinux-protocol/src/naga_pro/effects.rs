@@ -93,12 +93,42 @@ pub(super) fn decode_report(
     })
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct RegionEffects {
     pub region: lighting::Region,
     pub available_ids: Vec<u8>,
     pub selector_zero: EffectReport,
     pub selector_one: EffectReport,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Observation {
+    pub samples: Vec<RegionEffects>,
+}
+
+impl Observation {
+    pub fn is_valid(&self) -> bool {
+        lighting::valid_ids(self.samples.iter().map(|sample| sample.region.id))
+            && self.samples.iter().all(|sample| {
+                valid_list(&sample.available_ids)
+                    && sample.selector_zero.is_valid()
+                    && sample.selector_one.is_valid()
+            })
+    }
+}
+
+pub fn effect_label(id: u8) -> Option<&'static str> {
+    match id {
+        0 => Some("Off"),
+        1 => Some("Static"),
+        2 => Some("Breathing"),
+        3 => Some("Spectrum"),
+        5 => Some("Reactive"),
+        8 => Some("Custom frame"),
+        _ => None,
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]

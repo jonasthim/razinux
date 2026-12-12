@@ -19,6 +19,10 @@ pub(super) enum Operation {
         target: super::dpi::Target,
         runtime: PathBuf,
     },
+    ReadEffects {
+        target: super::dpi::Target,
+        runtime: PathBuf,
+    },
     ReadButtons {
         target: super::dpi::Target,
         runtime: PathBuf,
@@ -102,6 +106,9 @@ pub(super) enum Reply {
     },
     Lighting {
         observation: razinux_core::ipc::NagaLightingObservation,
+    },
+    Effects {
+        observation: razinux_core::ipc::NagaEffectsObservation,
     },
     Buttons {
         sideplate_status: u8,

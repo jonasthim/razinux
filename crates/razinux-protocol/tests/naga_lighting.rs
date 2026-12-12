@@ -141,7 +141,9 @@ fn lighting_effect_batch_matches_physical_reports_without_rewriting_profile() {
     .unwrap();
     assert!(capture.next().is_none());
     assert_eq!(samples.len(), 3);
-    for (sample, (region, id)) in samples.iter().zip([(1, 0), (4, 0), (5, 3)]) {
+    let mut observation = effects::Observation { samples };
+    assert!(observation.is_valid());
+    for (sample, (region, id)) in observation.samples.iter().zip([(1, 0), (4, 0), (5, 3)]) {
         assert_eq!(sample.region.id.get(), region);
         assert_eq!(sample.available_ids, [0, 1, 2, 3, 5, 8]);
         assert_eq!(sample.selector_zero, sample.selector_one);
@@ -150,6 +152,8 @@ fn lighting_effect_batch_matches_physical_reports_without_rewriting_profile() {
         assert_eq!((report.flags, report.rate, report.colour_count), (0, 0, 0));
         assert_eq!(report.trailing_bytes, [0; 6]);
     }
+    observation.samples.push(observation.samples[0].clone());
+    assert!(!observation.is_valid());
 }
 
 #[test]

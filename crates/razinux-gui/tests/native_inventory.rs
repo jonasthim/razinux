@@ -408,8 +408,9 @@ fn battery_readback_shows_observed_firmware_on_the_device_page() {
 fn gear_collapses_the_idle_receiver_and_opens_it_as_a_mouse_when_linked() {
     use eframe::egui;
     use razinux_core::ipc::{
-        AssignmentLayer, ButtonAssignmentReport, ButtonAssignmentSample, NagaButtonObservation,
-        NagaLightingObservation,
+        AssignmentLayer, ButtonAssignmentReport, ButtonAssignmentSample, EffectReport,
+        LightingRegion, NagaButtonObservation, NagaEffectsObservation, NagaLightingObservation,
+        RegionEffects,
     };
     use razinux_gui::ui::{screens::home::HomeAction, state::Route, theme};
 
@@ -445,6 +446,8 @@ fn gear_collapses_the_idle_receiver_and_opens_it_as_a_mouse_when_linked() {
     let sampled = link.clone();
     let brightness_reads = Arc::new(AtomicUsize::new(0));
     let read_count = brightness_reads.clone();
+    let effect_reads = Arc::new(AtomicUsize::new(0));
+    let effect_count = effect_reads.clone();
     let fixture = Fixture::with_server(
         move |_| Ok(connections.clone()),
         |server| {
@@ -457,6 +460,32 @@ fn gear_collapses_the_idle_receiver_and_opens_it_as_a_mouse_when_linked() {
                     assert_eq!(target.parent.product_id, NAGA_PRO_RECEIVER_PID);
                     read_count.fetch_add(1, Ordering::Release);
                     Ok(NagaLightingObservation { samples: vec![] })
+                })
+                .with_naga_effects_reader(move |target, _| {
+                    assert_eq!(target.parent.product_id, NAGA_PRO_WIRED_PID);
+                    effect_count.fetch_add(1, Ordering::Release);
+                    let returned = EffectReport {
+                        returned_profile: 0,
+                        effect_id: 3,
+                        flags: 0,
+                        rate: 0,
+                        colour_count: 0,
+                        trailing_bytes: vec![0; 6],
+                    };
+                    Ok(NagaEffectsObservation {
+                        samples: vec![RegionEffects {
+                            region: LightingRegion {
+                                id: 5_u8.try_into().unwrap(),
+                                update_rate: 25,
+                                data_type: 3,
+                                array_x: 11,
+                                array_y: 11,
+                            },
+                            available_ids: vec![0, 1, 2, 3, 5, 8],
+                            selector_zero: returned.clone(),
+                            selector_one: returned,
+                        }],
+                    })
                 })
                 .with_naga_button_reader(|target, _| {
                     assert_eq!(target.parent.product_id, NAGA_PRO_RECEIVER_PID);
@@ -491,15 +520,16 @@ fn gear_collapses_the_idle_receiver_and_opens_it_as_a_mouse_when_linked() {
     let config = fixture.config();
     let mut backend = NativeBackend::connect(config.clone()).unwrap();
     wait(&mut backend, |v| v.status.phase == InventoryPhase::Ready);
-    let receiver = backend
-        .inventory()
-        .unwrap()
-        .usb_connections()
-        .unwrap()
-        .into_iter()
-        .find(|connection| connection.parent.product_id == NAGA_PRO_RECEIVER_PID)
-        .unwrap()
-        .handle;
+    let connections = backend.inventory().unwrap().usb_connections().unwrap();
+    let handle = |pid| {
+        connections
+            .iter()
+            .find(|connection| connection.parent.product_id == pid)
+            .unwrap()
+            .handle
+    };
+    let receiver = handle(NAGA_PRO_RECEIVER_PID);
+    let wired = handle(NAGA_PRO_WIRED_PID);
     let mut app = DesktopApp::native(Box::new(backend));
     app.configure_native_service(config);
     let ctx = egui::Context::default();
@@ -605,7 +635,8 @@ fn gear_collapses_the_idle_receiver_and_opens_it_as_a_mouse_when_linked() {
     let labels = wait_for_label(&mut app, "Lighting");
     assert!(labels.iter().any(|label| label == "Buttons"));
     app.navigate(Route::NativeLighting(receiver));
-    wait_for_label(&mut app, "Read brightness");
+    let labels = wait_for_label(&mut app, "Read brightness");
+    assert!(!labels.iter().any(|label| label == "Read effects"));
     assert_eq!(brightness_reads.load(Ordering::Acquire), 0);
     app.home_action(HomeAction::ReadLighting(receiver));
     wait_for_label(&mut app, "No lighting zones reported");
@@ -614,6 +645,20 @@ fn gear_collapses_the_idle_receiver_and_opens_it_as_a_mouse_when_linked() {
     wait_for_label(&mut app, "Read assignments");
     app.home_action(HomeAction::ReadAssignments(receiver));
     wait_for_label(&mut app, "Side button 1");
+
+    app.navigate(Route::NativeLighting(wired));
+    let labels = wait_for_label(&mut app, "Read effects");
+    assert!(!labels.iter().any(|label| label.contains("Profile 0")));
+    assert_eq!(effect_reads.load(Ordering::Acquire), 0);
+    app.home_action(HomeAction::ReadEffects(wired));
+    let labels = wait_for_label(&mut app, "Spectrum · Profile 0");
+    assert!(labels.iter().any(|label| label == "Selector 0"));
+    assert!(labels.iter().any(|label| label == "Selector 1"));
+    assert!(labels.iter().any(|label| label == "Backlight"));
+    assert_eq!(effect_reads.load(Ordering::Acquire), 1);
+    app.navigate(Route::NativeLighting(receiver));
+    let labels = wait_for_label(&mut app, "Read brightness");
+    assert!(!labels.iter().any(|label| label.contains("Profile 0")));
 }
 
 #[test]
