@@ -31,6 +31,7 @@ still need validation.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [Upcoming alpha.35](docs/releases/v0.1.0-alpha.35.md) | App switching shows the resident's selection. The Device page reads on-board profile IDs over a linked Naga Pro receiver. | The BlackShark playback EQ CLI can leave the selected route running under the resident. |
 | [Published alpha.34](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.34) | Gear groups uniquely matched cable and receiver connections. Buttons adds measured sideplate diagrams. Device shows active and reported wired on-board profile IDs. | The wired Naga Pro and idle receiver passed the read-only diagnostics. The EQ worker exits on a PipeWire core disconnect. |
 | [Earlier alpha.33](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.33) | The desktop retains the measured mouse readbacks. | `razinux audio-sinks` shows current PipeWire targets. `razinux naga-connection-status` checks the wired Naga Pro and receiver. |
 | [Earlier alpha.32](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.32) | The desktop retains the measured mouse readbacks. | `razinux blackshark-eq` applies a 31-band EQ to one selected stereo PipeWire sink. |
