@@ -189,6 +189,51 @@ decoded values describe the offline device methods and authored replies.
 The installed Synapse UI, physical profile and actuation units, accepted
 ranges, persistence and Linux readback still need measurement.
 
+#### Huntsman V3 Pro Snap Tap settings
+
+The same build 2610210956 declares `killSwitch` in the product's on-board
+capabilities. The product binds those capabilities at registration. The
+shared Snap Tap task selects the keyboard KillSwitch path for this
+configuration. The generic multi-pair commands also exist in the shared
+protocol chunk. No generic multi-pair request was sent by this product
+configuration in the replay.
+
+REA 6.7.0 recorded the selected source in
+`ev_41900547140cd6c0914abcd4bcf57aeff00db8a9030ded60e4f5a098e13b6eb2`.
+The projection is partial at unresolved minified call and property targets.
+The SHA-256 values for the original chunks are in the table above.
+
+| Retained chunk | UTF-16 ranges, exclusive end |
+| --- | --- |
+| Product main | [145032,145152) declares the capability and [223450,223488) binds it to the on-board registration. |
+| Shared keyboard chunk 6737 | [1888523,1890810) chooses the command path and selects the on-board slot. |
+| Protocol 2.5 chunk 1694 | [193591,194424) builds the two commands and [73253,73397) decodes the setting. |
+| Command table chunk 3159 | [7236,7292) declares the GET and SET descriptors. |
+
+The GET uses `02:a1` with the slot and three zero bytes. The SET uses
+`02:21` with the slot, enabled byte and two key selectors. The shared
+task reads the mapped active slot, falling back to slot 1 when no mapping
+is present. It compares the enabled byte and both key selectors with
+the requested values before issuing a write.
+
+The recovered task and pinned device methods ran together in an isolated
+Chromium renderer. The fixture supplied profile storage, key selectors
+and USB replies. On a simulated slot 3, enabling and restoring produced
+one SET each. Reapplying the enabled value produced no SET once the
+getter reported matching values. With no fixture slot mapping the same
+operations addressed slot 1. In a separate run, a setter acknowledged
+enabling the setting while the following independent GET still reported
+it disabled. The reference task returned completion in that case.
+
+The independent verifier checked the source ranges and all 24 paired
+feature reports, including USB setup, command correlation and payload
+bytes. The private receipt in `huntsman-snap-tap-Q1VsKJ` has SHA-256
+`a87724383884c4527e7291d1047521ec1b0b41059e3d131cf9991c6d5695d7d3`.
+Live asset loading, physical key selectors, simultaneous key behaviour,
+hardware readback and persistence remain unverified. These results
+apply to this pinned product configuration and do not establish the
+behaviour of the generic multi-pair commands on other models.
+
 ### BlackShark V2 Pro (2020)
 
 Catalog product 1320 declares two separate audio resources relevant here.
