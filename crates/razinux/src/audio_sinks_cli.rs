@@ -3,9 +3,15 @@ use razinux_core::{
     inventory::{UsbGeneration, UsbParent},
 };
 use razinux_platform::playback_endpoints::{graph_cookie, observe_playback, read_graph};
-use std::{ffi::OsString, io, os::unix::ffi::OsStringExt, path::Path, process::ExitCode};
+use std::{
+    ffi::{OsStr, OsString},
+    io,
+    os::unix::ffi::{OsStrExt, OsStringExt},
+    path::Path,
+    process::ExitCode,
+};
 
-pub(super) fn observe_for_resident() -> io::Result<PlaybackObservation> {
+pub(super) fn observe() -> io::Result<PlaybackObservation> {
     let graph = read_graph()?;
     let graph_cookie = graph_cookie(&graph)?;
     let sinks = observe_playback(&graph, Path::new("/sys"))
@@ -51,16 +57,15 @@ pub fn command(args: &[OsString]) -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    let graph = match read_graph() {
-        Ok(graph) => graph,
+    let observation = match observe() {
+        Ok(observation) => observation,
         Err(error) => {
             eprintln!("Cannot observe playback sinks: {error}");
             return ExitCode::FAILURE;
         }
     };
-    let endpoints = observe_playback(&graph, Path::new("/sys"));
     if as_json {
-        match serde_json::to_string_pretty(&endpoints) {
+        match serde_json::to_string_pretty(&observation) {
             Ok(document) => println!("{document}"),
             Err(error) => {
                 eprintln!("Cannot encode playback sinks: {error}");
@@ -69,10 +74,11 @@ pub fn command(args: &[OsString]) -> ExitCode {
         }
         return ExitCode::SUCCESS;
     }
-    if endpoints.is_empty() {
+    println!("PipeWire graph cookie: {}", observation.graph_cookie);
+    if observation.sinks.is_empty() {
         println!("No PipeWire playback sinks observed.");
     }
-    for endpoint in endpoints {
+    for endpoint in observation.sinks {
         let layout = if endpoint.stereo {
             "stereo"
         } else {
@@ -85,7 +91,10 @@ pub fn command(args: &[OsString]) -> ExitCode {
         if let Some(usb) = endpoint.usb {
             print!(
                 " USB {:04x}:{:04x} {:?}, ALSA card {}",
-                usb.parent.vendor_id, usb.parent.product_id, usb.parent.sysfs_path, usb.alsa_card
+                usb.parent.vendor_id,
+                usb.parent.product_id,
+                OsStr::from_bytes(&usb.parent.generation.sysfs_path),
+                usb.alsa_card
             );
         }
         println!();

@@ -1,9 +1,9 @@
 use razinux_audio::{BlackSharkEqConfig, GAINS, SAMPLE_RATE};
 use razinux_platform::playback_endpoints::{
-    has_stereo_input_ports, is_playback_target, read_graph,
+    graph_cookie, has_stereo_input_ports, is_playback_target, read_graph_from,
 };
 use rustix::{
-    fs::{self, FlockOperation, MemfdFlags, OFlags, SealFlags},
+    fs::{self, FlockOperation, MemfdFlags, Mode, OFlags, SealFlags},
     io::{FdFlags, fcntl_setfd},
     process::{Signal, geteuid, getppid, set_parent_process_death_signal},
 };
@@ -17,7 +17,7 @@ use std::{
     os::{
         fd::AsRawFd,
         unix::{
-            fs::{MetadataExt, OpenOptionsExt},
+            fs::{FileTypeExt, MetadataExt, OpenOptionsExt},
             process::CommandExt,
         },
     },
@@ -25,13 +25,13 @@ use std::{
     process::{Command, ExitCode},
 };
 
-const USAGE: &str =
-    "Usage: razinux blackshark-eq --target-serial ID --reference PATH --gains PATH --consent";
+const USAGE: &str = "Usage: razinux blackshark-eq --target-serial ID --target-cookie COOKIE --reference PATH --gains PATH --consent";
 const GRAPH: &str = include_str!("blackshark_eq_route.conf");
 const PLUGIN: &str = "librazinux_audio.so";
 
 struct Options<'a> {
     serial: u64,
+    cookie: u32,
     reference: &'a Path,
     gains: &'a Path,
 }
@@ -52,11 +52,15 @@ pub fn command(args: &[OsString]) -> ExitCode {
 
 fn parse(args: &[OsString]) -> Option<Options<'_>> {
     let mut args = args.iter();
-    let (mut serial, mut reference, mut gains, mut consent) = (None, None, None, false);
+    let (mut serial, mut cookie, mut reference, mut gains, mut consent) =
+        (None, None, None, None, false);
     while let Some(flag) = args.next() {
         match flag.to_str()? {
             "--target-serial" if serial.is_none() => {
                 serial = Some(args.next()?.to_str()?.parse().ok()?)
+            }
+            "--target-cookie" if cookie.is_none() => {
+                cookie = Some(args.next()?.to_str()?.parse().ok()?)
             }
             "--reference" if reference.is_none() => reference = Some(Path::new(args.next()?)),
             "--gains" if gains.is_none() => gains = Some(Path::new(args.next()?)),
@@ -67,6 +71,7 @@ fn parse(args: &[OsString]) -> Option<Options<'_>> {
     let serial = serial?;
     (consent && serial != 0).then_some(Options {
         serial,
+        cookie: cookie?,
         reference: reference?,
         gains: gains?,
     })
@@ -249,6 +254,29 @@ fn bind_to_appimage_extraction_launcher() -> io::Result<()> {
     Ok(())
 }
 
+fn pinned_socket(runtime: &Path) -> io::Result<File> {
+    let remote = env::var_os("PIPEWIRE_REMOTE")
+        .filter(|value| !value.is_empty())
+        .unwrap_or_else(|| OsString::from("pipewire-0"));
+    let directory = env::var_os("PIPEWIRE_RUNTIME_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| runtime.to_owned());
+    let socket = File::from(fs::open(
+        directory.join(remote),
+        OFlags::PATH | OFlags::CLOEXEC,
+        Mode::empty(),
+    )?);
+    if !socket.metadata()?.file_type().is_socket() {
+        return Err(io::Error::other(
+            "the selected PipeWire remote is not a Unix socket",
+        ));
+    }
+    // Both child commands use this inode via /proc/self/fd, even if the
+    // socket name is unlinked and replaced between their connections.
+    fcntl_setfd(&socket, FdFlags::empty())?;
+    Ok(socket)
+}
+
 fn run(options: Options<'_>) -> Result<std::convert::Infallible, Box<dyn std::error::Error>> {
     let runtime = runtime_directory()?;
     bind_to_appimage_extraction_launcher()?;
@@ -262,10 +290,18 @@ fn run(options: Options<'_>) -> Result<std::convert::Infallible, Box<dyn std::er
     let curve: [f32; GAINS] = serde_json::from_slice(&gains)?;
     table.prepare(curve, SAMPLE_RATE)?;
 
-    let remote = env::var_os("PIPEWIRE_REMOTE").unwrap_or_else(|| OsString::from("pipewire-0"));
-    let socket_directory = env::var_os("PIPEWIRE_RUNTIME_DIR");
+    let socket = pinned_socket(&runtime)?;
+    let remote = descriptor_path(&socket);
+    let graph = read_graph_from(Some(&remote))?;
+    if graph_cookie(&graph)? != options.cookie {
+        return Err(io::Error::other(
+            "the PipeWire graph changed; select a current sink with razinux audio-sinks",
+        )
+        .into());
+    }
+    let metadata = socket.metadata()?;
     let mut hash = DefaultHasher::new();
-    (socket_directory, &remote).hash(&mut hash);
+    (metadata.dev(), metadata.ino()).hash(&mut hash);
     let name = format!(
         "razinux-blackshark-eq-{:016x}-{}.conf",
         hash.finish(),
@@ -273,7 +309,7 @@ fn run(options: Options<'_>) -> Result<std::convert::Infallible, Box<dyn std::er
     );
     let group = format!("razinux.blackshark.eq.{}", options.serial);
     let mut file = route_configuration(&runtime.join(&name))?;
-    let target = route_target(&read_graph()?, options.serial, &group)?;
+    let target = route_target(&graph, options.serial, &group)?;
 
     let reference = snapshot("razinux-eq-reference", &reference)?;
     let gains = snapshot("razinux-eq-gains", &gains)?;
@@ -308,6 +344,7 @@ fn run(options: Options<'_>) -> Result<std::convert::Infallible, Box<dyn std::er
     );
     Err(Command::new("/usr/bin/pipewire")
         .args(["-c", &name])
+        .env("PIPEWIRE_REMOTE", remote)
         .env("PIPEWIRE_CONFIG_DIR", runtime)
         .env_remove("PIPEWIRE_CONFIG_PREFIX")
         .env_remove("PIPEWIRE_CONFIG_NAME")
@@ -378,6 +415,8 @@ mod tests {
         let mut args = [
             "--target-serial",
             "72",
+            "--target-cookie",
+            "589294399",
             "--reference",
             "driver",
             "--gains",
@@ -388,6 +427,7 @@ mod tests {
         assert!(parse(&args).is_none());
         args.push("--consent".into());
         assert_eq!(parse(&args).unwrap().serial, 72);
+        assert_eq!(parse(&args).unwrap().cookie, 589294399);
         args.extend(["--target-serial".into(), "73".into()]);
         assert!(parse(&args).is_none());
     }

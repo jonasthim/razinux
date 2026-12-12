@@ -757,23 +757,22 @@ nonfinite PCM as silence is a Razinux validation policy.
 ### Selecting a playback sink from the CLI
 
 Build both workspace targets to put the CLI and the plug-in next to each
-other. Read the selected sink's `object.serial` from the current PipeWire
-graph. The source-build `razinux audio-sinks` command displays these
-serials and any observed [USB parent associations](usb-playback-association.md).
-The object ID displayed by `wpctl status` is separate from the serial.
-The command uses the selected stereo sink and does not change the
-session's default sink. Run it as the desktop user from a private runtime
-directory.
+other. Run `razinux audio-sinks` for the graph cookie, sink serials and
+observed [USB parent associations](usb-playback-association.md). The object
+ID shown by `wpctl status` is separate from the sink serial. The command
+uses the selected stereo sink and preserves the session's default sink.
+Run it as the desktop user from a private runtime directory.
 
 ```sh
 cargo build --locked --release -p razinux -p razinux-audio
-wpctl inspect SINK_ID
-target/release/razinux blackshark-eq --target-serial SINK_SERIAL \
+target/release/razinux audio-sinks
+target/release/razinux blackshark-eq --target-serial SINK_SERIAL --target-cookie GRAPH_COOKIE \
   --reference /path/to/thx_spatial.conf.json --gains /path/to/gains.json --consent
 ```
 
 The route uses WirePlumber's smart-filter policy with the observed name
-and serial. Admission requires WirePlumber 0.5.18 or later for its
+and serial. Razinux checks the supplied cookie and connects through the
+same socket it inspected. Admission requires WirePlumber 0.5.18 or later for its
 target-removal handling. The foreground process owns the route. Stop it
 to restore ordinary playback selection. A new copy of the input files is
 validated and sealed each time the command starts. Concurrent starts for

@@ -65,8 +65,7 @@ pub fn command(args: &[OsString]) -> ExitCode {
                 razinux::resident_recording::NativeProvider::new(&crate::worker_executable()?)?,
             ));
             if devices.unwrap_or(false) {
-                server =
-                    server.with_audio_playback_reader(crate::audio_sinks_cli::observe_for_resident);
+                server = server.with_audio_playback_reader(crate::audio_sinks_cli::observe);
                 let pool = razinux_service::isolated_worker::WorkerPool::new(16)?;
                 let dpi_pool = pool.clone();
                 let dpi_runtime = crate::diagnostics::device_lock_directory();

@@ -23,9 +23,17 @@ pub struct UsbPlaybackAssociation {
 
 /// Request one snapshot from the current user's PipeWire server.
 pub fn read_graph() -> io::Result<Vec<Value>> {
-    let result = Command::new("/usr/bin/timeout")
-        .args(["--signal=KILL", "5s", "/usr/bin/pw-dump"])
-        .output()?;
+    read_graph_from(None)
+}
+
+/// Read from an explicit remote when the caller has pinned its socket.
+pub fn read_graph_from(remote: Option<&Path>) -> io::Result<Vec<Value>> {
+    let mut command = Command::new("/usr/bin/timeout");
+    command.args(["--signal=KILL", "5s", "/usr/bin/pw-dump"]);
+    if let Some(remote) = remote {
+        command.env("PIPEWIRE_REMOTE", remote);
+    }
+    let result = command.output()?;
     if !result.status.success() {
         return Err(io::Error::other(
             "could not inspect the current user PipeWire server",

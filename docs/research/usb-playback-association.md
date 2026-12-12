@@ -62,10 +62,11 @@ again before routing. This relationship provides endpoint discovery
 for USB audio. It leaves Razer-specific capabilities, physical
 validation and automatic settings application open.
 
-## Resident playback observation
+## Playback observation for a selected graph
 
-The matching native session service exposes a read-only observation
-through `razinux service audio-sinks`. The JSON includes the PipeWire core
+Run `razinux audio-sinks --json` for a read-only playback observation.
+The matching native session service exposes the same data through
+`razinux service audio-sinks`. The JSON includes the PipeWire core
 cookie, the playback sinks and any corroborated USB parents with their
 current sysfs generations. The service reads one graph per request and
 rejects an overlapping observation while that read is pending. Other
@@ -74,8 +75,8 @@ session clients can still request status.
 In the isolated restart test, two different sinks reused object serial 15.
 The same Razinux resident returned a different core cookie after the
 restart and reported the intervening graph outage as unavailable. The
-cookie and serial describe the observed graph. A settings operation must
-bind its own connection to the selected endpoint.
+cookie and serial describe the observed graph. The EQ command checks both
+before configuration and uses the observed Unix socket for its connection.
 
 The live service response matched the four USB sinks in the direct
 diagnostic. The query requires no Razer HID interface and submits no USB
