@@ -3,8 +3,9 @@
 The pinned product 1320 package contains distinct stream and mode processors
 for playback and an endpoint processor for the microphone. All three classes
 activated in an isolated Windows lab and returned their registration
-properties. The capture covered class loading and metadata. Audio processing,
-endpoint activation and Linux output equivalence remain open.
+properties. The playback stream effect also returned a reference signal
+unchanged with empty effects settings on a virtual endpoint. Enabled
+processing on the Razer endpoint and Linux output equivalence remain open.
 
 ## Package and endpoint binding
 
@@ -186,6 +187,95 @@ remain separate acceptance steps.
 The private receipt SHA-256 is
 `ec4b95fa956c187920d76788157d60ada41c5e4c1af2104545286c84373cd409`
 in `blackshark-v2-pro-apo-discovery-current/guest`.
+
+## Measured stream output with empty effects settings
+
+The isolated virtual-speaker run repeated Default-mode initialisation with
+the discovery-only flag cleared. It supplied the Windows endpoint's read-only
+property store and a separate empty in-memory effects property store. The
+pinned stream effect returned `S_OK` for `Initialize`, `LockForProcess` and
+`UnlockForProcess`. The process-local Rust probe supplied one stereo
+float32 input and one stereo float32 output at 48 kHz, with separate aligned
+buffers. No system audio stream was opened.
+[Connection descriptor](https://learn.microsoft.com/en-us/previous-versions/dd408131(v=vs.85)) ·
+[Processing interface](https://learn.microsoft.com/en-us/windows/win32/api/audioenginebaseapo/nf-audioenginebaseapo-iaudioprocessingobjectrt-apoprocess)
+
+All six 256-frame calls returned 256 valid frames. All 3,072 output samples
+matched the input bits, including the first impulse and the quiet blocks.
+The probe independently reconstructed the stimulus and checked the buffer
+guards after each call. The input and output interleaved little-endian float32
+SHA-256 was
+`6633409b42b30871e8f1d41b35539965501f2605e05c3a93dc6f1a991d90713a`.
+The vendor latency getter returned zero after lock. This was the stream
+effect's baseline with empty settings on the virtual speakers. The enabled
+effect response and end-to-end latency still need measurement.
+
+The private receipt SHA-256 is
+`c0778c1c0747b0134cb8f48db0d013d80fa5966ca6cdd8b1b76a0a396eaac789`
+in `blackshark-v2-pro-apo-signal-current/guest`. It includes every input
+and output sample plus the pinned hashes. The guest contained zero Razer
+devices and zero persistent THX class entries. The VM returned to its original
+powered-off configuration and the Linux USB inventory matched the baseline.
+
+## Mode effect requires product endpoint properties
+
+The same virtual endpoint and empty effects store returned
+`E_INVALIDARG` from the pinned Default-mode playback mode initializer.
+The probe submitted zero audio frames for that class. This trial reused the
+same endpoint, DLL, stereo descriptors and stimulus as the stream trial.
+
+REA located `CVSOutAPOMFXBase::Initialize` at `0x180031d90`
+(`ev_dfe408e3b812fe8dd4ef5686206f57736c2e4ad4685e1a111786bbb52b41c57f`).
+The recovered 88-byte initialisation branch reads two `VT_LPWSTR` values
+from the supplied endpoint property store. The keys at
+`0x180515e00` and `0x180515e18` match the GUID
+`D5E8F0AB-4DE6-4D91-AB21-68868DDA6A4A` with property IDs 0 and 1
+in the pinned `THXUSBAPO.inf`. The render section sets them to the
+`VSHP` device type and the installed path of the pinned
+`thx_spatial.conf.json`. The recovered missing-string branch can return
+the measured error. The exact branch taken in the empty-store run was
+unobserved.
+
+The private receipt SHA-256 is
+`7f80d72d7ae6913d08e810f5d56353b68cccfa5c8cae2ab36e76145ea508c6ab`
+in `blackshark-v2-pro-apo-mode-signal-current/guest`.
+
+### Configured mode run on the isolated endpoint
+
+The next probe supplied the two exact INF values through a memory property
+store. It staged the pinned configuration file at a private guest path and
+verified both values as `VT_LPWSTR` after reading them back. Its endpoint
+adapter delegated ID and state to the observed Windows speakers. Property
+store access through the adapter stayed in memory. The mode effect made
+one read-write store request and no unsupported endpoint calls.
+
+Initialisation returned `S_OK`. The first diagnostic called the mode's
+latency getter before lock and terminated with an integer divide-by-zero
+exception. Windows recorded DLL-relative fault address `0x2a83f` in the
+exported `CVSOutAPOMFXBase::GetLatency` routine. The pinned machine code at
+that address divides by a value converted from an instance float field.
+The observed post-lock result matches 512 frames divided by the locked
+sample rate. The corrected probe queried latency after a successful lock.
+[Latency output units](https://learn.microsoft.com/en-us/windows/win32/api/audioenginebaseapo/nf-audioenginebaseapo-iaudioprocessingobject-getlatency)
+
+Initialisation, lock and unlock all returned `S_OK` in the corrected run.
+The mode reported two input channels and `106666` units of 100 ns after
+lock, approximately 10.67 ms at 48 kHz. This agrees with the recovered
+512-frame calculation. Each of six calls returned 256 frames flagged as
+valid, but all 3,072 samples were zero. There was no impulse response to
+time independently. The product config file was present, while the
+system effects store was empty and there was no Razer endpoint. The
+probe did not configure a vendor service. The reason for the zero output
+remains unverified.
+
+| Private evidence | SHA-256 |
+| --- | --- |
+| Early latency call, `blackshark-v2-pro-apo-mode-diagnostics-current/guest` | `75ca0aafb0fdaec0fc33d40fd95a30e07ecfd4a139b0266eda4e7eec4c5c57cf` |
+| Locked mode run, `blackshark-v2-pro-apo-mode-locked-current/guest` | `dbba959b9da8dbd1c3b7ba5fa94aff66fc50c53266104c18493b26b7c440db66` |
+| Returned float32 vector | `f3cc103136423a57975750907ebc1d367e2985ac6338976d4d5a439f50323f4a` |
+
+The isolated VM returned to its original powered-off configuration and
+the host USB inventory matched the baseline.
 
 ## Output acceptance
 
