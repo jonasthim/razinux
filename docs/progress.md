@@ -5,6 +5,16 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
+Alpha.31 adds wired Naga Pro proximity sensor readback. The exact packaged
+desktop and resident displayed the sensor data from the attached firmware
+2.1 device. The public downloads match the accepted main build, including the
+binary AUR recipe and its advertised Arch package. Physical remapping and
+lift-off adjustment remain in development.
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.31) ·
+[Alpha.31 release evidence](releases.md#published-wired-naga-pro-proximity-sensor--010-alpha31)
+
+## Earlier alpha.30 acceptance
+
 Alpha.30 adds wired Naga Pro lighting effect readback and the X11 window
 picker. The exact packages passed a private desktop upgrade from alpha.29,
 AppImage restart, an isolated Arch install and removal, and a Linux USB

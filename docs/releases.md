@@ -911,3 +911,31 @@ disposable Arch. Physical settings writes remain unverified.
 - Portable upgrade receipt SHA-256 `c49d43d36f6363f6132999dab583681eee75e627cd7afba91d8c84fb7bb0bda3`
 - AppImage restart receipt SHA-256 `17db672f492e3c08ed5489cdee1ea8aa790668c54b4024332d8eb33df98250ca`
 - Public AUR source verification log SHA-256 `723a3f731fb8a685356d9edd5aa0f2a4fe9bafe6f2d5f581074caf451d7bef0c`
+
+## Published wired Naga Pro proximity sensor — 0.1.0-alpha.31
+
+Main CI built the exact portable archive, native packages, AppImage and
+binary AUR recipe at `ab5301dab61f7765d26ccfe7af27ce136950688c`. All ten
+public downloads matched the accepted build. In a clean source directory,
+the public AUR recipe fetched and verified its advertised Arch package.
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/48961283475) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/48963006398) ·
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.31) ·
+[Release notes](releases/v0.1.0-alpha.31.md)
+
+The exact packaged desktop and resident, in a private 1280 × 800 X11
+session, read sensor ID 4, raw state 0 and eight zero configuration bytes
+from the wired Naga Pro. The packaged CLI reported the same values. The
+isolated Linux USB replay completed six report pairs in the normal case,
+discarded the result after a mode change, stopped after four pairs on a
+wrong selector and sent zero reports on the receiver path.
+
+The binary AUR recipe built a package that installed, opened an
+ordinary-user X11 window and removed cleanly in disposable Arch. The
+release retains read-only physical settings. Wireless sensor reads and
+Smart Tracking adjustment remain unverified.
+
+- Accepted `SHA256SUMS` SHA-256 `7e51145581e1be1932d46e78bd81370729a50465c1f084a1bac4754ac052e6ed`
+- Physical desktop receipt SHA-256 `24d910f315ada1a8aabe0492562c5274fd364693a9027f25854c45375dd1241c`
+- Physical CLI receipt SHA-256 `19d655f03d281d4525891610f6a75657863631296977fe8132f0f44c20dbc3b7`
+- Public AUR source verification log SHA-256 `85fea2ee66f82832811864b97cc9b2d82a40ea4aa48d74da66b59542ad3dfce6`

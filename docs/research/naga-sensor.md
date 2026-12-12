@@ -74,6 +74,14 @@ disconnect. A native 1280 × 800 X11 run displayed all eight parameter bytes
 with the host HID interfaces masked. The private desktop receipt SHA-256 is
 `57809757ed435358a195dab86c99e8df0c192fad80580241ea36e961903b2ed9`.
 
+The published alpha.31 desktop and resident repeated the physical read
+on the same wired product and firmware. A private 1280 × 800 X11
+session exposed only the cable-connected control endpoint. The packaged
+CLI matched the desktop values, and the USB connection generation stayed
+the same. The desktop receipt SHA-256 is
+`24d910f315ada1a8aabe0492562c5274fd364693a9027f25854c45375dd1241c`.
+[Published package verification](../releases.md#published-wired-naga-pro-proximity-sensor--010-alpha31)
+
 A separate Linux guest replay sent the captured report bytes through
 `hidraw`, the isolated worker and a resident session client with no host USB
 attached. The normal case completed six report pairs. An injected mode

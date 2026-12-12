@@ -31,7 +31,8 @@ still need validation.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
-| [Published alpha.30](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.30) | **Pick a window** fills an application-rule draft on X11. | **Lighting → Read effects** shows each reported zone and profile selector on the tested wired Naga Pro. |
+| [Published alpha.31](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.31) | **Performance → Lift-off distance → Read sensor** shows the wired Naga Pro sensor ID, state and eight raw configuration bytes on tested firmware 2.1. | The packaged `razinux naga-sensor-status` matched the desktop readback. |
+| [Earlier alpha.30](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.30) | **Pick a window** fills an application-rule draft on X11. | **Lighting → Read effects** shows each reported zone and profile selector on the tested wired Naga Pro. |
 | [Earlier alpha.29](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.29) | Settings adds opt-in tray operation and **Daemon → Restart**. **App switching** previews the selected profile on X11 and KDE Wayland. | Retains the wired Naga Pro power and assignment readbacks. |
 | [Earlier alpha.28](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.28) | **Settings → Start Razinux when I log in** registers a desktop login entry. | **Performance → Read power settings** reads the stored sleep timeout and low-battery threshold on the tested wired Naga Pro. |
 | [Earlier alpha.27](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.27) | **Buttons** refreshes the measured six- and twelve-button Naga Pro layouts after detecting a sideplate change. | Assignment readback remains available on the supported wired and receiver configurations. |
@@ -89,7 +90,7 @@ sharing output.
 
 ## Downloads and installation
 
-[Alpha.30 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.30)
+[Alpha.31 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.31)
 include x86_64 Debian, Arch and RPM packages, an AppImage and portable archive,
 plus a checksum-pinned `razinux-bin` AUR recipe, complete AppImage runtime
 source/relink materials, release notes and SHA-256 checksums. Every format uses
@@ -110,7 +111,7 @@ resident service run as your ordinary user.
 For the AppImage, grant execute permission with `chmod +x` and launch it.
 Use `--appimage-extract-and-run` when FUSE mounting is unavailable; add
 `--install-access` for its explicit administrator-authenticated access setup.
-[AppImage and upgrade instructions](docs/releases/v0.1.0-alpha.30.md#downloads-and-upgrades)
+[AppImage and upgrade instructions](docs/releases/v0.1.0-alpha.31.md#downloads-and-upgrades)
 
 To try an extracted archive, run `./bin/razinux-gui` from its root. To install it
 under `~/.local`, run `sh packaging/install.sh` as your ordinary desktop user.
