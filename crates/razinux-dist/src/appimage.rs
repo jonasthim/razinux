@@ -462,7 +462,7 @@ pub(crate) fn prepare(
     }
     verify_entries(&cache.join("inputs"), &manifest)?;
     verify_entries(cache, &tools)?;
-    let scratch = Scratch::create(Path::new("/tmp").join(format!(
+    let scratch = Scratch::create(std::env::temp_dir().join(format!(
         "razinux-appimage-{}-{}",
         std::process::id(),
         crate::NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
