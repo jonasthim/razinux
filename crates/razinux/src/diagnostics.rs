@@ -162,7 +162,8 @@ impl DeviceReadout {
             | Self::Power
             | Self::Wheel
             | Self::ButtonAssignments
-            | Self::Lighting => (None, "Naga Pro"),
+            | Self::Lighting
+            | Self::Onboard => (None, "Naga Pro"),
             Self::Receiver => (Some(RECEIVER_PRODUCT_ID), "Naga Pro receiver (1532:0090)"),
             Self::ViperMini | Self::ViperMiniLighting => {
                 (Some(VIPER_MINI_PRODUCT_ID), "Viper Mini (1532:008a)")
@@ -185,6 +186,7 @@ pub fn status(path: Option<&OsStr>, readout: DeviceReadout) -> ExitCode {
             | DeviceReadout::Wheel
             | DeviceReadout::ButtonAssignments
             | DeviceReadout::Lighting
+            | DeviceReadout::Onboard
     ) && path.is_none()
         && devices
             .iter()
@@ -243,7 +245,7 @@ pub fn status(path: Option<&OsStr>, readout: DeviceReadout) -> ExitCode {
             report_lighting(&mut output, candidate.product_id(), query)
         }
         DeviceReadout::Effects => report_effects(&mut output, candidate.product_id(), query),
-        DeviceReadout::Onboard => report_onboard(&mut output, query),
+        DeviceReadout::Onboard => report_onboard(&mut output, candidate.product_id(), query),
         DeviceReadout::Battery => report_battery(&mut output, candidate.product_id(), query),
         DeviceReadout::Power => report_power(&mut output, candidate.product_id(), query),
         DeviceReadout::ViperMini => report_viper_mini(&mut output, query),
@@ -438,9 +440,10 @@ pub(crate) fn report_status(
 
 fn report_onboard(
     writer: &mut impl Write,
+    product_id: u16,
     query_device: impl FnMut(Query) -> Result<Response, String>,
 ) -> Result<(), String> {
-    let observation = crate::device_worker::observe_onboard(query_device)?;
+    let observation = crate::device_worker::observe_onboard(product_id, query_device)?;
     for value in [
         Response::ActiveProfile {
             profile_id: observation.active_id,
@@ -451,13 +454,16 @@ fn report_onboard(
         Response::ProfileList {
             value: observation.profiles,
         },
-        Response::ProfileCapacity {
-            maximum: observation.capacity,
-        },
     ] {
         write_status_response(writer, &value)
             .map_err(|error| format!("Cannot print onboard profile observation: {error}"))?;
     }
+    if let Some(maximum) = observation.capacity {
+        write_status_response(writer, &Response::ProfileCapacity { maximum })
+    } else {
+        writeln!(writer, "Maximum onboard profiles: unavailable")
+    }
+    .map_err(|error| format!("Cannot print onboard profile capacity: {error}"))?;
     Ok(())
 }
 
@@ -816,7 +822,7 @@ mod tests {
         ];
         let mut output = Vec::new();
         let mut fixture = readouts.clone().into_iter();
-        report_onboard(&mut output, |query| {
+        report_onboard(&mut output, WIRED_PRODUCT_ID, |query| {
             let (expected, answer) = fixture.next().unwrap();
             assert_eq!(query, expected);
             Ok(answer)
@@ -832,7 +838,7 @@ mod tests {
             let mut output = Vec::new();
             let mut fixture = readouts[..=at].iter().enumerate();
             assert!(
-                report_onboard(&mut output, |query| {
+                report_onboard(&mut output, WIRED_PRODUCT_ID, |query| {
                     let (index, (expected, answer)) = fixture.next().unwrap();
                     assert_eq!(query, *expected);
                     Ok(if index == at {
