@@ -711,6 +711,53 @@ headset hardware, and enabled effects beyond EQ remain open.
 | First graph verification | `9a26512d5fa67d6b838bb62848cc8e1a0020577f6d2f91dfb3cda16b9db5d2cf` |
 | Fresh graph verification | `354493bc055bb06c6908653fff603ce8742002ec2c0148dd46dae9a47501eb03` |
 
+### Razinux workspace plug-in
+
+`cargo build --locked --release -p razinux-audio` builds
+`target/release/librazinux_audio.so`. The library also exposes a prepared
+Rust filter for use by a playback backend. The LADSPA label is
+`razinux_blackshark_eq`. One stereo instance reads both supplied files
+before playback and keeps separate filter history for each channel.
+Instantiation uses these paths from the process loading the library.
+
+| Environment variable | File |
+| --- | --- |
+| `RAZINUX_EQ_REFERENCE_FILE` | Locally obtained `thx_spatial.conf.json` from the pinned 3.2.3.0 archive. The plug-in verifies the exact SHA-256 recorded above. |
+| `RAZINUX_EQ_GAINS_FILE` | JSON array of 31 finite gains between −12 dB and +12 dB, in the configuration's `THIRD_OCTAVE_EQ` order. |
+
+For a 48 kHz isolated test graph, set the filter-chain graph to the
+following ports and substitute the absolute build path for the library.
+The host must deliberately connect its source and capture to the graph.
+
+```text
+filter.graph = {
+    nodes = [
+        { type = ladspa name = eq plugin = "/absolute/build/path/librazinux_audio.so"
+          label = razinux_blackshark_eq }
+    ]
+    inputs = [ "eq:Input L" "eq:Input R" ]
+    outputs = [ "eq:Output L" "eq:Output R" ]
+}
+```
+
+The workspace release build repeated the lab graph against the same
+Windows input, curves and sample windows. The compared outputs matched
+the corresponding prototype capture hashes. The host refused absent or
+changed reference data, a 44.1 kHz stream, an incomplete curve and an
+out-of-range value. An in-place stereo test also verified independent
+channel history, reset and the fixed configuration snapshot. Treating
+nonfinite PCM as silence is a Razinux validation policy.
+
+| Private evidence in `blackshark-playback-eq-workspace-current` | SHA-256 |
+| --- | --- |
+| Workspace shared object | `f2a6b029585014d2dab934d74fbb92a0deeddb4dba57e02a77581bb87f1b2297` |
+| Isolated graph verification | `3d906a8fab7c112ae346a14f95d40d3565bf20214e81e40d48cdcea5998870a8` |
+| LADSPA admission and buffer check | `aa2673b8c3158f1139283fa261af49cbe04a9523d16334b076a4f38766377e1d` |
+
+The regular app installer and device Audio page do not load this plug-in.
+App routing still requires an observed playback node, user-authorised
+application and restoration, and target-desktop and hardware validation.
+
 ## Output acceptance
 
 A reference capture still needs the actual endpoint, loaded component and
