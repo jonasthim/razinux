@@ -1,6 +1,6 @@
 use super::{ButtonRead, Readout, ServiceConfig, UsbConnectionId};
 use crate::{native_read::ConnectionRead, workspace_connection::check_cancel};
-use razinux_core::ipc::{SideButtonApplyDraft, SideButtonApplyOutcome, SideButtonKey};
+use razinux_core::ipc::{NagaButton, SideButtonApplyDraft, SideButtonApplyOutcome, SideButtonKey};
 use std::time::{Duration, Instant};
 
 #[derive(Default)]
@@ -17,7 +17,7 @@ impl Editor {
 }
 
 impl ButtonRead {
-    fn candidate(&self, id: UsbConnectionId) -> Option<SideButtonApplyDraft> {
+    fn baseline_key(&self, id: UsbConnectionId, button: NagaButton) -> Option<SideButtonKey> {
         let Readout {
             observation,
             editing_enabled: true,
@@ -25,28 +25,54 @@ impl ButtonRead {
         else {
             return None;
         };
-        SideButtonApplyDraft::from_observation(observation)
+        SideButtonApplyDraft::observed_key(observation, button)
     }
 
-    pub(crate) fn edit_value(&self, id: UsbConnectionId) -> Option<SideButtonKey> {
-        let candidate = self.candidate(id)?;
+    pub(crate) fn edit_value(
+        &self,
+        id: UsbConnectionId,
+        button: NagaButton,
+    ) -> Option<SideButtonKey> {
+        let baseline = self.baseline_key(id, button)?;
         Some(
             self.editor
                 .draft
-                .filter(|draft| *draft == (id, candidate))
-                .map_or_else(|| candidate.baseline(), |(_, draft)| draft.target()),
+                .filter(|(connection, draft)| {
+                    *connection == id && draft.button == button && draft.baseline == baseline
+                })
+                .map_or(baseline, |(_, draft)| draft.target),
         )
+    }
+
+    pub(crate) fn can_edit_button(&self, id: UsbConnectionId, button: NagaButton) -> bool {
+        self.edit_available()
+            && self
+                .editor
+                .draft
+                .is_none_or(|(connection, draft)| connection == id && draft.button == button)
     }
 
     pub(crate) fn edit_available(&self) -> bool {
         !self.pending() && !self.checking_plate() && !self.editor.apply.pending()
     }
 
-    pub(crate) fn set_key(&mut self, id: UsbConnectionId, value: SideButtonKey) {
-        if self.edit_available()
-            && let Some(candidate) = self.candidate(id)
+    pub(crate) fn set_key(
+        &mut self,
+        id: UsbConnectionId,
+        button: NagaButton,
+        target: SideButtonKey,
+    ) {
+        if self.can_edit_button(id, button)
+            && let Some(baseline) = self.baseline_key(id, button)
         {
-            self.editor.draft = (candidate.target() == value).then_some((id, candidate));
+            self.editor.draft = (baseline != target).then_some((
+                id,
+                SideButtonApplyDraft {
+                    button,
+                    baseline,
+                    target,
+                },
+            ));
         }
     }
 
@@ -57,14 +83,19 @@ impl ButtonRead {
     }
 
     pub(crate) fn dock(&self, id: UsbConnectionId) -> Option<bool> {
-        (self.editor.draft? == (id, self.candidate(id)?)).then_some(self.editor.apply.pending())
+        let (connection, draft) = self.editor.draft?;
+        (connection == id && self.baseline_key(id, draft.button)? == draft.baseline)
+            .then_some(self.editor.apply.pending())
     }
 
     pub(crate) fn apply_edit(&mut self, id: UsbConnectionId, config: &ServiceConfig) {
         let Some((connection, request)) = self.editor.draft else {
             return;
         };
-        if connection != id || !self.edit_available() || self.candidate(id) != Some(request) {
+        if connection != id
+            || !self.edit_available()
+            || self.baseline_key(id, request.button) != Some(request.baseline)
+        {
             return;
         }
         self.editor

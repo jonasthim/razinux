@@ -37,6 +37,12 @@ impl Session {
         let Some(provider) = provider.cloned() else {
             return error(ErrorCode::Unavailable, "Side-button editing is disabled");
         };
+        if draft.plan().is_none() {
+            return error(
+                ErrorCode::InvalidRequest,
+                "Invalid side-button assignment draft",
+            );
+        }
         let inventory = inventory.freeze();
         let revision = inventory.status.revision;
         let target = match inventory.resolve_connection(connection) {
@@ -151,7 +157,7 @@ impl Client {
             {
                 Ok(outcome)
             }
-            _ => self.reject("Invalid power Apply response"),
+            _ => self.reject("Invalid side-button Apply response"),
         }
     }
 }

@@ -7,7 +7,10 @@ use razinux_core::{
 };
 
 #[cfg(feature = "naga-side-button-write-lab")]
-use razinux_core::ipc::{SideButtonApplyDraft, SideButtonKey};
+use razinux_core::{
+    inventory::UsbConnectionId,
+    ipc::{NagaButton, SideButtonKey},
+};
 
 mod diagram;
 
@@ -97,9 +100,7 @@ pub(crate) fn show(
         Pos2::new(inside.right(), footer_top - theme::GAP),
     );
     #[cfg(feature = "naga-side-button-write-lab")]
-    let editor = read.edit_value(connection.handle);
-    #[cfg(feature = "naga-side-button-write-lab")]
-    let mut selected = editor;
+    let mut selected = None;
     match result {
         Some(Ok(observation)) => scope(ui, area, id.with("assignments"), |ui| {
             egui::ScrollArea::vertical()
@@ -111,7 +112,11 @@ pub(crate) fn show(
                         observation,
                         *selection,
                         #[cfg(feature = "naga-side-button-write-lab")]
-                        (&mut selected, read.edit_available()),
+                        AssignmentEditor {
+                            read,
+                            connection: connection.handle,
+                            selected: &mut selected,
+                        },
                     );
                 });
         }),
@@ -128,12 +133,20 @@ pub(crate) fn show(
         None => (),
     }
     #[cfg(feature = "naga-side-button-write-lab")]
-    if let Some(key) = selected.filter(|key| Some(*key) != editor) {
-        read.set_key(connection.handle, key);
+    if let Some((button, key)) = selected {
+        read.set_key(connection.handle, button, key);
     }
     let footer = Rect::from_min_max(Pos2::new(inside.left(), footer_top), inside.max);
     #[cfg(feature = "naga-side-button-write-lab")]
-    let footer_label = if editor.is_some() {
+    let footer_label = if read
+        .result(connection.handle)
+        .and_then(Result::ok)
+        .is_some_and(|observation| {
+            observation
+                .rows(AssignmentLayer::Normal)
+                .iter()
+                .any(|sample| read.edit_value(connection.handle, sample.button).is_some())
+        }) {
         "Left click stays assigned to at least one button so the mouse is always usable."
     } else {
         "Assignment editing · Not mapped yet"
@@ -144,12 +157,37 @@ pub(crate) fn show(
     clicked.then_some(HomeAction::ReadAssignments(connection.handle))
 }
 
+#[cfg(feature = "naga-side-button-write-lab")]
+struct AssignmentEditor<'a> {
+    read: &'a ButtonRead,
+    connection: UsbConnectionId,
+    selected: &'a mut Option<(NagaButton, SideButtonKey)>,
+}
+
+#[cfg(feature = "naga-side-button-write-lab")]
+fn key_label(key: SideButtonKey) -> &'static str {
+    match key {
+        SideButtonKey::One => "Key 1",
+        SideButtonKey::Two => "Key 2",
+        SideButtonKey::Three => "Key 3",
+        SideButtonKey::Four => "Key 4",
+        SideButtonKey::Five => "Key 5",
+        SideButtonKey::Six => "Key 6",
+        SideButtonKey::Seven => "Key 7",
+        SideButtonKey::Eight => "Key 8",
+        SideButtonKey::Nine => "Key 9",
+        SideButtonKey::Zero => "Key 0",
+        SideButtonKey::Hyphen => "Key -",
+        SideButtonKey::Equals => "Key =",
+    }
+}
+
 fn show_assignments(
     ui: &mut Ui,
     id: Id,
     observation: &NagaButtonObservation,
     requested: AssignmentLayer,
-    #[cfg(feature = "naga-side-button-write-lab")] editor: (&mut Option<SideButtonKey>, bool),
+    #[cfg(feature = "naga-side-button-write-lab")] editor: AssignmentEditor<'_>,
 ) {
     let rows = observation.rows(requested);
     let height =
@@ -179,7 +217,7 @@ fn show_assignments(
     let row_top = area.top() + m::TABLE_HEADER;
     for (index, sample) in rows.iter().enumerate() {
         let y = row_top + index as f32 * m::TABLE_ROW;
-        let row_id = id.with(("row", index));
+        let row_id = id.with(("row", sample.button.selector()));
         ui.painter().hline(
             area.x_range(),
             y,
@@ -210,8 +248,7 @@ fn show_assignments(
         );
         #[cfg(feature = "naga-side-button-write-lab")]
         if requested == AssignmentLayer::Normal
-            && sample.button == SideButtonApplyDraft::BUTTON
-            && let Some(key) = editor.0.as_mut()
+            && let Some(current) = editor.read.edit_value(editor.connection, sample.button)
         {
             let left = area.left() + columns[2].1;
             let top = y + (m::TABLE_ROW - theme::CONTROL_HEIGHT) / 2.;
@@ -220,21 +257,27 @@ fn show_assignments(
                 Pos2::new(left, top),
                 Vec2::new(width, theme::CONTROL_HEIGHT),
             );
+            let mut selected = current;
             scope(ui, field, row_id.with("assignment-editor"), |ui| {
-                ui.add_enabled_ui(editor.1, |ui| {
-                    w::dropdown(
-                        ui,
-                        row_id.with("assignment"),
-                        "Assignment",
-                        key,
-                        &[
-                            (SideButtonKey::Six, "Key 6"),
-                            (SideButtonKey::Seven, "Key 7"),
-                        ],
-                        width,
-                    );
-                });
+                ui.add_enabled_ui(
+                    editor
+                        .read
+                        .can_edit_button(editor.connection, sample.button),
+                    |ui| {
+                        w::dropdown(
+                            ui,
+                            row_id.with("assignment"),
+                            &format!("Assignment for {}", sample.button.label()),
+                            &mut selected,
+                            &SideButtonKey::ALL.map(|key| (key, key_label(key))),
+                            width,
+                        );
+                    },
+                );
             });
+            if selected != current {
+                *editor.selected = Some((sample.button, selected));
+            }
             continue;
         }
         label(

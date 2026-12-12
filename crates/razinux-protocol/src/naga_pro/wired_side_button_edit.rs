@@ -1,4 +1,4 @@
-//! Candidate normal-layer edit for the wired six-button Naga Pro lab.
+//! Candidate normal-layer edit for the wired Naga Pro sideplate lab.
 //! The transport must own one checked USB generation throughout the transaction.
 
 use super::{
@@ -10,23 +10,89 @@ use crate::{
     frame25::{Protocol25Encoder, decode_reply},
     protocol25::CommandStatus,
 };
+use serde::{Deserialize, Serialize};
 
-const BUTTON: NagaButton = NagaButton::Side6;
-const KEY_6: u8 = 0x23;
-const KEY_7: u8 = 0x24;
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[repr(u8)]
+pub enum SideButtonKey {
+    One = 0x1e,
+    Two,
+    Three,
+    Four,
+    Five,
+    Six,
+    Seven,
+    Eight,
+    Nine,
+    Zero,
+    Hyphen = 0x2d,
+    Equals,
+}
+
+impl SideButtonKey {
+    pub const ALL: [Self; 12] = [
+        Self::One,
+        Self::Two,
+        Self::Three,
+        Self::Four,
+        Self::Five,
+        Self::Six,
+        Self::Seven,
+        Self::Eight,
+        Self::Nine,
+        Self::Zero,
+        Self::Hyphen,
+        Self::Equals,
+    ];
+
+    pub fn from_normal_report(report: &ButtonAssignmentReport) -> Option<Self> {
+        Self::ALL
+            .into_iter()
+            .find(|key| *report == normal_key(*key))
+    }
+}
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct WiredSideButtonEdit {
-    baseline_key: u8,
-    target_key: u8,
+    button: NagaButton,
+    sideplate_status: u8,
+    baseline_key: SideButtonKey,
+    target_key: SideButtonKey,
 }
 
 impl WiredSideButtonEdit {
-    /// Stage the edit exercised by the pinned Synapse replay.
+    pub fn sideplate_for(button: NagaButton) -> Option<u8> {
+        if NagaButton::SIX_KEY_SIDE.contains(&button) {
+            Some(4)
+        } else if NagaButton::TWELVE_KEY_SIDE.contains(&button) {
+            Some(3)
+        } else {
+            None
+        }
+    }
+
+    pub fn new(
+        button: NagaButton,
+        baseline_key: SideButtonKey,
+        target_key: SideButtonKey,
+    ) -> Option<Self> {
+        let sideplate_status = Self::sideplate_for(button)?;
+        (baseline_key != target_key).then_some(Self {
+            button,
+            sideplate_status,
+            baseline_key,
+            target_key,
+        })
+    }
+
+    /// The original wired six-button replay's edit.
     pub fn key_six_to_seven() -> Self {
         Self {
-            baseline_key: KEY_6,
-            target_key: KEY_7,
+            button: NagaButton::Side6,
+            sideplate_status: 4,
+            baseline_key: SideButtonKey::Six,
+            target_key: SideButtonKey::Seven,
         }
     }
 
@@ -34,17 +100,8 @@ impl WiredSideButtonEdit {
         Self {
             baseline_key: self.target_key,
             target_key: self.baseline_key,
+            ..*self
         }
-    }
-
-    /// Match the assignment readback needed before offering this candidate.
-    pub fn matches_readback(
-        &self,
-        normal: &ButtonAssignmentReport,
-        alternate: &ButtonAssignmentReport,
-    ) -> bool {
-        *normal == normal_key(self.baseline_key)
-            && alternate.reported_mode == AssignmentLayer::Hypershift.selector()
     }
 
     /// Check both layers, send one SET and require a correlated readback.
@@ -61,22 +118,24 @@ impl WiredSideButtonEdit {
                 ExchangeError::UnexpectedDeviceState,
             ));
         }
-        require_slot_context(encoder, &mut exchange).map_err(ApplyError::BeforeWrite)?;
+        self.require_slot_context(encoder, &mut exchange)
+            .map_err(ApplyError::BeforeWrite)?;
         let (normal, alternate) =
-            read_layers(encoder, &mut exchange).map_err(ApplyError::BeforeWrite)?;
+            read_layers(self.button, encoder, &mut exchange).map_err(ApplyError::BeforeWrite)?;
         if normal != normal_key(self.baseline_key) {
             return Err(ApplyError::BaselineChanged);
         }
-        require_slot_context(encoder, &mut exchange).map_err(ApplyError::BeforeWrite)?;
+        self.require_slot_context(encoder, &mut exchange)
+            .map_err(ApplyError::BeforeWrite)?;
 
         let payload = [
             1,
-            BUTTON.selector(),
+            self.button.selector(),
             AssignmentLayer::Normal.selector(),
             2,
             2,
             0,
-            self.target_key,
+            self.target_key as u8,
             0,
             0,
             0,
@@ -96,8 +155,10 @@ impl WiredSideButtonEdit {
             )));
         }
 
-        let readback = read_layers(encoder, &mut exchange).map_err(ApplyError::Unconfirmed)?;
-        require_slot_context(encoder, &mut exchange).map_err(ApplyError::Unconfirmed)?;
+        let readback =
+            read_layers(self.button, encoder, &mut exchange).map_err(ApplyError::Unconfirmed)?;
+        self.require_slot_context(encoder, &mut exchange)
+            .map_err(ApplyError::Unconfirmed)?;
         if readback != (normal_key(self.target_key), alternate) {
             return Err(ApplyError::Unconfirmed(
                 ExchangeError::UnexpectedDeviceState,
@@ -105,26 +166,43 @@ impl WiredSideButtonEdit {
         }
         Ok(())
     }
+
+    fn require_slot_context<E>(
+        &self,
+        encoder: &mut Protocol25Encoder,
+        exchange: &mut impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
+    ) -> Result<(), ExchangeError<E>> {
+        for (request, expected) in WIRED_SLOT_ONE_CONTEXT {
+            let expected = match request {
+                Query::Sideplate {} => Response::Sideplate {
+                    status: self.sideplate_status,
+                },
+                _ => expected,
+            };
+            if query(request, encoder, exchange)? != expected {
+                return Err(ExchangeError::UnexpectedDeviceState);
+            }
+        }
+        Ok(())
+    }
 }
 
-fn normal_key(usage: u8) -> ButtonAssignmentReport {
+fn normal_key(key: SideButtonKey) -> ButtonAssignmentReport {
     ButtonAssignmentReport {
         reported_mode: AssignmentLayer::Normal.selector(),
         function_id: 2,
         data_size: 2,
-        data: [0, usage, 0, 0, 0],
+        data: [0, key as u8, 0, 0, 0],
     }
 }
 
 fn read_layers<E>(
+    button: NagaButton,
     encoder: &mut Protocol25Encoder,
     exchange: &mut impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
 ) -> Result<(ButtonAssignmentReport, ButtonAssignmentReport), ExchangeError<E>> {
     let mut read = |layer: AssignmentLayer| {
-        let request = Query::SlotOneButtonAssignment {
-            button: BUTTON,
-            layer,
-        };
+        let request = Query::SlotOneButtonAssignment { button, layer };
         match query(request, encoder, exchange)? {
             Response::SlotOneButtonAssignment { report, .. }
                 if report.reported_mode == layer.selector() =>
@@ -138,16 +216,4 @@ fn read_layers<E>(
         read(AssignmentLayer::Normal)?,
         read(AssignmentLayer::Hypershift)?,
     ))
-}
-
-fn require_slot_context<E>(
-    encoder: &mut Protocol25Encoder,
-    exchange: &mut impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
-) -> Result<(), ExchangeError<E>> {
-    for (operation, expected) in WIRED_SLOT_ONE_CONTEXT {
-        if query(operation, encoder, exchange)? != expected {
-            return Err(ExchangeError::UnexpectedDeviceState);
-        }
-    }
-    Ok(())
 }

@@ -24,14 +24,17 @@ impl Target {
         if self.product_id != NAGA_PRO_WIRED_PID {
             return before_write("Side-button Apply requires the wired Naga Pro connection");
         }
-        let edit = draft.plan();
+        let Some(edit) = draft.plan() else {
+            return before_write("Invalid side-button assignment draft");
+        };
         let (_, parent, mut session) = match self.open(runtime) {
             Ok(open) => open,
             Err(error) => return before_write(&error),
         };
         match session.apply_wired_side_button_edit(&parent, &edit) {
             Ok(()) => SideButtonApplyOutcome::Verified {
-                key: draft.target(),
+                button: draft.button,
+                key: draft.target,
             },
             Err(ApplyError::BeforeWrite(error)) => before_write(&format!("{error:?}")),
             Err(ApplyError::BaselineChanged) => SideButtonApplyOutcome::BaselineChanged {},
