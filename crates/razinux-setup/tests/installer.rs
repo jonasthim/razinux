@@ -62,6 +62,7 @@ fn portable_install(authentication_exit: i32) -> (Temp, std::process::Output) {
     fs::create_dir(&source).unwrap();
     fs::write(source.join("razinux"), "cli payload").unwrap();
     fs::write(source.join("razinux-gui"), "gui payload").unwrap();
+    fs::write(source.join("librazinux_audio.so"), "audio payload").unwrap();
     let helper = source.join("razinux-setup");
     executable_fixture(
         &helper,
@@ -102,6 +103,10 @@ fn portable_install_requests_access_without_a_native_package_and_copies_the_comp
             fs::read(t.0.join("source").join(binary)).unwrap()
         );
     }
+    assert_eq!(
+        fs::read(t.0.join("installed/lib/razinux/librazinux_audio.so")).unwrap(),
+        fs::read(t.0.join("source/librazinux_audio.so")).unwrap()
+    );
     assert!(
         t.0.join("installed/share/applications/razinux.desktop")
             .is_file()
@@ -174,6 +179,7 @@ fn installer_stages_executables_desktop_licences_and_access_together() {
     let source = Temp::new();
     fs::write(source.0.join("razinux"), "not executable CLI fixture").unwrap();
     fs::write(source.0.join("razinux-gui"), "not executable GUI fixture").unwrap();
+    fs::write(source.0.join("librazinux_audio.so"), "audio fixture").unwrap();
     executable_fixture(
         &source.0.join("razinux-setup"),
         &fs::read(setup()).unwrap(),
@@ -195,6 +201,10 @@ fn installer_stages_executables_desktop_licences_and_access_together() {
     assert_eq!(
         fs::read_to_string(t.0.join("usr/bin/razinux-gui")).unwrap(),
         "not executable GUI fixture"
+    );
+    assert_eq!(
+        fs::read_to_string(t.0.join("usr/lib/razinux/librazinux_audio.so")).unwrap(),
+        "audio fixture"
     );
     assert!(t.0.join("usr/lib/udev/rules.d/70-razinux.rules").is_file());
     assert!(t.0.join("usr/share/applications/razinux.desktop").is_file());
@@ -233,6 +243,11 @@ fn installer_preflight_and_policy_errors_stop_installation() {
         0o755,
     );
     let rules = t.0.join("usr/lib/udev/rules.d");
+    let missing_audio = invoke();
+    assert!(!missing_audio.status.success());
+    assert!(String::from_utf8_lossy(&missing_audio.stderr).contains("Missing librazinux_audio.so"));
+    assert!(!rules.exists());
+    fs::write(source.0.join("librazinux_audio.so"), "audio fixture").unwrap();
     fs::create_dir_all(&rules).unwrap();
     fs::write(rules.join("70-razinux.rules"), "custom policy").unwrap();
     assert!(!invoke().status.success());
@@ -537,6 +552,7 @@ fn invalid_staging_never_installs_into_home() {
     let source = Temp::new();
     fs::write(source.0.join("razinux"), "cli").unwrap();
     fs::write(source.0.join("razinux-gui"), "gui").unwrap();
+    fs::write(source.0.join("librazinux_audio.so"), "audio fixture").unwrap();
     executable_fixture(
         &source.0.join("razinux-setup"),
         &fs::read(setup()).unwrap(),
@@ -568,6 +584,7 @@ fn staging_refuses_preexisting_payload_tree() {
     let outside = Temp::new();
     fs::write(source.0.join("razinux"), "cli").unwrap();
     fs::write(source.0.join("razinux-gui"), "gui").unwrap();
+    fs::write(source.0.join("librazinux_audio.so"), "audio fixture").unwrap();
     executable_fixture(
         &source.0.join("razinux-setup"),
         &fs::read(setup()).unwrap(),

@@ -14,7 +14,9 @@ mod aur;
 pub mod notices;
 mod rpm_package;
 pub mod toolchain;
-const BINARIES: [&str; 3] = ["razinux", "razinux-gui", "razinux-setup"];
+pub const BINARIES: [&str; 3] = ["razinux", "razinux-gui", "razinux-setup"];
+pub const AUDIO_LIBRARY: &str = "librazinux_audio.so";
+const AUDIO_PAYLOAD: &str = "lib/razinux/librazinux_audio.so";
 const PAYLOAD: [&str; 12] = [
     "LICENSE",
     "README.md",
@@ -216,6 +218,11 @@ fn native_payload(portable: &Path, native: &Path) -> io::Result<()> {
         )?;
     }
     copy(
+        &portable.join(AUDIO_PAYLOAD),
+        &native.join("usr").join(AUDIO_PAYLOAD),
+        0o644,
+    )?;
+    copy(
         &portable.join("packaging/razinux.desktop"),
         &native.join("usr/share/applications/razinux.desktop"),
         0o644,
@@ -293,6 +300,8 @@ pub fn build(input: &Build) -> io::Result<Vec<PathBuf>> {
             return Err(fail(format!("{name} version does not match {version}")));
         }
     }
+    let audio_library = input.binaries.join(AUDIO_LIBRARY);
+    regular(&audio_library)?;
     fs::create_dir_all(&input.output)?;
     if fs::symlink_metadata(&input.output)?
         .file_type()
@@ -335,6 +344,7 @@ pub fn build(input: &Build) -> io::Result<Vec<PathBuf>> {
             0o755,
         )?;
     }
+    copy(&audio_library, &portable.join(AUDIO_PAYLOAD), 0o644)?;
     let count = notices::collect(
         &input.source,
         &portable.join("share/licenses/razinux/third-party"),
@@ -353,6 +363,14 @@ pub fn build(input: &Build) -> io::Result<Vec<PathBuf>> {
     let manifest = json!({"version":version,"revision":input.revision,"target":input.target,"source_date_epoch":input.epoch,"source_url":format!("https://github.com/jonasthim/razinux/tree/{}",input.revision),"full_synapse_compatibility":false,"gui_backend":"native-interface-inventory","demo_backend_available":true,"hardware_settings_writes":false,"implemented":["Razer USB/HID metadata discovery","Native cached interface inventory and isolated resident metadata monitoring","Naga Pro 008f/0090 getter diagnostic","Measured 008f and 0090 firmware 2.1 stage diagnostics and read-only native Gear sensitivity observations","Wired Naga Pro profile 1 polling-rate readout in Gear","Wired Naga Pro slot 1 top-button readback with separate requested and reported modes","Wired Naga Pro slot 1 lighting brightness readback by reported zone","Wired Naga Pro firmware effect diagnostic with separate requested and echoed selectors","Naga Pro firmware 2.1 battery and power readback through its active USB receiver","Naga Pro firmware 2.1 stored profile 1 polling and five top-button assignments through its active USB receiver","Gear labels the USB cable and wireless dongle as separate connections","Wired Viper Mini firmware 1.3 sensitivity, device-wide polling and slot 1 brightness readback","Automatic idle resident replacement in the same workspace after an update","Home tile/list/empty/setup demonstration","Mouse configuration demonstration","Keyboard configuration demonstration","Headset lighting and unmapped audio demonstration","installer USB access integration","Standalone portable administrator-authenticated device access setup","Durable profiles, ordered app rules and internal JSON import/export","Focused-window macro recording, editing and demonstration playback","Backend support catalogue with explicit demonstration provenance","Local Settings accent and saved app-switching intent","Bounded demonstration capture and local JSON export","Search navigation and staged lighting drafts","Private resident workspace service and nonblocking desktop persistence","Read-only Linux input-source catalogue and observed-node admission through a guarded ordinary-user capture worker","Selected-source resident record-input CLI recording of Linux keys, buttons and six raw relative axes with preserved report/sample timing","Strict LinuxInputFrame macro intent, bounded completed byte transfer and private workspace schema5/session protocol11","External/configured Stop and consumed-report progress with bounded draining","Native GUI selected-source Linux input recording with explicit consent and transactional draft completion","Installer-managed Razer input-event access with exact observed-node refresh","Guarded Rescan retry of a failed initial workspace load after explicit resident replacement","Installer-owned historical policy archival and modern Linux device-access activation","Native frameless edge/corner window resizing with a bounded smaller minimum","Observed USB-parent association and generation-bound connection handles","Resident getter, discovery and input workers survive executable replacement","Arch and Debian X11 runtime dependencies and offline native package removal","KWin window class selection opens a profile rule draft for explicit Save","Focused-application profile selection in the open KDE Wayland desktop"],"rustc":input.toolchain.version,"third_party_packages":count,"deb_version":deb_version,"arch_version":format!("{arch_version}-1"),"limitations":"Cross-desktop file chooser acceptance, physical GUI recording and live active/inactive-seat ACL acceptance, multi-source and absolute/foreground capture, system input playback, resident/closed-window execution, remaining device/input runtime integration, other device protocols, hardware settings writes and applied-setting readback, focus observation while the desktop is closed and automatic hardware profile application, audio processing/DSP equivalence, firmware/pairing and full feature parity remain in development. See docs/parity.md."});
     let manifest = {
         let mut manifest = manifest;
+        manifest["audio_plugin"] = json!({
+            "portable_path": AUDIO_PAYLOAD,
+            "native_path": format!("usr/{AUDIO_PAYLOAD}"),
+            "sha256": checksum(&portable.join(AUDIO_PAYLOAD))?,
+            "host_route": "explicit PipeWire stereo sink",
+            "sample_rate_hz": 48000,
+            "vendor_configuration_bundled": false
+        });
         if let Some(image) = &prepared {
             manifest["appimage"] = image.provenance.clone();
         }
@@ -402,7 +420,7 @@ pub fn build(input: &Build) -> io::Result<Vec<PathBuf>> {
     let control = scratch.0.join("control");
     fs::create_dir(&control)?;
     let text = format!(
-        "Package: razinux\nVersion: {deb_version}\nSection: utils\nPriority: optional\nArchitecture: {deb_arch}\nMaintainer: Razinux contributors\nHomepage: https://github.com/jonasthim/razinux\nDepends: libc6 (>= 2.39), libgcc-s1, libx11-6, libxcursor1, libxi6, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libgl1, udev, pkexec\nDescription: Independent Razer configuration foundation preview\n Demo GUI and limited Naga Pro getter diagnostics; full compatibility unfinished.\n"
+        "Package: razinux\nVersion: {deb_version}\nSection: utils\nPriority: optional\nArchitecture: {deb_arch}\nMaintainer: Razinux contributors\nHomepage: https://github.com/jonasthim/razinux\nDepends: libc6 (>= 2.39), libgcc-s1, libx11-6, libxcursor1, libxi6, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libgl1, udev, pkexec\nSuggests: pipewire-bin, wireplumber (>= 0.5.18)\nDescription: Independent Razer configuration foundation preview\n Demo GUI and limited Naga Pro getter diagnostics; full compatibility unfinished.\n"
     );
     write(&control.join("control"), text.as_bytes(), 0o644)?;
     for hook in ["postinst", "postrm"] {
@@ -446,6 +464,9 @@ pub fn build(input: &Build) -> io::Result<Vec<PathBuf>> {
             .collect::<io::Result<Vec<_>>>()?
             .iter()
             .sum::<u64>()
+    );
+    let pkginfo = format!(
+        "{pkginfo}optdepend = pipewire: BlackShark playback EQ\noptdepend = wireplumber>=0.5.18: BlackShark playback EQ routing\n"
     );
     write(&native.join(".PKGINFO"), pkginfo.as_bytes(), 0o644)?;
     copy(

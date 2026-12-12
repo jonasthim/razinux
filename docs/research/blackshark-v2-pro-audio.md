@@ -795,8 +795,12 @@ ordinary policy. The foreground process remained open after removal.
 | Graph after abrupt process exit | `3064af2092b16b2503b7466a0613e0889e2ec775439bed11cdc3728dfa480f5a` |
 | Graph after target removal | `a932cfb65081aa4352f160ceca67079c35db8e380ac234dc1dddb0f7d8e12c7c` |
 
-Installer integration, device Audio controls, physical headset output
-and target-desktop acceptance remain open.
+The alpha.32 packaging includes the Rust plug-in beside the portable
+payload and under the private application library directory in Debian,
+Arch, RPM and AppImage builds. The portable installer stages the same
+library in the selected prefix. The binary AUR recipe imports the exact
+Arch payload. Device Audio controls, physical headset output and
+target-desktop acceptance remain open.
 
 ## Output acceptance
 

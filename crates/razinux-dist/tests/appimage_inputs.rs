@@ -67,6 +67,9 @@ fn appdir_keeps_the_native_payload_and_complete_source_companion_together() {
         )
         .unwrap();
     }
+    let audio = "usr/lib/razinux/librazinux_audio.so";
+    fs::create_dir_all(native.join("usr/lib/razinux")).unwrap();
+    fs::write(native.join(audio), b"exact AppImage audio test payload").unwrap();
     let notices = t.0.join("notices");
     fs::create_dir(&notices).unwrap();
     fs::write(notices.join("LGPL2.txt"), "fixture licence").unwrap();
@@ -89,6 +92,10 @@ fn appdir_keeps_the_native_payload_and_complete_source_companion_together() {
         );
     }
     let licences = appdir.join("usr/share/licenses/razinux/appimage-runtime");
+    assert_eq!(
+        fs::read(appdir.join(audio)).unwrap(),
+        fs::read(native.join(audio)).unwrap()
+    );
     assert_eq!(
         fs::read(licences.join("runtime-source-relink.tar.gz")).unwrap(),
         fs::read(companion).unwrap()

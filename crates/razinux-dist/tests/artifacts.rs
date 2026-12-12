@@ -46,6 +46,11 @@ fn fixture(t: &Temp) -> Build {
         .unwrap();
         fs::set_permissions(&p, fs::Permissions::from_mode(0o755)).unwrap();
     }
+    fs::write(
+        binaries.join(razinux_dist::AUDIO_LIBRARY),
+        b"exact audio test payload",
+    )
+    .unwrap();
     let package = t.0.join("dependency");
     fs::create_dir(&package).unwrap();
     fs::write(
@@ -135,6 +140,12 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
         env!("CARGO_PKG_VERSION")
     ));
     assert!(root.join("bin/razinux-gui").is_file());
+    let audio_path = "lib/razinux/librazinux_audio.so";
+    let packaged_audio = fs::read(root.join(audio_path)).unwrap();
+    assert_eq!(
+        packaged_audio,
+        fs::read(config.binaries.join(razinux_dist::AUDIO_LIBRARY)).unwrap()
+    );
     let expected_notes =
         fs::read(source().join(format!("docs/releases/v{}.md", env!("CARGO_PKG_VERSION"))))
             .unwrap();
@@ -164,6 +175,22 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
     assert_eq!(manifest["revision"], config.revision);
     assert_eq!(manifest["gui_backend"], "native-interface-inventory");
     assert_eq!(manifest["demo_backend_available"], true);
+    assert_eq!(manifest["audio_plugin"]["portable_path"], audio_path);
+    assert_eq!(
+        manifest["audio_plugin"]["native_path"],
+        format!("usr/{audio_path}")
+    );
+    assert_eq!(
+        manifest["audio_plugin"]["vendor_configuration_bundled"],
+        false
+    );
+    assert_eq!(
+        manifest["audio_plugin"]["sha256"],
+        run("sha256sum", &[audio_path], &root)
+            .split_whitespace()
+            .next()
+            .unwrap()
+    );
     let implemented = manifest["implemented"].as_array().unwrap();
     for workflow in [
         "Native cached interface inventory and isolated resident metadata monitoring",
@@ -239,6 +266,10 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
             .is_file(),
         "portable installer omitted dependency notices"
     );
+    assert_eq!(
+        fs::read(installed.join("usr").join(audio_path)).unwrap(),
+        packaged_audio
+    );
     let deb = artifacts
         .iter()
         .find(|p| p.extension().is_some_and(|s| s == "deb"))
@@ -252,6 +283,10 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
     );
     run("tar", &["-xzf", "data.tar.gz"], &debdir);
     run("tar", &["-xzf", "control.tar.gz"], &debdir);
+    assert_eq!(
+        fs::read(debdir.join("usr").join(audio_path)).unwrap(),
+        packaged_audio
+    );
     assert!(
         debdir
             .join("usr/lib/udev/rules.d/70-razinux.rules")
@@ -277,6 +312,10 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
     let archdir = t.0.join("arch");
     fs::create_dir(&archdir).unwrap();
     run("tar", &["--zstd", "-xf", arch.to_str().unwrap()], &archdir);
+    assert_eq!(
+        fs::read(archdir.join("usr").join(audio_path)).unwrap(),
+        packaged_audio
+    );
     let arch_metadata = fs::read_to_string(archdir.join(".PKGINFO")).unwrap();
     let control = fs::read_to_string(debdir.join("control")).unwrap();
     let deb_depends = control
@@ -424,6 +463,15 @@ fn release_binary_aur_recipe_matches_makepkg_and_stages_the_exact_native_payload
             fs::read(config.binaries.join(binary)).unwrap()
         );
     }
+    assert_eq!(
+        fs::read(
+            staged
+                .join("usr/lib/razinux")
+                .join(razinux_dist::AUDIO_LIBRARY)
+        )
+        .unwrap(),
+        fs::read(config.binaries.join(razinux_dist::AUDIO_LIBRARY)).unwrap(),
+    );
     assert!(
         staged
             .join("usr/share/licenses/razinux/third-party/index.json")
@@ -503,6 +551,7 @@ fn rpm_preserves_native_payload_metadata_dependencies_and_scriptlets() {
                     .path()
                     .starts_with("/usr/share/licenses/razinux")
                     || file.metadata.path().starts_with("/usr/share/doc/razinux")
+                    || file.metadata.path().starts_with("/usr/lib/razinux")
             );
             continue;
         }
@@ -522,6 +571,10 @@ fn rpm_preserves_native_payload_metadata_dependencies_and_scriptlets() {
             fs::read(config.binaries.join(binary)).unwrap()
         );
     }
+    assert_eq!(
+        payload[Path::new("/usr/lib/razinux/librazinux_audio.so")],
+        fs::read(config.binaries.join(razinux_dist::AUDIO_LIBRARY)).unwrap()
+    );
     assert_eq!(
         payload[&PathBuf::from("/usr/lib/udev/rules.d/70-razinux.rules")],
         fs::read(source().join("packaging/70-razinux.rules")).unwrap()
