@@ -71,6 +71,7 @@ pub struct Server {
     // Stop owned discovery before releasing the endpoint for another service.
     _inventory_monitor: Option<crate::inventory::Monitor>,
     inventory: super::inventory::Access,
+    audio_inventory: super::audio_inventory::Access,
     recording: super::recording::Access,
     playback: super::playback::Access,
     dpi: super::dpi::Access,
@@ -92,6 +93,7 @@ impl Server {
             _inventory_monitor: None,
             dpi: super::dpi::Access::default(),
             inventory: super::inventory::Access::new(crate::inventory::Reader::disabled()),
+            audio_inventory: super::audio_inventory::Access::default(),
             recording: super::recording::Access::default(),
             playback: super::playback::Access::default(),
             endpoint,
@@ -120,6 +122,17 @@ impl Server {
     pub fn with_inventory(mut self, monitor: crate::inventory::Monitor) -> Self {
         self.inventory = super::inventory::Access::new(monitor.reader());
         self._inventory_monitor = Some(monitor);
+        self
+    }
+    /// The provider observes one graph and returns within the client request budget.
+    pub fn with_audio_playback_reader(
+        mut self,
+        reader: impl Fn() -> io::Result<razinux_core::audio_inventory::PlaybackObservation>
+        + Send
+        + Sync
+        + 'static,
+    ) -> Self {
+        self.audio_inventory = super::audio_inventory::Access::with_provider(reader);
         self
     }
     /// The provider must honour cancellation and bound its hardware I/O.
@@ -419,6 +432,7 @@ impl Server {
                 let started = self.started;
                 let workspace = self.workspace.clone();
                 let inventory = self.inventory.clone();
+                let audio_inventory = self.audio_inventory.clone();
                 let recording = self.recording.clone();
                 let playback = self.playback.clone();
                 let dpi = self.dpi.clone();
@@ -428,8 +442,16 @@ impl Server {
                         .spawn(move || {
                             let _lease = lease;
                             serve(
-                                stream, stop, instance, started, workspace, inventory, recording,
-                                playback, dpi,
+                                stream,
+                                stop,
+                                instance,
+                                started,
+                                workspace,
+                                inventory,
+                                audio_inventory,
+                                recording,
+                                playback,
+                                dpi,
                             );
                         })?,
                 );
@@ -463,6 +485,7 @@ fn serve(
     started: Instant,
     workspace: Option<Arc<super::workspace::Store>>,
     inventory: super::inventory::Access,
+    audio_inventory: super::audio_inventory::Access,
     recording: super::recording::Access,
     playback_access: super::playback::Access,
     dpi_access: super::dpi::Access,
@@ -534,6 +557,7 @@ fn serve(
             )
         } else {
             match request.body {
+                RequestBody::AudioPlaybackObserve => audio_inventory.observe(request.request_id),
                 RequestBody::MacroPlaybackStart {
                     macro_id,
                     generation,
@@ -924,6 +948,7 @@ mod tests {
                 Instant::now(),
                 None,
                 super::super::inventory::Access::new(crate::inventory::Reader::disabled()),
+                super::super::audio_inventory::Access::default(),
                 access,
                 super::super::playback::Access::default(),
                 super::super::dpi::Access::default(),
@@ -1090,6 +1115,7 @@ mod tests {
                 Instant::now(),
                 Some(store),
                 super::super::inventory::Access::new(crate::inventory::Reader::disabled()),
+                super::super::audio_inventory::Access::default(),
                 super::super::recording::Access::default(),
                 super::super::playback::Access::default(),
                 super::super::dpi::Access::default(),

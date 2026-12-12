@@ -1,4 +1,5 @@
 use razinux_core::{
+    audio_inventory::{PlaybackObservation, PlaybackSink},
     inventory::{HidEndpoint, HidTransport, InventoryPhase},
     ipc::{Request, RequestBody, Response, ResponseBody, VERSION},
 };
@@ -9,6 +10,7 @@ use razinux_service::{
 };
 use std::{
     fs,
+    io::ErrorKind,
     os::unix::{fs::DirBuilderExt, net::UnixStream},
     path::PathBuf,
     sync::{
@@ -113,6 +115,100 @@ fn actual_ipc_returns_a_valid_large_observation_and_explicit_disabled_status() {
     assert_eq!(view.status.revision, 1);
     view.validate().unwrap();
     assert!(!r.client().status().unwrap().device_control_ready);
+}
+fn playback_snapshot() -> PlaybackObservation {
+    PlaybackObservation {
+        graph_cookie: 3739320268,
+        sinks: vec![PlaybackSink {
+            serial: 15,
+            node_name: "first-playback".into(),
+            stereo: true,
+            usb: None,
+        }],
+    }
+}
+
+#[test]
+fn playback_snapshot_round_trips_and_tracks_a_new_graph_with_the_same_serial() {
+    let disabled = Running::new(None);
+    assert_eq!(
+        disabled
+            .client()
+            .observe_audio_playback()
+            .unwrap_err()
+            .kind(),
+        ErrorKind::Unsupported
+    );
+    let next = AtomicUsize::new(0);
+    let running = Running::configured(None, |server| {
+        server.with_audio_playback_reader(move || {
+            let mut observed = playback_snapshot();
+            if next.fetch_add(1, Ordering::Relaxed) != 0 {
+                observed.graph_cookie = 2675785483;
+                observed.sinks[0].node_name = "second-playback".into();
+            }
+            Ok(observed)
+        })
+    });
+    let mut client = running.client();
+    let first = client.observe_audio_playback().unwrap();
+    assert_eq!(first, playback_snapshot());
+    let second = client.observe_audio_playback().unwrap();
+    assert_eq!(second.sinks[0].serial, first.sinks[0].serial);
+    assert_ne!(second.graph_cookie, first.graph_cookie);
+    assert_eq!(second.sinks[0].node_name, "second-playback");
+}
+
+#[test]
+fn oversized_playback_snapshot_returns_an_error_instead_of_truncating_the_frame() {
+    let running = Running::configured(None, |server| {
+        server.with_audio_playback_reader(|| {
+            let mut observed = playback_snapshot();
+            observed.sinks = (1..=100)
+                .map(|serial| PlaybackSink {
+                    serial,
+                    node_name: "a".repeat(1024),
+                    stereo: true,
+                    usb: None,
+                })
+                .collect();
+            Ok(observed)
+        })
+    });
+    let error = running.client().observe_audio_playback().unwrap_err();
+    assert_eq!(error.kind(), ErrorKind::Unsupported);
+    assert_eq!(
+        error.to_string(),
+        "Playback observation exceeds the session response limit"
+    );
+    assert!(running.client().status().is_ok());
+}
+
+#[test]
+fn parallel_playback_discovery_returns_busy_without_blocking_status() {
+    let (entered, wait) = std::sync::mpsc::channel();
+    let (release, blocked) = std::sync::mpsc::channel();
+    let blocked = std::sync::Mutex::new(blocked);
+    let running = Running::configured(None, |server| {
+        server.with_audio_playback_reader(move || {
+            entered.send(()).unwrap();
+            blocked
+                .lock()
+                .unwrap()
+                .recv_timeout(Duration::from_secs(3))
+                .unwrap();
+            Ok(playback_snapshot())
+        })
+    });
+    let mut original = running.client();
+    let worker = thread::spawn(move || original.observe_audio_playback());
+    wait.recv_timeout(Duration::from_secs(2)).unwrap();
+    let concurrent = running.client().observe_audio_playback();
+    let status = running.client().status();
+    release.send(()).unwrap();
+    assert_eq!(worker.join().unwrap().unwrap(), playback_snapshot());
+    assert_eq!(concurrent.unwrap_err().kind(), ErrorKind::WouldBlock);
+    assert!(status.is_ok());
 }
 #[test]
 fn frozen_reads_keep_their_revision_while_refresh_errors_preserve_the_last_observation() {

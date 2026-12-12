@@ -35,6 +35,23 @@ pub fn read_graph() -> io::Result<Vec<Value>> {
         .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))
 }
 
+/// Return the cookie of the one core in a snapshot. Object serials can repeat
+/// after PipeWire restarts.
+pub fn graph_cookie(graph: &[Value]) -> io::Result<u32> {
+    let mut cores = graph
+        .iter()
+        .filter(|item| item["type"] == "PipeWire:Interface:Core");
+    let invalid = || io::Error::new(io::ErrorKind::InvalidData, "Invalid PipeWire core identity");
+    let core = cores.next().ok_or_else(invalid)?;
+    if cores.next().is_some() || core["id"].as_u64() != Some(0) {
+        return Err(invalid());
+    }
+    core["info"]["cookie"]
+        .as_u64()
+        .and_then(|value| u32::try_from(value).ok())
+        .ok_or_else(invalid)
+}
+
 /// Smart-filter sinks are inserted into a route and cannot be selected as its target.
 pub fn is_playback_target(node: &Value) -> bool {
     let props = &node["info"]["props"];

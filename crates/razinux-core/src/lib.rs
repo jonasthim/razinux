@@ -92,4 +92,5 @@ pub mod catalogue;
 
 pub mod capture;
 
+pub mod audio_inventory;
 pub mod inventory;

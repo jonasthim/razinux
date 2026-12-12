@@ -3,12 +3,12 @@ use razinux_core::inventory::InventoryPhase;
 use razinux_service::session::{Client, Server};
 use std::io;
 use std::{env, ffi::OsString, path::PathBuf, process::ExitCode};
-const USAGE: &str = "Usage: razinux service run|status|stop|inventory|rescan [--runtime-dir ABSOLUTE_PRIVATE_DIRECTORY] [--state-dir ABSOLUTE_PRIVATE_DIRECTORY] [--devices off|native]";
+const USAGE: &str = "Usage: razinux service run|status|stop|inventory|rescan|audio-sinks [--runtime-dir ABSOLUTE_PRIVATE_DIRECTORY] [--state-dir ABSOLUTE_PRIVATE_DIRECTORY] [--devices off|native]";
 pub fn command(args: &[OsString]) -> ExitCode {
     let Some(mode) = args.first().filter(|m| {
         matches!(
             m.to_str(),
-            Some("run" | "status" | "stop" | "inventory" | "rescan")
+            Some("run" | "status" | "stop" | "inventory" | "rescan" | "audio-sinks")
         )
     }) else {
         eprintln!("{USAGE}");
@@ -65,6 +65,8 @@ pub fn command(args: &[OsString]) -> ExitCode {
                 razinux::resident_recording::NativeProvider::new(&crate::worker_executable()?)?,
             ));
             if devices.unwrap_or(false) {
+                server =
+                    server.with_audio_playback_reader(crate::audio_sinks_cli::observe_for_resident);
                 let pool = razinux_service::isolated_worker::WorkerPool::new(16)?;
                 let dpi_pool = pool.clone();
                 let dpi_runtime = crate::diagnostics::device_lock_directory();
@@ -290,6 +292,10 @@ pub fn command(args: &[OsString]) -> ExitCode {
         } else if mode == "rescan" {
             c.refresh_inventory()?;
             println!("Inventory refresh queued.");
+            Ok(())
+        } else if mode == "audio-sinks" {
+            let observation = c.observe_audio_playback()?;
+            println!("{}", serde_json::to_string_pretty(&observation)?);
             Ok(())
         } else {
             c.shutdown()?;
