@@ -1,0 +1,81 @@
+# Wired Viper Mini on-board button assignments
+
+The pinned product 138 middleware exposes a mouse-specific on-board assignment
+route. The route can display an assignment under a requested layer even when
+the reply identifies a different layer. This was reproduced in an isolated
+renderer. Viper Mini firmware assignment replies remain unmeasured.
+
+## Recovered reference path
+
+REA 6.7.0 inspected Viper Mini middleware 1.0.0, build 2610140919, commit
+`72cbf870cd37f949d4b201b0c1356cdd00ad24c9`. The loader in common module 88928
+loads chunk 7116 and creates its on-board engine around the protocol 2.5
+device. The [Viper Mini reference inventory](viper-mini-dpi.md#pinned-reference-assets)
+records how the main and common chunks were acquired.
+The loader's chunk table identified the matching on-board engine asset.
+[Razer middleware asset](https://apps.razer.com/synapse/products/138/mw/7116.08c614e2871487fae643.js)
+
+| Artifact | SHA-256 | Recovered boundary, UTF-16 offsets with exclusive end |
+| --- | --- | --- |
+| Main `main.55f51258861ac8e90982.js` | `d20f1a4c0afca24d155a5fa8d4a4c08b6cf59fd5dc3bb0cf38e42afaba732931` | Module 93868 [159036, 159347) declares supported on-board mapping types. |
+| Common `6120.86c7a03e55cb165f0b3e.js` | `ece242a1ecc05db1e7d12587f8ea44ecc053948df0f5274919dca2b8d4645758` | Module 88928 [1428832, 1428863) loads the engine. Module 7755 [880847, 882055) builds the single-button requests and [786127, 786426) decodes the returned layer. Module 50540 [651153, 651172) maps the Back and Forward inputs to selectors 4 and 5. |
+| On-board engine `7116.08c614e2871487fae643.js` | `140b6fb48d6ae7467518ea20ef79a44aeed2d382638e8f6c6f8241135181fdbb` | Module 27116 [4843, 5559) derives the selector list from the UI mappings. [11200, 13316) reads both layers, [14715, 16989) encodes the mapping, and [16990, 18233) sends the write and updates cached state on success. |
+
+The bounded projections and relationships are recorded in REA evidence
+`ev_a515d0a8880b7323cb56af200ff17c44df45e136530929d61226383c299f9a86`.
+The engine uses a separate mouse assignment pair from the shared
+[keyboard commands](keyboard-assignment-transport.md#recovered-code).
+
+## Isolated renderer observations
+
+Chromium 159.0.8154.58 loaded the pinned module factories and ran the vendor
+on-board engine and actual protocol class against an inert feature-report
+bridge. The startup dependency `517.8df6d4018718b7d1fc25.js` had SHA-256
+`7dae9f27efc8563a70ab56bf1a491a90310874ef82b3e513420c8e4d1c6ab53b`.
+The engine derived selectors 1, 2, 3, 4, 5, 9, 10 and 96 from the product's
+declared list. These are reference selectors. The fixture supplied profile 1,
+two layer entries for selector 4 and every report reply.
+
+The engine requested normal and alternate layers as modes 0 and 1. Its GET
+was class `02`, command `8c`, with three leading arguments for the profile,
+button and requested mode. Its SET used class `02`, command `0c` and the same
+three arguments, followed by function ID, data size and data. Both calls
+declared ten payload bytes for the measured path.
+
+| Bridge reply behaviour | Observation |
+| --- | --- |
+| Replies preserved the requested layer | The alternate assignment changed from Forward to wheel click and back. Independent GETs reported mode 1 and the changed then restored bytes. |
+| Both GETs returned mode 0 | A successful SET updated the cached alternate assignment. The next independent GET still returned the normal Back assignment with mode 0. The engine's full read put the returned Back assignment into both rows, with the alternate row labelled as such. |
+
+Each run captured ten paired feature reports, including the two separate SETs
+and their following independent GETs. The private receipt in
+`viper-mini-assignment-reference-current` has SHA-256
+`96b2fa4400bfdf9f92d94482caf07a44d263bf23aaea660c1e98fd15268a0659`.
+The separate frame verifier receipt has SHA-256
+`1f3e4cf7d68b8f96bb6ff143410ae7711e9965dbbcc6d01914eadf7025c2529d`.
+The renderer sent zero reports to real hardware. The test exercised the
+selected engine methods without opening the installed Synapse UI.
+
+## Physical acceptance
+
+Earlier Linux captures observed USB `1532:008a` with interfaces 00, 01 and
+02. The control endpoint on interface 00 carried the measured firmware 1.3
+and mode 0/0 performance getters. The actual report descriptor SHA-256 is
+`7617239978ffd0d1a82b5d22ee7038ccc51881e019af72cb4d78185db54ad9b4`.
+The physical getter capture SHA-256 is
+`c048220ef2ee18b25a965cf604106c880b8ccafd423d1bfee11c7d1f994447ff`.
+Those captures do not include assignment reports. The Viper Mini was absent
+from the current Linux USB inventory.
+
+The [Rust capture procedure](viper-mini-assignment-capture.md#capture-on-a-connected-viper-mini)
+compares the returned slot, selector and mode across both requested layers.
+It preserves the capture's USB generation and device mode and repeats the
+normal layer to detect changes during the sweep. The Linux guest measured this
+boundary with the retained descriptor and simulated assignment replies.
+The first physical assignment capture remains pending.
+
+A separate Windows edit-and-restore trial needs the installed Synapse build
+and loaded engine identities. Read both assignments before editing, after
+editing and after restoration. Observe the delivered press and release for
+each layer at those same checkpoints. Physical layer isolation and Viper Mini
+button changes in Razinux remain unverified.
