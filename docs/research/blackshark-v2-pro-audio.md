@@ -163,6 +163,30 @@ entries and zero processed audio frames. The private receipt SHA-256 is
 `2baba0a00986e9c2cb901690a39546f9d539e56b0ee571b17af855126d285b00`
 in `blackshark-v2-pro-apo-endpoint-current/guest`.
 
+## Measured stream discovery with a virtual endpoint
+
+A subsequent isolated run enabled the owned lab VM's High Definition Audio
+controller with the Null backend and host audio input and output disabled.
+The generic Windows speakers and microphone changed to `DEVICE_STATE_ACTIVE`.
+The speakers were the only active render endpoint and matched the default
+console render endpoint. The guest found zero present Razer devices and zero
+installed THX class entries.
+[Virtual machine audio configuration](https://docs.oracle.com/en/virtualization/virtualbox/7.2/user/working-with-vms.html)
+
+The pinned stream effect returned `S_OK` for Default-mode discovery
+initialization with that render collection, the endpoint's read-only Windows
+property store and a separate empty in-memory effects property store.
+`GetLatency` and `GetInputChannelCount` both returned `S_OK` with values
+of zero before `LockForProcess`. These are pre-lock values. The probe submitted
+zero audio frames. The VM returned to poweroff with its original audio
+configuration and the same Linux Razer USB inventory. A locked processing
+run, measured latency and an actual Razer endpoint with its effect settings
+remain separate acceptance steps.
+
+The private receipt SHA-256 is
+`ec4b95fa956c187920d76788157d60ada41c5e4c1af2104545286c84373cd409`
+in `blackshark-v2-pro-apo-discovery-current/guest`.
+
 ## Output acceptance
 
 A reference capture still needs the actual endpoint, loaded component and
