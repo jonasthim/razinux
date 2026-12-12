@@ -615,11 +615,14 @@ captures matched. A Rust model calibrated with the two impulse responses
 matched held-out audio through an isolated Linux PipeWire graph within
 `7.45e-9` per channel. With the accepted 31-band state and spatial off,
 the pinned processor measured about +5.91 and −5.91 dB for the +6 and −6
-settings at 1 kHz. A separate impulse capture measured the response around
-that band. The exploratory filter fits exceeded the error threshold on the
-independent tone capture. A separate spatial-on fixture faulted during
-processing setup. Enabled Rust/Linux effects and headset hardware acceptance
-remain open.
+settings at 1 kHz. REA recovered the EQ filter construction, and an
+independent Rust cascade predicted the paired Windows impulse, tone, and
+two mixed stereo captures at 48 kHz within `6.75e-9` per sample using the
+earlier flat baseline. The same EQ ran in a live, isolated PipeWire graph
+and matched the two multiband captures within `4.66e-10` per sample using
+the measured flat output. A separate spatial-on fixture faulted during
+processing setup. App routing, enabled spatial processing, and physical
+headset acceptance remain open.
 [Audio reference evidence](research/blackshark-v2-pro-audio.md)
 
 ## Acceptance still open

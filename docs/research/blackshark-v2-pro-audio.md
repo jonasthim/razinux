@@ -621,13 +621,95 @@ and 12 using the first 1,024 samples after the common delay, with the
 measured flat impulse as input. On the separate 1 kHz tone capture, the
 best peak sample errors were 0.00663 (+6) and 0.00335 (−6). Both exceed
 the diagnostic threshold of `1.19e-7` at the chosen input scale. This
-assay leaves the native filter's full coefficient path, other band
-settings, Rust/Linux output and physical acceptance open.
+assay ruled out those fitted approximations under the stated lab bound.
 
 | Private evidence in `blackshark-v2-pro-apo-eq-impulse-current` | SHA-256 |
 | --- | --- |
 | Three measured impulse runs | `cca8119a45bfe0052810125f3314c2a1e24aebc96c0f137c3271bbba0b76e881` |
 | Frequency and held-out verification | `e9e55a6bc10f332c7ab30f9012c316ae4090ca756508f35ea4a05b047f61e0be` |
+
+### Independent Rust EQ prediction
+
+The PE instructions at `0x1803bf9dd–0x1803bfab6` and the matching PDB's
+`pow` and `tan` symbols resolve the remaining gain and centre-frequency
+arithmetic in the filter-construction loop. The linear amplitude uses
+`10^(abs(gain_db)/20)`, and the transformed frequency uses the tangent of
+π times the geometric mean of the band's bounds divided by the sample rate.
+The pinned headphone table has 31 matrix rows of 61 entries and seven
+section-specific Q polynomials. Its default polynomial covers the other
+sections. This inspection resolves the steady-state section construction
+for the tested, in-range headphone targets. The software's live parameter
+transition and out-of-range behaviour still require measurement.
+
+A private Rust harness independently builds and applies the cascade with
+coefficients read from the pinned local configuration. It compares two
+routes. The first passes measured flat Windows output through the Rust
+cascade to isolate the EQ. The second convolves the original input with
+the independently recorded flat baseline from the earlier
+[paired-output assay](#repeated-capture-and-independent-linux-comparison), then
+applies the Rust cascade. It uses no enabled-EQ capture in its prediction.
+The measured-flat route compares the entire output after frame 512. The
+calibrated route compares the next 1,024 frames, the length of the
+independent baseline after the common delay.
+
+A subsequent Windows VM run used distinct stereo mixtures of tones with
+an impulse on each channel at frame zero. Three fresh paired processes
+used the same 48 kHz input over 4,096 frames. The memory state read and
+the inspected live 31-value curve matched each staged setting with
+spatial off. The changes from flat were as follows.
+
+| Curve | Band changes from flat |
+| --- | --- |
+| Mixed | +3 dB at 125 Hz, −4 dB at 800 Hz, +9 dB at 4 kHz and −5 dB at 12.5 kHz |
+| High | −9 dB at 10 kHz, +10 dB at 16 kHz and −6 dB at 20 kHz |
+
+| Windows assay | Peak absolute sample error, measured-flat input | Peak absolute sample error, independently calibrated input |
+| --- | ---: | ---: |
+| 1 kHz band impulse | `4.62e-9` | `4.62e-9` |
+| 1 kHz band tone | `3.73e-9` | `6.63e-9` |
+| Mixed multiband curve | `3.73e-9` | `6.75e-9` |
+| High multiband curve | `3.73e-9` | `6.69e-9` |
+
+Values are maxima over both output channels and, for the single-band
+assays, both gain signs. Each is below the diagnostic bound of
+`1.19e-7` at the stated stimulus scale. The calibrated route establishes
+sample agreement for a Linux-hosted Rust harness for these settings and
+format. It leaves other sample rates, DSP settings beyond this EQ and
+physical headset output open.
+
+| Private evidence | SHA-256 |
+| --- | --- |
+| Multiband Windows results, `blackshark-v2-pro-apo-eq-mixed-current/guest` | `3be06418e0e70ce3c0f92647ec1d94892a0dd6cf89d9f194dd26fbfeac5c91e7` |
+| Multiband Windows probe executable | `bdc9c7dfa469748bb7e584c797fc4ccb1e1966573dcef902922b9a1f8eb41934` |
+| Rust harness, `blackshark-v2-pro-apo-eq-impulse-current` | `17752e7b1ec73a140130bbf81b52574d0169441cebea46c9092444c9ef73ab14` |
+| Input and receipt verifier | `02c4c9c7ac768337a350ea6a394d4b5a0816ff6373458a0268325a6fa8edd25f` |
+| Combined Rust comparison | `d56397148619a50cb26b641d2f337ed3f965ebb375558a6e7d86320c00514f17` |
+
+### Live PipeWire EQ stage
+
+The independent section builder also ran inside a Rust LADSPA plug-in
+loaded into the PipeWire 1.6.12 filter chain. An isolated server used a
+dummy driver, 48 kHz stereo and a 256-frame quantum. The graph had four
+active links connecting the source, EQ input, EQ output and capture.
+No hardware devices appeared in the graph. The plug-in built the
+sections from the pinned configuration before processing and kept
+separate state for the two channels. [PipeWire filter chain](https://pipewire.pages.freedesktop.org/pipewire/page_module_filter_chain.html)
+
+The real-time callback took the measured flat Windows output as its
+input, and the captured 3,584 aligned frames matched the enabled Windows
+EQ capture bit-for-bit for the mixed curve. The high curve had a peak
+absolute sample error of `4.66e-10` on the left and zero on the right.
+A second fresh graph returned identical compared sample hashes for
+both settings. Playback startup alignment varied across runs, so the
+capture offsets establish alignment only. The experiment verifies the
+EQ stage on a live Linux graph. Product routing and lifecycle,
+headset hardware, and enabled effects beyond EQ remain open.
+
+| Private evidence in `blackshark-v2-pro-apo-eq-pipewire-current` | SHA-256 |
+| --- | --- |
+| Loaded Rust shared object | `f9389523afb9107859a67501d187faac8709308f7c996af12e051a1c65971056` |
+| First graph verification | `9a26512d5fa67d6b838bb62848cc8e1a0020577f6d2f91dfb3cda16b9db5d2cf` |
+| Fresh graph verification | `354493bc055bb06c6908653fff603ce8742002ec2c0148dd46dae9a47501eb03` |
 
 ## Output acceptance
 
