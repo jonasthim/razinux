@@ -1,10 +1,9 @@
 # Installed Naga driver and control-driver boundaries
 
-This records a bounded REA inspection of installed Windows reference drivers on
-2026-12-09. It complements the [native application](native-control-boundaries.md)
-and [storage runtime](native-storage-runtime.md) observations. Neither driver
-was started or exercised by these experiments. No kernel request, input capture
-or physical setting operation was performed.
+This records REA inspections of the installed Windows reference drivers on
+2026-12-09 and 2026-12-12. The driver evidence comes from static inspection.
+The later Linux check observed USB descriptors and assignment readback.
+[Native application](native-control-boundaries.md) · [Storage runtime](native-storage-runtime.md)
 
 ## Artifact and installation observations
 
@@ -131,6 +130,71 @@ Private sessions `1796825048224`, `1796825051464` and `1796829205981` retain exa
 parameters, provider identity and complete evidence. Owned analysis clients and
 Ghidra processes were closed and reaped. No product dependency or vendor protocol
 implementation was added from this inspection.
+
+## USB input reports and remapping capture
+
+The pinned Naga lower-filter INF assigns `DkmKeyDevice` and
+`DkmMouseDevice` to USB interface 01 of both `1532:008f` and `1532:0090`.
+The matching driver, `RzDev_008f.sys` 1.0.0.71, enables separate
+input branches for these roles. The raw INF from the retained driver
+archive has SHA-256
+`0979d122c668f889f892d8a79b62875f14646402b4f33082d6a0b5fc28b5bd85`.
+
+The internal-control handler at `0x140002ed4` installs the completion
+routine at `0x140003604` when forwarding a bulk or interrupt USB request.
+On successful USB completion, the routine passes the transfer buffer
+and length to the device context's input method. Its method-table entry
+resolves to `0x1400037d0` in the pinned PE. Feature reports carry the
+slot-assignment reads and writes.
+[Windows bulk or interrupt request layout](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/usb/ns-usb-_urb_bulk_or_interrupt_transfer) · [Request completion API](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdfrequest/nc-wdfrequest-evt_wdf_request_completion_routine)
+
+The input method takes two routes under the respective role flags.
+For reports 4 and 8, it compares the key list after the report ID with
+its stored list, calls the registered consumer for newly pressed and
+released values, and replaces the stored list. For reports 5 and 9,
+it forwards the notification bytes in a separate callback record.
+The host record uses a different first field for report 9, consistent
+with the earlier second-role marker. These are recovered Windows host
+paths. Neither record ID identifies the physical button or proves which
+assignment layer was active during a press.
+
+The driver's callback registration also uses the Windows PnP container.
+Initialisation reads `DevicePropertyContainerID`, and the peer-binding
+routine compares the retained container bytes before it exchanges callback
+records by role. This is a driver-level association among Windows
+device contexts. The dashboard identifies connected products separately
+using the canonical model and reported serial, with a container fallback.
+[Windows device properties](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/ne-wdm-device_registry_property) · [Dashboard connection identity](naga-connection-identity.md)
+
+| Recovered boundary | REA evidence |
+| --- | --- |
+| Input completion routine | `ev_e0bc057134a75e7a5a49b50a7e357207e50685a19a31b5100115a38de82ce6dc` |
+| Device input method and report paths | `ev_eedc2ca8d55bcf2f32329d006243472cd53c730a69320135483c18ca08a1c74a` |
+| Collection walk and container comparison | `ev_02162dd317df724c7c64cf2a6ab5aef523774c8eefbb98f9097d7cd7641a55cf`, `ev_e2669e9d19f7d9e47edd3e6eb9c00d6ef82b17e2bb58ed22f51662e6568499b4` |
+
+On Linux, both attached USB products exposed interrupt IN endpoint
+`0x82` on interface 01. The kernel's HID descriptors declare sixteen-byte
+numbered input reports 4 and 5 on both products, and 8 and 9 on the
+receiver's interface 01. These are Linux descriptor observations.
+No raw input from a physical press was collected. The published alpha.32
+binary independently read the wired firmware 2.1, mode 0/0, slot 1 and
+six-button plate. Its two requests for side button 6 again returned the
+same report, including reported mode 1. The receiver reported no active link.
+[Linux HID descriptor interface](https://docs.kernel.org/hid/hidintro.html#parsing-hid-report-descriptors)
+
+In the next authorised remap trial, identify the endpoint in the Windows
+enumeration for that USB generation. Keep the raw interrupt input for the
+chosen press and release, the resulting focused application event, and
+the paired hold state of any layer trigger. Record the setting change,
+independent assignment readback and restoration separately. This can
+show whether the input changed at the device or in Windows after the
+transfer. The receiver and other plate layouts need their own observations.
+
+| Private evidence in `naga-driver-input-boundary-current` | SHA-256 |
+| --- | --- |
+| Linux interface 01 endpoints | `6194547e47c25b08a1b9daf3b5f086a72d66f0c9978fbf7ae37807777379dfb6` |
+| Linux HID descriptor report inventory | `97d577cbf84f53141c8743c8edb252f4f105fded594ebfd9fa6d075460ad6063` |
+| Published alpha.32 wired assignment readback | `dc2aff9d95faded5c7c5073a6d0fd8632d89b7bc82bb65a244e2105067df447f` |
 
 ## Capture preparation and remaining work
 

@@ -32,6 +32,12 @@ The fixture supplied the slot, input map, replies and mutex bridge. The pinned e
 
 The earlier Windows session opened the assignment editor and closed it without saving. A future authorised test needs the live build, transport, firmware, sideplate and selected profile-to-slot mapping, followed by a baseline read of the chosen button. Capture the reference edit, status, separate GET and resulting physical input, then confirm the original assignment and input after restoration. Wired, receiver, other layers and other sideplates require their own scope. [Reference screen observations](reference-screen-map.md)
 
+The pinned Windows Naga driver separates key-list input from hardware
+notifications. The physical trial can distinguish a device-side change
+from Windows-side delivery by retaining the raw interrupt report and the
+focused application event for the same press and release.
+[Report paths and capture scope](native-driver-boundaries.md#usb-input-reports-and-remapping-capture)
+
 ## Wired slot 1 wheel readback and the layer byte
 
 An ordinary-user Linux capture queried the wired `1532:008f` mouse on
