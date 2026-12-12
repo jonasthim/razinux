@@ -758,8 +758,10 @@ nonfinite PCM as silence is a Razinux validation policy.
 
 Build both workspace targets to put the CLI and the plug-in next to each
 other. Read the selected sink's `object.serial` from the current PipeWire
-graph. The object ID displayed by `wpctl status` is separate from the
-serial. The command uses the selected stereo sink and does not change the
+graph. The source-build `razinux audio-sinks` command displays these
+serials and any observed [USB parent associations](usb-playback-association.md).
+The object ID displayed by `wpctl status` is separate from the serial.
+The command uses the selected stereo sink and does not change the
 session's default sink. Run it as the desktop user from a private runtime
 directory.
 
