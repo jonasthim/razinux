@@ -194,8 +194,7 @@ On X11 the Rust observer reads the EWMH active window and the application
 class in `WM_CLASS`. It checks the active window again after reading its
 class and checks that the original window manager still owns the supporting
 window. It retries when the provider becomes unavailable. On KDE Wayland
-the observer still receives the class through KWin. The click-to-select
-picker uses KWin. On X11, enter the window class when creating a rule.
+the observer still receives the class through KWin.
 
 In the native GUI on the private X11 display, enabling app switching showed
 the Desktop fallback. Focusing the two fixture windows selected Editor and
@@ -211,3 +210,36 @@ observation SHA-256 is
 `c5981110e83874202ff5d2322d81406b3c7f7d612537f330d93ac239cfe0ca5e`.
 The native GUI acceptance record SHA-256 is
 `fda9e51cf41976aeb2fdfff3e9a6e749994b4177c8941bff22b33e61b1241591`.
+
+### Picking a window on X11
+
+On the same private Fluxbox display, the installed `xprop` interacted with
+two fixture windows. Clicking the first window's contents returned its class.
+Clicking the second window's title bar returned its client class, including
+the accented letter. Requesting the frame property explicitly returned no
+class. The managed client had ICCCM `WM_STATE`. Its frame did not.
+
+A second probe opened its own X11 connection. With the pointer grabbed at
+the root, a primary press and release on a title bar named the enclosing
+frame and carried root coordinates. With the keyboard grabbed, the server
+delivered the mapped Escape press and release to the selector. A competing
+connection could acquire both grabs after the original connection closed.
+The private event observation SHA-256 is
+`dd7e28e389cc8683c6d0ff639f44676e448d47e43b3b266254dc11ce14c37514`.
+[X11 input events and grabbing](https://xorg.freedesktop.org/releases/current/doc/xproto/x11protocol.html)
+
+In the native GUI, **Pick a window** starts one selection on its own X11
+connection. The picker follows the click into client content. On a
+decoration it accepts the enclosing frame only when that frame contains
+one managed client in the window manager's EWMH client list. Escape
+cancels the selection. The app closes the selection connection when
+leaving the page or closing the window.
+
+The private native GUI selected a window by its contents and opened a
+rule draft. Cancelling preserved the original workspace. Picking the
+second window by its title bar and pressing **Save** wrote the exact
+class `PrivatePickérB` and advanced the generation from 1 to 2. Escape
+cancelled an active selection and released input. Closing the GUI while
+another selection was active also released both input grabs. The test
+masked hardware access. The GUI acceptance receipt SHA-256 is
+`91f1fccdc5157a92512eb66eb2b31f2041d0046348a7049d349cff5f4b93f273`.

@@ -1,7 +1,11 @@
-//! One explicit KWin selection on the user's session bus.
+//! One explicit native window selection.
 use std::{
     collections::HashMap,
-    sync::mpsc::{self, Receiver, TryRecvError},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+        mpsc::{self, Receiver, TryRecvError},
+    },
     time::Duration,
 };
 use zbus::{Connection, Proxy, proxy::MethodFlags, zvariant::OwnedValue};
@@ -12,6 +16,7 @@ const UNAVAILABLE: &str =
 
 pub(crate) struct WindowPicker {
     reply: Receiver<Selection>,
+    x11_cancel: Option<Arc<AtomicBool>>,
     pub draft_epoch: Option<u64>,
     pub close_warned: bool,
 }
@@ -19,28 +24,57 @@ pub(crate) struct WindowPicker {
 impl WindowPicker {
     pub fn start(epoch: u64) -> Result<Self, String> {
         let (send, reply) = mpsc::channel();
+        let x11_cancel =
+            crate::foreground::desktop_is_x11().then(|| Arc::new(AtomicBool::new(false)));
+        let worker_cancel = x11_cancel.clone();
         std::thread::Builder::new()
             .name("razinux-window-picker".into())
             .spawn(move || {
-                let result = futures_lite::future::block_on(select_window());
+                let result = futures_lite::future::block_on(async {
+                    if let Some(cancel) = worker_cancel {
+                        match crate::x11_window_picker::select(&cancel).await {
+                            Ok(Some(class)) => {
+                                literal_class(Some(&class)).map(|class| Some(class.to_owned()))
+                            }
+                            Ok(None) => Ok(None),
+                            Err(error) => Err(error.into()),
+                        }
+                    } else {
+                        select_kwin_window().await
+                    }
+                });
                 let _ = send.send(result);
             })
             .map_err(|error| error.to_string())?;
-        Ok(Self::pending(epoch, reply))
+        let mut picker = Self::pending(epoch, reply);
+        picker.x11_cancel = x11_cancel;
+        Ok(picker)
     }
 
     pub(super) fn pending(epoch: u64, reply: Receiver<Selection>) -> Self {
         Self {
             reply,
+            x11_cancel: None,
             draft_epoch: Some(epoch),
             close_warned: false,
         }
+    }
+
+    pub fn cancel_x11(&self) -> bool {
+        if let Some(cancel) = &self.x11_cancel {
+            cancel.store(true, Ordering::Release);
+            return true;
+        }
+        false
     }
 
     pub fn poll(&self) -> Option<Selection> {
         match self.reply.try_recv() {
             Ok(reply) => Some(reply),
             Err(TryRecvError::Empty) => None,
+            Err(TryRecvError::Disconnected) if self.x11_cancel.is_some() => {
+                Some(Err("Window selection stopped.".into()))
+            }
             Err(TryRecvError::Disconnected) => Some(Err(
                 "Window selection stopped. Press Escape if KWin is still waiting for a click."
                     .into(),
@@ -49,7 +83,13 @@ impl WindowPicker {
     }
 }
 
-async fn select_window() -> Selection {
+impl Drop for WindowPicker {
+    fn drop(&mut self) {
+        self.cancel_x11();
+    }
+}
+
+async fn select_kwin_window() -> Selection {
     let bus = futures_lite::future::race(
         async {
             Connection::session()

@@ -50,6 +50,10 @@ impl DesktopApp {
             return false;
         };
         picker.draft_epoch = None;
+        if picker.cancel_x11() {
+            self.window_picker = None;
+            return false;
+        }
         if picker.close_warned {
             return false;
         }
@@ -70,6 +74,7 @@ impl DesktopApp {
         // outstanding request until KWin replies, even after this draft becomes stale.
         if !eligible || picker.draft_epoch != Some(self.profile_pages.epoch) {
             picker.draft_epoch = None;
+            picker.cancel_x11();
         }
         let current = picker.draft_epoch.is_some();
         let result = picker.poll();
