@@ -3,6 +3,14 @@
 Razinux is working toward verified Synapse 4 parity in Rust. The
 [compatibility ledger](parity.md) tracks the full scope and evidence by feature.
 
+## Alpha.33 candidate
+
+The source candidate exposes USB playback observations through the CLI and
+resident and requires the current PipeWire graph cookie for EQ. It includes
+the AppImage route cleanup change and the Naga Pro connection diagnostic.
+Published-package acceptance remains pending.
+[Candidate notes](releases/v0.1.0-alpha.33.md)
+
 ## Latest published release
 
 Alpha.32 ships `razinux blackshark-eq` and the matching stereo PipeWire

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0-alpha.33 — Playback routing and Naga connection diagnostics
+
+- List playback sinks and corroborated USB parents from the CLI and the
+  desktop session service.
+- Require the current PipeWire graph cookie when starting the BlackShark
+  EQ and end the route if the sink, graph or AppImage launcher disappears.
+- Report the Naga Pro receiver link state and compare reported serials
+  between a wired mouse and an active receiver.
+
 ## 0.1.0-alpha.32 — BlackShark playback EQ CLI
 
 - Package the BlackShark V2 Pro (2020) playback EQ and expose it through
