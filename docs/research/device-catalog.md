@@ -115,7 +115,9 @@ manifest. [BlackShark V2 Pro (2020) manifest](https://apps.razer.com/synapse/pro
 REA/Ghidra separated the client methods `GetCurrentModeEQGains`
 (ten-element array at `0x1800cacd0`, vector at `0x1800cb300`) and
 `GetProcessingMode` at `0x1800cf080`. These are settings entry points.
-The APO execution path, signal processing and runtime outputs remain open.
+The [product APO research](blackshark-v2-pro-audio.md) traces the separate
+processing exports and records scoped Windows activation. Actual signal
+processing and runtime outputs remain open.
 
 - EQ array `ev_779221593791c27b64ec184e136ff35c10e71b56985f1ea2f06f5c732bd19db8`
 - EQ vector `ev_c8a2a69ca50553775aa975161a8ab47d5a67cab7e274264d43003f288cb9b4fd`

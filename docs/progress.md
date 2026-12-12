@@ -596,6 +596,18 @@ explicit Apply/readback workflows. Resident input, profiles, remaining device
 families and every full-parity row remain part of the 1.0 goal. Protocol analysis
 and software fixtures establish contracts; they do not prove physical support.
 
+## BlackShark V2 Pro audio reference
+
+The pinned product driver package supplies separate playback stream, playback
+mode and microphone endpoint processors. All three exposed their registration
+properties and accepted matching mono and stereo float32 formats at 48 kHz
+in isolated Windows queries before endpoint initialization. An eight-channel
+input and stereo output returned different results across the stream and mode
+processors. A separate discovery call reproduced the Windows endpoint lookup
+error when the lab had no active render endpoint. Successful endpoint
+initialization and matched Razer and Rust/Linux signal captures remain open.
+[Audio reference evidence](research/blackshark-v2-pro-audio.md)
+
 ## Acceptance still open
 
 The isolated Windows native software recorder now has measured start/stop
