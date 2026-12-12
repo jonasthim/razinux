@@ -70,8 +70,35 @@ The source-built CLI ran as the ordinary user and matched all nine effect
 list and effect observations in the independent Linux selector sweep. The
 Linux device generation stayed the same across the CLI read. Tests replay
 the measured reports in memory and cover malformed lengths and mismatched
-regions and request selectors. The CLI adds no write command or GUI
-capability.
+regions and request selectors. This commit exposed the read in the CLI.
+
+## Desktop Lighting readback
+
+The Lighting page offers **Read effects** for the measured wired connection.
+It shows each reported zone's available effects and both requested selectors
+with the returned profile byte. The read uses the diagnostic's existing
+operating context checks and the resident service's isolated HID worker.
+Brightness and effect observations have separate results and clear when the
+connection changes. The linked receiver still exposes its measured brightness
+route. Effect editing and wireless effect readback remain unverified.
+
+The published alpha.29 CLI reproduced the table above on the wired device
+without changing a setting. Its captured output has SHA-256
+`80b29f2594b65f8024abfd83113be507cfc8d14b95a698345784c6559fd04f58`.
+The desktop integration fixture exercises the wired action, returned profile
+display, removal on connection changes and receiver capability boundary.
+
+A separate Linux guest replay passed the measured reports through `hidraw`,
+the isolated worker and a resident session client with no host USB attached.
+The normal replay completed 18 report pairs. An injected mode change at the
+final mode check stopped after 16 pairs and returned no observation. The
+receiver request was rejected before sending a report.
+
+| Linux guest serial log | SHA-256 |
+| --- | --- |
+| Normal | `81fcff640dd4bcb75e12fd18c8283bc88ebace807703127e92c4c0c0beecc632` |
+| Mode changed | `c92ec378f53114ac39ecf46e57f605d2919b3a750a4123af6aec6f29b4384450` |
+| Receiver rejected | `b6219137f8f61b0eadf6f889cdf56f07b7adf9f91412ddf05b78a78fbeaa4a72` |
 
 The [Quick Effects trace](naga-quick-effects.md) follows the software
 profile through the separate Lighting Engine and its native API boundary.

@@ -5,7 +5,7 @@ pub use razinux_protocol::naga_pro::stages::{
     Observation as DpiStageBank, StageRecord as DpiStage,
 };
 use serde::{Deserialize, Serialize};
-pub const VERSION: u16 = 16;
+pub const VERSION: u16 = 17;
 
 /// An explicit read on a measured mouse firmware and mode. The bank contains
 /// raw device rows. Its active byte identifies a reported stage.
@@ -73,7 +73,13 @@ pub use naga_buttons::{
 };
 
 mod naga_lighting;
-pub use naga_lighting::{BrightnessSample, NagaLightingObservation, brightness_percent};
+pub use naga_lighting::{
+    BrightnessSample, LightingRegion, NagaLightingObservation, brightness_percent,
+};
+pub use razinux_protocol::naga_pro::effects::{
+    EffectReport, Observation as NagaEffectsObservation, RegionEffects,
+    effect_label as naga_effect_label,
+};
 mod naga_onboard;
 pub use naga_onboard::{NagaOnboardObservation, ProfileListObservation};
 
@@ -159,6 +165,13 @@ pub enum RequestBody {
         connection: crate::inventory::UsbConnectionId,
     },
     NagaLightingReadPoll {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+    },
+    NagaEffectsReadStart {
+        connection: crate::inventory::UsbConnectionId,
+    },
+    NagaEffectsReadPoll {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
     },
@@ -449,6 +462,15 @@ pub enum ResponseBody {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
         observation: Option<NagaLightingObservation>,
+    },
+    NagaEffectsReadStarted {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+    },
+    NagaEffectsReadStatus {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+        observation: Option<NagaEffectsObservation>,
     },
     NagaButtonReadStarted {
         connection: crate::inventory::UsbConnectionId,

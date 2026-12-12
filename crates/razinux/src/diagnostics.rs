@@ -242,7 +242,7 @@ pub fn status(path: Option<&OsStr>, readout: DeviceReadout) -> ExitCode {
         DeviceReadout::Lighting | DeviceReadout::ViperMiniLighting => {
             report_lighting(&mut output, candidate.product_id(), query)
         }
-        DeviceReadout::Effects => report_effects(&mut output, query),
+        DeviceReadout::Effects => report_effects(&mut output, candidate.product_id(), query),
         DeviceReadout::Onboard => report_onboard(&mut output, query),
         DeviceReadout::Battery => report_battery(&mut output, candidate.product_id(), query),
         DeviceReadout::Power => report_power(&mut output, candidate.product_id(), query),
@@ -341,16 +341,13 @@ fn report_lighting(
 
 fn report_effects(
     writer: &mut impl Write,
+    product_id: u16,
     query_device: impl FnMut(Query) -> Result<Response, String>,
 ) -> Result<(), String> {
-    let regions = crate::device_worker::observe_wired_slot_one(
-        "Lighting effects",
-        query_device,
-        |query_device| effects::read(query_device).map_err(|error| error.to_string()),
-    )?;
+    let observation = crate::device_worker::observe_effects(product_id, query_device)?;
     let print = (|| {
         writeln!(writer, "Effect query responses with onboard slot 1 active:")?;
-        for sample in regions {
+        for sample in observation.samples {
             let region = sample.region.id;
             write_effect_list(writer, region, &sample.available_ids)?;
             write_effect_report(
