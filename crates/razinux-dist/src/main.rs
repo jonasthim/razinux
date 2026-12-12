@@ -1,5 +1,5 @@
 #![forbid(unsafe_code)]
-use razinux_dist::Build;
+use razinux_dist::{AUDIO_LIBRARY, BINARIES, Build};
 use std::{
     env,
     ffi::OsString,
@@ -19,7 +19,6 @@ fn command(source: &Path, name: &str, args: &[&str]) -> io::Result<String> {
     String::from_utf8(output.stdout).map_err(io::Error::other)
 }
 fn compile(source: &Path, target: &str, metadata: &serde_json::Value) -> io::Result<PathBuf> {
-    const NAMES: [&str; 3] = ["razinux", "razinux-gui", "razinux-setup"];
     let packages = metadata["packages"]
         .as_array()
         .ok_or_else(|| io::Error::other("package metadata missing"))?;
@@ -27,7 +26,7 @@ fn compile(source: &Path, target: &str, metadata: &serde_json::Value) -> io::Res
         .as_array()
         .ok_or_else(|| io::Error::other("workspace identities missing"))?;
     let mut identities = std::collections::BTreeMap::new();
-    for name in NAMES {
+    for name in BINARIES.into_iter().chain(["razinux-audio"]) {
         let package = packages
             .iter()
             .find(|p| p["name"] == name && members.contains(&p["id"]))
@@ -43,9 +42,8 @@ fn compile(source: &Path, target: &str, metadata: &serde_json::Value) -> io::Res
         "--target",
         target,
         "--message-format=json-render-diagnostics",
-        "--bins",
     ]);
-    for name in NAMES {
+    for name in identities.keys() {
         cargo.args(["-p", name]);
     }
     let output = cargo
@@ -58,6 +56,7 @@ fn compile(source: &Path, target: &str, metadata: &serde_json::Value) -> io::Res
         ));
     }
     let mut artifacts = std::collections::BTreeMap::new();
+    let mut libraries = std::collections::BTreeSet::new();
     for line in output.stdout.split(|b| *b == b'\n') {
         let Ok(message) = serde_json::from_slice::<serde_json::Value>(line) else {
             continue;
@@ -65,18 +64,35 @@ fn compile(source: &Path, target: &str, metadata: &serde_json::Value) -> io::Res
         let Some(name) = message["target"]["name"].as_str() else {
             continue;
         };
-        if message["reason"] == "compiler-artifact"
+        if message["reason"] != "compiler-artifact" {
+            continue;
+        }
+        let Some(kinds) = message["target"]["kind"].as_array() else {
+            continue;
+        };
+        if BINARIES.contains(&name)
             && identities.get(name) == Some(&message["package_id"])
-            && message["target"]["kind"]
-                .as_array()
-                .is_some_and(|k| k.iter().any(|v| v == "bin"))
+            && kinds.iter().any(|v| v == "bin")
             && let Some(path) = message["executable"].as_str()
         {
             artifacts.insert(name.to_owned(), PathBuf::from(path));
         }
+        if name == "razinux_audio"
+            && identities.get("razinux-audio") == Some(&message["package_id"])
+            && kinds.iter().any(|v| v == "cdylib")
+            && let Some(filenames) = message["filenames"].as_array()
+        {
+            libraries.extend(
+                filenames
+                    .iter()
+                    .filter_map(|value| value.as_str())
+                    .map(PathBuf::from)
+                    .filter(|path| path.file_name() == Some(AUDIO_LIBRARY.as_ref())),
+            );
+        }
     }
     let mut directory = None;
-    for name in NAMES {
+    for name in BINARIES {
         let path = artifacts
             .get(name)
             .ok_or_else(|| io::Error::other("Cargo did not produce all release executables"))?;
@@ -94,7 +110,18 @@ fn compile(source: &Path, target: &str, metadata: &serde_json::Value) -> io::Res
         }
         directory = Some(parent);
     }
-    directory.ok_or_else(|| io::Error::other("no Cargo output root"))
+    let directory = directory.ok_or_else(|| io::Error::other("no Cargo output root"))?;
+    let library = directory.join(AUDIO_LIBRARY);
+    if !libraries
+        .into_iter()
+        .filter_map(|path| path.canonicalize().ok())
+        .any(|path| path == library)
+    {
+        return Err(io::Error::other(
+            "Cargo did not produce the workspace audio library beside the release executables",
+        ));
+    }
+    Ok(directory)
 }
 fn run(output: PathBuf, appimage_tools: Option<PathBuf>) -> io::Result<()> {
     let source = env::current_dir()?.canonicalize()?;

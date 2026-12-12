@@ -28,6 +28,9 @@ for binary in razinux razinux-gui razinux-setup; do
     [ -f "$binaries/$binary" ] || fail "Missing $binaries/$binary; build or unpack the complete release first."
 done
 [ -x "$binaries/razinux-setup" ] || fail 'The Rust setup helper is not executable.'
+audio_library="$binaries/librazinux_audio.so"
+[ -f "$audio_library" ] || audio_library="$binaries/../lib/razinux/librazinux_audio.so"
+[ -f "$audio_library" ] || fail 'Missing librazinux_audio.so. Build or unpack the complete release first.'
 if [ "$staging" = true ]; then
     [ -n "$destdir" ] || fail 'The staging root must not be empty.'
     case "$destdir" in /*) ;; *) fail 'The staging root must be absolute.' ;; esac
@@ -44,10 +47,11 @@ else
     echo 'Administrator authentication refreshes device access. The application stays unprivileged.'
     "$binaries/razinux-setup" request-access || fail 'Device-access installation did not complete. Rerun the installer to retry.'
 fi
-install -d "$prefix/bin" "$prefix/share/applications" "$prefix/share/icons/hicolor/scalable/apps" "$prefix/share/licenses/razinux"
+install -d "$prefix/bin" "$prefix/lib/razinux" "$prefix/share/applications" "$prefix/share/icons/hicolor/scalable/apps" "$prefix/share/licenses/razinux"
 for binary in razinux razinux-gui razinux-setup; do
     install -m 0755 "$binaries/$binary" "$prefix/bin/$binary"
 done
+install -m 0644 "$audio_library" "$prefix/lib/razinux/librazinux_audio.so"
 if [ "$staging" = true ]; then
     install -m 0644 "$source_root/packaging/razinux.desktop" "$prefix/share/applications/razinux.desktop"
 else

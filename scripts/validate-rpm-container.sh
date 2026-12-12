@@ -18,6 +18,7 @@ printf 'RPM acceptance image: %s\n' "$image"
     dnf -y install "$package"
     test -f /usr/lib/udev/rules.d/70-razinux.rules
     test -x /usr/bin/razinux-setup
+    test -f /usr/lib/razinux/librazinux_audio.so
     test -f /usr/share/licenses/razinux/third-party/index.json
     test -f /usr/share/licenses/razinux/third-party/rust-standard-library/COPYRIGHT-library.html
     rpm -V razinux
@@ -36,6 +37,7 @@ printf 'RPM acceptance image: %s\n' "$image"
     test ! -e /usr/bin/razinux
     test ! -e /usr/bin/razinux-gui
     test ! -e /usr/bin/razinux-setup
+    test ! -e /usr/lib/razinux
     test ! -e /usr/lib/udev/rules.d/70-razinux.rules
     test ! -e /usr/share/licenses/razinux
     test ! -e /usr/share/doc/razinux

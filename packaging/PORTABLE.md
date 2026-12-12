@@ -16,6 +16,14 @@ From the extracted portable archive:
 
 From a native package, launch `razinux-gui` from the application menu or terminal. Run it as your ordinary desktop user. Explicitly saved profiles/macros persist locally; Tile/List is a demonstration view preference. Saved workspace intent lives under `$XDG_STATE_HOME/razinux/workspace.sqlite3`, or `~/.local/state/razinux/workspace.sqlite3` when unset. Unknown or unreadable data is preserved with an explicit error. Native Setup reports cached service connectivity; metadata does not verify control-interface permissions. Demo Setup results remain labelled samples. A new native workspace starts empty. Existing stored profile intent is preserved.
 
+The optional BlackShark playback EQ command uses the packaged Rust
+plug-in, the locally supplied driver configuration and a gain file.
+Run `./bin/razinux blackshark-eq --help` for the portable command or
+`razinux blackshark-eq --help` after installation. With AppImage, pass
+`--razinux-cli blackshark-eq --help`. The current audio session must
+provide PipeWire and WirePlumber 0.5.18 or later.
+[Playback command and configuration](https://github.com/jonasthim/razinux/blob/main/docs/research/blackshark-v2-pro-audio.md#selecting-a-playback-sink-from-the-cli)
+
 The desktop starts the sibling `bin/razinux` session helper when necessary, verifies its private endpoint and workspace identity, and leaves it running after window close. Keep the bundled binaries together. `./bin/razinux service status` and `./bin/razinux service stop` inspect or stop this service in your user session; they do not enable physical controls. Native startup enables isolated metadata monitoring; `service inventory` reads the cached observation and `service rescan` queues discovery. Failed discovery retains the previous observation with an error. If a protocol-compatible storage-only service is already running, stop it before reopening the native GUI. Before upgrading, close the GUI and stop the old resident service with its installed `razinux service stop` command.
 
 Development builds can gracefully retire an idle protocol 8 resident that

@@ -53,6 +53,8 @@ pub(crate) fn assemble(
     builder
         .recommends(Dependency::any("mesa-dri-drivers"))
         .recommends(Dependency::any("xdg-desktop-portal"))
+        .suggests(Dependency::any("pipewire-utils"))
+        .suggests(Dependency::greater_eq("wireplumber", "0.5.18"))
         .requires(Dependency::script_post("systemd-udev"))
         .requires(Dependency::script_postun("systemd-udev"));
     builder
@@ -71,6 +73,7 @@ pub(crate) fn assemble(
     let owned_roots = [
         Path::new("usr/share/licenses/razinux"),
         Path::new("usr/share/doc/razinux"),
+        Path::new("usr/lib/razinux"),
     ];
     let mut directories = BTreeSet::new();
     for name in files(native)? {

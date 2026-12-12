@@ -46,6 +46,15 @@ pub(crate) fn stage(
             .map(str::to_owned)
             .to_vec(),
         ),
+        (
+            "optdepends",
+            [
+                "pipewire: BlackShark playback EQ",
+                "wireplumber>=0.5.18: BlackShark playback EQ routing",
+            ]
+            .map(str::to_owned)
+            .to_vec(),
+        ),
         ("provides", vec![format!("razinux={arch_version}")]),
         (
             "conflicts",

@@ -621,10 +621,11 @@ two mixed stereo captures at 48 kHz within `6.75e-9` per sample using the
 earlier flat baseline. The same EQ ran in a live, isolated PipeWire graph
 and matched the two multiband captures within `4.66e-10` per sample using
 the measured flat output. The workspace now builds the tested stereo
-plug-in from Rust source. It reads the pinned local configuration at
-start-up. A separate spatial-on fixture faulted during processing setup.
-App routing, enabled spatial processing, and physical headset acceptance
-remain open.
+plug-in from Rust source. The build-tree CLI applies the EQ to one
+selected stereo sink, and isolated WirePlumber runs verified the routed
+audio and restoration after the process stopped. The installer, device
+Audio controls and physical headset acceptance remain open. A separate
+spatial-on fixture faulted during processing setup.
 [Audio reference evidence](research/blackshark-v2-pro-audio.md)
 
 ## Acceptance still open

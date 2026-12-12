@@ -140,6 +140,15 @@ jobs:
           LC_ALL=C pacman --config /dev/null --dbpath "$release_db" -Qip dist/*.pkg.tar.zst
           rpm -qip dist/*.rpm
           rpm --checksig --nosignature dist/*.rpm
+          mkdir "$release_test/deb" "$release_test/arch" "$release_test/rpm" "$release_test/appimage"
+          dpkg-deb -x dist/*.deb "$release_test/deb"
+          bsdtar -xf "$(realpath dist/*.pkg.tar.zst)" -C "$release_test/arch"
+          bsdtar -xf "$(realpath dist/*.rpm)" -C "$release_test/rpm"
+          image=$(realpath dist/*.AppImage)
+          (cd "$release_test/appimage" && "$image" --appimage-extract >/dev/null)
+          python3 -I scripts/check-packaged-audio.py dist/release.json \
+            "$release_test/$release_root" "$release_stage" "$release_test/deb" \
+            "$release_test/arch" "$release_test/rpm" "$release_test/appimage/squashfs-root"
           python3 - <<'PY'
           import hashlib,json,pathlib
           root=pathlib.Path('dist');manifest=json.loads((root/'release.json').read_text());image=manifest['appimage']

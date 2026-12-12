@@ -140,7 +140,7 @@ fn production_assembly_uses_locked_cargo_outputs_instead_of_stale_same_version_b
         fs::create_dir_all(dest.parent().unwrap()).unwrap();
         fs::copy(project.join(file), dest).unwrap();
     }
-    fs::write(root.join("Cargo.toml"),"[workspace]\nmembers=['crates/razinux','crates/razinux-gui','crates/razinux-setup']\nresolver='3'\n").unwrap();
+    fs::write(root.join("Cargo.toml"),"[workspace]\nmembers=['crates/razinux','crates/razinux-gui','crates/razinux-setup','crates/razinux-audio']\nresolver='3'\n").unwrap();
     let lock = fs::read_to_string(project.join("Cargo.lock")).unwrap();
     let package = lock
         .split("[[package]]")
@@ -162,6 +162,22 @@ fn production_assembly_uses_locked_cargo_outputs_instead_of_stale_same_version_b
         fs::write(&stale,format!("#!/bin/sh\nif [ \"${{1:-}}\" = --version ]; then echo '{name} {}'; else echo stale-build; fi\n",env!("CARGO_PKG_VERSION"))).unwrap();
         fs::set_permissions(stale, fs::Permissions::from_mode(0o755)).unwrap();
     }
+    let audio = root.join("crates/razinux-audio");
+    fs::create_dir_all(audio.join("src")).unwrap();
+    fs::write(audio.join("Cargo.toml"), format!(
+        "[package]\nname='razinux-audio'\nversion='{}'\nedition='2024'\n[lib]\ncrate-type=['cdylib']\n",
+        env!("CARGO_PKG_VERSION")
+    )).unwrap();
+    fs::write(
+        audio.join("src/lib.rs"),
+        "#[unsafe(no_mangle)]\npub extern \"C\" fn exact_workspace_audio() -> u8 { 1 }\n",
+    )
+    .unwrap();
+    fs::write(
+        root.join("target/release/librazinux_audio.so"),
+        b"stale build",
+    )
+    .unwrap();
     assert!(
         Command::new("cargo")
             .args(["generate-lockfile", "--offline"])
@@ -232,6 +248,11 @@ fn production_assembly_uses_locked_cargo_outputs_instead_of_stale_same_version_b
             .success()
     );
     let payload = extract.join(stem);
+    assert_eq!(
+        fs::read(payload.join("lib/razinux/librazinux_audio.so")).unwrap(),
+        fs::read(t.0.join("fresh-target/x86_64-unknown-linux-gnu/release/librazinux_audio.so"))
+            .unwrap(),
+    );
     let run = Command::new(payload.join("bin/razinux-gui"))
         .output()
         .unwrap();

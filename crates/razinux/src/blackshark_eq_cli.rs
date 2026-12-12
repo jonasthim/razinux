@@ -1,0 +1,383 @@
+use razinux_audio::{BlackSharkEqConfig, GAINS, SAMPLE_RATE};
+use rustix::{
+    fs::{self, FlockOperation, MemfdFlags, OFlags, SealFlags},
+    io::{FdFlags, fcntl_setfd},
+    process::geteuid,
+};
+use serde_json::Value;
+use std::{
+    env,
+    ffi::{OsStr, OsString},
+    fs::{File, OpenOptions},
+    hash::{DefaultHasher, Hash, Hasher},
+    io::{self, Read, Seek, Write},
+    os::{
+        fd::AsRawFd,
+        unix::{
+            fs::{MetadataExt, OpenOptionsExt},
+            process::CommandExt,
+        },
+    },
+    path::{Path, PathBuf},
+    process::{Command, ExitCode},
+};
+
+const USAGE: &str =
+    "Usage: razinux blackshark-eq --target-serial ID --reference PATH --gains PATH --consent";
+const GRAPH: &str = include_str!("blackshark_eq_route.conf");
+const PLUGIN: &str = "librazinux_audio.so";
+
+struct Options<'a> {
+    serial: u64,
+    reference: &'a Path,
+    gains: &'a Path,
+}
+
+pub fn command(args: &[OsString]) -> ExitCode {
+    if args == [OsStr::new("--help")] {
+        println!("{USAGE}");
+        return ExitCode::SUCCESS;
+    }
+    let Some(options) = parse(args) else {
+        eprintln!("{USAGE}");
+        return ExitCode::from(2);
+    };
+    let Err(error) = run(options);
+    eprintln!("BlackShark playback EQ: {error}");
+    ExitCode::FAILURE
+}
+
+fn parse(args: &[OsString]) -> Option<Options<'_>> {
+    let mut args = args.iter();
+    let (mut serial, mut reference, mut gains, mut consent) = (None, None, None, false);
+    while let Some(flag) = args.next() {
+        match flag.to_str()? {
+            "--target-serial" if serial.is_none() => {
+                serial = Some(args.next()?.to_str()?.parse().ok()?)
+            }
+            "--reference" if reference.is_none() => reference = Some(Path::new(args.next()?)),
+            "--gains" if gains.is_none() => gains = Some(Path::new(args.next()?)),
+            "--consent" if !consent => consent = true,
+            _ => return None,
+        }
+    }
+    let serial = serial?;
+    (consent && serial != 0).then_some(Options {
+        serial,
+        reference: reference?,
+        gains: gains?,
+    })
+}
+
+fn local_content(path: &Path, limit: u64) -> io::Result<Vec<u8>> {
+    // Open non-blocking so an accidentally supplied FIFO cannot stall admission.
+    let file = OpenOptions::new()
+        .read(true)
+        .custom_flags(OFlags::NONBLOCK.bits() as i32)
+        .open(path)?;
+    if !file.metadata()?.is_file() {
+        return Err(io::Error::other("expected a regular EQ input file"));
+    }
+    let mut bytes = Vec::new();
+    file.take(limit + 1).read_to_end(&mut bytes)?;
+    if bytes.len() as u64 > limit {
+        return Err(io::Error::other("EQ input file exceeds its size limit"));
+    }
+    Ok(bytes)
+}
+
+fn snapshot(name: &str, data: &[u8]) -> io::Result<File> {
+    // Keep anonymous, sealed copies through exec so the two channels always
+    // use exactly the files that passed admission.
+    let mut file = File::from(fs::memfd_create(name, MemfdFlags::ALLOW_SEALING)?);
+    file.write_all(data)?;
+    file.rewind()?;
+    fs::fcntl_add_seals(
+        &file,
+        SealFlags::WRITE | SealFlags::GROW | SealFlags::SHRINK | SealFlags::SEAL,
+    )?;
+    Ok(file)
+}
+
+fn descriptor_path(file: &File) -> PathBuf {
+    PathBuf::from(format!("/proc/self/fd/{}", file.as_raw_fd()))
+}
+
+fn current_graph() -> Result<Vec<Value>, Box<dyn std::error::Error>> {
+    let result = Command::new("/usr/bin/timeout")
+        .args(["--signal=KILL", "5s", "/usr/bin/pw-dump"])
+        .output()?;
+    if !result.status.success() {
+        return Err(io::Error::other("could not inspect the current user PipeWire server").into());
+    }
+    Ok(serde_json::from_slice(&result.stdout)?)
+}
+
+fn route_target(graph: &[Value], serial: u64, group: &str) -> io::Result<String> {
+    let policy_available = graph.iter().any(|item| {
+        let props = &item["info"]["props"];
+        item["type"] == "PipeWire:Interface:Client"
+            && props["application.process.binary"] == "wireplumber"
+            && props["application.version"]
+                .as_str()
+                .is_some_and(supported_policy)
+    });
+    if !policy_available {
+        return Err(io::Error::other(
+            "WirePlumber 0.5.18 or later is required for this EQ route",
+        ));
+    }
+    let nodes = || {
+        graph
+            .iter()
+            .filter(|item| item["type"] == "PipeWire:Interface:Node")
+    };
+    if nodes().any(|item| item["info"]["props"]["node.link-group"] == group) {
+        return Err(io::Error::other("an EQ route already exists for this sink"));
+    }
+    let mut matches =
+        nodes().filter(|item| item["info"]["props"]["object.serial"].as_u64() == Some(serial));
+    let node = matches
+        .next()
+        .ok_or_else(|| io::Error::other("the selected sink is absent"))?;
+    let props = &node["info"]["props"];
+    let name = props["node.name"].as_str().filter(|name| !name.is_empty());
+    let id = node["id"].as_u64();
+    if matches.next().is_some()
+        || id.is_none()
+        || props["media.class"] != "Audio/Sink"
+        || props["filter.smart"] == true
+    {
+        return Err(io::Error::other(
+            "the selected serial does not identify a single playback sink",
+        ));
+    }
+    let mut channels: Vec<_> = graph
+        .iter()
+        .filter_map(|port| {
+            let info = &port["info"];
+            (port["type"] == "PipeWire:Interface:Port"
+                && info["direction"] == "input"
+                && info["props"]["node.id"].as_u64() == id)
+                .then(|| info["props"]["audio.channel"].as_str().unwrap_or_default())
+        })
+        .collect();
+    channels.sort_unstable();
+    if channels != ["FL", "FR"] {
+        return Err(io::Error::other(
+            "the selected sink does not expose stereo playback ports",
+        ));
+    }
+    name.map(str::to_owned)
+        .ok_or_else(|| io::Error::other("the selected sink has no name"))
+}
+
+fn supported_policy(version: &str) -> bool {
+    let parts: Vec<_> = version.split('.').map(str::parse::<u32>).collect();
+    matches!(parts.as_slice(), [Ok(major), Ok(minor), Ok(patch), ..] if (*major, *minor, *patch) >= (0, 5, 18))
+}
+
+fn runtime_directory() -> io::Result<PathBuf> {
+    let effective = geteuid();
+    if effective.is_root() {
+        return Err(io::Error::other(
+            "start the EQ from an ordinary user audio session",
+        ));
+    }
+    let path = env::var_os("XDG_RUNTIME_DIR")
+        .map(PathBuf::from)
+        .ok_or_else(|| {
+            io::Error::other("XDG_RUNTIME_DIR is required for the user audio session")
+        })?;
+    let meta = path.metadata()?;
+    if !path.is_absolute()
+        || !meta.is_dir()
+        || meta.uid() != effective.as_raw()
+        || meta.mode() & 0o077 != 0
+    {
+        return Err(io::Error::other(
+            "the user audio runtime directory is not private",
+        ));
+    }
+    Ok(path)
+}
+
+fn plugin_path() -> io::Result<PathBuf> {
+    let executable = env::current_exe()?;
+    let directory = executable
+        .parent()
+        .ok_or_else(|| io::Error::other("cannot resolve the executable directory"))?;
+    [
+        directory.join(PLUGIN),
+        directory.join("../lib/razinux").join(PLUGIN),
+    ]
+    .into_iter()
+    .find(|candidate| candidate.is_file())
+    .ok_or_else(|| io::Error::other(format!("{PLUGIN} is missing alongside this build")))
+}
+
+fn route_configuration(path: &Path) -> io::Result<File> {
+    let file = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .mode(0o600)
+        .custom_flags((OFlags::NOFOLLOW | OFlags::NONBLOCK).bits() as i32)
+        .open(path)?;
+    let meta = file.metadata()?;
+    if !meta.is_file()
+        || meta.nlink() != 1
+        || meta.mode() & 0o077 != 0
+        || meta.uid() != geteuid().as_raw()
+    {
+        return Err(io::Error::other("the EQ route file is not private"));
+    }
+    fs::flock(&file, FlockOperation::NonBlockingLockExclusive).map_err(|error| {
+        io::Error::other(format!("could not reserve the selected sink: {error}"))
+    })?;
+    Ok(file)
+}
+
+fn run(options: Options<'_>) -> Result<std::convert::Infallible, Box<dyn std::error::Error>> {
+    let runtime = runtime_directory()?;
+    let plugin = plugin_path()?.canonicalize()?;
+    let plugin = plugin
+        .to_str()
+        .ok_or_else(|| io::Error::other("the EQ plug-in path is not UTF-8"))?;
+    let reference = local_content(options.reference, 1024 * 1024)?;
+    let gains = local_content(options.gains, 4096)?;
+    let table = BlackSharkEqConfig::from_reference_json(&reference)?;
+    let curve: [f32; GAINS] = serde_json::from_slice(&gains)?;
+    table.prepare(curve, SAMPLE_RATE)?;
+
+    let remote = env::var_os("PIPEWIRE_REMOTE").unwrap_or_else(|| OsString::from("pipewire-0"));
+    let socket_directory = env::var_os("PIPEWIRE_RUNTIME_DIR");
+    let mut hash = DefaultHasher::new();
+    (socket_directory, &remote).hash(&mut hash);
+    let name = format!(
+        "razinux-blackshark-eq-{:016x}-{}.conf",
+        hash.finish(),
+        options.serial
+    );
+    let group = format!("razinux.blackshark.eq.{}", options.serial);
+    let mut file = route_configuration(&runtime.join(&name))?;
+    let target = route_target(&current_graph()?, options.serial, &group)?;
+
+    let reference = snapshot("razinux-eq-reference", &reference)?;
+    let gains = snapshot("razinux-eq-gains", &gains)?;
+    let matcher = serde_json::json!({ "object.serial": options.serial, "node.name": target });
+    let matcher = serde_json::to_string(&matcher.to_string())?;
+    let serial = options.serial.to_string();
+    let plugin = serde_json::to_string(plugin)?;
+    let config: String = GRAPH
+        .split('@')
+        .enumerate()
+        .map(|(index, part)| {
+            if index % 2 == 0 {
+                return part;
+            }
+            match part {
+                "SERIAL" => &serial,
+                "GROUP" => &group,
+                "TARGET" => &matcher,
+                "PLUGIN" => &plugin,
+                _ => unreachable!("unexpected token in the embedded PipeWire configuration"),
+            }
+        })
+        .collect();
+    file.set_len(0)?;
+    file.write_all(config.as_bytes())?;
+    // The PipeWire process owns this reservation and its graph nodes for
+    // exactly the same lifetime. The kernel releases it even on SIGKILL.
+    fcntl_setfd(&file, FdFlags::empty())?;
+    eprintln!(
+        "Starting BlackShark EQ for {target:?} (serial {}). Stop this process to remove it.",
+        options.serial
+    );
+    Err(Command::new("/usr/bin/pipewire")
+        .args(["-c", &name])
+        .env("PIPEWIRE_CONFIG_DIR", runtime)
+        .env_remove("PIPEWIRE_CONFIG_PREFIX")
+        .env_remove("PIPEWIRE_CONFIG_NAME")
+        .env_remove("PIPEWIRE_NO_CONFIG")
+        .env("RAZINUX_EQ_REFERENCE_FILE", descriptor_path(&reference))
+        .env("RAZINUX_EQ_GAINS_FILE", descriptor_path(&gains))
+        .exec()
+        .into())
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::{parse, route_target};
+
+    fn observed_shape() -> Vec<serde_json::Value> {
+        vec![
+            json!({"type": "PipeWire:Interface:Client", "info": {"props": {
+                "application.process.binary": "wireplumber", "application.version": "0.5.21"
+            }}}),
+            json!({"type": "PipeWire:Interface:Node", "id": 20, "info": {"props": {
+                "object.serial": 72, "node.name": "playback-a", "media.class": "Audio/Sink"
+            }}}),
+            json!({"type": "PipeWire:Interface:Node", "id": 15, "info": {"props": {
+                "object.serial": 61, "node.name": "playback-b", "media.class": "Audio/Sink"
+            }}}),
+            json!({"type": "PipeWire:Interface:Port", "info": {"direction": "input", "props": {
+                "node.id": 20, "audio.channel": "FL"
+            }}}),
+            json!({"type": "PipeWire:Interface:Port", "info": {"direction": "input", "props": {
+                "node.id": 20, "audio.channel": "FR"
+            }}}),
+        ]
+    }
+
+    #[test]
+    fn route_target_distinguishes_serial_from_node_id_and_requires_paired_ports() {
+        let graph = observed_shape();
+        assert_eq!(route_target(&graph, 72, "eq").unwrap(), "playback-a");
+        assert!(route_target(&graph, 20, "eq").is_err());
+        assert!(route_target(&graph, 61, "eq").is_err());
+        let mut graph = graph;
+        graph.push(
+            json!({"type": "PipeWire:Interface:Port", "info": {"direction": "input", "props": {
+                "node.id": 20, "audio.channel": "FC"
+            }}}),
+        );
+        assert!(route_target(&graph, 72, "eq").is_err());
+    }
+
+    #[test]
+    fn route_target_rejects_an_existing_route_and_old_policy() {
+        let mut graph = observed_shape();
+        graph.push(
+            json!({"type": "PipeWire:Interface:Node", "info": {"props": {
+                "node.link-group": "eq"
+            }}}),
+        );
+        assert!(route_target(&graph, 72, "eq").is_err());
+        graph.pop();
+        graph[0]["info"]["props"]["application.version"] = json!("0.5.17");
+        assert!(route_target(&graph, 72, "eq").is_err());
+    }
+
+    #[test]
+    fn applying_a_route_requires_explicit_consent_and_an_unambiguous_serial() {
+        let mut args = [
+            "--target-serial",
+            "72",
+            "--reference",
+            "driver",
+            "--gains",
+            "gains",
+        ]
+        .map(std::ffi::OsString::from)
+        .to_vec();
+        assert!(parse(&args).is_none());
+        args.push("--consent".into());
+        assert_eq!(parse(&args).unwrap().serial, 72);
+        args.extend(["--target-serial".into(), "73".into()]);
+        assert!(parse(&args).is_none());
+    }
+}

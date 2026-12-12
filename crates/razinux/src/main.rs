@@ -1,5 +1,6 @@
 use razinux_platform::discovery::discover_razer_usb;
 use std::{env, ffi::OsString, path::Path, process::ExitCode};
+mod blackshark_eq_cli;
 mod device_worker;
 mod diagnostics;
 mod playback_cli;
@@ -7,7 +8,7 @@ mod recording_cli;
 mod resident_playback;
 mod session;
 
-const USAGE: &str = "Usage: razinux devices [--sysfs-root PATH]\n       razinux hid-devices\n       razinux input-sources [--json]\n       razinux recording-sources [--runtime-dir PATH]\n       razinux record-input --source PATH --consent [--runtime-dir PATH] [--stop-after-ms N] [--stop-key CODE|none]\n       razinux play-macro --name NAME --consent [--runtime-dir PATH]\n       razinux naga-status [--device PATH]\n       razinux naga-wheel-status [--device PATH]\n       razinux naga-buttons-status [--device PATH]\n       razinux naga-lighting-status [--device PATH]\n       razinux naga-effects-status [--device PATH]\n       razinux naga-onboard-status [--device PATH]\n       razinux naga-battery-status [--device PATH]\n       razinux naga-power-status [--device PATH]\n       razinux naga-sensor-status [--device PATH]\n       razinux naga-receiver-status [--device PATH]\n       razinux viper-mini-status [--device PATH]\n       razinux viper-mini-lighting-status [--device PATH]\n       razinux service run|status|stop|inventory|rescan [--runtime-dir PATH] [--state-dir PATH] [--devices off|native]\n       razinux --help\n       razinux --version\n\nrecord-input records global input: Linux keys/buttons and raw relative motion/wheel frames. Keep the source idle and release all keys/buttons before admission. No automatic save.";
+const USAGE: &str = "Usage: razinux devices [--sysfs-root PATH]\n       razinux hid-devices\n       razinux input-sources [--json]\n       razinux recording-sources [--runtime-dir PATH]\n       razinux record-input --source PATH --consent [--runtime-dir PATH] [--stop-after-ms N] [--stop-key CODE|none]\n       razinux play-macro --name NAME --consent [--runtime-dir PATH]\n       razinux blackshark-eq --target-serial ID --reference PATH --gains PATH --consent\n       razinux naga-status [--device PATH]\n       razinux naga-wheel-status [--device PATH]\n       razinux naga-buttons-status [--device PATH]\n       razinux naga-lighting-status [--device PATH]\n       razinux naga-effects-status [--device PATH]\n       razinux naga-onboard-status [--device PATH]\n       razinux naga-battery-status [--device PATH]\n       razinux naga-power-status [--device PATH]\n       razinux naga-sensor-status [--device PATH]\n       razinux naga-receiver-status [--device PATH]\n       razinux viper-mini-status [--device PATH]\n       razinux viper-mini-lighting-status [--device PATH]\n       razinux service run|status|stop|inventory|rescan [--runtime-dir PATH] [--state-dir PATH] [--devices off|native]\n       razinux --help\n       razinux --version\n\nrecord-input records global input: Linux keys/buttons and raw relative motion/wheel frames. Keep the source idle and release all keys/buttons before admission. No automatic save.";
 
 /// Keep worker processes on the same CLI image when a package upgrade replaces it.
 fn worker_executable() -> std::io::Result<std::path::PathBuf> {
@@ -57,6 +58,7 @@ fn main() -> ExitCode {
         [command, parent] if command == "--internal-playback-worker" => {
             resident_playback::run(parent)
         }
+        [command, rest @ ..] if command == "blackshark-eq" => blackshark_eq_cli::command(rest),
         [command, rest @ ..] if command == "play-macro" => playback_cli::command(rest),
         [command, rest @ ..] if command == "service" => session::command(rest),
         [command, rest @ ..] if command == "recording-sources" => {

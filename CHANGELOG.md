@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0-alpha.32 — BlackShark playback EQ CLI
+
+- Package the BlackShark V2 Pro (2020) playback EQ and expose it through
+  `razinux blackshark-eq` for one selected 48 kHz stereo PipeWire sink.
+- Load the pinned driver configuration locally. The package includes the
+  Rust plug-in and excludes vendor files.
+- The device Audio page and physical headset output remain unverified.
+
 ## 0.1.0-alpha.21 — Viper Mini and Naga Pro receiver readouts
 
 - Read the measured wired Viper Mini's DPI stages, active stage, stored polling
