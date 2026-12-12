@@ -859,3 +859,24 @@ matched 119 request and reply pairs through a simulated sideplate change.
 - AppImage login receipt SHA-256 `cf2342fdb8e41e0b01deb5f65381208957d1bc5974b044a931cc52e2767fd065`
 - Physical wired power read receipt SHA-256 `7b0a952d7812d60edbd18778c9ee5bdbea308bb47a569c53e9e07f2f2d1e6d07`
 - Simulated sideplate transition receipt SHA-256 `0c8c045b504a49002b758d39c428e3b15d33496269eb489358a2bd2d985b8153`
+
+## Published tray, resident restart and X11 profile preview — 0.1.0-alpha.29
+
+Main CI built the portable archive, native packages, AppImage and binary
+AUR recipe from commit `24fa8bf20980a700827267a612381a9e0b908691`. All ten
+published files match the accepted assets.
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/48906338015) ·
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.29) ·
+[Release notes](releases/v0.1.0-alpha.29.md)
+
+Private desktop tests replaced the published alpha.28 resident without changing
+its saved workspace. A competing client held the resident open until it
+disconnected. The AppImage recovered from an absent resident. The tray reopened
+the window on X11 and KDE Wayland, and X11 profile lookup recovered after Fluxbox
+restarted. A clean Arch container installed, launched and removed the package
+built by the AUR recipe. Physical device settings remain read-only.
+
+- Accepted `SHA256SUMS` SHA-256 `b8814b27859d3a41e1a0be072b907937ba0ffddba5587cd0890d005be0baad55`
+- X11 desktop receipt SHA-256 `c4653d66b3ff446039e0531df6ffa5c4b82494f06bf77d4c83f33553b6ed539b`
+- Resident upgrade receipt SHA-256 `1a40aefd4051654ebd813b36ed0686f366fb6ba34a3ec3c0afc41d1b39ad2ffc`
+- AppImage restart receipt SHA-256 `bd843db3c67ae197072cf9ff88545ecf452d5c7e036535ecfdfeab5deb7c514f`

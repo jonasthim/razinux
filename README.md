@@ -31,7 +31,8 @@ still need validation.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
-| [Published alpha.28](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.28) | **Settings → Start Razinux when I log in** registers a desktop login entry. | **Performance → Read power settings** reads the stored sleep timeout and low-battery threshold on the tested wired Naga Pro. |
+| [Published alpha.29](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.29) | Settings adds opt-in tray operation and **Daemon → Restart**. **App switching** previews the selected profile on X11 and KDE Wayland. | Retains the wired Naga Pro power and assignment readbacks. |
+| [Earlier alpha.28](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.28) | **Settings → Start Razinux when I log in** registers a desktop login entry. | **Performance → Read power settings** reads the stored sleep timeout and low-battery threshold on the tested wired Naga Pro. |
 | [Earlier alpha.27](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.27) | **Buttons** refreshes the measured six- and twelve-button Naga Pro layouts after detecting a sideplate change. | Assignment readback remains available on the supported wired and receiver configurations. |
 | [Earlier alpha.26](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.26) | **Macros → Test** runs a saved macro with Linux input steps once. **Stop test**, leaving the page or closing Razinux ends the run. | The Naga Pro receiver retains its assignment and brightness readouts. |
 | [Earlier alpha.25](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.25) | **Devices** lists 297 models with search, type filters and measured support labels. The Naga Pro receiver retains its assignment and brightness readouts. | `razinux play-macro` runs a saved one-shot Linux macro on the tested Xorg and KDE Wayland stacks. |
@@ -67,10 +68,16 @@ Its **Lighting → Read brightness** action reads the reported zone in slot 1.
 [Viper Mini brightness evidence](docs/research/viper-mini-lighting.md)
 [DPI lab](docs/research/naga-read-state.md#performance-editor-in-lab-builds) · [Polling lab](docs/research/naga-polling.md) · [Brightness lab](docs/research/naga-lighting.md#desktop-brightness-editor-in-the-lab) · [Viper Mini reference evidence](docs/research/viper-mini-dpi.md)
 
-On KDE Wayland, an open Razinux window can show the profile selected by the focused
-app under **Profiles → App switching**. Enable **Switch profiles by focused app**
-in Settings and add an enabled application rule. Device application remains
-pending. [KDE verification](docs/research/linux-foreground.md#razinux-foreground-observer)
+On X11 and KDE Wayland, an open Razinux window can show the profile selected by
+the focused app under **Profiles → App switching**. Enable **Switch profiles by
+focused app** in Settings and add an enabled application rule. Automatic device
+application remains pending.
+[Foreground observations](docs/research/linux-foreground.md)
+
+Enable **Settings → General → Keep running in the system tray** to reopen
+Razinux from its tray icon or launcher. **Settings → Daemon → Restart**
+replaces an idle resident and reopens the saved workspace.
+[Tray and resident restart](docs/device-access.md#restart-the-resident-from-settings)
 
 The Naga Pro read-only diagnostic includes measured
 class1 stages, sideplate and onboard profile/identity fields. The profile list
@@ -81,7 +88,7 @@ sharing output.
 
 ## Downloads and installation
 
-[Alpha.28 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.28)
+[Alpha.29 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.29)
 include x86_64 Debian, Arch and RPM packages, an AppImage and portable archive,
 plus a checksum-pinned `razinux-bin` AUR recipe, complete AppImage runtime
 source/relink materials, release notes and SHA-256 checksums. Every format uses
@@ -102,7 +109,7 @@ resident service run as your ordinary user.
 For the AppImage, grant execute permission with `chmod +x` and launch it.
 Use `--appimage-extract-and-run` when FUSE mounting is unavailable; add
 `--install-access` for its explicit administrator-authenticated access setup.
-[AppImage and upgrade instructions](docs/releases/v0.1.0-alpha.24.md#downloads-and-upgrades)
+[AppImage and upgrade instructions](docs/releases/v0.1.0-alpha.29.md#downloads-and-upgrades)
 
 To try an extracted archive, run `./bin/razinux-gui` from its root. To install it
 under `~/.local`, run `sh packaging/install.sh` as your ordinary desktop user.

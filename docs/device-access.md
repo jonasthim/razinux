@@ -106,7 +106,7 @@ not general rule conversion or private-workspace migration.
 
 ### Restart the resident from Settings
 
-The development desktop exposes **Settings → Daemon → Restart**. The resident
+Use **Settings → Daemon → Restart** to replace an idle service. The resident
 checks that the request identifies its current instance and workspace and
 comes from a fresh connection. It accepts the request when that connection
 is the only client. The application opens the same saved workspace after

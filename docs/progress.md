@@ -5,6 +5,16 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
+Alpha.29 adds tray operation, resident restart and the X11 focused-profile
+preview. The accepted packages passed isolated Arch installation,
+the desktop upgrade from alpha.28, AppImage restart, tray lifecycle on X11 and
+KDE Wayland, and X11 profile resolution after a window manager restart.
+Physical button remapping remains in development.
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.29) ·
+[Alpha.29 release evidence](releases.md#published-tray-resident-restart-and-x11-profile-preview--010-alpha29)
+
+## Earlier alpha.28 acceptance
+
 [0.1.0-alpha.28](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.28)
 adds opt-in desktop login startup and reads the stored sleep timeout and
 low-battery threshold on the tested wired Naga Pro. The packaged desktop
