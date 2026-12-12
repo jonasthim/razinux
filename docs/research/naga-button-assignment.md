@@ -366,6 +366,19 @@ those stock side-button IDs. These results establish distinct replayed routes
 for the tested payloads. Capturing a live edit still needs to show which
 route changes the delivered input for each plate and layer.
 
+REA 6.7.0 with Ghidra 12.1.4 followed the corresponding native parser in
+`mapping_engine.dll` 1.3.17.2, SHA-256
+`c64e539437b50da2b1f2e4155d8cbb0fb1c3e1ebaad894caf509bad97e9857f9`.
+The list reader at `0x1800e8b08` reads each `input` and `output` separately
+(`ev_b4392d7786281f8b3c6a1bdf6d2c626d17d90b2c76a882f5d8e16e254f1fe11c`).
+The input parser at `0x1800ee371` reads `hypershift` into the input record
+before delegating input-type parsing
+(`ev_fc83a3a1c4c1c0d72eaa70e6847f5f71151a951e6b39309afd3cedf1cabb2b02`).
+The output dispatcher is separate at `0x1800ef6f0`
+(`ev_9d283276c9eb2cd49276c5cb0071b75d8d1479bbb22aa748c60e48a7cd5fc8a4`).
+These native observations corroborate where the replayed field is consumed.
+Actual profile activation and input delivery through Windows remain open.
+
 The alpha.30 CLI repeated the read-only measurement on the attached wired
 firmware 2.1 Naga Pro. It again reported plate 4, slot 1 and mode 0/0. The
 two-button plate was outside the Linux observation. Its selectors remain
@@ -378,12 +391,17 @@ in an armed, focused trial and stops on a mismatched sequence, focus loss or
 timeout. The replay verified the checker with synthetic Chromium input. A
 physical acceptance trial should collect this receipt alongside the loaded
 reference assets, independent assignment reads and restore readback.
+Linux sysfs declared `BTN_SIDE` and `BTN_EXTRA` on wired interface 00,
+and `KEY_6` and `KEY_7` on its interfaces 01 and 02. The receiver
+declared both families on interface 01. These are endpoint capabilities
+for planning the capture. No input event was collected.
 
 | Private evidence in `naga-sideplate-assignment-boundary-current` | SHA-256 |
 | --- | --- |
 | Pinned UI and middleware replay | `7b865485704ed177eecdad5db2b2584f3c95bee29acd46f053e3a2233e8666bb` |
 | Focused input checker verification | `bc480b7cd1347b5488bea7bc5c08769309d4b53ccf7a543db4a1ce213e7a6787` |
 | Current wired Linux readback | `dc2aff9d95faded5c7c5073a6d0fd8632d89b7bc82bb65a244e2105067df447f` |
+| Linux input endpoint declarations | `c96b5f4f2e1f747bb2c2a1c178ad6b3eb273e64322d5413deaa74a5b0292c64e` |
 
 ### Publishing the profile to the native mapping engine
 
