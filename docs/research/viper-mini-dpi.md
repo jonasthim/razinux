@@ -5,6 +5,10 @@ and exercised in an isolated renderer. Linux previously observed the Viper Mini
 with three HID interfaces. The direct Linux readback below covers interface 0
 and firmware 1.3.
 
+The separate button capture records the active profile and both requested
+layers through the Viper Mini interface in the Linux lab.
+[Viper Mini assignment capture](viper-mini-assignment-capture.md)
+
 ## Pinned reference assets
 
 The official product 138 middleware manifest retrieved on 2026-12-10 is

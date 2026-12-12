@@ -43,6 +43,17 @@ impl HidHandle {
         }
         Ok(Self(device))
     }
+
+    #[cfg(feature = "viper-button-research")]
+    pub(super) fn report_descriptor(&self) -> Result<Vec<u8>, DiagnosticError> {
+        let mut bytes = vec![0; hidapi::MAX_REPORT_DESCRIPTOR_SIZE];
+        let count = self
+            .0
+            .get_report_descriptor(&mut bytes)
+            .map_err(DiagnosticError::Hid)?;
+        bytes.truncate(count);
+        Ok(bytes)
+    }
 }
 
 impl FeatureReports for HidHandle {
