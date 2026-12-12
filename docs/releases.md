@@ -880,3 +880,34 @@ built by the AUR recipe. Physical device settings remain read-only.
 - X11 desktop receipt SHA-256 `c4653d66b3ff446039e0531df6ffa5c4b82494f06bf77d4c83f33553b6ed539b`
 - Resident upgrade receipt SHA-256 `1a40aefd4051654ebd813b36ed0686f366fb6ba34a3ec3c0afc41d1b39ad2ffc`
 - AppImage restart receipt SHA-256 `bd843db3c67ae197072cf9ff88545ecf452d5c7e036535ecfdfeab5deb7c514f`
+
+## Published wired Naga Pro effects and X11 window picker — 0.1.0-alpha.30
+
+Main CI built the exact portable archive, native packages, AppImage and
+binary AUR recipe at `f3e37a6b486c9c3be4d9cc1dce07b6c09b81b591`. All ten
+public downloads matched the accepted build. The public AUR recipe fetched
+and verified the advertised Arch package in a clean source directory.
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/48957671034) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/48959522461) ·
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.30) ·
+[Release notes](releases/v0.1.0-alpha.30.md)
+
+The packaged desktop showed measured wired Naga effect replies from a
+fixture resident at 1280 × 800. The exact packaged resident replayed all
+18 measured report pairs in an isolated Linux USB guest. A changed mode
+stopped the read after 16 pairs, and the receiver request sent none.
+A separate X11 run picked window content and decorations, saved the
+observed class and released input on Escape and close.
+
+The portable build replaced an idle protocol 16 alpha.29 resident and
+preserved the saved workspace. The AppImage restarted the resident and
+recovered from its absence. The binary AUR recipe built a package that
+installed, opened an ordinary-user X11 window and removed cleanly in
+disposable Arch. Physical settings writes remain unverified.
+
+- Accepted `SHA256SUMS` SHA-256 `094813c23ec8a392d6b38bd54c778803d1d22958db4ccf56b221a23d39395c60`
+- Lighting desktop receipt SHA-256 `3be0123d8e711077184b50d03bc082d61788b067c5d9bbb4a76655903dd7927c`
+- X11 window picker receipt SHA-256 `d727d247d8f0bc18440d5552989b8d8dc9b46d5ac9a7e33a1aca54197481bb32`
+- Portable upgrade receipt SHA-256 `c49d43d36f6363f6132999dab583681eee75e627cd7afba91d8c84fb7bb0bda3`
+- AppImage restart receipt SHA-256 `17db672f492e3c08ed5489cdee1ea8aa790668c54b4024332d8eb33df98250ca`
+- Public AUR source verification log SHA-256 `723a3f731fb8a685356d9edd5aa0f2a4fe9bafe6f2d5f581074caf451d7bef0c`

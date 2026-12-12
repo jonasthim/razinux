@@ -75,6 +75,24 @@ transport must retain its own report-ID and length contract, correlate the
 protocol response, and obtain independent readback after an explicit apply.
 A completed transport call cannot become an observed DPI or polling value.
 
+### Independent Windows readback preparation
+
+A private Rust getter probe reuses Razinux's protocol encoder, response
+correlation and decoder for the wired Naga Pro. The x86-64 executable ran in
+the isolated Windows lab at build 26300. Its fixture replay preserved the
+measured layer alias and its HID metadata command found zero matching
+collections. No physical Razer device was present. The installed App Engine
+4.0.896.29 executable matched the pinned file SHA-256
+`a66a5e3755f4d2520f03e1a63753796cc57f07bacd129e5bec3bec261ae2e447`.
+That hash identifies the on-disk executable. Loaded middleware, actual
+Windows getter replies and the edit and restore cycle remain open.
+
+Private evidence `naga-windows-getters-vm-current/cold-guest` retains the
+native receipt with SHA-256
+`3f3498d0e59f54a2c4d62adf64fe85e155c02645ddb4c9d799e710edde76a3a1`.
+The guest shut down normally. A fresh host inventory matched the USB
+device list taken before boot.
+
 ## Software mapping state
 
 The inspected Naga profile save first writes browser local storage. Its

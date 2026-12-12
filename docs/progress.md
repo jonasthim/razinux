@@ -5,6 +5,16 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
+Alpha.30 adds wired Naga Pro lighting effect readback and the X11 window
+picker. The exact packages passed a private desktop upgrade from alpha.29,
+AppImage restart, an isolated Arch install and removal, and a Linux USB
+replay through the release resident. Physical button remapping remains
+in development.
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.30) ·
+[Alpha.30 release evidence](releases.md#published-wired-naga-pro-effects-and-x11-window-picker--010-alpha30)
+
+## Earlier alpha.29 acceptance
+
 Alpha.29 adds tray operation, resident restart and the X11 focused-profile
 preview. The accepted packages passed isolated Arch installation,
 the desktop upgrade from alpha.28, AppImage restart, tray lifecycle on X11 and

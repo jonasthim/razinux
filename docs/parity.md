@@ -4,10 +4,12 @@ Full Synapse 4 compatibility: **not achieved**.
 
 The target is the complete application. This table records the current boundaries; rows are not removed because their implementation is difficult. Device/firmware/transport-specific rows will expand from the recovered reference inventory.
 
+[Alpha.30](releases/v0.1.0-alpha.30.md) adds wired Naga Pro lighting effect
+readback and X11 click-to-select window picking. Physical button assignments
+remain read-only.
+
 [Alpha.29](releases/v0.1.0-alpha.29.md) adds tray operation, resident restart
-and the focused-profile preview on X11. Physical button assignments remain
-read-only. X11 click-to-select window picking is available in development after
-the alpha.29 source.
+and the focused-profile preview on X11.
 
 [Alpha.28](releases/v0.1.0-alpha.28.md) adds opt-in desktop login startup and
 readback of stored sleep and low-battery settings on the tested wired Naga Pro.
@@ -121,6 +123,6 @@ to the named checkpoints, not current full application coverage.
 | Account/cloud/content/SDKs | In full scope | Recover contracts and perform authorized end-to-end conformance checks |
 | Pairing, firmware and onboard persistence | In full scope | Recover transactions, image validation/model checks, failure/recovery and controlled hardware tests |
 | Capture and diagnostics | Bounded local session, marks, finite authored demonstration reports, explicit local JSON export, retained failure/cleanup ownership and normal-close protection; native page and isolated-bus chooser tests | Actual USB/bus traffic observation, transport timing/identity, capture filtering, native chooser acceptance, forced-exit recovery and real-device acceptance |
-| Packaging and source release | Public MIT source, verified alpha.29 portable/Debian/Arch/RPM/AppImage packages, pinned AUR recipe, runtime source/relink materials, installer policy and exact-source CI. All ten alpha.29 public files match the accepted build. The alpha.26 GUI reused the published alpha.25 resident without changing the saved workspace. Installer maintenance archives two known historical policies and preserves unknown administrator overrides. | Remaining target-desktop authentication and inactive-seat ACL acceptance, remaining distribution coverage, AUR registry publication |
+| Packaging and source release | Public MIT source, verified alpha.30 portable/Debian/Arch/RPM/AppImage packages, pinned AUR recipe, runtime source/relink materials, installer policy and exact-source CI. All ten alpha.30 public files match the accepted build. The alpha.26 GUI reused the published alpha.25 resident without changing the saved workspace. Installer maintenance archives two known historical policies and preserves unknown administrator overrides. | Remaining target-desktop authentication and inactive-seat ACL acceptance, remaining distribution coverage, AUR registry publication |
 
 No device setting has been written by the Rust application. Static packet classification and enumeration do not establish device feature support.
