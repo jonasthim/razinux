@@ -5,7 +5,7 @@ pub use razinux_protocol::naga_pro::stages::{
     Observation as DpiStageBank, StageRecord as DpiStage,
 };
 use serde::{Deserialize, Serialize};
-pub const VERSION: u16 = 19;
+pub const VERSION: u16 = 20;
 
 /// The resident’s transient selection from the saved workspace and current desktop.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -13,6 +13,7 @@ pub const VERSION: u16 = 19;
 pub enum ForegroundProfile {
     Disabled,
     NoEnabledRules,
+    WorkspaceChanged,
     Waiting,
     Unavailable,
     Resolved { profile: Option<ProfileId> },
@@ -191,7 +192,9 @@ pub struct Request {
 )]
 pub enum RequestBody {
     AudioPlaybackObserve,
-    ForegroundProfileObserve,
+    ForegroundProfileObserve {
+        generation: Option<u64>,
+    },
     MacroPlaybackStart {
         macro_id: ProfileId,
         generation: u64,

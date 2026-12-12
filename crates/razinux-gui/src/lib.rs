@@ -25,6 +25,7 @@ pub mod search;
 pub mod native_backend;
 mod native_buttons;
 mod native_dpi;
+mod native_foreground;
 mod native_lighting;
 mod native_macro_test;
 mod native_power;

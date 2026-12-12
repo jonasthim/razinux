@@ -590,11 +590,15 @@ fn serve(
         } else {
             match request.body {
                 RequestBody::AudioPlaybackObserve => audio_inventory.observe(request.request_id),
-                RequestBody::ForegroundProfileObserve => ResponseBody::ForegroundProfileObserved(
-                    foreground
-                        .as_ref()
-                        .map_or(ForegroundProfile::Unavailable, |access| access.observe()),
-                ),
+                RequestBody::ForegroundProfileObserve { generation } => {
+                    ResponseBody::ForegroundProfileObserved(
+                        foreground
+                            .as_ref()
+                            .map_or(ForegroundProfile::Unavailable, |access| {
+                                access.observe(generation)
+                            }),
+                    )
+                }
                 RequestBody::MacroPlaybackStart {
                     macro_id,
                     generation,

@@ -120,8 +120,11 @@ impl Client {
         self.recording = None;
         Err(io::Error::new(kind, message))
     }
-    pub fn observe_foreground_profile(&mut self) -> io::Result<ForegroundProfile> {
-        match self.request(RequestBody::ForegroundProfileObserve)? {
+    pub fn observe_foreground_profile(
+        &mut self,
+        generation: Option<u64>,
+    ) -> io::Result<ForegroundProfile> {
+        match self.request(RequestBody::ForegroundProfileObserve { generation })? {
             ResponseBody::ForegroundProfileObserved(ForegroundProfile::Resolved {
                 profile: Some(id),
             }) if id.is_nil() => self.reject("Foreground profile identity is invalid"),
