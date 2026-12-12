@@ -326,6 +326,50 @@ onboard reports and the input seen by a focused test application.
 Private renderer receipt `naga-app-engine-route-current/route-proof.json`
 SHA-256 `b9ebbcda69ae59149ed3a14d8beb5c3600ddf7d670287976d7384cf265e332db`.
 
+### Publishing the profile to the native mapping engine
+
+The same pinned middleware build 2611161215 prepares the storage document in
+module 77846 [1345499,1346114) and conditionally sends it to the native bridge
+in module 96183 [2263416,2265441). Ranges are UTF-16 offsets with an exclusive
+end. The chunk SHA-256 is listed above. REA 6.7.0 recorded the selected bodies
+in `ev_b84b1f763c6b2609bb7d02b79d0bdafe9ee045b0d62014c037570ff07d8639f2`.
+
+A separate offline replay ran those two bodies with a fixture storage adapter,
+device identity, mode flags and a recording native bridge. Its baseline and
+edited side-button profiles came from the renderer replay above. Their side
+assignments differed and both generated the same empty `appEngine.mappings`
+list and hash. On the fixture's ordinary device branch, the first save
+dispatched one call to the native bridge. Saving the side-button edit kept
+the call count at one. Changing the active profile GUID or `appEngine.gamemode`
+each dispatched again. A version-only change left the count unchanged. The
+empty non-onboard linker fixture skipped the call. A rejected bridge call
+followed by a retry with the same profile signature produced one attempt in
+this replay. These are observations of the supplied JavaScript bodies and
+fixture bridge. The native DLL and Windows driver did not run in this replay.
+
+REA 6.7.0 with Ghidra 12.1.4 also inspected the pinned mapping DLL 1.3.17.2,
+SHA-256 `c64e539437b50da2b1f2e4155d8cbb0fb1c3e1ebaad894caf509bad97e9857f9`.
+The native profile formatter at `0x1800e7820` finds the profile whose GUID
+matches `activeProfile` and reads its `appEngine` object. The matching-hash
+branch reuses the parsed object and updates its game-mode field. The default
+mapping formatter at `0x1800e757a` has its own hash comparison. The native
+mapping-table formatter at `0x1800e899e` reads `mappings` and calls the list
+parser at `0x1800e8b08`. The latter has a successful empty-list branch. These
+are recovered code paths. The selected firmware path and resulting physical
+input still require a live edit, readback and restoration.
+
+| Recovered boundary | REA evidence |
+| --- | --- |
+| Profile selection and reuse | `ev_1f7cd85d5a409f721af37a6934192002ef9e79e8297afeb4150a141c0b0429cb` |
+| Default mapping reuse | `ev_56a45120653baad7ad4f28c3b47b2ad1f1a0e2ab88b79bf8e568aeb994e51827` |
+| Native field names and mapping list | `ev_7a0b27c715b15a5df82a9902120e67809f5f0214f425efc144e9b182817a06d9`, `ev_15de8318ce837c7b4038e31abf74380c5cf8bb0fbc0ebb5036878b9d76de6683`, `ev_b4392d7786281f8b3c6a1bdf6d2c626d17d90b2c76a882f5d8e16e254f1fe11c` |
+
+For the live capture, record the generated mapping hash and whether the
+storage hook called the native bridge, alongside the onboard report trace
+and the emitted input. The private fixture replay receipt SHA-256 is
+`eaeedd0539ec23a80e2b9f4f7a00a9048e0e5c6c01f22a3f889bd92ad283491d`.
+The native records are in private sessions `1797033173934` and `1797033308599`.
+
 ### Resident service replay
 
 The optional lab feature exposes the same side-button 6 edit and restore to an
