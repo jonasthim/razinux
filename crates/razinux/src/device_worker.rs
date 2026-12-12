@@ -27,6 +27,7 @@ pub(crate) use dpi::{observe_effects, read_naga_effects};
 pub(crate) use dpi::{observe_lighting, read_mouse_lighting};
 pub(crate) use dpi::{observe_onboard, read_naga_onboard};
 pub(crate) use dpi::{observe_power, read_naga_power};
+pub(crate) use dpi::{observe_sensor, read_naga_sensor};
 pub(crate) use dpi::{observe_viper_mini, read_mouse_dpi};
 pub(crate) use inventory_client::capture as capture_inventory;
 use std::{io, process::ExitCode};

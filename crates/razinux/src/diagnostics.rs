@@ -247,7 +247,7 @@ pub fn status(path: Option<&OsStr>, readout: DeviceReadout) -> ExitCode {
         DeviceReadout::Battery => report_battery(&mut output, candidate.product_id(), query),
         DeviceReadout::Power => report_power(&mut output, candidate.product_id(), query),
         DeviceReadout::ViperMini => report_viper_mini(&mut output, query),
-        DeviceReadout::Sensor => report_sensor(&mut output, query),
+        DeviceReadout::Sensor => report_sensor(&mut output, candidate.product_id(), query),
         DeviceReadout::Receiver => query(Query::ReceiverLink {}).and_then(|value| {
             write_status_response(&mut output, &value)
                 .map_err(|error| format!("Cannot print receiver link observation: {error}"))
@@ -522,45 +522,23 @@ fn report_power(
 
 fn report_sensor(
     writer: &mut impl Write,
-    mut query_device: impl FnMut(Query) -> Result<Response, String>,
+    product_id: u16,
+    query_device: impl FnMut(Query) -> Result<Response, String>,
 ) -> Result<(), String> {
-    let mut query = |request| {
-        let response =
-            query_device(request).map_err(|error| format!("Query {request:?} failed: {error}"))?;
-        if request.matches_response(&response) {
-            Ok(response)
-        } else {
-            Err(format!("Unexpected response for {request:?}"))
-        }
-    };
-    if query(Query::FirmwareVersion {})? != (Response::Firmware { major: 2, minor: 1 }) {
-        return Err("Sensor readout requires measured firmware 2.1".into());
-    }
-    let mode = Response::DeviceMode {
-        mode: 0,
-        parameter: 0,
-    };
-    if query(Query::DeviceMode {})? != mode {
-        return Err("Sensor readout requires mode 0/0".into());
-    }
-    let list = query(Query::ProximitySensorList {})?;
-    if list
-        != (Response::ProximitySensorList {
+    let observation = crate::device_worker::observe_sensor(product_id, query_device)?;
+    for response in [
+        Response::ProximitySensorList {
             reported_total: 1,
-            sensor_id: 4,
-        })
-    {
-        return Err(format!(
-            "Sensor readout requires one reported proximity sensor with ID 4, got {list:?}"
-        ));
-    }
-    let state = query(Query::ProximitySensorState {})?;
-    let configuration = query(Query::ProximitySensorConfiguration {})?;
-    if query(Query::DeviceMode {})? != mode {
-        return Err("Device mode changed during the sensor readout".into());
-    }
-    for value in [list, state, configuration] {
-        write_status_response(writer, &value)
+            sensor_id: observation.sensor_id,
+        },
+        Response::ProximitySensorState {
+            raw: observation.state_raw,
+        },
+        Response::ProximitySensorConfiguration {
+            parameters: observation.parameters,
+        },
+    ] {
+        write_status_response(writer, &response)
             .map_err(|error| format!("Cannot print sensor observations: {error}"))?;
     }
     Ok(())

@@ -88,6 +88,16 @@ pub fn command(args: &[OsString]) -> ExitCode {
                         cancel,
                     )
                 });
+                let sensor_pool = pool.clone();
+                let sensor_runtime = dpi_runtime.clone();
+                server = server.with_naga_sensor_reader(move |connection, cancel| {
+                    crate::device_worker::read_naga_sensor(
+                        &sensor_pool,
+                        connection,
+                        &sensor_runtime,
+                        cancel,
+                    )
+                });
                 let button_pool = pool.clone();
                 let button_runtime = dpi_runtime.clone();
                 server = server.with_naga_button_reader(move |connection, cancel| {

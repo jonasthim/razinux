@@ -3,12 +3,15 @@ use super::*;
 use crate::{
     native_dpi::DpiRead,
     native_power::PowerRead,
+    native_read::ConnectionRead,
     ui::screens::home::{HomeAction, native as gear},
 };
 use razinux_core::{
     inventory::{InventoryPhase, NAGA_PRO_RECEIVER_PID, UsbConnection, VIPER_MINI_PID},
-    ipc::DpiObservation,
+    ipc::{DpiObservation, NagaSensorObservation},
 };
+
+pub(crate) type SensorRead = ConnectionRead<NagaSensorObservation>;
 
 pub(crate) fn sidebar_device(
     handle: DeviceId,
@@ -64,7 +67,7 @@ pub(crate) fn show(
     connection: Option<&UsbConnection>,
     phase: Option<InventoryPhase>,
     read: &mut DpiRead,
-    power_read: &mut PowerRead,
+    (power_read, sensor_read): (&mut PowerRead, &SensorRead),
     can_read: bool,
 ) -> Option<HomeAction> {
     let rect = body_rect(content);
@@ -115,7 +118,10 @@ pub(crate) fn show(
                 Id::unique(("performance-read", connection.handle)),
                 connection,
                 read,
-                can_read && !power_read.pending() && !power_read.edit_active(),
+                can_read
+                    && !power_read.pending()
+                    && !power_read.edit_active()
+                    && !sensor_read.pending(),
             )
         })
         .inner
@@ -149,7 +155,8 @@ pub(crate) fn show(
                     .add_enabled_ui(
                         read.can_edit_sensitivity()
                             && !power_read.pending()
-                            && !power_read.edit_active(),
+                            && !power_read.edit_active()
+                            && !sensor_read.pending(),
                         |ui| {
                             super::field_slider(
                                 ui,
@@ -229,7 +236,10 @@ pub(crate) fn show(
             let r = Rect::from_min_max(rate_label + Vec2::new(s::ZERO, m::CARD_GAP), inner.max);
             if scope(ui, r, id.with("poll-scope"), |ui| {
                 ui.add_enabled_ui(
-                    read.can_edit_polling() && !power_read.pending() && !power_read.edit_active(),
+                    read.can_edit_polling()
+                        && !power_read.pending()
+                        && !power_read.edit_active()
+                        && !sensor_read.pending(),
                     |ui| w::segmented(ui, id.with("poll-options"), &mut rate, &choices),
                 )
                 .inner
@@ -252,7 +262,21 @@ pub(crate) fn show(
     } else {
         not_mapped_card(ui, polling, id.with("polling"), "Polling rate");
     }
-    not_mapped_card(ui, lift, id.with("lift"), "Lift-off distance");
+    let sensor_clicked = if connection.supports_naga_sensor_read() {
+        let enabled =
+            can_read && !read.pending() && !power_read.pending() && !power_read.edit_active();
+        show_sensor(
+            ui,
+            lift,
+            id.with("lift"),
+            connection.handle,
+            sensor_read,
+            enabled,
+        )
+    } else {
+        not_mapped_card(ui, lift, id.with("lift"), "Lift-off distance");
+        false
+    };
     #[cfg(feature = "naga-dpi-write-lab")]
     if let Some(value) = next {
         read.set_edit(value);
@@ -263,7 +287,7 @@ pub(crate) fn show(
     }
     if power_available {
         let power = lift.translate(Vec2::new(lower_width + theme::GAP, s::ZERO));
-        let can_read_power = can_read && !read.pending();
+        let can_read_power = can_read && !read.pending() && !sensor_read.pending();
         #[cfg(feature = "naga-power-write-lab")]
         let can_read_power = can_read_power && !read.draft_active();
         if show_power(
@@ -277,7 +301,89 @@ pub(crate) fn show(
             return Some(HomeAction::ReadPower(connection.handle));
         }
     }
-    clicked.then_some(HomeAction::ReadSensitivity(connection.handle))
+    if sensor_clicked {
+        Some(HomeAction::ReadSensor(connection.handle))
+    } else {
+        clicked.then_some(HomeAction::ReadSensitivity(connection.handle))
+    }
+}
+
+fn show_sensor(
+    ui: &mut Ui,
+    rect: Rect,
+    id: Id,
+    connection: DeviceId,
+    read: &SensorRead,
+    enabled: bool,
+) -> bool {
+    panel(ui, rect);
+    let inside = rect.shrink(m::CARD_PADDING);
+    label(
+        ui,
+        id.with("title"),
+        inside.min,
+        "Lift-off distance",
+        FontRole::SectionHeading,
+    );
+    let caption = if read.pending() {
+        "Reading…"
+    } else {
+        "Read sensor"
+    };
+    let size = Vec2::new(w::button_width(ui, caption), theme::CONTROL_HEIGHT);
+    let button = Rect::from_min_size(inside.min + Vec2::new(s::ZERO, p::CONTROL_LABEL_GAP), size);
+    let clicked = w::button(
+        ui,
+        id.with("read"),
+        button,
+        caption,
+        w::ButtonKind::Normal,
+        enabled && !read.pending(),
+    )
+    .clicked();
+    let top = Pos2::new(inside.left(), button.bottom() + theme::GAP);
+    let footer = Pos2::new(inside.left(), inside.bottom() - theme::GAP);
+    let text_end = Pos2::new(inside.right(), footer.y);
+    match read.result(connection) {
+        Some(Ok(observation)) => {
+            hint(
+                ui,
+                id.with("state"),
+                top,
+                &format!(
+                    "Sensor ID {} · Raw state {}",
+                    observation.sensor_id, observation.state_raw
+                ),
+            );
+            let parameters = observation
+                .parameters
+                .iter()
+                .map(|value| format!("{value:02X}"))
+                .collect::<Vec<_>>()
+                .join(" ");
+            paragraph(
+                ui,
+                id.with("configuration"),
+                Rect::from_min_max(top + Vec2::new(s::ZERO, p::CONTROL_LABEL_GAP), text_end),
+                &format!("Parameters · {parameters}"),
+            );
+        }
+        Some(Err(error)) => paragraph(
+            ui,
+            id.with("error"),
+            Rect::from_min_max(top, text_end),
+            &gear::escaped(error),
+        ),
+        None if !read.pending() => hint(ui, id.with("empty"), top, "No reading yet"),
+        None => (),
+    }
+    hint(
+        ui,
+        id.with("unmapped"),
+        footer,
+        "Lift-off editing · Not mapped yet",
+    );
+    clicked
 }
 
 fn show_power(

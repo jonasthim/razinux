@@ -141,6 +141,7 @@ mod polling_apply;
 mod power;
 #[cfg(feature = "naga-power-write-lab")]
 mod power_apply;
+mod sensor;
 #[cfg(feature = "naga-side-button-write-lab")]
 mod side_button_apply;
 pub(crate) use battery::{observe_battery, read_naga_battery};
@@ -157,6 +158,7 @@ pub(crate) use polling_apply::apply_naga_polling;
 pub(crate) use power::{observe_power, read_naga_power};
 #[cfg(feature = "naga-power-write-lab")]
 pub(crate) use power_apply::apply_naga_power;
+pub(crate) use sensor::{observe_sensor, read_naga_sensor};
 #[cfg(feature = "naga-side-button-write-lab")]
 pub(crate) use side_button_apply::apply_naga_side_button;
 

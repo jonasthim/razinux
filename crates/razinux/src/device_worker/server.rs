@@ -36,6 +36,13 @@ pub(super) trait Driver {
     ) -> Result<razinux_core::ipc::NagaEffectsObservation, String> {
         Err("Effect observation unavailable".into())
     }
+    fn read_sensor(
+        &mut self,
+        _: &super::dpi::Target,
+        _: &Path,
+    ) -> Result<razinux_core::ipc::NagaSensorObservation, String> {
+        Err("Sensor observation unavailable".into())
+    }
     fn read_buttons(
         &mut self,
         _: &super::dpi::Target,
@@ -199,6 +206,15 @@ pub(super) fn serve(
                     finished_one_shot = true;
                     Ok(Reply::Effects {
                         observation: driver.read_effects(&target, &runtime)?,
+                    })
+                }
+                Operation::ReadSensor { target, runtime } => {
+                    if opened || inventory_used || !runtime.is_absolute() {
+                        return Err("Invalid sensor worker role or runtime directory".into());
+                    }
+                    finished_one_shot = true;
+                    Ok(Reply::Sensor {
+                        observation: driver.read_sensor(&target, &runtime)?,
                     })
                 }
                 Operation::ReadButtons { target, runtime } => {

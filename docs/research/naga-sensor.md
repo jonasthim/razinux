@@ -56,6 +56,37 @@ reported firmware, mode and sensor list before querying state and configuration.
 It checks the echoed selectors and final device mode before reporting the raw
 values. Receiver behaviour and other firmware versions remain unverified.
 
+## Desktop sensor readback
+
+On the measured wired connection, **Performance → Lift-off distance → Read
+sensor** displays the reported sensor ID, raw state and configuration bytes.
+The resident uses the diagnostic's existing six getter requests through its
+isolated device worker. The observation clears on disconnect or navigation.
+The lift-off editor remains unmapped pending measurement of the tracking
+setting and its restoration.
+
+The published alpha.29 diagnostic repeated the physical observation above.
+The output SHA-256 is
+`19d655f03d281d4525891610f6a75657863631296977fe8132f0f44c20dbc3b7`.
+The desktop integration fixture uses the same observation to verify one
+request per click, independent power readback and result removal on
+disconnect. A native 1280 × 800 X11 run displayed all eight parameter bytes
+with the host HID interfaces masked. The private desktop receipt SHA-256 is
+`57809757ed435358a195dab86c99e8df0c192fad80580241ea36e961903b2ed9`.
+
+A separate Linux guest replay sent the captured report bytes through
+`hidraw`, the isolated worker and a resident session client with no host USB
+attached. The normal case completed six report pairs. An injected mode
+change discarded the result at the final check. A wrong sensor selector
+stopped after four exchanges, and a receiver request sent none.
+
+| Linux guest serial log | SHA-256 |
+| --- | --- |
+| Normal | `bc350971e5077909476ca8066bd3c545a40c7538ed3284cea512d81fe39aeeff` |
+| Mode changed | `50313a197667f02d25a10354cf8154b0fc3b6271f6ab6b95830df44a632ed431` |
+| Bad selector | `d71ae82e5586aaffb6fd34efdccea2941e9a5e6a135382aaa3e4ae6d5246e8d7` |
+| Receiver rejected | `51ad86d302eb988e2936accb5888dcd60b6f79999b43a3e131b6b50c0e1d788c` |
+
 ## Linux USB replay
 
 A disposable Linux guest ran the Rust command as UID 1000 against a dummy-HCD
