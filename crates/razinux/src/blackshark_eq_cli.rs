@@ -2,7 +2,7 @@ use razinux_audio::{BlackSharkEqConfig, GAINS, SAMPLE_RATE};
 use rustix::{
     fs::{self, FlockOperation, MemfdFlags, OFlags, SealFlags},
     io::{FdFlags, fcntl_setfd},
-    process::geteuid,
+    process::{Signal, geteuid, getppid, set_parent_process_death_signal},
 };
 use serde_json::Value;
 use std::{
@@ -239,8 +239,39 @@ fn route_configuration(path: &Path) -> io::Result<File> {
     Ok(file)
 }
 
+fn bind_to_appimage_extraction_launcher() -> io::Result<()> {
+    let (Some(directory), Some(image)) = (env::var_os("APPDIR"), env::var_os("APPIMAGE")) else {
+        return Ok(());
+    };
+    // The pinned AppImage runtime waits for AppRun only in extract-and-run mode.
+    // The mounted entry point and standalone AppRun do not use this directory.
+    if !Path::new(&directory)
+        .file_name()
+        .is_some_and(|name| name.as_encoded_bytes().starts_with(b"appimage_extracted_"))
+    {
+        return Ok(());
+    }
+
+    let missing_launcher =
+        || io::Error::other("the AppImage extraction launcher is no longer active");
+    let parent = getppid().ok_or_else(missing_launcher)?;
+    let launcher = std::fs::metadata(format!("/proc/{}/exe", parent.as_raw_nonzero()))
+        .map_err(|_| missing_launcher())?;
+    let image = std::fs::metadata(image)?;
+    if (launcher.dev(), launcher.ino()) != (image.dev(), image.ino()) {
+        return Err(missing_launcher());
+    }
+    // Linux retains this across the exec into the unprivileged PipeWire process.
+    set_parent_process_death_signal(Some(Signal::TERM))?;
+    if getppid() != Some(parent) {
+        return Err(missing_launcher());
+    }
+    Ok(())
+}
+
 fn run(options: Options<'_>) -> Result<std::convert::Infallible, Box<dyn std::error::Error>> {
     let runtime = runtime_directory()?;
+    bind_to_appimage_extraction_launcher()?;
     let plugin = plugin_path()?.canonicalize()?;
     let plugin = plugin
         .to_str()
