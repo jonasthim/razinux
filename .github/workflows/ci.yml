@@ -98,7 +98,9 @@ jobs:
           cargo test --locked -p razinux-core -p razinux-service -p razinux --features razinux/naga-side-button-write-lab
           cargo test --locked -p razinux-gui --features naga-side-button-write-lab --test native_inventory desktop_side_button
       - name: Replay wired Naga on-board profile selection without hardware
-        run: cargo test --locked -p razinux-protocol -p razinux-platform --features naga-onboard-profile-write-lab
+        run: |
+          cargo test --locked -p razinux-protocol -p razinux-platform -p razinux-core -p razinux-service -p razinux --features razinux/naga-onboard-profile-write-lab
+          cargo test --locked -p razinux-gui --features naga-onboard-profile-write-lab --test native_inventory desktop_onboard_selection
       - name: Replay the Viper Mini assignment capture without hardware
         run: |
           cargo test --locked -p razinux-protocol --features viper-button-research --test viper_button_research

@@ -28,6 +28,8 @@ mod native_dpi;
 mod native_foreground;
 mod native_lighting;
 mod native_macro_test;
+#[cfg(feature = "naga-onboard-profile-write-lab")]
+mod native_onboard;
 mod native_power;
 mod native_read;
 mod native_receiver_links;

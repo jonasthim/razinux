@@ -8,6 +8,10 @@ use razinux_protocol::naga_pro::{
 };
 
 impl DiagnosticSession {
+    pub fn is_onboard_profile_lab(&self, parent: &UsbParentObservation) -> bool {
+        self.admit_wired_lab(parent).is_ok()
+    }
+
     /// Switch the active profile in the lab and independently check the result.
     pub fn select_wired_onboard_profile_in_lab(
         &mut self,

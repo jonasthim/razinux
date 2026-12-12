@@ -134,6 +134,11 @@ impl NagaSensorObservation {
 mod naga_onboard;
 pub use naga_onboard::{NagaOnboardObservation, ProfileListObservation};
 
+#[cfg(feature = "naga-onboard-profile-write-lab")]
+mod onboard_apply;
+#[cfg(feature = "naga-onboard-profile-write-lab")]
+pub use onboard_apply::{OnboardApplyDraft, OnboardApplyOutcome};
+
 #[cfg(feature = "naga-lighting-write-lab")]
 mod lighting_apply;
 #[cfg(feature = "naga-lighting-write-lab")]
@@ -284,6 +289,20 @@ pub enum RequestBody {
         connection: crate::inventory::UsbConnectionId,
     },
     NagaPowerReadPoll {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+    },
+    #[cfg(feature = "naga-onboard-profile-write-lab")]
+    OnboardApplyCapability {
+        connection: crate::inventory::UsbConnectionId,
+    },
+    #[cfg(feature = "naga-onboard-profile-write-lab")]
+    OnboardApplyStart {
+        connection: crate::inventory::UsbConnectionId,
+        draft: OnboardApplyDraft,
+    },
+    #[cfg(feature = "naga-onboard-profile-write-lab")]
+    OnboardApplyPoll {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
     },
@@ -622,6 +641,22 @@ pub enum ResponseBody {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
         observation: Option<NagaPowerObservation>,
+    },
+    #[cfg(feature = "naga-onboard-profile-write-lab")]
+    OnboardApplyCapability {
+        connection: crate::inventory::UsbConnectionId,
+        enabled: bool,
+    },
+    #[cfg(feature = "naga-onboard-profile-write-lab")]
+    OnboardApplyStarted {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+    },
+    #[cfg(feature = "naga-onboard-profile-write-lab")]
+    OnboardApplyStatus {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+        outcome: Option<OnboardApplyOutcome>,
     },
     NagaOnboardReadStarted {
         connection: crate::inventory::UsbConnectionId,

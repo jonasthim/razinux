@@ -17,7 +17,15 @@ use std::{
 
 pub(crate) fn observe_onboard(
     product_id: u16,
+    query_device: impl FnMut(Query) -> Result<Response, String>,
+) -> Result<NagaOnboardObservation, String> {
+    observe_onboard_in_context(product_id, query_device, false)
+}
+
+fn observe_onboard_in_context(
+    product_id: u16,
     mut query_device: impl FnMut(Query) -> Result<Response, String>,
+    isolated_lab: bool,
 ) -> Result<NagaOnboardObservation, String> {
     let mut query = |request| {
         let response =
@@ -46,12 +54,18 @@ pub(crate) fn observe_onboard(
         mode: 0,
         parameter: 0,
     };
-    let active_id = 1;
-    let active = Response::ActiveProfile {
+    if query(Query::DeviceMode {})? != mode {
+        return Err("Onboard profile readout requires mode 0/0".into());
+    }
+    let active = query(Query::ActiveProfile {})?;
+    let Response::ActiveProfile {
         profile_id: active_id,
+    } = active
+    else {
+        return Err("Unexpected onboard active profile response".into());
     };
-    if query(Query::DeviceMode {})? != mode || query(Query::ActiveProfile {})? != active {
-        return Err("Onboard profile readout requires mode 0/0 and active profile 1".into());
+    if active_id != 1 && (receiver || !isolated_lab) {
+        return Err("Onboard profile readout requires active profile 1".into());
     }
     let [
         Response::ProfileCount { count },
@@ -79,13 +93,17 @@ pub(crate) fn observe_onboard(
             format!("Could not confirm receiver link after onboard read: {error}")
         })?;
     }
-    Ok(NagaOnboardObservation {
+    let observation = NagaOnboardObservation {
         firmware: [major, minor],
         active_id,
         count,
         capacity,
         profiles,
-    })
+    };
+    if !observation.is_valid_for(product_id) {
+        return Err("Invalid onboard profile readback".into());
+    }
+    Ok(observation)
 }
 
 impl Target {
@@ -96,11 +114,19 @@ impl Target {
         if !matches!(self.product_id, NAGA_PRO_WIRED_PID | NAGA_PRO_RECEIVER_PID) {
             return Err("Onboard profile reads require a measured Naga Pro connection".into());
         }
-        let (candidate, _, mut session) = self.open(runtime)?;
-        let observation = observe_onboard(self.product_id, |query| {
-            self.verify(&candidate)?;
-            session.query(query).map_err(|error| format!("{error:?}"))
-        })?;
+        let (candidate, _parent, mut session) = self.open(runtime)?;
+        #[cfg(feature = "naga-onboard-profile-write-lab")]
+        let isolated_lab = session.is_onboard_profile_lab(&_parent);
+        #[cfg(not(feature = "naga-onboard-profile-write-lab"))]
+        let isolated_lab = false;
+        let observation = observe_onboard_in_context(
+            self.product_id,
+            |query| {
+                self.verify(&candidate)?;
+                session.query(query).map_err(|error| format!("{error:?}"))
+            },
+            isolated_lab,
+        )?;
         self.verify(&candidate)?;
         Ok(observation)
     }

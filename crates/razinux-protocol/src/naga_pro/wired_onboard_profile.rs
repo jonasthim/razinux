@@ -91,24 +91,35 @@ struct ProfileInventory {
 
 impl ProfileInventory {
     fn permits_selection(&self, expected: NonZeroU8, requested: NonZeroU8) -> bool {
-        let ids = self.list.ids();
-        if self.count > self.capacity
-            || ids.len() != usize::from(self.count)
-            || !ids.contains(&expected.get())
-            || !ids.contains(&requested.get())
-        {
-            return false;
-        }
-        let mut seen = [false; 256];
-        for &id in ids {
-            let present = &mut seen[usize::from(id)];
-            if id == 0 || *present {
-                return false;
-            }
-            *present = true;
-        }
-        true
+        occupied_profile_ids(expected.get(), self.count, self.capacity, &self.list)
+            .is_some_and(|ids| ids.contains(&requested.get()))
     }
+}
+
+/// Check the occupied IDs independently of the opaque list header.
+pub fn occupied_profile_ids(
+    active_id: u8,
+    count: u8,
+    capacity: u8,
+    list: &ProfileListObservation,
+) -> Option<&[u8]> {
+    let ids = list.ids();
+    if !list.is_structurally_valid()
+        || count > capacity
+        || ids.len() != usize::from(count)
+        || !ids.contains(&active_id)
+    {
+        return None;
+    }
+    let mut seen = [false; 256];
+    for &id in ids {
+        let present = &mut seen[usize::from(id)];
+        if id == 0 || *present {
+            return None;
+        }
+        *present = true;
+    }
+    Some(ids)
 }
 
 fn read_inventory<E>(

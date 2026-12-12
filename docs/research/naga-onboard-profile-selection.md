@@ -63,3 +63,42 @@ The private receipt in `naga-onboard-profile-lab-current` has SHA-256
 `e9d9e99f281456948943fd609093b2b37c36b0618b9c64a875790276d0f176c6`.
 Physical selection, persistence, reconnect behaviour and other transports
 remain unverified. The attached mouse only exposed one occupied profile.
+
+## Desktop and resident lab
+
+The Device page offers a profile selector after **Read on-board slots**
+reports at least two occupied IDs and the resident confirms the isolated
+wired lab connection. The selector stages a draft while the **Active
+profile ID** row continues to show the last observed ID. **Discard**
+drops the draft. **Apply to device** submits one selection to the resident.
+The worker holds the USB generation through the same admission and
+readback checks described above. A confirmed selection triggers a fresh
+read in the Device page. An uncertain result clears the readout and
+requires another **Read on-board slots** before editing again.
+
+The desktop and resident ran as a regular user inside an isolated QEMU
+guest. Only the dummy controller was present. The first run sent one
+setter for profile 2 and a separate setter for restoration to profile 1.
+The active-ID getter independently returned 2 and 1, respectively. The
+second run acknowledged a request to select profile 2 while returning
+profile 1 on the independent read. The desktop reported the result as
+unconfirmed and sent no second setter. Drafting and discarding issued no
+profile setter. That run also confirmed profile 1 after an explicit
+reread. The second occupied ID and state transitions were simulated.
+
+The acceptance receipt in `naga-onboard-resident-apply-current` includes
+the desktop and resident hashes, screenshots and all 52 select-and-restore
+and 30 uncertain-case exchanges. Its SHA-256 is
+`1da3d7b9320da9aee92bf3a39fa717b454301722a0d2cfb831c710e348b1e46e`.
+
+The lab was repeated on the alpha.35 candidate after adding receiver
+readback. The resident requires a wired USB product for selection, and a
+read with unknown capacity cannot produce a selectable ID. The service
+test rejected a receiver even when it appeared under a dummy USB parent.
+The isolated wired guest again observed 52 edit-and-restore exchanges and
+30 exchanges when the acknowledged edit returned the old ID. The private
+receipt in `naga-onboard-alpha35-rebase-current` has SHA-256
+`2300da14f5c78a4fa60662286ee0da79c3395c22f5e2b45db0213f800456b1b5`.
+
+The physical mouse still has one occupied profile. Release builds leave
+on-board selection disabled.

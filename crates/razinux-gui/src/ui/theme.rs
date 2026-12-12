@@ -565,6 +565,7 @@ pub mod home {
 
 /// Mouse-page geometry from the six supplied HTML references.
 pub mod mouse {
+    pub const ONBOARD_PROFILE_WIDTH: f32 = 120.;
     pub const HEADER_HEIGHT: f32 = 62.;
     pub const SUBTITLE_Y: f32 = 30.;
     pub const OVERVIEW_RIGHT: f32 = 360.;

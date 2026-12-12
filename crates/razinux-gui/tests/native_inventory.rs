@@ -1862,3 +1862,168 @@ fn gear_groups_only_a_mutually_unique_naga_pair_and_keeps_both_interfaces() {
             && labels.iter().filter(|label| *label == "Configure").count() == 3
     });
 }
+
+#[cfg(feature = "naga-onboard-profile-write-lab")]
+#[test]
+fn desktop_onboard_selection_requires_apply_and_reads_back_the_selected_slot() {
+    use eframe::egui::{self, Event, Pos2, accesskit::Node};
+    use razinux_core::ipc::{
+        NagaOnboardObservation, OnboardApplyDraft, OnboardApplyOutcome, ProfileListObservation,
+    };
+    use razinux_gui::ui::{screens::home::HomeAction, state::Route, theme};
+    use std::sync::atomic::AtomicU8;
+
+    let entry = HidEndpoint {
+        association: HidAssociation::Usb {
+            handle: UsbConnectionId::new_v4(),
+            parent: UsbParent {
+                generation: UsbGeneration {
+                    sysfs_path: b"/sys/devices/platform/dummy_hcd.0/usb1/1-1".to_vec(),
+                    device: 1,
+                    inode: 9,
+                    changed: 1,
+                    changed_ns: 0,
+                },
+                vendor_id: 0x1532,
+                product_id: NAGA_PRO_WIRED_PID,
+                product: Some("Razer Naga Pro".into()),
+            },
+        },
+        path: b"/dev/hidraw0".to_vec(),
+        vendor_id: 0x1532,
+        product_id: NAGA_PRO_WIRED_PID,
+        interface: 0,
+        transport: HidTransport::Usb,
+        product: Some("Razer Naga Pro".into()),
+    };
+    let active = Arc::new(AtomicU8::new(1));
+    let (applied, writes) = std::sync::mpsc::channel();
+    let fixture = Fixture::with_server(
+        move |_| Ok(vec![entry.clone()]),
+        |server| {
+            let read = active.clone();
+            server
+                .with_naga_onboard_reader(move |_, _| {
+                    Ok(NagaOnboardObservation {
+                        firmware: [2, 1],
+                        active_id: read.load(Ordering::Acquire),
+                        count: 2,
+                        capacity: Some(5),
+                        profiles: ProfileListObservation {
+                            reported_total: 5,
+                            returned: vec![1, 2],
+                        },
+                    })
+                })
+                .with_onboard_applier(move |_, draft, _| {
+                    assert_eq!(active.swap(draft.target, Ordering::AcqRel), draft.baseline);
+                    applied.send(*draft).unwrap();
+                    OnboardApplyOutcome::Verified {
+                        active_id: draft.target,
+                    }
+                })
+        },
+    );
+    let config = fixture.config();
+    let mut backend = NativeBackend::connect(config.clone()).unwrap();
+    wait(&mut backend, |view| {
+        view.status.phase == InventoryPhase::Ready
+    });
+    let id = backend.inventory().unwrap().usb_connections().unwrap()[0].handle;
+    let mut app = DesktopApp::native(Box::new(backend));
+    app.configure_native_service(config);
+    app.navigate(Route::NativeDevice(id));
+
+    let ctx = egui::Context::default();
+    DesktopApp::configure(&ctx);
+    ctx.enable_accesskit();
+    let frame = |app: &mut DesktopApp, events| {
+        let mut output = ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    Pos2::ZERO,
+                    theme::WINDOW_SIZE.into(),
+                )),
+                events,
+                ..Default::default()
+            },
+            |ui| app.show(ui),
+        );
+        output.textures_delta.clear();
+        output.platform_output.accesskit_update.unwrap().nodes
+    };
+    let click = |app: &mut DesktopApp, label: &str, predicate: &dyn Fn(&Node) -> bool| {
+        let until = Instant::now() + Duration::from_secs(5);
+        let bounds = loop {
+            let nodes = frame(app, vec![]);
+            if let Some(bounds) = nodes
+                .iter()
+                .find(|(_, node)| predicate(node))
+                .and_then(|(_, node)| node.bounds())
+            {
+                break bounds;
+            }
+            assert!(Instant::now() < until, "Missing control {label}");
+            thread::sleep(Duration::from_millis(10));
+        };
+        let pos = Pos2::new(
+            ((bounds.x0 + bounds.x1) / 2.) as f32,
+            ((bounds.y0 + bounds.y1) / 2.) as f32,
+        );
+        frame(app, vec![Event::PointerMoved(pos)]);
+        for pressed in [true, false] {
+            frame(
+                app,
+                vec![Event::PointerButton {
+                    pos,
+                    button: egui::PointerButton::Primary,
+                    pressed,
+                    modifiers: egui::Modifiers::NONE,
+                }],
+            );
+        }
+    };
+    let choose = |app: &mut DesktopApp, current, target| {
+        click(app, current, &|node| {
+            node.role() == egui::Role::ComboBox && node.value() == Some(current)
+        });
+        click(app, target, &|node| {
+            node.role() != egui::Role::ComboBox && node.label().or(node.value()) == Some(target)
+        });
+    };
+    let button = |app: &mut DesktopApp, label| {
+        click(app, label, &|node| {
+            node.role() == egui::Role::Button && node.label() == Some(label) && !node.is_disabled()
+        })
+    };
+
+    assert!(
+        frame(&mut app, vec![])
+            .iter()
+            .all(|(_, node)| node.label() != Some("On-board profile"))
+    );
+    app.home_action(HomeAction::ReadOnboard(id));
+    choose(&mut app, "Profile 1", "Profile 2");
+    assert!(writes.try_recv().is_err());
+    button(&mut app, "Discard");
+    assert!(writes.try_recv().is_err());
+    choose(&mut app, "Profile 1", "Profile 2");
+    button(&mut app, "Apply to device");
+    assert_eq!(
+        writes.recv_timeout(Duration::from_secs(5)).unwrap(),
+        OnboardApplyDraft {
+            baseline: 1,
+            target: 2
+        }
+    );
+    choose(&mut app, "Profile 2", "Profile 1");
+    assert!(writes.try_recv().is_err());
+    button(&mut app, "Apply to device");
+    assert_eq!(
+        writes.recv_timeout(Duration::from_secs(5)).unwrap(),
+        OnboardApplyDraft {
+            baseline: 2,
+            target: 1
+        }
+    );
+}
