@@ -977,3 +977,28 @@ settings writes still require acceptance.
 - Accepted `SHA256SUMS` SHA-256 `53e6ca7b956684f569dcb15c3409ac4c841cb3764b12d802d721ddc10fcff7bf`
 - Packaged stereo EQ library SHA-256 `ff82ff5222c033ece0c5fbfe7d0eed015652f46a253af0f0ed564df05a5747e4`
 - Expected aligned capture SHA-256 `a6105f2de1320f21249e15d03ca2c30502a541dcc7011e81a8815274889f59c1`
+
+## Published playback routing and Naga connection diagnostics — 0.1.0-alpha.33
+
+The release tag points to exact main commit `69b2bae5827d9c5c5fa8f5afe7fedfcd8922b68d`. All ten
+public downloads matched the accepted CI build and the non-publishing
+preview. The portable, Debian, Arch, RPM, AppImage and rebuilt binary
+AUR payloads contained the same stereo EQ library.
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49019617167) ·
+[Preview](https://github.com/jonasthim/razinux/actions/runs/49021769122) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/49022002967) ·
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.33) ·
+[Release notes](releases/v0.1.0-alpha.33.md)
+
+The staged portable installation, rebuilt AUR package and AppImage
+launcher reproduced 3,584 aligned Windows samples per channel at 48 kHz on
+isolated PipeWire graphs. The activated Linux listener trial reused the
+socket and sink serial across a graph restart. The previous graph cookie
+was rejected, and the old route exited. The packaged Naga diagnostic
+reported the idle receiver on the attached wired-and-receiver setup.
+
+The desktop Audio page, physical audio output, live Naga connection
+grouping and physical remapping remain in development.
+
+- Accepted `SHA256SUMS` SHA-256 `5a417dc418ba4bccd20863355368e9d57aa20d46cff33c8bb6da0b81d5d3036d`
+- Expected aligned capture SHA-256 `a6105f2de1320f21249e15d03ca2c30502a541dcc7011e81a8815274889f59c1`
