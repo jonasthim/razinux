@@ -3,6 +3,7 @@
 mod apply;
 mod battery;
 mod buttons;
+mod connection;
 mod effects;
 mod lighting;
 #[cfg(feature = "naga-lighting-write-lab")]
@@ -50,6 +51,7 @@ pub(super) struct Access {
     pub sensor: Option<sensor::Provider>,
     pub power: Option<power::Provider>,
     pub receiver_link: Option<WiredProvider<u8>>,
+    pub connection: Option<connection::Provider>,
     pub battery: Option<battery::Provider>,
     pub onboard: Option<onboard::Provider>,
     #[cfg(feature = "naga-lighting-write-lab")]
@@ -76,6 +78,7 @@ pub(super) struct Session {
     sensor: Option<Job<sensor::ResultData>>,
     power: Option<Job<power::ResultData>>,
     receiver_link: Option<Job<Result<u8, String>>>,
+    connection: Option<Job<connection::ResultData>>,
     battery: Option<Job<battery::ResultData>>,
     onboard: Option<Job<onboard::ResultData>>,
     #[cfg(feature = "naga-lighting-write-lab")]
@@ -95,6 +98,7 @@ pub(super) struct Session {
 struct Job<T> {
     id: ProfileId,
     target: UsbConnection,
+    second_target: Option<UsbConnection>,
     inventory_revision: u64,
     expires: Instant,
     cancel: Arc<AtomicBool>,
@@ -118,6 +122,7 @@ impl<T: Send + 'static> Job<T> {
         Ok(Self {
             id: ProfileId::new_v4(),
             target,
+            second_target: None,
             inventory_revision,
             expires,
             cancel,
@@ -148,13 +153,17 @@ impl<T: Send + 'static> Job<T> {
     fn target_is_current(&mut self, inventory: &Reader) -> bool {
         let snapshot = inventory.freeze();
         let revision = snapshot.status.revision;
-        if snapshot.status.phase != InventoryPhase::Ready
-            || (revision != self.inventory_revision
-                && !snapshot
-                    .resolve_connection(self.target.handle)
-                    .is_ok_and(|current| current == self.target))
-        {
+        if snapshot.status.phase != InventoryPhase::Ready {
             return false;
+        }
+        if revision != self.inventory_revision {
+            let Ok(connections) = snapshot.connections() else {
+                return false;
+            };
+            let is_current = |target: &UsbConnection| connections.contains(target);
+            if !(is_current(&self.target) && self.second_target.as_ref().is_none_or(is_current)) {
+                return false;
+            }
         }
         self.inventory_revision = revision;
         true
@@ -497,6 +506,7 @@ mod tests {
             job: Some(Job {
                 id,
                 target,
+                second_target: None,
                 inventory_revision: 0,
                 expires: Instant::now(),
                 cancel: cancel.clone(),

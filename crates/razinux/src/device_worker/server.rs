@@ -56,6 +56,14 @@ pub(super) trait Driver {
     fn read_receiver_link(&mut self, _: &super::dpi::Target, _: &Path) -> Result<u8, String> {
         Err("Receiver link observation unavailable".into())
     }
+    fn read_naga_connections(
+        &mut self,
+        _: &super::dpi::Target,
+        _: &super::dpi::Target,
+        _: &Path,
+    ) -> Result<razinux_core::ipc::NagaConnectionObservation, String> {
+        Err("Naga connection comparison unavailable".into())
+    }
     fn read_battery(
         &mut self,
         _: &super::dpi::Target,
@@ -244,6 +252,21 @@ pub(super) fn serve(
                     finished_one_shot = true;
                     Ok(Reply::ReceiverLink {
                         raw: driver.read_receiver_link(&target, &runtime)?,
+                    })
+                }
+                Operation::ReadNagaConnections {
+                    wired,
+                    receiver,
+                    runtime,
+                } => {
+                    if opened || inventory_used || !runtime.is_absolute() {
+                        return Err(
+                            "Invalid connection comparison worker role or runtime directory".into(),
+                        );
+                    }
+                    finished_one_shot = true;
+                    Ok(Reply::NagaConnections {
+                        observation: driver.read_naga_connections(&wired, &receiver, &runtime)?,
                     })
                 }
                 Operation::ReadBattery { target, runtime } => {

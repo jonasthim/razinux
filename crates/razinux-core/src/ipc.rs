@@ -7,6 +7,27 @@ pub use razinux_protocol::naga_pro::stages::{
 use serde::{Deserialize, Serialize};
 pub const VERSION: u16 = 18;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NagaConnectionPair {
+    pub wired: crate::inventory::UsbConnectionId,
+    pub receiver: crate::inventory::UsbConnectionId,
+}
+
+/// A transient comparison of two connections. Raw device serials stay in the
+/// worker, and the result does not confer authority to route device operations.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "state", rename_all = "snake_case", deny_unknown_fields)]
+pub enum NagaConnectionObservation {
+    ReceiverInactive,
+    ReceiverLinkUnknown { raw: u8 },
+    ReceiverLinkChanged,
+    ReceiverSerialChanged,
+    SerialUnavailable,
+    MatchingSerials,
+    DifferentSerials,
+}
+
 /// An explicit read on a measured mouse firmware and mode. The bank contains
 /// raw device rows. Its active byte identifies a reported stage.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -217,6 +238,13 @@ pub enum RequestBody {
     },
     NagaReceiverLinkReadPoll {
         connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+    },
+    NagaConnectionReadStart {
+        pair: NagaConnectionPair,
+    },
+    NagaConnectionReadPoll {
+        pair: NagaConnectionPair,
         job: ProfileId,
     },
     NagaBatteryReadStart {
@@ -531,6 +559,15 @@ pub enum ResponseBody {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
         raw: Option<u8>,
+    },
+    NagaConnectionReadStarted {
+        pair: NagaConnectionPair,
+        job: ProfileId,
+    },
+    NagaConnectionReadStatus {
+        pair: NagaConnectionPair,
+        job: ProfileId,
+        observation: Option<NagaConnectionObservation>,
     },
     NagaBatteryReadStarted {
         connection: crate::inventory::UsbConnectionId,

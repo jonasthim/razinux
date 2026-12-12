@@ -129,6 +129,7 @@ mod apply;
 pub(crate) use apply::apply_naga_dpi;
 mod battery;
 mod buttons;
+mod connection;
 mod effects;
 mod lighting;
 #[cfg(feature = "naga-lighting-write-lab")]
@@ -146,6 +147,7 @@ mod sensor;
 mod side_button_apply;
 pub(crate) use battery::{observe_battery, read_naga_battery};
 pub(crate) use buttons::{observe_button_assignments, read_naga_buttons, read_naga_sideplate};
+pub(crate) use connection::read_naga_connections;
 pub(crate) use effects::{observe_effects, read_naga_effects};
 pub(crate) use lighting::{observe_lighting, read_mouse_lighting};
 #[cfg(feature = "naga-lighting-write-lab")]

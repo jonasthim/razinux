@@ -46,16 +46,18 @@ impl Frozen {
         }
     }
 
-    pub(crate) fn resolve_connection(self, handle: UsbConnectionId) -> io::Result<UsbConnection> {
+    pub(crate) fn connections(self) -> io::Result<Vec<UsbConnection>> {
         if self.status.phase != InventoryPhase::Ready {
             return Err(io::Error::new(
                 io::ErrorKind::NotConnected,
                 "Inventory is not currently available",
             ));
         }
-        self.into_view()
-            .usb_connections()
-            .map_err(io::Error::other)?
+        self.into_view().usb_connections().map_err(io::Error::other)
+    }
+
+    pub(crate) fn resolve_connection(self, handle: UsbConnectionId) -> io::Result<UsbConnection> {
+        self.connections()?
             .into_iter()
             .find(|connection| connection.handle == handle)
             .ok_or_else(|| {

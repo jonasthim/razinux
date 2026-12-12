@@ -1408,3 +1408,150 @@ fn side_button_apply_is_bound_to_the_dummy_connection_and_owning_peer() {
         }
     }
 }
+
+#[test]
+fn naga_connection_comparison_is_peer_owned_and_pins_both_usb_generations() {
+    use razinux_core::{
+        inventory::{HidAssociation, NAGA_PRO_RECEIVER_PID, NAGA_PRO_WIRED_PID},
+        ipc::{ErrorCode, NagaConnectionObservation, NagaConnectionPair},
+    };
+
+    let selected_generation = Arc::new(AtomicUsize::new(0));
+    let observed_generation = selected_generation.clone();
+    let wired = wired_control();
+    // Use the physical receiver's observed USB interface zero with synthetic
+    // paths and generations. The provider does not open either path.
+    let mut receiver = wired_control();
+    receiver.path = b"/dev/hidraw7".to_vec();
+    receiver.product_id = NAGA_PRO_RECEIVER_PID;
+    let HidAssociation::Usb { parent, .. } = &mut receiver.association else {
+        unreachable!("fixture USB association");
+    };
+    parent.product_id = NAGA_PRO_RECEIVER_PID;
+    parent.generation.sysfs_path = b"/sys/devices/test/usb1/1-2".to_vec();
+    let monitor = Monitor::start(
+        move |_| {
+            let change = observed_generation.load(Ordering::Acquire);
+            let mut observed = vec![wired.clone(), receiver.clone()];
+            for (index, endpoint) in observed.iter_mut().enumerate() {
+                let HidAssociation::Usb { parent, .. } = &mut endpoint.association else {
+                    unreachable!("fixture USB association");
+                };
+                parent.generation.inode += ((change >> index) & 1) as u64;
+            }
+            Ok(observed)
+        },
+        Duration::from_secs(60),
+    )
+    .unwrap();
+    let running = Running::configured(Some(monitor), |server| {
+        server.with_naga_connection_reader(|wired, receiver, _| {
+            assert_eq!(wired.parent.product_id, NAGA_PRO_WIRED_PID);
+            assert_eq!(receiver.parent.product_id, NAGA_PRO_RECEIVER_PID);
+            Ok(NagaConnectionObservation::MatchingSerials)
+        })
+    });
+    ready(&running);
+    let load_pair = || {
+        let view = running.client().load_inventory().unwrap();
+        let connections = view.usb_connections().unwrap();
+        let handle_for = |pid| {
+            connections
+                .iter()
+                .find(|connection| connection.parent.product_id == pid)
+                .unwrap()
+                .handle
+        };
+        (
+            NagaConnectionPair {
+                wired: handle_for(NAGA_PRO_WIRED_PID),
+                receiver: handle_for(NAGA_PRO_RECEIVER_PID),
+            },
+            view.status.revision,
+        )
+    };
+    let (pair, _) = load_pair();
+    let mut client = running.client();
+    let wrong = NagaConnectionPair {
+        wired: pair.receiver,
+        ..pair
+    };
+    assert_eq!(
+        running
+            .client()
+            .start_naga_connection_read(wrong)
+            .unwrap_err()
+            .kind(),
+        ErrorKind::Unsupported
+    );
+    let job = client.start_naga_connection_read(pair).unwrap();
+    assert_eq!(
+        running
+            .client()
+            .poll_naga_connection_read(pair, job)
+            .unwrap_err()
+            .kind(),
+        ErrorKind::InvalidData
+    );
+    let until = Instant::now() + Duration::from_secs(2);
+    loop {
+        if let Some(result) = client.poll_naga_connection_read(pair, job).unwrap() {
+            assert_eq!(result, NagaConnectionObservation::MatchingSerials);
+            break;
+        }
+        assert!(Instant::now() < until);
+        thread::sleep(Duration::from_millis(5));
+    }
+
+    for replacement in [1, 3] {
+        let (pair, revision) = load_pair();
+        let mut peer = running.raw();
+        let ResponseBody::NagaConnectionReadStarted { job, .. } =
+            rpc(&mut peer, 1, RequestBody::NagaConnectionReadStart { pair })
+        else {
+            panic!("Expected an active comparison");
+        };
+        let wrong_wired = NagaConnectionPair {
+            wired: pair.receiver,
+            ..pair
+        };
+        assert!(matches!(
+            rpc(
+                &mut peer,
+                2,
+                RequestBody::NagaConnectionReadPoll {
+                    pair: wrong_wired,
+                    job
+                }
+            ),
+            ResponseBody::Error {
+                code: ErrorCode::InvalidRequest,
+                ..
+            }
+        ));
+        selected_generation.store(replacement, Ordering::Release);
+        running.client().refresh_inventory().unwrap();
+        let until = Instant::now() + Duration::from_secs(2);
+        let next = loop {
+            let (next, current_revision) = load_pair();
+            if current_revision != revision {
+                break next;
+            }
+            assert!(Instant::now() < until);
+            thread::sleep(Duration::from_millis(5));
+        };
+        assert_eq!(next.wired != pair.wired, replacement == 1);
+        assert_eq!(next.receiver != pair.receiver, replacement == 3);
+        assert!(matches!(
+            rpc(
+                &mut peer,
+                3,
+                RequestBody::NagaConnectionReadPoll { pair, job }
+            ),
+            ResponseBody::Error {
+                code: ErrorCode::Unavailable,
+                ..
+            }
+        ));
+    }
+}

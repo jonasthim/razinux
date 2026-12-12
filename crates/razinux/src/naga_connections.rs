@@ -1,4 +1,5 @@
 use crate::{device_worker::Session, diagnostics::device_lock_directory};
+use razinux_core::ipc::NagaConnectionObservation as Observation;
 use razinux_platform::hid::{ControlDevice, discover_naga_controls};
 use razinux_protocol::naga_pro::{
     Query, RECEIVER_PRODUCT_ID, ReportedSerial, Response, WIRED_PRODUCT_ID,
@@ -10,17 +11,6 @@ use std::{
 };
 
 const USAGE: &str = "Usage: razinux naga-connection-status [--wired DEVICE --receiver DEVICE]";
-
-#[derive(Debug, PartialEq, Eq)]
-enum Observation {
-    ReceiverInactive,
-    ReceiverLinkUnknown(u8),
-    ReceiverLinkChanged,
-    ReceiverSerialChanged,
-    SerialUnavailable,
-    MatchingSerials,
-    DifferentSerials,
-}
 
 pub(super) fn command(args: &[OsString]) -> ExitCode {
     let (wired_path, receiver_path) = match args {
@@ -49,7 +39,7 @@ pub(super) fn command(args: &[OsString]) -> ExitCode {
         Ok(observation) => {
             match observation {
                 Observation::ReceiverInactive => println!("Receiver has no active mouse link."),
-                Observation::ReceiverLinkUnknown(raw) => {
+                Observation::ReceiverLinkUnknown { raw } => {
                     println!("Receiver reported an unknown link state ({raw}).");
                 }
                 Observation::ReceiverLinkChanged => {
@@ -112,14 +102,14 @@ fn select<'a>(
     }
 }
 
-fn observe(
+pub(crate) fn observe(
     mut receiver: impl FnMut(Query) -> Result<Response, String>,
     wired_serial: impl FnOnce() -> Result<Response, String>,
 ) -> Result<Observation, String> {
     match link(receiver(Query::ReceiverLink {})?)? {
         0 => return Ok(Observation::ReceiverInactive),
         1 => {}
-        raw => return Ok(Observation::ReceiverLinkUnknown(raw)),
+        raw => return Ok(Observation::ReceiverLinkUnknown { raw }),
     }
 
     let first = serial(receiver(Query::Serial {})?)?;
@@ -207,7 +197,7 @@ mod tests {
     fn inactive_and_unknown_links_do_not_query_any_serial() {
         for (raw, expected) in [
             (0, Observation::ReceiverInactive),
-            (2, Observation::ReceiverLinkUnknown(2)),
+            (2, Observation::ReceiverLinkUnknown { raw: 2 }),
         ] {
             assert_eq!(
                 observe(
