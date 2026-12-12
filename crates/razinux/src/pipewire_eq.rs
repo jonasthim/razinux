@@ -144,6 +144,10 @@ unsafe extern "C" fn core_error(data: Handle, id: u32, _: c_int, error: c_int, _
         // SAFETY: The same listener lifetime and lock apply as in core_info.
         unsafe {
             let observed = &*data.cast::<Observation>();
+            exit_active_route(
+                observed,
+                b"BlackShark playback EQ: PipeWire core disconnected; select a current sink\n",
+            );
             observed.error.set(Some(error));
             (observed.signal)(observed.loop_handle, false);
         }
@@ -155,16 +159,21 @@ unsafe extern "C" fn filter_freed(data: Handle) {
     // callback holds the loop lock, like the core listeners.
     unsafe {
         let observed = &*data.cast::<Observation>();
-        if observed.route_active.get() {
-            // PipeWire 1.6.12 can dispatch stale shared-core hooks when the
-            // filter chain unloads itself. End this dedicated process before
-            // returning to dispatch. The kernel closes its graph connection.
-            let _ = rustix::io::write(
-                io::stderr(),
-                b"BlackShark playback EQ: PipeWire removed the route; select a current sink\n",
-            );
-            _exit(1);
-        }
+        exit_active_route(
+            observed,
+            b"BlackShark playback EQ: PipeWire removed the route; select a current sink\n",
+        );
+    }
+}
+
+fn exit_active_route(observed: &Observation, diagnostic: &[u8]) {
+    if observed.route_active.get() {
+        // PipeWire 1.6.12 can dispatch stale shared-core hooks during filter
+        // unload or context destruction after a fatal disconnect. End this
+        // dedicated worker in the callback. The kernel closes its connection.
+        let _ = rustix::io::write(io::stderr(), diagnostic);
+        // SAFETY: This process owns only the one EQ route.
+        unsafe { _exit(1) }
     }
 }
 
