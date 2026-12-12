@@ -107,8 +107,8 @@ fn update(status: &Mutex<Status>, next: Status) {
     *status.lock().unwrap_or_else(|error| error.into_inner()) = next;
 }
 
-async fn observe(stop: &AtomicBool, status: &Mutex<Status>) {
-    let x11 = match std::env::var("XDG_SESSION_TYPE").as_deref() {
+pub(crate) fn desktop_is_x11() -> bool {
+    match std::env::var("XDG_SESSION_TYPE").as_deref() {
         Ok("x11") => true,
         Ok("wayland") => false,
         _ => {
@@ -116,7 +116,11 @@ async fn observe(stop: &AtomicBool, status: &Mutex<Status>) {
                 && std::env::var_os("WAYLAND_DISPLAY").is_none()
                 && std::env::var_os("WAYLAND_SOCKET").is_none()
         }
-    };
+    }
+}
+
+async fn observe(stop: &AtomicBool, status: &Mutex<Status>) {
+    let x11 = desktop_is_x11();
     while !stop.load(Ordering::Acquire) {
         if x11 {
             let mut sequence = 0u32;

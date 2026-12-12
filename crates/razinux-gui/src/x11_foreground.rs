@@ -43,7 +43,7 @@ pub(crate) async fn observe(stop: &AtomicBool, mut publish: impl FnMut(Reading))
     .await
 }
 
-async fn bounded<T, E>(request: impl Future<Output = Result<T, E>>) -> Result<T, ()> {
+pub(crate) async fn bounded<T, E>(request: impl Future<Output = Result<T, E>>) -> Result<T, ()> {
     futures_lite::future::or(async { request.await.map_err(|_| ()) }, async {
         async_io::Timer::after(REQUEST_TIMEOUT).await;
         Err(())
@@ -81,7 +81,7 @@ impl<'a> Observer<'a> {
         let property = if before == 0 {
             None
         } else {
-            Some(class_property(self.connection, before).await)
+            Some(window_class(self.connection, before).await)
         };
         // A window can disappear or lose focus while its class is being read.
         if self.active().await? != before {
@@ -94,7 +94,7 @@ impl<'a> Observer<'a> {
         }
         match property {
             None => Ok(Reading::Active(None)),
-            Some(Ok(reply)) => Ok(Reading::Active(class(&reply))),
+            Some(Ok(class)) => Ok(Reading::Active(class)),
             Some(Err(ReplyError::X11Error(error))) if error.error_kind == ErrorKind::Window => {
                 Ok(Reading::Changed)
             }
@@ -107,7 +107,7 @@ impl<'a> Observer<'a> {
     }
 }
 
-async fn atom(connection: &RustConnection, name: &[u8]) -> Result<Atom, ()> {
+pub(crate) async fn atom(connection: &RustConnection, name: &[u8]) -> Result<Atom, ()> {
     let atom = connection
         .intern_atom(true, name)
         .await
@@ -141,11 +141,11 @@ async fn window_property(
         .ok_or(())
 }
 
-async fn class_property(
+pub(crate) async fn window_class(
     connection: &RustConnection,
     window: Window,
-) -> Result<GetPropertyReply, ReplyError> {
-    connection
+) -> Result<Option<String>, ReplyError> {
+    let reply = connection
         .get_property(
             false,
             window,
@@ -156,7 +156,8 @@ async fn class_property(
         )
         .await?
         .reply()
-        .await
+        .await?;
+    Ok(class(&reply))
 }
 
 fn class(reply: &GetPropertyReply) -> Option<String> {

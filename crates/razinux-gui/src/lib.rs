@@ -15,6 +15,7 @@ pub mod capture_files;
 mod foreground;
 mod login_startup;
 mod x11_foreground;
+mod x11_window_picker;
 
 pub mod capture_control;
 
