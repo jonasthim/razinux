@@ -143,6 +143,46 @@ or keyboard control is enabled from this analysis. The private pointer
 and artifact receipt in `huntsman-analog-queue-mzN2SG` has SHA-256
 `8b2e41984e9427aa8efaf4d45042a85ab4f185e6d91ff4011a8c2dd7c6257b53`.
 
+#### Huntsman V3 Pro actuation and Rapid Trigger commands
+
+The pinned product 678 middleware is version 1.0.0, build 2610210956,
+commit `a8f23747f722442bee6781851e03c090b58afd89`. Its manifest SHA-256 is
+`24d2f94e9668daa771fbb11ee0dce1563425e40689d75cef3d71bd1b5702076a`.
+REA 6.7.0 indexed the projected source in
+`ev_75971254ab0745a2e090fa911d567f1cf7afcb54c183e6d096cd81746337419f`.
+The original UTF-16 ranges use exclusive ends.
+
+| Retained chunk | SHA-256 | Recovered boundary |
+| --- | --- | --- |
+| Product main | `894ffd603f853376ca37adfed67f996684990fe5135002a6d84de3d7a213b26f` | [144641,145662) selects two-byte actuation and provides raw default parameters. |
+| Shared keyboard chunk 6737 | `7ac99606a955e67846947101936ac8b43491c211cbe1468eeafc0e2dd987e451` | [1917622,1919220) delegates profile edits to the on-board engine when the runtime reports no mapping conflict. |
+| Protocol 2.5 chunk 1694 | `0a9fd0c61d8f674565272502534e39ee7aae2a5f3ee820292890b29738643440` | [184839,186111) encodes actuation, [186111,187360) encodes Rapid Trigger, and [71120,71795) decodes both replies. |
+| Command table chunk 3159 | `d39a0c52bc9402a36f495e3e0a2fa7fb454b1ab87cdc77b9e692fdde2de62dac` | [4846,5047) names the four command descriptors. |
+
+| Operation | GET | SET | SET row after the two context bytes |
+| --- | --- | --- | --- |
+| Actuation | `02:99` | `02:19` | Key selector followed by two big-endian thresholds, high then low |
+| Rapid Trigger | `02:9a` | `02:1a` | Key selector, enabled byte, then big-endian up and down sensitivities |
+
+The device methods accept up to 15 actuation rows or 13 Rapid Trigger
+rows per request. GET rows supply the selector and zero-filled remaining
+fields. Chromium 159.0.8154.58 loaded the pinned protocol through the
+product path with a local USB fixture. Each of two runs recorded ten
+paired feature reports through the claimed interface 03. Both replayed
+the initial read, edit, independent read and restore for one fixture key.
+When the simulated device kept its old state, both SET replies echoed
+the requested change while the following GETs still returned the old
+values. An over-limit read for either operation produced no report.
+
+The independent verifier checked the original source ranges, request
+context and fields, transaction correlation, checksums and separate
+readback. Its SHA-256 is
+`df171a899742b61bf9b973559682c296e2bbe4c81ca377813f1336320d987eba`
+in private evidence `huntsman-actuation-VgHtWY`. The transferred bytes and
+decoded values describe the offline device methods and authored replies.
+The installed Synapse UI, physical profile and actuation units, accepted
+ranges, persistence and Linux readback still need measurement.
+
 ### BlackShark V2 Pro (2020)
 
 Catalog product 1320 declares two separate audio resources relevant here.
