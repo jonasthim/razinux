@@ -600,8 +600,11 @@ and software fixtures establish contracts; they do not prove physical support.
 
 The pinned product driver package supplies separate playback stream, playback
 mode and microphone endpoint processors. All three exposed their registration
-properties in an isolated Windows run. Processing the same signal through
-the Razer and Rust/Linux paths remains open.
+properties and accepted matching mono and stereo float32 formats at 48 kHz
+in isolated Windows queries before endpoint initialization. An eight-channel
+input and stereo output returned different results across the stream and mode
+processors. Endpoint initialization and matched Razer and Rust/Linux signal
+captures remain open.
 [Audio reference evidence](research/blackshark-v2-pro-audio.md)
 
 ## Acceptance still open

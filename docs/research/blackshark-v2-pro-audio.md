@@ -86,8 +86,7 @@ real-time processing interfaces.
 | Microphone endpoint | `868989EE-5D2F-42AE-A7E4-EA830D24A684` | `CVSMicAPOMFX` | `0x0e` |
 
 All three reported registration version 1.0 and exactly one input and one
-output connection. Channel count, sample rate and processing latency still
-need format negotiation and output measurements. The probe submitted zero
+output connection. The activation probe submitted zero
 audio frames. The check found no installed class registrations after the
 probe, removed the staged files, restored the owned VM to poweroff and
 confirmed the host USB inventory was unchanged.
@@ -96,6 +95,51 @@ The private receipt SHA-256 is
 `1d96c3f550bdd6ab85f80bd0994b586b8ba1b826542ac966483a8619eb4f7fe8`
 in `blackshark-v2-pro-apo-current/guest`. It includes the source file hashes,
 Windows version, module paths, returned names and flags.
+
+## Measured pre-initialization format queries
+
+REA traced the four playback format entry points below in the same pinned
+output DLL. Each calls the corresponding
+`CBaseAudioProcessingObject` method. The stream initializer's recovered
+Default-mode branch reads the discovery flag and queries the supplied
+Windows endpoint collection by index. The endpoint lookup is reachable in
+discovery mode. [Initialization layout](https://learn.microsoft.com/en-us/windows/win32/api/audioenginebaseapo/ns-audioenginebaseapo-apoinitsystemeffects2)
+
+| Playback entry point | Address and REA evidence |
+| --- | --- |
+| Stream input format | `0x180056620` · `ev_6f98da300637744c04350e23de886b57f9d313d0f877f66a9ac3baf5b9a8e724` |
+| Stream output format | `0x180057640` · `ev_7b997353d9968f700b71058ad769556aded05c9fcf86b0d0ff5b46eea936f017` |
+| Mode input format | `0x180036410` · `ev_10fc59e06bf1a58798ec482ac8fd27bd797bbddc98ab51f0c41478bc97fc8a07` |
+| Mode output format | `0x180037470` · `ev_00373f19d2a961a3c6d7b27d0b42b9fe0562662091cc4261466f73cc4a056e8c` |
+
+A second registration-free run on Windows build 26300 called both format
+methods on each pinned class before initialization. The Rust probe supplied
+synthetic media descriptors and recorded the raw HRESULT and returned
+descriptor. `S_OK` accepted the requested descriptor at this stage.
+`S_FALSE` returned a suggested descriptor. Each direction was queried
+independently against the original opposite descriptor.
+[Input query](https://learn.microsoft.com/en-us/windows/win32/api/audioenginebaseapo/nf-audioenginebaseapo-iaudioprocessingobject-isinputformatsupported) ·
+[Output query](https://learn.microsoft.com/en-us/windows/win32/api/audioenginebaseapo/nf-audioenginebaseapo-iaudioprocessingobject-isoutputformatsupported)
+
+| Requested input and output | Stream effect | Mode effect and microphone |
+| --- | --- | --- |
+| Matching mono float32 at 48 kHz | Both `S_OK` | Both `S_OK` |
+| Matching stereo float32 at 48 or 44.1 kHz | Both `S_OK` at each rate | Both `S_OK` at each rate |
+| Eight-channel to stereo float32 at 48 kHz | Both `S_OK` | Both `S_FALSE`. Suggested stereo input and eight-channel output. |
+| Stereo float32 from 44.1 to 48 kHz | Both `S_FALSE`. Suggested 48 kHz input and 44.1 kHz output. | Same suggestions |
+| Stereo PCM16 to float32 at 48 kHz | Input `S_FALSE` with float32 suggested. Output `0x887d0003` (`APOERR_FORMAT_NOT_SUPPORTED`) with no descriptor. | Same results |
+
+The guest found three Windows endpoint entries and zero present Razer devices.
+The empty-collection discovery trial was skipped. No class was initialized
+against an endpoint, locked for processing or fed audio frames. The guest
+removed the staged files, confirmed zero registry entries for the three classes
+and shut down normally. A separate host check confirmed poweroff, unchanged VM
+audio and network settings and the same Linux Razer USB inventory.
+
+The private receipt SHA-256 is
+`22ebbf5b8a8025790ad2c8003b66a3873cb3ba48bf2354b3ee659cb3eba6e905`
+in `blackshark-v2-pro-apo-format-current/guest`. It pins the two vendor
+DLLs, the probe and its activation manifest alongside the raw results.
 
 ## Output acceptance
 
