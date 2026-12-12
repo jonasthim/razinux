@@ -7,7 +7,7 @@ pub use razinux_protocol::naga_pro::stages::{
 use serde::{Deserialize, Serialize};
 pub const VERSION: u16 = 18;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Hash, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct NagaConnectionPair {
     pub wired: crate::inventory::UsbConnectionId,

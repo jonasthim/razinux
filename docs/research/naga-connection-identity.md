@@ -113,8 +113,25 @@ generation changes.
 | Ordinary-user resident observation | `160412f27178b606a83fac8a67c63522cb5e87690f0a9d9564946499e6c71728` |
 | Live feature-report header trace | `f6d7c81f81d149903c60da126225b11b70d8564fd16ca705d076c8ef393c6c63` |
 
-Gear still uses the reported USB connections. A live match with an active
-receiver and a wired device simultaneously present remains unverified.
+Gear requests comparisons only for currently active receivers and observed
+wired Naga Pro connections. A card can hold both paths when each has exactly
+one fresh matching result among its eligible peers and the other comparisons
+are conclusive. An inconclusive, expired or ambiguous comparison keeps the
+connections separate. The cable supplies the card's Configure and Read
+performance actions. Interface details includes both USB connections, and the
+inventory header still reports the physical USB and HID counts.
+
+An inert desktop and resident test at 1280 × 800 presented two wired
+same-model mice and an active receiver. It retained one card for the matched
+pair and one for the other mouse. The combined card exposed the receiver
+interface and opened the wired Performance page. When the fixture returned
+two matches for one receiver, Gear kept three configurable cards. The live
+Linux trial above used an inactive receiver. A native desktop capture at
+1280 × 800 showed the wired card and the collapsed receiver disclosure for
+the two USB parents and nine HID interfaces. Its PNG SHA-256 is
+`8aa2d02f9de7fa430e8b75a9810527278a72430d48b27e4837a7588f04dedb91`
+in `naga-gear-grouping-current`. Simultaneous active connections and
+physical link transitions still need live acceptance.
 
 ### Multi-device status with an inactive receiver
 

@@ -330,14 +330,21 @@ fn contents(
     }
     if !view.endpoints.is_empty() {
         if let Some(connections) = connections {
+            let matched = receiver_links.matching_receivers(connections);
             let (receivers, devices): (Vec<_>, Vec<_>) = connections
                 .iter()
+                .filter(|connection| !matched.values().any(|id| *id == connection.handle))
                 .map(|connection| (connection, receiver_links.state(connection.handle)))
                 .partition(|(connection, link)| shows_as_receiver(connection, *link));
             for (connection, link) in devices {
+                let alternate = matched.get(&connection.handle).and_then(|receiver| {
+                    connections
+                        .iter()
+                        .find(|candidate| candidate.handle == *receiver)
+                });
                 if let Some(selected) = ui
                     .push_id(connection.handle, |ui| {
-                        usb_device(ui, connection, dpi, link, can_read)
+                        usb_device(ui, connection, alternate, dpi, link, can_read)
                     })
                     .inner
                 {
@@ -352,7 +359,7 @@ fn contents(
                     |ui| {
                         for (connection, link) in receivers {
                             ui.push_id(connection.handle, |ui| {
-                                usb_device(ui, connection, dpi, link, false);
+                                usb_device(ui, connection, None, dpi, link, false);
                             });
                         }
                     },
@@ -377,6 +384,7 @@ fn contents(
 fn usb_device(
     ui: &mut Ui,
     connection: &UsbConnection,
+    alternate: Option<&UsbConnection>,
     dpi: &DpiRead,
     link: ReceiverLink,
     can_read: bool,
@@ -460,28 +468,7 @@ fn usb_device(
                 }
             }
         }
-        let transport = if receiver {
-            Connection::Dongle
-        } else {
-            Connection::Usb
-        };
-        field(
-            ui,
-            &format!(
-                "{:04x}:{:04x} · {} · {} HID interface{}",
-                connection.parent.vendor_id,
-                connection.parent.product_id,
-                connection_label(transport),
-                connection.endpoints.len(),
-                if connection.endpoints.len() == 1 {
-                    ""
-                } else {
-                    "s"
-                }
-            ),
-            FontRole::Mono,
-            theme::MUTED,
-        );
+        connection_summary(ui, connection);
         w::details(
             ui,
             Id::unique(("native-usb-details", connection.handle)),
@@ -490,12 +477,43 @@ fn usb_device(
                 for endpoint in &connection.endpoints {
                     ui.push_id(&endpoint.path, |ui| interface_fields(ui, endpoint));
                 }
+                if let Some(alternate) = alternate {
+                    connection_summary(ui, alternate);
+                    for endpoint in &alternate.endpoints {
+                        ui.push_id(&endpoint.path, |ui| interface_fields(ui, endpoint));
+                    }
+                }
             },
         );
         action
     })
     .inner
 }
+fn connection_summary(ui: &mut Ui, connection: &UsbConnection) {
+    let transport = if connection.parent.product_id == NAGA_PRO_RECEIVER_PID {
+        Connection::Dongle
+    } else {
+        Connection::Usb
+    };
+    field(
+        ui,
+        &format!(
+            "{:04x}:{:04x} · {} · {} HID interface{}",
+            connection.parent.vendor_id,
+            connection.parent.product_id,
+            connection_label(transport),
+            connection.endpoints.len(),
+            if connection.endpoints.len() == 1 {
+                ""
+            } else {
+                "s"
+            }
+        ),
+        FontRole::Mono,
+        theme::MUTED,
+    );
+}
+
 pub(crate) fn dpi_button(
     ui: &mut Ui,
     id: Id,

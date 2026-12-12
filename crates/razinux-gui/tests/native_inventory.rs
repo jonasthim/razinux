@@ -404,6 +404,32 @@ fn battery_readback_shows_observed_firmware_on_the_device_page() {
     }
 }
 
+fn naga_control(product_id: u16, port: u8) -> HidEndpoint {
+    HidEndpoint {
+        association: HidAssociation::Usb {
+            handle: UsbConnectionId::new_v4(),
+            parent: UsbParent {
+                generation: UsbGeneration {
+                    sysfs_path: format!("/sys/devices/testing/{port}").into_bytes(),
+                    device: 1,
+                    inode: u64::from(port),
+                    changed: 1,
+                    changed_ns: 0,
+                },
+                vendor_id: 0x1532,
+                product_id,
+                product: Some("Razer Naga Pro".into()),
+            },
+        },
+        path: format!("/dev/fixture-{port}").into_bytes(),
+        vendor_id: 0x1532,
+        product_id,
+        interface: 0,
+        transport: HidTransport::Usb,
+        product: None,
+    }
+}
+
 #[test]
 fn gear_collapses_the_idle_receiver_and_opens_it_as_a_mouse_when_linked() {
     use eframe::egui;
@@ -416,32 +442,10 @@ fn gear_collapses_the_idle_receiver_and_opens_it_as_a_mouse_when_linked() {
 
     // Both observed Naga USB identities expose interface 0. Only their control
     // interfaces are needed in this software fixture. No HID calls are made.
-    let connections = [NAGA_PRO_RECEIVER_PID, NAGA_PRO_WIRED_PID]
-        .into_iter()
-        .map(|product_id| HidEndpoint {
-            association: HidAssociation::Usb {
-                handle: UsbConnectionId::new_v4(),
-                parent: UsbParent {
-                    generation: UsbGeneration {
-                        sysfs_path: format!("/sys/devices/testing/{product_id}").into_bytes(),
-                        device: 1,
-                        inode: u64::from(product_id),
-                        changed: 1,
-                        changed_ns: 0,
-                    },
-                    vendor_id: 0x1532,
-                    product_id,
-                    product: Some("Razer Naga Pro".into()),
-                },
-            },
-            path: format!("/dev/fixture-{product_id}").into_bytes(),
-            vendor_id: 0x1532,
-            product_id,
-            interface: 0,
-            transport: HidTransport::Usb,
-            product: None,
-        })
-        .collect::<Vec<_>>();
+    let connections = vec![
+        naga_control(NAGA_PRO_RECEIVER_PID, 1),
+        naga_control(NAGA_PRO_WIRED_PID, 2),
+    ];
     let link = Arc::new(std::sync::atomic::AtomicU8::new(2));
     let sampled = link.clone();
     let brightness_reads = Arc::new(AtomicUsize::new(0));
@@ -1622,4 +1626,131 @@ fn desktop_side_button_draft_only_writes_after_apply_and_can_restore() {
                 && node.label() == Some("Assignment"))
     );
     assert!(edits.try_recv().is_err());
+}
+
+#[test]
+fn gear_groups_only_a_mutually_unique_naga_pair_and_keeps_both_interfaces() {
+    use eframe::egui;
+    use razinux_core::ipc::NagaConnectionObservation;
+    use razinux_gui::ui::{screens::home::HomeAction, state::Route, theme};
+
+    let connections = vec![
+        naga_control(NAGA_PRO_RECEIVER_PID, 1),
+        naga_control(NAGA_PRO_WIRED_PID, 2),
+        naga_control(NAGA_PRO_WIRED_PID, 3),
+    ];
+    let ambiguity = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let ambiguous = ambiguity.clone();
+    let comparisons = Arc::new(AtomicUsize::new(0));
+    let observed = comparisons.clone();
+    let fixture = Fixture::with_server(
+        move |_| Ok(connections.clone()),
+        |server| {
+            server
+                .with_naga_receiver_link_reader(|_, _| Ok(1))
+                .with_naga_connection_reader(move |wired, receiver, _| {
+                    assert_eq!(receiver.parent.product_id, NAGA_PRO_RECEIVER_PID);
+                    observed.fetch_add(1, Ordering::Release);
+                    if wired.parent.generation.inode == 2 || ambiguous.load(Ordering::Acquire) {
+                        Ok(NagaConnectionObservation::MatchingSerials)
+                    } else {
+                        Ok(NagaConnectionObservation::DifferentSerials)
+                    }
+                })
+        },
+    );
+    let config = fixture.config();
+    let mut backend = NativeBackend::connect(config.clone()).unwrap();
+    wait(&mut backend, |v| v.status.phase == InventoryPhase::Ready);
+    let primary = backend
+        .inventory()
+        .unwrap()
+        .usb_connections()
+        .unwrap()
+        .into_iter()
+        .find(|connection| connection.parent.generation.inode == 2)
+        .unwrap()
+        .handle;
+    let mut app = DesktopApp::native(Box::new(backend));
+    app.configure_native_service(config);
+    let ctx = egui::Context::default();
+    DesktopApp::configure(&ctx);
+    let render = |app: &mut DesktopApp, events| {
+        let mut output = ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    theme::WINDOW_SIZE.into(),
+                )),
+                events,
+                ..Default::default()
+            },
+            |ui| app.show(ui),
+        );
+        output.textures_delta.clear();
+        output
+            .shapes
+            .into_iter()
+            .filter_map(|s| match s.shape {
+                egui::Shape::Text(t) => Some(t.galley.text().to_owned()),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    };
+    let wait_for = |app: &mut DesktopApp, predicate: &dyn Fn(&[String]) -> bool| {
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            let labels = render(app, vec![]);
+            if predicate(&labels) {
+                break;
+            }
+            assert!(Instant::now() < deadline, "{labels:?}");
+            thread::sleep(Duration::from_millis(5));
+        }
+    };
+    let click = |app: &mut DesktopApp, widget| {
+        render(app, vec![]);
+        render(app, vec![]);
+        let point = ctx.read_response(widget).unwrap().rect.center();
+        for pressed in [true, false] {
+            render(
+                app,
+                vec![
+                    egui::Event::PointerMoved(point),
+                    egui::Event::PointerButton {
+                        pos: point,
+                        button: egui::PointerButton::Primary,
+                        pressed,
+                        modifiers: Default::default(),
+                    },
+                ],
+            );
+        }
+    };
+    wait_for(&mut app, &|labels| {
+        comparisons.load(Ordering::Acquire) >= 2
+            && labels.iter().filter(|label| *label == "Configure").count() == 2
+            && !labels.iter().any(|label| label == "Mouse linked")
+    });
+    click(&mut app, egui::Id::unique(("native-usb-details", primary)));
+    wait_for(&mut app, &|labels| {
+        labels
+            .iter()
+            .any(|label| label.contains("1532:0090 · Wireless dongle"))
+            && labels.iter().any(|label| label.contains("/dev/fixture-1"))
+    });
+    click(&mut app, egui::Id::unique(("native-configure", primary)));
+    wait_for(&mut app, &|labels| {
+        labels.iter().any(|label| label == "Read performance")
+    });
+    assert_eq!(app.route, Route::NativePerformance(primary));
+
+    ambiguity.store(true, Ordering::Release);
+    app.home_action(HomeAction::Back);
+    app.home_action(HomeAction::Rescan);
+    wait_for(&mut app, &|labels| {
+        comparisons.load(Ordering::Acquire) >= 4
+            && labels.iter().any(|label| label == "Mouse linked")
+            && labels.iter().filter(|label| *label == "Configure").count() == 3
+    });
 }
