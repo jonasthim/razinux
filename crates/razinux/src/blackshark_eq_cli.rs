@@ -1,7 +1,10 @@
+use crate::resident_equalizer::Announcement;
 use razinux_audio::{BlackSharkEqConfig, GAINS, SAMPLE_RATE};
+use razinux_core::{ProfileId, ipc::EqualizerRouteRequest};
 use razinux_platform::playback_endpoints::{
     graph_cookie, has_stereo_input_ports, is_playback_target, read_graph_from,
 };
+use razinux_service::session::Client;
 use rustix::{
     fs::{self, FlockOperation, MemfdFlags, Mode, OFlags, SealFlags},
     io::{FdFlags, fcntl_setfd},
@@ -17,6 +20,7 @@ use std::{
     os::{
         fd::AsRawFd,
         unix::{
+            ffi::OsStrExt,
             fs::{FileTypeExt, MetadataExt, OpenOptionsExt},
             process::CommandExt,
         },
@@ -26,6 +30,7 @@ use std::{
 };
 
 const USAGE: &str = "Usage: razinux blackshark-eq --target-serial ID --target-cookie COOKIE --reference PATH --gains PATH --consent";
+const RESIDENT_USAGE: &str = "Usage: razinux blackshark-eq resident status | stop JOB | start --target-serial ID --target-cookie COOKIE --reference PATH --gains PATH --consent";
 const GRAPH: &str = include_str!("blackshark_eq_route.conf");
 const CONTEXT: &str = r#"
 context.properties = { core.daemon = false }
@@ -49,20 +54,85 @@ struct Options<'a> {
 }
 
 pub fn command(args: &[OsString]) -> ExitCode {
+    if let [mode, rest @ ..] = args
+        && mode == "resident"
+    {
+        return resident_command(rest);
+    }
     if args == [OsStr::new("--help")] {
-        println!("{USAGE}");
+        println!("{USAGE}\n{RESIDENT_USAGE}");
         return ExitCode::SUCCESS;
     }
     let Some(options) = parse(args) else {
         eprintln!("{USAGE}");
         return ExitCode::from(2);
     };
-    let Err(error) = run(options);
+    let Err(error) = run(options, false);
     eprintln!("BlackShark playback EQ: {error}");
     ExitCode::FAILURE
 }
 
-pub fn worker(cookie: &OsStr, arguments: &OsStr) -> ExitCode {
+fn resident_command(args: &[OsString]) -> ExitCode {
+    if args == [OsStr::new("--help")] {
+        println!("{RESIDENT_USAGE}");
+        return ExitCode::SUCCESS;
+    }
+    let result = (|| -> Result<(), Box<dyn std::error::Error>> {
+        let runtime = runtime_directory()?;
+        match args {
+            [mode, flags @ ..] if mode == "start" => {
+                let options = parse(flags).ok_or(RESIDENT_USAGE)?;
+                let cwd = env::current_dir()?;
+                let request = EqualizerRouteRequest {
+                    target_serial: options.serial,
+                    graph_cookie: options.cookie,
+                    reference: cwd.join(options.reference).as_os_str().as_bytes().to_vec(),
+                    gains: cwd.join(options.gains).as_os_str().as_bytes().to_vec(),
+                };
+                let state = Client::connect(&runtime)?.start_equalizer(request, true)?;
+                println!("{}", serde_json::to_string_pretty(&state)?);
+            }
+            [mode] if mode == "status" => {
+                let state = Client::connect(&runtime)?.observe_equalizer()?;
+                println!("{}", serde_json::to_string_pretty(&state)?);
+            }
+            [mode, id] if mode == "stop" => {
+                let id = id
+                    .to_str()
+                    .and_then(|value| ProfileId::parse_str(value).ok())
+                    .ok_or(RESIDENT_USAGE)?;
+                let state = Client::connect(&runtime)?.stop_equalizer(id)?;
+                println!("{}", serde_json::to_string_pretty(&state)?);
+            }
+            _ => return Err(RESIDENT_USAGE.into()),
+        }
+        Ok(())
+    })();
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("BlackShark playback EQ: {error}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+pub fn prepare_resident(parent: &OsStr, args: &[OsString]) -> ExitCode {
+    let result = (|| -> Result<std::convert::Infallible, Box<dyn std::error::Error>> {
+        let expected = parent
+            .to_str()
+            .and_then(|value| value.parse::<u32>().ok())
+            .ok_or("invalid equaliser worker parent")?;
+        razinux_platform::worker_parent::guard(expected)?;
+        run(parse(args).ok_or(RESIDENT_USAGE)?, true)
+    })();
+    let Err(failure) = result;
+    let _ = Announcement::rejected(failure).write();
+    ExitCode::FAILURE
+}
+
+pub fn worker(cookie: &OsStr, arguments: &OsStr, resident: bool) -> ExitCode {
+    let mut loaded = false;
     let result = (|| {
         runtime_directory()?;
         let expected = cookie
@@ -70,12 +140,22 @@ pub fn worker(cookie: &OsStr, arguments: &OsStr) -> ExitCode {
             .and_then(|value| value.parse::<u32>().ok())
             .ok_or_else(|| io::Error::other("invalid PipeWire graph cookie"))?;
         let arguments = CString::new(local_content(Path::new(arguments), 16 * 1024)?)?;
-        crate::pipewire_eq::run(expected, &arguments)
+        crate::pipewire_eq::run(expected, &arguments, || {
+            if resident {
+                Announcement::FilterLoaded.write()?;
+            }
+            loaded = true;
+            Ok(())
+        })
     })();
     match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            eprintln!("BlackShark playback EQ: {error}");
+            if resident && !loaded {
+                let _ = Announcement::rejected(error).write();
+            } else {
+                eprintln!("BlackShark playback EQ: {error}");
+            }
             ExitCode::FAILURE
         }
     }
@@ -308,9 +388,14 @@ fn pinned_socket(runtime: &Path) -> io::Result<File> {
     Ok(socket)
 }
 
-fn run(options: Options<'_>) -> Result<std::convert::Infallible, Box<dyn std::error::Error>> {
+fn run(
+    options: Options<'_>,
+    resident: bool,
+) -> Result<std::convert::Infallible, Box<dyn std::error::Error>> {
     let runtime = runtime_directory()?;
-    bind_to_appimage_extraction_launcher()?;
+    if !resident {
+        bind_to_appimage_extraction_launcher()?;
+    }
     let plugin = plugin_path()?.canonicalize()?;
     let plugin = plugin
         .to_str()
@@ -370,12 +455,17 @@ fn run(options: Options<'_>) -> Result<std::convert::Infallible, Box<dyn std::er
     // The route worker owns this reservation and its graph nodes for
     // exactly the same lifetime. The kernel releases it even on SIGKILL.
     fcntl_setfd(&file, FdFlags::empty())?;
-    eprintln!(
-        "Starting BlackShark EQ for {target:?} (serial {}). Stop this process to remove it.",
-        options.serial
-    );
+    let worker_mode = if resident {
+        "--internal-resident-eq-route"
+    } else {
+        eprintln!(
+            "Starting BlackShark EQ for {target:?} (serial {}). Stop this process to remove it.",
+            options.serial
+        );
+        "--internal-eq-route"
+    };
     Err(Command::new(crate::worker_executable()?)
-        .args(["--internal-eq-route", &options.cookie.to_string()])
+        .args([worker_mode, &options.cookie.to_string()])
         .arg(descriptor_path(&arguments))
         .env("PIPEWIRE_REMOTE", remote)
         .env("PIPEWIRE_CONFIG_DIR", runtime)

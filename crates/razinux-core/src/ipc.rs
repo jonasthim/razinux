@@ -5,7 +5,10 @@ pub use razinux_protocol::naga_pro::stages::{
     Observation as DpiStageBank, StageRecord as DpiStage,
 };
 use serde::{Deserialize, Serialize};
-pub const VERSION: u16 = 19;
+pub const VERSION: u16 = 21;
+
+mod equalizer;
+pub use equalizer::{EqualizerRoutePhase, EqualizerRouteRequest, EqualizerRouteStatus};
 
 /// The resident’s transient selection from the saved workspace and current desktop.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -13,6 +16,7 @@ pub const VERSION: u16 = 19;
 pub enum ForegroundProfile {
     Disabled,
     NoEnabledRules,
+    WorkspaceChanged,
     Waiting,
     Unavailable,
     Resolved { profile: Option<ProfileId> },
@@ -191,7 +195,17 @@ pub struct Request {
 )]
 pub enum RequestBody {
     AudioPlaybackObserve,
-    ForegroundProfileObserve,
+    EqualizerRouteStart {
+        request: EqualizerRouteRequest,
+        consent: bool,
+    },
+    EqualizerRouteObserve,
+    EqualizerRouteStop {
+        job: ProfileId,
+    },
+    ForegroundProfileObserve {
+        generation: Option<u64>,
+    },
     MacroPlaybackStart {
         macro_id: ProfileId,
         generation: u64,
@@ -454,6 +468,15 @@ pub struct SessionStatus {
 )]
 pub enum ResponseBody {
     AudioPlaybackObserved(crate::audio_inventory::PlaybackObservation),
+    EqualizerRouteStarted {
+        status: EqualizerRouteStatus,
+    },
+    EqualizerRouteObserved {
+        status: Option<EqualizerRouteStatus>,
+    },
+    EqualizerRouteStopAccepted {
+        status: EqualizerRouteStatus,
+    },
     ForegroundProfileObserved(ForegroundProfile),
     MacroPlaybackStarted {
         job: ProfileId,

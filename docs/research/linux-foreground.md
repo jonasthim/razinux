@@ -139,10 +139,10 @@ The Rust observer loads a temporary script through the confirmed KWin
 D-Bus owner. The script sends only a sequence number and the exact window
 class to the observer's unique bus address. The Rust receiver checks the
 sender and discards older sequence numbers. Each snapshot also checks that
-the original compositor still owns the service name. The desktop starts the
-observer while its window is open, the saved app-switching preference is
-enabled, and the workspace has at least one enabled application rule.
-Disabling observation or closing the app unloads the script. If the private
+the original compositor still owns the service name. The initial desktop
+implementation started the observer while its window was open, app switching
+was enabled, and at least one application rule was enabled. It unloaded the
+script when the user disabled observation or closed the app. If the private
 receiver disappears abruptly, the script unloads itself at the next focus or
 active class event.
 
@@ -278,3 +278,25 @@ Private acceptance records in `resident-foreground-selection-current`
 - Native CLI SHA-256 `c30e1d62c6737c3fad9a9531d5a0cd9783152b2401cf8cf10b372c6d620d63b1`
 - X11 receipt SHA-256 `e9e451b0495589c739afffb2027c98b07a9529199cfb1fed718f298f96982e94`
 - KWin receipt SHA-256 `f9f483a583fea447495da51e221ab31dbe0c05472ba0222b8d6bb8b79fffd274`
+
+### App switching page
+
+The App switching page reads the resident's selection for the workspace
+generation displayed in the window. If another client saved a newer
+workspace, the page asks the user to reopen it. The desktop no longer starts
+a second foreground observer. It polls the resident only while the App
+switching tab is open with at least one enabled rule. Closing the window
+keeps the resident observing when the saved preference is enabled.
+
+The source-built desktop and CLI agreed on the selection in isolated
+Xvfb/Fluxbox and KWin Wayland sessions. The X11 run exercised changes to
+the focused class and a window manager restart. The Wayland run observed a
+single KWin script for each enabled interval and verified that it unloaded
+after disabling app switching or stopping the resident. In both tests the
+resident kept resolving profiles after the window closed. Only explicit
+preference changes advanced the workspace generation. Hardware was masked.
+
+Private acceptance records in `desktop-resident-foreground-current`
+
+- X11 receipt SHA-256 `1beb5d8fab5821516439588935bdc6f0c66b316da9c3119a4e5f6bcfc5abf684`
+- KWin receipt SHA-256 `f3bff2f2f275aec0a643a0687f5311b5d5816f15aa33cd857325af08fc7028d5`

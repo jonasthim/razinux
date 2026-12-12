@@ -81,6 +81,7 @@ pub fn command(args: &[OsString]) -> ExitCode {
                         }
                     }
                 })?;
+            server = server.with_equalizer_route(crate::resident_equalizer::run);
             server = server.with_recording(std::sync::Arc::new(
                 razinux::resident_recording::NativeProvider::new(&crate::worker_executable()?)?,
             ));
@@ -326,7 +327,7 @@ pub fn command(args: &[OsString]) -> ExitCode {
         } else if mode == "focused-profile" {
             println!(
                 "{}",
-                serde_json::to_string_pretty(&c.observe_foreground_profile()?)?
+                serde_json::to_string_pretty(&c.observe_foreground_profile(None)?)?
             );
             Ok(())
         } else if mode == "audio-sinks" {
