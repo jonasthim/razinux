@@ -615,9 +615,11 @@ captures matched. A Rust model calibrated with the two impulse responses
 matched held-out audio through an isolated Linux PipeWire graph within
 `7.45e-9` per channel. With the accepted 31-band state and spatial off,
 the pinned processor measured about +5.91 and −5.91 dB for the +6 and −6
-settings at 1 kHz. A separate spatial-on fixture faulted during processing
-setup. Enabled Rust/Linux effects and headset hardware acceptance remain
-open.
+settings at 1 kHz. A separate impulse capture measured the response around
+that band. The exploratory filter fits exceeded the error threshold on the
+independent tone capture. A separate spatial-on fixture faulted during
+processing setup. Enabled Rust/Linux effects and headset hardware acceptance
+remain open.
 [Audio reference evidence](research/blackshark-v2-pro-audio.md)
 
 ## Acceptance still open

@@ -582,6 +582,53 @@ output, and the equivalent Rust/Linux effect remain open.
 | Three measured EQ runs | `6b8b360f3098886ebf62cc956057402f8393cd4985377338ba926e94be4f4e7d` |
 | Per-channel amplitude verification | `c9c82e49485b39bf61a974dccad34149ae0b62a1de51ca9dc6174cf2c5783290` |
 
+### EQ impulse response and filter structure
+
+The same Windows setup processed a left-channel impulse of 0.125 amplitude
+with a silent right channel. Three separate paired processes ran the flat,
++6 and −6 settings at 1 kHz with spatial off. The initialized-state check
+passed in all cases. Each run returned 4,096 frames at 48 kHz. The first
+nonzero output was at frame 512 and the right output stayed at zero. The
+Windows clone returned to poweroff with its audio settings restored and the
+Linux USB list unchanged.
+
+The table gives the magnitude of the impulse spectrum divided by the flat
+case at selected frequencies. The recorded windows end with nonzero
+samples, so these are finite-window estimates.
+
+| Frequency | +6 setting | −6 setting |
+| --- | ---: | ---: |
+| 708 Hz | −0.265 dB | +0.265 dB |
+| 891 Hz | +3.175 dB | −3.174 dB |
+| 1 kHz | +5.913 dB | −5.915 dB |
+| 1,122 Hz | +3.182 dB | −3.181 dB |
+| 1,413 Hz | −0.267 dB | +0.267 dB |
+
+REA inspected the same product archive (3.2.3.0), APO SHA-256
+`8ff78de3c7ca571119a5a343eaf2b15b99faace30d31881d586a4f4e4189d18c`.
+The captures used the pinned config with SHA-256
+`dca31bfc186acef508fd1776eafb596dcbed8c33ea80f76f8711ec6fa69730e6`.
+The matching PDB assigns these FastEqualizer method names.
+
+| Method | Address and REA evidence | Recovered behaviour |
+| --- | --- | --- |
+| `updateFilter` | `0x1803c3e90`, `ev_8cb72c3a4228311a213cbc4b612d2f98365581ed56abe02ccdb6e7140aabd691` | Builds the target vector, then calls `getFilterForEQTargets` and replaces the stored filter. |
+| `getFilterForEQTargets` | `0x1803bf2a0`, `ev_3a1b92b4254fce7ea0b3e9f8f2c0991a5d231aae34dd39e01e87e8330e0d9777` | The recovered filter-construction loop includes adjacent-target means, row-by-vector products and sign-dependent second-order coefficients. |
+| `getSectionQ` | `0x1803c0cd0`, `ev_1713dc7b25de0df8fee9cc0f2af68d4e4db54e7304ae1112818fd58d97ba307a` | Selects three stored coefficients and evaluates a quadratic in the magnitude passed from the filter builder. |
+
+An exploratory fit tested stable rational filters of orders 2, 4, 6, 8
+and 12 using the first 1,024 samples after the common delay, with the
+measured flat impulse as input. On the separate 1 kHz tone capture, the
+best peak sample errors were 0.00663 (+6) and 0.00335 (−6). Both exceed
+the diagnostic threshold of `1.19e-7` at the chosen input scale. This
+assay leaves the native filter's full coefficient path, other band
+settings, Rust/Linux output and physical acceptance open.
+
+| Private evidence in `blackshark-v2-pro-apo-eq-impulse-current` | SHA-256 |
+| --- | --- |
+| Three measured impulse runs | `cca8119a45bfe0052810125f3314c2a1e24aebc96c0f137c3271bbba0b76e881` |
+| Frequency and held-out verification | `e9e55a6bc10f332c7ab30f9012c316ae4090ca756508f35ea4a05b047f61e0be` |
+
 ## Output acceptance
 
 A reference capture still needs the actual endpoint, loaded component and
