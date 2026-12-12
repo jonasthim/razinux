@@ -1,8 +1,9 @@
 # USB playback sink association on Linux
 
-`razinux audio-sinks` lists the currently observed PipeWire playback
-sinks and their object serials. The read-only command accepts `--json`
-for the reported relationships.
+`razinux audio-sinks` lists currently observed PipeWire playback targets
+and their object serials. It excludes smart-filter sinks, such as the EQ's
+own sink, which PipeWire inserts in front of the chosen target. The read-only
+command accepts `--json` for the reported relationships.
 
 ## Measured Linux interface
 
@@ -38,6 +39,12 @@ The repeat returned the same diagnostic hash. The existing EQ command
 also shares the graph reader and stereo port check. A regression run in
 isolated PipeWire reproduced all 3,584 aligned Windows samples per channel
 and restored the links after the route stopped.
+
+An active-route regression observed the EQ's smart-filter sink alongside
+the two independent playback targets. Discovery kept both targets and
+excluded the filter sink. The repeat matched all 3,584 reference samples
+per channel and preserved the unrelated stream. The comparison and
+capture receipts are in `usb-pipewire-target-regression-current`.
 
 ## Association rule
 

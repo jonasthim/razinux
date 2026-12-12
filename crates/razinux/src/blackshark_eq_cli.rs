@@ -1,5 +1,7 @@
 use razinux_audio::{BlackSharkEqConfig, GAINS, SAMPLE_RATE};
-use razinux_platform::playback_endpoints::{has_stereo_input_ports, read_graph};
+use razinux_platform::playback_endpoints::{
+    has_stereo_input_ports, is_playback_target, read_graph,
+};
 use rustix::{
     fs::{self, FlockOperation, MemfdFlags, OFlags, SealFlags},
     io::{FdFlags, fcntl_setfd},
@@ -136,10 +138,7 @@ fn route_target(graph: &[Value], serial: u64, group: &str) -> io::Result<String>
     let id = node["id"]
         .as_u64()
         .ok_or_else(|| io::Error::other("the selected sink has no node ID"))?;
-    if matches.next().is_some()
-        || props["media.class"] != "Audio/Sink"
-        || props["filter.smart"] == true
-    {
+    if matches.next().is_some() || !is_playback_target(node) {
         return Err(io::Error::other(
             "the selected serial does not identify a single playback sink",
         ));

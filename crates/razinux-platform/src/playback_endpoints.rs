@@ -35,6 +35,14 @@ pub fn read_graph() -> io::Result<Vec<Value>> {
         .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))
 }
 
+/// Smart-filter sinks are inserted into a route and cannot be selected as its target.
+pub fn is_playback_target(node: &Value) -> bool {
+    let props = &node["info"]["props"];
+    node["type"] == "PipeWire:Interface:Node"
+        && props["media.class"] == "Audio/Sink"
+        && props["filter.smart"] != true
+}
+
 /// Check the currently exposed input ports for the stereo route.
 pub fn has_stereo_input_ports(graph: &[Value], node_id: u64) -> bool {
     let mut channels: Vec<_> = graph
@@ -55,7 +63,7 @@ pub fn has_stereo_input_ports(graph: &[Value], node_id: u64) -> bool {
     channels == ["FL", "FR"]
 }
 
-/// Return observed sinks, including those without a corroborated USB parent.
+/// Return observed target sinks, including those without a corroborated USB parent.
 /// A package can offer manual routing even when a sink has no kernel USB device.
 pub fn observe_playback(graph: &[Value], sysfs_root: &Path) -> Vec<PlaybackEndpoint> {
     let nodes = || {
@@ -65,7 +73,7 @@ pub fn observe_playback(graph: &[Value], sysfs_root: &Path) -> Vec<PlaybackEndpo
     };
     let sysfs_root = sysfs_root.canonicalize().ok();
     let mut result = Vec::new();
-    for node in nodes().filter(|item| item["info"]["props"]["media.class"] == "Audio/Sink") {
+    for node in nodes().filter(|item| is_playback_target(item)) {
         let props = &node["info"]["props"];
         let (Some(node_id), Some(serial), Some(name)) = (
             node["id"].as_u64(),
@@ -297,6 +305,20 @@ mod tests {
         let mut graph = graph();
         graph[2]["info"]["props"]["object.serial"] = json!(70);
         assert!(observe_playback(&graph, &kernel.0).is_empty());
+    }
+
+    #[test]
+    fn a_smart_filter_sink_is_not_a_playback_target() {
+        let kernel = KernelFixture::new();
+        let mut graph = graph();
+        graph[2]["info"]["props"]["filter.smart"] = json!(true);
+        assert_eq!(
+            observe_playback(&graph, &kernel.0)
+                .iter()
+                .map(|endpoint| endpoint.serial)
+                .collect::<Vec<_>>(),
+            [70]
+        );
     }
 
     #[test]
