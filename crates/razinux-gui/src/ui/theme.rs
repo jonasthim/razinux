@@ -583,6 +583,14 @@ pub mod mouse {
     pub const ART_PROFILE_Y: f32 = 180.;
     pub const ART_PREVIEW_Y: f32 = 190.;
     pub const ANCHOR_SCALE: f32 = 1000.;
+    pub const BUTTON_GRID_PITCH: f32 = 34.;
+    pub const TOP_BUTTON_CALLOUTS: [[[f32; 2]; 2]; 5] = [
+        [[240., 271.], [405., 285.]],
+        [[760., 271.], [595., 285.]],
+        [[760., 153.], [525., 250.]],
+        [[760., 410.], [518., 370.]],
+        [[760., 548.], [518., 400.]],
+    ];
     pub const CALL_OUT_RADIUS: f32 = 12.;
     pub const SENSITIVITY_HEIGHT: f32 = 233.;
     pub const SENSITIVITY_STAGES_Y: f32 = 51.;

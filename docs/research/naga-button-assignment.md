@@ -658,6 +658,43 @@ expected workspace before requesting shutdown.
 - Physical Rust diagnostic SHA-256 `4ee62d8954c0dd12393c27ec4d054931b9cd315a9ea2f72b7458feb93b8ec8ad`
 - Physical desktop receipt SHA-256 `38e1cf117edaa8652bd6a3138e7dbadec4ae55362a9502724d92a59ff2f05d0b`
 
+## Numbered sideplate diagram
+
+REA 6.7.0 analysed two bounded side-view definitions from the pinned
+product 143 frontend build 2610141010. The main bundle SHA-256 is
+`2e67bfb6a55b63fb9cf2cab9a3f9243f08d1dd6e699630e081039eb8b6f610aa`.
+The six-button definition is at UTF-16 range [75236,79046) and the
+twelve-button definition is at [79056,85441). The REA evidence is
+`ev_13faf629409e0ab5b654945835eb55c57bec6aabef4171ca8e5b9b3d546d4a1f`.
+
+Measuring the centres of those definitions established the reference order.
+The six-button view places keys 6 and 1, 5 and 2, then 4 and 3 from left to
+right in successive rows. The twelve-button view puts consecutive keys in
+four three-button rows. These are recovered layout facts from the retained
+frontend. The [Linux getter measurements](#wired-six-button-sideplate)
+independently establish which selectors are available on the supported
+transport and firmware combinations.
+
+Buttons uses Razinux's original mouse art and numbered markers. The selected
+layer's validated readback is the source of each marker and table row. The
+number in the diagram matches the row, and hovering over the row number
+shows the raw device selector. A changed or unavailable plate clears the
+old marks with the old assignments.
+
+The attached wired Naga Pro again reported firmware 2.1, mode 0/0, slot 1,
+plate 4 and all six side assignments. The real USB getter did not measure
+emitted input or make assignment changes. The desktop regression replays
+the measured twelve- and six-button observation shapes through the
+resident, checks their marker positions, and verifies that the twelve-button
+markers disappear after the plate changes.
+
+| Private evidence in `naga-button-diagram-current` | SHA-256 |
+| --- | --- |
+| Artifact extraction ranges and counters | `aaa6ffb8df7bab42028f6d25ade4f641b935eb8bf94d349434d857aab44f221b` |
+| Reference grid order | `c0e25399315a2dcb83746ce31bdd471d8e67d47f2d5784d625bad86eb3b00fb7` |
+| Current wired CLI readback | `dc2aff9d95faded5c7c5073a6d0fd8632d89b7bc82bb65a244e2105067df447f` |
+| Wired six-button desktop at 1280 × 800 | `07e06e2f99afc6f3f7449c2444a8eaf88dcca3c2116f15b1c61af829bdecfa8b` |
+
 ## Automatic refresh reference
 
 Synapse's pinned middleware build 2611161215 routes a keypad module change

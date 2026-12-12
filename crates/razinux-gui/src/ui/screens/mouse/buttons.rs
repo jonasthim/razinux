@@ -98,7 +98,7 @@ pub(super) fn buttons(
                             f32::from(y) / p::ANCHOR_SCALE * art.height(),
                         ),
                     i,
-                )
+                );
             }
         }
     }

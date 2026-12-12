@@ -9,6 +9,8 @@ use razinux_core::{
 #[cfg(feature = "naga-side-button-write-lab")]
 use razinux_core::ipc::{SideButtonApplyDraft, SideButtonKey};
 
+mod diagram;
+
 pub(crate) fn show(
     ui: &mut Ui,
     content: Rect,
@@ -60,13 +62,10 @@ pub(crate) fn show(
     );
     w::stage_at(ui, stage, theme::RADIUS_STAGE, theme::BASE);
     scope(ui, stage, id.with("stage"), |ui| {
-        let _ = art::paint(
-            ui,
-            id.with("art"),
-            Rect::from_center_size(stage.center(), p::ART_BUTTONS.into()),
-            DeviceKind::Mouse,
-            theme::MUTED,
-        );
+        let rows = result
+            .and_then(Result::ok)
+            .map_or(&[][..], |observation| observation.rows(*selection));
+        diagram::show(ui, stage, id.with("stage"), rows);
     });
     let table = Rect::from_min_size(
         Pos2::new(right, top),
@@ -196,7 +195,10 @@ fn show_assignments(
                 Vec2::splat(m::NUMBER_CHIP),
             ),
             row_id.with("chip"),
-            |ui| w::chip(ui, &sample.button.selector().to_string()),
+            |ui| {
+                w::chip(ui, &(index + 1).to_string())
+                    .on_hover_text(format!("Device selector {}", sample.button.selector()));
+            },
         );
         let label_y = y + (m::TABLE_ROW - FontRole::Body.size()) / 2.;
         label(
