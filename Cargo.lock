@@ -2703,6 +2703,7 @@ version = "0.1.0-alpha.32"
 dependencies = [
  "async-io",
  "futures-lite",
+ "libloading",
  "razinux-audio",
  "razinux-core",
  "razinux-platform",

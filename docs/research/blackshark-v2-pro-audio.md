@@ -756,28 +756,30 @@ nonfinite PCM as silence is a Razinux validation policy.
 
 ### Selecting a playback sink from the CLI
 
+The commands below describe a build from source. The published alpha.32
+preview uses the original serial-only command. [Alpha.32 CLI instructions](https://github.com/jonasthim/razinux/blob/v0.1.0-alpha.32/docs/research/blackshark-v2-pro-audio.md#selecting-a-playback-sink-from-the-cli)
+
 Build both workspace targets to put the CLI and the plug-in next to each
-other. Read the selected sink's `object.serial` from the current PipeWire
-graph. The source-build `razinux audio-sinks` command displays these
-serials and any observed [USB parent associations](usb-playback-association.md).
-The object ID displayed by `wpctl status` is separate from the serial.
-The command uses the selected stereo sink and does not change the
-session's default sink. Run it as the desktop user from a private runtime
-directory.
+other. Run `razinux audio-sinks` for the graph cookie, sink serials and
+observed [USB parent associations](usb-playback-association.md). The object
+ID shown by `wpctl status` is separate from the sink serial. The command
+uses the selected stereo sink and preserves the session's default sink.
+Run it as the desktop user from a private runtime directory.
 
 ```sh
 cargo build --locked --release -p razinux -p razinux-audio
-wpctl inspect SINK_ID
-target/release/razinux blackshark-eq --target-serial SINK_SERIAL \
+target/release/razinux audio-sinks
+target/release/razinux blackshark-eq --target-serial SINK_SERIAL --target-cookie GRAPH_COOKIE \
   --reference /path/to/thx_spatial.conf.json --gains /path/to/gains.json --consent
 ```
 
 The route uses WirePlumber's smart-filter policy with the observed name
-and serial. Admission requires WirePlumber 0.5.18 or later for its
-target-removal handling. The foreground process owns the route. Stop it
-to restore ordinary playback selection. A new copy of the input files is
-validated and sealed each time the command starts. Concurrent starts for
-the same sink are refused. [WirePlumber smart filters](https://pipewire.pages.freedesktop.org/wireplumber/policies/smart_filters.html) · [WirePlumber releases](https://pipewire.pages.freedesktop.org/wireplumber/resources/releases.html)
+and serial. Razinux checks the supplied cookie on the same core connection
+that creates the two filter nodes. Admission requires WirePlumber 0.5.18
+or later for its target-removal handling. The foreground process owns
+the route. Stop it to restore ordinary playback selection. A new copy of
+the input files is validated and sealed each time the command starts.
+Concurrent starts for the same sink are refused. [WirePlumber smart filters](https://pipewire.pages.freedesktop.org/wireplumber/policies/smart_filters.html) · [WirePlumber releases](https://pipewire.pages.freedesktop.org/wireplumber/resources/releases.html)
 
 In the isolated PipeWire 1.6.12 and WirePlumber 0.5.21 run, the selected
 stream was already playing when the CLI started. Its original stream ID
@@ -788,7 +790,7 @@ monitor matched all 3,584 aligned Windows samples per channel for the
 mixed curve when fed the measured flat output. Normal termination and
 SIGKILL both restored the direct link. Removing the target removed the EQ
 nodes, and WirePlumber routed the original stream according to its
-ordinary policy. The foreground process remained open after removal.
+ordinary policy in the original alpha.32 tests.
 
 | Private evidence in `blackshark-playback-cli-final-current` | SHA-256 |
 | --- | --- |
@@ -796,6 +798,24 @@ ordinary policy. The foreground process remained open after removal.
 | Both selected-sink comparison receipts | `b02ff7b86bc57cf9a26ca6ebdc62e266613020290203d8fcdda06a2bb22b22c4` |
 | Graph after abrupt process exit | `3064af2092b16b2503b7466a0613e0889e2ec775439bed11cdc3728dfa480f5a` |
 | Graph after target removal | `a932cfb65081aa4352f160ceca67079c35db8e380ac234dc1dddb0f7d8e12c7c` |
+
+The graph-bound source build repeated the stereo comparison with zero
+peak error and restored the direct links after normal stop and SIGKILL.
+It reported route removal and exited when the selected sink disappeared.
+A socket activation test restarted PipeWire while retaining the listener
+inode. The same sink serial reappeared with a different core cookie. The
+worker rejected the old cookie, and the replacement core received no EQ
+nodes. These were isolated PipeWire 1.6.12 and WirePlumber 0.5.21 runs.
+The same route and sink-removal checks passed in a locally repacked
+alpha.32 AppImage using extract-and-run mode with the updated CLI.
+
+| Private evidence in `graph-bound-eq-current` | SHA-256 |
+| --- | --- |
+| Graph-bound route, comparison and sink removal | `1f1792b0338044b071e59b8cd2feebd7c69b7592a27bf26784c8c196855afd63` |
+| Activated listener restart and stale cookie rejection | `35d0a2e2bfd1fe96bae349205ddd39cc63efdcf1032035ed3d751141497e257f` |
+
+The transcript in `graph-bound-eq-appimage-current` has SHA-256
+`ee1e86b3912eb6246ef01acd1d66c5f33ae5a6e3e2896e41051d5e6d7e21447f`.
 
 The alpha.32 packaging includes the Rust plug-in beside the portable
 payload and under the private application library directory in Debian,
