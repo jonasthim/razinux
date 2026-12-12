@@ -621,7 +621,6 @@ pub mod mouse {
     pub const LIGHTING_BRIGHTNESS_Y: f32 = 356.;
     pub const LIGHTING_PERIOD_Y: f32 = 423.;
     pub const HEX_WIDTH: f32 = 124.;
-    pub const INFO_ROWS: f32 = 5.;
     pub const INFO_HEADING_HEIGHT: f32 = 32.;
     pub const LIGHTING_ART_OFFSET: f32 = 10.;
     pub const MAINTENANCE_ROW: f32 = 56.;

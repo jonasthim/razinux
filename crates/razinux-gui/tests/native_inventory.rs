@@ -324,9 +324,11 @@ fn a_waiting_inventory_client_does_not_launch_a_competing_helper_and_stops_promp
 }
 
 #[test]
-fn battery_readback_shows_observed_firmware_on_the_device_page() {
+fn device_page_displays_observed_firmware_battery_and_onboard_profiles() {
     use eframe::egui;
-    use razinux_core::ipc::NagaBatteryObservation;
+    use razinux_core::ipc::{
+        NagaBatteryObservation, NagaOnboardObservation, ProfileListObservation,
+    };
     use razinux_gui::ui::{screens::home::HomeAction, state::Route, theme};
 
     let entry = HidEndpoint {
@@ -355,13 +357,26 @@ fn battery_readback_shows_observed_firmware_on_the_device_page() {
     let fixture = Fixture::with_server(
         move |_| Ok(vec![entry.clone()]),
         |server| {
-            server.with_naga_battery_reader(|_, _| {
-                Ok(NagaBatteryObservation {
-                    firmware: [2, 1],
-                    level_raw: 255,
-                    charging_raw: 0,
+            server
+                .with_naga_battery_reader(|_, _| {
+                    Ok(NagaBatteryObservation {
+                        firmware: [2, 1],
+                        level_raw: 255,
+                        charging_raw: 0,
+                    })
                 })
-            })
+                .with_naga_onboard_reader(|_, _| {
+                    Ok(NagaOnboardObservation {
+                        firmware: [2, 1],
+                        active_id: 1,
+                        count: 1,
+                        capacity: 5,
+                        profiles: ProfileListObservation {
+                            reported_total: 5,
+                            returned: vec![1],
+                        },
+                    })
+                })
         },
     );
     let config = fixture.config();
@@ -374,8 +389,7 @@ fn battery_readback_shows_observed_firmware_on_the_device_page() {
     app.home_action(HomeAction::ReadBattery(handle));
     let ctx = egui::Context::default();
     DesktopApp::configure(&ctx);
-    let deadline = Instant::now() + Duration::from_secs(5);
-    loop {
+    let render = |app: &mut DesktopApp| {
         let mut output = ctx.run_ui(
             egui::RawInput {
                 screen_rect: Some(egui::Rect::from_min_size(
@@ -387,21 +401,63 @@ fn battery_readback_shows_observed_firmware_on_the_device_page() {
             |ui| app.show(ui),
         );
         output.textures_delta.clear();
-        let labels = output
+        output
             .shapes
             .into_iter()
             .filter_map(|s| match s.shape {
                 egui::Shape::Text(t) => Some(t.galley.text().to_owned()),
                 _ => None,
             })
-            .collect::<Vec<_>>();
-        if labels.iter().any(|label| label.contains("100 %")) {
-            assert!(labels.iter().any(|label| label == "2.1"), "{labels:?}");
-            break;
+            .collect::<Vec<_>>()
+    };
+    let wait = |app: &mut DesktopApp, predicate: &dyn Fn(&[String]) -> bool| {
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            let labels = render(app);
+            if predicate(&labels) {
+                return labels;
+            }
+            assert!(Instant::now() < deadline, "{labels:?}");
+            thread::sleep(Duration::from_millis(5));
         }
-        assert!(Instant::now() < deadline, "{labels:?}");
-        thread::sleep(Duration::from_millis(5));
-    }
+    };
+    let labels = wait(&mut app, &|labels| {
+        labels.iter().any(|label| label.contains("100 %"))
+    });
+    assert!(labels.iter().any(|label| label == "2.1"), "{labels:?}");
+    assert!(
+        !labels.iter().any(|label| label == "Active profile ID"),
+        "{labels:?}"
+    );
+
+    app.home_action(HomeAction::ReadOnboard(handle));
+    let labels = wait(&mut app, &|labels| {
+        labels.iter().any(|label| label == "Reported profile IDs")
+    });
+    assert!(
+        labels.iter().any(|label| label == "1 of 5 used"),
+        "{labels:?}"
+    );
+    assert!(
+        labels
+            .windows(2)
+            .any(|fields| fields == ["Active profile ID", "1"]),
+        "{labels:?}"
+    );
+    assert!(
+        labels
+            .windows(2)
+            .any(|fields| fields == ["Reported profile IDs", "1"]),
+        "{labels:?}"
+    );
+
+    app.navigate(Route::NativePerformance(handle));
+    app.navigate(Route::NativeDevice(handle));
+    let labels = render(&mut app);
+    assert!(
+        !labels.iter().any(|label| label == "Active profile ID"),
+        "{labels:?}"
+    );
 }
 
 fn naga_control(product_id: u16, port: u8) -> HidEndpoint {

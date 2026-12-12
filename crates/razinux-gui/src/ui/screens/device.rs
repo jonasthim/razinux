@@ -21,7 +21,7 @@ pub fn show(ui: &mut Ui, rect: Rect, data: &PageData<'_>) -> Vec<PageAction> {
     } else {
         None
     };
-    show_hardware(ui, rect, data.device, keyboard, None)
+    show_hardware(ui, rect, data.device, keyboard, None, &[])
 }
 
 pub(super) fn show_hardware(
@@ -30,6 +30,7 @@ pub(super) fn show_hardware(
     d: &Device,
     keyboard: Option<&KeyboardSettings>,
     observed_slots: Option<&str>,
+    readback_rows: &[(&str, String)],
 ) -> Vec<PageAction> {
     let mut actions = vec![];
     let id = Id::unique(("device-details", d.id));
@@ -44,17 +45,6 @@ pub(super) fn show_hardware(
     let y = rect.top() + p::HEADER_HEIGHT;
     let right = rect.right() - p::SUPPORT_WIDTH;
     let width = right - rect.left() - theme::GAP;
-    let info_h = m::CARD_PADDING * 2. + p::INFO_HEADING_HEIGHT + m::KEY_VALUE_HEIGHT * p::INFO_ROWS;
-    let info = Rect::from_min_size(Pos2::new(rect.left(), y), Vec2::new(width, info_h));
-    panel(ui, info);
-    let inner = info.shrink(m::CARD_PADDING);
-    label(
-        ui,
-        id.with("information-title"),
-        inner.min,
-        "Information",
-        FontRole::SectionHeading,
-    );
     let connection = match d.connection {
         Connection::Usb => "USB",
         Connection::Dongle => "Wireless dongle",
@@ -69,7 +59,7 @@ pub(super) fn show_hardware(
             }
         })
     };
-    let rows = if let Some(settings) = keyboard {
+    let mut rows = if let Some(settings) = keyboard {
         vec![
             ("Model", d.model.clone()),
             ("Connection", connection.into()),
@@ -106,6 +96,19 @@ pub(super) fn show_hardware(
             ("On-board slots", slots()),
         ]
     };
+    rows.extend(readback_rows.iter().cloned());
+    let info_h =
+        m::CARD_PADDING * 2. + p::INFO_HEADING_HEIGHT + m::KEY_VALUE_HEIGHT * rows.len() as f32;
+    let info = Rect::from_min_size(Pos2::new(rect.left(), y), Vec2::new(width, info_h));
+    panel(ui, info);
+    let inner = info.shrink(m::CARD_PADDING);
+    label(
+        ui,
+        id.with("information-title"),
+        inner.min,
+        "Information",
+        FontRole::SectionHeading,
+    );
     for (i, (key, value)) in rows.into_iter().enumerate() {
         let r = Rect::from_min_size(
             inner.min
