@@ -326,7 +326,7 @@ pub fn command(args: &[OsString]) -> ExitCode {
         } else if mode == "focused-profile" {
             println!(
                 "{}",
-                serde_json::to_string_pretty(&c.observe_foreground_profile()?)?
+                serde_json::to_string_pretty(&c.observe_foreground_profile(None)?)?
             );
             Ok(())
         } else if mode == "audio-sinks" {

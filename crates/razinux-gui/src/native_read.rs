@@ -119,11 +119,6 @@ impl<T, Target: Copy + Eq> ConnectionRead<T, Target> {
         }
     }
 
-    #[cfg(any(
-        feature = "naga-lighting-write-lab",
-        feature = "naga-power-write-lab",
-        feature = "naga-side-button-write-lab",
-    ))]
     pub fn take_result(&mut self, handle: Target) -> Option<Reading<T>> {
         (self.selected == Some(handle))
             .then(|| self.result.take())

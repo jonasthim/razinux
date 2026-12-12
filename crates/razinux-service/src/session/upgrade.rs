@@ -14,7 +14,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-const RETIRABLE_VERSIONS: [u16; 9] = [8, 11, 12, 13, 14, 15, 16, 17, 18];
+const RETIRABLE_VERSIONS: [u16; 10] = [8, 11, 12, 13, 14, 15, 16, 17, 18, 19];
 
 #[derive(Debug)]
 pub struct OutdatedSession(pub(super) u16);

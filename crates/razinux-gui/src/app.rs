@@ -1,7 +1,11 @@
 //! Native application; all device operations cross the core backend trait.
 use crate::ui::{state::*, theme};
 use razinux_core::{
-    backend::*, device::DeviceId, ipc::AssignmentLayer, mock::MockBackend, workspace::Workspace,
+    backend::*,
+    device::DeviceId,
+    ipc::{AssignmentLayer, ForegroundProfile},
+    mock::MockBackend,
+    workspace::Workspace,
 };
 use std::{collections::BTreeMap, time::Instant};
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -44,7 +48,7 @@ pub struct DesktopApp {
     native_button_layer: AssignmentLayer,
     native_receiver_links: crate::native_receiver_links::ReceiverLinks,
     native_service: Option<crate::workspace_connection::ServiceConfig>,
-    foreground: crate::foreground::Control,
+    foreground: crate::native_foreground::Read,
     native_recording_open: bool,
     native_recording_focus: bool,
     native_macro_navigation: Option<Route>,
@@ -182,8 +186,6 @@ impl DesktopApp {
     }
 
     fn foreground_note(&self) -> Option<String> {
-        use crate::foreground::Status;
-
         self.native_service.as_ref()?;
         if !self.workspace.app_switching {
             return Some("App switching is off.".into());
@@ -191,14 +193,27 @@ impl DesktopApp {
         if !self.has_enabled_app_rules() {
             return Some("No enabled application rules.".into());
         }
-        Some(match self.foreground.status() {
-            Status::Starting => "Waiting for focused app information.".into(),
-            Status::Unavailable => "Focused app information is unavailable on this desktop.".into(),
-            Status::Observed(current) => self
-                .workspace
-                .profile_for_foreground(current.window_class.as_deref())
-                .ok()
-                .flatten()
+        let observation = self.saved_workspace_generation().map_or_else(
+            || {
+                if self.workspace_busy() {
+                    ForegroundProfile::Waiting
+                } else {
+                    ForegroundProfile::Unavailable
+                }
+            },
+            |generation| self.foreground.status(generation),
+        );
+        Some(match observation {
+            ForegroundProfile::Disabled => "App switching is off.".into(),
+            ForegroundProfile::NoEnabledRules => "No enabled application rules.".into(),
+            ForegroundProfile::WorkspaceChanged => {
+                "Saved application rules changed. Reopen Razinux to reload them.".into()
+            }
+            ForegroundProfile::Waiting => "Waiting for focused app information.".into(),
+            ForegroundProfile::Unavailable => {
+                "Focused app information is unavailable on this desktop.".into()
+            }
+            ForegroundProfile::Resolved { profile } => profile
                 .and_then(|id| {
                     self.workspace
                         .profiles
@@ -608,14 +623,18 @@ impl DesktopApp {
         }
         theme::apply_accent(ui.ctx(), self.preferences.accent());
         self.poll_workspace();
-        let observe_foreground = self.native_service.is_some()
+        let foreground_target = if self.route == Route::Page(RailPage::Profiles)
+            && self.profile_pages.tab == crate::ui::screens::profiles::Tab::Rules
             && self.workspace.app_switching
-            && self.has_enabled_app_rules();
-        self.foreground.update(observe_foreground);
-        if observe_foreground {
-            ui.ctx()
-                .request_repaint_after(std::time::Duration::from_millis(250));
-        }
+            && self.has_enabled_app_rules()
+        {
+            self.native_service
+                .as_ref()
+                .zip(self.saved_workspace_generation())
+        } else {
+            None
+        };
+        self.foreground.update(foreground_target, ui.ctx());
         self.poll_profile_page();
         self.poll_login_startup();
         self.poll_capture_tools(self.started.elapsed().as_millis() as u64);
@@ -1394,7 +1413,6 @@ impl eframe::App for DesktopApp {
         input.events = events;
     }
     fn on_exit(&mut self, _: Option<&eframe::glow::Context>) {
-        self.foreground.finish();
         self.guard_macro_close();
         if let Some(test) = self.native_macro_test.take()
             && let Some(Err(error)) = test.finish()

@@ -418,7 +418,7 @@ fn the_resident_resolves_saved_rules_without_a_gui_and_clears_lost_focus() {
     let mut wait_for = |expected| {
         let deadline = Instant::now() + Duration::from_secs(5);
         loop {
-            let status = client.observe_foreground_profile().unwrap();
+            let status = client.observe_foreground_profile(None).unwrap();
             if status == expected {
                 break;
             }
@@ -485,7 +485,7 @@ fn the_resident_resolves_saved_rules_without_a_gui_and_clears_lost_focus() {
 
     workspace.rules[0].profile = desktop;
     let generation = writer.save_workspace(Some(generation), &workspace).unwrap();
-    let immediately = resident.client().observe_foreground_profile().unwrap();
+    let immediately = resident.client().observe_foreground_profile(None).unwrap();
     assert!(
         immediately == ForegroundProfile::Waiting
             || immediately
@@ -497,6 +497,21 @@ fn the_resident_resolves_saved_rules_without_a_gui_and_clears_lost_focus() {
     wait_for(ForegroundProfile::Resolved {
         profile: Some(desktop),
     });
+    let mut focused = resident.client();
+    assert_eq!(
+        focused
+            .observe_foreground_profile(Some(generation - 1))
+            .unwrap(),
+        ForegroundProfile::WorkspaceChanged
+    );
+    assert_eq!(
+        focused
+            .observe_foreground_profile(Some(generation))
+            .unwrap(),
+        ForegroundProfile::Resolved {
+            profile: Some(desktop)
+        }
+    );
     workspace.app_switching = false;
     writer.save_workspace(Some(generation), &workspace).unwrap();
     wait_for(ForegroundProfile::Disabled);
