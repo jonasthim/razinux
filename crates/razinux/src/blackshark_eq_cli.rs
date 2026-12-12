@@ -10,7 +10,7 @@ use rustix::{
 use serde_json::Value;
 use std::{
     env,
-    ffi::{OsStr, OsString},
+    ffi::{CString, OsStr, OsString},
     fs::{File, OpenOptions},
     hash::{DefaultHasher, Hash, Hasher},
     io::{self, Read, Seek, Write},
@@ -27,6 +27,18 @@ use std::{
 
 const USAGE: &str = "Usage: razinux blackshark-eq --target-serial ID --target-cookie COOKIE --reference PATH --gains PATH --consent";
 const GRAPH: &str = include_str!("blackshark_eq_route.conf");
+const CONTEXT: &str = r#"
+context.properties = { core.daemon = false }
+context.spa-libs = {
+    audio.convert.* = audioconvert/libspa-audioconvert
+    support.* = support/libspa-support
+}
+context.modules = [
+    { name = libpipewire-module-protocol-native }
+    { name = libpipewire-module-client-node }
+    { name = libpipewire-module-adapter }
+]
+"#;
 const PLUGIN: &str = "librazinux_audio.so";
 
 struct Options<'a> {
@@ -48,6 +60,25 @@ pub fn command(args: &[OsString]) -> ExitCode {
     let Err(error) = run(options);
     eprintln!("BlackShark playback EQ: {error}");
     ExitCode::FAILURE
+}
+
+pub fn worker(cookie: &OsStr, arguments: &OsStr) -> ExitCode {
+    let result = (|| {
+        runtime_directory()?;
+        let expected = cookie
+            .to_str()
+            .and_then(|value| value.parse::<u32>().ok())
+            .ok_or_else(|| io::Error::other("invalid PipeWire graph cookie"))?;
+        let arguments = CString::new(local_content(Path::new(arguments), 16 * 1024)?)?;
+        crate::pipewire_eq::run(expected, &arguments)
+    })();
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("BlackShark playback EQ: {error}");
+            ExitCode::FAILURE
+        }
+    }
 }
 
 fn parse(args: &[OsString]) -> Option<Options<'_>> {
@@ -333,21 +364,23 @@ fn run(options: Options<'_>) -> Result<std::convert::Infallible, Box<dyn std::er
             }
         })
         .collect();
+    let arguments = snapshot("razinux-eq-filter", config.as_bytes())?;
     file.set_len(0)?;
-    file.write_all(config.as_bytes())?;
-    // The PipeWire process owns this reservation and its graph nodes for
+    file.write_all(CONTEXT.as_bytes())?;
+    // The route worker owns this reservation and its graph nodes for
     // exactly the same lifetime. The kernel releases it even on SIGKILL.
     fcntl_setfd(&file, FdFlags::empty())?;
     eprintln!(
         "Starting BlackShark EQ for {target:?} (serial {}). Stop this process to remove it.",
         options.serial
     );
-    Err(Command::new("/usr/bin/pipewire")
-        .args(["-c", &name])
+    Err(Command::new(crate::worker_executable()?)
+        .args(["--internal-eq-route", &options.cookie.to_string()])
+        .arg(descriptor_path(&arguments))
         .env("PIPEWIRE_REMOTE", remote)
         .env("PIPEWIRE_CONFIG_DIR", runtime)
         .env_remove("PIPEWIRE_CONFIG_PREFIX")
-        .env_remove("PIPEWIRE_CONFIG_NAME")
+        .env("PIPEWIRE_CONFIG_NAME", name)
         .env_remove("PIPEWIRE_NO_CONFIG")
         .env("RAZINUX_EQ_REFERENCE_FILE", descriptor_path(&reference))
         .env("RAZINUX_EQ_GAINS_FILE", descriptor_path(&gains))

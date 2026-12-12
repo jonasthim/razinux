@@ -4,6 +4,7 @@ mod audio_sinks_cli;
 mod blackshark_eq_cli;
 mod device_worker;
 mod diagnostics;
+mod pipewire_eq;
 mod playback_cli;
 mod recording_cli;
 mod resident_playback;
@@ -58,6 +59,9 @@ fn main() -> ExitCode {
         [command, parent] if command == "--internal-device-worker" => device_worker::run(parent),
         [command, parent] if command == "--internal-playback-worker" => {
             resident_playback::run(parent)
+        }
+        [command, cookie, arguments] if command == "--internal-eq-route" => {
+            blackshark_eq_cli::worker(cookie, arguments)
         }
         [command, rest @ ..] if command == "audio-sinks" => audio_sinks_cli::command(rest),
         [command, rest @ ..] if command == "blackshark-eq" => blackshark_eq_cli::command(rest),
