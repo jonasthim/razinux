@@ -31,7 +31,8 @@ still need validation.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
-| [Published alpha.31](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.31) | **Performance → Lift-off distance → Read sensor** shows the wired Naga Pro sensor ID, state and eight raw configuration bytes on tested firmware 2.1. | The packaged `razinux naga-sensor-status` matched the desktop readback. |
+| [Published alpha.32](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.32) | The desktop retains the measured mouse readbacks. | `razinux blackshark-eq` applies a 31-band EQ to one selected stereo PipeWire sink. |
+| [Earlier alpha.31](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.31) | **Performance → Lift-off distance → Read sensor** shows the wired Naga Pro sensor ID, state and eight raw configuration bytes on tested firmware 2.1. | The packaged `razinux naga-sensor-status` matched the desktop readback. |
 | [Earlier alpha.30](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.30) | **Pick a window** fills an application-rule draft on X11. | **Lighting → Read effects** shows each reported zone and profile selector on the tested wired Naga Pro. |
 | [Earlier alpha.29](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.29) | Settings adds opt-in tray operation and **Daemon → Restart**. **App switching** previews the selected profile on X11 and KDE Wayland. | Retains the wired Naga Pro power and assignment readbacks. |
 | [Earlier alpha.28](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.28) | **Settings → Start Razinux when I log in** registers a desktop login entry. | **Performance → Read power settings** reads the stored sleep timeout and low-battery threshold on the tested wired Naga Pro. |
@@ -58,9 +59,9 @@ presence. Stable physical and receiver-child identities, capability detection,
 and hardware controls remain open. The Rust application has yet to write a
 physical device setting. [Development progress](docs/progress.md)
 
-The alpha.32 candidate packages the opt-in BlackShark V2 Pro playback EQ
-command for one selected stereo PipeWire sink. The Windows comparison
-passed on an isolated Linux graph. The desktop Audio page and physical
+Alpha.32 packages the opt-in BlackShark V2 Pro (2020) playback EQ command.
+The portable, AUR and AppImage builds matched the measured Windows output
+at 48 kHz on isolated Linux graphs. The desktop Audio page and physical
 headset output remain open. [Build and playback route](docs/research/blackshark-v2-pro-audio.md#selecting-a-playback-sink-from-the-cli)
 
 Gear groups interfaces by USB connection. Linux reported three
@@ -95,7 +96,7 @@ sharing output.
 
 ## Downloads and installation
 
-[Alpha.31 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.31)
+[Alpha.32 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.32)
 include x86_64 Debian, Arch and RPM packages, an AppImage and portable archive,
 plus a checksum-pinned `razinux-bin` AUR recipe, complete AppImage runtime
 source/relink materials, release notes and SHA-256 checksums. Every format uses
@@ -116,7 +117,7 @@ resident service run as your ordinary user.
 For the AppImage, grant execute permission with `chmod +x` and launch it.
 Use `--appimage-extract-and-run` when FUSE mounting is unavailable; add
 `--install-access` for its explicit administrator-authenticated access setup.
-[AppImage and upgrade instructions](docs/releases/v0.1.0-alpha.31.md#downloads-and-upgrades)
+[Release notes and upgrades](docs/releases/v0.1.0-alpha.32.md)
 
 To try an extracted archive, run `./bin/razinux-gui` from its root. To install it
 under `~/.local`, run `sh packaging/install.sh` as your ordinary desktop user.

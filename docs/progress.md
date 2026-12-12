@@ -5,6 +5,16 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
+Alpha.32 ships `razinux blackshark-eq` and the matching stereo PipeWire
+plug-in. The accepted portable, binary AUR and AppImage packages matched
+3,584 aligned Windows samples per channel at 48 kHz on isolated graphs.
+The headset Audio page, physical audio validation and physical button
+remapping remain in development.
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.32) ·
+[Alpha.32 release evidence](releases.md#published-blackshark-playback-eq--010-alpha32)
+
+## Earlier alpha.31 acceptance
+
 Alpha.31 adds wired Naga Pro proximity sensor readback. The exact packaged
 desktop and resident displayed the sensor data from the attached firmware
 2.1 device. The public downloads match the accepted main build, including the

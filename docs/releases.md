@@ -939,3 +939,41 @@ Smart Tracking adjustment remain unverified.
 - Physical desktop receipt SHA-256 `24d910f315ada1a8aabe0492562c5274fd364693a9027f25854c45375dd1241c`
 - Physical CLI receipt SHA-256 `19d655f03d281d4525891610f6a75657863631296977fe8132f0f44c20dbc3b7`
 - Public AUR source verification log SHA-256 `85fea2ee66f82832811864b97cc9b2d82a40ea4aa48d74da66b59542ad3dfce6`
+
+## Published BlackShark playback EQ — 0.1.0-alpha.32
+
+The tag points to exact main commit `efc78b12063830908be168c8a4a48b3d077c273e`.
+All ten public downloads matched the accepted CI build and the
+non-publishing preview. The portable, Debian, Arch, RPM, AppImage and
+rebuilt binary AUR payloads contained the same loadable stereo EQ library.
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49006444347) ·
+[Preview](https://github.com/jonasthim/razinux/actions/runs/49008655276) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/49009265214) ·
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.32) ·
+[Release notes](releases/v0.1.0-alpha.32.md)
+
+The public AUR recipe downloaded its advertised Arch package and passed
+source verification. The rebuilt package installed with its dependencies
+in disposable Arch, reported the version and EQ help as an ordinary user,
+and removed its binaries and EQ library on uninstall.
+
+The staged portable installation, rebuilt AUR package and extracted AppImage
+each reproduced 3,584 aligned Windows samples per channel at 48 kHz on a
+private PipeWire graph. A fixed stereo monitor verified the channel links
+before and after each capture. All three builds restored the original
+route after normal and abrupt process exit. Removing the selected sink
+removed its EQ nodes and preserved the unrelated playback stream.
+
+The public AppImage also matched the audio when started with
+`--appimage-extract-and-run`. Sending SIGTERM only to that outer wrapper
+left the EQ child and its links alive. For foreground EQ with this release,
+extract the AppImage with `--appimage-extract` and run the CLI through
+`./squashfs-root/AppRun --razinux-cli`.
+
+The release command applies playback EQ to one explicitly selected
+stereo sink. The headset Audio page, physical audio output and physical
+settings writes still require acceptance.
+
+- Accepted `SHA256SUMS` SHA-256 `53e6ca7b956684f569dcb15c3409ac4c841cb3764b12d802d721ddc10fcff7bf`
+- Packaged stereo EQ library SHA-256 `ff82ff5222c033ece0c5fbfe7d0eed015652f46a253af0f0ed564df05a5747e4`
+- Expected aligned capture SHA-256 `a6105f2de1320f21249e15d03ca2c30502a541dcc7011e81a8815274889f59c1`
