@@ -665,7 +665,8 @@ fn gear_collapses_the_idle_receiver_and_opens_it_as_a_mouse_when_linked() {
 fn native_performance_reads_only_on_click_and_drops_results_after_disconnect() {
     use eframe::egui;
     use razinux_core::ipc::{
-        DpiObservation, DpiStage, DpiStageBank, NagaPowerObservation, PollingRate,
+        DpiObservation, DpiStage, DpiStageBank, NagaPowerObservation, NagaSensorObservation,
+        PollingRate,
     };
     use razinux_gui::ui::theme;
 
@@ -699,6 +700,8 @@ fn native_performance_reads_only_on_click_and_drops_results_after_disconnect() {
     let sampled = calls.clone();
     let power_reads = Arc::new(AtomicUsize::new(0));
     let sampled_power = power_reads.clone();
+    let sensor_reads = Arc::new(AtomicUsize::new(0));
+    let sampled_sensor = sensor_reads.clone();
     let disconnected = Arc::new(std::sync::atomic::AtomicBool::new(false));
     let presence = disconnected.clone();
     let fixture = Fixture::with_server(
@@ -730,6 +733,15 @@ fn native_performance_reads_only_on_click_and_drops_results_after_disconnect() {
                                 z: 0,
                             }],
                         },
+                    })
+                })
+                .with_naga_sensor_reader(move |target, _| {
+                    assert_eq!(target.parent.product_id, NAGA_PRO_WIRED_PID);
+                    sampled_sensor.fetch_add(1, Ordering::AcqRel);
+                    Ok(NagaSensorObservation {
+                        sensor_id: 4,
+                        state_raw: 0,
+                        parameters: [0; 8],
                     })
                 })
                 .with_naga_power_reader(move |target, _| {
@@ -847,6 +859,36 @@ fn native_performance_reads_only_on_click_and_drops_results_after_disconnect() {
         thread::sleep(Duration::from_millis(5));
     }
     assert_eq!(power_reads.load(Ordering::Acquire), 1);
+    assert_eq!(sensor_reads.load(Ordering::Acquire), 0);
+    click(
+        &mut render,
+        egui::Id::unique(("native-performance", handle))
+            .with("lift")
+            .with("read"),
+    );
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        let labels = render(vec![]);
+        if labels
+            .iter()
+            .any(|label| label == "Sensor ID 4 · Raw state 0")
+        {
+            assert!(
+                labels
+                    .iter()
+                    .any(|label| label == "Parameters · 00 00 00 00 00 00 00 00")
+            );
+            assert!(
+                labels
+                    .iter()
+                    .any(|label| label == "Sleep after · 60 s (on battery)")
+            );
+            break;
+        }
+        assert!(Instant::now() < deadline, "{labels:?}");
+        thread::sleep(Duration::from_millis(5));
+    }
+    assert_eq!(sensor_reads.load(Ordering::Acquire), 1);
     click(&mut render, egui::Id::unique(("performance-read", handle)));
     let deadline = Instant::now() + Duration::from_secs(5);
     loop {
@@ -872,6 +914,7 @@ fn native_performance_reads_only_on_click_and_drops_results_after_disconnect() {
             .any(|label| label == "Selected mouse is not connected")
         {
             assert!(!labels.iter().any(|label| label == "700 × 450"));
+            assert!(!labels.iter().any(|label| label.starts_with("Sensor ID")));
             assert!(!labels.iter().any(|label| label == "500 Hz · Profile 1"));
             assert!(
                 !labels

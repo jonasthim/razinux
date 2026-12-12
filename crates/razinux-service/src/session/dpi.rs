@@ -16,6 +16,7 @@ mod power;
 #[cfg(feature = "naga-power-write-lab")]
 mod power_apply;
 mod receiver_link;
+mod sensor;
 #[cfg(feature = "naga-side-button-write-lab")]
 mod side_button_apply;
 use super::{Client, FRAME_TIMEOUT};
@@ -46,6 +47,7 @@ pub(super) struct Access {
     pub sideplate: Option<WiredProvider<u8>>,
     pub lighting: Option<lighting::Provider>,
     pub effects: Option<effects::Provider>,
+    pub sensor: Option<sensor::Provider>,
     pub power: Option<power::Provider>,
     pub receiver_link: Option<WiredProvider<u8>>,
     pub battery: Option<battery::Provider>,
@@ -71,6 +73,7 @@ pub(super) struct Session {
     sideplate: Option<Job<Result<u8, String>>>,
     lighting: Option<Job<lighting::ResultData>>,
     effects: Option<Job<effects::ResultData>>,
+    sensor: Option<Job<sensor::ResultData>>,
     power: Option<Job<power::ResultData>>,
     receiver_link: Option<Job<Result<u8, String>>>,
     battery: Option<Job<battery::ResultData>>,

@@ -31,6 +31,13 @@ impl Driver for Hardware {
     ) -> Result<razinux_core::ipc::NagaEffectsObservation, String> {
         target.read_effects(runtime)
     }
+    fn read_sensor(
+        &mut self,
+        target: &super::dpi::Target,
+        runtime: &Path,
+    ) -> Result<razinux_core::ipc::NagaSensorObservation, String> {
+        target.read_sensor(runtime)
+    }
 
     fn read_buttons(
         &mut self,
