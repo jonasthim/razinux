@@ -1,6 +1,6 @@
-use razinux_core::{ProfileId, workspace::*};
+use razinux_core::{ProfileId, ipc::ForegroundProfile, workspace::*};
 use razinux_service::{
-    session::{Client, Server, Shutdown},
+    session::{Client, ForegroundSample, Server, Shutdown},
     workspace_repository::{MAX_DOCUMENT, Repository, encode_workspace},
 };
 use std::{fs, os::unix::fs::DirBuilderExt, path::PathBuf, thread};
@@ -11,10 +11,13 @@ struct Running {
 }
 impl Running {
     fn new() -> Self {
+        Self::with_server(|server| server)
+    }
+    fn with_server(configure: impl FnOnce(Server) -> Server) -> Self {
         let root = std::env::temp_dir().join(format!("rz-transfer-{}", ProfileId::new_v4()));
         fs::DirBuilder::new().mode(0o700).create(&root).unwrap();
         let repo = Repository::open(&root.join("workspace.sqlite3")).unwrap();
-        let server = Server::bind(&root).unwrap().with_workspace(repo);
+        let server = configure(Server::bind(&root).unwrap().with_workspace(repo));
         let stop = server.shutdown_handle();
         let thread = Some(thread::spawn(move || server.run()));
         Self { root, stop, thread }
@@ -382,4 +385,120 @@ fn corrupt_saved_documents_are_storage_failures_and_are_never_reseeded() {
         std::io::ErrorKind::Other
     );
     assert_eq!(fs::read(path).unwrap(), before);
+}
+
+#[test]
+fn the_resident_resolves_saved_rules_without_a_gui_and_clears_lost_focus() {
+    use std::{
+        sync::{
+            Arc,
+            atomic::{AtomicBool, AtomicU8, Ordering},
+        },
+        time::{Duration, Instant},
+    };
+
+    let observing = Arc::new(AtomicBool::new(false));
+    let focus = Arc::new(AtomicU8::new(0));
+    let observed = observing.clone();
+    let sample = focus.clone();
+    let resident = Running::with_server(move |server| {
+        server
+            .with_foreground_reader(move |enabled| {
+                observed.store(enabled, Ordering::Release);
+                match sample.load(Ordering::Acquire) {
+                    0 => ForegroundSample::Waiting,
+                    1 => ForegroundSample::Focused(Some("Fixture.Editor".into())),
+                    2 => ForegroundSample::Focused(None),
+                    _ => ForegroundSample::Unavailable,
+                }
+            })
+            .unwrap()
+    });
+    let mut client = resident.client();
+    let mut wait_for = |expected| {
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            let status = client.observe_foreground_profile().unwrap();
+            if status == expected {
+                break;
+            }
+            assert!(
+                Instant::now() < deadline,
+                "Expected {expected:?}; got {status:?}"
+            );
+            thread::sleep(Duration::from_millis(20));
+        }
+    };
+    wait_for(ForegroundProfile::Disabled);
+    assert!(!observing.load(Ordering::Acquire));
+
+    let desktop = ProfileId::new_v4();
+    let editor = ProfileId::new_v4();
+    let mut workspace = Workspace {
+        profiles: [(desktop, "Desktop"), (editor, "Editor")]
+            .into_iter()
+            .map(|(id, name)| SavedProfile {
+                id,
+                name: name.into(),
+                description: String::new(),
+                devices: Default::default(),
+                device_names: Default::default(),
+            })
+            .collect(),
+        active_profile: Some(desktop),
+        fallback_profile: Some(desktop),
+        app_switching: true,
+        ..Workspace::default()
+    };
+    let mut writer = resident.client();
+    let generation = writer.save_workspace(None, &workspace).unwrap();
+    wait_for(ForegroundProfile::NoEnabledRules);
+    assert!(!observing.load(Ordering::Acquire));
+
+    workspace.rules.push(AppRule {
+        id: ProfileId::new_v4(),
+        label: "Editor".into(),
+        window_class: "Fixture.*".into(),
+        profile: editor,
+        enabled: true,
+    });
+    let generation = writer.save_workspace(Some(generation), &workspace).unwrap();
+    focus.store(1, Ordering::Release);
+    wait_for(ForegroundProfile::Resolved {
+        profile: Some(editor),
+    });
+    assert!(observing.load(Ordering::Acquire));
+
+    focus.store(2, Ordering::Release);
+    wait_for(ForegroundProfile::Resolved {
+        profile: Some(desktop),
+    });
+    focus.store(3, Ordering::Release);
+    wait_for(ForegroundProfile::Unavailable);
+    focus.store(1, Ordering::Release);
+    wait_for(ForegroundProfile::Resolved {
+        profile: Some(editor),
+    });
+    let snapshot = writer.load_workspace().unwrap().unwrap();
+    assert_eq!(snapshot.generation, generation);
+    assert_eq!(snapshot.workspace, workspace);
+
+    workspace.rules[0].profile = desktop;
+    let generation = writer.save_workspace(Some(generation), &workspace).unwrap();
+    let immediately = resident.client().observe_foreground_profile().unwrap();
+    assert!(
+        immediately == ForegroundProfile::Waiting
+            || immediately
+                == ForegroundProfile::Resolved {
+                    profile: Some(desktop)
+                },
+        "{immediately:?}"
+    );
+    wait_for(ForegroundProfile::Resolved {
+        profile: Some(desktop),
+    });
+    workspace.app_switching = false;
+    writer.save_workspace(Some(generation), &workspace).unwrap();
+    wait_for(ForegroundProfile::Disabled);
+    assert!(!observing.load(Ordering::Acquire));
 }

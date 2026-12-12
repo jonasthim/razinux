@@ -70,6 +70,7 @@ impl Drop for Lease {
 pub struct Server {
     // Stop owned discovery before releasing the endpoint for another service.
     _inventory_monitor: Option<crate::inventory::Monitor>,
+    foreground: Option<super::foreground::Monitor>,
     inventory: super::inventory::Access,
     audio_inventory: super::audio_inventory::Access,
     recording: super::recording::Access,
@@ -91,6 +92,7 @@ impl Server {
         wake.set_nonblocking(true)?;
         Ok(Self {
             _inventory_monitor: None,
+            foreground: None,
             dpi: super::dpi::Access::default(),
             inventory: super::inventory::Access::new(crate::inventory::Reader::disabled()),
             audio_inventory: super::audio_inventory::Access::default(),
@@ -118,6 +120,18 @@ impl Server {
     pub fn with_workspace(mut self, repository: crate::workspace_repository::Repository) -> Self {
         self.workspace = Some(Arc::new(super::workspace::Store::new(repository)));
         self
+    }
+    /// The reader returns its latest sample without blocking and stops observing when disabled.
+    pub fn with_foreground_reader(
+        mut self,
+        reader: impl FnMut(bool) -> super::ForegroundSample + Send + 'static,
+    ) -> io::Result<Self> {
+        let workspace = self
+            .workspace
+            .clone()
+            .ok_or_else(|| io::Error::other("Foreground observation requires a workspace"))?;
+        self.foreground = Some(super::foreground::Monitor::start(workspace, reader)?);
+        Ok(self)
     }
     pub fn with_inventory(mut self, monitor: crate::inventory::Monitor) -> Self {
         self.inventory = super::inventory::Access::new(monitor.reader());
@@ -448,6 +462,7 @@ impl Server {
                 let workspace = self.workspace.clone();
                 let inventory = self.inventory.clone();
                 let audio_inventory = self.audio_inventory.clone();
+                let foreground = self.foreground.as_ref().map(|monitor| monitor.access());
                 let recording = self.recording.clone();
                 let playback = self.playback.clone();
                 let dpi = self.dpi.clone();
@@ -464,6 +479,7 @@ impl Server {
                                 workspace,
                                 inventory,
                                 audio_inventory,
+                                foreground,
                                 recording,
                                 playback,
                                 dpi,
@@ -501,6 +517,7 @@ fn serve(
     workspace: Option<Arc<super::workspace::Store>>,
     inventory: super::inventory::Access,
     audio_inventory: super::audio_inventory::Access,
+    foreground: Option<super::foreground::Access>,
     recording: super::recording::Access,
     playback_access: super::playback::Access,
     dpi_access: super::dpi::Access,
@@ -573,6 +590,11 @@ fn serve(
         } else {
             match request.body {
                 RequestBody::AudioPlaybackObserve => audio_inventory.observe(request.request_id),
+                RequestBody::ForegroundProfileObserve => ResponseBody::ForegroundProfileObserved(
+                    foreground
+                        .as_ref()
+                        .map_or(ForegroundProfile::Unavailable, |access| access.observe()),
+                ),
                 RequestBody::MacroPlaybackStart {
                     macro_id,
                     generation,
@@ -972,6 +994,7 @@ mod tests {
                 None,
                 super::super::inventory::Access::new(crate::inventory::Reader::disabled()),
                 super::super::audio_inventory::Access::default(),
+                None,
                 access,
                 super::super::playback::Access::default(),
                 super::super::dpi::Access::default(),
@@ -1139,6 +1162,7 @@ mod tests {
                 Some(store),
                 super::super::inventory::Access::new(crate::inventory::Reader::disabled()),
                 super::super::audio_inventory::Access::default(),
+                None,
                 super::super::recording::Access::default(),
                 super::super::playback::Access::default(),
                 super::super::dpi::Access::default(),

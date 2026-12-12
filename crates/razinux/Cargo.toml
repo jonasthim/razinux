@@ -16,7 +16,7 @@ naga-power-write-lab = ["razinux-platform/naga-power-write-lab", "razinux-servic
 [dependencies]
 libloading = "=0.8.9"
 razinux-audio = { path = "../razinux-audio" }
-razinux-platform = { path = "../razinux-platform" }
+razinux-platform = { path = "../razinux-platform", features = ["desktop-foreground"] }
 razinux-protocol = { path = "../razinux-protocol" }
 razinux-service = { path = "../razinux-service" }
 serde = { version = "1", features = ["derive"] }

@@ -1,14 +1,23 @@
 //! Foreground per-user service controls. No authentication or hardware action.
 use razinux_core::inventory::InventoryPhase;
-use razinux_service::session::{Client, Server};
+use razinux_platform::foreground::{Control, Status};
+use razinux_service::session::{Client, ForegroundSample, Server};
 use std::io;
 use std::{env, ffi::OsString, path::PathBuf, process::ExitCode};
-const USAGE: &str = "Usage: razinux service run|status|stop|inventory|rescan|audio-sinks [--runtime-dir ABSOLUTE_PRIVATE_DIRECTORY] [--state-dir ABSOLUTE_PRIVATE_DIRECTORY] [--devices off|native]";
+const USAGE: &str = "Usage: razinux service run|status|stop|inventory|rescan|audio-sinks|focused-profile [--runtime-dir ABSOLUTE_PRIVATE_DIRECTORY] [--state-dir ABSOLUTE_PRIVATE_DIRECTORY] [--devices off|native]";
 pub fn command(args: &[OsString]) -> ExitCode {
     let Some(mode) = args.first().filter(|m| {
         matches!(
             m.to_str(),
-            Some("run" | "status" | "stop" | "inventory" | "rescan" | "audio-sinks")
+            Some(
+                "run"
+                    | "status"
+                    | "stop"
+                    | "inventory"
+                    | "rescan"
+                    | "audio-sinks"
+                    | "focused-profile"
+            )
         )
     }) else {
         eprintln!("{USAGE}");
@@ -60,7 +69,18 @@ pub fn command(args: &[OsString]) -> ExitCode {
                     "Run the session service as your ordinary desktop user",
                 ));
             }
-            let mut server = Server::bind_state(&runtime, &state)?;
+            let mut foreground = Control::default();
+            let mut server =
+                Server::bind_state(&runtime, &state)?.with_foreground_reader(move |enabled| {
+                    foreground.update(enabled);
+                    match foreground.status() {
+                        Status::Starting => ForegroundSample::Waiting,
+                        Status::Unavailable => ForegroundSample::Unavailable,
+                        Status::Observed(current) => {
+                            ForegroundSample::Focused(current.window_class)
+                        }
+                    }
+                })?;
             server = server.with_recording(std::sync::Arc::new(
                 razinux::resident_recording::NativeProvider::new(&crate::worker_executable()?)?,
             ));
@@ -302,6 +322,12 @@ pub fn command(args: &[OsString]) -> ExitCode {
         } else if mode == "rescan" {
             c.refresh_inventory()?;
             println!("Inventory refresh queued.");
+            Ok(())
+        } else if mode == "focused-profile" {
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&c.observe_foreground_profile()?)?
+            );
             Ok(())
         } else if mode == "audio-sinks" {
             let observation = c.observe_audio_playback()?;
