@@ -31,7 +31,8 @@ still need validation.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
-| [Published alpha.32](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.32) | The desktop retains the measured mouse readbacks. | `razinux blackshark-eq` applies a 31-band EQ to one selected stereo PipeWire sink. |
+| [Published alpha.33](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.33) | The desktop retains the measured mouse readbacks. | `razinux audio-sinks` shows current PipeWire targets. `razinux naga-connection-status` checks the wired Naga Pro and receiver. |
+| [Earlier alpha.32](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.32) | The desktop retains the measured mouse readbacks. | `razinux blackshark-eq` applies a 31-band EQ to one selected stereo PipeWire sink. |
 | [Earlier alpha.31](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.31) | **Performance → Lift-off distance → Read sensor** shows the wired Naga Pro sensor ID, state and eight raw configuration bytes on tested firmware 2.1. | The packaged `razinux naga-sensor-status` matched the desktop readback. |
 | [Earlier alpha.30](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.30) | **Pick a window** fills an application-rule draft on X11. | **Lighting → Read effects** shows each reported zone and profile selector on the tested wired Naga Pro. |
 | [Earlier alpha.29](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.29) | Settings adds opt-in tray operation and **Daemon → Restart**. **App switching** previews the selected profile on X11 and KDE Wayland. | Retains the wired Naga Pro power and assignment readbacks. |
@@ -52,9 +53,9 @@ still need validation.
 
 Older milestones are recorded in the [release history](docs/releases.md).
 
-The alpha.33 source candidate adds USB playback discovery, checks the
-selected PipeWire graph when applying BlackShark EQ and reports Naga Pro
-receiver and cable identity observations. [Alpha.33 candidate notes](docs/releases/v0.1.0-alpha.33.md)
+Alpha.33 adds USB playback discovery, checks the selected PipeWire graph
+when applying BlackShark EQ and reports Naga Pro receiver and cable
+identity observations. [Alpha.33 release notes](docs/releases/v0.1.0-alpha.33.md)
 
 The desktop demonstrations cover draft settings, lighting previews, profile
 management, focused-window macro recording and sample capture export. The
@@ -100,7 +101,7 @@ sharing output.
 
 ## Downloads and installation
 
-[Alpha.32 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.32)
+[Alpha.33 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.33)
 include x86_64 Debian, Arch and RPM packages, an AppImage and portable archive,
 plus a checksum-pinned `razinux-bin` AUR recipe, complete AppImage runtime
 source/relink materials, release notes and SHA-256 checksums. Every format uses
@@ -121,7 +122,7 @@ resident service run as your ordinary user.
 For the AppImage, grant execute permission with `chmod +x` and launch it.
 Use `--appimage-extract-and-run` when FUSE mounting is unavailable; add
 `--install-access` for its explicit administrator-authenticated access setup.
-[Release notes and upgrades](docs/releases/v0.1.0-alpha.32.md)
+[Release notes and upgrades](docs/releases/v0.1.0-alpha.33.md)
 
 To try an extracted archive, run `./bin/razinux-gui` from its root. To install it
 under `~/.local`, run `sh packaging/install.sh` as your ordinary desktop user.
