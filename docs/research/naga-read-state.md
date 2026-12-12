@@ -179,6 +179,46 @@ the information when reopening the Device page.
 | Current wired Linux readout | `f210d231c7013289a4c7ea4bd631159be7f345294549b390d2549a9391c84552` |
 | Wired Device page at 1280 × 800 | `ef48767e64324deac0d62b1526df7fe9203cfa15abd2188f05b916ee662bb0e0` |
 
+### Names for additional on-board profiles
+
+The pinned product 143 middleware build 2611161215 leaves the first profile
+record's name untouched and reads names for subsequent entries in the reported
+list. REA examined that loop in chunk 7303, module 77303 [5558,7898),
+SHA-256 `eb58dfa5b7c61795c18ba03b938a02c5b80e0e0ada399753d97c84faddcbabca`.
+The fragment request builder and decoder are in chunk 7846, module 87969
+[2037822,2038467). Its name structure reader is in module 48825
+[880287,882306). The chunk SHA-256 is
+`e7b6477504d0e44b3b4bb3e7fb21c89217c8e754d31edb0c8f3ccff655fd34b1`.
+REA 6.7.0 recorded these boundaries as
+`ev_68b9b78ce856cdfd9ce1fbd7c71de1ab0db19216948e300de95bf0b5d5428e00`.
+
+The current wired Naga Pro again returned active ID 1, one occupied slot and
+capacity five. The cabled mouse and idle receiver were observed separately.
+An isolated Chromium run fed the measured list shape to the pinned loader.
+It made three inventory reads and issued no name request. With the synthetic
+lists `[1, 4]` and `[4, 1]`, the loader issued four `05:88` requests for the
+second entry in each case.
+
+The requests used offsets 0, 64, 128 and 192. Their declared payload lengths
+were 69, 69, 69 and 63, including five header bytes. The two size bytes in
+each request were zero. The bridge supplied a synthetic 250-byte record and
+the loader decoded the UTF-8 name from byte 16 through the first terminator
+in the following 100-byte field. An independent verifier checked reply shape,
+class, command, transaction, checksum, selected slot and offset for each
+fragment.
+
+This identifies why reading an on-board profile name requires a device with
+an additional occupied slot. A physical acceptance trial needs to correlate
+that slot and all fragments while the connection and active profile remain
+stable. The current evidence supports the on-board ID display. Physical name
+readback and editing remain open.
+
+| Private evidence in `naga-profile-name-reference-current` | SHA-256 |
+| --- | --- |
+| Current wired Linux readout | `f210d231c7013289a4c7ea4bd631159be7f345294549b390d2549a9391c84552` |
+| Pinned renderer replay | `aaf9330b7972fe4babd6b9907925fcd142087470c8197213d9dd48193ca68977` |
+| Independent frame verifier | `e1faf09d94f36ef0c942e299444bdd80cf5e92ed9e9f2ca3d1c0168c31c7d772` |
+
 ### Active profile selection reference
 
 REA evidence
