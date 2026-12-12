@@ -1159,7 +1159,8 @@ fn desktop_power_drafts_require_apply_and_fresh_reads_after_a_stale_baseline() {
 fn buttons_refresh_after_a_sideplate_change_and_preserve_an_unchanged_read() {
     use eframe::egui;
     use razinux_core::ipc::{
-        AssignmentLayer, ButtonAssignmentReport, ButtonAssignmentSample, NagaButtonObservation,
+        AssignmentLayer, ButtonAssignmentReport, ButtonAssignmentSample, NagaButton,
+        NagaButtonObservation,
     };
     use razinux_gui::ui::{screens::home::HomeAction, state::Route, theme};
     use std::{
@@ -1300,12 +1301,25 @@ fn buttons_refresh_after_a_sideplate_change_and_preserve_an_unchanged_read() {
     assert_eq!(full_reads.load(Ordering::Acquire), 0);
     assert!(probes.try_recv().is_err());
 
+    let marker = |button: NagaButton| {
+        let marker = egui::Id::unique(("native-buttons", id))
+            .with("stage")
+            .with(("button", button.selector()));
+        ctx.read_response(marker)
+            .map(|response| response.rect.center())
+    };
+    assert!(marker(NagaButton::TwelveSide12).is_none());
     app.home_action(HomeAction::ReadAssignments(id));
     wait(&mut app, &mut |labels| {
-        labels.iter().any(|label| label == "64")
+        labels.iter().any(|label| label == "Sideplate") && labels.iter().any(|label| label == "17")
     });
+    let first = marker(NagaButton::TwelveSide1).unwrap();
+    let third = marker(NagaButton::TwelveSide3).unwrap();
+    let twelfth = marker(NagaButton::TwelveSide12).unwrap();
+    assert!(first.x < third.x && third.y < twelfth.y);
+    assert!((third.x - twelfth.x).abs() < 1.);
     wait(&mut app, &mut |labels| {
-        probes.try_recv().ok() == Some(3) && labels.iter().any(|label| label == "64")
+        probes.try_recv().ok() == Some(3) && labels.iter().any(|label| label == "17")
     });
     assert_eq!(full_reads.load(Ordering::Acquire), 1);
 
@@ -1323,17 +1337,24 @@ fn buttons_refresh_after_a_sideplate_change_and_preserve_an_unchanged_read() {
     plate.store(3, Ordering::Release);
     focused.set(true);
     wait(&mut app, &mut |labels| {
-        full_reads.load(Ordering::Acquire) == 2 && labels.iter().any(|label| label == "64")
+        full_reads.load(Ordering::Acquire) == 2 && labels.iter().any(|label| label == "17")
     });
     assert_eq!(probes.try_recv().unwrap(), 3);
 
     plate.store(4, Ordering::Release);
     wait(&mut app, &mut |labels| {
         full_reads.load(Ordering::Acquire) == 3
-            && labels.iter().any(|label| label == "80")
-            && !labels.iter().any(|label| label == "64")
+            && labels.iter().any(|label| label == "11")
+            && !labels.iter().any(|label| label == "17")
     });
     assert_eq!(probes.try_recv().unwrap(), 4);
+    render(&mut app);
+    assert!(marker(NagaButton::TwelveSide12).is_none());
+    let left = marker(NagaButton::Side6).unwrap();
+    let right = marker(NagaButton::Side1).unwrap();
+    let lower = marker(NagaButton::Side4).unwrap();
+    assert!(left.x < right.x && left.y < lower.y);
+    assert!((left.y - right.y).abs() < 1.);
     app.navigate(Route::NativePerformance(id));
     app.navigate(Route::NativeButtons(id));
     wait(&mut app, &mut |labels| {

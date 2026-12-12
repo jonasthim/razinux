@@ -412,7 +412,7 @@ fn paint_sensitivity_stage(
         theme::TEXT,
     );
 }
-pub fn diagram_number(ui: &Ui, id: Id, centre: Pos2, index: usize) {
+pub fn diagram_number(ui: &Ui, id: Id, centre: Pos2, index: usize) -> Response {
     let r = crate::ui::theme::mouse::CALL_OUT_RADIUS;
     ui.painter().circle(
         centre,
@@ -427,7 +427,7 @@ pub fn diagram_number(ui: &Ui, id: Id, centre: Pos2, index: usize) {
         &(index + 1).to_string(),
         FontRole::Chip,
         theme::TEXT,
-    );
+    )
 }
 
 pub fn layer_row(
