@@ -118,10 +118,10 @@ fn slot_usage(observation: &NagaOnboardObservation) -> String {
     let NagaOnboardObservation {
         count, capacity, ..
     } = observation;
-    if count <= capacity {
-        format!("{count} of {capacity} used")
-    } else {
-        format!("{count} reported · {capacity} maximum")
+    match capacity {
+        Some(capacity) if count <= capacity => format!("{count} of {capacity} used"),
+        Some(capacity) => format!("{count} reported · {capacity} maximum"),
+        None => format!("{count} used"),
     }
 }
 
@@ -136,7 +136,7 @@ mod tests {
             firmware: [2, 1],
             active_id: 1,
             count: 1,
-            capacity: 5,
+            capacity: Some(5),
             profiles: ProfileListObservation {
                 reported_total: 5,
                 returned: vec![1],
@@ -145,5 +145,7 @@ mod tests {
         assert_eq!(slot_usage(&observation), "1 of 5 used");
         observation.count = 6;
         assert_eq!(slot_usage(&observation), "6 reported · 5 maximum");
+        observation.capacity = None;
+        assert_eq!(slot_usage(&observation), "6 used");
     }
 }

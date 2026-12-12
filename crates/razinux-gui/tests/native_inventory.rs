@@ -325,38 +325,25 @@ fn a_waiting_inventory_client_does_not_launch_a_competing_helper_and_stops_promp
 
 #[test]
 fn device_page_displays_observed_firmware_battery_and_onboard_profiles() {
+    check_device_profile_read(NAGA_PRO_WIRED_PID, Some(5), "1 of 5 used");
+}
+
+#[test]
+fn receiver_device_page_displays_reported_onboard_profiles_without_capacity() {
+    check_device_profile_read(NAGA_PRO_RECEIVER_PID, None, "1 used");
+}
+
+fn check_device_profile_read(product_id: u16, capacity: Option<u8>, usage: &str) {
     use eframe::egui;
     use razinux_core::ipc::{
         NagaBatteryObservation, NagaOnboardObservation, ProfileListObservation,
     };
     use razinux_gui::ui::{screens::home::HomeAction, state::Route, theme};
 
-    let entry = HidEndpoint {
-        association: HidAssociation::Usb {
-            handle: UsbConnectionId::new_v4(),
-            parent: UsbParent {
-                generation: UsbGeneration {
-                    sysfs_path: b"/sys/devices/testing/6-2".to_vec(),
-                    device: 1,
-                    inode: 9,
-                    changed: 1,
-                    changed_ns: 0,
-                },
-                vendor_id: 0x1532,
-                product_id: NAGA_PRO_WIRED_PID,
-                product: Some("Fixture Naga".into()),
-            },
-        },
-        path: b"/dev/fixture-naga".to_vec(),
-        vendor_id: 0x1532,
-        product_id: NAGA_PRO_WIRED_PID,
-        interface: 0,
-        transport: HidTransport::Usb,
-        product: None,
-    };
+    let entry = naga_control(product_id, 2);
     let fixture = Fixture::with_server(
         move |_| Ok(vec![entry.clone()]),
-        |server| {
+        move |server| {
             server
                 .with_naga_battery_reader(|_, _| {
                     Ok(NagaBatteryObservation {
@@ -365,12 +352,12 @@ fn device_page_displays_observed_firmware_battery_and_onboard_profiles() {
                         charging_raw: 0,
                     })
                 })
-                .with_naga_onboard_reader(|_, _| {
+                .with_naga_onboard_reader(move |_, _| {
                     Ok(NagaOnboardObservation {
                         firmware: [2, 1],
                         active_id: 1,
                         count: 1,
-                        capacity: 5,
+                        capacity,
                         profiles: ProfileListObservation {
                             reported_total: 5,
                             returned: vec![1],
@@ -430,14 +417,12 @@ fn device_page_displays_observed_firmware_battery_and_onboard_profiles() {
         "{labels:?}"
     );
 
+    assert!(labels.iter().any(|label| label == "Read on-board slots"));
     app.home_action(HomeAction::ReadOnboard(handle));
     let labels = wait(&mut app, &|labels| {
         labels.iter().any(|label| label == "Reported profile IDs")
     });
-    assert!(
-        labels.iter().any(|label| label == "1 of 5 used"),
-        "{labels:?}"
-    );
+    assert!(labels.iter().any(|label| label == usage), "{labels:?}");
     assert!(
         labels
             .windows(2)

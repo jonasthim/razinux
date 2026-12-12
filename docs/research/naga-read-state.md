@@ -71,6 +71,46 @@ Its display serial also matched the independently captured raw serial's filtered
 text. The binary and relevant source files were hashed before this run, and the
 source hashes remained unchanged afterward. The raw serial is not published.
 
+
+## On-board profiles through the USB receiver
+
+The Device page offers **Read on-board slots** for the linked Naga Pro USB
+receiver `1532:0090`. It shows the occupied count, active profile ID and
+returned profile IDs. The reported list header stays visible in the
+tooltip. Capacity remains unavailable over the receiver and the count is
+shown on its own. The wired read continues to use its separately measured
+capacity getter.
+
+REA 6.7.0 evidence
+`ev_b834b878ef9e18a80165f0218d4765f976a278fda4d3c3b23d81c50e4736197e`
+covers the three profile getter bodies in chunk 7846, Naga middleware
+build 2611161215. Its SHA-256 is
+`e7b6477504d0e44b3b4bb3e7fb21c89217c8e754d31edb0c8f3ccff655fd34b1`.
+The active-profile body is in [2039738,2039961), the count in
+[2037161,2037472) and the ID list in [2037472,2037822). The pinned code in
+a sandboxed Chromium receiver context generated the same three requests
+as the original Linux capture. Its decoders returned active ID 1,
+occupied count 1 and a list with header 5 and IDs [1].
+
+The Rust read checks the active mouse link before and after the batch,
+holds the same Linux USB generation and rechecks mode and active ID. Three
+Linux guest cases exercised the resident and isolated HID worker over
+`dummy_hcd.0` using the captured receiver descriptor and replies assembled
+from the two earlier receiver observations. The linked case returned all
+three fields after nine getter exchanges. The idle case stopped after the
+link check. The link-loss fixture changed the final link reply and
+discarded the data. A 1280 × 800 desktop regression shows **1 used** and the
+two ID rows, then clears the readout when revisiting Device. On the host,
+the current receiver reported an idle link. The wired mouse still returned
+one occupied profile and five maximum slots in its source-built CLI read.
+
+| Private evidence | SHA-256 |
+| --- | --- |
+| Earlier physical receiver profile reads | `adeee6b58005cff17efec1f8c2cb32355bef241ac09e715c7aa977b2d7475b30` |
+| Earlier receiver link and context capture | `60d7a3fb0d0423b03af09b7f7c7590d2cd7bebd785857f19b9389ac24175b871` |
+| Pinned receiver replay in `naga-receiver-onboard-current` | `bd463e180c209848f32b7fa44bce10ad99a2c08342211e1581cc9de421898c12` |
+| Linux guest acceptance in `naga-receiver-onboard-current` | `a3f6c5e924da09d6de9d964fdb0130ee4b6660036c805a9701d25c7509134d32` |
+
 ## The short profile list
 
 The reference decoder treats byte 0 as a total and slices at most that many

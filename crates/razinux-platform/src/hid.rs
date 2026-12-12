@@ -55,6 +55,10 @@ pub struct HidEntry {
 }
 mod handle;
 mod metadata;
+#[cfg(feature = "viper-button-research")]
+mod viper_buttons;
+#[cfg(feature = "viper-button-research")]
+pub use viper_buttons::ViperButtonCapture;
 #[cfg(feature = "naga-dpi-write-lab")]
 mod wired_dpi;
 #[cfg(feature = "naga-lighting-write-lab")]
@@ -368,7 +372,8 @@ fn pinned_exchange(
     feature = "naga-onboard-profile-write-lab",
     feature = "naga-polling-write-lab",
     feature = "naga-power-write-lab",
-    feature = "naga-side-button-write-lab"
+    feature = "naga-side-button-write-lab",
+    feature = "viper-button-research"
 ))]
 fn validate_parent(
     control: &ControlDevice,

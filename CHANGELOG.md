@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.35 — Wireless on-board profiles and resident app switching
+
+- Show the resident's resolved application profile in the desktop on X11 and KDE Wayland.
+- Read the active profile ID, occupied count and reported IDs through a linked Naga Pro receiver.
+- Let the resident own an explicitly selected BlackShark playback equaliser route.
+
 ## 0.1.0-alpha.34 — Naga Pro connection grouping and readback
 
 - Group cable and active receiver paths for a uniquely matched Naga Pro.

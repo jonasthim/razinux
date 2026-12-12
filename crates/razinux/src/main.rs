@@ -8,6 +8,7 @@ mod naga_connections;
 mod pipewire_eq;
 mod playback_cli;
 mod recording_cli;
+mod resident_equalizer;
 mod resident_playback;
 mod session;
 
@@ -62,7 +63,13 @@ fn main() -> ExitCode {
             resident_playback::run(parent)
         }
         [command, cookie, arguments] if command == "--internal-eq-route" => {
-            blackshark_eq_cli::worker(cookie, arguments)
+            blackshark_eq_cli::worker(cookie, arguments, false)
+        }
+        [command, cookie, arguments] if command == "--internal-resident-eq-route" => {
+            blackshark_eq_cli::worker(cookie, arguments, true)
+        }
+        [command, parent, options @ ..] if command == "--internal-prepare-resident-eq" => {
+            blackshark_eq_cli::prepare_resident(parent, options)
         }
         [command, rest @ ..] if command == "audio-sinks" => audio_sinks_cli::command(rest),
         [command, rest @ ..] if command == "blackshark-eq" => blackshark_eq_cli::command(rest),
