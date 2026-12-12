@@ -370,6 +370,61 @@ and the emitted input. The private fixture replay receipt SHA-256 is
 `eaeedd0539ec23a80e2b9f4f7a00a9048e0e5c6c01f22a3f889bd92ad283491d`.
 The native records are in private sessions `1797033173934` and `1797033308599`.
 
+### Device mode in the assignment capture
+
+The published alpha.29 binary read the cabled Naga Pro `1532:008f` on
+firmware 2.1, with plate status 4, active onboard slot 1 and device mode
+0/0. All 33 assignment responses reported layer 1, including the two
+normal requests and the second-layer request for side button 6. The three
+responses for that button contained the same Key 6 assignment. This was
+a read-only Linux observation. No button presses were collected. The
+receipt SHA-256 is
+`dc2aff9d95faded5c7c5073a6d0fd8632d89b7bc82bb65a244e2105067df447f`.
+
+The pinned Synapse middleware has a different default for its own device
+setup. In build 2611161215, main module 70035 [146689,146712) declares
+driver mode 3/0, normal mode 0/0 and standby mode 6/0. In chunk 7846,
+module 87190 calls the mode helper during setup [1825672,1826696) and
+resume [1838964,1839538). It obtains the requested mode and getter policy
+from the configured device feature, with defaults if those fields are
+absent. The shared helper is in module 87887 [1899152,1900015). Its mode
+getter and setter are in module 12844 [125195,125663), and their report
+descriptors are in module 14397 [167542,167635). The chunk hashes are listed
+above. REA 6.7.0 recorded the selected bodies in
+`ev_f7ee2eb3e0f2d1758d0d0d2c9428b565a115c63dfb1b1cfa0ff71543af246970`.
+
+An offline replay ran those bodies against a fixture command transport.
+Default setup starting at 0/0 sent GET `00:84` followed by SET `00:04`
+with 3/0. Resume already in 3/0 sent only the GET. A refused SET still
+let the shared helper return true and there was no subsequent GET in that
+call. The ignore-check fixture skipped the first GET. Standby setup under
+the fixture's power flag requested 0/0 before requesting 3/0. The generic
+cleanup path requested 0/0, while the Chroma-marked cleanup fixture skipped
+that path. These results do not establish the loaded Naga feature override,
+the mode reached on real firmware or an effect on layer readback.
+
+The private parser now keeps a mode SET and its return status separate
+from a successful mode GET. It records assignment replies between two
+matching mode reads when the selected log records have no intervening
+mode write or unresolved exchange. Replaying the pinned logger's output
+for earlier measured Linux exchanges found 18 assignment replies bounded
+by successful reads of 0/0. The same test preserves each requested and
+reported assignment layer. The formatter metadata was synthetic. It
+does not identify a live Windows connection or rule out an unlogged change.
+
+Capture mode before and after the Windows assignment reads and identify
+the active software profile and onboard slot. Use the independent mode
+GETs, physical layer trigger and observed button output to interpret the
+assignment replies. The shared helper's true return and a SET
+acknowledgement are insufficient to establish the mode. Keep the edit
+gated until the live baseline can distinguish the layers.
+
+Private evidence in `naga-assignment-mode-route-current` includes the
+offline replay receipt SHA-256
+`abcd7fcfc0224fcba014f5e58e980518f2c5c7388eeddf4480b5a8f347c0fbed`
+and the logger parser replay SHA-256
+`c1d1902404b0195006b84e9e2ed8db78bef64e1b330559ca1cb18f6e59ed97d9`.
+
 ### Resident service replay
 
 The optional lab feature exposes the same side-button 6 edit and restore to an
