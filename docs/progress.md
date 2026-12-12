@@ -3,14 +3,17 @@
 Razinux is working toward verified Synapse 4 parity in Rust. The
 [compatibility ledger](parity.md) tracks the full scope and evidence by feature.
 
-## Alpha.34 candidate
-
-The next preview adds matching cable and receiver paths in Gear, numbered
-Naga Pro sideplate diagrams and the wired Device page's observed profile
-IDs. The desktop continues to offer readback while physical remapping is
-in development. [Candidate release notes](releases/v0.1.0-alpha.34.md)
-
 ## Latest published release
+
+Alpha.34 adds matching cable and receiver paths in Gear, numbered Naga Pro
+sideplate diagrams and the wired Device page's observed profile IDs. The
+packaged desktop read the wired profile and button assignments. The packaged
+EQ worker exited cleanly after the selected PipeWire graph disconnected.
+Physical remapping remains in development.
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.34) ·
+[Alpha.34 release evidence](releases.md#published-naga-pro-grouping-and-readback--010-alpha34)
+
+## Earlier alpha.33 acceptance
 
 Alpha.33 exposes USB playback observations through the CLI and resident and
 requires the current PipeWire graph cookie for EQ. The packaged route stops
