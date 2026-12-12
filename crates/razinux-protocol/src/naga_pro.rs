@@ -17,6 +17,8 @@ pub mod wired_lighting_edit;
 pub mod wired_lighting_frame;
 #[cfg(feature = "naga-lighting-write-lab")]
 pub mod wired_lighting_preview;
+#[cfg(feature = "naga-onboard-profile-write-lab")]
+pub mod wired_onboard_profile;
 #[cfg(feature = "naga-polling-write-lab")]
 pub mod wired_polling_edit;
 #[cfg(feature = "naga-power-write-lab")]

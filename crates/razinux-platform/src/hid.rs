@@ -59,6 +59,8 @@ mod metadata;
 mod wired_dpi;
 #[cfg(feature = "naga-lighting-write-lab")]
 mod wired_lighting;
+#[cfg(feature = "naga-onboard-profile-write-lab")]
+mod wired_onboard_profile;
 #[cfg(feature = "naga-polling-write-lab")]
 mod wired_polling;
 #[cfg(feature = "naga-power-write-lab")]
@@ -319,6 +321,7 @@ impl DiagnosticSession {
 
     #[cfg(any(
         feature = "naga-lighting-write-lab",
+        feature = "naga-onboard-profile-write-lab",
         feature = "naga-polling-write-lab",
         feature = "naga-power-write-lab",
         feature = "naga-side-button-write-lab"
@@ -362,6 +365,7 @@ fn pinned_exchange(
 #[cfg(any(
     feature = "naga-dpi-write-lab",
     feature = "naga-lighting-write-lab",
+    feature = "naga-onboard-profile-write-lab",
     feature = "naga-polling-write-lab",
     feature = "naga-power-write-lab",
     feature = "naga-side-button-write-lab"
