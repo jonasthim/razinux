@@ -5,6 +5,7 @@
 - Group cable and active receiver paths for a uniquely matched Naga Pro.
 - Show numbered diagrams for measured six- and twelve-button sideplates.
 - Show the wired mouse's active and reported on-board profile IDs.
+- End the playback EQ worker cleanly if the PipeWire server disconnects.
 
 ## 0.1.0-alpha.33 — Playback routing and Naga connection diagnostics
 
