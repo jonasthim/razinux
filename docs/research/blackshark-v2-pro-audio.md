@@ -480,6 +480,108 @@ outside this comparison.
 | PipeWire receipt | `ba55c92cc07e9f3abe2f38dfcde25351ba2642508f2b225f8006785109f5a48d` |
 | Active PipeWire graph | `0e8c838369c67550a6b52f14c16054edbe021feec2f75ed672af438c57cd1cd4` |
 
+### Measured property-state spatial toggle
+
+The matching PDBs locate the generated `common_definitions.proto` table
+in the pinned APO and THX service. Both binaries embed the same 1,807-byte
+descriptor at file offsets `0x545a10` and `0x2a8080`, respectively.
+Its SHA-256 is
+`e443dae2aa6cec20fe185acae6b96b5cdcb1f22ebdc1fd791f7d4f4e8793b313`.
+The decoded `thx.sa.State` lists `sequence_number` as field 1 and
+`spatial_enabled` as Boolean field 2.
+
+Three fresh paired Default-mode processes used the same virtual endpoint,
+pinned config, 48 kHz stereo stimulus and 1,536 frames. A probe-local
+memory property store supplied no state, a minimal sequence-1 state with
+spatial disabled, or the same state with spatial enabled. Both fixture
+states were encoded and checked against the recovered descriptor.
+The store recorded one state read in each case and returned the exact
+staged bytes in both configured cases. It recorded zero state writes.
+[Windows property store reads](https://learn.microsoft.com/en-us/windows/win32/api/propsys/nf-propsys-ipropertystore-getvalue)
+
+All three returned the same output vector, including the 512-frame delay.
+The interleaved float32 SHA-256 was
+`07b22c0be6d4d9088b81546946f1c5099a154a67d6118939e03a960eb2734ad4`.
+This establishes a live property read and a zero output difference for
+the minimal Boolean toggle under these conditions. It leaves the active
+spatial configuration and its acoustic response open.
+
+A diagnostic repeat also found the asynchronous loop's initialized-state
+byte at zero for all three cases. REA recovered the rejection boundary in
+`CVSOutAPOMFXBase::SetProperties` at `0x18004de40`
+(`ev_8eba791ef1dfdd9bcdd7741070b30d2156022e68571002785fc0327d487b4cec`).
+It checks the number of repeated EQ values against the configured vector
+length before copying the spatial Boolean. The minimal state supplies
+no EQ values. The pinned headphone and speaker FastEqualizer sections
+each declare 31 entries in their third-octave arrays.
+`UpdateFromProperties` at `0x18004e590`
+(`ev_fcdd23eedd6e3100d7c51cf1d7c131682280cefce0da391e413dd571df9f3b56`)
+passes the stored spatial Boolean and curve to the signal-flow engine.
+
+| Private evidence | SHA-256 |
+| --- | --- |
+| Descriptor provenance, `blackshark-v2-pro-thx-service-current` | `27d5fa879e41c0c7b7aa71be4aa094fd502a5bf093df7e8c03a3c9c9d0372a6e` |
+| Property-store assay, `blackshark-v2-pro-apo-spatial-state-current/guest` | `dce935fca7924caafa0980ef5645b53874ae1153c793134c1672b6968e7a0be0` |
+| Read-only state diagnostic, `blackshark-v2-pro-apo-state-observation-current/guest` | `75d76add7765ea53af9223533972df9be98b5e0594fb184cca097e42baf4eb1b` |
+
+### Effect state accepted by the APO
+
+A separate run supplied a 31-value flat curve and the recovered
+`Headphones` output value with the same sequence and stimulus.
+Read-only inspection confirmed that the pinned object expected 31 bands.
+The spatial-off state changed the initialized-state byte to one and left
+the spatial Boolean at zero. Its output matched the empty-state run
+bit-for-bit.
+
+With the same curve and output value, spatial-on initialized the APO
+and then the probe exited with `0xc0000005` before
+`LockForProcess` returned. Windows recorded an access violation at
+DLL-relative address `0x21c7b1`. The PE exception table and matching PDB
+place it in `VSImpl2019`'s constructor at `0x180218f90`. The faulting
+instruction reads a float in code that logs azimuth and elevation.
+The fixture supplied no emitter positions. The cause of the access
+violation and the configuration required for an enabled spatial response
+still need separate evidence.
+
+| Private evidence in `blackshark-v2-pro-apo-complete-spatial-state-current` | SHA-256 |
+| --- | --- |
+| 31-band spatial-state runs | `9daa366a73ea6c1c797b38bfba8c0ef635cdd39d8ae6124859c35724c1e0c968` |
+| Windows fault record | `3aeea01d0aeb03ce945cb951cd0c3081c1b06ad415a4b4b19bf9d3b8d4d363e9` |
+
+### Measured 1 kHz EQ gain
+
+REA and the matching PDB identify the user-curve setter in
+`THXSignalFlow::setUserEqGains` at `0x1803dbfc0`
+(`ev_0944e41a86b8f5b0df3604b5029558681cc8dc9ee6ae6c830394beb165d4e5c3`).
+The pinned headphone FastEqualizer section indexes the `1k` band at
+17, with file limits of −12 and +12 dB. The following trial measured
+three values inside that range on the virtual endpoint.
+
+Three fresh paired processes each supplied spatial-off, `Headphones`
+and a 31-value curve to the observed memory property store. The cases
+differed only at the 1 kHz array index. The processor read the supplied
+state and the live EQ vector contained 0, +6 or −6 at that index. All cases
+returned 1,536 stereo frames from the same 48 kHz, 1 kHz sine wave. The
+sine amplitude was 0.0625 before processing. Projecting the last 384
+output frames onto sine and cosine at 1 kHz gave the following
+amplitudes and gains relative to the flat case.
+
+| Value at 1 kHz | Amplitude per channel | Measured gain relative to flat |
+| --- | --- | --- |
+| 0 | 0.06250367 | 0 dB |
+| +6 | 0.12343668 | +5.91077 dB |
+| −6 | 0.03165026 | −5.91056 dB |
+
+Both channels returned the same amplitudes for each case. The result
+establishes a measurable vendor EQ response at one band on the isolated
+endpoint. Cross-band response, the exact filter design, physical headset
+output, and the equivalent Rust/Linux effect remain open.
+
+| Private evidence in `blackshark-v2-pro-apo-eq-state-current` | SHA-256 |
+| --- | --- |
+| Three measured EQ runs | `6b8b360f3098886ebf62cc956057402f8393cd4985377338ba926e94be4f4e7d` |
+| Per-channel amplitude verification | `c9c82e49485b39bf61a974dccad34149ae0b62a1de51ca9dc6174cf2c5783290` |
+
 ## Output acceptance
 
 A reference capture still needs the actual endpoint, loaded component and
