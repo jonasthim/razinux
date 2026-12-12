@@ -425,6 +425,36 @@ offline replay receipt SHA-256
 and the logger parser replay SHA-256
 `c1d1902404b0195006b84e9e2ed8db78bef64e1b330559ca1cb18f6e59ed97d9`.
 
+#### Stock wired Naga configuration
+
+In the pinned product 143 build, main module 99897 [261474,261539)
+registers `rzDevice25` with `isDualLinkDevice` and no mode override.
+Modules 35924 [93527,94003), 47973 [101947,102321), 80759
+[161461,164007) and 93305 [243867,245073) supply the initial runtime
+cache, defaults, feature registration and accessors. The cache marks the
+product as a Chroma device. In chunk 7846, module 87887 takes the regular
+wired constructor branch [1895717,1896162) for product 143 and resolves
+the constructor to module 87969 [1892379,1892422). REA 6.7.0 recorded
+these selections in
+`ev_80a8b767f3cf77569631112377cb7d690c1237cd8a5deccb298cb3afac16d88c`.
+The build and bundle hashes are listed above.
+
+An offline replay used that registration and the pinned setup, resume and
+cleanup bodies with a fixture constructor and command transport. Starting
+at 0/0 requested 3/0. Resuming at 3/0 used only the getter. A refused SET
+in the resume fixture still returned true through the helper. The
+independent getter added by the replay read 0/0. The Chroma cleanup branch
+issued no mode request. A capture should therefore measure the baseline
+again after closing the reference app and before handing the device back.
+These observations describe the pinned configuration and fixture replies.
+Live configuration, mode changes and distinct assignment readback still
+need to be measured on each supported connection and firmware.
+
+| Private evidence in `naga-product143-mode-config-current` | SHA-256 |
+| --- | --- |
+| Stock registration and wired constructor replay | `9f6706492808974c73e8dc98b346bc36dd5b6ea4d5a4b6ce7d9c02f258c5444e` |
+| Mode replay and independent reads | `8face6b039f64f5a79de2c80edf0088fb5a1ece0a715c3cf791744eba70c2717` |
+
 ### Resident service replay
 
 The optional lab feature exposes the same side-button 6 edit and restore to an
