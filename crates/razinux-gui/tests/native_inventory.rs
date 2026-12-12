@@ -1432,7 +1432,7 @@ fn desktop_side_button_draft_only_writes_after_apply_and_can_restore() {
     };
     use razinux_core::ipc::{
         AssignmentLayer, ButtonAssignmentReport, ButtonAssignmentSample, NagaButton,
-        NagaButtonObservation, SideButtonApplyDraft, SideButtonApplyOutcome,
+        NagaButtonObservation, SideButtonApplyDraft, SideButtonApplyOutcome, SideButtonKey,
     };
     use razinux_gui::ui::{screens::home::HomeAction, state::Route, theme};
     use std::sync::atomic::{AtomicBool, AtomicU8};
@@ -1461,7 +1461,20 @@ fn desktop_side_button_draft_only_writes_after_apply_and_can_restore() {
         transport: HidTransport::Usb,
         product: None,
     };
-    let key = Arc::new(AtomicU8::new(0x23));
+    let baseline = SideButtonKey::Equals;
+    let target = SideButtonKey::Hyphen;
+    let button = NagaButton::TwelveSide12;
+    let edit = SideButtonApplyDraft {
+        button,
+        baseline,
+        target,
+    };
+    let restore = SideButtonApplyDraft {
+        button,
+        baseline: target,
+        target: baseline,
+    };
+    let key = Arc::new(AtomicU8::new(baseline as u8));
     let alias = Arc::new(AtomicBool::new(false));
     let (applied, edits) = std::sync::mpsc::channel();
     let fixture = Fixture::with_server(
@@ -1475,12 +1488,12 @@ fn desktop_side_button_draft_only_writes_after_apply_and_can_restore() {
                     let usage = readback.load(Ordering::Acquire);
                     let aliases = reports_alias.load(Ordering::Acquire);
                     let buttons =
-                        NagaButtonObservation::buttons_for_context(NAGA_PRO_WIRED_PID, 4).unwrap();
+                        NagaButtonObservation::buttons_for_context(NAGA_PRO_WIRED_PID, 3).unwrap();
                     let samples = AssignmentLayer::READBACK_ORDER
                         .into_iter()
                         .flat_map(|requested_layer| {
-                            buttons.iter().copied().map(move |button| {
-                                let key_usage = if button == NagaButton::Side6
+                            buttons.iter().copied().map(move |observed_button| {
+                                let key_usage = if observed_button == button
                                     && requested_layer == AssignmentLayer::Normal
                                 {
                                     usage
@@ -1488,25 +1501,25 @@ fn desktop_side_button_draft_only_writes_after_apply_and_can_restore() {
                                     0x23
                                 };
                                 ButtonAssignmentSample {
-                                    button,
+                                    button: observed_button,
                                     requested_layer,
                                     report: ButtonAssignmentReport {
-                                        reported_mode: if aliases && button == NagaButton::Side6 {
+                                        reported_mode: if aliases {
                                             AssignmentLayer::Hypershift.selector()
                                         } else {
                                             requested_layer.selector()
                                         },
-                                        function_id: if button == NagaButton::Primary {
+                                        function_id: if observed_button == NagaButton::Primary {
                                             1
                                         } else {
                                             2
                                         },
-                                        data_size: if button == NagaButton::Primary {
+                                        data_size: if observed_button == NagaButton::Primary {
                                             1
                                         } else {
                                             2
                                         },
-                                        data: if button == NagaButton::Primary {
+                                        data: if observed_button == NagaButton::Primary {
                                             [1, 0, 0, 0, 0]
                                         } else {
                                             [0, key_usage, 0, 0, 0]
@@ -1517,20 +1530,18 @@ fn desktop_side_button_draft_only_writes_after_apply_and_can_restore() {
                         })
                         .collect();
                     Ok(NagaButtonObservation {
-                        sideplate_status: 4,
+                        sideplate_status: 3,
                         samples,
                     })
                 })
-                .with_naga_sideplate_reader(|_, _| Ok(4))
+                .with_naga_sideplate_reader(|_, _| Ok(3))
                 .with_side_button_applier(move |_, draft, _| {
-                    let usage = match draft {
-                        SideButtonApplyDraft::AssignKeySeven => 0x24,
-                        SideButtonApplyDraft::RestoreKeySix => 0x23,
-                    };
-                    device.store(usage, Ordering::Release);
+                    assert_eq!(draft.button, button);
+                    device.store(draft.target as u8, Ordering::Release);
                     applied.send(*draft).unwrap();
                     SideButtonApplyOutcome::Verified {
-                        key: draft.target(),
+                        button: draft.button,
+                        key: draft.target,
                     }
                 })
         },
@@ -1599,17 +1610,20 @@ fn desktop_side_button_draft_only_writes_after_apply_and_can_restore() {
             node.role() == egui::Role::Button && node.label() == Some(label)
         })
     };
-    let pointer_click = |app: &mut DesktopApp, id| {
+    let centre = |app: &mut DesktopApp, id| {
         let nodes = frame(app, vec![]);
         let bounds = nodes
             .iter()
             .find(|(candidate, _)| *candidate == id)
             .and_then(|(_, node)| node.bounds())
-            .expect("click target bounds");
-        let pos = Pos2::new(
+            .expect("pointer target bounds");
+        Pos2::new(
             ((bounds.x0 + bounds.x1) / 2.) as f32,
             ((bounds.y0 + bounds.y1) / 2.) as f32,
-        );
+        )
+    };
+    let pointer_click = |app: &mut DesktopApp, id| {
+        let pos = centre(app, id);
         frame(app, vec![Event::PointerMoved(pos)]);
         for pressed in [true, false] {
             frame(
@@ -1623,11 +1637,36 @@ fn desktop_side_button_draft_only_writes_after_apply_and_can_restore() {
             );
         }
     };
+    let scroll = |app: &mut DesktopApp, pos, amount| {
+        frame(app, vec![Event::PointerMoved(pos)]);
+        frame(
+            app,
+            vec![Event::MouseWheel {
+                unit: egui::MouseWheelUnit::Point,
+                delta: Vec2::new(0., amount),
+                source: egui::MouseWheelSource::Wheel,
+                phase: egui::TouchPhase::Move,
+                modifiers: egui::Modifiers::NONE,
+            }],
+        );
+    };
     let choose = |app: &mut DesktopApp, old, target| {
         let combo = wait_node(app, old, &|node| {
-            node.role() == egui::Role::ComboBox && node.value() == Some(old) && !node.is_disabled()
+            node.role() == egui::Role::ComboBox
+                && node.label() == Some("Assignment for Side button 12")
+                && node.value() == Some(old)
+                && !node.is_disabled()
         });
         pointer_click(app, combo);
+        let first = wait_node(app, "first assignment option", &|node| {
+            node.label() == Some("Key 1") && node.supports_action(Action::Click)
+        });
+        let pos = centre(app, first);
+        scroll(app, pos, -600.);
+        // Let egui settle its smoothed scrolling before clicking near the end.
+        for _ in 0..15 {
+            frame(app, vec![]);
+        }
         let option = wait_node(app, target, &|node| {
             node.label().or(node.value()) == Some(target) && node.supports_action(Action::Click)
         });
@@ -1637,25 +1676,35 @@ fn desktop_side_button_draft_only_writes_after_apply_and_can_restore() {
     assert!(
         !before
             .iter()
-            .any(|(_, node)| node.role() == egui::Role::ComboBox && node.value() == Some("Key 6"))
+            .any(|(_, node)| node.role() == egui::Role::ComboBox
+                && node.label() == Some("Assignment for Side button 12"))
     );
     app.home_action(HomeAction::ReadAssignments(id));
     wait_node(&mut app, "Side button 1", &|node| {
         node.label().or(node.value()) == Some("Side button 1")
     });
-    frame(&mut app, vec![Event::PointerMoved(Pos2::new(1120., 370.))]);
-    frame(
-        &mut app,
-        vec![Event::MouseWheel {
-            unit: egui::MouseWheelUnit::Point,
-            delta: Vec2::new(0., -600.),
-            source: egui::MouseWheelSource::Wheel,
-            phase: egui::TouchPhase::Move,
-            modifiers: egui::Modifiers::NONE,
-        }],
+    scroll(&mut app, Pos2::new(1120., 370.), -1200.);
+    let nodes = frame(&mut app, vec![]);
+    assert_eq!(
+        nodes
+            .iter()
+            .filter(|(_, node)| node.role() == egui::Role::ComboBox
+                && node
+                    .label()
+                    .is_some_and(|label| label.starts_with("Assignment for Side button")))
+            .count(),
+        12,
     );
 
-    choose(&mut app, "Key 6", "Key 7");
+    choose(&mut app, "Key =", "Key -");
+    let nodes = frame(&mut app, vec![]);
+    assert!(
+        nodes
+            .iter()
+            .any(|(_, node)| node.role() == egui::Role::ComboBox
+                && node.label() == Some("Assignment for Side button 11")
+                && node.is_disabled())
+    );
     let discard = button(&mut app, "Discard");
     assert!(edits.try_recv().is_err());
     click(&mut app, discard);
@@ -1666,27 +1715,24 @@ fn desktop_side_button_draft_only_writes_after_apply_and_can_restore() {
             .any(|(_, node)| node.label() == Some("Apply to device"))
     );
 
-    choose(&mut app, "Key 6", "Key 7");
+    choose(&mut app, "Key =", "Key -");
     let apply = button(&mut app, "Apply to device");
     assert!(edits.try_recv().is_err());
     click(&mut app, apply);
-    assert_eq!(
-        edits.recv_timeout(Duration::from_secs(2)).unwrap(),
-        SideButtonApplyDraft::AssignKeySeven,
-    );
+    assert_eq!(edits.recv_timeout(Duration::from_secs(2)).unwrap(), edit,);
 
-    choose(&mut app, "Key 7", "Key 6");
+    choose(&mut app, "Key -", "Key =");
     let apply = button(&mut app, "Apply to device");
     assert!(edits.try_recv().is_err());
     click(&mut app, apply);
-    assert_eq!(
-        edits.recv_timeout(Duration::from_secs(2)).unwrap(),
-        SideButtonApplyDraft::RestoreKeySix,
-    );
-    wait_node(&mut app, "restored Key 6", &|node| {
-        node.role() == egui::Role::ComboBox && node.value() == Some("Key 6") && !node.is_disabled()
+    assert_eq!(edits.recv_timeout(Duration::from_secs(2)).unwrap(), restore,);
+    wait_node(&mut app, "restored Key =", &|node| {
+        node.role() == egui::Role::ComboBox
+            && node.label() == Some("Assignment for Side button 12")
+            && node.value() == Some("Key =")
+            && !node.is_disabled()
     });
-    assert_eq!(key.load(Ordering::Acquire), 0x23);
+    assert_eq!(key.load(Ordering::Acquire), baseline as u8);
 
     alias.store(true, Ordering::Release);
     app.navigate(Route::NativePerformance(id));
@@ -1696,12 +1742,12 @@ fn desktop_side_button_draft_only_writes_after_apply_and_can_restore() {
         node.label().or(node.value()) == Some("Key 6 · Mode 1")
     });
     let aliased = frame(&mut app, vec![]);
-    assert!(
-        !aliased
-            .iter()
-            .any(|(_, node)| node.role() == egui::Role::ComboBox
-                && node.label() == Some("Assignment"))
-    );
+    assert!(!aliased.iter().any(|(_, node)| {
+        node.role() == egui::Role::ComboBox
+            && node
+                .label()
+                .is_some_and(|label| label.starts_with("Assignment for"))
+    }));
     assert!(edits.try_recv().is_err());
 }
 

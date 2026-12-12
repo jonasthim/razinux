@@ -752,3 +752,54 @@ returning cleared the observation. The dongle reported an inactive link.
 - Linux descriptor receipt SHA-256 `a2d985dffe6701949320b4d6e071a5643b41a6b489ba45e52bc118cb2bb55979`
 - Offline parser replay SHA-256 `44e36a0c191c749a982c81d34e85ffa0e29da509a1a31b126b2312a3d4d26416`
 - Installed desktop receipt SHA-256 `c52473f5b9657001b2494031a63c3be10787aa6e59a04ee764b68993aa204f06`
+
+## Keyboard assignments for both wired sideplates in the lab
+
+**Recovered.** REA 6.7.0 examined the pinned Synapse 4 middleware build
+2611161215 and the retained Naga Pro frontend projections. Evidence
+`ev_0b2f6b9859cdd35162590c3be15ddb6c48a33b5a25beee7a34d374f6e2f612ba`
+covers the default keyboard rows from frontend main
+`2e67bfb6a55b63fb9cf2cab9a3f9243f08d1dd6e699630e081039eb8b6f610aa`
+at UTF-16 ranges [4539762,4540745) and [4540746,4542716). Middleware
+chunk 7846
+`e7b6477504d0e44b3b4bb3e7fb21c89217c8e754d31edb0c8f3ccff655fd34b1`
+contains the selector table [1030958,1034257), slot task [1541376,1542334),
+and separate setter and getter [2041939,2042717) and [2042717,2043147).
+Those ranges connect the six-button positions to selectors 80–85 and the
+twelve-button positions to selectors 64–75. The keyboard payload uses the
+standard key usages for 1–0, hyphen and equals.
+
+**Reference replay.** An offline renderer ran the pinned slot task and
+device functions with a simulated HID bridge. It emitted and matched 396
+setter/getter pairs covering each of the 18 positions, every different key
+in the supported set from that position's default, and the reverse
+operation. The getter and setter replies were simulated. This establishes
+the recovered call and frame format under replay. Physical acceptance,
+per-layer behaviour and the installed Synapse UI remain unverified.
+
+**Linux validation.** On the physical wired mouse, previously recorded
+reads for the twelve-button plate returned aliases in both directions. The
+first six positions reported Normal for either request. The last six
+reported Hypershift for either request. The fresh six-button read also
+returned aliases. The feature-gated Linux implementation requires the
+isolated `dummy_hcd.0` USB parent, firmware 2.1, mode 0/0, slot 1 and the
+plate corresponding to the selector. It requires independently reported
+layers, the expected base assignment and an unchanged alternate
+assignment after SET. One guest fixture edited the twelfth button from
+equals to hyphen and restored equals. A fresh HID session confirmed both
+reports. Replaying the two physical alias cases or a simulated plate
+change produced zero SET frames. The guest used physical context reads
+and simulated independent layer replies for the positive case.
+
+At 1280 × 800, the feature-gated desktop exposes each eligible base-layer
+assignment. The desktop test edits and restores the twelfth button through
+the displayed key menu. Staging and discarding send no Apply, and aliased
+reports leave the rows read-only. Editing controls remain off in release
+builds. Physical writes, emitted key events and persistence remain
+unverified.
+
+| Private evidence in `naga-slot-key-remap-current` | SHA-256 |
+| --- | --- |
+| Offline renderer receipt | `4ef1834e87f621cf40fc84dc0f7a3464fdcde697e7516b2c083212e0dbdefb5e` |
+| Fresh wired six-button read | `dc2aff9d95faded5c7c5073a6d0fd8632d89b7bc82bb65a244e2105067df447f` |
+| Linux dummy USB acceptance | `9beb5bc661a8ee4278a5c9dcdc7577415410fc5cca4f571f41f75725861b69d3` |

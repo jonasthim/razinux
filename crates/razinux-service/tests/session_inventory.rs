@@ -1315,9 +1315,21 @@ fn power_apply_routes_only_lab_edits_and_rejects_an_unrelated_readback() {
 fn side_button_apply_is_bound_to_the_dummy_connection_and_owning_peer() {
     use razinux_core::{
         inventory::HidAssociation,
-        ipc::{SideButtonApplyDraft, SideButtonApplyOutcome, SideButtonKey},
+        ipc::{NagaButton, SideButtonApplyDraft, SideButtonApplyOutcome, SideButtonKey},
     };
     use std::io::ErrorKind;
+
+    let button = NagaButton::TwelveSide12;
+    let change = SideButtonApplyDraft {
+        button,
+        baseline: SideButtonKey::Equals,
+        target: SideButtonKey::Hyphen,
+    };
+    let restore = SideButtonApplyDraft {
+        button,
+        baseline: change.target,
+        target: change.baseline,
+    };
 
     let physical = wired_control();
     // The test provider sees the guest replay's USB path and never opens it.
@@ -1336,9 +1348,15 @@ fn side_button_apply_is_bound_to_the_dummy_connection_and_owning_peer() {
     let running = Running::configured(Some(monitor), |server| {
         server.with_side_button_applier(move |target, draft, _| {
             observed.send((target.handle, *draft)).unwrap();
-            // The incorrect verified key on restore must be rejected.
+            // A reply for a different button must be rejected even if the key matches.
+            let reported_button = if *draft == change {
+                button
+            } else {
+                NagaButton::TwelveSide11
+            };
             SideButtonApplyOutcome::Verified {
-                key: SideButtonKey::Seven,
+                button: reported_button,
+                key: draft.target,
             }
         })
     });
@@ -1354,7 +1372,6 @@ fn side_button_apply_is_bound_to_the_dummy_connection_and_owning_peer() {
     };
     let physical = handle(b"/dev/hidraw10");
     let simulated = handle(b"/dev/hidraw11");
-    let change = SideButtonApplyDraft::AssignKeySeven;
     assert!(!client.side_button_apply_available(physical).unwrap());
     assert!(client.side_button_apply_available(simulated).unwrap());
     assert_eq!(
@@ -1367,7 +1384,28 @@ fn side_button_apply_is_bound_to_the_dummy_connection_and_owning_peer() {
     );
     assert!(targets.try_recv().is_err());
 
-    for draft in [change, SideButtonApplyDraft::RestoreKeySix] {
+    for draft in [
+        SideButtonApplyDraft {
+            button: NagaButton::Primary,
+            ..change
+        },
+        SideButtonApplyDraft {
+            target: change.baseline,
+            ..change
+        },
+    ] {
+        assert_eq!(
+            running
+                .client()
+                .start_side_button_apply(simulated, &draft)
+                .unwrap_err()
+                .kind(),
+            ErrorKind::InvalidData,
+        );
+        assert!(targets.try_recv().is_err());
+    }
+
+    for draft in [change, restore] {
         let job = client.start_side_button_apply(simulated, &draft).unwrap();
         assert_eq!(
             targets.recv_timeout(Duration::from_secs(2)).unwrap(),
@@ -1392,19 +1430,19 @@ fn side_button_apply_is_bound_to_the_dummy_connection_and_owning_peer() {
             assert!(Instant::now() < until);
             thread::sleep(Duration::from_millis(5));
         };
-        match draft {
-            SideButtonApplyDraft::AssignKeySeven => assert_eq!(
+        if draft == change {
+            assert_eq!(
                 outcome,
                 SideButtonApplyOutcome::Verified {
-                    key: SideButtonKey::Seven
-                },
-            ),
-            SideButtonApplyDraft::RestoreKeySix => {
-                assert!(matches!(
-                    outcome,
-                    SideButtonApplyOutcome::Unconfirmed { .. }
-                ));
-            }
+                    button,
+                    key: change.target
+                }
+            );
+        } else {
+            assert!(matches!(
+                outcome,
+                SideButtonApplyOutcome::Unconfirmed { .. }
+            ));
         }
     }
 }
