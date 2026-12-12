@@ -105,25 +105,39 @@ pub fn key_value(ui: &mut Ui, label: &str, value: &str) -> Response {
         [rect.left_top(), rect.right_top()],
         Stroke::new(m::HAIRLINE, theme::LINE),
     );
-    let label = galley(ui, label, FontRole::Body, theme::MUTED);
-    let value = galley(ui, value, FontRole::Body, theme::TEXT);
+    let label_galley = galley(ui, label, FontRole::Body, theme::MUTED);
+    let value_galley = galley(ui, value, FontRole::Body, theme::TEXT);
+    let label_right = rect.left() + label_galley.size().x + m::CARD_GAP;
     accessible_galley(
         ui,
         response.id.with("label"),
-        Pos2::new(rect.left(), rect.center().y - label.size().y / 2.),
-        label,
+        Pos2::new(rect.left(), rect.center().y - label_galley.size().y / 2.),
+        label_galley,
         theme::MUTED,
     );
-    accessible_galley(
-        ui,
-        response.id.with("value"),
-        Pos2::new(
-            rect.right() - value.size().x,
-            rect.center().y - value.size().y / 2.,
-        ),
-        value,
-        theme::TEXT,
-    );
+    let value_id = response.id.with("value");
+    let value_left = rect.right() - value_galley.size().x;
+    if value_left < label_right && !value.is_empty() {
+        super::elided_label(
+            ui,
+            value_id,
+            Rect::from_min_max(
+                Pos2::new(label_right.min(rect.right()), rect.top()),
+                rect.max,
+            ),
+            value,
+            FontRole::Body,
+            theme::TEXT,
+        );
+    } else {
+        accessible_galley(
+            ui,
+            value_id,
+            Pos2::new(value_left, rect.center().y - value_galley.size().y / 2.),
+            value_galley,
+            theme::TEXT,
+        );
+    }
     response
 }
 /// Allocation only; cells may contain shared editing widgets as well as text.

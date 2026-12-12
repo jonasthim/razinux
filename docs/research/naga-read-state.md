@@ -147,8 +147,64 @@ eight getter exchanges in the wired scenario and zero receiver reports. The
 desktop replay receipt in `naga-onboard-desktop-current` has SHA-256
 `e29a335a56d0e48753412223058e21cd178e3496d73f1b91afb8bda769edd888`.
 
-Slot editing, mapping a physical ID to a desktop profile, and receiver or
-other firmware support remain open.
+### Active and reported profile IDs in Device
+
+REA 6.7.0 inspected the pinned middleware build 2611161215 profile reader
+and decoder. In chunk 7303, SHA-256
+`eb58dfa5b7c61795c18ba03b938a02c5b80e0e0ada399753d97c84faddcbabca`,
+UTF-16 range [5777,6568) builds profile records by the separate profile count
+and accesses the returned ID array. Chunk 7846, SHA-256
+`e7b6477504d0e44b3b4bb3e7fb21c89217c8e754d31edb0c8f3ccff655fd34b1`,
+range [2037472,2037822) reads the list header and slices only the available
+bytes. Evidence `ev_c269181bdc33fae182eecac28692418fcf7630e24bb706578f5969294470b329`
+covers the bounded projections.
+
+The isolated consumer replay took the earlier physical getter payloads as
+inputs. The separate count was 1, the list header was 5, and the returned
+ID array contained 1. The recovered reader constructed one record with ID 1.
+The current ordinary-user Linux CLI repeated the wired observation with
+active ID 1, one occupied profile and five maximum slots. The list still
+returned ID 1 with header 5. The header's general meaning across firmware,
+multiple profiles and sparse IDs remains open.
+
+The Device page shows the occupied count and capacity, the active profile ID
+and the returned profile IDs in separate Information rows after **Read
+on-board slots**. The button tooltip retains the raw list header and returned
+count. The desktop regression verifies the measured list shape and clears
+the information when reopening the Device page.
+
+| Private evidence in `naga-onboard-details-current` | SHA-256 |
+| --- | --- |
+| Pinned profile consumer replay | `ba99bbbf31294f49c13756b7a436e26e1a6d39ece3a2f3d040740d90af2f071a` |
+| Current wired Linux readout | `f210d231c7013289a4c7ea4bd631159be7f345294549b390d2549a9391c84552` |
+| Wired Device page at 1280 × 800 | `ef48767e64324deac0d62b1526df7fe9203cfa15abd2188f05b916ee662bb0e0` |
+
+### Active profile selection reference
+
+REA evidence
+`ev_07cdd1eb6daaeea6ef3124af094307336196f299c651345c56fbbcc363201237`
+covers the active-profile functions in the same pinned middleware chunk
+7846. The descriptor range [1956642,1956724) and wire methods
+[2039738,2040306) identify a one-byte profile selection at class
+`05`, command `04`, and the separate active-profile getter at `05:84`.
+The decoder [1957495,1957590) reads the returned profile ID from a
+successful nonempty response. The cache method [99495,99679) accepts the
+new requested ID on success status.
+
+An inert replay of those exact functions staged profile ID 2 from fixture
+profile 1. The recovered cache adopted ID 2 when the command succeeded,
+including when a separate getter still returned ID 1 and when the command
+acknowledgement carried no payload. A rejected setter kept the previous
+cached ID. This is measured behaviour of the pinned JavaScript with
+synthetic replies. The physical Linux observation above exercised only
+the getter and returned ID 1.
+
+Selection needs an independently observed change and restore on a device
+with more than one occupied profile. Slot editing, mapping a physical ID
+to a desktop profile and receiver or other firmware support remain open.
+The private selection replay SHA-256 is
+`9a0e1b38e8d9aa30cf894138119ba7eda1fe0074c2c100d00d27577cf6d6090c`
+in `naga-onboard-details-current`.
 
 ## Validation and acceptance limits
 

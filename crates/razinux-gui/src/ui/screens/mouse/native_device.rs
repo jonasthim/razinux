@@ -19,23 +19,30 @@ pub(crate) fn show(
         return super::native_performance::unavailable(ui, rect, phase);
     }
 
+    let mut readback_rows = Vec::new();
     let (slots, detail) = match read.result(device.id) {
         Some(Ok(observation)) => {
-            let list_status = if observation.profiles.is_complete() {
-                "All reported IDs received"
+            let ids = observation.profiles.ids();
+            let list = if ids.is_empty() {
+                "—".into()
             } else {
-                "Profile ID list incomplete"
+                ids.iter().map(u8::to_string).collect::<Vec<_>>().join(", ")
             };
+            readback_rows = vec![
+                ("Active profile ID", observation.active_id.to_string()),
+                ("Reported profile IDs", list),
+            ];
             let detail = format!(
-                "Active profile ID {} · {list_status}",
-                observation.active_id
+                "Returned IDs: {} · Profile list header: {}",
+                ids.len(),
+                observation.profiles.reported_total,
             );
             (Some(slot_usage(observation)), Some(detail))
         }
         Some(Err(error)) => (Some("Read unavailable".into()), Some(error.into())),
         None => (None, None),
     };
-    super::super::device::show_hardware(ui, rect, device, None, slots.as_deref());
+    super::super::device::show_hardware(ui, rect, device, None, slots.as_deref(), &readback_rows);
 
     let enabled = !read.pending() && !battery.pending();
     let mut right = rect.right();
