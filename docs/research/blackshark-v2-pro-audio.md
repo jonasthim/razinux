@@ -313,11 +313,12 @@ The native service's PDB matches its PE debug GUID and age.
 | `VSSrv.pdb` | `5dd5d31027d23dd39667399d19ef3c525af25e2110895a14998e1e49038065ec` |
 | `VSSrvInit.exe` | `c63ac665ae0a8b8834f091a0c4b495a46d39457c76150ecfc10ce12a9fc987b2` |
 
-REA recovered two relevant methods on `CVSSrvOutMFXAPO` in the
-service. Both read from the same keyed service record. `GetProcessingState`
+REA recovered two methods on the service's `CVSSrvOutMFXAPO` class.
+Both read from the same keyed service record. `GetProcessingState`
 returns a state value. `GetParams` zeroes a 256-byte output region and
-fills parts of it with the record's parameter values. The probe did not
-exercise service calls at runtime.
+fills parts of it with the record's parameter values. The separate
+`CVSSrvTHXOutMFXAPO` class used by the asynchronous playback route is
+described below. The lab probes did not exercise service calls at runtime.
 
 | Service method | Address and REA evidence |
 | --- | --- |
@@ -335,6 +336,29 @@ measured what the installed service sends for the actual BlackShark endpoint.
 | --- | --- |
 | Default and Raw comparison, `blackshark-v2-pro-apo-mode-control-current/guest` | `ea5242820e750209a1e6fa0b8fb6ab1e0fdb0cbb2a7777d23907a83cde4c111a` |
 | Windows service inventory, `blackshark-v2-pro-thx-service-current/guest-inventory` | `bd638a14619e448d420653413b3d4cb61452ae7702bb6ef45e6e7686dfea7068` |
+
+### Playback state source
+
+REA traced `CVSOutAPOMFXBase::AsynchronousEventLoop` at
+`0x18003f610`
+(`ev_dc901e8afaf00d9044b6f6c4fb5ddd16aab094d04f3d6011bba59590e5dc8032`).
+It requests local-server COM class
+`79CCF603-F1D0-48F3-A355-F17CAE0DA827` with the
+`IVSSrvTHXOutMFXAPO` IID `D005A1D6-70C7-4B81-982B-97183D8B8B80`.
+The matching PDB names and bytes identify the same IID in both pinned
+binaries. The service-backed getter calls `GetSystemState` and passes
+the returned bytes to the `thx::sa::State` parser. The recovered
+property-store path reads `PKEY_THX_State_Binary`, property ID 7 under
+`D5E8F0AB-4DE6-4D91-AB21-68868DDA6A4A`. It expects a `VT_BLOB` and
+calls the same parser. The lab's empty-effects run supplied no captured
+state blob.
+
+| Playback state boundary | Address and REA evidence |
+| --- | --- |
+| APO service-backed `GetState` | `0x180049320` · `ev_114cf5520f048834a79efa4d41c2646b83e6b42221f82f3175b2993f39243ec4` |
+| APO property-store `GetState` | `0x18004a930` · `ev_ff45f8942bb6abe7dda6b21f0e70daeb5d4b9811c58ab42c41cea6df78b11b80` |
+| `CVSSrvTHXOutMFXAPO::GetSystemState` | `0x140071ca0` · `ev_84989a6fe1803fd137d0849751d9421ced533f0c811a3517d78a77db41d9096c` |
+| `CVSSrvTHXOutMFXAPO::NotifyAPOInit` | `0x140073ad0` · `ev_3777caf832d9201d9cb3d2e2c38f7d288c22786f02406264e3d020a870b8c5ba` |
 
 ### Why the direct Default-mode probe returned silence
 
@@ -412,6 +436,49 @@ Rust/Linux equivalence still need verification.
 | --- | --- |
 | Paired run, `blackshark-v2-pro-apo-paired-current/guest` | `1a254d3e549c808d0ee45a6e262a858e201b4a4601c2de8236f61d9c2cb56143` |
 | Interleaved float32 mode output | `07b22c0be6d4d9088b81546946f1c5099a154a67d6118939e03a960eb2734ad4` |
+
+### Repeated capture and independent Linux comparison
+
+Seven fresh paired processes used the same virtual endpoint, pinned driver
+and config, empty effects settings, stereo float32 at 48 kHz and six
+256-frame calls. The inputs were silence, a left impulse, the same left
+impulse again, a half-amplitude left impulse, a left impulse moved by 64
+frames, a right impulse and the earlier mixed stereo signal. Each process
+activated one stream slot. The repeated left impulse outputs were
+bit-identical. The mixed stimulus output also matched the earlier
+independent VM boot bit-for-bit.
+
+An independent Rust program used the measured left and right impulse
+responses to predict held-out output by stereo convolution. It calibrated
+with the first left impulse, right impulse, silence and the observed
+512-frame delay. The remaining captures were comparisons. The half-level
+and shifted impulse predictions matched both channels. The mixed
+prediction's peak absolute error before float32 conversion was
+`4.52e-9` on the left and `4.66e-9` on the right, with RMS errors of
+`8.85e-10` and `8.66e-10`. The preselected diagnostic bound was eight
+float32 epsilons at the calibration amplitude of 0.125 (`1.19e-7`).
+That bound evaluates this stimulus set and does not establish a hardware
+or enabled-effects acceptance tolerance.
+
+The float32 Rust prediction traversed an isolated PipeWire 1.6.12 graph
+on Linux. The capture and playback streams negotiated F32LE at 48 kHz
+with FL and FR, with exactly two active links and zero physical devices.
+A silence prefix allowed both links to start before the channel markers.
+Markers immediately before and after the prediction identified the whole
+1,536-frame window. Every captured sample matched the supplied Rust
+float32 samples bit-for-bit. The captured vector's peak absolute error
+against the matching Windows vector was `7.45e-9` on each channel.
+This measures the Linux PipeWire transport and calibrated prediction for
+the empty-settings reference. Hardware routing and enabled effects remain
+outside this comparison.
+[PipeWire audio stream tool](https://docs.pipewire.org/page_man_pw-cat_1.html)
+
+| Private evidence in `blackshark-v2-pro-apo-response-current` | SHA-256 |
+| --- | --- |
+| Seven Windows runs | `b086047280f5eae4a84d6ab3728ae5b917dce002b39eebb25993d732fb71d6cc` |
+| Rust comparison | `bd4f0c6c2421c900a2976f73ed231d5a4f0983dd45d45a0de4bafa2d72d1b0f2` |
+| PipeWire receipt | `ba55c92cc07e9f3abe2f38dfcde25351ba2642508f2b225f8006785109f5a48d` |
+| Active PipeWire graph | `0e8c838369c67550a6b52f14c16054edbe021feec2f75ed672af438c57cd1cd4` |
 
 ## Output acceptance
 
