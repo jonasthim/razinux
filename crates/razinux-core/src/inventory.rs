@@ -29,6 +29,23 @@ pub struct UsbParent {
     /// USB product text, separate from the unchanged raw HID product field.
     pub product: Option<String>,
 }
+impl UsbParent {
+    pub fn is_valid(&self) -> bool {
+        let generation = &self.generation;
+        generation.inode != 0
+            && (0..1_000_000_000).contains(&generation.changed_ns)
+            && generation.sysfs_path.first() == Some(&b'/')
+            && generation.sysfs_path.len() <= MAX_PATH_BYTES
+            && !generation.sysfs_path.contains(&0)
+            && generation.sysfs_path[1..]
+                .split(|b| *b == b'/')
+                .all(|part| !part.is_empty() && part != b"." && part != b"..")
+            && self
+                .product
+                .as_ref()
+                .is_none_or(|name| name.len() <= 1024 && name.chars().count() <= 256)
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum HidAssociation {
@@ -233,18 +250,7 @@ pub fn validate_endpoints(endpoints: &[HidEndpoint]) -> Result<(), InventoryErro
                 || handle.is_nil()
                 || parent.vendor_id != e.vendor_id
                 || parent.product_id != e.product_id
-                || generation.inode == 0
-                || !(0..1_000_000_000).contains(&generation.changed_ns)
-                || generation.sysfs_path.first() != Some(&b'/')
-                || generation.sysfs_path.len() > MAX_PATH_BYTES
-                || generation.sysfs_path.contains(&0)
-                || generation.sysfs_path[1..]
-                    .split(|b| *b == b'/')
-                    .any(|part| part.is_empty() || part == b"." || part == b"..")
-                || parent
-                    .product
-                    .as_ref()
-                    .is_some_and(|p| p.len() > 1024 || p.chars().count() > 256)
+                || !parent.is_valid()
                 || handles
                     .insert(*handle, parent)
                     .is_some_and(|previous| previous != parent)

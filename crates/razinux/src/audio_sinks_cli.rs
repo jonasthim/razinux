@@ -1,5 +1,42 @@
-use razinux_platform::playback_endpoints::{observe_playback, read_graph};
-use std::{ffi::OsString, path::Path, process::ExitCode};
+use razinux_core::{
+    audio_inventory::{PlaybackObservation, PlaybackSink, UsbPlaybackParent},
+    inventory::{UsbGeneration, UsbParent},
+};
+use razinux_platform::playback_endpoints::{graph_cookie, observe_playback, read_graph};
+use std::{ffi::OsString, io, os::unix::ffi::OsStringExt, path::Path, process::ExitCode};
+
+pub(super) fn observe_for_resident() -> io::Result<PlaybackObservation> {
+    let graph = read_graph()?;
+    let graph_cookie = graph_cookie(&graph)?;
+    let sinks = observe_playback(&graph, Path::new("/sys"))
+        .into_iter()
+        .map(|sink| PlaybackSink {
+            serial: sink.serial,
+            node_name: sink.node_name,
+            stereo: sink.stereo,
+            usb: sink.usb.map(|usb| UsbPlaybackParent {
+                alsa_card: usb.alsa_card,
+                pipewire_device_serial: usb.pipewire_device_serial,
+                parent: UsbParent {
+                    generation: UsbGeneration {
+                        sysfs_path: usb.parent.sysfs_path.into_os_string().into_vec(),
+                        device: usb.parent.device,
+                        inode: usb.parent.inode,
+                        changed: usb.parent.changed,
+                        changed_ns: usb.parent.changed_ns,
+                    },
+                    vendor_id: usb.parent.vendor_id,
+                    product_id: usb.parent.product_id,
+                    product: usb.parent.product,
+                },
+            }),
+        })
+        .collect();
+    Ok(PlaybackObservation {
+        graph_cookie,
+        sinks,
+    })
+}
 
 pub fn command(args: &[OsString]) -> ExitCode {
     let as_json = match args {

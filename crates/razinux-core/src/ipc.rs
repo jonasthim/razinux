@@ -158,6 +158,7 @@ pub struct Request {
     deny_unknown_fields
 )]
 pub enum RequestBody {
+    AudioPlaybackObserve,
     MacroPlaybackStart {
         macro_id: ProfileId,
         generation: u64,
@@ -412,6 +413,7 @@ pub struct SessionStatus {
     deny_unknown_fields
 )]
 pub enum ResponseBody {
+    AudioPlaybackObserved(crate::audio_inventory::PlaybackObservation),
     MacroPlaybackStarted {
         job: ProfileId,
     },

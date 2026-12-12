@@ -1,4 +1,5 @@
 //! Private ordinary-user IPC. Hardware and workspace RPC are separate work.
+mod audio_inventory;
 mod client;
 mod deadline;
 mod dpi;
