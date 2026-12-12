@@ -604,8 +604,12 @@ properties and accepted matching mono and stereo float32 formats at 48 kHz
 in isolated Windows queries before endpoint initialization. An eight-channel
 input and stereo output returned different results across the stream and mode
 processors. A separate discovery call reproduced the Windows endpoint lookup
-error when the lab had no active render endpoint. Successful endpoint
-initialization and matched Razer and Rust/Linux signal captures remain open.
+error when the lab had no active render endpoint. The stream effect then
+initialised with the lab's generic virtual render endpoint and returned
+1,536 stereo frames unchanged in a locked run with empty effects settings.
+The configured mode effect reported approximately 10.67 ms of latency and
+returned zero samples for the same signal in the isolated lab. Enabled
+effects on the Razer endpoint and matched Rust/Linux captures remain open.
 [Audio reference evidence](research/blackshark-v2-pro-audio.md)
 
 ## Acceptance still open
