@@ -610,9 +610,11 @@ initialised with the lab's generic virtual render endpoint and returned
 The configured mode effect returned silence in Default and passed the same
 signal through bit-for-bit in a direct Raw control. Both calls reported
 approximately 10.67 ms. Pairing the stream and mode effects activated one
-mixer slot and yielded a nonzero signal delayed by 512 frames. The Windows
-lab inventory found no installed THX service. Enabled effect settings on
-the actual headset and matched Rust/Linux captures remain open.
+mixer slot and yielded a nonzero signal delayed by 512 frames. Repeated
+captures matched. A Rust model calibrated with the two impulse responses
+matched held-out audio through an isolated Linux PipeWire graph within
+`7.45e-9` per channel. Enabled effects and headset hardware acceptance
+remain open.
 [Audio reference evidence](research/blackshark-v2-pro-audio.md)
 
 ## Acceptance still open
