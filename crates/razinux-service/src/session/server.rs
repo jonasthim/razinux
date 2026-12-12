@@ -47,12 +47,15 @@ impl Shutdown {
         self.active.fetch_add(1, Ordering::AcqRel);
         Some(Lease(self.active.clone()))
     }
-    fn shutdown_idle(&self) -> io::Result<bool> {
+    fn shutdown_idle(&self, background_idle: impl FnOnce() -> bool) -> io::Result<bool> {
         let _admission = self
             .admission
             .lock()
             .unwrap_or_else(|error| error.into_inner());
-        if self.stopped.load(Ordering::Acquire) || self.active_connections() != 1 {
+        if self.stopped.load(Ordering::Acquire)
+            || self.active_connections() != 1
+            || !background_idle()
+        {
             return Ok(false);
         }
         self.stop().map(|()| true)
@@ -73,6 +76,7 @@ pub struct Server {
     foreground: Option<super::foreground::Monitor>,
     inventory: super::inventory::Access,
     audio_inventory: super::audio_inventory::Access,
+    equalizer: super::equalizer::Access,
     recording: super::recording::Access,
     playback: super::playback::Access,
     dpi: super::dpi::Access,
@@ -96,6 +100,7 @@ impl Server {
             dpi: super::dpi::Access::default(),
             inventory: super::inventory::Access::new(crate::inventory::Reader::disabled()),
             audio_inventory: super::audio_inventory::Access::default(),
+            equalizer: super::equalizer::Access::default(),
             recording: super::recording::Access::default(),
             playback: super::playback::Access::default(),
             endpoint,
@@ -147,6 +152,17 @@ impl Server {
         + 'static,
     ) -> Self {
         self.audio_inventory = super::audio_inventory::Access::with_provider(reader);
+        self
+    }
+    /// The provider reports when the filter loads and reaps its child before returning.
+    pub fn with_equalizer_route(
+        mut self,
+        provider: impl Fn(EqualizerRouteRequest, &AtomicBool, &dyn Fn()) -> io::Result<()>
+        + Send
+        + Sync
+        + 'static,
+    ) -> Self {
+        self.equalizer = super::equalizer::Access::with_provider(provider);
         self
     }
     /// The provider must honour cancellation and bound its hardware I/O.
@@ -462,6 +478,7 @@ impl Server {
                 let workspace = self.workspace.clone();
                 let inventory = self.inventory.clone();
                 let audio_inventory = self.audio_inventory.clone();
+                let equalizer = self.equalizer.clone();
                 let foreground = self.foreground.as_ref().map(|monitor| monitor.access());
                 let recording = self.recording.clone();
                 let playback = self.playback.clone();
@@ -479,6 +496,7 @@ impl Server {
                                 workspace,
                                 inventory,
                                 audio_inventory,
+                                equalizer,
                                 foreground,
                                 recording,
                                 playback,
@@ -517,6 +535,7 @@ fn serve(
     workspace: Option<Arc<super::workspace::Store>>,
     inventory: super::inventory::Access,
     audio_inventory: super::audio_inventory::Access,
+    equalizer: super::equalizer::Access,
     foreground: Option<super::foreground::Access>,
     recording: super::recording::Access,
     playback_access: super::playback::Access,
@@ -590,6 +609,11 @@ fn serve(
         } else {
             match request.body {
                 RequestBody::AudioPlaybackObserve => audio_inventory.observe(request.request_id),
+                RequestBody::EqualizerRouteStart { request, consent } => {
+                    equalizer.start(request, consent)
+                }
+                RequestBody::EqualizerRouteObserve => equalizer.observe(),
+                RequestBody::EqualizerRouteStop { job } => equalizer.stop(job),
                 RequestBody::ForegroundProfileObserve { generation } => {
                     ResponseBody::ForegroundProfileObserved(
                         foreground
@@ -850,8 +874,13 @@ fn serve(
                             ErrorCode::Busy,
                             "Restart requires a fresh maintenance connection",
                         )
+                    } else if equalizer.active() {
+                        super::workspace::error(
+                            ErrorCode::Busy,
+                            "Stop the equaliser route before restarting the resident",
+                        )
                     } else {
-                        match stop.shutdown_idle() {
+                        match stop.shutdown_idle(|| !equalizer.active()) {
                             Ok(true) => ResponseBody::ShutdownAccepted,
                             Ok(false) => super::workspace::error(
                                 ErrorCode::Busy,
@@ -998,6 +1027,7 @@ mod tests {
                 None,
                 super::super::inventory::Access::new(crate::inventory::Reader::disabled()),
                 super::super::audio_inventory::Access::default(),
+                super::super::equalizer::Access::default(),
                 None,
                 access,
                 super::super::playback::Access::default(),
@@ -1166,6 +1196,7 @@ mod tests {
                 Some(store),
                 super::super::inventory::Access::new(crate::inventory::Reader::disabled()),
                 super::super::audio_inventory::Access::default(),
+                super::super::equalizer::Access::default(),
                 None,
                 super::super::recording::Access::default(),
                 super::super::playback::Access::default(),

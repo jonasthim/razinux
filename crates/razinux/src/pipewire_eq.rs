@@ -267,13 +267,18 @@ impl<'a> Client<'a> {
         }
     }
 
-    fn run(&mut self, expected: u32, arguments: &CStr) -> io::Result<()> {
+    fn run(
+        &mut self,
+        expected: u32,
+        arguments: &CStr,
+        ready: impl FnOnce() -> io::Result<()>,
+    ) -> io::Result<()> {
         let (context, core) = self.connect()?;
         // SAFETY: Both pointers are owned by this client. The loop lock
         // synchronizes every access to the callback state and core.
         unsafe {
             (self.api.lock)(self.loop_handle.as_ptr());
-            let result = self.run_locked(context, core, expected, arguments);
+            let result = self.run_locked(context, core, expected, arguments, ready);
             self.observed.route_active.set(false);
             (self.api.unlock)(self.loop_handle.as_ptr());
             result
@@ -286,6 +291,7 @@ impl<'a> Client<'a> {
         core: NonNull<c_void>,
         expected: u32,
         arguments: &CStr,
+        ready: impl FnOnce() -> io::Result<()>,
     ) -> io::Result<()> {
         let until = Instant::now() + Duration::from_secs(5);
         loop {
@@ -337,6 +343,7 @@ impl<'a> Client<'a> {
                 &MODULE_EVENTS,
                 ptr::from_ref(&*self.observed).cast_mut().cast(),
             );
+            ready()?;
             self.observed.route_active.set(true);
             loop {
                 self.check_connection()?;
@@ -385,7 +392,11 @@ fn required(handle: Handle, error: &str) -> io::Result<NonNull<c_void>> {
     NonNull::new(handle).ok_or_else(|| io::Error::other(error))
 }
 
-pub(super) fn run(cookie: u32, arguments: &CStr) -> io::Result<()> {
+pub(super) fn run(
+    cookie: u32,
+    arguments: &CStr,
+    ready: impl FnOnce() -> io::Result<()>,
+) -> io::Result<()> {
     let api = Api::open()?;
-    Client::new(&api)?.run(cookie, arguments)
+    Client::new(&api)?.run(cookie, arguments, ready)
 }

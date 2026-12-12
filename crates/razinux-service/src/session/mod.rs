@@ -4,6 +4,7 @@ mod client;
 mod deadline;
 mod dpi;
 mod endpoint;
+mod equalizer;
 mod foreground;
 mod inventory;
 mod inventory_client;

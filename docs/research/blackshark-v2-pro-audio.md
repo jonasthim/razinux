@@ -824,6 +824,45 @@ library in the selected prefix. The binary AUR recipe imports the exact
 Arch payload. Device Audio controls, physical headset output and
 target-desktop acceptance remain open.
 
+### Running the equaliser through the resident
+
+With the desktop user's Razinux session service running, the source build
+can keep one equaliser route active after its requesting CLI exits. Select a
+current stereo sink with `razinux audio-sinks`. Supply the graph cookie, sink
+serial, local driver reference configuration and 31-band gains file as in the
+foreground command.
+
+```sh
+razinux blackshark-eq resident start --target-serial SINK_SERIAL --target-cookie GRAPH_COOKIE \
+  --reference /path/to/thx_spatial.conf.json --gains /path/to/gains.json --consent
+razinux blackshark-eq resident status
+razinux blackshark-eq resident stop JOB_ID
+```
+
+The start reply gives the job ID and the target. Status shows when the
+PipeWire filter loads or the worker exits. The resident refuses a second
+start while one route is active. Stop requires the matching job ID.
+Stopping the resident also removes the route. An idle-restart request
+fails while an equaliser worker is active, so package maintenance cannot
+silently take the route away.
+
+The source-built CLI and the published AppRun layout with source-built
+binaries each passed on private PipeWire graphs. The resident refused a
+stale graph cookie, duplicate start and stop with the wrong job ID. Stopping
+the filter, stopping the resident and killing the resident restored direct
+playback. Removing the selected sink retired the route while the unrelated
+sink kept its original stream. In both paths, the 3,584 aligned Windows
+samples per channel matched bit for bit at 48 kHz. The foreground CLI
+repeated the same output comparison separately. Desktop controls, release
+package verification for the resident path and physical headset output
+remain open.
+
+| Private evidence in `resident-equalizer-route-current` | SHA-256 |
+| --- | --- |
+| Native resident | `3536fe408fee71d3e54e3cb06c0488de37c0b352d4b322ccb2d82d84ab18cb24` |
+| Extracted AppRun layout | `febff5ed6f66e9d87ac53d40f61d2fa27e16e5feceda7953608ef884bb486b2b` |
+| Foreground sample comparison | `2b2a7515c0e1c1d4686e2ca852910cb7702b52ac6e9c25b78fb1d76c896e5676` |
+
 ## BlackShark V2 Pro (2023) package comparison
 
 The pinned Synapse 1365 manifest, build 2611120908, supplies APO installer
