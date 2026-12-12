@@ -754,9 +754,49 @@ nonfinite PCM as silence is a Razinux validation policy.
 | Isolated graph verification | `3d906a8fab7c112ae346a14f95d40d3565bf20214e81e40d48cdcea5998870a8` |
 | LADSPA admission and buffer check | `aa2673b8c3158f1139283fa261af49cbe04a9523d16334b076a4f38766377e1d` |
 
-The regular app installer and device Audio page do not load this plug-in.
-App routing still requires an observed playback node, user-authorised
-application and restoration, and target-desktop and hardware validation.
+### Selecting a playback sink from the CLI
+
+Build both workspace targets to put the CLI and the plug-in next to each
+other. Read the selected sink's `object.serial` from the current PipeWire
+graph. The object ID displayed by `wpctl status` is separate from the
+serial. The command uses the selected stereo sink and does not change the
+session's default sink. Run it as the desktop user from a private runtime
+directory.
+
+```sh
+cargo build --locked --release -p razinux -p razinux-audio
+wpctl inspect SINK_ID
+target/release/razinux blackshark-eq --target-serial SINK_SERIAL \
+  --reference /path/to/thx_spatial.conf.json --gains /path/to/gains.json --consent
+```
+
+The route uses WirePlumber's smart-filter policy with the observed name
+and serial. Admission requires WirePlumber 0.5.18 or later for its
+target-removal handling. The foreground process owns the route. Stop it
+to restore ordinary playback selection. A new copy of the input files is
+validated and sealed each time the command starts. Concurrent starts for
+the same sink are refused. [WirePlumber smart filters](https://pipewire.pages.freedesktop.org/wireplumber/policies/smart_filters.html) · [WirePlumber releases](https://pipewire.pages.freedesktop.org/wireplumber/resources/releases.html)
+
+In the isolated PipeWire 1.6.12 and WirePlumber 0.5.21 run, the selected
+stream was already playing when the CLI started. Its original stream ID
+and the unrelated stream stayed present. The selected stream moved
+through the filter while the unrelated stream and the session default
+stayed on the second dummy sink. Across two runs, the selected sink
+monitor matched all 3,584 aligned Windows samples per channel for the
+mixed curve when fed the measured flat output. Normal termination and
+SIGKILL both restored the direct link. Removing the target removed the EQ
+nodes, and WirePlumber routed the original stream according to its
+ordinary policy. The foreground process remained open after removal.
+
+| Private evidence in `blackshark-playback-cli-final-current` | SHA-256 |
+| --- | --- |
+| Tested CLI executable | `5872c8f85778b6804abc150350f016d1f3737702542ce27896fc10fe0054472f` |
+| Both selected-sink comparison receipts | `b02ff7b86bc57cf9a26ca6ebdc62e266613020290203d8fcdda06a2bb22b22c4` |
+| Graph after abrupt process exit | `3064af2092b16b2503b7466a0613e0889e2ec775439bed11cdc3728dfa480f5a` |
+| Graph after target removal | `a932cfb65081aa4352f160ceca67079c35db8e380ac234dc1dddb0f7d8e12c7c` |
+
+Installer integration, device Audio controls, physical headset output
+and target-desktop acceptance remain open.
 
 ## Output acceptance
 

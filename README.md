@@ -58,6 +58,11 @@ presence. Stable physical and receiver-child identities, capability detection,
 and hardware controls remain open. The Rust application has yet to write a
 physical device setting. [Development progress](docs/progress.md)
 
+Source builds include an opt-in BlackShark V2 Pro playback EQ command for
+one selected stereo PipeWire sink. The Windows comparison passed on an
+isolated Linux graph. The packaged app and physical headset still need
+validation. [Build and playback route](docs/research/blackshark-v2-pro-audio.md#selecting-a-playback-sink-from-the-cli)
+
 Gear groups interfaces by USB connection. Linux reported three
 interfaces for the Viper Mini, five for the Naga Pro receiver and four for the
 cabled Naga Pro. Expand **USB receivers** to see idle receivers and devices
