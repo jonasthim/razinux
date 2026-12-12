@@ -102,6 +102,47 @@ A live Synapse load check, Linux interface observation and physical readback
 are still required. Replay SHA-256
 `719a8ebb2459d4dcdfa50ae5907eebdfcb275d0911a5f6bdee8aea3c2a44ce4c`.
 
+#### Huntsman V3 Pro Windows input reports
+
+REA 6.7.0 and Ghidra 12.1.4 resolved the internal queue callback in the
+same Huntsman driver package 25.0.1.0, whose SYS digest is recorded above.
+The device context constructor installs its method table at
+`0x14000b450`. The queue callback calls slot `+0x10`. REA mapped that
+slot to file offset `0x9a60`, and the eight bytes at that offset resolve
+to `0x140003600`.
+
+| Boundary | Address | REA evidence |
+| --- | --- | --- |
+| Context constructor | `0x140004cf4` | `ev_502cd9b8726f49ae52e05fc08676424f735d6f6ab592298777a0e76a1b4b5fb2` |
+| Queue callback | `0x140004960` | `ev_bd0f9aec3ccefdf1344884354de8d45cb10d15941ad9175634dd7bd531761ac4` |
+| Queue callback's method table entry | `0x14000b460` | `ev_c975a86b2b2acc900b3f9f8084ebe3dc4e62450d3cfc2d4df0d9b3da58e228fa` |
+| Internal request handler | `0x140003600` | `ev_9a0ed30913cd3fbd90eaafebad4cb3b88702b45165d6fe048ee67fa2277a4990` |
+| USB transfer completion | `0x140003cd0` | `ev_0cc1dbffc7acdb5364b94497ede9a7b2d97131a689bacc083f783df916c4231d` |
+| Report dispatch | `0x140003ee0` | `ev_ce93fcde6b176b8bb2d395eac70f3a6e76c0f80973293b0093a969325f532eb7` |
+
+The internal handler registers a completion routine for USB request block
+function `0x0009`, the bulk or interrupt transfer function. Completion
+passes a successful transfer's buffer and length to method table slot
+`+0x40`, which the driver file resolves to the report dispatcher.
+[Microsoft USB transfer structure](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/usb/ns-usb-_urb_bulk_or_interrupt_transfer)
+
+The dispatcher accepts buffers of 1–64 bytes. In its selector dispatch,
+the paths beginning with `06`, `07` and `0b` share a context flag.
+The first compares bytes by position. The second compares indexed
+one-byte values. The third compares indexed values with two payload
+bytes per entry. Changes reach the same callback slot. The indexed
+paths also clear remembered entries removed from a subsequent report.
+These are static properties of the Windows filter.
+
+The first capture needs the installed driver and loaded module identity,
+the actual USB endpoint and descriptor, and a trace pairing key travel
+and release with the transfer buffers and delivered events. The buffer
+formats, value units, firmware scope, actuation setters and Linux event
+mapping have yet to be verified on a connected keyboard. No Rust parser
+or keyboard control is enabled from this analysis. The private pointer
+and artifact receipt in `huntsman-analog-queue-mzN2SG` has SHA-256
+`8b2e41984e9427aa8efaf4d45042a85ab4f185e6d91ff4011a8c2dd7c6257b53`.
+
 ### BlackShark V2 Pro (2020)
 
 Catalog product 1320 declares two separate audio resources relevant here.
