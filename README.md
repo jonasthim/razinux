@@ -52,6 +52,10 @@ still need validation.
 
 Older milestones are recorded in the [release history](docs/releases.md).
 
+The alpha.33 source candidate adds USB playback discovery, checks the
+selected PipeWire graph when applying BlackShark EQ and reports Naga Pro
+receiver and cable identity observations. [Alpha.33 candidate notes](docs/releases/v0.1.0-alpha.33.md)
+
 The desktop demonstrations cover draft settings, lighting previews, profile
 management, focused-window macro recording and sample capture export. The
 demo's **Test** action shows an event log. The native inventory reports interface
