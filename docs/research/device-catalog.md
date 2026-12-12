@@ -150,7 +150,8 @@ commit `a8f23747f722442bee6781851e03c090b58afd89`. Its manifest SHA-256 is
 `24d2f94e9668daa771fbb11ee0dce1563425e40689d75cef3d71bd1b5702076a`.
 REA 6.7.0 indexed the projected source in
 `ev_75971254ab0745a2e090fa911d567f1cf7afcb54c183e6d096cd81746337419f`.
-The original UTF-16 ranges use exclusive ends.
+The static analysis is partial because some minified call and property
+targets remain unresolved. The original UTF-16 ranges use exclusive ends.
 
 | Retained chunk | SHA-256 | Recovered boundary |
 | --- | --- | --- |
@@ -158,6 +159,11 @@ The original UTF-16 ranges use exclusive ends.
 | Shared keyboard chunk 6737 | `7ac99606a955e67846947101936ac8b43491c211cbe1468eeafc0e2dd987e451` | [1917622,1919220) delegates profile edits to the on-board engine when the runtime reports no mapping conflict. |
 | Protocol 2.5 chunk 1694 | `0a9fd0c61d8f674565272502534e39ee7aae2a5f3ee820292890b29738643440` | [184839,186111) encodes actuation, [186111,187360) encodes Rapid Trigger, and [71120,71795) decodes both replies. |
 | Command table chunk 3159 | `d39a0c52bc9402a36f495e3e0a2fa7fb454b1ab87cdc77b9e692fdde2de62dac` | [4846,5047) names the four command descriptors. |
+
+The vendor served byte-identical copies of the manifest and all four
+chunks on 2026-12-12 UTC. This checks availability and file identity.
+The installed Synapse process still needs its own module observation.
+[Product 678 manifest](https://apps.razer.com/synapse/products/678/mw/manifest.json)
 
 | Operation | GET | SET | SET row after the two context bytes |
 | --- | --- | --- | --- |
