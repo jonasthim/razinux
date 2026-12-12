@@ -596,6 +596,14 @@ explicit Apply/readback workflows. Resident input, profiles, remaining device
 families and every full-parity row remain part of the 1.0 goal. Protocol analysis
 and software fixtures establish contracts; they do not prove physical support.
 
+## BlackShark V2 Pro audio reference
+
+The pinned product driver package supplies separate playback stream, playback
+mode and microphone endpoint processors. All three exposed their registration
+properties in an isolated Windows run. Processing the same signal through
+the Razer and Rust/Linux paths remains open.
+[Audio reference evidence](research/blackshark-v2-pro-audio.md)
+
 ## Acceptance still open
 
 The isolated Windows native software recorder now has measured start/stop
