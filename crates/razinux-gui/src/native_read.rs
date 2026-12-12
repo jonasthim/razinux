@@ -13,20 +13,20 @@ use std::{
 };
 
 type Reading<T> = Result<T, String>;
-type Poll<T> = fn(&mut Client, UsbConnectionId, ProfileId) -> io::Result<Option<T>>;
+type Poll<T, Target> = fn(&mut Client, Target, ProfileId) -> io::Result<Option<T>>;
 
 struct Job<T> {
     cancel: Arc<AtomicBool>,
     worker: JoinHandle<Reading<T>>,
 }
 
-pub(crate) struct ConnectionRead<T> {
-    selected: Option<UsbConnectionId>,
+pub(crate) struct ConnectionRead<T, Target: Copy + Eq = UsbConnectionId> {
+    selected: Option<Target>,
     job: Option<Job<T>>,
     result: Option<Reading<T>>,
 }
 
-impl<T> Default for ConnectionRead<T> {
+impl<T, Target: Copy + Eq> Default for ConnectionRead<T, Target> {
     fn default() -> Self {
         Self {
             selected: None,
@@ -36,12 +36,12 @@ impl<T> Default for ConnectionRead<T> {
     }
 }
 
-impl<T> ConnectionRead<T> {
+impl<T, Target: Copy + Eq> ConnectionRead<T, Target> {
     pub fn pending(&self) -> bool {
         self.job.is_some()
     }
 
-    pub fn result(&self, handle: UsbConnectionId) -> Option<Result<&T, &str>> {
+    pub fn result(&self, handle: Target) -> Option<Result<&T, &str>> {
         (self.selected == Some(handle))
             .then_some(self.result.as_ref())
             .flatten()
@@ -58,13 +58,14 @@ impl<T> ConnectionRead<T> {
 
     pub fn start(
         &mut self,
-        handle: UsbConnectionId,
+        handle: Target,
         config: &ServiceConfig,
         label: &'static str,
-        start: fn(&mut Client, UsbConnectionId) -> io::Result<ProfileId>,
-        poll: Poll<T>,
+        start: fn(&mut Client, Target) -> io::Result<ProfileId>,
+        poll: Poll<T, Target>,
     ) where
         T: Send + 'static,
+        Target: Send + 'static,
     {
         self.start_with(handle, config, label, move |client, cancelled| {
             let job = start(client, handle).map_err(|error| error.to_string())?;
@@ -82,7 +83,7 @@ impl<T> ConnectionRead<T> {
 
     pub fn start_with(
         &mut self,
-        handle: UsbConnectionId,
+        handle: Target,
         config: &ServiceConfig,
         label: &'static str,
         read: impl FnOnce(&mut Client, &AtomicBool) -> Reading<T> + Send + 'static,
@@ -110,7 +111,7 @@ impl<T> ConnectionRead<T> {
     }
 
     #[cfg(any(feature = "naga-lighting-write-lab", feature = "naga-power-write-lab"))]
-    pub fn update_current(&mut self, handle: UsbConnectionId, update: impl FnOnce(&mut T)) {
+    pub fn update_current(&mut self, handle: Target, update: impl FnOnce(&mut T)) {
         if self.selected == Some(handle)
             && let Some(Ok(value)) = &mut self.result
         {
@@ -123,13 +124,13 @@ impl<T> ConnectionRead<T> {
         feature = "naga-power-write-lab",
         feature = "naga-side-button-write-lab",
     ))]
-    pub fn take_result(&mut self, handle: UsbConnectionId) -> Option<Reading<T>> {
+    pub fn take_result(&mut self, handle: Target) -> Option<Reading<T>> {
         (self.selected == Some(handle))
             .then(|| self.result.take())
             .flatten()
     }
 
-    pub fn poll(&mut self, current: Option<UsbConnectionId>) {
+    pub fn poll(&mut self, current: Option<Target>) {
         if self.selected != current {
             self.clear();
         }
@@ -150,7 +151,7 @@ impl<T> ConnectionRead<T> {
     }
 }
 
-impl<T> Drop for ConnectionRead<T> {
+impl<T, Target: Copy + Eq> Drop for ConnectionRead<T, Target> {
     fn drop(&mut self) {
         self.clear();
     }
