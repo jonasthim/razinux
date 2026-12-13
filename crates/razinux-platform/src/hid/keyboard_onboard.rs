@@ -5,12 +5,44 @@ use super::{
     validate_parent,
 };
 use crate::transport25::exchange_reply;
-use razinux_protocol::keyboard25::onboard_edit::{
-    batch::{BatchReport, OnboardKeyBatch},
-    snapshot::{
-        SlotEditError, SlotEditResult, SlotRead, SlotReadError, SlotSnapshot, StagedSlotEdit,
+use razinux_protocol::{
+    keyboard25::{
+        layout::KeyboardModel,
+        onboard_edit::{
+            batch::{BatchReport, OnboardKeyBatch},
+            snapshot::{
+                SlotEditError, SlotEditResult, SlotRead, SlotReadError, SlotSnapshot,
+                StagedSlotEdit,
+            },
+        },
     },
+    naga_pro::{Query, Response},
 };
+use std::num::NonZeroU8;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KeyboardEdition {
+    pub keyboard_layout: u8,
+    pub edition: u8,
+    pub firmware_id: u8,
+}
+
+#[derive(Debug)]
+pub struct KeyboardLayoutSlot {
+    pub edition: KeyboardEdition,
+    pub snapshot: SlotSnapshot,
+}
+
+#[derive(Debug)]
+pub enum KeyboardLayoutSlotError {
+    Edition(DiagnosticError),
+    UnsupportedLayout(KeyboardEdition),
+    Read(KeyboardSlotReadError),
+    EditionChanged {
+        before: KeyboardEdition,
+        after: KeyboardEdition,
+    },
+}
 
 #[derive(Debug)]
 pub enum KeyboardSlotReadError {
@@ -25,6 +57,59 @@ pub enum KeyboardSlotApplyError {
 }
 
 impl DiagnosticSession {
+    /// Resolve the reported layout on this pinned lab connection, read one
+    /// complete slot, and confirm the edition again before returning it.
+    pub fn read_keyboard_model_slot(
+        &mut self,
+        expected_parent: &UsbParentObservation,
+        model: KeyboardModel,
+        slot: NonZeroU8,
+    ) -> Result<KeyboardLayoutSlot, KeyboardLayoutSlotError> {
+        let edition = self.read_keyboard_edition(expected_parent)?;
+        let plan = model
+            .slot_read(edition.keyboard_layout, slot)
+            .ok_or(KeyboardLayoutSlotError::UnsupportedLayout(edition))?;
+        let snapshot = self
+            .read_keyboard_slot(expected_parent, &plan)
+            .map_err(KeyboardLayoutSlotError::Read)?;
+        let after = self.read_keyboard_edition(expected_parent)?;
+        if edition != after {
+            self.usable = false;
+            return Err(KeyboardLayoutSlotError::EditionChanged {
+                before: edition,
+                after,
+            });
+        }
+        Ok(KeyboardLayoutSlot { edition, snapshot })
+    }
+
+    fn read_keyboard_edition(
+        &mut self,
+        expected_parent: &UsbParentObservation,
+    ) -> Result<KeyboardEdition, KeyboardLayoutSlotError> {
+        self.admit_wired_lab(expected_parent)
+            .map_err(KeyboardLayoutSlotError::Edition)?;
+        let Response::Edition {
+            keyboard_layout,
+            edition,
+            firmware_id,
+        } = self
+            .query(Query::Edition {})
+            .map_err(KeyboardLayoutSlotError::Edition)?
+        else {
+            unreachable!("edition has a fixed response decoder");
+        };
+        validate_parent(&self.control, expected_parent).map_err(|error| {
+            self.usable = false;
+            KeyboardLayoutSlotError::Edition(error)
+        })?;
+        Ok(KeyboardEdition {
+            keyboard_layout,
+            edition,
+            firmware_id,
+        })
+    }
+
     /// Observe one complete slot through the pinned lab session. The caller
     /// chooses the model and layout list and may stage an edit from the result.
     pub fn read_keyboard_slot(
