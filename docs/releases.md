@@ -1257,3 +1257,29 @@ observed deferred udev activation there.
 [Release notes](releases/v0.1.0-alpha.43.md) ·
 [Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49123145165) ·
 [Publication](https://github.com/jonasthim/razinux/actions/runs/49125501725)
+
+## Published saved mouse chords and macro links — 0.1.0-alpha.44
+
+The saved Buttons editor changes sided modifiers and which macro an
+existing assignment runs. The isolated desktop tests retired alpha.43
+before saving a chord and alpha.40 before retargeting a Second-layer
+macro link. Both edits survived a resident restart. The macro link kept
+its repeat count of seven. Live device remapping and automatic
+application remain in development.
+
+All ten public downloads matched the accepted build at
+`9ee21d9d26f5348c648312ee841ac39c3dce9b8c` byte for byte. Acceptance
+covered the portable, Debian, Arch, RPM and AppImage builds and the
+checksum-pinned binary AUR recipe. The alpha.40 to alpha.44 Arch upgrade
+and alpha.43 to alpha.44 Fedora upgrade preserved the saved workspace
+through removal.
+
+- Accepted `SHA256SUMS` SHA-256 `7596ff56dc63715037a807c50e7d8850a8054070ad703f1dd817ce3f08bd3930`
+- Chord and macro desktop receipts SHA-256 `72a7e4a7b4d176d1083c40bf1d7cd468060da7c97fdc869bab1a73d41a148cc7` and `1c54edbc7c625ffa03ae3df6a9575821f0a0acd9b0ec777f54e315fc66ed91f7`
+- Package upgrade receipt manifest SHA-256 `03e331ceac04a1ba4f54ee85b15dd1ce2327f624620529d30cb37a5f05116dda`
+- Public asset verification receipt SHA-256 `ad616ff94b501a99d58d2b0517d81ef2e7a90fdfeab7a6a279c6c864d6238697`
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.44) ·
+[Release notes](releases/v0.1.0-alpha.44.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49132056303) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/49134902751)

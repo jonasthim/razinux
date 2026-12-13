@@ -212,6 +212,28 @@ The pinned writer and Profiles reader kept one authored trigger on each
 plate. The private export receipt SHA-256 is
 `0acb99faab9a861f7b8dba74d233587fa13580d5b83ca5e0ef76c20478f461b5`.
 
+### Changing saved layer holds
+
+In **Profiles → Edit saved settings → Buttons**, the development editor
+shows stored holds on the Base layer. Choose **Hold for second layer**
+on an existing saved Naga Pro sideplate key, or choose a specific key to replace
+a stored hold. Save applies both changes to the profile in one workspace
+transaction. The selected sideplate and input stay associated with the
+edited row. The edit is available with the mouse disconnected.
+
+The test imports one hold on each plate, changes two Base-layer inputs on
+the six-button plate and exports the updated profile. The other plates
+and the existing Second-layer key stay intact. The Second layer itself
+offers key choices. Physical hold, release and delivered input still
+need acceptance.
+
+A source-built 1280 × 800 X11 trial replaced the six-button plate's
+Base-layer Side 5 hold with Key B and set its Base-layer Side 1 to hold.
+It verified both changes after restarting the resident. Discard left
+the workspace revision intact, and every other key and hold kept its
+original value. The trial used private storage without physical input.
+Receipt SHA-256 `9d2d0583d82d82f22446bc84522fd57cb97b45fe47584e8f6c08477678ef1f97`.
+
 ## Click and Disabled assignments in Naga Pro profiles
 
 REA 6.7.0 recorded the sideplate mapping reducer, middleware save task,
