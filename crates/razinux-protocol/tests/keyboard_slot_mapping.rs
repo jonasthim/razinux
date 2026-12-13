@@ -5,7 +5,7 @@ use razinux_protocol::{
     keyboard25::onboard_edit::{
         Layer, ObservedMappingError,
         snapshot::{
-            ReadStrategy, SlotRead, SlotSnapshot,
+            ReadStrategy, SlotEditError, SlotRead, SlotSnapshot,
             mapping::{MappingLayout, SnapshotMappingError},
         },
     },
@@ -38,8 +38,8 @@ fn captures() -> Vec<Capture> {
 }
 
 impl Capture {
-    fn snapshot(&self) -> SlotSnapshot {
-        let plan = SlotRead {
+    fn read_plan(&self) -> SlotRead<'_> {
+        SlotRead {
             slot: 3.try_into().unwrap(),
             strategy: match self.product {
                 647 => ReadStrategy::Single,
@@ -49,11 +49,15 @@ impl Capture {
             button_ids: &self.button_ids,
             ignored_normal: &self.ignored_normal,
             ignored_hypershift: &self.ignored_hypershift,
-        };
-        plan.read_with_transport(&mut Protocol25Encoder::default(), |frame| {
-            Ok::<_, ()>(self.reply(frame))
-        })
-        .unwrap()
+        }
+    }
+
+    fn snapshot(&self) -> SlotSnapshot {
+        self.read_plan()
+            .read_with_transport(&mut Protocol25Encoder::default(), |frame| {
+                Ok::<_, ()>(self.reply(frame))
+            })
+            .unwrap()
     }
 
     fn reply(&self, request: &[u8; 90]) -> [u8; 91] {
@@ -158,4 +162,48 @@ fn refuses_a_plain_key_edit_when_another_slot_row_cannot_be_decoded() {
             ..
         })
     ));
+}
+
+#[test]
+fn staged_edit_rejects_an_unrelated_change_even_when_metadata_is_unchanged() {
+    for capture in captures() {
+        let snapshot = capture.snapshot();
+        let unrelated = snapshot
+            .assignments
+            .iter()
+            .find(|row| row.layer == Layer::Hypershift && row.key_id != 31)
+            .unwrap()
+            .key_id;
+        let edit = snapshot
+            .stage_plain_key_edit(&capture.layout, 31, Layer::Normal, 7)
+            .unwrap();
+        let mut plan = capture.read_plan();
+        let mut encoder = Protocol25Encoder::default();
+        plan.slot = 4.try_into().unwrap();
+        assert!(matches!(
+            edit.apply_with_transport::<()>(&plan, &mut encoder, |_| {
+                panic!("wrong-slot Apply must send no reports")
+            }),
+            Err(SlotEditError::WrongSlot)
+        ));
+        plan.slot = 3.try_into().unwrap();
+
+        let mut changed = 0;
+        let outcome = edit.apply_with_transport(&plan, &mut encoder, |frame| {
+            let mut reply = capture.reply(frame);
+            if matches!(frame[7], 141 | 158) {
+                let count = (usize::from(frame[5]) - 1) / 9;
+                for row in reply[10..10 + count * 9].chunks_exact_mut(9) {
+                    if row[..2] == [unrelated, 1] {
+                        row[5] = 8;
+                        changed += 1;
+                    }
+                }
+                reply[89] = reply[3..89].iter().fold(0, |sum, byte| sum ^ byte);
+            }
+            Ok::<_, ()>(reply)
+        });
+        assert_eq!(changed, 1);
+        assert!(matches!(outcome, Err(SlotEditError::StaleBaseline)));
+    }
 }

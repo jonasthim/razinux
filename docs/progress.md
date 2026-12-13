@@ -26,9 +26,10 @@ The slot reader matches both stock layout traces and rejects aliased layer
 replies. The plain-key planner rebuilds the mixed fixture mappings from raw
 rows and verifies their stored hashes. The native HID lab read both
 fixtures, changed one Normal key, independently reread the slot and
-verified full restoration. Unmapped assignment types, physical mapping
-collection, delivered input and reconnect remain open before desktop
-controls can be enabled.
+verified full restoration. A staged edit now requires the entire slot to
+match before writing and verifies the entire result afterward. Unmapped
+assignment types, physical mapping collection, delivered input and
+reconnect remain open before desktop controls can be enabled.
 [Assignment evidence](research/keyboard-assignment-transport.md#rust-verification)
 
 ## Earlier alpha.35 acceptance

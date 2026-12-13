@@ -7,13 +7,21 @@ use super::{
 use crate::transport25::exchange_reply;
 use razinux_protocol::keyboard25::onboard_edit::{
     batch::{BatchReport, OnboardKeyBatch},
-    snapshot::{SlotRead, SlotReadError, SlotSnapshot},
+    snapshot::{
+        SlotEditError, SlotEditResult, SlotRead, SlotReadError, SlotSnapshot, StagedSlotEdit,
+    },
 };
 
 #[derive(Debug)]
 pub enum KeyboardSlotReadError {
     Admission(DiagnosticError),
     Read(SlotReadError<DiagnosticError>),
+}
+
+#[derive(Debug)]
+pub enum KeyboardSlotApplyError {
+    Admission(DiagnosticError),
+    Edit(SlotEditError<DiagnosticError>),
 }
 
 impl DiagnosticSession {
@@ -31,6 +39,27 @@ impl DiagnosticSession {
         });
         self.usable = result.is_ok() || matches!(result, Err(SlotReadError::InvalidButtonList));
         result.map_err(KeyboardSlotReadError::Read)
+    }
+
+    /// Apply a staged key change only while its full slot baseline matches.
+    pub fn apply_keyboard_slot_edit(
+        &mut self,
+        expected_parent: &UsbParentObservation,
+        read: &SlotRead<'_>,
+        edit: &StagedSlotEdit,
+    ) -> Result<SlotEditResult, KeyboardSlotApplyError> {
+        self.admit_wired_lab(expected_parent)
+            .map_err(KeyboardSlotApplyError::Admission)?;
+        let result = edit.apply_with_transport(read, &mut self.encoder, |request| {
+            keyboard_exchange(&self.control, &mut self.device, expected_parent, request)
+        });
+        self.usable = result.is_ok()
+            || matches!(
+                result,
+                Err(SlotEditError::WrongSlot
+                    | SlotEditError::Before(SlotReadError::InvalidButtonList))
+            );
+        result.map_err(KeyboardSlotApplyError::Edit)
     }
 
     /// Run a staged keyboard batch on the isolated USB fixture. Its reply

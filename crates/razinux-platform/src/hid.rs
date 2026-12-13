@@ -57,7 +57,7 @@ mod handle;
 #[cfg(feature = "keyboard-onboard-key-write-lab")]
 mod keyboard_onboard;
 #[cfg(feature = "keyboard-onboard-key-write-lab")]
-pub use keyboard_onboard::KeyboardSlotReadError;
+pub use keyboard_onboard::{KeyboardSlotApplyError, KeyboardSlotReadError};
 mod metadata;
 #[cfg(feature = "viper-button-research")]
 mod viper_buttons;

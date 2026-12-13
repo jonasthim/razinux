@@ -11,6 +11,8 @@ use std::num::NonZeroU8;
 const BATCH_SIZE: usize = 8;
 
 pub mod mapping;
+mod transaction;
+pub use transaction::{SlotEditError, SlotEditOutcome, SlotEditResult, StagedSlotEdit};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ReadStrategy {
