@@ -104,7 +104,7 @@ impl DesktopApp {
             Some(DockAction::Discard) => draft.discard(),
             Some(DockAction::Save) => {
                 let mut next = self.workspace.clone();
-                let edit = WorkspaceEdit::EditMouseKeyUsages {
+                let edit = WorkspaceEdit::EditMouseKeys {
                     profile,
                     device,
                     changes: draft.changes(),

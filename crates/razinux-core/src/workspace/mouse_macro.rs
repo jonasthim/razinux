@@ -102,9 +102,10 @@ pub struct MouseKeyBinding {
 }
 
 #[derive(Debug, Clone)]
-pub struct MouseKeyUsageEdit {
+pub struct MouseKeyEdit {
     pub original: MouseKeyBinding,
     pub hid_usage: u8,
+    pub modifiers: Vec<MouseKeyModifier>,
 }
 
 impl MouseKeyBinding {

@@ -24,6 +24,11 @@ profile, including inactive and unassigned imported profiles. Device
 Apply is disabled on this page.
 [Profile editor evidence](research/naga-button-assignment.md#editing-a-saved-profile-without-a-device)
 
+The development editor also offers **Keyboard key…** to change the sided
+modifiers in an existing saved assignment. **Choose key** stages the edit
+and **Save to profile** commits it. The preview shows the modifier order.
+[Shortcut editing evidence](research/naga-button-assignment.md#changing-saved-modifiers)
+
 ## Huntsman V3 Pro controls
 
 The development build verifies actuation, Rapid Trigger and single-pair
