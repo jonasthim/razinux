@@ -1898,6 +1898,8 @@ fn desktop_onboard_selection_requires_apply_and_reads_back_the_selected_slot() {
     };
     let active = Arc::new(AtomicU8::new(1));
     let (applied, writes) = std::sync::mpsc::channel();
+    let (release_first, finish_first) = std::sync::mpsc::channel();
+    let finish_first = std::sync::Mutex::new(finish_first);
     let fixture = Fixture::with_server(
         move |_| Ok(vec![entry.clone()]),
         |server| {
@@ -1918,6 +1920,13 @@ fn desktop_onboard_selection_requires_apply_and_reads_back_the_selected_slot() {
                 .with_onboard_applier(move |_, draft, _| {
                     assert_eq!(active.swap(draft.target, Ordering::AcqRel), draft.baseline);
                     applied.send(*draft).unwrap();
+                    if draft.target == 2 {
+                        finish_first
+                            .lock()
+                            .unwrap()
+                            .recv_timeout(Duration::from_secs(5))
+                            .unwrap();
+                    }
                     OnboardApplyOutcome::Verified {
                         active_id: draft.target,
                     }
@@ -1985,7 +1994,9 @@ fn desktop_onboard_selection_requires_apply_and_reads_back_the_selected_slot() {
     };
     let choose = |app: &mut DesktopApp, current, target| {
         click(app, current, &|node| {
-            node.role() == egui::Role::ComboBox && node.value() == Some(current)
+            node.role() == egui::Role::ComboBox
+                && node.value() == Some(current)
+                && !node.is_disabled()
         });
         click(app, target, &|node| {
             node.role() != egui::Role::ComboBox && node.label().or(node.value()) == Some(target)
@@ -2016,6 +2027,12 @@ fn desktop_onboard_selection_requires_apply_and_reads_back_the_selected_slot() {
             target: 2
         }
     );
+    assert!(frame(&mut app, vec![]).iter().any(|(_, node)| {
+        node.role() == egui::Role::ComboBox
+            && node.value() == Some("Profile 2")
+            && node.is_disabled()
+    }));
+    release_first.send(()).unwrap();
     choose(&mut app, "Profile 2", "Profile 1");
     assert!(writes.try_recv().is_err());
     button(&mut app, "Apply to device");

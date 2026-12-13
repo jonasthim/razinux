@@ -1,6 +1,6 @@
 use razinux_core::{
     ProfileId,
-    ipc::{EqualizerRoutePhase as Phase, EqualizerRouteRequest},
+    ipc::{EQUALIZER_BANDS, EqualizerGains, EqualizerRoutePhase as Phase, EqualizerRouteRequest},
 };
 use razinux_service::session::{Client, Server};
 use std::{
@@ -39,9 +39,13 @@ fn the_resident_owns_the_filter_after_client_disconnect_and_until_stop_or_shutdo
     let stops = Arc::new(AtomicUsize::new(0));
     let started = Arc::clone(&starts);
     let stopped = Arc::clone(&stops);
+    let mut bands = [0.0; EQUALIZER_BANDS];
+    bands[3] = 3.125;
+    let gains = EqualizerGains::try_from(bands).unwrap();
     let server = Server::bind_state(&runtime.0, &state.0)
         .unwrap()
         .with_equalizer_route(move |request, cancel, ready| {
+            assert_eq!(request.gains, gains);
             started.fetch_add(1, Ordering::Release);
             if request.graph_cookie == 9 {
                 return Err(io::Error::other("PipeWire graph changed\nRead again"));
@@ -60,7 +64,7 @@ fn the_resident_owns_the_filter_after_client_disconnect_and_until_stop_or_shutdo
         target_serial: 25,
         graph_cookie: 8,
         reference: b"/reference.json".to_vec(),
-        gains: b"/gains.json".to_vec(),
+        gains,
     };
     assert!(connect().observe_equalizer().unwrap().is_none());
     assert_eq!(

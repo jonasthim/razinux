@@ -26,7 +26,7 @@ use std::{
         },
     },
     path::{Path, PathBuf},
-    process::{Command, ExitCode},
+    process::{Command, ExitCode, Stdio},
 };
 
 const USAGE: &str = "Usage: razinux blackshark-eq --target-serial ID --target-cookie COOKIE --reference PATH --gains PATH --consent";
@@ -45,6 +45,7 @@ context.modules = [
 ]
 "#;
 const PLUGIN: &str = "librazinux_audio.so";
+const GAINS_FILE_LIMIT: u64 = 4096;
 
 struct Options<'a> {
     serial: u64,
@@ -87,7 +88,10 @@ fn resident_command(args: &[OsString]) -> ExitCode {
                     target_serial: options.serial,
                     graph_cookie: options.cookie,
                     reference: cwd.join(options.reference).as_os_str().as_bytes().to_vec(),
-                    gains: cwd.join(options.gains).as_os_str().as_bytes().to_vec(),
+                    gains: serde_json::from_slice(&local_content(
+                        options.gains,
+                        GAINS_FILE_LIMIT,
+                    )?)?,
                 };
                 let state = Client::connect(&runtime)?.start_equalizer(request, true)?;
                 println!("{}", serde_json::to_string_pretty(&state)?);
@@ -205,10 +209,10 @@ fn local_content(path: &Path, limit: u64) -> io::Result<Vec<u8>> {
     Ok(bytes)
 }
 
-fn snapshot(name: &str, data: &[u8]) -> io::Result<File> {
+pub(crate) fn snapshot(name: &str, data: &[u8], flags: MemfdFlags) -> io::Result<File> {
     // Keep anonymous, sealed copies through exec so the two channels always
     // use exactly the files that passed admission.
-    let mut file = File::from(fs::memfd_create(name, MemfdFlags::ALLOW_SEALING)?);
+    let mut file = File::from(fs::memfd_create(name, flags | MemfdFlags::ALLOW_SEALING)?);
     file.write_all(data)?;
     file.rewind()?;
     fs::fcntl_add_seals(
@@ -401,7 +405,7 @@ fn run(
         .to_str()
         .ok_or_else(|| io::Error::other("the EQ plug-in path is not UTF-8"))?;
     let reference = local_content(options.reference, 1024 * 1024)?;
-    let gains = local_content(options.gains, 4096)?;
+    let gains = local_content(options.gains, GAINS_FILE_LIMIT)?;
     let table = BlackSharkEqConfig::from_reference_json(&reference)?;
     let curve: [f32; GAINS] = serde_json::from_slice(&gains)?;
     table.prepare(curve, SAMPLE_RATE)?;
@@ -427,8 +431,8 @@ fn run(
     let mut file = route_configuration(&runtime.join(&name))?;
     let target = route_target(&graph, options.serial, &group)?;
 
-    let reference = snapshot("razinux-eq-reference", &reference)?;
-    let gains = snapshot("razinux-eq-gains", &gains)?;
+    let reference = snapshot("razinux-eq-reference", &reference, MemfdFlags::empty())?;
+    let gains = snapshot("razinux-eq-gains", &gains, MemfdFlags::empty())?;
     let matcher = serde_json::json!({ "object.serial": options.serial, "node.name": target });
     let matcher = serde_json::to_string(&matcher.to_string())?;
     let serial = options.serial.to_string();
@@ -449,7 +453,7 @@ fn run(
             }
         })
         .collect();
-    let arguments = snapshot("razinux-eq-filter", config.as_bytes())?;
+    let arguments = snapshot("razinux-eq-filter", config.as_bytes(), MemfdFlags::empty())?;
     file.set_len(0)?;
     file.write_all(CONTEXT.as_bytes())?;
     // The route worker owns this reservation and its graph nodes for
@@ -464,7 +468,11 @@ fn run(
         );
         "--internal-eq-route"
     };
-    Err(Command::new(crate::worker_executable()?)
+    let mut command = Command::new(crate::worker_executable()?);
+    if resident {
+        command.stdin(Stdio::null());
+    }
+    Err(command
         .args([worker_mode, &options.cookie.to_string()])
         .arg(descriptor_path(&arguments))
         .env("PIPEWIRE_REMOTE", remote)

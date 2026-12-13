@@ -409,6 +409,43 @@ for planning the capture. No input event was collected.
 | Current wired Linux readback | `dc2aff9d95faded5c7c5073a6d0fd8632d89b7bc82bb65a244e2105067df447f` |
 | Linux input endpoint declarations | `c96b5f4f2e1f747bb2c2a1c178ad6b3eb273e64322d5413deaa74a5b0292c64e` |
 
+### Native lookup keeps the two software layers separate
+
+**Recovered.** REA 6.7.0 and Ghidra 12.1.4 followed the input parser through
+wrapper construction and table lookup in `mapping_engine.dll` 1.3.17.2,
+SHA-256 `c64e539437b50da2b1f2e4155d8cbb0fb1c3e1ebaad894caf509bad97e9857f9`.
+The parser stores the `hypershift` byte at offset 8 of the input record. The
+list reader uses the wrapper result as the table key. On the ordinary wrapper
+branch, the virtual input identity supplies the leading bytes. The wrapper
+appends the layer field using the `:hs:` marker. The table hashes the resulting
+string and checks all of its bytes before selecting a matching row.
+
+| Recovered boundary | Address | REA evidence |
+| --- | --- | --- |
+| Input parser | `0x1800ee371` | `ev_fc83a3a1c4c1c0d72eaa70e6847f5f71151a951e6b39309afd3cedf1cabb2b02` |
+| Wrapper dispatch | `0x1800f90be` | `ev_b74f9cdc82aa36ed5e7e408c14b227d0b7035adaa4e58571db41fd0328de513f` |
+| Ordinary wrapper | `0x1800f9884` | `ev_da5c24901d89835acf0cf725fca4f48e13eeeb3a309bcd09aae99b5affcfdcd9` |
+| Mapping list | `0x1800e8b08` | `ev_b4392d7786281f8b3c6a1bdf6d2c626d17d90b2c76a882f5d8e16e254f1fe11c` |
+| Table lookup and key comparison | `0x180060722`, `0x180060394` | `ev_0edcd3ae7ae106babdae5945af6f7f46b4846378ccbe350067e39a522815c2c5`, `ev_ea0acab5029dbd8af8f652357a30a6b85b86ad5caaf16dd6efc48fae2eea3100` |
+
+**Measured.** Two runs loaded the pinned x64 DLL in an isolated Wine 11.23
+prefix and called the recovered ordinary wrapper, hash and table lookup. A
+fixture supplied the same input identity and the two layer flags. The DLL
+reported version 1.3.17.2, produced `input-4:hs:0` and `input-4:hs:1`, and
+resolved each key to its own fixture row. With the base row forced to have
+the second-layer hash, the DLL still skipped the base row and selected the
+second-layer row. Removing the latter returned an empty lookup. The private
+replay transcript in `native-mapping-key-replay.IgiqOn` has SHA-256
+`be801f1d0c3fc91f754bec6f7b2303f4f570844a86a0aabcaab5dab01dcdc11e`.
+
+The pinned renderer replay above separately measured the two-button editor's
+generated software payload. The DLL trial supplied a stub input identity and
+a fixture table. It did not run the installed Synapse input hook or attach a
+physical device. The result establishes layer isolation at this lookup. It
+leaves the live layer trigger, any caller-level fallback after a lookup miss,
+the actual HID event and the delivered key event open. Keep both requested
+layers and the physical press/release in the paired acceptance capture.
+
 ### Publishing the profile to the native mapping engine
 
 The same pinned middleware build 2611161215 prepares the storage document in
