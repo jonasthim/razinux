@@ -124,7 +124,10 @@ Current source inspects the [Synapse 4 profile file envelope](research/synapse4-
 and checks its profile and macro records. It can also prepare an importable
 profile containing the supported wired Naga Pro DPI stages and polling rate.
 The desktop Import dialog can preview the same settings using the active
-Razinux profile as a template. Import of other settings remains open.
+Razinux profile as a template. The same dialog and the CLI can save supported
+keyboard, mouse-button and scroll macros as unassigned workspace entries.
+Import of other settings and assignment links remains open.
+[Macro import evidence](research/synapse4-macro-import.md)
 
 | Area | Current evidence and implementation | Remaining acceptance |
 | --- | --- | --- |

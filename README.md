@@ -231,9 +231,9 @@ razinux play-macro --name "Macro name" --consent
 [Playback behaviour and limits](docs/research/linux-output-bounds.md#resident-wayland-macro-playback)
 
 Current source can save supported keyboard, mouse-button and scroll actions
-from a Synapse 4 profile export. With the resident running, pass a one-based
-macro number to `razinux import-synapse4-macro PATH MACRO_NUMBER`. Open or
-reopen Razinux and go to **Macros** to view the saved steps.
+from a Synapse 4 profile export. Choose a macro in **Profiles → Import** and
+confirm to save it. The CLI also accepts a one-based macro number through
+`razinux import-synapse4-macro PATH MACRO_NUMBER`. Saved steps appear in **Macros**.
 [Import scope and evidence](docs/research/synapse4-macro-import.md)
 
 ## Compatibility and development

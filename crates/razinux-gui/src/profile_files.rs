@@ -1,7 +1,7 @@
 //! Bounded profile transfer outside the paint loop. Exports replace atomically.
 use razinux_core::{
     synapse4::{Record, Synapse4File},
-    workspace::{MAX_PROFILES, ProfileBundle},
+    workspace::{MAX_MACROS, MAX_PROFILES, Macro, ProfileBundle},
 };
 use razinux_service::workspace_repository::{MAX_DOCUMENT, decode_profile};
 use std::{
@@ -70,35 +70,74 @@ pub(crate) struct SynapseImport {
     pub path: String,
     pub file: Synapse4File,
     pub selected: usize,
-    pub labels: Vec<String>,
+    pub choices: Vec<SynapseChoice>,
+    pub macro_draft: Option<Macro>,
+}
+
+pub(crate) struct SynapseChoice {
+    pub record: SynapseRecord,
+    pub label: String,
+}
+
+#[derive(Clone, Copy)]
+pub(crate) enum SynapseRecord {
+    Profile(usize),
+    Macro(usize),
 }
 
 impl SynapseImport {
     pub fn new(path: String, file: Synapse4File) -> Self {
-        let labels = file
-            .profiles
-            .iter()
-            .enumerate()
-            .map(|(index, record)| {
-                let name = match record {
-                    Record::Decoded { name, .. } => Some(name.as_str()),
-                    Record::Rejected { name, .. } => name.as_deref(),
-                };
-                let cleaned: String = name
-                    .unwrap_or("Unnamed profile")
-                    .chars()
-                    .take(80)
-                    .map(|ch| if ch.is_control() { '�' } else { ch })
-                    .collect();
-                format!("{}. {cleaned}", index + 1)
-            })
-            .collect();
+        let mixed = !file.profiles.is_empty() && !file.macros.is_empty();
+        let profiles = file.profiles.iter().enumerate().map(|(index, record)| {
+            SynapseChoice::new(SynapseRecord::Profile(index), record, mixed)
+        });
+        let macros =
+            file.macros.iter().enumerate().map(|(index, record)| {
+                SynapseChoice::new(SynapseRecord::Macro(index), record, mixed)
+            });
+        let choices = profiles.chain(macros).collect();
         Self {
             path,
             file,
             selected: 0,
-            labels,
+            choices,
+            macro_draft: None,
         }
+    }
+
+    pub fn selected_choice(&self) -> Option<&SynapseChoice> {
+        self.choices.get(self.selected)
+    }
+
+    pub fn selects_macro(&self) -> bool {
+        self.selected_choice()
+            .is_some_and(|choice| matches!(choice.record, SynapseRecord::Macro(_)))
+    }
+}
+
+impl SynapseChoice {
+    fn new(record: SynapseRecord, contents: &Record, mixed: bool) -> Self {
+        let (index, kind, fallback) = match record {
+            SynapseRecord::Profile(index) => (index, "Profile", "Unnamed profile"),
+            SynapseRecord::Macro(index) => (index, "Macro", "Unnamed macro"),
+        };
+        let name = match contents {
+            Record::Decoded { name, .. } => Some(name.as_str()),
+            Record::Rejected { name, .. } => name.as_deref(),
+        };
+        let cleaned: String = name
+            .unwrap_or(fallback)
+            .chars()
+            .take(80)
+            .map(|ch| if ch.is_control() { '�' } else { ch })
+            .collect();
+        let number = index + 1;
+        let label = if mixed {
+            format!("{kind} · {number}. {cleaned}")
+        } else {
+            format!("{number}. {cleaned}")
+        };
+        Self { record, label }
     }
 }
 
@@ -110,8 +149,11 @@ fn read_import(path: &Path) -> Result<ImportDocument, String> {
     {
         let file =
             Synapse4File::from_bytes(&read_profile_bytes(path)?).map_err(|e| e.to_string())?;
-        if file.profiles.is_empty() || file.profiles.len() > MAX_PROFILES {
-            return Err("The Synapse 4 file has no profiles or exceeds the profile limit".into());
+        if file.profiles.is_empty() && file.macros.is_empty() {
+            return Err("The file contains no profiles or macros".into());
+        }
+        if file.profiles.len() > MAX_PROFILES || file.macros.len() > MAX_MACROS {
+            return Err("The file exceeds the profile or macro limit".into());
         }
         return Ok(ImportDocument::Synapse(file));
     }

@@ -187,7 +187,7 @@ pub fn show(ui: &mut Ui, content: Rect, data: &Data<'_>, state: &mut PageState) 
     .on_hover_text(if state.tab == Tab::Rules {
         "Select a window to fill its class in a new rule"
     } else {
-        "Import a profile file"
+        "Import a profile or macro"
     })
     .clicked()
     {

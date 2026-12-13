@@ -1,17 +1,36 @@
 # Import standard input macros from Synapse 4
 
+In **Profiles → Import**, choose a `.synapse4` file and select the macro to
+preview. The dialog shows the macro name, step count and assignment state.
+Press **Import** to save that macro to the workspace. A file containing only
+macros works without an active profile. If the file contains both profiles
+and macros, the selector labels the two kinds. A duplicate macro name makes
+the confirmation unavailable.
+
 Run `razinux inspect-synapse4 PATH` to see the macro records in a profile
-export. With the Razinux resident running, save a selected record using its
-one-based position.
+export. With the Razinux resident running, the CLI can save a selected
+record using its one-based position.
 
 ```sh
 razinux import-synapse4-macro PATH MACRO_NUMBER
 ```
 
-Open or reopen Razinux and go to **Macros**. The import uses the record's display
-name and assigns a new Razinux ID. An existing name causes the workspace
-transaction to fail. The command saves an unassigned macro with **Once**,
-100% speed and delays enabled. Playback requires a separate action.
+Go to **Macros** to view the saved steps. Reopen Razinux to see a macro
+imported through the CLI while the desktop was open. Both paths use the
+record's display name, assign a new Razinux ID and save the macro unassigned
+with **Once**, 100% speed and delays enabled. Playback requires a separate
+action.
+
+The source-built desktop ran at 1280 × 800 under isolated X11 with the
+resident's device access disabled. The workspace stayed at generation 1
+with zero profiles and zero macros during preview. Confirming the import
+saved "Recorded pointer" at generation 2 with 37 steps ending at 3112 ms
+and no profiles. The private receipt in `desktop-macro-import.198FSM`
+has SHA-256
+`01aa63d4be8c0dec3feb2475d8c78e624379cd3e8ec1d2d1ba922a7e691de26d`.
+The UI tests also exercise cancellation, duplicate names and switching
+between a supported macro and a rejected record in a
+[mixed export fixture](../../crates/razinux/tests/fixtures/naga-mixed-import.synapse4).
 
 The current path covers fixed delays, letter and number keys, F1–F12,
 navigation, Enter and keypad Enter, and the measured left and right
@@ -76,9 +95,8 @@ showed eleven steps ending at 1935 ms, with separate Linux key codes 28 and
 
 The replay identifies the retained Macro frontend. The earlier probe
 recorded the installed Windows native recorder independently. Matching the
-loaded Macro frontend, importing from the desktop, comparing against
-successful Windows playback and supporting the remaining editor actions
-are still open.
+loaded Macro frontend, comparing against successful Windows playback and
+supporting the remaining editor actions are still open.
 
 ## Mouse buttons and wheels
 
