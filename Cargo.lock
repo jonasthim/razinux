@@ -2764,6 +2764,7 @@ name = "razinux-gui"
 version = "0.1.0-alpha.38"
 dependencies = [
  "async-io",
+ "base64",
  "eframe",
  "egui_extras",
  "futures-lite",

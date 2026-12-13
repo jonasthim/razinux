@@ -590,8 +590,7 @@ IPC boundaries check the ordered rows against the table for the reported
 layout. Unknown layouts or edition changes produce a read error.
 
 The model is an explicit input to the isolated fixture. The edition
-response provides layout information for that model. The desktop
-continues to use its explicit lab layout.
+response provides layout information for that model.
 
 The ordinary-user Linux 6.18.67 guest ran the compiled native service,
 private worker and client over the actual Unix socket. It reported 222
@@ -617,9 +616,10 @@ and leaves the earlier key write unconfirmed. A mismatch at final
 verification also leaves Apply unconfirmed. The edition checkpoints
 are Razinux validation policy around the existing measured requests.
 
-The ordinary-user Linux 6.18.67 guest ran the compiled service against both stock keyboard layouts with simulated
-HID replies on the pinned USB descriptor carrier. The client verified edit and explicit restoration
-on BlackWidow V4 and Huntsman V3 Pro. A firmware-field change between
+The ordinary-user Linux 6.18.67 guest ran the compiled service against
+both stock keyboard layouts with simulated HID replies on the pinned
+USB descriptor carrier. The client verified edit and explicit
+restoration on BlackWidow V4 and Huntsman V3 Pro. A firmware-field change between
 draft and Apply and a layout change at the first key write checkpoint
 both sent zero setting writes. A layout change at the metadata checkpoint
 sent one key write and zero metadata writes, then returned unconfirmed.
@@ -633,12 +633,29 @@ Physical keyboard and firmware testing remain open.
 ### Keyboard Keys desktop lab
 
 The feature-gated desktop opens the handoff's **Keys** screen for the
-isolated USB connection when it has an explicit local lab layout. The
-layout supplies the slot selectors, mapping templates and display
-geometry. **Read assignments** obtains both layers from the service.
-Only plain tap assignments with compatible templates and both observed
-layer rows can be staged. Unsupported controls use the existing
-unmapped state. The dock applies one staged edit or discards it.
+isolated USB connection when it has a local lab layout file. In
+edition-selected mode, the file supplies a display name, a selection
+containing the pinned model and slot, and a list of layout variants.
+Each variant contains the reported `keyboard_layout` value, mapping
+templates and display geometry. The service chooses the assignment
+selectors and the desktop chooses the matching variant from its
+readback. A missing variant leaves the read available and editing
+disabled. The draft carries the complete observed edition and digest
+into the guarded Apply path.
+
+Set `RAZINUX_KEYBOARD_LAB_LAYOUT` to the local JSON file in a
+feature-gated build. A Huntsman configuration uses
+`"selection": {"model": "huntsman_v3_pro", "slot": 3}` and lists the
+available variants under `layouts`. Each variant has
+`keyboard_layout`, `mapping` and `geometry`. The BlackWidow model value
+is `black_widow_v4`. Geometry and mapping templates are supplied local
+acceptance data. Explicit lab layouts can also supply their own
+selector list.
+
+**Read assignments** obtains both layers from the service. Only plain
+tap assignments with compatible templates and both observed layer rows
+can be staged. Unsupported controls use the existing unmapped state.
+The dock applies one staged edit or discards it.
 
 The 1280 × 800 desktop regression used the measured USB interface
 shape and pinned Huntsman mapping templates with a simulated service
@@ -649,8 +666,20 @@ confirmed each result from the corresponding returned slot. The
 1280 × 800 demonstration window was compared with the supplied Keyboard
 Keys render. Its screenshot SHA-256 is
 `fdf416ebf70e6ff28992d9bcd0c199bc8816b1656e5089be844e3cae1886e34c`.
-Physical USB admission, vendor layout selection and saving keyboard
-assignments to a profile remain open.
+An edition-selected 1280 × 800 desktop regression rejected editing
+for a reported UK layout with no local variant. A fresh read selected
+the configured stock layout and restored a Normal-layer edit using the
+edition returned with the observation. In the isolated Linux 6.18.67
+guest, the desktop rendered and drove the same screen offscreen against
+the compiled native service and private worker. It switched layers,
+discarded a draft and confirmed an edit and explicit restoration on the
+simulated Huntsman stock fixture. Both runs matched the previously
+verified 282-request wire trace. The verifier observed zero writes
+before the two dock Apply actions. The desktop acceptance receipt
+SHA-256 is `b4716b365516e5f80d3ac37513b8c916d5b1ff25bfacdd7637e8aa69a9a9de3e`.
+
+Physical USB admission, automatic physical model identification and
+saving keyboard assignments to a profile remain open.
 
 ## Physical acceptance
 

@@ -1,4 +1,4 @@
-//! Feature-gated keyboard editor for an explicitly selected USB lab layout.
+//! Feature-gated keyboard editor for measured USB lab layouts.
 
 use crate::{
     native_read::ConnectionRead,
@@ -9,7 +9,8 @@ use razinux_core::{
     device::{CapLevel, Capability, Connection, Device, DeviceKind, KeyDefinition, Limits},
     inventory::{UsbConnection, UsbConnectionId},
     ipc::keyboard_slot::{
-        Action, Layer, MappingLayout, Observation, Outcome, Request, Selection, SlotSelection,
+        Action, KeyboardEdition, Layer, MappingLayout, Observation, Outcome, ReportedSelection,
+        Request, Selection, SlotSelection,
     },
     settings::{Assignment, KeyRemap, KeyboardSettings},
 };
@@ -35,12 +36,33 @@ struct LayoutKey {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(untagged, deny_unknown_fields)]
+enum Layout {
+    Explicit {
+        model: String,
+        selection: Selection,
+        mapping: MappingLayout,
+        geometry: Vec<LayoutKey>,
+    },
+    Reported {
+        model: String,
+        selection: ReportedSelection,
+        layouts: Vec<LayoutVariant>,
+    },
+}
+
+#[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Layout {
-    model: String,
-    selection: Selection,
+struct LayoutVariant {
+    keyboard_layout: u8,
     mapping: MappingLayout,
     geometry: Vec<LayoutKey>,
+}
+
+struct KeyMap<'a> {
+    mapping: &'a MappingLayout,
+    geometry: &'a [LayoutKey],
+    selectors: &'a [u8],
 }
 
 impl Layout {
@@ -56,33 +78,129 @@ impl Layout {
             return Err("Keyboard lab layout is too large".into());
         }
         let layout: Self = serde_json::from_slice(&bytes).map_err(|error| error.to_string())?;
-        layout.selection.plan()?;
-        let mut selectors = BTreeSet::new();
-        let mut usages = BTreeSet::new();
-        if layout.model.trim().is_empty()
-            || layout.model.len() > 128
-            || layout.model.chars().any(char::is_control)
-            || layout.geometry.is_empty()
-            || layout.geometry.iter().any(|key| {
-                !selectors.insert(key.selector)
-                    || !usages.insert(key.usage)
-                    || !layout.selection.button_ids.contains(&key.selector)
-                    || !layout
-                        .mapping
-                        .input_ids
-                        .get(&key.selector)
-                        .is_some_and(|id| id == &key.definition.code)
-            })
-        {
-            return Err("Keyboard lab geometry does not match the slot layout".into());
+        let model = layout.model();
+        if model.trim().is_empty() || model.len() > 128 || model.chars().any(char::is_control) {
+            return Err("Invalid keyboard lab model name".into());
+        }
+        match &layout {
+            Self::Explicit {
+                selection,
+                mapping,
+                geometry,
+                ..
+            } => {
+                let plan = selection.plan()?;
+                KeyMap {
+                    mapping,
+                    geometry,
+                    selectors: plan.button_ids,
+                }
+                .validate()?;
+            }
+            Self::Reported {
+                selection, layouts, ..
+            } => {
+                if layouts.is_empty() {
+                    return Err(
+                        "Keyboard lab requires a key map for at least one reported layout".into(),
+                    );
+                }
+                let mut ids = BTreeSet::new();
+                for variant in layouts {
+                    let id = variant.keyboard_layout;
+                    if !ids.insert(id) {
+                        return Err(format!("Duplicate keyboard lab layout {id}"));
+                    }
+                    let plan = selection
+                        .model
+                        .slot_read(id, selection.slot)
+                        .ok_or_else(|| format!("Unsupported keyboard lab layout {id}"))?;
+                    KeyMap {
+                        mapping: &variant.mapping,
+                        geometry: &variant.geometry,
+                        selectors: plan.button_ids,
+                    }
+                    .validate()?;
+                }
+            }
         }
         Ok(layout)
     }
 
-    fn keyboard(&self, handle: UsbConnectionId, connected: bool) -> Device {
+    fn model(&self) -> &str {
+        match self {
+            Self::Explicit { model, .. } | Self::Reported { model, .. } => model,
+        }
+    }
+
+    fn selection(&self) -> SlotSelection {
+        match self {
+            Self::Explicit { selection, .. } => SlotSelection::Explicit(selection.clone()),
+            Self::Reported { selection, .. } => SlotSelection::Reported(selection.clone()),
+        }
+    }
+
+    fn key_map(&self, edition: Option<KeyboardEdition>) -> Option<KeyMap<'_>> {
+        match (self, edition) {
+            (
+                Self::Explicit {
+                    selection,
+                    mapping,
+                    geometry,
+                    ..
+                },
+                None,
+            ) => Some(KeyMap {
+                mapping,
+                geometry,
+                selectors: &selection.button_ids,
+            }),
+            (
+                Self::Reported {
+                    selection, layouts, ..
+                },
+                Some(report),
+            ) => {
+                let variant = layouts
+                    .iter()
+                    .find(|variant| variant.keyboard_layout == report.keyboard_layout)?;
+                let plan = selection
+                    .model
+                    .slot_read(report.keyboard_layout, selection.slot)?;
+                Some(KeyMap {
+                    mapping: &variant.mapping,
+                    geometry: &variant.geometry,
+                    selectors: plan.button_ids,
+                })
+            }
+            _ => None,
+        }
+    }
+
+    fn editor(&self, observation: Observation) -> Result<Editor, String> {
+        let map = self.key_map(observation.edition).ok_or_else(|| {
+            observation.edition.map_or_else(
+                || "Keyboard slot read returned no edition".into(),
+                |report| {
+                    format!(
+                        "No key map is available for reported layout {}",
+                        report.keyboard_layout
+                    )
+                },
+            )
+        })?;
+        map.editor(observation)
+    }
+
+    fn keyboard(
+        &self,
+        handle: UsbConnectionId,
+        connected: bool,
+        edition: Option<KeyboardEdition>,
+    ) -> Device {
         Device {
             id: handle,
-            model: self.model.clone(),
+            model: self.model().to_owned(),
             kind: DeviceKind::Keyboard,
             connection: Connection::Usb,
             connected,
@@ -96,22 +214,44 @@ impl Layout {
             .into(),
             gaps: Default::default(),
             limits: Limits {
-                keys: self
-                    .geometry
-                    .iter()
-                    .map(|key| key.definition.clone())
-                    .collect(),
+                keys: self.key_map(edition).map_or_else(Vec::new, |map| {
+                    map.geometry
+                        .iter()
+                        .map(|key| key.definition.clone())
+                        .collect()
+                }),
                 ..Limits::default()
             },
         }
     }
+}
 
-    fn editor(&self, observation: Observation) -> Option<Editor> {
-        let rows = observation.rows()?;
-        let fully_read = self
-            .mapping
-            .mapping_json(&self.selection.button_ids, &rows)
-            .is_ok();
+impl KeyMap<'_> {
+    fn validate(&self) -> Result<(), String> {
+        let mut selectors = BTreeSet::new();
+        let mut usages = BTreeSet::new();
+        if self.geometry.is_empty()
+            || self.geometry.iter().any(|key| {
+                !selectors.insert(key.selector)
+                    || !usages.insert(key.usage)
+                    || !self.selectors.contains(&key.selector)
+                    || !self
+                        .mapping
+                        .input_ids
+                        .get(&key.selector)
+                        .is_some_and(|id| id == &key.definition.code)
+            })
+        {
+            return Err("Keyboard lab geometry does not match the slot layout".into());
+        }
+        Ok(())
+    }
+
+    fn editor(&self, observation: Observation) -> Result<Editor, String> {
+        let rows = observation
+            .rows()
+            .ok_or("Invalid keyboard slot assignments")?;
+        let fully_read = self.mapping.mapping_json(self.selectors, &rows).is_ok();
         let mut options = TapOptions::default();
         let mut settings = KeyboardSettings {
             lighting: Default::default(),
@@ -121,7 +261,7 @@ impl Layout {
             layout: String::new(),
         };
         for (index, layer) in LAYERS.into_iter().enumerate() {
-            for key in &self.geometry {
+            for key in self.geometry {
                 let mut usages = rows
                     .iter()
                     .filter(|row| row.key_id == key.selector)
@@ -156,7 +296,7 @@ impl Layout {
                 }
             }
         }
-        Some(Editor {
+        Ok(Editor {
             observation,
             settings,
             options,
@@ -200,7 +340,10 @@ pub(crate) struct SlotPage {
 
 impl SlotPage {
     pub fn configure(&mut self, layout: &Path) -> Result<(), String> {
-        self.layout = Some(Layout::read(layout)?);
+        *self = Self {
+            layout: Some(Layout::read(layout)?),
+            ..Self::default()
+        };
         Ok(())
     }
 
@@ -209,9 +352,15 @@ impl SlotPage {
     }
 
     pub fn device(&self, handle: UsbConnectionId) -> Option<Device> {
+        let connected = self.connection == Some(handle);
+        let edition = self
+            .editor
+            .as_ref()
+            .filter(|_| connected)
+            .and_then(|editor| editor.observation.edition);
         self.layout
             .as_ref()
-            .map(|layout| layout.keyboard(handle, self.connection == Some(handle)))
+            .map(|layout| layout.keyboard(handle, connected, edition))
     }
 
     pub fn poll(&mut self, current: Option<UsbConnectionId>) -> Option<bool> {
@@ -256,9 +405,21 @@ impl SlotPage {
             ),
             Err(message) => (None, Some(message)),
         };
-        self.editor = observation.and_then(|value| self.layout.as_ref()?.editor(value));
-        self.status = message;
-        confirmed
+        let editor = observation
+            .and_then(|slot| self.layout.as_ref().map(|layout| layout.editor(slot)))
+            .transpose();
+        match editor {
+            Ok(editor) => {
+                self.editor = editor;
+                self.status = message;
+                confirmed
+            }
+            Err(error) => {
+                self.editor = None;
+                self.status = Some(error);
+                None
+            }
+        }
     }
 
     pub fn pending(&self) -> bool {
@@ -329,11 +490,15 @@ impl SlotPage {
         else {
             return;
         };
-        let source = layout
+        let edition = editor.observation.edition;
+        let Some(map) = layout.key_map(edition) else {
+            return;
+        };
+        let source = map
             .geometry
             .iter()
             .find(|key| key.definition.code == draft.key);
-        let target = layout
+        let target = map
             .geometry
             .iter()
             .find(|key| key.definition.code == draft.target);
@@ -341,9 +506,9 @@ impl SlotPage {
             self.start(
                 config,
                 Action::Apply {
-                    edition: None,
+                    edition,
                     observed: editor.observation.observed,
-                    layout: layout.mapping.clone(),
+                    layout: map.mapping.clone(),
                     key_id: source.selector,
                     layer: LAYERS[draft.index],
                     usage: target.usage,
@@ -361,7 +526,7 @@ impl SlotPage {
         }
         self.status = None;
         let request = Request {
-            selection: SlotSelection::Explicit(layout.selection.clone()),
+            selection: layout.selection(),
             action,
         };
         self.transport

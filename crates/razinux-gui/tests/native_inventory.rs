@@ -1410,12 +1410,15 @@ fn buttons_refresh_after_a_sideplate_change_and_preserve_an_unchanged_read() {
 
 #[cfg(feature = "keyboard-onboard-key-write-lab")]
 #[test]
-fn desktop_keyboard_slot_stages_discards_applies_and_restores() {
+fn desktop_keyboard_slot_selects_the_reported_layout_and_restores_the_edit() {
+    use base64::{Engine as _, engine::general_purpose::STANDARD_NO_PAD};
     use eframe::egui::{
         self, Event, Pos2,
         accesskit::{Action, Node},
     };
-    use razinux_core::ipc::keyboard_slot::{Action as SlotAction, Layer, Outcome};
+    use razinux_core::ipc::keyboard_slot::{
+        Action as SlotAction, KeyboardEdition, KeyboardModel, Layer, Outcome, SlotSelection,
+    };
     use razinux_gui::ui::{screens::home::HomeAction, state::Route, theme};
     use serde_json::{Value, json};
     use std::sync::atomic::AtomicU8;
@@ -1443,18 +1446,59 @@ fn desktop_keyboard_slot_stages_discards_applies_and_restores() {
         transport: HidTransport::Usb,
         product: None,
     };
+    let pins: Vec<Value> = serde_json::from_str(include_str!(
+        "../../razinux-protocol/tests/fixtures/keyboard-slot-mappings.json"
+    ))
+    .unwrap();
+    let captured = pins.into_iter().find(|row| row["product"] == 678).unwrap();
+    let examples = captured["examples"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|example| {
+            (
+                serde_json::from_value::<u8>(example["id"].clone()).unwrap(),
+                serde_json::from_value::<[u8; 7]>(example["raw"].clone()).unwrap(),
+            )
+        })
+        .collect::<std::collections::BTreeMap<_, _>>();
+    let mapping = &captured["layout"];
     let usage = Arc::new(AtomicU8::new(4));
     let (applied, edits) = std::sync::mpsc::channel();
-    let fixture =
-        Fixture::with_server(
-            move |_| Ok(vec![entry.clone()]),
-            |server| {
-                let usage = usage.clone();
-                server.with_keyboard_slot_lab(move |_, request, _| {
+    let fixture = Fixture::with_server(
+        move |_| Ok(vec![entry.clone()]),
+        |server| {
+            let usage = usage.clone();
+            let reads = AtomicUsize::new(0);
+            let stock = KeyboardEdition {
+                keyboard_layout: 1,
+                edition: 9,
+                firmware_id: 42,
+            };
+            server.with_keyboard_slot_lab(move |_, request, _| {
+                let SlotSelection::Reported(selection) = &request.selection else {
+                    panic!("desktop must let the service select the layout");
+                };
+                assert_eq!(selection.model, KeyboardModel::HuntsmanV3Pro);
+                assert_eq!(selection.slot.get(), 3);
+                let mut edition = stock;
                 let state = match &request.action {
-                    SlotAction::Read => "read",
-                    SlotAction::Apply { observed, key_id, layer, usage: target, .. } => {
+                    SlotAction::Read => {
+                        if reads.fetch_add(1, Ordering::AcqRel) == 0 {
+                            edition.keyboard_layout = 7;
+                        }
+                        "read"
+                    }
+                    SlotAction::Apply {
+                        observed,
+                        edition,
+                        key_id,
+                        layer,
+                        usage: target,
+                        ..
+                    } => {
                         assert_eq!((*key_id, *layer), (31, Layer::Normal));
+                        assert_eq!(*edition, Some(stock));
                         assert_eq!(*observed, [usage.load(Ordering::Acquire); 32]);
                         usage.store(*target, Ordering::Release);
                         applied.send(*target).unwrap();
@@ -1462,23 +1506,44 @@ fn desktop_keyboard_slot_stages_discards_applies_and_restores() {
                     }
                 };
                 let current = usage.load(Ordering::Acquire);
-                let assignments = match current {
-                    4 => "HwACAgAEAAAAIQACAgAHAAAAMAACAgAGAAAAHwECAgAGAAAAIQECAgAHAAAAMAECAgAGAAAA",
-                    7 => "HwACAgAHAAAAIQACAgAHAAAAMAACAgAGAAAAHwECAgAGAAAAIQECAgAHAAAAMAECAgAGAAAA",
-                    _ => unreachable!("fixture only edits A and D"),
-                };
+                let plan = selection
+                    .model
+                    .slot_read(edition.keyboard_layout, selection.slot)
+                    .unwrap();
+                let mut bytes = Vec::new();
+                for (mode, ignored) in [plan.ignored_normal, plan.ignored_hypershift]
+                    .into_iter()
+                    .enumerate()
+                {
+                    for &selector in plan.button_ids.iter().filter(|id| !ignored.contains(id)) {
+                        bytes.extend([selector, mode as u8]);
+                        let raw = if mode == 0 {
+                            examples.get(&selector).copied()
+                        } else {
+                            None
+                        };
+                        let tap = match (selector, mode) {
+                            (31, 0) => current,
+                            (31, 1) | (48, _) => 6,
+                            (33, _) => 7,
+                            _ => 4,
+                        };
+                        bytes.extend(raw.unwrap_or([2, 2, 0, tap, 0, 0, 0]));
+                    }
+                }
                 Ok(serde_json::from_value::<Outcome>(json!({
                     "state": state,
-                    "slot": { "slot": 3, "observed": vec![current;32], "assignments": assignments },
-                })).unwrap())
+                    "slot": {
+                        "slot": 3,
+                        "edition": edition,
+                        "observed": vec![current;32],
+                        "assignments": STANDARD_NO_PAD.encode(bytes)
+                    },
+                }))
+                .unwrap())
             })
-            },
-        );
-    let pins: Vec<Value> = serde_json::from_str(include_str!(
-        "../../razinux-protocol/tests/fixtures/keyboard-slot-mappings.json"
-    ))
-    .unwrap();
-    let mapping = &pins.iter().find(|row| row["product"] == 678).unwrap()["layout"];
+        },
+    );
     let authored = DesktopApp::demo()
         .backend
         .devices()
@@ -1501,12 +1566,16 @@ fn desktop_keyboard_slot_stages_discards_applies_and_restores() {
             json!({ "selector": selector, "usage": usage, "definition": key })
         });
     let layout_path = fixture.root.join("keyboard-slot-layout.json");
-    fs::write(&layout_path, serde_json::to_vec(&json!({
-        "model": "Keyboard slot lab",
-        "selection": { "slot": 3, "strategy": "batch", "button_ids": [31, 33, 48], "ignored_normal": [], "ignored_hypershift": [] },
-        "mapping": mapping,
-        "geometry": geometry,
-    })).unwrap()).unwrap();
+    fs::write(
+        &layout_path,
+        serde_json::to_vec(&json!({
+            "model": "Keyboard slot lab",
+            "selection": { "slot": 3, "model": "huntsman_v3_pro" },
+            "layouts": [{ "keyboard_layout": 1, "mapping": mapping, "geometry": geometry }],
+        }))
+        .unwrap(),
+    )
+    .unwrap();
 
     let config = fixture.config();
     let mut backend = NativeBackend::connect(config.clone()).unwrap();
@@ -1606,6 +1675,17 @@ fn desktop_keyboard_slot_stages_discards_applies_and_restores() {
         click(app, option);
     };
 
+    button(&mut app, "Read assignments");
+    wait(&mut app, "missing UK key map", &|node| {
+        node.label()
+            .or(node.value())
+            .is_some_and(|text| text.contains("No key map is available for reported layout 7"))
+    });
+    assert!(edits.try_recv().is_err());
+    assert!(!frame(&mut app, vec![]).iter().any(|(_, node)| {
+        (node.label() == Some("When tapped") || node.label() == Some("Apply to device"))
+            && !node.is_disabled()
+    }));
     button(&mut app, "Read assignments");
     tapped(&mut app, "A");
     button(&mut app, "Fn layer");

@@ -42,8 +42,10 @@ The native slot reader and per-user service can also choose the
 observed stock or UK button table from the edition report for a known
 model and slot. The service checks that the edition stays the same
 during the read. A staged edit checks that edition before the key and
-metadata writes and after readback. Automatic selection in the desktop
-and physical remapping verification remain in development.
+metadata writes and after readback. The desktop lab now picks its
+display layout and assignment templates from the reported edition.
+Local mapping data and physical remapping verification remain required
+for each supported model and layout.
 [Assignment evidence](research/keyboard-assignment-transport.md#rust-verification)
 
 ## Earlier alpha.35 acceptance
