@@ -19,6 +19,21 @@ pub struct KeyPosition {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SingleAssignmentSize {
+    Default,
+    Onboard,
+}
+
+impl SingleAssignmentSize {
+    const fn bytes(self) -> u8 {
+        match self {
+            Self::Default => PAYLOAD_CAPACITY,
+            Self::Onboard => 10,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Command<'a> {
     List {
         class_id: u8,
@@ -27,6 +42,7 @@ pub enum Command<'a> {
     Read {
         class_id: u8,
         key: KeyPosition,
+        size: SingleAssignmentSize,
     },
     ReadBatch {
         class_id: u8,
@@ -37,6 +53,7 @@ pub enum Command<'a> {
         key: KeyPosition,
         function_id: u8,
         data: &'a [u8],
+        size: SingleAssignmentSize,
     },
 }
 
@@ -90,9 +107,13 @@ impl Command<'_> {
                 payload[..3].copy_from_slice(&[class_id, first, second]);
                 (0x8f, PAYLOAD_CAPACITY)
             }
-            Self::Read { class_id, key } => {
+            Self::Read {
+                class_id,
+                key,
+                size,
+            } => {
                 payload[..3].copy_from_slice(&[class_id, key.id, key.mode]);
-                (0x8d, PAYLOAD_CAPACITY)
+                (0x8d, size.bytes())
             }
             Self::ReadBatch { class_id, keys } => {
                 if keys.len() > MAX_BATCH_KEYS {
@@ -109,8 +130,10 @@ impl Command<'_> {
                 key,
                 function_id,
                 data,
+                size,
             } => {
-                let (header, destination) = payload.split_at_mut(5);
+                let size = size.bytes();
+                let (header, destination) = payload[..usize::from(size)].split_at_mut(5);
                 if data.len() > destination.len() {
                     return Err(RequestError::AssignmentSize(data.len()));
                 }
@@ -122,7 +145,7 @@ impl Command<'_> {
                     data.len() as u8,
                 ]);
                 destination[..data.len()].copy_from_slice(data);
-                (0x0d, PAYLOAD_CAPACITY)
+                (0x0d, size)
             }
         };
         encoder
