@@ -219,6 +219,50 @@ fn second_layer_edits_match_all_reference_selectors_and_preserve_the_base_layer(
 }
 
 #[test]
+fn letter_edits_and_restores_match_the_reference_for_both_layers() {
+    let buttons = NagaButton::SIX_KEY_SIDE
+        .into_iter()
+        .zip(SideButtonKey::ALL)
+        .chain(
+            NagaButton::TWELVE_KEY_SIDE
+                .into_iter()
+                .zip(SideButtonKey::ALL),
+        );
+    let targets = SideButtonKey::ALL
+        .into_iter()
+        .filter(|key| (0x04..=0x1d).contains(&(*key as u8)));
+    let mut frames = include_str!("fixtures/naga-wired-letter-set-replay.hex").lines();
+
+    for (button, baseline) in buttons {
+        for layer in [AssignmentLayer::Normal, AssignmentLayer::Hypershift] {
+            for target in targets.clone() {
+                let edit = WiredSideButtonEdit::new(button, layer, baseline, target).unwrap();
+                let baseline = baseline as u8;
+                let mut device = Device {
+                    selector: button.selector(),
+                    sideplate: WiredSideButtonEdit::sideplate_for(button).unwrap(),
+                    normal: baseline,
+                    alternate: baseline,
+                    ..Default::default()
+                };
+                assert_eq!(apply(&mut device, &edit), Ok(()));
+                let selected = match layer {
+                    AssignmentLayer::Normal => (target as u8, baseline),
+                    AssignmentLayer::Hypershift => (baseline, target as u8),
+                };
+                assert_eq!((device.normal, device.alternate), selected);
+                assert_eq!(apply(&mut device, &edit.restoration()), Ok(()));
+                assert_eq!((device.normal, device.alternate), (baseline, baseline));
+                let reference = [frames.next().unwrap(), frames.next().unwrap()];
+                compare_set_frames(&device, &reference.join("\n"));
+            }
+        }
+    }
+
+    assert!(frames.next().is_none());
+}
+
+#[test]
 fn physical_alias_and_stale_target_layer_fail_before_set() {
     for layer in [AssignmentLayer::Normal, AssignmentLayer::Hypershift] {
         let edit = WiredSideButtonEdit::new(

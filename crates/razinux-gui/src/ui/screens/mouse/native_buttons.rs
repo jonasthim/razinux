@@ -164,21 +164,18 @@ struct AssignmentEditor<'a> {
     selected: &'a mut Option<(NagaButton, SideButtonKey)>,
 }
 
-#[cfg(feature = "naga-side-button-write-lab")]
-fn key_label(key: SideButtonKey) -> &'static str {
-    match key {
-        SideButtonKey::One => "Key 1",
-        SideButtonKey::Two => "Key 2",
-        SideButtonKey::Three => "Key 3",
-        SideButtonKey::Four => "Key 4",
-        SideButtonKey::Five => "Key 5",
-        SideButtonKey::Six => "Key 6",
-        SideButtonKey::Seven => "Key 7",
-        SideButtonKey::Eight => "Key 8",
-        SideButtonKey::Nine => "Key 9",
-        SideButtonKey::Zero => "Key 0",
-        SideButtonKey::Hyphen => "Key -",
-        SideButtonKey::Equals => "Key =",
+fn key_label(usage: u8) -> Option<&'static str> {
+    const LETTERS_AND_DIGITS: [&str; 36] = [
+        "Key A", "Key B", "Key C", "Key D", "Key E", "Key F", "Key G", "Key H", "Key I", "Key J",
+        "Key K", "Key L", "Key M", "Key N", "Key O", "Key P", "Key Q", "Key R", "Key S", "Key T",
+        "Key U", "Key V", "Key W", "Key X", "Key Y", "Key Z", "Key 1", "Key 2", "Key 3", "Key 4",
+        "Key 5", "Key 6", "Key 7", "Key 8", "Key 9", "Key 0",
+    ];
+    match usage {
+        0x04..=0x27 => Some(LETTERS_AND_DIGITS[usize::from(usage - 0x04)]),
+        0x2d => Some("Key -"),
+        0x2e => Some("Key ="),
+        _ => None,
     }
 }
 
@@ -190,6 +187,15 @@ fn show_assignments(
     #[cfg(feature = "naga-side-button-write-lab")] editor: AssignmentEditor<'_>,
 ) {
     let rows = observation.rows(requested);
+    #[cfg(feature = "naga-side-button-write-lab")]
+    let choices = {
+        let mut choices: Vec<_> = SideButtonKey::ALL
+            .into_iter()
+            .filter_map(|key| key_label(key as u8).map(|label| (key, label)))
+            .collect();
+        choices.sort_unstable_by_key(|(key, _)| *key as u8);
+        choices
+    };
     let height =
         m::TABLE_HEADER + rows.len() as f32 * m::TABLE_ROW + m::CARD_GAP + p::MAINTENANCE_ROW;
     let (area, _) = ui.allocate_exact_size(
@@ -270,7 +276,7 @@ fn show_assignments(
                             row_id.with("assignment"),
                             &format!("Assignment for {}", sample.button.label()),
                             &mut selected,
-                            &SideButtonKey::ALL.map(|key| (key, key_label(key))),
+                            &choices,
                             width,
                         );
                     },
@@ -326,10 +332,7 @@ fn assignment(report: &ButtonAssignmentReport) -> String {
         (1, [1]) => "Left click".into(),
         (1, [2]) => "Right click".into(),
         (1, [3]) => "Middle click".into(),
-        (2, [0, usage @ 0x1e..=0x26]) => format!("Key {}", usage - 0x1d),
-        (2, [0, 0x27]) => "Key 0".into(),
-        (2, [0, 0x2d]) => "Key -".into(),
-        (2, [0, 0x2e]) => "Key =".into(),
+        (2, [0, usage]) => key_label(*usage).unwrap_or("Function 2").into(),
         (6, [1]) => "Sensitivity up".into(),
         (6, [2]) => "Sensitivity down".into(),
         (function, _) => format!("Function {function}"),
@@ -339,6 +342,21 @@ fn assignment(report: &ButtonAssignmentReport) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn displays_letter_assignments_when_they_have_no_modifiers() {
+        for (usage, letter) in (0x04..=0x1d).zip('A'..='Z') {
+            let mut report = ButtonAssignmentReport {
+                reported_mode: 1,
+                function_id: 2,
+                data_size: 2,
+                data: [0, usage, 0, 0, 0],
+            };
+            assert_eq!(assignment(&report), format!("Key {letter}"));
+            report.data[0] = 1;
+            assert_eq!(assignment(&report), "Function 2");
+        }
+    }
 
     #[test]
     fn displays_the_measured_unmodified_sideplate_number_assignments() {
