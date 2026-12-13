@@ -94,6 +94,38 @@ independent reads for each slot. This documents the tested Huntsman task
 path. The BlackWidow scheduler and the Huntsman assignment runner still
 need separate evidence.
 
+### Huntsman V3 Pro onboard assignment reports
+
+The official product 678 middleware manifest still reports build
+2610210956. The pinned main asset's feature registration
+[223402,226974) and bundle 6737's engine selection [1196781,1197322)
+select `obmEngineKeyboardCalMaxMem`. Chunk 7601, SHA-256
+`5a4844128752db930452d0e13ab2d46e7c453a8e91bfcc109a4968bd3ccc26e7`,
+extends the engine in chunk 396, SHA-256
+`f4003c3faefea376970ebd82bfa5196b264dd2c6a88f098dcf60ec8a0fa37446`.
+REA 6.7.0 recorded the selected bodies in
+`ev_4d400adb32ee2a49beff2cf2fbde6adf659c478d55aa0afa1387e4ae4a9549a9`.
+[Razer middleware manifest](https://apps.razer.com/synapse/products/678/mw/manifest.json)
+
+The scheduler calls the per-slot runner in chunk 6737 [1840867,1841980).
+The base engine converts the assignment and selects the setter in chunk 396
+[98334,100835) and [100836,102857). The Huntsman feature enables
+`analogKeyboardV3`. The setter tests the separate `analogKeyboard` flag,
+so this configuration takes the ordinary single-assignment path. It passes
+the onboard slot as the assignment class and overrides the declared payload
+size to 10 bytes. The engine's single-assignment read path also uses 10 bytes.
+
+Two isolated Chromium 159.0.8154.58 runs loaded the pinned loader, both
+engine chunks and the pinned protocol class. The fixture supplied the
+input-to-firmware key mapping, slot cache, and USB replies. On the first
+pass, slots 3 and 1 accepted the assignment and slot 5 returned failure
+for all 20 attempts. The runner still reported completion. Independent
+reads returned `[7, 4, 7]`. A separate restore followed by independent
+reads returned `[4, 4, 4]`. The fixture disabled hash storage, so this
+measurement does not cover the separate profile-hash write. The matching
+receipts in `huntsman-assignment-runner.CAYxdox5` have SHA-256
+`c123e28f84134c7b06bff3dbf6d92bc37e35e572d3a0005ea7712c114816ad8f`.
+
 ## Rust verification
 
 The [shared codec](../../crates/razinux-protocol/src/keyboard25.rs) matches
@@ -102,6 +134,12 @@ paired reply. It uses the common protocol 2.5 checksum and transaction
 checks. A single assignment preserves the reported data size and up to
 five returned bytes. Batch readback preserves the returned class, key and
 mode, including mode 2 when the reference fixture requested mode 1.
+
+The single-assignment codec also matches each distinct request in the
+10-byte onboard capture. It bounds data to the shorter payload and rejects
+the failed slot's response. Later reads preserve the mixed result and
+the restored result. The Rust codec provides no retry or multi-slot
+transaction policy.
 
 The request encoder bounds a batch to eight keys and a write to the space
 available after its five header bytes. The decoder rejects a partial batch
