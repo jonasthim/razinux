@@ -97,6 +97,15 @@ revision unchanged. The DPI lab tests accepted a single coupled change and
 rejected a second changed row, a different active stage and split axes.
 Physical writes for imported profiles remain unverified.
 
+The desktop regression runs both lab editors against software providers in
+an isolated resident. A second same-model USB connection reports a
+different identity and offers neither saved draft. On the matching
+connection, staging and discarding call neither writer. Each explicit
+**Apply to device** sends one draft through the resident and updates the
+desktop from the confirmed provider reply. The saved workspace keeps its
+original revision. The test replays the measured USB parent and interface
+shape. Its changed replies are simulated.
+
 | Private evidence in `native-saved-naga-performance.mp2KEul2` | SHA-256 |
 | --- | --- |
 | Native performance comparison receipt | `8e9a6c1aa9c8e95f15e0bcae27c76b1c50fac51d5102cbc45fca1bccde5ee547` |
