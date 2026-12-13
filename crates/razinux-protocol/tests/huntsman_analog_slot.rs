@@ -3,8 +3,9 @@
 use razinux_protocol::{
     frame25::Protocol25Encoder,
     keyboard25::huntsman_actuation::{
-        ResponseError, Setting,
-        snapshot::{BatchError, SlotRead, SlotReadError},
+        Actuation, ResponseError, Setting,
+        edit::{ApplyError, StageError, StagedEdit, Unconfirmed},
+        snapshot::{BatchError, SlotRead, SlotReadError, SlotSnapshot},
     },
 };
 use serde::Deserialize;
@@ -44,13 +45,27 @@ fn metadata_frames(phase: &str) -> Vec<WirePair> {
 }
 
 fn wire_frames(last_metadata: &str) -> Vec<WirePair> {
-    let mut frames = metadata_frames("baseline");
-    let mut analog = include_str!("fixtures/huntsman-analog-slot-replay.hex").lines();
-    while let Some(request) = analog.next() {
-        frames.push((frame(request), frame(analog.next().unwrap())));
-    }
-    frames.extend(metadata_frames(last_metadata));
-    frames
+    with_metadata(
+        &analog_frames(include_str!("fixtures/huntsman-analog-slot-replay.hex")),
+        last_metadata,
+    )
+}
+
+fn analog_frames(hex: &str) -> Vec<WirePair> {
+    let lines: Vec<_> = hex.lines().collect();
+    assert_eq!(lines.len() % 2, 0);
+    lines
+        .chunks_exact(2)
+        .map(|pair| (frame(pair[0]), frame(pair[1])))
+        .collect()
+}
+
+fn with_metadata(analog: &[WirePair], last_metadata: &str) -> Vec<WirePair> {
+    metadata_frames("baseline")
+        .into_iter()
+        .chain(analog.iter().copied())
+        .chain(metadata_frames(last_metadata))
+        .collect()
 }
 
 fn exchange(pair: &WirePair, request: &[u8; 90]) -> [u8; 91] {
@@ -61,6 +76,11 @@ fn exchange(pair: &WirePair, request: &[u8; 90]) -> [u8; 91] {
     response[1..].copy_from_slice(&pair.1);
     response[2] = request[1];
     response
+}
+
+fn patch_reply(reply: &mut [u8; 90], index: usize, value: u8) {
+    reply[index] = value;
+    reply[88] = reply[2..88].iter().fold(0, |sum, byte| sum ^ byte);
 }
 
 #[test]
@@ -148,9 +168,7 @@ fn wrong_slot_in_the_second_rapid_batch_stops_the_read() {
         selectors: &selectors,
     };
     let mut frames = wire_frames("baseline");
-    let bad_reply = &mut frames[5].1;
-    bad_reply[9] = 4;
-    bad_reply[88] = bad_reply[2..88].iter().fold(0, |sum, byte| sum ^ byte);
+    patch_reply(&mut frames[5].1, 9, 4);
     let mut frames = frames.into_iter();
     assert_eq!(
         plan.read_with_transport(&mut Protocol25Encoder::default(), |request| {
@@ -166,4 +184,148 @@ fn wrong_slot_in_the_second_rapid_batch_stops_the_read() {
         })
     );
     assert_eq!(frames.len(), 6);
+}
+
+const ORIGINAL: Actuation = Actuation {
+    selector: 16,
+    actuation: 3088,
+    release: 1552,
+};
+const EDITED: Actuation = Actuation {
+    selector: 16,
+    actuation: 32760,
+    release: 31122,
+};
+
+fn edit_capture() -> [WirePair; 14] {
+    analog_frames(include_str!("fixtures/huntsman-analog-edit-replay.hex"))
+        .try_into()
+        .unwrap()
+}
+
+fn baseline_for_edit(frames: &[WirePair]) -> SlotSnapshot {
+    let selectors: Vec<_> = (1..=16).collect();
+    let mut wire = with_metadata(frames, "baseline").into_iter();
+    let slot = SlotRead {
+        slot: 3.try_into().unwrap(),
+        selectors: &selectors,
+    }
+    .read_with_transport(&mut Protocol25Encoder::default(), |request| {
+        Ok::<_, ()>(exchange(&wire.next().unwrap(), request))
+    })
+    .unwrap();
+    assert!(wire.next().is_none());
+    slot
+}
+
+fn apply_wire(
+    before: &[WirePair],
+    write: WirePair,
+    after: &[WirePair],
+) -> std::vec::IntoIter<WirePair> {
+    let mut frames = with_metadata(before, "baseline");
+    frames.push(write);
+    frames.extend(with_metadata(after, "baseline"));
+    frames.into_iter()
+}
+
+#[test]
+fn applies_and_restores_one_actuation_setting_with_complete_slot_readback() {
+    let capture = edit_capture();
+    let baseline = baseline_for_edit(&capture[..4]);
+    assert_eq!(baseline.actuation[15], ORIGINAL);
+    let edit = StagedEdit::new(baseline, EDITED).unwrap();
+    let mut wire = apply_wire(&capture[..4], capture[4], &capture[5..9]);
+    let mut encoder = Protocol25Encoder::default();
+    let actual = edit
+        .apply_with_transport(&mut encoder, |request| {
+            Ok::<_, ()>(exchange(&wire.next().unwrap(), request))
+        })
+        .unwrap();
+    assert_eq!(actual.actuation[15], EDITED);
+    assert!(wire.next().is_none());
+
+    let restore = StagedEdit::new(actual, ORIGINAL).unwrap();
+    let mut wire = apply_wire(&capture[5..9], capture[9], &capture[10..]);
+    let restored = restore
+        .apply_with_transport(&mut encoder, |request| {
+            Ok::<_, ()>(exchange(&wire.next().unwrap(), request))
+        })
+        .unwrap();
+    assert_eq!(restored, baseline_for_edit(&capture[..4]));
+    assert!(wire.next().is_none());
+}
+
+#[test]
+fn an_acknowledged_set_with_stale_or_unrelated_changes_is_unconfirmed() {
+    let capture = edit_capture();
+    let edit = StagedEdit::new(baseline_for_edit(&capture[..4]), EDITED).unwrap();
+    let mut changed_rapid: [WirePair; 4] = capture[5..9].try_into().unwrap();
+    patch_reply(&mut changed_rapid[0].1, 11, 0);
+    let mut changed_actuation: [WirePair; 4] = capture[5..9].try_into().unwrap();
+    patch_reply(&mut changed_actuation[2].1, 12, 42);
+    for readback in [&capture[..4], &changed_rapid, &changed_actuation] {
+        let mut wire = apply_wire(&capture[..4], capture[4], readback);
+        assert_eq!(
+            edit.apply_with_transport(&mut Protocol25Encoder::default(), |request| {
+                Ok::<_, ()>(exchange(&wire.next().unwrap(), request))
+            }),
+            Err(ApplyError::Unconfirmed(Unconfirmed::ReadbackMismatch))
+        );
+        assert!(wire.next().is_none());
+    }
+}
+
+#[test]
+fn stale_draft_stops_before_emitting_the_setter() {
+    let capture = edit_capture();
+    let edit = StagedEdit::new(baseline_for_edit(&capture[..4]), EDITED).unwrap();
+    let mut wire = with_metadata(&capture[5..9], "baseline").into_iter();
+    assert_eq!(
+        edit.apply_with_transport(&mut Protocol25Encoder::default(), |request| {
+            Ok::<_, ()>(exchange(&wire.next().unwrap(), request))
+        }),
+        Err(ApplyError::BaselineChanged)
+    );
+    assert!(wire.next().is_none());
+}
+
+#[test]
+fn a_setter_acknowledgement_for_another_slot_leaves_the_result_unconfirmed() {
+    let capture = edit_capture();
+    let edit = StagedEdit::new(baseline_for_edit(&capture[..4]), EDITED).unwrap();
+    let mut setter = capture[4];
+    patch_reply(&mut setter.1, 9, 4);
+    let mut wire = with_metadata(&capture[..4], "baseline")
+        .into_iter()
+        .chain([setter]);
+    assert_eq!(
+        edit.apply_with_transport(&mut Protocol25Encoder::default(), |request| {
+            Ok::<_, ()>(exchange(&wire.next().unwrap(), request))
+        }),
+        Err(ApplyError::Unconfirmed(
+            Unconfirmed::UnexpectedAcknowledgement
+        ))
+    );
+    assert!(wire.next().is_none());
+}
+
+#[test]
+fn stage_rejects_an_unchanged_or_inverted_threshold_pair() {
+    let capture = edit_capture();
+    assert_eq!(
+        StagedEdit::new(baseline_for_edit(&capture[..4]), ORIGINAL).unwrap_err(),
+        StageError::Unchanged
+    );
+    assert_eq!(
+        StagedEdit::new(
+            baseline_for_edit(&capture[..4]),
+            Actuation {
+                release: u16::MAX,
+                ..EDITED
+            },
+        )
+        .unwrap_err(),
+        StageError::ReleaseAboveActuation
+    );
 }

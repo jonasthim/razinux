@@ -1,4 +1,4 @@
-//! Read-only Huntsman V3 Pro on-board analog reports from the reference replay.
+//! Huntsman V3 Pro on-board analog reports and staged edits for the lab.
 
 use super::{COMMAND_CLASS, PAYLOAD_CAPACITY};
 use crate::{
@@ -7,6 +7,7 @@ use crate::{
 };
 use std::num::NonZeroU8;
 
+pub mod edit;
 pub mod snapshot;
 
 const ONBOARD_CONTEXT: u8 = 0;
