@@ -299,9 +299,18 @@ refused and unchanged, applied for slots 3, 4 and 1 on BlackWidow and
 The Hypershift cases confirm all three edits. The tests restore both
 cases and compare every metadata byte and both key layers against the
 baseline. Additional fault tests inject a mismatched status or selector,
-state drift and transport loss. The batch is exercised through a
-simulated transport. The Linux HID guest results above cover single-slot
-edits. Live slot admission and batch input and persistence checks remain open.
+state drift and transport loss.
+
+An isolated Linux USB guest also ran the batch against the BlackWidow
+checkpoints using the same measured descriptor carrier. The client
+passed raw HID replies to the Rust codec so it could check the exact
+refusal status byte and echoed selectors. The mixed Normal edit and
+restore took 135 exchanges. The complete Hypershift edit and restore took
+174. An unknown status stopped before the third slot, and a late change
+to the first slot was detected in final readback. Two runs of each case
+produced identical traces. The private receipt SHA-256 is
+`00662c4a4ae07315eb1c52117fc522cd5b98df20217e687f04e65b636915a944`.
+Live slot admission, delivered input and physical persistence remain open.
 
 ## Physical acceptance
 

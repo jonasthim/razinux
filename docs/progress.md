@@ -20,8 +20,9 @@ in each layer with simulated device replies. Independent reads exposed
 partial slot success in both models. The isolated Linux USB guest verified
 the single-slot Rust edit and restore through HID against both captures.
 The batch lab reports each verified slot outcome and rechecks the final
-state after mixed results. Physical keyboard reads, delivered input and
-reconnect remain open before desktop controls can be enabled.
+state after mixed results. It passed the isolated Linux HID replay with the
+BlackWidow fixture. Physical keyboard reads, delivered input and reconnect
+remain open before desktop controls can be enabled.
 [Assignment evidence](research/keyboard-assignment-transport.md#rust-verification)
 
 ## Earlier alpha.35 acceptance
