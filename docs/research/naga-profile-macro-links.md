@@ -79,31 +79,33 @@ also reads the selected wired mouse's identity. It displays the saved active
 stage and polling rate only when the digest matches the local profile target.
 The ordinary device readout remains available if identity cannot be confirmed.
 
-The existing DPI and polling lab editors offer **Stage saved DPI** or
-**Stage saved rate** when the requested change fits the corresponding
-observed capability. The DPI editor requires a coupled bank with the same
-size, active stage and inactive rows. A different stage selection, split
-axes, multiple changed rows or an unrecognised layout needs a separate
-implementation. The polling editor accepts one of the returned profile 1
-rates. Each button fills one ordinary draft. A second lab operation can be
-staged after the first draft is discarded or applied. A staging action sends
-no writes. The existing Apply actions still own write admission and readback
+The DPI lab editor offers **Stage saved DPI** for a valid imported bank
+with one to five visible rows. Its preview shows the full staged bank,
+including the selected stage and separate X and Y values. The reported
+bank must have consecutive row IDs and zero Z values. The polling lab
+editor offers **Stage saved rate** when the requested rate is among the
+returned profile 1 capabilities. Each button fills one ordinary draft.
+A second lab operation can be staged after the first draft is discarded or
+applied. The existing Apply actions still own write admission and readback
 verification.
 
 The Linux run on firmware 2.1 displayed saved stage 3 at 1600 × 1650 DPI
 beside a 1600 DPI device readback and displayed the saved and observed
 500 Hz rates. Reading made eleven getter requests and left the workspace
-revision unchanged. The DPI lab tests accepted a single coupled change and
-rejected a second changed row, a different active stage and split axes.
-Physical writes for imported profiles remain unverified.
+revision unchanged. The lab tests verified that a staged full bank
+does not overwrite a manual draft and rejects an out-of-step axis value.
+The reference replay and protocol tests cover a changed active row, split
+axes and one through five rows. Physical writes for imported profiles
+remain unverified. [Normal DPI bank evidence](naga-read-state.md#split-axis-bank-replacement)
 
 The desktop regression runs both lab editors against software providers in
 an isolated resident. A second same-model USB connection reports a
 different identity and offers neither saved draft. On the matching
 connection, staging and discarding call neither writer. Each explicit
 **Apply to device** sends one draft through the resident and updates the
-desktop from the confirmed provider reply. The saved workspace keeps its
-original revision. The test replays the measured USB parent and interface
+desktop from the confirmed provider reply. The simulated DPI edit replaces
+five coupled rows with three split-axis rows and moves the active stage from
+3 to 2. The saved workspace keeps its original revision. The test replays the measured USB parent and interface
 shape. Its changed replies are simulated.
 
 | Private evidence in `native-saved-naga-performance.mp2KEul2` | SHA-256 |

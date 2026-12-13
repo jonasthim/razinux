@@ -50,7 +50,7 @@ impl DpiRead {
 
     pub fn can_edit_polling(&self) -> bool {
         #[cfg(feature = "naga-dpi-write-lab")]
-        if self.edit_value().is_some() {
+        if self.sensitivity_draft_active() {
             return false;
         }
         !self.pending()

@@ -63,7 +63,7 @@ impl DpiRead {
     #[cfg(feature = "naga-power-write-lab")]
     pub(crate) fn draft_active(&self) -> bool {
         #[cfg(feature = "naga-dpi-write-lab")]
-        if self.edit_value().is_some() {
+        if self.sensitivity_draft_active() {
             return true;
         }
         #[cfg(feature = "naga-polling-write-lab")]
@@ -216,9 +216,9 @@ mod tests {
     use super::*;
     #[cfg(feature = "naga-dpi-write-lab")]
     #[test]
-    fn a_saved_bank_can_stage_only_one_coupled_change_on_the_active_row() {
+    fn a_saved_bank_can_stage_new_rows_and_axes_without_overwriting_a_manual_draft() {
         use razinux_core::{
-            ipc::{DpiApplyDraft, DpiStage, DpiStageBank},
+            ipc::{DpiApplyChange, DpiApplyDraft, DpiStage, DpiStageBank},
             settings::Sensitivity,
         };
         let observed = [400, 800, 1600, 3200, 6400];
@@ -267,21 +267,27 @@ mod tests {
         assert_eq!(read.wired_identity(handle), Some(key));
         assert_eq!(read.wired_identity(other), None);
         assert_eq!(read.saved_sensitivity_edit(&saved), None);
-        saved.stages[2] = [1650; 2];
-        assert_eq!(read.saved_sensitivity_edit(&saved), Some(1650));
+        saved.stages = vec![[400, 450], [1700, 1750], [3100, 3150]];
+        saved.active = 1;
+        saved.separate_xy = true;
+        let draft = DpiApplyChange::StageBank {
+            active: saved.active,
+            stages: saved.stages.clone(),
+        };
+        assert_eq!(read.saved_sensitivity_edit(&saved), Some(draft));
         read.set_edit(1700);
         assert_eq!(read.saved_sensitivity_edit(&saved), None);
         assert_eq!(read.edit_value(), Some(1700));
         read.discard_edit();
 
-        let mut multirow = saved.clone();
-        multirow.stages[0] = [450; 2];
-        assert_eq!(read.saved_sensitivity_edit(&multirow), None);
-        let mut other_stage = saved.clone();
-        other_stage.active = 1;
-        assert_eq!(read.saved_sensitivity_edit(&other_stage), None);
-        saved.separate_xy = true;
-        saved.stages[2] = [1600, 1650];
+        read.stage_saved_sensitivity(&saved);
+        let preview = read.saved_bank_preview().unwrap();
+        assert_eq!(preview.active_stage, 2);
+        assert_eq!(preview.stages[1].y, 1750);
+        assert_eq!(preview.stages.len(), 3);
+        assert!(!read.can_edit_sensitivity());
+        read.discard_edit();
+        saved.stages[1][0] = 1710;
         assert_eq!(read.saved_sensitivity_edit(&saved), None);
         read.poll(|_| false);
         assert_eq!(read.wired_identity(handle), None);

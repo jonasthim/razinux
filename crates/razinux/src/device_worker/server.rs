@@ -97,8 +97,7 @@ pub(super) trait Driver {
         &mut self,
         _: &super::dpi::Target,
         _: &Path,
-        _: &razinux_core::ipc::DpiStageBank,
-        _: u16,
+        _: &razinux_core::ipc::DpiApplyDraft,
     ) -> super::protocol::DpiApplyOutcome {
         super::protocol::DpiApplyOutcome::BeforeWrite {
             message: "DPI Apply unavailable".into(),
@@ -329,15 +328,14 @@ pub(super) fn serve(
                 Operation::ApplyWiredDpi {
                     target,
                     runtime,
-                    baseline,
-                    dpi,
+                    draft,
                 } => {
                     if opened || inventory_used || !runtime.is_absolute() {
                         return Err("Invalid DPI worker role or runtime directory".into());
                     }
                     finished_one_shot = true;
                     Ok(Reply::DpiApplied {
-                        outcome: driver.apply_wired_dpi(&target, &runtime, &baseline, dpi),
+                        outcome: driver.apply_wired_dpi(&target, &runtime, &draft),
                     })
                 }
                 #[cfg(feature = "naga-onboard-profile-write-lab")]

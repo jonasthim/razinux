@@ -46,7 +46,8 @@ impl DesktopApp {
     }
 
     pub(super) fn native_dpi_dock(&mut self, ui: &Ui, content: Rect, handle: UsbConnectionId) {
-        if self.native_dpi.selected() != Some(handle) || self.native_dpi.edit_value().is_none() {
+        if self.native_dpi.selected() != Some(handle) || !self.native_dpi.sensitivity_draft_active()
+        {
             return;
         }
         match overlays::device_apply_dock(ui, content, self.native_dpi.applying()) {

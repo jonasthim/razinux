@@ -101,10 +101,9 @@ impl Driver for Hardware {
         &mut self,
         target: &super::dpi::Target,
         runtime: &Path,
-        baseline: &razinux_core::ipc::DpiStageBank,
-        dpi: u16,
+        draft: &razinux_core::ipc::DpiApplyDraft,
     ) -> super::protocol::DpiApplyOutcome {
-        target.apply_wired(runtime, baseline, dpi)
+        target.apply_wired(runtime, draft)
     }
     #[cfg(feature = "naga-onboard-profile-write-lab")]
     fn apply_wired_onboard(

@@ -8,7 +8,7 @@ use crate::{
 };
 use razinux_core::{
     inventory::{InventoryPhase, NAGA_PRO_RECEIVER_PID, UsbConnection, VIPER_MINI_PID},
-    ipc::{DpiObservation, NagaSensorObservation},
+    ipc::{DpiObservation, DpiStageBank, NagaSensorObservation},
     workspace::ImportedNagaProfile,
 };
 
@@ -95,6 +95,12 @@ pub(crate) fn show(
     let draft = None;
     #[cfg(feature = "naga-dpi-write-lab")]
     let mut next = None;
+    #[cfg(feature = "naga-dpi-write-lab")]
+    let mut stage_saved = false;
+    #[cfg(feature = "naga-dpi-write-lab")]
+    let saved_preview = read.saved_bank_preview();
+    #[cfg(not(feature = "naga-dpi-write-lab"))]
+    let saved_preview: Option<DpiStageBank> = None;
     let card = Rect::from_min_size(
         rect.min + Vec2::new(s::ZERO, p::HEADER_HEIGHT),
         Vec2::new(rect.width(), p::SENSITIVITY_HEIGHT),
@@ -113,6 +119,8 @@ pub(crate) fn show(
     button.min.x = button.right() - p::PERF_XY_WIDTH;
     #[cfg(feature = "naga-polling-write-lab")]
     let can_read = can_read && read.polling_edit().is_none();
+    #[cfg(feature = "naga-dpi-write-lab")]
+    let can_read = can_read && !read.sensitivity_draft_active();
     #[cfg(any(feature = "naga-dpi-write-lab", feature = "naga-polling-write-lab"))]
     let can_stage = !power_read.pending() && !power_read.edit_active() && !sensor_read.pending();
     let clicked = scope(ui, button, id.with("read"), |ui| {
@@ -167,7 +175,11 @@ pub(crate) fn show(
 
     match result {
         Some(Ok(observation)) => {
-            let badge = "Reads back from device";
+            let (badge, kind) = if saved_preview.is_some() {
+                ("Saved DPI draft", w::BadgeKind::Accent)
+            } else {
+                ("Reads back from device", w::BadgeKind::Ok)
+            };
             let width =
                 w::galley(ui, badge, FontRole::Badge, theme::OK).size().x + 2. * m::BADGE_PAD_X;
             w::badge_at(
@@ -175,11 +187,12 @@ pub(crate) fn show(
                 id.with("readback"),
                 Pos2::new(rect.right() - width, rect.top() + m::BUTTON_PAD_Y),
                 badge,
-                w::BadgeKind::Ok,
+                kind,
             );
-            let standard_layout = show_stages(ui, id, card, observation, draft, connection);
+            let bank = saved_preview.as_ref().unwrap_or(&observation.bank);
+            let standard_layout = show_stages(ui, id, card, observation, bank, draft, connection);
             #[cfg(feature = "naga-dpi-write-lab")]
-            if let Some(range) = read.editor_range() {
+            if let Some(range) = read.editor_range().filter(|_| saved_preview.is_none()) {
                 let active = usize::from(observation.bank.active_stage);
                 let value = draft.unwrap_or(observation.bank.stages[active - 1].x);
                 let r = Rect::from_min_size(
@@ -209,36 +222,38 @@ pub(crate) fn show(
                         },
                     )
                     .inner;
-                if let Some(target) =
-                    saved.and_then(|mouse| read.saved_sensitivity_edit(&mouse.sensitivity))
-                {
-                    let caption = "Stage saved DPI";
-                    let button = Rect::from_min_size(
-                        Pos2::new(
-                            inside.right() - w::button_width(ui, caption),
-                            inside.bottom() - theme::CONTROL_HEIGHT,
-                        ),
-                        Vec2::new(w::button_width(ui, caption), theme::CONTROL_HEIGHT),
-                    );
-                    if w::button(
-                        ui,
-                        id.with("stage-saved-dpi"),
-                        button,
-                        caption,
-                        w::ButtonKind::Normal,
-                        can_stage,
-                    )
-                    .clicked()
-                    {
-                        next = Some(target);
-                    }
-                }
             } else if standard_layout {
                 dpi_unit(ui, id, card);
             }
             #[cfg(not(feature = "naga-dpi-write-lab"))]
             if standard_layout {
                 dpi_unit(ui, id, card);
+            }
+            #[cfg(feature = "naga-dpi-write-lab")]
+            if saved
+                .and_then(|mouse| read.saved_sensitivity_edit(&mouse.sensitivity))
+                .is_some()
+            {
+                let caption = "Stage saved DPI";
+                let button = Rect::from_min_size(
+                    Pos2::new(
+                        inside.right() - w::button_width(ui, caption),
+                        inside.bottom() - theme::CONTROL_HEIGHT,
+                    ),
+                    Vec2::new(w::button_width(ui, caption), theme::CONTROL_HEIGHT),
+                );
+                if w::button(
+                    ui,
+                    id.with("stage-saved-dpi"),
+                    button,
+                    caption,
+                    w::ButtonKind::Normal,
+                    can_stage,
+                )
+                .clicked()
+                {
+                    stage_saved = true;
+                }
             }
         }
         Some(Err(error)) => paragraph(
@@ -376,6 +391,10 @@ pub(crate) fn show(
         not_mapped_card(ui, lift, id.with("lift"), "Lift-off distance");
         false
     };
+    #[cfg(feature = "naga-dpi-write-lab")]
+    if stage_saved && let Some(saved) = saved {
+        read.stage_saved_sensitivity(&saved.sensitivity);
+    }
     #[cfg(feature = "naga-dpi-write-lab")]
     if let Some(value) = next {
         read.set_edit(value);
@@ -620,12 +639,13 @@ fn show_stages(
     id: Id,
     card: Rect,
     observation: &DpiObservation,
+    bank: &DpiStageBank,
     draft: Option<u16>,
     connection: &UsbConnection,
 ) -> bool {
     let inside = card.shrink(m::CARD_PADDING);
     let y = card.top() + p::SENSITIVITY_STAGES_Y;
-    let rows = &observation.bank.stages;
+    let rows = &bank.stages;
     // Keep unfamiliar banks legible and preserve their raw IDs and axes.
     let standard_layout = rows.len() <= p::STAGE_COLUMNS
         && rows.iter().enumerate().all(|(index, row)| {
@@ -647,7 +667,7 @@ fn show_stages(
             Pos2::new(inside.left() + index as f32 * (width + p::STAGE_GAP), y),
             Vec2::new(width, m::SENSITIVITY_STAGE_HEIGHT),
         );
-        let active = usize::from(observation.bank.active_stage) == index + 1;
+        let active = usize::from(bank.active_stage) == index + 1;
         let value = if active && let Some(dpi) = draft {
             dpi.to_string()
         } else if row.x == row.y {

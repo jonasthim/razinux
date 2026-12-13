@@ -2054,7 +2054,7 @@ fn desktop_saved_performance_applies_each_draft_after_explicit_confirmation() {
     };
     use razinux_core::{
         ipc::{
-            DpiApplyDraft, DpiApplyOutcome, DpiObservation, DpiStage, DpiStageBank,
+            DpiApplyChange, DpiApplyDraft, DpiApplyOutcome, DpiObservation, DpiStage, DpiStageBank,
             NagaIdentityKey, PollingApplyDraft, PollingApplyOutcome, PollingRate,
         },
         settings::Sensitivity,
@@ -2126,8 +2126,15 @@ fn desktop_saved_performance_applies_each_draft_after_explicit_confirmation() {
                     assert_eq!(selected.parent.generation.inode, 1);
                     let mut state = sensitivity_device.lock().unwrap();
                     assert_eq!(state.bank, draft.baseline);
-                    let row = &mut state.bank.stages[2];
-                    [row.x, row.y] = [draft.dpi; 2];
+                    let DpiApplyChange::StageBank { active, stages } = &draft.change else {
+                        panic!("expected an imported DPI bank");
+                    };
+                    state.bank.active_stage = (*active + 1) as u8;
+                    state.bank.stages = stages
+                        .iter()
+                        .zip(1..)
+                        .map(|(&[x, y], id)| DpiStage { id, x, y, z: 0 })
+                        .collect();
                     send_dpi.send(draft.clone()).unwrap();
                     DpiApplyOutcome::Verified {
                         bank: state.bank.clone(),
@@ -2157,12 +2164,9 @@ fn desktop_saved_performance_applies_each_draft_after_explicit_confirmation() {
                 ImportedNagaProfile {
                     model: "Razer Naga Pro".into(),
                     sensitivity: Sensitivity {
-                        stages: [400, 800, 1650, 3200, 6400]
-                            .into_iter()
-                            .map(|value| [value; 2])
-                            .collect(),
-                        active: 2,
-                        separate_xy: false,
+                        stages: vec![[400, 450], [1700, 1750], [3100, 3150]],
+                        active: 1,
+                        separate_xy: true,
                     },
                     polling_hz: 1000,
                     target: Some(identity),
@@ -2197,6 +2201,7 @@ fn desktop_saved_performance_applies_each_draft_after_explicit_confirmation() {
     let ctx = egui::Context::default();
     DesktopApp::configure(&ctx);
     ctx.enable_accesskit();
+    let painted_labels = std::cell::RefCell::new(Vec::new());
     let frame = |app: &mut DesktopApp, events| {
         let mut output = ctx.run_ui(
             egui::RawInput {
@@ -2210,6 +2215,17 @@ fn desktop_saved_performance_applies_each_draft_after_explicit_confirmation() {
             |ui| app.show(ui),
         );
         output.textures_delta.clear();
+        *painted_labels.borrow_mut() = output
+            .shapes
+            .iter()
+            .filter_map(|shape| {
+                if let egui::Shape::Text(text) = &shape.shape {
+                    Some(text.galley.text().to_owned())
+                } else {
+                    None
+                }
+            })
+            .collect();
         output.platform_output.accesskit_update.unwrap().nodes
     };
     let node = |nodes: &[(NodeId, egui::accesskit::Node)], label| {
@@ -2275,6 +2291,18 @@ fn desktop_saved_performance_applies_each_draft_after_explicit_confirmation() {
     wait_nodes(&mut app, stage_dpi);
     click(&mut app, stage_dpi);
     wait_nodes(&mut app, apply);
+    assert!(
+        painted_labels
+            .borrow()
+            .iter()
+            .any(|label| label == "Saved DPI draft")
+    );
+    assert!(
+        painted_labels
+            .borrow()
+            .iter()
+            .any(|label| label == "1700 × 1750")
+    );
     assert_unwritten();
     click(&mut app, "Discard");
     wait_nodes(&mut app, stage_dpi);
@@ -2286,11 +2314,14 @@ fn desktop_saved_performance_applies_each_draft_after_explicit_confirmation() {
         dpi.recv_timeout(Duration::from_secs(2)).unwrap(),
         DpiApplyDraft {
             baseline: bank,
-            dpi: 1650
+            change: DpiApplyChange::StageBank {
+                active: 1,
+                stages: vec![[400, 450], [1700, 1750], [3100, 3150]],
+            }
         }
     );
     wait_nodes(&mut app, stage_rate);
-    assert_eq!(observation.lock().unwrap().bank.stages[2].x, 1650);
+    assert_eq!(observation.lock().unwrap().bank.stages[1].y, 1750);
     assert_unwritten();
 
     click(&mut app, stage_rate);

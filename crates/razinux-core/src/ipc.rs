@@ -93,7 +93,7 @@ impl DpiObservation {
 #[cfg(feature = "naga-dpi-write-lab")]
 mod dpi_apply;
 #[cfg(feature = "naga-dpi-write-lab")]
-pub use dpi_apply::{DpiApplyDraft, DpiApplyOutcome};
+pub use dpi_apply::{DpiApplyChange, DpiApplyDraft, DpiApplyOutcome};
 #[cfg(feature = "naga-polling-write-lab")]
 mod polling_apply;
 #[cfg(feature = "naga-polling-write-lab")]

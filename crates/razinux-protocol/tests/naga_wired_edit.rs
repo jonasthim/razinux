@@ -130,6 +130,81 @@ fn edit_then_restore_preserves_full_observation_and_sends_one_set_each_time() {
 }
 
 #[test]
+fn replacing_a_bank_matches_the_pinned_split_axis_replay_and_verifies_every_row() {
+    let capture = Capture::new();
+    let baseline = capture.baseline();
+    let five = [
+        [450, 500],
+        [800, 850],
+        [1600, 1650],
+        [3250, 3300],
+        [6400, 6450],
+    ];
+    let three = [[400, 450], [1700, 1750], [3100, 3150]];
+    for (label, active, levels) in [
+        ("middleware_split_five_new_active", 3, five.as_slice()),
+        ("middleware_split_three_new_active", 1, three.as_slice()),
+        ("middleware_split_one_new_active", 0, &[[900, 1100]]),
+        (
+            "middleware_split_two_new_active",
+            1,
+            &[[900, 1100], [1700, 1750]],
+        ),
+        (
+            "middleware_split_four_new_active",
+            2,
+            &[[400, 450], [900, 1100], [1700, 1750], [3100, 3150]],
+        ),
+    ] {
+        let edit = WiredStageEdit::replace_bank(&baseline, active, levels).unwrap();
+        let reply = format!("{label}_reply");
+        let mut replies = capture.preflight();
+        replies.extend([
+            synthetic_reply(SET, 6, 2, &[]),
+            capture.reply(&reply, GET, 7),
+            capture.reply("wired_mode_reply", MODE, 8),
+        ]);
+        let (result, frames) = run(&edit, replies);
+        assert_eq!(frames[4].as_slice(), capture.bytes(&format!("{label}_set")));
+        assert_eq!(frames[5].as_slice(), capture.bytes("wired_get"));
+        let observed = result.unwrap();
+        assert_eq!(usize::from(observed.active_stage), active + 1);
+        assert_eq!(observed.stages.len(), levels.len());
+        let mut different_axis = observed.clone();
+        different_axis.stages[0].y += 50;
+        assert_eq!(
+            edit.verify_readback(&different_axis),
+            Err(StageError::ReadbackMismatch)
+        );
+        let mut different_selection = observed.clone();
+        different_selection.active_stage = u8::from(active != 0);
+        assert_eq!(
+            edit.verify_readback(&different_selection),
+            Err(StageError::ReadbackMismatch)
+        );
+        assert_eq!(
+            WiredStageEdit::replace_bank(&observed, active, levels),
+            Err(PlanError::Unchanged)
+        );
+
+        let restored: Vec<_> = baseline
+            .stages
+            .iter()
+            .map(|stage| [stage.x, stage.y])
+            .collect();
+        let restore = WiredStageEdit::replace_bank(&observed, 2, &restored).unwrap();
+        let mut replies = capture.preflight();
+        replies[2] = capture.reply(&reply, GET, 4);
+        replies.extend([
+            synthetic_reply(SET, 6, 2, &[]),
+            capture.reply("wired_baseline_reply", GET, 7),
+            capture.reply("wired_mode_reply", MODE, 8),
+        ]);
+        assert_eq!(run(&restore, replies).0, Ok(baseline.clone()));
+    }
+}
+
+#[test]
 fn refuses_unknown_or_unchanged_banks_before_encoding_any_write() {
     let baseline = Capture::new().baseline();
     assert!(WiredStageEdit::supports_baseline(&baseline));
