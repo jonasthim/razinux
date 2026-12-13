@@ -38,9 +38,11 @@ using the inventory connection handle. The Linux guest verified both
 fixtures through that service. In the desktop lab, **Keys** can read,
 stage, discard and apply one plain tap assignment through that route
 with a supplied lab layout.
-The native slot reader can also choose the observed stock or UK button
-table from the edition report for a known model. Automatic selection
-in the desktop is still in development.
+The native slot reader and per-user service can also choose the
+observed stock or UK button table from the edition report for a known
+model and slot. The service checks that the edition stays the same
+during the read. Automatic selection in the desktop is still in
+development.
 [Assignment evidence](research/keyboard-assignment-transport.md#rust-verification)
 
 ## Earlier alpha.35 acceptance
