@@ -40,9 +40,11 @@ pub fn layout(keys: &[KeyDefinition], bounds: Rect) -> Result<KeyboardLayout, La
             || !key.x.is_finite()
             || !key.y.is_finite()
             || !key.width.is_finite()
+            || !key.height.is_finite()
             || key.x < 0.
             || key.y < 0.
             || key.width * m::KEY_UNIT <= m::KEY_GAP
+            || key.height * m::KEY_UNIT <= m::KEY_GAP
         {
             return Err(LayoutError::InvalidGeometry);
         }
@@ -50,7 +52,7 @@ pub fn layout(keys: &[KeyDefinition], bounds: Rect) -> Result<KeyboardLayout, La
             return Err(LayoutError::DuplicateCode);
         }
         extent.x = extent.x.max(key.x + key.width);
-        extent.y = extent.y.max(key.y + 1.);
+        extent.y = extent.y.max(key.y + key.height);
     }
     let size = extent * m::KEY_UNIT - Vec2::splat(m::KEY_GAP) + Vec2::splat(m::KEYBOARD_INSET * 2.);
     if !size.is_finite() || size.x <= 0. || size.y <= 0. {
@@ -70,7 +72,7 @@ pub fn layout(keys: &[KeyDefinition], bounds: Rect) -> Result<KeyboardLayout, La
             rect: Rect::from_min_size(
                 case.min
                     + (Vec2::splat(m::KEYBOARD_INSET) + Vec2::new(k.x, k.y) * m::KEY_UNIT) * scale,
-                Vec2::new(k.width * m::KEY_UNIT - m::KEY_GAP, m::KEY_SIZE) * scale,
+                (Vec2::new(k.width, k.height) * m::KEY_UNIT - Vec2::splat(m::KEY_GAP)) * scale,
             ),
         })
         .collect();

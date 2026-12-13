@@ -41,11 +41,19 @@ impl Desktop {
             app.configure_native_service(config.clone());
             app.configure_login_startup();
             #[cfg(feature = "keyboard-onboard-key-write-lab")]
-            if let Some(path) = std::env::var_os("RAZINUX_KEYBOARD_LAB_LAYOUT")
-                && let Err(error) =
-                    app.configure_keyboard_slot_acceptance(std::path::Path::new(&path))
             {
-                eprintln!("Keyboard slot lab layout: {error}");
+                let result = if let Some(path) = std::env::var_os("RAZINUX_KEYBOARD_LAB_LAYOUT") {
+                    app.configure_keyboard_slot_acceptance(std::path::Path::new(&path))
+                } else if let Ok(model) = std::env::var("RAZINUX_KEYBOARD_LAB_MODEL") {
+                    serde_json::from_value(serde_json::Value::String(model))
+                        .map_err(|error| error.to_string())
+                        .and_then(|model| app.configure_keyboard_slot_catalogue(model))
+                } else {
+                    Ok(())
+                };
+                if let Err(error) = result {
+                    eprintln!("Keyboard slot lab layout: {error}");
+                }
             }
         }
         if !smoke {

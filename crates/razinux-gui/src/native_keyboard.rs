@@ -9,8 +9,8 @@ use razinux_core::{
     device::{CapLevel, Capability, Connection, Device, DeviceKind, KeyDefinition, Limits},
     inventory::{UsbConnection, UsbConnectionId},
     ipc::keyboard_slot::{
-        Action, KeyboardEdition, Layer, MappingLayout, Observation, Outcome, ReportedSelection,
-        Request, Selection, SlotSelection,
+        Action, KeyboardEdition, KeyboardModel, Layer, MappingLayout, Observation, Outcome,
+        ReportedSelection, Request, Selection, SlotSelection,
     },
     settings::{Assignment, KeyRemap, KeyboardSettings},
 };
@@ -19,18 +19,22 @@ use std::{
     collections::BTreeSet,
     fs::File,
     io::Read,
+    num::NonZeroU8,
     path::Path,
     thread,
     time::{Duration, Instant},
 };
 
+mod us_ansi;
+
+const US_ENGLISH: u8 = 1;
 const LAYERS: [Layer; 2] = [Layer::Normal, Layer::Hypershift];
 const MAX_LAYOUT_BYTES: usize = 64 * 1024;
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct LayoutKey {
-    selector: u8,
+    selector: Option<u8>,
     usage: u8,
     definition: KeyDefinition,
 }
@@ -38,6 +42,12 @@ struct LayoutKey {
 #[derive(Debug, Deserialize)]
 #[serde(untagged, deny_unknown_fields)]
 enum Layout {
+    #[serde(skip)]
+    Catalogue {
+        selection: ReportedSelection,
+        mapping: MappingLayout,
+        geometry: Vec<LayoutKey>,
+    },
     Explicit {
         model: String,
         selection: Selection,
@@ -66,6 +76,20 @@ struct KeyMap<'a> {
 }
 
 impl Layout {
+    fn catalogue(model: KeyboardModel, slot: NonZeroU8) -> Result<Self, String> {
+        let catalogue = model
+            .key_catalogue(US_ENGLISH)
+            .ok_or("Keyboard catalogue is unavailable")?;
+        let mapping = catalogue
+            .assignment_mapping()
+            .ok_or("Keyboard catalogue mapping is unavailable")?;
+        Ok(Self::Catalogue {
+            selection: ReportedSelection { model, slot },
+            geometry: us_ansi::geometry(catalogue.keys),
+            mapping,
+        })
+    }
+
     fn read(path: &Path) -> Result<Self, String> {
         let mut bytes = vec![];
         File::open(path)
@@ -83,6 +107,7 @@ impl Layout {
             return Err("Invalid keyboard lab model name".into());
         }
         match &layout {
+            Self::Catalogue { .. } => unreachable!("catalogue layouts are generated"),
             Self::Explicit {
                 selection,
                 mapping,
@@ -129,6 +154,10 @@ impl Layout {
 
     fn model(&self) -> &str {
         match self {
+            Self::Catalogue { selection, .. } => match selection.model {
+                KeyboardModel::BlackWidowV4 => "Razer BlackWidow V4",
+                KeyboardModel::HuntsmanV3Pro => "Razer Huntsman V3 Pro",
+            },
             Self::Explicit { model, .. } | Self::Reported { model, .. } => model,
         }
     }
@@ -136,12 +165,31 @@ impl Layout {
     fn selection(&self) -> SlotSelection {
         match self {
             Self::Explicit { selection, .. } => SlotSelection::Explicit(selection.clone()),
-            Self::Reported { selection, .. } => SlotSelection::Reported(selection.clone()),
+            Self::Catalogue { selection, .. } | Self::Reported { selection, .. } => {
+                SlotSelection::Reported(selection.clone())
+            }
         }
     }
 
     fn key_map(&self, edition: Option<KeyboardEdition>) -> Option<KeyMap<'_>> {
         match (self, edition) {
+            (
+                Self::Catalogue {
+                    selection,
+                    mapping,
+                    geometry,
+                },
+                Some(report),
+            ) if report.keyboard_layout == US_ENGLISH => {
+                let plan = selection
+                    .model
+                    .slot_read(report.keyboard_layout, selection.slot)?;
+                Some(KeyMap {
+                    mapping,
+                    geometry,
+                    selectors: plan.button_ids,
+                })
+            }
             (
                 Self::Explicit {
                     selection,
@@ -232,14 +280,16 @@ impl KeyMap<'_> {
         let mut usages = BTreeSet::new();
         if self.geometry.is_empty()
             || self.geometry.iter().any(|key| {
-                !selectors.insert(key.selector)
-                    || !usages.insert(key.usage)
-                    || !self.selectors.contains(&key.selector)
-                    || !self
-                        .mapping
-                        .input_ids
-                        .get(&key.selector)
-                        .is_some_and(|id| id == &key.definition.code)
+                !usages.insert(key.usage)
+                    || !key.selector.is_some_and(|selector| {
+                        selectors.insert(selector)
+                            && self.selectors.contains(&selector)
+                            && self
+                                .mapping
+                                .input_ids
+                                .get(&selector)
+                                .is_some_and(|id| id == &key.definition.code)
+                    })
             })
         {
             return Err("Keyboard lab geometry does not match the slot layout".into());
@@ -262,9 +312,12 @@ impl KeyMap<'_> {
         };
         for (index, layer) in LAYERS.into_iter().enumerate() {
             for key in self.geometry {
+                let Some(selector) = key.selector else {
+                    continue;
+                };
                 let mut usages = rows
                     .iter()
-                    .filter(|row| row.key_id == key.selector)
+                    .filter(|row| row.key_id == selector)
                     .filter_map(|row| row.plain_key_usage().map(|usage| (row.layer, usage)));
                 let Some(current) = usages
                     .clone()
@@ -339,6 +392,14 @@ pub(crate) struct SlotPage {
 }
 
 impl SlotPage {
+    pub fn configure_catalogue(&mut self, model: KeyboardModel) -> Result<(), String> {
+        *self = Self {
+            layout: Some(Layout::catalogue(model, NonZeroU8::new(3).unwrap())?),
+            ..Self::default()
+        };
+        Ok(())
+    }
+
     pub fn configure(&mut self, layout: &Path) -> Result<(), String> {
         *self = Self {
             layout: Some(Layout::read(layout)?),
@@ -502,14 +563,15 @@ impl SlotPage {
             .geometry
             .iter()
             .find(|key| key.definition.code == draft.target);
-        if let (Some(source), Some(target)) = (source, target) {
+        if let (Some(key_id), Some(target)) = (source.and_then(|key| key.selector), target) {
             self.start(
                 config,
                 Action::Apply {
                     edition,
                     observed: editor.observation.observed,
-                    layout: Some(map.mapping.clone()),
-                    key_id: source.selector,
+                    layout: (!matches!(layout, Layout::Catalogue { .. }))
+                        .then(|| map.mapping.clone()),
+                    key_id,
                     layer: LAYERS[draft.index],
                     usage: target.usage,
                 },

@@ -1411,10 +1411,21 @@ fn buttons_refresh_after_a_sideplate_change_and_preserve_an_unchanged_read() {
 #[cfg(feature = "keyboard-onboard-key-write-lab")]
 #[test]
 fn desktop_keyboard_slot_selects_the_reported_layout_and_restores_the_edit() {
+    exercise_keyboard_slot(false);
+}
+
+#[cfg(feature = "keyboard-onboard-key-write-lab")]
+#[test]
+fn desktop_keyboard_slot_uses_the_bundled_map_and_catalogue() {
+    exercise_keyboard_slot(true);
+}
+
+#[cfg(feature = "keyboard-onboard-key-write-lab")]
+fn exercise_keyboard_slot(bundled: bool) {
     use base64::{Engine as _, engine::general_purpose::STANDARD_NO_PAD};
     use eframe::egui::{
         self, Event, Pos2,
-        accesskit::{Action, Node},
+        accesskit::{Action, ActionRequest, Node, TreeId},
     };
     use razinux_core::ipc::keyboard_slot::{
         Action as SlotAction, KeyboardEdition, KeyboardModel, Layer, Outcome, SlotSelection,
@@ -1495,8 +1506,9 @@ fn desktop_keyboard_slot_selects_the_reported_layout_and_restores_the_edit() {
                         key_id,
                         layer,
                         usage: target,
-                        ..
+                        layout,
                     } => {
+                        assert_eq!(layout.is_none(), bundled);
                         assert_eq!((*key_id, *layer), (31, Layer::Normal));
                         assert_eq!(*edition, Some(stock));
                         assert_eq!(*observed, [usage.load(Ordering::Acquire); 32]);
@@ -1544,39 +1556,6 @@ fn desktop_keyboard_slot_selects_the_reported_layout_and_restores_the_edit() {
             })
         },
     );
-    let authored = DesktopApp::demo()
-        .backend
-        .devices()
-        .into_iter()
-        .find(|device| device.kind == razinux_core::device::DeviceKind::Keyboard)
-        .unwrap();
-    let geometry =
-        [(31, 4, "KeyA"), (33, 7, "KeyD"), (48, 6, "KeyC")].map(|(selector, usage, code)| {
-            let mut key = authored
-                .limits
-                .keys
-                .iter()
-                .find(|key| key.code == code)
-                .unwrap()
-                .clone();
-            key.code = mapping["input_ids"][selector.to_string()]
-                .as_str()
-                .unwrap()
-                .into();
-            json!({ "selector": selector, "usage": usage, "definition": key })
-        });
-    let layout_path = fixture.root.join("keyboard-slot-layout.json");
-    fs::write(
-        &layout_path,
-        serde_json::to_vec(&json!({
-            "model": "Keyboard slot lab",
-            "selection": { "slot": 3, "model": "huntsman_v3_pro" },
-            "layouts": [{ "keyboard_layout": 1, "mapping": mapping, "geometry": geometry }],
-        }))
-        .unwrap(),
-    )
-    .unwrap();
-
     let config = fixture.config();
     let mut backend = NativeBackend::connect(config.clone()).unwrap();
     wait(&mut backend, |view| {
@@ -1585,8 +1564,46 @@ fn desktop_keyboard_slot_selects_the_reported_layout_and_restores_the_edit() {
     let id = backend.inventory().unwrap().usb_connections().unwrap()[0].handle;
     let mut app = DesktopApp::native(Box::new(backend));
     app.configure_native_service(config);
-    app.configure_keyboard_slot_acceptance(&layout_path)
+    if bundled {
+        app.configure_keyboard_slot_catalogue(KeyboardModel::HuntsmanV3Pro)
+            .unwrap();
+    } else {
+        let authored = DesktopApp::demo()
+            .backend
+            .devices()
+            .into_iter()
+            .find(|device| device.kind == razinux_core::device::DeviceKind::Keyboard)
+            .unwrap();
+        let geometry =
+            [(31, 4, "KeyA"), (33, 7, "KeyD"), (48, 6, "KeyC")].map(|(selector, usage, code)| {
+                let mut key = authored
+                    .limits
+                    .keys
+                    .iter()
+                    .find(|key| key.code == code)
+                    .unwrap()
+                    .clone();
+                key.code = mapping["input_ids"][selector.to_string()]
+                    .as_str()
+                    .unwrap()
+                    .into();
+                json!({ "selector": selector, "usage": usage, "definition": key })
+            });
+        let layout_path = fixture.root.join("keyboard-slot-layout.json");
+        fs::write(
+            &layout_path,
+            serde_json::to_vec(&json!({
+                "model": "Keyboard slot lab",
+                "selection": { "slot": 3, "model": "huntsman_v3_pro" },
+                "layouts": [{ "keyboard_layout": 1, "mapping": mapping, "geometry": geometry }],
+            }))
+            .unwrap(),
+        )
         .unwrap();
+
+        app.configure_keyboard_slot_acceptance(&layout_path)
+            .unwrap();
+    }
     app.home_action(HomeAction::OpenPerformance(id));
     assert_eq!(app.route, Route::NativeKeyboardKeys(id));
 
@@ -1664,6 +1681,33 @@ fn desktop_keyboard_slot_selects_the_reported_layout_and_restores_the_edit() {
     let choose = |app: &mut DesktopApp, old, target| {
         let pos = tapped(app, old);
         click(app, pos);
+        if bundled {
+            let activate = |target_node| {
+                Event::AccessKitActionRequest(ActionRequest {
+                    action: Action::Click,
+                    data: None,
+                    target_node,
+                    target_tree: TreeId::ROOT,
+                })
+            };
+            let until = Instant::now() + Duration::from_secs(5);
+            loop {
+                let nodes = frame(app, vec![]);
+                if let Some((id, _)) = nodes.iter().find(|(_, node)| {
+                    node.supports_action(Action::Click)
+                        && node.label().or(node.value()) == Some(target)
+                        && node.role() != egui::Role::ComboBox
+                        && node
+                            .bounds()
+                            .is_some_and(|bounds| bounds.y0 > f64::from(pos.y - 120.))
+                }) {
+                    frame(app, vec![activate(*id)]);
+                    return;
+                }
+                assert!(Instant::now() < until, "missing dropdown option {target}");
+                thread::sleep(Duration::from_millis(5));
+            }
+        }
         let option = wait(app, target, &|node| {
             node.supports_action(Action::Click)
                 && node.label().or(node.value()) == Some(target)
@@ -1687,6 +1731,21 @@ fn desktop_keyboard_slot_selects_the_reported_layout_and_restores_the_edit() {
             && !node.is_disabled()
     }));
     button(&mut app, "Read assignments");
+    if bundled {
+        button(&mut app, "F12");
+        let labels = frame(&mut app, vec![]);
+        assert!(
+            labels
+                .iter()
+                .any(|(_, node)| node.label().or(node.value()) == Some("Not mapped yet"))
+        );
+        assert!(
+            !labels
+                .iter()
+                .any(|(_, node)| { node.label() == Some("When tapped") && !node.is_disabled() })
+        );
+        button(&mut app, "A");
+    }
     tapped(&mut app, "A");
     button(&mut app, "Fn layer");
     tapped(&mut app, "C");
