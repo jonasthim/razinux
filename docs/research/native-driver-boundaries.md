@@ -201,6 +201,49 @@ attributes an expected evdev press and release to the specific USB interface
 at the baseline, edit and restore checkpoints. It passed the isolated USB
 replay on both measured input interfaces. The live comparison is pending.
 
+## Huntsman V3 Pro adjustment notification capture
+
+The pinned `RzDev_02a6.sys` version 25.0.1.0, SHA-256
+`60034e6250365a9e572b3607601ac2f9424339df67ba35d157e4d2c50f856381`,
+receives the transfer buffer and length in its input dispatcher at
+`0x140003ee0`. Under the ordinary selector dispatch, the branch for
+report ID `05` enters at `0x1400043f3`. When the notification flag and
+callback are present, `0x14000441a` copies the first four transfer bytes
+into the callback record. The same branch sets the record tag
+`0x1000000000000000` and joins the callback path at `0x140003f72`.
+REA 6.7.0 and Ghidra 12.1.4 reproduced the existing completion and
+dispatcher evidence IDs
+`ev_0cc1dbffc7acdb5364b94497ede9a7b2d97131a689bacc083f783df916c4231d`
+and `ev_ce93fcde6b176b8bb2d395eac70f3a6e76c0f80973293b0093a969325f532eb7`.
+Independent disassembly confirmed the copy and callback branch. The
+private receipt SHA-256 is
+`d94467b08beca478807a099a2eddea1971477e72770d764df7f19f5401681040`.
+
+The pinned Synapse bridge parser separately interpreted `05 42` followed
+by the actuation and Rapid Trigger flags in an isolated renderer. The
+Windows filter analysis identifies a point to compare the four bytes.
+The installed driver-to-bridge conversion and the physical Linux
+interrupt endpoint still need measurement.
+[Huntsman bridge replay](device-catalog.md#huntsman-v3-pro-adjustment-mode-notifications)
+
+The first physical trial should record the stock firmware and a saved
+baseline for the exact wired `1532:02a6` unit. On Windows, record the
+loaded driver and Synapse parser identities, the USB configuration and
+endpoint, and a timed pair of raw input and bridge records for each
+transition. Capture idle, entry and exit for actuation and Rapid Trigger
+separately. Razer documents **Fn+Tab** and **Fn+Caps** on this model and
+saves adjustment values on exit. Use a disposable on-board profile,
+leave the adjustment inputs alone, and compare the thresholds and
+sensitivity before and after the capture.
+[Huntsman V3 Pro master guide](https://dl.razerzone.com/master-guides/RazerSynapse3/HUNTSMANV3PRO-00000678-en.pdf#page=12)
+
+On Linux, independently record that unit's USB interface numbers, input
+endpoint and HID report descriptor. Match the timestamped hardware
+actions to the raw Linux interrupt records and record how any report-ID
+prefix is delivered to the reader. A Linux fixture or live control depends
+on that measured boundary. Keep the replay data and the physical capture
+linked to their distinct sources.
+
 ## Viper Mini USB input filter
 
 The verified product 138 middleware manifest, build 2610140919, declares
