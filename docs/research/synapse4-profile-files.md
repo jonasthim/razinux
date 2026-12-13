@@ -466,6 +466,66 @@ Saving kept the other ten mouse actions and recovered both new keys on
 resident restart with devices off. The desktop receipt SHA-256 is
 `0bec3d04eeaf85fe6519eda68e9792a49cf5148b62e3e9fe457eeda1bac6a9ac`.
 
+## Media assignments in Naga Pro profiles
+
+The pinned product 143 UI build 2610141010 resolves lazy chunk 157 to
+`MapMedia.cb929453.chunk.js` at [4549842,4549856) and [4550741,4550755)
+in `main.060d6222.js`. The lazy chunk SHA-256 is
+`d6d97df4cde269d296c64b4ca44d7e93f4199c17b766a971aba6f3ee59d77ce2`.
+Module 27068 [1889,2317) constructs and saves the media row. UI module
+57128 resolves the action name at [4311919,4312516) and builds the base
+row at [4307297,4307380). REA 6.7.0 recorded these sections under
+`ev_c02ddea82cf3f8c8a6967393f7bc28814894ade83c2e87eaf3fc09e90f73e6e5`.
+[Pinned main artifact](naga-button-assignment.md#recovered-path)
+
+The offline editor loaded the exact lazy chunk and replayed all ten media
+choices on the two-, six- and twelve-button plates, on both layers, and
+over three prior assignment kinds. All 180 emissions used
+`outputType: "multimediaGroup"` and kept the input and layer. The group
+held `multimediaAssignment` and set `useTurbo: true` only for Volume up
+and Volume down. React state, Redux connection and device flags came from
+the harness. Two separate Chromium runs fed the emissions to the pinned
+UI reducer [4635984,4636387) and middleware build 2611161215 save task in
+chunk 7846 [593964,598385). They kept each assigned row and every other
+row on the selected plate.
+
+The pinned Synapse writer (chunk 7846 [621503,623175)) and Profiles
+reader (build 2610141116, chunk 6360 [180785,181823)) preserved all ten
+action names and the optional flag in two file round trips per action.
+Each file carried the action on all three plates and both layers.
+REA recorded the save and file routines under
+`ev_ba6f420ccde4e3adb31a964828466b1fe8b6ab323705113e20620dcbc17a7abc`.
+The private directory `naga-saved-media-assignment.6oRkPnaH` retains
+the persistence receipt with SHA-256
+`b76284de69f6a3f100af2c0c8bdda2ba586a1c4d889271b6d647e3f5ab82d714`
+and the export manifest with SHA-256
+`0ea3774713cf686efe09a072fe21fd9aa20ce50a7a6dda362641afb32527385d`.
+[Middleware hashes](naga-button-assignment.md#recovered-path) ·
+[Profiles reader hashes](#recovered-file-contract)
+
+The Razinux importer keeps the observed actions by sideplate, button and
+layer, including the optional media repeat flag. The Rust CLI prepared all
+ten writer-produced files and matched all 60 media bindings to their source
+rows. The import receipt SHA-256 is
+`174b838f7d5551a5e5bcae1aad1849d5ee53c893ccf7cf90145fff2a102510a3`.
+
+The saved Buttons editor
+offers these choices for existing Naga Pro sideplate key and mouse-action
+rows. A new Volume up or Volume down assignment uses the observed repeat
+default. Switching from a mouse action clears its click turbo. Save uses
+the existing transaction that protects the last saved left click on each
+plate and layer.
+
+The isolated 1280 × 800 X11 desktop started with a workspace seeded by
+the packaged alpha.46 resident. It changed six-button Base Side 2 from
+a turbo click to **Media: Play / pause** and Second Side 3 from a key to
+**Media: Volume up**. Discard left the stored revision unchanged. Both
+values reopened after restarting the resident and desktop. The receipt
+SHA-256 is
+`dda6d034c17a0a1687b09526edeb9abc8d87ce959a6364a6a77254c509fe9476`.
+The installed Synapse route, physical remapping, and actual mouse or
+audio output still require validation.
+
 ## Import from the desktop
 
 Open **Profiles → Import → Choose file** and choose the `.synapse4` export.

@@ -21,6 +21,18 @@ const BUTTON_ACTIONS: [(MouseButtonAction, &str); 6] = [
     (MouseButtonAction::Back, "Back"),
     (MouseButtonAction::Disabled, DISABLED),
 ];
+const MEDIA_KEYS: [MediaKey; 10] = [
+    MediaKey::PlayPause,
+    MediaKey::Previous,
+    MediaKey::Next,
+    MediaKey::VolumeDown,
+    MediaKey::VolumeUp,
+    MediaKey::Mute,
+    MediaKey::MicVolumeDown,
+    MediaKey::MicVolumeUp,
+    MediaKey::MuteMic,
+    MediaKey::MuteAll,
+];
 const KEEP_LEFT_CLICK: &str = "Keep a saved left-click assignment on this sideplate and layer.";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -626,6 +638,19 @@ fn assignment_dropdown(
                 .iter()
                 .map(|&(id, name)| (AssignmentChoice::Macro(id), name.into())),
         );
+        choices.extend(MEDIA_KEYS.into_iter().map(|key| {
+            // An imported action can carry an explicit value different from the editor default.
+            let action = match button.map(|button| button.action) {
+                Some(action @ MouseButtonAction::Media { key: current, .. }) if current == key => {
+                    action
+                }
+                _ => MouseButtonAction::naga_media(key),
+            };
+            (
+                AssignmentChoice::Button(action),
+                format!("Media: {}", key.label()).into(),
+            )
+        }));
     }
     if button_row {
         if let Some(key) = current

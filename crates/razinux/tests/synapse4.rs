@@ -1004,6 +1004,80 @@ fn naga_draft_retains_a_click_when_synapse_exports_the_turbo_rate_as_text() {
 }
 
 #[test]
+fn naga_draft_preserves_media_action_and_optional_repeat_from_each_plate() {
+    let mut file =
+        Synapse4File::from_bytes(include_bytes!("fixtures/naga-button-actions.synapse4")).unwrap();
+    let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
+        panic!("record rejected");
+    };
+    let mappings = [
+        ("VolumeDown", "VolumeDown", true),
+        ("VolumeUp", "VolumeUp", true),
+        ("MuteVolume", "Mute", false),
+        ("MicVolumeUp", "MicVolumeUp", false),
+        ("MicVolumeDown", "MicVolumeDown", false),
+        ("MuteMic", "MuteMic", false),
+        ("MuteAll", "MuteAll", false),
+        ("Play", "PlayPause", false),
+        ("PrevTrack", "Previous", false),
+        ("NextTrack", "Next", false),
+    ];
+    let panels = payload["sidePanelMappings"].as_object_mut().unwrap();
+    for (index, row) in panels
+        .values_mut()
+        .flat_map(|panel| panel.as_array_mut().unwrap())
+        .filter(|row| {
+            matches!(
+                row["outputType"].as_str(),
+                Some("mouseGroup" | "disableGroup")
+            )
+        })
+        .enumerate()
+    {
+        let Some(&(vendor, _, repeat)) = mappings.get(index) else {
+            break;
+        };
+        let fields = row.as_object_mut().unwrap();
+        fields.remove("mouseGroup");
+        fields.insert("outputType".into(), "multimediaGroup".into());
+        let mut group = serde_json::json!({"multimediaAssignment":vendor});
+        if repeat {
+            group["useTurbo"] = true.into();
+        }
+        fields.insert("multimediaGroup".into(), group);
+    }
+
+    let bundle = file.draft_unbound_naga_wired_profile(0, false).unwrap();
+    let entry = *bundle.profile.imported_naga.keys().next().unwrap();
+    let actions = serde_json::to_value(&bundle.profile.mouse_buttons[&entry]).unwrap();
+    let rows = actions.as_array().unwrap();
+    let mut observed = 0;
+    for (_, key, repeat) in mappings {
+        let row = rows
+            .iter()
+            .find(|row| row["action"]["Media"]["key"] == key)
+            .unwrap_or_else(|| panic!("missing media assignment {key}"));
+        let media = &row["action"]["Media"];
+        assert_eq!(
+            media.get("use_turbo").and_then(Value::as_bool),
+            repeat.then_some(true)
+        );
+        assert!(row.get("turbo").is_none());
+        observed |= match row["input"]["Side"]["plate"].as_str().unwrap() {
+            "TwoButtons" => 1,
+            "SixButtons" => 2,
+            "TwelveButtons" => 4,
+            _ => panic!("unexpected sideplate"),
+        };
+    }
+    assert_eq!(observed, 7);
+    assert_eq!(
+        decode_profile(&encode_profile(&bundle).unwrap()).unwrap(),
+        bundle
+    );
+}
+
+#[test]
 fn naga_click_and_disabled_assignments_cannot_share_a_saved_input_with_other_kinds() {
     let mut file =
         Synapse4File::from_bytes(include_bytes!("fixtures/naga-button-actions.synapse4")).unwrap();

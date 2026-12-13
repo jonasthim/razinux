@@ -5,6 +5,7 @@ use super::{
 };
 use crate::{
     device::DeviceId,
+    settings::MediaKey,
     workspace::{
         MouseBindingInput, MouseButtonAction, MouseButtonBinding, MouseButtonLayer,
         MouseButtonTurbo, MouseKeyBinding, MouseKeyModifier, SavedProfile,
@@ -79,6 +80,13 @@ struct Usage<'a> {
 struct MouseGroup<'a> {
     mouse_assignment: &'a str,
     turbo_mode: Option<TurboMode>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct MultimediaGroup<'a> {
+    multimedia_assignment: &'a str,
+    use_turbo: Option<bool>,
 }
 
 #[derive(Deserialize)]
@@ -242,6 +250,29 @@ fn button_binding(panel: Option<&str>, row: &Value) -> Option<MouseButtonBinding
                 keys_per_second: mode.keys_per_second,
             });
             (action, turbo)
+        }
+        "multimediaGroup" => {
+            let group = MultimediaGroup::deserialize(row.get("multimediaGroup")?).ok()?;
+            let key = match group.multimedia_assignment {
+                "Play" => MediaKey::PlayPause,
+                "NextTrack" => MediaKey::Next,
+                "PrevTrack" => MediaKey::Previous,
+                "VolumeUp" => MediaKey::VolumeUp,
+                "VolumeDown" => MediaKey::VolumeDown,
+                "MuteVolume" => MediaKey::Mute,
+                "MicVolumeUp" => MediaKey::MicVolumeUp,
+                "MicVolumeDown" => MediaKey::MicVolumeDown,
+                "MuteMic" => MediaKey::MuteMic,
+                "MuteAll" => MediaKey::MuteAll,
+                _ => return None,
+            };
+            (
+                MouseButtonAction::Media {
+                    key,
+                    use_turbo: group.use_turbo,
+                },
+                None,
+            )
         }
         _ => return None,
     };
