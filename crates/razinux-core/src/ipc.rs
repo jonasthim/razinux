@@ -5,10 +5,13 @@ pub use razinux_protocol::naga_pro::stages::{
     Observation as DpiStageBank, StageRecord as DpiStage,
 };
 use serde::{Deserialize, Serialize};
-pub const VERSION: u16 = 21;
+pub const VERSION: u16 = 22;
 
 mod equalizer;
-pub use equalizer::{EqualizerRoutePhase, EqualizerRouteRequest, EqualizerRouteStatus};
+pub use equalizer::{
+    EQUALIZER_BANDS, EqualizerGains, EqualizerRoutePhase, EqualizerRouteRequest,
+    EqualizerRouteStatus,
+};
 
 /// The resident’s transient selection from the saved workspace and current desktop.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

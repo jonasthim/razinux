@@ -846,6 +846,22 @@ Stopping the resident also removes the route. An idle-restart request
 fails while an equaliser worker is active, so package maintenance cannot
 silently take the route away.
 
+The development CLI reads and validates the gain array before requesting
+the route. It sends the 31 values to the resident, which passes them to
+the worker in a sealed anonymous file. Editing or removing the original
+gains file after submission has no effect on the queued curve. The worker
+still verifies the locally supplied driver reference and builds the
+filter before it changes the playback route.
+
+A separate session client submitted an inline curve to the source-built
+resident with no gains file present. On an isolated 48 kHz stereo
+PipeWire graph the route reproduced all 3,584 aligned Windows reference
+samples per channel. The later CLI starts using a gains file also
+loaded. The unrelated sink retained its stream, and stopping the route
+restored direct playback. The private receipt in
+`resident-eq-inline-gains-Gc02bY` has SHA-256
+`7e5faee796bac12f1659eeca7de15a4aac137f4643014a054e40162c6f4410db`.
+
 The source-built CLI and the published AppRun layout with source-built
 binaries each passed on private PipeWire graphs. The resident refused a
 stale graph cookie, duplicate start and stop with the wrong job ID. Stopping

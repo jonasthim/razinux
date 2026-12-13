@@ -1,5 +1,6 @@
+use crate::blackshark_eq_cli::snapshot;
 use razinux_core::ipc::EqualizerRouteRequest;
-use rustix::fs::{OFlags, fcntl_getfl, fcntl_setfl};
+use rustix::fs::{MemfdFlags, OFlags, fcntl_getfl, fcntl_setfl};
 use serde::{Deserialize, Serialize};
 use std::{
     ffi::OsStr,
@@ -59,6 +60,11 @@ pub(crate) fn run(
     if cancel.load(Ordering::Acquire) {
         return Ok(());
     }
+    let gains = snapshot(
+        "razinux-resident-eq-gains",
+        &serde_json::to_vec(&request.gains)?,
+        MemfdFlags::CLOEXEC,
+    )?;
     let mut child = RouteChild(
         Command::new(crate::worker_executable()?)
             .arg("--internal-prepare-resident-eq")
@@ -70,9 +76,9 @@ pub(crate) fn run(
             .arg("--reference")
             .arg(OsStr::from_bytes(&request.reference))
             .arg("--gains")
-            .arg(OsStr::from_bytes(&request.gains))
+            .arg("/proc/self/fd/0")
             .arg("--consent")
-            .stdin(Stdio::null())
+            .stdin(Stdio::from(gains))
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .spawn()?,
