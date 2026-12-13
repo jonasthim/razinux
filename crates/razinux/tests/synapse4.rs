@@ -3,7 +3,7 @@ use razinux_core::{
     mock::{MOUSE_ID, MockBackend},
     settings::DeviceSettings,
     synapse4::{Record, Rejection, Synapse4File},
-    workspace::{ImportConflict, ProfileBundle, Workspace},
+    workspace::{ImportConflict, MacroKey, ProfileBundle, RunMode, StepAction, Workspace},
 };
 use razinux_service::workspace_repository::{decode_profile, encode_profile};
 use serde_json::Value;
@@ -11,6 +11,116 @@ use std::{fs, path::Path, process::Command};
 
 const FIXTURE: &str = "fixtures/naga-profile-reference.synapse4";
 const PERFORMANCE_FIXTURE: &str = "fixtures/naga-performance-export.synapse4";
+
+#[test]
+fn keyboard_import_preserves_measured_key_edges_and_compiled_relative_delays() {
+    let file = Synapse4File::from_bytes(include_bytes!("fixtures/recorded-keys.synapse4")).unwrap();
+    let draft = file.draft_keyboard_macro(0).unwrap();
+    assert_eq!(draft.name, "Recorded keys");
+    assert_eq!(draft.run, RunMode::Once);
+    assert!(draft.keep_delays);
+    assert_eq!(draft.speed_pct, 100);
+    let edges: Vec<_> = draft
+        .steps
+        .iter()
+        .filter_map(|step| match &step.action {
+            StepAction::KeyDown(MacroKey::LinuxEvdev(code)) => Some((step.at_us, *code, true)),
+            StepAction::KeyUp(MacroKey::LinuxEvdev(code)) => Some((step.at_us, *code, false)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        edges,
+        [
+            (0, 30, true),
+            (10_000, 30, false),
+            (948_000, 28, true),
+            (959_000, 28, false),
+            (1_914_000, 96, true),
+            (1_935_000, 96, false),
+        ]
+    );
+}
+
+#[test]
+fn keyboard_import_resolves_all_replayed_keys_without_collapsing_extended_keys() {
+    let file =
+        Synapse4File::from_bytes(include_bytes!("fixtures/keyboard-matrix.synapse4")).unwrap();
+    let draft = file.draft_keyboard_macro(0).unwrap();
+    let keys: Vec<_> = draft
+        .steps
+        .iter()
+        .filter_map(|step| match &step.action {
+            StepAction::KeyDown(MacroKey::LinuxEvdev(code)) => Some(*code),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        keys,
+        [
+            30, 48, 46, 32, 18, 33, 34, 35, 23, 36, 37, 38, 50, 49, 24, 25, 16, 19, 31, 20, 22, 47,
+            17, 45, 21, 44, 11, 2, 3, 4, 5, 6, 7, 8, 9, 10, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68,
+            87, 88, 28, 96, 1, 57, 15, 14, 105, 106, 103, 108, 102, 107, 110, 111, 104, 109, 42,
+            54, 29, 97, 56, 100,
+        ]
+    );
+}
+
+#[test]
+fn keyboard_import_rejects_unmapped_or_unbalanced_events_and_preserves_a_trailing_delay() {
+    let mut file =
+        Synapse4File::from_bytes(include_bytes!("fixtures/recorded-keys.synapse4")).unwrap();
+    let Record::Decoded { payload, .. } = &mut file.macros[0] else {
+        panic!("record rejected")
+    };
+    let original = payload["macroEvents"].clone();
+    for (row, replacement, expected) in [
+        (
+            1,
+            serde_json::json!({"Type":0,"Number":{"min":0.1,"max":0.5}}),
+            "fixed",
+        ),
+        (
+            2,
+            serde_json::json!({"Type":1,"ScanCode":29,"KeyEvent":{"Makecode":65,"State":0}}),
+            "scan code",
+        ),
+        (
+            2,
+            serde_json::json!({"Type":1,"ScanCode":30,"KeyEvent":{"Makecode":65,"State":1}}),
+            "do not match",
+        ),
+        (
+            4,
+            serde_json::json!({"Type":2,"MouseEvent":{"MouseButton":0,"State":0}}),
+            "Unsupported event",
+        ),
+    ] {
+        let Record::Decoded { payload, .. } = &mut file.macros[0] else {
+            unreachable!()
+        };
+        payload["macroEvents"] = original.clone();
+        payload["macroEvents"][row] = replacement;
+        assert!(
+            file.draft_keyboard_macro(0)
+                .unwrap_err()
+                .to_string()
+                .contains(expected)
+        );
+    }
+    let Record::Decoded { payload, .. } = &mut file.macros[0] else {
+        unreachable!()
+    };
+    payload["macroEvents"] = original;
+    payload["macroEvents"]
+        .as_array_mut()
+        .unwrap()
+        .push(serde_json::json!({"Type":0,"Number":0.012}));
+    let draft = file.draft_keyboard_macro(0).unwrap();
+    let trailing = draft.steps.last().unwrap();
+    assert_eq!(trailing.at_us, 1_935_000);
+    assert_eq!(trailing.action, StepAction::DelayUs(12_000));
+}
 
 #[test]
 fn cli_inspects_the_pinned_writer_fixture_and_keeps_both_checksum_styles() {
