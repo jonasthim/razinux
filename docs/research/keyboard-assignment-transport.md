@@ -256,6 +256,42 @@ the tests independently verify that a refusal in BlackWidow slot 4 or
 Huntsman slot 5 stops without a metadata write. The feature remains
 available to the protocol lab alone.
 
+### Deriving the mapping hash
+
+REA 6.7.0 recorded the normalization and cache update in
+`ev_78bc10e0ca70428fc600fcc644b177c34a5930c8582b2f34bf28d71d428f2e43`.
+The BlackWidow build 2609301522 uses chunk 9126 [25851,26865) and
+[52971,53924). The Huntsman build 2610210956 uses chunk 396
+[25079,26085) and [52330,53279). The chunk hashes appear above.
+
+The engines collect the mappings for the supplied button list and mark
+their layers from the assignment table. They rebuild keyboard groups in
+key, modifiers and extended-key order, sort rows by the UTF-16 input
+identifier with its layer suffix, then take the first six lowercase
+hexadecimal characters of the MD5 digest of the JSON. Other group payloads
+retain their normal JavaScript serialization order. An empty button list
+produces six zero bytes. A non-empty list with no mappings hashes an
+empty mapping array.
+
+Isolated Chromium loads of both pinned engines produced identical JSON
+and hashes in seven fixture cases. These covered layer changes, reordered
+button lists, keyboard groups with optional fields, and non-keyboard
+payloads that exercise UTF-16 ordering and JavaScript number formatting.
+The fixture intercepted metadata writes in memory. Private receipts
+have SHA-256 `43bba6d4b79e88d9b77584d9ed0d9bf595d201b9ddafe62824606f7e8e24c018`
+for BlackWidow and `4c489f0cd7ce142b9dcbc8f26e213a96d0ff438294ce48cd8aac281de9955645`
+for Huntsman.
+
+The [Rust normalizer](../../crates/razinux-protocol/src/profiles25/mapping_hash.rs)
+matches every recorded JSON document and hash. The plain-key planner uses
+the supplied complete observed mapping to check the stored baseline hash
+and derives the new hash after changing only the selected key's usage.
+The Rust tests replay both models' actual captured requests and readbacks
+from plans with derived hashes. An observed mapping with a conflicting
+hash fails before transport. Collecting the complete mapping from a live
+keyboard remains open. Matching a six-byte hash alone proves neither
+slot identity nor that the caller supplied a complete snapshot.
+
 An isolated QEMU 11.1.4 guest on Linux 6.18.67 ran the Rust edit through
 `hidapi` and `hidraw` as UID 1000. It used the measured wired Naga Pro
 report descriptor as a carrier for each model's replay. Its `dummy_hcd`

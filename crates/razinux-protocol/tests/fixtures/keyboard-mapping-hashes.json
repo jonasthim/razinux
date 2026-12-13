@@ -1,0 +1,120 @@
+[
+  {
+    "name": "complete-keyboard-mapping",
+    "button_ids": [
+      50,
+      31
+    ],
+    "button_assignments_json": "{\"31\":{\"NormalMode\":{\"mapping\":{\"inputID\":\"KEY_A\",\"isHyperShift\":false,\"outputType\":\"keyboardGroup\",\"inputType\":\"KeyInput\",\"keyboardGroup\":{\"key\":{\"HID\":\"4\",\"flag\":0,\"pageID\":\"7\"},\"modifiers\":[]}}},\"HypershiftMode\":{\"mapping\":{\"inputID\":\"KEY_A\",\"isHyperShift\":false,\"outputType\":\"keyboardGroup\",\"inputType\":\"KeyInput\",\"keyboardGroup\":{\"key\":{\"HID\":\"6\",\"flag\":0,\"pageID\":\"7\"},\"modifiers\":[]}}}},\"50\":{\"NormalMode\":{\"mapping\":{\"inputID\":\"KEY_B\",\"isHyperShift\":false,\"outputType\":\"keyboardGroup\",\"inputType\":\"KeyInput\",\"keyboardGroup\":{\"key\":{\"HID\":\"5\",\"flag\":0,\"pageID\":\"7\"},\"modifiers\":[]}}},\"HypershiftMode\":{\"mapping\":{\"inputID\":\"KEY_B\",\"isHyperShift\":false,\"outputType\":\"keyboardGroup\",\"inputType\":\"KeyInput\",\"keyboardGroup\":{\"key\":{\"HID\":\"9\",\"flag\":0,\"pageID\":\"7\"},\"modifiers\":[]}}}}}",
+    "normalized_json": "{\"mappings\":[{\"inputID\":\"KEY_A\",\"isHyperShift\":false,\"outputType\":\"keyboardGroup\",\"keyboardGroup\":{\"key\":{\"HID\":\"4\",\"flag\":0,\"pageID\":\"7\"},\"modifiers\":[]}},{\"inputID\":\"KEY_A\",\"isHyperShift\":true,\"outputType\":\"keyboardGroup\",\"keyboardGroup\":{\"key\":{\"HID\":\"6\",\"flag\":0,\"pageID\":\"7\"},\"modifiers\":[]}},{\"inputID\":\"KEY_B\",\"isHyperShift\":false,\"outputType\":\"keyboardGroup\",\"keyboardGroup\":{\"key\":{\"HID\":\"5\",\"flag\":0,\"pageID\":\"7\"},\"modifiers\":[]}},{\"inputID\":\"KEY_B\",\"isHyperShift\":true,\"outputType\":\"keyboardGroup\",\"keyboardGroup\":{\"key\":{\"HID\":\"9\",\"flag\":0,\"pageID\":\"7\"},\"modifiers\":[]}}]}",
+    "hash": [
+      97,
+      102,
+      101,
+      55,
+      98,
+      98
+    ]
+  },
+  {
+    "name": "same-rows-in-different-button-order",
+    "button_ids": [
+      31,
+      50
+    ],
+    "button_assignments_json": "{\"31\":{\"NormalMode\":{\"mapping\":{\"inputID\":\"KEY_A\",\"isHyperShift\":false,\"outputType\":\"keyboardGroup\",\"inputType\":\"KeyInput\",\"keyboardGroup\":{\"key\":{\"HID\":\"4\",\"flag\":0,\"pageID\":\"7\"},\"modifiers\":[]}}},\"HypershiftMode\":{\"mapping\":{\"inputID\":\"KEY_A\",\"isHyperShift\":false,\"outputType\":\"keyboardGroup\",\"inputType\":\"KeyInput\",\"keyboardGroup\":{\"key\":{\"HID\":\"6\",\"flag\":0,\"pageID\":\"7\"},\"modifiers\":[]}}}},\"50\":{\"NormalMode\":{\"mapping\":{\"inputID\":\"KEY_B\",\"isHyperShift\":false,\"outputType\":\"keyboardGroup\",\"inputType\":\"KeyInput\",\"keyboardGroup\":{\"key\":{\"HID\":\"5\",\"flag\":0,\"pageID\":\"7\"},\"modifiers\":[]}}},\"HypershiftMode\":{\"mapping\":{\"inputID\":\"KEY_B\",\"isHyperShift\":false,\"outputType\":\"keyboardGroup\",\"inputType\":\"KeyInput\",\"keyboardGroup\":{\"key\":{\"HID\":\"9\",\"flag\":0,\"pageID\":\"7\"},\"modifiers\":[]}}}}}",
+    "normalized_json": "{\"mappings\":[{\"inputID\":\"KEY_A\",\"isHyperShift\":false,\"outputType\":\"keyboardGroup\",\"keyboardGroup\":{\"key\":{\"HID\":\"4\",\"flag\":0,\"pageID\":\"7\"},\"modifiers\":[]}},{\"inputID\":\"KEY_A\",\"isHyperShift\":true,\"outputType\":\"keyboardGroup\",\"keyboardGroup\":{\"key\":{\"HID\":\"6\",\"flag\":0,\"pageID\":\"7\"},\"modifiers\":[]}},{\"inputID\":\"KEY_B\",\"isHyperShift\":false,\"outputType\":\"keyboardGroup\",\"keyboardGroup\":{\"key\":{\"HID\":\"5\",\"flag\":0,\"pageID\":\"7\"},\"modifiers\":[]}},{\"inputID\":\"KEY_B\",\"isHyperShift\":true,\"outputType\":\"keyboardGroup\",\"keyboardGroup\":{\"key\":{\"HID\":\"9\",\"flag\":0,\"pageID\":\"7\"},\"modifiers\":[]}}]}",
+    "hash": [
+      97,
+      102,
+      101,
+      55,
+      98,
+      98
+    ]
+  },
+  {
+    "name": "another-layer-assignment-changes-the-mapping",
+    "button_ids": [
+      50,
+      31
+    ],
+    "button_assignments_json": "{\"31\":{\"NormalMode\":{\"mapping\":{\"inputID\":\"KEY_A\",\"isHyperShift\":false,\"outputType\":\"keyboardGroup\",\"inputType\":\"KeyInput\",\"keyboardGroup\":{\"key\":{\"HID\":\"4\",\"flag\":0,\"pageID\":\"7\"},\"modifiers\":[]}}},\"HypershiftMode\":{\"mapping\":{\"inputID\":\"KEY_A\",\"isHyperShift\":false,\"outputType\":\"keyboardGroup\",\"inputType\":\"KeyInput\",\"keyboardGroup\":{\"key\":{\"HID\":\"7\",\"flag\":0,\"pageID\":\"7\"},\"modifiers\":[]}}}},\"50\":{\"NormalMode\":{\"mapping\":{\"inputID\":\"KEY_B\",\"isHyperShift\":false,\"outputType\":\"keyboardGroup\",\"inputType\":\"KeyInput\",\"keyboardGroup\":{\"key\":{\"HID\":\"5\",\"flag\":0,\"pageID\":\"7\"},\"modifiers\":[]}}},\"HypershiftMode\":{\"mapping\":{\"inputID\":\"KEY_B\",\"isHyperShift\":false,\"outputType\":\"keyboardGroup\",\"inputType\":\"KeyInput\",\"keyboardGroup\":{\"key\":{\"HID\":\"9\",\"flag\":0,\"pageID\":\"7\"},\"modifiers\":[]}}}}}",
+    "normalized_json": "{\"mappings\":[{\"inputID\":\"KEY_A\",\"isHyperShift\":false,\"outputType\":\"keyboardGroup\",\"keyboardGroup\":{\"key\":{\"HID\":\"4\",\"flag\":0,\"pageID\":\"7\"},\"modifiers\":[]}},{\"inputID\":\"KEY_A\",\"isHyperShift\":true,\"outputType\":\"keyboardGroup\",\"keyboardGroup\":{\"key\":{\"HID\":\"7\",\"flag\":0,\"pageID\":\"7\"},\"modifiers\":[]}},{\"inputID\":\"KEY_B\",\"isHyperShift\":false,\"outputType\":\"keyboardGroup\",\"keyboardGroup\":{\"key\":{\"HID\":\"5\",\"flag\":0,\"pageID\":\"7\"},\"modifiers\":[]}},{\"inputID\":\"KEY_B\",\"isHyperShift\":true,\"outputType\":\"keyboardGroup\",\"keyboardGroup\":{\"key\":{\"HID\":\"9\",\"flag\":0,\"pageID\":\"7\"},\"modifiers\":[]}}]}",
+    "hash": [
+      49,
+      52,
+      98,
+      48,
+      51,
+      55
+    ]
+  },
+  {
+    "name": "keyboard-normalization",
+    "button_ids": [
+      44,
+      31,
+      255
+    ],
+    "button_assignments_json": "{\"31\":{\"NormalMode\":{\"mapping\":{\"inputID\":\"KEY_A\",\"isHyperShift\":false,\"outputType\":\"keyboardGroup\",\"inputType\":\"KeyInput\",\"keyboardGroup\":{\"unused\":1,\"extendedKey\":null,\"modifiers\":null,\"key\":{\"pageID\":\"7\",\"HID\":\"4\",\"flag\":0}}}}},\"44\":{\"HypershiftMode\":{\"mapping\":{\"inputID\":\"KEY_C\",\"isHyperShift\":false,\"outputType\":\"keyboardGroup\",\"inputType\":\"KeyInput\",\"keyboardGroup\":{\"extra\":0,\"modifiers\":[{\"pageID\":\"7\",\"HID\":\"225\",\"flag\":0}]}}}},\"50\":{\"NormalMode\":{\"mapping\":{\"inputID\":\"KEY_B\",\"isHyperShift\":false,\"outputType\":\"keyboardGroup\",\"inputType\":\"KeyInput\",\"keyboardGroup\":{\"key\":{\"HID\":\"5\",\"flag\":0,\"pageID\":\"7\"},\"modifiers\":[]}}}}}",
+    "normalized_json": "{\"mappings\":[{\"inputID\":\"KEY_A\",\"isHyperShift\":false,\"outputType\":\"keyboardGroup\",\"keyboardGroup\":{\"key\":{\"pageID\":\"7\",\"HID\":\"4\",\"flag\":0},\"modifiers\":[],\"extendedKey\":null}},{\"inputID\":\"KEY_C\",\"isHyperShift\":true,\"outputType\":\"keyboardGroup\",\"keyboardGroup\":{\"modifiers\":[{\"pageID\":\"7\",\"HID\":\"225\",\"flag\":0}]}}]}",
+    "hash": [
+      98,
+      51,
+      57,
+      51,
+      102,
+      48
+    ]
+  },
+  {
+    "name": "other-assignment-data-and-utf16-sort",
+    "button_ids": [
+      31,
+      32,
+      33,
+      34
+    ],
+    "button_assignments_json": "{\"31\":{\"NormalMode\":{\"mapping\":{\"inputID\":\"KEY_\",\"isHyperShift\":false,\"outputType\":\"macroGroup\",\"inputType\":\"KeyInput\",\"macroGroup\":{\"identifier\":\"λ<>\",\"10\":\"ten\",\"2\":\"two\",\"02\":\"padded\",\"z\":{\"n\":1e+21,\"rounded\":9007199254740993,\"tiny\":1e-07,\"zero\":-0.0}}}}},\"32\":{\"HypershiftMode\":{\"mapping\":{\"inputID\":\"KEY_😀\",\"isHyperShift\":false,\"outputType\":\"disableGroup\",\"inputType\":\"KeyInput\"}}},\"33\":{\"NormalMode\":{\"mapping\":{\"inputID\":\"KEY\",\"isHyperShift\":false,\"outputType\":\"customGroup\",\"inputType\":\"KeyInput\",\"customGroup\":null}}},\"34\":{\"NormalMode\":{\"mapping\":{\"inputID\":\"KEY_\",\"isHyperShift\":false,\"outputType\":\"customGroup\",\"inputType\":\"KeyInput\",\"customGroup\":[0.1,\"x \",true,null,{\"b\":2,\"a\":1}]}}}}",
+    "normalized_json": "{\"mappings\":[{\"inputID\":\"KEY\",\"isHyperShift\":false,\"outputType\":\"customGroup\",\"customGroup\":null},{\"inputID\":\"KEY_\",\"isHyperShift\":false,\"outputType\":\"customGroup\",\"customGroup\":[0.1,\"x \",true,null,{\"b\":2,\"a\":1}]},{\"inputID\":\"KEY_😀\",\"isHyperShift\":true,\"outputType\":\"disableGroup\"},{\"inputID\":\"KEY_\",\"isHyperShift\":false,\"outputType\":\"macroGroup\",\"macroGroup\":{\"2\":\"two\",\"10\":\"ten\",\"identifier\":\"λ<>\",\"02\":\"padded\",\"z\":{\"n\":1e+21,\"rounded\":9007199254740992,\"tiny\":1e-7,\"zero\":0}}}]}",
+    "hash": [
+      99,
+      52,
+      56,
+      50,
+      50,
+      48
+    ]
+  },
+  {
+    "name": "no-selected-buttons",
+    "button_ids": [],
+    "button_assignments_json": "{\"31\":{\"NormalMode\":{\"mapping\":{\"inputID\":\"KEY_A\",\"isHyperShift\":false,\"outputType\":\"keyboardGroup\",\"inputType\":\"KeyInput\",\"keyboardGroup\":{\"key\":{\"HID\":\"4\",\"flag\":0,\"pageID\":\"7\"},\"modifiers\":[]}}}}}",
+    "normalized_json": null,
+    "hash": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "name": "selected-buttons-without-mappings",
+    "button_ids": [
+      31
+    ],
+    "button_assignments_json": "{\"31\":{\"NormalMode\":{}}}",
+    "normalized_json": "{\"mappings\":[]}",
+    "hash": [
+      100,
+      101,
+      50,
+      99,
+      99,
+      98
+    ]
+  }
+]

@@ -103,7 +103,7 @@ jobs:
           cargo test --locked -p razinux-protocol -p razinux-platform -p razinux-core -p razinux-service -p razinux --features razinux/naga-onboard-profile-write-lab
           cargo test --locked -p razinux-gui --features naga-onboard-profile-write-lab --test native_inventory desktop_onboard_selection
       - name: Replay onboard profile mapping hash writes without hardware
-        run: cargo test --locked -p razinux-protocol --features profile-mapping-hash-write-lab --test onboard_mapping_hash
+        run: cargo test --locked -p razinux-protocol --features profile-mapping-hash-write-lab --test onboard_mapping_hash --test keyboard_mapping_hash
       - name: Replay BlackWidow and Huntsman onboard key and profile writes without hardware
         run: |
           cargo test --locked -p razinux-protocol --features keyboard-onboard-key-write-lab --test keyboard_onboard_key --test keyboard_onboard_batch
