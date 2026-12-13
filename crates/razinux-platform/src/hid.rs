@@ -66,6 +66,8 @@ mod metadata;
 mod viper_buttons;
 #[cfg(feature = "viper-button-research")]
 pub use viper_buttons::ViperButtonCapture;
+#[cfg(feature = "viper-polling-write-lab")]
+mod viper_polling;
 #[cfg(feature = "naga-dpi-write-lab")]
 mod wired_dpi;
 #[cfg(feature = "naga-lighting-write-lab")]
@@ -353,18 +355,31 @@ impl DiagnosticSession {
         if self.control.product_id() != WIRED_PRODUCT_ID {
             return Err(DiagnosticError::UnsupportedTransport);
         }
-        let current = self.control.usb_parent()?;
-        if &current != expected_parent {
-            return Err(DiagnosticError::IdentityChanged);
-        }
-        if !current
-            .sysfs_path
-            .starts_with(Path::new("/sys/devices/platform/dummy_hcd.0"))
-        {
-            return Err(DiagnosticError::UnsupportedTransport);
-        }
-        Ok(())
+        validate_dummy_usb_parent(&self.control, expected_parent)
     }
+}
+
+#[cfg(any(
+    feature = "keyboard-onboard-key-write-lab",
+    feature = "naga-lighting-write-lab",
+    feature = "naga-onboard-profile-write-lab",
+    feature = "naga-polling-write-lab",
+    feature = "naga-power-write-lab",
+    feature = "naga-side-button-write-lab",
+    feature = "viper-polling-write-lab"
+))]
+fn validate_dummy_usb_parent(
+    control: &ControlDevice,
+    expected: &UsbParentObservation,
+) -> Result<(), DiagnosticError> {
+    validate_parent(control, expected)?;
+    if !expected
+        .sysfs_path
+        .starts_with(Path::new("/sys/devices/platform/dummy_hcd.0"))
+    {
+        return Err(DiagnosticError::UnsupportedTransport);
+    }
+    Ok(())
 }
 
 fn pinned_exchange(
@@ -387,7 +402,8 @@ fn pinned_exchange(
     feature = "naga-polling-write-lab",
     feature = "naga-power-write-lab",
     feature = "naga-side-button-write-lab",
-    feature = "viper-button-research"
+    feature = "viper-button-research",
+    feature = "viper-polling-write-lab"
 ))]
 fn validate_parent(
     control: &ControlDevice,

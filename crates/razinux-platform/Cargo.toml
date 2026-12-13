@@ -16,6 +16,7 @@ naga-onboard-profile-write-lab = ["razinux-protocol/naga-onboard-profile-write-l
 naga-polling-write-lab = ["razinux-protocol/naga-polling-write-lab"]
 naga-power-write-lab = ["razinux-protocol/naga-power-write-lab"]
 viper-button-research = ["razinux-protocol/viper-button-research"]
+viper-polling-write-lab = ["razinux-protocol/viper-polling-write-lab"]
 
 [dependencies]
 evdev = { version = "=0.13.2", default-features = false }
@@ -38,3 +39,7 @@ razinux-service = { path = "../razinux-service" }
 [[example]]
 name = "viper_button_capture"
 required-features = ["viper-button-research"]
+
+[[example]]
+name = "viper_polling_lab"
+required-features = ["viper-polling-write-lab"]

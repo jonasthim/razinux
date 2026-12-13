@@ -44,7 +44,7 @@ impl HidHandle {
         Ok(Self(device))
     }
 
-    #[cfg(feature = "viper-button-research")]
+    #[cfg(any(feature = "viper-button-research", feature = "viper-polling-write-lab"))]
     pub(super) fn report_descriptor(&self) -> Result<Vec<u8>, DiagnosticError> {
         let mut bytes = vec![0; hidapi::MAX_REPORT_DESCRIPTOR_SIZE];
         let count = self
