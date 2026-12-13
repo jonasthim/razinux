@@ -14,7 +14,7 @@ use razinux_core::{
 
 mod diagram;
 
-const HOLD_SECOND_LAYER: &str = "Hold for second layer";
+pub(super) const HOLD_SECOND_LAYER: &str = "Hold for second layer";
 const LEFT_CLICK: &str = "Left click";
 const RIGHT_CLICK: &str = "Right click";
 const MIDDLE_CLICK: &str = "Middle click";

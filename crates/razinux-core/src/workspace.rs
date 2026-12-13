@@ -5,6 +5,13 @@ use crate::{
 };
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+
+pub(crate) const NAGA_PRO_MODEL: &str = "Razer Naga Pro";
+
+pub(crate) fn is_naga_model(model: &str) -> bool {
+    model.eq_ignore_ascii_case(NAGA_PRO_MODEL) || model.eq_ignore_ascii_case("Naga Pro")
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SavedProfile {
@@ -70,6 +77,10 @@ impl SavedProfile {
                 .get(&device)
                 .map_or("Mouse", String::as_str)
         })
+    }
+
+    pub fn is_saved_naga(&self, device: DeviceId) -> bool {
+        self.saved_mouse_name(device).is_some_and(is_naga_model)
     }
 
     pub fn bound_naga_entry(&self, target: NagaIdentityKey) -> Option<DeviceId> {

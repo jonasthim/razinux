@@ -2,7 +2,7 @@ use super::{Record, Synapse4File, naga_bindings::import_bindings};
 use crate::{
     device::{DeviceId, Range},
     settings::{DeviceSettings, Sensitivity},
-    workspace::{ImportedNagaProfile, ProfileBundle, SavedProfile},
+    workspace::{ImportedNagaProfile, NAGA_PRO_MODEL, ProfileBundle, SavedProfile, is_naga_model},
 };
 use razinux_protocol::naga_pro::{PollingRate, stages};
 use serde::Deserialize;
@@ -10,7 +10,6 @@ use serde_json::Value;
 use std::{collections::BTreeMap, io};
 
 const NAGA_PRO_PRODUCT: u32 = 143;
-const NAGA_PRO_MODEL: &str = "Razer Naga Pro";
 const MAX_STAGES: usize = 5;
 const DPI_RANGE: Range = Range {
     min: stages::DPI_MIN,
@@ -140,10 +139,6 @@ impl Synapse4File {
         };
         Ok((name, payload))
     }
-}
-
-fn is_naga_model(model: &str) -> bool {
-    model.eq_ignore_ascii_case(NAGA_PRO_MODEL) || model.eq_ignore_ascii_case("Naga Pro")
 }
 
 fn wired_performance(payload: &Value) -> io::Result<(Sensitivity, u16)> {
