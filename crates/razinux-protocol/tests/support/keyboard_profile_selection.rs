@@ -1,7 +1,7 @@
 use super::{WirePair, analog_frames, exchange, patch_reply};
 use razinux_protocol::{
     frame25::Protocol25Encoder,
-    keyboard25::huntsman_profile_selection::{
+    keyboard25::profile_selection::{
         ApplyError, Inventory, ReadError, StageError, StagedSelection, read_with_transport,
     },
 };
@@ -35,9 +35,12 @@ fn apply(
     result
 }
 
-#[test]
-fn selects_and_restores_a_sparse_onboard_slot_inventory() {
-    let capture = capture();
+fn verify_selection_and_restore(
+    capture: &[WirePair; 18],
+    slots: [u8; 3],
+    original: u8,
+    destination: u8,
+) {
     let baseline = read(&capture[..4]).unwrap();
     assert_eq!(baseline.capacity(), 5);
     assert_eq!(
@@ -46,18 +49,42 @@ fn selects_and_restores_a_sparse_onboard_slot_inventory() {
             .iter()
             .map(|slot| slot.get())
             .collect::<Vec<_>>(),
-        [1, 3, 5]
+        slots
     );
-    assert_eq!(baseline.active().get(), 3);
+    assert_eq!(baseline.active().get(), original);
 
-    let selection = StagedSelection::new(baseline, 5.try_into().unwrap()).unwrap();
+    let selection = StagedSelection::new(baseline, destination.try_into().unwrap()).unwrap();
     let selected = apply(&selection, capture[..9].iter().copied()).unwrap();
-    assert_eq!(selected.active().get(), 5);
+    assert_eq!(selected.active().get(), destination);
 
-    let restore = StagedSelection::new(selected, 3.try_into().unwrap()).unwrap();
+    let restore = StagedSelection::new(selected, original.try_into().unwrap()).unwrap();
     assert_eq!(
         apply(&restore, capture[5..14].iter().copied()).unwrap(),
         read(&capture[..4]).unwrap()
+    );
+}
+
+#[test]
+fn selects_and_restores_a_sparse_huntsman_slot_inventory() {
+    verify_selection_and_restore(&capture(), [1, 3, 5], 3, 5);
+}
+
+#[test]
+fn blackwidow_uses_the_same_catalogue_and_verification() {
+    let blackwidow: [WirePair; 18] = analog_frames(include_str!(
+        "../fixtures/blackwidow-onboard-selection-replay.hex"
+    ))
+    .try_into()
+    .unwrap();
+    verify_selection_and_restore(&blackwidow, [1, 2, 4], 2, 4);
+    let selection =
+        StagedSelection::new(read(&blackwidow[..4]).unwrap(), 4.try_into().unwrap()).unwrap();
+    assert_eq!(
+        apply(
+            &selection,
+            blackwidow[..5].iter().chain(&blackwidow[14..18]).copied(),
+        ),
+        Err(ApplyError::ReadbackMismatch)
     );
 }
 
