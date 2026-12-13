@@ -324,6 +324,21 @@ impl Server {
         self.dpi.applier = Some(Arc::new(apply));
         self
     }
+    #[cfg(feature = "naga-onboard-profile-write-lab")]
+    pub fn with_onboard_applier(
+        mut self,
+        apply: impl Fn(
+            &razinux_core::inventory::UsbConnection,
+            &razinux_core::ipc::OnboardApplyDraft,
+            &AtomicBool,
+        ) -> razinux_core::ipc::OnboardApplyOutcome
+        + Send
+        + Sync
+        + 'static,
+    ) -> Self {
+        self.dpi.onboard_applier = Some(Arc::new(apply));
+        self
+    }
     #[cfg(feature = "naga-polling-write-lab")]
     pub fn with_polling_applier(
         mut self,
@@ -730,6 +745,29 @@ fn serve(
                 #[cfg(feature = "naga-dpi-write-lab")]
                 RequestBody::DpiApplyPoll { connection, job } => {
                     dpi.poll_apply(connection, job, &inventory.reader)
+                }
+                #[cfg(feature = "naga-onboard-profile-write-lab")]
+                RequestBody::OnboardApplyCapability { connection } => {
+                    ResponseBody::OnboardApplyCapability {
+                        connection,
+                        enabled: dpi_access.onboard_applier.is_some()
+                            && inventory
+                                .reader
+                                .freeze()
+                                .resolve_connection(connection)
+                                .is_ok_and(|target| target.is_naga_onboard_lab_connection()),
+                    }
+                }
+                #[cfg(feature = "naga-onboard-profile-write-lab")]
+                RequestBody::OnboardApplyStart { connection, draft } => dpi.start_onboard_apply(
+                    connection,
+                    draft,
+                    &inventory.reader,
+                    dpi_access.onboard_applier.as_ref(),
+                ),
+                #[cfg(feature = "naga-onboard-profile-write-lab")]
+                RequestBody::OnboardApplyPoll { connection, job } => {
+                    dpi.poll_onboard_apply(connection, job, &inventory.reader)
                 }
                 #[cfg(feature = "naga-polling-write-lab")]
                 RequestBody::PollingApplyCapability { connection } => {

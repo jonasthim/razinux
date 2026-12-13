@@ -42,6 +42,8 @@ pub struct DesktopApp {
     native_buttons: crate::native_buttons::ButtonRead,
     native_lighting: crate::native_lighting::LightingRead,
     native_onboard: crate::native_read::ConnectionRead<razinux_core::ipc::NagaOnboardObservation>,
+    #[cfg(feature = "naga-onboard-profile-write-lab")]
+    native_onboard_selection: crate::native_onboard::Selection,
     native_battery: crate::native_read::ConnectionRead<razinux_core::ipc::NagaBatteryObservation>,
     native_power: crate::native_power::PowerRead,
     native_sensor: crate::ui::screens::mouse::native_performance::SensorRead,
@@ -112,6 +114,8 @@ impl DesktopApp {
             native_buttons: Default::default(),
             native_lighting: Default::default(),
             native_onboard: Default::default(),
+            #[cfg(feature = "naga-onboard-profile-write-lab")]
+            native_onboard_selection: Default::default(),
             native_battery: Default::default(),
             native_power: Default::default(),
             native_sensor: Default::default(),
@@ -275,6 +279,13 @@ impl DesktopApp {
                     && !self.native_battery.pending()
                     && let Some(config) = self.native_service.as_ref()
                 {
+                    #[cfg(feature = "naga-onboard-profile-write-lab")]
+                    {
+                        if self.native_onboard_selection.applying() {
+                            return;
+                        }
+                        self.native_onboard_selection.discard();
+                    }
                     use razinux_service::session::Client;
                     self.native_onboard.start(
                         id,
@@ -486,6 +497,8 @@ impl DesktopApp {
             self.native_buttons.clear();
             self.native_lighting.clear();
             self.native_onboard.clear();
+            #[cfg(feature = "naga-onboard-profile-write-lab")]
+            self.native_onboard_selection.discard();
             self.native_battery.clear();
             self.native_receiver_links.clear();
             self.native_power.clear();
@@ -755,6 +768,15 @@ impl DesktopApp {
         let device_connection = current.filter(|handle| self.route == Route::NativeDevice(*handle));
         self.native_onboard.poll(device_connection);
         self.native_battery.poll(device_connection);
+        #[cfg(feature = "naga-onboard-profile-write-lab")]
+        self.poll_native_onboard_selection(
+            device_connection.filter(|_| {
+                native_connection.as_ref().is_some_and(
+                    razinux_core::inventory::UsbConnection::is_naga_onboard_lab_connection,
+                )
+            }),
+            ui.ctx(),
+        );
         let power_connection =
             current.filter(|handle| self.route == Route::NativePerformance(*handle));
         self.native_power.poll(power_connection);
@@ -1042,11 +1064,12 @@ impl DesktopApp {
                     content,
                     device,
                     inventory_phase,
-                    &self.native_onboard,
-                    &self.native_battery,
+                    (&self.native_onboard, &self.native_battery),
                     native_connection
                         .as_ref()
                         .filter(|_| self.native_service.is_some()),
+                    #[cfg(feature = "naga-onboard-profile-write-lab")]
+                    &mut self.native_onboard_selection,
                 )
             }),
             Route::Device(_, section)
@@ -1180,6 +1203,17 @@ impl DesktopApp {
             self.native_polling_dock(ui, bounds, connection.handle);
             #[cfg(feature = "naga-power-write-lab")]
             self.native_power_dock(ui, bounds, connection.handle);
+        }
+        #[cfg(feature = "naga-onboard-profile-write-lab")]
+        if let Some(handle) = device_connection
+            && self.route == Route::NativeDevice(handle)
+            && !self.search_open
+        {
+            let bounds = Rect::from_min_max(
+                Pos2::new(window.left() + theme::RAIL, content.top()),
+                window.max,
+            );
+            self.native_onboard_dock(ui, bounds, handle);
         }
         #[cfg(feature = "naga-side-button-write-lab")]
         if let Some(handle) = buttons_connection
@@ -1464,6 +1498,8 @@ mod device_actions;
 mod native_dpi_actions;
 #[cfg(feature = "naga-lighting-write-lab")]
 mod native_lighting_actions;
+#[cfg(feature = "naga-onboard-profile-write-lab")]
+mod native_onboard_actions;
 #[cfg(feature = "naga-polling-write-lab")]
 mod native_polling_actions;
 #[cfg(feature = "naga-power-write-lab")]

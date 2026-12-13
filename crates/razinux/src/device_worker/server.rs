@@ -97,6 +97,17 @@ pub(super) trait Driver {
             message: "DPI Apply unavailable".into(),
         }
     }
+    #[cfg(feature = "naga-onboard-profile-write-lab")]
+    fn apply_wired_onboard(
+        &mut self,
+        _: &super::dpi::Target,
+        _: &Path,
+        _: &razinux_core::ipc::OnboardApplyDraft,
+    ) -> razinux_core::ipc::OnboardApplyOutcome {
+        razinux_core::ipc::OnboardApplyOutcome::BeforeWrite {
+            message: "On-board profile selection unavailable".into(),
+        }
+    }
     #[cfg(feature = "naga-polling-write-lab")]
     fn apply_wired_polling(
         &mut self,
@@ -311,6 +322,22 @@ pub(super) fn serve(
                     finished_one_shot = true;
                     Ok(Reply::DpiApplied {
                         outcome: driver.apply_wired_dpi(&target, &runtime, &baseline, dpi),
+                    })
+                }
+                #[cfg(feature = "naga-onboard-profile-write-lab")]
+                Operation::ApplyWiredOnboard {
+                    target,
+                    runtime,
+                    draft,
+                } => {
+                    if opened || inventory_used || !runtime.is_absolute() {
+                        return Err(
+                            "Invalid on-board profile worker role or runtime directory".into()
+                        );
+                    }
+                    finished_one_shot = true;
+                    Ok(Reply::OnboardApplied {
+                        outcome: driver.apply_wired_onboard(&target, &runtime, &draft),
                     })
                 }
                 #[cfg(feature = "naga-polling-write-lab")]

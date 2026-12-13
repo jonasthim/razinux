@@ -99,6 +99,15 @@ impl Driver for Hardware {
     ) -> super::protocol::DpiApplyOutcome {
         target.apply_wired(runtime, baseline, dpi)
     }
+    #[cfg(feature = "naga-onboard-profile-write-lab")]
+    fn apply_wired_onboard(
+        &mut self,
+        target: &super::dpi::Target,
+        runtime: &Path,
+        draft: &razinux_core::ipc::OnboardApplyDraft,
+    ) -> razinux_core::ipc::OnboardApplyOutcome {
+        target.apply_wired_onboard(runtime, draft)
+    }
     #[cfg(feature = "naga-polling-write-lab")]
     fn apply_wired_polling(
         &mut self,

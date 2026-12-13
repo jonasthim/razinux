@@ -137,6 +137,8 @@ mod lighting_apply;
 #[cfg(feature = "naga-lighting-write-lab")]
 mod lighting_preview;
 mod onboard;
+#[cfg(feature = "naga-onboard-profile-write-lab")]
+mod onboard_apply;
 #[cfg(feature = "naga-polling-write-lab")]
 mod polling_apply;
 mod power;
@@ -155,6 +157,8 @@ pub(crate) use lighting_apply::apply_naga_lighting;
 #[cfg(feature = "naga-lighting-write-lab")]
 pub(crate) use lighting_preview::preview_naga_lighting;
 pub(crate) use onboard::{observe_onboard, read_naga_onboard};
+#[cfg(feature = "naga-onboard-profile-write-lab")]
+pub(crate) use onboard_apply::apply_naga_onboard;
 #[cfg(feature = "naga-polling-write-lab")]
 pub(crate) use polling_apply::apply_naga_polling;
 pub(crate) use power::{observe_power, read_naga_power};

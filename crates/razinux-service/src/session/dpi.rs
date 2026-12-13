@@ -11,6 +11,8 @@ mod lighting_apply;
 #[cfg(feature = "naga-lighting-write-lab")]
 mod lighting_preview;
 mod onboard;
+#[cfg(feature = "naga-onboard-profile-write-lab")]
+mod onboard_apply;
 #[cfg(feature = "naga-polling-write-lab")]
 mod polling_apply;
 mod power;
@@ -54,6 +56,8 @@ pub(super) struct Access {
     pub connection: Option<connection::Provider>,
     pub battery: Option<battery::Provider>,
     pub onboard: Option<onboard::Provider>,
+    #[cfg(feature = "naga-onboard-profile-write-lab")]
+    pub onboard_applier: Option<onboard_apply::Provider>,
     #[cfg(feature = "naga-lighting-write-lab")]
     pub lighting_applier: Option<lighting_apply::Provider>,
     #[cfg(feature = "naga-lighting-write-lab")]
@@ -81,6 +85,8 @@ pub(super) struct Session {
     connection: Option<Job<connection::ResultData>>,
     battery: Option<Job<battery::ResultData>>,
     onboard: Option<Job<onboard::ResultData>>,
+    #[cfg(feature = "naga-onboard-profile-write-lab")]
+    onboard_apply_job: Option<Job<razinux_core::ipc::OnboardApplyOutcome>>,
     #[cfg(feature = "naga-lighting-write-lab")]
     lighting_apply_job: Option<Job<razinux_core::ipc::LightingApplyOutcome>>,
     #[cfg(feature = "naga-lighting-write-lab")]
@@ -296,6 +302,7 @@ fn poll_wired_read<T: Send + 'static>(
 #[cfg(any(
     feature = "naga-dpi-write-lab",
     feature = "naga-lighting-write-lab",
+    feature = "naga-onboard-profile-write-lab",
     feature = "naga-polling-write-lab",
     feature = "naga-power-write-lab",
     feature = "naga-side-button-write-lab"

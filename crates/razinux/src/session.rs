@@ -221,6 +221,16 @@ pub fn command(args: &[OsString]) -> ExitCode {
                         )
                     });
                 }
+                #[cfg(feature = "naga-onboard-profile-write-lab")]
+                {
+                    let pool = pool.clone();
+                    let runtime = dpi_runtime.clone();
+                    server = server.with_onboard_applier(move |connection, draft, cancel| {
+                        crate::device_worker::apply_naga_onboard(
+                            &pool, connection, &runtime, draft, cancel,
+                        )
+                    });
+                }
                 #[cfg(feature = "naga-polling-write-lab")]
                 {
                     let pool = pool.clone();

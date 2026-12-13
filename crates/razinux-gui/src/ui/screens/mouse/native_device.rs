@@ -10,10 +10,15 @@ pub(crate) fn show(
     content: Rect,
     device: &Device,
     phase: Option<InventoryPhase>,
-    read: &ConnectionRead<NagaOnboardObservation>,
-    battery: &ConnectionRead<NagaBatteryObservation>,
+    reads: (
+        &ConnectionRead<NagaOnboardObservation>,
+        &ConnectionRead<NagaBatteryObservation>,
+    ),
     connection: Option<&UsbConnection>,
+    #[cfg(feature = "naga-onboard-profile-write-lab")]
+    selection: &mut crate::native_onboard::Selection,
 ) -> Option<HomeAction> {
+    let (read, battery) = reads;
     let rect = body_rect(content);
     if !device.connected {
         return super::native_performance::unavailable(ui, rect, phase);
@@ -45,6 +50,8 @@ pub(crate) fn show(
     super::super::device::show_hardware(ui, rect, device, None, slots.as_deref(), &readback_rows);
 
     let enabled = !read.pending() && !battery.pending();
+    #[cfg(feature = "naga-onboard-profile-write-lab")]
+    let enabled = enabled && !selection.applying();
     let mut right = rect.right();
     let top = rect.top() + m::CARD_PADDING;
     if connection.is_some_and(UsbConnection::supports_naga_onboard_read) {
@@ -109,6 +116,45 @@ pub(crate) fn show(
         Some(Err(error)) => battery_response.on_hover_text(error),
         None => battery_response,
     };
+    #[cfg(feature = "naga-onboard-profile-write-lab")]
+    if let Some(Ok(observation)) = read.result(device.id)
+        && let Some(ids) = observation.occupied_ids().filter(|ids| ids.len() > 1)
+        && selection.available(device.id)
+    {
+        let choices = ids
+            .iter()
+            .map(|&id| (id, format!("Profile {id}")))
+            .collect::<Vec<_>>();
+        let choices = choices
+            .iter()
+            .map(|(id, label)| (*id, label.as_str()))
+            .collect::<Vec<_>>();
+        let mut selected = selection
+            .draft(device.id)
+            .map_or(observation.active_id, |draft| draft.target);
+        let width = theme::mouse::ONBOARD_PROFILE_WIDTH;
+        let field = Rect::from_min_size(
+            Pos2::new(battery_button.left() - theme::GAP - width, top),
+            Vec2::new(width, theme::CONTROL_HEIGHT),
+        );
+        let id = Id::unique(("onboard-selection", device.id));
+        let response = crate::ui::screens::common::scope(ui, field, id, |ui| {
+            ui.add_enabled_ui(enabled, |ui| {
+                w::dropdown(
+                    ui,
+                    id.with("choice"),
+                    "On-board profile",
+                    &mut selected,
+                    &choices,
+                    width,
+                )
+            })
+            .inner
+        });
+        if response.changed() {
+            selection.stage(device.id, observation, selected);
+        }
+    }
     battery_response
         .clicked()
         .then_some(HomeAction::ReadBattery(device.id))

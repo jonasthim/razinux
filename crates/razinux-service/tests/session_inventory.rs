@@ -523,7 +523,7 @@ fn onboard_read_is_scoped_to_the_connection_and_owning_peer() {
         unreachable!("fixture USB association");
     };
     parent.product_id = NAGA_PRO_RECEIVER_PID;
-    parent.generation.sysfs_path = b"/sys/devices/test/usb6/6-3".to_vec();
+    parent.generation.sysfs_path = b"/sys/devices/platform/dummy_hcd.0/usb6/6-3".to_vec();
     let monitor = Monitor::start(
         move |_| Ok(vec![wired.clone(), receiver.clone()]),
         Duration::from_secs(60),
@@ -542,14 +542,17 @@ fn onboard_read_is_scoped_to_the_connection_and_owning_peer() {
     let fixture = observed.clone();
     let (observed_target, targets) = std::sync::mpsc::channel();
     let running = Running::configured(Some(monitor), |server| {
-        server.with_naga_onboard_reader(move |target, _| {
+        let server = server.with_naga_onboard_reader(move |target, _| {
             observed_target.send(target.handle).unwrap();
             let mut value = fixture.clone();
             if target.parent.product_id == NAGA_PRO_RECEIVER_PID {
                 value.capacity = None;
             }
             Ok(value)
-        })
+        });
+        #[cfg(feature = "naga-onboard-profile-write-lab")]
+        let server = server.with_onboard_applier(|_, _, _| panic!("Unexpected write"));
+        server
     });
     ready(&running);
     let mut client = running.client();
@@ -561,6 +564,25 @@ fn onboard_read_is_scoped_to_the_connection_and_owning_peer() {
             .unwrap()
             .handle
     };
+    #[cfg(feature = "naga-onboard-profile-write-lab")]
+    {
+        let receiver = handle(NAGA_PRO_RECEIVER_PID);
+        assert!(!client.onboard_apply_available(receiver).unwrap());
+        assert_eq!(
+            running
+                .client()
+                .start_onboard_apply(
+                    receiver,
+                    &razinux_core::ipc::OnboardApplyDraft {
+                        baseline: 1,
+                        target: 2
+                    },
+                )
+                .unwrap_err()
+                .kind(),
+            ErrorKind::Unsupported,
+        );
+    }
     for (pid, capacity) in [(NAGA_PRO_WIRED_PID, Some(5)), (NAGA_PRO_RECEIVER_PID, None)] {
         let connection = handle(pid);
         let job = client.start_naga_onboard_read(connection).unwrap();
