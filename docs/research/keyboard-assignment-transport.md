@@ -578,6 +578,33 @@ with matching wire traces. The acceptance receipt SHA-256 is
 `70d77a78c664ee81d07fcd2c57240a337ce5a39cc8e93f218178a1b89327dc51`.
 Physical keyboard validation remains open.
 
+### Reading an edition-selected slot through the service
+
+The feature-gated job can take a known model and slot in place of
+caller-supplied selectors. The private worker reads the edition on both
+sides of the snapshot using the [native reader](#selecting-the-slot-layout-from-the-edition-report).
+It returns the layout, edition and firmware fields with the slot rows.
+The snapshot digest covers that full report, the selected model and slot,
+the Linux USB and HID generation, the metadata and the assignments. Both
+IPC boundaries check the ordered rows against the table for the reported
+layout. Unknown layouts or edition changes produce a read error.
+
+The model is an explicit input to the isolated fixture. The edition
+response provides layout information for that model. Edition-selected
+jobs are read-only until Apply checks the edition across its own
+transaction. The desktop continues to use its explicit lab layout.
+
+The ordinary-user Linux 6.18.67 guest ran the compiled native service,
+private worker and client over the actual Unix socket. It reported 222
+BlackWidow, 186 Huntsman stock and 200 Huntsman UK rows from the
+simulated HID replies. The unknown layout stopped after one edition
+request. The edition change discarded the 186 collected rows. Each
+case ran twice with matching wire traces. The client also attempted
+edition-selected Apply before each read and the service rejected it.
+The wire traces confirm zero setting writes. The acceptance receipt
+SHA-256 is `5ccf82d8e6c1d837effb163b3995aea93fcb4bae6ac9a2a5d5e391727b556467`.
+Physical keyboard and firmware testing remain open.
+
 ### Keyboard Keys desktop lab
 
 The feature-gated desktop opens the handoff's **Keys** screen for the

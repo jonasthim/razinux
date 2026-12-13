@@ -9,20 +9,46 @@ pub use razinux_protocol::keyboard25::onboard_edit::{
     snapshot::{ObservedAssignment, ReadStrategy, mapping::MappingLayout},
 };
 
+pub use razinux_protocol::keyboard25::layout::{KeyboardEdition, KeyboardModel};
+
 const ROW_BYTES: usize = 9;
 const MAX_ROWS: usize = 300;
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Request {
-    pub selection: Selection,
+    pub selection: SlotSelection,
     pub action: Action,
 }
 
 impl Request {
+    pub fn validate(&self) -> Result<(), String> {
+        match &self.selection {
+            SlotSelection::Explicit(selection) => selection.plan().map(|_| ()),
+            SlotSelection::Reported(_) if self.is_apply() => {
+                Err("Reported keyboard layouts currently support slot reads only".into())
+            }
+            SlotSelection::Reported(_) => Ok(()),
+        }
+    }
+
     pub fn is_apply(&self) -> bool {
         matches!(self.action, Action::Apply { .. })
     }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(untagged)]
+pub enum SlotSelection {
+    Explicit(Selection),
+    Reported(ReportedSelection),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReportedSelection {
+    pub model: KeyboardModel,
+    pub slot: NonZeroU8,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
@@ -101,6 +127,8 @@ pub enum Outcome {
 pub struct Observation {
     pub slot: NonZeroU8,
     pub observed: [u8; 32],
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub edition: Option<KeyboardEdition>,
     /// Ordered rows of key, layer, function, declared size and five bytes.
     assignments: String,
 }
@@ -118,17 +146,25 @@ impl Outcome {
             ) => return true,
             _ => return false,
         };
-        observation.slot == request.selection.slot
+        let plan = match (&request.selection, observation.edition) {
+            (SlotSelection::Explicit(selection), None) => selection.plan().ok(),
+            (SlotSelection::Reported(selection), Some(edition)) if !request.is_apply() => selection
+                .model
+                .slot_read(edition.keyboard_layout, selection.slot),
+            _ => None,
+        };
+        let Some(plan) = plan else {
+            return false;
+        };
+        observation.slot == plan.slot
             && observation.rows().is_some_and(|rows| {
                 let expected = [
-                    (&request.selection.ignored_normal, Layer::Normal),
-                    (&request.selection.ignored_hypershift, Layer::Hypershift),
+                    (plan.ignored_normal, Layer::Normal),
+                    (plan.ignored_hypershift, Layer::Hypershift),
                 ]
                 .into_iter()
                 .flat_map(|(ignored, layer)| {
-                    request
-                        .selection
-                        .button_ids
+                    plan.button_ids
                         .iter()
                         .filter(move |id| !ignored.contains(id))
                         .map(move |&id| (layer, id))
@@ -168,6 +204,7 @@ impl Outcome {
 impl Observation {
     pub fn from_snapshot(
         snapshot: &SlotSnapshot,
+        edition: Option<KeyboardEdition>,
         make_digest: impl FnOnce(&[u8]) -> [u8; 32],
     ) -> Self {
         let mut bytes = Vec::with_capacity(snapshot.assignments.len() * ROW_BYTES);
@@ -179,6 +216,7 @@ impl Observation {
         Self {
             slot: snapshot.metadata.slot(),
             observed: make_digest(&bytes),
+            edition,
             assignments: STANDARD_NO_PAD.encode(bytes),
         }
     }
@@ -206,5 +244,77 @@ impl Observation {
                 })
             })
             .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn reported_layout_reply_requires_its_exact_selectors_and_edition() {
+        let selection = ReportedSelection {
+            model: KeyboardModel::HuntsmanV3Pro,
+            slot: NonZeroU8::new(3).unwrap(),
+        };
+        let request = Request {
+            selection: SlotSelection::Reported(selection.clone()),
+            action: Action::Read,
+        };
+        let plan = selection.model.slot_read(7, selection.slot).unwrap();
+        let mut bytes = Vec::new();
+        for (layer, ignored) in [plan.ignored_normal, plan.ignored_hypershift]
+            .into_iter()
+            .enumerate()
+        {
+            for id in plan.button_ids.iter().filter(|id| !ignored.contains(id)) {
+                bytes.extend([*id, layer as u8, 2, 2, 0, 4, 0, 0, 0]);
+            }
+        }
+        let mut observation = Observation {
+            slot: selection.slot,
+            observed: [4; 32],
+            edition: Some(KeyboardEdition {
+                keyboard_layout: 7,
+                edition: 1,
+                firmware_id: 10,
+            }),
+            assignments: STANDARD_NO_PAD.encode(&bytes),
+        };
+        let matches =
+            |slot: &Observation| Outcome::Read { slot: slot.clone() }.matches_request(&request);
+        assert!(matches(&observation));
+        observation.edition.as_mut().unwrap().keyboard_layout = 1;
+        assert!(!matches(&observation), "stock layout cannot carry UK rows");
+        observation.edition.as_mut().unwrap().keyboard_layout = 255;
+        assert!(!matches(&observation), "unrecognised edition");
+        observation.edition = None;
+        assert!(!matches(&observation), "missing edition");
+        observation.edition = Some(KeyboardEdition {
+            keyboard_layout: 7,
+            edition: 1,
+            firmware_id: 10,
+        });
+        bytes[0] = 2;
+        observation.assignments = STANDARD_NO_PAD.encode(&bytes);
+        assert!(!matches(&observation), "duplicated selector");
+        assert_eq!(
+            serde_json::to_value(&request).unwrap()["selection"],
+            json!({"model": "huntsman_v3_pro", "slot": 3}),
+        );
+    }
+
+    #[test]
+    fn reported_layout_request_cannot_supply_a_manual_plan() {
+        for selection in [
+            json!({"model": "huntsman_v3_pro", "slot": 0}),
+            json!({"model": "generic_keyboard", "slot": 3}),
+            json!({"model": "huntsman_v3_pro", "slot": 3, "button_ids": [1]}),
+            json!({"model": "huntsman_v3_pro", "slot": 3, "strategy": "single",
+                    "button_ids": [1], "ignored_normal": [], "ignored_hypershift": []}),
+        ] {
+            assert!(serde_json::from_value::<SlotSelection>(selection).is_err());
+        }
     }
 }

@@ -1347,7 +1347,8 @@ fn keyboard_slot_jobs_bind_to_the_connection_and_owning_peer() {
     use razinux_core::{
         inventory::HidAssociation,
         ipc::keyboard_slot::{
-            Action, Layer, MappingLayout, Outcome, ReadStrategy, Request, Selection,
+            Action, KeyboardModel, Layer, MappingLayout, Outcome, ReadStrategy, ReportedSelection,
+            Request, Selection, SlotSelection,
         },
     };
 
@@ -1400,7 +1401,7 @@ fn keyboard_slot_jobs_bind_to_the_connection_and_owning_peer() {
         ignored_hypershift: vec![],
     };
     let read = Request {
-        selection: selection.clone(),
+        selection: SlotSelection::Explicit(selection.clone()),
         action: Action::Read,
     };
     assert!(!client.keyboard_slot_available(physical).unwrap());
@@ -1415,16 +1416,44 @@ fn keyboard_slot_jobs_bind_to_the_connection_and_owning_peer() {
     );
     assert!(targets.try_recv().is_err());
     let invalid = Request {
-        selection: Selection {
+        selection: SlotSelection::Explicit(Selection {
             button_ids: vec![31, 31],
             ..selection.clone()
-        },
+        }),
         action: Action::Read,
     };
     assert_eq!(
         running
             .client()
             .start_keyboard_slot(simulated, &invalid)
+            .unwrap_err()
+            .kind(),
+        ErrorKind::InvalidData,
+    );
+    assert!(targets.try_recv().is_err());
+
+    let reported = SlotSelection::Reported(ReportedSelection {
+        model: KeyboardModel::HuntsmanV3Pro,
+        slot: selection.slot,
+    });
+    let invalid_apply = Request {
+        selection: reported,
+        action: Action::Apply {
+            observed: [0; 32],
+            layout: MappingLayout {
+                input_ids: Default::default(),
+                normal_keys: Default::default(),
+                hypershift_keys: Default::default(),
+            },
+            key_id: 31,
+            layer: Layer::Normal,
+            usage: 7,
+        },
+    };
+    assert_eq!(
+        running
+            .client()
+            .start_keyboard_slot(simulated, &invalid_apply)
             .unwrap_err()
             .kind(),
         ErrorKind::InvalidData,
@@ -1467,7 +1496,7 @@ fn keyboard_slot_jobs_bind_to_the_connection_and_owning_peer() {
     };
     assert_eq!(slot.rows().unwrap()[0].data[1], 4);
     let mut apply = Request {
-        selection,
+        selection: SlotSelection::Explicit(selection),
         action: Action::Apply {
             observed: slot.observed,
             layout: MappingLayout {

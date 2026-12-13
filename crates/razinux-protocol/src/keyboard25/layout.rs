@@ -3,12 +3,22 @@
 //! docs/research/keyboard-assignment-transport.md.
 
 use super::onboard_edit::snapshot::{ReadStrategy, SlotRead};
+use serde::{Deserialize, Serialize};
 use std::num::NonZeroU8;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum KeyboardModel {
     BlackWidowV4,
     HuntsmanV3Pro,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct KeyboardEdition {
+    pub keyboard_layout: u8,
+    pub edition: u8,
+    pub firmware_id: u8,
 }
 
 impl KeyboardModel {
