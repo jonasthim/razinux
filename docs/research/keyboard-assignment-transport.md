@@ -630,6 +630,54 @@ ran twice with matching wire traces. The acceptance receipt SHA-256 is
 `e1fd06156d25683cc65becc012c708e2f7da60b2a38fdbf21f0d0a0a26036513`.
 Physical keyboard and firmware testing remain open.
 
+### Built-in lab mapping catalogue
+
+REA 6.7.0 recorded the initialization and assignment collection bodies
+in `ev_d55d2c42e5c58784de43dd2b60ca7d3fde1e0ec31538770f4588e880c8a96000`.
+These are the pinned BlackWidow V4 build 2609301522, engine SHA-256
+`49551d578c86b1ddc4949a819bbed6966b9eced8b30451d32ead334810aa34bc`,
+at UTF-16 ranges [72543,77708) and [92477,96980), and Huntsman V3 Pro
+build 2610210956, engine SHA-256
+`f4003c3faefea376970ebd82bfa5196b264dd2c6a88f098dcf60ec8a0fa37446`,
+at ranges [71990,77153) and [91922,96411). The initialization builds
+the firmware selector and HID usage tables. The assignment collector
+uses those tables to project the returned rows.
+
+The repeated Chromium runs loaded verified local middleware bytes
+and exercised all 25 advertised model and layout combinations.
+They found one BlackWidow table and two Huntsman tables. For the
+three representative layouts, the collector replayed the full set of
+126 keyboard usages in both layers, including the Normal-mode fallback
+when a usage is absent in Hypershift. The Rust catalogue constructs
+that mapping from the measured input IDs, usage ranges and extended
+key values. The stock tables reproduced both reference hashes per
+model. Across its two UK-layout passes, the reference requested the
+Hypershift batch containing selectors 121–126 and omitted those six
+rows from the profile mapping. The catalogue provides UK key identities
+and keeps catalogue-backed Apply disabled for that table.
+
+The repeated browser receipt SHA-256 values are
+`aedcbb713f5057019604feee486a19319b32918dab1390796315ca48f35ed05b`
+for BlackWidow and
+`833e610b453c2968d477a3932fd27371c6019023f8ece6ff17cdbc0d7b8d5a4f`
+for Huntsman. The collector consumed simulated HID getter replies.
+The engine's mapping hash setter was captured in memory.
+
+An edition-selected lab client can omit the Apply mapping templates.
+The worker resolves the stock catalogue from the model and the fresh
+edition and verifies the reconstructed hash before staging the edit.
+Explicit template requests remain available for the desktop lab.
+
+The Linux 6.18.67 guest ran the native service and private worker with
+simulated replies on the pinned USB descriptor carrier. A client
+omitted the templates for both stock models. Each completed an edit and
+explicit restoration twice. Both models produced the same wire traces
+as the earlier explicit-template runs. An initial concurrent BlackWidow
+TCG run reached the worker deadline before its first setting write.
+The two completed BlackWidow runs used KVM. The native receipt SHA-256
+is `2b5ba7c36dd5517d43671acaa4f64c31eca133b9a3feb2ff08d0f8c21d81ff18`.
+Physical model and firmware validation remain open.
+
 ### Keyboard Keys desktop lab
 
 The feature-gated desktop opens the handoff's **Keys** screen for the

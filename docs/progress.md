@@ -44,8 +44,9 @@ model and slot. The service checks that the edition stays the same
 during the read. A staged edit checks that edition before the key and
 metadata writes and after readback. The desktop lab now picks its
 display layout and assignment templates from the reported edition.
-Local mapping data and physical remapping verification remain required
-for each supported model and layout.
+The lab worker can resolve built-in stock mapping templates for
+BlackWidow V4 and Huntsman V3 Pro. Matching local display geometry
+and physical remapping verification remain open.
 [Assignment evidence](research/keyboard-assignment-transport.md#rust-verification)
 
 ## Earlier alpha.35 acceptance

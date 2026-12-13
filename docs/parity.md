@@ -133,8 +133,9 @@ button list for a known model from the reported edition and verify the
 edition again after reading the slot. The isolated Apply path also
 checks the edition before the key write, before the metadata writes
 and after readback. The desktop uses the reported edition to select a
-matching local key map. Installed Windows routing, a distributed layout
-catalogue, remaining assignment groups and physical mapping collection
+matching local key map. The worker can use built-in templates for the
+two verified stock mapping tables. Installed Windows routing, distributed
+geometry, remaining assignment groups and physical mapping collection
 remain open.
 
 The [Viper Mini on-board button study](research/viper-mini-button-assignment.md)
