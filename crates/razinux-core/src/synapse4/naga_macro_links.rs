@@ -1,7 +1,7 @@
 use super::{
     Record, Synapse4File,
     naga::invalid,
-    naga_key_bindings::{collect_keys_and_layer_triggers, remove_replaced_layer_triggers},
+    naga_bindings::{remove_replaced_buttons, remove_replaced_layer_triggers},
 };
 use crate::{
     device::DeviceId,
@@ -84,15 +84,6 @@ impl Synapse4File {
         if bindings.is_empty() {
             return Ok(());
         }
-        let imported = collect_keys_and_layer_triggers(payload)?;
-        if bindings
-            .keys()
-            .any(|&(input, layer)| imported.contains(input, layer))
-        {
-            return Err(invalid(
-                "A mouse macro link overlaps another assignment on the same layer",
-            ));
-        }
         let records = self.linked_macro_records(bindings.values().map(|(guid, _)| *guid))?;
         let mut ids = BTreeMap::new();
         for (guid, index) in records {
@@ -110,6 +101,9 @@ impl Synapse4File {
         }
         remove_replaced_layer_triggers(&mut draft.profile, device, |input| {
             bindings.contains_key(&(input, MouseButtonLayer::Base))
+        });
+        remove_replaced_buttons(&mut draft.profile, device, |input, layer| {
+            bindings.contains_key(&(input, layer))
         });
         let target = draft.profile.mouse_macros.entry(device).or_default();
         target.retain(|entry| !bindings.contains_key(&(entry.input, entry.layer)));
@@ -159,7 +153,9 @@ impl Synapse4File {
     }
 }
 
-type Bindings = BTreeMap<(MouseBindingInput, MouseButtonLayer), (Uuid, MouseMacroPlayback)>;
+type InputLayer = (MouseBindingInput, MouseButtonLayer);
+type MacroLink = (Uuid, MouseMacroPlayback);
+type Bindings = BTreeMap<InputLayer, MacroLink>;
 
 fn collect_mappings(
     source: Option<&Value>,
@@ -180,29 +176,37 @@ fn collect_mappings(
         if row["outputType"] != "macroGroup" {
             continue;
         }
-        let mapping = Mapping::deserialize(row)?;
-        let input = decode_input(panel, mapping.input_id, mapping.input_type)
-            .ok_or_else(|| invalid(format!("Unknown mouse macro input {}", mapping.input_id)))?;
-        let layer = if mapping.is_hyper_shift {
-            MouseButtonLayer::Second
-        } else {
-            MouseButtonLayer::Base
-        };
-        let guid = mapping.macro_group.guid;
-        if guid.is_nil() {
-            return Err(invalid("A linked macro has an empty GUID"));
-        }
-        let playback = decode_playback(
-            mapping.macro_group.macro_playback_option,
-            &row["macroGroup"]["repeatCount"],
-        )?;
-        if bindings.insert((input, layer), (guid, playback)).is_some() {
+        let (input_layer, link) = decode_direct_macro(panel, row)?;
+        if bindings.insert(input_layer, link).is_some() {
             return Err(invalid(
                 "A mouse input has duplicate macro links on one layer",
             ));
         }
     }
     Ok(())
+}
+
+pub(super) fn decode_direct_macro(
+    panel: Option<&str>,
+    row: &Value,
+) -> io::Result<(InputLayer, MacroLink)> {
+    let mapping = Mapping::deserialize(row)?;
+    let input = decode_input(panel, mapping.input_id, mapping.input_type)
+        .ok_or_else(|| invalid(format!("Unknown mouse macro input {}", mapping.input_id)))?;
+    let layer = if mapping.is_hyper_shift {
+        MouseButtonLayer::Second
+    } else {
+        MouseButtonLayer::Base
+    };
+    let guid = mapping.macro_group.guid;
+    if guid.is_nil() {
+        return Err(invalid("A linked macro has an empty GUID"));
+    }
+    let playback = decode_playback(
+        mapping.macro_group.macro_playback_option,
+        &row["macroGroup"]["repeatCount"],
+    )?;
+    Ok(((input, layer), (guid, playback)))
 }
 
 pub(super) fn decode_input(panel: Option<&str>, id: &str, kind: &str) -> Option<MouseBindingInput> {

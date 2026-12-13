@@ -67,8 +67,9 @@ readback before a button edit can use the assignment as its baseline.
 
 The pinned Synapse writer and reader preserved click and Disabled
 assignments on all three Naga Pro plates in an isolated replay. The
-alpha.44 candidate's raw inspector shows those rows. Typed import and
-desktop editing are still open.
+development importer keeps the click, Disabled and turbo settings in
+saved profiles and shows their count before import. Editing these
+assignments in the Buttons page is still open.
 [Saved click and Disabled evidence](research/synapse4-profile-files.md#click-and-disabled-assignments-in-naga-pro-profiles)
 
 ## BlackWidow V4 and Huntsman V3 Pro onboard assignment research

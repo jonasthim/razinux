@@ -366,6 +366,7 @@ impl DesktopApp {
         let imported_naga = active.map_or_else(BTreeMap::new, |p| p.imported_naga.clone());
         let mouse_macros = active.map_or_else(BTreeMap::new, |p| p.mouse_macros.clone());
         let mouse_keys = active.map_or_else(BTreeMap::new, |p| p.mouse_keys.clone());
+        let mouse_buttons = active.map_or_else(BTreeMap::new, |p| p.mouse_buttons.clone());
         let mouse_layer_triggers =
             active.map_or_else(BTreeMap::new, |p| p.mouse_layer_triggers.clone());
         for device in self.backend.devices() {
@@ -402,6 +403,7 @@ impl DesktopApp {
             imported_naga,
             mouse_macros,
             mouse_keys,
+            mouse_buttons,
             mouse_layer_triggers,
         })?;
         next.edit(WorkspaceEdit::ActivateProfile(

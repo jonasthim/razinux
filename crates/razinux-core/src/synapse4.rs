@@ -7,7 +7,7 @@ use std::io;
 
 mod huntsman_actuation;
 mod naga;
-mod naga_key_bindings;
+mod naga_bindings;
 mod naga_macro_links;
 mod standard_macro;
 

@@ -870,3 +870,150 @@ fn naga_layer_triggers_preserve_sideplate_and_replace_only_the_base_assignment()
     bindings.push(base);
     assert!(bound.validate().is_err());
 }
+
+#[test]
+fn naga_clicks_disabled_and_turbo_survive_draft_workspace_and_export() {
+    let path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/naga-button-actions.synapse4");
+    let output = Command::new(env!("CARGO_BIN_EXE_razinux"))
+        .arg("prepare-synapse4-naga")
+        .arg(&path)
+        .arg("1")
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{:?}", output.stderr);
+    let bundle = decode_profile(&output.stdout).unwrap();
+    let entry = *bundle.profile.imported_naga.keys().next().unwrap();
+    let encoded = serde_json::to_value(&bundle.profile).unwrap();
+    let actions = encoded["mouse_buttons"][entry.to_string()]
+        .as_array()
+        .expect("the draft must retain the saved click and Disabled assignments");
+    assert_eq!(actions.len(), 12);
+    assert_eq!(bundle.profile.mouse_keys[&entry].len(), 28);
+    let cases = [
+        (
+            "Base",
+            1,
+            "LeftClick",
+            Some(serde_json::json!({"enabled":true})),
+        ),
+        (
+            "Base",
+            2,
+            "RightClick",
+            Some(serde_json::json!({"enabled":true,"keys_per_second":9})),
+        ),
+        (
+            "Second",
+            1,
+            "MiddleClick",
+            Some(serde_json::json!({"enabled":false,"keys_per_second":5})),
+        ),
+        ("Second", 2, "Disabled", None),
+    ];
+    for plate in ["TwoButtons", "SixButtons", "TwelveButtons"] {
+        for (layer, position, action, turbo) in &cases {
+            let input = serde_json::json!({"Side":{"plate":plate,"position":position}});
+            let row = actions
+                .iter()
+                .find(|row| row["input"] == input && row["layer"] == *layer)
+                .unwrap();
+            assert_eq!(row["action"], *action);
+            assert_eq!(row.get("turbo"), turbo.as_ref());
+        }
+    }
+
+    let mut workspace = Workspace::default();
+    let id = workspace
+        .import_profile(bundle.clone(), ImportConflict::KeepBoth)
+        .unwrap();
+    let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+    assert_eq!(reopened.export_profile(id).unwrap(), bundle);
+    assert_eq!(
+        decode_profile(&encode_profile(&bundle).unwrap()).unwrap(),
+        bundle
+    );
+
+    let file = Synapse4File::from_bytes(&fs::read(path).unwrap()).unwrap();
+    let mut template = naga_template();
+    let displaced = razinux_core::workspace::MouseKeyBinding {
+        input: MouseBindingInput::Side {
+            plate: MouseSideplate::SixButtons,
+            position: 2,
+        },
+        layer: MouseButtonLayer::Second,
+        hid_usage: 4,
+        modifiers: vec![],
+    };
+    template
+        .profile
+        .mouse_keys
+        .insert(MOUSE_ID, vec![displaced.clone()]);
+    let bound = file
+        .draft_naga_wired_profile(0, MOUSE_ID, template)
+        .unwrap();
+    assert!(!bound.profile.mouse_keys[&MOUSE_ID].contains(&displaced));
+    let bound = serde_json::to_value(bound.profile).unwrap();
+    assert_eq!(
+        bound["mouse_buttons"][MOUSE_ID.to_string()],
+        Value::Array(actions.clone())
+    );
+}
+
+#[test]
+fn naga_click_and_disabled_assignments_cannot_share_a_saved_input_with_other_kinds() {
+    let mut file =
+        Synapse4File::from_bytes(include_bytes!("fixtures/naga-button-actions.synapse4")).unwrap();
+    let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
+        panic!("record rejected");
+    };
+    payload["sidePanelMappings"]["6ButtonSide"]
+        .as_array_mut()
+        .unwrap()
+        .push(serde_json::json!({
+            "inputID":"HPAD_NUM_2",
+            "inputType":"KeyInput",
+            "isHyperShift":true,
+            "outputType":"keyboardGroup",
+            "keyboardGroup":{"key":"KEY_A","modifiers":[]}
+        }));
+    assert!(
+        file.draft_unbound_naga_wired_profile(0, false)
+            .unwrap_err()
+            .to_string()
+            .contains("duplicate bindings")
+    );
+}
+
+#[test]
+fn contradictory_naga_macro_and_click_rows_fail_even_without_importing_macros() {
+    let mut file =
+        Synapse4File::from_bytes(include_bytes!("fixtures/naga-button-actions.synapse4")).unwrap();
+    let macro_file =
+        Synapse4File::from_bytes(include_bytes!("fixtures/naga-linked-macro.synapse4")).unwrap();
+    let Record::Decoded { payload: mac, .. } = &macro_file.macros[0] else {
+        panic!("macro record rejected");
+    };
+    let guid = mac["guid"].as_str().unwrap();
+    let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
+        panic!("record rejected");
+    };
+    payload["sidePanelMappings"]["6ButtonSide"]
+        .as_array_mut()
+        .unwrap()
+        .push(serde_json::json!({
+            "inputID":"HPAD_NUM_1",
+            "inputType":"KeyInput",
+            "outputType":"macroGroup",
+            "macroGroup":{"guid":guid,"macroPlaybackOption":"Once"}
+        }));
+    file.macros = macro_file.macros;
+    for include_macros in [true, false] {
+        assert!(
+            file.draft_unbound_naga_wired_profile(0, include_macros)
+                .expect_err("the conflict must block both desktop import attempts")
+                .to_string()
+                .contains("overlaps another assignment")
+        );
+    }
+}

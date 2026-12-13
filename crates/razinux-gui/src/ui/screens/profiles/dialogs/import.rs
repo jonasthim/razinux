@@ -154,6 +154,10 @@ pub(super) fn show(
     if key_count > 0 {
         w::key_value(ui, "Key assignments", &key_count.to_string());
     }
+    let button_count: usize = bundle.profile.mouse_buttons.values().map(Vec::len).sum();
+    if button_count > 0 {
+        w::key_value(ui, "Button assignments", &button_count.to_string());
+    }
     if let Some(reason) = source.and_then(|source| source.linked_macro_warning.as_deref()) {
         let response = w::key_value(ui, "Macro assignments", "Skipped");
         let reason = format!("Import will save the available settings. {reason}");

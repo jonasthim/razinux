@@ -1109,6 +1109,36 @@ fn naga_layer_triggers_survive_import_and_saving_a_profile_copy() {
 }
 
 #[test]
+fn naga_click_and_disabled_assignments_are_previewed_and_copied_with_the_profile() {
+    let ctx = context();
+    let mut app = app();
+    let original = app.workspace.clone();
+    let live_settings = app.backend.read(MOUSE_ID).unwrap();
+    let source = Path::new(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../razinux/tests/fixtures/naga-button-actions.synapse4"
+    ));
+    load_synapse_file(&ctx, &mut app, source);
+    let preview = warm(&ctx, &mut app);
+    assert!(preview.iter().any(|text| text == "Button assignments"));
+    assert!(preview.iter().any(|text| text == "12"));
+    assert_eq!(app.workspace, original);
+
+    activate(&ctx, &mut app, Id::unique("profile-confirm"));
+    let imported = app.workspace.profiles.last().unwrap();
+    let buttons = imported.mouse_buttons.clone();
+    assert_eq!(buttons.values().map(Vec::len).sum::<usize>(), 12);
+    app.activate_profile(imported.id).unwrap();
+    app.save_current_as_profile("Button assignment copy".into(), String::new())
+        .unwrap();
+    assert_eq!(
+        app.workspace.profiles.last().unwrap().mouse_buttons,
+        buttons
+    );
+    assert_eq!(app.backend.read(MOUSE_ID).unwrap(), live_settings);
+}
+
+#[test]
 fn unresolvable_macro_links_warn_and_leave_the_performance_preview_available() {
     let ctx = context();
     let mut app = app();

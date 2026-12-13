@@ -40,6 +40,7 @@ fn profile_creation_duplication_and_invalid_edits_are_atomic() {
             imported_naga: BTreeMap::new(),
             mouse_macros: BTreeMap::new(),
             mouse_keys: BTreeMap::new(),
+            mouse_buttons: BTreeMap::new(),
             mouse_layer_triggers: BTreeMap::new(),
         })
         .unwrap()
