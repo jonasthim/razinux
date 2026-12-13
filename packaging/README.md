@@ -1,11 +1,11 @@
 # Installer integration
 
-The alpha.45 downloads include x86_64 portable, Debian, Arch, RPM and
+The alpha.46 downloads include x86_64 portable, Debian, Arch, RPM and
 AppImage builds, a checksum-pinned `razinux-bin` recipe, and the AppImage
 runtime source and relink materials. All ten public files match the accepted
 build. The public binary recipe pins the verified Arch package. The AUR
 registry listing is pending.
-[Alpha.45 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.45)
+[Alpha.46 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.46)
 
 On a wired Naga Pro, open **Gear → Configure → Device → Read battery** for
 the reported charge percentage. The CLI also offers battery and power
@@ -16,11 +16,11 @@ still require validation.
 
 Close the GUI and stop the old resident with the matching previous-version
 `razinux service stop` before updating all components. On Arch and Fedora,
-upgrading from alpha.44 to alpha.45 preserved the saved workspace through
+upgrading from alpha.45 to alpha.46 preserved the saved workspace through
 package removal. Use a
 separate private `XDG_STATE_HOME` to start fresh when an older format is
 unsupported.
-[Package upgrade evidence](../docs/releases.md#published-saved-naga-pro-click-and-layer-edits--010-alpha45)
+[Package upgrade evidence](../docs/releases.md#published-saved-naga-pro-action-and-shortcut-edits--010-alpha46)
 
 The native package owns `/usr/bin/razinux-setup`, installs `70-razinux.rules` under `/usr/lib/udev/rules.d`, and runs `razinux-setup install-access` during configuration and upgrades. That fixed Rust helper reuses the packaged rule, reloads udev, triggers hidraw children of Razer USB parents and exact input-event nodes with input parent vendor `1532`, and waits up to ten seconds for events. It reports refresh failures and retries even when the file is already installed. Removal hooks refresh access after removing the packaged policy. GUI and user-session service never run as root.
 

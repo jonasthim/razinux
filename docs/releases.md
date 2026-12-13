@@ -1308,3 +1308,28 @@ to alpha.45 upgrade preserved the workspace through package removal.
 [Release notes](releases/v0.1.0-alpha.45.md) ·
 [Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49140341265) ·
 [Publication](https://github.com/jonasthim/razinux/actions/runs/49144088530)
+
+## Published saved Naga Pro action and shortcut edits — 0.1.0-alpha.46
+
+The saved Buttons editor switches an existing Naga Pro assignment between
+a mouse action and a keyboard key or shortcut on the original sideplate
+and layer. It also offers Forward and Back. The importer keeps supported
+clicks when a Synapse profile stores the turbo rate as numeric text.
+The packaged desktop recovered both conversion directions after restarting
+the resident. Physical remapping and turbo timing still need acceptance.
+
+All ten public downloads matched the accepted build at
+`bf74da6fdfb88b92e7c781dfc60d948187d508e1` byte for byte. Acceptance
+covered the portable, Debian, Arch, RPM and AppImage builds and the
+checksum-pinned binary AUR recipe. On Arch and Fedora, the alpha.45
+to alpha.46 upgrade preserved the workspace through package removal.
+
+- Accepted `SHA256SUMS` SHA-256 `6ecf510cffb945ec23d06c22cebfdc73055e8efdf31872842a299f6456cd8067`
+- Key-to-action and action-to-key desktop receipts SHA-256 `2d6eba6f506cbac5698ed9a0afa3ad8fd139f686fb99c9d3bba318d98e377f18` and `6b28e3a357df6424ac4123dd370d7f42d24066a9bd2e4a2472c4dddd2e72b839`
+- Package upgrade receipt manifest SHA-256 `cd03f25f24a3566fed5769196e6a7713b42dd3fff89e80af647f19e080ec821e`
+- Public asset verification receipt SHA-256 `d40165a398107bb96173f948c3b94c1a19fd02effaa0a28babfdc84c663b9f37`
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.46) ·
+[Release notes](releases/v0.1.0-alpha.46.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49169822556) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/49172769570)
