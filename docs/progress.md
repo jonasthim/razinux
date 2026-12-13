@@ -5,6 +5,26 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
+Alpha.38 imports supported wired Naga Pro performance settings and direct
+macro assignments into an empty or existing workspace. The imported profile
+can be associated with the wired mouse. **Read performance** compares the
+saved active DPI and polling rate with the matching mouse's reported values.
+Physical Apply and button remapping remain in development.
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.38) ·
+[Alpha.38 release notes](releases/v0.1.0-alpha.38.md)
+
+## Huntsman V3 Pro onboard assignment research
+
+The pinned Synapse 4 engine replay and the isolated Linux USB guest both
+exercised an edit and restore of a plain key in each layer with simulated
+device replies. The Linux client verified both layers and the full profile
+record. The guest also confirmed that a refused key write left metadata
+untouched. Physical keyboard reads, delivered input and reconnect remain
+open before desktop controls can be enabled.
+[Assignment evidence](research/keyboard-assignment-transport.md#rust-verification)
+
+## Earlier alpha.35 acceptance
+
 Alpha.35 adds resident app-profile selection on X11 and KDE Wayland and
 Naga Pro on-board profile readback through a linked USB receiver. The
 BlackShark CLI can leave an explicitly selected playback EQ route under the

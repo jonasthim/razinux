@@ -91,8 +91,7 @@ has SHA-256 `c371e7d04dbf9e88cb0cd2630215e67f4d768e496d6e5bd85967ac379d59156c`.
 For a live capture, record slot 1 alongside any assigned slots before the
 edit and during restoration. Record intermediate requests and the final
 independent reads for each slot. This documents the tested Huntsman task
-path. The BlackWidow scheduler and the Huntsman assignment runner still
-need separate evidence.
+path. The BlackWidow scheduler still needs separate evidence.
 
 ### Huntsman V3 Pro onboard assignment reports
 
@@ -150,6 +149,30 @@ The physical capture needs the full profile record before the edit and
 after restoration. A matching key assignment alone leaves profile
 metadata unverified.
 
+### Huntsman V3 Pro onboard assignment and metadata replay
+
+REA evidence
+`ev_a58a519b1d3377127264b6af591be2b09a34ab4e08fa7b2fbe749e0b00c6e744`
+uses the same pinned build 2610210956, common bundle and engine chunks.
+The stock A key definitions in bundle 6737 [814037,814206) and
+[839445,839630) use selector 31. The mode enum [876679,876718) supplies
+Normal mode 0 and Hypershift mode 1. The main asset feature registration
+[223402,226974) leaves these A selectors in place. The per-slot runner is
+in bundle 6737 [1840867,1841980).
+
+Two isolated Chromium runs loaded those definitions, the pinned runner
+and engine, and the profile cache and metadata code. The simulated HID
+endpoint held three onboard slots with fixture assignments. A Normal edit
+was refused by slot 5 for all 20 attempts. The runner reported completion.
+Independent reads found the edited key and new mapping hash in slots 3
+and 1, with slot 5 still matching the baseline. A subsequent Hypershift
+edit changed all three slots. The Normal assignments continued to match
+their baseline. Metadata writes followed the key writes. An explicit
+restore after each edit returned both layers and all 250 metadata bytes
+to the original fixture state in all three slots. Both runs produced the
+same 346 raw frames. The private receipt SHA-256 is
+`fe26df38d68baeee9b439d75ccb753fad1ecedd36d092786eb62eef2d8a9498d`.
+
 ## Rust verification
 
 The [shared codec](../../crates/razinux-protocol/src/keyboard25.rs) matches
@@ -171,6 +194,33 @@ row or failed status. These checks are Rust validation policy. A successful
 setter reply describes the returned data. Physical confirmation still needs
 an independent read and an input observation. The codec exposes no keyboard
 control through the native backend.
+
+The [single-slot lab edit](../../crates/razinux-protocol/src/keyboard25/onboard_edit.rs)
+requires both key layers and the complete profile record to match their
+baselines before writing. It sends one key write, reads both layers, and
+verifies the whole record around the four metadata writes. It reads both
+layers again before reporting success. These checks and the absence of an
+automatic retry are Rust validation policy. The caller supplies the
+expected new mapping hash from the complete mapping. The isolated tests
+match the measured frames and cover a refused write, a layer mismatch and
+metadata drift. Physical behaviour and coordination across slots remain
+outside this lab edit.
+
+An isolated QEMU 11.1.4 guest on Linux 6.18.67 ran the Rust edit through
+`hidapi` and `hidraw` as UID 1000. The guest used the measured wired Naga
+Pro report descriptor as a carrier for the Huntsman replay. Its
+`dummy_hcd` gadget kept both key layers and all 250 metadata bytes in
+memory and answered reads from that state. Each layer's edit and restore
+took 46 exchanges. A layer alias stopped after two reads before any
+write. A refused key write stopped after one attempt with zero metadata
+writes. Two runs of each case produced identical wire traces, and the
+guest removed the HID node after each run.
+
+The private receipt SHA-256 is
+`1683413834ca3c270452b6ebc5d605188292503b47201468d9584716a9c932e7`.
+This verifies the Linux feature-report transport and the Rust transaction
+against the simulated device state. Huntsman enumeration, emitted input,
+reconnect and firmware restoration still require the physical keyboard.
 
 ## Physical acceptance
 
