@@ -44,6 +44,11 @@ matched, then verified the restored assignment and key. Physical button input
 and assignment edits remain pending.
 [Capture procedure and evidence](research/naga-side-button-linux-input.md)
 
+The pinned Synapse replay left refused assignment rows empty and returned
+the profile even when all twelve reads failed. Razinux requires complete
+readback before a button edit can use the assignment as its baseline.
+[Refused read evidence](research/naga-button-assignment.md#refused-assignment-reads)
+
 ## BlackWidow V4 and Huntsman V3 Pro onboard assignment research
 
 Both pinned Synapse 4 engines exercised the edit and restore of a plain key
