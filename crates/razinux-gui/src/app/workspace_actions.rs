@@ -58,7 +58,7 @@ pub(super) enum AfterCommit {
     MacroDelete,
     Created(Vec<(DeviceId, razinux_core::ProfileId, DeviceSettings)>),
     #[cfg(feature = "naga-side-button-write-lab")]
-    SideButtonSave(super::native_side_button_actions::SavedKeyApply),
+    SideButtonSave(super::native_side_button_actions::SavedKeyCommit),
     Edit,
     Activate,
     Save {
@@ -514,7 +514,7 @@ impl DesktopApp {
             }
             AfterCommit::Edit => self.refresh_idle_drafts(),
             #[cfg(feature = "naga-side-button-write-lab")]
-            AfterCommit::SideButtonSave(apply) => self.saved_side_button_apply = Some(apply),
+            AfterCommit::SideButtonSave(apply) => self.saved_side_button_commit = Some(apply),
             AfterCommit::Activate => {
                 self.apply_profile_batch(None);
                 self.drafts.clear();

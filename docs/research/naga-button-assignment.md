@@ -1189,5 +1189,20 @@ observations above.
 The desktop lab test exercises save, device readback and restoration,
 a stale workspace revision, and a device baseline refusal after a
 successful save. The feature remains scoped to the isolated wired lab.
-Saving an already-applied draft, automatic profile application and
-physical remapping still need acceptance.
+Automatic profile application and physical remapping still need acceptance.
+
+### Keeping or undoing an applied key
+
+After **Apply to device** verifies a plain-key draft for the active
+bound profile, the Buttons dock offers **Save to profile** and
+**Discard** during that Buttons session. Saving commits the verified
+key without sending another assignment write. Discard uses the existing
+transaction in reverse, requiring that the trial key still matches the
+selected layer before restoring the original assignment. Both layers
+are read separately. A conflicting fresh read clears the trial controls
+and preserves the later device assignment.
+
+The desktop lab test verified that applying leaves the saved revision
+intact, saving uses one device Apply in total, and discarding restores
+the original assignment without changing the saved revision. A
+synthetic external edit invalidates the trial without another Apply.

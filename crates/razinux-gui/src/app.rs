@@ -43,7 +43,7 @@ pub struct DesktopApp {
     native_keyboard: crate::native_keyboard::SlotPage,
     native_buttons: crate::native_buttons::ButtonRead,
     #[cfg(feature = "naga-side-button-write-lab")]
-    saved_side_button_apply: Option<native_side_button_actions::SavedKeyApply>,
+    saved_side_button_commit: Option<native_side_button_actions::SavedKeyCommit>,
     native_lighting: crate::native_lighting::LightingRead,
     native_onboard: crate::native_read::ConnectionRead<razinux_core::ipc::NagaOnboardObservation>,
     #[cfg(feature = "naga-onboard-profile-write-lab")]
@@ -120,7 +120,7 @@ impl DesktopApp {
             native_keyboard: Default::default(),
             native_buttons: Default::default(),
             #[cfg(feature = "naga-side-button-write-lab")]
-            saved_side_button_apply: None,
+            saved_side_button_commit: None,
             native_lighting: Default::default(),
             native_onboard: Default::default(),
             #[cfg(feature = "naga-onboard-profile-write-lab")]
