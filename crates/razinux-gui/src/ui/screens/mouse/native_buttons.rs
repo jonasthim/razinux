@@ -15,6 +15,10 @@ use razinux_core::{
 mod diagram;
 
 const HOLD_SECOND_LAYER: &str = "Hold for second layer";
+const LEFT_CLICK: &str = "Left click";
+const RIGHT_CLICK: &str = "Right click";
+const MIDDLE_CLICK: &str = "Middle click";
+const DISABLED: &str = "Disabled";
 
 pub(crate) fn show(
     ui: &mut Ui,
@@ -181,6 +185,19 @@ fn key_label(usage: u8) -> Option<&'static str> {
     }
 }
 
+#[cfg(feature = "naga-side-button-write-lab")]
+fn choice_label(choice: SideButtonAssignment) -> Option<&'static str> {
+    let label = match choice {
+        SideButtonAssignment::Key(key) => return key_label(key as u8),
+        SideButtonAssignment::HoldSecondLayer => HOLD_SECOND_LAYER,
+        SideButtonAssignment::LeftClick => LEFT_CLICK,
+        SideButtonAssignment::RightClick => RIGHT_CLICK,
+        SideButtonAssignment::MiddleClick => MIDDLE_CLICK,
+        SideButtonAssignment::Disabled => DISABLED,
+    };
+    Some(label)
+}
+
 fn show_assignments(
     ui: &mut Ui,
     id: Id,
@@ -193,14 +210,12 @@ fn show_assignments(
     let choices = {
         let mut keys = SideButtonKey::ALL;
         keys.sort_unstable_by_key(|key| *key as u8);
-        let mut choices = Vec::with_capacity(keys.len() + 1);
-        if requested == AssignmentLayer::Normal {
-            choices.push((SideButtonAssignment::HoldSecondLayer, HOLD_SECOND_LAYER));
-        }
-        choices.extend(keys.into_iter().filter_map(|key| {
-            key_label(key as u8).map(|label| (SideButtonAssignment::Key(key), label))
-        }));
-        choices
+        SideButtonAssignment::ACTIONS
+            .into_iter()
+            .chain(keys.into_iter().map(SideButtonAssignment::Key))
+            .filter(|choice| choice.supports_layer(requested))
+            .filter_map(|choice| choice_label(choice).map(|label| (choice, label)))
+            .collect::<Vec<_>>()
     };
     let height =
         m::TABLE_HEADER + rows.len() as f32 * m::TABLE_ROW + m::CARD_GAP + p::MAINTENANCE_ROW;
@@ -335,9 +350,10 @@ fn show_assignments(
 fn assignment(report: &ButtonAssignmentReport) -> String {
     let bytes = &report.data[..usize::from(report.data_size)];
     match (report.function_id, bytes) {
-        (1, [1]) => "Left click".into(),
-        (1, [2]) => "Right click".into(),
-        (1, [3]) => "Middle click".into(),
+        (0, []) => DISABLED.into(),
+        (1, [1]) => LEFT_CLICK.into(),
+        (1, [2]) => RIGHT_CLICK.into(),
+        (1, [3]) => MIDDLE_CLICK.into(),
         (2, [0, usage]) => key_label(*usage).unwrap_or("Function 2").into(),
         (6, [1]) => "Sensitivity up".into(),
         (6, [2]) => "Sensitivity down".into(),

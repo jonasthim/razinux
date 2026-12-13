@@ -1779,17 +1779,47 @@ fn exercise_keyboard_slot(bundled: bool) {
 #[cfg(feature = "naga-side-button-write-lab")]
 #[test]
 fn desktop_side_button_draft_only_writes_after_apply_and_can_restore() {
-    exercise_side_button_edit(razinux_core::ipc::AssignmentLayer::Normal);
+    use razinux_core::ipc::{AssignmentLayer, SideButtonAssignment};
+    exercise_side_button_edit(
+        AssignmentLayer::Normal,
+        SideButtonAssignment::HoldSecondLayer,
+        "Hold for second layer",
+    );
 }
 
 #[cfg(feature = "naga-side-button-write-lab")]
 #[test]
 fn desktop_side_button_edits_the_second_layer_without_touching_base() {
-    exercise_side_button_edit(razinux_core::ipc::AssignmentLayer::Hypershift);
+    use razinux_core::ipc::{AssignmentLayer, SideButtonAssignment};
+    exercise_side_button_edit(
+        AssignmentLayer::Hypershift,
+        SideButtonAssignment::MiddleClick,
+        "Middle click",
+    );
 }
 
 #[cfg(feature = "naga-side-button-write-lab")]
-fn exercise_side_button_edit(layer: razinux_core::ipc::AssignmentLayer) {
+#[test]
+fn desktop_side_button_can_assign_a_click_or_disable_the_button_and_restore_it() {
+    use razinux_core::ipc::{AssignmentLayer, SideButtonAssignment};
+    exercise_side_button_edit(
+        AssignmentLayer::Normal,
+        SideButtonAssignment::Disabled,
+        "Disabled",
+    );
+    exercise_side_button_edit(
+        AssignmentLayer::Hypershift,
+        SideButtonAssignment::RightClick,
+        "Right click",
+    );
+}
+
+#[cfg(feature = "naga-side-button-write-lab")]
+fn exercise_side_button_edit(
+    layer: razinux_core::ipc::AssignmentLayer,
+    target: razinux_core::ipc::SideButtonAssignment,
+    target_label: &str,
+) {
     use eframe::egui::{
         self, Event, Pos2,
         accesskit::{Action, ActionRequest, Node, TreeId},
@@ -1826,15 +1856,8 @@ fn exercise_side_button_edit(layer: razinux_core::ipc::AssignmentLayer) {
         transport: HidTransport::Usb,
         product: None,
     };
-    let baseline = SideButtonAssignment::Key(SideButtonKey::B);
-    let baseline_label = "Key B";
-    let (target, target_label) = match layer {
-        AssignmentLayer::Normal => (
-            SideButtonAssignment::HoldSecondLayer,
-            "Hold for second layer",
-        ),
-        AssignmentLayer::Hypershift => (SideButtonAssignment::Key(SideButtonKey::C), "Key C"),
-    };
+    let baseline = SideButtonAssignment::LeftClick;
+    let baseline_label = "Left click";
     let button = NagaButton::TwelveSide1;
     let assignment_label = "Assignment for Side button 1";
     let edit = SideButtonApplyDraft {
@@ -1886,6 +1909,12 @@ fn exercise_side_button_edit(layer: razinux_core::ipc::AssignmentLayer) {
                                         SideButtonAssignment::HoldSecondLayer => {
                                             (12, 1, [1, 0, 0, 0, 0])
                                         }
+                                        SideButtonAssignment::LeftClick => (1, 1, [1, 0, 0, 0, 0]),
+                                        SideButtonAssignment::RightClick => (1, 1, [2, 0, 0, 0, 0]),
+                                        SideButtonAssignment::MiddleClick => {
+                                            (1, 1, [3, 0, 0, 0, 0])
+                                        }
+                                        SideButtonAssignment::Disabled => (0, 0, [0; 5]),
                                     }
                                 };
                                 ButtonAssignmentSample {
