@@ -18,6 +18,10 @@ const MACRO_EXPORT: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../razinux/tests/fixtures/mixed-pointer.synapse4"
 );
+const NAGA_LINKED_EXPORT: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../razinux/tests/fixtures/naga-linked-macro.synapse4"
+);
 fn input(events: Vec<Event>) -> RawInput {
     RawInput {
         screen_rect: Some(egui::Rect::from_min_size(
@@ -460,6 +464,85 @@ fn synapse_import_uses_the_selected_supported_record_on_confirmation() {
     assert_eq!(settings.polling_hz, 500);
     assert_eq!(settings.sensitivity.active, 2);
     assert_eq!(settings.sensitivity.stages[2], [1600, 1650]);
+}
+
+#[test]
+fn linked_synapse_import_previews_then_lists_saved_assignments_from_an_inactive_profile() {
+    let ctx = context();
+    let mut app = app();
+    let active = app.workspace.active_profile.unwrap();
+    app.workspace.profiles[0]
+        .device_names
+        .insert(MOUSE_ID, "Razer Naga Pro".into());
+    let original = app.workspace.clone();
+    load_synapse_file(&ctx, &mut app, Path::new(NAGA_LINKED_EXPORT));
+    let Some(Dialog::Import {
+        bundle: Some(bundle),
+        ..
+    }) = &app.profile_pages.dialog
+    else {
+        panic!("missing profile draft");
+    };
+    assert_eq!(bundle.profile.mouse_macros[&MOUSE_ID].len(), 4);
+    let preview = warm(&ctx, &mut app);
+    assert!(preview.iter().any(|text| text == "Macro assignments"));
+    assert!(preview.iter().any(|text| text == "4"));
+    assert_eq!(app.workspace, original);
+
+    activate(&ctx, &mut app, Id::unique("profile-confirm"));
+    let imported = app.workspace.profiles.last().unwrap();
+    assert_eq!(imported.name, "Linked sideplates");
+    assert_eq!(app.workspace.active_profile, Some(active));
+    let id = imported.mouse_macros[&MOUSE_ID][0].macro_id;
+    assert!(app.workspace.macros.iter().any(|item| item.id == id));
+    assert!(
+        imported.mouse_macros[&MOUSE_ID]
+            .iter()
+            .all(|link| link.macro_id == id)
+    );
+
+    app.navigate(Route::Page(RailPage::Macros));
+    app.macro_editor.select(&app.workspace, id).unwrap();
+    let rows = warm(&ctx, &mut app);
+    assert!(rows.iter().any(|label| label == "Wheel click · Base layer"));
+    assert!(
+        rows.iter()
+            .any(|label| label == "2-button · Button 1 · Second layer")
+    );
+    let assigned = Id::unique(("macro-saved-assignment", 0usize));
+    assert!(ctx.read_response(assigned).is_some());
+    activate(&ctx, &mut app, assigned);
+    assert_eq!(app.route, Route::Page(RailPage::Macros));
+    assert_eq!(app.workspace.active_profile, Some(active));
+}
+
+#[test]
+fn unresolvable_macro_links_warn_and_leave_the_performance_preview_available() {
+    let ctx = context();
+    let mut app = app();
+    app.workspace.profiles[0]
+        .device_names
+        .insert(MOUSE_ID, "Razer Naga Pro".into());
+    let original = app.workspace.clone();
+    let path = std::env::temp_dir().join(format!(
+        "razinux-missing-linked-macro-{}.synapse4",
+        razinux_core::ProfileId::new_v4()
+    ));
+    let file = std::fs::read_to_string(NAGA_LINKED_EXPORT).unwrap();
+    let (profiles, _) = file.split_once("\n  \"macros\": [").unwrap();
+    std::fs::write(&path, format!("{profiles}\n  \"macros\": []\n}}\n")).unwrap();
+    load_synapse_file(&ctx, &mut app, &path);
+    std::fs::remove_file(path).unwrap();
+    let preview = warm(&ctx, &mut app);
+    assert!(preview.iter().any(|text| text == "Macro assignments"));
+    assert!(preview.iter().any(|text| text == "Skipped"));
+    assert_eq!(app.workspace, original);
+
+    activate(&ctx, &mut app, Id::unique("profile-confirm"));
+    let imported = app.workspace.profiles.last().unwrap();
+    assert_eq!(imported.name, "Linked sideplates");
+    assert!(imported.mouse_macros.is_empty());
+    assert_eq!(app.workspace.macros, original.macros);
 }
 
 #[test]

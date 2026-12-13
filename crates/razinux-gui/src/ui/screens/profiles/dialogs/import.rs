@@ -150,6 +150,17 @@ pub(super) fn show(
     if !chooses_record {
         w::key_value(ui, "Profile name", &bundle.profile.name);
     }
+    if let Some(reason) = source.and_then(|source| source.linked_macro_warning.as_deref()) {
+        let response = w::key_value(ui, "Macro assignments", "Skipped");
+        let reason = format!("Import will keep the template’s assignments. {reason}");
+        w::describe(ui, &response, &reason);
+        response.on_hover_text(reason);
+    } else {
+        let count: usize = bundle.profile.mouse_macros.values().map(Vec::len).sum();
+        if count > 0 {
+            w::key_value(ui, "Macro assignments", &count.to_string());
+        }
+    }
     egui::ScrollArea::vertical()
         .id_salt("import-devices")
         .max_height(p::IMPORT_LIST_MAX)

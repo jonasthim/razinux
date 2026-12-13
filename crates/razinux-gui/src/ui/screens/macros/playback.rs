@@ -1,4 +1,6 @@
 use super::*;
+use razinux_core::workspace::{MouseBindingInput, MouseButtonLayer, MouseMacroPlayback};
+
 pub(super) fn show(
     ui: &mut Ui,
     rect: Rect,
@@ -112,24 +114,41 @@ pub(super) fn show(
         FontRole::Caps,
         theme::FAINT,
     );
-    let links = assignments(workspace, devices, draft.edited.id);
+    let active = assignments(workspace, devices, draft.edited.id);
+    let saved = saved_mouse_assignments(workspace, draft.edited.id);
+    let count = active.len() + saved.len();
     let area = Rect::from_min_max(Pos2::new(inner.left(), top + p::HEADER_HEIGHT), inner.max);
     scope(ui, area, Id::unique("macro-links"), |ui| {
+        if count == 0 {
+            ui.label(
+                egui::RichText::new("Not assigned")
+                    .font(FontRole::Hint.id())
+                    .color(theme::MUTED),
+            );
+            return;
+        }
         egui::ScrollArea::vertical()
             .id_salt("macro-assigned-scroll")
-            .show(ui, |ui| {
-                if links.is_empty() {
-                    ui.label(
-                        egui::RichText::new("Not assigned")
-                            .font(FontRole::Hint.id())
-                            .color(theme::MUTED),
-                    );
-                }
-                for (index, (text, route)) in links.iter().enumerate() {
+            .show_rows(ui, theme::CONTROL_HEIGHT, count, |ui, rows| {
+                for index in rows {
                     let (r, _) = ui.allocate_exact_size(
                         Vec2::new(area.width(), theme::CONTROL_HEIGHT),
                         egui::Sense::hover(),
                     );
+                    let Some((text, route)) = active.get(index) else {
+                        let (text, detail) = &saved[index - active.len()];
+                        let label = w::elided_label(
+                            ui,
+                            Id::unique(("macro-saved-assignment", index)),
+                            r,
+                            text,
+                            FontRole::Body,
+                            theme::TEXT,
+                        );
+                        w::describe(ui, &label, detail);
+                        label.on_hover_text(detail);
+                        continue;
+                    };
                     let available=matches!(route.route,Route::Device(id,_) if devices.iter().any(|d|d.id==id));
                     let response=w::interaction(ui, Id::unique(("macro-assignment", index)), r, text, available);
                     if !available {
@@ -160,6 +179,73 @@ pub(super) fn show(
                 }
             });
     });
+}
+
+fn saved_mouse_assignments(workspace: &Workspace, macro_id: ProfileId) -> Vec<(String, String)> {
+    let mut rows = vec![];
+    for profile in &workspace.profiles {
+        for (device, bindings) in &profile.mouse_macros {
+            for binding in bindings
+                .iter()
+                .filter(|binding| binding.macro_id == macro_id)
+            {
+                let layer = match binding.layer {
+                    MouseButtonLayer::Base => "Base layer",
+                    MouseButtonLayer::Second => "Second layer",
+                };
+                let input = mouse_input_label(binding.input);
+                let model = profile
+                    .device_names
+                    .get(device)
+                    .cloned()
+                    .unwrap_or_else(|| device.to_string());
+                let playback = mouse_playback_label(binding.playback);
+                rows.push((
+                    format!("{input} · {layer}"),
+                    format!(
+                        "{} · {model} · {playback}\nSaved assignment. Physical playback from this button is unavailable.",
+                        profile.name,
+                    ),
+                ));
+            }
+        }
+    }
+    rows
+}
+
+fn mouse_input_label(input: MouseBindingInput) -> String {
+    use MouseBindingInput::*;
+    match input {
+        PrimaryClick => "Primary click",
+        SecondaryClick => "Secondary click",
+        WheelClick => "Wheel click",
+        WheelUp => "Wheel up",
+        WheelDown => "Wheel down",
+        WheelLeft => "Wheel left",
+        WheelRight => "Wheel right",
+        SensitivityUp => "Sensitivity up",
+        SensitivityDown => "Sensitivity down",
+        ProfileCycle => "Cycle profile",
+        Side { plate, position } => {
+            return format!("{}-button · Button {position}", plate.button_count());
+        }
+    }
+    .into()
+}
+
+fn mouse_playback_label(playback: MouseMacroPlayback) -> String {
+    use MouseMacroPlayback::*;
+    match playback {
+        Once => "Once",
+        Repeat(count) => return format!("Repeat {count} times"),
+        WhileHeld => "While held",
+        Toggle => "Toggle",
+        Sequence => "Sequence",
+        Queue => "Queue",
+        PhasedMacro => "Phased macro",
+        Phased => "Phased",
+    }
+    .into()
 }
 fn assignments(
     workspace: &Workspace,
