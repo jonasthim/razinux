@@ -186,6 +186,12 @@ pub(super) fn show(
                         .iter()
                         .filter_map(|(&device, bindings)| (!bindings.is_empty()).then_some(device)),
                 )
+                .chain(
+                    profile
+                        .mouse_buttons
+                        .iter()
+                        .filter_map(|(&device, bindings)| (!bindings.is_empty()).then_some(device)),
+                )
                 .collect::<BTreeSet<_>>()
                 .into_iter()
                 .filter_map(|device| Some((device, profile.saved_mouse_name(device)?)))

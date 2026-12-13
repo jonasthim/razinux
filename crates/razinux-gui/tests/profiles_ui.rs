@@ -1139,6 +1139,124 @@ fn naga_click_and_disabled_assignments_are_previewed_and_copied_with_the_profile
 }
 
 #[test]
+fn saved_naga_clicks_are_editable_and_keep_the_last_left_click_on_that_plate_and_layer() {
+    use razinux_core::workspace::{
+        MouseBindingInput, MouseButtonAction, MouseButtonLayer, MouseSideplate,
+    };
+
+    let ctx = context();
+    let mut app = app();
+    let source = Path::new(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../razinux/tests/fixtures/naga-button-actions.synapse4"
+    ));
+    load_synapse_file(&ctx, &mut app, source);
+    activate(&ctx, &mut app, Id::unique("profile-confirm"));
+    let profile = app.workspace.profiles.last_mut().unwrap();
+    profile.mouse_keys.clear();
+    let profile_id = profile.id;
+    let &device = profile.mouse_buttons.keys().next().unwrap();
+    let live_settings = app.backend.read(MOUSE_ID).unwrap();
+    let before = app.workspace.clone();
+    app.navigate(Route::SavedMouseButtons(profile_id, device));
+
+    let side_one = "Assignment for Side 1 · 6-button plate";
+    let side_two = "Assignment for Side 2 · 6-button plate";
+    let mut ui = ctx.run_ui(input(vec![]), |ui| app.show(ui));
+    ui.textures_delta.clear();
+    let nodes = ui.platform_output.accesskit_update.unwrap().nodes;
+    assert!(
+        nodes
+            .iter()
+            .any(|(_, node)| node.label() == Some(side_one) && node.is_disabled())
+    );
+
+    let stage = |app: &mut DesktopApp| {
+        click_profile_choice(&ctx, app, side_two, true);
+        click_profile_choice(&ctx, app, "Left click", false);
+        click_profile_choice(&ctx, app, side_one, true);
+        click_profile_choice(&ctx, app, "Disabled", false);
+        let mut out = ctx.run_ui(input(vec![]), |ui| app.show(ui));
+        out.textures_delta.clear();
+        assert!(
+            out.platform_output
+                .accesskit_update
+                .unwrap()
+                .nodes
+                .iter()
+                .any(|(_, node)| node.label() == Some("Apply to device") && node.is_disabled())
+        );
+        assert_eq!(app.workspace, before);
+    };
+    stage(&mut app);
+    activate(&ctx, &mut app, Id::unique(("dock", "Discard")));
+    assert_eq!(app.workspace, before);
+    stage(&mut app);
+    activate(&ctx, &mut app, Id::unique(("dock", "Save to profile")));
+
+    let mut expected = before;
+    let buttons = expected
+        .profiles
+        .last_mut()
+        .unwrap()
+        .mouse_buttons
+        .get_mut(&device)
+        .unwrap();
+    for (position, action) in [
+        (1, MouseButtonAction::Disabled),
+        (2, MouseButtonAction::LeftClick),
+    ] {
+        let input = MouseBindingInput::Side {
+            plate: MouseSideplate::SixButtons,
+            position,
+        };
+        let button = buttons
+            .iter_mut()
+            .find(|row| row.input == input && row.layer == MouseButtonLayer::Base)
+            .unwrap();
+        button.action = action;
+        if action == MouseButtonAction::Disabled {
+            button.turbo = None;
+        }
+    }
+    assert_eq!(app.workspace, expected);
+    assert_eq!(app.backend.read(MOUSE_ID).unwrap(), live_settings);
+    assert_eq!(
+        app.workspace
+            .export_profile(profile_id)
+            .unwrap()
+            .profile
+            .mouse_buttons,
+        expected.profiles.last().unwrap().mouse_buttons
+    );
+
+    click_profile_choice(&ctx, &mut app, "Second layer", false);
+    click_profile_choice(&ctx, &mut app, side_two, true);
+    click_profile_choice(&ctx, &mut app, "Middle click", false);
+    activate(&ctx, &mut app, Id::unique(("dock", "Save to profile")));
+    let second = expected.profiles.last_mut().unwrap().mouse_buttons[&device]
+        .iter()
+        .position(|row| {
+            row.input
+                == MouseBindingInput::Side {
+                    plate: MouseSideplate::SixButtons,
+                    position: 2,
+                }
+                && row.layer == MouseButtonLayer::Second
+        })
+        .unwrap();
+    let buttons = expected
+        .profiles
+        .last_mut()
+        .unwrap()
+        .mouse_buttons
+        .get_mut(&device)
+        .unwrap();
+    buttons[second].action = MouseButtonAction::MiddleClick;
+    assert_eq!(app.workspace, expected);
+}
+
+#[test]
 fn unresolvable_macro_links_warn_and_leave_the_performance_preview_available() {
     let ctx = context();
     let mut app = app();

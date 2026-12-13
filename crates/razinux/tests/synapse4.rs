@@ -1017,3 +1017,74 @@ fn contradictory_naga_macro_and_click_rows_fail_even_without_importing_macros() 
         );
     }
 }
+
+#[test]
+fn editing_saved_clicks_validates_the_whole_transaction_for_the_selected_plate_and_layer() {
+    use razinux_core::workspace::{MouseBindingEdit, MouseButtonAction};
+
+    let file =
+        Synapse4File::from_bytes(include_bytes!("fixtures/naga-button-actions.synapse4")).unwrap();
+    let bundle = file.draft_unbound_naga_wired_profile(0, false).unwrap();
+    let &device = bundle.profile.imported_naga.keys().next().unwrap();
+    let button = |position, layer| {
+        let input = MouseBindingInput::Side {
+            plate: MouseSideplate::SixButtons,
+            position,
+        };
+        *bundle.profile.mouse_buttons[&device]
+            .iter()
+            .find(|row| row.input == input && row.layer == layer)
+            .unwrap()
+    };
+    let left = button(1, MouseButtonLayer::Base);
+    let right = button(2, MouseButtonLayer::Base);
+    let second = button(1, MouseButtonLayer::Second);
+    let mut workspace = Workspace::default();
+    let profile = workspace
+        .import_profile(bundle, ImportConflict::KeepBoth)
+        .unwrap();
+    let before = workspace.clone();
+    let disable = MouseBindingEdit::Button {
+        original: left,
+        action: MouseButtonAction::Disabled,
+    };
+    let edit = |changes| WorkspaceEdit::EditMouseBindings {
+        profile,
+        device,
+        changes,
+    };
+    assert!(matches!(
+        workspace.edit(edit(vec![disable.clone()])),
+        Err(WorkspaceError::Invalid(_))
+    ));
+    assert!(matches!(
+        workspace.edit(edit(vec![
+            disable.clone(),
+            MouseBindingEdit::Button {
+                original: second,
+                action: MouseButtonAction::LeftClick
+            }
+        ])),
+        Err(WorkspaceError::Invalid(_))
+    ));
+    assert_eq!(workspace, before);
+    workspace
+        .edit(edit(vec![
+            disable.clone(),
+            MouseBindingEdit::Button {
+                original: right,
+                action: MouseButtonAction::LeftClick,
+            },
+        ]))
+        .unwrap();
+    let after = workspace.clone();
+    assert!(matches!(
+        workspace.edit(edit(vec![disable])),
+        Err(WorkspaceError::Conflict)
+    ));
+    assert_eq!(workspace, after);
+    let buttons = &workspace.profiles[0].mouse_buttons[&device];
+    assert!(buttons.contains(&left.with_action(MouseButtonAction::Disabled)));
+    assert!(buttons.contains(&right.with_action(MouseButtonAction::LeftClick)));
+    assert!(buttons.contains(&second));
+}

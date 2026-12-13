@@ -1,12 +1,14 @@
 use super::{
-    native_buttons::{HOLD_SECOND_LAYER, key_label},
+    native_buttons::{
+        DISABLED, HOLD_SECOND_LAYER, LEFT_CLICK, MIDDLE_CLICK, RIGHT_CLICK, key_label,
+    },
     *,
 };
 use razinux_core::{
     ProfileId,
     workspace::{
-        Macro, MouseBindingEdit, MouseBindingInput, MouseButtonLayer, MouseKeyBinding,
-        MouseKeyModifier, MouseMacroBinding, MouseSideplate,
+        Macro, MouseBindingEdit, MouseBindingInput, MouseButtonAction, MouseButtonBinding,
+        MouseButtonLayer, MouseKeyBinding, MouseKeyModifier, MouseMacroBinding, MouseSideplate,
     },
 };
 use std::collections::BTreeMap;
@@ -15,6 +17,7 @@ use std::collections::BTreeMap;
 pub(crate) struct Bindings<'a> {
     pub keys: &'a [MouseKeyBinding],
     pub macros: &'a [MouseMacroBinding],
+    pub buttons: &'a [MouseButtonBinding],
     pub holds: &'a [MouseBindingInput],
     pub can_create_layer_hold: bool,
 }
@@ -22,10 +25,12 @@ pub(crate) struct Bindings<'a> {
 pub(crate) struct Draft {
     original_keys: Vec<MouseKeyBinding>,
     original_macros: Vec<MouseMacroBinding>,
+    original_buttons: Vec<MouseButtonBinding>,
     original_holds: Vec<MouseBindingInput>,
     can_create_layer_hold: bool,
     edited_keys: BTreeMap<Row, KeyOrHold>,
     edited_macros: BTreeMap<usize, ProfileId>,
+    edited_buttons: BTreeMap<usize, MouseButtonAction>,
     keyboard_editor: Option<(Row, MouseKeyBinding)>,
     layer: MouseButtonLayer,
 }
@@ -41,12 +46,14 @@ enum AssignmentChoice {
 enum Row {
     Key(usize),
     Macro(usize),
+    Button(usize),
     Hold(usize),
 }
 
 enum RowEdit {
     Key(Row, MouseBindingInput, AssignmentChoice),
     Macro(usize, ProfileId),
+    Button(usize, MouseButtonAction),
 }
 
 enum KeyOrHold {
@@ -59,10 +66,12 @@ impl Draft {
         Self {
             original_keys: bindings.keys.to_vec(),
             original_macros: bindings.macros.to_vec(),
+            original_buttons: bindings.buttons.to_vec(),
             original_holds: bindings.holds.to_vec(),
             can_create_layer_hold: bindings.can_create_layer_hold,
             edited_keys: BTreeMap::new(),
             edited_macros: BTreeMap::new(),
+            edited_buttons: BTreeMap::new(),
             keyboard_editor: None,
             layer: if !bindings.holds.is_empty()
                 || bindings
@@ -70,6 +79,7 @@ impl Draft {
                     .iter()
                     .map(|key| key.layer)
                     .chain(bindings.macros.iter().map(|link| link.layer))
+                    .chain(bindings.buttons.iter().map(|button| button.layer))
                     .any(|layer| layer == MouseButtonLayer::Base)
             {
                 MouseButtonLayer::Base
@@ -82,6 +92,7 @@ impl Draft {
     pub fn discard(&mut self) {
         self.edited_keys.clear();
         self.edited_macros.clear();
+        self.edited_buttons.clear();
         self.dismiss_keyboard_editor();
     }
 
@@ -97,6 +108,7 @@ impl Draft {
         if self.change_count() == 0
             && (self.original_keys != bindings.keys
                 || self.original_macros != bindings.macros
+                || self.original_buttons != bindings.buttons
                 || self.original_holds != bindings.holds
                 || self.can_create_layer_hold != bindings.can_create_layer_hold)
         {
@@ -105,7 +117,7 @@ impl Draft {
     }
 
     pub fn change_count(&self) -> usize {
-        self.edited_keys.len() + self.edited_macros.len()
+        self.edited_keys.len() + self.edited_macros.len() + self.edited_buttons.len()
     }
 
     pub fn staged_macro_targets(&self) -> impl Iterator<Item = ProfileId> + '_ {
@@ -135,6 +147,14 @@ impl Draft {
                     .map(|(&index, &macro_id)| MouseBindingEdit::Macro {
                         original: self.original_macros[index],
                         macro_id,
+                    }),
+            )
+            .chain(
+                self.edited_buttons
+                    .iter()
+                    .map(|(&index, &action)| MouseBindingEdit::Button {
+                        original: self.original_buttons[index],
+                        action,
                     }),
             )
             .collect()
@@ -176,6 +196,30 @@ impl Draft {
             self.edited_macros.remove(&index);
         } else {
             self.edited_macros.insert(index, macro_id);
+        }
+    }
+
+    fn button_binding(&self, index: usize) -> MouseButtonBinding {
+        let original = self.original_buttons[index];
+        original.with_action(
+            self.edited_buttons
+                .get(&index)
+                .copied()
+                .unwrap_or(original.action),
+        )
+    }
+
+    fn can_edit_button(&self, index: usize, button: MouseButtonBinding) -> bool {
+        button.action != MouseButtonAction::LeftClick
+            || (0..self.original_buttons.len())
+                .any(|other| other != index && self.button_binding(other).has_left_click_on(button))
+    }
+
+    fn stage_button(&mut self, index: usize, action: MouseButtonAction) {
+        if action == self.original_buttons[index].action {
+            self.edited_buttons.remove(&index);
+        } else {
+            self.edited_buttons.insert(index, action);
         }
     }
 }
@@ -287,6 +331,10 @@ pub(crate) fn show(
                         .enumerate()
                         .map(|(index, &input)| (Row::Hold(index), input, MouseButtonLayer::Base)),
                 )
+                .chain(
+                    draft.original_buttons.iter().enumerate()
+                        .map(|(index, button)| (Row::Button(index), button.input, button.layer)),
+                )
                 .filter(|&(_, _, layer)| layer == draft.layer)
                 .peekable();
             if rows.peek().is_none() {
@@ -379,6 +427,29 @@ pub(crate) fn show(
                                 .changed()
                                 .then_some(RowEdit::Macro(index, macro_id))
                             }
+                            Row::Button(index) => {
+                                let button = draft.button_binding(index);
+                                let mut action = button.action;
+                                ui.add_enabled_ui(draft.can_edit_button(index, button), |ui| {
+                                    w::dropdown(
+                                        ui,
+                                        id,
+                                        &label,
+                                        &mut action,
+                                        &[
+                                            (MouseButtonAction::LeftClick, LEFT_CLICK),
+                                            (MouseButtonAction::RightClick, RIGHT_CLICK),
+                                            (MouseButtonAction::MiddleClick, MIDDLE_CLICK),
+                                            (MouseButtonAction::Disabled, DISABLED),
+                                        ],
+                                        select.width(),
+                                    )
+                                    .on_disabled_hover_text("Keep a saved left-click assignment on this sideplate and layer.")
+                                    .changed()
+                                    .then_some(RowEdit::Button(index, action))
+                                })
+                                .inner
+                            }
                         }
                     })
                     .inner
@@ -413,6 +484,7 @@ pub(crate) fn show(
             }
         }
         Some(RowEdit::Macro(index, macro_id)) => draft.stage_macro(index, macro_id),
+        Some(RowEdit::Button(index, action)) => draft.stage_button(index, action),
         None => {}
     }
     show_keyboard_editor(ui, id.with("keyboard-key"), draft, interactive);

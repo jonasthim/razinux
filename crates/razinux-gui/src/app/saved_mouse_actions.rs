@@ -24,14 +24,21 @@ pub(super) fn saved_mouse_bindings(
     let bindings = saved_buttons::Bindings {
         keys: profile.mouse_keys.get(&device).map_or(&[], Vec::as_slice),
         macros: profile.mouse_macros.get(&device).map_or(&[], Vec::as_slice),
+        buttons: profile
+            .mouse_buttons
+            .get(&device)
+            .map_or(&[], Vec::as_slice),
         holds: profile
             .mouse_layer_triggers
             .get(&device)
             .map_or(&[], Vec::as_slice),
         can_create_layer_hold: profile.is_saved_naga(device),
     };
-    (!bindings.keys.is_empty() || !bindings.macros.is_empty() || !bindings.holds.is_empty())
-        .then_some(bindings)
+    (!bindings.keys.is_empty()
+        || !bindings.macros.is_empty()
+        || !bindings.holds.is_empty()
+        || !bindings.buttons.is_empty())
+    .then_some(bindings)
 }
 
 impl DesktopApp {

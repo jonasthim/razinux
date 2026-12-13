@@ -15,10 +15,10 @@ use razinux_core::{
 mod diagram;
 
 pub(super) const HOLD_SECOND_LAYER: &str = "Hold for second layer";
-const LEFT_CLICK: &str = "Left click";
-const RIGHT_CLICK: &str = "Right click";
-const MIDDLE_CLICK: &str = "Middle click";
-const DISABLED: &str = "Disabled";
+pub(super) const LEFT_CLICK: &str = "Left click";
+pub(super) const RIGHT_CLICK: &str = "Right click";
+pub(super) const MIDDLE_CLICK: &str = "Middle click";
+pub(super) const DISABLED: &str = "Disabled";
 
 pub(crate) struct LayerSelection<'a> {
     pub layer: &'a mut AssignmentLayer,

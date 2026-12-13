@@ -306,8 +306,21 @@ the workspace revision intact. Confirming wrote all 12 button rows and
 28 key rows, and restarting the resident recovered every row. The
 receipt SHA-256 is
 `3d524fac4fbaac16740d9d1360f35f815a6c1d8b4ef40a742739de24260c248b`.
-Device application and editing these assignments in the Buttons page
-still need separate verification.
+Device application still needs separate verification.
+
+### Editing saved clicks and Disabled assignments
+
+The saved **Buttons** page can switch an existing click or Disabled row
+between **Left click**, **Right click**, **Middle click** and **Disabled**.
+The edit stays attached to the saved sideplate, button and layer. Changing
+from one click to another keeps the saved turbo fields. Saving Disabled
+clears those fields on that row.
+
+For plates and layers with an explicit saved left click, the editor
+protects the last one. Assign left click to another row on the same
+plate and layer before replacing the old left click. Razinux checks the
+whole edit when saving the profile. The imported profile can be inactive
+or unassigned. Physical remapping and turbo timing still need acceptance.
 
 ## Import from the desktop
 
