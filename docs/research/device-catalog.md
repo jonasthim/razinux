@@ -490,6 +490,35 @@ shape. Physical adjustment-mode notifications, firmware key behaviour
 and Linux admission are still open. This lab path has no desktop or
 shipping transport.
 
+#### Huntsman V3 Pro adjustment-mode notifications
+
+The pinned build 2610210956 loaded parser chunk 8278 through the
+Protocol 2.5 hardware-event route in shared chunk 6737 [891074,891142)
+and [898952,899036). The loaded parser SHA-256 is
+`56b9fe0027fa58f6cc16e90c84f261b7621ef718f4819b6533032dc4bf06b4cf`.
+Its [7085,7209) case reads bytes 2 and 3 of notification record 5,
+event 66, as the actuation and Rapid Trigger flags.
+[Pinned parser](https://apps.razer.com/synapse/products/678/mw/rzHardwareEventsProtocol25Parser.1341441d594d8d2b8189.js)
+
+REA 6.7.0 recorded the loader, parser case and adjustment handler in
+`ev_cdda75734f74515c0168588822b9c85f8f845830a0f82bfbbf104cfd60a3a7dc`.
+In two byte-identical isolated Chromium runs, the loaded parser passed
+authored bridge records to the recovered handler at shared chunk 6737
+[1106326,1107103). The handler chose actuation when both flags were set,
+emitted another enter event on a repeated active notification, and
+finished the last entered setting once when both cleared. The factory
+default guard suppressed entry for its pinned profile identifier.
+The profile store and event queue were fixtures. The private replay
+SHA-256 is
+`f6bad70e2baa3ddb9182cc619e646d071e4f302351146c0cacdd4d600b1f3264`.
+
+The Rust lab distinguishes enter and finish transitions and takes the
+factory-preset result from its caller. It rejects truncated and non-binary
+flags as validation policy. A separate capture is required to identify
+the physical Huntsman interrupt endpoint and map Linux reports to the
+vendor bridge payload.
+[Notification replay cases](../../crates/razinux-protocol/tests/fixtures/huntsman-adjustment-notifications.json)
+
 ### BlackShark V2 Pro (2020)
 
 Catalog product 1320 declares two separate audio resources relevant here.
