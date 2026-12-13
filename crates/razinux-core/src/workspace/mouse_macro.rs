@@ -63,19 +63,40 @@ pub struct MouseMacroBinding {
     pub playback: MouseMacroPlayback,
 }
 
-/// A saved plain key assignment on the USB Keyboard/Keypad usage page.
-/// A matching device or host input path needs its own Apply support.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MouseKeyModifier {
+    LeftControl,
+    LeftShift,
+    LeftAlt,
+    LeftMeta,
+    RightControl,
+    RightShift,
+    RightAlt,
+}
+
+/// A saved key or chord on the USB Keyboard/Keypad usage page.
+/// A matching device or host input path needs its own Apply support.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MouseKeyBinding {
     pub input: MouseBindingInput,
     pub layer: MouseButtonLayer,
     pub hid_usage: u8,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub modifiers: Vec<MouseKeyModifier>,
 }
 
 impl MouseKeyBinding {
-    pub(crate) fn supports_usage(usage: u8) -> bool {
-        matches!(usage, 4..=39 | 45..=46)
+    pub(crate) fn is_valid(&self) -> bool {
+        self.input.valid_position()
+            && matches!(self.hid_usage, 4..=39 | 45..=46)
+            && self.modifiers.len() <= 7
+            && self
+                .modifiers
+                .iter()
+                .enumerate()
+                .all(|(index, modifier)| !self.modifiers[..index].contains(modifier))
     }
 }
 

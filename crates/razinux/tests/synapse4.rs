@@ -742,3 +742,62 @@ fn direct_naga_keys_survive_cli_import_all_three_sideplates_and_workspace_round_
     assert_eq!(read(&bound.profile.mouse_keys[&MOUSE_ID]), expected);
     assert_eq!(bound.profile.mouse_macros[&MOUSE_ID], [unrelated]);
 }
+
+#[test]
+fn naga_modifier_chords_round_trip_with_side_and_order() {
+    use MouseButtonLayer::Second;
+    use razinux_core::workspace::MouseKeyModifier::{LeftControl, RightShift};
+
+    let source =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/naga-modifier-chords.synapse4");
+    let output = Command::new(env!("CARGO_BIN_EXE_razinux"))
+        .arg("prepare-synapse4-naga")
+        .arg(source)
+        .arg("1")
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{:?}", output.stderr);
+    let bundle = decode_profile(&output.stdout).unwrap();
+    let entry = bundle.profile.imported_naga.keys().next().unwrap();
+    let bindings = &bundle.profile.mouse_keys[entry];
+    assert_eq!(bindings.len(), 10);
+    let chords: Vec<_> = bindings
+        .iter()
+        .filter(|binding| !binding.modifiers.is_empty())
+        .map(|binding| {
+            (
+                binding.input,
+                binding.layer,
+                binding.hid_usage,
+                binding.modifiers.as_slice(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        chords,
+        [
+            (
+                MouseBindingInput::WheelClick,
+                Second,
+                46,
+                [LeftControl, RightShift].as_slice()
+            ),
+            (
+                MouseBindingInput::Side {
+                    plate: MouseSideplate::TwoButtons,
+                    position: 1
+                },
+                Second,
+                36,
+                [RightShift, LeftControl].as_slice(),
+            ),
+        ]
+    );
+
+    let mut workspace = Workspace::default();
+    let id = workspace
+        .import_profile(bundle.clone(), ImportConflict::KeepBoth)
+        .unwrap();
+    let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+    assert_eq!(reopened.export_profile(id).unwrap(), bundle);
+}

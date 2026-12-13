@@ -48,8 +48,8 @@ pub struct ImportedNagaProfile {
 }
 mod mouse_macro;
 pub use mouse_macro::{
-    MouseBindingInput, MouseButtonLayer, MouseKeyBinding, MouseMacroBinding, MouseMacroPlayback,
-    MouseSideplate,
+    MouseBindingInput, MouseButtonLayer, MouseKeyBinding, MouseKeyModifier, MouseMacroBinding,
+    MouseMacroPlayback, MouseSideplate,
 };
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
