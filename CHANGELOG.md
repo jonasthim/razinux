@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.42 — Preserve Naga Pro second-layer triggers on import
+
+- Save supported hold assignments from Synapse 4 exports for all three Naga Pro sideplates.
+- Preserve the matching Second-layer assignments in saved and exported profiles.
+- Show plain A–Z assignments by key name on the Buttons page.
+
 ## 0.1.0-alpha.41 — Preserve Naga Pro modifier chords on import
 
 - Import supported Naga Pro chords with their original button, sideplate and layer.
