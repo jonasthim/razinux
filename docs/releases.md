@@ -1283,3 +1283,28 @@ through removal.
 [Release notes](releases/v0.1.0-alpha.44.md) ·
 [Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49132056303) ·
 [Publication](https://github.com/jonasthim/razinux/actions/runs/49134902751)
+
+## Published saved Naga Pro click and layer edits — 0.1.0-alpha.45
+
+The saved Buttons editor changes click and Disabled assignments. It can
+also turn a Base-layer Naga Pro sideplate key into a second-layer hold
+and replace a hold with a chosen key. The isolated desktop tests
+preserved the last left click, retained the destination row's turbo rate,
+and recovered both kinds of edit after resident restart. Physical
+remapping and turbo timing still need acceptance.
+
+All ten public downloads matched the accepted build at
+`d1c928f36098b2e8bc78ebebc9ed74b0cc7044a4` byte for byte. Acceptance
+covered the portable, Debian, Arch, RPM and AppImage builds and the
+checksum-pinned binary AUR recipe. On Arch and Fedora, the alpha.44
+to alpha.45 upgrade preserved the workspace through package removal.
+
+- Accepted `SHA256SUMS` SHA-256 `6335bef19aab90160537c43709ac95ca53041ad1cb462e64d56a163891b1f509`
+- Click and hold desktop receipts SHA-256 `db8bfaa29b32841ec0889549fe277755805295bdc7d6881475401b021b235db3` and `b056044acf60adf26f60e2a96c4d1aeff36a04a51479f2bd0894fc35436e0a84`
+- Package upgrade receipt manifest SHA-256 `410cb33ec6bd5ae7942f20e1b792e502d64829c81516242bbcd51aa05fb5f842`
+- Public asset verification receipt SHA-256 `fce424110bf863b222f864daf3ec449f4709ae928fa50e588c17ffdf144f4f47`
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.45) ·
+[Release notes](releases/v0.1.0-alpha.45.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49140341265) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/49144088530)
