@@ -2,7 +2,7 @@ use super::{Record, Synapse4File};
 use crate::{
     device::{DeviceId, Range},
     settings::{DeviceSettings, Sensitivity},
-    workspace::ProfileBundle,
+    workspace::{ProfileBundle, SavedProfile},
 };
 use razinux_protocol::naga_pro::{PollingRate, stages};
 use serde::Deserialize;
@@ -40,6 +40,21 @@ struct Stage {
 }
 
 impl Synapse4File {
+    /// Resolve a template with one identifiable Naga Pro mouse entry.
+    /// An ambiguous template requires an explicit device selection.
+    pub fn naga_template_device(profile: &SavedProfile) -> Option<DeviceId> {
+        let mut devices = profile
+            .device_names
+            .iter()
+            .filter(|(id, model)| {
+                is_naga_model(model)
+                    && matches!(profile.devices.get(*id), Some(DeviceSettings::Mouse(_)))
+            })
+            .map(|(id, _)| *id);
+        let id = devices.next()?;
+        devices.next().is_none().then_some(id)
+    }
+
     /// Copy the supported wired Naga Pro performance intent into a local draft.
     /// The caller selects the source record by zero-based index and the template device by ID.
     pub fn draft_naga_wired_profile(
@@ -55,9 +70,11 @@ impl Synapse4File {
             return Err(invalid("Choose an existing, decoded profile record"));
         };
         let profile = &mut template.profile;
-        if !profile.device_names.get(&device).is_some_and(|model| {
-            model.eq_ignore_ascii_case("Razer Naga Pro") || model.eq_ignore_ascii_case("Naga Pro")
-        }) {
+        if !profile
+            .device_names
+            .get(&device)
+            .is_some_and(|model| is_naga_model(model))
+        {
             return Err(invalid(
                 "Choose the Naga Pro device in the Razinux template",
             ));
@@ -83,6 +100,10 @@ impl Synapse4File {
         template.validate().map_err(invalid)?;
         Ok(template)
     }
+}
+
+fn is_naga_model(model: &str) -> bool {
+    model.eq_ignore_ascii_case("Razer Naga Pro") || model.eq_ignore_ascii_case("Naga Pro")
 }
 
 impl StageBank {

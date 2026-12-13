@@ -1,5 +1,8 @@
 //! Bounded profile transfer outside the paint loop. Exports replace atomically.
-use razinux_core::workspace::ProfileBundle;
+use razinux_core::{
+    synapse4::{Record, Synapse4File},
+    workspace::{MAX_PROFILES, ProfileBundle},
+};
 use razinux_service::workspace_repository::{MAX_DOCUMENT, decode_profile};
 use std::{
     fs::File,
@@ -27,6 +30,10 @@ impl WriteJob {
     }
 }
 pub fn read_profile(path: &Path) -> Result<ProfileBundle, String> {
+    decode_profile(&read_profile_bytes(path)?).map_err(|e| e.to_string())
+}
+
+fn read_profile_bytes(path: &Path) -> Result<Vec<u8>, String> {
     if !path.is_absolute() {
         return Err("Enter an absolute profile file path".into());
     }
@@ -51,11 +58,68 @@ pub fn read_profile(path: &Path) -> Result<ProfileBundle, String> {
     if bytes.len() > MAX_DOCUMENT {
         return Err("Profile file exceeds the size limit".into());
     }
-    decode_profile(&bytes).map_err(|e| e.to_string())
+    Ok(bytes)
 }
-pub struct ReadJob {
+
+pub(crate) enum ImportDocument {
+    Razinux(ProfileBundle),
+    Synapse(Synapse4File),
+}
+
+pub(crate) struct SynapseImport {
+    pub path: String,
+    pub file: Synapse4File,
+    pub selected: usize,
+    pub labels: Vec<String>,
+}
+
+impl SynapseImport {
+    pub fn new(path: String, file: Synapse4File) -> Self {
+        let labels = file
+            .profiles
+            .iter()
+            .enumerate()
+            .map(|(index, record)| {
+                let name = match record {
+                    Record::Decoded { name, .. } => Some(name.as_str()),
+                    Record::Rejected { name, .. } => name.as_deref(),
+                };
+                let cleaned: String = name
+                    .unwrap_or("Unnamed profile")
+                    .chars()
+                    .take(80)
+                    .map(|ch| if ch.is_control() { '�' } else { ch })
+                    .collect();
+                format!("{}. {cleaned}", index + 1)
+            })
+            .collect();
+        Self {
+            path,
+            file,
+            selected: 0,
+            labels,
+        }
+    }
+}
+
+fn read_import(path: &Path) -> Result<ImportDocument, String> {
+    if path
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("synapse4"))
+    {
+        let file =
+            Synapse4File::from_bytes(&read_profile_bytes(path)?).map_err(|e| e.to_string())?;
+        if file.profiles.is_empty() || file.profiles.len() > MAX_PROFILES {
+            return Err("The Synapse 4 file has no profiles or exceeds the profile limit".into());
+        }
+        return Ok(ImportDocument::Synapse(file));
+    }
+    read_profile(path).map(ImportDocument::Razinux)
+}
+pub(crate) struct ReadJob {
     path: String,
-    rx: Receiver<Result<ProfileBundle, String>>,
+    rx: Receiver<Result<ImportDocument, String>>,
 }
 impl ReadJob {
     pub fn start(path: String) -> Result<Self, String> {
@@ -64,7 +128,7 @@ impl ReadJob {
         std::thread::Builder::new()
             .name("razinux-profile-import".into())
             .spawn(move || {
-                let _ = tx.send(read_profile(Path::new(&source)));
+                let _ = tx.send(read_import(Path::new(&source)));
             })
             .map_err(|e| e.to_string())?;
         Ok(Self { rx, path })
@@ -72,7 +136,7 @@ impl ReadJob {
     pub fn path(&self) -> &str {
         &self.path
     }
-    pub fn poll(&self) -> Option<Result<ProfileBundle, String>> {
+    pub fn poll(&self) -> Option<Result<ImportDocument, String>> {
         match self.rx.try_recv() {
             Ok(r) => Some(r),
             Err(TryRecvError::Empty) => None,
