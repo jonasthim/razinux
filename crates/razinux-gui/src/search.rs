@@ -1,5 +1,8 @@
 //! Searchable desktop intents. Entries contain identities, never executable text.
-use crate::ui::state::{DeviceSection, RailPage, Route, sections};
+use crate::ui::{
+    screens::profiles::{EDIT_SAVED_SETTINGS, saved_mouse_choices},
+    state::{DeviceSection, RailPage, Route, sections},
+};
 use razinux_core::{
     ProfileId,
     device::{CapLevel, Capability, Device, DeviceId, DeviceKind},
@@ -136,6 +139,14 @@ pub fn entries(devices: &[Device], workspace: &Workspace) -> Vec<Entry> {
             "Manage profile",
             "saved configuration",
         ));
+        for (device, model) in saved_mouse_choices(p) {
+            entries.push(Entry::new(
+                Command::Go(Route::SavedMouseButtons(p.id, device)),
+                format!("{EDIT_SAVED_SETTINGS} · {}", p.name),
+                model,
+                "buttons assignments remap hypershift profile",
+            ));
+        }
     }
     for m in &workspace.macros {
         entries.push(Entry::new(

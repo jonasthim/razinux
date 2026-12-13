@@ -93,6 +93,48 @@ fn palette_renders_actual_results_and_keyboard_navigation_opens_the_selected_sec
     );
 }
 #[test]
+fn palette_opens_the_saved_buttons_of_an_inactive_unassigned_naga() {
+    use razinux_core::{synapse4::Synapse4File, workspace::ImportConflict};
+
+    let (ctx, mut app) = fixture();
+    let file = Synapse4File::from_bytes(include_bytes!(
+        "../../razinux/tests/fixtures/naga-modifier-chords.synapse4"
+    ))
+    .unwrap();
+    let bundle = file.draft_unbound_naga_wired_profile(0, false).unwrap();
+    let &device = bundle.profile.imported_naga.keys().next().unwrap();
+    assert!(bundle.profile.imported_naga[&device].target.is_none());
+    let expected = format!("Edit saved settings · {}", bundle.profile.name);
+    let profile = app
+        .workspace
+        .import_profile(bundle, ImportConflict::KeepBoth)
+        .unwrap();
+    let before = app.workspace.clone();
+    assert_ne!(before.active_profile, Some(profile));
+    app.search_query = "edit saved settings naga".into();
+
+    let labels = warm(&ctx, &mut app);
+    assert!(labels.contains(&expected), "missing {expected}");
+    let route = Route::SavedMouseButtons(profile, device);
+    let command = Command::Go(route);
+    assert_eq!(app.search_pages.selection.command, Some(command));
+    frame(&ctx, &mut app, vec![key(Key::Enter, Modifiers::NONE)]);
+    assert!(!app.search_open);
+    assert_eq!(app.route, route);
+    assert_eq!(app.workspace, before);
+
+    app.navigate(Route::Page(RailPage::Gear));
+    app.workspace
+        .profiles
+        .last_mut()
+        .unwrap()
+        .mouse_keys
+        .clear();
+    assert!(app.execute_search(command).is_err());
+    assert_eq!(app.route, Route::Page(RailPage::Gear));
+}
+
+#[test]
 fn an_explicitly_focused_result_opens_its_own_stable_command() {
     let (ctx, mut app) = fixture();
     warm(&ctx, &mut app);

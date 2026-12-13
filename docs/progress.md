@@ -23,6 +23,10 @@ profile, including inactive and unassigned imported profiles. Device
 Apply is disabled on this page.
 [Profile editor evidence](research/naga-button-assignment.md#editing-a-saved-profile-without-a-device)
 
+In the development build, **Ctrl+K** also finds **Edit saved settings**
+by profile or mouse name. The result opens the saved Buttons page for
+that pair, including inactive profiles and unassigned imported profiles.
+
 Alpha.44 also offers **Keyboard key…** to change the sided
 modifiers in an existing saved assignment. **Choose key** stages the edit
 and **Save to profile** commits it. The preview shows the modifier order.
