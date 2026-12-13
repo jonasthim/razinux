@@ -15,6 +15,8 @@ const RETURNED_DATA_CAPACITY: usize = 5;
 #[cfg(feature = "huntsman-actuation-lab")]
 pub mod huntsman_actuation;
 #[cfg(feature = "huntsman-actuation-lab")]
+pub mod huntsman_profile_selection;
+#[cfg(feature = "huntsman-actuation-lab")]
 pub mod huntsman_snap_tap;
 #[cfg(feature = "keyboard-onboard-key-write-lab")]
 pub mod layout;

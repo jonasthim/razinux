@@ -519,6 +519,40 @@ the physical Huntsman interrupt endpoint and map Linux reports to the
 vendor bridge payload.
 [Notification replay cases](../../crates/razinux-protocol/tests/fixtures/huntsman-adjustment-notifications.json)
 
+#### Huntsman V3 Pro on-board slot selection
+
+The pinned build 2610210956 on-board engine [78172,78633) gets
+capacity, occupied count and the ordered slot list before reading
+individual profile metadata. Protocol 2.5 chunk 1694
+[167761,168736) and [170636,171196) supplies the catalogue, active ID
+and selection methods. The command descriptors are at [83484,84038).
+The list decoder takes its entry count from the first byte and
+selects that many following IDs. REA 6.7.0 recorded the ranges in
+`ev_6f3f668bb3acc00200c2922b190157eed67bf72a8510ff26338ed1f023db98ca`.
+The pinned protocol and engine artifact hashes are listed above.
+
+The replay loaded the catalogue routine and the product's device
+methods in Chromium. It queried `05:8a`, `05:80`, `05:81` and
+`05:84` for capacity, count, list and active ID. The fixture
+reported capacity 5, occupied slots 1, 3 and 5, and active slot 3.
+The setter `05:04` selected slot 5 and then restored slot 3 in one
+scenario. In the other scenario it acknowledged slot 5 while a
+fresh getter still reported slot 3. Two runs matched byte for byte.
+The private replay SHA-256 is
+`f5efb25b52c1f40ef6912094c5c896752b5a46a5b764c741fac62297c21564bd`.
+
+The Rust lab validates the list against the separate count and
+capacity, preserves sparse IDs in returned order, and stages only an
+occupied inactive slot. It rereads the inventory before writing and
+requires both an exact acknowledgement and a separate read showing
+the new active ID under the same inventory. It refuses to verify
+selection when the acknowledgement is followed by stale readback.
+[Slot selection replay frames](../../crates/razinux-protocol/tests/fixtures/huntsman-onboard-selection-replay.hex)
+
+The transport and replies were simulated. The Synapse desktop route for
+triggering selection, physical keyboard readback and persistence remain
+open. The transaction is confined to the Rust lab.
+
 ### BlackShark V2 Pro (2020)
 
 Catalog product 1320 declares two separate audio resources relevant here.
