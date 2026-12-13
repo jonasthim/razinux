@@ -710,8 +710,8 @@ full readback. Two further cases verified zero setting writes when a raw
 row omitted from the projected hash had changed or an unrepresented key
 was staged. The guest receipt SHA-256 is
 `24dfb195aaa864f39824676fc498747ca6006be31ab36c6604e76af668203e34`.
-These checks cover the isolated worker. A bundled UK desktop layout and
-physical keyboard validation remain open.
+These checks cover the isolated worker. The desktop uses this projection
+for its bundled UK-English editor. Physical keyboard validation remains open.
 
 ### Keyboard Keys desktop lab
 
@@ -761,6 +761,37 @@ verified 282-request wire trace. The verifier observed zero writes
 before the two dock Apply actions. The desktop acceptance receipt
 SHA-256 is `b4716b365516e5f80d3ac37513b8c916d5b1ff25bfacdd7637e8aa69a9a9de3e`.
 
+### Bundled UK-English desktop layout
+
+The Huntsman V3 Pro desktop uses the UK-English diagram when the firmware
+report returns layout 6. The pinned build 2610210956 chunk
+`6737.f5d4ab06d453c701b8ee.js` (SHA-256
+`7ac99606a955e67846947101936ac8b43491c211cbe1468eeafc0e2dd987e451`)
+contains `PC_English_United_Kingdom = 6` at UTF-16 range [885130,885855).
+The [UK-table middleware replay](#huntsman-uk-table-slot-hashes) selected
+that edition, queried all 200 rows and used the same selector table as
+the other four editions in its UK-table group. Those editions still
+need their own desktop layouts.
+
+The original keycap drawing uses the stepped Enter and three-row ISO
+position changes from Razer's keycap guide (PDF page 6, SHA-256
+`c3028f016d62a4e20d4685a2b173d0b62258db3beb42b8fc195f52e074a96876`).
+The ANSI backslash position drops out. The UK `#`, Enter and backslash
+join to the observed selectors 42, 43 and 45, respectively. Selectors
+121–126 remain selectable for readback, with the tap editor disabled
+in either layer. [Razer UK model](https://www.razer.com/gb-en/gaming-keyboards/Razer-Huntsman-V3-Pro/RZ03-04970300-R3W1) ·
+[UK ISO SKU specification](https://www.scan.co.uk/products/razer-huntsman-v3-pro-wired-mechanical-gaming-keyboard-full-size-black-rgb-analog-optical-gen2-switc) ·
+[Razer keycap guide](https://dl.razerzone.com/master-guides/RazerPBTKeycaps/RazerPBTKeycapUpgradeSet-en.pdf#page=6)
+
+The 1280 × 800 offscreen desktop ran against the native resident in an
+isolated Linux 6.18.67 guest with a simulated HID device. The test activated
+Enter by clicking its upper extension and verified that F12 stayed read-only
+in both layers. It discarded a draft and confirmed an A-key edit and
+restoration in each layer, with two matching runs per layer. Each run
+matched the 296-request service trace adjusted for edition 6. No setting
+writes occurred until the explicit dock Apply actions. The desktop receipt
+SHA-256 is `e67a9afd03f7887c3a725501e74e7cd0b05ec3c99b65451eb55cc6411245fccf`.
+
 ### Bundled US desktop layout
 
 The feature-gated desktop can draw the built-in US-English layout for
@@ -786,8 +817,8 @@ The desktop joins those positions to the measured USB usages in the
 catalogue and keeps keys without observed selectors visible for
 orientation. Selecting such a key leaves assignment editing disabled.
 The retained layout covers the conventional key clusters. The dedicated
-buttons and the Fn key require separate selector evidence. A reported
-edition other than 1 leaves the bundled editor unavailable.
+buttons and the Fn key require separate selector evidence. The US diagram
+requires edition value 1. The Huntsman UK-English diagram uses value 6.
 
 Set `RAZINUX_KEYBOARD_LAB_MODEL` to `black_widow_v4` or
 `huntsman_v3_pro` in a feature-gated desktop build. The built-in
