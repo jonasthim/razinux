@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-alpha.43 — Edit saved mouse keyboard assignments
+
+- Open **Edit saved settings** from a profile card to change a saved mouse assignment.
+- Keep the assigned button, layer, sideplate and modifier order when changing the primary key.
+- Save changes to the selected profile, including inactive and unassigned imported profiles.
+- Show sided modifiers when the supported Naga Pro assignment read reports a chord.
+
 ## 0.1.0-alpha.42 — Preserve Naga Pro second-layer triggers on import
 
 - Save supported hold assignments from Synapse 4 exports for all three Naga Pro sideplates.
