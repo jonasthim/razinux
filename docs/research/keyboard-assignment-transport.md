@@ -436,6 +436,31 @@ receipt SHA-256 is
 `b7ea11500aa5ef3d6ba9ce6167e686b200a68fa33b76a74e37b9df2dd9ebe97f`.
 Live slot admission, delivered input and physical persistence remain open.
 
+### Reading, editing and restoring through the native lab session
+
+The same feature-gated session can now read a complete slot through the
+pinned HID handle. It checks the observed USB parent before and after each
+exchange and returns the raw rows and verified metadata for the planner.
+The caller supplies the model, layout and slot. An invalid layout fails
+before the first exchange. A failed observation after exchanges begin
+requires a fresh session.
+
+An unprivileged client ran both mixed assignment fixtures through Linux
+6.18.67 `hidraw` in the isolated QEMU guest. Each case read both layers,
+derived the mapping hash, changed one Normal key, reread the entire slot,
+restored the key and reread the entire slot again. The final snapshot
+matched the baseline. BlackWidow used 748 exchanges with single
+assignment reads and Huntsman used 154 with batched reads. Each sent
+two key and eight metadata writes, including restoration. An unsupported
+assignment and a changed metadata record each stopped after 32 reads
+with zero writes. Every case ran twice with matching wire traces. The
+acceptance receipt SHA-256 is
+`dd6a69ea508bff03470b2d792e6b0dff4a09dabf55fafcf26e095d04fe9aa150`.
+
+The guest replayed the pinned Synapse observations using a simulated USB
+device. Physical keyboard readback, delivered input, reconnect and
+desktop Apply remain open.
+
 ## Physical acceptance
 
 Neither keyboard was present in the Linux USB observation on 2026-12-12.

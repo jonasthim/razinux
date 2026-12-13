@@ -24,9 +24,11 @@ state after mixed results. The native Linux HID lab session passed the
 BlackWidow replay, including the lock, parent and uncertain-session checks.
 The slot reader matches both stock layout traces and rejects aliased layer
 replies. The plain-key planner rebuilds the mixed fixture mappings from raw
-rows and verifies their stored hashes. Unmapped assignment types, live
-mapping collection, delivered input and reconnect remain open before
-desktop controls can be enabled.
+rows and verifies their stored hashes. The native HID lab read both
+fixtures, changed one Normal key, independently reread the slot and
+verified full restoration. Unmapped assignment types, physical mapping
+collection, delivered input and reconnect remain open before desktop
+controls can be enabled.
 [Assignment evidence](research/keyboard-assignment-transport.md#rust-verification)
 
 ## Earlier alpha.35 acceptance

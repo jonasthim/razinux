@@ -119,9 +119,10 @@ The BlackWidow batch also passed an isolated replay through the pinned
 Linux HID session and its lock and parent checks. The lab slot reader
 matches both stock selector sequences and requires the complete set of
 raw replies. The planner derives the hash for a plain edit from the
-measured assignment groups in the slot snapshot. Installed Windows
-routing, remaining assignment groups, live mapping collection, physical
-acceptance and Linux desktop controls remain open.
+measured assignment groups in the slot snapshot. An isolated Linux HID
+guest used both fixtures to read an entire slot, edit a key, reread and
+verify restoration. Installed Windows routing, remaining assignment
+groups, physical mapping collection and Linux desktop controls remain open.
 
 The [Viper Mini on-board button study](research/viper-mini-button-assignment.md)
 replayed a mouse-specific route. The engine labelled a fixture reply by the
