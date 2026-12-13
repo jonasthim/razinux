@@ -481,6 +481,30 @@ confirmed that the complete slot was unchanged. Each case ran twice with
 matching wire traces. The acceptance receipt SHA-256 is
 `c2525a9afb619e3a1a2de14b62cf71fdb85fe51cf0f7abacf1a3d60f6cd032fe`.
 
+### Carrying a keyboard slot edit across the worker boundary
+
+The [private device worker](../../crates/razinux/src/device_worker/keyboard.rs)
+returns the slot's raw assignment rows and a digest over the assignments,
+complete metadata, layout selectors and Linux USB and HID generations.
+Apply opens a new worker, reacquires the lock, reads the slot and verifies
+that digest before it stages the edit. The guarded native transaction
+checks the slot again before the first write. The worker must exit cleanly
+before the caller accepts an outcome. A lost worker reply or failed final
+readback leaves the edit unconfirmed. Assignment rows use a compact
+encoding so both stock layout reads fit an unchanged 4 KiB worker frame.
+
+The ordinary-user Linux USB guest launched the compiled Rust CLI and its
+actual private workers. The BlackWidow fixture completed the read, edit
+and explicit restoration in 1,656 requests. The Huntsman fixture used
+270. The baseline drift case sent no writes, and the final-readback drift
+case returned unconfirmed after its write. A correlated refusal attempted
+one key write, sent zero metadata writes and returned the unchanged slot.
+Both keyboard models and the three fault cases used simulated replies.
+Each ran twice with matching wire traces. The acceptance receipt SHA-256
+is `e706bd8d280fbb4dbada12be827c0cd27ab3efdd135946077d22f302c72d0bd2`.
+The option is available to feature-gated acceptance builds. Per-user
+service and desktop wiring and physical validation remain open.
+
 ## Physical acceptance
 
 Neither keyboard was present in the Linux USB observation on 2026-12-12.

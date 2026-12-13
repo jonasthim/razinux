@@ -30,6 +30,9 @@ verified full restoration. A staged edit now requires the entire slot to
 match before writing and verifies the entire result afterward. Unmapped
 assignment types, physical mapping collection, delivered input and
 reconnect remain open before desktop controls can be enabled.
+The lab's isolated device worker now carries the read and explicit Apply
+across separate processes, binding the draft to its observed slot and
+USB connection generation.
 [Assignment evidence](research/keyboard-assignment-transport.md#rust-verification)
 
 ## Earlier alpha.35 acceptance
