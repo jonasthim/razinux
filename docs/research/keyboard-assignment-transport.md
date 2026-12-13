@@ -726,6 +726,54 @@ verified 282-request wire trace. The verifier observed zero writes
 before the two dock Apply actions. The desktop acceptance receipt
 SHA-256 is `b4716b365516e5f80d3ac37513b8c916d5b1ff25bfacdd7637e8aa69a9a9de3e`.
 
+### Bundled US desktop layout
+
+The feature-gated desktop can draw the built-in US-English layout for
+the two stock models. The same pinned edition replay decoded value 1 as
+PC English (United States) in both products. The locale enumeration is
+at UTF-16 ranges [877629,878354) for BlackWidow and [885130,885855) for
+Huntsman in their pinned common bundles. The shared excerpt SHA-256 is
+`e0475f7dfde4e1b4f4b752e6e803c19813acffe372058713bbee17a18ed5bf26`.
+See [Selecting the slot layout](#selecting-the-slot-layout-from-the-edition-report)
+for the REA record and runtime receipts.
+
+The core typing area, navigation cluster and number pad use original
+Razinux keycap drawing code. The physical key placement follows the US
+hardware diagrams on printed page 3 of the official product guides.
+The guide SHA-256 values are
+`58a8c3a82ca39c9d0c54430bf0641be9c22bf495c2ec5b9d02009f587bf78542`
+for BlackWidow and
+`04588699d9c48f40f3dc71e29fa5cc6f80b55cd85815239521eab85a9fd8d6e8`
+for Huntsman. [BlackWidow V4 guide](https://dl.razerzone.com/master-guides/RazerSynapse3/BLACKWIDOWV4-00000647-en.pdf#page=4) ·
+[Huntsman V3 Pro guide](https://dl.razerzone.com/master-guides/RazerSynapse3/HUNTSMANV3PRO-00000678-en.pdf#page=4)
+
+The desktop joins those positions to the measured USB usages in the
+catalogue and keeps keys without observed selectors visible for
+orientation. Selecting such a key leaves assignment editing disabled.
+The retained layout covers the conventional key clusters. The dedicated
+buttons and the Fn key require separate selector evidence. A reported
+edition other than 1 leaves the bundled editor unavailable.
+
+Set `RAZINUX_KEYBOARD_LAB_MODEL` to `black_widow_v4` or
+`huntsman_v3_pro` in a feature-gated desktop build. The built-in
+fixture requests slot 3 and sends the edition and snapshot digest to
+the service on Apply. Omission of assignment templates selects the
+worker's catalogue. When supplied, `RAZINUX_KEYBOARD_LAB_LAYOUT`
+selects the local fixture configuration first.
+
+The desktop test ran at 1280 × 800 against the native resident and
+private worker in an isolated Linux 6.18.67 guest with simulated
+HID replies. Both stock US models completed read, layer selection,
+discard, edit and explicit restoration twice. Both runs for each
+model produced the same wire trace. The BlackWidow trace also matched
+the prior catalogue replay after the German edition reply and its
+checksum were changed to the US value. The Huntsman trace matched
+without adjustment. The wire verifier recorded zero writes before the
+two explicit dock actions. The desktop receipt SHA-256 is
+`9c52e8e1c27e14a60132b97b2aa291bcbc291bde4104c9215126497b4bcb0bcf`.
+The geometry regression checks that both diagrams fit the stage and
+that the taller keypad caps leave the neighbouring keys unobstructed.
+
 Physical USB admission, automatic physical model identification and
 saving keyboard assignments to a profile remain open.
 
