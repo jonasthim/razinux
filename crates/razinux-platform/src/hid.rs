@@ -271,6 +271,11 @@ pub enum DiagnosticError {
     IdentityChanged,
     Unusable,
     UnsupportedTransport,
+    #[cfg(feature = "keyboard-onboard-key-write-lab")]
+    KeyboardEditionChanged {
+        expected: KeyboardEdition,
+        reported: KeyboardEdition,
+    },
     Exchange(ExchangeError),
     Frame(ReplyError),
     Command(CommandError),

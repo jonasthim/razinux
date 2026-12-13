@@ -30,9 +30,11 @@ pub enum SlotEditError<E> {
     WrongSlot,
     Before(SlotReadError<E>),
     StaleBaseline,
+    BeforeWriteGuard(E),
     Edit(ApplyError<E>),
     Readback(SlotReadError<E>),
     ReadbackMismatch,
+    AfterWriteGuard(E),
 }
 
 impl SlotSnapshot {
@@ -60,8 +62,24 @@ impl StagedSlotEdit {
         &self,
         read: &SlotRead<'_>,
         encoder: &mut Protocol25Encoder,
-        mut exchange: impl FnMut(&[u8; 90]) -> Result<[u8; 91], E>,
+        exchange: impl FnMut(&[u8; 90]) -> Result<[u8; 91], E>,
     ) -> Result<SlotEditResult, SlotEditError<E>> {
+        self.apply_with_guard(read, encoder, exchange, |_, _| Ok(()))
+    }
+
+    /// Check a device-specific condition immediately before the key and metadata
+    /// writes and after the full readback. The guard shares the same exchange
+    /// and request sequence as the rest of the transaction.
+    pub fn apply_with_guard<E, T>(
+        &self,
+        read: &SlotRead<'_>,
+        encoder: &mut Protocol25Encoder,
+        mut exchange: T,
+        mut guard: impl FnMut(&mut Protocol25Encoder, &mut T) -> Result<(), E>,
+    ) -> Result<SlotEditResult, SlotEditError<E>>
+    where
+        T: FnMut(&[u8; 90]) -> Result<[u8; 91], E>,
+    {
         if read.slot != self.baseline.metadata.slot() {
             return Err(SlotEditError::WrongSlot);
         }
@@ -72,7 +90,11 @@ impl StagedSlotEdit {
             return Err(SlotEditError::StaleBaseline);
         }
 
-        let applied = match self.edit.apply_with_transport(encoder, &mut exchange) {
+        self.edit
+            .verify_baseline(encoder, &mut exchange)
+            .map_err(SlotEditError::Edit)?;
+        guard(encoder, &mut exchange).map_err(SlotEditError::BeforeWriteGuard)?;
+        let applied = match self.edit.apply_verified(encoder, &mut exchange, &mut guard) {
             Ok(metadata) => Some(metadata),
             Err(ApplyError::KeyWriteRefused) => None,
             Err(error) => return Err(SlotEditError::Edit(error)),
@@ -80,6 +102,7 @@ impl StagedSlotEdit {
         let readback = read
             .read_with_transport(encoder, &mut exchange)
             .map_err(SlotEditError::Readback)?;
+        guard(encoder, &mut exchange).map_err(SlotEditError::AfterWriteGuard)?;
         let outcome = if let Some(metadata) = applied {
             let mut expected = before;
             expected.metadata = metadata;

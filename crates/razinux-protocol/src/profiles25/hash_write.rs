@@ -29,6 +29,7 @@ pub enum ExchangeError<E> {
 pub enum ApplyError<E> {
     BeforeWrite(ExchangeError<E>),
     BaselineChanged,
+    BeforeWriteGuard(E),
     Unconfirmed {
         accepted_fragments: usize,
         failure: ExchangeError<E>,
@@ -75,7 +76,20 @@ impl MappingHashEdit {
         encoder: &mut Protocol25Encoder,
         mut exchange: impl FnMut(&[u8; 90]) -> Result<[u8; 91], E>,
     ) -> Result<ProfileMetadata, ApplyError<E>> {
-        self.verify_baseline(encoder, &mut exchange)?;
+        self.apply_with_guard(encoder, &mut exchange, |_, _| Ok(()))
+    }
+
+    pub(crate) fn apply_with_guard<E, T>(
+        &self,
+        encoder: &mut Protocol25Encoder,
+        exchange: &mut T,
+        before_write: impl FnOnce(&mut Protocol25Encoder, &mut T) -> Result<(), E>,
+    ) -> Result<ProfileMetadata, ApplyError<E>>
+    where
+        T: FnMut(&[u8; 90]) -> Result<[u8; 91], E>,
+    {
+        self.verify_baseline(encoder, exchange)?;
+        before_write(encoder, exchange).map_err(ApplyError::BeforeWriteGuard)?;
 
         for (accepted_fragments, fragment) in self.read.fragments().into_iter().enumerate() {
             let [high, low] = (fragment.offset as u16).to_be_bytes();
@@ -94,15 +108,14 @@ impl MappingHashEdit {
             let result = encoder
                 .encode([(size + HEADER_SIZE) as u8, 0x05, 0x08], &payload, None)
                 .map_err(ExchangeError::Encode)
-                .and_then(|frame| exchange_fragment(&frame, &mut exchange));
+                .and_then(|frame| exchange_fragment(&frame, exchange));
             result.map_err(|failure| ApplyError::Unconfirmed {
                 accepted_fragments,
                 failure,
             })?;
         }
 
-        let readback =
-            read_profile(self.read, encoder, &mut exchange).map_err(unconfirmed_readback)?;
+        let readback = read_profile(self.read, encoder, exchange).map_err(unconfirmed_readback)?;
         if readback.record != self.edited {
             return Err(unconfirmed_readback(ExchangeError::RecordMismatch));
         }

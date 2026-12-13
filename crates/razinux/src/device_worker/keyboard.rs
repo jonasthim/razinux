@@ -9,7 +9,8 @@ use razinux_core::{
     ipc::keyboard_slot::{Action, KeyboardEdition, Observation, Outcome, Request, SlotSelection},
 };
 use razinux_platform::hid::{
-    ControlToken, DiagnosticSession, KeyboardSlotApplyError, discover_naga_controls,
+    ControlToken, DiagnosticError, DiagnosticSession, KeyboardSlotApplyError,
+    discover_naga_controls,
 };
 use razinux_protocol::keyboard25::onboard_edit::{
     ApplyError,
@@ -43,6 +44,7 @@ pub(super) fn execute(
 }
 
 fn perform(expected: &ControlToken, runtime: &Path, request: &Request) -> Result<Outcome, String> {
+    request.validate()?;
     let candidate = discover_naga_controls()
         .map_err(|error| error.to_string())?
         .into_iter()
@@ -55,54 +57,62 @@ fn perform(expected: &ControlToken, runtime: &Path, request: &Request) -> Result
     scope.update(serde_json::to_vec(expected).map_err(|error| error.to_string())?);
     scope.update(serde_json::to_vec(&parent).map_err(|error| error.to_string())?);
     scope.update(serde_json::to_vec(&request.selection).map_err(|error| error.to_string())?);
-    let selection = match &request.selection {
-        SlotSelection::Explicit(selection) => selection,
+    let (plan, baseline, edition) = match &request.selection {
+        SlotSelection::Explicit(selection) => {
+            let plan = selection.plan()?;
+            let baseline = session
+                .read_keyboard_slot(&parent, &plan)
+                .map_err(|error| format!("Keyboard slot observation failed: {error:?}"))?;
+            (plan, baseline, None)
+        }
         SlotSelection::Reported(selection) => {
-            request.validate()?;
             let result = session
                 .read_keyboard_model_slot(&parent, selection.model, selection.slot)
                 .map_err(|error| format!("Keyboard edition slot observation failed: {error:?}"))?;
-            return Ok(Outcome::Read {
-                slot: observe(&scope, &result.snapshot, Some(result.edition)),
-            });
+            let plan = selection
+                .model
+                .slot_read(result.edition.keyboard_layout, selection.slot)
+                .ok_or("Unsupported observed keyboard layout")?;
+            (plan, result.snapshot, Some(result.edition))
         }
     };
-    let plan = selection.plan()?;
-    let baseline = session
-        .read_keyboard_slot(&parent, &plan)
-        .map_err(|error| format!("Keyboard slot observation failed: {error:?}"))?;
-    let observation = observe(&scope, &baseline, None);
+    let observation = observe(&scope, &baseline, edition);
     match &request.action {
         Action::Read => Ok(Outcome::Read { slot: observation }),
         Action::Apply {
             observed,
+            edition: expected_edition,
             layout,
             key_id,
             layer,
             usage,
         } => {
-            if observation.observed != *observed {
+            if edition != *expected_edition || observation.observed != *observed {
                 return Ok(Outcome::StaleBaseline);
             }
             let edit = baseline
                 .stage_plain_key_edit(layout, *key_id, *layer, *usage)
                 .map_err(|error| format!("Cannot stage keyboard slot edit: {error:?}"))?;
             Ok(
-                match session.apply_keyboard_slot_edit(&parent, &plan, &edit) {
+                match session.apply_keyboard_slot_edit(&parent, &plan, &edit, edition) {
                     Ok(result) => {
-                        let slot = observe(&scope, &result.readback, None);
+                        let slot = observe(&scope, &result.readback, edition);
                         match result.outcome {
                             SlotEditOutcome::Applied => Outcome::Applied { slot },
                             SlotEditOutcome::RefusedUnchanged => Outcome::RefusedUnchanged { slot },
                         }
                     }
-                    Err(KeyboardSlotApplyError::Edit(SlotEditError::StaleBaseline)) => {
-                        Outcome::StaleBaseline
-                    }
+                    Err(KeyboardSlotApplyError::Edit(
+                        SlotEditError::StaleBaseline
+                        | SlotEditError::BeforeWriteGuard(DiagnosticError::KeyboardEditionChanged {
+                            ..
+                        }),
+                    )) => Outcome::StaleBaseline,
                     Err(
                         error @ (KeyboardSlotApplyError::Admission(_)
                         | KeyboardSlotApplyError::Edit(
                             SlotEditError::WrongSlot
+                            | SlotEditError::BeforeWriteGuard(_)
                             | SlotEditError::Before(_)
                             | SlotEditError::Edit(
                                 ApplyError::BeforeKeyWrite(_) | ApplyError::MetadataBaseline(_),

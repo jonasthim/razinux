@@ -6,6 +6,7 @@ use super::{
 };
 use crate::transport25::exchange_reply;
 use razinux_protocol::{
+    frame25::{Protocol25Encoder, decode_reply},
     keyboard25::{
         layout::KeyboardModel,
         onboard_edit::{
@@ -16,7 +17,7 @@ use razinux_protocol::{
             },
         },
     },
-    naga_pro::{Query, Response},
+    naga_pro::{Command, Response},
 };
 use std::num::NonZeroU8;
 
@@ -83,25 +84,11 @@ impl DiagnosticSession {
     ) -> Result<KeyboardEdition, KeyboardLayoutSlotError> {
         self.admit_wired_lab(expected_parent)
             .map_err(KeyboardLayoutSlotError::Edition)?;
-        let Response::Edition {
-            keyboard_layout,
-            edition,
-            firmware_id,
-        } = self
-            .query(Query::Edition {})
-            .map_err(KeyboardLayoutSlotError::Edition)?
-        else {
-            unreachable!("edition has a fixed response decoder");
-        };
-        validate_parent(&self.control, expected_parent).map_err(|error| {
-            self.usable = false;
-            KeyboardLayoutSlotError::Edition(error)
-        })?;
-        Ok(KeyboardEdition {
-            keyboard_layout,
-            edition,
-            firmware_id,
-        })
+        let result = keyboard_edition(&mut self.encoder, |request| {
+            keyboard_exchange(&self.control, &mut self.device, expected_parent, request)
+        });
+        self.usable = result.is_ok();
+        result.map_err(KeyboardLayoutSlotError::Edition)
     }
 
     /// Observe one complete slot through the pinned lab session. The caller
@@ -126,12 +113,24 @@ impl DiagnosticSession {
         expected_parent: &UsbParentObservation,
         read: &SlotRead<'_>,
         edit: &StagedSlotEdit,
+        expected_edition: Option<KeyboardEdition>,
     ) -> Result<SlotEditResult, KeyboardSlotApplyError> {
         self.admit_wired_lab(expected_parent)
             .map_err(KeyboardSlotApplyError::Admission)?;
-        let result = edit.apply_with_transport(read, &mut self.encoder, |request| {
-            keyboard_exchange(&self.control, &mut self.device, expected_parent, request)
-        });
+        let result = edit.apply_with_guard(
+            read,
+            &mut self.encoder,
+            |request| keyboard_exchange(&self.control, &mut self.device, expected_parent, request),
+            |encoder, exchange| {
+                if let Some(expected) = expected_edition {
+                    let reported = keyboard_edition(encoder, exchange)?;
+                    if reported != expected {
+                        return Err(DiagnosticError::KeyboardEditionChanged { expected, reported });
+                    }
+                }
+                Ok(())
+            },
+        );
         self.usable = result.is_ok()
             || matches!(
                 result,
@@ -155,6 +154,29 @@ impl DiagnosticSession {
         self.usable = report.final_readback_complete;
         Ok(report)
     }
+}
+
+fn keyboard_edition(
+    encoder: &mut Protocol25Encoder,
+    mut exchange: impl FnMut(&[u8; 90]) -> Result<[u8; 91], DiagnosticError>,
+) -> Result<KeyboardEdition, DiagnosticError> {
+    let command = Command::Edition;
+    let request = command.encode(encoder).map_err(DiagnosticError::Command)?;
+    let raw = exchange(&request)?;
+    let reply = decode_reply(&raw, &request).map_err(DiagnosticError::Frame)?;
+    let Response::Edition {
+        keyboard_layout,
+        edition,
+        firmware_id,
+    } = command.decode(reply).map_err(DiagnosticError::Command)?
+    else {
+        unreachable!("edition has a fixed response decoder");
+    };
+    Ok(KeyboardEdition {
+        keyboard_layout,
+        edition,
+        firmware_id,
+    })
 }
 
 fn keyboard_exchange(

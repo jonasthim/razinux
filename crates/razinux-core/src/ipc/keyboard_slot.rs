@@ -23,12 +23,30 @@ pub struct Request {
 
 impl Request {
     pub fn validate(&self) -> Result<(), String> {
-        match &self.selection {
-            SlotSelection::Explicit(selection) => selection.plan().map(|_| ()),
-            SlotSelection::Reported(_) if self.is_apply() => {
-                Err("Reported keyboard layouts currently support slot reads only".into())
+        match (&self.selection, &self.action) {
+            (
+                SlotSelection::Explicit(_),
+                Action::Apply {
+                    edition: Some(_), ..
+                },
+            ) => Err("An explicit keyboard layout cannot carry an edition report".into()),
+            (SlotSelection::Explicit(selection), _) => selection.plan().map(|_| ()),
+            (SlotSelection::Reported(selection), Action::Apply { edition, .. }) => {
+                if edition.is_some_and(|report| {
+                    selection
+                        .model
+                        .slot_read(report.keyboard_layout, selection.slot)
+                        .is_some()
+                }) {
+                    Ok(())
+                } else {
+                    Err(
+                        "Applying a reported keyboard layout requires a supported observed edition"
+                            .into(),
+                    )
+                }
             }
-            SlotSelection::Reported(_) => Ok(()),
+            (SlotSelection::Reported(_), Action::Read) => Ok(()),
         }
     }
 
@@ -104,6 +122,8 @@ pub enum Action {
     Read,
     Apply {
         observed: [u8; 32],
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        edition: Option<KeyboardEdition>,
         layout: MappingLayout,
         key_id: u8,
         layer: Layer,
@@ -146,9 +166,14 @@ impl Outcome {
             ) => return true,
             _ => return false,
         };
+        if let Action::Apply { edition, .. } = &request.action
+            && observation.edition != *edition
+        {
+            return false;
+        }
         let plan = match (&request.selection, observation.edition) {
             (SlotSelection::Explicit(selection), None) => selection.plan().ok(),
-            (SlotSelection::Reported(selection), Some(edition)) if !request.is_apply() => selection
+            (SlotSelection::Reported(selection), Some(edition)) => selection
                 .model
                 .slot_read(edition.keyboard_layout, selection.slot),
             _ => None,
@@ -285,6 +310,32 @@ mod tests {
         let matches =
             |slot: &Observation| Outcome::Read { slot: slot.clone() }.matches_request(&request);
         assert!(matches(&observation));
+        let apply = Request {
+            selection: request.selection.clone(),
+            action: Action::Apply {
+                observed: observation.observed,
+                edition: observation.edition,
+                layout: MappingLayout {
+                    input_ids: Default::default(),
+                    normal_keys: Default::default(),
+                    hypershift_keys: Default::default(),
+                },
+                key_id: 31,
+                layer: Layer::Normal,
+                usage: 7,
+            },
+        };
+        let refusal = |slot: &Observation| {
+            Outcome::RefusedUnchanged { slot: slot.clone() }.matches_request(&apply)
+        };
+        assert!(apply.validate().is_ok());
+        assert!(refusal(&observation));
+        observation.edition.as_mut().unwrap().firmware_id = 11;
+        assert!(matches(&observation));
+        assert!(
+            !refusal(&observation),
+            "Apply requires the same full report"
+        );
         observation.edition.as_mut().unwrap().keyboard_layout = 1;
         assert!(!matches(&observation), "stock layout cannot carry UK rows");
         observation.edition.as_mut().unwrap().keyboard_layout = 255;
