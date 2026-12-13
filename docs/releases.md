@@ -1074,3 +1074,30 @@ remain open.
 
 [Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.36) ·
 [Release notes](releases/v0.1.0-alpha.36.md)
+
+## Published Synapse 4 macro import and Naga Pro macro links — 0.1.0-alpha.37
+
+The portable, Debian, Arch, RPM, AppImage and AUR recipe downloads come from
+the accepted main build at `cfa46bcf7d0dcfbd82a0bbb379f90b09138279b6`.
+All ten public downloads matched the accepted build byte for byte. The
+downloadable AUR recipe also fetched and verified the published Arch
+package. The alpha.36 to alpha.37 Fedora package upgrade and removal
+passed with the workspace retained.
+
+At 1280 × 800 on isolated X11, the packaged desktop imported a wired
+Naga Pro profile and saved macro links using a local template. The same
+assignments appeared after reopening the workspace. An active alpha.36
+resident kept its equaliser route. Once idle, the old resident retired and
+the packaged desktop reopened its workspace. The extracted AppImage also
+passed the resident equaliser comparison on an isolated PipeWire graph.
+Physical profile application, macro triggering on the mouse and physical
+button remapping remain in development.
+
+- Accepted `SHA256SUMS` SHA-256 `f741f28dc07fc0fb162bb317d489df7fb6f84a11ad364b38210fb49faa18deac`
+- Packaged X11 receipt SHA-256 `7c1a99eafa7ca1599d44cc32d0521d01365e06f0b646557ec7089ac55f0ebf59`
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.37) ·
+[Release notes](releases/v0.1.0-alpha.37.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49059604708) ·
+[Fedora upgrade check](https://github.com/jonasthim/razinux/actions/runs/49061595638) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/49061719441)
