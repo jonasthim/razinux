@@ -1,4 +1,7 @@
-use super::{native_buttons::key_label, *};
+use super::{
+    native_buttons::{HOLD_SECOND_LAYER, key_label},
+    *,
+};
 use razinux_core::{
     ProfileId,
     workspace::{
@@ -12,14 +15,16 @@ use std::collections::BTreeMap;
 pub(crate) struct Bindings<'a> {
     pub keys: &'a [MouseKeyBinding],
     pub macros: &'a [MouseMacroBinding],
+    pub holds: &'a [MouseBindingInput],
 }
 
 pub(crate) struct Draft {
     original_keys: Vec<MouseKeyBinding>,
     original_macros: Vec<MouseMacroBinding>,
-    edited_keys: BTreeMap<usize, MouseKeyBinding>,
+    original_holds: Vec<MouseBindingInput>,
+    edited_keys: BTreeMap<Row, KeyOrHold>,
     edited_macros: BTreeMap<usize, ProfileId>,
-    keyboard_editor: Option<(usize, MouseKeyBinding)>,
+    keyboard_editor: Option<(Row, MouseKeyBinding)>,
     layer: MouseButtonLayer,
 }
 
@@ -27,17 +32,24 @@ pub(crate) struct Draft {
 enum AssignmentChoice {
     Key(u8),
     EditChord,
+    Hold,
 }
 
-#[derive(Debug, Clone, Copy, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 enum Row {
     Key(usize),
     Macro(usize),
+    Hold(usize),
 }
 
 enum RowEdit {
-    Key(usize, AssignmentChoice),
+    Key(Row, MouseBindingInput, AssignmentChoice),
     Macro(usize, ProfileId),
+}
+
+enum KeyOrHold {
+    Key(MouseKeyBinding),
+    Hold,
 }
 
 impl Draft {
@@ -45,15 +57,17 @@ impl Draft {
         Self {
             original_keys: bindings.keys.to_vec(),
             original_macros: bindings.macros.to_vec(),
+            original_holds: bindings.holds.to_vec(),
             edited_keys: BTreeMap::new(),
             edited_macros: BTreeMap::new(),
             keyboard_editor: None,
-            layer: if bindings
-                .keys
-                .iter()
-                .map(|key| key.layer)
-                .chain(bindings.macros.iter().map(|link| link.layer))
-                .any(|layer| layer == MouseButtonLayer::Base)
+            layer: if !bindings.holds.is_empty()
+                || bindings
+                    .keys
+                    .iter()
+                    .map(|key| key.layer)
+                    .chain(bindings.macros.iter().map(|link| link.layer))
+                    .any(|layer| layer == MouseButtonLayer::Base)
             {
                 MouseButtonLayer::Base
             } else {
@@ -78,7 +92,9 @@ impl Draft {
 
     pub fn sync_clean(&mut self, bindings: Bindings<'_>) {
         if self.change_count() == 0
-            && (self.original_keys != bindings.keys || self.original_macros != bindings.macros)
+            && (self.original_keys != bindings.keys
+                || self.original_macros != bindings.macros
+                || self.original_holds != bindings.holds)
         {
             *self = Self::new(bindings);
         }
@@ -95,10 +111,19 @@ impl Draft {
     pub fn changes(&self) -> Vec<MouseBindingEdit> {
         self.edited_keys
             .iter()
-            .map(|(&index, binding)| MouseBindingEdit::Key {
-                original: self.original_keys[index].clone(),
-                hid_usage: binding.hid_usage,
-                modifiers: binding.modifiers.clone(),
+            .filter_map(|(&row, edit)| match (row, edit) {
+                (Row::Key(index), KeyOrHold::Key(binding)) => Some(MouseBindingEdit::Key {
+                    original: self.original_keys[index].clone(),
+                    hid_usage: binding.hid_usage,
+                    modifiers: binding.modifiers.clone(),
+                }),
+                (Row::Key(index), KeyOrHold::Hold) => Some(MouseBindingEdit::KeyToLayerTrigger(
+                    self.original_keys[index].clone(),
+                )),
+                (Row::Hold(_), KeyOrHold::Key(binding)) => {
+                    Some(MouseBindingEdit::LayerTriggerToKey(binding.clone()))
+                }
+                _ => None,
             })
             .chain(
                 self.edited_macros
@@ -111,17 +136,34 @@ impl Draft {
             .collect()
     }
 
-    fn key_binding(&self, index: usize) -> &MouseKeyBinding {
-        self.edited_keys
-            .get(&index)
-            .unwrap_or(&self.original_keys[index])
+    fn original_key(&self, row: Row) -> Option<&MouseKeyBinding> {
+        match row {
+            Row::Key(index) => Some(&self.original_keys[index]),
+            _ => None,
+        }
     }
 
-    fn stage_key(&mut self, index: usize, binding: MouseKeyBinding) {
-        if binding == self.original_keys[index] {
-            self.edited_keys.remove(&index);
+    fn key_binding(&self, row: Row) -> Option<&MouseKeyBinding> {
+        match self.edited_keys.get(&row) {
+            Some(KeyOrHold::Key(binding)) => Some(binding),
+            Some(KeyOrHold::Hold) => None,
+            None => self.original_key(row),
+        }
+    }
+
+    fn stage_key(&mut self, row: Row, binding: MouseKeyBinding) {
+        if self.original_key(row) == Some(&binding) {
+            self.edited_keys.remove(&row);
         } else {
-            self.edited_keys.insert(index, binding);
+            self.edited_keys.insert(row, KeyOrHold::Key(binding));
+        }
+    }
+
+    fn stage_hold(&mut self, row: Row) {
+        if matches!(row, Row::Hold(_)) {
+            self.edited_keys.remove(&row);
+        } else {
+            self.edited_keys.insert(row, KeyOrHold::Hold);
         }
     }
 
@@ -234,6 +276,13 @@ pub(crate) fn show(
                         .enumerate()
                         .map(|(index, link)| (Row::Macro(index), link.input, link.layer)),
                 )
+                .chain(
+                    draft
+                        .original_holds
+                        .iter()
+                        .enumerate()
+                        .map(|(index, &input)| (Row::Hold(index), input, MouseButtonLayer::Base)),
+                )
                 .filter(|&(_, _, layer)| layer == draft.layer)
                 .peekable();
             if rows.peek().is_none() {
@@ -288,14 +337,25 @@ pub(crate) fn show(
                         let label = format!("Assignment for {name}");
                         let id = row_id.with("assignment");
                         match source {
-                            Row::Key(index) => key_dropdown(
-                                ui,
-                                id,
-                                &label,
-                                draft.key_binding(index),
-                                select.width(),
-                            )
-                            .map(|choice| RowEdit::Key(index, choice)),
+                            Row::Key(_) | Row::Hold(_) => {
+                                let current = draft.key_binding(source);
+                                let original = draft.original_key(source);
+                                let choice = current.map_or(AssignmentChoice::Hold, |key| {
+                                    AssignmentChoice::Key(key.hid_usage)
+                                });
+                                let can_hold = matches!(source, Row::Hold(_))
+                                    || original.is_some_and(MouseKeyBinding::can_hold_second_layer);
+                                key_dropdown(
+                                    ui,
+                                    id,
+                                    &label,
+                                    current.or(original),
+                                    choice,
+                                    can_hold,
+                                    select.width(),
+                                )
+                                .map(|choice| RowEdit::Key(source, input, choice))
+                            }
                             Row::Macro(index) => {
                                 let mut macro_id = draft
                                     .edited_macros
@@ -324,14 +384,26 @@ pub(crate) fn show(
         });
     });
     match selected {
-        Some(RowEdit::Key(index, choice)) => {
-            let mut binding = draft.key_binding(index).clone();
+        Some(RowEdit::Key(row, input, choice)) => {
+            let binding = draft
+                .key_binding(row)
+                .or_else(|| draft.original_key(row))
+                .cloned();
             match choice {
                 AssignmentChoice::Key(usage) => {
-                    binding.hid_usage = usage;
-                    draft.stage_key(index, binding);
+                    let mut key = binding.unwrap_or(MouseKeyBinding {
+                        input,
+                        layer: MouseButtonLayer::Base,
+                        hid_usage: usage,
+                        modifiers: vec![],
+                    });
+                    key.hid_usage = usage;
+                    draft.stage_key(row, key);
                 }
-                AssignmentChoice::EditChord => draft.keyboard_editor = Some((index, binding)),
+                AssignmentChoice::EditChord => {
+                    draft.keyboard_editor = binding.map(|key| (row, key));
+                }
+                AssignmentChoice::Hold => draft.stage_hold(row),
             }
         }
         Some(RowEdit::Macro(index, macro_id)) => draft.stage_macro(index, macro_id),
@@ -344,16 +416,20 @@ fn key_dropdown(
     ui: &mut Ui,
     id: Id,
     label: &str,
-    binding: &MouseKeyBinding,
+    binding: Option<&MouseKeyBinding>,
+    mut value: AssignmentChoice,
+    can_hold: bool,
     width: f32,
 ) -> Option<AssignmentChoice> {
-    let mut value = AssignmentChoice::Key(binding.hid_usage);
-    let choices: Vec<_> =
-        std::iter::once((AssignmentChoice::EditChord, "Keyboard key…".into()))
-            .chain(keys().map(|(usage, name)| {
-                (AssignmentChoice::Key(usage), assignment_name(binding, name))
-            }))
-            .collect();
+    let choices: Vec<_> = binding
+        .map(|_| (AssignmentChoice::EditChord, "Keyboard key…".into()))
+        .into_iter()
+        .chain(can_hold.then_some((AssignmentChoice::Hold, HOLD_SECOND_LAYER.into())))
+        .chain(keys().map(|(usage, name)| {
+            let name = binding.map_or_else(|| name.into(), |key| assignment_name(key, name));
+            (AssignmentChoice::Key(usage), name)
+        }))
+        .collect();
     let choices: Vec<_> = choices
         .iter()
         .map(|(choice, label)| (*choice, label.as_str()))
@@ -415,8 +491,8 @@ fn show_keyboard_editor(ui: &Ui, id: Id, draft: &mut Draft, interactive: bool) {
         keyboard_key_actions(ui, id, interactive)
     });
     if modal.inner == Some(KeyboardKeyAction::Choose) {
-        if let Some((index, binding)) = draft.keyboard_editor.take() {
-            draft.stage_key(index, binding);
+        if let Some((row, binding)) = draft.keyboard_editor.take() {
+            draft.stage_key(row, binding);
         }
     } else if modal.inner == Some(KeyboardKeyAction::Cancel) || modal.should_close() {
         draft.dismiss_keyboard_editor();

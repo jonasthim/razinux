@@ -186,6 +186,51 @@ impl Workspace {
                                 .ok_or(WorkspaceError::Conflict)?;
                             binding.macro_id = macro_id;
                         }
+                        MouseBindingEdit::KeyToLayerTrigger(original) => {
+                            if !original.can_hold_second_layer() {
+                                return Err(WorkspaceError::Invalid(
+                                    "A new layer hold requires a Base-layer sideplate button"
+                                        .into(),
+                                ));
+                            }
+                            let keys = saved
+                                .mouse_keys
+                                .get_mut(&device)
+                                .ok_or(WorkspaceError::Missing)?;
+                            let index = keys
+                                .iter()
+                                .position(|key| *key == original)
+                                .ok_or(WorkspaceError::Conflict)?;
+                            keys.remove(index);
+                            if keys.is_empty() {
+                                saved.mouse_keys.remove(&device);
+                            }
+                            saved
+                                .mouse_layer_triggers
+                                .entry(device)
+                                .or_default()
+                                .push(original.input);
+                        }
+                        MouseBindingEdit::LayerTriggerToKey(binding) => {
+                            if binding.layer != MouseButtonLayer::Base {
+                                return Err(WorkspaceError::Invalid(
+                                    "A saved layer hold belongs to the Base layer".into(),
+                                ));
+                            }
+                            let triggers = saved
+                                .mouse_layer_triggers
+                                .get_mut(&device)
+                                .ok_or(WorkspaceError::Missing)?;
+                            let index = triggers
+                                .iter()
+                                .position(|&input| input == binding.input)
+                                .ok_or(WorkspaceError::Conflict)?;
+                            triggers.remove(index);
+                            if triggers.is_empty() {
+                                saved.mouse_layer_triggers.remove(&device);
+                            }
+                            saved.mouse_keys.entry(device).or_default().push(binding);
+                        }
                     }
                 }
                 result.profile = Some(profile);
