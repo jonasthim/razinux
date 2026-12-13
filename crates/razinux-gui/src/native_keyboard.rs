@@ -508,7 +508,7 @@ impl SlotPage {
                 Action::Apply {
                     edition,
                     observed: editor.observation.observed,
-                    layout: map.mapping.clone(),
+                    layout: Some(map.mapping.clone()),
                     key_id: source.selector,
                     layer: LAYERS[draft.index],
                     usage: target.usage,

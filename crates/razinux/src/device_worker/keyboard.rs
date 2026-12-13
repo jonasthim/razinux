@@ -90,6 +90,17 @@ fn perform(expected: &ControlToken, runtime: &Path, request: &Request) -> Result
             if edition != *expected_edition || observation.observed != *observed {
                 return Ok(Outcome::StaleBaseline);
             }
+            let catalogue_mapping = match (&request.selection, edition, layout) {
+                (SlotSelection::Reported(selection), Some(report), None) => selection
+                    .model
+                    .key_catalogue(report.keyboard_layout)
+                    .and_then(|catalogue| catalogue.assignment_mapping()),
+                _ => None,
+            };
+            let layout = layout
+                .as_ref()
+                .or(catalogue_mapping.as_ref())
+                .ok_or("Verified keyboard mapping is unavailable")?;
             let edit = baseline
                 .stage_plain_key_edit(layout, *key_id, *layer, *usage)
                 .map_err(|error| format!("Cannot stage keyboard slot edit: {error:?}"))?;

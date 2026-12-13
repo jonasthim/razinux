@@ -30,21 +30,25 @@ impl Request {
                     edition: Some(_), ..
                 },
             ) => Err("An explicit keyboard layout cannot carry an edition report".into()),
+            (SlotSelection::Explicit(_), Action::Apply { layout: None, .. }) => {
+                Err("An explicit keyboard selection requires mapping templates".into())
+            }
             (SlotSelection::Explicit(selection), _) => selection.plan().map(|_| ()),
-            (SlotSelection::Reported(selection), Action::Apply { edition, .. }) => {
-                if edition.is_some_and(|report| {
-                    selection
-                        .model
-                        .slot_read(report.keyboard_layout, selection.slot)
-                        .is_some()
-                }) {
-                    Ok(())
-                } else {
-                    Err(
-                        "Applying a reported keyboard layout requires a supported observed edition"
-                            .into(),
-                    )
+            (
+                SlotSelection::Reported(selection),
+                Action::Apply {
+                    edition, layout, ..
+                },
+            ) => {
+                let catalogue = edition
+                    .and_then(|report| selection.model.key_catalogue(report.keyboard_layout))
+                    .ok_or(
+                        "Applying a reported keyboard layout requires a supported observed edition",
+                    )?;
+                if layout.is_none() && !catalogue.has_verified_mapping() {
+                    return Err("The reported layout has no verified catalogue mapping".into());
                 }
+                Ok(())
             }
             (SlotSelection::Reported(_), Action::Read) => Ok(()),
         }
@@ -124,7 +128,8 @@ pub enum Action {
         observed: [u8; 32],
         #[serde(default, skip_serializing_if = "Option::is_none")]
         edition: Option<KeyboardEdition>,
-        layout: MappingLayout,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        layout: Option<MappingLayout>,
         key_id: u8,
         layer: Layer,
         usage: u8,
@@ -315,11 +320,11 @@ mod tests {
             action: Action::Apply {
                 observed: observation.observed,
                 edition: observation.edition,
-                layout: MappingLayout {
+                layout: Some(MappingLayout {
                     input_ids: Default::default(),
                     normal_keys: Default::default(),
                     hypershift_keys: Default::default(),
-                },
+                }),
                 key_id: 31,
                 layer: Layer::Normal,
                 usage: 7,
@@ -354,6 +359,23 @@ mod tests {
             serde_json::to_value(&request).unwrap()["selection"],
             json!({"model": "huntsman_v3_pro", "slot": 3}),
         );
+    }
+
+    #[test]
+    fn catalogue_apply_requires_a_reported_layout_with_a_verified_mapping() {
+        let request = |keyboard_layout| {
+            serde_json::from_value::<Request>(json!({
+                "selection": {"model": "huntsman_v3_pro", "slot": 3},
+                "action": {
+                    "operation": "apply", "observed": vec![4; 32],
+                    "edition": {"keyboard_layout": keyboard_layout, "edition": 9, "firmware_id": 42},
+                    "key_id": 31, "usage": 7, "layer": "normal"
+                }
+            })).unwrap()
+        };
+        assert!(request(1).validate().is_ok());
+        assert!(request(7).validate().is_err());
+        assert!(request(255).validate().is_err());
     }
 
     #[test]
