@@ -105,7 +105,7 @@ jobs:
       - name: Replay onboard profile mapping hash writes without hardware
         run: cargo test --locked -p razinux-protocol --features profile-mapping-hash-write-lab --test onboard_mapping_hash
       - name: Replay BlackWidow and Huntsman onboard key and profile writes without hardware
-        run: cargo test --locked -p razinux-protocol --features keyboard-onboard-key-write-lab --test keyboard_onboard_key
+        run: cargo test --locked -p razinux-protocol --features keyboard-onboard-key-write-lab --test keyboard_onboard_key --test keyboard_onboard_batch
       - name: Replay the Viper Mini assignment capture without hardware
         run: |
           cargo test --locked -p razinux-protocol --features viper-button-research --test viper_button_research

@@ -230,8 +230,8 @@ mode, including mode 2 when the reference fixture requested mode 1.
 The single-assignment codec also matches each distinct request in the
 10-byte onboard capture. It bounds data to the shorter payload and rejects
 the failed slot's response. Later reads preserve the mixed result and
-the restored result. The Rust codec provides no retry or multi-slot
-transaction policy.
+the restored result. The frame codec leaves transaction policy to the
+lab edits below.
 
 The request encoder bounds a batch to eight keys and a write to the space
 available after its five header bytes. The decoder rejects a partial batch
@@ -248,8 +248,7 @@ layers again before reporting success. These checks and the absence of an
 automatic retry are Rust validation policy. The caller supplies the
 expected new mapping hash from the complete mapping. The isolated tests
 match the measured frames and cover a refused write, a layer mismatch and
-metadata drift. Physical behaviour and coordination across slots remain
-outside this lab edit.
+metadata drift. Physical behaviour remains outside this lab edit.
 
 Rust tests exercise the shared edit against captured pairs from both model
 replays. The slot 3 frames match after allowing for the transaction byte;
@@ -274,6 +273,35 @@ The BlackWidow receipt SHA-256 is
 This verifies the Linux feature-report transport and the Rust transaction
 against simulated device state. Enumeration, emitted input, reconnect
 and firmware restoration still require both physical keyboards.
+
+### Coordinating onboard slots
+
+The [batch lab](../../crates/razinux-protocol/src/keyboard25/onboard_edit/batch.rs)
+accepts explicitly selected slots for one key and layer. It uses each
+slot's own baseline and expected profile hash. The queue retains the
+caller's slot order, and each metadata write follows verification of
+that slot's edited key and unchanged other layer.
+
+The batch continues past a key-write refusal only when the raw status
+and echoed slot, key and layer match the request, and independent reads
+confirm both original layers and all 250 original metadata bytes.
+An uncertain operation stops further writes and reports the slots it
+skipped. A completed queue re-reads both layers and the whole record in
+every slot after the last write. If final verification stops early,
+successful outcomes describe their last independent read. An explicit
+restore can use each confirmed slot's separate original assignment.
+This verification and the single attempt per write are Rust policy.
+
+The test inputs use the measured checkpoints in both isolated Synapse
+replay receipts above. The Normal cases produce the sequence applied,
+refused and unchanged, applied for slots 3, 4 and 1 on BlackWidow and
+3, 5 and 1 on Huntsman. Both cases write metadata only to slots 3 and 1.
+The Hypershift cases confirm all three edits. The tests restore both
+cases and compare every metadata byte and both key layers against the
+baseline. Additional fault tests inject a mismatched status or selector,
+state drift and transport loss. The batch is exercised through a
+simulated transport. The Linux HID guest results above cover single-slot
+edits. Live slot admission and batch input and persistence checks remain open.
 
 ## Physical acceptance
 
