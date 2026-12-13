@@ -417,7 +417,7 @@ fn the_first_synapse_profile_saves_supported_fields_without_a_physical_device_as
     assert_eq!(app.workspace.active_profile, Some(profile.id));
     assert!(profile.devices.is_empty());
     let [mouse] = profile
-        .unbound_mice
+        .imported_naga
         .values()
         .collect::<Vec<_>>()
         .try_into()

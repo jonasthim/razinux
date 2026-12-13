@@ -73,7 +73,7 @@ fn profile(id: ProfileId, name: &str) -> SavedProfile {
         description: String::new(),
         devices: Default::default(),
         device_names: Default::default(),
-        unbound_mice: Default::default(),
+        imported_naga: Default::default(),
         mouse_macros: Default::default(),
     }
 }

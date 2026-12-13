@@ -17,12 +17,15 @@ impl ProfileBundle {
 impl Workspace {
     pub fn export_profile(&self, id: uuid::Uuid) -> Result<ProfileBundle, WorkspaceError> {
         self.validate()?;
-        let profile = self
+        let mut profile = self
             .profiles
             .iter()
             .find(|p| p.id == id)
             .ok_or(WorkspaceError::Missing)?
             .clone();
+        for mouse in profile.imported_naga.values_mut() {
+            mouse.target = None;
+        }
         let ids: BTreeSet<_> = profile.macro_ids().collect();
         Ok(ProfileBundle {
             profile,
@@ -41,6 +44,9 @@ impl Workspace {
     ) -> Result<uuid::Uuid, WorkspaceError> {
         self.validate()?;
         bundle.validate()?;
+        for mouse in bundle.profile.imported_naga.values_mut() {
+            mouse.target = None;
+        }
         let mut next = self.clone();
         let collision = next.profiles.iter().position(|p| {
             validation::normalized(&p.name) == validation::normalized(&bundle.profile.name)

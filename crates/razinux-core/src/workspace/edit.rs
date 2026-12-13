@@ -18,7 +18,7 @@ impl Workspace {
                 description,
                 devices,
                 device_names,
-                unbound_mice,
+                imported_naga,
                 mouse_macros,
             } => {
                 let id = uuid::Uuid::new_v4();
@@ -28,7 +28,7 @@ impl Workspace {
                     description,
                     devices,
                     device_names,
-                    unbound_mice,
+                    imported_naga,
                     mouse_macros,
                 });
                 if self.active_profile.is_none() {
@@ -100,6 +100,19 @@ impl Workspace {
                     p.device_names.insert(device, model);
                 }
                 result.profile = Some(profile);
+            }
+            WorkspaceEdit::AssignImportedNaga {
+                profile,
+                entry,
+                target,
+            } => {
+                let profile = self.profile_mut(profile)?;
+                let mouse = profile
+                    .imported_naga
+                    .get_mut(&entry)
+                    .ok_or(WorkspaceError::Missing)?;
+                mouse.target = Some(target);
+                result.profile = Some(profile.id);
             }
             WorkspaceEdit::PutRule(rule) => {
                 if let Some(r) = self.rules.iter_mut().find(|r| r.id == rule.id) {

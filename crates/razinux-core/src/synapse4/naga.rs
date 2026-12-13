@@ -2,7 +2,7 @@ use super::{Record, Synapse4File};
 use crate::{
     device::{DeviceId, Range},
     settings::{DeviceSettings, Sensitivity},
-    workspace::{ProfileBundle, SavedProfile, UnboundMouseProfile},
+    workspace::{ImportedNagaProfile, ProfileBundle, SavedProfile},
 };
 use razinux_protocol::naga_pro::{PollingRate, stages};
 use serde::Deserialize;
@@ -106,12 +106,13 @@ impl Synapse4File {
                 description: String::new(),
                 devices: BTreeMap::new(),
                 device_names: BTreeMap::new(),
-                unbound_mice: BTreeMap::from([(
+                imported_naga: BTreeMap::from([(
                     entry,
-                    UnboundMouseProfile {
+                    ImportedNagaProfile {
                         model: NAGA_PRO_MODEL.into(),
                         sensitivity,
                         polling_hz,
+                        target: None,
                     },
                 )]),
                 mouse_macros: BTreeMap::new(),
