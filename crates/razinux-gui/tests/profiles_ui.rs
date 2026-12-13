@@ -688,8 +688,30 @@ fn saved_chord_modifier_edits_are_ordered_and_commit_only_to_the_profile() {
     };
     open_editor(&mut app);
     click_profile_choice(&ctx, &mut app, "Left Alt", false);
+    frame(
+        &ctx,
+        &mut app,
+        vec![Event::Key {
+            key: Key::K,
+            physical_key: Some(Key::K),
+            pressed: true,
+            repeat: false,
+            modifiers: Modifiers::CTRL,
+        }],
+    );
+    assert!(!app.search_open, "Search must wait for the keyboard dialog");
     click_profile_choice(&ctx, &mut app, "Cancel", false);
     assert_eq!(app.workspace, before);
+
+    open_editor(&mut app);
+    click_profile_choice(&ctx, &mut app, "Left Alt", false);
+    app.navigate(Route::Page(RailPage::Profiles));
+    app.navigate(Route::SavedMouseButtons(profile, device));
+    assert!(
+        !warm(&ctx, &mut app)
+            .iter()
+            .any(|label| label == "Choose key")
+    );
 
     let stage = |app: &mut DesktopApp| {
         open_editor(app);
@@ -701,6 +723,34 @@ fn saved_chord_modifier_edits_are_ordered_and_commit_only_to_the_profile() {
         assert_eq!(app.workspace, before);
     };
     stage(&mut app);
+    click_profile_choice(
+        &ctx,
+        &mut app,
+        "Right Shift + Left Alt + Left Control + =",
+        true,
+    );
+    click_profile_choice(&ctx, &mut app, "Keyboard key…", false);
+    let output = ctx.run_ui(input(vec![]), |ui| app.show(ui));
+    let nodes = output.platform_output.accesskit_update.unwrap().nodes;
+    assert!(
+        nodes
+            .iter()
+            .any(|(_, node)| { node.label() == Some("Key code") && !node.is_disabled() })
+    );
+    assert!(nodes.iter().all(|(_, node)| {
+        !matches!(
+            node.label(),
+            Some("Save to profile" | "Discard" | "Assignment for Wheel click")
+        ) || node.is_disabled()
+    }));
+    app.navigate(Route::Page(RailPage::Profiles));
+    app.navigate(Route::SavedMouseButtons(profile, device));
+    profile_choice_position(
+        &ctx,
+        &mut app,
+        "Right Shift + Left Alt + Left Control + =",
+        true,
+    );
     activate(&ctx, &mut app, Id::unique(("dock", "Discard")));
     assert_eq!(app.workspace, before);
     stage(&mut app);

@@ -34,6 +34,14 @@ impl Draft {
 
     pub fn discard(&mut self) {
         self.edited.clear();
+        self.dismiss_keyboard_editor();
+    }
+
+    pub fn keyboard_editor_open(&self) -> bool {
+        self.keyboard_editor.is_some()
+    }
+
+    pub fn dismiss_keyboard_editor(&mut self) {
         self.keyboard_editor = None;
     }
 
@@ -72,6 +80,7 @@ impl Draft {
 }
 
 pub(crate) fn show(ui: &mut Ui, content: Rect, id: Id, draft: &mut Draft, interactive: bool) {
+    let page_interactive = interactive && !draft.keyboard_editor_open();
     let rect = body_rect(content);
     header(
         ui,
@@ -88,7 +97,7 @@ pub(crate) fn show(ui: &mut Ui, content: Rect, id: Id, draft: &mut Draft, intera
         Vec2::new(width, theme::CONTROL_HEIGHT),
     );
     scope(ui, selector, id.with("layer-scope"), |ui| {
-        ui.add_enabled_ui(interactive, |ui| {
+        ui.add_enabled_ui(page_interactive, |ui| {
             w::segmented(
                 ui,
                 id.with("layer"),
@@ -211,7 +220,7 @@ pub(crate) fn show(ui: &mut Ui, content: Rect, id: Id, draft: &mut Draft, intera
                     .map(|(usage, label)| (*usage, label.as_str()))
                     .collect();
                 let changed = scope(ui, select, row_id.with("selection"), |ui| {
-                    ui.add_enabled_ui(interactive, |ui| {
+                    ui.add_enabled_ui(page_interactive, |ui| {
                         w::dropdown(
                             ui,
                             row_id.with("assignment"),
@@ -299,7 +308,7 @@ fn show_keyboard_editor(ui: &Ui, id: Id, draft: &mut Draft, interactive: bool) {
             draft.stage(index, binding);
         }
     } else if modal.inner == Some(KeyboardKeyAction::Cancel) || modal.should_close() {
-        draft.keyboard_editor = None;
+        draft.dismiss_keyboard_editor();
     }
 }
 
