@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0-alpha.47 — Save Naga Pro macro and media assignments
+
+- Assign an existing macro or one of ten media actions to a saved Naga Pro
+  sideplate key or mouse action on either layer.
+- Import media assignments for all three sideplates, preserving the saved
+  repeat option.
+- Include AppStream metadata in native and portable distributions and the
+  AppImage.
+
 ## 0.1.0-alpha.46 — Switch saved Naga Pro button actions and shortcuts
 
 - Change an existing saved sideplate key or shortcut to a mouse action on either layer.
