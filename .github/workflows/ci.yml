@@ -83,6 +83,7 @@ jobs:
         run: |
           cargo test --locked -p razinux -p razinux-service -p razinux-protocol -p razinux-platform --features razinux/naga-polling-write-lab
           cargo test --locked -p razinux-gui --features naga-polling-write-lab --lib polling_selection
+          cargo test --locked -p razinux-gui --features naga-dpi-write-lab,naga-polling-write-lab --test native_inventory desktop_saved_performance_applies
       - run: cargo build --locked --workspace
       - name: Replay wired Naga power setting requests without hardware
         run: |

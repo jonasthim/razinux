@@ -2044,3 +2044,287 @@ fn desktop_onboard_selection_requires_apply_and_reads_back_the_selected_slot() {
         }
     );
 }
+
+#[cfg(all(feature = "naga-dpi-write-lab", feature = "naga-polling-write-lab"))]
+#[test]
+fn desktop_saved_performance_applies_each_draft_after_explicit_confirmation() {
+    use eframe::egui::{
+        self,
+        accesskit::{Action, ActionRequest, NodeId, TreeId},
+    };
+    use razinux_core::{
+        ipc::{
+            DpiApplyDraft, DpiApplyOutcome, DpiObservation, DpiStage, DpiStageBank,
+            NagaIdentityKey, PollingApplyDraft, PollingApplyOutcome, PollingRate,
+        },
+        settings::Sensitivity,
+        workspace::{ImportedNagaProfile, SavedProfile},
+    };
+    use razinux_gui::{
+        ui::{screens::home::HomeAction, state::Route, theme},
+        workspace_io::Worker,
+    };
+    use razinux_service::session::Client;
+    use std::{collections::BTreeMap, sync::Mutex};
+
+    // Replay the observed wired interface and dummy USB parent. The providers
+    // are software callbacks and never open a host device.
+    let mut primary = naga_control(NAGA_PRO_WIRED_PID, 1);
+    let HidAssociation::Usb { parent, .. } = &mut primary.association else {
+        unreachable!("wired fixture");
+    };
+    parent.generation.sysfs_path = b"/sys/devices/platform/dummy_hcd.0/usb1/1-1".to_vec();
+    let mut other = naga_control(NAGA_PRO_WIRED_PID, 2);
+    let HidAssociation::Usb { parent, .. } = &mut other.association else {
+        unreachable!("wired fixture");
+    };
+    parent.generation.sysfs_path = b"/sys/devices/platform/dummy_hcd.0/usb1/1-2".to_vec();
+    let candidates = vec![primary, other];
+
+    let identity = NagaIdentityKey([4; 32]);
+    let levels = [400, 800, 1600, 3200, 6400];
+    let bank = DpiStageBank {
+        class_id: 1,
+        active_stage: 3,
+        stages: levels
+            .into_iter()
+            .zip(1..)
+            .map(|(dpi, id)| DpiStage {
+                id,
+                x: dpi,
+                y: dpi,
+                z: 0,
+            })
+            .collect(),
+        padding_bytes: 42,
+    };
+    let observation = Arc::new(Mutex::new(DpiObservation {
+        firmware: [2, 1],
+        mode: [0, 0],
+        bank: bank.clone(),
+        profile_one_polling_rate: Some(PollingRate::Hz500),
+        device_polling_rate: None,
+    }));
+    let (send_dpi, dpi) = std::sync::mpsc::channel();
+    let (send_polling, polling) = std::sync::mpsc::channel();
+    let fixture = Fixture::with_server(
+        move |_| Ok(candidates.clone()),
+        |server| {
+            let readback = observation.clone();
+            let sensitivity_device = observation.clone();
+            let polling_device = observation.clone();
+            server
+                .with_naga_identity_reader(move |selected, _| {
+                    Ok(if selected.parent.generation.inode == 1 {
+                        identity
+                    } else {
+                        NagaIdentityKey([5; 32])
+                    })
+                })
+                .with_dpi_reader(move |_, _| Ok(readback.lock().unwrap().clone()))
+                .with_dpi_applier(move |selected, draft, _| {
+                    assert_eq!(selected.parent.generation.inode, 1);
+                    let mut state = sensitivity_device.lock().unwrap();
+                    assert_eq!(state.bank, draft.baseline);
+                    let row = &mut state.bank.stages[2];
+                    [row.x, row.y] = [draft.dpi; 2];
+                    send_dpi.send(draft.clone()).unwrap();
+                    DpiApplyOutcome::Verified {
+                        bank: state.bank.clone(),
+                    }
+                })
+                .with_polling_applier(move |selected, draft, _| {
+                    assert_eq!(selected.parent.generation.inode, 1);
+                    let mut state = polling_device.lock().unwrap();
+                    assert_eq!(state.profile_one_polling_rate, Some(draft.baseline));
+                    state.profile_one_polling_rate = Some(draft.target);
+                    send_polling.send(*draft).unwrap();
+                    PollingApplyOutcome::Verified { rate: draft.target }
+                })
+        },
+    );
+    let config = fixture.config();
+    let profile = DeviceId::new_v4();
+    let workspace = Workspace {
+        profiles: vec![SavedProfile {
+            id: profile,
+            name: "Imported performance".into(),
+            description: String::new(),
+            devices: BTreeMap::new(),
+            device_names: BTreeMap::new(),
+            imported_naga: BTreeMap::from([(
+                DeviceId::new_v4(),
+                ImportedNagaProfile {
+                    model: "Razer Naga Pro".into(),
+                    sensitivity: Sensitivity {
+                        stages: [400, 800, 1650, 3200, 6400]
+                            .into_iter()
+                            .map(|value| [value; 2])
+                            .collect(),
+                        active: 2,
+                        separate_xy: false,
+                    },
+                    polling_hz: 1000,
+                    target: Some(identity),
+                },
+            )]),
+            mouse_macros: BTreeMap::new(),
+        }],
+        active_profile: Some(profile),
+        fallback_profile: Some(profile),
+        ..Workspace::default()
+    };
+    let mut client = Client::connect(&config.runtime).unwrap();
+    let generation = client.save_workspace(None, &workspace).unwrap();
+    let mut backend = NativeBackend::connect(config.clone()).unwrap();
+    wait(&mut backend, |view| {
+        view.status.phase == InventoryPhase::Ready
+    });
+    let connections = backend.inventory().unwrap().usb_connections().unwrap();
+    let handle = |inode| {
+        connections
+            .iter()
+            .find(|it| it.parent.generation.inode == inode)
+            .unwrap()
+            .handle
+    };
+    let (primary, other) = (handle(1), handle(2));
+    let mut app = DesktopApp::native(Box::new(backend));
+    app.configure_native_service(config.clone());
+    app.attach_workspace_store(Box::new(
+        Worker::open(config, Workspace::default()).unwrap(),
+    ));
+    let ctx = egui::Context::default();
+    DesktopApp::configure(&ctx);
+    ctx.enable_accesskit();
+    let frame = |app: &mut DesktopApp, events| {
+        let mut output = ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    theme::WINDOW_SIZE.into(),
+                )),
+                events,
+                ..Default::default()
+            },
+            |ui| app.show(ui),
+        );
+        output.textures_delta.clear();
+        output.platform_output.accesskit_update.unwrap().nodes
+    };
+    let node = |nodes: &[(NodeId, egui::accesskit::Node)], label| {
+        nodes
+            .iter()
+            .find(|(_, node)| node.label() == Some(label))
+            .map(|(id, _)| *id)
+    };
+    let wait_nodes = |app: &mut DesktopApp, label| {
+        let until = Instant::now() + Duration::from_secs(5);
+        loop {
+            let nodes = frame(app, vec![]);
+            if node(&nodes, label).is_some() {
+                break nodes;
+            }
+            assert!(
+                Instant::now() < until,
+                "missing {label}; observed {:?}",
+                nodes
+                    .iter()
+                    .filter_map(|(_, node)| node.label())
+                    .collect::<Vec<_>>(),
+            );
+            thread::sleep(Duration::from_millis(5));
+        }
+    };
+    let click = |app: &mut DesktopApp, label| {
+        let nodes = wait_nodes(app, label);
+        frame(
+            app,
+            vec![egui::Event::AccessKitActionRequest(ActionRequest {
+                action: Action::Click,
+                data: None,
+                target_node: node(&nodes, label).unwrap(),
+                target_tree: TreeId::ROOT,
+            })],
+        );
+    };
+    let stage_dpi = "Stage saved DPI";
+    let stage_rate = "Stage saved rate";
+    let apply = "Apply to device";
+    let assert_unwritten = || {
+        assert!(dpi.try_recv().is_err());
+        assert!(polling.try_recv().is_err());
+    };
+
+    let until = Instant::now() + Duration::from_secs(5);
+    while app.workspace_busy() {
+        frame(&mut app, vec![]);
+        assert!(Instant::now() < until);
+        thread::sleep(Duration::from_millis(5));
+    }
+    assert_eq!(app.workspace, workspace, "{:?}", app.workspace_error());
+    app.navigate(Route::NativePerformance(other));
+    app.home_action(HomeAction::ReadSensitivity(other));
+    let wrong = wait_nodes(&mut app, "Stage 3 sensitivity");
+    assert!(node(&wrong, stage_dpi).is_none());
+    assert!(node(&wrong, stage_rate).is_none());
+    assert_unwritten();
+
+    app.navigate(Route::NativePerformance(primary));
+    app.home_action(HomeAction::ReadSensitivity(primary));
+    wait_nodes(&mut app, stage_dpi);
+    click(&mut app, stage_dpi);
+    wait_nodes(&mut app, apply);
+    assert_unwritten();
+    click(&mut app, "Discard");
+    wait_nodes(&mut app, stage_dpi);
+    assert_unwritten();
+
+    click(&mut app, stage_dpi);
+    click(&mut app, apply);
+    assert_eq!(
+        dpi.recv_timeout(Duration::from_secs(2)).unwrap(),
+        DpiApplyDraft {
+            baseline: bank,
+            dpi: 1650
+        }
+    );
+    wait_nodes(&mut app, stage_rate);
+    assert_eq!(observation.lock().unwrap().bank.stages[2].x, 1650);
+    assert_unwritten();
+
+    click(&mut app, stage_rate);
+    wait_nodes(&mut app, apply);
+    assert_unwritten();
+    click(&mut app, apply);
+    assert_eq!(
+        polling.recv_timeout(Duration::from_secs(2)).unwrap(),
+        PollingApplyDraft {
+            baseline: PollingRate::Hz500,
+            target: PollingRate::Hz1000,
+        }
+    );
+    let until = Instant::now() + Duration::from_secs(5);
+    loop {
+        let nodes = frame(&mut app, vec![]);
+        if node(&nodes, apply).is_none() {
+            assert!(node(&nodes, stage_rate).is_none());
+            assert!(nodes.iter().any(|(_, node)| {
+                node.label() == Some("1000")
+                    && node.toggled() == Some(egui::accesskit::Toggled::True)
+            }));
+            break;
+        }
+        assert!(Instant::now() < until);
+        thread::sleep(Duration::from_millis(5));
+    }
+    assert_eq!(
+        observation.lock().unwrap().profile_one_polling_rate,
+        Some(PollingRate::Hz1000)
+    );
+    assert_unwritten();
+
+    let saved = client.load_workspace().unwrap().unwrap();
+    assert_eq!(saved.generation, generation);
+    assert_eq!(saved.workspace, workspace);
+}
