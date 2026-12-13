@@ -9,6 +9,7 @@ use crate::{
 use razinux_core::{
     inventory::{InventoryPhase, NAGA_PRO_RECEIVER_PID, UsbConnection, VIPER_MINI_PID},
     ipc::{DpiObservation, NagaSensorObservation},
+    workspace::ImportedNagaProfile,
 };
 
 pub(crate) type SensorRead = ConnectionRead<NagaSensorObservation>;
@@ -66,7 +67,7 @@ pub(crate) fn show(
     content: Rect,
     connection: Option<&UsbConnection>,
     phase: Option<InventoryPhase>,
-    read: &mut DpiRead,
+    (read, saved): (&mut DpiRead, Option<&ImportedNagaProfile>),
     (power_read, sensor_read): (&mut PowerRead, &SensorRead),
     can_read: bool,
 ) -> Option<HomeAction> {
@@ -100,17 +101,20 @@ pub(crate) fn show(
     );
     panel(ui, card);
     let inside = card.shrink(m::CARD_PADDING);
+    let stages_title = "Sensitivity stages";
     label(
         ui,
         id.with("sensitivity-title"),
         inside.min,
-        "Sensitivity stages",
+        stages_title,
         FontRole::SectionHeading,
     );
     let mut button = inside;
     button.min.x = button.right() - p::PERF_XY_WIDTH;
     #[cfg(feature = "naga-polling-write-lab")]
     let can_read = can_read && read.polling_edit().is_none();
+    #[cfg(any(feature = "naga-dpi-write-lab", feature = "naga-polling-write-lab"))]
+    let can_stage = !power_read.pending() && !power_read.edit_active() && !sensor_read.pending();
     let clicked = scope(ui, button, id.with("read"), |ui| {
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
             gear::dpi_button(
@@ -126,6 +130,40 @@ pub(crate) fn show(
         })
         .inner
     });
+
+    if let Some(saved) = saved
+        && let Some(&[x, y]) = saved.sensitivity.stages.get(saved.sensitivity.active)
+    {
+        let saved_dpi = if x == y {
+            x.to_string()
+        } else {
+            format!("{x} × {y}")
+        };
+        let text = format!(
+            "Saved stage {} · {saved_dpi} DPI",
+            saved.sensitivity.active + 1
+        );
+        let title_width = w::galley(ui, stages_title, FontRole::SectionHeading, theme::TEXT)
+            .size()
+            .x;
+        let left = inside.left() + title_width + m::CARD_GAP;
+        let right = button.left() - m::CARD_GAP;
+        if right > left {
+            let row = Rect::from_min_max(
+                Pos2::new(left, inside.top()),
+                Pos2::new(right, inside.top() + theme::CONTROL_HEIGHT),
+            );
+            w::elided_label(
+                ui,
+                id.with("saved-sensitivity"),
+                row,
+                &text,
+                FontRole::Hint,
+                theme::MUTED,
+            )
+            .on_hover_text(text);
+        }
+    }
 
     match result {
         Some(Ok(observation)) => {
@@ -171,6 +209,30 @@ pub(crate) fn show(
                         },
                     )
                     .inner;
+                if let Some(target) =
+                    saved.and_then(|mouse| read.saved_sensitivity_edit(&mouse.sensitivity))
+                {
+                    let caption = "Stage saved DPI";
+                    let button = Rect::from_min_size(
+                        Pos2::new(
+                            inside.right() - w::button_width(ui, caption),
+                            inside.bottom() - theme::CONTROL_HEIGHT,
+                        ),
+                        Vec2::new(w::button_width(ui, caption), theme::CONTROL_HEIGHT),
+                    );
+                    if w::button(
+                        ui,
+                        id.with("stage-saved-dpi"),
+                        button,
+                        caption,
+                        w::ButtonKind::Normal,
+                        can_stage,
+                    )
+                    .clicked()
+                    {
+                        next = Some(target);
+                    }
+                }
             } else if standard_layout {
                 dpi_unit(ui, id, card);
             }
@@ -259,6 +321,43 @@ pub(crate) fn show(
             rate_label
         };
         hint(ui, id.with("rate"), rate_label, &value);
+        if let Some(saved) = saved {
+            let text = format!("Saved · {} Hz", saved.polling_hz);
+            let y = inner.bottom() - theme::CONTROL_HEIGHT;
+            let right = inner.right();
+            #[cfg(feature = "naga-polling-write-lab")]
+            let right = if let Some(target) = read.saved_polling_edit(saved.polling_hz) {
+                let caption = "Stage saved rate";
+                let size = Vec2::new(w::button_width(ui, caption), theme::CONTROL_HEIGHT);
+                let button = Rect::from_min_size(Pos2::new(right - size.x, y), size);
+                if w::button(
+                    ui,
+                    id.with("stage-saved-rate"),
+                    button,
+                    caption,
+                    w::ButtonKind::Normal,
+                    can_stage,
+                )
+                .clicked()
+                {
+                    next_rate = Some(target);
+                }
+                (button.left() - m::CARD_GAP).max(inner.left())
+            } else {
+                right
+            };
+            let row =
+                Rect::from_min_max(Pos2::new(inner.left(), y), Pos2::new(right, inner.bottom()));
+            w::elided_label(
+                ui,
+                id.with("saved-polling"),
+                row,
+                &text,
+                FontRole::Hint,
+                theme::MUTED,
+            )
+            .on_hover_text(text);
+        }
     } else {
         not_mapped_card(ui, polling, id.with("polling"), "Polling rate");
     }

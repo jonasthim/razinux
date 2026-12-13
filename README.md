@@ -244,7 +244,9 @@ On current source, import a Naga Pro profile without a template, then open
 the profile card’s menu in **Profiles** and choose **Assign wired Naga Pro**.
 Razinux saves the local association and shows **Assigned** on the card.
 The CLI also supports `razinux assign-naga-profile "Profile name"`.
-Applying the imported settings to the mouse is in development.
+With the profile active, **Performance → Read performance** shows the
+saved DPI and polling rate alongside the wired mouse's readback.
+Applying the imported settings to physical hardware is in development.
 [Profile assignment and evidence](docs/research/naga-profile-macro-links.md#assigning-an-imported-profile-to-a-wired-mouse)
 
 ## Compatibility and development
