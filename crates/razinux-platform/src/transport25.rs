@@ -25,6 +25,20 @@ pub fn exchange(
     request: &[u8; 90],
     sleep: &mut impl FnMut(Duration),
 ) -> Result<[u8; 91], ExchangeError> {
+    let (response, status) = exchange_reply(device, request, sleep)?;
+    if status != CommandStatus::Success {
+        return Err(ExchangeError::Status(status));
+    }
+    Ok(response)
+}
+
+/// Retain the correlated report and its classified terminal status for callers
+/// that also need to inspect the raw status byte and echoed command selectors.
+pub(crate) fn exchange_reply(
+    device: &mut impl FeatureReports,
+    request: &[u8; 90],
+    sleep: &mut impl FnMut(Duration),
+) -> Result<([u8; 91], CommandStatus), ExchangeError> {
     let mut report = [0; 91];
     report[1..].copy_from_slice(request);
     device.send(&report).map_err(ExchangeError::Io)?;
@@ -37,11 +51,11 @@ pub fn exchange(
         if count != response.len() {
             return Err(ExchangeError::Length(count));
         }
-        let reply = decode_reply(&response, request).map_err(ExchangeError::Frame)?;
-        match reply.status {
-            CommandStatus::Success => return Ok(response),
-            CommandStatus::Busy => continue,
-            status => return Err(ExchangeError::Status(status)),
+        let status = decode_reply(&response, request)
+            .map_err(ExchangeError::Frame)?
+            .status;
+        if status != CommandStatus::Busy {
+            return Ok((response, status));
         }
     }
     Err(ExchangeError::Busy)
