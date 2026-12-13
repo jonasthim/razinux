@@ -1,4 +1,4 @@
-//! US-English key positions for the original Razinux keyboard drawing.
+//! Key positions for the original Razinux full-size keyboard drawing.
 
 use super::LayoutKey;
 use razinux_core::{device::KeyDefinition, ipc::keyboard_slot::CatalogueKey};
@@ -9,6 +9,7 @@ struct Keycap {
     name: &'static str,
     width: f32,
     height: f32,
+    top_overhang: Option<f32>,
 }
 
 const fn key(usage: u8, label: &'static str) -> Keycap {
@@ -18,6 +19,7 @@ const fn key(usage: u8, label: &'static str) -> Keycap {
         name: label,
         width: 1.,
         height: 1.,
+        top_overhang: None,
     }
 }
 
@@ -29,6 +31,11 @@ impl Keycap {
 
     const fn wide(mut self, width: f32) -> Self {
         self.width = width;
+        self
+    }
+
+    const fn overhang(mut self, width: f32) -> Self {
+        self.top_overhang = Some(width);
         self
     }
 
@@ -48,9 +55,19 @@ const fn row(x: f32, y: f32, caps: &'static [Keycap]) -> Row {
     Row { x, y, caps }
 }
 
-pub(super) fn geometry(catalogue: &[CatalogueKey]) -> Vec<LayoutKey> {
+#[derive(Clone, Copy)]
+pub(super) enum Position {
+    Ansi,
+    UkIso,
+}
+
+pub(super) fn geometry(catalogue: &[CatalogueKey], position: Position) -> Vec<LayoutKey> {
+    let typing_rows = match position {
+        Position::Ansi => ANSI_TYPING_ROWS,
+        Position::UkIso => UK_ISO_TYPING_ROWS,
+    };
     let mut keys = Vec::new();
-    for row in ROWS {
+    for row in TOP_ROWS.iter().chain(typing_rows).chain(BOTTOM_ROWS) {
         let mut x = row.x;
         for cap in row.caps {
             let input = catalogue.iter().find(|key| key.default_usage == cap.usage);
@@ -68,6 +85,7 @@ pub(super) fn geometry(catalogue: &[CatalogueKey]) -> Vec<LayoutKey> {
                     y: row.y,
                     width: cap.width,
                     height: cap.height,
+                    top_overhang: cap.top_overhang,
                 },
             });
             x += cap.width;
@@ -79,7 +97,7 @@ pub(super) fn geometry(catalogue: &[CatalogueKey]) -> Vec<LayoutKey> {
 // Rows use key units. Unmapped ordinary keys keep their physical positions.
 // The pinned selector tables omit the dedicated buttons and the Fn key.
 #[rustfmt::skip]
-const ROWS: &[Row] = &[
+const TOP_ROWS: &[Row] = &[
     row(0., 0., &[key(41, "Esc").named("Escape")]),
     row(2., 0., &[key(58, "F1"), key(59, "F2"), key(60, "F3"), key(61, "F4")]),
     row(6.5, 0., &[key(62, "F5"), key(63, "F6"), key(64, "F7"), key(65, "F8")]),
@@ -93,21 +111,10 @@ const ROWS: &[Row] = &[
         key(35, "6"), key(36, "7"), key(37, "8"), key(38, "9"), key(39, "0"), key(45, "-"),
         key(46, "="), key(42, "Backspace").wide(2.),
     ]),
-    row(0., 2.25, &[
-        key(43, "Tab").wide(1.5), key(20, "Q"), key(26, "W"), key(8, "E"), key(21, "R"),
-        key(23, "T"), key(28, "Y"), key(24, "U"), key(12, "I"), key(18, "O"), key(19, "P"),
-        key(47, "["), key(48, "]"), key(49, "\\").wide(1.5),
-    ]),
-    row(0., 3.25, &[
-        key(57, "Caps").named("Caps Lock").wide(1.75), key(4, "A"), key(22, "S"),
-        key(7, "D"), key(9, "F"), key(10, "G"), key(11, "H"), key(13, "J"), key(14, "K"),
-        key(15, "L"), key(51, ";"), key(52, "'"), key(40, "Enter").wide(2.25),
-    ]),
-    row(0., 4.25, &[
-        key(225, "Shift").named("Left Shift").wide(2.25), key(29, "Z"), key(27, "X"),
-        key(6, "C"), key(25, "V"), key(5, "B"), key(17, "N"), key(16, "M"), key(54, ","),
-        key(55, "."), key(56, "/"), key(229, "Shift").named("Right Shift").wide(2.75),
-    ]),
+];
+
+#[rustfmt::skip]
+const BOTTOM_ROWS: &[Row] = &[
     row(0., 5.25, &[
         key(224, "Ctrl").named("Left Ctrl").wide(1.25),
         key(227, "Super").named("Left Super").wide(1.25),
@@ -150,6 +157,45 @@ const ROWS: &[Row] = &[
     ]),
 ];
 
+#[rustfmt::skip]
+const ANSI_TYPING_ROWS: &[Row] = &[
+    row(0., 2.25, &[
+        key(43, "Tab").wide(1.5), key(20, "Q"), key(26, "W"), key(8, "E"), key(21, "R"),
+        key(23, "T"), key(28, "Y"), key(24, "U"), key(12, "I"), key(18, "O"), key(19, "P"),
+        key(47, "["), key(48, "]"), key(49, "\\").wide(1.5),
+    ]),
+    row(0., 3.25, &[
+        key(57, "Caps").named("Caps Lock").wide(1.75), key(4, "A"), key(22, "S"),
+        key(7, "D"), key(9, "F"), key(10, "G"), key(11, "H"), key(13, "J"), key(14, "K"),
+        key(15, "L"), key(51, ";"), key(52, "'"), key(40, "Enter").wide(2.25),
+    ]),
+    row(0., 4.25, &[
+        key(225, "Shift").named("Left Shift").wide(2.25), key(29, "Z"), key(27, "X"),
+        key(6, "C"), key(25, "V"), key(5, "B"), key(17, "N"), key(16, "M"), key(54, ","),
+        key(55, "."), key(56, "/"), key(229, "Shift").named("Right Shift").wide(2.75),
+    ]),
+];
+
+#[rustfmt::skip]
+const UK_ISO_TYPING_ROWS: &[Row] = &[
+    row(0., 2.25, &[
+        key(43, "Tab").wide(1.5), key(20, "Q"), key(26, "W"), key(8, "E"), key(21, "R"),
+        key(23, "T"), key(28, "Y"), key(24, "U"), key(12, "I"), key(18, "O"), key(19, "P"),
+        key(47, "["), key(48, "]"),
+    ]),
+    row(13.75, 2.25, &[key(40, "Enter").wide(1.25).tall().overhang(0.25)]),
+    row(0., 3.25, &[
+        key(57, "Caps").named("Caps Lock").wide(1.75), key(4, "A"), key(22, "S"),
+        key(7, "D"), key(9, "F"), key(10, "G"), key(11, "H"), key(13, "J"), key(14, "K"),
+        key(15, "L"), key(51, ";"), key(52, "'"), key(50, "#"),
+    ]),
+    row(0., 4.25, &[
+        key(225, "Shift").named("Left Shift").wide(1.25), key(100, "\\"), key(29, "Z"), key(27, "X"),
+        key(6, "C"), key(25, "V"), key(5, "B"), key(17, "N"), key(16, "M"), key(54, ","),
+        key(55, "."), key(56, "/"), key(229, "Shift").named("Right Shift").wide(2.75),
+    ]),
+];
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -163,7 +209,10 @@ mod tests {
             (KeyboardModel::BlackWidowV4, true),
             (KeyboardModel::HuntsmanV3Pro, false),
         ] {
-            let keys = geometry(model.key_catalogue(super::super::US_ENGLISH).unwrap().keys);
+            let keys = geometry(
+                model.key_catalogue(super::super::US_ENGLISH).unwrap().keys,
+                Position::Ansi,
+            );
             let f12 = keys.iter().find(|key| key.usage == 69).unwrap();
             assert_eq!(f12.selector.is_some(), maps_f12);
             let definitions: Vec<_> = keys.into_iter().map(|key| key.definition).collect();
@@ -195,4 +244,63 @@ mod tests {
             assert!(keypad_enter.rect.height() > 2. * enter.rect.height());
         }
     }
+}
+
+#[cfg(test)]
+#[test]
+fn huntsman_uk_enter_and_iso_keys_match_the_reported_catalogue() {
+    use crate::{
+        native_keyboard::{KeyboardEdition, KeyboardModel, Layout, UK_ENGLISH},
+        ui::{keyboard, theme},
+    };
+    use eframe::egui::{Pos2, Rect};
+    use std::{collections::BTreeSet, num::NonZeroU8};
+
+    let slot = NonZeroU8::new(3).unwrap();
+    let bundle = Layout::catalogue(KeyboardModel::HuntsmanV3Pro, slot).unwrap();
+    let edition = |keyboard_layout| KeyboardEdition {
+        keyboard_layout,
+        edition: 9,
+        firmware_id: 42,
+    };
+    let map = bundle.key_map(Some(edition(UK_ENGLISH))).unwrap();
+    assert!(bundle.key_map(Some(edition(7))).is_none());
+    assert!(
+        Layout::catalogue(KeyboardModel::BlackWidowV4, slot)
+            .unwrap()
+            .key_map(Some(edition(UK_ENGLISH)))
+            .is_none()
+    );
+
+    let keys = map.geometry;
+    assert!(keys.iter().all(|key| key.usage != 49));
+    for (usage, selector) in [(50, 42), (40, 43), (100, 45)] {
+        assert_eq!(
+            keys.iter().find(|key| key.usage == usage).unwrap().selector,
+            Some(selector)
+        );
+    }
+    let definitions: Vec<_> = keys.iter().map(|key| key.definition.clone()).collect();
+    let stage = Rect::from_min_size(Pos2::ZERO, theme::keyboard::EDITOR_ART.into());
+    let layout = keyboard::layout(&definitions, stage).unwrap();
+    let enter = layout
+        .keys
+        .iter()
+        .find(|key| key.code == "KEY_ENTER")
+        .unwrap();
+    let wing = enter.top_overhang.unwrap();
+    assert!(stage.contains_rect(wing));
+    assert!(
+        layout
+            .keys
+            .iter()
+            .filter(|key| key.code != enter.code)
+            .all(|key| { !key.rect.intersects(wing) && !key.rect.intersects(enter.rect) })
+    );
+    let mut stroke =
+        keyboard::SelectionStroke::begin(&layout, wing.center(), &BTreeSet::new()).unwrap();
+    assert_eq!(
+        stroke.sweep(&layout, wing.center()),
+        [enter.code.clone()].into()
+    );
 }

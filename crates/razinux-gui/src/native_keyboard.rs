@@ -25,9 +25,10 @@ use std::{
     time::{Duration, Instant},
 };
 
-mod us_ansi;
+mod full_size;
 
 const US_ENGLISH: u8 = 1;
+const UK_ENGLISH: u8 = 6;
 const LAYERS: [Layer; 2] = [Layer::Normal, Layer::Hypershift];
 const MAX_LAYOUT_BYTES: usize = 64 * 1024;
 
@@ -45,8 +46,7 @@ enum Layout {
     #[serde(skip)]
     Catalogue {
         selection: ReportedSelection,
-        mapping: MappingLayout,
-        geometry: Vec<LayoutKey>,
+        layouts: Vec<LayoutVariant>,
     },
     Explicit {
         model: String,
@@ -77,14 +77,26 @@ struct KeyMap<'a> {
 
 impl Layout {
     fn catalogue(model: KeyboardModel, slot: NonZeroU8) -> Result<Self, String> {
-        let catalogue = model
-            .key_catalogue(US_ENGLISH)
-            .ok_or("Keyboard catalogue is unavailable")?;
-        let mapping = catalogue.assignment_mapping();
+        let mut layouts = Vec::new();
+        for (edition, position) in [
+            (US_ENGLISH, full_size::Position::Ansi),
+            (UK_ENGLISH, full_size::Position::UkIso),
+        ] {
+            if edition == UK_ENGLISH && model != KeyboardModel::HuntsmanV3Pro {
+                continue;
+            }
+            let catalogue = model
+                .key_catalogue(edition)
+                .ok_or("Keyboard catalogue is unavailable")?;
+            layouts.push(LayoutVariant {
+                keyboard_layout: edition,
+                mapping: catalogue.assignment_mapping(),
+                geometry: full_size::geometry(catalogue.keys, position),
+            });
+        }
         Ok(Self::Catalogue {
             selection: ReportedSelection { model, slot },
-            geometry: us_ansi::geometry(catalogue.keys),
-            mapping,
+            layouts,
         })
     }
 
@@ -172,23 +184,6 @@ impl Layout {
     fn key_map(&self, edition: Option<KeyboardEdition>) -> Option<KeyMap<'_>> {
         match (self, edition) {
             (
-                Self::Catalogue {
-                    selection,
-                    mapping,
-                    geometry,
-                },
-                Some(report),
-            ) if report.keyboard_layout == US_ENGLISH => {
-                let plan = selection
-                    .model
-                    .slot_read(report.keyboard_layout, selection.slot)?;
-                Some(KeyMap {
-                    mapping,
-                    geometry,
-                    selectors: plan.button_ids,
-                })
-            }
-            (
                 Self::Explicit {
                     selection,
                     mapping,
@@ -202,7 +197,8 @@ impl Layout {
                 selectors: &selection.button_ids,
             }),
             (
-                Self::Reported {
+                Self::Catalogue { selection, layouts }
+                | Self::Reported {
                     selection, layouts, ..
                 },
                 Some(report),
@@ -330,7 +326,10 @@ impl KeyMap<'_> {
                 {
                     set_key(&mut settings, index, code, &target.definition.code);
                 }
-                if !fully_read || usages.by_ref().count() != 2 {
+                if !fully_read
+                    || !self.mapping.represents_both_layers(selector)
+                    || usages.by_ref().count() != 2
+                {
                     continue;
                 }
                 let choices: Vec<_> = self

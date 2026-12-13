@@ -47,8 +47,9 @@ display layout and assignment templates from the reported edition.
 The lab worker can apply a plain key edit using the built-in stock
 catalogue or the Huntsman UK table. In the native guest it confirmed
 Normal and Hypershift edits, full restoration and refusal to write when
-an omitted raw row changed. The built-in desktop layouts cover US English.
-Physical keyboard remapping verification remains open.
+an omitted raw row changed. The built-in desktop layouts cover US English for both models and UK
+English for Huntsman V3 Pro. Physical keyboard remapping verification
+remains open.
 [Assignment evidence](research/keyboard-assignment-transport.md#rust-verification)
 
 ## Earlier alpha.35 acceptance

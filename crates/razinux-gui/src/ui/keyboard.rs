@@ -15,6 +15,7 @@ pub struct KeyRect {
     pub name: String,
     pub label: String,
     pub rect: Rect,
+    pub top_overhang: Option<Rect>,
 }
 #[derive(Debug, Clone)]
 pub struct KeyboardLayout {
@@ -45,6 +46,9 @@ pub fn layout(keys: &[KeyDefinition], bounds: Rect) -> Result<KeyboardLayout, La
             || key.y < 0.
             || key.width * m::KEY_UNIT <= m::KEY_GAP
             || key.height * m::KEY_UNIT <= m::KEY_GAP
+            || key.top_overhang.is_some_and(|width| {
+                !width.is_finite() || width <= 0. || width > key.x || key.height <= 1.
+            })
         {
             return Err(LayoutError::InvalidGeometry);
         }
@@ -65,15 +69,25 @@ pub fn layout(keys: &[KeyDefinition], bounds: Rect) -> Result<KeyboardLayout, La
     let case = Rect::from_center_size(bounds.center(), size * scale);
     let keys = keys
         .iter()
-        .map(|k| KeyRect {
-            code: k.code.clone(),
-            name: k.name.clone(),
-            label: k.label.clone(),
-            rect: Rect::from_min_size(
+        .map(|key| {
+            let rect = Rect::from_min_size(
                 case.min
-                    + (Vec2::splat(m::KEYBOARD_INSET) + Vec2::new(k.x, k.y) * m::KEY_UNIT) * scale,
-                (Vec2::new(k.width, k.height) * m::KEY_UNIT - Vec2::splat(m::KEY_GAP)) * scale,
-            ),
+                    + (Vec2::splat(m::KEYBOARD_INSET) + Vec2::new(key.x, key.y) * m::KEY_UNIT)
+                        * scale,
+                (Vec2::new(key.width, key.height) * m::KEY_UNIT - Vec2::splat(m::KEY_GAP)) * scale,
+            );
+            KeyRect {
+                code: key.code.clone(),
+                name: key.name.clone(),
+                label: key.label.clone(),
+                rect,
+                top_overhang: key.top_overhang.map(|width| {
+                    Rect::from_min_max(
+                        rect.left_top() - Vec2::new(width * m::KEY_UNIT * scale, 0.),
+                        rect.left_top() + Vec2::new(0., (m::KEY_UNIT - m::KEY_GAP) * scale),
+                    )
+                }),
+            }
         })
         .collect();
     Ok(KeyboardLayout { case, scale, keys })
@@ -89,7 +103,10 @@ impl SelectionStroke {
         position: Pos2,
         selected: &BTreeSet<String>,
     ) -> Option<Self> {
-        let key = layout.keys.iter().find(|k| k.rect.contains(position))?;
+        let key = layout.keys.iter().find(|key| {
+            key.rect.contains(position)
+                || key.top_overhang.is_some_and(|rect| rect.contains(position))
+        })?;
         Some(Self {
             add: !selected.contains(&key.code),
             last: position,
@@ -99,7 +116,11 @@ impl SelectionStroke {
     pub fn sweep(&mut self, layout: &KeyboardLayout, to: Pos2) -> BTreeSet<String> {
         let mut keys = BTreeSet::new();
         for key in &layout.keys {
-            if segment_intersects(self.last, to, key.rect) && self.seen.insert(key.code.clone()) {
+            let crossed = segment_intersects(self.last, to, key.rect)
+                || key
+                    .top_overhang
+                    .is_some_and(|rect| segment_intersects(self.last, to, rect));
+            if crossed && self.seen.insert(key.code.clone()) {
                 keys.insert(key.code.clone());
             }
         }
