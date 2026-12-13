@@ -1177,3 +1177,29 @@ in development.
 [Preview](https://github.com/jonasthim/razinux/actions/runs/49100819253) ·
 [Fedora upgrade check](https://github.com/jonasthim/razinux/actions/runs/49100817141) ·
 [Publication](https://github.com/jonasthim/razinux/actions/runs/49101157831)
+
+## Published Naga Pro modifier chord import — 0.1.0-alpha.41
+
+The desktop and CLI preserve supported Naga Pro chords from Synapse 4
+exports, including modifier order and left/right identity. The seven
+package checks matched the import and Huntsman V3 Pro inspection reports.
+At 1280 × 800 on isolated X11, the desktop replaced an idle alpha.40
+resident, preserved an existing macro and reopened the saved chords
+after a restart.
+
+All ten public downloads matched the accepted build at
+`981a7c550a5bdd8e7dc5e30b0d1dab7019c10c48` byte for byte. The public
+binary recipe verified the matching Arch package in an empty source cache.
+The Fedora upgrade from alpha.40 and subsequent removal preserved the
+saved workspace. Physical button remapping remains in development.
+
+- Accepted `SHA256SUMS` SHA-256 `c3dc9ed289d0f9d5ebc9721623a00d0c8c84d1f59a7b919e4d4c75747a232e93`
+- Packaged X11 receipt SHA-256 `9e37156e5e51f3517e213deeffdb132d6d9b1ea020f0a20ec325e85919f0a426`
+- Public asset verification receipt SHA-256 `320a4b0eb440442c799cd80df8ab96d4551ec8a8aedb947ed7205b9f3cd9ebf6`
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.41) ·
+[Release notes](releases/v0.1.0-alpha.41.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49105053851) ·
+[Preview](https://github.com/jonasthim/razinux/actions/runs/49107393907) ·
+[Fedora upgrade check](https://github.com/jonasthim/razinux/actions/runs/49107391536) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/49107951416)
