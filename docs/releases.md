@@ -1057,3 +1057,20 @@ headset output remain open.
 - Accepted `SHA256SUMS` SHA-256 `4c7be68b31bf7fce257127b140f99ed0838249084d62e0ca30ef6e1f48d150de`
 - Packaged X11 receipt SHA-256 `ad27c69a21fb357a18a2cb54ca4520c8cfc170859b16078309e9a1fb5299acad`
 - AppImage resident EQ receipt SHA-256 `b02ff7b86bc57cf9a26ca6ebdc62e266613020290203d8fcdda06a2bb22b22c4`
+
+## Published Synapse 4 wired profile import — 0.1.0-alpha.36
+
+**Profiles → Import** previews and saves eligible wired Naga Pro DPI stages,
+active stage and polling rate from a Synapse 4 export. Import uses the active
+Razinux profile as a template. The portable package passed the isolated X11
+import into a local workspace with devices disabled. Applying the imported
+settings to hardware and importing macro actions remain in development for
+this release.
+
+The release also retains the requested 31-band curve when starting resident
+EQ. The AppImage passed the comparison against the reference capture on an
+isolated PipeWire graph. Physical headset output and desktop EQ editing
+remain open.
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.36) ·
+[Release notes](releases/v0.1.0-alpha.36.md)

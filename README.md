@@ -31,7 +31,8 @@ still need validation.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
-| [Published alpha.35](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.35) | App switching shows the resident's selection. The Device page reads on-board profile IDs over a linked Naga Pro receiver. | The BlackShark playback EQ CLI can leave the selected route running under the resident. |
+| [Published alpha.36](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.36) | **Profiles → Import** previews and saves a wired Naga Pro performance profile from a Synapse 4 export. | `razinux inspect-synapse4` reports individual record checksum failures. The resident captures the requested 31-band EQ curve when starting playback. |
+| [Earlier alpha.35](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.35) | App switching shows the resident's selection. The Device page reads on-board profile IDs over a linked Naga Pro receiver. | The BlackShark playback EQ CLI can leave the selected route running under the resident. |
 | [Earlier alpha.34](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.34) | Gear groups uniquely matched cable and receiver connections. Buttons adds measured sideplate diagrams. Device shows active and reported wired on-board profile IDs. | The wired Naga Pro and idle receiver passed the read-only diagnostics. The EQ worker exits on a PipeWire core disconnect. |
 | [Earlier alpha.33](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.33) | The desktop retains the measured mouse readbacks. | `razinux audio-sinks` shows current PipeWire targets. `razinux naga-connection-status` checks the wired Naga Pro and receiver. |
 | [Earlier alpha.32](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.32) | The desktop retains the measured mouse readbacks. | `razinux blackshark-eq` applies a 31-band EQ to one selected stereo PipeWire sink. |
@@ -55,7 +56,7 @@ still need validation.
 
 Older milestones are recorded in the [release history](docs/releases.md).
 
-Current source can inspect Synapse 4 profile and macro files with
+Alpha.36 can inspect Synapse 4 profile and macro files with
 `razinux inspect-synapse4 PATH`. It decodes the available records and reports
 checksum errors individually. **Profiles → Import** can copy wired Naga Pro
 DPI stages and polling rate from a `.synapse4` file when the active Razinux
@@ -111,7 +112,7 @@ sharing output.
 
 ## Downloads and installation
 
-[Alpha.35 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.35)
+[Alpha.36 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.36)
 include x86_64 Debian, Arch and RPM packages, an AppImage and portable archive,
 plus a checksum-pinned `razinux-bin` AUR recipe, complete AppImage runtime
 source/relink materials, release notes and SHA-256 checksums. Every format uses
@@ -132,7 +133,7 @@ resident service run as your ordinary user.
 For the AppImage, grant execute permission with `chmod +x` and launch it.
 Use `--appimage-extract-and-run` when FUSE mounting is unavailable; add
 `--install-access` for its explicit administrator-authenticated access setup.
-[Release notes and upgrades](docs/releases/v0.1.0-alpha.35.md)
+[Release notes and upgrades](docs/releases/v0.1.0-alpha.36.md)
 
 To try an extracted archive, run `./bin/razinux-gui` from its root. To install it
 under `~/.local`, run `sh packaging/install.sh` as your ordinary desktop user.
