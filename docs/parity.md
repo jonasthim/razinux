@@ -121,8 +121,11 @@ matches both stock selector sequences and requires the complete set of
 raw replies. The planner derives the hash for a plain edit from the
 measured assignment groups in the slot snapshot. An isolated Linux HID
 guest used both fixtures to read an entire slot, edit a key, reread and
-verify restoration. Installed Windows routing, remaining assignment
-groups, physical mapping collection and Linux desktop controls remain open.
+verify restoration. It also checked that unrelated assignment drift
+rejects Apply before the first write or leaves a completed write
+unconfirmed when it occurs during readback. Installed Windows routing,
+remaining assignment groups, physical mapping collection and Linux
+desktop controls remain open.
 
 The [Viper Mini on-board button study](research/viper-mini-button-assignment.md)
 replayed a mouse-specific route. The engine labelled a fixture reply by the

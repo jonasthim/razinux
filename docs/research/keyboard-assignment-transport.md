@@ -461,6 +461,26 @@ The guest replayed the pinned Synapse observations using a simulated USB
 device. Physical keyboard readback, delivered input, reconnect and
 desktop Apply remain open.
 
+### Verifying a staged edit against the whole slot
+
+The [staged transaction](../../crates/razinux-protocol/src/keyboard25/onboard_edit/snapshot/transaction.rs)
+keeps the original assignments and metadata. Apply rereads both layers
+and the full record before sending a write. After the key and hash
+transaction, it reads the whole slot again and checks that only the
+requested assignment and expected hash changed. A correlated refusal
+requires an unchanged full readback before Razinux reports it as such.
+The checks are Razinux validation policy.
+
+The Linux HID guest ran the same two simulated keyboard fixtures with
+this transaction. It verified edit and explicit restoration in 1,196
+BlackWidow exchanges and 206 Huntsman exchanges. An unrelated assignment
+change with unchanged metadata stopped before any write. The same change
+after a successful key and metadata write made the result unconfirmed.
+The refusal case attempted one key write, sent zero metadata writes and
+confirmed that the complete slot was unchanged. Each case ran twice with
+matching wire traces. The acceptance receipt SHA-256 is
+`c2525a9afb619e3a1a2de14b62cf71fdb85fe51cf0f7abacf1a3d60f6cd032fe`.
+
 ## Physical acceptance
 
 Neither keyboard was present in the Linux USB observation on 2026-12-12.
