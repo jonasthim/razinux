@@ -801,6 +801,7 @@ fn sample_profiles(entries: &[Entry]) -> Vec<SavedProfile> {
             imported_naga: Default::default(),
             mouse_macros: Default::default(),
             mouse_keys: Default::default(),
+            mouse_layer_triggers: Default::default(),
         }
     })
     .collect()

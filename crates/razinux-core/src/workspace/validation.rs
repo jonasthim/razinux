@@ -195,6 +195,19 @@ impl Workspace {
                     }
                 }
             }
+            for (device, triggers) in &profile.mouse_layer_triggers {
+                if !is_saved_mouse(device) {
+                    return Err(bad("Mouse layer triggers require a saved mouse"));
+                }
+                for &input in triggers {
+                    if !input.valid_position() {
+                        return Err(bad("Invalid mouse layer trigger"));
+                    }
+                    if !inputs.insert((*device, input, MouseButtonLayer::Base)) {
+                        return Err(bad("A mouse input has duplicate bindings on one layer"));
+                    }
+                }
+            }
             for (id, settings) in &profile.devices {
                 if id.is_nil() {
                     return Err(bad("Invalid device identity"));

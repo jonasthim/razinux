@@ -191,6 +191,27 @@ preserves the original side, order and layer of each chord. The trial
 replayed pinned software with authored rows. Physical delivery and firmware
 application remain open.
 
+### Preserve second-layer triggers
+
+The development CLI and desktop preserve a Base-layer hold assignment for a
+supported button on any of the three Naga Pro sideplates. Razinux saves
+the sideplate and position in `mouse_layer_triggers`. Saving a copy or exporting
+the profile carries the trigger along with its other assignments. Importing
+a trigger replaces a template assignment on that button's Base layer and
+preserves its Second-layer assignment. The matching live device operation
+remains in development.
+
+The [pinned formatter, onboard replay and export evidence](naga-button-assignment.md#where-the-second-layer-trigger-is-assigned)
+cover the tested file shapes. The importer accepts the recorded
+`hyperShiftGroup` row with either an omitted or empty group, and requires a
+mapped sideplate input. It leaves unsupported rows in the source file for
+inspection. It rejects a collision between supported assignments on the
+same button and layer. The [writer fixture](../../crates/razinux/tests/fixtures/naga-layer-triggers.synapse4)
+has SHA-256 `f324749a599083996a2ed66fabd943c8ab184d6fe5490f3b00f832e2a30b92d8`.
+The pinned writer and Profiles reader kept one authored trigger on each
+plate. The private export receipt SHA-256 is
+`0acb99faab9a861f7b8dba74d233587fa13580d5b83ca5e0ef76c20478f461b5`.
+
 ## Import from the desktop
 
 Open **Profiles → Import → Choose file** and choose the `.synapse4` export.

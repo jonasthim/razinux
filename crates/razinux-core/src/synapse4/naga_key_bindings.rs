@@ -1,4 +1,4 @@
-//! Key and chord assignments stored separately for each sideplate and layer.
+//! Key, chord and layer assignments stored separately for each sideplate.
 use super::{naga::invalid, naga_macro_links::decode_input};
 use crate::{
     device::DeviceId,
@@ -8,9 +8,23 @@ use crate::{
 };
 use serde::Deserialize;
 use serde_json::Value;
-use std::{collections::BTreeMap, io};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    io,
+};
 
-type Bindings = BTreeMap<(MouseBindingInput, MouseButtonLayer), MouseKeyBinding>;
+#[derive(Default)]
+pub(super) struct Bindings {
+    keys: BTreeMap<(MouseBindingInput, MouseButtonLayer), MouseKeyBinding>,
+    layer_triggers: BTreeSet<MouseBindingInput>,
+}
+
+impl Bindings {
+    pub(super) fn contains(&self, input: MouseBindingInput, layer: MouseButtonLayer) -> bool {
+        self.keys.contains_key(&(input, layer))
+            || (layer == MouseButtonLayer::Base && self.layer_triggers.contains(&input))
+    }
+}
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -117,8 +131,8 @@ fn named_usage(name: &str) -> Option<u8> {
     }
 }
 
-pub(super) fn collect_key_bindings(payload: &Value) -> io::Result<Bindings> {
-    let mut bindings = BTreeMap::new();
+pub(super) fn collect_keys_and_layer_triggers(payload: &Value) -> io::Result<Bindings> {
+    let mut bindings = Bindings::default();
     collect_rows(payload.get("mappings"), None, &mut bindings)?;
     if let Some(panels) = payload["sidePanelMappings"].as_object() {
         for (panel, rows) in panels {
@@ -128,12 +142,35 @@ pub(super) fn collect_key_bindings(payload: &Value) -> io::Result<Bindings> {
     Ok(bindings)
 }
 
+fn layer_trigger(panel: Option<&str>, row: &Value) -> Option<MouseBindingInput> {
+    if !matches!(panel, Some("2ButtonSide" | "6ButtonSide" | "12ButtonSide"))
+        || !matches!(row.get("isHyperShift"), None | Some(Value::Bool(false)))
+        || row
+            .get("hyperShiftGroup")
+            .is_some_and(|group| !group.as_object().is_some_and(|fields| fields.is_empty()))
+    {
+        return None;
+    }
+    decode_input(panel, row["inputID"].as_str()?, row["inputType"].as_str()?)
+}
+
 fn collect_rows(
     rows: Option<&Value>,
     panel: Option<&str>,
     bindings: &mut Bindings,
 ) -> io::Result<()> {
     for row in rows.and_then(Value::as_array).into_iter().flatten() {
+        if row["outputType"] == "hyperShiftGroup" {
+            if let Some(input) = layer_trigger(panel, row) {
+                if bindings.contains(input, MouseButtonLayer::Base) {
+                    return Err(invalid(
+                        "A mouse input has duplicate base-layer assignments",
+                    ));
+                }
+                bindings.layer_triggers.insert(input);
+            }
+            continue;
+        }
         if row["outputType"] != "keyboardGroup" {
             continue;
         }
@@ -151,32 +188,57 @@ fn collect_rows(
         let Some(binding) = mapping.keyboard_group.binding(input, layer) else {
             continue;
         };
-        if bindings.insert((input, layer), binding).is_some() {
-            return Err(invalid(
-                "A mouse input has duplicate key assignments on one layer",
-            ));
+        if bindings.contains(input, layer) {
+            return Err(invalid("A mouse input has duplicate bindings on one layer"));
         }
+        bindings.keys.insert((input, layer), binding);
     }
     Ok(())
 }
 
-pub(super) fn import_key_bindings(
+pub(super) fn import_keys_and_layer_triggers(
     payload: &Value,
     device: DeviceId,
     profile: &mut SavedProfile,
 ) -> io::Result<()> {
-    let bindings = collect_key_bindings(payload)?;
-    if bindings.is_empty() {
+    let bindings = collect_keys_and_layer_triggers(payload)?;
+    if bindings.keys.is_empty() && bindings.layer_triggers.is_empty() {
         return Ok(());
     }
     if let Some(macros) = profile.mouse_macros.get_mut(&device) {
-        macros.retain(|entry| !bindings.contains_key(&(entry.input, entry.layer)));
+        macros.retain(|entry| !bindings.contains(entry.input, entry.layer));
         if macros.is_empty() {
             profile.mouse_macros.remove(&device);
         }
     }
+    remove_replaced_layer_triggers(profile, device, |input| {
+        bindings.contains(input, MouseButtonLayer::Base)
+    });
     let target = profile.mouse_keys.entry(device).or_default();
-    target.retain(|entry| !bindings.contains_key(&(entry.input, entry.layer)));
-    target.extend(bindings.into_values());
+    target.retain(|entry| !bindings.contains(entry.input, entry.layer));
+    target.extend(bindings.keys.into_values());
+    if target.is_empty() {
+        profile.mouse_keys.remove(&device);
+    }
+    if !bindings.layer_triggers.is_empty() {
+        profile
+            .mouse_layer_triggers
+            .entry(device)
+            .or_default()
+            .extend(bindings.layer_triggers);
+    }
     Ok(())
+}
+
+pub(super) fn remove_replaced_layer_triggers(
+    profile: &mut SavedProfile,
+    device: DeviceId,
+    replaced: impl Fn(MouseBindingInput) -> bool,
+) {
+    if let Some(triggers) = profile.mouse_layer_triggers.get_mut(&device) {
+        triggers.retain(|&input| !replaced(input));
+        if triggers.is_empty() {
+            profile.mouse_layer_triggers.remove(&device);
+        }
+    }
 }

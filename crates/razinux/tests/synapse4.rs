@@ -801,3 +801,72 @@ fn naga_modifier_chords_round_trip_with_side_and_order() {
     let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
     assert_eq!(reopened.export_profile(id).unwrap(), bundle);
 }
+
+#[test]
+fn naga_layer_triggers_preserve_sideplate_and_replace_only_the_base_assignment() {
+    use razinux_core::workspace::MouseKeyBinding;
+
+    let path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/naga-layer-triggers.synapse4");
+    let output = Command::new(env!("CARGO_BIN_EXE_razinux"))
+        .arg("prepare-synapse4-naga")
+        .arg(&path)
+        .arg("1")
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{:?}", output.stderr);
+    let bundle = decode_profile(&output.stdout).unwrap();
+    let entry = bundle.profile.imported_naga.keys().next().unwrap();
+    let two = MouseBindingInput::Side {
+        plate: MouseSideplate::TwoButtons,
+        position: 2,
+    };
+    let six = MouseBindingInput::Side {
+        plate: MouseSideplate::SixButtons,
+        position: 5,
+    };
+    let twelve = MouseBindingInput::Side {
+        plate: MouseSideplate::TwelveButtons,
+        position: 5,
+    };
+    assert_eq!(
+        bundle.profile.mouse_layer_triggers[entry],
+        [two, six, twelve]
+    );
+    assert_eq!(bundle.profile.mouse_keys[entry].len(), 9);
+    let mut workspace = Workspace::default();
+    let id = workspace
+        .import_profile(bundle.clone(), ImportConflict::KeepBoth)
+        .unwrap();
+    let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+    assert_eq!(reopened.export_profile(id).unwrap(), bundle);
+
+    let mut template = naga_template();
+    let base = MouseKeyBinding {
+        input: six,
+        layer: MouseButtonLayer::Base,
+        hid_usage: 34,
+        modifiers: Vec::new(),
+    };
+    let alternate = MouseKeyBinding {
+        layer: MouseButtonLayer::Second,
+        ..base.clone()
+    };
+    template
+        .profile
+        .mouse_keys
+        .insert(MOUSE_ID, vec![base.clone(), alternate.clone()]);
+    let file = Synapse4File::from_bytes(&fs::read(path).unwrap()).unwrap();
+    let mut bound = file
+        .draft_naga_wired_profile(0, MOUSE_ID, template)
+        .unwrap();
+    assert_eq!(
+        bound.profile.mouse_layer_triggers[&MOUSE_ID],
+        [two, six, twelve]
+    );
+    let bindings = bound.profile.mouse_keys.get_mut(&MOUSE_ID).unwrap();
+    assert!(bindings.contains(&alternate));
+    assert!(!bindings.contains(&base));
+    bindings.push(base);
+    assert!(bound.validate().is_err());
+}
