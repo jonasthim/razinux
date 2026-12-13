@@ -12,6 +12,7 @@ naga-lighting-write-lab = []
 naga-onboard-profile-write-lab = []
 naga-polling-write-lab = []
 naga-power-write-lab = []
+profile-mapping-hash-write-lab = []
 viper-button-research = []
 
 [dependencies]

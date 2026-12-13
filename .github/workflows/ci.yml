@@ -102,6 +102,8 @@ jobs:
         run: |
           cargo test --locked -p razinux-protocol -p razinux-platform -p razinux-core -p razinux-service -p razinux --features razinux/naga-onboard-profile-write-lab
           cargo test --locked -p razinux-gui --features naga-onboard-profile-write-lab --test native_inventory desktop_onboard_selection
+      - name: Replay onboard profile mapping hash writes without hardware
+        run: cargo test --locked -p razinux-protocol --features profile-mapping-hash-write-lab --test onboard_mapping_hash
       - name: Replay the Viper Mini assignment capture without hardware
         run: |
           cargo test --locked -p razinux-protocol --features viper-button-research --test viper_button_research

@@ -43,3 +43,29 @@ occupied slot, independently observed device and interface identity, and
 request and reply captures on the same connection. Physical restoration
 also needs the relevant input observation and an independent assignment
 read after restoration.
+
+## Mapping hash transaction in the USB lab
+
+The Huntsman V3 Pro build 2610210956 writes the profile record in four
+class `05`, command `08` fragments. REA
+`ev_22c70035ef441c5306bffdfb97761751e8d8d8d25f7fb767824f267ab74d2712`
+records engine chunk 396 [50214,53279) and protocol chunk [168736,170005).
+Their hashes are in the table above. The renderer wrote at offsets 0, 64,
+128 and 192 and declared the 250-byte record size in each request. When
+the hash changed, the first 244 bytes matched the original full record.
+The repeated renderer capture has SHA-256
+`0360429eb37d3d6af13414b02df431349a46bb61157e476fbaeb407ba9f3003b`.
+
+The Rust lab transaction takes a complete record with its observed slot.
+It copies every byte from the baseline except the six trailing hash bytes.
+It reads the complete slot again before the first write, and sends no
+writes if any baseline byte changed. It sends each fragment once. A failed
+fragment or any difference in the subsequent full read leaves the outcome
+unconfirmed. A restore is a separate transaction that requires the complete
+edited record as its baseline. These are Razinux validation policies.
+
+The Rust tests match the captured edit and restore fragments, with their
+own transaction IDs, and verify all bytes of the readback. They also
+exercise a changed owner before writing, rejection of a middle fragment,
+and a correct hash accompanied by an incorrect owner after writing. The
+feature is limited to the lab and exposes no native device operation.

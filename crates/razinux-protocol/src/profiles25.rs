@@ -11,6 +11,10 @@ const RECORD_SIZE: usize = 250;
 const FRAGMENT_SIZE: usize = 64;
 const FRAGMENT_COUNT: usize = RECORD_SIZE.div_ceil(FRAGMENT_SIZE);
 const HEADER_SIZE: usize = 5;
+const MAPPING_HASH_OFFSET: usize = 244;
+
+#[cfg(feature = "profile-mapping-hash-write-lab")]
+pub mod hash_write;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ProfileRead {
@@ -43,6 +47,7 @@ pub enum ReadError {
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct ProfileMetadata {
+    slot: NonZeroU8,
     record: [u8; RECORD_SIZE],
     reported_sizes: [u16; FRAGMENT_COUNT],
 }
@@ -99,6 +104,7 @@ impl ProfileRead {
             record[offset..offset + length].copy_from_slice(block);
         }
         Ok(ProfileMetadata {
+            slot: self.slot,
             record,
             reported_sizes,
         })
@@ -121,6 +127,10 @@ impl FragmentRead {
 }
 
 impl ProfileMetadata {
+    pub fn slot(&self) -> NonZeroU8 {
+        self.slot
+    }
+
     /// The entire record, including reserved fields and text padding.
     pub fn as_bytes(&self) -> &[u8; RECORD_SIZE] {
         &self.record
@@ -150,7 +160,7 @@ impl ProfileMetadata {
     }
 
     pub fn mapping_hash(&self) -> &[u8; 6] {
-        self.record[244..].try_into().unwrap()
+        self.record[MAPPING_HASH_OFFSET..].try_into().unwrap()
     }
 }
 
