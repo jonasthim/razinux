@@ -28,6 +28,15 @@ pub(super) fn saved_mouse_keys(
 }
 
 impl DesktopApp {
+    pub(super) fn saved_mouse_keyboard_editor_open(&self) -> bool {
+        let Route::SavedMouseButtons(profile, device) = self.route else {
+            return false;
+        };
+        self.saved_mouse_buttons
+            .get(&(profile, device))
+            .is_some_and(saved_buttons::Draft::keyboard_editor_open)
+    }
+
     pub(super) fn saved_mouse_side(&mut self, ui: &mut Ui, window: Rect) -> bool {
         let Route::SavedMouseButtons(profile, device) = self.route else {
             return false;
@@ -89,7 +98,7 @@ impl DesktopApp {
             return;
         };
         let changes = draft.change_count();
-        if changes == 0 {
+        if changes == 0 || draft.keyboard_editor_open() {
             return;
         }
         match overlays::dock(
@@ -104,7 +113,7 @@ impl DesktopApp {
             Some(DockAction::Discard) => draft.discard(),
             Some(DockAction::Save) => {
                 let mut next = self.workspace.clone();
-                let edit = WorkspaceEdit::EditMouseKeyUsages {
+                let edit = WorkspaceEdit::EditMouseKeys {
                     profile,
                     device,
                     changes: draft.changes(),

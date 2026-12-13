@@ -153,7 +153,7 @@ impl Workspace {
                 }
                 result.profile = Some(profile);
             }
-            WorkspaceEdit::EditMouseKeyUsages {
+            WorkspaceEdit::EditMouseKeys {
                 profile,
                 device,
                 changes,
@@ -169,6 +169,7 @@ impl Workspace {
                         .find(|binding| **binding == change.original)
                         .ok_or(WorkspaceError::Conflict)?;
                     binding.hid_usage = change.hid_usage;
+                    binding.modifiers = change.modifiers;
                 }
                 result.profile = Some(profile);
             }

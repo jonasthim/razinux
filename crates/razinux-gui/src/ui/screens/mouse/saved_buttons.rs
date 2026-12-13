@@ -1,13 +1,21 @@
 use super::{native_buttons::key_label, *};
 use razinux_core::workspace::{
-    MouseBindingInput, MouseButtonLayer, MouseKeyBinding, MouseKeyUsageEdit, MouseSideplate,
+    MouseBindingInput, MouseButtonLayer, MouseKeyBinding, MouseKeyEdit, MouseKeyModifier,
+    MouseSideplate,
 };
 use std::collections::BTreeMap;
 
 pub(crate) struct Draft {
     original: Vec<MouseKeyBinding>,
-    edited: BTreeMap<usize, u8>,
+    edited: BTreeMap<usize, MouseKeyBinding>,
+    keyboard_editor: Option<(usize, MouseKeyBinding)>,
     layer: MouseButtonLayer,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum AssignmentChoice {
+    Key(u8),
+    EditChord,
 }
 
 impl Draft {
@@ -15,6 +23,7 @@ impl Draft {
         Self {
             original: keys.to_vec(),
             edited: BTreeMap::new(),
+            keyboard_editor: None,
             layer: if keys.iter().any(|key| key.layer == MouseButtonLayer::Base) {
                 MouseButtonLayer::Base
             } else {
@@ -25,6 +34,15 @@ impl Draft {
 
     pub fn discard(&mut self) {
         self.edited.clear();
+        self.dismiss_keyboard_editor();
+    }
+
+    pub fn keyboard_editor_open(&self) -> bool {
+        self.keyboard_editor.is_some()
+    }
+
+    pub fn dismiss_keyboard_editor(&mut self) {
+        self.keyboard_editor = None;
     }
 
     pub fn sync_clean(&mut self, keys: &[MouseKeyBinding]) {
@@ -37,18 +55,32 @@ impl Draft {
         self.edited.len()
     }
 
-    pub fn changes(&self) -> Vec<MouseKeyUsageEdit> {
+    pub fn changes(&self) -> Vec<MouseKeyEdit> {
         self.edited
             .iter()
-            .map(|(&index, &hid_usage)| MouseKeyUsageEdit {
+            .map(|(&index, binding)| MouseKeyEdit {
                 original: self.original[index].clone(),
-                hid_usage,
+                hid_usage: binding.hid_usage,
+                modifiers: binding.modifiers.clone(),
             })
             .collect()
+    }
+
+    fn binding(&self, index: usize) -> &MouseKeyBinding {
+        self.edited.get(&index).unwrap_or(&self.original[index])
+    }
+
+    fn stage(&mut self, index: usize, binding: MouseKeyBinding) {
+        if binding == self.original[index] {
+            self.edited.remove(&index);
+        } else {
+            self.edited.insert(index, binding);
+        }
     }
 }
 
 pub(crate) fn show(ui: &mut Ui, content: Rect, id: Id, draft: &mut Draft, interactive: bool) {
+    let page_interactive = interactive && !draft.keyboard_editor_open();
     let rect = body_rect(content);
     header(
         ui,
@@ -65,7 +97,7 @@ pub(crate) fn show(ui: &mut Ui, content: Rect, id: Id, draft: &mut Draft, intera
         Vec2::new(width, theme::CONTROL_HEIGHT),
     );
     scope(ui, selector, id.with("layer-scope"), |ui| {
-        ui.add_enabled_ui(interactive, |ui| {
+        ui.add_enabled_ui(page_interactive, |ui| {
             w::segmented(
                 ui,
                 id.with("layer"),
@@ -116,6 +148,7 @@ pub(crate) fn show(ui: &mut Ui, content: Rect, id: Id, draft: &mut Draft, intera
         );
     }
     let list = Rect::from_min_max(inside.min + Vec2::new(s::ZERO, m::TABLE_HEADER), inside.max);
+    let mut selected = None;
     scope(ui, list, id.with("rows"), |ui| {
         egui::ScrollArea::vertical().id_salt(id).show(ui, |ui| {
             let mut rows = draft
@@ -171,18 +204,23 @@ pub(crate) fn show(ui: &mut Ui, content: Rect, id: Id, draft: &mut Draft, intera
                     Pos2::new(assignment_left, row.center().y - theme::CONTROL_HEIGHT / 2.),
                     Pos2::new(row.right() - m::TABLE_CELL_PAD, row.bottom()),
                 );
-                let mut value = draft.edited.get(&index).copied().unwrap_or(key.hid_usage);
-                let choices: Vec<_> = (0x04..=0x2e)
-                    .filter_map(|usage| {
-                        key_label(usage).map(|name| (usage, assignment_name(key, name)))
-                    })
-                    .collect();
+                let displayed = draft.binding(index);
+                let mut value = AssignmentChoice::Key(displayed.hid_usage);
+                let choices: Vec<_> =
+                    std::iter::once((AssignmentChoice::EditChord, "Keyboard key…".into()))
+                        .chain(keys().map(|(usage, name)| {
+                            (
+                                AssignmentChoice::Key(usage),
+                                assignment_name(displayed, name),
+                            )
+                        }))
+                        .collect();
                 let options: Vec<_> = choices
                     .iter()
                     .map(|(usage, label)| (*usage, label.as_str()))
                     .collect();
                 let changed = scope(ui, select, row_id.with("selection"), |ui| {
-                    ui.add_enabled_ui(interactive, |ui| {
+                    ui.add_enabled_ui(page_interactive, |ui| {
                         w::dropdown(
                             ui,
                             row_id.with("assignment"),
@@ -196,15 +234,82 @@ pub(crate) fn show(ui: &mut Ui, content: Rect, id: Id, draft: &mut Draft, intera
                     .inner
                 });
                 if changed {
-                    if value == key.hid_usage {
-                        draft.edited.remove(&index);
-                    } else {
-                        draft.edited.insert(index, value);
-                    }
+                    selected = Some((index, value));
                 }
             }
         });
     });
+    if let Some((index, choice)) = selected {
+        let mut binding = draft.binding(index).clone();
+        match choice {
+            AssignmentChoice::Key(usage) => {
+                binding.hid_usage = usage;
+                draft.stage(index, binding);
+            }
+            AssignmentChoice::EditChord => draft.keyboard_editor = Some((index, binding)),
+        }
+    }
+    show_keyboard_editor(ui, id.with("keyboard-key"), draft, interactive);
+}
+
+fn keys() -> impl Iterator<Item = (u8, &'static str)> {
+    (0x04..=0x2e).filter_map(|usage| key_label(usage).map(|name| (usage, name)))
+}
+
+fn show_keyboard_editor(ui: &Ui, id: Id, draft: &mut Draft, interactive: bool) {
+    let Some((_, binding)) = &mut draft.keyboard_editor else {
+        return;
+    };
+    let modal = keyboard_key_dialog(ui.ctx(), id, |ui| {
+        let choices: Vec<_> = keys().collect();
+        w::dropdown(
+            ui,
+            id.with("key"),
+            "Key code",
+            &mut binding.hid_usage,
+            &choices,
+            ui.available_width(),
+        );
+        ui.add_space(m::CARD_GAP);
+        use MouseKeyModifier::*;
+        let modifiers: [&[_]; 2] = [
+            &[LeftControl, LeftShift, LeftAlt, LeftMeta],
+            &[RightControl, RightShift, RightAlt],
+        ];
+        ui.columns(modifiers.len(), |columns| {
+            for (column, modifiers) in columns.iter_mut().zip(modifiers) {
+                for &modifier in modifiers {
+                    let mut enabled = binding.modifiers.contains(&modifier);
+                    if w::toggle(
+                        column,
+                        id.with(modifier.label()),
+                        modifier.label(),
+                        &mut enabled,
+                    )
+                    .changed()
+                    {
+                        if enabled {
+                            binding.modifiers.push(modifier);
+                        } else {
+                            binding.modifiers.retain(|&current| current != modifier);
+                        }
+                    }
+                }
+            }
+        });
+        if let Some(name) = key_label(binding.hid_usage) {
+            ui.add_space(m::CARD_GAP);
+            ui.label(assignment_name(binding, name));
+        }
+        keyboard_key_actions(ui, id, interactive)
+    });
+    if modal.inner == Some(KeyboardKeyAction::Choose) {
+        if let Some((index, binding)) = draft.keyboard_editor.take() {
+            draft.stage(index, binding);
+        }
+    } else if modal.inner == Some(KeyboardKeyAction::Cancel) || modal.should_close() {
+        draft.dismiss_keyboard_editor();
+    }
 }
 
 fn assignment_name(binding: &MouseKeyBinding, label: &str) -> String {

@@ -1250,3 +1250,32 @@ imports the ordered-chord fixture into an inactive profile without a
 hardware target, changes one primary key, and verifies that the active
 profile, mock device settings, other bindings and exported modifier
 sequence retain their original values.
+
+### Changing saved modifiers
+
+The development saved Buttons page reuses the **Keyboard key** dialog.
+It offers the seven sided modifiers already admitted by the
+[pinned profile formatter replay](synapse4-profile-files.md#preserve-named-modifier-chords).
+Enabling a modifier appends it to the saved order shown in the preview.
+Disabling a modifier removes it while preserving the order of the rest.
+These are local editing rules for the saved profile.
+
+**Cancel** closes the dialog without staging a change. **Choose key**
+stages the key and modifier list in the selected row. **Discard** clears
+the draft, and **Save to profile** commits both fields together against
+the original binding. Search and the background assignment controls are
+unavailable while the dialog is open. Leaving the page dismisses the
+dialog and retains edits already staged with **Choose key**. The desktop
+regression reorders the modifiers on an
+unassigned Second-layer assignment. It checks that every other saved
+binding, the active profile and the mock device settings retain their
+values. The exported profile contains the same ordered chord.
+
+A source-built 1280 × 800 X11 trial edited the saved Second-layer wheel
+assignment from Left Control + Right Shift + Equals to Right Shift +
+Left Alt + Left Control + Equals. The same key and new modifier order
+reopened after restarting the resident. Cancel and Discard preserved the
+workspace generation. Ctrl+K kept the chord dialog open. The trial used
+private storage and no physical
+devices. Its receipt SHA-256 is
+`90bbecff1a507e683308799aed1db440c71f133e069721094d6a568cce09d822`.

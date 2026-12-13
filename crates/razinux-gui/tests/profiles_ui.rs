@@ -658,6 +658,133 @@ fn saved_mouse_keys_can_be_edited_on_an_inactive_unassigned_profile() {
 }
 
 #[test]
+fn saved_chord_modifier_edits_are_ordered_and_commit_only_to_the_profile() {
+    use razinux_core::workspace::{MouseBindingInput, MouseButtonLayer, MouseKeyModifier};
+
+    let ctx = context();
+    let mut app = app();
+    load_synapse_file(
+        &ctx,
+        &mut app,
+        Path::new(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../razinux/tests/fixtures/naga-modifier-chords.synapse4"
+        )),
+    );
+    activate(&ctx, &mut app, Id::unique("profile-confirm"));
+    let before = app.workspace.clone();
+    let imported = before.profiles.last().unwrap();
+    let profile = imported.id;
+    let (&device, item) = imported.imported_naga.iter().next().unwrap();
+    assert!(item.target.is_none());
+    assert_ne!(before.active_profile, Some(profile));
+    let live_settings = app.backend.read(MOUSE_ID).unwrap();
+    app.navigate(Route::SavedMouseButtons(profile, device));
+    click_profile_choice(&ctx, &mut app, "Second layer", false);
+
+    let open_editor = |app: &mut DesktopApp| {
+        click_profile_choice(&ctx, app, "Left Control + Right Shift + =", true);
+        click_profile_choice(&ctx, app, "Keyboard key…", false);
+    };
+    open_editor(&mut app);
+    click_profile_choice(&ctx, &mut app, "Left Alt", false);
+    frame(
+        &ctx,
+        &mut app,
+        vec![Event::Key {
+            key: Key::K,
+            physical_key: Some(Key::K),
+            pressed: true,
+            repeat: false,
+            modifiers: Modifiers::CTRL,
+        }],
+    );
+    assert!(!app.search_open, "Search must wait for the keyboard dialog");
+    click_profile_choice(&ctx, &mut app, "Cancel", false);
+    assert_eq!(app.workspace, before);
+
+    open_editor(&mut app);
+    click_profile_choice(&ctx, &mut app, "Left Alt", false);
+    app.navigate(Route::Page(RailPage::Profiles));
+    app.navigate(Route::SavedMouseButtons(profile, device));
+    assert!(
+        !warm(&ctx, &mut app)
+            .iter()
+            .any(|label| label == "Choose key")
+    );
+
+    let stage = |app: &mut DesktopApp| {
+        open_editor(app);
+        click_profile_choice(&ctx, app, "Left Control", false);
+        click_profile_choice(&ctx, app, "Left Alt", false);
+        click_profile_choice(&ctx, app, "Left Control", false);
+        click_profile_choice(&ctx, app, "Choose key", false);
+        profile_choice_position(&ctx, app, "Right Shift + Left Alt + Left Control + =", true);
+        assert_eq!(app.workspace, before);
+    };
+    stage(&mut app);
+    click_profile_choice(
+        &ctx,
+        &mut app,
+        "Right Shift + Left Alt + Left Control + =",
+        true,
+    );
+    click_profile_choice(&ctx, &mut app, "Keyboard key…", false);
+    let output = ctx.run_ui(input(vec![]), |ui| app.show(ui));
+    let nodes = output.platform_output.accesskit_update.unwrap().nodes;
+    assert!(
+        nodes
+            .iter()
+            .any(|(_, node)| { node.label() == Some("Key code") && !node.is_disabled() })
+    );
+    assert!(nodes.iter().all(|(_, node)| {
+        !matches!(
+            node.label(),
+            Some("Save to profile" | "Discard" | "Assignment for Wheel click")
+        ) || node.is_disabled()
+    }));
+    app.navigate(Route::Page(RailPage::Profiles));
+    app.navigate(Route::SavedMouseButtons(profile, device));
+    profile_choice_position(
+        &ctx,
+        &mut app,
+        "Right Shift + Left Alt + Left Control + =",
+        true,
+    );
+    activate(&ctx, &mut app, Id::unique(("dock", "Discard")));
+    assert_eq!(app.workspace, before);
+    stage(&mut app);
+    activate(&ctx, &mut app, Id::unique(("dock", "Save to profile")));
+
+    let mut expected = before.clone();
+    let saved = expected.profiles.last_mut().unwrap();
+    let edited = saved
+        .mouse_keys
+        .get_mut(&device)
+        .unwrap()
+        .iter_mut()
+        .find(|key| {
+            key.input == MouseBindingInput::WheelClick && key.layer == MouseButtonLayer::Second
+        })
+        .unwrap();
+    edited.modifiers = vec![
+        MouseKeyModifier::RightShift,
+        MouseKeyModifier::LeftAlt,
+        MouseKeyModifier::LeftControl,
+    ];
+    assert_eq!(app.workspace, expected);
+    assert_eq!(app.backend.read(MOUSE_ID).unwrap(), live_settings);
+    assert_eq!(
+        app.workspace
+            .export_profile(profile)
+            .unwrap()
+            .profile
+            .mouse_keys,
+        expected.profiles.last().unwrap().mouse_keys
+    );
+}
+
+#[test]
 fn naga_layer_triggers_survive_import_and_saving_a_profile_copy() {
     let ctx = context();
     let mut app = app();

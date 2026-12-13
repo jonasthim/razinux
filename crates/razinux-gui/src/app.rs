@@ -516,6 +516,11 @@ impl DesktopApp {
             _ => false,
         };
         if self.route != route {
+            if let Route::SavedMouseButtons(profile, device) = self.route
+                && let Some(draft) = self.saved_mouse_buttons.get_mut(&(profile, device))
+            {
+                draft.dismiss_keyboard_editor();
+            }
             if route == Route::Page(RailPage::Settings) {
                 self.login_startup.refresh();
             }
