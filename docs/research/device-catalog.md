@@ -327,6 +327,30 @@ The recorded values reflect one sequential read under matching slot metadata.
 
 Hardware identity, descriptor admission, and physical readback remain open.
 
+#### Huntsman V3 Pro actuation edit in the Rust lab
+
+Two isolated runs of the pinned collector, setter and read loop exercised
+one slot 3 actuation edit at fixture selector 16. The setter sent the raw
+release 31122 followed by actuation 32760. A complete read of sixteen keys
+returned those values when the fixture accepted the edit. In the stale
+variant the setter returned the same acknowledgement and the complete read
+returned the baseline values. Both variants finished at release 1552 and
+actuation 3088. The private replay SHA-256 is
+`2dcddfbcc4e8a80c93c89aa1367238af4e3fcd732c270beb246a66287563b02b`.
+
+The feature-gated Rust transaction re-reads both setting lists and the slot
+metadata before sending the edit. It sends one SET and compares its reply
+with the request. A separate complete read must show the requested pair,
+the other actuation rows, the Rapid Trigger settings and the metadata.
+An acknowledgement followed by stale or changed values leaves application
+unconfirmed. Reverting the edit uses a separately staged transaction.
+The replay covers the edit and restore, refusal of a stale draft before
+sending SET, and rejection of an acknowledgement for another slot.
+[Actuation edit replay frames](../../crates/razinux-protocol/tests/fixtures/huntsman-analog-edit-replay.hex)
+
+The transport and replies in this test are simulated. Physical Linux
+admission, threshold readback and persistence remain open.
+
 #### Huntsman V3 Pro Snap Tap settings
 
 The same build 2610210956 declares `killSwitch` in the product's on-board
