@@ -9,16 +9,20 @@ use razinux_protocol::{
     },
 };
 
-const KEY_6: u8 = 0x23;
-const KEY_7: u8 = 0x24;
-const HOLD_SECOND_LAYER: u8 = 0;
+const KEY_6: [u8; 7] = key(0x23);
+const KEY_7: [u8; 7] = key(0x24);
+const HOLD_SECOND_LAYER: [u8; 7] = [12, 1, 1, 0, 0, 0, 0];
 const SET_ASSIGNMENT: [u8; 2] = [2, 0x0c];
+
+const fn key(usage: u8) -> [u8; 7] {
+    [2, 2, 0, usage, 0, 0, 0]
+}
 
 struct Device {
     selector: u8,
     sideplate: u8,
-    normal: u8,
-    alternate: u8,
+    normal: [u8; 7],
+    alternate: [u8; 7],
     active: u8,
     alias: bool,
     lose_acknowledgement: bool,
@@ -58,26 +62,26 @@ impl Device {
                 let requested = frame[10];
                 assert!(requested <= 1);
                 let reported = if self.alias { 1 } else { requested };
-                let key = if reported == 0 {
+                let assignment = if reported == 0 {
                     self.normal
                 } else {
                     self.alternate
                 };
-                if key == HOLD_SECOND_LAYER {
-                    vec![1, self.selector, reported, 12, 1, 1, 0, 0, 0, 0]
-                } else {
-                    vec![1, self.selector, reported, 2, 2, 0, key, 0, 0, 0]
-                }
+                let mut payload = vec![1, self.selector, reported];
+                payload.extend(assignment);
+                payload
             }
             (2, 0x0c) => {
                 let layer = frame[10];
                 assert!(layer <= 1);
                 assert_eq!(frame[5..11], [10, 2, 0x0c, 1, self.selector, layer]);
-                let assignment = match frame[11..18] {
-                    [2, 2, 0, key, 0, 0, 0] => key,
-                    [12, 1, 1, 0, 0, 0, 0] if layer == 0 => HOLD_SECOND_LAYER,
-                    ref bytes => panic!("unexpected assignment {bytes:?}"),
-                };
+                let assignment: [u8; 7] = frame[11..18].try_into().unwrap();
+                assert!(
+                    matches!(
+                        assignment,
+                        [0, 0, 0, 0, 0, 0, 0] | [1, 1, 1..=3, 0, 0, 0, 0] | [2, 2, 0, _, 0, 0, 0]
+                    ) || (layer == 0 && assignment == HOLD_SECOND_LAYER)
+                );
                 self.sets.push(*frame);
                 let (selected, other) = if layer == 0 {
                     (&mut self.normal, &mut self.alternate)
@@ -159,15 +163,15 @@ fn twelve_button_edit_uses_its_own_selector_and_preserves_the_second_layer() {
     let mut device = Device {
         selector: button.selector(),
         sideplate: 3,
-        normal: SideButtonKey::Equals as u8,
-        alternate: SideButtonKey::Equals as u8,
+        normal: key(SideButtonKey::Equals as u8),
+        alternate: key(SideButtonKey::Equals as u8),
         ..Default::default()
     };
     assert_eq!(apply(&mut device, &edit), Ok(()));
-    assert_eq!(device.normal, SideButtonKey::Hyphen as u8);
-    assert_eq!(device.alternate, SideButtonKey::Equals as u8);
+    assert_eq!(device.normal, key(SideButtonKey::Hyphen as u8));
+    assert_eq!(device.alternate, key(SideButtonKey::Equals as u8));
     assert_eq!(apply(&mut device, &edit.restoration()), Ok(()));
-    assert_eq!(device.normal, SideButtonKey::Equals as u8);
+    assert_eq!(device.normal, key(SideButtonKey::Equals as u8));
     compare_set_frames(
         &device,
         include_str!("fixtures/naga-wired-twelve-button-set-replay.hex"),
@@ -207,19 +211,19 @@ fn second_layer_edits_match_all_reference_selectors_and_preserve_the_base_layer(
         let mut device = Device {
             selector: button.selector(),
             sideplate: WiredSideButtonEdit::sideplate_for(button).unwrap(),
-            normal: baseline as u8,
-            alternate: baseline as u8,
+            normal: key(baseline as u8),
+            alternate: key(baseline as u8),
             ..Default::default()
         };
         assert_eq!(apply(&mut device, &edit), Ok(()));
         assert_eq!(
             (device.normal, device.alternate),
-            (baseline as u8, target as u8)
+            (key(baseline as u8), key(target as u8))
         );
         assert_eq!(apply(&mut device, &edit.restoration()), Ok(()));
         assert_eq!(
             (device.normal, device.alternate),
-            (baseline as u8, baseline as u8)
+            (key(baseline as u8), key(baseline as u8))
         );
         compare_set_frames(&device, &sets.join("\n"));
     }
@@ -244,7 +248,7 @@ fn letter_edits_and_restores_match_the_reference_for_both_layers() {
         for layer in [AssignmentLayer::Normal, AssignmentLayer::Hypershift] {
             for target in targets.clone() {
                 let edit = WiredSideButtonEdit::new(button, layer, baseline, target).unwrap();
-                let baseline = baseline as u8;
+                let baseline = key(baseline as u8);
                 let mut device = Device {
                     selector: button.selector(),
                     sideplate: WiredSideButtonEdit::sideplate_for(button).unwrap(),
@@ -254,8 +258,8 @@ fn letter_edits_and_restores_match_the_reference_for_both_layers() {
                 };
                 assert_eq!(apply(&mut device, &edit), Ok(()));
                 let selected = match layer {
-                    AssignmentLayer::Normal => (target as u8, baseline),
-                    AssignmentLayer::Hypershift => (baseline, target as u8),
+                    AssignmentLayer::Normal => (key(target as u8), baseline),
+                    AssignmentLayer::Hypershift => (baseline, key(target as u8)),
                 };
                 assert_eq!((device.normal, device.alternate), selected);
                 assert_eq!(apply(&mut device, &edit.restoration()), Ok(()));
@@ -291,7 +295,7 @@ fn base_layer_hold_and_restore_match_all_reference_selectors() {
         );
         let edit =
             WiredSideButtonEdit::new(button, AssignmentLayer::Normal, baseline, hold).unwrap();
-        let baseline = baseline as u8;
+        let baseline = key(baseline as u8);
         let mut device = Device {
             selector: button.selector(),
             sideplate: WiredSideButtonEdit::sideplate_for(button).unwrap(),
@@ -308,6 +312,53 @@ fn base_layer_hold_and_restore_match_all_reference_selectors() {
         assert_eq!((device.normal, device.alternate), (baseline, baseline));
         let reference = [frames.next().unwrap(), frames.next().unwrap()];
         compare_set_frames(&device, &reference.join("\n"));
+    }
+
+    assert!(frames.next().is_none());
+}
+
+#[test]
+fn click_and_disabled_assignments_match_the_reference_for_both_layers() {
+    let buttons = NagaButton::SIX_KEY_SIDE
+        .into_iter()
+        .zip(SideButtonKey::ALL)
+        .chain(
+            NagaButton::TWELVE_KEY_SIDE
+                .into_iter()
+                .zip(SideButtonKey::ALL),
+        );
+    let actions = [
+        (SideButtonAssignment::LeftClick, [1, 1, 1, 0, 0, 0, 0]),
+        (SideButtonAssignment::RightClick, [1, 1, 2, 0, 0, 0, 0]),
+        (SideButtonAssignment::MiddleClick, [1, 1, 3, 0, 0, 0, 0]),
+        (SideButtonAssignment::Disabled, [0; 7]),
+    ];
+    let mut frames = include_str!("fixtures/naga-wired-click-set-replay.hex").lines();
+
+    for (button, baseline) in buttons {
+        let original = key(baseline as u8);
+        for layer in [AssignmentLayer::Normal, AssignmentLayer::Hypershift] {
+            for (target, report) in actions {
+                let edit = WiredSideButtonEdit::new(button, layer, baseline, target).unwrap();
+                let mut device = Device {
+                    selector: button.selector(),
+                    sideplate: WiredSideButtonEdit::sideplate_for(button).unwrap(),
+                    normal: original,
+                    alternate: original,
+                    ..Default::default()
+                };
+                assert_eq!(apply(&mut device, &edit), Ok(()));
+                let expected = match layer {
+                    AssignmentLayer::Normal => (report, original),
+                    AssignmentLayer::Hypershift => (original, report),
+                };
+                assert_eq!((device.normal, device.alternate), expected);
+                assert_eq!(apply(&mut device, &edit.restoration()), Ok(()));
+                assert_eq!((device.normal, device.alternate), (original, original));
+                let reference = [frames.next().unwrap(), frames.next().unwrap()];
+                compare_set_frames(&device, &reference.join("\n"));
+            }
+        }
     }
 
     assert!(frames.next().is_none());

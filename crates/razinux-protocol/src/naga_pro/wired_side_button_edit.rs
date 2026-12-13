@@ -104,6 +104,10 @@ impl SideButtonKey {
 pub enum SideButtonAssignment {
     Key(SideButtonKey),
     HoldSecondLayer,
+    LeftClick,
+    RightClick,
+    MiddleClick,
+    Disabled,
 }
 
 impl From<SideButtonKey> for SideButtonAssignment {
@@ -113,25 +117,35 @@ impl From<SideButtonKey> for SideButtonAssignment {
 }
 
 impl SideButtonAssignment {
-    fn supports_layer(self, layer: AssignmentLayer) -> bool {
-        matches!(self, Self::Key(_)) || layer == AssignmentLayer::Normal
+    pub const ACTIONS: [Self; 5] = [
+        Self::HoldSecondLayer,
+        Self::LeftClick,
+        Self::RightClick,
+        Self::MiddleClick,
+        Self::Disabled,
+    ];
+
+    pub fn supports_layer(self, layer: AssignmentLayer) -> bool {
+        self != Self::HoldSecondLayer || layer == AssignmentLayer::Normal
     }
 
     pub fn from_report(report: &ButtonAssignmentReport, layer: AssignmentLayer) -> Option<Self> {
-        let hold = Self::HoldSecondLayer;
-        if hold.supports_layer(layer) && *report == hold.report(layer) {
-            return Some(hold);
-        }
-        SideButtonKey::ALL
+        Self::ACTIONS
             .into_iter()
-            .map(Self::Key)
-            .find(|assignment| *report == assignment.report(layer))
+            .chain(SideButtonKey::ALL.into_iter().map(Self::Key))
+            .find(|assignment| {
+                assignment.supports_layer(layer) && *report == assignment.report(layer)
+            })
     }
 
     fn report(self, layer: AssignmentLayer) -> ButtonAssignmentReport {
         let (function_id, data_size, data) = match self {
             Self::Key(key) => (2, 2, [0, key as u8, 0, 0, 0]),
             Self::HoldSecondLayer => (12, 1, [1, 0, 0, 0, 0]),
+            Self::LeftClick => (1, 1, [1, 0, 0, 0, 0]),
+            Self::RightClick => (1, 1, [2, 0, 0, 0, 0]),
+            Self::MiddleClick => (1, 1, [3, 0, 0, 0, 0]),
+            Self::Disabled => (0, 0, [0; 5]),
         };
         ButtonAssignmentReport {
             reported_mode: layer.selector(),

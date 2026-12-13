@@ -1068,3 +1068,35 @@ or an unconfirmed result when admission or independent readback failed.
 Guest receipt SHA-256
 `354ad4b5c3bca8c6fb8cad8c52f2b6fd4eccfe8041f759f8cfefb8a901f366cd`.
 Physical hold, release, input delivery and persistence remain open.
+
+### Click and Disabled assignments in the wired lab
+
+The lab Buttons editor can assign Left click, Right click, Middle click
+and Disabled to the mapped side buttons on either layer of the wired
+six- and twelve-button plates. The edit still requires distinct layer
+replies, a matching baseline and readback of both layers. The supported
+write selectors exclude the main mouse buttons.
+
+REA 6.7.0 recorded the Synapse 4 middleware build 2611161215 mouse
+assignment encoder in chunk 7846 [28040,30025) and the slot converter in
+chunk 7303 [14690,16933) as
+`ev_700ab6e0812b0b00b9950e9a0bfedb279886867b7ef8319d02eb8d2c2cf4889e`.
+The pinned chunk hashes are listed above. The three click choices use
+function 1 with a one-byte selector from 1 to 3. Disabled uses function 0
+with a zero-length payload.
+
+Two identical isolated Chromium runs covered 288 edits and restores
+across the 18 mapped selectors and both layers. Each edit and restore
+independently queried the selected and other layer through the simulated
+transport. Replay SHA-256
+`1e51d5b77dab4a7e2a6aa86f4de85493892dd174c46359eeda183e79e9515117`.
+[Click and Disabled request fixture](../../crates/razinux-protocol/tests/fixtures/naga-wired-click-set-replay.hex)
+
+A disposable Linux USB guest verified disabling the Second-layer
+side-button 6 and assigning Middle click on its Base layer in separate
+runs. Each run matched all 32 request and response pairs and verified
+remaining and restored assignments through independent layer reads.
+Eight additional cases checked write refusal or unconfirmed results
+when admission or readback failed. Guest receipt SHA-256
+`f890088b624b10cc36d37de97d0a84059e28c4b6a5da6daf9bf958c30a8a390f`.
+Physical click delivery, disabling and persistence remain open.
