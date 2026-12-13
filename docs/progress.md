@@ -22,8 +22,9 @@ the single-slot Rust edit and restore through HID against both captures.
 The batch lab reports each verified slot outcome and rechecks the final
 state after mixed results. The native Linux HID lab session passed the
 BlackWidow replay, including the lock, parent and uncertain-session checks.
-Physical keyboard reads, delivered input and reconnect remain open before
-desktop controls can be enabled.
+The plain-key planner can derive a new mapping hash from a supplied complete
+slot snapshot. Live mapping collection, delivered input and reconnect remain
+open before desktop controls can be enabled.
 [Assignment evidence](research/keyboard-assignment-transport.md#rust-verification)
 
 ## Earlier alpha.35 acceptance

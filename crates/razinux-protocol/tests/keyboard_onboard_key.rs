@@ -2,13 +2,39 @@
 
 use razinux_protocol::{
     frame25::{Protocol25Encoder, decode_reply},
-    keyboard25::onboard_edit::{ApplyError, KeyError, Layer, OnboardKeyEdit},
+    keyboard25::onboard_edit::{ApplyError, KeyError, Layer, ObservedMappingError, OnboardKeyEdit},
     profiles25::{ProfileMetadata, ProfileRead, hash_write},
 };
 use serde::Deserialize;
 
 const BLACKWIDOW: &str = include_str!("fixtures/blackwidow-key-and-metadata.json");
 const HUNTSMAN: &str = include_str!("fixtures/huntsman-key-and-metadata.json");
+const OBSERVED_MAPPING: &str = r#"
+{
+  "31": {
+    "NormalMode": {
+      "mapping": {
+        "inputID": "KEY_A",
+        "outputType": "keyboardGroup",
+        "keyboardGroup": {
+          "key": {"HID": "4", "flag": 0, "pageID": "7"},
+          "modifiers": []
+        }
+      }
+    },
+    "HypershiftMode": {
+      "mapping": {
+        "inputID": "KEY_A",
+        "outputType": "keyboardGroup",
+        "keyboardGroup": {
+          "key": {"HID": "6", "flag": 0, "pageID": "7"},
+          "modifiers": []
+        }
+      }
+    }
+  }
+}
+"#;
 
 #[derive(Deserialize)]
 struct Capture {
@@ -106,13 +132,13 @@ fn verify_edit_and_restore(cases: &Capture) {
         (Layer::Hypershift, 8, &cases.alternate),
     ] {
         let expected = metadata(&capture.edited, 3);
-        let plan = OnboardKeyEdit::new(
+        let plan = OnboardKeyEdit::from_observed_mapping(
             &baseline,
+            &[31],
+            OBSERVED_MAPPING,
             31,
             layer,
-            [[0, 4], [0, 6]],
             usage,
-            *expected.mapping_hash(),
         )
         .unwrap();
         let mut encoder = Protocol25Encoder::default();
@@ -135,6 +161,19 @@ fn verify_edit_and_restore(cases: &Capture) {
         assert_eq!(result.as_bytes(), baseline.as_bytes());
         assert!(restore.next().is_none());
     }
+}
+
+#[test]
+fn rejects_an_observed_mapping_that_disagrees_with_the_slot_hash() {
+    let cases = capture(HUNTSMAN);
+    let metadata = metadata(&cases.baseline, 3);
+    let stale = OBSERVED_MAPPING.replace(r#""HID": "6""#, r#""HID": "8""#);
+    let plan =
+        OnboardKeyEdit::from_observed_mapping(&metadata, &[31], &stale, 31, Layer::Normal, 7);
+    assert!(matches!(
+        plan,
+        Err(ObservedMappingError::BaselineHashMismatch)
+    ));
 }
 
 #[test]

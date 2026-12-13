@@ -15,6 +15,8 @@ const MAPPING_HASH_OFFSET: usize = 244;
 
 #[cfg(feature = "profile-mapping-hash-write-lab")]
 pub mod hash_write;
+#[cfg(feature = "profile-mapping-hash-write-lab")]
+pub mod mapping_hash;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ProfileRead {

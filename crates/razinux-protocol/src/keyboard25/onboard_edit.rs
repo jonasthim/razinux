@@ -1,6 +1,7 @@
 //! Keyboard onboard key and metadata transactions for the USB lab.
-//! The caller owns a verified connection generation and supplies a hash for
-//! the complete resulting profile. This module has no physical admission path.
+//! The caller owns a verified connection generation and supplies the complete
+//! observed mapping or a separately derived hash. This module has no physical
+//! admission path.
 
 use super::{
     Assignment, Command, KeyPosition, RequestError, Response, ResponseError, SingleAssignmentSize,
@@ -13,6 +14,8 @@ use crate::{
 use std::num::NonZeroU8;
 
 pub mod batch;
+mod observed;
+pub use observed::ObservedMappingError;
 
 const KEYBOARD_FUNCTION: u8 = 2;
 
