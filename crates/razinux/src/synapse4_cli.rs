@@ -18,11 +18,19 @@ use std::{
 };
 
 pub(super) fn command(args: &[OsString]) -> ExitCode {
-    let [path] = args else {
-        eprintln!("Usage: razinux inspect-synapse4 PATH");
-        return ExitCode::from(2);
+    let (path, huntsman_actuation) = match args {
+        [path] => (path, false),
+        [path, flag] if flag == "--huntsman-actuation" => (path, true),
+        _ => {
+            eprintln!("Usage: razinux inspect-synapse4 PATH [--huntsman-actuation]");
+            return ExitCode::from(2);
+        }
     };
-    match inspect(Path::new(path), &mut io::stdout().lock()) {
+    match inspect(
+        Path::new(path),
+        &mut io::stdout().lock(),
+        huntsman_actuation,
+    ) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("Cannot inspect Synapse 4 profile file: {error}");
@@ -31,9 +39,13 @@ pub(super) fn command(args: &[OsString]) -> ExitCode {
     }
 }
 
-fn inspect(path: &Path, output: &mut impl Write) -> io::Result<()> {
+fn inspect(path: &Path, output: &mut impl Write, huntsman_actuation: bool) -> io::Result<()> {
     let observed = Synapse4File::from_bytes(&read_file(path, MAX_FILE_BYTES)?)?;
-    serde_json::to_writer_pretty(&mut *output, &observed)?;
+    if huntsman_actuation {
+        serde_json::to_writer_pretty(&mut *output, &observed.inspect_huntsman_actuation()?)?;
+    } else {
+        serde_json::to_writer_pretty(&mut *output, &observed)?;
+    }
     writeln!(output)
 }
 
