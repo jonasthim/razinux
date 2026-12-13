@@ -5,8 +5,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::io;
 
-mod keyboard_macro;
 mod naga;
+mod standard_macro;
 
 pub const MAX_FILE_BYTES: usize = 16 * 1024 * 1024;
 

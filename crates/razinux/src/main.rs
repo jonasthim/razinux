@@ -77,7 +77,7 @@ fn main() -> ExitCode {
         [command, rest @ ..] if command == "play-macro" => playback_cli::command(rest),
         [command, rest @ ..] if command == "inspect-synapse4" => synapse4_cli::command(rest),
         [command, rest @ ..] if command == "import-synapse4-macro" => {
-            synapse4_cli::import_keyboard_macro(rest)
+            synapse4_cli::import_macro(rest)
         }
         [command, rest @ ..] if command == "prepare-synapse4-naga" => {
             synapse4_cli::prepare_naga(rest)

@@ -1,4 +1,4 @@
-# Import standard keyboard macros from Synapse 4
+# Import standard input macros from Synapse 4
 
 Run `razinux inspect-synapse4 PATH` to see the macro records in a profile
 export. With the Razinux resident running, save a selected record using its
@@ -15,9 +15,11 @@ transaction to fail. The command saves an unassigned macro with **Once**,
 
 The current path covers fixed delays, letter and number keys, F1–F12,
 navigation, Enter and keypad Enter, and the measured left and right
-modifiers. Macros containing unsupported keys, mouse actions, random delays,
-loops, nested macros, launch actions or other unsupported editor rows fail
-as a whole. Global Shortcuts and button assignments stay outside this path.
+modifiers. It also covers left, right, middle, Back and Forward button
+edges and the four ordinary scroll directions. Macros containing unsupported
+keys, pointer coordinates, double-click rows, random delays, loops, nested
+macros, launch actions or other unsupported editor rows fail as a whole.
+Global Shortcuts and device button assignments stay outside this path.
 
 ## Recovered file and editor data
 
@@ -74,5 +76,52 @@ showed eleven steps ending at 1935 ms, with separate Linux key codes 28 and
 
 The replay identifies the retained Macro frontend. The earlier probe
 recorded the installed Windows native recorder independently. Matching the
-loaded Macro frontend, importing from the desktop, comparing delivered
-playback and supporting the remaining editor actions are still open.
+loaded Macro frontend, importing from the desktop, comparing against
+successful Windows playback and supporting the remaining editor actions
+are still open.
+
+## Mouse buttons and wheels
+
+The [Windows recorder trace](native-mouse-recorder.md#measured-input-and-native-payloads)
+captured ordinary buttons, X1/X2 and both wheel axes from an owned scratch
+window. The native DLL is version 1.3.17.2, SHA-256
+`c64e539437b50da2b1f2e4155d8cbb0fb1c3e1ebaad894caf509bad97e9857f9`.
+REA's native mouse hook evidence is
+`ev_5ed6d46f5a4d0fb2442bfb713cec8e621a938ee7ec7e6c73d630dbf48d2a1bd9`.
+In the pinned Macro frontend above, the motion-disabled recorder branch in
+module 4965 at UTF-16 offsets [185778,188435) uses editor button IDs 0–4
+and 6–9. The compiler branch at [176266,177351) turns them into held button
+edges or a single signed 120-unit scroll on the selected axis. Those are
+Windows descriptors.
+
+The isolated Chromium replay passed the captured input callbacks through the
+recorder and compiler branches, with pointer movement disabled. It observed
+separate left, right, middle, X1 and X2 key edges. The wheel rows compiled to
+vertical and horizontal descriptors in both directions. The pinned Naga
+exporter wrote the resulting pointer rows and the six recorded keyboard rows
+into one mixed fixture. This composition was authored for the Linux import
+check. The Windows capture observed the mouse and keyboard separately.
+
+| Private evidence in `synapse-mouse-import.H24XQe` | SHA-256 |
+| --- | --- |
+| Pointer and keyboard renderer receipt | `377bd3a920c88b8ce8249a9aee00d7dc2fa16020816adb0520d31aaab1161bbc` |
+| [Mixed import fixture](../../crates/razinux/tests/fixtures/mixed-pointer.synapse4) | `89d298ecb1124f6a88524b919548864b6d676591bb5e116454a247cba0f38e8b` |
+| Isolated Xorg delivery receipt | `b199a1d35bf0cc3c4ded35661606790e5183a6769bc30be51a3757d262bc0ab0` |
+
+Razinux represents ordinary buttons as `BTN_LEFT` through `BTN_EXTRA`.
+Each measured scroll action becomes one Linux input report with a signed
+legacy detent and the corresponding signed 120-unit high-resolution
+sample. The [Linux relative-motion observations](linux-relative-motion.md)
+and [Xorg playback observations](linux-output-bounds.md#xorg-admission-and-application-observation)
+record the Linux representations. The mixed import test verifies both
+samples, exact deadlines, balanced input edges and admission to the
+production playback plan.
+
+The unmodified source-built CLI imported the 37-step fixture and played it
+through the production resident in an isolated Linux 6.18.67 Xorg guest.
+An independent XI2 window observer recorded all 26 expected events from the
+Razinux virtual keyboard and pointer, including the two Enter identities
+and all four scroll directions. Xorg preserved the event order within each
+source. It delivered the final left-button release after the A press and
+release, so this run establishes event delivery and leaves cross-source
+timing and ordered delivery open. The resident and guest shut down normally.
