@@ -1,5 +1,7 @@
 #![cfg(feature = "huntsman-actuation-lab")]
 
+#[path = "support/huntsman_adjustment_mode.rs"]
+mod adjustment_mode;
 #[path = "support/huntsman_snap_tap.rs"]
 mod snap_tap;
 

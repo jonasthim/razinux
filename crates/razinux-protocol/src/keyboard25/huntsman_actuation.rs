@@ -7,6 +7,7 @@ use crate::{
 };
 use std::num::NonZeroU8;
 
+pub mod adjustment;
 pub mod edit;
 pub mod snapshot;
 
