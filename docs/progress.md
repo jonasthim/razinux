@@ -5,19 +5,20 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
-Alpha.44 edits sided modifiers and retargets existing macro assignments
-in saved mouse profiles. The packaged desktop replaced idle alpha.40
-and alpha.43 services in separate trials and recovered both edits after
-restart. The Arch and Fedora package tests preserved saved workspaces.
+Alpha.45 imports and edits saved Naga Pro click and Disabled assignments.
+The Buttons page also changes a Base-layer sideplate key to a second-layer
+hold or replaces an existing hold with a chosen key. The packaged desktop
+recovered the edits after restarting the resident. Arch and Fedora
+upgraded from alpha.44 and preserved their saved workspaces through removal.
 Physical keyboard Apply and Naga Pro button remapping remain in
 development.
-[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.44) ·
-[Alpha.44 release notes](releases/v0.1.0-alpha.44.md)
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.45) ·
+[Alpha.45 release notes](releases/v0.1.0-alpha.45.md)
 
 ## Editing saved mouse profiles
 
 The desktop opens **Edit saved settings** from a profile
-card's menu when it contains saved mouse key assignments. The Buttons
+card's menu when it contains supported saved mouse assignments. The Buttons
 page edits the primary key of an existing assignment and preserves its
 button, layer, sideplate and modifier order. Saving updates the selected
 profile, including inactive and unassigned imported profiles. Device
@@ -34,7 +35,7 @@ Changing which macro the button points to keeps its sideplate, layer and
 playback option. The native test reopened the updated link after restart.
 [Saved macro link evidence](research/naga-profile-macro-links.md#changing-a-saved-macro-link)
 
-The development Buttons page also shows saved **Hold for second layer**
+The alpha.45 Buttons page shows saved **Hold for second layer**
 assignments. A saved Naga Pro Base-layer sideplate key can become a hold,
 and an existing hold can become a chosen key. Changes stay in the
 profile draft until Save.
