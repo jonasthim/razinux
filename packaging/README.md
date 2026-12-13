@@ -1,21 +1,25 @@
 # Installer integration
 
-Razinux is in development. [Alpha.19](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.19)
-ships portable, Debian, Arch, RPM and AppImage packages, a checksum-pinned binary
-AUR recipe, AppImage runtime source and relink materials, release notes and
-checksums. All ten public files match the accepted main build. A fresh AUR
-source cache downloaded and verified the published Arch package.
+The alpha.40 downloads include x86_64 portable, Debian, Arch, RPM and
+AppImage builds, a checksum-pinned `razinux-bin` recipe, and the AppImage
+runtime source and relink materials. All ten public files match the accepted
+build. The recipe downloaded and verified the public Arch package from an
+empty cache. The AUR registry listing is pending.
+[Alpha.40 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.40)
 
 On a wired Naga Pro, open **Gear → Configure → Device → Read battery** for
 the reported charge percentage. The CLI also offers battery and power
 diagnostics.
-The packaged device pages are read-only. `--demo` opens labelled sample workflows. Target desktop
-authentication and inactive-seat access still require validation.
+The packaged device pages report measured settings. `--demo` opens labelled
+sample workflows. Target desktop authentication and inactive-seat access
+still require validation.
 
-Close the GUI and stop the old resident with its matching previous-version
-binary before updating all components. Keep unsupported older state backed up;
-no schema conversion or automatic reset is provided.
-[Upgrade instructions](../docs/releases/v0.1.0-alpha.19.md#upgrading-and-private-data)
+Close the GUI and stop the old resident with the matching previous-version
+`razinux service stop` before updating all components. The alpha.39 to
+alpha.40 Fedora upgrade and removal preserved the saved workspace. Use a
+separate private `XDG_STATE_HOME` to start fresh when an older format is
+unsupported.
+[Fedora upgrade evidence](https://github.com/jonasthim/razinux/actions/runs/49100817141)
 
 The native package owns `/usr/bin/razinux-setup`, installs `70-razinux.rules` under `/usr/lib/udev/rules.d`, and runs `razinux-setup install-access` during configuration and upgrades. That fixed Rust helper reuses the packaged rule, reloads udev, triggers hidraw children of Razer USB parents and exact input-event nodes with input parent vendor `1532`, and waits up to ten seconds for events. It reports refresh failures and retries even when the file is already installed. Removal hooks refresh access after removing the packaged policy. GUI and user-session service never run as root.
 

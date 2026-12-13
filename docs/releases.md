@@ -1151,3 +1151,29 @@ Physical profile Apply and button remapping remain in development.
 [Preview](https://github.com/jonasthim/razinux/actions/runs/49092985589) ·
 [Fedora upgrade check](https://github.com/jonasthim/razinux/actions/runs/49092982742) ·
 [Publication](https://github.com/jonasthim/razinux/actions/runs/49093257161)
+
+## Published Huntsman V3 Pro actuation inspection — 0.1.0-alpha.40
+
+The CLI command `razinux inspect-synapse4 PATH --huntsman-actuation`
+shows saved Huntsman V3 Pro keys, layers and raw threshold values from
+supported Synapse 4 exports. The seven package checks matched the complete
+reference report, rejected a checksum-damaged profile independently of the
+good record, and rejected another product. All seven produced the same
+nine Naga Pro import assignments.
+
+All ten public downloads matched the accepted build at
+`1061bc7dbcefc5e1c4d620f2344e5618e819016b` byte for byte. The public
+binary recipe downloaded the matching Arch package in an empty source cache.
+The Fedora upgrade from alpha.39 and subsequent removal preserved the
+saved workspace. Physical keyboard Apply and Naga Pro remapping remain
+in development.
+
+- Accepted `SHA256SUMS` SHA-256 `98ea9df7a03f071f554590c6d5e69eedd0b19e74898e2ed7f6def3a42bb06f87`
+- Public asset verification receipt SHA-256 `c1cf7fab793e2f443a5647f5dd45addd53f487b911b2b0ad79676e2485839f26`
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.40) ·
+[Release notes](releases/v0.1.0-alpha.40.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49098177333) ·
+[Preview](https://github.com/jonasthim/razinux/actions/runs/49100819253) ·
+[Fedora upgrade check](https://github.com/jonasthim/razinux/actions/runs/49100817141) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/49101157831)

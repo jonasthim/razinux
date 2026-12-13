@@ -5,15 +5,22 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
-Alpha.39 adds supported Naga Pro button-to-key assignments to the Synapse 4
-profile import. The preview counts the assignments and the saved profile
-retains the input, sideplate and layer. The packaged desktop imported all
-nine fixture assignments and preserved them after an alpha.38 resident
-handoff and restart. **Read performance** still compares saved DPI and
-polling rate with the matching wired mouse's reported values.
-Physical Apply and button remapping remain in development.
-[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.39) ·
-[Alpha.39 release notes](releases/v0.1.0-alpha.39.md)
+Alpha.40 reads saved Huntsman V3 Pro key names, layers, actuation values
+and release thresholds from supported Synapse 4 exports. All seven package
+checks reproduced the expected inspection report and retained the nine
+Naga Pro button-to-key assignments introduced in alpha.39. The Fedora
+upgrade test preserved the saved workspace. Physical keyboard Apply and
+Naga Pro button remapping remain in development.
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.40) ·
+[Alpha.40 release notes](releases/v0.1.0-alpha.40.md)
+
+## Huntsman V3 Pro controls
+
+The development build verifies actuation, Rapid Trigger and single-pair
+Snap Tap edits against isolated fixtures derived from the pinned Synapse 4
+reference. It also checks entering and leaving adjustment mode. These operations
+still need physical key behaviour, restoration and reconnect validation.
+[Keyboard protocol and replay evidence](research/device-catalog.md#huntsman-v3-pro-actuation-edit-in-the-rust-lab)
 
 ## Naga Pro side-button input verification
 
