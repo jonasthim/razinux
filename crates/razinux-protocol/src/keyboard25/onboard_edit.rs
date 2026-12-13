@@ -15,6 +15,7 @@ use std::num::NonZeroU8;
 
 pub mod batch;
 mod observed;
+pub mod snapshot;
 pub use observed::ObservedMappingError;
 
 const KEYBOARD_FUNCTION: u8 = 2;
