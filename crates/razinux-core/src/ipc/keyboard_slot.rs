@@ -34,22 +34,13 @@ impl Request {
                 Err("An explicit keyboard selection requires mapping templates".into())
             }
             (SlotSelection::Explicit(selection), _) => selection.plan().map(|_| ()),
-            (
-                SlotSelection::Reported(selection),
-                Action::Apply {
-                    edition, layout, ..
-                },
-            ) => {
-                let catalogue = edition
-                    .and_then(|report| selection.model.key_catalogue(report.keyboard_layout))
-                    .ok_or(
-                        "Applying a reported keyboard layout requires a supported observed edition",
-                    )?;
-                if layout.is_none() && !catalogue.has_verified_mapping() {
-                    return Err("The reported layout has no verified catalogue mapping".into());
-                }
-                Ok(())
-            }
+            (SlotSelection::Reported(selection), Action::Apply { edition, .. }) => edition
+                .and_then(|report| selection.model.key_catalogue(report.keyboard_layout))
+                .map(|_| ())
+                .ok_or_else(|| {
+                    "Applying a reported keyboard layout requires a supported observed edition"
+                        .into()
+                }),
             (SlotSelection::Reported(_), Action::Read) => Ok(()),
         }
     }
@@ -320,11 +311,7 @@ mod tests {
             action: Action::Apply {
                 observed: observation.observed,
                 edition: observation.edition,
-                layout: Some(MappingLayout {
-                    input_ids: Default::default(),
-                    normal_keys: Default::default(),
-                    hypershift_keys: Default::default(),
-                }),
+                layout: Some(MappingLayout::default()),
                 key_id: 31,
                 layer: Layer::Normal,
                 usage: 7,
@@ -362,7 +349,7 @@ mod tests {
     }
 
     #[test]
-    fn catalogue_apply_requires_a_reported_layout_with_a_verified_mapping() {
+    fn catalogue_apply_requires_a_supported_reported_layout() {
         let request = |keyboard_layout| {
             serde_json::from_value::<Request>(json!({
                 "selection": {"model": "huntsman_v3_pro", "slot": 3},
@@ -374,7 +361,7 @@ mod tests {
             })).unwrap()
         };
         assert!(request(1).validate().is_ok());
-        assert!(request(7).validate().is_err());
+        assert!(request(7).validate().is_ok());
         assert!(request(255).validate().is_err());
     }
 

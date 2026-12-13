@@ -94,7 +94,7 @@ fn perform(expected: &ControlToken, runtime: &Path, request: &Request) -> Result
                 (SlotSelection::Reported(selection), Some(report), None) => selection
                     .model
                     .key_catalogue(report.keyboard_layout)
-                    .and_then(|catalogue| catalogue.assignment_mapping()),
+                    .map(|catalogue| catalogue.assignment_mapping()),
                 _ => None,
             };
             let layout = layout

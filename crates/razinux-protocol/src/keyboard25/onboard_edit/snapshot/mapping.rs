@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 /// Mapping data from the same model and layout as the slot read. Each HID
 /// template carries the keyboard group, including any base modifiers or
 /// extended key supplied by that layout.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
 pub struct MappingLayout {
     #[serde(deserialize_with = "numeric_layout_keys")]
     pub input_ids: BTreeMap<u8, String>,
@@ -17,6 +17,10 @@ pub struct MappingLayout {
     pub normal_keys: BTreeMap<u8, Value>,
     #[serde(deserialize_with = "numeric_layout_keys")]
     pub hypershift_keys: BTreeMap<u8, Value>,
+    /// Pinned hash projection policy. External mapping templates always retain
+    /// every observed row.
+    #[serde(skip)]
+    pub(crate) omitted_hypershift: &'static [u8],
 }
 
 fn numeric_layout_keys<'de, D, V>(input: D) -> Result<BTreeMap<u8, V>, D::Error>
@@ -40,6 +44,8 @@ where
 #[derive(Debug)]
 pub enum SnapshotMappingError {
     MissingInput(u8),
+    MissingOmittedHypershift(u8),
+    UnrepresentedKey(u8),
     UnexpectedRow {
         key_id: u8,
         layer: Layer,
@@ -54,14 +60,15 @@ pub enum SnapshotMappingError {
 }
 
 impl MappingLayout {
-    /// Recover the fields used for slot hashing. An unsupported row rejects
-    /// the entire conversion so it cannot silently disappear from the hash.
+    /// Recover the fields used for slot hashing. Require every row covered by
+    /// the selected projection, including the raw rows it excludes.
     pub fn mapping_json(
         &self,
         button_ids: &[u8],
         rows: &[ObservedAssignment],
     ) -> Result<String, SnapshotMappingError> {
         let mut assignments = Map::new();
+        let mut omitted_present = [false; 256];
         for row in rows {
             let unexpected = || SnapshotMappingError::UnexpectedRow {
                 key_id: row.key_id,
@@ -69,6 +76,12 @@ impl MappingLayout {
             };
             if !button_ids.contains(&row.key_id) {
                 return Err(unexpected());
+            }
+            if row.layer == Layer::Hypershift && self.omitted_hypershift.contains(&row.key_id) {
+                if std::mem::replace(&mut omitted_present[usize::from(row.key_id)], true) {
+                    return Err(unexpected());
+                }
+                continue;
             }
             let input_id = self
                 .input_ids
@@ -103,6 +116,11 @@ impl MappingLayout {
                 return Err(unexpected());
             }
         }
+        for &selector in self.omitted_hypershift {
+            if !omitted_present[usize::from(selector)] {
+                return Err(SnapshotMappingError::MissingOmittedHypershift(selector));
+            }
+        }
         Ok(Value::Object(assignments).to_string())
     }
 
@@ -134,6 +152,9 @@ impl SlotSnapshot {
         layer: Layer,
         new_usage: u8,
     ) -> Result<OnboardKeyEdit, SnapshotMappingError> {
+        if layout.omitted_hypershift.contains(&key_id) {
+            return Err(SnapshotMappingError::UnrepresentedKey(key_id));
+        }
         let mapping = self.mapping_json(layout)?;
         let current = self
             .assignments
