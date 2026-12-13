@@ -6,6 +6,7 @@ rust-version = "1.89"
 license.workspace = true
 
 [features]
+keyboard-onboard-key-write-lab = ["razinux-core/keyboard-onboard-key-write-lab"]
 naga-onboard-profile-write-lab = ["razinux-core/naga-onboard-profile-write-lab"]
 naga-side-button-write-lab = ["razinux-core/naga-side-button-write-lab"]
 naga-dpi-write-lab = ["razinux-core/naga-dpi-write-lab"]

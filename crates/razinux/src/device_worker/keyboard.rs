@@ -4,25 +4,23 @@ use super::{
     client::{command as worker_command, exchange_until},
     protocol::{Operation, Reply},
 };
-use base64::{Engine as _, engine::general_purpose::STANDARD_NO_PAD};
+use razinux_core::{
+    inventory::UsbConnection,
+    ipc::keyboard_slot::{Action, Observation, Outcome, Request},
+};
 use razinux_platform::hid::{
     ControlToken, DiagnosticSession, KeyboardSlotApplyError, discover_naga_controls,
 };
 use razinux_protocol::keyboard25::onboard_edit::{
-    ApplyError, Layer,
-    snapshot::{
-        ReadStrategy, SlotEditError, SlotEditOutcome, SlotRead, SlotSnapshot,
-        mapping::MappingLayout,
-    },
+    ApplyError,
+    snapshot::{SlotEditError, SlotEditOutcome, SlotSnapshot},
 };
 use razinux_service::isolated_worker::{MAX_BODY, WorkerPool};
-use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
     env,
     ffi::OsStr,
     io::{self, Read},
-    num::NonZeroU8,
     os::unix::ffi::OsStrExt,
     path::{Path, PathBuf},
     process::ExitCode,
@@ -30,112 +28,12 @@ use std::{
     time::{Duration, Instant},
 };
 
-const ROW_BYTES: usize = 9;
-const MAX_ROWS: usize = (MAX_BODY - 496) / 12;
-
-#[derive(Debug, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub(super) struct Request {
-    selection: Selection,
-    action: Action,
-}
-
-#[derive(Debug, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-struct Selection {
-    slot: NonZeroU8,
-    strategy: ReadStrategy,
-    button_ids: Vec<u8>,
-    ignored_normal: Vec<u8>,
-    ignored_hypershift: Vec<u8>,
-}
-
-impl Selection {
-    fn row_count(&self) -> usize {
-        [&self.ignored_normal, &self.ignored_hypershift]
-            .into_iter()
-            .map(|ignored| {
-                self.button_ids
-                    .iter()
-                    .filter(|id| !ignored.contains(id))
-                    .count()
-            })
-            .sum()
-    }
-
-    fn plan(&self) -> Result<SlotRead<'_>, String> {
-        if !(1..=MAX_ROWS).contains(&self.row_count()) {
-            return Err("Keyboard slot layout exceeds the worker observation limit".into());
-        }
-        Ok(SlotRead {
-            slot: self.slot,
-            strategy: self.strategy,
-            button_ids: &self.button_ids,
-            ignored_normal: &self.ignored_normal,
-            ignored_hypershift: &self.ignored_hypershift,
-        })
-    }
-}
-
-#[derive(Debug, Deserialize, Serialize)]
-#[serde(tag = "operation", rename_all = "snake_case", deny_unknown_fields)]
-enum Action {
-    Read,
-    Apply {
-        observed: [u8; 32],
-        layout: MappingLayout,
-        key_id: u8,
-        layer: Layer,
-        usage: u8,
-    },
-}
-
-#[derive(Debug, Deserialize, Serialize)]
-#[serde(tag = "state", rename_all = "snake_case", deny_unknown_fields)]
-pub(super) enum Outcome {
-    Read { slot: Observation },
-    Applied { slot: Observation },
-    RefusedUnchanged { slot: Observation },
-    StaleBaseline,
-    BeforeWrite { message: String },
-    Unconfirmed { message: String },
-}
-
-#[derive(Debug, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub(super) struct Observation {
-    slot: NonZeroU8,
-    observed: [u8; 32],
-    /// Ordered rows of key, layer, function, declared size and five bytes.
-    assignments: String,
-}
-
-impl Outcome {
-    fn matches_request(&self, request: &Request) -> bool {
-        let observation = match (self, &request.action) {
-            (Self::Read { slot }, Action::Read)
-            | (Self::Applied { slot } | Self::RefusedUnchanged { slot }, Action::Apply { .. }) => {
-                slot
-            }
-            (
-                Self::StaleBaseline | Self::BeforeWrite { .. } | Self::Unconfirmed { .. },
-                Action::Apply { .. },
-            ) => return true,
-            _ => return false,
-        };
-        observation.slot == request.selection.slot
-            && STANDARD_NO_PAD
-                .decode(&observation.assignments)
-                .is_ok_and(|bytes| bytes.len() == request.selection.row_count() * ROW_BYTES)
-    }
-}
-
 pub(super) fn execute(
     expected: &ControlToken,
     runtime: &Path,
     request: &Request,
 ) -> Result<Outcome, String> {
-    let apply = matches!(request.action, Action::Apply { .. });
+    let apply = request.is_apply();
     match perform(expected, runtime, request) {
         Err(message) if apply => Ok(Outcome::BeforeWrite {
             message: message.chars().take(256).collect(),
@@ -211,36 +109,40 @@ fn perform(expected: &ControlToken, runtime: &Path, request: &Request) -> Result
 }
 
 fn observe(scope: &Sha256, snapshot: &SlotSnapshot) -> Observation {
-    let mut bytes = Vec::with_capacity(snapshot.assignments.len() * ROW_BYTES);
-    for row in &snapshot.assignments {
-        let layer = match row.layer {
-            Layer::Normal => 0,
-            Layer::Hypershift => 1,
-        };
-        bytes.extend([row.key_id, layer, row.function_id, row.reported_size]);
-        bytes.extend(row.data);
-    }
-    let mut digest = scope.clone();
-    digest.update(snapshot.metadata.as_bytes());
-    for size in snapshot.metadata.reported_sizes() {
-        digest.update(size.to_be_bytes());
-    }
-    digest.update(&bytes);
-    Observation {
-        slot: snapshot.metadata.slot(),
-        observed: digest.finalize().into(),
-        assignments: STANDARD_NO_PAD.encode(bytes),
+    Observation::from_snapshot(snapshot, |bytes| {
+        let mut digest = scope.clone();
+        digest.update(snapshot.metadata.as_bytes());
+        for size in snapshot.metadata.reported_sizes() {
+            digest.update(size.to_be_bytes());
+        }
+        digest.update(bytes);
+        digest.finalize().into()
+    })
+}
+
+pub(crate) fn for_connection(
+    pool: &WorkerPool,
+    connection: &UsbConnection,
+    runtime: &Path,
+    request: &Request,
+    cancel: &AtomicBool,
+) -> Result<Outcome, String> {
+    let result = super::dpi::Target::keyboard_lab_token(connection)
+        .and_then(|expected| exchange(pool, runtime, expected, request.clone(), cancel));
+    match result {
+        Err(message) if request.is_apply() => Ok(Outcome::BeforeWrite { message }),
+        result => result,
     }
 }
 
-pub(in crate::device_worker) fn exchange(
+fn exchange(
     pool: &WorkerPool,
     runtime: &Path,
     expected: ControlToken,
     request: Request,
     cancel: &AtomicBool,
 ) -> Result<Outcome, String> {
-    let apply = matches!(request.action, Action::Apply { .. });
+    let apply = request.is_apply();
     let deadline = Instant::now() + Duration::from_secs(if apply { 30 } else { 15 });
     let generation = expected.generation_key();
     let operation = Operation::KeyboardSlotLab {
@@ -344,16 +246,23 @@ mod tests {
 
     #[test]
     fn maximum_slot_observation_fits_worker_frame() {
-        let response = Reply::KeyboardSlotLab {
-            outcome: Outcome::RefusedUnchanged {
-                slot: Observation {
-                    slot: NonZeroU8::MAX,
-                    observed: [255; 32],
-                    assignments: STANDARD_NO_PAD.encode(vec![255; MAX_ROWS * ROW_BYTES]),
-                },
-            },
-        };
-        assert!(serde_json::to_vec(&response).unwrap().len() <= MAX_BODY);
+        let response = json!({
+            "result": "keyboard_slot_lab",
+            "outcome": {
+                "state": "refused_unchanged",
+                "slot": {
+                    "slot": 255,
+                    "observed": vec![255; 32],
+                    "assignments": "A".repeat(300 * 12),
+                }
+            }
+        });
+        let packet = serde_json::to_vec(&response).unwrap();
+        assert!(packet.len() <= MAX_BODY);
+        assert!(matches!(
+            serde_json::from_slice::<Reply>(&packet).unwrap(),
+            Reply::KeyboardSlotLab { .. }
+        ));
     }
 
     #[test]

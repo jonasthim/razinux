@@ -102,6 +102,8 @@ pub use polling_apply::{PollingApplyDraft, PollingApplyOutcome};
 mod side_button_apply;
 #[cfg(feature = "naga-side-button-write-lab")]
 pub use side_button_apply::{SideButtonApplyDraft, SideButtonApplyOutcome, SideButtonKey};
+#[cfg(feature = "keyboard-onboard-key-write-lab")]
+pub mod keyboard_slot;
 #[cfg(feature = "naga-power-write-lab")]
 mod power_apply;
 #[cfg(feature = "naga-power-write-lab")]
@@ -394,6 +396,20 @@ pub enum RequestBody {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
     },
+    #[cfg(feature = "keyboard-onboard-key-write-lab")]
+    KeyboardSlotCapability {
+        connection: crate::inventory::UsbConnectionId,
+    },
+    #[cfg(feature = "keyboard-onboard-key-write-lab")]
+    KeyboardSlotStart {
+        connection: crate::inventory::UsbConnectionId,
+        request: Box<keyboard_slot::Request>,
+    },
+    #[cfg(feature = "keyboard-onboard-key-write-lab")]
+    KeyboardSlotPoll {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+    },
     #[cfg(feature = "naga-power-write-lab")]
     PowerApplyCapability {
         connection: crate::inventory::UsbConnectionId,
@@ -546,6 +562,22 @@ pub enum ResponseBody {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
         outcome: Option<SideButtonApplyOutcome>,
+    },
+    #[cfg(feature = "keyboard-onboard-key-write-lab")]
+    KeyboardSlotCapability {
+        connection: crate::inventory::UsbConnectionId,
+        enabled: bool,
+    },
+    #[cfg(feature = "keyboard-onboard-key-write-lab")]
+    KeyboardSlotStarted {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+    },
+    #[cfg(feature = "keyboard-onboard-key-write-lab")]
+    KeyboardSlotStatus {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+        outcome: Option<keyboard_slot::Outcome>,
     },
     #[cfg(feature = "naga-power-write-lab")]
     PowerApplyCapability {

@@ -2712,7 +2712,6 @@ name = "razinux"
 version = "0.1.0-alpha.38"
 dependencies = [
  "async-io",
- "base64",
  "futures-lite",
  "libloading",
  "razinux-audio",

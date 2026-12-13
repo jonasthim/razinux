@@ -129,6 +129,13 @@ impl UsbConnection {
         self.supports_naga_dpi_read()
     }
 
+    #[cfg(feature = "keyboard-onboard-key-write-lab")]
+    pub fn is_keyboard_slot_lab_connection(&self) -> bool {
+        self.parent.product_id == NAGA_PRO_WIRED_PID
+            && self.supports_naga_dpi_read()
+            && self.has_dummy_usb_parent()
+    }
+
     #[cfg(feature = "naga-dpi-write-lab")]
     pub fn is_naga_dpi_lab_connection(&self) -> bool {
         self.parent.product_id == NAGA_PRO_WIRED_PID
@@ -172,6 +179,7 @@ impl UsbConnection {
     }
 
     #[cfg(any(
+        feature = "keyboard-onboard-key-write-lab",
         feature = "naga-dpi-write-lab",
         feature = "naga-lighting-write-lab",
         feature = "naga-onboard-profile-write-lab",

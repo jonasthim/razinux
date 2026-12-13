@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 /// Mapping data from the same model and layout as the slot read. Each HID
 /// template carries the keyboard group, including any base modifiers or
 /// extended key supplied by that layout.
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 pub struct MappingLayout {
     #[serde(deserialize_with = "numeric_layout_keys")]
     pub input_ids: BTreeMap<u8, String>,

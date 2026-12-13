@@ -64,7 +64,7 @@ pub(super) enum Operation {
     KeyboardSlotLab {
         expected: ControlToken,
         runtime: PathBuf,
-        request: Box<super::keyboard::Request>,
+        request: Box<razinux_core::ipc::keyboard_slot::Request>,
     },
     #[cfg(feature = "naga-dpi-write-lab")]
     ApplyWiredDpi {
@@ -164,7 +164,7 @@ pub(super) enum Reply {
     },
     #[cfg(feature = "keyboard-onboard-key-write-lab")]
     KeyboardSlotLab {
-        outcome: super::keyboard::Outcome,
+        outcome: razinux_core::ipc::keyboard_slot::Outcome,
     },
     #[cfg(feature = "naga-dpi-write-lab")]
     DpiApplied {

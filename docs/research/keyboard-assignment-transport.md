@@ -502,8 +502,29 @@ one key write, sent zero metadata writes and returned the unchanged slot.
 Both keyboard models and the three fault cases used simulated replies.
 Each ran twice with matching wire traces. The acceptance receipt SHA-256
 is `e706bd8d280fbb4dbada12be827c0cd27ab3efdd135946077d22f302c72d0bd2`.
-The option is available to feature-gated acceptance builds. Per-user
-service and desktop wiring and physical validation remain open.
+The option is available to feature-gated acceptance builds.
+
+### Keyboard slot jobs through the per-user service
+
+The [resident](../../crates/razinux-service/src/session/dpi/keyboard_slot.rs)
+resolves the selected connection from its current inventory. The start
+request contains a connection handle and the layout and edit data. The
+resident and worker resolve the corresponding HID path and generation.
+A read and an explicit Apply use the same job interface. Only the peer
+that started the operation can poll its result. A job that loses its USB
+connection during Apply is reported as unconfirmed.
+
+An ordinary-user Linux guest ran the compiled resident in native-device
+mode and sent requests through its Unix socket. It discovered the
+simulated interfaces through the regular inventory worker. Both
+keyboard fixtures completed an edit and explicit restoration. A stale
+draft sent zero writes, a final-readback mismatch returned unconfirmed
+and a correlated refusal returned its unchanged slot. The service test
+also rejects an ineligible USB connection, a malformed layout, a
+different peer and an unrelated Apply result. Each guest case ran twice
+with matching wire traces. The acceptance receipt SHA-256 is
+`70d77a78c664ee81d07fcd2c57240a337ce5a39cc8e93f218178a1b89327dc51`.
+Desktop integration and physical keyboard validation remain open.
 
 ## Physical acceptance
 
