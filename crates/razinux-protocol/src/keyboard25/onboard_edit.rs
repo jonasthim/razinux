@@ -1,4 +1,4 @@
-//! One-slot keyboard onboard key and metadata transaction for the USB lab.
+//! Keyboard onboard key and metadata transactions for the USB lab.
 //! The caller owns a verified connection generation and supplies a hash for
 //! the complete resulting profile. This module has no physical admission path.
 
@@ -8,8 +8,11 @@ use super::{
 use crate::{
     frame25::{Protocol25Encoder, ReplyError, decode_reply},
     profiles25::{ProfileMetadata, hash_write},
+    protocol25::CommandStatus,
 };
 use std::num::NonZeroU8;
+
+pub mod batch;
 
 const KEYBOARD_FUNCTION: u8 = 2;
 
@@ -48,6 +51,8 @@ pub enum KeyError<E> {
 pub enum ApplyError<E> {
     BeforeKeyWrite(KeyError<E>),
     MetadataBaseline(hash_write::ApplyError<E>),
+    KeyWriteRefused,
+    KeyWriteUnconfirmed(KeyError<E>),
     KeyUnconfirmed(KeyError<E>),
     MetadataUnconfirmed(hash_write::ApplyError<E>),
     FinalKeyUnconfirmed(KeyError<E>),
@@ -108,11 +113,7 @@ impl OnboardKeyEdit {
         encoder: &mut Protocol25Encoder,
         mut exchange: impl FnMut(&[u8; 90]) -> Result<[u8; 91], E>,
     ) -> Result<ProfileMetadata, ApplyError<E>> {
-        self.require_key_pair(self.baseline, encoder, &mut exchange)
-            .map_err(ApplyError::BeforeKeyWrite)?;
-        self.hash
-            .verify_baseline(encoder, &mut exchange)
-            .map_err(ApplyError::MetadataBaseline)?;
+        self.verify_baseline(encoder, &mut exchange)?;
 
         let write = Command::Write {
             class_id: self.slot.get(),
@@ -124,7 +125,18 @@ impl OnboardKeyEdit {
             data: &self.edited[usize::from(self.layer.mode())],
             size: SingleAssignmentSize::Onboard,
         };
-        perform(write, encoder, &mut exchange, &mut [0; 91]).map_err(ApplyError::KeyUnconfirmed)?;
+        let mut raw = [0; 91];
+        match perform(write, encoder, &mut exchange, &mut raw).map(|_| ()) {
+            Ok(()) => {}
+            Err(KeyError::Decode(ResponseError::DeviceStatus(CommandStatus::Failed)))
+                if raw[1] == 3
+                    && raw[6] == 10
+                    && raw[9..12] == [self.slot.get(), self.key_id, self.layer.mode()] =>
+            {
+                return Err(ApplyError::KeyWriteRefused);
+            }
+            Err(error) => return Err(ApplyError::KeyWriteUnconfirmed(error)),
+        }
         self.require_key_pair(self.edited, encoder, &mut exchange)
             .map_err(ApplyError::KeyUnconfirmed)?;
 
@@ -135,6 +147,18 @@ impl OnboardKeyEdit {
         self.require_key_pair(self.edited, encoder, &mut exchange)
             .map_err(ApplyError::FinalKeyUnconfirmed)?;
         Ok(metadata)
+    }
+
+    fn verify_baseline<E>(
+        &self,
+        encoder: &mut Protocol25Encoder,
+        exchange: &mut impl FnMut(&[u8; 90]) -> Result<[u8; 91], E>,
+    ) -> Result<(), ApplyError<E>> {
+        self.require_key_pair(self.baseline, encoder, exchange)
+            .map_err(ApplyError::BeforeKeyWrite)?;
+        self.hash
+            .verify_baseline(encoder, exchange)
+            .map_err(ApplyError::MetadataBaseline)
     }
 
     fn require_key_pair<E>(

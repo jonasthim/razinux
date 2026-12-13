@@ -2,12 +2,8 @@
 
 use razinux_protocol::{
     frame25::{Protocol25Encoder, decode_reply},
-    keyboard25::{
-        ResponseError,
-        onboard_edit::{ApplyError, KeyError, Layer, OnboardKeyEdit},
-    },
+    keyboard25::onboard_edit::{ApplyError, KeyError, Layer, OnboardKeyEdit},
     profiles25::{ProfileMetadata, ProfileRead, hash_write},
-    protocol25::CommandStatus,
 };
 use serde::Deserialize;
 
@@ -185,12 +181,7 @@ fn verify_refused_key_write(cases: &Capture, refused_slot: u8) {
     let result = plan.apply_with_transport(&mut Protocol25Encoder::default(), |request| {
         reply_for(refused.next().unwrap(), request)
     });
-    assert_eq!(
-        result,
-        Err(ApplyError::KeyUnconfirmed(KeyError::Decode(
-            ResponseError::DeviceStatus(CommandStatus::Failed)
-        )))
-    );
+    assert_eq!(result, Err(ApplyError::KeyWriteRefused));
     assert!(refused.next().is_none());
 }
 
