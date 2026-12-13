@@ -1,0 +1,49 @@
+{
+  "productId": 143,
+  "deviceName": "Fixture mouse",
+  "category": "MOUSE",
+  "profiles": [
+    {
+      "name": "Coupled wired",
+      "payload": "eyJndWlkIjoiZml4dHVyZS0wIiwibmFtZSI6IkNvdXBsZWQgd2lyZWQiLCJkcGkiOnsieCI6MTYwMCwieSI6MTYwMH0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MzN9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjozfSwiZHBpU3RhZ2VzIjp7InN0YWdlcyI6W3sieCI6NDAwLCJ5Ijo0MDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX0seyJ4Ijo4MDAsInkiOjgwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjE2MDAsInkiOjE2MDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX0seyJ4IjozMjAwLCJ5IjozMjAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6NjQwMCwieSI6NjQwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfV0sImFjdGl2ZSI6MywiZW5hYmxlIjp0cnVlLCJjb3VudCI6NX0sInBvbGxpbmdSYXRlIjo1MDAsInBvbGxpbmdSYXRlV2lyZWxlc3MiOjEwMDAsImxvd1Bvd2VyTW9kZSI6NSwibWFwcGluZ3MiOltdLCJzaWRlUGFuZWxNYXBwaW5ncyI6eyIyQnV0dG9uU2lkZSI6W10sIjZCdXR0b25TaWRlIjpbXSwiMTJCdXR0b25TaWRlIjpbXX19",
+      "hash": "1d6cb9fc0f9bbbcfbcd8199e42252ce9"
+    },
+    {
+      "name": "Independent axes",
+      "payload": "eyJndWlkIjoiZml4dHVyZS0xIiwibmFtZSI6IkluZGVwZW5kZW50IGF4ZXMiLCJkcGkiOnsieCI6MTYwMCwieSI6MTYwMH0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MzN9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjozfSwiZHBpU3RhZ2VzIjp7InN0YWdlcyI6W3sieCI6NDAwLCJ5Ijo0NTAsImluZGVwZW5kZW50Ijp0cnVlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjgwMCwieSI6ODUwLCJpbmRlcGVuZGVudCI6dHJ1ZSwidmlzaWJsZSI6dHJ1ZX0seyJ4IjoxNjAwLCJ5IjoxNjUwLCJpbmRlcGVuZGVudCI6dHJ1ZSwidmlzaWJsZSI6dHJ1ZX0seyJ4IjozMjAwLCJ5IjozMjUwLCJpbmRlcGVuZGVudCI6dHJ1ZSwidmlzaWJsZSI6dHJ1ZX0seyJ4Ijo2NDAwLCJ5Ijo2NDUwLCJpbmRlcGVuZGVudCI6dHJ1ZSwidmlzaWJsZSI6dHJ1ZX1dLCJhY3RpdmUiOjMsImVuYWJsZSI6dHJ1ZSwiY291bnQiOjV9LCJwb2xsaW5nUmF0ZSI6NTAwLCJwb2xsaW5nUmF0ZVdpcmVsZXNzIjoxMDAwLCJsb3dQb3dlck1vZGUiOjUsIm1hcHBpbmdzIjpbXSwic2lkZVBhbmVsTWFwcGluZ3MiOnsiMkJ1dHRvblNpZGUiOltdLCI2QnV0dG9uU2lkZSI6W10sIjEyQnV0dG9uU2lkZSI6W119fQ==",
+      "hash": "f0a5ab2eb4bc100f9e7a55e3b722990c"
+    },
+    {
+      "name": "Hidden row",
+      "payload": "eyJndWlkIjoiZml4dHVyZS0yIiwibmFtZSI6IkhpZGRlbiByb3ciLCJkcGkiOnsieCI6MTYwMCwieSI6MTYwMH0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MzN9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjozfSwiZHBpU3RhZ2VzIjp7InN0YWdlcyI6W3sieCI6NDAwLCJ5Ijo0MDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX0seyJ4Ijo4MDAsInkiOjgwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjpmYWxzZX0seyJ4IjoxNjAwLCJ5IjoxNjAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6MzIwMCwieSI6MzIwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjY0MDAsInkiOjY0MDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX1dLCJhY3RpdmUiOjMsImVuYWJsZSI6dHJ1ZSwiY291bnQiOjR9LCJwb2xsaW5nUmF0ZSI6NTAwLCJwb2xsaW5nUmF0ZVdpcmVsZXNzIjoxMDAwLCJsb3dQb3dlck1vZGUiOjUsIm1hcHBpbmdzIjpbXSwic2lkZVBhbmVsTWFwcGluZ3MiOnsiMkJ1dHRvblNpZGUiOltdLCI2QnV0dG9uU2lkZSI6W10sIjEyQnV0dG9uU2lkZSI6W119fQ==",
+      "hash": "6872cb0278d78b76df6342a6636106a5"
+    },
+    {
+      "name": "Disabled bank",
+      "payload": "eyJndWlkIjoiZml4dHVyZS0zIiwibmFtZSI6IkRpc2FibGVkIGJhbmsiLCJkcGkiOnsieCI6MTYwMCwieSI6MTYwMH0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MzN9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjozfSwiZHBpU3RhZ2VzIjp7InN0YWdlcyI6W3sieCI6NDAwLCJ5Ijo0MDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX0seyJ4Ijo4MDAsInkiOjgwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjE2MDAsInkiOjE2MDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX0seyJ4IjozMjAwLCJ5IjozMjAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6NjQwMCwieSI6NjQwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfV0sImFjdGl2ZSI6MywiZW5hYmxlIjpmYWxzZSwiY291bnQiOjV9LCJwb2xsaW5nUmF0ZSI6NTAwLCJwb2xsaW5nUmF0ZVdpcmVsZXNzIjoxMDAwLCJsb3dQb3dlck1vZGUiOjUsIm1hcHBpbmdzIjpbXSwic2lkZVBhbmVsTWFwcGluZ3MiOnsiMkJ1dHRvblNpZGUiOltdLCI2QnV0dG9uU2lkZSI6W10sIjEyQnV0dG9uU2lkZSI6W119fQ==",
+      "hash": "ce4a9bfb84a9a708f733f911c9ab0561"
+    }
+  ],
+  "macros": [
+    {
+      "name": "Lab macro",
+      "payload": "eyJndWlkIjoibWFjcm8taWQiLCJtYWNyb0V2ZW50cyI6W3sidHlwZSI6ImtleSIsInRpbWUiOjR9XSwibWFjcm9QbGF5YmFja09wdGlvbiI6eyJyZXBlYXQiOjF9fQ==",
+      "hash": "371243805da5e2608bc76bce6b6d6ed5"
+    },
+    {
+      "name": "Lab macro",
+      "payload": "eyJndWlkIjoibWFjcm8taWQiLCJtYWNyb0V2ZW50cyI6W3sidHlwZSI6ImtleSIsInRpbWUiOjR9XSwibWFjcm9QbGF5YmFja09wdGlvbiI6eyJyZXBlYXQiOjF9fQ==",
+      "hash": "371243805da5e2608bc76bce6b6d6ed5"
+    },
+    {
+      "name": "Lab macro",
+      "payload": "eyJndWlkIjoibWFjcm8taWQiLCJtYWNyb0V2ZW50cyI6W3sidHlwZSI6ImtleSIsInRpbWUiOjR9XSwibWFjcm9QbGF5YmFja09wdGlvbiI6eyJyZXBlYXQiOjF9fQ==",
+      "hash": "371243805da5e2608bc76bce6b6d6ed5"
+    },
+    {
+      "name": "Lab macro",
+      "payload": "eyJndWlkIjoibWFjcm8taWQiLCJtYWNyb0V2ZW50cyI6W3sidHlwZSI6ImtleSIsInRpbWUiOjR9XSwibWFjcm9QbGF5YmFja09wdGlvbiI6eyJyZXBlYXQiOjF9fQ==",
+      "hash": "371243805da5e2608bc76bce6b6d6ed5"
+    }
+  ]
+}

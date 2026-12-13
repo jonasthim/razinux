@@ -3,8 +3,7 @@
 `razinux inspect-synapse4 PATH` reads a `.synapse4` file and prints its product,
 category, profiles and macros as JSON. It reports the checksum result per
 record and retains duplicate macro records. The command leaves the workspace
-and devices untouched. Converting the settings into Razinux profiles and
-integrating the desktop import dialog are separate steps.
+and devices untouched.
 
 ## Recovered file contract
 
@@ -58,5 +57,48 @@ to decode the payload.
 
 The isolated replay used the retained assets and did not verify which
 chunks the installed Synapse UI loads. The live save dialog, typed settings
-migration, desktop import and other Synapse file formats remain open.
+migration beyond the wired Naga performance settings below, direct Synapse
+file import in the desktop and other Synapse file formats remain open.
 [Razer Synapse 3 and 4 profile FAQ](https://mysupport.razer.com/app/answers/detail/a_id/13814/)
+
+## Prepare a wired Naga Pro draft
+
+The command takes a Synapse 4 file, the source profile's one-based position,
+a Razinux profile export and the UUID of its Naga Pro mouse entry. It writes
+a new Razinux profile file to standard output. Review it and use **Profiles
+→ Import** to add it to the workspace.
+
+```sh
+razinux prepare-synapse4-naga SOURCE PROFILE_NUMBER TEMPLATE DEVICE_ID > draft.json
+```
+
+The draft copies the eligible DPI bank, active position and wired polling
+rate into the selected mouse entry. Acceptance covers enabled, visible rows
+within the Naga Pro range with a uniform X/Y coupling mode. Disabled banks,
+hidden rows and mixed coupling modes remain inspectable in the source file.
+The template supplies the other settings and existing macro references.
+Razinux assigns a fresh profile ID and keeps the Synapse record's name. The
+conversion reads both files locally and sends no device command.
+
+REA 6.7.0 recorded the same pinned middleware build 2611161215 in
+`ev_eb508c3acc6a9daf465be6a2ce32d6b5b2933a9c24322081f6fd16e79380a8fb`.
+The default profile is in `main.bee4eb8d6801f212d751.js`, SHA-256
+`e83245a2ab46bc3f12461510d872de8523661af09f55e8910438071e8561e04b`,
+at [12726,13291). The DPI store task [571754,573662) computes `count`
+from visible rows and stores a one-based `active` position. The polling
+store task [584573,586648) uses separate wired and wireless fields.
+Both store tasks are in the pinned chunk 7846 listed above.
+
+The isolated Chromium replay ran the actual default profile expression,
+store tasks, export and file reader. A fixture captured 12 software writes
+across four profiles. The authored cases used coupled axes, independent axes,
+a hidden row and a disabled bank. Each file record had position 3, 500 Hz
+wired and 1000 Hz wireless. The private evidence receipt in
+`vendor-naga-profile-performance.pAdoyF` has SHA-256
+`2f60e6557526ba5e28e27266ac85eb7186c4671d049ab93a1b210b1bc9db6509`.
+The [writer's fixture](../../crates/razinux/tests/fixtures/naga-performance-export.synapse4)
+has SHA-256 `0e4b0ee71a4ed528ef9ed10fd6f8cb585b32bc1a493776c2b1762519b217831d`.
+The Rust test sends it through the native profile decoder and workspace
+import transaction. It checks that 1600/1650 remains the third active row,
+500 Hz becomes the wired rate and the template's other settings stay intact.
+The same test suite rejects the hidden and disabled cases.

@@ -121,8 +121,9 @@ values separately. Physical assignment reads, edits and input delivery remain
 open for the Viper Mini.
 
 Current source inspects the [Synapse 4 profile file envelope](research/synapse4-profile-files.md)
-and checks its profile and macro records. Converting the contained settings
-and importing them into a workspace remain open.
+and checks its profile and macro records. It can also prepare an importable
+profile containing the supported wired Naga Pro DPI stages and polling rate.
+Direct desktop import of the Synapse file and other settings remain open.
 
 | Area | Current evidence and implementation | Remaining acceptance |
 | --- | --- | --- |
