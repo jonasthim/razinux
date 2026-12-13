@@ -80,9 +80,7 @@ impl Layout {
         let catalogue = model
             .key_catalogue(US_ENGLISH)
             .ok_or("Keyboard catalogue is unavailable")?;
-        let mapping = catalogue
-            .assignment_mapping()
-            .ok_or("Keyboard catalogue mapping is unavailable")?;
+        let mapping = catalogue.assignment_mapping();
         Ok(Self::Catalogue {
             selection: ReportedSelection { model, slot },
             geometry: us_ansi::geometry(catalogue.keys),

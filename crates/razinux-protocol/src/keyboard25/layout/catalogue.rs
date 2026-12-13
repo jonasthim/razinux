@@ -41,19 +41,13 @@ impl KeyboardKeyCatalogue {
         Self { keys, layout }
     }
 
-    /// The complete slot hash has been reproduced for the two stock tables.
-    /// The pinned Huntsman UK replay omitted rows in a Hypershift batch.
-    pub fn has_verified_mapping(self) -> bool {
-        self.layout != ObservedLayout::HuntsmanUk
-    }
-
-    pub fn assignment_mapping(self) -> Option<MappingLayout> {
-        let hypershift = match self.layout {
-            ObservedLayout::BlackWidow => BLACKWIDOW_HYPERSHIFT_RANGES,
-            ObservedLayout::HuntsmanStock => HUNTSMAN_HYPERSHIFT_RANGES,
-            ObservedLayout::HuntsmanUk => return None,
+    pub fn assignment_mapping(self) -> MappingLayout {
+        let (hypershift, omitted_hypershift) = match self.layout {
+            ObservedLayout::BlackWidow => (BLACKWIDOW_HYPERSHIFT_RANGES, &[][..]),
+            ObservedLayout::HuntsmanStock => (HUNTSMAN_HYPERSHIFT_RANGES, &[][..]),
+            ObservedLayout::HuntsmanUk => (HUNTSMAN_HYPERSHIFT_RANGES, HUNTSMAN_UK_HASH_OMISSIONS),
         };
-        Some(MappingLayout {
+        MappingLayout {
             input_ids: self
                 .keys
                 .iter()
@@ -61,7 +55,8 @@ impl KeyboardKeyCatalogue {
                 .collect(),
             normal_keys: key_templates(NORMAL_RANGES),
             hypershift_keys: key_templates(hypershift),
-        })
+            omitted_hypershift,
+        }
     }
 }
 
@@ -108,3 +103,7 @@ const HUNTSMAN_HYPERSHIFT_RANGES: &[(u8, u8)] = &[
 const EXTENDED_USAGES: &[u8] = &[
     70, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 88, 101, 227, 228, 230, 231,
 ];
+
+// The Huntsman collector stores selector 120 and then fails while comparing
+// its absent default Fn template. Its catch ends the current eight-row batch.
+const HUNTSMAN_UK_HASH_OMISSIONS: &[u8] = &[121, 122, 123, 124, 125, 126];

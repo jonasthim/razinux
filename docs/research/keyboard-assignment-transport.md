@@ -653,8 +653,8 @@ that mapping from the measured input IDs, usage ranges and extended
 key values. The stock tables reproduced both reference hashes per
 model. Across its two UK-layout passes, the reference requested the
 Hypershift batch containing selectors 121–126 and omitted those six
-rows from the profile mapping. The catalogue provides UK key identities
-and keeps catalogue-backed Apply disabled for that table.
+rows from the profile mapping. A follow-up isolated replay identified
+which UK-table assignments can use the built-in Apply catalogue.
 
 The repeated browser receipt SHA-256 values are
 `aedcbb713f5057019604feee486a19319b32918dab1390796315ca48f35ed05b`
@@ -677,6 +677,41 @@ TCG run reached the worker deadline before its first setting write.
 The two completed BlackWidow runs used KVM. The native receipt SHA-256
 is `2b5ba7c36dd5517d43671acaa4f64c31eca133b9a3feb2ff08d0f8c21d81ff18`.
 Physical model and firmware validation remain open.
+
+### Huntsman UK-table slot hashes
+
+REA 6.7.0 recorded the collector at UTF-16 range [91922,96411) and the
+mapping projection at [97467,98333), record
+`ev_8cc5c077a0fb24d83321e885632db437414f928f2073748ca87b1a0569f174f5`.
+The pinned build 2610210956 chunk `obmEngineKeyboard.a4a4a8700046736d0f2c.js`
+has SHA-256 `f4003c3faefea376970ebd82bfa5196b264dd2c6a88f098dcf60ec8a0fa37446`.
+The collector stores the first Hypershift row of the affected batch
+(selector 120) before the missing default template aborts the remaining
+rows in that batch. The next batch still runs.
+
+Two runs of the pinned middleware with simulated USB replies produced
+identical receipts. Each of the five UK-table editions (3, 4, 6, 7 and 10)
+returned 200 assignment rows. Changing only Hypershift selectors 121–126
+left the projected hash at `70abfe`. Changing selector 120 changed it to
+`99de7d`. Changing the A key to HID usage 7 in Normal or Hypershift produced
+`550442` or `3e01fc`, respectively. The replay receipt SHA-256 is
+`d24e6ac2b42a6921d3f72eec5c260c0e13da0ab67e2b7145f6c12551a7162fa0`.
+
+The Rust worker uses that projection only for the built-in catalogue
+selected by the fresh edition report. It requires the complete raw
+observation, compares all 200 rows before and after the edit, and refuses
+a catalogue-backed edit to selectors 121–126 in either layer. External
+mapping templates cannot opt into the projection.
+
+The native Linux 6.18.67 QEMU guest ran the service and private worker
+with a simulated HID device and the measured descriptor carrier. Two runs
+per case verified the Normal and Hypershift A edits and restoration with
+full readback. Two further cases verified zero setting writes when a raw
+row omitted from the projected hash had changed or an unrepresented key
+was staged. The guest receipt SHA-256 is
+`24dfb195aaa864f39824676fc498747ca6006be31ab36c6604e76af668203e34`.
+These checks cover the isolated worker. A bundled UK desktop layout and
+physical keyboard validation remain open.
 
 ### Keyboard Keys desktop lab
 
