@@ -1525,20 +1525,29 @@ fn keyboard_slot_jobs_bind_to_the_connection_and_owning_peer() {
 fn side_button_apply_is_bound_to_the_dummy_connection_and_owning_peer() {
     use razinux_core::{
         inventory::HidAssociation,
-        ipc::{NagaButton, SideButtonApplyDraft, SideButtonApplyOutcome, SideButtonKey},
+        ipc::{
+            AssignmentLayer, NagaButton, SideButtonApplyDraft, SideButtonApplyOutcome,
+            SideButtonKey,
+        },
     };
     use std::io::ErrorKind;
 
     let button = NagaButton::TwelveSide12;
     let change = SideButtonApplyDraft {
         button,
+        layer: AssignmentLayer::Hypershift,
         baseline: SideButtonKey::Equals,
         target: SideButtonKey::Hyphen,
     };
     let restore = SideButtonApplyDraft {
         button,
+        layer: change.layer,
         baseline: change.target,
         target: change.baseline,
+    };
+    let base = SideButtonApplyDraft {
+        layer: AssignmentLayer::Normal,
+        ..change
     };
 
     let physical = wired_control();
@@ -1558,14 +1567,20 @@ fn side_button_apply_is_bound_to_the_dummy_connection_and_owning_peer() {
     let running = Running::configured(Some(monitor), |server| {
         server.with_side_button_applier(move |target, draft, _| {
             observed.send((target.handle, *draft)).unwrap();
-            // A reply for a different button must be rejected even if the key matches.
-            let reported_button = if *draft == change {
-                button
-            } else {
+            // Both the button and layer must match, even if the key matches.
+            let reported_button = if *draft == base {
                 NagaButton::TwelveSide11
+            } else {
+                button
+            };
+            let reported_layer = if *draft == restore {
+                AssignmentLayer::Normal
+            } else {
+                draft.layer
             };
             SideButtonApplyOutcome::Verified {
                 button: reported_button,
+                layer: reported_layer,
                 key: draft.target,
             }
         })
@@ -1615,7 +1630,7 @@ fn side_button_apply_is_bound_to_the_dummy_connection_and_owning_peer() {
         assert!(targets.try_recv().is_err());
     }
 
-    for draft in [change, restore] {
+    for draft in [change, restore, base] {
         let job = client.start_side_button_apply(simulated, &draft).unwrap();
         assert_eq!(
             targets.recv_timeout(Duration::from_secs(2)).unwrap(),
@@ -1645,6 +1660,7 @@ fn side_button_apply_is_bound_to_the_dummy_connection_and_owning_peer() {
                 outcome,
                 SideButtonApplyOutcome::Verified {
                     button,
+                    layer: change.layer,
                     key: change.target
                 }
             );

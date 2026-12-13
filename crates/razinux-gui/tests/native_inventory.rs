@@ -1779,6 +1779,17 @@ fn exercise_keyboard_slot(bundled: bool) {
 #[cfg(feature = "naga-side-button-write-lab")]
 #[test]
 fn desktop_side_button_draft_only_writes_after_apply_and_can_restore() {
+    exercise_side_button_edit(razinux_core::ipc::AssignmentLayer::Normal);
+}
+
+#[cfg(feature = "naga-side-button-write-lab")]
+#[test]
+fn desktop_side_button_edits_the_second_layer_without_touching_base() {
+    exercise_side_button_edit(razinux_core::ipc::AssignmentLayer::Hypershift);
+}
+
+#[cfg(feature = "naga-side-button-write-lab")]
+fn exercise_side_button_edit(layer: razinux_core::ipc::AssignmentLayer) {
     use eframe::egui::{
         self, Event, Pos2, Vec2,
         accesskit::{Action, ActionRequest, Node, TreeId},
@@ -1819,11 +1830,13 @@ fn desktop_side_button_draft_only_writes_after_apply_and_can_restore() {
     let button = NagaButton::TwelveSide12;
     let edit = SideButtonApplyDraft {
         button,
+        layer,
         baseline,
         target,
     };
     let restore = SideButtonApplyDraft {
         button,
+        layer,
         baseline: target,
         target: baseline,
     };
@@ -1846,13 +1859,12 @@ fn desktop_side_button_draft_only_writes_after_apply_and_can_restore() {
                         .into_iter()
                         .flat_map(|requested_layer| {
                             buttons.iter().copied().map(move |observed_button| {
-                                let key_usage = if observed_button == button
-                                    && requested_layer == AssignmentLayer::Normal
-                                {
-                                    usage
-                                } else {
-                                    0x23
-                                };
+                                let key_usage =
+                                    if observed_button == button && requested_layer == layer {
+                                        usage
+                                    } else {
+                                        0x23
+                                    };
                                 ButtonAssignmentSample {
                                     button: observed_button,
                                     requested_layer,
@@ -1890,10 +1902,12 @@ fn desktop_side_button_draft_only_writes_after_apply_and_can_restore() {
                 .with_naga_sideplate_reader(|_, _| Ok(3))
                 .with_side_button_applier(move |_, draft, _| {
                     assert_eq!(draft.button, button);
+                    assert_eq!(draft.layer, layer);
                     device.store(draft.target as u8, Ordering::Release);
                     applied.send(*draft).unwrap();
                     SideButtonApplyOutcome::Verified {
                         button: draft.button,
+                        layer: draft.layer,
                         key: draft.target,
                     }
                 })
@@ -2025,6 +2039,14 @@ fn desktop_side_button_draft_only_writes_after_apply_and_can_restore() {
         });
         pointer_click(app, option);
     };
+    let choose_layer = |app: &mut DesktopApp, label| {
+        let tab = wait_node(app, label, &|node| {
+            node.role() == egui::Role::RadioButton
+                && node.label() == Some(label)
+                && !node.is_disabled()
+        });
+        pointer_click(app, tab);
+    };
     let before = frame(&mut app, vec![]);
     assert!(
         !before
@@ -2036,6 +2058,9 @@ fn desktop_side_button_draft_only_writes_after_apply_and_can_restore() {
     wait_node(&mut app, "Side button 1", &|node| {
         node.label().or(node.value()) == Some("Side button 1")
     });
+    if layer == AssignmentLayer::Hypershift {
+        choose_layer(&mut app, "Second layer");
+    }
     scroll(&mut app, Pos2::new(1120., 370.), -1200.);
     let nodes = frame(&mut app, vec![]);
     assert_eq!(
@@ -2058,6 +2083,11 @@ fn desktop_side_button_draft_only_writes_after_apply_and_can_restore() {
                 && node.label() == Some("Assignment for Side button 11")
                 && node.is_disabled())
     );
+    assert!(nodes.iter().any(|(_, node)| {
+        node.role() == egui::Role::RadioButton
+            && node.label() == Some("Base layer")
+            && node.is_disabled()
+    }));
     let discard = button(&mut app, "Discard");
     assert!(edits.try_recv().is_err());
     click(&mut app, discard);
@@ -2074,6 +2104,16 @@ fn desktop_side_button_draft_only_writes_after_apply_and_can_restore() {
     click(&mut app, apply);
     assert_eq!(edits.recv_timeout(Duration::from_secs(2)).unwrap(), edit,);
 
+    if layer == AssignmentLayer::Hypershift {
+        choose_layer(&mut app, "Base layer");
+        scroll(&mut app, Pos2::new(1120., 370.), -1200.);
+        wait_node(&mut app, "unchanged Base-layer key", &|node| {
+            node.role() == egui::Role::ComboBox
+                && node.label() == Some("Assignment for Side button 12")
+                && node.value() == Some("Key 6")
+        });
+        choose_layer(&mut app, "Second layer");
+    }
     choose(&mut app, "Key -", "Key =");
     let apply = button(&mut app, "Apply to device");
     assert!(edits.try_recv().is_err());

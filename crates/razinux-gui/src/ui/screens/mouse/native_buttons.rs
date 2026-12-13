@@ -44,7 +44,7 @@ pub(crate) fn show(
     );
     let result = read.result(connection.handle);
     scope(ui, selector, id.with("layer-scope"), |ui| {
-        ui.add_enabled_ui(matches!(result, Some(Ok(_))), |ui| {
+        ui.add_enabled_ui(matches!(result, Some(Ok(_))) && !read.edit_active(), |ui| {
             w::segmented(
                 ui,
                 id.with("layer"),
@@ -134,7 +134,7 @@ pub(crate) fn show(
     }
     #[cfg(feature = "naga-side-button-write-lab")]
     if let Some((button, key)) = selected {
-        read.set_key(connection.handle, button, key);
+        read.set_key(connection.handle, button, *selection, key);
     }
     let footer = Rect::from_min_max(Pos2::new(inside.left(), footer_top), inside.max);
     #[cfg(feature = "naga-side-button-write-lab")]
@@ -142,10 +142,10 @@ pub(crate) fn show(
         .result(connection.handle)
         .and_then(Result::ok)
         .is_some_and(|observation| {
-            observation
-                .rows(AssignmentLayer::Normal)
-                .iter()
-                .any(|sample| read.edit_value(connection.handle, sample.button).is_some())
+            observation.rows(*selection).iter().any(|sample| {
+                read.edit_value(connection.handle, sample.button, *selection)
+                    .is_some()
+            })
         }) {
         "Left click stays assigned to at least one button so the mouse is always usable."
     } else {
@@ -247,8 +247,9 @@ fn show_assignments(
             FontRole::BodyStrong,
         );
         #[cfg(feature = "naga-side-button-write-lab")]
-        if requested == AssignmentLayer::Normal
-            && let Some(current) = editor.read.edit_value(editor.connection, sample.button)
+        if let Some(current) = editor
+            .read
+            .edit_value(editor.connection, sample.button, requested)
         {
             let left = area.left() + columns[2].1;
             let top = y + (m::TABLE_ROW - theme::CONTROL_HEIGHT) / 2.;
@@ -262,7 +263,7 @@ fn show_assignments(
                 ui.add_enabled_ui(
                     editor
                         .read
-                        .can_edit_button(editor.connection, sample.button),
+                        .can_edit_button(editor.connection, sample.button, requested),
                     |ui| {
                         w::dropdown(
                             ui,
