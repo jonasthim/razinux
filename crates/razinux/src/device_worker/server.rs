@@ -92,6 +92,15 @@ pub(super) trait Driver {
     ) -> Result<razinux_core::ipc::NagaOnboardObservation, String> {
         Err("Onboard profile observation unavailable".into())
     }
+    #[cfg(feature = "keyboard-onboard-key-write-lab")]
+    fn keyboard_slot_lab(
+        &mut self,
+        _: &ControlToken,
+        _: &Path,
+        _: &super::keyboard::Request,
+    ) -> Result<super::keyboard::Outcome, String> {
+        Err("Keyboard slot lab unavailable".into())
+    }
     #[cfg(feature = "naga-dpi-write-lab")]
     fn apply_wired_dpi(
         &mut self,
@@ -322,6 +331,20 @@ pub(super) fn serve(
                     finished_one_shot = true;
                     Ok(Reply::Onboard {
                         observation: driver.read_onboard(&target, &runtime)?,
+                    })
+                }
+                #[cfg(feature = "keyboard-onboard-key-write-lab")]
+                Operation::KeyboardSlotLab {
+                    expected,
+                    runtime,
+                    request,
+                } => {
+                    if opened || inventory_used || !runtime.is_absolute() {
+                        return Err("Invalid keyboard slot worker role or runtime directory".into());
+                    }
+                    finished_one_shot = true;
+                    Ok(Reply::KeyboardSlotLab {
+                        outcome: driver.keyboard_slot_lab(&expected, &runtime, &request)?,
                     })
                 }
                 #[cfg(feature = "naga-dpi-write-lab")]
