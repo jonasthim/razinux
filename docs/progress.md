@@ -44,10 +44,11 @@ model and slot. The service checks that the edition stays the same
 during the read. A staged edit checks that edition before the key and
 metadata writes and after readback. The desktop lab now picks its
 display layout and assignment templates from the reported edition.
-The lab worker can resolve built-in stock mapping templates for
-BlackWidow V4 and Huntsman V3 Pro. The US-English lab desktop can draw both stock
-models and use those templates without a local layout file.
-Physical remapping verification remains open.
+The lab worker can apply a plain key edit using the built-in stock
+catalogue or the Huntsman UK table. In the native guest it confirmed
+Normal and Hypershift edits, full restoration and refusal to write when
+an omitted raw row changed. The built-in desktop layouts cover US English.
+Physical keyboard remapping verification remains open.
 [Assignment evidence](research/keyboard-assignment-transport.md#rust-verification)
 
 ## Earlier alpha.35 acceptance
