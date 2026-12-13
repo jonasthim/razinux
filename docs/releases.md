@@ -1203,3 +1203,30 @@ saved workspace. Physical button remapping remains in development.
 [Preview](https://github.com/jonasthim/razinux/actions/runs/49107393907) ·
 [Fedora upgrade check](https://github.com/jonasthim/razinux/actions/runs/49107391536) ·
 [Publication](https://github.com/jonasthim/razinux/actions/runs/49107951416)
+
+## Published Naga Pro second-layer hold import — 0.1.0-alpha.42
+
+The desktop and CLI preserve supported hold assignments from Synapse 4
+exports for all three Naga Pro sideplates. Buttons labels plain A–Z
+assignments. All seven package checks matched the hold import,
+modifier-chord import and Huntsman V3 Pro inspection reports. At 1280 × 800
+on isolated X11, the desktop replaced an idle alpha.41 resident,
+preserved an existing macro and reopened all three saved hold assignments
+after a restart.
+
+All ten public downloads matched the accepted build at
+`8ea18b653b162c2e99f4b2d06ce86bf9cd1c2a7d` byte for byte. The public
+binary recipe verified the matching Arch package in an empty source cache.
+The Fedora upgrade from alpha.41 and subsequent removal preserved the
+saved workspace. Physical button remapping remains in development.
+
+- Accepted `SHA256SUMS` SHA-256 `33131880d4c0cc19586833779154a8f5b81d29f2d049bd6ceafd3d00db299a41`
+- Packaged X11 receipt SHA-256 `1881959cc1fa24c343d5561d0e54f4e68f56ec6c894668e47f5f760f3e77c1a7`
+- Public asset verification receipt SHA-256 `4dda5fc9271fac07cf3e89aba01ee6d5404745641f1a2622dcbe904850ccb1db`
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.42) ·
+[Release notes](releases/v0.1.0-alpha.42.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49111494464) ·
+[Preview](https://github.com/jonasthim/razinux/actions/runs/49113527316) ·
+[Fedora upgrade check](https://github.com/jonasthim/razinux/actions/runs/49113524624) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/49113896423)
