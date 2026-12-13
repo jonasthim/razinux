@@ -202,7 +202,7 @@ pub fn stage_appdir(
     crate::copy_tree(native, destination)?;
     for (from, to, mode) in [
         ("packaging/AppRun", "AppRun", 0o755),
-        ("packaging/razinux.desktop", "razinux.desktop", 0o644),
+        (crate::DESKTOP_SOURCE, crate::DESKTOP_NAME, 0o644),
     ] {
         copy(&source.join(from), &destination.join(to), mode)?;
     }
@@ -599,6 +599,7 @@ impl Prepared {
             .env("ARCH", "x86_64")
             .env("SOURCE_DATE_EPOCH", epoch.to_string())
             .env("APPIMAGE_EXTRACT_AND_RUN", "1")
+            .env("AS_VALIDATE_NONET", "1")
             .env("TMPDIR", &tool_cache)
             .env_remove("APPDIR")
             .env_remove("NO_CLEANUP")

@@ -98,7 +98,8 @@ with tempfile.TemporaryDirectory(prefix='razinux-admin-accept-') as name:
                 assert installed_binary.read_bytes() == (image / 'bin' / binary).read_bytes()
                 assert installed_binary.stat().st_uid == qa.pw_uid
             assert (cache / 'installed/share/licenses/razinux/LICENSE').is_file()
-            assert str(cache / 'installed/bin/razinux-gui') in (cache / 'installed/share/applications/razinux.desktop').read_text()
+            assert str(cache / 'installed/bin/razinux-gui') in (cache / 'installed/share/applications/org.razinux.Razinux.desktop').read_text()
+            assert (cache / 'installed/share/metainfo/org.razinux.Razinux.appdata.xml').is_file()
     finally:
         stop.set()
         thread.join(timeout=3)

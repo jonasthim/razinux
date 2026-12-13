@@ -25,7 +25,7 @@ jobs:
           # Build dependencies come from the runner's signed Ubuntu archives.
           ubuntu_sources=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-)
           sudo apt-get "${ubuntu_sources[@]}" update
-          sudo apt-get "${ubuntu_sources[@]}" install -y pkg-config libudev-dev libx11-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libgl1-mesa-dev xvfb xauth dbus-daemon binutils zstd libarchive-tools pacman-package-manager makepkg fakeroot rpm cpio librsvg2-bin curl
+          sudo apt-get "${ubuntu_sources[@]}" install -y pkg-config libudev-dev libx11-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libgl1-mesa-dev xvfb xauth dbus-daemon binutils zstd libarchive-tools pacman-package-manager makepkg fakeroot rpm cpio librsvg2-bin curl appstream
       - name: Fingerprint compiler cache compatibility
         id: cache-compatibility
         run: |
@@ -164,6 +164,9 @@ jobs:
           bsdtar -xf "$(realpath dist/*.rpm)" -C "$release_test/rpm"
           image=$(realpath dist/*.AppImage)
           (cd "$release_test/appimage" && "$image" --appimage-extract >/dev/null)
+          for tree in "$release_stage" "$release_test/deb" "$release_test/arch" "$release_test/rpm" "$release_test/appimage/squashfs-root"; do
+            appstreamcli validate-tree --no-net "$tree"
+          done
           python3 -I scripts/check-packaged-audio.py dist/release.json \
             "$release_test/$release_root" "$release_stage" "$release_test/deb" \
             "$release_test/arch" "$release_test/rpm" "$release_test/appimage/squashfs-root"

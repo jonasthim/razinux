@@ -108,7 +108,7 @@ fn portable_install_requests_access_without_a_native_package_and_copies_the_comp
         fs::read(t.0.join("source/librazinux_audio.so")).unwrap()
     );
     assert!(
-        t.0.join("installed/share/applications/razinux.desktop")
+        t.0.join("installed/share/applications/org.razinux.Razinux.desktop")
             .is_file()
     );
     assert!(
@@ -207,7 +207,10 @@ fn installer_stages_executables_desktop_licences_and_access_together() {
         "audio fixture"
     );
     assert!(t.0.join("usr/lib/udev/rules.d/70-razinux.rules").is_file());
-    assert!(t.0.join("usr/share/applications/razinux.desktop").is_file());
+    assert!(
+        t.0.join("usr/share/applications/org.razinux.Razinux.desktop")
+            .is_file()
+    );
     assert!(
         t.0.join("usr/share/icons/hicolor/scalable/apps/razinux.svg")
             .is_file()
