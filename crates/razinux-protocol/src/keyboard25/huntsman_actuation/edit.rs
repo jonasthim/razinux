@@ -1,7 +1,7 @@
-//! Stage one actuation change and verify the full on-board slot in the lab.
+//! Stage one analog setting change and verify the full on-board slot in the lab.
 
 use super::{
-    Actuation, COMMAND_CLASS, ONBOARD_CONTEXT,
+    Actuation, COMMAND_CLASS, ONBOARD_CONTEXT, RapidTrigger,
     snapshot::{SlotRead, SlotReadError, SlotSnapshot},
 };
 use crate::{
@@ -10,13 +10,18 @@ use crate::{
 };
 
 const SET_ACTUATION: u8 = 0x19;
-const PAYLOAD_BYTES: u8 = 7;
+const SET_RAPID_TRIGGER: u8 = 0x1a;
+const RAPID_TRIGGER_SENSITIVITY: std::ops::RangeInclusive<u16> = 1638..=16380;
+const BROADCAST_SELECTOR: u8 = 255;
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum StageError {
     InconsistentSnapshot,
     UnknownSelector(u8),
+    BroadcastSelector,
     ReleaseAboveActuation,
+    InvalidRapidTriggerEnable(u8),
+    InvalidRapidTriggerSensitivity,
     Unchanged,
 }
 
@@ -43,13 +48,41 @@ pub struct StagedEdit {
     baseline: SlotSnapshot,
     selectors: Vec<u8>,
     edited_index: usize,
-    target: Actuation,
+    target: Target,
+}
+
+#[derive(Debug)]
+enum Target {
+    Actuation(Actuation),
+    RapidTrigger(RapidTrigger),
 }
 
 impl StagedEdit {
     pub fn new(baseline: SlotSnapshot, target: Actuation) -> Result<Self, StageError> {
         if target.release > target.actuation {
             return Err(StageError::ReleaseAboveActuation);
+        }
+        Self::stage(baseline, target.selector, Target::Actuation(target))
+    }
+
+    pub fn new_rapid_trigger(
+        baseline: SlotSnapshot,
+        target: RapidTrigger,
+    ) -> Result<Self, StageError> {
+        if target.enabled > 1 {
+            return Err(StageError::InvalidRapidTriggerEnable(target.enabled));
+        }
+        if !RAPID_TRIGGER_SENSITIVITY.contains(&target.up_sensitivity)
+            || !RAPID_TRIGGER_SENSITIVITY.contains(&target.down_sensitivity)
+        {
+            return Err(StageError::InvalidRapidTriggerSensitivity);
+        }
+        Self::stage(baseline, target.selector, Target::RapidTrigger(target))
+    }
+
+    fn stage(baseline: SlotSnapshot, selector: u8, target: Target) -> Result<Self, StageError> {
+        if selector == BROADCAST_SELECTOR {
+            return Err(StageError::BroadcastSelector);
         }
         let selectors: Vec<_> = baseline.actuation.iter().map(|row| row.selector).collect();
         let mut seen = [false; 256];
@@ -65,9 +98,13 @@ impl StagedEdit {
         }
         let edited_index = selectors
             .iter()
-            .position(|&selector| selector == target.selector)
-            .ok_or(StageError::UnknownSelector(target.selector))?;
-        if baseline.actuation[edited_index] == target {
+            .position(|&candidate| candidate == selector)
+            .ok_or(StageError::UnknownSelector(selector))?;
+        let unchanged = match &target {
+            Target::Actuation(row) => &baseline.actuation[edited_index] == row,
+            Target::RapidTrigger(row) => &baseline.rapid_trigger[edited_index] == row,
+        };
+        if unchanged {
             return Err(StageError::Unchanged);
         }
         Ok(Self {
@@ -96,23 +133,42 @@ impl StagedEdit {
             return Err(ApplyError::BaselineChanged);
         }
 
-        let [release_high, release_low] = self.target.release.to_be_bytes();
-        let [actuation_high, actuation_low] = self.target.actuation.to_be_bytes();
-        let payload = [
-            ONBOARD_CONTEXT,
-            plan.slot.get(),
-            self.target.selector,
-            release_high,
-            release_low,
-            actuation_high,
-            actuation_low,
-        ];
+        let slot = plan.slot.get();
+        let actuation_payload;
+        let rapid_trigger_payload;
+        let (command, payload): (_, &[u8]) = match &self.target {
+            Target::Actuation(row) => {
+                let [release_high, release_low] = row.release.to_be_bytes();
+                let [actuation_high, actuation_low] = row.actuation.to_be_bytes();
+                actuation_payload = [
+                    ONBOARD_CONTEXT,
+                    slot,
+                    row.selector,
+                    release_high,
+                    release_low,
+                    actuation_high,
+                    actuation_low,
+                ];
+                (SET_ACTUATION, &actuation_payload)
+            }
+            Target::RapidTrigger(row) => {
+                let [up_high, up_low] = row.up_sensitivity.to_be_bytes();
+                let [down_high, down_low] = row.down_sensitivity.to_be_bytes();
+                rapid_trigger_payload = [
+                    ONBOARD_CONTEXT,
+                    slot,
+                    row.selector,
+                    row.enabled,
+                    up_high,
+                    up_low,
+                    down_high,
+                    down_low,
+                ];
+                (SET_RAPID_TRIGGER, &rapid_trigger_payload)
+            }
+        };
         let request = encoder
-            .encode(
-                [PAYLOAD_BYTES, COMMAND_CLASS, SET_ACTUATION],
-                &payload,
-                None,
-            )
+            .encode([payload.len() as u8, COMMAND_CLASS, command], payload, None)
             .map_err(ApplyError::Encode)?;
         let raw = exchange(&request)
             .map_err(|error| ApplyError::Unconfirmed(Unconfirmed::Transport(error)))?;
@@ -132,24 +188,37 @@ impl StagedEdit {
         let observed = plan
             .read_with_transport(encoder, exchange)
             .map_err(|error| ApplyError::Unconfirmed(Unconfirmed::Readback(error)))?;
-        let expected_actuation = self
-            .baseline
-            .actuation
-            .iter()
-            .enumerate()
-            .map(|(index, row)| {
-                if index == self.edited_index {
-                    &self.target
-                } else {
-                    row
-                }
-            });
-        if observed.metadata != self.baseline.metadata
-            || observed.rapid_trigger != self.baseline.rapid_trigger
-            || !observed.actuation.iter().eq(expected_actuation)
-        {
+        let matched = match &self.target {
+            Target::Actuation(row) => {
+                observed.rapid_trigger == self.baseline.rapid_trigger
+                    && matches_edit(
+                        &observed.actuation,
+                        &self.baseline.actuation,
+                        self.edited_index,
+                        row,
+                    )
+            }
+            Target::RapidTrigger(row) => {
+                observed.actuation == self.baseline.actuation
+                    && matches_edit(
+                        &observed.rapid_trigger,
+                        &self.baseline.rapid_trigger,
+                        self.edited_index,
+                        row,
+                    )
+            }
+        };
+        if !matched || observed.metadata != self.baseline.metadata {
             return Err(ApplyError::Unconfirmed(Unconfirmed::ReadbackMismatch));
         }
         Ok(observed)
     }
+}
+
+fn matches_edit<T: Eq>(observed: &[T], baseline: &[T], index: usize, target: &T) -> bool {
+    let (unchanged_before, edited_and_after) = baseline.split_at(index);
+    observed.iter().eq(unchanged_before
+        .iter()
+        .chain(std::iter::once(target))
+        .chain(&edited_and_after[1..]))
 }

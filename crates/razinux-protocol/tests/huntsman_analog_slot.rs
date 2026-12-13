@@ -3,7 +3,7 @@
 use razinux_protocol::{
     frame25::Protocol25Encoder,
     keyboard25::huntsman_actuation::{
-        Actuation, ResponseError, Setting,
+        Actuation, RapidTrigger, ResponseError, Setting,
         edit::{ApplyError, StageError, StagedEdit, Unconfirmed},
         snapshot::{BatchError, SlotRead, SlotReadError, SlotSnapshot},
     },
@@ -328,4 +328,109 @@ fn stage_rejects_an_unchanged_or_inverted_threshold_pair() {
         .unwrap_err(),
         StageError::ReleaseAboveActuation
     );
+}
+
+const ORIGINAL_RAPID: RapidTrigger = RapidTrigger {
+    selector: 16,
+    enabled: 0,
+    up_sensitivity: 1638,
+    down_sensitivity: 3276,
+};
+const EDITED_RAPID: RapidTrigger = RapidTrigger {
+    selector: 16,
+    enabled: 1,
+    up_sensitivity: 4914,
+    down_sensitivity: 6552,
+};
+
+fn rapid_edit_capture() -> [WirePair; 18] {
+    analog_frames(include_str!("fixtures/huntsman-rapid-edit-replay.hex"))
+        .try_into()
+        .unwrap()
+}
+
+#[test]
+fn applies_and_restores_rapid_trigger_after_one_set_for_each_change() {
+    let capture = rapid_edit_capture();
+    let baseline = baseline_for_edit(&capture[..4]);
+    assert_eq!(baseline.rapid_trigger[15], ORIGINAL_RAPID);
+    let edit = StagedEdit::new_rapid_trigger(baseline, EDITED_RAPID).unwrap();
+    let mut wire = apply_wire(&capture[..4], capture[4], &capture[5..9]);
+    let mut encoder = Protocol25Encoder::default();
+    let edited = edit
+        .apply_with_transport(&mut encoder, |request| {
+            Ok::<_, ()>(exchange(&wire.next().unwrap(), request))
+        })
+        .unwrap();
+    assert_eq!(edited.rapid_trigger[15], EDITED_RAPID);
+    assert!(wire.next().is_none());
+
+    let restore = StagedEdit::new_rapid_trigger(edited, ORIGINAL_RAPID).unwrap();
+    let mut wire = apply_wire(&capture[5..9], capture[9], &capture[10..14]);
+    let restored = restore
+        .apply_with_transport(&mut encoder, |request| {
+            Ok::<_, ()>(exchange(&wire.next().unwrap(), request))
+        })
+        .unwrap();
+    assert_eq!(restored, baseline_for_edit(&capture[..4]));
+    assert!(wire.next().is_none());
+}
+
+#[test]
+fn rapid_trigger_readback_must_match_target_and_preserve_actuation() {
+    let capture = rapid_edit_capture();
+    let edit =
+        StagedEdit::new_rapid_trigger(baseline_for_edit(&capture[..4]), EDITED_RAPID).unwrap();
+    let mut changed_actuation: [WirePair; 4] = capture[5..9].try_into().unwrap();
+    patch_reply(&mut changed_actuation[2].1, 12, 42);
+    for readback in [&capture[14..18], &changed_actuation] {
+        let mut wire = apply_wire(&capture[..4], capture[4], readback);
+        assert_eq!(
+            edit.apply_with_transport(&mut Protocol25Encoder::default(), |request| {
+                Ok::<_, ()>(exchange(&wire.next().unwrap(), request))
+            }),
+            Err(ApplyError::Unconfirmed(Unconfirmed::ReadbackMismatch))
+        );
+        assert!(wire.next().is_none());
+    }
+}
+
+#[test]
+fn rapid_trigger_edits_reject_invalid_values_and_broadcast() {
+    let capture = rapid_edit_capture();
+    for (target, error) in [
+        (
+            RapidTrigger {
+                enabled: 2,
+                ..EDITED_RAPID
+            },
+            StageError::InvalidRapidTriggerEnable(2),
+        ),
+        (
+            RapidTrigger {
+                up_sensitivity: 1637,
+                ..EDITED_RAPID
+            },
+            StageError::InvalidRapidTriggerSensitivity,
+        ),
+        (
+            RapidTrigger {
+                down_sensitivity: 16381,
+                ..EDITED_RAPID
+            },
+            StageError::InvalidRapidTriggerSensitivity,
+        ),
+        (
+            RapidTrigger {
+                selector: 255,
+                ..EDITED_RAPID
+            },
+            StageError::BroadcastSelector,
+        ),
+    ] {
+        assert_eq!(
+            StagedEdit::new_rapid_trigger(baseline_for_edit(&capture[..4]), target).unwrap_err(),
+            error
+        );
+    }
 }

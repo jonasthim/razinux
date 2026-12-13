@@ -351,6 +351,39 @@ sending SET, and rejection of an acknowledgement for another slot.
 The transport and replies in this test are simulated. Physical Linux
 admission, threshold readback and persistence remain open.
 
+#### Huntsman V3 Pro Rapid Trigger edit in the Rust lab
+
+REA 6.7.0 recorded the Rapid Trigger projection in
+`ev_dccbe5f54d0ca336ce3839507e9066e430ced3b0c7012af5afd4f6523444cfab`.
+In the pinned build 2610210956, shared chunk 6737 [1918388,1919220)
+blocks conflicting mappings and calls the on-board setter twice for this
+product path. The on-board engine [114988,116214) writes context 0 with
+the selected slot, then updates its cache when the device method completes.
+The [114739,114791) conversion rounds a sensitivity multiplied by 1638.
+The shared collector clamps raw sensitivities to 1638–16380. See the
+artifact hashes and collector ranges under actuation on-board routing.
+
+Two byte-identical isolated Chromium runs exercised the collector and
+setter for fixture selector 16 in slot 3. Each task sent two SETs with
+identical payloads. The edit enabled Rapid Trigger with raw up 4914 and
+down 6552. The restore disabled it with raw up 1638 and down 3276. One
+fixture applied the values and the other returned the same acknowledgement
+while leaving the readback unchanged. The cache adopted the acknowledged
+values in both cases. The private replay SHA-256 is
+`7cc10355e572de22024cec6b7fbfb6c4ab57d0d880a0eda8e2d0fe3b91597a6c`.
+
+The feature-gated Rust transaction uses one SET per deliberate change.
+It requires a fresh full-slot read with the requested values and every
+other setting unchanged. It rejects the broadcast selector, non-binary
+enable values, and sensitivities outside the collector's bounds as lab
+validation policy. The replay uses the first of each identical setter
+pair and compares the independent reads for the edit, restore and stale
+acknowledgement.
+[Rapid Trigger replay frames](../../crates/razinux-protocol/tests/fixtures/huntsman-rapid-edit-replay.hex)
+
+The replies came from a fixture. The effect of one or two SETs on real
+firmware, physical actuation, persistence and device admission remain open.
+
 #### Huntsman V3 Pro Snap Tap settings
 
 The same build 2610210956 declares `killSwitch` in the product's on-board
