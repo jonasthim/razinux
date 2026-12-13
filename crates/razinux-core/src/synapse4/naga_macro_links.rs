@@ -56,6 +56,17 @@ impl Synapse4File {
     ) -> io::Result<ProfileBundle> {
         let mut draft = self.draft_naga_wired_profile(index, device, template)?;
         let (_, payload) = self.naga_profile(index)?;
+        self.import_naga_macro_links(payload, device, &mut draft)?;
+        draft.validate().map_err(invalid)?;
+        Ok(draft)
+    }
+
+    pub(super) fn import_naga_macro_links(
+        &self,
+        payload: &Value,
+        device: DeviceId,
+        draft: &mut ProfileBundle,
+    ) -> io::Result<()> {
         let mut bindings = BTreeMap::new();
         collect_mappings(payload.get("mappings"), None, &mut bindings)?;
         if let Some(panels) = payload.get("sidePanelMappings") {
@@ -67,7 +78,7 @@ impl Synapse4File {
             }
         }
         if bindings.is_empty() {
-            return Ok(draft);
+            return Ok(());
         }
         let records = self.linked_macro_records(bindings.values().map(|(guid, _)| *guid))?;
         let mut ids = BTreeMap::new();
@@ -90,8 +101,7 @@ impl Synapse4File {
                     playback,
                 }),
         );
-        draft.validate().map_err(invalid)?;
-        Ok(draft)
+        Ok(())
     }
 
     fn linked_macro_records(

@@ -103,7 +103,18 @@ pub(super) fn show(
                 egui::ScrollArea::vertical()
                     .id_salt(response.id.with("rows-scroll"))
                     .show(ui, |ui| {
-                        for (device, settings) in &profile.devices {
+                        let bound = profile
+                            .devices
+                            .iter()
+                            .map(|(device, settings)| (device, kind(settings), summary(settings)));
+                        let unbound = profile.unbound_mice.iter().map(|(device, mouse)| {
+                            (
+                                device,
+                                mouse.model.as_str(),
+                                mouse_summary(&mouse.sensitivity, mouse.polling_hz),
+                            )
+                        });
+                        for (device, label, value) in bound.chain(unbound) {
                             let (row, _) = ui.allocate_exact_size(
                                 Vec2::new(rows.width(), p::CARD_ROW),
                                 egui::Sense::hover(),
@@ -116,9 +127,9 @@ pub(super) fn show(
                                 ui,
                                 response.id.with((device, "kind")),
                                 row.min + Vec2::new(s::ZERO, p::SLOT_GAP),
-                                kind(settings),
+                                label,
                             );
-                            let g = w::galley(ui, &summary(settings), FontRole::Hint, theme::TEXT);
+                            let g = w::galley(ui, &value, FontRole::Hint, theme::TEXT);
                             w::accessible_galley(
                                 ui,
                                 response.id.with((device, "summary")),
@@ -130,7 +141,12 @@ pub(super) fn show(
                     });
             });
             response.context_menu(|ui| {
-                if ui.button("Apply profile").clicked() {
+                let action = if profile.devices.is_empty() && !profile.unbound_mice.is_empty() {
+                    "Activate"
+                } else {
+                    "Apply profile"
+                };
+                if ui.button(action).clicked() {
                     actions.push(Action::Activate(profile.id));
                     ui.close();
                 }

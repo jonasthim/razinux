@@ -796,6 +796,7 @@ fn sample_profiles(entries: &[Entry]) -> Vec<SavedProfile> {
                 .map(|e| (e.device.id, e.device.model.clone()))
                 .collect(),
             devices,
+            unbound_mice: Default::default(),
             mouse_macros: Default::default(),
         }
     })

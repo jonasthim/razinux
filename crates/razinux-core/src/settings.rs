@@ -93,6 +93,17 @@ pub struct Sensitivity {
     pub active: usize,
     pub separate_xy: bool,
 }
+impl Sensitivity {
+    pub(crate) fn valid_stored(&self) -> bool {
+        !self.stages.is_empty()
+            && self.stages.len() <= 64
+            && self.active < self.stages.len()
+            && self
+                .stages
+                .iter()
+                .all(|v| !v.contains(&0) && (self.separate_xy || v[0] == v[1]))
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Sensor {
@@ -480,14 +491,7 @@ impl DeviceSettings {
         }
         match self {
             Self::Mouse(s) => {
-                if s.sensitivity.stages.is_empty()
-                    || s.sensitivity.stages.len() > 64
-                    || s.sensitivity.active >= s.sensitivity.stages.len()
-                    || s.sensitivity
-                        .stages
-                        .iter()
-                        .any(|v| v.contains(&0) || (!s.sensitivity.separate_xy && v[0] != v[1]))
-                {
+                if !s.sensitivity.valid_stored() {
                     return Err(bad(
                         Capability::Sensitivity,
                         "Invalid stored sensitivity stages",

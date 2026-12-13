@@ -152,7 +152,7 @@ pub(super) fn show(
     }
     if let Some(reason) = source.and_then(|source| source.linked_macro_warning.as_deref()) {
         let response = w::key_value(ui, "Macro assignments", "Skipped");
-        let reason = format!("Import will keep the template’s assignments. {reason}");
+        let reason = format!("Import will save the available settings. {reason}");
         w::describe(ui, &response, &reason);
         response.on_hover_text(reason);
     } else {
@@ -165,7 +165,7 @@ pub(super) fn show(
         .id_salt("import-devices")
         .max_height(p::IMPORT_LIST_MAX)
         .show(ui, |ui| {
-            for id in bundle.profile.devices.keys() {
+            let bound = bundle.profile.devices.keys().map(|id| {
                 let name = data
                     .devices
                     .iter()
@@ -174,6 +174,19 @@ pub(super) fn show(
                     .or_else(|| bundle.profile.device_names.get(id).cloned())
                     .unwrap_or_else(|| id.to_string());
                 let connected = data.devices.iter().any(|d| d.id == *id && d.connected);
+                let state = if connected {
+                    "Connected"
+                } else {
+                    "Not connected · kept for later"
+                };
+                (id, name, state, connected)
+            });
+            let unbound = bundle
+                .profile
+                .unbound_mice
+                .iter()
+                .map(|(id, mouse)| (id, mouse.model.clone(), "Not assigned", false));
+            for (id, name, state, connected) in bound.chain(unbound) {
                 let (row, _) = ui.allocate_exact_size(
                     Vec2::new(ui.available_width(), p::FORM_ROW),
                     egui::Sense::hover(),
@@ -188,18 +201,13 @@ pub(super) fn show(
                     row.min + Vec2::new(s::ZERO, m::CARD_GAP),
                     &name,
                 );
-                let text = if connected {
-                    "Connected"
-                } else {
-                    "Not connected · kept for later"
-                };
-                let bw = w::galley(ui, text, FontRole::Badge, theme::TEXT).size().x
+                let bw = w::galley(ui, state, FontRole::Badge, theme::TEXT).size().x
                     + m::BADGE_PAD_X * 2.;
                 w::badge_at(
                     ui,
                     Id::unique(("import-connected", id)),
                     Pos2::new(row.right() - bw, row.center().y - m::BADGE_HEIGHT / 2.),
-                    text,
+                    state,
                     if connected {
                         w::BadgeKind::Ok
                     } else {

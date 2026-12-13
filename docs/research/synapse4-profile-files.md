@@ -63,22 +63,22 @@ file formats remain open.
 
 ## Prepare a wired Naga Pro draft
 
-The command takes a Synapse 4 file, the source profile's one-based position,
-a Razinux profile export and the UUID of its Naga Pro mouse entry. It writes
-a new Razinux profile file to standard output. Review it and use **Profiles
-→ Import** to add it to the workspace.
+The command takes a Synapse 4 file and the source profile's one-based
+position. It writes a new Razinux profile file to standard output. Review
+it and use **Profiles → Import** to add it to the workspace.
 
 ```sh
-razinux prepare-synapse4-naga SOURCE PROFILE_NUMBER TEMPLATE DEVICE_ID > draft.json
+razinux prepare-synapse4-naga SOURCE PROFILE_NUMBER > draft.json
 ```
 
-The draft copies the eligible DPI bank, active position and wired polling
-rate into the selected mouse entry. Acceptance covers enabled, visible rows
+The draft stores the eligible DPI bank, active position and wired polling
+rate as an unassigned Naga Pro entry. Supply a Razinux profile export and
+its Naga Pro entry's UUID after the profile number to use it as a template
+and carry over its other settings. Acceptance covers enabled, visible rows
 within the Naga Pro range with a uniform X/Y coupling mode. Disabled banks,
 hidden rows and mixed coupling modes remain inspectable in the source file.
-The template supplies the other settings and existing macro references.
 Razinux assigns a fresh profile ID and keeps the Synapse record's name. The
-conversion reads both files locally and sends no device command.
+conversion reads the supplied files locally and sends no device command.
 
 Add `--with-macros` to include supported direct mouse macro links and their
 macro records. [Naga Pro profile macro links](naga-profile-macro-links.md)
@@ -109,18 +109,17 @@ The same test suite rejects the hidden and disabled cases.
 ## Import from the desktop
 
 Open **Profiles → Import → Choose file** and choose the `.synapse4` export.
-The active Razinux profile must contain one named Naga Pro mouse entry.
-Razinux uses that profile as the template. When the source file contains
-several records, **Profile name** selects which record to preview. The
-existing device list shows the resulting profile, including settings carried
-over from the template. **Import** commits the preview to the workspace
-using the selected name conflict policy.
+If the active Razinux profile contains one named Naga Pro mouse entry,
+Razinux uses it as the template. Otherwise the preview shows the imported
+Naga Pro entry as **Not assigned**. When the source file contains several
+records, **Profile name** selects which record to preview. **Import** commits
+the preview to the workspace using the selected name conflict policy.
 
 The desktop tests select a hidden-row record and confirm that it cannot be
 imported. They then select the independent-axis record from the same file,
 check that the preview has made no workspace changes, and confirm the import
-with the expected values. A separate case verifies the message displayed
-when the active profile has no matching Naga Pro template.
+with the expected values. A fresh-workspace case verifies the unassigned
+entry and the sensitivity and polling values displayed on its profile card.
 
 The source-built desktop also ran at 1280 × 800 under isolated X11 with
 demo inventory, a Naga Pro profile template and a Rust resident with devices

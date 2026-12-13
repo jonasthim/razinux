@@ -69,6 +69,7 @@ fn a_valid_exactly_sixteen_mebibyte_workspace_round_trips_without_frame_truncati
             description: String::new(),
             devices: Default::default(),
             device_names: Default::default(),
+            unbound_mice: Default::default(),
             mouse_macros: Default::default(),
         }],
         active_profile: Some(id),
@@ -444,6 +445,7 @@ fn the_resident_resolves_saved_rules_without_a_gui_and_clears_lost_focus() {
                 description: String::new(),
                 devices: Default::default(),
                 device_names: Default::default(),
+                unbound_mice: Default::default(),
                 mouse_macros: Default::default(),
             })
             .collect(),

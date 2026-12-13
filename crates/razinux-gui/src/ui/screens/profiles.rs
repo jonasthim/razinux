@@ -318,25 +318,23 @@ fn kind(settings: &DeviceSettings) -> &'static str {
         DeviceSettings::Lighting(_) => "Lighting device",
     }
 }
+fn mouse_summary(sensitivity: &razinux_core::settings::Sensitivity, polling_hz: u16) -> String {
+    let dpi = sensitivity
+        .stages
+        .get(sensitivity.active)
+        .copied()
+        .unwrap_or_default();
+    let dpi = if dpi[0] == dpi[1] {
+        dpi[0].to_string()
+    } else {
+        format!("{} × {}", dpi[0], dpi[1])
+    };
+    format!("{dpi} DPI · {polling_hz} Hz")
+}
+
 fn summary(settings: &DeviceSettings) -> String {
     match settings {
-        DeviceSettings::Mouse(s) => {
-            let dpi = s
-                .sensitivity
-                .stages
-                .get(s.sensitivity.active)
-                .copied()
-                .unwrap_or_default();
-            format!(
-                "{} DPI · {} Hz",
-                if dpi[0] == dpi[1] {
-                    dpi[0].to_string()
-                } else {
-                    format!("{} × {}", dpi[0], dpi[1])
-                },
-                s.polling_hz
-            )
-        }
+        DeviceSettings::Mouse(s) => mouse_summary(&s.sensitivity, s.polling_hz),
         DeviceSettings::Keyboard(s) => format!(
             "{} layers · {} remaps",
             s.lighting.layers.iter().filter(|l| l.enabled).count(),

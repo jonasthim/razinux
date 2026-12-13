@@ -133,7 +133,12 @@ impl Workspace {
             if !profile_ids.insert(profile.id) || !profile_names.insert(normalized(&profile.name)) {
                 return Err(WorkspaceError::Conflict);
             }
-            if profile.devices.len() > 512 {
+            if profile
+                .devices
+                .len()
+                .saturating_add(profile.unbound_mice.len())
+                > 512
+            {
                 return Err(WorkspaceError::Limit);
             }
             if profile
@@ -143,8 +148,20 @@ impl Workspace {
             {
                 return Err(bad("Invalid saved device name"));
             }
+            for (id, mouse) in &profile.unbound_mice {
+                if id.is_nil()
+                    || profile.devices.contains_key(id)
+                    || !text(&mouse.model, 256, false)
+                    || !mouse.sensitivity.valid_stored()
+                    || mouse.polling_hz == 0
+                {
+                    return Err(bad("Invalid unassigned mouse settings or identity"));
+                }
+            }
             for (device, bindings) in &profile.mouse_macros {
-                if !matches!(profile.devices.get(device), Some(DeviceSettings::Mouse(_))) {
+                if !matches!(profile.devices.get(device), Some(DeviceSettings::Mouse(_)))
+                    && !profile.unbound_mice.contains_key(device)
+                {
                     return Err(bad("Mouse macro bindings require a saved mouse"));
                 }
                 let mut inputs = BTreeSet::new();

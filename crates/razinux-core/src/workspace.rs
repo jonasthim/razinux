@@ -1,7 +1,7 @@
 //! Multi-device workspace intent. Pre-1.0 data shapes are not compatibility guarantees.
 use crate::{
     device::DeviceId,
-    settings::{DeviceSettings, MouseAction},
+    settings::{DeviceSettings, MouseAction, Sensitivity},
 };
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -15,12 +15,27 @@ pub struct SavedProfile {
     pub devices: BTreeMap<DeviceId, DeviceSettings>,
     #[serde(deserialize_with = "unique_map::deserialize")]
     pub device_names: BTreeMap<DeviceId, String>,
+    /// Software profile entries without an associated physical device.
+    #[serde(
+        default,
+        deserialize_with = "unique_map::deserialize",
+        skip_serializing_if = "BTreeMap::is_empty"
+    )]
+    pub unbound_mice: BTreeMap<DeviceId, UnboundMouseProfile>,
     #[serde(
         default,
         deserialize_with = "unique_map::deserialize",
         skip_serializing_if = "BTreeMap::is_empty"
     )]
     pub mouse_macros: BTreeMap<DeviceId, Vec<MouseMacroBinding>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UnboundMouseProfile {
+    pub model: String,
+    pub sensitivity: Sensitivity,
+    pub polling_hz: u16,
 }
 mod mouse_macro;
 pub use mouse_macro::{
@@ -140,6 +155,8 @@ pub enum WorkspaceEdit {
         description: String,
         devices: BTreeMap<DeviceId, DeviceSettings>,
         device_names: BTreeMap<DeviceId, String>,
+        unbound_mice: BTreeMap<DeviceId, UnboundMouseProfile>,
+        mouse_macros: BTreeMap<DeviceId, Vec<MouseMacroBinding>>,
     },
     RenameProfile {
         id: uuid::Uuid,

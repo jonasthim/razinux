@@ -297,6 +297,76 @@ fn naga_template() -> ProfileBundle {
 }
 
 #[test]
+fn cli_imports_without_a_template_and_retains_macro_links_in_profile_round_trips() {
+    let source = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests")
+        .join(LINKED_MACRO_FIXTURE);
+    let result = Command::new(env!("CARGO_BIN_EXE_razinux"))
+        .arg("prepare-synapse4-naga")
+        .arg(source)
+        .arg("1")
+        .arg("--with-macros")
+        .output()
+        .unwrap();
+    assert!(result.status.success(), "{:?}", result.stderr);
+    let bundle = decode_profile(&result.stdout).unwrap();
+    assert!(bundle.profile.devices.is_empty());
+    assert!(bundle.profile.device_names.is_empty());
+    let [(device, settings)] = bundle
+        .profile
+        .unbound_mice
+        .iter()
+        .collect::<Vec<_>>()
+        .try_into()
+        .unwrap();
+    assert_eq!(settings.model, "Razer Naga Pro");
+    assert_eq!(
+        settings.sensitivity.stages[settings.sensitivity.active],
+        [1600, 1650]
+    );
+    assert_eq!(settings.polling_hz, 500);
+    assert_eq!(bundle.macros.len(), 1);
+    let bindings = &bundle.profile.mouse_macros[device];
+    assert_eq!(bindings.len(), 4);
+    assert!(
+        bindings
+            .iter()
+            .all(|binding| binding.macro_id == bundle.macros[0].id)
+    );
+
+    let mut workspace = Workspace::default();
+    let id = workspace
+        .import_profile(bundle.clone(), ImportConflict::KeepBoth)
+        .unwrap();
+    assert_eq!(workspace.export_profile(id).unwrap(), bundle);
+    assert_eq!(workspace.active_profile, Some(id));
+    let copy = workspace
+        .edit(WorkspaceEdit::DuplicateProfile {
+            id,
+            name: "Copy".into(),
+        })
+        .unwrap()
+        .profile
+        .unwrap();
+    assert_eq!(
+        workspace.export_profile(copy).unwrap().profile.unbound_mice,
+        bundle.profile.unbound_mice
+    );
+    workspace
+        .edit(WorkspaceEdit::DeleteMacro {
+            id: bundle.macros[0].id,
+            unassign: true,
+        })
+        .unwrap();
+    assert!(
+        workspace
+            .profiles
+            .iter()
+            .all(|profile| profile.mouse_macros.is_empty())
+    );
+}
+
+#[test]
 fn cli_preserves_linked_macro_across_sideplates_layers_and_profile_edits() {
     let template = naga_template();
     let original = encode_profile(&template).unwrap();
