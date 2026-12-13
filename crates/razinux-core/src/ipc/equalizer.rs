@@ -1,20 +1,52 @@
 use crate::ProfileId;
 use serde::{Deserialize, Serialize};
 
+pub const EQUALIZER_BANDS: usize = 31;
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(try_from = "[f32; EQUALIZER_BANDS]", into = "[f32; EQUALIZER_BANDS]")]
+pub struct EqualizerGains([f32; EQUALIZER_BANDS]);
+
+// Construction rejects NaN and infinity, so equality is reflexive.
+impl Eq for EqualizerGains {}
+
+impl TryFrom<[f32; EQUALIZER_BANDS]> for EqualizerGains {
+    type Error = String;
+
+    fn try_from(values: [f32; EQUALIZER_BANDS]) -> Result<Self, Self::Error> {
+        if let Some(band) = values
+            .iter()
+            .position(|gain| !(-12.0..=12.0).contains(gain))
+        {
+            return Err(format!(
+                "EQ gain for band {} must be finite and within ±12 dB",
+                band + 1
+            ));
+        }
+        Ok(Self(values))
+    }
+}
+
+impl From<EqualizerGains> for [f32; EQUALIZER_BANDS] {
+    fn from(gains: EqualizerGains) -> Self {
+        gains.0
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EqualizerRouteRequest {
     pub graph_cookie: u32,
     pub target_serial: u64,
     pub reference: Vec<u8>,
-    pub gains: Vec<u8>,
+    pub gains: EqualizerGains,
 }
 
 impl EqualizerRouteRequest {
     pub fn is_valid(&self) -> bool {
         let local_path =
             |path: &[u8]| path.starts_with(b"/") && path.len() <= 4096 && !path.contains(&0);
-        self.target_serial != 0 && local_path(&self.reference) && local_path(&self.gains)
+        self.target_serial != 0 && local_path(&self.reference)
     }
 }
 
@@ -49,5 +81,31 @@ impl EqualizerRouteStatus {
                 }
                 _ => true,
             }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_gain_curve_roundtrips_and_rejects_invalid_values_at_the_wire_boundary() {
+        let mut bands = [0.0; EQUALIZER_BANDS];
+        bands[0] = -12.0;
+        bands[1] = 0.125;
+        bands[2] = 12.0;
+        let curve = EqualizerGains::try_from(bands).unwrap();
+        let encoded = serde_json::to_vec(&curve).unwrap();
+        assert_eq!(
+            serde_json::from_slice::<EqualizerGains>(&encoded).unwrap(),
+            curve
+        );
+        assert!(serde_json::from_str::<EqualizerGains>("[]").is_err());
+        bands[2] = 12.01;
+        assert!(
+            serde_json::from_slice::<EqualizerGains>(&serde_json::to_vec(&bands).unwrap()).is_err()
+        );
+        bands[2] = f32::NAN;
+        assert!(EqualizerGains::try_from(bands).is_err());
     }
 }

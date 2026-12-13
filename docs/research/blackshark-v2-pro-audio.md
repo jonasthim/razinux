@@ -846,6 +846,32 @@ Stopping the resident also removes the route. An idle-restart request
 fails while an equaliser worker is active, so package maintenance cannot
 silently take the route away.
 
+The development CLI reads and validates the gain array before requesting
+the route. It sends the 31 values to the resident, which passes them to
+the worker in a sealed anonymous file. Editing or removing the original
+gains file after submission has no effect on the queued curve. The worker
+still verifies the locally supplied driver reference and builds the
+filter before it changes the playback route.
+
+A separate session client submitted an inline curve to the source-built
+resident with no gains file present. On an isolated 48 kHz stereo
+PipeWire graph the route reproduced all 3,584 aligned Windows reference
+samples per channel. The later CLI starts using a gains file also
+loaded. The unrelated sink retained its stream, and stopping the route
+restored direct playback. The private receipt in
+`resident-eq-inline-gains-Gc02bY` has SHA-256
+`7e5faee796bac12f1659eeca7de15a4aac137f4643014a054e40162c6f4410db`.
+
+When a protocol 22 client encounters the protocol 21 resident from alpha.35,
+it asks that resident to retire only if the expected workspace and instance
+still match and the resident is idle. The resident refuses if it still owns an
+equaliser route, even after the route's original client has exited. An isolated
+PipeWire trial used the accepted alpha.35 AppImage and the protocol 22 client.
+It verified that the busy refusal preserved the worker and selected route.
+A later instance accepted retirement after sink loss stopped its route. The
+private receipt in `eq-upgrade-active-route.wrPlJ3` has SHA-256
+`42dc6db6633269d838209df3cdd91f33b6460c70de0c74f6fa0f2b023094ede1`.
+
 The source-built CLI and the published AppRun layout with source-built
 binaries each passed on private PipeWire graphs. The resident refused a
 stale graph cookie, duplicate start and stop with the wrong job ID. Stopping
