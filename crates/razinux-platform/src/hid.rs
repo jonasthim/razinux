@@ -56,6 +56,8 @@ pub struct HidEntry {
 mod handle;
 #[cfg(feature = "keyboard-onboard-key-write-lab")]
 mod keyboard_onboard;
+#[cfg(feature = "keyboard-onboard-key-write-lab")]
+pub use keyboard_onboard::KeyboardSlotReadError;
 mod metadata;
 #[cfg(feature = "viper-button-research")]
 mod viper_buttons;
