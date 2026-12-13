@@ -1,14 +1,16 @@
-//! Plain key assignments stored separately for each sideplate and layer.
+//! Key and chord assignments stored separately for each sideplate and layer.
 use super::{naga::invalid, naga_macro_links::decode_input};
 use crate::{
     device::DeviceId,
-    workspace::{MouseBindingInput, MouseButtonLayer, MouseKeyBinding, SavedProfile},
+    workspace::{
+        MouseBindingInput, MouseButtonLayer, MouseKeyBinding, MouseKeyModifier, SavedProfile,
+    },
 };
 use serde::Deserialize;
 use serde_json::Value;
 use std::{collections::BTreeMap, io};
 
-type Bindings = BTreeMap<(MouseBindingInput, MouseButtonLayer), u8>;
+type Bindings = BTreeMap<(MouseBindingInput, MouseButtonLayer), MouseKeyBinding>;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -27,7 +29,10 @@ struct Mapping<'a> {
 struct KeyboardGroup<'a> {
     #[serde(borrow)]
     key: Key<'a>,
-    modifiers: Vec<Value>,
+    #[serde(borrow)]
+    modifiers: Vec<&'a str>,
+    #[serde(rename = "keyGroup", default)]
+    group: u8,
 }
 
 #[derive(Deserialize)]
@@ -49,17 +54,21 @@ struct Usage<'a> {
 }
 
 impl KeyboardGroup<'_> {
-    fn plain_usage(&self) -> Option<u8> {
-        if !self.modifiers.is_empty() {
+    fn binding(
+        &self,
+        input: MouseBindingInput,
+        layer: MouseButtonLayer,
+    ) -> Option<MouseKeyBinding> {
+        if self.group != 0 {
             return None;
         }
-        let usage = match self.key {
+        let hid_usage = match self.key {
             Key::Name(name) => named_usage(name)?,
             Key::Usage(Usage {
                 hid,
                 page: "7",
                 flag: 0,
-            }) => {
+            }) if self.modifiers.is_empty() => {
                 let usage = hid.parse::<u8>().ok()?;
                 if usage.to_string() != hid {
                     return None;
@@ -68,7 +77,32 @@ impl KeyboardGroup<'_> {
             }
             Key::Usage(_) => return None,
         };
-        MouseKeyBinding::supports_usage(usage).then_some(usage)
+        let modifiers = self
+            .modifiers
+            .iter()
+            .map(|name| named_modifier(name))
+            .collect::<Option<_>>()?;
+        let binding = MouseKeyBinding {
+            input,
+            layer,
+            hid_usage,
+            modifiers,
+        };
+        binding.is_valid().then_some(binding)
+    }
+}
+
+fn named_modifier(name: &str) -> Option<MouseKeyModifier> {
+    use MouseKeyModifier::*;
+    match name {
+        "KEY_LEFT_CTRL" => Some(LeftControl),
+        "KEY_LEFT_SHIFT" => Some(LeftShift),
+        "KEY_LEFT_ALT" => Some(LeftAlt),
+        "KEY_LEFT_GUI" => Some(LeftMeta),
+        "KEY_RIGHT_CTRL" => Some(RightControl),
+        "KEY_RIGHT_SHIFT" => Some(RightShift),
+        "KEY_RIGHT_ALT" => Some(RightAlt),
+        _ => None,
     }
 }
 
@@ -106,10 +140,7 @@ fn collect_rows(
         let Ok(mapping) = Mapping::deserialize(row) else {
             continue;
         };
-        let (Some(input), Some(usage)) = (
-            decode_input(panel, mapping.input_id, mapping.input_type),
-            mapping.keyboard_group.plain_usage(),
-        ) else {
+        let Some(input) = decode_input(panel, mapping.input_id, mapping.input_type) else {
             continue;
         };
         let layer = if mapping.is_hyper_shift {
@@ -117,7 +148,10 @@ fn collect_rows(
         } else {
             MouseButtonLayer::Base
         };
-        if bindings.insert((input, layer), usage).is_some() {
+        let Some(binding) = mapping.keyboard_group.binding(input, layer) else {
+            continue;
+        };
+        if bindings.insert((input, layer), binding).is_some() {
             return Err(invalid(
                 "A mouse input has duplicate key assignments on one layer",
             ));
@@ -143,14 +177,6 @@ pub(super) fn import_key_bindings(
     }
     let target = profile.mouse_keys.entry(device).or_default();
     target.retain(|entry| !bindings.contains_key(&(entry.input, entry.layer)));
-    target.extend(
-        bindings
-            .into_iter()
-            .map(|((input, layer), hid_usage)| MouseKeyBinding {
-                input,
-                layer,
-                hid_usage,
-            }),
-    );
+    target.extend(bindings.into_values());
     Ok(())
 }

@@ -129,10 +129,10 @@ main button list and each two-, six- and twelve-button sideplate. The saved
 entry keeps its input position, Base or Second layer, and USB keyboard usage.
 Both the CLI and desktop support this data without requiring a mouse to be
 connected. **Key assignments** in the import preview counts the saved rows.
-The supported keys are A–Z, the top-row digits, hyphen and equals. Modifier
-chords and other assignment groups require separate import support. The saved
-assignments are available for profile export. Device application remains in
-development.
+The supported primary keys are A–Z, the top-row digits, hyphen and equals.
+Supported named-key chords preserve modifier order and left/right identity.
+The saved assignments are available for profile export. Device application
+remains in development.
 
 REA 6.7.0 recorded the selected stock entries, mapping task and formatter
 under `ev_283044d6bceed2913a339515cfb1e9b60ed264640350fc4e382f67bb77a16ff8`.
@@ -159,9 +159,37 @@ and simulated storage. It did not trigger a device write or install a driver.
 
 The Rust regression checks nine plain assignments, including both encodings,
 through CLI preparation, workspace persistence and export. The fixture also
-contains a modifier chord outside the supported subset. The desktop test
-checks that the preview leaves the workspace intact and that confirming
-Import saves the same nine assignments.
+contains an aggregate modifier label outside the supported subset.
+
+### Preserve named modifier chords
+
+REA 6.7.0 recorded the output formatter in
+`ev_3bb3688d57777ee441c158c5c870ab27c99a334e8e49a7bc94d53a5cdc065a69`.
+The pinned Naga Pro middleware is build 2611161215. In chunk 432 (SHA-256
+`98f883ea364dd49b2156e3772cf1c5e88a17f4154429a04a89585ccc4d62ad64`),
+the keyboard-group handler is [26113,32868), the chord event helper is
+[25137,26055), and the key lookup is [80394,80583).
+
+Two byte-identical isolated Chromium runs resolved seven named sided
+modifiers. Left Control plus Right Shift produced the modifiers in source
+order before the primary key. Reversing the input list reversed their order
+in the output. The pinned software formatter produced no chord for the
+named Right Meta key or the aggregate Shift spellings. The tested structured
+modifier records produced Escape in the formatter, so Razinux leaves those
+records in the decoded source. Razinux also rejects repeated modifiers as
+profile validation policy. The pinned export and reader preserved the
+authored chord rows with both orders.
+
+| Evidence | SHA-256 |
+| --- | --- |
+| Formatter replay | `8c68f8fe03b39fdbf5ee95c1a88fd5230e18397fe9256ff2e19a46d8b6eacd2d` |
+| [Authored writer fixture](../../crates/razinux/tests/fixtures/naga-modifier-chords.synapse4) | `9462b12fa478f62cb3711e246885027e05b9fa44a5d2092fb01245f87cbe1500` |
+
+The CLI and desktop use the same decoder. The tests verify ten accepted
+bindings, including two chords, and that exporting the reopened workspace
+preserves the original side, order and layer of each chord. The trial
+replayed pinned software with authored rows. Physical delivery and firmware
+application remain open.
 
 ## Import from the desktop
 

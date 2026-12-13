@@ -554,18 +554,25 @@ fn naga_key_assignments_are_previewed_and_saved_only_on_import() {
     let original = app.workspace.clone();
     let source = Path::new(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../razinux/tests/fixtures/naga-key-assignments.synapse4"
+        "/../razinux/tests/fixtures/naga-modifier-chords.synapse4"
     ));
     load_synapse_file(&ctx, &mut app, source);
     let preview = warm(&ctx, &mut app);
     assert!(preview.iter().any(|text| text == "Key assignments"));
-    assert!(preview.iter().any(|text| text == "9"));
+    assert!(preview.iter().any(|text| text == "10"));
     assert_eq!(app.workspace, original);
 
     activate(&ctx, &mut app, Id::unique("profile-confirm"));
     let imported = app.workspace.profiles.last().unwrap();
     let entry = imported.imported_naga.keys().next().unwrap();
-    assert_eq!(imported.mouse_keys[entry].len(), 9);
+    assert_eq!(imported.mouse_keys[entry].len(), 10);
+    assert_eq!(
+        imported.mouse_keys[entry]
+            .iter()
+            .filter(|binding| !binding.modifiers.is_empty())
+            .count(),
+        2
+    );
     assert_eq!(app.workspace.active_profile, original.active_profile);
 }
 

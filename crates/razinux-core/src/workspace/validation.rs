@@ -187,9 +187,7 @@ impl Workspace {
                     return Err(bad("Mouse key bindings require a saved mouse"));
                 }
                 for binding in bindings {
-                    if !binding.input.valid_position()
-                        || !MouseKeyBinding::supports_usage(binding.hid_usage)
-                    {
+                    if !binding.is_valid() {
                         return Err(bad("Invalid mouse key binding"));
                     }
                     if !inputs.insert((*device, binding.input, binding.layer)) {

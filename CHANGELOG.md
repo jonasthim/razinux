@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.41 — Preserve Naga Pro modifier chords on import
+
+- Import supported Naga Pro chords with their original button, sideplate and layer.
+- Preserve the modifier order and left/right identity in saved profiles and exports.
+- Replace an idle alpha.39 or alpha.40 resident before saving chords.
+
 ## 0.1.0-alpha.40 — Inspect saved Huntsman V3 Pro actuation
 
 - Inspect saved per-key actuation and release thresholds in supported Synapse 4 exports.
