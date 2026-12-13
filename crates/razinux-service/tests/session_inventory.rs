@@ -1440,6 +1440,7 @@ fn keyboard_slot_jobs_bind_to_the_connection_and_owning_peer() {
         selection: reported,
         action: Action::Apply {
             observed: [0; 32],
+            edition: None,
             layout: MappingLayout {
                 input_ids: Default::default(),
                 normal_keys: Default::default(),
@@ -1499,6 +1500,7 @@ fn keyboard_slot_jobs_bind_to_the_connection_and_owning_peer() {
         selection: SlotSelection::Explicit(selection),
         action: Action::Apply {
             observed: slot.observed,
+            edition: None,
             layout: MappingLayout {
                 input_ids: [(31, "KEY_A".to_owned())].into_iter().collect(),
                 normal_keys: Default::default(),

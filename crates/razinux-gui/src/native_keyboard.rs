@@ -341,6 +341,7 @@ impl SlotPage {
             self.start(
                 config,
                 Action::Apply {
+                    edition: None,
                     observed: editor.observation.observed,
                     layout: layout.mapping.clone(),
                     key_id: source.selector,

@@ -119,7 +119,18 @@ impl OnboardKeyEdit {
         mut exchange: impl FnMut(&[u8; 90]) -> Result<[u8; 91], E>,
     ) -> Result<ProfileMetadata, ApplyError<E>> {
         self.verify_baseline(encoder, &mut exchange)?;
+        self.apply_verified(encoder, &mut exchange, |_, _| Ok(()))
+    }
 
+    fn apply_verified<E, T>(
+        &self,
+        encoder: &mut Protocol25Encoder,
+        exchange: &mut T,
+        before_metadata: impl FnOnce(&mut Protocol25Encoder, &mut T) -> Result<(), E>,
+    ) -> Result<ProfileMetadata, ApplyError<E>>
+    where
+        T: FnMut(&[u8; 90]) -> Result<[u8; 91], E>,
+    {
         let write = Command::Write {
             class_id: self.slot.get(),
             key: KeyPosition {
@@ -131,7 +142,7 @@ impl OnboardKeyEdit {
             size: SingleAssignmentSize::Onboard,
         };
         let mut raw = [0; 91];
-        match perform(write, encoder, &mut exchange, &mut raw).map(|_| ()) {
+        match perform(write, encoder, exchange, &mut raw).map(|_| ()) {
             Ok(()) => {}
             Err(KeyError::Decode(ResponseError::DeviceStatus(CommandStatus::Failed)))
                 if raw[1] == 3
@@ -142,14 +153,14 @@ impl OnboardKeyEdit {
             }
             Err(error) => return Err(ApplyError::KeyWriteUnconfirmed(error)),
         }
-        self.require_key_pair(self.edited, encoder, &mut exchange)
+        self.require_key_pair(self.edited, encoder, exchange)
             .map_err(ApplyError::KeyUnconfirmed)?;
 
         let metadata = self
             .hash
-            .apply_with_transport(encoder, &mut exchange)
+            .apply_with_guard(encoder, exchange, before_metadata)
             .map_err(ApplyError::MetadataUnconfirmed)?;
-        self.require_key_pair(self.edited, encoder, &mut exchange)
+        self.require_key_pair(self.edited, encoder, exchange)
             .map_err(ApplyError::FinalKeyUnconfirmed)?;
         Ok(metadata)
     }
