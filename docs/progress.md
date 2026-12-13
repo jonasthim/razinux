@@ -5,14 +5,14 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
-Alpha.40 reads saved Huntsman V3 Pro key names, layers, actuation values
-and release thresholds from supported Synapse 4 exports. All seven package
-checks reproduced the expected inspection report and retained the nine
-Naga Pro button-to-key assignments introduced in alpha.39. The Fedora
-upgrade test preserved the saved workspace. Physical keyboard Apply and
-Naga Pro button remapping remain in development.
-[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.40) ·
-[Alpha.40 release notes](releases/v0.1.0-alpha.40.md)
+Alpha.41 imports supported Naga Pro modifier chords and preserves the
+order and left/right identity of each modifier. The packaged desktop
+replaced an idle alpha.40 service, preserved an existing macro and reopened
+the imported chords after a restart. The Fedora upgrade test preserved the
+saved workspace. Physical keyboard Apply and Naga Pro button remapping
+remain in development.
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.41) ·
+[Alpha.41 release notes](releases/v0.1.0-alpha.41.md)
 
 ## Huntsman V3 Pro controls
 
