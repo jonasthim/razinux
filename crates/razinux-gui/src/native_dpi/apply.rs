@@ -2,6 +2,7 @@ use super::{DpiRead, ServiceConfig, UsbConnectionId, check_cancel};
 use razinux_core::{
     device::Range,
     ipc::{DpiApplyDraft, DpiApplyOutcome},
+    settings::Sensitivity,
 };
 use std::{
     sync::{
@@ -60,6 +61,29 @@ impl DpiRead {
             let active = usize::from(result.bank.active_stage - 1);
             self.editor.value = (value != result.bank.stages[active].x).then_some(value);
         }
+    }
+
+    pub fn saved_sensitivity_edit(&self, sensitivity: &Sensitivity) -> Option<u16> {
+        if self.edit_value().is_some() || !self.can_edit_sensitivity() || sensitivity.separate_xy {
+            return None;
+        }
+        let bank = &self.result()?.ok()?.bank;
+        let active = usize::from(bank.active_stage.checked_sub(1)?);
+        if active != sensitivity.active || bank.stages.len() != sensitivity.stages.len() {
+            return None;
+        }
+        if bank
+            .stages
+            .iter()
+            .zip(&sensitivity.stages)
+            .enumerate()
+            .any(|(index, (row, axes))| index != active && [row.x, row.y] != *axes)
+        {
+            return None;
+        }
+        let [x, y] = sensitivity.stages.get(active).copied()?;
+        let observed = bank.stages.get(active)?;
+        (x == y && x != observed.x && self.editor_range()?.contains(x)).then_some(x)
     }
 
     pub fn discard_edit(&mut self) {

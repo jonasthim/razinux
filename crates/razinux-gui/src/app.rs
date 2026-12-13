@@ -252,7 +252,17 @@ impl DesktopApp {
                     && !self.native_sensor.pending()
                     && let Some(config) = self.native_service.as_ref()
                 {
-                    self.native_dpi.start(id, config);
+                    let verify_identity = self.workspace.profiles.iter().any(|profile| {
+                        Some(profile.id) == self.workspace.active_profile
+                            && profile
+                                .imported_naga
+                                .values()
+                                .any(|mouse| mouse.target.is_some())
+                    }) && self
+                        .wired_profile_targets()
+                        .iter()
+                        .any(|target| target.handle == id);
+                    self.native_dpi.start(id, config, verify_identity);
                 }
             }
             HomeAction::ReadAssignments(id) => {
@@ -1039,15 +1049,28 @@ impl DesktopApp {
                 None
             }
             Route::Setup => crate::ui::screens::setup::show(ui, content, self.home.setup.as_ref()),
-            Route::NativePerformance(_) => native_performance::show(
-                ui,
-                content,
-                native_connection.as_ref(),
-                inventory_phase,
-                &mut self.native_dpi,
-                (&mut self.native_power, &self.native_sensor),
-                self.native_service.is_some(),
-            ),
+            Route::NativePerformance(handle) => {
+                let saved = self.native_dpi.wired_identity(handle).and_then(|identity| {
+                    let profile = self
+                        .workspace
+                        .profiles
+                        .iter()
+                        .find(|profile| Some(profile.id) == self.workspace.active_profile)?;
+                    profile
+                        .imported_naga
+                        .values()
+                        .find(|mouse| mouse.target == Some(identity))
+                });
+                native_performance::show(
+                    ui,
+                    content,
+                    native_connection.as_ref(),
+                    inventory_phase,
+                    (&mut self.native_dpi, saved),
+                    (&mut self.native_power, &self.native_sensor),
+                    self.native_service.is_some(),
+                )
+            }
             Route::NativeButtons(_) => native_buttons::show(
                 ui,
                 content,

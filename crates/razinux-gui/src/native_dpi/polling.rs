@@ -70,6 +70,16 @@ impl DpiRead {
         }
     }
 
+    pub fn saved_polling_edit(&self, hertz: u16) -> Option<PollingRate> {
+        if self.polling_edit().is_some() || !self.can_edit_polling() {
+            return None;
+        }
+        let (rates, observed) = self.polling_options()?;
+        rates
+            .into_iter()
+            .find(|rate| rate.hertz() == hertz && *rate != observed)
+    }
+
     pub fn discard_polling_edit(&mut self) {
         if !self.polling_applying() {
             self.polling.target = None;

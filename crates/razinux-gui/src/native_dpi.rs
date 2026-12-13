@@ -1,6 +1,10 @@
 //! One explicit read on the selected Gear card. The RPC socket belongs to the worker.
 use crate::workspace_connection::{ServiceConfig, check_cancel};
-use razinux_core::{inventory::UsbConnectionId, ipc::DpiObservation};
+use razinux_core::{
+    inventory::UsbConnectionId,
+    ipc::{DpiObservation, NagaIdentityKey},
+};
+use razinux_service::session::Client;
 use std::{
     sync::{
         Arc,
@@ -14,6 +18,7 @@ type Reading = Result<Readout, String>;
 
 struct Readout {
     observation: DpiObservation,
+    wired_identity: Option<NagaIdentityKey>,
     #[cfg(feature = "naga-dpi-write-lab")]
     range: Option<razinux_core::device::Range>,
     #[cfg(feature = "naga-polling-write-lab")]
@@ -82,6 +87,11 @@ impl DpiRead {
             .map(|value| value.as_ref().map(|data| &data.observation))
     }
 
+    pub fn wired_identity(&self, handle: UsbConnectionId) -> Option<NagaIdentityKey> {
+        (self.selected == Some(handle)).then_some(())?;
+        self.result.as_ref()?.as_ref().ok()?.wired_identity
+    }
+
     pub fn clear(&mut self) {
         if let Some(job) = &self.job {
             job.cancel.store(true, Ordering::Release);
@@ -94,7 +104,12 @@ impl DpiRead {
         self.polling.clear();
     }
 
-    pub fn start(&mut self, handle: UsbConnectionId, config: &ServiceConfig) {
+    pub fn start(
+        &mut self,
+        handle: UsbConnectionId,
+        config: &ServiceConfig,
+        verify_identity: bool,
+    ) {
         if self.pending() {
             return;
         }
@@ -128,6 +143,11 @@ impl DpiRead {
                             range: client.dpi_apply_range(handle).ok().flatten(),
                             #[cfg(feature = "naga-polling-write-lab")]
                             polling_rates: client.polling_apply_rates(handle).ok().flatten(),
+                            wired_identity: verify_identity
+                                .then(|| {
+                                    read_wired_identity(&mut client, handle, deadline, &cancelled)
+                                })
+                                .flatten(),
                             observation: reading,
                         });
                     }
@@ -168,6 +188,23 @@ impl DpiRead {
     }
 }
 
+fn read_wired_identity(
+    client: &mut Client,
+    handle: UsbConnectionId,
+    deadline: Instant,
+    cancel: &AtomicBool,
+) -> Option<NagaIdentityKey> {
+    let job = client.start_naga_identity_read(handle).ok()?;
+    while Instant::now() < deadline {
+        check_cancel(Some(cancel)).ok()?;
+        if let Some(key) = client.poll_naga_identity_read(handle, job).ok()? {
+            return Some(key);
+        }
+        thread::sleep(Duration::from_millis(100));
+    }
+    None
+}
+
 impl Drop for DpiRead {
     fn drop(&mut self) {
         self.clear();
@@ -177,6 +214,80 @@ impl Drop for DpiRead {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(feature = "naga-dpi-write-lab")]
+    #[test]
+    fn a_saved_bank_can_stage_only_one_coupled_change_on_the_active_row() {
+        use razinux_core::{
+            ipc::{DpiApplyDraft, DpiStage, DpiStageBank},
+            settings::Sensitivity,
+        };
+        let observed = [400, 800, 1600, 3200, 6400];
+        let handle = UsbConnectionId::new_v4();
+        let other = UsbConnectionId::new_v4();
+        let key = NagaIdentityKey([3; 32]);
+        let mut read = DpiRead {
+            selected: Some(handle),
+            job: None,
+            result: Some(Ok(Readout {
+                observation: DpiObservation {
+                    firmware: [2, 1],
+                    mode: [0, 0],
+                    bank: DpiStageBank {
+                        class_id: 1,
+                        active_stage: 3,
+                        stages: observed
+                            .into_iter()
+                            .zip(1..)
+                            .map(|(dpi, id)| DpiStage {
+                                id,
+                                x: dpi,
+                                y: dpi,
+                                z: 0,
+                            })
+                            .collect(),
+                        padding_bytes: 42,
+                    },
+                    profile_one_polling_rate: None,
+                    device_polling_rate: None,
+                },
+                range: Some(DpiApplyDraft::LAB_RANGE),
+                wired_identity: Some(key),
+                #[cfg(feature = "naga-polling-write-lab")]
+                polling_rates: None,
+            })),
+            editor: Default::default(),
+            #[cfg(feature = "naga-polling-write-lab")]
+            polling: Default::default(),
+        };
+        let mut saved = Sensitivity {
+            stages: observed.into_iter().map(|dpi| [dpi; 2]).collect(),
+            active: 2,
+            separate_xy: false,
+        };
+        assert_eq!(read.wired_identity(handle), Some(key));
+        assert_eq!(read.wired_identity(other), None);
+        assert_eq!(read.saved_sensitivity_edit(&saved), None);
+        saved.stages[2] = [1650; 2];
+        assert_eq!(read.saved_sensitivity_edit(&saved), Some(1650));
+        read.set_edit(1700);
+        assert_eq!(read.saved_sensitivity_edit(&saved), None);
+        assert_eq!(read.edit_value(), Some(1700));
+        read.discard_edit();
+
+        let mut multirow = saved.clone();
+        multirow.stages[0] = [450; 2];
+        assert_eq!(read.saved_sensitivity_edit(&multirow), None);
+        let mut other_stage = saved.clone();
+        other_stage.active = 1;
+        assert_eq!(read.saved_sensitivity_edit(&other_stage), None);
+        saved.separate_xy = true;
+        saved.stages[2] = [1600, 1650];
+        assert_eq!(read.saved_sensitivity_edit(&saved), None);
+        read.poll(|_| false);
+        assert_eq!(read.wired_identity(handle), None);
+        assert_eq!(read.saved_sensitivity_edit(&saved), None);
+    }
+
     #[cfg(feature = "naga-polling-write-lab")]
     #[test]
     fn polling_selection_requires_the_current_read_and_capability() {
@@ -209,6 +320,7 @@ mod tests {
                 #[cfg(feature = "naga-dpi-write-lab")]
                 range: None,
                 polling_rates: Some([Hz125, Hz500, Hz1000]),
+                wired_identity: None,
             })),
             #[cfg(feature = "naga-dpi-write-lab")]
             editor: Default::default(),
@@ -218,8 +330,12 @@ mod tests {
             read.polling_options(),
             Some(([Hz125, Hz500, Hz1000], Hz500))
         );
+        assert_eq!(read.saved_polling_edit(1000), Some(Hz1000));
+        assert_eq!(read.saved_polling_edit(500), None);
+        assert_eq!(read.saved_polling_edit(2000), None);
         read.set_polling_edit(Hz1000);
         assert_eq!(read.polling_edit(), Some(Hz1000));
+        assert_eq!(read.saved_polling_edit(125), None);
         assert!(!read.pending());
         assert_eq!(
             read.result().unwrap().unwrap().profile_one_polling_rate,

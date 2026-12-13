@@ -71,6 +71,38 @@ target, and the desktop showed **Assigned** at 1280 × 800.
 | Profile card menu screenshot | `1331fb16410bad49c850c2e61f3918a5d9e472c582ae76317a899175af539d24` |
 | Keyboard interaction receipt in `desktop-naga-assignment-keyboard.UIEr9MzM` | `0df0717471c5f73e2b1a943791516cc04b01d2c09e2be74daa57f73eca35ed36` |
 
+### Comparing saved and observed performance
+
+**Read performance** reads the normal stage bank and the reported profile 1
+polling rate. When the active profile has an assigned import, the desktop
+also reads the selected wired mouse's identity. It displays the saved active
+stage and polling rate only when the digest matches the local profile target.
+The ordinary device readout remains available if identity cannot be confirmed.
+
+The existing DPI and polling lab editors offer **Stage saved DPI** or
+**Stage saved rate** when the requested change fits the corresponding
+observed capability. The DPI editor requires a coupled bank with the same
+size, active stage and inactive rows. A different stage selection, split
+axes, multiple changed rows or an unrecognised layout needs a separate
+implementation. The polling editor accepts one of the returned profile 1
+rates. Each button fills one ordinary draft. A second lab operation can be
+staged after the first draft is discarded or applied. A staging action sends
+no writes. The existing Apply actions still own write admission and readback
+verification.
+
+The Linux run on firmware 2.1 displayed saved stage 3 at 1600 × 1650 DPI
+beside a 1600 DPI device readback and displayed the saved and observed
+500 Hz rates. Reading made eleven getter requests and left the workspace
+revision unchanged. The DPI lab tests accepted a single coupled change and
+rejected a second changed row, a different active stage and split axes.
+Physical writes for imported profiles remain unverified.
+
+| Private evidence in `native-saved-naga-performance.mp2KEul2` | SHA-256 |
+| --- | --- |
+| Native performance comparison receipt | `8e9a6c1aa9c8e95f15e0bcae27c76b1c50fac51d5102cbc45fca1bccde5ee547` |
+| Performance screenshot at 1280 × 800 | `b8f76b8778984dabbc793aab6e30d6f2fc5a290cd094c02d7050b91506e92f91` |
+| Physical feature request headers | `432f398e29d6f4618e20b923552007737bccde55c8660d3658e0552b426ae9e4` |
+
 ## Reference and replay
 
 The product 143 middleware build 2611161215 supplies the stock input rows
