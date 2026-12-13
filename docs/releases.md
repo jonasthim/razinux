@@ -1125,3 +1125,29 @@ remapping remain in development.
 [Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49065052182) ·
 [Fedora upgrade check](https://github.com/jonasthim/razinux/actions/runs/49066946023) ·
 [Publication](https://github.com/jonasthim/razinux/actions/runs/49067057122)
+
+## Published saved Naga Pro button-to-key assignments — 0.1.0-alpha.39
+
+All ten public downloads matched the accepted build at
+`a668049712aaa40351f9ed784446d80bbc447e95` byte for byte. The downloadable
+AUR recipe independently fetched and verified the published Arch package.
+The alpha.38 to alpha.39 Fedora upgrade and removal preserved the workspace.
+
+The exact packaged import produced the same nine assignments in the
+portable, staged, Debian, Arch, RPM, rebuilt AUR and AppImage builds.
+At 1280 × 800 on isolated X11, the desktop replaced an idle alpha.38
+resident, preserved an existing macro and reopened the saved assignments
+after restart. The extracted AppImage reproduced 3,584 aligned Windows
+reference EQ frames per channel on an isolated PipeWire graph.
+Physical profile Apply and button remapping remain in development.
+
+- Accepted `SHA256SUMS` SHA-256 `5c2809707f5e69bf56cbdeabc10a7ec2349ca328113b2ed8f9055cf40f69686a`
+- Packaged X11 receipt SHA-256 `c30094b227cb5f7027e7bcbd730b5a4249907a10f83cd315e5dab1dda51fc3fa`
+- AppImage EQ receipt SHA-256 `cce01eb7df9512412dfcaed65def90f62b23cfecafe708675f8700b94293a634`
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.39) ·
+[Release notes](releases/v0.1.0-alpha.39.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49091020251) ·
+[Preview](https://github.com/jonasthim/razinux/actions/runs/49092985589) ·
+[Fedora upgrade check](https://github.com/jonasthim/razinux/actions/runs/49092982742) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/49093257161)

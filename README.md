@@ -31,7 +31,8 @@ still need validation.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
-| [Published alpha.38](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.38) | **Profiles → Import** saves supported wired Naga Pro settings and macro links without a template. **Assign wired Naga Pro** binds the imported profile to the wired mouse in the local workspace. | **Performance → Read performance** compares saved active DPI and polling rate with the matching wired mouse. |
+| [Published alpha.39](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.39) | **Profiles → Import** previews and saves supported Naga Pro button-to-key assignments by sideplate and layer. Razinux profile exports retain them. | `razinux prepare-synapse4-naga` prepares the same assignments. Physical button remapping remains in development. |
+| [Earlier alpha.38](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.38) | **Profiles → Import** saves supported wired Naga Pro settings and macro links without a template. **Assign wired Naga Pro** binds the imported profile to the wired mouse in the local workspace. | **Performance → Read performance** compares saved active DPI and polling rate with the matching wired mouse. |
 | [Earlier alpha.37](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.37) | **Profiles → Import** saves supported Synapse 4 macros and direct Naga Pro macro assignments. **Macros → Assigned to** shows the saved button, layer and sideplate. | `razinux import-synapse4-macro` imports the same macro records. |
 | [Earlier alpha.36](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.36) | **Profiles → Import** previews and saves a wired Naga Pro performance profile from a Synapse 4 export. | `razinux inspect-synapse4` reports individual record checksum failures. The resident captures the requested 31-band EQ curve when starting playback. |
 | [Earlier alpha.35](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.35) | App switching shows the resident's selection. The Device page reads on-board profile IDs over a linked Naga Pro receiver. | The BlackShark playback EQ CLI can leave the selected route running under the resident. |
@@ -114,7 +115,7 @@ sharing output.
 
 ## Downloads and installation
 
-[Alpha.38 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.38)
+[Alpha.39 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.39)
 include x86_64 Debian, Arch and RPM packages, an AppImage and portable archive,
 plus a checksum-pinned `razinux-bin` AUR recipe, complete AppImage runtime
 source/relink materials, release notes and SHA-256 checksums. Every format uses
@@ -135,7 +136,7 @@ resident service run as your ordinary user.
 For the AppImage, grant execute permission with `chmod +x` and launch it.
 Use `--appimage-extract-and-run` when FUSE mounting is unavailable; add
 `--install-access` for its explicit administrator-authenticated access setup.
-[Release notes and upgrades](docs/releases/v0.1.0-alpha.38.md)
+[Release notes and upgrades](docs/releases/v0.1.0-alpha.39.md)
 
 To try an extracted archive, run `./bin/razinux-gui` from its root. To install it
 under `~/.local`, run `sh packaging/install.sh` as your ordinary desktop user.
@@ -143,14 +144,11 @@ The portable installer requests administrator authentication and sets
 up device access independently, using the same fixed setup operation as
 AppImage. A native Razinux package is no longer a prerequisite. [Installer details](packaging/README.md)
 
-Before upgrading, close the GUI and stop the old resident service with its
-matching previous-version `razinux service stop`. Keep that binary available
-until the resident stops, then update all components together. Alpha.24 uses
-workspace schema 5, session protocol 13 and inventory document 2. Unsupported
-workspaces are preserved. A separate private `XDG_STATE_HOME` starts a fresh
-workspace. Alpha.24 can ask an idle alpha.23 resident using the same workspace to
-shut down gracefully before it starts the installed helper.
-[Upgrade details](docs/releases/v0.1.0-alpha.24.md#downloads-and-upgrades)
+Alpha.39 can replace an idle alpha.38 resident that uses the same workspace.
+For other upgrades, close the GUI and use the matching previous-version
+`razinux service stop` before replacing the binaries. A separate private
+`XDG_STATE_HOME` starts a fresh workspace for an unsupported older format.
+[Upgrade details](docs/releases/v0.1.0-alpha.39.md)
 
 ## Build and run the current source
 

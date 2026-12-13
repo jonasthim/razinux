@@ -5,13 +5,15 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
-Alpha.38 imports supported wired Naga Pro performance settings and direct
-macro assignments into an empty or existing workspace. The imported profile
-can be associated with the wired mouse. **Read performance** compares the
-saved active DPI and polling rate with the matching mouse's reported values.
+Alpha.39 adds supported Naga Pro button-to-key assignments to the Synapse 4
+profile import. The preview counts the assignments and the saved profile
+retains the input, sideplate and layer. The packaged desktop imported all
+nine fixture assignments and preserved them after an alpha.38 resident
+handoff and restart. **Read performance** still compares saved DPI and
+polling rate with the matching wired mouse's reported values.
 Physical Apply and button remapping remain in development.
-[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.38) ·
-[Alpha.38 release notes](releases/v0.1.0-alpha.38.md)
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.39) ·
+[Alpha.39 release notes](releases/v0.1.0-alpha.39.md)
 
 ## Naga Pro side-button input verification
 
