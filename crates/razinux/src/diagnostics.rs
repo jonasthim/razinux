@@ -141,6 +141,7 @@ pub fn input_sources(json: bool) -> ExitCode {
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum DeviceReadout {
     Status,
+    Identity,
     Wheel,
     ButtonAssignments,
     Lighting,
@@ -232,6 +233,9 @@ pub fn status(path: Option<&OsStr>, readout: DeviceReadout) -> ExitCode {
     let mut query = |query| session.query(query);
     let result = match readout {
         DeviceReadout::Status => report_status(&mut output, query),
+        DeviceReadout::Identity => crate::naga_connections::wired_identity(query).and_then(|key| {
+            writeln!(output, "Wired Naga Pro identity key {key}").map_err(|error| error.to_string())
+        }),
         DeviceReadout::Wheel => report_assignments(
             &mut output,
             candidate.product_id(),

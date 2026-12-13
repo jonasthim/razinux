@@ -172,6 +172,8 @@ Use `./target/debug/razinux-gui --smoke-test` for an isolated, timed launch
 with sample data. To inspect reported interfaces from the CLI, run
 `./target/debug/razinux devices` or `./target/debug/razinux hid-devices`.
 `naga-status` queries specific Naga Pro USB interfaces.
+`naga-identity` reads a wired Naga Pro identity key from matching serial
+reports. [Wired identity evidence](docs/research/naga-connection-identity.md#wired-identity-key)
 `naga-buttons-status` reads the five measured top buttons over USB and an
 active dongle. For the twelve-button plate it also reads all twelve side
 assignments. For the six-button plate it reads the six side assignments over
