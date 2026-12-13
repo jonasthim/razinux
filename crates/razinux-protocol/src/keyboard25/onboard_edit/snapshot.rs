@@ -10,6 +10,8 @@ use std::num::NonZeroU8;
 
 const BATCH_SIZE: usize = 8;
 
+pub mod mapping;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ReadStrategy {
     Single,
@@ -36,6 +38,7 @@ pub struct ObservedAssignment {
 #[derive(Debug, PartialEq, Eq)]
 pub struct SlotSnapshot {
     pub metadata: ProfileMetadata,
+    pub button_ids: Vec<u8>,
     pub assignments: Vec<ObservedAssignment>,
 }
 
@@ -125,6 +128,7 @@ impl SlotRead<'_> {
         }
         Ok(SlotSnapshot {
             metadata,
+            button_ids: self.button_ids.to_vec(),
             assignments,
         })
     }

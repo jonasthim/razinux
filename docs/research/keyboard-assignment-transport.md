@@ -337,6 +337,37 @@ sequences after transaction normalization. Snapshot acceptance still
 needs physical equipment and conversion of all observed assignment
 types before the snapshot can drive a hash-verified edit.
 
+### Rebuilding a slot mapping from the raw rows
+
+REA 6.7.0 recorded the branch dispatch, key conversion and modifier
+ordering in `ev_655c4191cac009a5b5b3e4dcec8e289a289fa432b0520b571731690eefb6271a`.
+BlackWidow 2609301522 uses chunk 9126 [962,6306), [13832,14669) and
+[98038,98896). Huntsman 2610210956 uses chunk 396 [772,6016),
+[13508,14009) and [97467,98333). The engine chunk hashes appear above.
+
+Both pinned engines collected a full stock layout using 24 explicit
+fixture assignments alongside the remaining plain key rows. The
+fixtures exercised modifier ordering, a standalone modifier, disabled
+keys, mouse buttons and double click, profile navigation, media and
+Hypershift. The same raw examples produced the same mapping groups on
+both models. The fixture then changed one plain key in each complete
+mapping and recovered the original hash after restoration. The repeated
+receipts have SHA-256
+`078ad93378ba7f0b8ff455b6331445274ee30e820763b3c06d3e1b4d92c43807`
+for BlackWidow and
+`caa4a5441f2d7ee52fe2a526e5cd4a586337e6ea825bf38155cc9267bd5d5f9e`
+for Huntsman. The renderer used simulated HID replies and recorded the
+hash update in memory.
+
+The [Rust conversion](../../crates/razinux-protocol/src/keyboard25/onboard_edit/snapshot/mapping.rs)
+reproduces the measured groups using the selected layout's input IDs and
+HID templates. The planner checks that the target has a corresponding
+plain key template and that the observed mapping matches the stored
+hash. Both models' full fixture hashes match before and after the edit.
+The planner rejects an unsupported row anywhere in the slot. Macro,
+analogue and other unverified assignment conversions remain open, along
+with selecting these layouts and reading the complete mapping on hardware.
+
 An isolated QEMU 11.1.4 guest on Linux 6.18.67 ran the Rust edit through
 `hidapi` and `hidraw` as UID 1000. It used the measured wired Naga Pro
 report descriptor as a carrier for each model's replay. Its `dummy_hcd`
