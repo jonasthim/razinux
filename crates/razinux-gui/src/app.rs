@@ -49,6 +49,7 @@ pub struct DesktopApp {
     native_sensor: crate::ui::screens::mouse::native_performance::SensorRead,
     native_button_layer: AssignmentLayer,
     native_receiver_links: crate::native_receiver_links::ReceiverLinks,
+    naga_assignment: Option<profile_actions::NagaAssignment>,
     native_service: Option<crate::workspace_connection::ServiceConfig>,
     foreground: crate::native_foreground::Read,
     native_recording_open: bool,
@@ -121,6 +122,7 @@ impl DesktopApp {
             native_sensor: Default::default(),
             native_button_layer: AssignmentLayer::Normal,
             native_receiver_links: Default::default(),
+            naga_assignment: None,
             native_service: None,
             foreground: Default::default(),
             native_recording_open: false,
@@ -655,6 +657,7 @@ impl DesktopApp {
         if self.profile_pages.loading
             || self.window_picker.is_some()
             || self.profile_pages.picking
+            || self.naga_assignment.is_some()
             || self.file_write_busy()
             || self.capture.active()
             || self.capture_pages.picking
@@ -1000,13 +1003,17 @@ impl DesktopApp {
             Route::Page(RailPage::Profiles) => {
                 let devices = self.backend.devices();
                 let foreground_note = self.foreground_note();
+                let wired_naga = self.wired_profile_targets();
                 let data = crate::ui::screens::profiles::Data {
                     workspace: &self.workspace,
                     devices: &devices,
                     application: self.profile_application.as_ref(),
                     picking_window: self.window_picker.is_some(),
                     foreground_note: foreground_note.as_deref(),
-                    busy: self.workspace_busy() || self.file_write_busy(),
+                    wired_naga: &wired_naga,
+                    busy: self.workspace_busy()
+                        || self.file_write_busy()
+                        || self.naga_assignment.is_some(),
                     interactive: !self.search_open,
                 };
                 profile_actions =

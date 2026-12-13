@@ -1,7 +1,22 @@
 use super::*;
 use crate::profile_files::{ImportDocument, SynapseImport, SynapseRecord};
 use crate::ui::screens::profiles::{Action, Dialog, Tab};
-use razinux_core::synapse4::Synapse4File;
+use razinux_core::{
+    inventory::{InventoryPhase, UsbConnection, UsbConnectionId},
+    ipc::NagaIdentityKey,
+    synapse4::Synapse4File,
+    workspace::WorkspaceEdit,
+};
+use razinux_service::session::Client;
+
+pub(super) struct NagaAssignment {
+    profile: razinux_core::ProfileId,
+    entry: DeviceId,
+    connection: UsbConnectionId,
+    generation: u64,
+    read: crate::native_read::ConnectionRead<NagaIdentityKey>,
+}
+
 impl DesktopApp {
     pub fn profile_file_busy(&self) -> bool {
         self.profile_writer.is_some()
@@ -96,6 +111,7 @@ impl DesktopApp {
 
     pub(super) fn poll_profile_page(&mut self) {
         self.poll_window_picker();
+        self.poll_naga_assignment();
         if self.profile_pages.synapse_import.as_ref().is_some_and(|source| {
             !matches!(&self.profile_pages.dialog, Some(Dialog::Import { path, .. }) if *path == source.path)
         }) {
@@ -278,13 +294,130 @@ impl DesktopApp {
         }
     }
 
+    pub(super) fn wired_profile_targets(&self) -> Vec<UsbConnection> {
+        if self.native_service.is_none() {
+            return Vec::new();
+        }
+        self.backend
+            .inventory()
+            .filter(|view| view.status.phase == InventoryPhase::Ready)
+            .and_then(|view| view.usb_connections().ok())
+            .unwrap_or_default()
+            .into_iter()
+            .filter(UsbConnection::supports_naga_wired_identity_read)
+            .collect()
+    }
+
+    fn start_naga_assignment(
+        &mut self,
+        profile: razinux_core::ProfileId,
+        entry: DeviceId,
+        connection: UsbConnectionId,
+    ) -> Result<(), &'static str> {
+        let config = self
+            .native_service
+            .as_ref()
+            .ok_or("Device control is unavailable")?;
+        let generation = self
+            .saved_workspace_generation()
+            .ok_or("The saved workspace is unavailable")?;
+        if !self
+            .wired_profile_targets()
+            .iter()
+            .any(|target| target.handle == connection)
+        {
+            return Err("The selected wired Naga Pro is no longer connected");
+        }
+        let mut read = crate::native_read::ConnectionRead::default();
+        read.start(
+            connection,
+            config,
+            "Naga Pro identity",
+            Client::start_naga_identity_read,
+            Client::poll_naga_identity_read,
+        );
+        self.naga_assignment = Some(NagaAssignment {
+            profile,
+            entry,
+            connection,
+            generation,
+            read,
+        });
+        Ok(())
+    }
+
+    fn poll_naga_assignment(&mut self) {
+        let Some(mut pending) = self.naga_assignment.take() else {
+            return;
+        };
+        let title = "Could not assign profile";
+        if self.saved_workspace_generation() != Some(pending.generation) {
+            self.workspace_failure(title, "The workspace changed during the identity read");
+            return;
+        }
+        if !self
+            .wired_profile_targets()
+            .iter()
+            .any(|target| target.handle == pending.connection)
+        {
+            self.workspace_failure(title, "The selected wired Naga Pro is no longer connected");
+            return;
+        }
+        pending.read.poll(Some(pending.connection));
+        let Some(result) = pending.read.take_result(pending.connection) else {
+            self.naga_assignment = Some(pending);
+            return;
+        };
+        let target = match result {
+            Ok(target) => target,
+            Err(error) => {
+                self.workspace_failure(title, &error);
+                return;
+            }
+        };
+        let Some(mouse) = self
+            .workspace
+            .profiles
+            .iter()
+            .find(|profile| profile.id == pending.profile)
+            .and_then(|profile| profile.imported_naga.get(&pending.entry))
+        else {
+            self.workspace_failure(title, "The imported profile entry no longer exists");
+            return;
+        };
+        if mouse.target == Some(target) {
+            self.notices.push(
+                NoticeKind::Success,
+                "Profile already assigned".into(),
+                "The profile is assigned to this wired Naga Pro.".into(),
+                self.started.elapsed().as_millis() as u64,
+            );
+        } else if let Err(error) = self.edit_workspace(WorkspaceEdit::AssignImportedNaga {
+            profile: pending.profile,
+            entry: pending.entry,
+            target,
+        }) {
+            self.workspace_failure(title, &error.to_string());
+        }
+    }
+
     pub(super) fn profile_actions(&mut self, actions: Vec<Action>) {
-        if self.workspace_busy() || self.file_write_busy() || self.search_open {
+        if self.workspace_busy()
+            || self.file_write_busy()
+            || self.search_open
+            || self.naga_assignment.is_some()
+        {
             return;
         }
         for action in actions {
             let result = match action {
                 Action::Activate(id) => self.activate_profile(id),
+                Action::AssignNaga(profile, entry, connection) => {
+                    if let Err(error) = self.start_naga_assignment(profile, entry, connection) {
+                        self.workspace_failure("Could not assign profile", error);
+                    }
+                    break;
+                }
                 Action::Create(name, description) => {
                     self.save_current_as_profile(name, description)
                 }

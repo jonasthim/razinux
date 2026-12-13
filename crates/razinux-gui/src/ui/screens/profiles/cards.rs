@@ -164,7 +164,25 @@ pub(super) fn show(
                         }
                     });
             });
-            response.context_menu(|ui| {
+            let assignable = profile.imported_naga.len() == 1
+                && data.interactive
+                && !data.busy
+                && !data.wired_naga.is_empty();
+            let keyboard_menu = assignable
+                && response.has_focus()
+                && ui.input_mut(|input| input.consume_key(egui::Modifiers::SHIFT, egui::Key::F10));
+            let anchor = response.id.with("keyboard-menu");
+            if keyboard_menu || response.secondary_clicked() {
+                ui.data_mut(|data| data.insert_temp(anchor, keyboard_menu));
+            }
+            let mut menu = egui::Popup::context_menu(&response);
+            if ui.data(|data| data.get_temp(anchor).unwrap_or(false)) {
+                menu = menu.at_position(card.left_bottom());
+            }
+            if keyboard_menu {
+                menu = menu.open_memory(egui::SetOpenCommand::Bool(true));
+            }
+            menu.show(|ui| {
                 let action = if profile.devices.is_empty() && !profile.imported_naga.is_empty() {
                     "Activate"
                 } else {
@@ -173,6 +191,41 @@ pub(super) fn show(
                 if ui.button(action).clicked() {
                     actions.push(Action::Activate(profile.id));
                     ui.close();
+                }
+                if assignable && let Some(&entry) = profile.imported_naga.keys().next() {
+                    let mut select = |ui: &mut Ui,
+                                      connection: &razinux_core::inventory::UsbConnection,
+                                      label: &str,
+                                      focus: bool| {
+                        let choice = ui.button(label);
+                        if focus {
+                            choice.request_focus();
+                        }
+                        if choice.clicked() {
+                            actions.push(Action::AssignNaga(profile.id, entry, connection.handle));
+                            ui.close();
+                        }
+                    };
+                    let label = "Assign wired Naga Pro";
+                    if let [connection] = data.wired_naga {
+                        select(ui, connection, label, keyboard_menu);
+                    } else {
+                        let assign = ui.menu_button(label, |ui| {
+                            for connection in data.wired_naga {
+                                if let Some(endpoint) = connection
+                                    .endpoints
+                                    .iter()
+                                    .find(|endpoint| endpoint.interface == 0)
+                                {
+                                    let path = String::from_utf8_lossy(&endpoint.path);
+                                    select(ui, connection, &path, false);
+                                }
+                            }
+                        });
+                        if keyboard_menu {
+                            assign.response.request_focus();
+                        }
+                    }
                 }
                 if ui.button("Rename").clicked() {
                     state.open(Dialog::Rename {
