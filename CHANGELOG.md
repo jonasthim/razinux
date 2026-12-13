@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-alpha.46 — Switch saved Naga Pro button actions and shortcuts
+
+- Change an existing saved sideplate key or shortcut to a mouse action on either layer.
+- Choose **Keyboard key…** to replace a saved mouse action with a key or shortcut.
+- Import and edit saved Forward and Back actions. Keep the saved click when
+  Synapse stores its turbo rate as numeric text.
+
 ## 0.1.0-alpha.45 — Edit saved Naga Pro click and layer assignments
 
 - Import saved click, Disabled and turbo settings from supported Naga Pro
