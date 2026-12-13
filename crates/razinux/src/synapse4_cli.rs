@@ -38,9 +38,17 @@ fn inspect(path: &Path, output: &mut impl Write) -> io::Result<()> {
 }
 
 pub(super) fn prepare_naga(args: &[OsString]) -> ExitCode {
-    let [source, number, template, device] = args else {
-        eprintln!("Usage: razinux prepare-synapse4-naga SOURCE PROFILE_NUMBER TEMPLATE DEVICE_ID");
-        return ExitCode::from(2);
+    let (source, number, template, device, with_macros) = match args {
+        [source, number, template, device] => (source, number, template, device, false),
+        [source, number, template, device, flag] if flag == "--with-macros" => {
+            (source, number, template, device, true)
+        }
+        _ => {
+            eprintln!(
+                "Usage: razinux prepare-synapse4-naga SOURCE PROFILE_NUMBER TEMPLATE DEVICE_ID [--with-macros]"
+            );
+            return ExitCode::from(2);
+        }
     };
     let Some(index) = one_based_index(number) else {
         eprintln!("Choose a profile number starting at 1");
@@ -57,14 +65,21 @@ pub(super) fn prepare_naga(args: &[OsString]) -> ExitCode {
         let file = Synapse4File::from_bytes(&read_file(Path::new(source), MAX_FILE_BYTES)?)?;
         let template = decode_profile(&read_file(Path::new(template), MAX_DOCUMENT)?)
             .map_err(io::Error::other)?;
-        let draft = file.draft_naga_wired_profile(index, device, template)?;
+        let draft = if with_macros {
+            file.draft_naga_wired_profile_with_macros(index, device, template)?
+        } else {
+            file.draft_naga_wired_profile(index, device, template)?
+        };
         let bytes = encode_profile(&draft).map_err(io::Error::other)?;
         io::stdout().lock().write_all(&bytes)
     })();
     match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            eprintln!("Cannot prepare Naga Pro profile: {error}");
+            eprintln!(
+                "Cannot prepare Naga Pro profile: {}",
+                error.to_string().escape_debug()
+            );
             ExitCode::FAILURE
         }
     }

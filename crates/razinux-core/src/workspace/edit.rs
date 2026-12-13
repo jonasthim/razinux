@@ -26,6 +26,7 @@ impl Workspace {
                     description,
                     devices,
                     device_names,
+                    mouse_macros: Default::default(),
                 });
                 if self.active_profile.is_none() {
                     self.active_profile = Some(id);
@@ -148,21 +149,23 @@ impl Workspace {
                 let used = self
                     .profiles
                     .iter()
-                    .flat_map(|p| p.devices.values())
-                    .any(|s| validation::assignments(s).any(|a| *a == Assignment::Macro(id)));
+                    .flat_map(SavedProfile::macro_ids)
+                    .any(|macro_id| macro_id == id);
                 if used && !unassign {
                     return Err(WorkspaceError::InUse);
                 }
                 if used {
-                    for s in self
-                        .profiles
-                        .iter_mut()
-                        .flat_map(|p| p.devices.values_mut())
-                    {
-                        visit_assignments(s, |a| {
-                            if *a == Assignment::Macro(id) {
-                                *a = Assignment::Disabled;
-                            }
+                    for profile in &mut self.profiles {
+                        for settings in profile.devices.values_mut() {
+                            visit_assignments(settings, |assignment| {
+                                if *assignment == Assignment::Macro(id) {
+                                    *assignment = Assignment::Disabled;
+                                }
+                            });
+                        }
+                        profile.mouse_macros.retain(|_, bindings| {
+                            bindings.retain(|binding| binding.macro_id != id);
+                            !bindings.is_empty()
                         });
                     }
                 }

@@ -23,18 +23,7 @@ impl Workspace {
             .find(|p| p.id == id)
             .ok_or(WorkspaceError::Missing)?
             .clone();
-        let ids: BTreeSet<_> = profile
-            .devices
-            .values()
-            .flat_map(validation::assignments)
-            .filter_map(|a| {
-                if let Assignment::Macro(id) = a {
-                    Some(*id)
-                } else {
-                    None
-                }
-            })
-            .collect();
+        let ids: BTreeSet<_> = profile.macro_ids().collect();
         Ok(ProfileBundle {
             profile,
             macros: self
@@ -80,6 +69,9 @@ impl Workspace {
                 }
             });
         }
+        for binding in bundle.profile.mouse_macros.values_mut().flatten() {
+            binding.macro_id = macro_ids[&binding.macro_id];
+        }
         if let Some(index) = collision.filter(|_| policy == ImportConflict::Replace) {
             bundle.profile.id = next.profiles[index].id;
             next.profiles[index] = bundle.profile.clone();
@@ -102,7 +94,7 @@ impl Workspace {
         Ok(bundle.profile.id)
     }
 }
-fn unique_name<'a>(
+pub(crate) fn unique_name<'a>(
     base: &str,
     names: impl Iterator<Item = &'a str>,
 ) -> Result<String, WorkspaceError> {

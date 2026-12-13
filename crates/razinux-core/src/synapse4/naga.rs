@@ -6,6 +6,7 @@ use crate::{
 };
 use razinux_protocol::naga_pro::{PollingRate, stages};
 use serde::Deserialize;
+use serde_json::Value;
 use std::io;
 
 const NAGA_PRO_PRODUCT: u32 = 143;
@@ -63,12 +64,7 @@ impl Synapse4File {
         device: DeviceId,
         mut template: ProfileBundle,
     ) -> io::Result<ProfileBundle> {
-        if self.product_id != NAGA_PRO_PRODUCT || self.category != "MOUSE" {
-            return Err(invalid("Expected a Naga Pro product 143 profile file"));
-        }
-        let Some(Record::Decoded { name, payload, .. }) = self.profiles.get(index) else {
-            return Err(invalid("Choose an existing, decoded profile record"));
-        };
+        let (name, payload) = self.naga_profile(index)?;
         let profile = &mut template.profile;
         if !profile
             .device_names
@@ -96,9 +92,19 @@ impl Synapse4File {
         settings.sensitivity = performance.dpi_stages.into_sensitivity()?;
         settings.polling_hz = rate;
         profile.id = uuid::Uuid::new_v4();
-        profile.name.clone_from(name);
+        profile.name = name.to_owned();
         template.validate().map_err(invalid)?;
         Ok(template)
+    }
+
+    pub(super) fn naga_profile(&self, index: usize) -> io::Result<(&str, &Value)> {
+        if self.product_id != NAGA_PRO_PRODUCT || self.category != "MOUSE" {
+            return Err(invalid("Expected a Naga Pro product 143 profile file"));
+        }
+        let Some(Record::Decoded { name, payload, .. }) = self.profiles.get(index) else {
+            return Err(invalid("Choose an existing, decoded profile record"));
+        };
+        Ok((name, payload))
     }
 }
 
@@ -152,6 +158,6 @@ impl StageBank {
     }
 }
 
-fn invalid(error: impl std::fmt::Display) -> io::Error {
+pub(super) fn invalid(error: impl std::fmt::Display) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, error.to_string())
 }

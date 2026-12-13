@@ -4,8 +4,9 @@ use razinux_core::{
     settings::DeviceSettings,
     synapse4::{Record, Rejection, Synapse4File},
     workspace::{
-        ImportConflict, LinuxInputEvent, LinuxRelativeAxis, MacroKey, ProfileBundle, RunMode,
-        StepAction, Workspace,
+        ImportConflict, LinuxInputEvent, LinuxRelativeAxis, MacroKey, MouseBindingInput,
+        MouseButtonLayer, MouseMacroPlayback, MouseSideplate, ProfileBundle, RunMode, StepAction,
+        Workspace, WorkspaceEdit, WorkspaceError,
     },
 };
 use razinux_service::workspace_repository::{decode_profile, encode_profile};
@@ -14,6 +15,7 @@ use std::{fs, path::Path, process::Command};
 
 const FIXTURE: &str = "fixtures/naga-profile-reference.synapse4";
 const PERFORMANCE_FIXTURE: &str = "fixtures/naga-performance-export.synapse4";
+const LINKED_MACRO_FIXTURE: &str = "fixtures/naga-linked-macro.synapse4";
 
 #[test]
 fn mixed_import_preserves_five_button_pairs_and_both_scroll_axes() {
@@ -292,6 +294,149 @@ fn naga_template() -> ProfileBundle {
         profile,
         macros: mock.macros().to_vec(),
     }
+}
+
+#[test]
+fn cli_preserves_linked_macro_across_sideplates_layers_and_profile_edits() {
+    let template = naga_template();
+    let original = encode_profile(&template).unwrap();
+    let root = std::env::temp_dir().join(format!("rz-profile-{}", DeviceId::new_v4()));
+    fs::create_dir(&root).unwrap();
+    let template_path = root.join("template.json");
+    fs::write(&template_path, &original).unwrap();
+    let source = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests")
+        .join(LINKED_MACRO_FIXTURE);
+    let result = Command::new(env!("CARGO_BIN_EXE_razinux"))
+        .arg("prepare-synapse4-naga")
+        .arg(source)
+        .arg("1")
+        .arg(&template_path)
+        .arg(MOUSE_ID.to_string())
+        .arg("--with-macros")
+        .output()
+        .unwrap();
+    assert_eq!(fs::read(&template_path).unwrap(), original);
+    fs::remove_dir_all(root).unwrap();
+    assert!(result.status.success(), "{:?}", result.stderr);
+
+    let draft = decode_profile(&result.stdout).unwrap();
+    assert_eq!(draft.profile.name, "Linked sideplates");
+    assert_eq!(draft.macros.len(), template.macros.len() + 1);
+    let macro_data = draft.macros.last().unwrap();
+    assert_eq!(macro_data.name, "Recorded keys");
+    let side = |plate| MouseBindingInput::Side { plate, position: 1 };
+    let bindings = &draft.profile.mouse_macros[&MOUSE_ID];
+    assert_eq!(bindings.len(), 4);
+    assert!(
+        bindings
+            .iter()
+            .all(|binding| binding.macro_id == macro_data.id)
+    );
+    assert_eq!(
+        bindings
+            .iter()
+            .map(|binding| (binding.input, binding.layer, binding.playback))
+            .collect::<Vec<_>>(),
+        [
+            (
+                MouseBindingInput::WheelClick,
+                MouseButtonLayer::Base,
+                MouseMacroPlayback::Once
+            ),
+            (
+                side(MouseSideplate::TwoButtons),
+                MouseButtonLayer::Second,
+                MouseMacroPlayback::Toggle
+            ),
+            (
+                side(MouseSideplate::SixButtons),
+                MouseButtonLayer::Base,
+                MouseMacroPlayback::WhileHeld
+            ),
+            (
+                side(MouseSideplate::TwelveButtons),
+                MouseButtonLayer::Second,
+                MouseMacroPlayback::Repeat(7.try_into().unwrap())
+            )
+        ]
+    );
+
+    let mut conflicting = macro_data.clone();
+    conflicting.name = "Conflicting local macro".into();
+    let mut workspace = Workspace {
+        macros: vec![conflicting.clone()],
+        ..Default::default()
+    };
+    let id = workspace
+        .import_profile(draft.clone(), ImportConflict::KeepBoth)
+        .unwrap();
+    let exported = workspace.export_profile(id).unwrap();
+    let linked = exported
+        .macros
+        .iter()
+        .find(|m| m.name == "Recorded keys")
+        .unwrap();
+    assert_ne!(linked.id, conflicting.id);
+    assert!(
+        exported.profile.mouse_macros[&MOUSE_ID]
+            .iter()
+            .all(|binding| binding.macro_id == linked.id)
+    );
+    assert_eq!(
+        workspace.edit(WorkspaceEdit::DeleteMacro {
+            id: linked.id,
+            unassign: false
+        }),
+        Err(WorkspaceError::InUse)
+    );
+    workspace
+        .edit(WorkspaceEdit::DeleteMacro {
+            id: linked.id,
+            unassign: true,
+        })
+        .unwrap();
+    assert!(
+        workspace
+            .export_profile(id)
+            .unwrap()
+            .profile
+            .mouse_macros
+            .is_empty()
+    );
+    assert!(workspace.macros.contains(&conflicting));
+}
+
+#[test]
+fn linked_import_rejects_missing_ambiguous_and_misplaced_links() {
+    let read =
+        || Synapse4File::from_bytes(include_bytes!("fixtures/naga-linked-macro.synapse4")).unwrap();
+    let mut file = read();
+    file.macros.clear();
+    let prepare = |file: &Synapse4File| {
+        file.draft_naga_wired_profile_with_macros(0, MOUSE_ID, naga_template())
+            .unwrap_err()
+            .to_string()
+    };
+    assert!(prepare(&file).contains("No decoded macro record"));
+    assert!(
+        file.draft_naga_wired_profile(0, MOUSE_ID, naga_template())
+            .is_ok()
+    );
+
+    let mut file = read();
+    let Record::Decoded { name, .. } = &mut file.macros[1] else {
+        panic!("record rejected")
+    };
+    *name = "Another macro under the same GUID".into();
+    assert!(prepare(&file).contains("Conflicting macro records"));
+
+    let mut file = read();
+    let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
+        panic!("record rejected")
+    };
+    payload["sidePanelMappings"]["6ButtonSide"][0]["inputID"] = Value::from("SPAD_NUM_1");
+    assert!(prepare(&file).contains("Unknown mouse macro input SPAD_NUM_1"));
 }
 
 #[test]

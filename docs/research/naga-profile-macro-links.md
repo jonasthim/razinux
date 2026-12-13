@@ -1,0 +1,65 @@
+# Naga Pro profile macro links
+
+`razinux prepare-synapse4-naga SOURCE PROFILE_NUMBER TEMPLATE DEVICE_ID
+--with-macros` includes the macros assigned directly to the mouse in the
+selected Synapse 4 profile. It writes one Razinux profile bundle to standard
+output. Open the saved bundle through **Profiles → Import**. The command
+without the flag prepares the wired performance settings alone.
+
+The bundle preserves the main buttons and each two-, six- and twelve-button
+sideplate separately, with base and second-layer assignments kept apart.
+Several buttons can share one imported macro and retain different playback
+options. The options in the bundle describe saved intent. Physical
+assignment editing, execution from these buttons and desktop preview of the
+individual links remain open.
+
+## Reference and replay
+
+The product 143 middleware build 2611161215 supplies the stock input rows
+at UTF-16 offsets [15604,25435) in `main.bee4eb8d6801f212d751.js` and the
+profile import task at [623175,627758) in `7846.f61ac09d901526264e32.js`.
+REA 6.7.0 recorded the default rows and import task in evidence
+`ev_fccfa1545576b5a82beb46ff7c64c6de3ad49c8dff4af695a4c647b8c5504ee4` and
+`ev_89fd77aca1bd1612e7e6fc8c6118c7753e427d3b697746f66780ccff47896bc8`
+respectively. The blob hashes are in the linked artifact inventories.
+[Stock mappings](naga-button-assignment.md#software-mapping-by-sideplate) ·
+[Import task](synapse4-profile-files.md#recovered-file-contract)
+
+The same middleware version's playback formatter is module 13964
+at UTF-16 offsets [96235,96753) in `432.49ac3b674c20fff352d7.js`, SHA-256
+`98f883ea364dd49b2156e3772cf1c5e88a17f4154429a04a89585ccc4d62ad64`.
+The isolated Chromium replay selected the stock `ScrollButton`, `Button5`,
+`HPAD_NUM_1` and `SPAD_NUM_1` rows and assigned an authored macro. It ran the
+middleware import task against fixture storage and exercised the playback
+formatter separately. The formatter emitted one repeat for `Once`, the
+supplied count for `NTimes`, a release action for `ContinuousHeld`, and
+distinct flags for `ContinuousToggle`, `Sequence`, `Queue` and
+`PhasedMacro`. `Phased` emitted a separate output type on both edges.
+Report SHA-256 `6631b933c1fe51e0ae128affbbd20f08b2b39c7a2b48c97de2af6b47e3739fd7`
+in private evidence `synapse-macro-links.cO6XdT/stock`. This measures replayed
+software records and formatter output. Playback of the imported button
+bindings remains unverified on both Windows and Linux.
+
+The packaged alpha.36 read-only CLI separately observed a wired Naga Pro
+with firmware 2.1, sideplate status 4, mode 0/0 and slot 1. Assignments for eleven buttons
+matched across the Normal and Hypershift requests.
+Capture SHA-256 `dc2aff9d95faded5c7c5073a6d0fd8632d89b7bc82bb65a244e2105067df447f`
+in `synapse-macro-links.cO6XdT`. This hardware observation still leaves
+independent layer readback and input delivery open.
+
+## Razinux import policy
+
+The linked import requires a supported standard macro in the file for each
+direct link. It coalesces identical copies of the same source record and
+rejects conflicting copies, missing macros, unsupported nested links and a
+button in the wrong sideplate group. Existing bindings for other inputs
+remain in the draft. The incoming links get local macro identities before the
+workspace transaction resolves name and identity conflicts.
+
+The [authored fixture](../../crates/razinux/tests/fixtures/naga-linked-macro.synapse4)
+combines the measured wired performance fields, replay input identities and
+the previously captured standard keyboard macro. Workspace tests check that
+the CLI bundle saves and exports all four links, that collision resolution
+updates their shared macro ID, and that deleting a used macro requires
+unassigning it first. SHA-256
+`5c333110ff62d5513aaf87caf15ac435fbb4bddc8f3fdd05655852895b5ce36d`.
