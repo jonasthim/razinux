@@ -332,6 +332,51 @@ onboard reports and the input seen by a focused test application.
 Private renderer receipt `naga-app-engine-route-current/route-proof.json`
 SHA-256 `b9ebbcda69ae59149ed3a14d8beb5c3600ddf7d670287976d7384cf265e332db`.
 
+### Where the second-layer trigger is assigned
+
+The pinned product 143 middleware build 2611161215 has no
+`hyperShiftGroup` row in the stock assignment table. REA 6.7.0 recorded the
+table and software output mapper in
+`ev_3aaae5db5c2c640f22879d5c5fec868fc00498eb598229889e8e63475ec0aaf5`.
+The stock table is in the pinned main chunk [15602,25435). In chunk 432
+(SHA-256 `98f883ea364dd49b2156e3772cf1c5e88a17f4154429a04a89585ccc4d62ad64`),
+the input lookup is [80394,80583) and the trigger emits separate press and
+release actions at [102982,103075).
+
+REA evidence
+`ev_83dbcb030c175568741299b9ae96622109337c89c14c59ec0a6e886983a7b260`
+covers the onboard assignment converter in chunk 7303 [14690,16933) and
+the `ModeButtonkey` encoder in chunk 7846 [31040,31170). The pinned chunk
+hashes are listed above. Two isolated Chromium runs of the host formatter
+produced a trigger press and release for the simulated two-button
+`Button5` assignment. They emitted no mapping for the simulated
+`DKM_M_02`, `HPAD_NUM_5`, `HPAD_NUM_6`, `SPAD_NUM_5` or `SPAD_NUM_6`
+trigger inputs.
+
+Separate Chromium runs exercised the onboard task, converter and device
+methods using simulated USB replies. On slot 1, each targeted Normal-layer
+side-button trigger used function 12, size 1 and data byte 1. The
+independently requested GETs consumed the fixture's stored payloads.
+The restore operations wrote the corresponding original key 5 or 6.
+The pinned writer and Profiles reader also preserved an authored Normal
+trigger row in the saved sideplate mappings, with either an omitted or an
+empty trigger-group object in the authored input.
+
+The current physical wired six-button read returned ordinary key 5 for
+button 5 and key 6 for button 6 under both requested layers. These two
+responses provide no trigger to hold during the side-button 6 capture.
+The remainder of the current trigger state requires a live Synapse
+observation. Record the assigned trigger and its physical press and
+release independently before attributing an emitted key to the second
+layer. The two-button host mapping and onboard request do not establish
+which path is active on physical firmware.
+
+| Private evidence in `naga-layer-trigger.xTPBNfAf` | SHA-256 |
+| --- | --- |
+| Host formatter replay | `4cd8aa53914cbfd5bd1050c5a7ce573d92c68c0befa6549702580014432cc328` |
+| Onboard replay | `a96d33ee940add52393cbc06e1f0b1985e4b818fc9665715672e33667eab72e9` |
+| Profile export and reader replay | `3781d5b797e0718182fd4222a03cd4535d19ff402e4f85ba439f69c798f2f6dd` |
+
 ### Software mapping by sideplate
 
 The pinned product 143 UI build 2610141010 identifies the two-button editor's
