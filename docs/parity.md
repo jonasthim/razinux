@@ -137,7 +137,8 @@ matching local key map. The worker can use built-in templates for the
 two verified stock mapping tables and the Huntsman UK-table editions.
 The UK Apply path keeps all raw rows in its readback checks, including
 those omitted by the reference hash. The lab desktop includes US-English
-key geometry for the two stock models. Installed Windows routing,
+key geometry for both models and UK-English geometry for Huntsman V3 Pro.
+Installed Windows routing,
 other locale diagrams, remaining assignment groups and physical mapping
 collection remain open.
 

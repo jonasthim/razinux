@@ -124,6 +124,10 @@ impl MappingLayout {
         Ok(Value::Object(assignments).to_string())
     }
 
+    pub fn represents_both_layers(&self, selector: u8) -> bool {
+        !self.omitted_hypershift.contains(&selector)
+    }
+
     pub fn supports_plain_key_change(&self, layer: Layer, from: u8, to: u8) -> bool {
         let Some(mut predicted) = keyboard_group(self, layer, 0, from) else {
             return false;
@@ -152,7 +156,7 @@ impl SlotSnapshot {
         layer: Layer,
         new_usage: u8,
     ) -> Result<OnboardKeyEdit, SnapshotMappingError> {
-        if layout.omitted_hypershift.contains(&key_id) {
+        if !layout.represents_both_layers(key_id) {
             return Err(SnapshotMappingError::UnrepresentedKey(key_id));
         }
         let mapping = self.mapping_json(layout)?;

@@ -758,6 +758,7 @@ fn keyboard_keys() -> Vec<KeyDefinition> {
                 y: y as f32,
                 width,
                 height: 1.,
+                top_overhang: None,
             });
             x += width;
         }
