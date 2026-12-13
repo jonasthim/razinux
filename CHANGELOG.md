@@ -5,7 +5,7 @@
 - Preview and import wired Naga Pro DPI stages and polling rate from Synapse 4 exports.
 - Inspect Synapse 4 profile and macro records from the CLI, including checksum diagnostics.
 - Capture the requested 31-band curve before starting a resident equaliser route and preserve an active route during an idle-upgrade request.
-- Use a private temporary directory when an AUR build inherits an empty or unwritable `TMPDIR`.
+- Use the configured temporary directory when validating and publishing the AUR recipe.
 
 ## 0.1.0-alpha.35 — Wireless on-board profiles and resident app switching
 
