@@ -258,6 +258,52 @@ fn cli_inspects_the_pinned_writer_fixture_and_keeps_both_checksum_styles() {
 }
 
 #[test]
+fn cli_separates_huntsman_profile_values_from_raw_primary_key_thresholds() {
+    let path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/huntsman-actuation.synapse4");
+    let output = Command::new(env!("CARGO_BIN_EXE_razinux"))
+        .arg("inspect-synapse4")
+        .arg(path)
+        .arg("--huntsman-actuation")
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{:?}", output.stderr);
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(
+        report,
+        serde_json::json!({
+            "product_id": 678,
+            "device_name": "Razer Huntsman V3 Pro",
+            "profiles": [
+                {
+                    "profile_number": 1,
+                    "status": "decoded",
+                    "name": "Actuation fixture",
+                    "profile_actuation": {"actuation": 1.2, "release": 1.2},
+                    "key_actuation": [
+                        {"source_row": 1, "input_id": "KEY_A", "layer": "normal", "raw": {"actuation": 32760, "release": 31122}},
+                        {"source_row": 2, "input_id": "KEY_A", "layer": "hypershift", "raw": {"actuation": 32760, "release": 31122}}
+                    ],
+                    "unreadable_mappings": false,
+                    "unreadable_analog_rows": [3]
+                },
+                {"profile_number": 2, "status": "rejected", "name": "Altered actuation fixture", "reason": "checksum_mismatch"}
+            ]
+        })
+    );
+}
+
+#[test]
+fn huntsman_inspection_refuses_another_product() {
+    let file = Synapse4File::from_bytes(include_bytes!("fixtures/naga-profile-reference.synapse4"))
+        .unwrap();
+    assert_eq!(
+        file.inspect_huntsman_actuation().unwrap_err().kind(),
+        std::io::ErrorKind::InvalidInput
+    );
+}
+
+#[test]
 fn one_bad_record_does_not_hide_the_rest_of_the_file() {
     let mut envelope: Value =
         serde_json::from_str(include_str!("fixtures/naga-profile-reference.synapse4")).unwrap();

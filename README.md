@@ -65,6 +65,10 @@ DPI stages and polling rate from a `.synapse4` file when the active Razinux
 profile contains one Naga Pro mouse entry. The CLI can also prepare the same
 draft from an explicit template. [Synapse 4 file evidence](docs/research/synapse4-profile-files.md)
 
+The current source can also show saved Huntsman V3 Pro actuation and release
+thresholds with `razinux inspect-synapse4 PATH --huntsman-actuation`.
+[Huntsman V3 Pro inspection](docs/research/synapse4-profile-files.md#inspect-huntsman-v3-pro-actuation)
+
 Alpha.33 adds USB playback discovery, checks the selected PipeWire graph
 when applying BlackShark EQ and reports Naga Pro receiver and cable
 identity observations. [Alpha.33 release notes](docs/releases/v0.1.0-alpha.33.md)

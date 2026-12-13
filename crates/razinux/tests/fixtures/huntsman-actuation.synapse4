@@ -1,0 +1,18 @@
+{
+  "productId": 678,
+  "deviceName": "Razer Huntsman V3 Pro",
+  "category": "KEYBOARD",
+  "profiles": [
+    {
+      "name": "Actuation fixture",
+      "payload": "eyJhY3R1YXRpb25Qb2ludCI6eyIwIjoxLjIsIjEiOjEuMn0sImd1aWQiOiJhdXRob3JlZC1hY3R1YXRpb24tZml4dHVyZSIsIm1hcHBpbmdzIjpbeyJpbnB1dElEIjoiS0VZX0EiLCJpbnB1dFR5cGUiOiJBbmFsb2dJbnB1dCIsImlzSHlwZXJTaGlmdCI6ZmFsc2UsIm1hcHBpbmciOlt7ImFjdHVhdGlvblBvaW50Ijp7IjAiOjMyNzYwLCIxIjozMTEyMn19LHsiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MTAwMCwiMSI6NTAwfX1dfSx7ImlucHV0SUQiOiJLRVlfQSIsImlucHV0VHlwZSI6IkFuYWxvZ0lucHV0IiwiaXNIeXBlclNoaWZ0Ijp0cnVlLCJtYXBwaW5nIjpbeyJhY3R1YXRpb25Qb2ludCI6WzMyNzYwLDMxMTIyXX1dfSx7ImlucHV0SUQiOiJLRVlfQiIsImlucHV0VHlwZSI6IkFuYWxvZ0lucHV0IiwibWFwcGluZyI6W3siYWN0dWF0aW9uUG9pbnQiOnsiMCI6NjU1MzYsIjEiOjE2Mzh9fV19LHsiaW5wdXRJRCI6IktFWV9DIiwiaW5wdXRUeXBlIjoiS2V5SW5wdXQiLCJtYXBwaW5nIjpbXX1dLCJuYW1lIjoiQWN0dWF0aW9uIGZpeHR1cmUifQ==",
+      "hash": "1c91ffcf270536933bde83eba9d8f8b9"
+    },
+    {
+      "name": "Altered actuation fixture",
+      "payload": "eyJhY3R1YXRpb25Qb2ludCI6eyIwIjoxLjIsIjEiOjEuMn0sImd1aWQiOiJhdXRob3JlZC1hY3R1YXRpb24tZml4dHVyZSIsIm1hcHBpbmdzIjpbeyJpbnB1dElEIjoiS0VZX0EiLCJpbnB1dFR5cGUiOiJBbmFsb2dJbnB1dCIsImlzSHlwZXJTaGlmdCI6ZmFsc2UsIm1hcHBpbmciOlt7ImFjdHVhdGlvblBvaW50Ijp7IjAiOjMyNzYwLCIxIjo4MTkwfX0seyJhY3R1YXRpb25Qb2ludCI6eyIwIjoxMDAwLCIxIjo1MDB9fV19LHsiaW5wdXRJRCI6IktFWV9BIiwiaW5wdXRUeXBlIjoiQW5hbG9nSW5wdXQiLCJpc0h5cGVyU2hpZnQiOnRydWUsIm1hcHBpbmciOlt7ImFjdHVhdGlvblBvaW50IjpbMzI3NjAsMzExMjJdfV19LHsiaW5wdXRJRCI6IktFWV9CIiwiaW5wdXRUeXBlIjoiQW5hbG9nSW5wdXQiLCJtYXBwaW5nIjpbeyJhY3R1YXRpb25Qb2ludCI6eyIwIjo2NTUzNiwiMSI6MTYzOH19XX0seyJpbnB1dElEIjoiS0VZX0MiLCJpbnB1dFR5cGUiOiJLZXlJbnB1dCIsIm1hcHBpbmciOltdfV0sIm5hbWUiOiJBY3R1YXRpb24gZml4dHVyZSJ9",
+      "hash": "1c91ffcf270536933bde83eba9d8f8b9"
+    }
+  ],
+  "macros": []
+}

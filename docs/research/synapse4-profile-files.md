@@ -5,6 +5,22 @@ category, profiles and macros as JSON. It reports the checksum result per
 record and retains duplicate macro records. The command leaves the workspace
 and devices untouched.
 
+## Inspect Huntsman V3 Pro actuation
+
+Run `razinux inspect-synapse4 PATH --huntsman-actuation` to get an actuation
+report from a Huntsman V3 Pro export for Synapse product 678. The report
+keeps the original profile numbers and reports rejected profiles individually.
+`profile_actuation` shows the saved profile-level pair.
+`key_actuation` shows the raw thresholds from the primary mapping entry
+for each analog key, with the key name, Normal or Hypershift layer, and
+one-based mapping row. The profile-level values do not supply a unit for
+the raw per-key values.
+
+The report lists malformed analog rows by number. The plain inspector
+shows the original decoded payload, including other mapping entries.
+The command reads the file without applying device settings.
+[Huntsman V3 Pro profile evidence](device-catalog.md#huntsman-v3-pro-actuation-in-exported-profiles)
+
 ## Recovered file contract
 
 REA 6.7.0 inspected the pinned Naga Pro product 143 middleware build
