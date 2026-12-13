@@ -132,9 +132,10 @@ explicit lab layout. The native reader and per-user service choose a
 button list for a known model from the reported edition and verify the
 edition again after reading the slot. The isolated Apply path also
 checks the edition before the key write, before the metadata writes
-and after readback. Installed Windows routing, automatic desktop
-layout selection, remaining
-assignment groups and physical mapping collection remain open.
+and after readback. The desktop uses the reported edition to select a
+matching local key map. Installed Windows routing, a distributed layout
+catalogue, remaining assignment groups and physical mapping collection
+remain open.
 
 The [Viper Mini on-board button study](research/viper-mini-button-assignment.md)
 replayed a mouse-specific route. The engine labelled a fixture reply by the
