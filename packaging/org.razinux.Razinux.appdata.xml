@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.razinux.Razinux</id>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Razinux</name>
+  <summary>Configure Razer peripherals on Linux</summary>
+  <description>
+    <p>Razinux is an independent configuration app for Razer peripherals. The development preview reads settings from supported devices and edits saved Naga Pro button assignments in profiles.</p>
+  </description>
+  <developer id="org.razinux">
+    <name>Razinux contributors</name>
+  </developer>
+  <launchable type="desktop-id">org.razinux.Razinux.desktop</launchable>
+  <url type="homepage">https://github.com/jonasthim/razinux</url>
+  <url type="bugtracker">https://github.com/jonasthim/razinux/issues</url>
+  <content_rating type="oars-1.1"/>
+</component>

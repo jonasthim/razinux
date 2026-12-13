@@ -47,17 +47,20 @@ else
     echo 'Administrator authentication refreshes device access. The application stays unprivileged.'
     "$binaries/razinux-setup" request-access || fail 'Device-access installation did not complete. Rerun the installer to retry.'
 fi
-install -d "$prefix/bin" "$prefix/lib/razinux" "$prefix/share/applications" "$prefix/share/icons/hicolor/scalable/apps" "$prefix/share/licenses/razinux"
+desktop_name=org.razinux.Razinux
+launcher="$prefix/share/applications/$desktop_name.desktop"
+install -d "$prefix/bin" "$prefix/lib/razinux" "$prefix/share/applications" "$prefix/share/metainfo" "$prefix/share/icons/hicolor/scalable/apps" "$prefix/share/licenses/razinux"
 for binary in razinux razinux-gui razinux-setup; do
     install -m 0755 "$binaries/$binary" "$prefix/bin/$binary"
 done
 install -m 0644 "$audio_library" "$prefix/lib/razinux/librazinux_audio.so"
 if [ "$staging" = true ]; then
-    install -m 0644 "$source_root/packaging/razinux.desktop" "$prefix/share/applications/razinux.desktop"
+    install -m 0644 "$source_root/packaging/razinux.desktop" "$launcher"
 else
-    printf '%s\n' "$desktop_entry" > "$prefix/share/applications/razinux.desktop"
-    chmod 0644 "$prefix/share/applications/razinux.desktop"
+    printf '%s\n' "$desktop_entry" > "$launcher"
+    chmod 0644 "$launcher"
 fi
+install -m 0644 "$source_root/packaging/$desktop_name.appdata.xml" "$prefix/share/metainfo/"
 install -m 0644 "$source_root/docs/design/assets/logo.svg" "$prefix/share/icons/hicolor/scalable/apps/razinux.svg"
 install -m 0644 "$source_root/LICENSE" "$prefix/share/licenses/razinux/LICENSE"
 for notice in inter-OFL.txt spacegrotesk-OFL.txt jetbrainsmono-OFL.txt; do

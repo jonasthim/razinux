@@ -67,6 +67,55 @@ validation remain required. Private acquisition receipts, source slices, loader
 REA records and compressed source evidence are retained in
 `viper-mini-dpi-reference-current`; vendor assets are excluded from releases.
 
+### Checking all axes and the active stage
+
+REA 6.7.0 recorded the same stage converter, setter, getter and task runner
+in `ev_4bed92f031f7c6f401c30e3a0307cac398e56049e95825910127717897c713b3`.
+The Viper middleware chunk 6120 uses `getDPIStages` [845950,846295) and
+`setDPIStages` [846295,847030). The converter and runner ranges and the
+pinned chunk hash are listed above. The decoder returns the raw active
+rank, row count and all three axes. The runner compares each row's ID
+and three values until the returned ID is zero. Its comparison omits the
+active rank and declared row count.
+
+Two isolated Chromium 159 runs exercised the pinned route with the
+[measured firmware 1.3 bank](#physical-linux-readback) as the starting
+state. The captured rows had X, Y and Z equal at each of the five values.
+The tested restore and 1600 → 1700 DPI edit both emitted the full class-1
+bank with zero Z values and active rank 4. In the first replay case the
+original measured reply bytes, with only the transaction ID changed,
+were returned as the restoration readback. The remaining cases altered
+the captured reply in the test harness.
+
+| Reply supplied to the reference runner | Result |
+| --- | --- |
+| Original five-row bank with the measured Z values | `data not match` |
+| Original X/Y values with Z set to zero | Completed |
+| Edited X/Y values with Z matching X/Y | `data not match` |
+| Edited X/Y values with Z set to zero | Completed |
+| Edited zero-Z values and active rank 2 | Completed |
+| Edited zero-Z values with the final row absent | Completed |
+| Unchanged X/Y values or a different row ID | `data not match` |
+
+An independent Rust replay matched all eight setter frames using the
+class-1 codec. Its strict readback comparison confirmed the complete
+zero-Z edit and restore fixtures. It rejected the wrong active rank and
+the shortened bank that Synapse accepted. This comparison exercised the
+codec in isolation.
+
+The physical capture measured a getter in mode 0/0. All edits and restores
+above ran through the pinned code in isolation. The first live acceptance
+needs independent raw banks before the write, after the edit and after
+restoration. Check all row IDs and axes, the full count and the active
+rank before accepting either result. The firmware's post-write treatment
+of Z and its ability to restore the original bank remain open.
+
+| Private evidence in `viper-mini-stage-readback.6QNRo3bv` | SHA-256 |
+| --- | --- |
+| REA export | `5110ffb2891d9dfff144483bff0bb35dd625ce7fa729deb9b2f2b55bbec169b8` |
+| Two identical isolated replays | `fc1d5ec92b15fb38654073c791e1e8e904b3d628abaaa1b446d76bb3b9a188de` |
+| Independent Rust comparison | `77531afebb4159545c1ef0220f14dcb4f3c7115d9ae915ff606ef9d232b4e4d4` |
+
 ## Connection and readback in the offline middleware
 
 The follow-up used the same pinned middleware main and chunk 6120. REA 6.7.0

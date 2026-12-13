@@ -95,6 +95,11 @@ The staging root must be an existing empty private absolute directory. This writ
 
 ## Assemble release candidates
 
+The portable installer, native packages and AppImage carry the same AppStream
+metadata. The software centre entry launches `org.razinux.Razinux.desktop`.
+Release CI validates the assembled files offline.
+[AppStream desktop metadata](https://www.freedesktop.org/software/appstream/docs/sect-Metadata-Application.html)
+
 ```sh
 cargo fetch --locked --target x86_64-unknown-linux-gnu
 cargo run --locked --release -p razinux-dist

@@ -272,6 +272,16 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
         fs::read(installed.join("usr").join(audio_path)).unwrap(),
         packaged_audio
     );
+    let appdata = "usr/share/metainfo/org.razinux.Razinux.appdata.xml";
+    let desktop = "usr/share/applications/org.razinux.Razinux.desktop";
+    let metadata = fs::read_to_string(installed.join(appdata))
+        .expect("portable installer omitted AppStream metadata");
+    assert!(metadata.contains("<id>org.razinux.Razinux</id>"));
+    assert!(
+        metadata
+            .contains("<launchable type=\"desktop-id\">org.razinux.Razinux.desktop</launchable>")
+    );
+    assert!(installed.join(desktop).is_file());
     let deb = artifacts
         .iter()
         .find(|p| p.extension().is_some_and(|s| s == "deb"))
@@ -289,6 +299,8 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
         fs::read(debdir.join("usr").join(audio_path)).unwrap(),
         packaged_audio
     );
+    assert_eq!(fs::read_to_string(debdir.join(appdata)).unwrap(), metadata);
+    assert!(debdir.join(desktop).is_file());
     assert!(
         debdir
             .join("usr/lib/udev/rules.d/70-razinux.rules")
@@ -318,6 +330,8 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
         fs::read(archdir.join("usr").join(audio_path)).unwrap(),
         packaged_audio
     );
+    assert_eq!(fs::read_to_string(archdir.join(appdata)).unwrap(), metadata);
+    assert!(archdir.join(desktop).is_file());
     let arch_metadata = fs::read_to_string(archdir.join(".PKGINFO")).unwrap();
     let control = fs::read_to_string(debdir.join("control")).unwrap();
     let deb_depends = control

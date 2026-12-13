@@ -77,6 +77,13 @@ fn appdir_keeps_the_native_payload_and_complete_source_companion_together() {
     fs::write(&companion, "exact complete source fixture").unwrap();
     let appdir = t.0.join("Razinux.AppDir");
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let appdata = PathBuf::from("usr/share/metainfo/org.razinux.Razinux.appdata.xml");
+    fs::create_dir_all(native.join(appdata.parent().unwrap())).unwrap();
+    fs::copy(
+        source.join("packaging").join(appdata.file_name().unwrap()),
+        native.join(&appdata),
+    )
+    .unwrap();
     let icon = t.0.join("original-icon.png");
     fs::write(&icon, b"\x89PNG\r\n\x1a\nfixture original raster bytes").unwrap();
     razinux_dist::appimage::stage_appdir(&source, &native, &appdir, &companion, &notices, &icon)
@@ -104,8 +111,12 @@ fn appdir_keeps_the_native_payload_and_complete_source_companion_together() {
     assert!(licences.join("NOTICE").is_file());
     assert!(
         appdir.join("AppRun").is_file()
-            && appdir.join("razinux.desktop").is_file()
+            && appdir.join("org.razinux.Razinux.desktop").is_file()
             && appdir.join("razinux.png").is_file()
+    );
+    assert_eq!(
+        fs::read(appdir.join(&appdata)).unwrap(),
+        fs::read(native.join(appdata)).unwrap()
     );
     assert!(!appdir.join(".PKGINFO").exists());
 }
