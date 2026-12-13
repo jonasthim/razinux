@@ -2,6 +2,8 @@
 
 #[path = "support/huntsman_adjustment_mode.rs"]
 mod adjustment_mode;
+#[path = "support/huntsman_profile_selection.rs"]
+mod profile_selection;
 #[path = "support/huntsman_snap_tap.rs"]
 mod snap_tap;
 
