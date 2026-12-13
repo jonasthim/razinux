@@ -189,6 +189,47 @@ decoded values describe the offline device methods and authored replies.
 The installed Synapse UI, physical profile and actuation units, accepted
 ranges, persistence and Linux readback still need measurement.
 
+#### Huntsman V3 Pro actuation editor values
+
+The product 678 frontend entrypoint is `main.3b17f2db.js`, SHA-256
+`67735d39e03eb7a27b187886157ce6e6f45d38912a33447008b5bbe1eedfe0f0`.
+Its bootstrap reports version 1.0.0, build 2610220325 and commit
+`bb33a5361893abb917870d5128d18e9e62baf337`. REA 6.7.0 recorded the selected
+code projection in
+`ev_172e9d8350028c1d8e463f13383da1d892a77dc4ed6574beacfad59a841fa609`.
+[Frontend manifest](https://apps.razer.com/synapse/products/678/ui/asset-manifest.json)
+
+| Original UTF-16 range, exclusive end | Recovered behaviour |
+| --- | --- |
+| [4974633,4974709) | Product config declares raw minimum 1638, maximum 65535, unit 1638, default 19656 and minimum release threshold 256. |
+| [687991,688794) | The converter rounds raw values to the nearest slider step and displays each step as 0.1 mm. It multiplies a chosen step by the product unit to get the raw value. |
+| [5227969,5228301) | Editor initialisation chooses the product config and initializes both thresholds to the raw default. |
+| [5882127,5883021) | Changing the actuation point keeps a lower custom release threshold or caps a higher one at the new actuation point. With custom release disabled it uses equal thresholds. During adjustment mode it requests a prompt and leaves the mapping alone. |
+
+Two isolated Chromium 159.0.8154.58 runs executed the projected converter
+and action with fixture editor state and dispatch callbacks. They produced
+byte-identical observations. Raw 65520 and 65535 both displayed 4.0 mm.
+Selecting that step produced raw 65520. An ordinary newly created per-key
+default used raw thresholds 19656 and 18018, while initial editor state used
+19656 for both. The projected edit passed raw 32760 and 8190 when the
+custom release threshold was lower. It passed 8190 for both when lowering
+the actuation point below the existing release threshold.
+
+The private replay SHA-256 is
+`8755210c1e89b6698f8daed54f843618b5f2af1dcc9830b3b27f6710fa73c65f`.
+A separate fixture adapter passed the recorded raw thresholds into the
+pinned middleware device method. It sent 32760 and 8190 in the class `02`
+command `19` frame on interface 03. An independent GET confirmed those
+values for the responding fixture. A second fixture acknowledged the same
+SET while its GET returned the original thresholds. Both finished with
+19656 and 18018 in the final GET. The combined receipt SHA-256 is
+`2a72c74a89a0654350204ac55b7407afe9faae608e077b6d4ca048e644f6edef`.
+
+These observations describe the served frontend, the fixture adapter and
+the pinned device methods. The installed Synapse component, physical
+distance calibration, persisted thresholds and Linux readback still need
+independent measurement.
+
 #### Huntsman V3 Pro Snap Tap settings
 
 The same build 2610210956 declares `killSwitch` in the product's on-board
