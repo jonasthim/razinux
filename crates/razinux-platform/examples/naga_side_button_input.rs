@@ -1,0 +1,307 @@
+//! Bounded evdev observation for the wired six-button Naga reference trial.
+use razinux_platform::{
+    hid::{UsbParentObservation, current_user_id, discover_naga_controls},
+    input_capture::{CaptureRead, KeyValue, LinuxInput, SampleKind, monotonic_time_us},
+    input_sources::{InputSelection, discover_input_sources},
+};
+use serde::Serialize;
+use std::{
+    env, fs, io,
+    os::unix::ffi::OsStrExt,
+    path::{Path, PathBuf},
+    process::ExitCode,
+    thread,
+    time::Duration,
+};
+
+const WINDOW_US: u64 = 8_000_000;
+const SETTLE_US: u64 = 120_000;
+const NAGA_WIRED: u16 = razinux_protocol::naga_pro::WIRED_PRODUCT_ID;
+const INPUT_SYSFS: &str = "/sys/class/input";
+const INPUT_DEV: &str = "/dev/input";
+const KEY_INTERFACES: [u8; 2] = [1, 2];
+
+#[derive(Debug, PartialEq, Eq)]
+struct Endpoint {
+    interface: u8,
+    selection: InputSelection,
+    sysfs_target: PathBuf,
+}
+
+fn supports_trial_keys(mask: &[u8]) -> bool {
+    let Some(low_word) = std::str::from_utf8(mask)
+        .ok()
+        .and_then(|mask| mask.split_whitespace().last())
+    else {
+        return false;
+    };
+    let required = (1 << evdev::KeyCode::KEY_6.code()) | (1 << evdev::KeyCode::KEY_7.code());
+    u64::from_str_radix(low_word, 16).is_ok_and(|word| word & required == required)
+}
+
+fn endpoints(parent: &UsbParentObservation) -> io::Result<Vec<Endpoint>> {
+    let input_sysfs = Path::new(INPUT_SYSFS);
+    let inventory = discover_input_sources(input_sysfs, Path::new(INPUT_DEV))?;
+    let mut matched = Vec::new();
+    for input in inventory.sources {
+        let identity = input.selection.identity;
+        if identity.bus != 3
+            || identity.vendor != parent.vendor_id
+            || identity.product != NAGA_WIRED
+        {
+            continue;
+        }
+        let path = Path::new(std::ffi::OsStr::from_bytes(&input.selection.path));
+        let target = fs::canonicalize(input_sysfs.join(path.file_name().unwrap()).join("device"))?;
+        let Ok(relative) = target.strip_prefix(&parent.sysfs_path) else {
+            continue;
+        };
+        let Some(component) = relative.components().next() else {
+            continue;
+        };
+        let interface = parent.sysfs_path.join(component.as_os_str());
+        let number = fs::read_to_string(interface.join("bInterfaceNumber"))?;
+        let number = u8::from_str_radix(number.trim(), 16).map_err(io::Error::other)?;
+        if KEY_INTERFACES.contains(&number)
+            && input
+                .capabilities
+                .key
+                .as_deref()
+                .is_some_and(supports_trial_keys)
+        {
+            matched.push(Endpoint {
+                interface: number,
+                selection: input.selection,
+                sysfs_target: target,
+            });
+        }
+    }
+    matched.sort_by_key(|endpoint| endpoint.interface);
+    if !matched
+        .iter()
+        .map(|endpoint| endpoint.interface)
+        .eq(KEY_INTERFACES)
+    {
+        return Err(io::Error::other(
+            "Expected one keyboard-capable endpoint on each of wired interfaces 01 and 02",
+        ));
+    }
+    Ok(matched)
+}
+
+#[derive(Clone, Copy)]
+enum Mode {
+    Inspect,
+    Observe(evdev::KeyCode),
+}
+
+fn args() -> Result<Mode, &'static str> {
+    match env::args().skip(1).collect::<Vec<_>>().as_slice() {
+        [mode] if mode == "--inspect" => Ok(Mode::Inspect),
+        [mode, key] if mode == "--observe" && key == "6" => {
+            Ok(Mode::Observe(evdev::KeyCode::KEY_6))
+        }
+        [mode, key] if mode == "--observe" && key == "7" => {
+            Ok(Mode::Observe(evdev::KeyCode::KEY_7))
+        }
+        _ => Err("Usage: naga_side_button_input --inspect | --observe 6|7"),
+    }
+}
+
+#[derive(Debug, Default, PartialEq, Eq)]
+enum Tap {
+    #[default]
+    Idle,
+    Down {
+        interface: u8,
+        at_us: u64,
+    },
+    Released {
+        interface: u8,
+        down_us: u64,
+        up_us: u64,
+    },
+}
+
+impl Tap {
+    fn edge(&mut self, interface: u8, at_us: u64, state: KeyValue) -> Result<(), &'static str> {
+        *self = match (&*self, state) {
+            (Self::Idle, KeyValue::Down) => Self::Down { interface, at_us },
+            (
+                Self::Down {
+                    interface: source,
+                    at_us: down_us,
+                },
+                KeyValue::Up,
+            ) if *source == interface && *down_us <= at_us => Self::Released {
+                interface,
+                down_us: *down_us,
+                up_us: at_us,
+            },
+            _ => {
+                return Err("The input was repeated, incomplete or arrived on multiple interfaces");
+            }
+        };
+        Ok(())
+    }
+}
+
+#[derive(Serialize)]
+struct TapReceipt {
+    expected_linux_code: u16,
+    interface: u8,
+    started_us: u64,
+    down_us: u64,
+    up_us: u64,
+    finished_us: u64,
+}
+
+fn observe(
+    inputs: &mut [(u8, LinuxInput)],
+    expected: evdev::KeyCode,
+) -> Result<TapReceipt, Box<dyn std::error::Error>> {
+    for (_, input) in &*inputs {
+        if !input.observe()?.codes.is_empty() {
+            return Err("Release all Naga buttons before starting the observation".into());
+        }
+    }
+    let start = monotonic_time_us()?;
+    let mut tap = Tap::default();
+    eprintln!("Tap the sixth side button once now. The observation closes in eight seconds.");
+    loop {
+        let now = monotonic_time_us()?;
+        if now - start >= WINDOW_US {
+            return Err(
+                "No single matching press and release was confirmed before the deadline".into(),
+            );
+        }
+        let mut idle = true;
+        for (interface, input) in &mut *inputs {
+            match input.read_frame()? {
+                CaptureRead::Pending { partial_frame } => idle &= !partial_frame,
+                CaptureRead::Frame(frame) => {
+                    idle = false;
+                    for event in frame.events {
+                        if let SampleKind::Key(key, state) = event.kind() {
+                            if event.at_us < start || key.code() != expected.code() {
+                                return Err(
+                                    "The observation received an unexpected input event".into()
+                                );
+                            }
+                            tap.edge(*interface, event.at_us, state)?;
+                        }
+                    }
+                }
+                _ => return Err("The selected input stream ended or lost events".into()),
+            }
+        }
+        if idle {
+            if let Tap::Released {
+                interface,
+                down_us,
+                up_us,
+            } = tap
+                && now.saturating_sub(up_us) >= SETTLE_US
+            {
+                return Ok(TapReceipt {
+                    expected_linux_code: expected.code(),
+                    interface,
+                    started_us: start,
+                    down_us,
+                    up_us,
+                    finished_us: now,
+                });
+            }
+            thread::sleep(Duration::from_millis(5));
+        }
+    }
+}
+
+fn run() -> Result<(), Box<dyn std::error::Error>> {
+    let mode = args()?;
+    if current_user_id() == 0 {
+        return Err("Run the observation as the desktop user".into());
+    }
+    let devices = discover_naga_controls()?;
+    let wired: Vec<_> = devices
+        .iter()
+        .filter(|device| device.product_id() == NAGA_WIRED)
+        .collect();
+    let [device] = wired.as_slice() else {
+        return Err("Connect exactly one cabled Naga Pro (1532:008f)".into());
+    };
+    let parent = device.usb_parent()?;
+    let sources = endpoints(&parent)?;
+    let receipt = match mode {
+        Mode::Inspect => None,
+        Mode::Observe(expected) => {
+            let mut input = sources
+                .iter()
+                .map(|endpoint| Ok((endpoint.interface, LinuxInput::open(&endpoint.selection)?)))
+                .collect::<io::Result<Vec<_>>>()?;
+            Some(observe(&mut input, expected)?)
+        }
+    };
+    if device.usb_parent()? != parent || endpoints(&parent)? != sources {
+        return Err("The Naga USB or input generation changed during the observation".into());
+    }
+    if let Some(receipt) = receipt {
+        println!("{}", serde_json::to_string_pretty(&receipt)?);
+    } else {
+        for endpoint in sources {
+            let path = Path::new(std::ffi::OsStr::from_bytes(&endpoint.selection.path));
+            println!(
+                "1532:008f interface {:02x} {}",
+                endpoint.interface,
+                path.display()
+            );
+        }
+    }
+    Ok(())
+}
+
+fn main() -> ExitCode {
+    match run() {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("{error}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ignores_collections_without_both_trial_keys() {
+        assert!(supports_trial_keys(b"1 fffffffffffffffe"));
+        assert!(supports_trial_keys(b"180"));
+        assert!(!supports_trial_keys(b"180 0"));
+        assert!(!supports_trial_keys(b"80"));
+        assert!(!supports_trial_keys(b""));
+    }
+
+    #[test]
+    fn accepts_one_paired_tap_on_either_interface_and_rejects_repeated_or_mixed_edges() {
+        for interface in KEY_INTERFACES {
+            let mut tap = Tap::default();
+            assert!(tap.edge(interface, 1, KeyValue::Up).is_err());
+            tap.edge(interface, 2, KeyValue::Down).unwrap();
+            assert!(tap.edge(interface, 3, KeyValue::Repeat).is_err());
+            assert!(tap.edge(3 - interface, 4, KeyValue::Up).is_err());
+            assert!(tap.edge(interface, 1, KeyValue::Up).is_err());
+            tap.edge(interface, 5, KeyValue::Up).unwrap();
+            assert_eq!(
+                tap,
+                Tap::Released {
+                    interface,
+                    down_us: 2,
+                    up_us: 5
+                }
+            );
+            assert!(tap.edge(interface, 6, KeyValue::Down).is_err());
+        }
+    }
+}
