@@ -35,6 +35,13 @@ pub struct SavedProfile {
         skip_serializing_if = "BTreeMap::is_empty"
     )]
     pub mouse_keys: BTreeMap<DeviceId, Vec<MouseKeyBinding>>,
+    /// Base-layer inputs that hold the second layer while pressed.
+    #[serde(
+        default,
+        deserialize_with = "unique_map::deserialize",
+        skip_serializing_if = "BTreeMap::is_empty"
+    )]
+    pub mouse_layer_triggers: BTreeMap<DeviceId, Vec<MouseBindingInput>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -168,6 +175,7 @@ pub enum WorkspaceEdit {
         imported_naga: BTreeMap<DeviceId, ImportedNagaProfile>,
         mouse_macros: BTreeMap<DeviceId, Vec<MouseMacroBinding>>,
         mouse_keys: BTreeMap<DeviceId, Vec<MouseKeyBinding>>,
+        mouse_layer_triggers: BTreeMap<DeviceId, Vec<MouseBindingInput>>,
     },
     RenameProfile {
         id: uuid::Uuid,

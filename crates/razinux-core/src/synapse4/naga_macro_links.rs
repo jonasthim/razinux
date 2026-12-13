@@ -1,4 +1,8 @@
-use super::{Record, Synapse4File, naga::invalid, naga_key_bindings::collect_key_bindings};
+use super::{
+    Record, Synapse4File,
+    naga::invalid,
+    naga_key_bindings::{collect_keys_and_layer_triggers, remove_replaced_layer_triggers},
+};
 use crate::{
     device::DeviceId,
     workspace::{
@@ -80,13 +84,13 @@ impl Synapse4File {
         if bindings.is_empty() {
             return Ok(());
         }
-        let imported_keys = collect_key_bindings(payload)?;
+        let imported = collect_keys_and_layer_triggers(payload)?;
         if bindings
             .keys()
-            .any(|binding| imported_keys.contains_key(binding))
+            .any(|&(input, layer)| imported.contains(input, layer))
         {
             return Err(invalid(
-                "A mouse input has both a key assignment and a macro link on one layer",
+                "A mouse macro link overlaps another assignment on the same layer",
             ));
         }
         let records = self.linked_macro_records(bindings.values().map(|(guid, _)| *guid))?;
@@ -104,6 +108,9 @@ impl Synapse4File {
                 draft.profile.mouse_keys.remove(&device);
             }
         }
+        remove_replaced_layer_triggers(&mut draft.profile, device, |input| {
+            bindings.contains_key(&(input, MouseButtonLayer::Base))
+        });
         let target = draft.profile.mouse_macros.entry(device).or_default();
         target.retain(|entry| !bindings.contains_key(&(entry.input, entry.layer)));
         target.extend(

@@ -1,4 +1,4 @@
-use super::{Record, Synapse4File, naga_key_bindings::import_key_bindings};
+use super::{Record, Synapse4File, naga_key_bindings::import_keys_and_layer_triggers};
 use crate::{
     device::{DeviceId, Range},
     settings::{DeviceSettings, Sensitivity},
@@ -85,7 +85,7 @@ impl Synapse4File {
         (settings.sensitivity, settings.polling_hz) = wired_performance(payload)?;
         profile.id = uuid::Uuid::new_v4();
         profile.name = name.to_owned();
-        import_key_bindings(payload, device, profile)?;
+        import_keys_and_layer_triggers(payload, device, profile)?;
         template.validate().map_err(invalid)?;
         Ok(template)
     }
@@ -118,10 +118,11 @@ impl Synapse4File {
                 )]),
                 mouse_macros: BTreeMap::new(),
                 mouse_keys: BTreeMap::new(),
+                mouse_layer_triggers: BTreeMap::new(),
             },
             macros: Vec::new(),
         };
-        import_key_bindings(payload, entry, &mut bundle.profile)?;
+        import_keys_and_layer_triggers(payload, entry, &mut bundle.profile)?;
         if include_macros {
             self.import_naga_macro_links(payload, entry, &mut bundle)?;
         }

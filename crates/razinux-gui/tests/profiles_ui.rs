@@ -577,6 +577,32 @@ fn naga_key_assignments_are_previewed_and_saved_only_on_import() {
 }
 
 #[test]
+fn naga_layer_triggers_survive_import_and_saving_a_profile_copy() {
+    let ctx = context();
+    let mut app = app();
+    let original = app.workspace.clone();
+    let source = Path::new(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../razinux/tests/fixtures/naga-layer-triggers.synapse4"
+    ));
+    load_synapse_file(&ctx, &mut app, source);
+    warm(&ctx, &mut app);
+    assert_eq!(app.workspace, original);
+    activate(&ctx, &mut app, Id::unique("profile-confirm"));
+
+    let imported = app.workspace.profiles.last().unwrap();
+    let triggers = imported.mouse_layer_triggers.clone();
+    assert_eq!(triggers.values().map(Vec::len).sum::<usize>(), 3);
+    app.activate_profile(imported.id).unwrap();
+    app.save_current_as_profile("Layer trigger copy".into(), String::new())
+        .unwrap();
+    assert_eq!(
+        app.workspace.profiles.last().unwrap().mouse_layer_triggers,
+        triggers
+    );
+}
+
+#[test]
 fn unresolvable_macro_links_warn_and_leave_the_performance_preview_available() {
     let ctx = context();
     let mut app = app();
