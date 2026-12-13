@@ -196,6 +196,11 @@ transfer. The receiver and other plate layouts need their own observations.
 | Linux HID descriptor report inventory | `97d577cbf84f53141c8743c8edb252f4f105fded594ebfd9fa6d075460ad6063` |
 | Published alpha.32 wired assignment readback | `dc2aff9d95faded5c7c5073a6d0fd8632d89b7bc82bb65a244e2105067df447f` |
 
+The [wired Naga Linux tap diagnostic](naga-side-button-linux-input.md)
+attributes an expected evdev press and release to the specific USB interface
+at the baseline, edit and restore checkpoints. It passed the isolated USB
+replay on both measured input interfaces. The live comparison is pending.
+
 ## Viper Mini USB input filter
 
 The verified product 138 middleware manifest, build 2610140919, declares

@@ -13,6 +13,15 @@ Physical Apply and button remapping remain in development.
 [Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.38) ·
 [Alpha.38 release notes](releases/v0.1.0-alpha.38.md)
 
+## Naga Pro side-button input verification
+
+The wired assignment read still returns the same reported layer for both
+requests. A Linux diagnostic now isolates the two relevant evdev endpoints
+and checks a deliberate side-button tap during each remap checkpoint. It
+verified the two input paths and rejection cases in a disposable USB guest.
+Physical button input and assignment edits remain pending.
+[Capture procedure and evidence](research/naga-side-button-linux-input.md)
+
 ## BlackWidow V4 and Huntsman V3 Pro onboard assignment research
 
 Both pinned Synapse 4 engines exercised the edit and restore of a plain key
