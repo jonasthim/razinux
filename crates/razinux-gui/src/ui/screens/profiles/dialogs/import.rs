@@ -18,7 +18,7 @@ pub(super) fn show(
             egui::TextEdit::singleline(path)
                 .id(Id::unique("profile-path"))
                 .font(FontRole::Mono.id())
-                .hint_text("Absolute profile path; press Enter"),
+                .hint_text("Absolute file path; press Enter"),
         );
         if state.focus_cancel {
             response.request_focus();
@@ -53,14 +53,19 @@ pub(super) fn show(
         .synapse_import
         .as_ref()
         .filter(|source| &source.path == path);
-    let chooses_record = source.is_some_and(|source| source.labels.len() > 1);
+    let chooses_record = source.is_some_and(|source| source.choices.len() > 1);
+    let name_label = if source.is_some_and(|source| source.selects_macro()) {
+        "Macro name"
+    } else {
+        "Profile name"
+    };
     if let Some(source) = source.filter(|_| chooses_record) {
-        let row = w::key_value(ui, "Profile name", "").rect;
+        let row = w::key_value(ui, name_label, "").rect;
         let choices: Vec<_> = source
-            .labels
+            .choices
             .iter()
             .enumerate()
-            .map(|(index, label)| (index, label.as_str()))
+            .map(|(index, choice)| (index, choice.label.as_str()))
             .collect();
         let mut selected = source.selected;
         let id = Id::unique("synapse-import-profile");
@@ -77,7 +82,7 @@ pub(super) fn show(
                 w::dropdown(
                     ui,
                     id,
-                    "Profile name",
+                    name_label,
                     &mut selected,
                     &choices,
                     p::IMPORT_NAME_WIDTH,
@@ -91,10 +96,43 @@ pub(super) fn show(
             return (None, true);
         }
     }
+    if let Some(source) = source.filter(|source| source.selects_macro()) {
+        if !chooses_record && let Some(choice) = source.selected_choice() {
+            let name = source
+                .macro_draft
+                .as_ref()
+                .map_or(choice.label.as_str(), |draft| draft.name.as_str());
+            w::key_value(ui, name_label, name);
+        }
+        let Some(draft) = &source.macro_draft else {
+            return (None, changed);
+        };
+        w::key_value(ui, "Steps", &draft.steps.len().to_string());
+        w::key_value(ui, "Assigned to", "Not assigned");
+        let lower_name = draft.name.to_lowercase();
+        if data
+            .workspace
+            .macros
+            .iter()
+            .any(|existing| existing.name.to_lowercase() == lower_name)
+        {
+            ui.add_space(p::FORM_GAP);
+            ui.label(
+                egui::RichText::new(format!("A macro named {} already exists", draft.name))
+                    .font(FontRole::Hint.id())
+                    .color(theme::DANGER),
+            );
+            return (None, changed);
+        }
+        return (
+            Some(Action::Edit(WorkspaceEdit::PutMacro(draft.clone()))),
+            changed,
+        );
+    }
     let Some(bundle) = bundle else {
         if let Some(source) = source {
-            if !chooses_record {
-                w::key_value(ui, "Profile name", &source.labels[source.selected]);
+            if !chooses_record && let Some(choice) = source.selected_choice() {
+                w::key_value(ui, name_label, &choice.label);
             }
             return (None, changed);
         }
@@ -102,7 +140,7 @@ pub(super) fn show(
             egui::RichText::new(if state.loading {
                 "Loading profile…"
             } else {
-                "Load a Razinux or Synapse 4 profile file to review its contents."
+                "Choose a profile file to review its contents."
             })
             .font(FontRole::Hint.id())
             .color(theme::MUTED),

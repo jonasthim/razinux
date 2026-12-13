@@ -1,5 +1,5 @@
 use super::*;
-use crate::profile_files::{ImportDocument, SynapseImport};
+use crate::profile_files::{ImportDocument, SynapseImport, SynapseRecord};
 use crate::ui::screens::profiles::{Action, Dialog, Tab};
 use razinux_core::synapse4::Synapse4File;
 impl DesktopApp {
@@ -214,11 +214,28 @@ impl DesktopApp {
         let Some(Dialog::Import { path, bundle, .. }) = &mut self.profile_pages.dialog else {
             return;
         };
-        if *path != source.path || index >= source.labels.len() {
+        if *path != source.path {
             return;
         }
+        let Some(choice) = source.choices.get(index) else {
+            return;
+        };
         source.selected = index;
         *bundle = None;
+        source.macro_draft = None;
+        let index = match choice.record {
+            SynapseRecord::Macro(index) => {
+                match source.file.draft_standard_macro(index) {
+                    Ok(draft) => {
+                        source.macro_draft = Some(draft);
+                        self.profile_pages.error = None;
+                    }
+                    Err(error) => self.profile_pages.error = Some(error.to_string()),
+                }
+                return;
+            }
+            SynapseRecord::Profile(index) => index,
+        };
         let prepared = (|| {
             let active = self
                 .workspace

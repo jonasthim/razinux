@@ -244,6 +244,14 @@ pub(super) fn show(ui: &mut Ui, data: &Data<'_>, state: &mut PageState, actions:
                         .map_or("selected", |p| p.name.as_str())
                 ),
                 Dialog::Rule(_) => "Application rule".into(),
+                Dialog::Import { path, .. }
+                    if state
+                        .synapse_import
+                        .as_ref()
+                        .is_some_and(|source| source.path == *path && source.selects_macro()) =>
+                {
+                    "Import macro".into()
+                }
                 Dialog::Import { .. } => "Import profile".into(),
                 Dialog::Export { .. } => "Export profile".into(),
             };
