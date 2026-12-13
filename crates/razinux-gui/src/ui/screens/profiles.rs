@@ -10,6 +10,56 @@ use crate::{
 };
 use eframe::egui::{self, Id, Pos2, Rect, Ui, Vec2};
 use razinux_core::{device::*, settings::*, workspace::*};
+use std::collections::BTreeSet;
+
+pub(crate) const EDIT_SAVED_SETTINGS: &str = "Edit saved settings";
+
+pub(crate) fn saved_mouse_choices(profile: &SavedProfile) -> Vec<(DeviceId, String)> {
+    let candidates: Vec<_> = profile
+        .mouse_keys
+        .iter()
+        .filter_map(|(&device, bindings)| (!bindings.is_empty()).then_some(device))
+        .chain(
+            profile
+                .mouse_macros
+                .iter()
+                .filter_map(|(&device, bindings)| (!bindings.is_empty()).then_some(device)),
+        )
+        .chain(
+            profile
+                .mouse_layer_triggers
+                .iter()
+                .filter_map(|(&device, bindings)| (!bindings.is_empty()).then_some(device)),
+        )
+        .chain(
+            profile
+                .mouse_buttons
+                .iter()
+                .filter_map(|(&device, bindings)| (!bindings.is_empty()).then_some(device)),
+        )
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .filter_map(|device| Some((device, profile.saved_mouse_name(device)?)))
+        .collect();
+    candidates
+        .iter()
+        .enumerate()
+        .map(|(index, &(device, model))| {
+            let duplicate = candidates
+                .iter()
+                .filter(|(_, other_model)| *other_model == model)
+                .count()
+                > 1;
+            let label = if duplicate {
+                format!("{model} · {}", index + 1)
+            } else {
+                model.to_owned()
+            };
+            (device, label)
+        })
+        .collect()
+}
+
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Tab {
     #[default]
