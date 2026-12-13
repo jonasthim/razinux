@@ -56,6 +56,7 @@ pub struct PageState {
     pub epoch: u64,
     pub picking: bool,
     pub writing: bool,
+    pub(crate) synapse_import: Option<crate::profile_files::SynapseImport>,
 }
 impl PageState {
     pub fn new_rule(&mut self, profile: razinux_core::ProfileId, window_class: String) {
@@ -72,6 +73,7 @@ impl PageState {
         self.dialog = Some(dialog);
         self.loading = false;
         self.picking = false;
+        self.synapse_import = None;
         self.error = None;
         self.waiting = false;
         self.focus_cancel = true;
@@ -84,6 +86,7 @@ pub enum Action {
     Edit(WorkspaceEdit),
     Import(ProfileBundle, ImportConflict),
     Load(String),
+    SelectSynapseRecord(usize),
     ChooseFile,
     PickWindow,
     BeginExport(razinux_core::ProfileId),
@@ -184,7 +187,7 @@ pub fn show(ui: &mut Ui, content: Rect, data: &Data<'_>, state: &mut PageState) 
     .on_hover_text(if state.tab == Tab::Rules {
         "Select a window to fill its class in a new rule"
     } else {
-        "Import a Razinux profile"
+        "Import a profile file"
     })
     .clicked()
     {

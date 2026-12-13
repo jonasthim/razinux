@@ -49,19 +49,69 @@ pub(super) fn show(
         ui.allocate_rect(r, egui::Sense::hover());
     });
     ui.add_space(p::FORM_GAP);
+    let source = state
+        .synapse_import
+        .as_ref()
+        .filter(|source| &source.path == path);
+    let chooses_record = source.is_some_and(|source| source.labels.len() > 1);
+    if let Some(source) = source.filter(|_| chooses_record) {
+        let row = w::key_value(ui, "Profile name", "").rect;
+        let choices: Vec<_> = source
+            .labels
+            .iter()
+            .enumerate()
+            .map(|(index, label)| (index, label.as_str()))
+            .collect();
+        let mut selected = source.selected;
+        let id = Id::unique("synapse-import-profile");
+        let picker = Rect::from_min_size(
+            Pos2::new(
+                row.right() - p::IMPORT_NAME_WIDTH,
+                row.center().y - theme::CONTROL_HEIGHT / 2.,
+            ),
+            Vec2::new(p::IMPORT_NAME_WIDTH, theme::CONTROL_HEIGHT),
+        );
+        if scope(ui, picker, id, |ui| {
+            ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Truncate);
+            ui.add_enabled_ui(!state.waiting && !data.busy, |ui| {
+                w::dropdown(
+                    ui,
+                    id,
+                    "Profile name",
+                    &mut selected,
+                    &choices,
+                    p::IMPORT_NAME_WIDTH,
+                )
+            })
+            .inner
+        })
+        .changed()
+        {
+            actions.push(Action::SelectSynapseRecord(selected));
+            return (None, true);
+        }
+    }
     let Some(bundle) = bundle else {
+        if let Some(source) = source {
+            if !chooses_record {
+                w::key_value(ui, "Profile name", &source.labels[source.selected]);
+            }
+            return (None, changed);
+        }
         ui.label(
             egui::RichText::new(if state.loading {
                 "Loading profile…"
             } else {
-                "Load a Razinux profile to review its contents before importing."
+                "Load a Razinux or Synapse 4 profile file to review its contents."
             })
             .font(FontRole::Hint.id())
             .color(theme::MUTED),
         );
         return (None, changed);
     };
-    w::key_value(ui, "Profile name", &bundle.profile.name);
+    if !chooses_record {
+        w::key_value(ui, "Profile name", &bundle.profile.name);
+    }
     egui::ScrollArea::vertical()
         .id_salt("import-devices")
         .max_height(p::IMPORT_LIST_MAX)

@@ -720,6 +720,7 @@ pub mod profiles {
     pub const FORM_ROW: f32 = 38.;
     pub const FORM_ERROR: f32 = 40.;
     pub const IMPORT_LIST_MAX: f32 = 190.;
+    pub const IMPORT_NAME_WIDTH: f32 = 280.;
     pub const REPORT_MAX: f32 = 200.;
     pub const ICON_SIZE: f32 = 14.;
     pub const ICON_GAP: f32 = 6.;
