@@ -1441,11 +1441,11 @@ fn keyboard_slot_jobs_bind_to_the_connection_and_owning_peer() {
         action: Action::Apply {
             observed: [0; 32],
             edition: None,
-            layout: MappingLayout {
+            layout: Some(MappingLayout {
                 input_ids: Default::default(),
                 normal_keys: Default::default(),
                 hypershift_keys: Default::default(),
-            },
+            }),
             key_id: 31,
             layer: Layer::Normal,
             usage: 7,
@@ -1501,11 +1501,11 @@ fn keyboard_slot_jobs_bind_to_the_connection_and_owning_peer() {
         action: Action::Apply {
             observed: slot.observed,
             edition: None,
-            layout: MappingLayout {
+            layout: Some(MappingLayout {
                 input_ids: [(31, "KEY_A".to_owned())].into_iter().collect(),
                 normal_keys: Default::default(),
                 hypershift_keys: Default::default(),
-            },
+            }),
             key_id: 31,
             layer: Layer::Normal,
             usage: 7,

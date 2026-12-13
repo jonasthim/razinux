@@ -21,26 +21,55 @@ pub struct KeyboardEdition {
     pub firmware_id: u8,
 }
 
+mod catalogue;
+mod catalogue_keys;
+pub use catalogue::{CatalogueKey, KeyboardKeyCatalogue};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ObservedLayout {
+    BlackWidow,
+    HuntsmanStock,
+    HuntsmanUk,
+}
+
 impl KeyboardModel {
+    fn observed_layout(self, id: u8) -> Option<ObservedLayout> {
+        match self {
+            Self::BlackWidowV4 if BLACKWIDOW_LAYOUTS.contains(&id) => {
+                Some(ObservedLayout::BlackWidow)
+            }
+            Self::HuntsmanV3Pro if HUNTSMAN_STOCK_LAYOUTS.contains(&id) => {
+                Some(ObservedLayout::HuntsmanStock)
+            }
+            Self::HuntsmanV3Pro if HUNTSMAN_UK_LAYOUTS.contains(&id) => {
+                Some(ObservedLayout::HuntsmanUk)
+            }
+            _ => None,
+        }
+    }
+
+    pub fn key_catalogue(self, keyboard_layout: u8) -> Option<KeyboardKeyCatalogue> {
+        self.observed_layout(keyboard_layout)
+            .map(KeyboardKeyCatalogue::for_layout)
+    }
+
     /// Select only layouts advertised by the pinned product configuration.
     /// An unrecognised layout never inherits a guessed button list.
     pub fn slot_read(self, keyboard_layout: u8, slot: NonZeroU8) -> Option<SlotRead<'static>> {
-        let (strategy, button_ids, ignored_hypershift) = match self {
-            Self::BlackWidowV4 if BLACKWIDOW_LAYOUTS.contains(&keyboard_layout) => {
-                (ReadStrategy::Single, BLACKWIDOW_BUTTONS, &[][..])
-            }
-            Self::HuntsmanV3Pro if HUNTSMAN_STOCK_LAYOUTS.contains(&keyboard_layout) => (
-                ReadStrategy::Batch,
-                HUNTSMAN_STOCK_BUTTONS,
-                HUNTSMAN_IGNORED_HYPERSHIFT,
-            ),
-            Self::HuntsmanV3Pro if HUNTSMAN_UK_LAYOUTS.contains(&keyboard_layout) => (
-                ReadStrategy::Batch,
-                HUNTSMAN_UK_BUTTONS,
-                HUNTSMAN_IGNORED_HYPERSHIFT,
-            ),
-            _ => return None,
-        };
+        let (strategy, button_ids, ignored_hypershift) =
+            match self.observed_layout(keyboard_layout)? {
+                ObservedLayout::BlackWidow => (ReadStrategy::Single, BLACKWIDOW_BUTTONS, &[][..]),
+                ObservedLayout::HuntsmanStock => (
+                    ReadStrategy::Batch,
+                    HUNTSMAN_STOCK_BUTTONS,
+                    HUNTSMAN_IGNORED_HYPERSHIFT,
+                ),
+                ObservedLayout::HuntsmanUk => (
+                    ReadStrategy::Batch,
+                    HUNTSMAN_UK_BUTTONS,
+                    HUNTSMAN_IGNORED_HYPERSHIFT,
+                ),
+            };
         Some(SlotRead {
             slot,
             strategy,
