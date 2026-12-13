@@ -94,3 +94,33 @@ The private receipt SHA-256 is
 This verifies the Linux test can distinguish assignment readback from input
 delivery. The physical trial still needs a measured Synapse reference session,
 independent layer readback and input observations from the mouse.
+
+## Correlate the reference trace with focused input
+
+The published alpha.40 diagnostic read wired firmware 2.1, slot 1, mode
+0/0 and plate status 4. Side button 6 returned mode 1 and key 6 for the
+Normal, Hypershift and repeated Normal requests. The read-only output
+matched the earlier capture, SHA-256
+`dc2aff9d95faded5c7c5073a6d0fd8632d89b7bc82bb65a244e2105067df447f`.
+
+The private capture checker uses the pinned [Synapse feature logger format
+and layer fields](naga-button-assignment.md#device-mode-in-the-assignment-capture).
+It pairs six focused browser receipts with the baseline, edited and
+restored wire phases. Each browser trial records when the checker was armed
+and when the key was pressed and released. A matching phase begins after
+both assignment replies and ends before the next write or the closing mode
+read. The checker uses the reference guest's observed UTC offset for the
+feature log and derives the expected alternate key from its unchanged
+assignment. It rejects a stale or wrong key, overlapping receipts and other
+assignment writes during the bounded trial.
+
+The replay used the previous lab exchange bytes with synthetic timestamps.
+A separate offline Chromium test verified timestamp order and focus loss
+with synthetic input. The private evidence in
+`naga-remap-window-correlation.EEN18BiG` includes the CLI receipt SHA-256
+`f4cad0b94d444ba4a9039560a9e55091f68ce45ac6e9e271f9f42b479ee2dfd4`
+and the focused page SHA-256
+`457ce11b98881f01971f28b1aa9bbb0aa6f201bf0f3ff2e3d7156ddb9b77feb6`.
+The real trial still needs the operator's physical trigger observation,
+correlated transport evidence and the identity of the loaded reference
+components.
