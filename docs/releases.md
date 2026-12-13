@@ -1230,3 +1230,30 @@ saved workspace. Physical button remapping remains in development.
 [Preview](https://github.com/jonasthim/razinux/actions/runs/49113527316) ·
 [Fedora upgrade check](https://github.com/jonasthim/razinux/actions/runs/49113524624) ·
 [Publication](https://github.com/jonasthim/razinux/actions/runs/49113896423)
+
+## Published saved mouse assignment editing — 0.1.0-alpha.43
+
+**Profiles → ⋯ → Edit saved settings → Buttons** changes the primary key
+of an existing saved mouse assignment, even when the profile is inactive
+or unassigned. Saving retains the button, layer, sideplate and modifier
+order. Physical remapping and automatic device application still need
+acceptance.
+
+All ten public downloads matched the accepted build at
+`029d84a20e316a392d03d6e6ba1358460f6e638a` byte for byte. The public binary
+recipe fetched and verified the matching Arch package from an empty cache.
+The respective packaged native desktop trials replaced idle alpha.40 and
+alpha.42 residents, preserved an existing macro and reopened the edited
+key after restart. The Arch alpha.40 upgrade and Fedora alpha.42 upgrade
+both reopened and preserved their saved workspaces through removal. The
+Arch package tests ran the installer hooks in a disposable container and
+observed deferred udev activation there.
+
+- Accepted `SHA256SUMS` SHA-256 `55909132cde596d0f4ddd772caba334e99a286abc0e93ffcac6564443d037916`
+- Packaged X11 receipts for alpha.40 and alpha.42 upgrades SHA-256 `74da96640a219dbe3b1557ba92e0d7fbc6ef11a578251fe9787cd3ce723c5c91` and `c851db6aed47efa2b860d224edecdd6123895fcac5a59dc2c9c89c19b7919d43`
+- Public asset verification receipt SHA-256 `84fc5eea666706fb12732f4ce1101cd1e2a4f922d8eba24f4f31407a7236401a`
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.43) ·
+[Release notes](releases/v0.1.0-alpha.43.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49123145165) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/49125501725)
