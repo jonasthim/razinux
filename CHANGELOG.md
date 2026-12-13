@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-alpha.38 — Assign and compare wired Naga Pro profiles
+
+- Import wired Naga Pro profiles and supported macro links without a template.
+- Assign an imported profile to a wired Naga Pro from Profiles or the CLI.
+- Compare saved active DPI and polling rate with the matching mouse's readback.
+- Keep the assigned target local to the workspace when exporting a profile.
+
 ## 0.1.0-alpha.37 — Synapse 4 macros and profile assignments
 
 - Preview and import supported Synapse 4 keyboard, mouse-button and wheel macros.
