@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.40 — Inspect saved Huntsman V3 Pro actuation
+
+- Inspect saved per-key actuation and release thresholds in supported Synapse 4 exports.
+- Report the recorded key names, layers, and raw threshold values without a connected keyboard.
+
 ## 0.1.0-alpha.39 — Preserve Naga Pro key assignments on import
 
 - Save supported plain key assignments from Synapse 4 exports for the main mouse buttons and all three Naga Pro sideplates.
