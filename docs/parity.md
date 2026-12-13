@@ -172,6 +172,11 @@ Automatic application and physical assignment acceptance remain open.
 The pinned Naga Pro profile loader returned slot 1 with empty assignment
 rows in the refused-read replay. The physical trial still needs independent
 readback for each layer and input observations through restoration.
+
+The alternate mapping-mode getter was refused on the tested wired Naga Pro
+in mode 0/0. Standard assignment reads still returned the same layer and
+assignment before and after that query.
+[Alternate getter evidence](research/naga-button-assignment.md#alternate-mapping-getters)
 [Refused read evidence](research/naga-button-assignment.md#refused-assignment-reads)
 
 | Area | Current evidence and implementation | Remaining acceptance |

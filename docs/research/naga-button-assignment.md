@@ -729,6 +729,55 @@ need to be measured on each supported connection and firmware.
 | Stock registration and wired constructor replay | `9f6706492808974c73e8dc98b346bc36dd5b6ea4d5a4b6ce7d9c02f258c5444e` |
 | Mode replay and independent reads | `8face6b039f64f5a79de2c80edf0088fb5a1ece0a715c3cf791744eba70c2717` |
 
+#### Alternate mapping getters
+
+REA 6.7.0 recorded the adjacent button getters in middleware build
+2611161215, chunk 7846, SHA-256
+`e7b6477504d0e44b3b4bb3e7fb21c89217c8e754d31edb0c8f3ccff655fd34b1`.
+Evidence `ev_bdad6094404ddb1c4b40c5f73639fb4dc55d8028f828483d6dd4fc17731c4896`
+covers these methods and descriptors.
+
+| Getter | Method and descriptor ranges | Recovered request and reply |
+| --- | --- | --- |
+| `getButtonAssignmentList` | [2043147,2043770), [1941248,1941307) | `02:8e`, 80-byte payload starting with three selector bytes. On success it exposes the returned class, mode, offset and remaining bytes. |
+| `getButtonMappingMode` | [2064844,2065143), [1944674,1944702) | `02:a5`, a button selector followed by zero. The decoder at [1951159,1951268) exposes the echoed selector and mode on success. |
+
+Two identical offline executions confirmed that the list decoder
+preserves the returned mode when it differs from the request. The
+mapping-mode decoder exposed the fixture's echoed selector and raw mode.
+Both returned refusals without decoded assignment or mode data. The
+retained Naga Pro onboard assignment reader invokes the single-button
+getter. It provides no measured list selectors, so the bulk request
+remains unadmitted on physical firmware.
+
+A separate ordinary-user measurement on wired `1532:008f`, firmware 2.1,
+slot 1, mode 0/0 and plate status 4 issued 15 read-only exchanges on
+the same Linux connection. The mapping-mode getter returned status 5
+for wheel selector 3 and side selector 85. The replies echoed their
+selectors with a zero byte, and the refusal supplies no mapping mode.
+The three single-button requests for selector 85 before the probe and
+the three after it all returned mode 1 and the same assignment. Device
+mode, slot and plate readbacks agreed before and after. No settings
+changed and no input events were collected.
+
+Two isolated Chromium runs fed the captured replies through the pinned
+report builder and command receiver. All six single-button requests and
+both mapping-mode requests matched the physical outgoing bytes. The
+reference transport reported both refusals as command unsupported, with
+no decoded mapping mode. It left the six successful assignment reports
+on their reported layer 1.
+
+| Private evidence in `naga-alternate-button-getters.ZOXDLqpC` | SHA-256 |
+| --- | --- |
+| Pinned getter replay | `0796675ef136736a166860d95beb7b1e127d253ab8dcf2f15aced34f5353f3a8` |
+| Manual wired trace | `f0894c58cb7100124277a80f7978505acb5b27234a630fd084f556635e309eca` |
+| Independent request and reply verification | `f9ee2bf338acea1566538e2807833c7bea5f0133649fa621762acf452efd3bd1` |
+| Reference transport replay of the captured replies | `0c439b3738aeba4ba4388874976637a5be173b774043e2ed71932878b2faa8f4` |
+
+The mapping-mode refusal applies to this wired firmware and mode.
+Independent layer readback and input delivery in the live reference
+session still need verification.
+
 ### Resident service replay
 
 The optional lab feature exposes the same side-button 6 edit and restore to an
