@@ -126,6 +126,30 @@ measurement does not cover the separate profile-hash write. The matching
 receipts in `huntsman-assignment-runner.CAYxdox5` have SHA-256
 `c123e28f84134c7b06bff3dbf6d92bc37e35e572d3a0005ea7712c114816ad8f`.
 
+### Huntsman V3 Pro onboard mapping hash
+
+With profile caching enabled, the same engine can write the mapping hash
+after the assignment writes. REA evidence
+`ev_22c70035ef441c5306bffdfb97761751e8d8d8d25f7fb767824f267ab74d2712`
+covers chunk 396's mapping normalisation [25079,26085), metadata read
+[27858,29875) and metadata write [50214,53279), plus the pinned protocol
+chunk's profile-name methods [168736,170005).
+
+A separate replay enabled the cache callbacks and recorded the real
+engine's traffic against an in-memory profile slot. It wrote the full
+250-byte profile record in four blocks at offsets 0, 64, 128 and 192
+using class `05`, command `08`. The separate reads used `05:88`. The
+same mapping produced no device write on repetition. Changing one key
+changed bytes 244–249, and restoring it restored all 250 bytes. The GUID,
+name and owner matched at every read checkpoint. An independent MD5
+calculation matched the six ASCII bytes for the three measured canonical
+mapping documents. The repeated receipt in `huntsman-mapping-hash.PBWgowE3`
+has SHA-256 `0360429eb37d3d6af13414b02df431349a46bb61157e476fbaeb407ba9f3003b`.
+
+The physical capture needs the full profile record before the edit and
+after restoration. A matching key assignment alone leaves profile
+metadata unverified.
+
 ## Rust verification
 
 The [shared codec](../../crates/razinux-protocol/src/keyboard25.rs) matches
