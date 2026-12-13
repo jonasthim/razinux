@@ -1148,3 +1148,23 @@ all 32 request and response pairs and reopened the HID interface to
 confirm both restored layer values. Eight further cases checked refused
 or unconfirmed edits. Guest receipt SHA-256
 `cd183910a1551527f5cb89b05e14b9c43cb5fe065ee2b18aa945b8dcf9625df7`.
+
+### Using a saved key in the wired lab
+
+The keyboard picker offers **Use saved key** when the active profile has
+a plain key for the selected side button and layer. Razinux resolves the
+saved mouse through its independently verified wired identity and
+matches the reported plate before offering the key. It uses the same
+supported HID usages and setter covered by the pinned keyboard replay
+above. Selecting the saved key fills the picker. **Choose key** stages
+the assignment and **Apply to device** runs the existing transaction.
+The profile keeps its stored bindings throughout.
+
+The lab desktop exercises a twelve-button plate with separate Base and
+Second-layer bindings, a six-button binding at the same position, and
+a profile entry for a second mouse. It stages the matching key from
+the saved workspace, discards it, stages it again, applies it, checks
+the other layer, and restores the original assignment. Ordered chords
+remain in the imported profile. Mapping them to the onboard mask would
+need separate evidence for physical modifier ordering.
+[Wired identity evidence](naga-connection-identity.md)

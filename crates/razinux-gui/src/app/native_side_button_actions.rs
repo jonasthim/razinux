@@ -5,9 +5,30 @@ use crate::ui::{
     state::NoticeKind,
 };
 use eframe::egui::{Rect, Ui};
-use razinux_core::{inventory::UsbConnectionId, ipc::SideButtonApplyOutcome};
+use razinux_core::{
+    inventory::UsbConnectionId, ipc::SideButtonApplyOutcome, workspace::SavedProfile,
+};
 
 impl DesktopApp {
+    pub(super) fn saved_button_profile(&self) -> Option<&SavedProfile> {
+        self.saved_workspace_generation()?;
+        let profile = self
+            .workspace
+            .profiles
+            .iter()
+            .find(|profile| self.workspace.active_profile == Some(profile.id))?;
+        profile
+            .imported_naga
+            .iter()
+            .any(|(id, mouse)| {
+                mouse.target.is_some()
+                    && profile.mouse_keys.get(id).is_some_and(|bindings| {
+                        bindings.iter().any(|binding| binding.modifiers.is_empty())
+                    })
+            })
+            .then_some(profile)
+    }
+
     pub(super) fn poll_native_side_button_apply(&mut self, current: Option<UsbConnectionId>) {
         let Some(outcome) = self
             .native_buttons
