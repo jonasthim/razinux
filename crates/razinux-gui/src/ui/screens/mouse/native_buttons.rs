@@ -3,7 +3,7 @@ use super::*;
 use crate::{native_buttons::ButtonRead, ui::screens::home::HomeAction};
 use razinux_core::{
     inventory::{InventoryPhase, UsbConnection},
-    ipc::{AssignmentLayer, ButtonAssignmentReport, NagaButtonObservation},
+    ipc::{AssignmentLayer, ButtonAssignmentReport, NagaButtonObservation, NagaKeyModifier},
 };
 
 #[cfg(feature = "naga-side-button-write-lab")]
@@ -139,8 +139,15 @@ pub(crate) fn show(
         None => (),
     }
     #[cfg(feature = "naga-side-button-write-lab")]
-    if let Some((button, assignment)) = selected {
-        read.set_assignment(connection.handle, button, *selection, assignment);
+    {
+        if let Some((button, assignment)) = selected {
+            if let Some(assignment) = assignment {
+                read.set_assignment(connection.handle, button, *selection, assignment);
+            } else {
+                read.open_keyboard_editor(connection.handle, button, *selection);
+            }
+        }
+        show_keyboard_editor(ui, id.with("keyboard-edit"), connection.handle, read);
     }
     let footer = Rect::from_min_max(Pos2::new(inside.left(), footer_top), inside.max);
     #[cfg(feature = "naga-side-button-write-lab")]
@@ -167,7 +174,7 @@ pub(crate) fn show(
 struct AssignmentEditor<'a> {
     read: &'a ButtonRead,
     connection: UsbConnectionId,
-    selected: &'a mut Option<(NagaButton, SideButtonAssignment)>,
+    selected: &'a mut Option<(NagaButton, Option<SideButtonAssignment>)>,
 }
 
 fn key_label(usage: u8) -> Option<&'static str> {
@@ -185,10 +192,92 @@ fn key_label(usage: u8) -> Option<&'static str> {
     }
 }
 
+fn modifier_label(modifier: NagaKeyModifier) -> &'static str {
+    match modifier {
+        NagaKeyModifier::LeftControl => "Left Control",
+        NagaKeyModifier::LeftShift => "Left Shift",
+        NagaKeyModifier::LeftAlt => "Left Alt",
+        NagaKeyModifier::LeftMeta => "Left Meta",
+        NagaKeyModifier::RightControl => "Right Control",
+        NagaKeyModifier::RightShift => "Right Shift",
+        NagaKeyModifier::RightAlt => "Right Alt",
+        NagaKeyModifier::RightMeta => "Right Meta",
+    }
+}
+
+fn keyboard_label(usage: u8, mask: u8) -> Option<String> {
+    let key = key_label(usage)?;
+    if mask == 0 {
+        return Some(key.into());
+    }
+    let mut parts: Vec<_> = NagaKeyModifier::DECODE_ORDER
+        .into_iter()
+        .filter(|modifier| mask & modifier.bit() != 0)
+        .map(modifier_label)
+        .collect();
+    parts.push(key.strip_prefix("Key ").unwrap_or(key));
+    Some(parts.join(" + "))
+}
+
+#[cfg(feature = "naga-side-button-write-lab")]
+fn keyboard_keys() -> impl Iterator<Item = (SideButtonKey, &'static str)> {
+    let mut keys = SideButtonKey::ALL;
+    keys.sort_unstable_by_key(|key| *key as u8);
+    keys.into_iter()
+        .filter_map(|key| key_label(key as u8).map(|label| (key, label)))
+}
+
+#[cfg(feature = "naga-side-button-write-lab")]
+fn show_keyboard_editor(ui: &Ui, id: Id, connection: UsbConnectionId, read: &mut ButtonRead) {
+    let valid = !read.pending() && !read.checking_plate();
+    let Some(edit) = read.keyboard_editor(connection) else {
+        return;
+    };
+    let modal = keyboard_key_dialog(ui.ctx(), id, |ui| {
+        let keys: Vec<_> = keyboard_keys().collect();
+        w::dropdown(
+            ui,
+            id.with("key"),
+            "Key code",
+            &mut edit.key,
+            &keys,
+            ui.available_width(),
+        );
+        ui.add_space(m::CARD_GAP);
+        use NagaKeyModifier::*;
+        let modifiers = [
+            [LeftControl, LeftShift, LeftAlt, LeftMeta],
+            [RightControl, RightShift, RightAlt, RightMeta],
+        ];
+        ui.columns(2, |columns| {
+            for (column, modifiers) in columns.iter_mut().zip(modifiers) {
+                for modifier in modifiers {
+                    let bit = modifier.bit();
+                    let mut enabled = edit.modifier_mask & bit != 0;
+                    if w::toggle(column, id.with(bit), modifier_label(modifier), &mut enabled)
+                        .changed()
+                    {
+                        if enabled {
+                            edit.modifier_mask |= bit;
+                        } else {
+                            edit.modifier_mask &= !bit;
+                        }
+                    }
+                }
+            }
+        });
+        keyboard_key_actions(ui, id, valid)
+    });
+    if modal.inner.is_some() || modal.should_close() {
+        read.finish_keyboard_editor(connection, modal.inner == Some(KeyboardKeyAction::Choose));
+    }
+}
+
 #[cfg(feature = "naga-side-button-write-lab")]
 fn choice_label(choice: SideButtonAssignment) -> Option<&'static str> {
     let label = match choice {
         SideButtonAssignment::Key(key) => return key_label(key as u8),
+        SideButtonAssignment::Chord { .. } => return None,
         SideButtonAssignment::HoldSecondLayer => HOLD_SECOND_LAYER,
         SideButtonAssignment::LeftClick => LEFT_CLICK,
         SideButtonAssignment::RightClick => RIGHT_CLICK,
@@ -207,16 +296,15 @@ fn show_assignments(
 ) {
     let rows = observation.rows(requested);
     #[cfg(feature = "naga-side-button-write-lab")]
-    let choices = {
-        let mut keys = SideButtonKey::ALL;
-        keys.sort_unstable_by_key(|key| *key as u8);
-        SideButtonAssignment::ACTIONS
-            .into_iter()
-            .chain(keys.into_iter().map(SideButtonAssignment::Key))
-            .filter(|choice| choice.supports_layer(requested))
-            .filter_map(|choice| choice_label(choice).map(|label| (choice, label)))
-            .collect::<Vec<_>>()
-    };
+    let choices: Vec<_> = std::iter::once((None, "Keyboard key…"))
+        .chain(
+            SideButtonAssignment::ACTIONS
+                .into_iter()
+                .filter(|choice| choice.supports_layer(requested))
+                .filter_map(|choice| choice_label(choice).map(|label| (Some(choice), label))),
+        )
+        .chain(keyboard_keys().map(|(key, label)| (Some(SideButtonAssignment::Key(key)), label)))
+        .collect();
     let height =
         m::TABLE_HEADER + rows.len() as f32 * m::TABLE_ROW + m::CARD_GAP + p::MAINTENANCE_ROW;
     let (area, _) = ui.allocate_exact_size(
@@ -285,7 +373,18 @@ fn show_assignments(
                 Pos2::new(left, top),
                 Vec2::new(width, theme::CONTROL_HEIGHT),
             );
-            let mut selected = current;
+            let mut selected = Some(current);
+            let expanded;
+            let chord_label;
+            let available = if let SideButtonAssignment::Chord { key, modifiers } = current {
+                chord_label = keyboard_label(key as u8, modifiers.get()).unwrap_or_default();
+                expanded = std::iter::once((Some(current), chord_label.as_str()))
+                    .chain(choices.iter().copied())
+                    .collect::<Vec<_>>();
+                expanded.as_slice()
+            } else {
+                choices.as_slice()
+            };
             scope(ui, field, row_id.with("assignment-editor"), |ui| {
                 ui.add_enabled_ui(
                     editor
@@ -297,13 +396,13 @@ fn show_assignments(
                             row_id.with("assignment"),
                             &format!("Assignment for {}", sample.button.label()),
                             &mut selected,
-                            &choices,
+                            available,
                             width,
                         );
                     },
                 );
             });
-            if selected != current {
+            if selected != Some(current) {
                 *editor.selected = Some((sample.button, selected));
             }
             continue;
@@ -354,7 +453,7 @@ fn assignment(report: &ButtonAssignmentReport) -> String {
         (1, [1]) => LEFT_CLICK.into(),
         (1, [2]) => RIGHT_CLICK.into(),
         (1, [3]) => MIDDLE_CLICK.into(),
-        (2, [0, usage]) => key_label(*usage).unwrap_or("Function 2").into(),
+        (2, [mask, usage]) => keyboard_label(*usage, *mask).unwrap_or_else(|| "Function 2".into()),
         (6, [1]) => "Sensitivity up".into(),
         (6, [2]) => "Sensitivity down".into(),
         (12, [1]) => HOLD_SECOND_LAYER.into(),
@@ -367,7 +466,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn displays_letter_assignments_when_they_have_no_modifiers() {
+    fn displays_letter_assignments_with_or_without_modifiers() {
         for (usage, letter) in (0x04..=0x1d).zip('A'..='Z') {
             let mut report = ButtonAssignmentReport {
                 reported_mode: 1,
@@ -377,7 +476,7 @@ mod tests {
             };
             assert_eq!(assignment(&report), format!("Key {letter}"));
             report.data[0] = 1;
-            assert_eq!(assignment(&report), "Function 2");
+            assert_eq!(assignment(&report), format!("Left Control + {letter}"));
         }
     }
 

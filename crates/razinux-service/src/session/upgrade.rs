@@ -14,8 +14,8 @@ use std::{
     time::{Duration, Instant},
 };
 
-const RETIRABLE_VERSIONS: [u16; 19] = [
-    8, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+const RETIRABLE_VERSIONS: [u16; 20] = [
+    8, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29,
 ];
 const FIRST_RESIDENT_EQUALIZER_VERSION: u16 = 21;
 
@@ -235,7 +235,7 @@ mod tests {
             }
             if let Some(body) = peer.shutdown_reply {
                 let id = 2 + peer.status_requests as u64;
-                let expected_shutdown = if matches!(peer.version, 21..=28) {
+                let expected_shutdown = if matches!(peer.version, 21..=29) {
                     RequestBody::ShutdownIdle {
                         instance,
                         workspace: peer.workspace,
@@ -302,7 +302,7 @@ mod tests {
     #[test]
     fn preserves_an_equalizer_route_after_its_client_disconnects() {
         let message = "Stop the equaliser route before restarting the resident";
-        for version in 21..=28 {
+        for version in 21..=29 {
             let error = exchange_with(Peer {
                 version,
                 shutdown_reply: Some(ResponseBody::Error {

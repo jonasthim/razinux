@@ -165,7 +165,9 @@ impl ButtonRead {
 
     pub fn edit_active(&self) -> bool {
         #[cfg(feature = "naga-side-button-write-lab")]
-        return self.editor.draft.is_some() || self.editor.apply.pending();
+        return self.editor.draft.is_some()
+            || self.editor.apply.pending()
+            || self.editor.keyboard.is_some();
 
         #[cfg(not(feature = "naga-side-button-write-lab"))]
         false

@@ -94,7 +94,7 @@ impl Device {
                 assert!(
                     matches!(
                         assignment,
-                        [0, 0, 0, 0, 0, 0, 0] | [1, 1, 1..=3, 0, 0, 0, 0] | [2, 2, 0, _, 0, 0, 0]
+                        [0, 0, 0, 0, 0, 0, 0] | [1, 1, 1..=3, 0, 0, 0, 0] | [2, 2, _, _, 0, 0, 0]
                     ) || (layer == 0 && assignment == HOLD_SECOND_LAYER)
                 );
                 self.sets.push(*frame);
@@ -366,6 +366,50 @@ fn click_and_disabled_assignments_match_the_reference_for_both_layers() {
                     ..Default::default()
                 };
                 assert_eq!(apply(&mut device, &edit), Ok(()));
+                let expected = match layer {
+                    AssignmentLayer::Normal => (report, original),
+                    AssignmentLayer::Hypershift => (original, report),
+                };
+                assert_eq!((device.normal, device.alternate), expected);
+                assert_eq!(apply(&mut device, &edit.restoration()), Ok(()));
+                assert_eq!((device.normal, device.alternate), (original, original));
+                let reference = [frames.next().unwrap(), frames.next().unwrap()];
+                compare_set_frames(&device, &reference.join("\n"));
+            }
+        }
+    }
+
+    assert!(frames.next().is_none());
+}
+
+#[test]
+fn keyboard_chords_and_restores_match_the_reference_for_both_layers() {
+    let buttons = NagaButton::SIX_KEY_SIDE
+        .into_iter()
+        .zip(SideButtonKey::ALL)
+        .chain(
+            NagaButton::TWELVE_KEY_SIDE
+                .into_iter()
+                .zip(SideButtonKey::ALL),
+        );
+    let masks = [1, 2, 4, 8, 16, 32, 64, 128, 33];
+    let mut frames = include_str!("fixtures/naga-wired-modifier-set-replay.hex").lines();
+
+    for (button, baseline) in buttons {
+        let original = key(baseline as u8);
+        for layer in [AssignmentLayer::Normal, AssignmentLayer::Hypershift] {
+            for mask in masks {
+                let target = SideButtonAssignment::keyboard(SideButtonKey::A, mask);
+                let edit = WiredSideButtonEdit::new(button, layer, baseline, target).unwrap();
+                let mut device = Device {
+                    selector: button.selector(),
+                    sideplate: WiredSideButtonEdit::sideplate_for(button).unwrap(),
+                    normal: original,
+                    alternate: original,
+                    ..Default::default()
+                };
+                assert_eq!(apply(&mut device, &edit), Ok(()));
+                let report = [2, 2, mask, 4, 0, 0, 0];
                 let expected = match layer {
                     AssignmentLayer::Normal => (report, original),
                     AssignmentLayer::Hypershift => (original, report),

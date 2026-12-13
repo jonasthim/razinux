@@ -11,6 +11,7 @@ use crate::{
     protocol25::CommandStatus,
 };
 use serde::{Deserialize, Serialize};
+use std::num::NonZeroU8;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -103,6 +104,10 @@ impl SideButtonKey {
 #[serde(rename_all = "snake_case")]
 pub enum SideButtonAssignment {
     Key(SideButtonKey),
+    Chord {
+        key: SideButtonKey,
+        modifiers: NonZeroU8,
+    },
     HoldSecondLayer,
     LeftClick,
     RightClick,
@@ -129,18 +134,34 @@ impl SideButtonAssignment {
         self != Self::HoldSecondLayer || layer == AssignmentLayer::Normal
     }
 
+    pub fn keyboard(key: SideButtonKey, modifier_mask: u8) -> Self {
+        match NonZeroU8::new(modifier_mask) {
+            Some(modifiers) => Self::Chord { key, modifiers },
+            None => Self::Key(key),
+        }
+    }
+
     pub fn from_report(report: &ButtonAssignmentReport, layer: AssignmentLayer) -> Option<Self> {
-        Self::ACTIONS
-            .into_iter()
-            .chain(SideButtonKey::ALL.into_iter().map(Self::Key))
-            .find(|assignment| {
-                assignment.supports_layer(layer) && *report == assignment.report(layer)
-            })
+        if report.reported_mode != layer.selector() {
+            return None;
+        }
+        if let (2, 2, [modifiers, usage, 0, 0, 0]) =
+            (report.function_id, report.data_size, report.data)
+        {
+            return SideButtonKey::ALL
+                .into_iter()
+                .find(|key| *key as u8 == usage)
+                .map(|key| Self::keyboard(key, modifiers));
+        }
+        Self::ACTIONS.into_iter().find(|assignment| {
+            assignment.supports_layer(layer) && *report == assignment.report(layer)
+        })
     }
 
     fn report(self, layer: AssignmentLayer) -> ButtonAssignmentReport {
         let (function_id, data_size, data) = match self {
             Self::Key(key) => (2, 2, [0, key as u8, 0, 0, 0]),
+            Self::Chord { key, modifiers } => (2, 2, [modifiers.get(), key as u8, 0, 0, 0]),
             Self::HoldSecondLayer => (12, 1, [1, 0, 0, 0, 0]),
             Self::LeftClick => (1, 1, [1, 0, 0, 0, 0]),
             Self::RightClick => (1, 1, [2, 0, 0, 0, 0]),

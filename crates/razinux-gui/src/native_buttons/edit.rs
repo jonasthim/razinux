@@ -1,7 +1,8 @@
 use super::{ButtonRead, Readout, ServiceConfig, UsbConnectionId};
 use crate::{native_read::ConnectionRead, workspace_connection::check_cancel};
 use razinux_core::ipc::{
-    AssignmentLayer, NagaButton, SideButtonApplyDraft, SideButtonApplyOutcome, SideButtonAssignment,
+    AssignmentLayer, NagaButton, SideButtonApplyDraft, SideButtonApplyOutcome,
+    SideButtonAssignment, SideButtonKey,
 };
 use std::time::{Duration, Instant};
 
@@ -9,12 +10,22 @@ use std::time::{Duration, Instant};
 pub(super) struct Editor {
     pub(super) draft: Option<(UsbConnectionId, SideButtonApplyDraft)>,
     pub(super) apply: ConnectionRead<SideButtonApplyOutcome>,
+    pub(super) keyboard: Option<KeyboardEdit>,
+}
+
+pub(crate) struct KeyboardEdit {
+    connection: UsbConnectionId,
+    button: NagaButton,
+    layer: AssignmentLayer,
+    pub(crate) key: SideButtonKey,
+    pub(crate) modifier_mask: u8,
 }
 
 impl Editor {
     pub(super) fn clear(&mut self) {
         self.draft = None;
         self.apply.clear();
+        self.keyboard = None;
     }
 }
 
@@ -68,7 +79,57 @@ impl ButtonRead {
     }
 
     pub(crate) fn edit_available(&self) -> bool {
-        !self.pending() && !self.checking_plate() && !self.editor.apply.pending()
+        !self.pending()
+            && !self.checking_plate()
+            && !self.editor.apply.pending()
+            && self.editor.keyboard.is_none()
+    }
+
+    pub(crate) fn open_keyboard_editor(
+        &mut self,
+        id: UsbConnectionId,
+        button: NagaButton,
+        layer: AssignmentLayer,
+    ) {
+        if !self.can_edit_button(id, button, layer) {
+            return;
+        }
+        let Some(current) = self.edit_value(id, button, layer) else {
+            return;
+        };
+        let (key, modifier_mask) = match current {
+            SideButtonAssignment::Key(key) => (key, 0),
+            SideButtonAssignment::Chord { key, modifiers } => (key, modifiers.get()),
+            _ => (SideButtonKey::A, 0),
+        };
+        self.editor.keyboard = Some(KeyboardEdit {
+            connection: id,
+            button,
+            layer,
+            key,
+            modifier_mask,
+        });
+    }
+
+    pub(crate) fn keyboard_editor(&mut self, id: UsbConnectionId) -> Option<&mut KeyboardEdit> {
+        self.editor
+            .keyboard
+            .as_mut()
+            .filter(|edit| edit.connection == id)
+    }
+
+    pub(crate) fn finish_keyboard_editor(&mut self, id: UsbConnectionId, accepted: bool) {
+        if let Some(edit) = self.editor.keyboard.take()
+            && edit.connection == id
+            && accepted
+        {
+            self.set_assignment(
+                id,
+                edit.button,
+                edit.layer,
+                SideButtonAssignment::keyboard(edit.key, edit.modifier_mask),
+            );
+        }
     }
 
     pub(crate) fn set_assignment(
