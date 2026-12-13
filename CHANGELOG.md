@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-alpha.37 — Synapse 4 macros and profile assignments
+
+- Preview and import supported Synapse 4 keyboard, mouse-button and wheel macros.
+- Preserve direct Naga Pro macro links by button, sideplate and layer when importing a wired profile.
+- Show saved links under **Macros → Assigned to**, including links in inactive profiles.
+- Restart an idle alpha.36 resident when the desktop needs the updated profile protocol.
+
 ## 0.1.0-alpha.36 — Naga Pro profile import and resident equaliser
 
 - Preview and import wired Naga Pro DPI stages and polling rate from Synapse 4 exports.
