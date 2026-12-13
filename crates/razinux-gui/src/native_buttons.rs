@@ -7,6 +7,8 @@ use std::time::{Duration, Instant};
 
 #[cfg(feature = "naga-side-button-write-lab")]
 mod edit;
+#[cfg(feature = "naga-side-button-write-lab")]
+pub(crate) use edit::{ApplyOrigin, ButtonDock};
 
 const CHECK_INTERVAL: Duration = Duration::from_secs(5);
 const REPAINT_WHILE_READING: Duration = Duration::from_millis(100);
@@ -129,6 +131,10 @@ impl ButtonRead {
         self.wired_identity.poll(current);
         if self.pending() || self.checking_plate() {
             return Some(REPAINT_WHILE_READING);
+        }
+        #[cfg(feature = "naga-side-button-write-lab")]
+        if reading {
+            self.discard_stale_trial();
         }
         let watch = self.watch.as_mut()?;
         let now = Instant::now();

@@ -13,6 +13,16 @@ pub enum DockAction {
     Apply,
 }
 pub fn dock(ui: &Ui, content: Rect, state: DockState, profile_name: &str) -> Option<DockAction> {
+    dock_with_save(ui, content, state, profile_name, true)
+}
+
+pub(crate) fn dock_with_save(
+    ui: &Ui,
+    content: Rect,
+    state: DockState,
+    profile_name: &str,
+    can_save: bool,
+) -> Option<DockAction> {
     let (label, can_apply, applied) = match state {
         DockState::Hidden => return None,
         DockState::Unsaved { changes, can_apply } => (
@@ -37,7 +47,7 @@ pub fn dock(ui: &Ui, content: Rect, state: DockState, profile_name: &str) -> Opt
             } else {
                 ButtonKind::Normal
             },
-            true,
+            can_save,
         ),
     ];
     if !applied {
@@ -117,12 +127,10 @@ fn dock_buttons(
     label: &str,
     buttons: Vec<(&str, DockAction, ButtonKind, bool)>,
 ) -> Option<DockAction> {
-    let label_width = w::galley(ui, label, FontRole::BodyStrong, theme::TEXT)
-        .size()
-        .x;
+    let label_size = w::galley(ui, label, FontRole::BodyStrong, theme::TEXT).size();
     let label_total = s::STATUS_DOT
         + s::DOCK_LABEL_GAP
-        + label_width
+        + label_size.x
         + s::DOCK_GAP * 2.
         + m::HAIRLINE
         + s::DOCK_SEPARATOR_MARGIN * 2.;
@@ -157,13 +165,15 @@ fn dock_buttons(
         theme::accent(ui),
     );
     x += s::STATUS_DOT + s::DOCK_LABEL_GAP;
-    let g = w::galley(ui, label, FontRole::BodyStrong, theme::TEXT);
-    ui.painter().galley(
-        Pos2::new(x, rect.center().y - g.size().y / 2.),
-        g,
+    w::label_at(
+        ui,
+        Id::unique("dock-status"),
+        Pos2::new(x, rect.center().y - label_size.y / 2.),
+        label,
+        FontRole::BodyStrong,
         theme::TEXT,
     );
-    x += label_width + s::DOCK_GAP + s::DOCK_SEPARATOR_MARGIN;
+    x += label_size.x + s::DOCK_GAP + s::DOCK_SEPARATOR_MARGIN;
     ui.painter().line_segment(
         [
             Pos2::new(x, rect.center().y - s::DOCK_SEPARATOR_HEIGHT / 2.),

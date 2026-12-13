@@ -1,8 +1,11 @@
 use super::{DesktopApp, workspace_actions::AfterCommit};
-use crate::ui::{
-    overlays::{self, DockAction},
-    screens::home::native::escaped,
-    state::{DockState, NoticeKind},
+use crate::{
+    native_buttons::{ApplyOrigin, ButtonDock},
+    ui::{
+        overlays::{self, DockAction},
+        screens::home::native::escaped,
+        state::{DockState, NoticeKind},
+    },
 };
 use eframe::egui::{Rect, Ui};
 use razinux_core::{
@@ -11,9 +14,10 @@ use razinux_core::{
     workspace::{SavedProfile, WorkspaceEdit},
 };
 
-pub(super) struct SavedKeyApply {
+pub(super) struct SavedKeyCommit {
     connection: UsbConnectionId,
     draft: SideButtonApplyDraft,
+    already_applied: bool,
 }
 
 impl DesktopApp {
@@ -34,35 +38,41 @@ impl DesktopApp {
     pub(super) fn poll_native_side_button_apply(&mut self, current: Option<UsbConnectionId>) {
         if self.native_buttons.checking_plate()
             && self
-                .saved_side_button_apply
+                .saved_side_button_commit
                 .as_ref()
-                .is_some_and(|saved| current == Some(saved.connection))
+                .is_some_and(|saved| !saved.already_applied && current == Some(saved.connection))
         {
             return;
         }
-        if let Some(saved) = self.saved_side_button_apply.take() {
-            let applying = current == Some(saved.connection)
+        if let Some(saved) = self.saved_side_button_commit.take() {
+            let (kind, detail) = if saved.already_applied {
+                self.native_buttons
+                    .acknowledge_trial(saved.connection, saved.draft);
+                (NoticeKind::Success, "Saved the verified assignment.")
+            } else if current == Some(saved.connection)
                 && self.native_service.as_ref().is_some_and(|config| {
-                    self.native_buttons
-                        .apply_edit(saved.connection, config, Some(saved.draft))
-                });
-            let detail = if applying {
-                "Checking device readback."
+                    self.native_buttons.apply_edit(
+                        saved.connection,
+                        config,
+                        ApplyOrigin::Saved(saved.draft),
+                    )
+                })
+            {
+                (NoticeKind::Information, "Checking device readback.")
             } else {
-                "The draft or connection changed before Apply. Read assignments before trying again."
+                (
+                    NoticeKind::Failure,
+                    "The draft or connection changed before Apply. Read assignments before trying again.",
+                )
             };
             self.notices.push(
-                if applying {
-                    NoticeKind::Information
-                } else {
-                    NoticeKind::Failure
-                },
+                kind,
                 "Assignment saved to profile".into(),
                 detail.into(),
                 self.started.elapsed().as_millis() as u64,
             );
         }
-        let Some((outcome, saved)) = self
+        let Some((outcome, origin)) = self
             .native_buttons
             .poll_apply(current, self.native_service.as_ref())
         else {
@@ -71,10 +81,10 @@ impl DesktopApp {
         let (kind, title, detail) = match outcome {
             SideButtonApplyOutcome::Verified { .. } => (
                 NoticeKind::Success,
-                if saved {
-                    "Assignment saved and applied"
-                } else {
-                    "Assignment applied"
+                match origin {
+                    ApplyOrigin::Saved(_) => "Assignment saved and applied",
+                    ApplyOrigin::Discard => "Previous assignment restored",
+                    ApplyOrigin::Trial(_) => "Assignment applied",
                 },
                 "Device readback confirmed the change.".into(),
             ),
@@ -94,10 +104,15 @@ impl DesktopApp {
                 "Read assignments before editing again.".into(),
             ),
         };
-        let detail = if saved && kind == NoticeKind::Failure {
-            format!("The assignment is saved in the profile. {detail}")
-        } else {
-            detail
+        let (title, detail) = match origin {
+            ApplyOrigin::Saved(_) if kind == NoticeKind::Failure => (
+                title,
+                format!("The assignment is saved in the profile. {detail}"),
+            ),
+            ApplyOrigin::Discard if kind == NoticeKind::Failure => {
+                ("Could not restore assignment", detail)
+            }
+            _ => (title, detail),
         };
         self.notices.push(
             kind,
@@ -108,31 +123,48 @@ impl DesktopApp {
     }
 
     pub(super) fn native_side_button_dock(&mut self, ui: &Ui, content: Rect, id: UsbConnectionId) {
-        let Some(applying) = self.native_buttons.dock(id) else {
+        let Some(dock) = self.native_buttons.dock(id) else {
             return;
         };
         if self.workspace_busy()
-            || self.saved_side_button_apply.is_some()
-            || (!applying && !self.native_buttons.edit_available())
+            || self.saved_side_button_commit.is_some()
+            || (dock != ButtonDock::Applying && !self.native_buttons.edit_available())
         {
             return;
         }
         let save = self.saved_button_profile().and_then(|profile| {
-            let (target, binding, draft) = self.native_buttons.draft_profile_key(id, profile)?;
+            let (target, binding, draft) = self.native_buttons.profile_key(id, profile)?;
             Some((
+                profile.id,
                 WorkspaceEdit::SaveBoundNagaKey {
                     profile: profile.id,
                     target,
                     binding,
                 },
-                SavedKeyApply {
+                SavedKeyCommit {
                     connection: id,
                     draft,
+                    already_applied: matches!(dock, ButtonDock::Trial(_)),
                 },
             ))
         });
-        let action = if save.is_some() && !applying {
-            overlays::dock(
+        let action = match dock {
+            ButtonDock::Trial(profile) => {
+                let name = self
+                    .workspace
+                    .profiles
+                    .iter()
+                    .find(|saved| saved.id == profile)
+                    .map_or("profile", |saved| saved.name.as_str());
+                overlays::dock_with_save(
+                    ui,
+                    content,
+                    DockState::AppliedNotSaved,
+                    name,
+                    save.is_some(),
+                )
+            }
+            ButtonDock::Draft if save.is_some() => overlays::dock(
                 ui,
                 content,
                 DockState::Unsaved {
@@ -140,19 +172,32 @@ impl DesktopApp {
                     can_apply: true,
                 },
                 "",
-            )
-        } else {
-            overlays::device_apply_dock(ui, content, applying)
+            ),
+            _ => overlays::device_apply_dock(ui, content, dock == ButtonDock::Applying),
         };
         match action {
+            Some(DockAction::Discard) if matches!(dock, ButtonDock::Trial(_)) => {
+                if let Some(config) = &self.native_service {
+                    self.native_buttons
+                        .apply_edit(id, config, ApplyOrigin::Discard);
+                }
+            }
             Some(DockAction::Discard) => self.native_buttons.discard_edit(),
             Some(DockAction::Apply) => {
                 if let Some(config) = &self.native_service {
-                    self.native_buttons.apply_edit(id, config, None);
+                    let profile = save.map(|(profile, _, _)| profile).or_else(|| {
+                        if self.native_buttons.pending_key_identity(id) {
+                            self.saved_button_profile().map(|profile| profile.id)
+                        } else {
+                            None
+                        }
+                    });
+                    self.native_buttons
+                        .apply_edit(id, config, ApplyOrigin::Trial(profile));
                 }
             }
             Some(DockAction::Save) => {
-                if let Some((edit, apply)) = save {
+                if let Some((_, edit, apply)) = save {
                     let mut next = self.workspace.clone();
                     let result = next.edit(edit).map_err(Into::into).and_then(|result| {
                         self.begin_commit(next, AfterCommit::SideButtonSave(apply), result)

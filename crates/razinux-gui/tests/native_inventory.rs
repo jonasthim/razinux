@@ -1850,6 +1850,27 @@ enum ButtonProfileExercise {
     Save,
     Conflict,
     Refused,
+    TrialSave,
+    TrialDiscard,
+    TrialStale,
+}
+
+#[cfg(feature = "naga-side-button-write-lab")]
+#[test]
+fn desktop_side_button_can_save_or_undo_a_verified_trial() {
+    use razinux_core::ipc::{AssignmentLayer, SideButtonAssignment, SideButtonKey};
+    for action in [
+        ButtonProfileExercise::TrialSave,
+        ButtonProfileExercise::TrialDiscard,
+        ButtonProfileExercise::TrialStale,
+    ] {
+        exercise_side_button_edit(
+            AssignmentLayer::Hypershift,
+            SideButtonAssignment::Key(SideButtonKey::A),
+            "Key A",
+            action,
+        );
+    }
 }
 
 #[cfg(feature = "naga-side-button-write-lab")]
@@ -2233,11 +2254,9 @@ fn exercise_side_button_edit(
             new == target_label && matches!(target, SideButtonAssignment::Chord { .. });
         let selecting_saved = profile_action == ButtonProfileExercise::Stage && new == target_label;
         let selecting_profile_edit = new == target_label
-            && matches!(
+            && !matches!(
                 profile_action,
-                ButtonProfileExercise::Save
-                    | ButtonProfileExercise::Conflict
-                    | ButtonProfileExercise::Refused
+                ButtonProfileExercise::None | ButtonProfileExercise::Stage
             );
         let choice = if selecting_chord || selecting_saved || selecting_profile_edit {
             "Keyboard key…"
@@ -2376,30 +2395,25 @@ fn exercise_side_button_edit(
         wait_notice(&mut app, "Assignment saved to profile");
     }
     assert_eq!(edits.recv_timeout(Duration::from_secs(2)).unwrap(), edit);
-    let expected_workspace = workspace
-        .zip(generation)
-        .map(|(mut workspace, mut generation)| {
-            if save {
+    let verify_saved_workspace = |app: &DesktopApp, with_edited_key: bool| {
+        if let Some((mut workspace, mut generation)) = workspace.clone().zip(generation) {
+            if with_edited_key {
                 let profile = &mut workspace.profiles[0];
                 let entry = profile.bound_naga_entry(identity).unwrap();
                 profile.mouse_keys.get_mut(&entry).unwrap()[0].hid_usage = SideButtonKey::A as u8;
                 generation += 1;
             }
-            (workspace, generation)
-        });
-    let verify_saved_workspace = |app: &DesktopApp| {
-        if let Some((workspace, generation)) = &expected_workspace {
             let saved = Client::connect(&config.runtime)
                 .unwrap()
                 .load_workspace()
                 .unwrap()
                 .unwrap();
-            assert_eq!(&app.workspace, workspace);
-            assert_eq!(&saved.workspace, workspace);
-            assert_eq!(saved.generation, *generation);
+            assert_eq!(app.workspace, workspace);
+            assert_eq!(saved.workspace, workspace);
+            assert_eq!(saved.generation, generation);
         }
     };
-    verify_saved_workspace(&app);
+    verify_saved_workspace(&app, save);
     if profile_action == ButtonProfileExercise::Refused {
         wait_notice(&mut app, "Stored assignment changed");
         assert!(app.notices.items.iter().any(|notice| {
@@ -2409,6 +2423,65 @@ fn exercise_side_button_edit(
         }));
         assert_eq!(*assignment.lock().unwrap(), baseline);
         return;
+    }
+
+    let trial = matches!(
+        profile_action,
+        ButtonProfileExercise::TrialSave
+            | ButtonProfileExercise::TrialDiscard
+            | ButtonProfileExercise::TrialStale
+    );
+    if trial {
+        let save_key = wait_node(&mut app, "applied key ready to save", &|node| {
+            node.label() == Some("Save to profile") && !node.is_disabled()
+        });
+        let nodes = frame(&mut app, vec![]);
+        assert!(nodes.iter().any(|(_, node)| {
+            node.label().or(node.value()) == Some("Applied, not saved to Imported buttons")
+        }));
+        assert!(
+            !nodes
+                .iter()
+                .any(|(_, node)| node.label() == Some("Apply to device"))
+        );
+        verify_saved_workspace(&app, false);
+        match profile_action {
+            ButtonProfileExercise::TrialSave => {
+                click(&mut app, save_key);
+                wait_notice(&mut app, "Assignment saved to profile");
+                verify_saved_workspace(&app, true);
+                assert!(edits.try_recv().is_err());
+            }
+            ButtonProfileExercise::TrialDiscard => {
+                let discard = button(&mut app, "Discard");
+                click(&mut app, discard);
+                assert_eq!(edits.recv_timeout(Duration::from_secs(2)).unwrap(), restore);
+                wait_notice(&mut app, "Previous assignment restored");
+                verify_saved_workspace(&app, false);
+                assert_eq!(*assignment.lock().unwrap(), baseline);
+                assert!(edits.try_recv().is_err());
+                return;
+            }
+            ButtonProfileExercise::TrialStale => {
+                *assignment.lock().unwrap() = SideButtonAssignment::Key(SideButtonKey::B);
+                app.home_action(HomeAction::ReadAssignments(id));
+                wait_node(&mut app, "externally changed assignment", &|node| {
+                    node.label() == Some(assignment_label)
+                        && node.value() == Some("Key B")
+                        && !node.is_disabled()
+                });
+                let nodes = frame(&mut app, vec![]);
+                assert!(
+                    !nodes
+                        .iter()
+                        .any(|(_, node)| node.label() == Some("Save to profile"))
+                );
+                verify_saved_workspace(&app, false);
+                assert!(edits.try_recv().is_err());
+                return;
+            }
+            _ => unreachable!("trial exercises only"),
+        }
     }
 
     let (active_tab, other_tab) = match layer {
@@ -2433,7 +2506,10 @@ fn exercise_side_button_edit(
             && node.value() == Some(baseline_label)
             && !node.is_disabled()
     });
-    verify_saved_workspace(&app);
+    verify_saved_workspace(
+        &app,
+        save || profile_action == ButtonProfileExercise::TrialSave,
+    );
     assert_eq!(*assignment.lock().unwrap(), baseline);
 
     alias.store(true, Ordering::Release);
