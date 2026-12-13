@@ -14,11 +14,19 @@ use eframe::egui::{Context, Id, Pos2, Rect, Ui, Vec2};
 use razinux_core::{
     device::Device,
     inventory::{InventoryPhase, UsbConnectionId},
+    ipc::keyboard_slot::KeyboardModel,
     settings::DeviceSettings,
 };
 use std::{path::Path, time::Duration};
 
 impl DesktopApp {
+    pub fn configure_keyboard_slot_catalogue(
+        &mut self,
+        model: KeyboardModel,
+    ) -> Result<(), String> {
+        self.native_keyboard.configure_catalogue(model)
+    }
+
     pub fn configure_keyboard_slot_acceptance(&mut self, layout: &Path) -> Result<(), String> {
         self.native_keyboard.configure(layout)
     }

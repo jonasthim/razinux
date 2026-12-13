@@ -9,7 +9,7 @@ pub use razinux_protocol::keyboard25::onboard_edit::{
     snapshot::{ObservedAssignment, ReadStrategy, mapping::MappingLayout},
 };
 
-pub use razinux_protocol::keyboard25::layout::{KeyboardEdition, KeyboardModel};
+pub use razinux_protocol::keyboard25::layout::{CatalogueKey, KeyboardEdition, KeyboardModel};
 
 const ROW_BYTES: usize = 9;
 const MAX_ROWS: usize = 300;

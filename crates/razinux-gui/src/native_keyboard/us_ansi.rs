@@ -1,0 +1,198 @@
+//! US-English key positions for the original Razinux keyboard drawing.
+
+use super::LayoutKey;
+use razinux_core::{device::KeyDefinition, ipc::keyboard_slot::CatalogueKey};
+
+struct Keycap {
+    usage: u8,
+    label: &'static str,
+    name: &'static str,
+    width: f32,
+    height: f32,
+}
+
+const fn key(usage: u8, label: &'static str) -> Keycap {
+    Keycap {
+        usage,
+        label,
+        name: label,
+        width: 1.,
+        height: 1.,
+    }
+}
+
+impl Keycap {
+    const fn named(mut self, name: &'static str) -> Self {
+        self.name = name;
+        self
+    }
+
+    const fn wide(mut self, width: f32) -> Self {
+        self.width = width;
+        self
+    }
+
+    const fn tall(mut self) -> Self {
+        self.height = 2.;
+        self
+    }
+}
+
+struct Row {
+    x: f32,
+    y: f32,
+    caps: &'static [Keycap],
+}
+
+const fn row(x: f32, y: f32, caps: &'static [Keycap]) -> Row {
+    Row { x, y, caps }
+}
+
+pub(super) fn geometry(catalogue: &[CatalogueKey]) -> Vec<LayoutKey> {
+    let mut keys = Vec::new();
+    for row in ROWS {
+        let mut x = row.x;
+        for cap in row.caps {
+            let input = catalogue.iter().find(|key| key.default_usage == cap.usage);
+            keys.push(LayoutKey {
+                selector: input.map(|key| key.selector),
+                usage: cap.usage,
+                definition: KeyDefinition {
+                    code: input.map_or_else(
+                        || format!("usb-keyboard-{}", cap.usage),
+                        |key| key.input_id.to_owned(),
+                    ),
+                    name: cap.name.to_owned(),
+                    label: cap.label.to_owned(),
+                    x,
+                    y: row.y,
+                    width: cap.width,
+                    height: cap.height,
+                },
+            });
+            x += cap.width;
+        }
+    }
+    keys
+}
+
+// Rows use key units. Unmapped ordinary keys keep their physical positions.
+// The pinned selector tables omit the dedicated buttons and the Fn key.
+#[rustfmt::skip]
+const ROWS: &[Row] = &[
+    row(0., 0., &[key(41, "Esc").named("Escape")]),
+    row(2., 0., &[key(58, "F1"), key(59, "F2"), key(60, "F3"), key(61, "F4")]),
+    row(6.5, 0., &[key(62, "F5"), key(63, "F6"), key(64, "F7"), key(65, "F8")]),
+    row(11., 0., &[key(66, "F9"), key(67, "F10"), key(68, "F11"), key(69, "F12")]),
+    row(15.25, 0., &[
+        key(70, "PrtSc").named("Print Screen"), key(71, "ScrLk").named("Scroll Lock"),
+        key(72, "Pause"),
+    ]),
+    row(0., 1.25, &[
+        key(53, "`"), key(30, "1"), key(31, "2"), key(32, "3"), key(33, "4"), key(34, "5"),
+        key(35, "6"), key(36, "7"), key(37, "8"), key(38, "9"), key(39, "0"), key(45, "-"),
+        key(46, "="), key(42, "Backspace").wide(2.),
+    ]),
+    row(0., 2.25, &[
+        key(43, "Tab").wide(1.5), key(20, "Q"), key(26, "W"), key(8, "E"), key(21, "R"),
+        key(23, "T"), key(28, "Y"), key(24, "U"), key(12, "I"), key(18, "O"), key(19, "P"),
+        key(47, "["), key(48, "]"), key(49, "\\").wide(1.5),
+    ]),
+    row(0., 3.25, &[
+        key(57, "Caps").named("Caps Lock").wide(1.75), key(4, "A"), key(22, "S"),
+        key(7, "D"), key(9, "F"), key(10, "G"), key(11, "H"), key(13, "J"), key(14, "K"),
+        key(15, "L"), key(51, ";"), key(52, "'"), key(40, "Enter").wide(2.25),
+    ]),
+    row(0., 4.25, &[
+        key(225, "Shift").named("Left Shift").wide(2.25), key(29, "Z"), key(27, "X"),
+        key(6, "C"), key(25, "V"), key(5, "B"), key(17, "N"), key(16, "M"), key(54, ","),
+        key(55, "."), key(56, "/"), key(229, "Shift").named("Right Shift").wide(2.75),
+    ]),
+    row(0., 5.25, &[
+        key(224, "Ctrl").named("Left Ctrl").wide(1.25),
+        key(227, "Super").named("Left Super").wide(1.25),
+        key(226, "Alt").named("Left Alt").wide(1.25),
+        key(44, "").named("Space").wide(6.25),
+        key(230, "Alt").named("Right Alt").wide(1.25),
+    ]),
+    row(12.5, 5.25, &[
+        key(101, "Menu").wide(1.25), key(228, "Ctrl").named("Right Ctrl").wide(1.25),
+    ]),
+    row(15.25, 1.25, &[
+        key(73, "Ins").named("Insert"), key(74, "Home"), key(75, "PgUp").named("Page Up"),
+    ]),
+    row(15.25, 2.25, &[
+        key(76, "Del").named("Delete"), key(77, "End"), key(78, "PgDn").named("Page Down"),
+    ]),
+    row(16.25, 4.25, &[key(82, "Up").named("Up Arrow")]),
+    row(15.25, 5.25, &[
+        key(80, "Left").named("Left Arrow"), key(81, "Down").named("Down Arrow"),
+        key(79, "Right").named("Right Arrow"),
+    ]),
+    row(18.5, 1.25, &[
+        key(83, "Num").named("Num Lock"), key(84, "/").named("Numpad Divide"),
+        key(85, "*").named("Numpad Multiply"), key(86, "-").named("Numpad Minus"),
+    ]),
+    row(18.5, 2.25, &[
+        key(95, "7").named("Numpad 7"), key(96, "8").named("Numpad 8"),
+        key(97, "9").named("Numpad 9"), key(87, "+").named("Numpad Plus").tall(),
+    ]),
+    row(18.5, 3.25, &[
+        key(92, "4").named("Numpad 4"), key(93, "5").named("Numpad 5"),
+        key(94, "6").named("Numpad 6"),
+    ]),
+    row(18.5, 4.25, &[
+        key(89, "1").named("Numpad 1"), key(90, "2").named("Numpad 2"),
+        key(91, "3").named("Numpad 3"), key(88, "Enter").named("Numpad Enter").tall(),
+    ]),
+    row(18.5, 5.25, &[
+        key(98, "0").named("Numpad 0").wide(2.), key(99, ".").named("Numpad Decimal"),
+    ]),
+];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ui::{keyboard, theme};
+    use eframe::egui::{Pos2, Rect};
+    use razinux_core::ipc::keyboard_slot::KeyboardModel;
+
+    #[test]
+    fn us_models_fit_the_keys_stage_and_keep_unobserved_keys_read_only() {
+        for (model, maps_f12) in [
+            (KeyboardModel::BlackWidowV4, true),
+            (KeyboardModel::HuntsmanV3Pro, false),
+        ] {
+            let keys = geometry(model.key_catalogue(super::super::US_ENGLISH).unwrap().keys);
+            let f12 = keys.iter().find(|key| key.usage == 69).unwrap();
+            assert_eq!(f12.selector.is_some(), maps_f12);
+            let definitions: Vec<_> = keys.into_iter().map(|key| key.definition).collect();
+            let stage = Rect::from_min_size(Pos2::ZERO, theme::keyboard::EDITOR_ART.into());
+            let layout = keyboard::layout(&definitions, stage).unwrap();
+
+            for key in &layout.keys {
+                assert!(stage.expand(0.01).contains_rect(key.rect), "{}", key.code);
+                assert!(
+                    layout
+                        .keys
+                        .iter()
+                        .filter(|other| other.code != key.code)
+                        .all(|other| !key.rect.intersects(other.rect)),
+                    "{}",
+                    key.code
+                );
+            }
+            let keypad_enter = layout
+                .keys
+                .iter()
+                .find(|key| key.code == "KEY_NUMPAD_ENTER")
+                .unwrap();
+            let enter = layout
+                .keys
+                .iter()
+                .find(|key| key.code == "KEY_ENTER")
+                .unwrap();
+            assert!(keypad_enter.rect.height() > 2. * enter.rect.height());
+        }
+    }
+}

@@ -91,7 +91,14 @@ pub struct KeyDefinition {
     pub x: f32,
     pub y: f32,
     pub width: f32,
+    #[serde(default = "one_key_unit")]
+    pub height: f32,
 }
+
+fn one_key_unit() -> f32 {
+    1.
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LightingZone {
     pub id: String,
