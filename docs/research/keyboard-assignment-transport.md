@@ -91,7 +91,7 @@ has SHA-256 `c371e7d04dbf9e88cb0cd2630215e67f4d768e496d6e5bd85967ac379d59156c`.
 For a live capture, record slot 1 alongside any assigned slots before the
 edit and during restoration. Record intermediate requests and the final
 independent reads for each slot. This documents the tested Huntsman task
-path. The BlackWidow scheduler still needs separate evidence.
+path.
 
 ### Huntsman V3 Pro onboard assignment reports
 
@@ -173,6 +173,51 @@ to the original fixture state in all three slots. Both runs produced the
 same 346 raw frames. The private receipt SHA-256 is
 `fe26df38d68baeee9b439d75ccb753fad1ecedd36d092786eb62eef2d8a9498d`.
 
+### BlackWidow V4 onboard assignment and metadata replay
+
+The official product 647 middleware manifest still reports build
+2609301522, SHA-256
+`9456ae30d71314be07210aeb6856e2e2ab3c2831279ec65caba9c466192fd08b`.
+The pinned main asset registers `obmEngineKeyboardCalMaxMem` in
+[192113,192295). The common bundle selects chunks 9126 and 3638 in
+[1199630,1200134), and the layout helper [2348040,2348570) falls back to
+the stock keyboard map when the registration supplies no overrides. The
+stock A rows [804467,804636) and [829875,830060) both use selector 31.
+The mode enum [867298,867337) gives Normal 0 and Hypershift 1.
+[Razer middleware manifest](https://apps.razer.com/synapse/products/647/mw/manifest.json)
+
+REA 6.7.0 recorded the selected bodies in
+`ev_ee0b5aa068df36d461ebab2a9f9ee0ff3ffef545c3c62b2c02b04c718e074e60`.
+The scheduler uses slot selection and default mapping [1574178,1574681),
+queue [1617006,1617743), planner [1620404,1621137) and per-slot runner
+[1869407,1870575) in the pinned common bundle.
+Chunk 3638, SHA-256
+`c941339840d528d2f3c9c8b694b9880502f8efd6412e508c16c0c704245909af`,
+extends the engine in chunk 9126, SHA-256
+`49551d578c86b1ddc4949a819bbed6966b9eced8b30451d32ead334810aa34bc`.
+Chunk 9126 handles assignment reads and writes [93391,98037) and profile
+record reads [28650,30657) and writes and hash updates [50847,53924).
+The protocol class's profile record methods are in [168780,169961).
+
+Two isolated Chromium planner replays used the pinned scheduler bodies
+with fixture profiles and mapping adapters. An edit with the active
+profile in slots 3 and 4 queued the default row followed by the new row
+for slots 3, 4 and 1. An unchanged assignment queued the current row alone.
+An unbound profile queued slot 1 alone. Removing an alternate assignment
+queued that layer's default. The private planner receipt SHA-256 is
+`827369ff8ded0cec49b6afe6e9417c7427d89390a36b97faf8eec2ea0bd6b2bb`.
+
+The separate per-slot replay loaded the pinned protocol class and engine
+chunks. Both layers used the ordinary 10-byte single-assignment path.
+With simulated HID replies, slot 4 refused all 20 attempts at the Normal
+edit. The runner reported completion. Independent key and metadata reads
+found that only slots 3 and 1 changed. The Hypershift edit changed all
+three slots without disturbing their Normal assignments. After each edit,
+an explicit restore returned both layers and all 250 metadata bytes to
+their fixture baselines. Both runs produced the same 346 frames. The
+private receipt SHA-256 is
+`662ccb69b21e26f8db3adb3d4926e2f0d71928fb7fc51bb0dd053b7013c47e05`.
+
 ## Rust verification
 
 The [shared codec](../../crates/razinux-protocol/src/keyboard25.rs) matches
@@ -205,6 +250,12 @@ expected new mapping hash from the complete mapping. The isolated tests
 match the measured frames and cover a refused write, a layer mismatch and
 metadata drift. Physical behaviour and coordination across slots remain
 outside this lab edit.
+
+Rust tests exercise the shared edit against captured pairs from both model
+replays. The slot 3 frames match after allowing for the transaction byte;
+the tests independently verify that a refusal in BlackWidow slot 4 or
+Huntsman slot 5 stops without a metadata write. The feature remains
+available to the protocol lab alone.
 
 An isolated QEMU 11.1.4 guest on Linux 6.18.67 ran the Rust edit through
 `hidapi` and `hidraw` as UID 1000. The guest used the measured wired Naga

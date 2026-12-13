@@ -110,11 +110,11 @@ the frame recorder are included in alpha.10; their historical guest counts refer
 to the named checkpoints, not current full application coverage.
 
 The [BlackWidow V4 and Huntsman V3 Pro assignment study](research/keyboard-assignment-transport.md)
-replayed a shared command path in the pinned middleware. A separate Huntsman
-replay ran the onboard slot task and profile metadata writes. The Linux USB
-guest verified one slot's Normal and Hypershift edit and restore with
-simulated replies. Installed Windows routing, physical acceptance, and the
-Linux desktop controls remain open.
+replayed a shared command path in the pinned middleware. Separate replays ran
+each model's onboard slot task and profile metadata writes. The Linux USB
+guest verified the Huntsman replay's single-slot Normal and Hypershift edit
+and restore with simulated replies. Installed Windows routing, physical
+acceptance, and Linux desktop controls remain open.
 
 The [Viper Mini on-board button study](research/viper-mini-button-assignment.md)
 replayed a mouse-specific route. The engine labelled a fixture reply by the

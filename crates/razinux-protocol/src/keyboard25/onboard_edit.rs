@@ -1,4 +1,4 @@
-//! One-slot Huntsman onboard key and metadata transaction for the USB lab.
+//! One-slot keyboard onboard key and metadata transaction for the USB lab.
 //! The caller owns a verified connection generation and supplies a hash for
 //! the complete resulting profile. This module has no physical admission path.
 

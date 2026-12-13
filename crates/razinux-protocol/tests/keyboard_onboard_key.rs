@@ -1,4 +1,4 @@
-#![cfg(feature = "huntsman-onboard-key-write-lab")]
+#![cfg(feature = "keyboard-onboard-key-write-lab")]
 
 use razinux_protocol::{
     frame25::{Protocol25Encoder, decode_reply},
@@ -11,12 +11,15 @@ use razinux_protocol::{
 };
 use serde::Deserialize;
 
+const BLACKWIDOW: &str = include_str!("fixtures/blackwidow-key-and-metadata.json");
+const HUNTSMAN: &str = include_str!("fixtures/huntsman-key-and-metadata.json");
+
 #[derive(Deserialize)]
 struct Capture {
     baseline: [Exchange; 6],
     normal: LayerCapture,
     alternate: LayerCapture,
-    slot_five: [Exchange; 6],
+    refused_slot: [Exchange; 6],
     refused_write: Exchange,
 }
 
@@ -33,8 +36,8 @@ struct Exchange {
     reply: String,
 }
 
-fn capture() -> Capture {
-    serde_json::from_str(include_str!("fixtures/huntsman-key-and-metadata.json")).unwrap()
+fn capture(json: &str) -> Capture {
+    serde_json::from_str(json).unwrap()
 }
 
 fn frame(text: &str) -> [u8; 90] {
@@ -87,8 +90,20 @@ fn exchanges<'a>(
 }
 
 #[test]
-fn matches_pinned_key_and_hash_writes_for_both_layers_and_restores_the_slot() {
-    let cases = capture();
+fn matches_pinned_blackwidow_key_and_hash_writes_and_restores_both_layers() {
+    let cases = capture(BLACKWIDOW);
+    verify_edit_and_restore(&cases);
+    verify_refused_key_write(&cases, 4);
+}
+
+#[test]
+fn matches_pinned_huntsman_key_and_hash_writes_and_restores_both_layers() {
+    let cases = capture(HUNTSMAN);
+    verify_edit_and_restore(&cases);
+    verify_refused_key_write(&cases, 5);
+}
+
+fn verify_edit_and_restore(cases: &Capture) {
     let baseline = metadata(&cases.baseline, 3);
     for (layer, usage, capture) in [
         (Layer::Normal, 7, &cases.normal),
@@ -127,8 +142,8 @@ fn matches_pinned_key_and_hash_writes_for_both_layers_and_restores_the_slot() {
 }
 
 #[test]
-fn refuses_layer_aliases_before_writing_and_stops_after_a_refused_key_write() {
-    let cases = capture();
+fn refuses_layer_aliases_before_writing() {
+    let cases = capture(HUNTSMAN);
     let hash = *metadata(&cases.normal.edited, 3).mapping_hash();
     let plan = OnboardKeyEdit::new(
         &metadata(&cases.baseline, 3),
@@ -150,9 +165,12 @@ fn refuses_layer_aliases_before_writing_and_stops_after_a_refused_key_write() {
         Err(ApplyError::BeforeKeyWrite(KeyError::AssignmentMismatch))
     );
     assert!(alias.next().is_none());
+}
 
+fn verify_refused_key_write(cases: &Capture, refused_slot: u8) {
+    let hash = *metadata(&cases.normal.edited, 3).mapping_hash();
     let plan = OnboardKeyEdit::new(
-        &metadata(&cases.slot_five, 5),
+        &metadata(&cases.refused_slot, refused_slot),
         31,
         Layer::Normal,
         [[0, 4], [0, 6]],
@@ -161,7 +179,7 @@ fn refuses_layer_aliases_before_writing_and_stops_after_a_refused_key_write() {
     )
     .unwrap();
     let mut refused = cases
-        .slot_five
+        .refused_slot
         .iter()
         .chain(std::iter::once(&cases.refused_write));
     let result = plan.apply_with_transport(&mut Protocol25Encoder::default(), |request| {
@@ -178,7 +196,7 @@ fn refuses_layer_aliases_before_writing_and_stops_after_a_refused_key_write() {
 
 #[test]
 fn detects_metadata_drift_before_the_hash_write_and_key_drift_after_it() {
-    let cases = capture();
+    let cases = capture(HUNTSMAN);
     let expected = metadata(&cases.normal.edited, 3);
     let plan = OnboardKeyEdit::new(
         &metadata(&cases.baseline, 3),

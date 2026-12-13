@@ -13,14 +13,14 @@ Physical Apply and button remapping remain in development.
 [Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.38) ·
 [Alpha.38 release notes](releases/v0.1.0-alpha.38.md)
 
-## Huntsman V3 Pro onboard assignment research
+## BlackWidow V4 and Huntsman V3 Pro onboard assignment research
 
-The pinned Synapse 4 engine replay and the isolated Linux USB guest both
-exercised an edit and restore of a plain key in each layer with simulated
-device replies. The Linux client verified both layers and the full profile
-record. The guest also confirmed that a refused key write left metadata
-untouched. Physical keyboard reads, delivered input and reconnect remain
-open before desktop controls can be enabled.
+Both pinned Synapse 4 engines exercised the edit and restore of a plain key
+in each layer with simulated device replies. Independent reads exposed
+partial slot success in both models. The isolated Linux USB guest verified
+the Rust edit and restore through HID using the Huntsman replay. Protocol
+tests cover both model captures. Physical keyboard reads, delivered input
+and reconnect remain open before desktop controls can be enabled.
 [Assignment evidence](research/keyboard-assignment-transport.md#rust-verification)
 
 ## Earlier alpha.35 acceptance
