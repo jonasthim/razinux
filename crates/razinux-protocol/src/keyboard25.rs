@@ -12,6 +12,8 @@ const MAX_BATCH_KEYS: usize = 8;
 const ROW_SIZE: usize = 9;
 const RETURNED_DATA_CAPACITY: usize = 5;
 
+#[cfg(feature = "huntsman-actuation-lab")]
+pub mod huntsman_actuation;
 #[cfg(feature = "keyboard-onboard-key-write-lab")]
 pub mod layout;
 #[cfg(feature = "keyboard-onboard-key-write-lab")]
