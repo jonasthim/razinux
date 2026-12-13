@@ -1,5 +1,7 @@
 use super::*;
 use crate::settings::Assignment;
+use std::collections::BTreeSet;
+
 impl Workspace {
     /// Validate a complete candidate before publishing any change to the caller.
     pub fn edit(&mut self, edit: WorkspaceEdit) -> Result<EditResult, WorkspaceError> {
@@ -167,7 +169,11 @@ impl Workspace {
                 changes,
             } => {
                 let saved = self.profile_mut(profile)?;
+                let mut edited = BTreeSet::new();
                 for change in changes {
+                    if !edited.insert(change.input_and_layer()) {
+                        return Err(WorkspaceError::Conflict);
+                    }
                     match change {
                         MouseBindingEdit::Key {
                             original,
@@ -193,6 +199,51 @@ impl Workspace {
                                 .find(|binding| **binding == original)
                                 .ok_or(WorkspaceError::Conflict)?;
                             binding.macro_id = macro_id;
+                        }
+                        MouseBindingEdit::KeyToLayerTrigger(original) => {
+                            if !saved.is_saved_naga(device) || !original.can_hold_second_layer() {
+                                return Err(WorkspaceError::Invalid(
+                                    "A new layer hold requires a saved Naga Pro Base-layer sideplate key"
+                                        .into(),
+                                ));
+                            }
+                            let keys = saved
+                                .mouse_keys
+                                .get_mut(&device)
+                                .ok_or(WorkspaceError::Missing)?;
+                            let index = keys
+                                .iter()
+                                .position(|key| *key == original)
+                                .ok_or(WorkspaceError::Conflict)?;
+                            keys.remove(index);
+                            if keys.is_empty() {
+                                saved.mouse_keys.remove(&device);
+                            }
+                            saved
+                                .mouse_layer_triggers
+                                .entry(device)
+                                .or_default()
+                                .push(original.input);
+                        }
+                        MouseBindingEdit::LayerTriggerToKey(binding) => {
+                            if binding.layer != MouseButtonLayer::Base {
+                                return Err(WorkspaceError::Invalid(
+                                    "A saved layer hold belongs to the Base layer".into(),
+                                ));
+                            }
+                            let triggers = saved
+                                .mouse_layer_triggers
+                                .get_mut(&device)
+                                .ok_or(WorkspaceError::Missing)?;
+                            let index = triggers
+                                .iter()
+                                .position(|&input| input == binding.input)
+                                .ok_or(WorkspaceError::Conflict)?;
+                            triggers.remove(index);
+                            if triggers.is_empty() {
+                                saved.mouse_layer_triggers.remove(&device);
+                            }
+                            saved.mouse_keys.entry(device).or_default().push(binding);
                         }
                     }
                 }
