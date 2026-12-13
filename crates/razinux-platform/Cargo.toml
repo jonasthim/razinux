@@ -8,6 +8,7 @@ description = "Native operating-system integration for Razinux"
 
 [features]
 desktop-foreground = ["dep:async-io", "dep:futures-lite", "dep:uuid", "dep:x11rb-async", "dep:zbus"]
+keyboard-onboard-key-write-lab = ["razinux-protocol/keyboard-onboard-key-write-lab"]
 naga-side-button-write-lab = ["razinux-protocol/naga-side-button-write-lab"]
 naga-dpi-write-lab = []
 naga-lighting-write-lab = ["razinux-protocol/naga-lighting-write-lab"]

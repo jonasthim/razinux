@@ -54,6 +54,8 @@ pub struct HidEntry {
     pub product: Option<String>,
 }
 mod handle;
+#[cfg(feature = "keyboard-onboard-key-write-lab")]
+mod keyboard_onboard;
 mod metadata;
 #[cfg(feature = "viper-button-research")]
 mod viper_buttons;
@@ -324,6 +326,7 @@ impl DiagnosticSession {
     }
 
     #[cfg(any(
+        feature = "keyboard-onboard-key-write-lab",
         feature = "naga-lighting-write-lab",
         feature = "naga-onboard-profile-write-lab",
         feature = "naga-polling-write-lab",
@@ -367,6 +370,7 @@ fn pinned_exchange(
 }
 
 #[cfg(any(
+    feature = "keyboard-onboard-key-write-lab",
     feature = "naga-dpi-write-lab",
     feature = "naga-lighting-write-lab",
     feature = "naga-onboard-profile-write-lab",
