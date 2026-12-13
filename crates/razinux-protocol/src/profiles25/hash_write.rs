@@ -3,7 +3,7 @@
 
 use super::{
     FRAGMENT_COUNT, HEADER_SIZE, MAPPING_HASH_OFFSET, ProfileMetadata, ProfileRead, RECORD_SIZE,
-    ReadError,
+    ReadError, ReadExchangeError,
 };
 use crate::{
     frame25::{EncodeError, Protocol25Encoder, ReplyError, decode_reply},
@@ -148,18 +148,14 @@ pub(crate) fn read_profile<E>(
     encoder: &mut Protocol25Encoder,
     exchange: &mut impl FnMut(&[u8; 90]) -> Result<[u8; 91], E>,
 ) -> Result<ProfileMetadata, ExchangeError<E>> {
-    let mut requests = [[0; 90]; FRAGMENT_COUNT];
-    let mut replies = [[0; 91]; FRAGMENT_COUNT];
-    for (index, fragment) in read.fragments().into_iter().enumerate() {
-        let frame = fragment.encode(encoder).map_err(ExchangeError::Encode)?;
-        replies[index] = exchange_fragment(&frame, exchange)?;
-        requests[index] = frame;
-    }
-    let [first, second, third, fourth] = std::array::from_fn(|i| {
-        decode_reply(&replies[i], &requests[i]).map_err(ExchangeError::WireReply)
-    });
-    read.decode([first?, second?, third?, fourth?])
-        .map_err(ExchangeError::Read)
+    read.read_with_transport(encoder, exchange)
+        .map_err(|error| match error {
+            ReadExchangeError::Encode(error) => ExchangeError::Encode(error),
+            ReadExchangeError::Transport(error) => ExchangeError::Transport(error),
+            ReadExchangeError::WireReply(error) => ExchangeError::WireReply(error),
+            ReadExchangeError::DeviceStatus(status) => ExchangeError::DeviceStatus(status),
+            ReadExchangeError::Read(error) => ExchangeError::Read(error),
+        })
 }
 
 fn exchange_fragment<E>(

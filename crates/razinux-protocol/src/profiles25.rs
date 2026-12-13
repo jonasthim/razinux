@@ -2,7 +2,7 @@
 //! See `docs/research/profile-metadata-transport.md` for evidence and scope.
 
 use crate::{
-    frame25::{EncodeError, Protocol25Encoder, Reply},
+    frame25::{EncodeError, Protocol25Encoder, Reply, ReplyError, decode_reply},
     protocol25::CommandStatus,
 };
 use std::{num::NonZeroU8, str::Utf8Error};
@@ -48,6 +48,15 @@ pub enum ReadError {
 }
 
 #[derive(Debug, PartialEq, Eq)]
+pub enum ReadExchangeError<E> {
+    Encode(EncodeError),
+    Transport(E),
+    WireReply(ReplyError),
+    DeviceStatus(CommandStatus),
+    Read(ReadError),
+}
+
+#[derive(Debug, PartialEq, Eq)]
 pub struct ProfileMetadata {
     slot: NonZeroU8,
     record: [u8; RECORD_SIZE],
@@ -60,6 +69,34 @@ impl ProfileRead {
             slot: self.slot,
             offset: index * FRAGMENT_SIZE,
         })
+    }
+
+    /// Fetch all fragments through a caller-pinned transport. Stop as soon
+    /// as a request fails or its reply is uncorrelated or unsuccessful.
+    pub fn read_with_transport<E>(
+        self,
+        encoder: &mut Protocol25Encoder,
+        mut exchange: impl FnMut(&[u8; 90]) -> Result<[u8; 91], E>,
+    ) -> Result<ProfileMetadata, ReadExchangeError<E>> {
+        let mut requests = [[0; 90]; FRAGMENT_COUNT];
+        let mut replies = [[0; 91]; FRAGMENT_COUNT];
+        for ((request, response), fragment) in
+            requests.iter_mut().zip(&mut replies).zip(self.fragments())
+        {
+            *request = fragment
+                .encode(encoder)
+                .map_err(ReadExchangeError::Encode)?;
+            *response = exchange(request).map_err(ReadExchangeError::Transport)?;
+            let reply = decode_reply(response, request).map_err(ReadExchangeError::WireReply)?;
+            if reply.status != CommandStatus::Success {
+                return Err(ReadExchangeError::DeviceStatus(reply.status));
+            }
+        }
+        let [first, second, third, fourth] = std::array::from_fn(|index| {
+            decode_reply(&replies[index], &requests[index]).map_err(ReadExchangeError::WireReply)
+        });
+        self.decode([first?, second?, third?, fourth?])
+            .map_err(ReadExchangeError::Read)
     }
 
     /// Assemble four replies in request order, after verifying each full frame

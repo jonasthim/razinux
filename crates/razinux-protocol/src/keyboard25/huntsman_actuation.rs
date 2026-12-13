@@ -7,6 +7,8 @@ use crate::{
 };
 use std::num::NonZeroU8;
 
+pub mod snapshot;
+
 const ONBOARD_CONTEXT: u8 = 0;
 const CONTEXT_BYTES: usize = 2;
 
