@@ -31,8 +31,8 @@ still need validation.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
-| [Upcoming alpha.35](docs/releases/v0.1.0-alpha.35.md) | App switching shows the resident's selection. The Device page reads on-board profile IDs over a linked Naga Pro receiver. | The BlackShark playback EQ CLI can leave the selected route running under the resident. |
-| [Published alpha.34](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.34) | Gear groups uniquely matched cable and receiver connections. Buttons adds measured sideplate diagrams. Device shows active and reported wired on-board profile IDs. | The wired Naga Pro and idle receiver passed the read-only diagnostics. The EQ worker exits on a PipeWire core disconnect. |
+| [Published alpha.35](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.35) | App switching shows the resident's selection. The Device page reads on-board profile IDs over a linked Naga Pro receiver. | The BlackShark playback EQ CLI can leave the selected route running under the resident. |
+| [Earlier alpha.34](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.34) | Gear groups uniquely matched cable and receiver connections. Buttons adds measured sideplate diagrams. Device shows active and reported wired on-board profile IDs. | The wired Naga Pro and idle receiver passed the read-only diagnostics. The EQ worker exits on a PipeWire core disconnect. |
 | [Earlier alpha.33](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.33) | The desktop retains the measured mouse readbacks. | `razinux audio-sinks` shows current PipeWire targets. `razinux naga-connection-status` checks the wired Naga Pro and receiver. |
 | [Earlier alpha.32](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.32) | The desktop retains the measured mouse readbacks. | `razinux blackshark-eq` applies a 31-band EQ to one selected stereo PipeWire sink. |
 | [Earlier alpha.31](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.31) | **Performance → Lift-off distance → Read sensor** shows the wired Naga Pro sensor ID, state and eight raw configuration bytes on tested firmware 2.1. | The packaged `razinux naga-sensor-status` matched the desktop readback. |
@@ -83,10 +83,11 @@ Its **Lighting → Read brightness** action reads the reported zone in slot 1.
 [Viper Mini brightness evidence](docs/research/viper-mini-lighting.md)
 [DPI lab](docs/research/naga-read-state.md#performance-editor-in-lab-builds) · [Polling lab](docs/research/naga-polling.md) · [Brightness lab](docs/research/naga-lighting.md#desktop-brightness-editor-in-the-lab) · [Viper Mini reference evidence](docs/research/viper-mini-dpi.md)
 
-On X11 and KDE Wayland, an open Razinux window can show the profile selected by
-the focused app under **Profiles → App switching**. Enable **Switch profiles by
-focused app** in Settings and add an enabled application rule. Automatic device
-application remains pending.
+On X11 and KDE Wayland, **Profiles → App switching** shows the profile selected
+by the resident for the focused app. Enable **Switch profiles by focused app**
+in Settings and add an enabled application rule. The resident continues
+observing the foreground application after the desktop closes. Automatic
+device application remains pending.
 [Foreground observations](docs/research/linux-foreground.md)
 
 Enable **Settings → General → Keep running in the system tray** to reopen
@@ -103,7 +104,7 @@ sharing output.
 
 ## Downloads and installation
 
-[Alpha.34 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.34)
+[Alpha.35 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.35)
 include x86_64 Debian, Arch and RPM packages, an AppImage and portable archive,
 plus a checksum-pinned `razinux-bin` AUR recipe, complete AppImage runtime
 source/relink materials, release notes and SHA-256 checksums. Every format uses
@@ -124,7 +125,7 @@ resident service run as your ordinary user.
 For the AppImage, grant execute permission with `chmod +x` and launch it.
 Use `--appimage-extract-and-run` when FUSE mounting is unavailable; add
 `--install-access` for its explicit administrator-authenticated access setup.
-[Release notes and upgrades](docs/releases/v0.1.0-alpha.34.md)
+[Release notes and upgrades](docs/releases/v0.1.0-alpha.35.md)
 
 To try an extracted archive, run `./bin/razinux-gui` from its root. To install it
 under `~/.local`, run `sh packaging/install.sh` as your ordinary desktop user.

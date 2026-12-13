@@ -5,6 +5,18 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
+Alpha.35 adds resident app-profile selection on X11 and KDE Wayland and
+Naga Pro on-board profile readback through a linked USB receiver. The
+BlackShark CLI can leave an explicitly selected playback EQ route under the
+resident. The exact portable package passed the X11 profile-switching
+test. The extracted AppImage reproduced the measured Windows EQ samples
+on an isolated stereo PipeWire graph. Physical remapping, profile
+selection and headset output remain in development.
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.35) ·
+[Alpha.35 release evidence](releases.md#published-resident-profiles-and-receiver-readback--010-alpha35)
+
+## Earlier alpha.34 acceptance
+
 Alpha.34 adds matching cable and receiver paths in Gear, numbered Naga Pro
 sideplate diagrams and the wired Device page's observed profile IDs. The
 packaged desktop read the wired profile and button assignments. The packaged
