@@ -110,6 +110,7 @@ jobs:
           cargo test --locked -p razinux-platform --features keyboard-onboard-key-write-lab
           cargo test --locked -p razinux --features keyboard-onboard-key-write-lab --bin razinux device_worker
           cargo test --locked -p razinux-service --features keyboard-onboard-key-write-lab --test session_inventory keyboard_slot_jobs
+          cargo test --locked -p razinux-gui --features keyboard-onboard-key-write-lab --test native_inventory desktop_keyboard_slot
       - name: Replay the Viper Mini assignment capture without hardware
         run: |
           cargo test --locked -p razinux-protocol --features viper-button-research --test viper_button_research

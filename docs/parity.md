@@ -126,9 +126,10 @@ rejects Apply before the first write or leaves a completed write
 unconfirmed when it occurs during readback. The lab worker carries both
 operations across separate processes and rejects a stale draft. The
 feature-gated per-user service now routes both operations through the same
-worker by inventory connection handle. Installed Windows routing,
-remaining assignment groups, physical mapping collection and Linux
-desktop controls remain open.
+worker by inventory connection handle. The feature-gated desktop
+uses the handoff's Keys screen to edit one plain tap assignment with an
+explicit lab layout. Installed Windows routing, remaining assignment
+groups, physical mapping collection and physical desktop controls remain open.
 
 The [Viper Mini on-board button study](research/viper-mini-button-assignment.md)
 replayed a mouse-specific route. The engine labelled a fixture reply by the

@@ -39,6 +39,8 @@ pub struct DesktopApp {
     native_macro_test: Option<crate::native_macro_test::TestRun>,
     native_macro_enabled: bool,
     native_dpi: crate::native_dpi::DpiRead,
+    #[cfg(feature = "keyboard-onboard-key-write-lab")]
+    native_keyboard: crate::native_keyboard::SlotPage,
     native_buttons: crate::native_buttons::ButtonRead,
     native_lighting: crate::native_lighting::LightingRead,
     native_onboard: crate::native_read::ConnectionRead<razinux_core::ipc::NagaOnboardObservation>,
@@ -112,6 +114,8 @@ impl DesktopApp {
             native_macro_test: None,
             native_macro_enabled: false,
             native_dpi: Default::default(),
+            #[cfg(feature = "keyboard-onboard-key-write-lab")]
+            native_keyboard: Default::default(),
             native_buttons: Default::default(),
             native_lighting: Default::default(),
             native_onboard: Default::default(),
@@ -245,7 +249,14 @@ impl DesktopApp {
         use crate::ui::screens::home::HomeAction;
         match action {
             HomeAction::Configure(id) => self.navigate(Route::Device(id, DeviceSection::Overview)),
-            HomeAction::OpenPerformance(id) => self.navigate(Route::NativePerformance(id)),
+            HomeAction::OpenPerformance(id) => {
+                #[cfg(feature = "keyboard-onboard-key-write-lab")]
+                if self.keyboard_slot_connected(id) {
+                    self.navigate(Route::NativeKeyboardKeys(id));
+                    return;
+                }
+                self.navigate(Route::NativePerformance(id));
+            }
             HomeAction::ReadSensitivity(id) => {
                 if !self.native_power.pending()
                     && !self.native_power.edit_active()
@@ -759,6 +770,8 @@ impl DesktopApp {
         let current = native_connection
             .as_ref()
             .map(|connection| connection.handle);
+        #[cfg(feature = "keyboard-onboard-key-write-lab")]
+        let native_keyboard = self.poll_native_keyboard(ui.ctx());
         if native_page.is_some() {
             self.native_dpi.poll(|handle| current == Some(handle));
         }
@@ -900,6 +913,15 @@ impl DesktopApp {
         } else {
             s::ZERO
         };
+        #[cfg(feature = "keyboard-onboard-key-write-lab")]
+        let side = if let Some(device) = &native_keyboard {
+            if let Some(route) = chrome::native_keyboard_side(ui, window, device) {
+                self.navigate(route);
+            }
+            theme::SIDE_PANE
+        } else {
+            side
+        };
         let content = Rect::from_min_max(
             Pos2::new(
                 window.left() + theme::RAIL + side,
@@ -920,6 +942,8 @@ impl DesktopApp {
             Route::NativeButtons(_) => "Buttons",
             Route::NativeLighting(_) => "Lighting",
             Route::NativeDevice(_) => "Device",
+            #[cfg(feature = "keyboard-onboard-key-write-lab")]
+            Route::NativeKeyboardKeys(_) => "Keys",
             Route::Setup => "Give Razinux access to your devices",
             Route::Capture(_) => "Capture mode",
         };
@@ -1102,6 +1126,13 @@ impl DesktopApp {
                     &mut self.native_onboard_selection,
                 )
             }),
+            #[cfg(feature = "keyboard-onboard-key-write-lab")]
+            Route::NativeKeyboardKeys(_) => {
+                if let Some(device) = &native_keyboard {
+                    self.show_native_keyboard(ui, window, content, device);
+                }
+                None
+            }
             Route::Device(_, section)
                 if device.as_ref().is_some_and(|d| {
                     matches!(
@@ -1526,6 +1557,8 @@ impl eframe::App for DesktopApp {
 mod device_actions;
 #[cfg(feature = "naga-dpi-write-lab")]
 mod native_dpi_actions;
+#[cfg(feature = "keyboard-onboard-key-write-lab")]
+mod native_keyboard_actions;
 #[cfg(feature = "naga-lighting-write-lab")]
 mod native_lighting_actions;
 #[cfg(feature = "naga-onboard-profile-write-lab")]

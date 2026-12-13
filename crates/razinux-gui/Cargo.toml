@@ -6,6 +6,7 @@ rust-version = "1.95"
 license.workspace = true
 
 [features]
+keyboard-onboard-key-write-lab = ["dep:serde", "dep:serde_json", "razinux-service/keyboard-onboard-key-write-lab"]
 naga-onboard-profile-write-lab = ["razinux-service/naga-onboard-profile-write-lab"]
 naga-side-button-write-lab = ["razinux-service/naga-side-button-write-lab"]
 naga-dpi-write-lab = ["razinux-service/naga-dpi-write-lab"]
@@ -25,3 +26,5 @@ ksni = { version = "0.3.8", default-features = false, features = ["async-io"] }
 futures-lite = "2.7.0"
 async-io = "2.6.0"
 percent-encoding = "2.3.2"
+serde = { version = "1", features = ["derive"], optional = true }
+serde_json = { version = "1", optional = true }

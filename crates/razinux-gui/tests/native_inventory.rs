@@ -1408,6 +1408,235 @@ fn buttons_refresh_after_a_sideplate_change_and_preserve_an_unchanged_read() {
     assert_eq!(full_reads.load(Ordering::Acquire), 3);
 }
 
+#[cfg(feature = "keyboard-onboard-key-write-lab")]
+#[test]
+fn desktop_keyboard_slot_stages_discards_applies_and_restores() {
+    use eframe::egui::{
+        self, Event, Pos2,
+        accesskit::{Action, Node},
+    };
+    use razinux_core::ipc::keyboard_slot::{Action as SlotAction, Layer, Outcome};
+    use razinux_gui::ui::{screens::home::HomeAction, state::Route, theme};
+    use serde_json::{Value, json};
+    use std::sync::atomic::AtomicU8;
+
+    let entry = HidEndpoint {
+        association: HidAssociation::Usb {
+            handle: UsbConnectionId::new_v4(),
+            parent: UsbParent {
+                generation: UsbGeneration {
+                    sysfs_path: b"/sys/devices/platform/dummy_hcd.0/usb1/1-1".to_vec(),
+                    device: 1,
+                    inode: 9,
+                    changed: 1,
+                    changed_ns: 0,
+                },
+                vendor_id: 0x1532,
+                product_id: NAGA_PRO_WIRED_PID,
+                product: Some("Razer Naga Pro".into()),
+            },
+        },
+        path: b"/dev/hidraw0".to_vec(),
+        vendor_id: 0x1532,
+        product_id: NAGA_PRO_WIRED_PID,
+        interface: 0,
+        transport: HidTransport::Usb,
+        product: None,
+    };
+    let usage = Arc::new(AtomicU8::new(4));
+    let (applied, edits) = std::sync::mpsc::channel();
+    let fixture =
+        Fixture::with_server(
+            move |_| Ok(vec![entry.clone()]),
+            |server| {
+                let usage = usage.clone();
+                server.with_keyboard_slot_lab(move |_, request, _| {
+                let state = match &request.action {
+                    SlotAction::Read => "read",
+                    SlotAction::Apply { observed, key_id, layer, usage: target, .. } => {
+                        assert_eq!((*key_id, *layer), (31, Layer::Normal));
+                        assert_eq!(*observed, [usage.load(Ordering::Acquire); 32]);
+                        usage.store(*target, Ordering::Release);
+                        applied.send(*target).unwrap();
+                        "applied"
+                    }
+                };
+                let current = usage.load(Ordering::Acquire);
+                let assignments = match current {
+                    4 => "HwACAgAEAAAAIQACAgAHAAAAMAACAgAGAAAAHwECAgAGAAAAIQECAgAHAAAAMAECAgAGAAAA",
+                    7 => "HwACAgAHAAAAIQACAgAHAAAAMAACAgAGAAAAHwECAgAGAAAAIQECAgAHAAAAMAECAgAGAAAA",
+                    _ => unreachable!("fixture only edits A and D"),
+                };
+                Ok(serde_json::from_value::<Outcome>(json!({
+                    "state": state,
+                    "slot": { "slot": 3, "observed": vec![current;32], "assignments": assignments },
+                })).unwrap())
+            })
+            },
+        );
+    let pins: Vec<Value> = serde_json::from_str(include_str!(
+        "../../razinux-protocol/tests/fixtures/keyboard-slot-mappings.json"
+    ))
+    .unwrap();
+    let mapping = &pins.iter().find(|row| row["product"] == 678).unwrap()["layout"];
+    let authored = DesktopApp::demo()
+        .backend
+        .devices()
+        .into_iter()
+        .find(|device| device.kind == razinux_core::device::DeviceKind::Keyboard)
+        .unwrap();
+    let geometry =
+        [(31, 4, "KeyA"), (33, 7, "KeyD"), (48, 6, "KeyC")].map(|(selector, usage, code)| {
+            let mut key = authored
+                .limits
+                .keys
+                .iter()
+                .find(|key| key.code == code)
+                .unwrap()
+                .clone();
+            key.code = mapping["input_ids"][selector.to_string()]
+                .as_str()
+                .unwrap()
+                .into();
+            json!({ "selector": selector, "usage": usage, "definition": key })
+        });
+    let layout_path = fixture.root.join("keyboard-slot-layout.json");
+    fs::write(&layout_path, serde_json::to_vec(&json!({
+        "model": "Keyboard slot lab",
+        "selection": { "slot": 3, "strategy": "batch", "button_ids": [31, 33, 48], "ignored_normal": [], "ignored_hypershift": [] },
+        "mapping": mapping,
+        "geometry": geometry,
+    })).unwrap()).unwrap();
+
+    let config = fixture.config();
+    let mut backend = NativeBackend::connect(config.clone()).unwrap();
+    wait(&mut backend, |view| {
+        view.status.phase == InventoryPhase::Ready
+    });
+    let id = backend.inventory().unwrap().usb_connections().unwrap()[0].handle;
+    let mut app = DesktopApp::native(Box::new(backend));
+    app.configure_native_service(config);
+    app.configure_keyboard_slot_acceptance(&layout_path)
+        .unwrap();
+    app.home_action(HomeAction::OpenPerformance(id));
+    assert_eq!(app.route, Route::NativeKeyboardKeys(id));
+
+    let ctx = egui::Context::default();
+    DesktopApp::configure(&ctx);
+    ctx.enable_accesskit();
+    let frame = |app: &mut DesktopApp, events| {
+        let mut output = ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    Pos2::ZERO,
+                    theme::WINDOW_SIZE.into(),
+                )),
+                events,
+                ..Default::default()
+            },
+            |ui| app.show(ui),
+        );
+        output.textures_delta.clear();
+        output.platform_output.accesskit_update.unwrap().nodes
+    };
+    let wait = |app: &mut DesktopApp, description: &str, predicate: &dyn Fn(&Node) -> bool| {
+        let until = Instant::now() + Duration::from_secs(5);
+        loop {
+            let nodes = frame(app, vec![]);
+            if let Some((_, node)) = nodes.iter().find(|(_, node)| predicate(node))
+                && let Some(bounds) = node.bounds()
+            {
+                break Pos2::new(
+                    ((bounds.x0 + bounds.x1) / 2.) as f32,
+                    ((bounds.y0 + bounds.y1) / 2.) as f32,
+                );
+            }
+            assert!(
+                Instant::now() < until,
+                "missing {description}: {:?}",
+                nodes
+                    .iter()
+                    .filter(|(_, node)| node.role() == egui::Role::ComboBox
+                        || node.supports_action(Action::Click))
+                    .map(|(_, node)| (node.role(), node.label(), node.value()))
+                    .collect::<Vec<_>>()
+            );
+            thread::sleep(Duration::from_millis(5));
+        }
+    };
+    let click = |app: &mut DesktopApp, pos| {
+        frame(app, vec![Event::PointerMoved(pos)]);
+        for pressed in [true, false] {
+            frame(
+                app,
+                vec![Event::PointerButton {
+                    pos,
+                    button: egui::PointerButton::Primary,
+                    pressed,
+                    modifiers: egui::Modifiers::NONE,
+                }],
+            );
+        }
+    };
+    let button = |app: &mut DesktopApp, name| {
+        let pos = wait(app, name, &|node| {
+            node.label() == Some(name) && node.supports_action(Action::Click)
+        });
+        click(app, pos);
+    };
+    let tapped = |app: &mut DesktopApp, current| {
+        wait(app, current, &|node| {
+            node.role() == egui::Role::ComboBox
+                && node.label() == Some("When tapped")
+                && node.value() == Some(current)
+                && !node.is_disabled()
+        })
+    };
+    let choose = |app: &mut DesktopApp, old, target| {
+        let pos = tapped(app, old);
+        click(app, pos);
+        let option = wait(app, target, &|node| {
+            node.supports_action(Action::Click)
+                && node.label().or(node.value()) == Some(target)
+                && node.role() != egui::Role::ComboBox
+                && node
+                    .bounds()
+                    .is_some_and(|bounds| bounds.y0 > f64::from(pos.y - 120.))
+        });
+        click(app, option);
+    };
+
+    button(&mut app, "Read assignments");
+    tapped(&mut app, "A");
+    button(&mut app, "Fn layer");
+    tapped(&mut app, "C");
+    button(&mut app, "Base layer");
+    tapped(&mut app, "A");
+    assert!(edits.try_recv().is_err());
+    assert!(
+        frame(&mut app, vec![])
+            .iter()
+            .any(|(_, node)| node.role() == egui::Role::ComboBox
+                && node.label() == Some("When held")
+                && node.is_disabled())
+    );
+    choose(&mut app, "A", "D");
+    assert!(edits.try_recv().is_err());
+    button(&mut app, "Discard");
+    tapped(&mut app, "A");
+    assert!(edits.try_recv().is_err());
+
+    choose(&mut app, "A", "D");
+    button(&mut app, "Apply to device");
+    assert_eq!(edits.recv_timeout(Duration::from_secs(2)).unwrap(), 7);
+    choose(&mut app, "D", "A");
+    assert!(edits.try_recv().is_err());
+    button(&mut app, "Apply to device");
+    assert_eq!(edits.recv_timeout(Duration::from_secs(2)).unwrap(), 4);
+    tapped(&mut app, "A");
+    assert_eq!(usage.load(Ordering::Acquire), 4);
+}
+
 #[cfg(feature = "naga-side-button-write-lab")]
 #[test]
 fn desktop_side_button_draft_only_writes_after_apply_and_can_restore() {

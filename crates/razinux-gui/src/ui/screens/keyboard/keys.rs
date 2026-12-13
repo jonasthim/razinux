@@ -1,5 +1,8 @@
 use super::*;
 use crate::ui::icons::Icon;
+use std::collections::BTreeMap;
+
+pub(crate) type TapOptions = [BTreeMap<String, Vec<Assignment>>; 2];
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Kind {
     Key,
@@ -78,6 +81,7 @@ pub(super) fn show(
     data: &PageData<'_>,
     settings: &KeyboardSettings,
     state: &mut PageState,
+    options: Option<&TapOptions>,
 ) -> Vec<PageAction> {
     let d = data.device;
     let id = Id::unique(("keyboard-key-editor", d.id));
@@ -106,7 +110,7 @@ pub(super) fn show(
     } else {
         Capability::Keys
     };
-    if !mapped(d, cap) {
+    if options.is_none() && !mapped(d, cap) {
         return super::super::device::not_mapped(
             ui,
             rect,
@@ -202,25 +206,37 @@ pub(super) fn show(
             inner.min + Vec2::new(s::ZERO, k::KEY_TYPE_Y),
             "Type",
         );
+        let target_options = options.and_then(|options| options[state.layer].get(&key.code));
+        let editable = options.is_none() || target_options.is_some();
         let mut types = vec![(Kind::Key, "Key")];
-        if mapped(d, Capability::Macros) && !data.macros.is_empty() {
-            types.push((Kind::Macro, "Macro"));
+        if options.is_none() {
+            if mapped(d, Capability::Macros) && !data.macros.is_empty() {
+                types.push((Kind::Macro, "Macro"));
+            }
+            types.push((Kind::Media, "Media"));
+            if mapped(d, Capability::FnLayer) {
+                types.push((Kind::Layer, "Layer"));
+            }
+            types.push((Kind::Off, "Off"));
         }
-        types.push((Kind::Media, "Media"));
-        if mapped(d, Capability::FnLayer) {
-            types.push((Kind::Layer, "Layer"));
-        }
-        types.push((Kind::Off, "Off"));
         let mut selected = kind(&tap);
         let r = Rect::from_min_size(
             inner.min + Vec2::new(s::ZERO, k::KEY_TYPE_CONTROL_Y),
             Vec2::new(inner.width(), theme::CONTROL_HEIGHT),
         );
-        if scope(ui, r, id.with("type-scope"), |ui| {
-            w::segmented(ui, Id::unique(("key-type", d.id)), &mut selected, &types)
-        })
-        .changed()
-        {
+        let type_changed = if editable {
+            scope(ui, r, id.with("type-scope"), |ui| {
+                ui.add_enabled_ui(options.is_none(), |ui| {
+                    w::segmented(ui, Id::unique(("key-type", d.id)), &mut selected, &types)
+                })
+                .inner
+                .changed()
+            })
+        } else {
+            hint(ui, id.with("unmapped-key"), r.min, "Not mapped yet");
+            false
+        };
+        if type_changed {
             let value = match selected {
                 Kind::Key => Assignment::Key(key.code.clone()),
                 Kind::Macro => Assignment::Macro(data.macros[0].id),
@@ -258,27 +274,42 @@ pub(super) fn show(
             Pos2::new(hold_r.left(), inner.top() + k::KEY_ASSIGN_Y),
             "When held",
         );
-        let mut available = match kind(&tap) {
-            Kind::Key => key_choices(data),
-            Kind::Macro => {
-                if mapped(d, Capability::Macros) {
-                    data.macros
-                        .iter()
-                        .map(|m| Assignment::Macro(m.id))
-                        .collect()
-                } else {
-                    vec![]
+        let mut available = if let Some(choices) = target_options {
+            choices.clone()
+        } else if options.is_some() {
+            vec![]
+        } else {
+            match kind(&tap) {
+                Kind::Key => key_choices(data),
+                Kind::Macro => {
+                    if mapped(d, Capability::Macros) {
+                        data.macros
+                            .iter()
+                            .map(|m| Assignment::Macro(m.id))
+                            .collect()
+                    } else {
+                        vec![]
+                    }
                 }
+                Kind::Media => media_choices(),
+                Kind::Layer => vec![Assignment::HoldLayer],
+                Kind::Off => vec![Assignment::Disabled],
+                Kind::Other => vec![],
             }
-            Kind::Media => media_choices(),
-            Kind::Layer => vec![Assignment::HoldLayer],
-            Kind::Off => vec![Assignment::Disabled],
-            Kind::Other => vec![],
         };
         if !available.contains(&tap) {
             available.insert(0, tap.clone());
         }
-        let names: Vec<_> = available.iter().map(|v| name(v, data)).collect();
+        let names: Vec<_> = available
+            .iter()
+            .map(|v| {
+                if editable {
+                    name(v, data)
+                } else {
+                    "Not mapped yet".into()
+                }
+            })
+            .collect();
         let choices: Vec<_> = available
             .iter()
             .cloned()
@@ -286,14 +317,17 @@ pub(super) fn show(
             .collect();
         let mut value = tap.clone();
         if scope(ui, tap_r, id.with("tap-scope"), |ui| {
-            w::dropdown(
-                ui,
-                id.with("tap"),
-                "When tapped",
-                &mut value,
-                &choices,
-                width,
-            )
+            ui.add_enabled_ui(editable && (options.is_none() || data.interactive), |ui| {
+                w::dropdown(
+                    ui,
+                    id.with("tap"),
+                    "When tapped",
+                    &mut value,
+                    &choices,
+                    width,
+                )
+            })
+            .inner
         })
         .changed()
         {
@@ -305,13 +339,15 @@ pub(super) fn show(
             }));
         }
         let mut available = vec![None];
-        available.extend(key_choices(data).into_iter().map(Some));
-        available.extend(media_choices().into_iter().map(Some));
-        if mapped(d, Capability::FnLayer) {
-            available.push(Some(Assignment::HoldLayer));
-        }
-        if mapped(d, Capability::Macros) {
-            available.extend(data.macros.iter().map(|m| Some(Assignment::Macro(m.id))))
+        if options.is_none() {
+            available.extend(key_choices(data).into_iter().map(Some));
+            available.extend(media_choices().into_iter().map(Some));
+            if mapped(d, Capability::FnLayer) {
+                available.push(Some(Assignment::HoldLayer));
+            }
+            if mapped(d, Capability::Macros) {
+                available.extend(data.macros.iter().map(|m| Some(Assignment::Macro(m.id))))
+            }
         }
         if !available.contains(&hold) {
             available.insert(0, hold.clone());
@@ -319,8 +355,16 @@ pub(super) fn show(
         let names: Vec<_> = available
             .iter()
             .map(|v| {
-                v.as_ref()
-                    .map_or_else(|| "Nothing".into(), |v| name(v, data))
+                v.as_ref().map_or_else(
+                    || {
+                        if options.is_some() {
+                            "Not mapped yet".into()
+                        } else {
+                            "Nothing".into()
+                        }
+                    },
+                    |v| name(v, data),
+                )
             })
             .collect();
         let choices: Vec<_> = available
@@ -330,14 +374,17 @@ pub(super) fn show(
             .collect();
         let mut value = hold.clone();
         if scope(ui, hold_r, id.with("hold-scope"), |ui| {
-            w::dropdown(
-                ui,
-                id.with("hold"),
-                "When held",
-                &mut value,
-                &choices,
-                width,
-            )
+            ui.add_enabled_ui(options.is_none(), |ui| {
+                w::dropdown(
+                    ui,
+                    id.with("hold"),
+                    "When held",
+                    &mut value,
+                    &choices,
+                    width,
+                )
+            })
+            .inner
         })
         .changed()
         {
@@ -457,7 +504,11 @@ pub(super) fn show(
                         Pos2::new(row.right() - k::REMAP_RESET_COLUMN / 2., row.center().y),
                         Vec2::splat(m::ICON_BUTTON),
                     );
-                    if w::icon_button(
+                    if options.is_none_or(|options| {
+                        options[state.layer].get(&remap.key).is_some_and(|choices| {
+                            choices.contains(&Assignment::Key(remap.key.clone()))
+                        })
+                    }) && w::icon_button(
                         ui,
                         Id::unique(("reset-key", d.id, remap.key.as_str())),
                         button,

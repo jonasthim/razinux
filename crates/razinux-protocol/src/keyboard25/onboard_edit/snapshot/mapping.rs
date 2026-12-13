@@ -53,25 +53,29 @@ pub enum SnapshotMappingError {
     Edit(ObservedMappingError),
 }
 
-impl SlotSnapshot {
+impl MappingLayout {
     /// Recover the fields used for slot hashing. An unsupported row rejects
     /// the entire conversion so it cannot silently disappear from the hash.
-    pub fn mapping_json(&self, layout: &MappingLayout) -> Result<String, SnapshotMappingError> {
+    pub fn mapping_json(
+        &self,
+        button_ids: &[u8],
+        rows: &[ObservedAssignment],
+    ) -> Result<String, SnapshotMappingError> {
         let mut assignments = Map::new();
-        for row in &self.assignments {
+        for row in rows {
             let unexpected = || SnapshotMappingError::UnexpectedRow {
                 key_id: row.key_id,
                 layer: row.layer,
             };
-            if !self.button_ids.contains(&row.key_id) {
+            if !button_ids.contains(&row.key_id) {
                 return Err(unexpected());
             }
-            let input_id = layout
+            let input_id = self
                 .input_ids
                 .get(&row.key_id)
                 .ok_or(SnapshotMappingError::MissingInput(row.key_id))?;
             let (output, group) =
-                assignment_group(row, layout).ok_or(SnapshotMappingError::Unsupported {
+                assignment_group(row, self).ok_or(SnapshotMappingError::Unsupported {
                     key_id: row.key_id,
                     layer: row.layer,
                     function_id: row.function_id,
@@ -102,6 +106,27 @@ impl SlotSnapshot {
         Ok(Value::Object(assignments).to_string())
     }
 
+    pub fn supports_plain_key_change(&self, layer: Layer, from: u8, to: u8) -> bool {
+        let Some(mut predicted) = keyboard_group(self, layer, 0, from) else {
+            return false;
+        };
+        let Some(key) = predicted["key"].as_object_mut() else {
+            return false;
+        };
+        key.insert("HID".into(), Value::from(to.to_string()));
+        keyboard_group(self, layer, 0, to).is_some_and(|target| {
+            // Field order inside the key contributes to the hash.
+            serde_json::to_vec(&predicted).expect("serialise keyboard group")
+                == serde_json::to_vec(&target).expect("serialise keyboard group")
+        })
+    }
+}
+
+impl SlotSnapshot {
+    pub fn mapping_json(&self, layout: &MappingLayout) -> Result<String, SnapshotMappingError> {
+        layout.mapping_json(&self.button_ids, &self.assignments)
+    }
+
     pub fn prepare_plain_key_edit(
         &self,
         layout: &MappingLayout,
@@ -115,32 +140,15 @@ impl SlotSnapshot {
             .iter()
             .find(|row| row.key_id == key_id && row.layer == layer)
             .ok_or(SnapshotMappingError::UnexpectedRow { key_id, layer })?;
-        let (2, [0, usage]) = (
-            current.function_id,
-            current
-                .data
-                .get(..usize::from(current.reported_size))
-                .unwrap_or_default(),
-        ) else {
+        let Some(usage) = current.plain_key_usage() else {
             return Err(SnapshotMappingError::Unsupported {
                 key_id,
                 layer,
                 function_id: current.function_id,
             });
         };
-        let unsupported = || SnapshotMappingError::UnsupportedTarget(new_usage);
-        let mut predicted_group =
-            keyboard_group(layout, layer, 0, *usage).ok_or_else(unsupported)?;
-        let predicted_key = predicted_group["key"]
-            .as_object_mut()
-            .ok_or_else(unsupported)?;
-        predicted_key.insert("HID".into(), Value::from(new_usage.to_string()));
-        let target_group = keyboard_group(layout, layer, 0, new_usage).ok_or_else(unsupported)?;
-        // The serialized field order inside the key contributes to the hash.
-        let predicted = serde_json::to_vec(&predicted_group).expect("serialise keyboard group");
-        let target = serde_json::to_vec(&target_group).expect("serialise keyboard group");
-        if predicted != target {
-            return Err(unsupported());
+        if !layout.supports_plain_key_change(layer, usage, new_usage) {
+            return Err(SnapshotMappingError::UnsupportedTarget(new_usage));
         }
         OnboardKeyEdit::from_observed_mapping(
             &self.metadata,

@@ -524,7 +524,29 @@ also rejects an ineligible USB connection, a malformed layout, a
 different peer and an unrelated Apply result. Each guest case ran twice
 with matching wire traces. The acceptance receipt SHA-256 is
 `70d77a78c664ee81d07fcd2c57240a337ce5a39cc8e93f218178a1b89327dc51`.
-Desktop integration and physical keyboard validation remain open.
+Physical keyboard validation remains open.
+
+### Keyboard Keys desktop lab
+
+The feature-gated desktop opens the handoff's **Keys** screen for the
+isolated USB connection when it has an explicit local lab layout. The
+layout supplies the slot selectors, mapping templates and display
+geometry. **Read assignments** obtains both layers from the service.
+Only plain tap assignments with compatible templates and both observed
+layer rows can be staged. Unsupported controls use the existing
+unmapped state. The dock applies one staged edit or discards it.
+
+The 1280 × 800 desktop regression used the measured USB interface
+shape and pinned Huntsman mapping templates with a simulated service
+provider. It switched assignment layers, staged and discarded an edit
+without sending any Apply request, then applied the change and restored
+the original key through two explicit dock actions. The desktop
+confirmed each result from the corresponding returned slot. The
+1280 × 800 demonstration window was compared with the supplied Keyboard
+Keys render. Its screenshot SHA-256 is
+`fdf416ebf70e6ff28992d9bcd0c199bc8816b1656e5089be844e3cae1886e34c`.
+Physical USB admission, vendor layout selection and saving keyboard
+assignments to a profile remain open.
 
 ## Physical acceptance
 

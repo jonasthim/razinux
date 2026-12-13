@@ -62,6 +62,7 @@ pub fn macro_dock(ui: &Ui, content: Rect) -> Option<DockAction> {
     )
 }
 #[cfg(any(
+    feature = "keyboard-onboard-key-write-lab",
     feature = "naga-dpi-write-lab",
     feature = "naga-lighting-write-lab",
     feature = "naga-onboard-profile-write-lab",

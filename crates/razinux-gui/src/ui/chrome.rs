@@ -254,6 +254,8 @@ pub fn rail(ui: &Ui, window: Rect, route: Route) -> Option<Route> {
         | Route::NativeLighting(_)
         | Route::NativeDevice(_)
         | Route::Setup => RailPage::Gear,
+        #[cfg(feature = "keyboard-onboard-key-write-lab")]
+        Route::NativeKeyboardKeys(_) => RailPage::Gear,
         Route::Capture(_) => RailPage::Settings,
     };
     let mut target = None;
@@ -398,6 +400,19 @@ pub(crate) fn native_mouse_side(
             DeviceSection::Device => Route::NativeDevice(device.id),
             _ => Route::NativePerformance(device.id),
         },
+    )
+}
+
+#[cfg(feature = "keyboard-onboard-key-write-lab")]
+pub(crate) fn native_keyboard_side(ui: &mut Ui, window: Rect, device: &Device) -> Option<Route> {
+    device_side(
+        ui,
+        window,
+        device,
+        DeviceSection::Keys,
+        None,
+        &[DeviceSection::Keys],
+        |_| Route::NativeKeyboardKeys(device.id),
     )
 }
 

@@ -38,6 +38,15 @@ pub struct ObservedAssignment {
     pub data: [u8; 5],
 }
 
+impl ObservedAssignment {
+    pub fn plain_key_usage(&self) -> Option<u8> {
+        let [0, usage, 0, 0, 0] = self.data else {
+            return None;
+        };
+        (self.function_id == 2 && self.reported_size == 2).then_some(usage)
+    }
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub struct SlotSnapshot {
     pub metadata: ProfileMetadata,

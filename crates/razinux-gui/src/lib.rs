@@ -26,6 +26,8 @@ pub mod native_backend;
 mod native_buttons;
 mod native_dpi;
 mod native_foreground;
+#[cfg(feature = "keyboard-onboard-key-write-lab")]
+mod native_keyboard;
 mod native_lighting;
 mod native_macro_test;
 #[cfg(feature = "naga-onboard-profile-write-lab")]
