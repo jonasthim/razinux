@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-alpha.44 — Edit saved mouse chords and macro links
+
+- Use **Keyboard key…** to change the sided modifiers in a saved mouse assignment.
+- Preview the modifier order and save the complete chord to the selected profile.
+- Point an existing saved mouse macro assignment to another macro while keeping its playback option.
+- Protect a macro selected in a pending assignment until you save or discard the draft.
+
 ## 0.1.0-alpha.43 — Edit saved mouse keyboard assignments
 
 - Open **Edit saved settings** from a profile card to change a saved mouse assignment.
