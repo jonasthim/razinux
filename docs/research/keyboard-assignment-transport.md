@@ -65,6 +65,22 @@ The private receipt SHA-256 is
 It records artifact digests, the bootstrap substitution, loaded chunks,
 request and reply frames, and decoded results.
 
+## Rust verification
+
+The [shared codec](../../crates/razinux-protocol/src/keyboard25.rs) matches
+all seven request frames from each pinned renderer run and decodes each
+paired reply. It uses the common protocol 2.5 checksum and transaction
+checks. A single assignment preserves the reported data size and up to
+five returned bytes. Batch readback preserves the returned class, key and
+mode, including mode 2 when the reference fixture requested mode 1.
+
+The request encoder bounds a batch to eight keys and a write to the space
+available after its five header bytes. The decoder rejects a partial batch
+row or failed status. These checks are Rust validation policy. A successful
+setter reply describes the returned data. Physical confirmation still needs
+an independent read and an input observation. The codec exposes no keyboard
+control through the native backend.
+
 ## Physical acceptance
 
 Neither keyboard was present in the Linux USB observation on 2026-12-12.
