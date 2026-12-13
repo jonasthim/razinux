@@ -432,6 +432,40 @@ assignments and recovered both changes on resident restart. The desktop
 receipt SHA-256 is
 `9be1be83bec0c963e43ed710fb39171a331dc0153a8c9ee537343fe75db5d6ba`.
 
+### Changing a saved mouse action to a key
+
+REA 6.7.0 recorded the keyboard editor's mapping data and save routine in
+`ev_f745807fc2e634979d963377151cfea876ba846f628de2da6f9b77bee1b84733`.
+The pinned product 143 UI build 2610141010 uses module 96223
+[13625,14525) and [14709,15402) in `MapKeyboard.02e1f553.chunk.js`,
+SHA-256 `fb8aeacc2cee3e229048a766aaaee5a21aa417111a4c72e29e78b9cf915ebba3`.
+It calls the same row builder in module 57128.
+
+The pinned functions built replacement rows for an existing click,
+Disabled assignment or turbo click on both layers of all three
+sideplates. They kept the input and layer and saved modifier flags in
+their selected order while replacing the previous output group. The
+save returned no assignment with an empty key selection. An isolated
+Chromium replay sent all 36 authored keyboard rows through the pinned
+reducer and middleware save task and verified every untouched row.
+The installed Synapse interaction and physical key behaviour still
+need verification. The private evidence receipt in
+`naga-saved-action-to-key.9866vbfg` has SHA-256
+`585fb42bea094bdb121a3e1dee5850b1a546debcd9290512cc086cdfb88134c7`.
+
+The saved Buttons page offers **Keyboard key…** on Naga Pro mouse-action
+rows. **Choose key** becomes available after a key is selected. Saving
+stores the key and its ordered sided modifiers on the original sideplate
+and layer. An edit that removes the last saved left click requires a
+replacement left click on that sideplate and layer.
+
+An isolated 1280 × 800 X11 trial changed six-button Side 2 from a saved
+turbo right click to Left Control + Right Shift + B on Base and from
+Disabled to Key A on Second. Cancel and Discard preserved the workspace.
+Saving kept the other ten mouse actions and recovered both new keys on
+resident restart with devices off. The desktop receipt SHA-256 is
+`0bec3d04eeaf85fe6519eda68e9792a49cf5148b62e3e9fe457eeda1bac6a9ac`.
+
 ## Import from the desktop
 
 Open **Profiles → Import → Choose file** and choose the `.synapse4` export.

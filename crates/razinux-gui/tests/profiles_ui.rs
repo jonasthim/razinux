@@ -1418,6 +1418,129 @@ fn saved_naga_clicks_are_editable_and_keep_the_last_left_click_on_that_plate_and
 }
 
 #[test]
+fn saved_naga_mouse_actions_can_become_a_key_or_chord_on_either_layer() {
+    use razinux_core::workspace::{
+        MouseBindingEdit, MouseBindingInput, MouseButtonAction, MouseButtonLayer, MouseKeyBinding,
+        MouseKeyModifier, MouseSideplate, WorkspaceEdit,
+    };
+
+    let ctx = context();
+    let mut app = app();
+    let source = Path::new(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../razinux/tests/fixtures/naga-button-actions.synapse4"
+    ));
+    load_synapse_file(&ctx, &mut app, source);
+    activate(&ctx, &mut app, Id::unique("profile-confirm"));
+    let profile = app.workspace.profiles.last_mut().unwrap();
+    profile.mouse_keys.clear();
+    let profile_id = profile.id;
+    let &device = profile.mouse_buttons.keys().next().unwrap();
+    let protected = *profile.mouse_buttons[&device]
+        .iter()
+        .find(|button| {
+            button.action == MouseButtonAction::LeftClick && button.layer == MouseButtonLayer::Base
+        })
+        .unwrap();
+    let before = app.workspace.clone();
+    assert!(
+        app.workspace
+            .edit(WorkspaceEdit::EditMouseBindings {
+                profile: profile_id,
+                device,
+                changes: vec![MouseBindingEdit::ButtonToKey {
+                    original: protected,
+                    hid_usage: 4,
+                    modifiers: vec![],
+                }],
+            })
+            .is_err()
+    );
+    assert_eq!(app.workspace, before);
+    let live = app.backend.read(MOUSE_ID).unwrap();
+    app.navigate(Route::SavedMouseButtons(profile_id, device));
+    let row = "Assignment for Side 2 · 6-button plate";
+    let input_id = MouseBindingInput::Side {
+        plate: MouseSideplate::SixButtons,
+        position: 2,
+    };
+
+    let open_picker = |app: &mut DesktopApp, layer| {
+        click_profile_choice(&ctx, app, layer, false);
+        click_profile_choice(&ctx, app, row, true);
+        let menu = profile_choice_position(&ctx, app, "Right click", false);
+        frame(&ctx, app, vec![Event::PointerMoved(menu)]);
+        frame(
+            &ctx,
+            app,
+            vec![Event::MouseWheel {
+                unit: egui::MouseWheelUnit::Point,
+                delta: egui::vec2(0.0, -160.0),
+                source: egui::MouseWheelSource::Wheel,
+                phase: egui::TouchPhase::Move,
+                modifiers: Modifiers::NONE,
+            }],
+        );
+        click_profile_choice(&ctx, app, "Keyboard key…", false);
+        let output = ctx.run_ui(input(vec![]), |ui| app.show(ui));
+        assert!(
+            output
+                .platform_output
+                .accesskit_update
+                .unwrap()
+                .nodes
+                .iter()
+                .any(|(_, node)| node.label() == Some("Choose key") && node.is_disabled())
+        );
+    };
+    let stage = |app: &mut DesktopApp| {
+        open_picker(app, "Base layer");
+        click_profile_choice(&ctx, app, "Key code", true);
+        click_profile_choice(&ctx, app, "Key B", false);
+        click_profile_choice(&ctx, app, "Left Control", false);
+        click_profile_choice(&ctx, app, "Right Shift", false);
+        click_profile_choice(&ctx, app, "Choose key", false);
+        open_picker(app, "Second layer");
+        click_profile_choice(&ctx, app, "Key code", true);
+        click_profile_choice(&ctx, app, "Key A", false);
+        click_profile_choice(&ctx, app, "Choose key", false);
+        assert_eq!(app.workspace, before);
+    };
+    stage(&mut app);
+    activate(&ctx, &mut app, Id::unique(("dock", "Discard")));
+    assert_eq!(app.workspace, before);
+    stage(&mut app);
+    activate(&ctx, &mut app, Id::unique(("dock", "Save to profile")));
+
+    let mut expected = before;
+    let profile = expected.profiles.last_mut().unwrap();
+    profile
+        .mouse_buttons
+        .get_mut(&device)
+        .unwrap()
+        .retain(|button| button.input != input_id);
+    profile.mouse_keys.insert(
+        device,
+        vec![
+            MouseKeyBinding {
+                input: input_id,
+                layer: MouseButtonLayer::Base,
+                hid_usage: 5,
+                modifiers: vec![MouseKeyModifier::LeftControl, MouseKeyModifier::RightShift],
+            },
+            MouseKeyBinding {
+                input: input_id,
+                layer: MouseButtonLayer::Second,
+                hid_usage: 4,
+                modifiers: vec![],
+            },
+        ],
+    );
+    assert_eq!(app.workspace, expected);
+    assert_eq!(app.backend.read(MOUSE_ID).unwrap(), live);
+}
+
+#[test]
 fn unresolvable_macro_links_warn_and_leave_the_performance_preview_available() {
     let ctx = context();
     let mut app = app();

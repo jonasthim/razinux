@@ -177,6 +177,11 @@ pub enum MouseBindingEdit {
         original: MouseKeyBinding,
         action: MouseButtonAction,
     },
+    ButtonToKey {
+        original: MouseButtonBinding,
+        hid_usage: u8,
+        modifiers: Vec<MouseKeyModifier>,
+    },
     KeyToLayerTrigger(MouseKeyBinding),
     LayerTriggerToKey(MouseKeyBinding),
 }
@@ -189,7 +194,9 @@ impl MouseBindingEdit {
             | Self::KeyToLayerTrigger(original)
             | Self::LayerTriggerToKey(original) => (original.input, original.layer),
             Self::Macro { original, .. } => (original.input, original.layer),
-            Self::Button { original, .. } => (original.input, original.layer),
+            Self::Button { original, .. } | Self::ButtonToKey { original, .. } => {
+                (original.input, original.layer)
+            }
         }
     }
 }

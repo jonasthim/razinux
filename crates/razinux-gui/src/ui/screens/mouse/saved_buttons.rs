@@ -40,7 +40,7 @@ pub(crate) struct Draft {
     is_saved_naga: bool,
     edited_keys: BTreeMap<Row, KeyEdit>,
     edited_macros: BTreeMap<usize, ProfileId>,
-    edited_buttons: BTreeMap<usize, MouseButtonAction>,
+    edited_buttons: BTreeMap<usize, ButtonEdit>,
     keyboard_editor: Option<(Row, MouseKeyBinding)>,
     layer: MouseButtonLayer,
 }
@@ -62,15 +62,19 @@ enum Row {
 }
 
 enum RowEdit {
-    Key(Row, MouseBindingInput, AssignmentChoice),
+    Assignment(Row, MouseBindingInput, AssignmentChoice),
     Macro(usize, ProfileId),
-    Button(usize, MouseButtonAction),
 }
 
 enum KeyEdit {
     Key(MouseKeyBinding),
     Hold,
     Button(MouseButtonAction),
+}
+
+enum ButtonEdit {
+    Action(MouseButtonAction),
+    Key(MouseKeyBinding),
 }
 
 impl Draft {
@@ -165,14 +169,20 @@ impl Draft {
                         macro_id,
                     }),
             )
-            .chain(
-                self.edited_buttons
-                    .iter()
-                    .map(|(&index, &action)| MouseBindingEdit::Button {
-                        original: self.original_buttons[index],
-                        action,
-                    }),
-            )
+            .chain(self.edited_buttons.iter().map(|(&index, edit)| {
+                let original = self.original_buttons[index];
+                match edit {
+                    ButtonEdit::Action(action) => MouseBindingEdit::Button {
+                        original,
+                        action: *action,
+                    },
+                    ButtonEdit::Key(binding) => MouseBindingEdit::ButtonToKey {
+                        original,
+                        hid_usage: binding.hid_usage,
+                        modifiers: binding.modifiers.clone(),
+                    },
+                }
+            }))
             .collect()
     }
 
@@ -184,6 +194,12 @@ impl Draft {
     }
 
     fn key_binding(&self, row: Row) -> Option<&MouseKeyBinding> {
+        if let Row::Button(index) = row {
+            return match self.edited_buttons.get(&index) {
+                Some(ButtonEdit::Key(binding)) => Some(binding),
+                _ => None,
+            };
+        }
         match self.edited_keys.get(&row) {
             Some(KeyEdit::Key(binding)) => Some(binding),
             Some(KeyEdit::Hold | KeyEdit::Button(_)) => None,
@@ -192,7 +208,9 @@ impl Draft {
     }
 
     fn stage_key(&mut self, row: Row, binding: MouseKeyBinding) {
-        if self.original_key(row) == Some(&binding) {
+        if let Row::Button(index) = row {
+            self.edited_buttons.insert(index, ButtonEdit::Key(binding));
+        } else if self.original_key(row) == Some(&binding) {
             self.edited_keys.remove(&row);
         } else {
             self.edited_keys.insert(row, KeyEdit::Key(binding));
@@ -215,14 +233,13 @@ impl Draft {
         }
     }
 
-    fn button_binding(&self, index: usize) -> MouseButtonBinding {
+    fn button_binding(&self, index: usize) -> Option<MouseButtonBinding> {
         let original = self.original_buttons[index];
-        original.with_action(
-            self.edited_buttons
-                .get(&index)
-                .copied()
-                .unwrap_or(original.action),
-        )
+        match self.edited_buttons.get(&index) {
+            Some(ButtonEdit::Action(action)) => Some(original.with_action(*action)),
+            Some(ButtonEdit::Key(_)) => None,
+            None => Some(original),
+        }
     }
 
     fn staged_key_button(&self, row: Row) -> Option<MouseButtonBinding> {
@@ -245,7 +262,10 @@ impl Draft {
                 .iter()
                 .any(|original| original.has_left_click_on(button))
             || (0..self.original_buttons.len()).any(|other| {
-                Row::Button(other) != row && self.button_binding(other).has_left_click_on(button)
+                Row::Button(other) != row
+                    && self
+                        .button_binding(other)
+                        .is_some_and(|binding| binding.has_left_click_on(button))
             })
             || self.edited_keys.keys().copied().any(|other| {
                 other != row
@@ -259,7 +279,8 @@ impl Draft {
         if action == self.original_buttons[index].action {
             self.edited_buttons.remove(&index);
         } else {
-            self.edited_buttons.insert(index, action);
+            self.edited_buttons
+                .insert(index, ButtonEdit::Action(action));
         }
     }
 }
@@ -432,9 +453,9 @@ pub(crate) fn show(
                         let label = format!("Assignment for {name}");
                         let id = row_id.with("assignment");
                         match source {
-                            Row::Key(_) | Row::Hold(_) => {
-                                key_dropdown(ui, id, &label, draft, source, select.width())
-                                    .map(|choice| RowEdit::Key(source, input, choice))
+                            Row::Key(_) | Row::Hold(_) | Row::Button(_) => {
+                                assignment_dropdown(ui, id, &label, draft, source, select.width())
+                                    .map(|choice| RowEdit::Assignment(source, input, choice))
                             }
                             Row::Macro(index) => {
                                 let mut macro_id = draft
@@ -453,24 +474,6 @@ pub(crate) fn show(
                                 .changed()
                                 .then_some(RowEdit::Macro(index, macro_id))
                             }
-                            Row::Button(index) => {
-                                let button = draft.button_binding(index);
-                                let mut action = button.action;
-                                ui.add_enabled_ui(draft.can_edit_button(source, button), |ui| {
-                                    w::dropdown(
-                                        ui,
-                                        id,
-                                        &label,
-                                        &mut action,
-                                        &BUTTON_ACTIONS,
-                                        select.width(),
-                                    )
-                                    .on_disabled_hover_text(KEEP_LEFT_CLICK)
-                                    .changed()
-                                    .then_some(RowEdit::Button(index, action))
-                                })
-                                .inner
-                            }
                         }
                     })
                     .inner
@@ -482,7 +485,7 @@ pub(crate) fn show(
         });
     });
     match selected {
-        Some(RowEdit::Key(row, input, choice)) => {
+        Some(RowEdit::Assignment(row, input, choice)) => {
             let binding = draft
                 .key_binding(row)
                 .or_else(|| draft.original_key(row))
@@ -499,22 +502,34 @@ pub(crate) fn show(
                     draft.stage_key(row, key);
                 }
                 AssignmentChoice::EditChord => {
+                    let binding = binding.or_else(|| match row {
+                        Row::Button(index) => Some(MouseKeyBinding {
+                            input,
+                            layer: draft.original_buttons[index].layer,
+                            hid_usage: 0,
+                            modifiers: vec![],
+                        }),
+                        _ => None,
+                    });
                     draft.keyboard_editor = binding.map(|key| (row, key));
                 }
                 AssignmentChoice::Hold => draft.stage_hold(row),
                 AssignmentChoice::Button(action) => {
-                    draft.edited_keys.insert(row, KeyEdit::Button(action));
+                    if let Row::Button(index) = row {
+                        draft.stage_button(index, action);
+                    } else {
+                        draft.edited_keys.insert(row, KeyEdit::Button(action));
+                    }
                 }
             }
         }
         Some(RowEdit::Macro(index, macro_id)) => draft.stage_macro(index, macro_id),
-        Some(RowEdit::Button(index, action)) => draft.stage_button(index, action),
         None => {}
     }
     show_keyboard_editor(ui, id.with("keyboard-key"), draft, interactive);
 }
 
-fn key_dropdown(
+fn assignment_dropdown(
     ui: &mut Ui,
     id: Id,
     label: &str,
@@ -524,8 +539,11 @@ fn key_dropdown(
 ) -> Option<AssignmentChoice> {
     let current = draft.key_binding(row);
     let original = draft.original_key(row);
-    let staged_button = draft.staged_key_button(row);
-    let mut value = if let Some(button) = staged_button {
+    let button = match row {
+        Row::Button(index) => draft.button_binding(index),
+        _ => draft.staged_key_button(row),
+    };
+    let mut value = if let Some(button) = button {
         AssignmentChoice::Button(button.action)
     } else {
         current.map_or(AssignmentChoice::Hold, |key| {
@@ -535,29 +553,47 @@ fn key_dropdown(
     let binding = current.or(original);
     let can_hold = matches!(row, Row::Hold(_))
         || (draft.is_saved_naga && original.is_some_and(MouseKeyBinding::can_hold_second_layer));
-    let can_assign_button =
-        draft.is_saved_naga && original.is_some_and(MouseKeyBinding::is_sideplate_key);
-    let choices: Vec<_> = binding
-        .map(|_| (AssignmentChoice::EditChord, "Keyboard key…".into()))
-        .into_iter()
-        .chain(can_hold.then_some((AssignmentChoice::Hold, HOLD_SECOND_LAYER.into())))
-        .chain(
+    let button_row = matches!(row, Row::Button(_));
+    let can_assign_button = button_row
+        || (draft.is_saved_naga && original.is_some_and(MouseKeyBinding::is_sideplate_key));
+    let mut choices = Vec::new();
+    if !button_row && binding.is_some() {
+        choices.push((AssignmentChoice::EditChord, "Keyboard key…".into()));
+    }
+    if can_hold {
+        choices.push((AssignmentChoice::Hold, HOLD_SECOND_LAYER.into()));
+    }
+    if can_assign_button {
+        choices.extend(
             BUTTON_ACTIONS
                 .iter()
-                .filter(|_| can_assign_button)
                 .map(|&(action, label)| (AssignmentChoice::Button(action), label.into())),
-        )
-        .chain(keys().map(|(usage, name)| {
+        );
+    }
+    if button_row {
+        if draft.is_saved_naga {
+            choices.push((AssignmentChoice::EditChord, "Keyboard key…".into()));
+        }
+        if let Some(key) = current
+            && let Some(name) = key_label(key.hid_usage)
+        {
+            choices.push((
+                AssignmentChoice::Key(key.hid_usage),
+                assignment_name(key, name),
+            ));
+        }
+    } else {
+        choices.extend(keys().map(|(usage, name)| {
             let name = binding.map_or_else(|| name.into(), |key| assignment_name(key, name));
             (AssignmentChoice::Key(usage), name)
-        }))
-        .collect();
+        }));
+    }
     let choices: Vec<_> = choices
         .iter()
         .map(|(choice, label)| (*choice, label.as_str()))
         .collect();
     ui.add_enabled_ui(
-        staged_button.is_none_or(|button| draft.can_edit_button(row, button)),
+        button.is_none_or(|button| draft.can_edit_button(row, button)),
         |ui| {
             w::dropdown(ui, id, label, &mut value, &choices, width)
                 .on_disabled_hover_text(KEEP_LEFT_CLICK)
@@ -613,11 +649,12 @@ fn show_keyboard_editor(ui: &Ui, id: Id, draft: &mut Draft, interactive: bool) {
                 }
             }
         });
-        if let Some(name) = key_label(binding.hid_usage) {
+        let selected = key_label(binding.hid_usage);
+        if let Some(name) = selected {
             ui.add_space(m::CARD_GAP);
             ui.label(assignment_name(binding, name));
         }
-        keyboard_key_actions(ui, id, interactive)
+        keyboard_key_actions(ui, id, interactive && selected.is_some())
     });
     if modal.inner == Some(KeyboardKeyAction::Choose) {
         if let Some((row, binding)) = draft.keyboard_editor.take() {
