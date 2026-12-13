@@ -98,6 +98,9 @@ pub(crate) fn read_mouse_lighting(
         deadline,
         cancel,
     )?;
+    worker
+        .finish_one_shot(deadline, cancel)
+        .map_err(|error| error.to_string())?;
     if cancel.load(Ordering::Acquire) || Instant::now() >= deadline {
         return Err("Lighting observation cancelled or expired".into());
     }

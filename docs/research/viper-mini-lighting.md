@@ -95,3 +95,34 @@ The guest receipt SHA-256 is
 The measured getter frames and recovered request encoding were replayed
 with fixture write replies. The installed Synapse route, physical SET
 behaviour, emitted brightness and restoration still need acceptance.
+
+
+## Desktop Apply and Restore in the isolated lab
+
+With the Viper lighting lab enabled in both binaries, the Lighting page
+uses the shared brightness editor for the simulated wired Viper Mini.
+The resident resolves the selected USB generation and checks the measured
+Logo region before accepting the draft. The worker pins interface 00 to
+the captured 94-byte report descriptor, SHA-256
+`7617239978ffd0d1a82b5d22ee7038ccc51881e019af72cb4d78185db54ad9b4`.
+It waits for the previous worker to exit before returning a completed
+read or write, so an immediate Apply or Restore can claim the device.
+
+In a disposable Linux USB guest, the native resident used the descriptor
+and replayed exchanges described above. Two runs each verified raw 191
+at baseline, raw 63 after Apply, and raw 191 after Restore and a fresh
+read. All 36 exchanges matched per run, including exactly two brightness
+SETs. Two acknowledgement-only runs matched all 18 exchanges per run,
+issued one SET each and returned an unconfirmed result.
+Resident receipt SHA-256
+`d66c0d1397bacb1b547c8e2e8d96548cf35b9fec6895e033fd760e2d6bf03659`.
+
+At 1280 × 800, the native desktop used a separate inert IPC provider.
+Discard produced no Apply, the confirmed edit and Restore returned the
+expected raw values, and an unconfirmed result required a fresh read.
+The default build and the lab build with a physical-shaped inventory
+entry both offered readback only. Desktop receipt SHA-256
+`c8feb93d05138285a5269b78deeb042e7fafbf1ae859ed243a09717fcb0f2a03`.
+Both receipts are in private evidence
+`viper-mini-brightness-desktop-lab.cTV1bjVV`. Physical brightness output
+and restoration still require acceptance.

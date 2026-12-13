@@ -1,8 +1,8 @@
 use super::{LightingRead, ServiceConfig, UsbConnectionId};
 use crate::workspace_connection::check_cancel;
 use razinux_core::ipc::{
-    BrightnessDraft, LightingApplyDraft, LightingApplyOutcome, NagaLightingObservation,
-    brightness_percent,
+    BrightnessDraft, BrightnessTarget, LightingApplyDraft, LightingApplyOutcome,
+    NagaLightingObservation, brightness_percent,
 };
 use std::{
     num::NonZeroU8,
@@ -168,6 +168,7 @@ impl LightingRead {
         handle: UsbConnectionId,
         config: &ServiceConfig,
         phase: LightingDock,
+        model: BrightnessTarget,
     ) -> Result<(), String> {
         if self.pending() || !self.editing_enabled(handle) {
             return Err("Read the current brightness before applying a change.".into());
@@ -206,7 +207,7 @@ impl LightingRead {
             LightingDock::Applying | LightingDock::Restoring => return Ok(()),
         };
         draft
-            .plan()
+            .plan(model)
             .map_err(|error| format!("Invalid brightness draft. {error:?}"))?;
 
         let cancel = Arc::new(AtomicBool::new(false));
@@ -229,7 +230,7 @@ impl LightingRead {
                 };
                 let deadline = Instant::now() + Duration::from_secs(15);
                 while Instant::now() < deadline && !stopped.load(Ordering::Acquire) {
-                    match client.poll_lighting_apply(handle, job, &request) {
+                    match client.poll_lighting_apply(handle, job, &request, model) {
                         Ok(Some(outcome)) => return outcome,
                         Ok(None) => thread::sleep(Duration::from_millis(100)),
                         Err(error) => return unconfirmed(error.to_string()),
