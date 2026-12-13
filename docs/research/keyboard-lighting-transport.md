@@ -1,4 +1,4 @@
-# Wired keyboard Chroma brightness command path
+# Wired keyboard Chroma command paths
 
 The BlackWidow V4 and Huntsman V3 Pro share the stored-brightness wire
 format. Their pinned middleware selects the same device class and claims
@@ -67,3 +67,40 @@ firmware-specific readbacks, including returned regions and profile
 selection. Editing and actual LED output have separate acceptance.
 
 The same selected class exposes a [shared assignment command path](keyboard-assignment-transport.md).
+
+## Chroma frame commands
+
+The same BlackWidow V4 and Huntsman V3 Pro protocol chunks expose two
+frame methods. REA 6.7.0 recorded the selected encoder and descriptor
+source in `ev_9ae9934a47f9c99826d3a9f4f313a7176870a39cba6fa2d2a4b865988e956e76`.
+The projection is partial at unresolved minified targets. Offsets below
+are UTF-16 code units with an exclusive end.
+
+| Model and middleware build | Protocol chunk SHA-256 | Frame wrapper, encoder and command descriptors |
+| --- | --- | --- |
+| BlackWidow V4 · 2609301522 | `beac5bf0186d621f0a704a3d9f1162a33a56716ce1e07bddef899afe3b3f4e3e` | [199626,199744), [201525,202016), [85390,85832), [42345,42370), [42569,42594) |
+| Huntsman V3 Pro · 2610210956 | `0a9fd0c61d8f674565272502534e39ee7aae2a5f3ee820292890b29738643440` | [200593,200709), [202562,203072), [82459,82922), [40560,40585), [40784,40809) |
+
+The `newChroma_setChromaFrame` method sends class `0f`, command `03`.
+It writes five header bytes followed by the supplied colour bytes and
+declares their combined length. The `newChroma_setNewChromaFrame`
+method sends class `0f`, command `07`. It writes two header bytes
+followed by the caller's payload. In the replay the second header
+byte changed from `05` to `85` when the caller supplied string
+`"1"` instead of `"0"` for its flag.
+
+Both product loaders selected the pinned protocol class in isolated
+Chromium 159.0.8154.58. The four request and reply pairs matched byte for
+byte between the two models' interface 03 fixtures. The two command `03` requests
+declared 11 and 80 payload bytes. Both command `07` requests declared
+eight bytes. An independent verifier checked the original source ranges,
+request ordering, interface, declared lengths, arguments, padding and
+checksums. Its SHA-256 is
+`c627e05a8e3d469938a38630422f3381cf68e09db4a3bb91c933606d8906a8b3`
+in private evidence `keyboard-chroma-frames-JwYk4L`.
+
+The fixtures supplied all header values and colour bytes. They establish
+which bytes the two classes send for those arguments. The installed
+Chroma caller, real per-key mapping, Linux HID endpoints, firmware
+behaviour, preview cancellation and physical light output still require
+observation.
