@@ -15,6 +15,7 @@ use std::{
 };
 
 const RETIRABLE_VERSIONS: [u16; 12] = [8, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21];
+const FIRST_RESIDENT_EQUALIZER_VERSION: u16 = 21;
 
 #[derive(Debug)]
 pub struct OutdatedSession(pub(super) u16);
@@ -52,6 +53,7 @@ struct LegacyResponse {
 enum LegacyBody {
     Status(LegacyWorkspace),
     ShutdownAccepted,
+    Error { code: ErrorCode, message: String },
 }
 
 #[derive(Deserialize)]
@@ -93,8 +95,21 @@ fn retire_peer(mut stream: UnixStream, expected: &DirectoryIdentity) -> io::Resu
             return Err(invalid("The outdated resident does not own this workspace"));
         }
         if status.active_connections == 1 {
-            return match exchange(&mut stream, until, version, id + 1, RequestBody::Shutdown)? {
+            let shutdown = if version >= FIRST_RESIDENT_EQUALIZER_VERSION {
+                RequestBody::ShutdownIdle {
+                    instance: status.instance,
+                    workspace: expected.clone(),
+                }
+            } else {
+                RequestBody::Shutdown
+            };
+            return match exchange(&mut stream, until, version, id + 1, shutdown)? {
                 LegacyBody::ShutdownAccepted => Ok(()),
+                LegacyBody::Error {
+                    code: ErrorCode::Busy,
+                    message,
+                } => Err(io::Error::new(io::ErrorKind::WouldBlock, message)),
+                LegacyBody::Error { message, .. } => Err(invalid(message)),
                 LegacyBody::Status(_) => {
                     Err(invalid("The outdated resident did not confirm shutdown"))
                 }
@@ -159,7 +174,7 @@ mod tests {
         workspace: DirectoryIdentity,
         connections: u16,
         status_requests: usize,
-        expects_shutdown: bool,
+        shutdown_reply: Option<ResponseBody>,
     }
 
     impl Default for Peer {
@@ -170,7 +185,7 @@ mod tests {
                 workspace: workspace(),
                 connections: 1,
                 status_requests: 1,
-                expects_shutdown: true,
+                shutdown_reply: Some(ResponseBody::ShutdownAccepted),
             }
         }
     }
@@ -216,18 +231,26 @@ mod tests {
                 )
                 .unwrap();
             }
-            if peer.expects_shutdown {
+            if let Some(body) = peer.shutdown_reply {
                 let id = 2 + peer.status_requests as u64;
+                let expected_shutdown = if peer.version == 21 {
+                    RequestBody::ShutdownIdle {
+                        instance,
+                        workspace: peer.workspace,
+                    }
+                } else {
+                    RequestBody::Shutdown
+                };
                 assert_eq!(
                     read_message::<Request>(&mut old).unwrap(),
-                    Some(request(peer.version, id, RequestBody::Shutdown)),
+                    Some(request(peer.version, id, expected_shutdown)),
                 );
                 write_message(
                     &mut old,
                     &Response {
                         version: peer.version,
                         request_id: id,
-                        body: ResponseBody::ShutdownAccepted,
+                        body,
                     },
                 )
                 .unwrap();
@@ -258,7 +281,7 @@ mod tests {
                 device: 2,
                 inode: 4,
             },
-            expects_shutdown: false,
+            shutdown_reply: None,
             ..Peer::default()
         })
         .unwrap_err();
@@ -267,11 +290,27 @@ mod tests {
         let busy = exchange_with(Peer {
             connections: 2,
             status_requests: 5,
-            expects_shutdown: false,
+            shutdown_reply: None,
             ..Peer::default()
         })
         .unwrap_err();
         assert_eq!(busy.kind(), io::ErrorKind::WouldBlock);
+    }
+
+    #[test]
+    fn preserves_an_equalizer_route_after_its_client_disconnects() {
+        let message = "Stop the equaliser route before restarting the resident";
+        let error = exchange_with(Peer {
+            version: 21,
+            shutdown_reply: Some(ResponseBody::Error {
+                code: ErrorCode::Busy,
+                message: message.into(),
+            }),
+            ..Peer::default()
+        })
+        .unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::WouldBlock);
+        assert_eq!(error.to_string(), message);
     }
 
     #[test]
@@ -281,7 +320,7 @@ mod tests {
                 version,
                 probe_id,
                 status_requests: 0,
-                expects_shutdown: false,
+                shutdown_reply: None,
                 ..Peer::default()
             })
             .unwrap_err();
