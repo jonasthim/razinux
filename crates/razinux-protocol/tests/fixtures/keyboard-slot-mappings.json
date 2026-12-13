@@ -1,0 +1,1533 @@
+[
+  {
+    "product": 647,
+    "button_ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      60,
+      61,
+      62,
+      64,
+      75,
+      76,
+      79,
+      80,
+      81,
+      83,
+      84,
+      85,
+      86,
+      89,
+      90,
+      91,
+      92,
+      93,
+      95,
+      96,
+      97,
+      98,
+      99,
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      108,
+      110,
+      112,
+      113,
+      114,
+      115,
+      116,
+      117,
+      118,
+      119,
+      120,
+      121,
+      122,
+      123,
+      124,
+      125,
+      126,
+      129,
+      150,
+      151,
+      152,
+      153,
+      154
+    ],
+    "ignored_normal": [],
+    "ignored_hypershift": [],
+    "layout": {
+      "input_ids": {
+        "1": "KEY_TILDE",
+        "2": "KEY_1",
+        "3": "KEY_2",
+        "4": "KEY_3",
+        "5": "KEY_4",
+        "6": "KEY_5",
+        "7": "KEY_6",
+        "8": "KEY_7",
+        "9": "KEY_8",
+        "10": "KEY_9",
+        "11": "KEY_0",
+        "12": "KEY_HYPEN",
+        "13": "KEY_EQUAL",
+        "14": "KEY_YEN",
+        "15": "KEY_BACKSPACE",
+        "16": "KEY_TAB",
+        "17": "KEY_Q",
+        "18": "KEY_W",
+        "19": "KEY_E",
+        "20": "KEY_R",
+        "21": "KEY_T",
+        "22": "KEY_Y",
+        "23": "KEY_U",
+        "24": "KEY_I",
+        "25": "KEY_O",
+        "26": "KEY_P",
+        "27": "KEY_OPEN_SQUARE_BRACKET",
+        "28": "KEY_CLOSE_SQUARE_BRACKET",
+        "29": "KEY_BACKSLASH",
+        "30": "KEY_CAPS_LOCK",
+        "31": "KEY_A",
+        "32": "KEY_S",
+        "33": "KEY_D",
+        "34": "KEY_F",
+        "35": "KEY_G",
+        "36": "KEY_H",
+        "37": "KEY_J",
+        "38": "KEY_K",
+        "39": "KEY_L",
+        "40": "KEY_SEMICOLON",
+        "41": "KEY_APOSTROPHE",
+        "42": "KEY_NON_US_POUND",
+        "43": "KEY_ENTER",
+        "44": "KEY_LEFT_SHIFT",
+        "45": "KEY_NON_US_BACKSLASH",
+        "46": "KEY_Z",
+        "47": "KEY_X",
+        "48": "KEY_C",
+        "49": "KEY_V",
+        "50": "KEY_B",
+        "51": "KEY_N",
+        "52": "KEY_M",
+        "53": "KEY_COMMA",
+        "54": "KEY_PERIOD",
+        "55": "KEY_SLASH",
+        "56": "KEY_RO",
+        "57": "KEY_RIGHT_SHIFT",
+        "58": "KEY_LEFT_CTRL",
+        "60": "KEY_LEFT_ALT",
+        "61": "KEY_SPACEBAR",
+        "62": "KEY_RIGHT_ALT",
+        "64": "KEY_RIGHT_CTRL",
+        "75": "KEY_INSERT",
+        "76": "KEY_DELETE",
+        "79": "KEY_LEFT_ARROW",
+        "80": "KEY_HOME",
+        "81": "KEY_END",
+        "83": "KEY_UP_ARROW",
+        "84": "KEY_DOWN_ARROW",
+        "85": "KEY_PAGE_UP",
+        "86": "KEY_PAGE_DOWN",
+        "89": "KEY_RIGHT_ARROW",
+        "90": "KEY_NUMPAD_NUM_LOCK",
+        "91": "KEY_NUMPAD_7",
+        "92": "KEY_NUMPAD_4",
+        "93": "KEY_NUMPAD_1",
+        "95": "KEY_NUMPAD_SLASH",
+        "96": "KEY_NUMPAD_8",
+        "97": "KEY_NUMPAD_5",
+        "98": "KEY_NUMPAD_2",
+        "99": "KEY_NUMPAD_0",
+        "100": "KEY_NUMPAD_ASTERISK",
+        "101": "KEY_NUMPAD_9",
+        "102": "KEY_NUMPAD_6",
+        "103": "KEY_NUMPAD_3",
+        "104": "KEY_NUMPAD_PERIOD",
+        "105": "KEY_NUMPAD_DASH",
+        "106": "KEY_NUMPAD_PLUS",
+        "108": "KEY_NUMPAD_ENTER",
+        "110": "KEY_ESC",
+        "112": "KEY_F1",
+        "113": "KEY_F2",
+        "114": "KEY_F3",
+        "115": "KEY_F4",
+        "116": "KEY_F5",
+        "117": "KEY_F6",
+        "118": "KEY_F7",
+        "119": "KEY_F8",
+        "120": "KEY_F9",
+        "121": "KEY_F10",
+        "122": "KEY_F11",
+        "123": "KEY_F12",
+        "124": "KEY_PRINT_SCREEN",
+        "125": "KEY_SCROLL_LOCK",
+        "126": "KEY_PAUSE",
+        "129": "KEY_APPLICATION",
+        "150": "KEY_MUHENKAN",
+        "151": "KEY_KATAKANA_HIRAGANA",
+        "152": "KEY_HANJA",
+        "153": "KEY_HANGEUL",
+        "154": "KEY_HENKAN"
+      },
+      "normal_keys": {
+        "4": {
+          "key": {
+            "HID": "4",
+            "flag": 0,
+            "pageID": "7"
+          },
+          "modifiers": []
+        },
+        "6": {
+          "key": {
+            "HID": "6",
+            "flag": 0,
+            "pageID": "7"
+          },
+          "modifiers": []
+        },
+        "7": {
+          "key": {
+            "HID": "7",
+            "flag": 0,
+            "pageID": "7"
+          },
+          "modifiers": []
+        },
+        "225": {
+          "key": {
+            "HID": "225",
+            "flag": 0,
+            "pageID": "7"
+          },
+          "modifiers": []
+        }
+      },
+      "hypershift_keys": {
+        "4": {
+          "key": {
+            "HID": "4",
+            "flag": 0,
+            "pageID": "7"
+          },
+          "modifiers": []
+        },
+        "6": {
+          "key": {
+            "HID": "6",
+            "flag": 0,
+            "pageID": "7"
+          },
+          "modifiers": []
+        },
+        "7": {
+          "key": {
+            "HID": "7",
+            "flag": 0,
+            "pageID": "7"
+          },
+          "modifiers": []
+        },
+        "225": {
+          "key": {
+            "HID": "225",
+            "flag": 0,
+            "pageID": "7"
+          },
+          "modifiers": []
+        }
+      }
+    },
+    "examples": [
+      {
+        "id": 1,
+        "raw": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_TILDE",
+          "outputType": "disableGroup"
+        }
+      },
+      {
+        "id": 2,
+        "raw": [
+          1,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_1",
+          "outputType": "mouseGroup",
+          "mouseGroup": {
+            "mouseAssignment": "Click"
+          }
+        }
+      },
+      {
+        "id": 3,
+        "raw": [
+          2,
+          2,
+          7,
+          4,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_2",
+          "outputType": "keyboardGroup",
+          "keyboardGroup": {
+            "key": {
+              "HID": "4",
+              "flag": 0,
+              "pageID": "7"
+            },
+            "modifiers": [
+              "Left_Alt",
+              "Left_Ctrl",
+              "Left_Shift"
+            ]
+          }
+        }
+      },
+      {
+        "id": 4,
+        "raw": [
+          2,
+          2,
+          2,
+          0,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_3",
+          "outputType": "keyboardGroup",
+          "keyboardGroup": {
+            "key": {
+              "HID": "225",
+              "flag": 0,
+              "pageID": "7"
+            },
+            "modifiers": []
+          }
+        }
+      },
+      {
+        "id": 5,
+        "raw": [
+          7,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_4",
+          "outputType": "profileNavigationGroup",
+          "profileNavigationGroup": {
+            "profileNavigationAssignment": "Up"
+          }
+        }
+      },
+      {
+        "id": 6,
+        "raw": [
+          7,
+          2,
+          3,
+          2,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_5",
+          "outputType": "profileNavigationGroup",
+          "profileNavigationGroup": {
+            "profileNavigationAssignment": "Specific",
+            "profileId": 2
+          }
+        }
+      },
+      {
+        "id": 7,
+        "raw": [
+          10,
+          2,
+          0,
+          233,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_6",
+          "outputType": "multimediaGroup",
+          "multimediaGroup": {
+            "multimediaAssignment": "VolumeUp"
+          }
+        }
+      },
+      {
+        "id": 8,
+        "raw": [
+          11,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_7",
+          "outputType": "mouseGroup",
+          "mouseGroup": {
+            "mouseAssignment": "DoubleClick"
+          }
+        }
+      },
+      {
+        "id": 9,
+        "raw": [
+          12,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_8",
+          "outputType": "hyperShiftGroup"
+        }
+      },
+      {
+        "id": 10,
+        "raw": [
+          2,
+          2,
+          255,
+          4,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_9",
+          "outputType": "keyboardGroup",
+          "keyboardGroup": {
+            "key": {
+              "HID": "4",
+              "flag": 0,
+              "pageID": "7"
+            },
+            "modifiers": [
+              "Left_Alt",
+              "Left_Ctrl",
+              "Left_Shift",
+              "Right_Alt",
+              "Right_Ctrl",
+              "Right_Shift",
+              "Left_GUI",
+              "Right_GUI"
+            ]
+          }
+        }
+      },
+      {
+        "id": 11,
+        "raw": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_0",
+          "outputType": "disableGroup"
+        }
+      },
+      {
+        "id": 12,
+        "raw": [
+          1,
+          1,
+          2,
+          0,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_HYPEN",
+          "outputType": "mouseGroup",
+          "mouseGroup": {
+            "mouseAssignment": "Menu"
+          }
+        }
+      },
+      {
+        "id": 13,
+        "raw": [
+          1,
+          1,
+          3,
+          0,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_EQUAL",
+          "outputType": "mouseGroup",
+          "mouseGroup": {
+            "mouseAssignment": "ScrollButton"
+          }
+        }
+      },
+      {
+        "id": 14,
+        "raw": [
+          1,
+          1,
+          4,
+          0,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_YEN",
+          "outputType": "mouseGroup",
+          "mouseGroup": {
+            "mouseAssignment": "Previous"
+          }
+        }
+      },
+      {
+        "id": 15,
+        "raw": [
+          1,
+          1,
+          5,
+          0,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_BACKSPACE",
+          "outputType": "mouseGroup",
+          "mouseGroup": {
+            "mouseAssignment": "Next"
+          }
+        }
+      },
+      {
+        "id": 16,
+        "raw": [
+          7,
+          1,
+          2,
+          0,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_TAB",
+          "outputType": "profileNavigationGroup",
+          "profileNavigationGroup": {
+            "profileNavigationAssignment": "Down"
+          }
+        }
+      },
+      {
+        "id": 17,
+        "raw": [
+          7,
+          1,
+          4,
+          0,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_Q",
+          "outputType": "profileNavigationGroup",
+          "profileNavigationGroup": {
+            "profileNavigationAssignment": "CycleUp"
+          }
+        }
+      },
+      {
+        "id": 18,
+        "raw": [
+          7,
+          1,
+          5,
+          0,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_W",
+          "outputType": "profileNavigationGroup",
+          "profileNavigationGroup": {
+            "profileNavigationAssignment": "CycleDown"
+          }
+        }
+      },
+      {
+        "id": 19,
+        "raw": [
+          10,
+          2,
+          0,
+          226,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_E",
+          "outputType": "multimediaGroup",
+          "multimediaGroup": {
+            "multimediaAssignment": "MuteVolume"
+          }
+        }
+      },
+      {
+        "id": 20,
+        "raw": [
+          10,
+          2,
+          0,
+          234,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_R",
+          "outputType": "multimediaGroup",
+          "multimediaGroup": {
+            "multimediaAssignment": "VolumeDown"
+          }
+        }
+      },
+      {
+        "id": 21,
+        "raw": [
+          10,
+          2,
+          0,
+          181,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_T",
+          "outputType": "multimediaGroup",
+          "multimediaGroup": {
+            "multimediaAssignment": "NextTrack"
+          }
+        }
+      },
+      {
+        "id": 22,
+        "raw": [
+          10,
+          2,
+          0,
+          182,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_Y",
+          "outputType": "multimediaGroup",
+          "multimediaGroup": {
+            "multimediaAssignment": "PrevTrack"
+          }
+        }
+      },
+      {
+        "id": 23,
+        "raw": [
+          10,
+          2,
+          0,
+          205,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_U",
+          "outputType": "multimediaGroup",
+          "multimediaGroup": {
+            "multimediaAssignment": "Play"
+          }
+        }
+      },
+      {
+        "id": 24,
+        "raw": [
+          10,
+          2,
+          0,
+          183,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_I",
+          "outputType": "multimediaGroup",
+          "multimediaGroup": {
+            "multimediaAssignment": "MediaStop"
+          }
+        }
+      }
+    ],
+    "hash": "10ba31",
+    "edited_hash": "ef06da"
+  },
+  {
+    "product": 678,
+    "button_ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      43,
+      44,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      57,
+      58,
+      60,
+      61,
+      62,
+      64,
+      75,
+      76,
+      79,
+      80,
+      81,
+      83,
+      84,
+      85,
+      86,
+      89,
+      90,
+      91,
+      92,
+      93,
+      95,
+      96,
+      97,
+      98,
+      99,
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      108,
+      110,
+      112,
+      113,
+      114,
+      115,
+      116,
+      117,
+      118,
+      124,
+      125,
+      129
+    ],
+    "ignored_normal": [],
+    "ignored_hypershift": [
+      75,
+      80,
+      85,
+      76,
+      81,
+      86
+    ],
+    "layout": {
+      "input_ids": {
+        "1": "KEY_TILDE",
+        "2": "KEY_1",
+        "3": "KEY_2",
+        "4": "KEY_3",
+        "5": "KEY_4",
+        "6": "KEY_5",
+        "7": "KEY_6",
+        "8": "KEY_7",
+        "9": "KEY_8",
+        "10": "KEY_9",
+        "11": "KEY_0",
+        "12": "KEY_HYPEN",
+        "13": "KEY_EQUAL",
+        "15": "KEY_BACKSPACE",
+        "16": "KEY_TAB",
+        "17": "KEY_Q",
+        "18": "KEY_W",
+        "19": "KEY_E",
+        "20": "KEY_R",
+        "21": "KEY_T",
+        "22": "KEY_Y",
+        "23": "KEY_U",
+        "24": "KEY_I",
+        "25": "KEY_O",
+        "26": "KEY_P",
+        "27": "KEY_OPEN_SQUARE_BRACKET",
+        "28": "KEY_CLOSE_SQUARE_BRACKET",
+        "29": "KEY_BACKSLASH",
+        "30": "KEY_CAPS_LOCK",
+        "31": "KEY_A",
+        "32": "KEY_S",
+        "33": "KEY_D",
+        "34": "KEY_F",
+        "35": "KEY_G",
+        "36": "KEY_H",
+        "37": "KEY_J",
+        "38": "KEY_K",
+        "39": "KEY_L",
+        "40": "KEY_SEMICOLON",
+        "41": "KEY_APOSTROPHE",
+        "43": "KEY_ENTER",
+        "44": "KEY_LEFT_SHIFT",
+        "46": "KEY_Z",
+        "47": "KEY_X",
+        "48": "KEY_C",
+        "49": "KEY_V",
+        "50": "KEY_B",
+        "51": "KEY_N",
+        "52": "KEY_M",
+        "53": "KEY_COMMA",
+        "54": "KEY_PERIOD",
+        "55": "KEY_SLASH",
+        "57": "KEY_RIGHT_SHIFT",
+        "58": "KEY_LEFT_CTRL",
+        "60": "KEY_LEFT_ALT",
+        "61": "KEY_SPACEBAR",
+        "62": "KEY_RIGHT_ALT",
+        "64": "KEY_RIGHT_CTRL",
+        "75": "KEY_INSERT",
+        "76": "KEY_DELETE",
+        "79": "KEY_LEFT_ARROW",
+        "80": "KEY_HOME",
+        "81": "KEY_END",
+        "83": "KEY_UP_ARROW",
+        "84": "KEY_DOWN_ARROW",
+        "85": "KEY_PAGE_UP",
+        "86": "KEY_PAGE_DOWN",
+        "89": "KEY_RIGHT_ARROW",
+        "90": "KEY_NUMPAD_NUM_LOCK",
+        "91": "KEY_NUMPAD_7",
+        "92": "KEY_NUMPAD_4",
+        "93": "KEY_NUMPAD_1",
+        "95": "KEY_NUMPAD_SLASH",
+        "96": "KEY_NUMPAD_8",
+        "97": "KEY_NUMPAD_5",
+        "98": "KEY_NUMPAD_2",
+        "99": "KEY_NUMPAD_0",
+        "100": "KEY_NUMPAD_ASTERISK",
+        "101": "KEY_NUMPAD_9",
+        "102": "KEY_NUMPAD_6",
+        "103": "KEY_NUMPAD_3",
+        "104": "KEY_NUMPAD_PERIOD",
+        "105": "KEY_NUMPAD_DASH",
+        "106": "KEY_NUMPAD_PLUS",
+        "108": "KEY_NUMPAD_ENTER",
+        "110": "KEY_ESC",
+        "112": "KEY_F1",
+        "113": "KEY_F2",
+        "114": "KEY_F3",
+        "115": "KEY_F4",
+        "116": "KEY_F5",
+        "117": "KEY_F6",
+        "118": "KEY_F7",
+        "124": "KEY_PRINT_SCREEN",
+        "125": "KEY_SCROLL_LOCK",
+        "129": "KEY_APPLICATION"
+      },
+      "normal_keys": {
+        "4": {
+          "key": {
+            "HID": "4",
+            "flag": 0,
+            "pageID": "7"
+          },
+          "modifiers": []
+        },
+        "6": {
+          "key": {
+            "HID": "6",
+            "flag": 0,
+            "pageID": "7"
+          },
+          "modifiers": []
+        },
+        "7": {
+          "key": {
+            "HID": "7",
+            "flag": 0,
+            "pageID": "7"
+          },
+          "modifiers": []
+        },
+        "225": {
+          "key": {
+            "HID": "225",
+            "flag": 0,
+            "pageID": "7"
+          },
+          "modifiers": []
+        }
+      },
+      "hypershift_keys": {
+        "4": {
+          "key": {
+            "HID": "4",
+            "flag": 0,
+            "pageID": "7"
+          },
+          "modifiers": []
+        },
+        "6": {
+          "key": {
+            "HID": "6",
+            "flag": 0,
+            "pageID": "7"
+          },
+          "modifiers": []
+        },
+        "7": {
+          "key": {
+            "HID": "7",
+            "flag": 0,
+            "pageID": "7"
+          },
+          "modifiers": []
+        }
+      }
+    },
+    "examples": [
+      {
+        "id": 1,
+        "raw": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_TILDE",
+          "outputType": "disableGroup"
+        }
+      },
+      {
+        "id": 2,
+        "raw": [
+          1,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_1",
+          "outputType": "mouseGroup",
+          "mouseGroup": {
+            "mouseAssignment": "Click"
+          }
+        }
+      },
+      {
+        "id": 3,
+        "raw": [
+          2,
+          2,
+          7,
+          4,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_2",
+          "outputType": "keyboardGroup",
+          "keyboardGroup": {
+            "key": {
+              "HID": "4",
+              "flag": 0,
+              "pageID": "7"
+            },
+            "modifiers": [
+              "Left_Alt",
+              "Left_Ctrl",
+              "Left_Shift"
+            ]
+          }
+        }
+      },
+      {
+        "id": 4,
+        "raw": [
+          2,
+          2,
+          2,
+          0,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_3",
+          "outputType": "keyboardGroup",
+          "keyboardGroup": {
+            "key": {
+              "HID": "225",
+              "flag": 0,
+              "pageID": "7"
+            },
+            "modifiers": []
+          }
+        }
+      },
+      {
+        "id": 5,
+        "raw": [
+          7,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_4",
+          "outputType": "profileNavigationGroup",
+          "profileNavigationGroup": {
+            "profileNavigationAssignment": "Up"
+          }
+        }
+      },
+      {
+        "id": 6,
+        "raw": [
+          7,
+          2,
+          3,
+          2,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_5",
+          "outputType": "profileNavigationGroup",
+          "profileNavigationGroup": {
+            "profileNavigationAssignment": "Specific",
+            "profileId": 2
+          }
+        }
+      },
+      {
+        "id": 7,
+        "raw": [
+          10,
+          2,
+          0,
+          233,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_6",
+          "outputType": "multimediaGroup",
+          "multimediaGroup": {
+            "multimediaAssignment": "VolumeUp"
+          }
+        }
+      },
+      {
+        "id": 8,
+        "raw": [
+          11,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_7",
+          "outputType": "mouseGroup",
+          "mouseGroup": {
+            "mouseAssignment": "DoubleClick"
+          }
+        }
+      },
+      {
+        "id": 9,
+        "raw": [
+          12,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_8",
+          "outputType": "hyperShiftGroup"
+        }
+      },
+      {
+        "id": 10,
+        "raw": [
+          2,
+          2,
+          255,
+          4,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_9",
+          "outputType": "keyboardGroup",
+          "keyboardGroup": {
+            "key": {
+              "HID": "4",
+              "flag": 0,
+              "pageID": "7"
+            },
+            "modifiers": [
+              "Left_Alt",
+              "Left_Ctrl",
+              "Left_Shift",
+              "Right_Alt",
+              "Right_Ctrl",
+              "Right_Shift",
+              "Left_GUI",
+              "Right_GUI"
+            ]
+          }
+        }
+      },
+      {
+        "id": 11,
+        "raw": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_0",
+          "outputType": "disableGroup"
+        }
+      },
+      {
+        "id": 12,
+        "raw": [
+          1,
+          1,
+          2,
+          0,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_HYPEN",
+          "outputType": "mouseGroup",
+          "mouseGroup": {
+            "mouseAssignment": "Menu"
+          }
+        }
+      },
+      {
+        "id": 13,
+        "raw": [
+          1,
+          1,
+          3,
+          0,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_EQUAL",
+          "outputType": "mouseGroup",
+          "mouseGroup": {
+            "mouseAssignment": "ScrollButton"
+          }
+        }
+      },
+      {
+        "id": 15,
+        "raw": [
+          1,
+          1,
+          4,
+          0,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_BACKSPACE",
+          "outputType": "mouseGroup",
+          "mouseGroup": {
+            "mouseAssignment": "Previous"
+          }
+        }
+      },
+      {
+        "id": 16,
+        "raw": [
+          1,
+          1,
+          5,
+          0,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_TAB",
+          "outputType": "mouseGroup",
+          "mouseGroup": {
+            "mouseAssignment": "Next"
+          }
+        }
+      },
+      {
+        "id": 17,
+        "raw": [
+          7,
+          1,
+          2,
+          0,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_Q",
+          "outputType": "profileNavigationGroup",
+          "profileNavigationGroup": {
+            "profileNavigationAssignment": "Down"
+          }
+        }
+      },
+      {
+        "id": 18,
+        "raw": [
+          7,
+          1,
+          4,
+          0,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_W",
+          "outputType": "profileNavigationGroup",
+          "profileNavigationGroup": {
+            "profileNavigationAssignment": "CycleUp"
+          }
+        }
+      },
+      {
+        "id": 19,
+        "raw": [
+          7,
+          1,
+          5,
+          0,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_E",
+          "outputType": "profileNavigationGroup",
+          "profileNavigationGroup": {
+            "profileNavigationAssignment": "CycleDown"
+          }
+        }
+      },
+      {
+        "id": 20,
+        "raw": [
+          10,
+          2,
+          0,
+          226,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_R",
+          "outputType": "multimediaGroup",
+          "multimediaGroup": {
+            "multimediaAssignment": "MuteVolume"
+          }
+        }
+      },
+      {
+        "id": 21,
+        "raw": [
+          10,
+          2,
+          0,
+          234,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_T",
+          "outputType": "multimediaGroup",
+          "multimediaGroup": {
+            "multimediaAssignment": "VolumeDown"
+          }
+        }
+      },
+      {
+        "id": 22,
+        "raw": [
+          10,
+          2,
+          0,
+          181,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_Y",
+          "outputType": "multimediaGroup",
+          "multimediaGroup": {
+            "multimediaAssignment": "NextTrack"
+          }
+        }
+      },
+      {
+        "id": 23,
+        "raw": [
+          10,
+          2,
+          0,
+          182,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_U",
+          "outputType": "multimediaGroup",
+          "multimediaGroup": {
+            "multimediaAssignment": "PrevTrack"
+          }
+        }
+      },
+      {
+        "id": 24,
+        "raw": [
+          10,
+          2,
+          0,
+          205,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_I",
+          "outputType": "multimediaGroup",
+          "multimediaGroup": {
+            "multimediaAssignment": "Play"
+          }
+        }
+      },
+      {
+        "id": 25,
+        "raw": [
+          10,
+          2,
+          0,
+          183,
+          0,
+          0,
+          0
+        ],
+        "projected": {
+          "inputID": "KEY_O",
+          "outputType": "multimediaGroup",
+          "multimediaGroup": {
+            "multimediaAssignment": "MediaStop"
+          }
+        }
+      }
+    ],
+    "hash": "aaae70",
+    "edited_hash": "94d13d"
+  }
+]
