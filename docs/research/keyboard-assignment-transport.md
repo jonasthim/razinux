@@ -246,7 +246,7 @@ baselines before writing. It sends one key write, reads both layers, and
 verifies the whole record around the four metadata writes. It reads both
 layers again before reporting success. These checks and the absence of an
 automatic retry are Rust validation policy. The caller supplies the
-expected new mapping hash from the complete mapping. The isolated tests
+complete mapping or a separately derived hash. The isolated tests
 match the measured frames and cover a refused write, a layer mismatch and
 metadata drift. Physical behaviour remains outside this lab edit.
 
@@ -286,11 +286,16 @@ The [Rust normalizer](../../crates/razinux-protocol/src/profiles25/mapping_hash.
 matches every recorded JSON document and hash. The plain-key planner uses
 the supplied complete observed mapping to check the stored baseline hash
 and derives the new hash after changing only the selected key's usage.
-The Rust tests replay both models' actual captured requests and readbacks
-from plans with derived hashes. An observed mapping with a conflicting
-hash fails before transport. Collecting the complete mapping from a live
-keyboard remains open. Matching a six-byte hash alone proves neither
-slot identity nor that the caller supplied a complete snapshot.
+The Rust tests replay both models' captured requests and readbacks from
+plans with derived hashes. An observed mapping with a conflicting hash
+fails before transport. Eight runs through the isolated native
+Linux HID session used the derived plans, rejected stale mapping data
+before transport and matched the earlier BlackWidow fixture traces.
+The private receipt SHA-256 is
+`8818f123cb03b90bc4a9957fb65b1fece92433df55c7f9087fdbf15863cc776e`.
+Collecting the complete mapping from a live keyboard remains open.
+Matching a six-byte hash alone proves neither slot identity nor that
+the caller supplied a complete snapshot.
 
 An isolated QEMU 11.1.4 guest on Linux 6.18.67 ran the Rust edit through
 `hidapi` and `hidraw` as UID 1000. It used the measured wired Naga Pro
