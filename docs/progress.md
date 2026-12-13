@@ -29,6 +29,11 @@ modifiers in an existing saved assignment. **Choose key** stages the edit
 and **Save to profile** commits it. The preview shows the modifier order.
 [Shortcut editing evidence](research/naga-button-assignment.md#changing-saved-modifiers)
 
+The development Buttons page also retargets an existing saved macro link.
+Changing which macro the button points to keeps its sideplate, layer and
+playback option. The native test reopened the updated link after restart.
+[Saved macro link evidence](research/naga-profile-macro-links.md#changing-a-saved-macro-link)
+
 ## Huntsman V3 Pro controls
 
 The development build verifies actuation, Rapid Trigger and single-pair

@@ -25,6 +25,23 @@ for the profile, mouse and playback option. These saved rows describe the
 import. Physical assignment editing and playback from these buttons remain
 open.
 
+## Changing a saved macro link
+
+In the development desktop, open **Profiles → Edit saved settings →
+Buttons** for a profile containing a saved macro link. Choose another
+saved macro in the assignment dropdown and select **Save to profile**.
+The link keeps its button, sideplate, layer and playback option. The
+profile can be inactive or unassigned. The editor supports the direct
+links from the [pinned profile replay](#reference-and-replay).
+
+A source-built 1280 × 800 X11 trial changed the Second-layer first link
+on the twelve-button plate from Recorded keys to Recorded pointer. The
+other three links and both macros survived the edit. The changed link
+kept its seven-repeat playback setting after restarting the resident.
+Staging and Discard left the stored revision intact. The trial used
+private storage and isolated input. Receipt SHA-256
+`5939dfcb75127e93c2ebcd914b576ea800e75b4ce23856486767431d5ce6e554`.
+
 ## Assigning an imported profile to a wired mouse
 
 After importing a profile with one Naga Pro entry, right-click its card in

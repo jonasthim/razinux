@@ -9,22 +9,23 @@ use eframe::egui::{Id, Rect, Ui};
 use razinux_core::{
     ProfileId,
     device::DeviceId,
-    workspace::{MouseKeyBinding, Workspace, WorkspaceEdit},
+    workspace::{Workspace, WorkspaceEdit},
 };
 
-pub(super) fn saved_mouse_keys(
+pub(super) fn saved_mouse_bindings(
     workspace: &Workspace,
     profile: ProfileId,
     device: DeviceId,
-) -> Option<&[MouseKeyBinding]> {
-    workspace
+) -> Option<saved_buttons::Bindings<'_>> {
+    let profile = workspace
         .profiles
         .iter()
-        .find(|saved| saved.id == profile)?
-        .mouse_keys
-        .get(&device)
-        .filter(|keys| !keys.is_empty())
-        .map(Vec::as_slice)
+        .find(|saved| saved.id == profile)?;
+    let bindings = saved_buttons::Bindings {
+        keys: profile.mouse_keys.get(&device).map_or(&[], Vec::as_slice),
+        macros: profile.mouse_macros.get(&device).map_or(&[], Vec::as_slice),
+    };
+    (!bindings.keys.is_empty() || !bindings.macros.is_empty()).then_some(bindings)
 }
 
 impl DesktopApp {
@@ -66,7 +67,7 @@ impl DesktopApp {
         device: DeviceId,
     ) {
         let page_id = Id::unique(("saved-mouse-buttons", profile, device));
-        let Some(keys) = saved_mouse_keys(&self.workspace, profile, device) else {
+        let Some(bindings) = saved_mouse_bindings(&self.workspace, profile, device) else {
             common::not_mapped_card(
                 ui,
                 common::body_rect(content),
@@ -79,9 +80,16 @@ impl DesktopApp {
         let draft = self
             .saved_mouse_buttons
             .entry((profile, device))
-            .or_insert_with(|| saved_buttons::Draft::new(keys));
-        draft.sync_clean(keys);
-        saved_buttons::show(ui, content, page_id, draft, interactive);
+            .or_insert_with(|| saved_buttons::Draft::new(bindings));
+        draft.sync_clean(bindings);
+        saved_buttons::show(
+            ui,
+            content,
+            page_id,
+            draft,
+            &self.workspace.macros,
+            interactive,
+        );
     }
 
     pub(super) fn saved_mouse_dock(
@@ -113,13 +121,17 @@ impl DesktopApp {
             Some(DockAction::Discard) => draft.discard(),
             Some(DockAction::Save) => {
                 let mut next = self.workspace.clone();
-                let edit = WorkspaceEdit::EditMouseKeys {
+                let edit = WorkspaceEdit::EditMouseBindings {
                     profile,
                     device,
                     changes: draft.changes(),
                 };
                 let result = next.edit(edit).map_err(Into::into).and_then(|result| {
-                    self.begin_commit(next, AfterCommit::SavedMouseKeys(profile, device), result)
+                    self.begin_commit(
+                        next,
+                        AfterCommit::SavedMouseBindings(profile, device),
+                        result,
+                    )
                 });
                 if let Err(error) = result {
                     self.workspace_failure("Could not save assignments", &error.to_string());
