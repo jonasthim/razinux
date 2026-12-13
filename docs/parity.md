@@ -161,7 +161,7 @@ types and physical application remain open.
 [Profile file evidence](research/synapse4-profile-files.md) ·
 [Macro import evidence](research/synapse4-macro-import.md)
 
-The development desktop can edit the primary key of an existing saved
+Alpha.43 can edit the primary key of an existing saved
 mouse assignment without assigning the profile to hardware. It preserves
 the imported modifier order and changes only the selected profile.
 Automatic application and physical assignment acceptance remain open.
@@ -185,6 +185,6 @@ Automatic application and physical assignment acceptance remain open.
 | Account/cloud/content/SDKs | In full scope | Recover contracts and perform authorized end-to-end conformance checks |
 | Pairing, firmware and onboard persistence | In full scope | Recover transactions, image validation/model checks, failure/recovery and controlled hardware tests |
 | Capture and diagnostics | Bounded local session, marks, finite authored demonstration reports, explicit local JSON export, retained failure/cleanup ownership and normal-close protection; native page and isolated-bus chooser tests | Actual USB/bus traffic observation, transport timing/identity, capture filtering, native chooser acceptance, forced-exit recovery and real-device acceptance |
-| Packaging and source release | Public MIT source, verified alpha.42 portable/Debian/Arch/RPM/AppImage packages, pinned AUR recipe, runtime source/relink materials, installer policy and exact-source CI. All ten alpha.42 public files match the accepted build. The alpha.41 to alpha.42 Fedora upgrade preserved the workspace. Installer maintenance archives two known historical policies and preserves unknown administrator overrides. | Remaining target-desktop authentication and inactive-seat ACL acceptance, remaining distribution coverage, AUR registry publication |
+| Packaging and source release | Public MIT source, verified alpha.43 portable/Debian/Arch/RPM/AppImage packages, pinned AUR recipe, runtime source/relink materials, installer policy and exact-source CI. All ten alpha.43 public files match the accepted build. The alpha.40 to alpha.43 Arch upgrade and alpha.42 to alpha.43 Fedora upgrade preserved the workspace through removal. Installer maintenance archives two known historical policies and preserves unknown administrator overrides. | Remaining target-desktop authentication and inactive-seat ACL acceptance, remaining distribution coverage, AUR registry publication |
 
 No device setting has been written by the Rust application. Static packet classification and enumeration do not establish device feature support.

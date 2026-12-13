@@ -5,18 +5,18 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
-Alpha.42 imports Naga Pro second-layer hold assignments for all three
-sideplates and labels plain letter assignments on the Buttons page. The
-packaged desktop replaced an idle alpha.41 service, preserved an existing
-macro and reopened the imported holds after a restart. The Fedora upgrade
-test preserved the saved workspace. Physical keyboard Apply and Naga Pro
-button remapping remain in development.
-[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.42) ·
-[Alpha.42 release notes](releases/v0.1.0-alpha.42.md)
+Alpha.43 edits the primary key of an existing saved mouse assignment.
+The packaged desktop replaced idle alpha.40 and alpha.42 services in
+separate trials, preserved an existing macro and reopened the edited
+profile after restart. The Arch and Fedora package tests also preserved
+saved workspaces. Physical keyboard Apply and Naga Pro button remapping
+remain in development.
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.43) ·
+[Alpha.43 release notes](releases/v0.1.0-alpha.43.md)
 
 ## Editing saved mouse profiles
 
-The development desktop opens **Edit saved settings** from a profile
+The desktop opens **Edit saved settings** from a profile
 card's menu when it contains saved mouse key assignments. The Buttons
 page edits the primary key of an existing assignment and preserves its
 button, layer, sideplate and modifier order. Saving updates the selected
