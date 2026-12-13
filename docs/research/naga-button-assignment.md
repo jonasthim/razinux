@@ -446,6 +446,52 @@ leaves the live layer trigger, any caller-level fallback after a lookup miss,
 the actual HID event and the delivered key event open. Keep both requested
 layers and the physical press/release in the paired acceptance capture.
 
+### A miss in the native software assignment selector
+
+**Recovered.** REA 6.7.0 and Ghidra 12.1.4 followed the other direct
+caller of the input wrapper in the same pinned `mapping_engine.dll`
+1.3.17.2, SHA-256
+`c64e539437b50da2b1f2e4155d8cbb0fb1c3e1ebaad894caf509bad97e9857f9`.
+The selector at `0x1800e6876` builds the layer-qualified key before it
+chooses a table. The byte at offset `0x18` of the outer request chooses
+between two table pointers. The key's layer byte comes from the embedded
+input record. Each branch searches its chosen table once and returns an
+empty result on a miss. Its caller at `0x18008e988` passes that result and
+the original input to another routine. The tables' relationship to live
+device modes still needs a Windows capture.
+
+| Recovered boundary | REA evidence |
+| --- | --- |
+| Input wrapper callers | `ev_ce8410b9967065b879316c5376fcb10c85ba23b54fd6a95a54cf416c1fb6c4d1` |
+| Request table selector and miss return | `ev_ed85a1755dfc0d3ea1feba95587f3ab12c7c88fccd22e01b9e51fb46874d9593` |
+| Exact-key table search at `0x180061422` | `ev_c0cd9cc66adc8420d177d1d43ffa6382b7e385db7045df09ceea174246bcb2ff` |
+| Caller that consumes the result | `ev_071d77e0c2f1665d9fd40f4aa695aca5341101c054eacf103f0241f63394f250` |
+
+**Measured.** Two isolated Wine 11.23 runs called the pinned selector with
+independently varied table and layer fields. The fixture supplied an input
+identity and one row in each table. Requests resolved the populated base
+and second-layer keys. A request returned empty when the matching key
+existed only in the other table. A second-layer request also returned empty
+when its selected table held only the base key. A base-layer request to that
+same table returned the row. Both runs produced the same private transcript
+in `native-mapping-fallback.6JeoN2`, SHA-256
+`9648a650c15e2859483e20f0870f4e8e2faf721b8b68914fb327ff702a32b8d3`.
+
+The alpha.36 source build repeated a read-only Linux check on the wired
+Naga Pro `1532:008f`, firmware 2.1, mode 0/0 and plate 4. In on-board slot
+1, the five measured top buttons and all six side buttons returned mode 1
+with identical assignments for both requested layers and for the final
+repeat of the Normal request. The private readback matched the previous
+capture byte for byte, SHA-256
+`dc2aff9d95faded5c7c5073a6d0fd8632d89b7bc82bb65a244e2105067df447f`.
+The separate on-board status read confirmed active profile ID 1.
+
+The Wine replay covers the selector and its two fixture tables. The Windows
+input hook, the caller's response to a miss in a physical input sequence
+and the delivered key remain open. The live acceptance trial needs a
+base-only assignment, a physical second-layer press and release for that
+input, and the same observation after adding a second-layer assignment.
+
 ### Publishing the profile to the native mapping engine
 
 The same pinned middleware build 2611161215 prepares the storage document in
