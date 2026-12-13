@@ -14,8 +14,8 @@ impl Driver for Hardware {
         &mut self,
         expected: &ControlToken,
         runtime: &Path,
-        request: &super::keyboard::Request,
-    ) -> Result<super::keyboard::Outcome, String> {
+        request: &razinux_core::ipc::keyboard_slot::Request,
+    ) -> Result<razinux_core::ipc::keyboard_slot::Outcome, String> {
         super::keyboard::execute(expected, runtime, request)
     }
 

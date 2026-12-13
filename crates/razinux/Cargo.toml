@@ -7,7 +7,7 @@ license.workspace = true
 description = "Independent Rust reconstruction of Razer Synapse"
 
 [features]
-keyboard-onboard-key-write-lab = ["dep:base64", "razinux-platform/keyboard-onboard-key-write-lab"]
+keyboard-onboard-key-write-lab = ["razinux-platform/keyboard-onboard-key-write-lab", "razinux-service/keyboard-onboard-key-write-lab"]
 naga-onboard-profile-write-lab = ["razinux-platform/naga-onboard-profile-write-lab", "razinux-service/naga-onboard-profile-write-lab"]
 naga-side-button-write-lab = ["razinux-platform/naga-side-button-write-lab", "razinux-service/naga-side-button-write-lab"]
 naga-dpi-write-lab = ["razinux-platform/naga-dpi-write-lab", "razinux-service/naga-dpi-write-lab"]
@@ -16,7 +16,6 @@ naga-polling-write-lab = ["razinux-platform/naga-polling-write-lab", "razinux-se
 naga-power-write-lab = ["razinux-platform/naga-power-write-lab", "razinux-service/naga-power-write-lab"]
 
 [dependencies]
-base64 = { version = "0.23.1", optional = true }
 libloading = "=0.8.9"
 razinux-audio = { path = "../razinux-audio" }
 razinux-platform = { path = "../razinux-platform", features = ["desktop-foreground"] }

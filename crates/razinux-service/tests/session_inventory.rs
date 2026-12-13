@@ -1341,6 +1341,160 @@ fn power_apply_routes_only_lab_edits_and_rejects_an_unrelated_readback() {
     );
 }
 
+#[cfg(feature = "keyboard-onboard-key-write-lab")]
+#[test]
+fn keyboard_slot_jobs_bind_to_the_connection_and_owning_peer() {
+    use razinux_core::{
+        inventory::HidAssociation,
+        ipc::keyboard_slot::{
+            Action, Layer, MappingLayout, Outcome, ReadStrategy, Request, Selection,
+        },
+    };
+
+    let physical = wired_control();
+    let mut simulated = wired_control();
+    simulated.path = b"/dev/hidraw11".to_vec();
+    let HidAssociation::Usb { parent, .. } = &mut simulated.association else {
+        unreachable!("fixture USB association");
+    };
+    parent.generation.sysfs_path = b"/sys/devices/platform/dummy_hcd.0/usb1/1-1".to_vec();
+    let monitor = Monitor::start(
+        move |_| Ok(vec![physical.clone(), simulated.clone()]),
+        Duration::from_secs(60),
+    )
+    .unwrap();
+    let (observed, targets) = std::sync::mpsc::channel();
+    let running = Running::configured(Some(monitor), |server| {
+        server.with_keyboard_slot_lab(move |target, request, _| {
+            observed.send((target.handle, request.clone())).unwrap();
+            let (state, digest, assignments) = match &request.action {
+                Action::Read => ("read", 1, "HwACAgAEAAAAHwECAgAGAAAA"),
+                Action::Apply { usage: 7, .. } => ("applied", 2, "HwACAgAHAAAAHwECAgAGAAAA"),
+                // The first row is another usage, so the Apply result must be unconfirmed.
+                Action::Apply { .. } => ("applied", 3, "HwACAgAGAAAAHwECAgAGAAAA"),
+            };
+            serde_json::from_value(serde_json::json!({
+                "state": state,
+                "slot": { "slot": 3, "observed": vec![digest; 32], "assignments": assignments },
+            }))
+            .map_err(|error| error.to_string())
+        })
+    });
+    ready(&running);
+    let mut client = running.client();
+    let connections = client.load_inventory().unwrap().usb_connections().unwrap();
+    let handle = |path: &[u8]| {
+        connections
+            .iter()
+            .find(|c| c.endpoints[0].path == path)
+            .unwrap()
+            .handle
+    };
+    let physical = handle(b"/dev/hidraw10");
+    let simulated = handle(b"/dev/hidraw11");
+    let selection = Selection {
+        slot: 3.try_into().unwrap(),
+        strategy: ReadStrategy::Batch,
+        button_ids: vec![31],
+        ignored_normal: vec![],
+        ignored_hypershift: vec![],
+    };
+    let read = Request {
+        selection: selection.clone(),
+        action: Action::Read,
+    };
+    assert!(!client.keyboard_slot_available(physical).unwrap());
+    assert!(client.keyboard_slot_available(simulated).unwrap());
+    assert_eq!(
+        running
+            .client()
+            .start_keyboard_slot(physical, &read)
+            .unwrap_err()
+            .kind(),
+        ErrorKind::Unsupported,
+    );
+    assert!(targets.try_recv().is_err());
+    let invalid = Request {
+        selection: Selection {
+            button_ids: vec![31, 31],
+            ..selection.clone()
+        },
+        action: Action::Read,
+    };
+    assert_eq!(
+        running
+            .client()
+            .start_keyboard_slot(simulated, &invalid)
+            .unwrap_err()
+            .kind(),
+        ErrorKind::InvalidData,
+    );
+    assert!(targets.try_recv().is_err());
+
+    let mut finish = |request: &Request| {
+        let job = client.start_keyboard_slot(simulated, request).unwrap();
+        assert_eq!(
+            targets.recv_timeout(Duration::from_secs(2)).unwrap(),
+            (simulated, request.clone())
+        );
+        assert_eq!(
+            running
+                .client()
+                .poll_keyboard_slot(simulated, job, request)
+                .unwrap_err()
+                .kind(),
+            ErrorKind::InvalidData,
+        );
+        assert_eq!(
+            running
+                .client()
+                .poll_keyboard_slot(physical, job, request)
+                .unwrap_err()
+                .kind(),
+            ErrorKind::InvalidData,
+        );
+        let deadline = Instant::now() + Duration::from_secs(2);
+        loop {
+            if let Some(result) = client.poll_keyboard_slot(simulated, job, request).unwrap() {
+                break result;
+            }
+            assert!(Instant::now() < deadline);
+            thread::sleep(Duration::from_millis(5));
+        }
+    };
+    let Outcome::Read { slot } = finish(&read) else {
+        panic!("expected slot readback")
+    };
+    assert_eq!(slot.rows().unwrap()[0].data[1], 4);
+    let mut apply = Request {
+        selection,
+        action: Action::Apply {
+            observed: slot.observed,
+            layout: MappingLayout {
+                input_ids: [(31, "KEY_A".to_owned())].into_iter().collect(),
+                normal_keys: Default::default(),
+                hypershift_keys: Default::default(),
+            },
+            key_id: 31,
+            layer: Layer::Normal,
+            usage: 7,
+        },
+    };
+    let Outcome::Applied { slot } = finish(&apply) else {
+        panic!("expected confirmed edit")
+    };
+    assert_eq!(slot.rows().unwrap()[0].data[1], 7);
+    let Action::Apply {
+        usage, observed, ..
+    } = &mut apply.action
+    else {
+        unreachable!()
+    };
+    *observed = slot.observed;
+    *usage = 4;
+    assert!(matches!(finish(&apply), Outcome::Unconfirmed { .. }));
+}
+
 #[cfg(feature = "naga-side-button-write-lab")]
 #[test]
 fn side_button_apply_is_bound_to_the_dummy_connection_and_owning_peer() {

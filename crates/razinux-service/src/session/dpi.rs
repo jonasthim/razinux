@@ -6,6 +6,8 @@ mod buttons;
 mod connection;
 mod effects;
 mod identity;
+#[cfg(feature = "keyboard-onboard-key-write-lab")]
+mod keyboard_slot;
 mod lighting;
 #[cfg(feature = "naga-lighting-write-lab")]
 mod lighting_apply;
@@ -58,6 +60,8 @@ pub(super) struct Access {
     pub identity: Option<WiredProvider<NagaIdentityKey>>,
     pub battery: Option<battery::Provider>,
     pub onboard: Option<onboard::Provider>,
+    #[cfg(feature = "keyboard-onboard-key-write-lab")]
+    pub keyboard_slots: Option<keyboard_slot::Provider>,
     #[cfg(feature = "naga-onboard-profile-write-lab")]
     pub onboard_applier: Option<onboard_apply::Provider>,
     #[cfg(feature = "naga-lighting-write-lab")]
@@ -88,6 +92,8 @@ pub(super) struct Session {
     identity: Option<Job<Result<NagaIdentityKey, String>>>,
     battery: Option<Job<battery::ResultData>>,
     onboard: Option<Job<onboard::ResultData>>,
+    #[cfg(feature = "keyboard-onboard-key-write-lab")]
+    keyboard_slot_job: Option<keyboard_slot::Pending>,
     #[cfg(feature = "naga-onboard-profile-write-lab")]
     onboard_apply_job: Option<Job<razinux_core::ipc::OnboardApplyOutcome>>,
     #[cfg(feature = "naga-lighting-write-lab")]
@@ -121,7 +127,17 @@ impl<T: Send + 'static> Job<T> {
         inventory_revision: u64,
         run: impl FnOnce(&UsbConnection, &AtomicBool) -> T + Send + 'static,
     ) -> io::Result<Self> {
-        let expires = Instant::now() + RESULT_LIFETIME;
+        Self::launch_for(name, target, inventory_revision, RESULT_LIFETIME, run)
+    }
+
+    fn launch_for(
+        name: &str,
+        target: UsbConnection,
+        inventory_revision: u64,
+        lifetime: Duration,
+        run: impl FnOnce(&UsbConnection, &AtomicBool) -> T + Send + 'static,
+    ) -> io::Result<Self> {
+        let expires = Instant::now() + lifetime;
         let selected = target.clone();
         let cancel = Arc::new(AtomicBool::new(false));
         let stopping = cancel.clone();

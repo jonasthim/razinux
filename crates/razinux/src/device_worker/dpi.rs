@@ -79,10 +79,7 @@ impl Target {
         Ok(parent)
     }
 
-    fn open(
-        &self,
-        runtime: &Path,
-    ) -> Result<(ControlDevice, UsbParentObservation, DiagnosticSession), String> {
+    fn find_control(&self) -> Result<ControlDevice, String> {
         let candidate = if self.product_id == VIPER_MINI_PRODUCT_ID {
             discover_viper_mini_controls()
         } else {
@@ -92,6 +89,27 @@ impl Target {
         .into_iter()
         .find(|c| c.product_id() == self.product_id && c.path().to_bytes() == self.node)
         .ok_or("Selected mouse control interface has disappeared")?;
+        Ok(candidate)
+    }
+
+    #[cfg(feature = "keyboard-onboard-key-write-lab")]
+    pub(super) fn keyboard_lab_token(
+        connection: &UsbConnection,
+    ) -> Result<razinux_platform::hid::ControlToken, String> {
+        if !connection.is_keyboard_slot_lab_connection() {
+            return Err("Selected USB connection does not support the keyboard slot lab".into());
+        }
+        let target = Self::from_connection(connection)?;
+        let candidate = target.find_control()?;
+        target.verify(&candidate)?;
+        Ok(candidate.token())
+    }
+
+    fn open(
+        &self,
+        runtime: &Path,
+    ) -> Result<(ControlDevice, UsbParentObservation, DiagnosticSession), String> {
+        let candidate = self.find_control()?;
         let parent = self.verify(&candidate)?;
         let session =
             DiagnosticSession::open(&candidate, runtime).map_err(|error| match error {

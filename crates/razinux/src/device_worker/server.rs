@@ -97,8 +97,8 @@ pub(super) trait Driver {
         &mut self,
         _: &ControlToken,
         _: &Path,
-        _: &super::keyboard::Request,
-    ) -> Result<super::keyboard::Outcome, String> {
+        _: &razinux_core::ipc::keyboard_slot::Request,
+    ) -> Result<razinux_core::ipc::keyboard_slot::Outcome, String> {
         Err("Keyboard slot lab unavailable".into())
     }
     #[cfg(feature = "naga-dpi-write-lab")]

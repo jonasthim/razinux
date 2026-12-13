@@ -381,6 +381,22 @@ impl Server {
         self
     }
 
+    #[cfg(feature = "keyboard-onboard-key-write-lab")]
+    pub fn with_keyboard_slot_lab(
+        mut self,
+        provider: impl Fn(
+            &razinux_core::inventory::UsbConnection,
+            &razinux_core::ipc::keyboard_slot::Request,
+            &AtomicBool,
+        ) -> Result<razinux_core::ipc::keyboard_slot::Outcome, String>
+        + Send
+        + Sync
+        + 'static,
+    ) -> Self {
+        self.dpi.keyboard_slots = Some(Arc::new(provider));
+        self
+    }
+
     #[cfg(feature = "naga-power-write-lab")]
     pub fn with_power_applier(
         mut self,
@@ -835,6 +851,32 @@ fn serve(
                 #[cfg(feature = "naga-side-button-write-lab")]
                 RequestBody::SideButtonApplyPoll { connection, job } => {
                     dpi.poll_side_button_apply(connection, job, &inventory.reader)
+                }
+                #[cfg(feature = "keyboard-onboard-key-write-lab")]
+                RequestBody::KeyboardSlotCapability { connection } => {
+                    ResponseBody::KeyboardSlotCapability {
+                        connection,
+                        enabled: dpi_access.keyboard_slots.is_some()
+                            && inventory
+                                .reader
+                                .freeze()
+                                .resolve_connection(connection)
+                                .is_ok_and(|target| target.is_keyboard_slot_lab_connection()),
+                    }
+                }
+                #[cfg(feature = "keyboard-onboard-key-write-lab")]
+                RequestBody::KeyboardSlotStart {
+                    connection,
+                    request,
+                } => dpi.start_keyboard_slot(
+                    connection,
+                    *request,
+                    &inventory.reader,
+                    dpi_access.keyboard_slots.as_ref(),
+                ),
+                #[cfg(feature = "keyboard-onboard-key-write-lab")]
+                RequestBody::KeyboardSlotPoll { connection, job } => {
+                    dpi.poll_keyboard_slot(connection, job, &inventory.reader)
                 }
                 #[cfg(feature = "naga-power-write-lab")]
                 RequestBody::PowerApplyCapability { connection } => {

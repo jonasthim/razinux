@@ -261,6 +261,16 @@ pub fn command(args: &[OsString]) -> ExitCode {
                         )
                     });
                 }
+                #[cfg(feature = "keyboard-onboard-key-write-lab")]
+                {
+                    let pool = pool.clone();
+                    let runtime = dpi_runtime.clone();
+                    server = server.with_keyboard_slot_lab(move |connection, request, cancel| {
+                        crate::device_worker::keyboard::for_connection(
+                            &pool, connection, &runtime, request, cancel,
+                        )
+                    });
+                }
                 #[cfg(feature = "naga-power-write-lab")]
                 {
                     let pool = pool.clone();
