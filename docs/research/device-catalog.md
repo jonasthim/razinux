@@ -429,6 +429,35 @@ hardware readback and persistence remain unverified. These results
 apply to this pinned product configuration and do not establish the
 behaviour of the generic multi-pair commands on other models.
 
+#### Huntsman V3 Pro single-pair Snap Tap in the Rust lab
+
+The pinned build 2610210956 reproduced the three original enable and
+restore traces byte for byte. REA 6.7.0 recorded the same projected
+functions again in
+`ev_85accf1e1be87319c8fe60c36d6aff66da20facddfb985fae10e39be75071730`.
+Two additional isolated runs changed an enabled pair from fixture
+selectors 30 and 31 to 30 and 32, then restored it. Both runs matched
+byte for byte. The stale fixture returned the requested pair in its SET
+acknowledgement and the original pair in its next GET. The private pair
+replay SHA-256 is
+`72034a8a2817d2427d3332dc17f6e6dddfb87c9e73e5557cf00a9baa6e949f92`.
+
+The feature-gated Rust lab requires an explicit slot and reads its
+complete metadata before and after the Snap Tap GET. Staging requires
+two distinct mapped selectors for a new or enabled pair. It can disable
+an existing pair while preserving its raw selectors. Before sending one
+SET, it rechecks the staged baseline. It verifies both the exact
+acknowledgement and a separate GET under matching slot metadata. An
+acknowledgement with unchanged readback or a changed profile leaves
+application unconfirmed. Restore uses its own staged transaction.
+These checks are Razinux validation policy.
+[Enable and restore frames](../../crates/razinux-protocol/tests/fixtures/huntsman-snap-tap-replay.hex) ·
+[Pair replacement frames](../../crates/razinux-protocol/tests/fixtures/huntsman-snap-tap-pair-replay.hex)
+
+The replay uses pinned vendor software and simulated replies.
+The lab has no shipping transport or desktop integration. Physical
+selector identity, simultaneous key behaviour and persistence remain open.
+
 ### BlackShark V2 Pro (2020)
 
 Catalog product 1320 declares two separate audio resources relevant here.
