@@ -621,3 +621,78 @@ fn a_hidden_or_disabled_bank_never_becomes_a_different_draft() {
         assert!(error.to_string().contains("disabled or hidden DPI stage"));
     }
 }
+
+#[test]
+fn direct_naga_keys_survive_cli_import_all_three_sideplates_and_workspace_round_trip() {
+    use MouseButtonLayer::{Base, Second};
+    use MouseSideplate::{SixButtons, TwelveButtons, TwoButtons};
+
+    let source =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/naga-key-assignments.synapse4");
+    let result = Command::new(env!("CARGO_BIN_EXE_razinux"))
+        .args(["prepare-synapse4-naga"])
+        .arg(&source)
+        .arg("1")
+        .output()
+        .unwrap();
+    assert!(result.status.success(), "{:?}", result.stderr);
+    let bundle = decode_profile(&result.stdout).unwrap();
+    let [entry] = bundle
+        .profile
+        .imported_naga
+        .keys()
+        .copied()
+        .collect::<Vec<_>>()
+        .try_into()
+        .unwrap();
+    let read = |bindings: &[razinux_core::workspace::MouseKeyBinding]| {
+        bindings
+            .iter()
+            .map(|row| (row.input, row.layer, row.hid_usage))
+            .collect::<Vec<_>>()
+    };
+    let side = |plate, position| MouseBindingInput::Side { plate, position };
+    let expected = [
+        (MouseBindingInput::WheelClick, Base, 45),
+        (side(TwoButtons, 1), Base, 35),
+        (side(TwoButtons, 1), Second, 36),
+        (side(SixButtons, 1), Base, 5),
+        (side(SixButtons, 1), Second, 4),
+        (side(SixButtons, 2), Base, 10),
+        (side(TwelveButtons, 1), Base, 5),
+        (side(TwelveButtons, 1), Second, 4),
+        (side(TwelveButtons, 12), Second, 46),
+    ];
+    assert_eq!(read(&bundle.profile.mouse_keys[&entry]), expected);
+    assert!(bundle.profile.mouse_macros.is_empty());
+
+    let mut workspace = Workspace::default();
+    let id = workspace
+        .import_profile(bundle.clone(), ImportConflict::KeepBoth)
+        .unwrap();
+    let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+    assert_eq!(reopened.export_profile(id).unwrap(), bundle);
+
+    let file = Synapse4File::from_bytes(&fs::read(source).unwrap()).unwrap();
+    let mut template =
+        Synapse4File::from_bytes(include_bytes!("fixtures/naga-linked-macro.synapse4"))
+            .unwrap()
+            .draft_naga_wired_profile_with_macros(0, MOUSE_ID, naga_template())
+            .unwrap();
+    assert!(
+        template.profile.mouse_macros[&MOUSE_ID]
+            .iter()
+            .any(|row| { row.input == MouseBindingInput::WheelClick && row.layer == Base })
+    );
+    let existing = template.profile.mouse_macros.get_mut(&MOUSE_ID).unwrap();
+    let unrelated = razinux_core::workspace::MouseMacroBinding {
+        input: MouseBindingInput::WheelUp,
+        ..existing[0]
+    };
+    existing.push(unrelated);
+    let bound = file
+        .draft_naga_wired_profile(0, MOUSE_ID, template)
+        .unwrap();
+    assert_eq!(read(&bound.profile.mouse_keys[&MOUSE_ID]), expected);
+    assert_eq!(bound.profile.mouse_macros[&MOUSE_ID], [unrelated]);
+}

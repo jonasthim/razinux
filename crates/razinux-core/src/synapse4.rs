@@ -6,6 +6,7 @@ use serde_json::Value;
 use std::io;
 
 mod naga;
+mod naga_key_bindings;
 mod naga_macro_links;
 mod standard_macro;
 

@@ -20,6 +20,7 @@ impl Workspace {
                 device_names,
                 imported_naga,
                 mouse_macros,
+                mouse_keys,
             } => {
                 let id = uuid::Uuid::new_v4();
                 self.profiles.push(SavedProfile {
@@ -30,6 +31,7 @@ impl Workspace {
                     device_names,
                     imported_naga,
                     mouse_macros,
+                    mouse_keys,
                 });
                 if self.active_profile.is_none() {
                     self.active_profile = Some(id);

@@ -106,6 +106,47 @@ import transaction. It checks that 1600/1650 remains the third active row,
 500 Hz becomes the wired rate and the template's other settings stay intact.
 The same test suite rejects the hidden and disabled cases.
 
+## Preserve direct Naga Pro key assignments
+
+Profile preparation preserves supported plain keyboard assignments from the
+main button list and each two-, six- and twelve-button sideplate. The saved
+entry keeps its input position, Base or Second layer, and USB keyboard usage.
+Both the CLI and desktop support this data without requiring a mouse to be
+connected. **Key assignments** in the import preview counts the saved rows.
+The supported keys are A–Z, the top-row digits, hyphen and equals. Modifier
+chords and other assignment groups require separate import support. The saved
+assignments are available for profile export. Device application remains in
+development.
+
+REA 6.7.0 recorded the selected stock entries, mapping task and formatter
+under `ev_283044d6bceed2913a339515cfb1e9b60ed264640350fc4e382f67bb77a16ff8`.
+The build is 2611161215. The stock entries are at [15602,25435) in the pinned
+middleware main file (SHA-256
+`e83245a2ab46bc3f12461510d872de8523661af09f55e8910438071e8561e04b`).
+The assignment task [593964,598385) and export task [621503,623175) are in
+chunk 7846 pinned above. The lookup and encoder are at [80394,80583) and
+[83980,84541) in chunk 432 (SHA-256
+`98f883ea364dd49b2156e3772cf1c5e88a17f4154429a04a89585ccc4d62ad64`).
+
+Two isolated Chromium runs of the pinned mapping task and formatter preserved
+both layers across the three plates. The formatter resolved the 38 selected
+key names to press and release records. The stock key rows also provided the
+structured page 7 form. The pinned writer and Profiles reader retained the
+sideplate rows through export and decode. The replay used authored edits
+and simulated storage. It did not trigger a device write or install a driver.
+
+| Evidence | SHA-256 |
+| --- | --- |
+| Mapping and formatter replay | `05680102c696e25e3509ad29140d864c59065e5ce5e4d65bb1d440e2dc81264d` |
+| Pinned export and reader replay | `5e140c7d0562d2e10d0e709715a8772da1fbaa50ecea7b024cbfd7baf176cdc4` |
+| [Authored writer fixture](../../crates/razinux/tests/fixtures/naga-key-assignments.synapse4) | `cc92a18cef2302ea6e9dfd31d9d0d3a4e405f5eb42494482d13f9fc63bf17171` |
+
+The Rust regression checks nine plain assignments, including both encodings,
+through CLI preparation, workspace persistence and export. The fixture also
+contains a modifier chord outside the supported subset. The desktop test
+checks that the preview leaves the workspace intact and that confirming
+Import saves the same nine assignments.
+
 ## Import from the desktop
 
 Open **Profiles → Import → Choose file** and choose the `.synapse4` export.

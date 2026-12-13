@@ -151,11 +151,12 @@ open for the Viper Mini.
 
 Current source inspects the [Synapse 4 profile file envelope](research/synapse4-profile-files.md)
 and checks its profile and macro records. It can also prepare an importable
-profile containing the supported wired Naga Pro DPI stages and polling rate.
-The desktop Import dialog can preview the same settings using the active
-Razinux profile as a template. The same dialog and the CLI can save supported
-keyboard, mouse-button and scroll macros as unassigned workspace entries.
-Import of other settings and assignment links remains open.
+profile containing the supported wired Naga Pro DPI stages, polling rate and
+plain key assignments by sideplate and layer. The desktop Import dialog can
+preview the same settings using the active Razinux profile as a template.
+The same dialog and the CLI can save supported keyboard, mouse-button and
+scroll macros as unassigned workspace entries. Other settings, assignment
+types and physical application remain open.
 [Macro import evidence](research/synapse4-macro-import.md)
 
 | Area | Current evidence and implementation | Remaining acceptance |

@@ -800,6 +800,7 @@ fn sample_profiles(entries: &[Entry]) -> Vec<SavedProfile> {
             devices,
             imported_naga: Default::default(),
             mouse_macros: Default::default(),
+            mouse_keys: Default::default(),
         }
     })
     .collect()

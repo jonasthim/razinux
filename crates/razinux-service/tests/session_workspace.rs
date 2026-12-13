@@ -71,6 +71,7 @@ fn a_valid_exactly_sixteen_mebibyte_workspace_round_trips_without_frame_truncati
             device_names: Default::default(),
             imported_naga: Default::default(),
             mouse_macros: Default::default(),
+            mouse_keys: Default::default(),
         }],
         active_profile: Some(id),
         fallback_profile: Some(id),
@@ -447,6 +448,7 @@ fn the_resident_resolves_saved_rules_without_a_gui_and_clears_lost_focus() {
                 device_names: Default::default(),
                 imported_naga: Default::default(),
                 mouse_macros: Default::default(),
+                mouse_keys: Default::default(),
             })
             .collect(),
         active_profile: Some(desktop),

@@ -1,4 +1,4 @@
-use super::{Record, Synapse4File, naga::invalid};
+use super::{Record, Synapse4File, naga::invalid, naga_key_bindings::collect_key_bindings};
 use crate::{
     device::DeviceId,
     workspace::{
@@ -80,6 +80,15 @@ impl Synapse4File {
         if bindings.is_empty() {
             return Ok(());
         }
+        let imported_keys = collect_key_bindings(payload)?;
+        if bindings
+            .keys()
+            .any(|binding| imported_keys.contains_key(binding))
+        {
+            return Err(invalid(
+                "A mouse input has both a key assignment and a macro link on one layer",
+            ));
+        }
         let records = self.linked_macro_records(bindings.values().map(|(guid, _)| *guid))?;
         let mut ids = BTreeMap::new();
         for (guid, index) in records {
@@ -88,6 +97,12 @@ impl Synapse4File {
                 .map_err(invalid)?;
             ids.insert(guid, item.id);
             draft.macros.push(item);
+        }
+        if let Some(keys) = draft.profile.mouse_keys.get_mut(&device) {
+            keys.retain(|entry| !bindings.contains_key(&(entry.input, entry.layer)));
+            if keys.is_empty() {
+                draft.profile.mouse_keys.remove(&device);
+            }
         }
         let target = draft.profile.mouse_macros.entry(device).or_default();
         target.retain(|entry| !bindings.contains_key(&(entry.input, entry.layer)));
@@ -183,7 +198,7 @@ fn collect_mappings(
     Ok(())
 }
 
-fn decode_input(panel: Option<&str>, id: &str, kind: &str) -> Option<MouseBindingInput> {
+pub(super) fn decode_input(panel: Option<&str>, id: &str, kind: &str) -> Option<MouseBindingInput> {
     use MouseBindingInput::*;
     let (plate, position) = match (panel, id, kind) {
         (None, "LeftClick", "MouseInput") => return Some(PrimaryClick),

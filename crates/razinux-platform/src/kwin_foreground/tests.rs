@@ -75,6 +75,7 @@ fn profile(id: ProfileId, name: &str) -> SavedProfile {
         device_names: Default::default(),
         imported_naga: Default::default(),
         mouse_macros: Default::default(),
+        mouse_keys: Default::default(),
     }
 }
 
