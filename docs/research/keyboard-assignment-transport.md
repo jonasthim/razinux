@@ -206,6 +206,22 @@ match the measured frames and cover a refused write, a layer mismatch and
 metadata drift. Physical behaviour and coordination across slots remain
 outside this lab edit.
 
+An isolated QEMU 11.1.4 guest on Linux 6.18.67 ran the Rust edit through
+`hidapi` and `hidraw` as UID 1000. The guest used the measured wired Naga
+Pro report descriptor as a carrier for the Huntsman replay. Its
+`dummy_hcd` gadget kept both key layers and all 250 metadata bytes in
+memory and answered reads from that state. Each layer's edit and restore
+took 46 exchanges. A layer alias stopped after two reads before any
+write. A refused key write stopped after one attempt with zero metadata
+writes. Two runs of each case produced identical wire traces, and the
+guest removed the HID node after each run.
+
+The private receipt SHA-256 is
+`1683413834ca3c270452b6ebc5d605188292503b47201468d9584716a9c932e7`.
+This verifies the Linux feature-report transport and the Rust transaction
+against the simulated device state. Huntsman enumeration, emitted input,
+reconnect and firmware restoration still require the physical keyboard.
+
 ## Physical acceptance
 
 Neither keyboard was present in the Linux USB observation on 2026-12-12.
