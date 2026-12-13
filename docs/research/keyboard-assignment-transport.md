@@ -297,6 +297,46 @@ Collecting the complete mapping from a live keyboard remains open.
 Matching a six-byte hash alone proves neither slot identity nor that
 the caller supplied a complete snapshot.
 
+### Reading a complete set of assignments
+
+REA 6.7.0 recorded the initialization, selector builder, layer reads and
+row conversion in
+`ev_1d3f1a8bf975e29343288de1c3eb2522f6e89323767571805cdbf5ed1f9d7acc`.
+BlackWidow 2609301522 uses chunk 9126 [72543,78431) and [92477,96980).
+Huntsman 2610210956 uses chunk 396 [71990,77872) and [91922,96411).
+The reader takes its button list from the loaded product layout and
+the firmware IDs in the keyboard map. It applies the layer-specific
+exclusions before reading. This route does not call the protocol's
+key-list getter.
+
+The isolated renderer ran both pinned initializers against the stock
+product button lists. Edition detection and the Huntsman analogue
+follow-up were recorded as fixture callbacks. BlackWidow used 222
+individual 10-byte reads for 111 selectors across both layers. Huntsman
+used 24 batch reads for 186 assignments across 96 selectors. Its
+Hypershift exclusions were selectors 75, 80, 85, 76, 81 and 86. Those
+counts apply to the pinned product configuration and fixture layout.
+The test returned a Hypershift row to the first Normal request in each
+engine. Both continued collecting. BlackWidow interpreted the row under
+the requested layer, and Huntsman retained its reported layer flag
+inside the Normal result. The repeats produced identical receipts.
+Their SHA-256 digests are
+`b2ec2812487a187f7de5a0f9ef573cca5b94fca37d715b1c50c3eb18ae499518`
+for BlackWidow and
+`df51bd46f13b440b3ff94becd24a341b16d380387f228007cfcae6a63de3e1fc`
+for Huntsman.
+
+The Rust [slot reader](../../crates/razinux-protocol/src/keyboard25/onboard_edit/snapshot.rs)
+uses the corresponding single or batch strategy for an explicitly
+supplied model and layout list. It keeps both layers and the raw
+assignment fields. It requires the complete requested selector set
+and rechecks the full metadata record after the reads. It rejects the
+aliased reply and reports partial or incompatible replies as errors.
+These checks are Rust policy. The tests match the full captured wire
+sequences after transaction normalization. Snapshot acceptance still
+needs physical equipment and conversion of all observed assignment
+types before the snapshot can drive a hash-verified edit.
+
 An isolated QEMU 11.1.4 guest on Linux 6.18.67 ran the Rust edit through
 `hidapi` and `hidraw` as UID 1000. It used the measured wired Naga Pro
 report descriptor as a carrier for each model's replay. Its `dummy_hcd`

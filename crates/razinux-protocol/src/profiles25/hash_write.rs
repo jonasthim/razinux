@@ -130,7 +130,7 @@ fn unconfirmed_readback<E>(failure: ExchangeError<E>) -> ApplyError<E> {
     }
 }
 
-fn read_profile<E>(
+pub(crate) fn read_profile<E>(
     read: ProfileRead,
     encoder: &mut Protocol25Encoder,
     exchange: &mut impl FnMut(&[u8; 90]) -> Result<[u8; 91], E>,

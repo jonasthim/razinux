@@ -116,10 +116,11 @@ guest verified single-slot Normal and Hypershift edits and restoration
 against both replays with simulated replies. The Rust batch lab verified
 partial success and restoration against both models' recorded checkpoints.
 The BlackWidow batch also passed an isolated replay through the pinned
-Linux HID session and its lock and parent checks. The lab planner derives
-the hash for a plain edit from a supplied complete slot mapping. Installed
-Windows routing, live mapping collection, physical acceptance and Linux
-desktop controls remain open.
+Linux HID session and its lock and parent checks. The lab slot reader
+matches both stock selector sequences and requires the complete set of
+raw replies. The planner derives the hash for a plain edit from a supplied
+complete slot mapping. Installed Windows routing, live mapping collection,
+physical acceptance and Linux desktop controls remain open.
 
 The [Viper Mini on-board button study](research/viper-mini-button-assignment.md)
 replayed a mouse-specific route. The engine labelled a fixture reply by the
