@@ -41,6 +41,11 @@ and an existing hold can become a chosen key. Changes stay in the
 profile draft until Save.
 [Saved layer-hold evidence](research/synapse4-profile-files.md#changing-saved-layer-holds)
 
+The development Buttons page can also change an existing saved Naga Pro
+sideplate key into a click, Forward, Back or Disabled on either layer.
+The edit stays in the profile draft until **Save to profile**.
+[Saved key-to-action evidence](research/synapse4-profile-files.md#changing-a-saved-sideplate-key-to-a-mouse-action)
+
 ## Huntsman V3 Pro controls
 
 The development build verifies actuation, Rapid Trigger and single-pair

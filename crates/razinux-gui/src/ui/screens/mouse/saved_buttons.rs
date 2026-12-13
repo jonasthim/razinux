@@ -13,13 +13,23 @@ use razinux_core::{
 };
 use std::collections::BTreeMap;
 
+const BUTTON_ACTIONS: [(MouseButtonAction, &str); 6] = [
+    (MouseButtonAction::LeftClick, LEFT_CLICK),
+    (MouseButtonAction::RightClick, RIGHT_CLICK),
+    (MouseButtonAction::MiddleClick, MIDDLE_CLICK),
+    (MouseButtonAction::Forward, "Forward"),
+    (MouseButtonAction::Back, "Back"),
+    (MouseButtonAction::Disabled, DISABLED),
+];
+const KEEP_LEFT_CLICK: &str = "Keep a saved left-click assignment on this sideplate and layer.";
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Bindings<'a> {
     pub keys: &'a [MouseKeyBinding],
     pub macros: &'a [MouseMacroBinding],
     pub buttons: &'a [MouseButtonBinding],
     pub holds: &'a [MouseBindingInput],
-    pub can_create_layer_hold: bool,
+    pub is_saved_naga: bool,
 }
 
 pub(crate) struct Draft {
@@ -27,8 +37,8 @@ pub(crate) struct Draft {
     original_macros: Vec<MouseMacroBinding>,
     original_buttons: Vec<MouseButtonBinding>,
     original_holds: Vec<MouseBindingInput>,
-    can_create_layer_hold: bool,
-    edited_keys: BTreeMap<Row, KeyOrHold>,
+    is_saved_naga: bool,
+    edited_keys: BTreeMap<Row, KeyEdit>,
     edited_macros: BTreeMap<usize, ProfileId>,
     edited_buttons: BTreeMap<usize, MouseButtonAction>,
     keyboard_editor: Option<(Row, MouseKeyBinding)>,
@@ -40,6 +50,7 @@ enum AssignmentChoice {
     Key(u8),
     EditChord,
     Hold,
+    Button(MouseButtonAction),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -56,9 +67,10 @@ enum RowEdit {
     Button(usize, MouseButtonAction),
 }
 
-enum KeyOrHold {
+enum KeyEdit {
     Key(MouseKeyBinding),
     Hold,
+    Button(MouseButtonAction),
 }
 
 impl Draft {
@@ -68,7 +80,7 @@ impl Draft {
             original_macros: bindings.macros.to_vec(),
             original_buttons: bindings.buttons.to_vec(),
             original_holds: bindings.holds.to_vec(),
-            can_create_layer_hold: bindings.can_create_layer_hold,
+            is_saved_naga: bindings.is_saved_naga,
             edited_keys: BTreeMap::new(),
             edited_macros: BTreeMap::new(),
             edited_buttons: BTreeMap::new(),
@@ -110,7 +122,7 @@ impl Draft {
                 || self.original_macros != bindings.macros
                 || self.original_buttons != bindings.buttons
                 || self.original_holds != bindings.holds
-                || self.can_create_layer_hold != bindings.can_create_layer_hold)
+                || self.is_saved_naga != bindings.is_saved_naga)
         {
             *self = Self::new(bindings);
         }
@@ -128,15 +140,19 @@ impl Draft {
         self.edited_keys
             .iter()
             .filter_map(|(&row, edit)| match (row, edit) {
-                (Row::Key(index), KeyOrHold::Key(binding)) => Some(MouseBindingEdit::Key {
+                (Row::Key(index), KeyEdit::Key(binding)) => Some(MouseBindingEdit::Key {
                     original: self.original_keys[index].clone(),
                     hid_usage: binding.hid_usage,
                     modifiers: binding.modifiers.clone(),
                 }),
-                (Row::Key(index), KeyOrHold::Hold) => Some(MouseBindingEdit::KeyToLayerTrigger(
+                (Row::Key(index), KeyEdit::Button(action)) => Some(MouseBindingEdit::KeyToButton {
+                    original: self.original_keys[index].clone(),
+                    action: *action,
+                }),
+                (Row::Key(index), KeyEdit::Hold) => Some(MouseBindingEdit::KeyToLayerTrigger(
                     self.original_keys[index].clone(),
                 )),
-                (Row::Hold(_), KeyOrHold::Key(binding)) => {
+                (Row::Hold(_), KeyEdit::Key(binding)) => {
                     Some(MouseBindingEdit::LayerTriggerToKey(binding.clone()))
                 }
                 _ => None,
@@ -169,8 +185,8 @@ impl Draft {
 
     fn key_binding(&self, row: Row) -> Option<&MouseKeyBinding> {
         match self.edited_keys.get(&row) {
-            Some(KeyOrHold::Key(binding)) => Some(binding),
-            Some(KeyOrHold::Hold) => None,
+            Some(KeyEdit::Key(binding)) => Some(binding),
+            Some(KeyEdit::Hold | KeyEdit::Button(_)) => None,
             None => self.original_key(row),
         }
     }
@@ -179,7 +195,7 @@ impl Draft {
         if self.original_key(row) == Some(&binding) {
             self.edited_keys.remove(&row);
         } else {
-            self.edited_keys.insert(row, KeyOrHold::Key(binding));
+            self.edited_keys.insert(row, KeyEdit::Key(binding));
         }
     }
 
@@ -187,7 +203,7 @@ impl Draft {
         if matches!(row, Row::Hold(_)) {
             self.edited_keys.remove(&row);
         } else {
-            self.edited_keys.insert(row, KeyOrHold::Hold);
+            self.edited_keys.insert(row, KeyEdit::Hold);
         }
     }
 
@@ -209,14 +225,34 @@ impl Draft {
         )
     }
 
-    fn can_edit_button(&self, index: usize, button: MouseButtonBinding) -> bool {
+    fn staged_key_button(&self, row: Row) -> Option<MouseButtonBinding> {
+        let Some(KeyEdit::Button(action)) = self.edited_keys.get(&row) else {
+            return None;
+        };
+        let key = self.original_key(row)?;
+        Some(MouseButtonBinding {
+            input: key.input,
+            layer: key.layer,
+            action: *action,
+            turbo: None,
+        })
+    }
+
+    fn can_edit_button(&self, row: Row, button: MouseButtonBinding) -> bool {
         button.action != MouseButtonAction::LeftClick
             || !self
                 .original_buttons
                 .iter()
                 .any(|original| original.has_left_click_on(button))
-            || (0..self.original_buttons.len())
-                .any(|other| other != index && self.button_binding(other).has_left_click_on(button))
+            || (0..self.original_buttons.len()).any(|other| {
+                Row::Button(other) != row && self.button_binding(other).has_left_click_on(button)
+            })
+            || self.edited_keys.keys().copied().any(|other| {
+                other != row
+                    && self
+                        .staged_key_button(other)
+                        .is_some_and(|binding| binding.has_left_click_on(button))
+            })
     }
 
     fn stage_button(&mut self, index: usize, action: MouseButtonAction) {
@@ -336,7 +372,10 @@ pub(crate) fn show(
                         .map(|(index, &input)| (Row::Hold(index), input, MouseButtonLayer::Base)),
                 )
                 .chain(
-                    draft.original_buttons.iter().enumerate()
+                    draft
+                        .original_buttons
+                        .iter()
+                        .enumerate()
                         .map(|(index, button)| (Row::Button(index), button.input, button.layer)),
                 )
                 .filter(|&(_, _, layer)| layer == draft.layer)
@@ -394,25 +433,8 @@ pub(crate) fn show(
                         let id = row_id.with("assignment");
                         match source {
                             Row::Key(_) | Row::Hold(_) => {
-                                let current = draft.key_binding(source);
-                                let original = draft.original_key(source);
-                                let choice = current.map_or(AssignmentChoice::Hold, |key| {
-                                    AssignmentChoice::Key(key.hid_usage)
-                                });
-                                let can_hold = matches!(source, Row::Hold(_))
-                                    || (draft.can_create_layer_hold
-                                        && original
-                                            .is_some_and(MouseKeyBinding::can_hold_second_layer));
-                                key_dropdown(
-                                    ui,
-                                    id,
-                                    &label,
-                                    current.or(original),
-                                    choice,
-                                    can_hold,
-                                    select.width(),
-                                )
-                                .map(|choice| RowEdit::Key(source, input, choice))
+                                key_dropdown(ui, id, &label, draft, source, select.width())
+                                    .map(|choice| RowEdit::Key(source, input, choice))
                             }
                             Row::Macro(index) => {
                                 let mut macro_id = draft
@@ -434,23 +456,16 @@ pub(crate) fn show(
                             Row::Button(index) => {
                                 let button = draft.button_binding(index);
                                 let mut action = button.action;
-                                ui.add_enabled_ui(draft.can_edit_button(index, button), |ui| {
+                                ui.add_enabled_ui(draft.can_edit_button(source, button), |ui| {
                                     w::dropdown(
                                         ui,
                                         id,
                                         &label,
                                         &mut action,
-                                        &[
-                                            (MouseButtonAction::LeftClick, LEFT_CLICK),
-                                            (MouseButtonAction::RightClick, RIGHT_CLICK),
-                                            (MouseButtonAction::MiddleClick, MIDDLE_CLICK),
-                                            (MouseButtonAction::Forward, "Forward"),
-                                            (MouseButtonAction::Back, "Back"),
-                                            (MouseButtonAction::Disabled, DISABLED),
-                                        ],
+                                        &BUTTON_ACTIONS,
                                         select.width(),
                                     )
-                                    .on_disabled_hover_text("Keep a saved left-click assignment on this sideplate and layer.")
+                                    .on_disabled_hover_text(KEEP_LEFT_CLICK)
                                     .changed()
                                     .then_some(RowEdit::Button(index, action))
                                 })
@@ -487,6 +502,9 @@ pub(crate) fn show(
                     draft.keyboard_editor = binding.map(|key| (row, key));
                 }
                 AssignmentChoice::Hold => draft.stage_hold(row),
+                AssignmentChoice::Button(action) => {
+                    draft.edited_keys.insert(row, KeyEdit::Button(action));
+                }
             }
         }
         Some(RowEdit::Macro(index, macro_id)) => draft.stage_macro(index, macro_id),
@@ -500,15 +518,35 @@ fn key_dropdown(
     ui: &mut Ui,
     id: Id,
     label: &str,
-    binding: Option<&MouseKeyBinding>,
-    mut value: AssignmentChoice,
-    can_hold: bool,
+    draft: &Draft,
+    row: Row,
     width: f32,
 ) -> Option<AssignmentChoice> {
+    let current = draft.key_binding(row);
+    let original = draft.original_key(row);
+    let staged_button = draft.staged_key_button(row);
+    let mut value = if let Some(button) = staged_button {
+        AssignmentChoice::Button(button.action)
+    } else {
+        current.map_or(AssignmentChoice::Hold, |key| {
+            AssignmentChoice::Key(key.hid_usage)
+        })
+    };
+    let binding = current.or(original);
+    let can_hold = matches!(row, Row::Hold(_))
+        || (draft.is_saved_naga && original.is_some_and(MouseKeyBinding::can_hold_second_layer));
+    let can_assign_button =
+        draft.is_saved_naga && original.is_some_and(MouseKeyBinding::is_sideplate_key);
     let choices: Vec<_> = binding
         .map(|_| (AssignmentChoice::EditChord, "Keyboard key…".into()))
         .into_iter()
         .chain(can_hold.then_some((AssignmentChoice::Hold, HOLD_SECOND_LAYER.into())))
+        .chain(
+            BUTTON_ACTIONS
+                .iter()
+                .filter(|_| can_assign_button)
+                .map(|&(action, label)| (AssignmentChoice::Button(action), label.into())),
+        )
         .chain(keys().map(|(usage, name)| {
             let name = binding.map_or_else(|| name.into(), |key| assignment_name(key, name));
             (AssignmentChoice::Key(usage), name)
@@ -518,9 +556,16 @@ fn key_dropdown(
         .iter()
         .map(|(choice, label)| (*choice, label.as_str()))
         .collect();
-    w::dropdown(ui, id, label, &mut value, &choices, width)
-        .changed()
-        .then_some(value)
+    ui.add_enabled_ui(
+        staged_button.is_none_or(|button| draft.can_edit_button(row, button)),
+        |ui| {
+            w::dropdown(ui, id, label, &mut value, &choices, width)
+                .on_disabled_hover_text(KEEP_LEFT_CLICK)
+                .changed()
+                .then_some(value)
+        },
+    )
+    .inner
 }
 
 fn keys() -> impl Iterator<Item = (u8, &'static str)> {
