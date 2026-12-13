@@ -392,6 +392,46 @@ turbo metadata. Discard left the workspace revision intact and the saved
 assignments survived a resident restart. The desktop receipt SHA-256 is
 `8830a2ab59a470ee334e9f7e6f7c587ab06ddbcc80d5f2a2be7283e867607f7b`.
 
+### Changing a saved sideplate key to a mouse action
+
+REA 6.7.0 recorded the saved-row builder and mouse editor from UI build
+2610141010 in
+`ev_69493f0b8330229b124c168fedaf6acec8d9cb2c47b02ba61f5e6722da364734`.
+The shared row builder is module 57128 [4307297,4307380) in the
+[pinned UI main](naga-pro-reference.md#frontend-and-middleware-are-separate-artifacts).
+The mouse editor's save routine is [4960,5259) in
+`MapMouse.af16e199.chunk.js`, SHA-256
+`cfcd6cb38929c9951da69f73c348856514b77f9d8bd9fde59c91b6db1c622cdc`.
+The Disable save routine is [720,893) in
+`MapDisable.1472f93f.chunk.js`, SHA-256
+`f1aba616b9507ea53d5d9cf2821163a25755e108bcdaec03dec675f62e43592b`.
+The latter is covered by
+`ev_e1b869119082595458a89329de1c4516cf0a23137847baea1952bc57486ecd66`.
+The ranges count UTF-16 code units.
+
+The pinned save routines preserve the input type, ID and layer while
+producing a row with the replacement action. An isolated Chromium replay
+sent those rows through the pinned reducer and middleware save task.
+All 36 key replacements preserved the other rows across the three plates
+and both layers. The harness supplied editor state and profile storage.
+The installed Synapse interaction and physical events still need verification.
+The private receipt in `naga-saved-assignment-transition.pgvGIG9a` has
+SHA-256 `bab02695703f961bd580fd2dadd2bcab5f62ef4e2c51c01c5697f91812c83539`.
+
+The saved Buttons page offers click, Forward, Back and Disabled
+choices for an existing Naga Pro sideplate key on either layer.
+**Save to profile** replaces the old key or chord with the selected
+mouse action on the same sideplate and layer. A conflicting edit leaves
+the whole workspace unchanged. A staged left click can take over from
+the last known left click on the same sideplate and layer in one save.
+
+An isolated 1280 × 800 X11 trial changed six-button Side 3 from a saved
+key to Right click on Base and Left click on Second. Discard left the
+workspace revision intact. After saving, the workspace kept the other
+assignments and recovered both changes on resident restart. The desktop
+receipt SHA-256 is
+`9be1be83bec0c963e43ed710fb39171a331dc0153a8c9ee537343fe75db5d6ba`.
+
 ## Import from the desktop
 
 Open **Profiles → Import → Choose file** and choose the `.synapse4` export.

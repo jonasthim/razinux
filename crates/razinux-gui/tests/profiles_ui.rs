@@ -1010,10 +1010,114 @@ fn saved_buttons_switch_between_a_key_and_a_second_layer_hold() {
 }
 
 #[test]
-fn saved_generic_mouse_keys_do_not_gain_the_naga_hold_action() {
+fn saved_naga_sideplate_keys_can_become_clicks_on_either_layer() {
     use razinux_core::workspace::{
-        MouseBindingEdit, MouseBindingInput, MouseButtonLayer, MouseKeyBinding, MouseSideplate,
-        WorkspaceEdit,
+        MouseBindingEdit, MouseBindingInput, MouseButtonAction, MouseButtonBinding,
+        MouseButtonLayer, MouseSideplate, WorkspaceEdit, WorkspaceError,
+    };
+
+    let ctx = context();
+    let mut app = app();
+    let source = Path::new(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../razinux/tests/fixtures/naga-button-actions.synapse4"
+    ));
+    load_synapse_file(&ctx, &mut app, source);
+    activate(&ctx, &mut app, Id::unique("profile-confirm"));
+    let profile = app.workspace.profiles.last_mut().unwrap();
+    let profile_id = profile.id;
+    let &device = profile.mouse_keys.keys().next().unwrap();
+    let side = |position| MouseBindingInput::Side {
+        plate: MouseSideplate::SixButtons,
+        position,
+    };
+    profile
+        .mouse_keys
+        .get_mut(&device)
+        .unwrap()
+        .retain(|key| key.input == side(3));
+    let keys = &profile.mouse_keys[&device];
+    let mut stale = keys
+        .iter()
+        .find(|key| key.layer == MouseButtonLayer::Base)
+        .unwrap()
+        .clone();
+    stale.hid_usage = if stale.hid_usage == 4 { 5 } else { 4 };
+    let second_key = keys
+        .iter()
+        .find(|key| key.layer == MouseButtonLayer::Second)
+        .unwrap()
+        .clone();
+    let before = app.workspace.clone();
+    assert!(matches!(
+        app.workspace.edit(WorkspaceEdit::EditMouseBindings {
+            profile: profile_id,
+            device,
+            changes: vec![
+                MouseBindingEdit::KeyToButton {
+                    original: second_key,
+                    action: MouseButtonAction::Disabled,
+                },
+                MouseBindingEdit::KeyToButton {
+                    original: stale,
+                    action: MouseButtonAction::RightClick,
+                },
+            ],
+        }),
+        Err(WorkspaceError::Conflict)
+    ));
+    assert_eq!(app.workspace, before);
+    let live = app.backend.read(MOUSE_ID).unwrap();
+    app.navigate(Route::SavedMouseButtons(profile_id, device));
+    let key = "Assignment for Side 3 · 6-button plate";
+    let click = "Assignment for Side 1 · 6-button plate";
+
+    let stage = |app: &mut DesktopApp| {
+        click_profile_choice(&ctx, app, "Base layer", false);
+        click_profile_choice(&ctx, app, key, true);
+        click_profile_choice(&ctx, app, "Left click", false);
+        click_profile_choice(&ctx, app, click, true);
+        click_profile_choice(&ctx, app, "Right click", false);
+        click_profile_choice(&ctx, app, "Second layer", false);
+        click_profile_choice(&ctx, app, key, true);
+        click_profile_choice(&ctx, app, "Right click", false);
+        assert_eq!(app.workspace, before);
+    };
+    stage(&mut app);
+    activate(&ctx, &mut app, Id::unique(("dock", "Discard")));
+    assert_eq!(app.workspace, before);
+    stage(&mut app);
+    activate(&ctx, &mut app, Id::unique(("dock", "Save to profile")));
+
+    let mut expected = before;
+    let profile = expected.profiles.last_mut().unwrap();
+    profile.mouse_keys.remove(&device);
+    let buttons = profile.mouse_buttons.get_mut(&device).unwrap();
+    let old_click = buttons
+        .iter_mut()
+        .find(|row| row.input == side(1) && row.layer == MouseButtonLayer::Base)
+        .unwrap();
+    old_click.action = MouseButtonAction::RightClick;
+    for (layer, action) in [
+        (MouseButtonLayer::Base, MouseButtonAction::LeftClick),
+        (MouseButtonLayer::Second, MouseButtonAction::RightClick),
+    ] {
+        buttons.push(MouseButtonBinding {
+            input: side(3),
+            layer,
+            action,
+            turbo: None,
+        });
+    }
+    assert_eq!(app.workspace, expected);
+    assert_eq!(app.backend.read(MOUSE_ID).unwrap(), live);
+}
+
+#[test]
+fn saved_generic_mouse_keys_do_not_gain_naga_sideplate_actions() {
+    use razinux_core::workspace::{
+        MouseBindingEdit, MouseBindingInput, MouseButtonAction, MouseButtonLayer, MouseKeyBinding,
+        MouseSideplate, WorkspaceEdit,
     };
 
     let ctx = context();
@@ -1047,6 +1151,7 @@ fn saved_generic_mouse_keys_do_not_gain_the_naga_hold_action() {
     let labels = warm(&ctx, &mut app);
     assert!(labels.iter().any(|label| label == "Key B"));
     assert!(!labels.iter().any(|label| label == "Hold for second layer"));
+    assert!(!labels.iter().any(|label| label == "Right click"));
 
     let before = app.workspace.clone();
     assert!(
@@ -1055,6 +1160,19 @@ fn saved_generic_mouse_keys_do_not_gain_the_naga_hold_action() {
                 profile,
                 device: MOUSE_ID,
                 changes: vec![MouseBindingEdit::KeyToLayerTrigger(binding.clone())],
+            })
+            .is_err()
+    );
+    assert_eq!(app.workspace, before);
+    assert!(
+        app.workspace
+            .edit(WorkspaceEdit::EditMouseBindings {
+                profile,
+                device: MOUSE_ID,
+                changes: vec![MouseBindingEdit::KeyToButton {
+                    original: binding.clone(),
+                    action: MouseButtonAction::RightClick,
+                }],
             })
             .is_err()
     );

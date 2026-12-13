@@ -173,6 +173,10 @@ pub enum MouseBindingEdit {
         original: MouseButtonBinding,
         action: MouseButtonAction,
     },
+    KeyToButton {
+        original: MouseKeyBinding,
+        action: MouseButtonAction,
+    },
     KeyToLayerTrigger(MouseKeyBinding),
     LayerTriggerToKey(MouseKeyBinding),
 }
@@ -181,6 +185,7 @@ impl MouseBindingEdit {
     pub(super) fn input_and_layer(&self) -> (MouseBindingInput, MouseButtonLayer) {
         match self {
             Self::Key { original, .. }
+            | Self::KeyToButton { original, .. }
             | Self::KeyToLayerTrigger(original)
             | Self::LayerTriggerToKey(original) => (original.input, original.layer),
             Self::Macro { original, .. } => (original.input, original.layer),
@@ -190,8 +195,12 @@ impl MouseBindingEdit {
 }
 
 impl MouseKeyBinding {
+    pub fn is_sideplate_key(&self) -> bool {
+        matches!(self.input, MouseBindingInput::Side { .. })
+    }
+
     pub fn can_hold_second_layer(&self) -> bool {
-        self.layer == MouseButtonLayer::Base && matches!(self.input, MouseBindingInput::Side { .. })
+        self.layer == MouseButtonLayer::Base && self.is_sideplate_key()
     }
 
     pub(crate) fn is_valid(&self) -> bool {

@@ -221,6 +221,23 @@ impl Workspace {
                             }
                             *binding = original.with_action(action);
                         }
+                        MouseBindingEdit::KeyToButton { original, action } => {
+                            if !saved.is_saved_naga(device) || !original.is_sideplate_key() {
+                                return Err(WorkspaceError::Invalid(
+                                    "Changing a key to a mouse button action requires a saved Naga Pro sideplate key"
+                                        .into(),
+                                ));
+                            }
+                            remove_saved_mouse_key(saved, device, &original)?;
+                            saved.mouse_buttons.entry(device).or_default().push(
+                                MouseButtonBinding {
+                                    input: original.input,
+                                    layer: original.layer,
+                                    action,
+                                    turbo: None,
+                                },
+                            );
+                        }
                         MouseBindingEdit::KeyToLayerTrigger(original) => {
                             if !saved.is_saved_naga(device) || !original.can_hold_second_layer() {
                                 return Err(WorkspaceError::Invalid(
@@ -228,18 +245,7 @@ impl Workspace {
                                         .into(),
                                 ));
                             }
-                            let keys = saved
-                                .mouse_keys
-                                .get_mut(&device)
-                                .ok_or(WorkspaceError::Missing)?;
-                            let index = keys
-                                .iter()
-                                .position(|key| *key == original)
-                                .ok_or(WorkspaceError::Conflict)?;
-                            keys.remove(index);
-                            if keys.is_empty() {
-                                saved.mouse_keys.remove(&device);
-                            }
+                            remove_saved_mouse_key(saved, device, &original)?;
                             saved
                                 .mouse_layer_triggers
                                 .entry(device)
@@ -359,6 +365,26 @@ impl Workspace {
             .ok_or(WorkspaceError::Missing)
     }
 }
+fn remove_saved_mouse_key(
+    saved: &mut SavedProfile,
+    device: DeviceId,
+    original: &MouseKeyBinding,
+) -> Result<(), WorkspaceError> {
+    let keys = saved
+        .mouse_keys
+        .get_mut(&device)
+        .ok_or(WorkspaceError::Missing)?;
+    let index = keys
+        .iter()
+        .position(|key| key == original)
+        .ok_or(WorkspaceError::Conflict)?;
+    keys.remove(index);
+    if keys.is_empty() {
+        saved.mouse_keys.remove(&device);
+    }
+    Ok(())
+}
+
 fn preserve_saved_left_clicks(
     buttons: &[MouseButtonBinding],
     removed: impl IntoIterator<Item = MouseButtonBinding>,
