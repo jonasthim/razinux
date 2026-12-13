@@ -217,18 +217,38 @@ the actuation point below the existing release threshold.
 
 The private replay SHA-256 is
 `8755210c1e89b6698f8daed54f843618b5f2af1dcc9830b3b27f6710fa73c65f`.
-A separate fixture adapter passed the recorded raw thresholds into the
-pinned middleware device method. It sent 32760 and 8190 in the class `02`
-command `19` frame on interface 03. An independent GET confirmed those
-values for the responding fixture. A second fixture acknowledged the same
-SET while its GET returned the original thresholds. Both finished with
-19656 and 18018 in the final GET. The combined receipt SHA-256 is
-`2a72c74a89a0654350204ac55b7407afe9faae608e077b6d4ca048e644f6edef`.
 
-These observations describe the served frontend, the fixture adapter and
-the pinned device methods. The installed Synapse component, physical
-distance calibration, persisted thresholds and Linux readback still need
-independent measurement.
+#### Huntsman V3 Pro actuation on-board routing
+
+The product 678 middleware bootstrap selects
+`obmEngineKeyboard.a4a4a8700046736d0f2c.js` for this registration. The chunk's
+SHA-256 is `f4003c3faefea376970ebd82bfa5196b264dd2c6a88f098dcf60ec8a0fa37446`.
+REA 6.7.0 recorded the selected projection under
+`ev_45585f1b668079b497cbe5c1eb6bbea540db20b0ecb0cb5e06b67d69c5294df5`.
+[On-board engine chunk](https://apps.razer.com/synapse/products/678/mw/obmEngineKeyboard.a4a4a8700046736d0f2c.js)
+
+| Original artifact and UTF-16 range, exclusive end | Recovered behaviour |
+| --- | --- |
+| Chunk 6737 [1602001,1602576) and [1604320,1604891) | The collector accepts a normal-layer analog input with a firmware key mapping. For an explicit edit it maps `actuationPoint[0]` to `thresholdL` and `actuationPoint[1]` to `thresholdH`. |
+| Chunk 6737 [1917622,1918388) | The task passes the slot and collected rows to the on-board engine. It skips the write when a mapping conflict is present. |
+| On-board engine chunk [116215,117445) and [114792,114987) | The engine splits rows into batches, calls the device method with context byte 0 and the slot, and updates its cached assignments after an acknowledged batch. |
+
+Two isolated Chromium replays passed the recorded editor values through the
+pinned collector, task, on-board setter and device method. Fixture state
+selected slot 2 and firmware selector 30. The SET payload began `00 02 1e`
+and carried release 8190 (`1f fe`) before actuation 32760 (`7f f8`). A
+simulated mapping conflict suppressed the write. A subsequent GET returned
+the edited thresholds when the fixture accepted the edit. The cache also
+recorded 32760 and 8190 when the fixture acknowledged the command but a
+separate GET returned the original values. Both variants finished with
+actuation 19656 and release 18018 in the final GET.
+
+The earlier direct device-method replay supplied context byte 1 and fixture
+threshold order. The on-board replay establishes the actual software path
+for this pinned product configuration. Its private receipt SHA-256 is
+`2ded5cdc250d082f9ea9c3ffdb69fdb4ee9b900d78661cf777b35883a7954586`.
+The installed Synapse component, physical distance calibration, persisted
+thresholds and Linux readback still need independent measurement.
 
 #### Huntsman V3 Pro Snap Tap settings
 
