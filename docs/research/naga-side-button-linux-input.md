@@ -70,3 +70,27 @@ any HID feature request. The acceptance receipt SHA-256 is
 `cea858999f9829dee65f8eccbcb5c2bb55994d754f307a82951ee63d69a11673`.
 Physical side-button presses, live Synapse layer separation, setting changes
 and restoration still require the reference trial.
+
+## Edit, input and restore in one guest
+
+An isolated Linux USB guest combined the feature-gated
+[six-button edit and restore](naga-button-assignment.md#six-button-assignment-edit-in-the-usb-lab)
+with the evdev observer on the same cabled-device fixture. It reused the
+measured HID descriptors, the pinned Synapse setter replay and the earlier
+Linux context reads. Independent layer replies and interrupt input came from
+the fixture. The Rust session verified the edit, restored the assignment and
+opened a fresh session to confirm both layers after restoration.
+
+Two runs produced key 6 at baseline, key 7 after the edited readback, and
+key 6 after restoration. Two more runs returned identical feature replies
+but emitted key 6 throughout. In those runs the input observer rejected the
+edited checkpoint and produced no input receipt. Restoration still completed
+and the final key 6 press and release validated. Each run matched all 32
+replayed USB exchanges, issued exactly two assignment SETs, and collected
+press and release reports from interface 01 at all three checkpoints.
+
+The private receipt SHA-256 is
+`f6b9085ac8bb824d164127fec30b461ad0dcf0203a7b0bbaa8b49b486e49202d`.
+This verifies the Linux test can distinguish assignment readback from input
+delivery. The physical trial still needs a measured Synapse reference session,
+independent layer readback and input observations from the mouse.

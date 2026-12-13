@@ -19,7 +19,10 @@ The wired assignment read still returns the same reported layer for both
 requests. A Linux diagnostic now isolates the two relevant evdev endpoints
 and checks a deliberate side-button tap during each remap checkpoint. It
 verified the two input paths and rejection cases in a disposable USB guest.
-Physical button input and assignment edits remain pending.
+A combined guest trial verified edit, three input checkpoints and
+restoration. It rejected stale input even when the edited assignment readback
+matched, then verified the restored assignment and key. Physical button input
+and assignment edits remain pending.
 [Capture procedure and evidence](research/naga-side-button-linux-input.md)
 
 ## BlackWidow V4 and Huntsman V3 Pro onboard assignment research
