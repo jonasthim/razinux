@@ -114,6 +114,19 @@ feature log and derives the expected alternate key from its unchanged
 assignment. It rejects a stale or wrong key, overlapping receipts and other
 assignment writes during the bounded trial.
 
+The checker also rejects an on-board slot selection request that overlaps
+the trial, even when the request is refused or a later request returns to
+the original slot. The [pinned slot command](naga-onboard-profile-selection.md#recovered-reference-behaviour)
+uses `05:04` for selection and `05:84` for independent readback. The trial
+still requires the measured slot at baseline and after restoration.
+The verification combines the retained dummy-controller assignment and
+slot-selection exchanges in a fixture with synthetic logger metadata.
+All 23 checks passed, including a request that starts before baseline
+and completes inside the trial. A selection entirely after the closing
+context stays visible in the receipt. The private evidence receipt in
+`naga-remap-slot-boundary.f1GbzP7V` has SHA-256
+`d7b298549bde9f85d87ce5072e464f6adc86456911315f0c1045afc1313c7317`.
+
 The replay used the previous lab exchange bytes with synthetic timestamps.
 A separate offline Chromium test verified timestamp order and focus loss
 with synthetic input. The private evidence in
