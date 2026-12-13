@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-alpha.36 — Naga Pro profile import and resident equaliser
+
+- Preview and import wired Naga Pro DPI stages and polling rate from Synapse 4 exports.
+- Inspect Synapse 4 profile and macro records from the CLI, including checksum diagnostics.
+- Capture the requested 31-band curve before starting a resident equaliser route and preserve an active route during an idle-upgrade request.
+- Use a private temporary directory when an AUR build inherits an empty or unwritable `TMPDIR`.
+
 ## 0.1.0-alpha.35 — Wireless on-board profiles and resident app switching
 
 - Show the resident's resolved application profile in the desktop on X11 and KDE Wayland.
