@@ -3,7 +3,10 @@ use razinux_core::{
     mock::{MOUSE_ID, MockBackend},
     settings::DeviceSettings,
     synapse4::{Record, Rejection, Synapse4File},
-    workspace::{ImportConflict, MacroKey, ProfileBundle, RunMode, StepAction, Workspace},
+    workspace::{
+        ImportConflict, LinuxInputEvent, LinuxRelativeAxis, MacroKey, ProfileBundle, RunMode,
+        StepAction, Workspace,
+    },
 };
 use razinux_service::workspace_repository::{decode_profile, encode_profile};
 use serde_json::Value;
@@ -13,9 +16,113 @@ const FIXTURE: &str = "fixtures/naga-profile-reference.synapse4";
 const PERFORMANCE_FIXTURE: &str = "fixtures/naga-performance-export.synapse4";
 
 #[test]
+fn mixed_import_preserves_five_button_pairs_and_both_scroll_axes() {
+    let file = Synapse4File::from_bytes(include_bytes!("fixtures/mixed-pointer.synapse4")).unwrap();
+    let draft = file.draft_standard_macro(0).unwrap();
+    assert_eq!(draft.name, "Recorded pointer");
+    let edges: Vec<_> = draft
+        .steps
+        .iter()
+        .filter_map(|step| match &step.action {
+            StepAction::KeyDown(MacroKey::LinuxEvdev(code)) => Some((step.at_us, *code, true)),
+            StepAction::KeyUp(MacroKey::LinuxEvdev(code)) => Some((step.at_us, *code, false)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        edges,
+        [
+            (0, 272, true),
+            (1_000, 272, false),
+            (142_000, 273, true),
+            (142_000, 273, false),
+            (266_000, 274, true),
+            (266_000, 274, false),
+            (392_000, 275, true),
+            (392_000, 275, false),
+            (522_000, 276, true),
+            (522_000, 276, false),
+            (1_177_000, 272, true),
+            (1_177_000, 272, false),
+            (1_177_000, 30, true),
+            (1_187_000, 30, false),
+            (2_125_000, 28, true),
+            (2_136_000, 28, false),
+            (3_091_000, 96, true),
+            (3_112_000, 96, false),
+        ]
+    );
+
+    use LinuxRelativeAxis::{HWheel, HWheelHighResolution, Wheel, WheelHighResolution};
+    let reports: Vec<_> = draft
+        .steps
+        .iter()
+        .filter_map(|step| match &step.action {
+            StepAction::LinuxInputFrame(frame) => Some((step.at_us, &frame.samples)),
+            _ => None,
+        })
+        .collect();
+    let expected = [
+        (650_000, Wheel, WheelHighResolution, 1),
+        (783_000, Wheel, WheelHighResolution, -1),
+        (909_000, HWheel, HWheelHighResolution, 1),
+        (1_041_000, HWheel, HWheelHighResolution, -1),
+    ];
+    assert_eq!(reports.len(), expected.len());
+    for ((at_us, samples), (expected_time, legacy, precise, value)) in
+        reports.into_iter().zip(expected)
+    {
+        assert_eq!(at_us, expected_time);
+        assert_eq!(samples.len(), 2);
+        for (sample, (axis, value)) in samples
+            .iter()
+            .zip([(legacy, value), (precise, value * 120)])
+        {
+            assert_eq!(sample.at_us, at_us);
+            assert_eq!(sample.event, LinuxInputEvent::Relative { axis, value });
+        }
+    }
+    assert!(razinux::linux_macro_playback::LinuxMacroPlan::prepare(draft).is_ok());
+}
+
+#[test]
+fn mixed_import_rejects_an_unbalanced_button_or_release_only_scroll() {
+    let mut file =
+        Synapse4File::from_bytes(include_bytes!("fixtures/mixed-pointer.synapse4")).unwrap();
+    let Record::Decoded { payload, .. } = &mut file.macros[0] else {
+        panic!("record rejected")
+    };
+    let original = payload["macroEvents"].clone();
+    payload["macroEvents"][2]["MouseEvent"]["State"] = Value::from(1);
+    assert!(
+        file.draft_standard_macro(0)
+            .unwrap_err()
+            .to_string()
+            .contains("do not match")
+    );
+    let Record::Decoded { payload, .. } = &mut file.macros[0] else {
+        unreachable!()
+    };
+    payload["macroEvents"] = original;
+    let wheel = payload["macroEvents"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|row| row["MouseEvent"]["MouseButton"] == 8)
+        .unwrap();
+    wheel["MouseEvent"]["State"] = Value::from(1);
+    assert!(
+        file.draft_standard_macro(0)
+            .unwrap_err()
+            .to_string()
+            .contains("wheel action")
+    );
+}
+
+#[test]
 fn keyboard_import_preserves_measured_key_edges_and_compiled_relative_delays() {
     let file = Synapse4File::from_bytes(include_bytes!("fixtures/recorded-keys.synapse4")).unwrap();
-    let draft = file.draft_keyboard_macro(0).unwrap();
+    let draft = file.draft_standard_macro(0).unwrap();
     assert_eq!(draft.name, "Recorded keys");
     assert_eq!(draft.run, RunMode::Once);
     assert!(draft.keep_delays);
@@ -46,7 +153,7 @@ fn keyboard_import_preserves_measured_key_edges_and_compiled_relative_delays() {
 fn keyboard_import_resolves_all_replayed_keys_without_collapsing_extended_keys() {
     let file =
         Synapse4File::from_bytes(include_bytes!("fixtures/keyboard-matrix.synapse4")).unwrap();
-    let draft = file.draft_keyboard_macro(0).unwrap();
+    let draft = file.draft_standard_macro(0).unwrap();
     let keys: Vec<_> = draft
         .steps
         .iter()
@@ -92,7 +199,7 @@ fn keyboard_import_rejects_unmapped_or_unbalanced_events_and_preserves_a_trailin
         ),
         (
             4,
-            serde_json::json!({"Type":2,"MouseEvent":{"MouseButton":0,"State":0}}),
+            serde_json::json!({"Type":3,"MouseEvent":{"Buffer":[]}}),
             "Unsupported event",
         ),
     ] {
@@ -102,7 +209,7 @@ fn keyboard_import_rejects_unmapped_or_unbalanced_events_and_preserves_a_trailin
         payload["macroEvents"] = original.clone();
         payload["macroEvents"][row] = replacement;
         assert!(
-            file.draft_keyboard_macro(0)
+            file.draft_standard_macro(0)
                 .unwrap_err()
                 .to_string()
                 .contains(expected)
@@ -116,7 +223,7 @@ fn keyboard_import_rejects_unmapped_or_unbalanced_events_and_preserves_a_trailin
         .as_array_mut()
         .unwrap()
         .push(serde_json::json!({"Type":0,"Number":0.012}));
-    let draft = file.draft_keyboard_macro(0).unwrap();
+    let draft = file.draft_standard_macro(0).unwrap();
     let trailing = draft.steps.last().unwrap();
     assert_eq!(trailing.at_us, 1_935_000);
     assert_eq!(trailing.action, StepAction::DelayUs(12_000));

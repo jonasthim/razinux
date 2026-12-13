@@ -70,7 +70,7 @@ pub(super) fn prepare_naga(args: &[OsString]) -> ExitCode {
     }
 }
 
-pub(super) fn import_keyboard_macro(args: &[OsString]) -> ExitCode {
+pub(super) fn import_macro(args: &[OsString]) -> ExitCode {
     let (source, number, runtime) = match args {
         [source, number] => (
             source,
@@ -95,7 +95,7 @@ pub(super) fn import_keyboard_macro(args: &[OsString]) -> ExitCode {
         eprintln!("Set XDG_RUNTIME_DIR or provide --runtime-dir.");
         return ExitCode::FAILURE;
     };
-    match save_keyboard_macro(Path::new(source), index, &runtime) {
+    match save_macro(Path::new(source), index, &runtime) {
         Ok(draft) => {
             println!(
                 "Imported macro {} with {} steps.",
@@ -114,9 +114,9 @@ pub(super) fn import_keyboard_macro(args: &[OsString]) -> ExitCode {
     }
 }
 
-fn save_keyboard_macro(source: &Path, index: usize, runtime: &Path) -> io::Result<Macro> {
+fn save_macro(source: &Path, index: usize, runtime: &Path) -> io::Result<Macro> {
     let source = Synapse4File::from_bytes(&read_file(source, MAX_FILE_BYTES)?)?;
-    let draft = source.draft_keyboard_macro(index)?;
+    let draft = source.draft_standard_macro(index)?;
     let mut client = Client::connect(runtime)?;
     let (expected, mut workspace) = client.load_workspace()?.map_or_else(
         || (None, Workspace::default()),

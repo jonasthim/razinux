@@ -1,6 +1,7 @@
 use super::{Record, Synapse4File};
 use crate::workspace::{
-    MAX_DURATION_US, MAX_STEPS, Macro, MacroKey, MacroStep, RunMode, StepAction,
+    LinuxInputEvent, LinuxInputFrame, LinuxInputSample, LinuxRelativeAxis, MAX_DURATION_US,
+    MAX_STEPS, Macro, MacroKey, MacroStep, RunMode, StepAction,
 };
 use serde::Deserialize;
 use serde_json::Value;
@@ -38,8 +39,21 @@ enum KeyType {
     Numpad,
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct MouseRow {
+    mouse_event: MouseEvent,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct MouseEvent {
+    mouse_button: u8,
+    state: Option<u8>,
+}
+
 impl Synapse4File {
-    pub fn draft_keyboard_macro(&self, index: usize) -> io::Result<Macro> {
+    pub fn draft_standard_macro(&self, index: usize) -> io::Result<Macro> {
         let record = self
             .macros
             .get(index)
@@ -49,7 +63,7 @@ impl Synapse4File {
         };
         let payload = MacroPayload::deserialize(payload)?;
         if !payload.macro_playback_option.is_empty() {
-            return Err(invalid("Select a standard keyboard macro"));
+            return Err(invalid("Select a standard input macro"));
         }
         if payload.macro_events.len() > MAX_STEPS {
             return Err(invalid("Macro has too many events"));
@@ -57,7 +71,7 @@ impl Synapse4File {
         let mut steps = Vec::new();
         let mut held = BTreeSet::new();
         let mut at_us = 0u64;
-        let mut saw_key = false;
+        let mut saw_input = false;
         for (index, row) in payload.macro_events.iter().enumerate() {
             let kind = &row["Type"];
             let action = match kind.as_u64() {
@@ -69,8 +83,12 @@ impl Synapse4File {
                     StepAction::DelayUs(delay)
                 }
                 Some(1) => {
-                    saw_key = true;
+                    saw_input = true;
                     keyboard_edge(row, &mut held)?
+                }
+                Some(2) => {
+                    saw_input = true;
+                    pointer_action(row, &mut held, at_us)?
                 }
                 _ if index == 0 && kind == "actionBar" => continue,
                 _ => return Err(invalid(format!("Unsupported event on row {}", index + 1))),
@@ -85,9 +103,9 @@ impl Synapse4File {
             steps.push(MacroStep { at_us, action });
             at_us = next;
         }
-        if !saw_key || !held.is_empty() {
+        if !saw_input || !held.is_empty() {
             return Err(invalid(
-                "Macro must contain complete key presses and releases",
+                "Macro must contain input and release every held key or button",
             ));
         }
         let draft = Macro {
@@ -132,14 +150,50 @@ fn keyboard_edge(row: &Value, held: &mut BTreeSet<u16>) -> io::Result<StepAction
     if key_type.is_some_and(|observed| observed != vendor_type) {
         return Err(invalid("Keyboard key type differs from the mapped key"));
     }
-    let code = MacroKey::LinuxEvdev(linux);
-    if state & 1 == 0 && held.insert(linux) {
-        Ok(StepAction::KeyDown(code))
-    } else if state & 1 != 0 && held.remove(&linux) {
-        Ok(StepAction::KeyUp(code))
+    input_edge(linux, state & 1 == 0, held)
+}
+
+fn input_edge(code: u16, down: bool, held: &mut BTreeSet<u16>) -> io::Result<StepAction> {
+    if down && held.insert(code) {
+        Ok(StepAction::KeyDown(MacroKey::LinuxEvdev(code)))
+    } else if !down && held.remove(&code) {
+        Ok(StepAction::KeyUp(MacroKey::LinuxEvdev(code)))
     } else {
-        Err(invalid("Keyboard presses and releases do not match"))
+        Err(invalid("Input presses and releases do not match"))
     }
+}
+
+fn pointer_action(row: &Value, held: &mut BTreeSet<u16>, at_us: u64) -> io::Result<StepAction> {
+    let MouseRow { mouse_event } = MouseRow::deserialize(row)?;
+    let MouseEvent {
+        mouse_button,
+        state,
+    } = mouse_event;
+    // The five ordinary buttons follow the Linux BTN_LEFT through BTN_EXTRA range.
+    if mouse_button <= 4 {
+        let state = state
+            .filter(|value| *value <= 1)
+            .ok_or_else(|| invalid("Mouse buttons need a separate press and release"))?;
+        return input_edge(0x110 + u16::from(mouse_button), state == 0, held);
+    }
+
+    use LinuxRelativeAxis::{HWheel, HWheelHighResolution, Wheel, WheelHighResolution};
+    let (legacy, high_resolution, sign) = match (mouse_button, state) {
+        (6, None | Some(0)) => (HWheel, HWheelHighResolution, -1),
+        (7, None | Some(0)) => (HWheel, HWheelHighResolution, 1),
+        (8, None | Some(0)) => (Wheel, WheelHighResolution, 1),
+        (9, None | Some(0)) => (Wheel, WheelHighResolution, -1),
+        _ => return Err(invalid("Unsupported mouse button or wheel action")),
+    };
+    Ok(StepAction::LinuxInputFrame(LinuxInputFrame {
+        samples: [(legacy, sign), (high_resolution, 120 * sign)]
+            .into_iter()
+            .map(|(axis, value)| LinuxInputSample {
+                at_us,
+                event: LinuxInputEvent::Relative { axis, value },
+            })
+            .collect(),
+    }))
 }
 
 fn delay_us(value: &Value) -> io::Result<u64> {
