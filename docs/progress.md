@@ -35,7 +35,7 @@ playback option. The native test reopened the updated link after restart.
 [Saved macro link evidence](research/naga-profile-macro-links.md#changing-a-saved-macro-link)
 
 The development Buttons page also shows saved **Hold for second layer**
-assignments. A supported Base-layer sideplate key can become a hold,
+assignments. A saved Naga Pro Base-layer sideplate key can become a hold,
 and an existing hold can become a chosen key. Changes stay in the
 profile draft until Save.
 [Saved layer-hold evidence](research/synapse4-profile-files.md#changing-saved-layer-holds)

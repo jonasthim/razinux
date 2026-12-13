@@ -16,12 +16,14 @@ pub(crate) struct Bindings<'a> {
     pub keys: &'a [MouseKeyBinding],
     pub macros: &'a [MouseMacroBinding],
     pub holds: &'a [MouseBindingInput],
+    pub can_create_layer_hold: bool,
 }
 
 pub(crate) struct Draft {
     original_keys: Vec<MouseKeyBinding>,
     original_macros: Vec<MouseMacroBinding>,
     original_holds: Vec<MouseBindingInput>,
+    can_create_layer_hold: bool,
     edited_keys: BTreeMap<Row, KeyOrHold>,
     edited_macros: BTreeMap<usize, ProfileId>,
     keyboard_editor: Option<(Row, MouseKeyBinding)>,
@@ -58,6 +60,7 @@ impl Draft {
             original_keys: bindings.keys.to_vec(),
             original_macros: bindings.macros.to_vec(),
             original_holds: bindings.holds.to_vec(),
+            can_create_layer_hold: bindings.can_create_layer_hold,
             edited_keys: BTreeMap::new(),
             edited_macros: BTreeMap::new(),
             keyboard_editor: None,
@@ -94,7 +97,8 @@ impl Draft {
         if self.change_count() == 0
             && (self.original_keys != bindings.keys
                 || self.original_macros != bindings.macros
-                || self.original_holds != bindings.holds)
+                || self.original_holds != bindings.holds
+                || self.can_create_layer_hold != bindings.can_create_layer_hold)
         {
             *self = Self::new(bindings);
         }
@@ -344,7 +348,9 @@ pub(crate) fn show(
                                     AssignmentChoice::Key(key.hid_usage)
                                 });
                                 let can_hold = matches!(source, Row::Hold(_))
-                                    || original.is_some_and(MouseKeyBinding::can_hold_second_layer);
+                                    || (draft.can_create_layer_hold
+                                        && original
+                                            .is_some_and(MouseKeyBinding::can_hold_second_layer));
                                 key_dropdown(
                                     ui,
                                     id,

@@ -116,6 +116,17 @@ pub enum MouseBindingEdit {
     LayerTriggerToKey(MouseKeyBinding),
 }
 
+impl MouseBindingEdit {
+    pub(super) fn input_and_layer(&self) -> (MouseBindingInput, MouseButtonLayer) {
+        match self {
+            Self::Key { original, .. }
+            | Self::KeyToLayerTrigger(original)
+            | Self::LayerTriggerToKey(original) => (original.input, original.layer),
+            Self::Macro { original, .. } => (original.input, original.layer),
+        }
+    }
+}
+
 impl MouseKeyBinding {
     pub fn can_hold_second_layer(&self) -> bool {
         self.layer == MouseButtonLayer::Base && matches!(self.input, MouseBindingInput::Side { .. })

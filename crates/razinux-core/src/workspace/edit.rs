@@ -1,5 +1,7 @@
 use super::*;
 use crate::settings::Assignment;
+use std::collections::BTreeSet;
+
 impl Workspace {
     /// Validate a complete candidate before publishing any change to the caller.
     pub fn edit(&mut self, edit: WorkspaceEdit) -> Result<EditResult, WorkspaceError> {
@@ -159,7 +161,11 @@ impl Workspace {
                 changes,
             } => {
                 let saved = self.profile_mut(profile)?;
+                let mut edited = BTreeSet::new();
                 for change in changes {
+                    if !edited.insert(change.input_and_layer()) {
+                        return Err(WorkspaceError::Conflict);
+                    }
                     match change {
                         MouseBindingEdit::Key {
                             original,
@@ -187,9 +193,9 @@ impl Workspace {
                             binding.macro_id = macro_id;
                         }
                         MouseBindingEdit::KeyToLayerTrigger(original) => {
-                            if !original.can_hold_second_layer() {
+                            if !saved.is_saved_naga(device) || !original.can_hold_second_layer() {
                                 return Err(WorkspaceError::Invalid(
-                                    "A new layer hold requires a Base-layer sideplate button"
+                                    "A new layer hold requires a saved Naga Pro Base-layer sideplate key"
                                         .into(),
                                 ));
                             }

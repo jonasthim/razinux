@@ -907,7 +907,8 @@ fn saved_chord_modifier_edits_are_ordered_and_commit_only_to_the_profile() {
 #[test]
 fn saved_buttons_switch_between_a_key_and_a_second_layer_hold() {
     use razinux_core::workspace::{
-        MouseBindingInput, MouseButtonLayer, MouseKeyBinding, MouseSideplate,
+        MouseBindingEdit, MouseBindingInput, MouseButtonLayer, MouseKeyBinding, MouseSideplate,
+        WorkspaceEdit,
     };
 
     let ctx = context();
@@ -922,6 +923,28 @@ fn saved_buttons_switch_between_a_key_and_a_second_layer_hold() {
     let profile = before.profiles.last().unwrap();
     let profile_id = profile.id;
     let &device = profile.mouse_layer_triggers.keys().next().unwrap();
+    let invalid_key = MouseKeyBinding {
+        input: MouseBindingInput::Side {
+            plate: MouseSideplate::SixButtons,
+            position: 5,
+        },
+        layer: MouseButtonLayer::Base,
+        hid_usage: 0,
+        modifiers: vec![],
+    };
+    assert!(
+        app.workspace
+            .edit(WorkspaceEdit::EditMouseBindings {
+                profile: profile_id,
+                device,
+                changes: vec![
+                    MouseBindingEdit::LayerTriggerToKey(invalid_key.clone()),
+                    MouseBindingEdit::KeyToLayerTrigger(invalid_key),
+                ],
+            })
+            .is_err()
+    );
+    assert_eq!(app.workspace, before);
     let live_settings = app.backend.read(MOUSE_ID).unwrap();
     app.navigate(Route::SavedMouseButtons(profile_id, device));
 
@@ -984,6 +1007,79 @@ fn saved_buttons_switch_between_a_key_and_a_second_layer_hold() {
             .iter()
             .any(|label| label == "Hold for second layer")
     );
+}
+
+#[test]
+fn saved_generic_mouse_keys_do_not_gain_the_naga_hold_action() {
+    use razinux_core::workspace::{
+        MouseBindingEdit, MouseBindingInput, MouseButtonLayer, MouseKeyBinding, MouseSideplate,
+        WorkspaceEdit,
+    };
+
+    let ctx = context();
+    let mut app = app();
+    let profile = app.workspace.active_profile.unwrap();
+    let binding = MouseKeyBinding {
+        input: MouseBindingInput::Side {
+            plate: MouseSideplate::SixButtons,
+            position: 1,
+        },
+        layer: MouseButtonLayer::Base,
+        hid_usage: 4,
+        modifiers: vec![],
+    };
+    let saved = app
+        .workspace
+        .profiles
+        .iter_mut()
+        .find(|saved| saved.id == profile)
+        .unwrap();
+    assert!(!saved.imported_naga.contains_key(&MOUSE_ID));
+    saved.mouse_keys.insert(MOUSE_ID, vec![binding.clone()]);
+    app.workspace.validate().unwrap();
+    app.navigate(Route::SavedMouseButtons(profile, MOUSE_ID));
+    click_profile_choice(
+        &ctx,
+        &mut app,
+        "Assignment for Side 1 · 6-button plate",
+        true,
+    );
+    let labels = warm(&ctx, &mut app);
+    assert!(labels.iter().any(|label| label == "Key B"));
+    assert!(!labels.iter().any(|label| label == "Hold for second layer"));
+
+    let before = app.workspace.clone();
+    assert!(
+        app.workspace
+            .edit(WorkspaceEdit::EditMouseBindings {
+                profile,
+                device: MOUSE_ID,
+                changes: vec![MouseBindingEdit::KeyToLayerTrigger(binding.clone())],
+            })
+            .is_err()
+    );
+    assert_eq!(app.workspace, before);
+    app.workspace
+        .profiles
+        .iter_mut()
+        .find(|saved| saved.id == profile)
+        .unwrap()
+        .device_names
+        .insert(MOUSE_ID, "Naga Pro".into());
+    app.workspace
+        .edit(WorkspaceEdit::EditMouseBindings {
+            profile,
+            device: MOUSE_ID,
+            changes: vec![MouseBindingEdit::KeyToLayerTrigger(binding.clone())],
+        })
+        .unwrap();
+    let saved = app
+        .workspace
+        .profiles
+        .iter()
+        .find(|saved| saved.id == profile)
+        .unwrap();
+    assert_eq!(saved.mouse_layer_triggers[&MOUSE_ID], [binding.input]);
 }
 
 #[test]

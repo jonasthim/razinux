@@ -216,7 +216,7 @@ plate. The private export receipt SHA-256 is
 
 In **Profiles → Edit saved settings → Buttons**, the development editor
 shows stored holds on the Base layer. Choose **Hold for second layer**
-on an existing saved sideplate key, or choose a specific key to replace
+on an existing saved Naga Pro sideplate key, or choose a specific key to replace
 a stored hold. Save applies both changes to the profile in one workspace
 transaction. The selected sideplate and input stay associated with the
 edited row. The edit is available with the mouse disconnected.
@@ -232,7 +232,7 @@ Base-layer Side 5 hold with Key B and set its Base-layer Side 1 to hold.
 It verified both changes after restarting the resident. Discard left
 the workspace revision intact, and every other key and hold kept its
 original value. The trial used private storage without physical input.
-Receipt SHA-256 `c779755406990123c0b08fc221574600f77c266ab9cba34a4009129bc323eb90`.
+Receipt SHA-256 `9d2d0583d82d82f22446bc84522fd57cb97b45fe47584e8f6c08477678ef1f97`.
 
 ## Import from the desktop
 
