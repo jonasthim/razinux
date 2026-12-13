@@ -57,8 +57,9 @@ Older milestones are recorded in the [release history](docs/releases.md).
 
 Current source can inspect Synapse 4 profile and macro files with
 `razinux inspect-synapse4 PATH`. It decodes the available records and reports
-checksum errors individually. Desktop import into the workspace is still in
-development. [Synapse 4 file evidence](docs/research/synapse4-profile-files.md)
+checksum errors individually. `prepare-synapse4-naga` can also copy the wired
+Naga Pro DPI stages and polling rate into a new Razinux profile file for
+the existing desktop import. [Synapse 4 file evidence](docs/research/synapse4-profile-files.md)
 
 Alpha.33 adds USB playback discovery, checks the selected PipeWire graph
 when applying BlackShark EQ and reports Naga Pro receiver and cable

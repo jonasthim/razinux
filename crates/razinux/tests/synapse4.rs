@@ -1,8 +1,16 @@
-use razinux_core::synapse4::{Record, Rejection, Synapse4File};
+use razinux_core::{
+    device::DeviceId,
+    mock::{MOUSE_ID, MockBackend},
+    settings::DeviceSettings,
+    synapse4::{Record, Rejection, Synapse4File},
+    workspace::{ImportConflict, ProfileBundle, Workspace},
+};
+use razinux_service::workspace_repository::{decode_profile, encode_profile};
 use serde_json::Value;
-use std::{path::Path, process::Command};
+use std::{fs, path::Path, process::Command};
 
 const FIXTURE: &str = "fixtures/naga-profile-reference.synapse4";
+const PERFORMANCE_FIXTURE: &str = "fixtures/naga-performance-export.synapse4";
 
 #[test]
 fn cli_inspects_the_pinned_writer_fixture_and_keeps_both_checksum_styles() {
@@ -55,4 +63,82 @@ fn one_bad_record_does_not_hide_the_rest_of_the_file() {
             Record::Decoded { .. }
         ]
     ));
+}
+
+fn naga_template() -> ProfileBundle {
+    let mock = MockBackend::new();
+    let mut profile = mock.profiles()[0].clone();
+    profile
+        .device_names
+        .insert(MOUSE_ID, "Razer Naga Pro".into());
+    ProfileBundle {
+        profile,
+        macros: mock.macros().to_vec(),
+    }
+}
+
+#[test]
+fn cli_prepares_a_native_import_with_the_active_stage_and_wired_rate() {
+    let template = naga_template();
+    let original = encode_profile(&template).unwrap();
+    let root = std::env::temp_dir().join(format!("rz-profile-{}", DeviceId::new_v4()));
+    fs::create_dir(&root).unwrap();
+    let template_path = root.join("template.json");
+    fs::write(&template_path, &original).unwrap();
+    let source = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests")
+        .join(PERFORMANCE_FIXTURE);
+    let result = Command::new(env!("CARGO_BIN_EXE_razinux"))
+        .arg("prepare-synapse4-naga")
+        .arg(source)
+        .arg("2")
+        .arg(&template_path)
+        .arg(MOUSE_ID.to_string())
+        .output();
+    let after = fs::read(&template_path).unwrap();
+    fs::remove_file(template_path).unwrap();
+    fs::remove_dir(root).unwrap();
+    let result = result.unwrap();
+    assert!(result.status.success(), "{:?}", result.stderr);
+    assert_eq!(after, original);
+
+    let draft = decode_profile(&result.stdout).unwrap();
+    assert_eq!(draft.profile.name, "Independent axes");
+    assert_ne!(draft.profile.id, template.profile.id);
+    let DeviceSettings::Mouse(settings) = &draft.profile.devices[&MOUSE_ID] else {
+        panic!("expected a mouse template");
+    };
+    assert_eq!(settings.polling_hz, 500);
+    assert_eq!(settings.sensitivity.active, 2);
+    assert!(settings.sensitivity.separate_xy);
+    assert_eq!(settings.sensitivity.stages[2], [1600, 1650]);
+
+    let mut expected = template;
+    expected.profile.id = draft.profile.id;
+    expected.profile.name.clone_from(&draft.profile.name);
+    let Some(DeviceSettings::Mouse(mouse)) = expected.profile.devices.get_mut(&MOUSE_ID) else {
+        panic!("expected a mouse template");
+    };
+    mouse.polling_hz = 500;
+    mouse.sensitivity = settings.sensitivity.clone();
+    assert_eq!(draft, expected);
+
+    let mut workspace = Workspace::default();
+    let id = workspace
+        .import_profile(draft, ImportConflict::KeepBoth)
+        .unwrap();
+    assert_eq!(workspace.profiles[0].id, id);
+    assert_eq!(workspace.profiles[0].devices, expected.profile.devices);
+}
+
+#[test]
+fn a_hidden_or_disabled_bank_never_becomes_a_different_draft() {
+    let bytes = include_bytes!("fixtures/naga-performance-export.synapse4");
+    let source = Synapse4File::from_bytes(bytes).unwrap();
+    for index in [2, 3] {
+        let error = source
+            .draft_naga_wired_profile(index, MOUSE_ID, naga_template())
+            .unwrap_err();
+        assert!(error.to_string().contains("disabled or hidden DPI stage"));
+    }
 }
