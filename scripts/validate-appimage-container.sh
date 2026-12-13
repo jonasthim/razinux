@@ -31,5 +31,6 @@ printf 'AppImage acceptance image: %s\n' "$image"
     python3 /validation/validate-appimage-admin.py "${portable[0]}" /fixtures/appimage-authenticator /reference-rule --portable
     rm /etc/udev/rules.d/70-razinux.rules
     python3 /validation/validate-appimage-admin.py "${images[0]}" /fixtures/appimage-authenticator /reference-rule
-    /usr/sbin/runuser -u qa -- xvfb-run -a -s "-screen 0 1600x1000x24" env RAZINUX_ACCEPTANCE_XVFB=1 python3 /validation/validate-appimage-resident.py "${images[0]}"
+    # Keep the display generation across GUI exits and resident reuse.
+    /usr/sbin/runuser -u qa -- xvfb-run -a -s "-screen 0 1600x1000x24 -noreset" env RAZINUX_ACCEPTANCE_XVFB=1 python3 /validation/validate-appimage-resident.py "${images[0]}"
 '
