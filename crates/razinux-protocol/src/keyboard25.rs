@@ -13,6 +13,8 @@ const ROW_SIZE: usize = 9;
 const RETURNED_DATA_CAPACITY: usize = 5;
 
 #[cfg(feature = "keyboard-onboard-key-write-lab")]
+pub mod layout;
+#[cfg(feature = "keyboard-onboard-key-write-lab")]
 pub mod onboard_edit;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

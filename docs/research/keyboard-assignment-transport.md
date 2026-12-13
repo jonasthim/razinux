@@ -337,6 +337,58 @@ sequences after transaction normalization. Snapshot acceptance still
 needs physical equipment and conversion of all observed assignment
 types before the snapshot can drive a hash-verified edit.
 
+### Selecting the slot layout from the edition report
+
+The middleware manifests for BlackWidow V4 build 2609301522 and
+Huntsman V3 Pro build 2610210956 matched the pinned copies when checked
+again. REA 6.7.0 recorded the edition request, runtime layout selection
+and button-list branches in
+`ev_f661190af21c276ab3c81c26ddea72d2616232f21ccfbb6715016c5e7c4ee6ed`.
+The code ranges below use UTF-16 offsets.
+[BlackWidow manifest](https://apps.razer.com/synapse/products/647/mw/manifest.json) ·
+[Huntsman manifest](https://apps.razer.com/synapse/products/678/mw/manifest.json)
+
+| Model | Pinned common bundle SHA-256 and ranges | Pinned device bundle SHA-256 and ranges |
+| --- | --- | --- |
+| BlackWidow | `99bdfcd2b40c068a7440dc4b79a92029a64ea0c4b8cccd312e43b4546a835b88`. Runtime selection [2308840,2309643), layout helpers [2348040,2348832), request header [873048,873160). | `beac5bf0186d621f0a704a3d9f1162a33a56716ce1e07bddef899afe3b3f4e3e`. Edition wrapper [125575,125786), reader and decoder [3129,3349). |
+| Huntsman | `7ac99606a955e67846947101936ac8b43491c211cbe1468eeafc0e2dd987e451`. Runtime selection [2266367,2267133), layout helpers [2303507,2304239), request header [880753,880865). | `0a9fd0c61d8f674565272502534e39ee7aae2a5f3ee820292890b29738643440`. Edition wrapper [124167,124376), reader and decoder [2365,2583). |
+
+The replay loaded each pinned product's exported layout tables and ran
+the actual protocol 2.5 edition getter with simulated HID replies.
+The three payload bytes are keyboard layout, edition and firmware ID.
+Synapse validates the layout against the product's advertised layouts
+before choosing a button list. An unavailable value retained the fixture's
+runtime layout 1. The onboard engine independently retained the raw
+layout value from its own edition read.
+
+BlackWidow used its stock 111 selectors for all 16 advertised values.
+Huntsman used its 103-selector UK table for advertised values 3, 4, 6, 7
+and 10. Its other four advertised values, including Japanese layout 12,
+used the 96-selector stock table. The UK table removes selector 29 and
+adds 42, 45, 119–123 and 126. Both Huntsman tables kept the same six
+Hypershift exclusions. The repeated reference receipts have SHA-256
+`8bad57d421b2a356a0eaa9dc25f1f5a3b6d3345b1f3997224dfcad1a4acb0582`
+for BlackWidow and
+`95c03bbb3c5091a7dd14d92487e9a77ab8d305bcb3defeacd3d079d391c9bafb`
+for Huntsman.
+
+The [Rust selector](../../crates/razinux-protocol/src/keyboard25/layout.rs)
+uses the captured selector order and the matching single or batch reader.
+The native lab checks the full edition report on both sides of the
+snapshot. An unknown layout stops before assignment collection. A change
+during collection discards the snapshot and requires a fresh session.
+These checks are Razinux validation policy.
+
+The isolated Linux HID guest used the measured USB descriptor carrier
+with simulated keyboard replies. It read 222 BlackWidow assignments,
+186 stock Huntsman assignments and 200 UK Huntsman assignments. The
+unknown and changed layout cases produced no slot result. All five
+cases ran twice with matching wire traces and zero setting writes. The
+acceptance receipt SHA-256 is
+`7394aff29e60a54092dc61221a3a25bf7141c00d159a95b25e479231a8078e38`.
+Physical edition reads, automatic desktop layout selection and firmware
+validation remain open.
+
 ### Rebuilding a slot mapping from the raw rows
 
 REA 6.7.0 recorded the branch dispatch, key conversion and modifier

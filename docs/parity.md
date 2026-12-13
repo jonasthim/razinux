@@ -128,8 +128,10 @@ operations across separate processes and rejects a stale draft. The
 feature-gated per-user service now routes both operations through the same
 worker by inventory connection handle. The feature-gated desktop
 uses the handoff's Keys screen to edit one plain tap assignment with an
-explicit lab layout. Installed Windows routing, remaining assignment
-groups, physical mapping collection and physical desktop controls remain open.
+explicit lab layout. The native reader chooses a button list from the
+reported edition and verifies the edition again after reading the slot.
+Installed Windows routing, automatic desktop layout selection, remaining
+assignment groups and physical mapping collection remain open.
 
 The [Viper Mini on-board button study](research/viper-mini-button-assignment.md)
 replayed a mouse-specific route. The engine labelled a fixture reply by the
