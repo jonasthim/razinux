@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0-alpha.45 — Edit saved Naga Pro click and layer assignments
+
+- Import saved click, Disabled and turbo settings from supported Naga Pro
+  Synapse profiles across the two-, six- and twelve-button plates.
+- Edit existing click and Disabled assignments on either saved layer. The
+  editor protects the last saved left click on each plate and layer.
+- Set an existing saved Base-layer sideplate key to Hold for second layer,
+  or replace a stored hold with a chosen key.
+
 ## 0.1.0-alpha.44 — Edit saved mouse chords and macro links
 
 - Use **Keyboard key…** to change the sided modifiers in a saved mouse assignment.
