@@ -106,15 +106,20 @@ pub(super) fn show(
                         let bound = profile.devices.iter().map(|(device, settings)| {
                             (device, kind(settings), None, summary(settings))
                         });
-                        let unbound = profile.unbound_mice.iter().map(|(device, mouse)| {
+                        let imported = profile.imported_naga.iter().map(|(device, mouse)| {
+                            let status = if mouse.target.is_some() {
+                                "Assigned"
+                            } else {
+                                "Not assigned"
+                            };
                             (
                                 device,
                                 mouse.model.as_str(),
-                                Some("Not assigned"),
+                                Some(status),
                                 mouse_summary(&mouse.sensitivity, mouse.polling_hz),
                             )
                         });
-                        for (device, label, status, value) in bound.chain(unbound) {
+                        for (device, label, status, value) in bound.chain(imported) {
                             let (row, _) = ui.allocate_exact_size(
                                 Vec2::new(rows.width(), p::CARD_ROW),
                                 egui::Sense::hover(),
@@ -160,7 +165,7 @@ pub(super) fn show(
                     });
             });
             response.context_menu(|ui| {
-                let action = if profile.devices.is_empty() && !profile.unbound_mice.is_empty() {
+                let action = if profile.devices.is_empty() && !profile.imported_naga.is_empty() {
                     "Activate"
                 } else {
                     "Apply profile"

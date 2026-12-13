@@ -2,6 +2,20 @@
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 pub type DeviceId = uuid::Uuid;
+
+/// Digest of a validated device-reported serial. It does not authorise USB operations.
+#[derive(Debug, Clone, Copy, Hash, PartialOrd, Ord, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct NagaIdentityKey(pub [u8; 32]);
+
+impl std::fmt::Display for NagaIdentityKey {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        for byte in self.0 {
+            write!(formatter, "{byte:02x}")?;
+        }
+        Ok(())
+    }
+}
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum DeviceKind {
     Mouse,

@@ -1,6 +1,6 @@
 //! Multi-device workspace intent. Pre-1.0 data shapes are not compatibility guarantees.
 use crate::{
-    device::DeviceId,
+    device::{DeviceId, NagaIdentityKey},
     settings::{DeviceSettings, MouseAction, Sensitivity},
 };
 use serde::{Deserialize, Serialize};
@@ -15,13 +15,14 @@ pub struct SavedProfile {
     pub devices: BTreeMap<DeviceId, DeviceSettings>,
     #[serde(deserialize_with = "unique_map::deserialize")]
     pub device_names: BTreeMap<DeviceId, String>,
-    /// Software profile entries without an associated physical device.
+    /// Imported Naga Pro settings, with an optional local physical target.
     #[serde(
         default,
+        alias = "unbound_mice",
         deserialize_with = "unique_map::deserialize",
         skip_serializing_if = "BTreeMap::is_empty"
     )]
-    pub unbound_mice: BTreeMap<DeviceId, UnboundMouseProfile>,
+    pub imported_naga: BTreeMap<DeviceId, ImportedNagaProfile>,
     #[serde(
         default,
         deserialize_with = "unique_map::deserialize",
@@ -32,10 +33,12 @@ pub struct SavedProfile {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct UnboundMouseProfile {
+pub struct ImportedNagaProfile {
     pub model: String,
     pub sensitivity: Sensitivity,
     pub polling_hz: u16,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target: Option<NagaIdentityKey>,
 }
 mod mouse_macro;
 pub use mouse_macro::{
@@ -155,7 +158,7 @@ pub enum WorkspaceEdit {
         description: String,
         devices: BTreeMap<DeviceId, DeviceSettings>,
         device_names: BTreeMap<DeviceId, String>,
-        unbound_mice: BTreeMap<DeviceId, UnboundMouseProfile>,
+        imported_naga: BTreeMap<DeviceId, ImportedNagaProfile>,
         mouse_macros: BTreeMap<DeviceId, Vec<MouseMacroBinding>>,
     },
     RenameProfile {
@@ -174,6 +177,11 @@ pub enum WorkspaceEdit {
         device: DeviceId,
         settings: DeviceSettings,
         model: Option<String>,
+    },
+    AssignImportedNaga {
+        profile: uuid::Uuid,
+        entry: DeviceId,
+        target: NagaIdentityKey,
     },
     PutRule(AppRule),
     MoveRule {

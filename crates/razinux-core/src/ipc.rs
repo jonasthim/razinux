@@ -1,5 +1,6 @@
 //! Internal session protocol. Readiness is distinct from device support.
 use crate::ProfileId;
+pub use crate::device::NagaIdentityKey;
 pub use razinux_protocol::naga_pro::PollingRate;
 pub use razinux_protocol::naga_pro::stages::{
     Observation as DpiStageBank, StageRecord as DpiStage,
@@ -30,20 +31,6 @@ pub enum ForegroundProfile {
 pub struct NagaConnectionPair {
     pub wired: crate::inventory::UsbConnectionId,
     pub receiver: crate::inventory::UsbConnectionId,
-}
-
-/// Digest of a validated device-reported serial. It does not authorise USB operations.
-#[derive(Debug, Clone, Copy, Hash, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(transparent)]
-pub struct NagaIdentityKey(pub [u8; 32]);
-
-impl std::fmt::Display for NagaIdentityKey {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        for byte in self.0 {
-            write!(formatter, "{byte:02x}")?;
-        }
-        Ok(())
-    }
 }
 
 /// A transient comparison of two connections. Raw device serials stay in the

@@ -360,7 +360,7 @@ impl DesktopApp {
             .find(|p| Some(p.id) == self.workspace.active_profile);
         let mut devices = active.map_or_else(BTreeMap::new, |p| p.devices.clone());
         let mut device_names = active.map_or_else(BTreeMap::new, |p| p.device_names.clone());
-        let unbound_mice = active.map_or_else(BTreeMap::new, |p| p.unbound_mice.clone());
+        let imported_naga = active.map_or_else(BTreeMap::new, |p| p.imported_naga.clone());
         let mouse_macros = active.map_or_else(BTreeMap::new, |p| p.mouse_macros.clone());
         for device in self.backend.devices() {
             if let Some(draft) = self.drafts.get(&device.id) {
@@ -393,7 +393,7 @@ impl DesktopApp {
             description,
             devices,
             device_names,
-            unbound_mice,
+            imported_naga,
             mouse_macros,
         })?;
         next.edit(WorkspaceEdit::ActivateProfile(
@@ -600,22 +600,30 @@ impl DesktopApp {
         } else {
             NoticeKind::Failure
         };
-        let unassigned = !profile.unbound_mice.is_empty();
-        let title = match (applied == total, unassigned) {
+        let imported = !profile.imported_naga.is_empty();
+        let title = match (applied == total, imported) {
             (true, true) => "Profile activated",
             (true, false) => "Profile applied",
             (false, _) => "Some settings were not applied",
         };
-        let mut detail = if total > 0 || !unassigned {
+        let mut detail = if total > 0 || !imported {
             format!("{applied} of {total} devices applied. Open Profiles for details.")
         } else {
             String::new()
         };
-        if unassigned {
+        if imported {
             if !detail.is_empty() {
                 detail.push(' ');
             }
-            detail.push_str("Unassigned mouse settings were kept for later.");
+            let assigned = profile
+                .imported_naga
+                .values()
+                .any(|mouse| mouse.target.is_some());
+            detail.push_str(if assigned {
+                "Imported mouse settings were kept for later."
+            } else {
+                "Unassigned mouse settings were kept for later."
+            });
         }
         self.notices.push(
             kind,

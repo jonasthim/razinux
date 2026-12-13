@@ -136,7 +136,7 @@ impl Workspace {
             if profile
                 .devices
                 .len()
-                .saturating_add(profile.unbound_mice.len())
+                .saturating_add(profile.imported_naga.len())
                 > 512
             {
                 return Err(WorkspaceError::Limit);
@@ -148,19 +148,25 @@ impl Workspace {
             {
                 return Err(bad("Invalid saved device name"));
             }
-            for (id, mouse) in &profile.unbound_mice {
+            let mut naga_targets = BTreeSet::new();
+            for (id, mouse) in &profile.imported_naga {
                 if id.is_nil()
                     || profile.devices.contains_key(id)
                     || !text(&mouse.model, 256, false)
                     || !mouse.sensitivity.valid_stored()
                     || mouse.polling_hz == 0
                 {
-                    return Err(bad("Invalid unassigned mouse settings or identity"));
+                    return Err(bad("Invalid imported mouse settings or identity"));
+                }
+                if let Some(target) = mouse.target
+                    && !naga_targets.insert(target)
+                {
+                    return Err(WorkspaceError::Conflict);
                 }
             }
             for (device, bindings) in &profile.mouse_macros {
                 if !matches!(profile.devices.get(device), Some(DeviceSettings::Mouse(_)))
-                    && !profile.unbound_mice.contains_key(device)
+                    && !profile.imported_naga.contains_key(device)
                 {
                     return Err(bad("Mouse macro bindings require a saved mouse"));
                 }

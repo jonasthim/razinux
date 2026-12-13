@@ -1,5 +1,5 @@
 use razinux_core::{
-    device::DeviceId,
+    device::{DeviceId, NagaIdentityKey},
     mock::{MOUSE_ID, MockBackend},
     settings::DeviceSettings,
     synapse4::{Record, Rejection, Synapse4File},
@@ -9,7 +9,9 @@ use razinux_core::{
         Workspace, WorkspaceEdit, WorkspaceError,
     },
 };
-use razinux_service::workspace_repository::{decode_profile, encode_profile};
+use razinux_service::workspace_repository::{
+    decode_profile, decode_workspace, encode_profile, encode_workspace,
+};
 use serde_json::Value;
 use std::{fs, path::Path, process::Command};
 
@@ -314,7 +316,7 @@ fn cli_imports_without_a_template_and_retains_macro_links_in_profile_round_trips
     assert!(bundle.profile.device_names.is_empty());
     let [(device, settings)] = bundle
         .profile
-        .unbound_mice
+        .imported_naga
         .iter()
         .collect::<Vec<_>>()
         .try_into()
@@ -340,6 +342,47 @@ fn cli_imports_without_a_template_and_retains_macro_links_in_profile_round_trips
         .unwrap();
     assert_eq!(workspace.export_profile(id).unwrap(), bundle);
     assert_eq!(workspace.active_profile, Some(id));
+    let target = NagaIdentityKey([0xa3; 32]);
+    workspace
+        .edit(WorkspaceEdit::AssignImportedNaga {
+            profile: id,
+            entry: *device,
+            target,
+        })
+        .unwrap();
+    let saved = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+    assert_eq!(saved.profiles[0].imported_naga[device].target, Some(target));
+    assert_eq!(saved.profiles[0].mouse_macros[device], *bindings);
+    assert_eq!(workspace.export_profile(id).unwrap(), bundle);
+
+    let mut supplied_target = bundle.clone();
+    supplied_target
+        .profile
+        .imported_naga
+        .get_mut(device)
+        .unwrap()
+        .target = Some(target);
+    let mut received = Workspace::default();
+    received
+        .import_profile(supplied_target, ImportConflict::Reject)
+        .unwrap();
+    assert_eq!(received.profiles[0].imported_naga[device].target, None);
+
+    let mut ambiguous = saved;
+    let second_entry = DeviceId::new_v4();
+    ambiguous.profiles[0]
+        .imported_naga
+        .insert(second_entry, settings.clone());
+    let original = ambiguous.clone();
+    assert_eq!(
+        ambiguous.edit(WorkspaceEdit::AssignImportedNaga {
+            profile: id,
+            entry: second_entry,
+            target,
+        }),
+        Err(WorkspaceError::Conflict)
+    );
+    assert_eq!(ambiguous, original);
     let copy = workspace
         .edit(WorkspaceEdit::DuplicateProfile {
             id,
@@ -349,8 +392,12 @@ fn cli_imports_without_a_template_and_retains_macro_links_in_profile_round_trips
         .profile
         .unwrap();
     assert_eq!(
-        workspace.export_profile(copy).unwrap().profile.unbound_mice,
-        bundle.profile.unbound_mice
+        workspace
+            .export_profile(copy)
+            .unwrap()
+            .profile
+            .imported_naga,
+        bundle.profile.imported_naga
     );
     workspace
         .edit(WorkspaceEdit::DeleteMacro {

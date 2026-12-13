@@ -7,8 +7,8 @@ output. Open the saved bundle through **Profiles → Import**. The command
 without the flag prepares the wired performance settings alone.
 
 Without a template, the bundle saves the wired performance fields and macro
-links as an unassigned mouse entry. Physical device association is a separate
-operation and remains open.
+links as an unassigned mouse entry. The current source supports an explicit
+local assignment to a wired Naga Pro.
 
 The bundle preserves the main buttons and each two-, six- and twelve-button
 sideplate separately, with base and second-layer assignments kept apart.
@@ -24,6 +24,36 @@ under **Assigned to**, even when the profile is inactive. Hover over a row
 for the profile, mouse and playback option. These saved rows describe the
 import. Physical assignment editing and playback from these buttons remain
 open.
+
+## Assigning an imported profile to a wired mouse
+
+Run `razinux assign-naga-profile "Profile name"` after importing the profile.
+When more than one wired Naga Pro is present, use `--device PATH` to choose
+its interface zero from `razinux hid-devices`. The command accepts a saved
+profile with one imported Naga Pro entry. It asks the active resident to
+read the selected mouse's [identity key](naga-connection-identity.md#wired-identity-through-the-resident)
+and commits the assignment against the loaded workspace revision. Repeat
+assignment to the same mouse keeps the existing revision. Reopen Profiles
+to see **Assigned**.
+
+DPI, polling and macro links stay on the imported profile entry. The stored
+target is local to the workspace. Portable exports and imported bundles
+keep the settings and omit the device identity. Applying performance
+settings and playing macros from the hardware buttons remain in development.
+
+An ordinary-user Linux run assigned the four-link test profile to a real
+cabled firmware 2.1 Naga Pro. The target matched the independently hashed
+archived wired reply. A missing path left the workspace revision unchanged
+and made no device request. A second assignment preserved the workspace
+revision. Restarting the resident preserved the target and the 1280 × 800
+X11 desktop displayed **Assigned**. The worker sent only the mode and serial
+queries on both reads.
+
+| Private evidence in `assigned-naga-profile.340jRDJq` | SHA-256 |
+| --- | --- |
+| Native assignment and restart receipt | `eeb9af5273c6e4aa075cf6b51bfe22bf8647fdae5c867dade6c70de367bfecca` |
+| Assigned profile desktop screenshot | `391e52f3d4efe697edef05cdfa10952c15e7908be9cff3073ecf3d7f1ae53e03` |
+| Native request header trace | `31d6e28d709a7b086193f7b7fb536f32d8458b7791ae74dc6869bdaab5ebe797` |
 
 ## Reference and replay
 
