@@ -5,15 +5,13 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
-Alpha.45 imports and edits saved Naga Pro click and Disabled assignments.
-The Buttons page also changes a Base-layer sideplate key to a second-layer
-hold or replaces an existing hold with a chosen key. The packaged desktop
-recovered the edits after restarting the resident. Arch and Fedora
-upgraded from alpha.44 and preserved their saved workspaces through removal.
-Physical keyboard Apply and Naga Pro button remapping remain in
-development.
-[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.45) ·
-[Alpha.45 release notes](releases/v0.1.0-alpha.45.md)
+Alpha.46 switches saved Naga Pro assignments between mouse actions and
+keyboard keys or shortcuts. The packaged desktop recovered both directions
+of edit after restarting the resident. Arch and Fedora upgraded from alpha.45
+and preserved their saved workspaces through removal. Physical keyboard Apply
+and Naga Pro button remapping remain in development.
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.46) ·
+[Alpha.46 release notes](releases/v0.1.0-alpha.46.md)
 
 ## Editing saved mouse profiles
 
@@ -41,7 +39,7 @@ and an existing hold can become a chosen key. Changes stay in the
 profile draft until Save.
 [Saved layer-hold evidence](research/synapse4-profile-files.md#changing-saved-layer-holds)
 
-The development Buttons page can also change an existing saved Naga Pro
+The alpha.46 Buttons page can also change an existing saved Naga Pro
 sideplate key into a click, Forward, Back or Disabled on either layer.
 Use **Keyboard key…** on a saved mouse action to choose a key or chord.
 Edits stay in the profile draft until **Save to profile**.

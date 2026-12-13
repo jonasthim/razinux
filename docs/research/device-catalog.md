@@ -4,6 +4,12 @@ The official `https://apps.razer.com/synapse/dashboard/AvailableDevices.json` wa
 
 335 manifests were acquired (2,476,280 bytes in total). Product 680's middleware manifest returned HTTP 404. Its row remains unknown. Every successful acquisition retains URL, SHA-256, byte count and build/version; raw manifests remain private analysis inputs.
 
+The 2026-12-13 refresh reproduced the index and each of the 335 available
+manifests byte for byte. Product 680 still returned HTTP 404. The private
+comparison receipt has SHA-256
+`5e7762e49c313b1f1ccf6fb463b340dc93216cd1c8f34188b601b479d6e83c92`.
+[Razer device index](https://apps.razer.com/synapse/dashboard/AvailableDevices.json)
+
 [The catalog table](device-catalog.csv) contains all 336 entries. Names and icon-family labels are declared metadata, not tested capabilities. Product IDs are application catalog identifiers; receiver/BLE mappings are included only when declared. Do not infer physical USB identity for every entry from a catalog ID alone.
 
 Observed icon families include mice, keyboards, keypads, systems, audio, speakers, earbuds, microphones, cameras, controllers, lighting/IoT, docks/accessories, monitors, cases, eGPUs and cooling/chair integrations. The icon labels are kept verbatim rather than silently dropping less common families.

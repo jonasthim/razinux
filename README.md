@@ -31,7 +31,8 @@ still need validation.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
-| [Published alpha.45](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.45) | **Profiles → ⋯ → Edit saved settings → Buttons** edits saved Naga Pro click, Disabled and second-layer hold assignments. **Save to profile** works with the mouse disconnected. | `razinux prepare-synapse4-naga` imports supported click, Disabled and turbo settings across all three Naga Pro sideplates. |
+| [Published alpha.46](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.46) | **Profiles → ⋯ → Edit saved settings → Buttons** switches saved Naga Pro assignments between mouse actions and keyboard keys or shortcuts. **Save to profile** works with the mouse disconnected. | `razinux prepare-synapse4-naga` imports Forward and Back assignments and preserves supported clicks whose saved turbo rate is numeric text. |
+| [Earlier alpha.45](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.45) | **Profiles → ⋯ → Edit saved settings → Buttons** edits saved Naga Pro click, Disabled and second-layer hold assignments. | `razinux prepare-synapse4-naga` imports supported click, Disabled and turbo settings across all three Naga Pro sideplates. |
 | [Earlier alpha.44](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.44) | Edits the key and sided modifiers in an existing saved assignment or changes which macro it runs. | The Naga Pro Buttons readout shows the left or right modifiers in reported key combinations. |
 | [Earlier alpha.43](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.43) | Changes the primary key in an existing saved mouse assignment. | The Naga Pro Buttons readout shows the left or right modifiers in reported key combinations. |
 | [Earlier alpha.42](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.42) | **Profiles → Import** saves second-layer hold assignments for all three Naga Pro sideplates. **Buttons → Read assignments** labels plain A–Z assignments. | `razinux prepare-synapse4-naga` prepares the same saved hold assignments. |
@@ -125,7 +126,7 @@ sharing output.
 
 ## Downloads and installation
 
-[Alpha.45 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.45)
+[Alpha.46 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.46)
 include x86_64 Debian, Arch and RPM packages, an AppImage and portable archive,
 plus a checksum-pinned `razinux-bin` AUR recipe, complete AppImage runtime
 source/relink materials, release notes and SHA-256 checksums. Every format uses
@@ -146,7 +147,7 @@ resident service run as your ordinary user.
 For the AppImage, grant execute permission with `chmod +x` and launch it.
 Use `--appimage-extract-and-run` when FUSE mounting is unavailable; add
 `--install-access` for its explicit administrator-authenticated access setup.
-[Alpha.45 release notes](docs/releases/v0.1.0-alpha.45.md)
+[Alpha.46 release notes](docs/releases/v0.1.0-alpha.46.md)
 
 To try an extracted archive, run `./bin/razinux-gui` from its root. To install it
 under `~/.local`, run `sh packaging/install.sh` as your ordinary desktop user.
@@ -156,10 +157,10 @@ AppImage. A native Razinux package is no longer a prerequisite. [Installer detai
 
 For an upgrade, close the GUI and use the matching previous-version
 `razinux service stop` before replacing the binaries. On Arch and Fedora,
-upgrading from alpha.44 to alpha.45 preserved the saved workspace through
+upgrading from alpha.45 to alpha.46 preserved the saved workspace through
 package removal. A separate private
 `XDG_STATE_HOME` starts a fresh workspace for an unsupported older format.
-[Package upgrade evidence](docs/releases.md#published-saved-naga-pro-click-and-layer-edits--010-alpha45)
+[Package upgrade evidence](docs/releases.md#published-saved-naga-pro-action-and-shortcut-edits--010-alpha46)
 
 ## Build and run the current source
 
