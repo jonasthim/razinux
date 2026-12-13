@@ -120,6 +120,10 @@ requested layer even when the report identified another layer. The
 values separately. Physical assignment reads, edits and input delivery remain
 open for the Viper Mini.
 
+Current source inspects the [Synapse 4 profile file envelope](research/synapse4-profile-files.md)
+and checks its profile and macro records. Converting the contained settings
+and importing them into a workspace remain open.
+
 | Area | Current evidence and implementation | Remaining acceptance |
 | --- | --- | --- |
 | Reference installation | Official App Engine/Synapse 4.0.896 packages acquired; Windows Synapse UI runs and reports frontend 4.0.86.2610281118 | Pin installed frontend/module payloads, complete screen/action inventory |

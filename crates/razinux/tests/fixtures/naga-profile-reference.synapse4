@@ -1,0 +1,29 @@
+{
+  "productId": 143,
+  "deviceName": "Fixture mouse",
+  "category": "Mouse",
+  "profiles": [
+    {
+      "name": "Lab Ångström",
+      "payload": "eyJndWlkIjoiYmFzaWMtaWQiLCJuYW1lIjoiTGFiIMOFbmdzdHLDtm0iLCJnYW1lbW9kZSI6MSwiaGFzaCI6Im9sZCBoYXNoIiwibWFwcGluZ3MiOlt7ImlucHV0SUQiOiJCdXR0b240Iiwib3V0cHV0VHlwZSI6Im1hY3JvR3JvdXAiLCJtYWNyb0dyb3VwIjp7Imd1aWQiOiJtYWNyby1pZCJ9fSx7ImlucHV0SUQiOiJCdXR0b241Iiwib3V0cHV0VHlwZSI6ImRlZmF1bHQifV0sIm5vdGUiOiJhIiwiZml4dHVyZURhdGEiOnsiMiI6NiwiMTAiOjUsIu6AgCI6MSwi8JCAgCI6MiwidmFsdWVzIjpbMC4wMDAwMDEsMWUtNywxZSsyMSwxMDAwMDAwMDAwMDAwMDAwMDAwMDAsMCwxLjI1LDVlLTMyNF0sIm1lc3NhZ2UiOiJBXHUwMDBiXG5cdEIifX0=",
+      "hash": "33382a270c25fffca153e8bd2c001bd2"
+    },
+    {
+      "name": "Lab <Ångström",
+      "payload": "eyJndWlkIjoibGVzcy10aGFuLWlkIiwibmFtZSI6IkxhYiA8w4VuZ3N0csO2bSIsIm1hcHBpbmdzIjpbXX0=",
+      "hash": "fe3e6be2eba3de7b6c4b8a59c9e706d5"
+    }
+  ],
+  "macros": [
+    {
+      "name": "Lab macro",
+      "payload": "eyJndWlkIjoibWFjcm8taWQiLCJtYWNyb0V2ZW50cyI6W3sidHlwZSI6ImtleSIsInRpbWUiOjR9XSwibWFjcm9QbGF5YmFja09wdGlvbiI6eyJyZXBlYXQiOjF9fQ==",
+      "hash": "371243805da5e2608bc76bce6b6d6ed5"
+    },
+    {
+      "name": "Lab macro",
+      "payload": "eyJndWlkIjoibWFjcm8taWQiLCJtYWNyb0V2ZW50cyI6W3sidHlwZSI6ImtleSIsInRpbWUiOjR9XSwibWFjcm9QbGF5YmFja09wdGlvbiI6eyJyZXBlYXQiOjF9fQ==",
+      "hash": "371243805da5e2608bc76bce6b6d6ed5"
+    }
+  ]
+}
