@@ -8,7 +8,19 @@ use serde::{Deserialize, Serialize};
 #[serde(deny_unknown_fields)]
 pub struct DpiApplyDraft {
     pub baseline: DpiStageBank,
-    pub dpi: u16,
+    pub change: DpiApplyChange,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum DpiApplyChange {
+    ActiveStage {
+        dpi: u16,
+    },
+    StageBank {
+        active: usize,
+        stages: Vec<[u16; 2]>,
+    },
 }
 
 impl DpiApplyDraft {
@@ -23,7 +35,12 @@ impl DpiApplyDraft {
     }
 
     pub fn plan(&self) -> Result<WiredStageEdit, PlanError> {
-        WiredStageEdit::new(&self.baseline, self.dpi)
+        match &self.change {
+            DpiApplyChange::ActiveStage { dpi } => WiredStageEdit::new(&self.baseline, *dpi),
+            DpiApplyChange::StageBank { active, stages } => {
+                WiredStageEdit::replace_bank(&self.baseline, *active, stages)
+            }
+        }
     }
 
     pub fn accepts_outcome(&self, outcome: &DpiApplyOutcome) -> bool {

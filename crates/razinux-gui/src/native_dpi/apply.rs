@@ -1,7 +1,7 @@
 use super::{DpiRead, ServiceConfig, UsbConnectionId, check_cancel};
 use razinux_core::{
     device::Range,
-    ipc::{DpiApplyDraft, DpiApplyOutcome},
+    ipc::{DpiApplyChange, DpiApplyDraft, DpiApplyOutcome, DpiStage, DpiStageBank},
     settings::Sensitivity,
 };
 use std::{
@@ -21,7 +21,7 @@ struct ApplyJob {
 
 #[derive(Default)]
 pub(super) struct Editor {
-    value: Option<u16>,
+    change: Option<DpiApplyChange>,
     job: Option<ApplyJob>,
 }
 
@@ -46,7 +46,30 @@ impl DpiRead {
     }
 
     pub fn edit_value(&self) -> Option<u16> {
-        self.editor.value
+        match self.editor.change.as_ref()? {
+            DpiApplyChange::ActiveStage { dpi } => Some(*dpi),
+            DpiApplyChange::StageBank { .. } => None,
+        }
+    }
+
+    pub fn sensitivity_draft_active(&self) -> bool {
+        self.editor.change.is_some()
+    }
+
+    pub fn saved_bank_preview(&self) -> Option<DpiStageBank> {
+        let DpiApplyChange::StageBank { active, stages } = self.editor.change.as_ref()? else {
+            return None;
+        };
+        Some(DpiStageBank {
+            class_id: 1,
+            active_stage: (*active + 1) as u8,
+            stages: stages
+                .iter()
+                .zip(1..)
+                .map(|(&[x, y], id)| DpiStage { id, x, y, z: 0 })
+                .collect(),
+            padding_bytes: 0,
+        })
     }
 
     pub fn set_edit(&mut self, value: u16) {
@@ -59,35 +82,37 @@ impl DpiRead {
         }
         if let Some(Ok(result)) = self.result() {
             let active = usize::from(result.bank.active_stage - 1);
-            self.editor.value = (value != result.bank.stages[active].x).then_some(value);
+            self.editor.change = (value != result.bank.stages[active].x)
+                .then_some(DpiApplyChange::ActiveStage { dpi: value });
         }
     }
 
-    pub fn saved_sensitivity_edit(&self, sensitivity: &Sensitivity) -> Option<u16> {
-        if self.edit_value().is_some() || !self.can_edit_sensitivity() || sensitivity.separate_xy {
+    pub fn saved_sensitivity_edit(&self, sensitivity: &Sensitivity) -> Option<DpiApplyChange> {
+        if self.sensitivity_draft_active() || !self.can_edit_sensitivity() {
             return None;
         }
-        let bank = &self.result()?.ok()?.bank;
-        let active = usize::from(bank.active_stage.checked_sub(1)?);
-        if active != sensitivity.active || bank.stages.len() != sensitivity.stages.len() {
-            return None;
+        let result = self.result.as_ref()?.as_ref().ok()?;
+        result.range?;
+        let change = DpiApplyChange::StageBank {
+            active: sensitivity.active,
+            stages: sensitivity.stages.clone(),
+        };
+        let draft = DpiApplyDraft {
+            baseline: result.observation.bank.clone(),
+            change,
+        };
+        draft.plan().ok()?;
+        Some(draft.change)
+    }
+
+    pub fn stage_saved_sensitivity(&mut self, sensitivity: &Sensitivity) {
+        if let Some(change) = self.saved_sensitivity_edit(sensitivity) {
+            self.editor.change = Some(change);
         }
-        if bank
-            .stages
-            .iter()
-            .zip(&sensitivity.stages)
-            .enumerate()
-            .any(|(index, (row, axes))| index != active && [row.x, row.y] != *axes)
-        {
-            return None;
-        }
-        let [x, y] = sensitivity.stages.get(active).copied()?;
-        let observed = bank.stages.get(active)?;
-        (x == y && x != observed.x && self.editor_range()?.contains(x)).then_some(x)
     }
 
     pub fn discard_edit(&mut self) {
-        self.editor.value = None;
+        self.editor.change = None;
     }
 
     pub fn apply_edit(
@@ -95,21 +120,18 @@ impl DpiRead {
         handle: UsbConnectionId,
         config: &ServiceConfig,
     ) -> Result<(), String> {
-        if !self.can_edit_sensitivity()
-            || self.selected != Some(handle)
-            || self.editor_range().is_none()
-        {
+        if self.pending() || self.selected != Some(handle) {
             return Err("Read sensitivity stages before applying an edit.".into());
         }
         let Some(Ok(observation)) = self.result() else {
             return Err("Read sensitivity stages before applying an edit.".into());
         };
-        let Some(dpi) = self.editor.value else {
+        let Some(change) = self.editor.change.clone() else {
             return Err("There is no sensitivity change to apply.".into());
         };
         let draft = DpiApplyDraft {
             baseline: observation.bank.clone(),
-            dpi,
+            change,
         };
         draft
             .plan()
@@ -158,7 +180,7 @@ impl DpiRead {
         if self.polling_edit().is_some() {
             return false;
         }
-        !self.pending()
+        !self.pending() && !matches!(self.editor.change, Some(DpiApplyChange::StageBank { .. }))
     }
 
     pub fn poll_apply(&mut self) -> Option<DpiApplyOutcome> {

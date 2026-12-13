@@ -5,9 +5,9 @@ use crate::device_worker::{
 };
 use razinux_core::{
     inventory::{NAGA_PRO_WIRED_PID, UsbConnection},
-    ipc::{DpiApplyDraft, DpiApplyOutcome, DpiStageBank},
+    ipc::{DpiApplyDraft, DpiApplyOutcome},
 };
-use razinux_protocol::naga_pro::wired_edit::{ApplyError, WiredStageEdit};
+use razinux_protocol::naga_pro::wired_edit::ApplyError;
 use razinux_service::isolated_worker::WorkerPool;
 use std::{
     path::Path,
@@ -19,13 +19,12 @@ impl Target {
     pub(in crate::device_worker) fn apply_wired(
         &self,
         runtime: &Path,
-        baseline: &DpiStageBank,
-        dpi: u16,
+        draft: &DpiApplyDraft,
     ) -> DpiApplyOutcome {
         if self.product_id != NAGA_PRO_WIRED_PID {
             return before_write("DPI Apply requires the wired Naga Pro connection");
         }
-        let edit = match WiredStageEdit::new(baseline, dpi) {
+        let edit = match draft.plan() {
             Ok(edit) => edit,
             Err(error) => return before_write(format!("Invalid DPI draft: {error:?}")),
         };
@@ -72,8 +71,7 @@ pub(crate) fn apply_naga_dpi(
         &Operation::ApplyWiredDpi {
             target,
             runtime: runtime.into(),
-            baseline: draft.baseline.clone(),
-            dpi: draft.dpi,
+            draft: draft.clone(),
         },
         deadline,
         cancel,

@@ -64,8 +64,7 @@ pub(super) enum Operation {
     ApplyWiredDpi {
         target: super::dpi::Target,
         runtime: PathBuf,
-        baseline: razinux_core::ipc::DpiStageBank,
-        dpi: u16,
+        draft: razinux_core::ipc::DpiApplyDraft,
     },
     #[cfg(feature = "naga-onboard-profile-write-lab")]
     ApplyWiredOnboard {

@@ -554,6 +554,32 @@ exited cleanly. The private evidence `naga-wired-session-apply-current`
 binds the runs to platform source `1c35aca`; the acceptance record SHA-256 is
 `6a69310fd12f38b684f33c362bf7beee033fe4a32753014e567a865409af9dc8`.
 
+### Split-axis bank replacement
+
+The offline runner used the pinned Synapse 4 middleware build 2611161215,
+chunk SHA-256 `e7b6477504d0e44b3b4bb3e7fb21c89217c8e754d31edb0c8f3ccff655fd34b1`
+and REA evidence
+`ev_d0d25bcb7f3eda223a11529fdb10b4edb9e9c3a93845362884efc9d7f2d218ba`.
+It executed the retained `xe` conversion [1510803,1511205), the normal
+`et` runner [1522567,1524096), and the class-1 getter and setter
+[2007042,2007387) and [2007387,2008122). The input included separate X and Y
+values and every row count from one through five. Synapse emitted one
+`04:06` SET followed by the same `04:86` GET. Each SET carried the new
+active rank, row count, zero-based IDs, independent X and Y values and
+zero Z.
+
+The Rust lab uses the measured firmware 2.1, mode 0/0 observation and a
+complete fresh baseline comparison before one SET. It verifies the returned
+count, active rank, one-based IDs, both axes and Z values. The protocol
+regression matches each 90-byte request to the pinned runner and replays
+restoration to the measured five-row bank. The reference bridge and Rust
+replay used synthetic acknowledgement and changed reply bytes. The
+full-bank edit remains available only through the existing simulated USB
+controller gate. Physical application and restoration remain open.
+
+The private replay in `verified-wired-split-dpi.xHBTeVEh` has SHA-256
+`4042b4f713a6fbf7ea86d13c76ac09836b25f5e5cb80df20d9417ed47fc2dbcb`.
+
 ### Isolated device worker
 
 The lab feature routes one candidate edit through the existing private

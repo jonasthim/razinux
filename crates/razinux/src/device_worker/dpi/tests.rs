@@ -72,7 +72,7 @@ fn lab_applier_rejects_a_usb_parent_outside_the_guest_controller() {
                 _ => None,
             })
             .unwrap(),
-        dpi: 1650,
+        change: razinux_core::ipc::DpiApplyChange::ActiveStage { dpi: 1650 },
     };
     assert!(matches!(
         apply_naga_dpi(

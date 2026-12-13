@@ -33,7 +33,7 @@ pub enum ApplyError<E> {
     Unconfirmed(ExchangeError<E>),
 }
 
-/// Edit the active stage of the observed five-stage, coupled wired bank.
+/// Validated edit of a normal wired stage bank with complete readback.
 #[derive(Debug, PartialEq, Eq)]
 pub struct WiredStageEdit {
     baseline: stages::StageWrite,
@@ -49,6 +49,19 @@ impl WiredStageEdit {
         }
         levels[active] = [dpi, dpi];
         let edited = stages::StageWrite::new(active, &levels).map_err(PlanError::StageBank)?;
+        Ok(Self { baseline, edited })
+    }
+
+    pub fn replace_bank(
+        bank: &stages::Observation,
+        active: usize,
+        levels: &[[u16; 2]],
+    ) -> Result<Self, PlanError> {
+        let baseline = writable_observation(bank)?;
+        let edited = stages::StageWrite::new(active, levels).map_err(PlanError::StageBank)?;
+        if baseline == edited {
+            return Err(PlanError::Unchanged);
+        }
         Ok(Self { baseline, edited })
     }
 
@@ -104,6 +117,21 @@ impl WiredStageEdit {
             .map_err(|error| ApplyError::Unconfirmed(ExchangeError::StageBank(error)))?;
         Ok(readback)
     }
+}
+
+fn writable_observation(bank: &stages::Observation) -> Result<stages::StageWrite, PlanError> {
+    if !bank.is_structurally_valid()
+        || bank
+            .stages
+            .iter()
+            .enumerate()
+            .any(|(index, row)| usize::from(row.id) != index + 1 || row.z != 0)
+    {
+        return Err(PlanError::UnsupportedBank);
+    }
+    let levels: Vec<_> = bank.stages.iter().map(|row| [row.x, row.y]).collect();
+    stages::StageWrite::new(usize::from(bank.active_stage) - 1, &levels)
+        .map_err(PlanError::StageBank)
 }
 
 fn observed_levels(bank: &stages::Observation) -> Result<(usize, Vec<[u16; 2]>), PlanError> {

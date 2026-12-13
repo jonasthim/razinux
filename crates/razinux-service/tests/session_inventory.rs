@@ -1055,7 +1055,7 @@ fn disconnecting_the_dpi_client_retires_its_provider() {
 #[cfg(feature = "naga-dpi-write-lab")]
 #[test]
 fn dpi_apply_does_not_confirm_a_provider_reply_with_the_old_bank() {
-    use razinux_core::ipc::{DpiApplyDraft, DpiApplyOutcome};
+    use razinux_core::ipc::{DpiApplyChange, DpiApplyDraft, DpiApplyOutcome};
     let monitor = Monitor::start(|_| Ok(vec![wired_control()]), Duration::from_secs(60)).unwrap();
     let resident = Running::configured(Some(monitor), |server| {
         server.with_dpi_applier(|_, draft, _| DpiApplyOutcome::Verified {
@@ -1068,7 +1068,10 @@ fn dpi_apply_does_not_confirm_a_provider_reply_with_the_old_bank() {
     let baseline = dpi_fixture().bank;
     let active = usize::from(baseline.active_stage - 1);
     let dpi = baseline.stages[active].x + 50;
-    let draft = DpiApplyDraft { baseline, dpi };
+    let draft = DpiApplyDraft {
+        baseline,
+        change: DpiApplyChange::ActiveStage { dpi },
+    };
     let job = client.start_dpi_apply(handle, &draft).unwrap();
     let until = Instant::now() + Duration::from_secs(2);
     loop {
