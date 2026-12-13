@@ -984,3 +984,36 @@ fn naga_click_and_disabled_assignments_cannot_share_a_saved_input_with_other_kin
             .contains("duplicate bindings")
     );
 }
+
+#[test]
+fn contradictory_naga_macro_and_click_rows_fail_even_without_importing_macros() {
+    let mut file =
+        Synapse4File::from_bytes(include_bytes!("fixtures/naga-button-actions.synapse4")).unwrap();
+    let macro_file =
+        Synapse4File::from_bytes(include_bytes!("fixtures/naga-linked-macro.synapse4")).unwrap();
+    let Record::Decoded { payload: mac, .. } = &macro_file.macros[0] else {
+        panic!("macro record rejected");
+    };
+    let guid = mac["guid"].as_str().unwrap();
+    let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
+        panic!("record rejected");
+    };
+    payload["sidePanelMappings"]["6ButtonSide"]
+        .as_array_mut()
+        .unwrap()
+        .push(serde_json::json!({
+            "inputID":"HPAD_NUM_1",
+            "inputType":"KeyInput",
+            "outputType":"macroGroup",
+            "macroGroup":{"guid":guid,"macroPlaybackOption":"Once"}
+        }));
+    file.macros = macro_file.macros;
+    for include_macros in [true, false] {
+        assert!(
+            file.draft_unbound_naga_wired_profile(0, include_macros)
+                .expect_err("the conflict must block both desktop import attempts")
+                .to_string()
+                .contains("overlaps another assignment")
+        );
+    }
+}

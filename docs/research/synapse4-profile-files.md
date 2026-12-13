@@ -279,6 +279,11 @@ The CLI and desktop tests use the authored
 [turbo settings fixture](../../crates/razinux/tests/fixtures/naga-button-actions.synapse4)
 from the pinned writer. They verify all 12 rows, workspace reload,
 profile export, the import preview, and saving a profile copy.
+An isolated 1280 × 800 X11 trial confirmed that preview and cancel left
+the workspace revision intact. Confirming wrote all 12 button rows and
+28 key rows, and restarting the resident recovered every row. The
+receipt SHA-256 is
+`3d524fac4fbaac16740d9d1360f35f815a6c1d8b4ef40a742739de24260c248b`.
 Device application and editing these assignments in the Buttons page
 still need separate verification.
 

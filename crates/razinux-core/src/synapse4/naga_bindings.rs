@@ -1,5 +1,8 @@
 //! Key, button and layer assignments in Naga Pro profiles.
-use super::{naga::invalid, naga_macro_links::decode_input};
+use super::{
+    naga::invalid,
+    naga_macro_links::{decode_direct_macro, decode_input},
+};
 use crate::{
     device::DeviceId,
     workspace::{
@@ -151,11 +154,25 @@ fn named_usage(name: &str) -> Option<u8> {
 
 pub(super) fn collect_bindings(payload: &Value) -> io::Result<Bindings> {
     let mut bindings = Bindings::default();
-    collect_rows(payload.get("mappings"), None, &mut bindings)?;
+    let mut macro_inputs = BTreeSet::new();
+    collect_rows(
+        payload.get("mappings"),
+        None,
+        &mut bindings,
+        &mut macro_inputs,
+    )?;
     if let Some(panels) = payload["sidePanelMappings"].as_object() {
         for (panel, rows) in panels {
-            collect_rows(Some(rows), Some(panel), &mut bindings)?;
+            collect_rows(Some(rows), Some(panel), &mut bindings, &mut macro_inputs)?;
         }
+    }
+    if macro_inputs
+        .into_iter()
+        .any(|(input, layer)| bindings.contains(input, layer))
+    {
+        return Err(invalid(
+            "A mouse macro link overlaps another assignment on the same layer",
+        ));
     }
     Ok(bindings)
 }
@@ -215,8 +232,15 @@ fn collect_rows(
     rows: Option<&Value>,
     panel: Option<&str>,
     bindings: &mut Bindings,
+    macro_inputs: &mut BTreeSet<(MouseBindingInput, MouseButtonLayer)>,
 ) -> io::Result<()> {
     for row in rows.and_then(Value::as_array).into_iter().flatten() {
+        if row["outputType"] == "macroGroup" {
+            if let Ok((input_layer, _)) = decode_direct_macro(panel, row) {
+                macro_inputs.insert(input_layer);
+            }
+            continue;
+        }
         if row["outputType"] == "hyperShiftGroup" {
             if let Some(input) = layer_trigger(panel, row) {
                 if bindings.contains(input, MouseButtonLayer::Base) {
