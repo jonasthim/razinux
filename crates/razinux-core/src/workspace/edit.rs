@@ -118,6 +118,41 @@ impl Workspace {
                 mouse.target = Some(target);
                 result.profile = Some(profile.id);
             }
+            WorkspaceEdit::SaveBoundNagaKey {
+                profile,
+                target,
+                binding,
+            } => {
+                if self.active_profile != Some(profile) {
+                    return Err(WorkspaceError::Conflict);
+                }
+                let saved = self.profile_mut(profile)?;
+                let device = saved
+                    .bound_naga_entry(target)
+                    .ok_or(WorkspaceError::Missing)?;
+                let (input, layer) = (binding.input, binding.layer);
+                let matches =
+                    |saved_input, saved_layer| saved_input == input && saved_layer == layer;
+                let keys = saved.mouse_keys.entry(device).or_default();
+                if let Some(key) = keys.iter_mut().find(|key| matches(key.input, key.layer)) {
+                    *key = binding;
+                } else {
+                    keys.push(binding);
+                }
+                if let Some(macros) = saved.mouse_macros.get_mut(&device) {
+                    macros.retain(|entry| !matches(entry.input, entry.layer));
+                    if macros.is_empty() {
+                        saved.mouse_macros.remove(&device);
+                    }
+                }
+                if let Some(triggers) = saved.mouse_layer_triggers.get_mut(&device) {
+                    triggers.retain(|&input| !matches(input, MouseButtonLayer::Base));
+                    if triggers.is_empty() {
+                        saved.mouse_layer_triggers.remove(&device);
+                    }
+                }
+                result.profile = Some(profile);
+            }
             WorkspaceEdit::PutRule(rule) => {
                 if let Some(r) = self.rules.iter_mut().find(|r| r.id == rule.id) {
                     *r = rule;
