@@ -238,6 +238,43 @@ impl Workspace {
                                 },
                             );
                         }
+                        MouseBindingEdit::ButtonToKey {
+                            original,
+                            hid_usage,
+                            modifiers,
+                        } => {
+                            if !saved.is_saved_naga(device) {
+                                return Err(WorkspaceError::Invalid(
+                                    "Changing a mouse action to a key requires a saved Naga Pro sideplate"
+                                        .into(),
+                                ));
+                            }
+                            let buttons = saved
+                                .mouse_buttons
+                                .get_mut(&device)
+                                .ok_or(WorkspaceError::Missing)?;
+                            let index = buttons
+                                .iter()
+                                .position(|button| *button == original)
+                                .ok_or(WorkspaceError::Conflict)?;
+                            buttons.remove(index);
+                            if buttons.is_empty() {
+                                saved.mouse_buttons.remove(&device);
+                            }
+                            if original.action == MouseButtonAction::LeftClick {
+                                removed_left_clicks.push(original);
+                            }
+                            saved
+                                .mouse_keys
+                                .entry(device)
+                                .or_default()
+                                .push(MouseKeyBinding {
+                                    input: original.input,
+                                    layer: original.layer,
+                                    hid_usage,
+                                    modifiers,
+                                });
+                        }
                         MouseBindingEdit::KeyToLayerTrigger(original) => {
                             if !saved.is_saved_naga(device) || !original.can_hold_second_layer() {
                                 return Err(WorkspaceError::Invalid(

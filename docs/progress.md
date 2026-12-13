@@ -43,8 +43,10 @@ profile draft until Save.
 
 The development Buttons page can also change an existing saved Naga Pro
 sideplate key into a click, Forward, Back or Disabled on either layer.
-The edit stays in the profile draft until **Save to profile**.
-[Saved key-to-action evidence](research/synapse4-profile-files.md#changing-a-saved-sideplate-key-to-a-mouse-action)
+Use **Keyboard key…** on a saved mouse action to choose a key or chord.
+Edits stay in the profile draft until **Save to profile**.
+[Saved key-to-action evidence](research/synapse4-profile-files.md#changing-a-saved-sideplate-key-to-a-mouse-action) ·
+[Saved action-to-key evidence](research/synapse4-profile-files.md#changing-a-saved-mouse-action-to-a-key)
 
 ## Huntsman V3 Pro controls
 
