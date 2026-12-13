@@ -1621,3 +1621,77 @@ fn naga_connection_comparison_is_peer_owned_and_pins_both_usb_generations() {
         ));
     }
 }
+
+#[test]
+fn naga_identity_is_peer_owned_and_expires_when_usb_generation_is_replaced() {
+    use razinux_core::{
+        inventory::{HidAssociation, NAGA_PRO_WIRED_PID},
+        ipc::NagaIdentityKey,
+    };
+
+    let reconnected = Arc::new(AtomicBool::new(false));
+    let observed_reconnect = reconnected.clone();
+    let monitor = Monitor::start(
+        move |_| {
+            let mut endpoint = wired_control();
+            let HidAssociation::Usb { parent, .. } = &mut endpoint.association else {
+                unreachable!("fixture USB association");
+            };
+            parent.generation.inode += u64::from(observed_reconnect.load(Ordering::Acquire));
+            Ok(vec![endpoint])
+        },
+        Duration::from_secs(60),
+    )
+    .unwrap();
+    let key = NagaIdentityKey([0xa3; 32]);
+    let running = Running::configured(Some(monitor), |server| {
+        server.with_naga_identity_reader(move |selected, _| {
+            assert_eq!(selected.parent.product_id, NAGA_PRO_WIRED_PID);
+            Ok(key)
+        })
+    });
+    ready(&running);
+    let load_connection = || {
+        let view = running.client().load_inventory().unwrap();
+        let connections = view.usb_connections().unwrap();
+        assert_eq!(connections.len(), 1);
+        connections[0].handle
+    };
+
+    let connection = load_connection();
+    let mut client = running.client();
+    let job = client.start_naga_identity_read(connection).unwrap();
+    assert_eq!(
+        running
+            .client()
+            .poll_naga_identity_read(connection, job)
+            .unwrap_err()
+            .kind(),
+        ErrorKind::InvalidData
+    );
+    let until = Instant::now() + Duration::from_secs(2);
+    loop {
+        if let Some(observed) = client.poll_naga_identity_read(connection, job).unwrap() {
+            assert_eq!(observed, key);
+            break;
+        }
+        assert!(Instant::now() < until);
+        thread::sleep(Duration::from_millis(5));
+    }
+
+    let job = client.start_naga_identity_read(connection).unwrap();
+    reconnected.store(true, Ordering::Release);
+    running.client().refresh_inventory().unwrap();
+    let until = Instant::now() + Duration::from_secs(2);
+    while load_connection() == connection {
+        assert!(Instant::now() < until);
+        thread::sleep(Duration::from_millis(5));
+    }
+    assert_eq!(
+        client
+            .poll_naga_identity_read(connection, job)
+            .unwrap_err()
+            .kind(),
+        ErrorKind::Unsupported
+    );
+}

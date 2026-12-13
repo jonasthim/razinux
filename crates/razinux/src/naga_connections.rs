@@ -1,5 +1,5 @@
 use crate::{device_worker::Session, diagnostics::device_lock_directory};
-use razinux_core::ipc::NagaConnectionObservation as Observation;
+use razinux_core::ipc::{NagaConnectionObservation as Observation, NagaIdentityKey};
 use razinux_platform::hid::{ControlDevice, discover_naga_controls};
 use razinux_protocol::naga_pro::{
     Query, RECEIVER_PRODUCT_ID, ReportedSerial, Response, WIRED_PRODUCT_ID,
@@ -136,7 +136,7 @@ fn link(response: Response) -> Result<u8, String> {
 
 pub(crate) fn wired_identity(
     mut query: impl FnMut(Query) -> Result<Response, String>,
-) -> Result<String, String> {
+) -> Result<NagaIdentityKey, String> {
     let before = mode(query(Query::DeviceMode {})?)?;
     let first = serial(query(Query::Serial {})?)?;
     let second = serial(query(Query::Serial {})?)?;
@@ -150,7 +150,7 @@ pub(crate) fn wired_identity(
             let mut hash = Sha256::new();
             hash.update(b"razinux:naga-pro:reported-serial:v1\0");
             hash.update(first);
-            Ok(format!("{:x}", hash.finalize()))
+            Ok(NagaIdentityKey(hash.finalize().into()))
         }
         (Some(_), Some(_)) => Err("Wired mouse serial changed during the identity read".into()),
         _ => Err("A usable wired mouse serial was unavailable".into()),
@@ -195,7 +195,7 @@ mod tests {
         }
     }
 
-    fn identify(first: &[u8], second: &[u8], final_mode: u8) -> Result<String, String> {
+    fn identify(first: &[u8], second: &[u8], final_mode: u8) -> Result<NagaIdentityKey, String> {
         let mut responses = [
             (
                 Query::DeviceMode {},
@@ -229,8 +229,9 @@ mod tests {
         let serial = b"WIRED-IDENTITY-A";
         let first = identify(serial, serial, 0).unwrap();
         assert_eq!(first, identify(serial, serial, 0).unwrap());
-        assert_eq!(first.len(), 64);
-        assert!(first.bytes().all(|byte| byte.is_ascii_hexdigit()));
+        let encoded = first.to_string();
+        assert_eq!(encoded.len(), 64);
+        assert!(encoded.bytes().all(|byte| byte.is_ascii_hexdigit()));
         assert_ne!(
             first,
             identify(b"WIRED-IDENTITY-B", b"WIRED-IDENTITY-B", 0).unwrap()

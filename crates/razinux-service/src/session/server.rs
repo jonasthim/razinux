@@ -5,7 +5,7 @@ use super::{
 };
 use crate::wire::{read_message, write_message};
 use nix::poll::{PollFd, PollFlags, PollTimeout, poll};
-use razinux_core::{ProfileId, ipc::*};
+use razinux_core::{ProfileId, inventory::UsbConnection, ipc::*};
 use std::{
     io::{self, Write},
     os::{fd::AsFd, unix::net::UnixStream},
@@ -211,6 +211,17 @@ impl Server {
         + 'static,
     ) -> Self {
         self.dpi.receiver_link = Some(Arc::new(reader));
+        self
+    }
+
+    pub fn with_naga_identity_reader(
+        mut self,
+        reader: impl Fn(&UsbConnection, &AtomicBool) -> Result<NagaIdentityKey, String>
+        + Send
+        + Sync
+        + 'static,
+    ) -> Self {
+        self.dpi.identity = Some(Arc::new(reader));
         self
     }
 
@@ -673,6 +684,14 @@ fn serve(
                     ),
                 RequestBody::NagaReceiverLinkReadPoll { connection, job } => {
                     dpi.poll_receiver_link_read(connection, job, &inventory.reader)
+                }
+                RequestBody::NagaIdentityReadStart { connection } => dpi.start_identity_read(
+                    connection,
+                    &inventory.reader,
+                    dpi_access.identity.as_ref(),
+                ),
+                RequestBody::NagaIdentityReadPoll { connection, job } => {
+                    dpi.poll_identity_read(connection, job, &inventory.reader)
                 }
                 RequestBody::NagaConnectionReadStart { pair } => dpi.start_connection_read(
                     pair,

@@ -1,5 +1,8 @@
 use super::{Operation, Reply, Target, exchange_until, start_worker};
-use razinux_core::{inventory::UsbConnection, ipc::NagaConnectionObservation};
+use razinux_core::{
+    inventory::UsbConnection,
+    ipc::{NagaConnectionObservation, NagaIdentityKey},
+};
 use razinux_protocol::naga_pro::{Query, RECEIVER_PRODUCT_ID, WIRED_PRODUCT_ID};
 use razinux_service::isolated_worker::WorkerPool;
 use std::{
@@ -9,6 +12,24 @@ use std::{
 };
 
 impl Target {
+    pub(in crate::device_worker) fn read_naga_identity(
+        &self,
+        runtime: &Path,
+    ) -> Result<NagaIdentityKey, String> {
+        if self.product_id != WIRED_PRODUCT_ID {
+            return Err("Identity reads require a wired Naga Pro".into());
+        }
+        let (candidate, _, mut session) = self.open(runtime)?;
+        let key = crate::naga_connections::wired_identity(|query| {
+            self.verify(&candidate)?;
+            session
+                .query(query)
+                .map_err(|_| "Wired Naga identity query failed".into())
+        })?;
+        self.verify(&candidate)?;
+        Ok(key)
+    }
+
     pub(in crate::device_worker) fn compare_naga_connections(
         &self,
         wired: &Self,
@@ -42,6 +63,31 @@ impl Target {
             wired.verify(&candidate)?;
         }
         Ok(observation)
+    }
+}
+
+pub(crate) fn read_naga_identity(
+    pool: &WorkerPool,
+    connection: &UsbConnection,
+    runtime: &Path,
+    cancel: &AtomicBool,
+) -> Result<NagaIdentityKey, String> {
+    if !connection.supports_naga_wired_identity_read() || cancel.load(Ordering::Acquire) {
+        return Err("Naga identity read is unavailable for this connection".into());
+    }
+    let deadline = Instant::now() + Duration::from_secs(8);
+    let operation = Operation::ReadNagaIdentity {
+        target: Target::from_connection(connection)?,
+        runtime: runtime.into(),
+    };
+    let mut worker = start_worker(pool, connection, deadline, cancel)?;
+    let reply = exchange_until(&mut worker, &operation, deadline, cancel)?;
+    if cancel.load(Ordering::Acquire) || Instant::now() >= deadline {
+        return Err("Naga identity read cancelled or expired".into());
+    }
+    match reply {
+        Reply::NagaIdentity { key } => Ok(key),
+        _ => Err("Invalid Naga identity readback".into()),
     }
 }
 
