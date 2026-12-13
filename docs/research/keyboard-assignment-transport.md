@@ -65,6 +65,51 @@ The private receipt SHA-256 is
 It records artifact digests, the bootstrap substitution, loaded chunks,
 request and reply frames, and decoded results.
 
+### Huntsman V3 Pro onboard task scheduling
+
+REA 6.7.0 inspected the Huntsman V3 Pro middleware 2610210956 scheduling
+path in common bundle `6737.f5d4ab06d453c701b8ee.js`, SHA-256
+`7ac99606a955e67846947101936ac8b43491c211cbe1468eeafc0e2dd987e451`.
+Evidence `ev_0ff400e527dccaabeec26d4f53978e268ca42b8f0f9fe5e6b124865bf761b804`
+covers the sync entry [1829912,1830025), slot selection [1559378,1559538),
+assignment comparison [1553984,1554260), default assignment lookup
+[1559538,1559857), queue call [1599928,1600363) and update planner
+[1602577,1604123).
+
+An isolated Chromium replay ran those same bodies with a recording task
+scheduler, fixture profiles and mapping adapters. The fixture selected
+the ordinary mapping branch with the extra analog adjustment path off.
+An edit with the active profile in slots 3 and 5 scheduled the default
+assignment followed by the new assignment for slots 3, 5 and 1. An
+unchanged assignment scheduled the current row alone. An unbound profile
+scheduled slot 1 alone. Removing a second-layer assignment scheduled the
+default row on the second layer. The scheduler ran up to the assignment
+runner boundary. No device write, delivered input or analogue behaviour
+was measured. The private receipt in `huntsman-assignment-queue.KlM36qXG`
+has SHA-256 `c371e7d04dbf9e88cb0cd2630215e67f4d768e496d6e5bd85967ac379d59156c`.
+
+For a live capture, record slot 1 alongside any assigned slots before the
+edit and during restoration. Record intermediate requests and the final
+independent reads for each slot. This documents the tested Huntsman task
+path. The BlackWidow scheduler and the Huntsman assignment runner still
+need separate evidence.
+
+## Rust verification
+
+The [shared codec](../../crates/razinux-protocol/src/keyboard25.rs) matches
+all seven request frames from each pinned renderer run and decodes each
+paired reply. It uses the common protocol 2.5 checksum and transaction
+checks. A single assignment preserves the reported data size and up to
+five returned bytes. Batch readback preserves the returned class, key and
+mode, including mode 2 when the reference fixture requested mode 1.
+
+The request encoder bounds a batch to eight keys and a write to the space
+available after its five header bytes. The decoder rejects a partial batch
+row or failed status. These checks are Rust validation policy. A successful
+setter reply describes the returned data. Physical confirmation still needs
+an independent read and an input observation. The codec exposes no keyboard
+control through the native backend.
+
 ## Physical acceptance
 
 Neither keyboard was present in the Linux USB observation on 2026-12-12.
