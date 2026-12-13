@@ -214,9 +214,15 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
         "Focused-application profile selection in the open KDE Wayland desktop",
         "Naga Pro firmware 2.1 battery and power readback through its active USB receiver",
         "Naga Pro firmware 2.1 stored profile 1 polling and five top-button assignments through its active USB receiver",
-        "Gear labels the USB cable and wireless dongle as separate connections",
+        "Gear groups uniquely matched Naga Pro cable and receiver connections",
         "Wired Viper Mini firmware 1.3 sensitivity, device-wide polling and slot 1 brightness readback",
         "Automatic idle resident replacement in the same workspace after an update",
+        "Wired Naga Pro performance import from a Synapse 4 profile",
+        "Synapse 4 standard keyboard, mouse-button and wheel macro import",
+        "Saved Naga Pro macro bindings by sideplate, button and layer",
+        "Resident foreground profile selection on X11 and KDE Wayland",
+        "One-shot resident playback of supported Linux macro actions",
+        "Resident BlackShark playback equaliser on a selected stereo PipeWire route",
     ] {
         assert!(
             implemented.iter().any(|entry| entry == workflow),
@@ -228,17 +234,13 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
         "physical GUI recording",
         "live active/inactive-seat ACL acceptance",
         "system input playback",
-        "focus observation while the desktop is closed and automatic hardware profile application",
+        "automatic hardware profile application",
         "device/input runtime",
+        "DSP equivalence",
+        "physical button remapping",
     ] {
         assert!(manifest["limitations"].as_str().unwrap().contains(boundary));
     }
-    assert!(
-        manifest["limitations"]
-            .as_str()
-            .unwrap()
-            .contains("audio processing")
-    );
     for stale in [
         "GUI global input capture/source selection/consent",
         "installer-managed event-node access",
