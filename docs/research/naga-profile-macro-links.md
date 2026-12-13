@@ -1,10 +1,14 @@
 # Naga Pro profile macro links
 
-`razinux prepare-synapse4-naga SOURCE PROFILE_NUMBER TEMPLATE DEVICE_ID
+`razinux prepare-synapse4-naga SOURCE PROFILE_NUMBER [TEMPLATE DEVICE_ID]
 --with-macros` includes the macros assigned directly to the mouse in the
 selected Synapse 4 profile. It writes one Razinux profile bundle to standard
 output. Open the saved bundle through **Profiles → Import**. The command
 without the flag prepares the wired performance settings alone.
+
+Without a template, the bundle saves the wired performance fields and macro
+links as an unassigned mouse entry. Physical device association is a separate
+operation and remains open.
 
 The bundle preserves the main buttons and each two-, six- and twelve-button
 sideplate separately, with base and second-layer assignments kept apart.

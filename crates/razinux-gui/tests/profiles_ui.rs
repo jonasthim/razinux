@@ -398,23 +398,54 @@ fn click_profile_choice(ctx: &egui::Context, app: &mut DesktopApp, title: &str, 
 }
 
 #[test]
-fn synapse_import_requires_a_template_and_keeps_the_workspace_unchanged() {
+fn the_first_synapse_profile_saves_supported_fields_without_a_physical_device_assignment() {
     let ctx = context();
     let mut app = app();
+    app.workspace = razinux_core::workspace::Workspace::default();
     let original = app.workspace.clone();
     load_synapse_file(&ctx, &mut app, Path::new(NAGA_EXPORT));
-    assert!(
-        app.profile_pages
-            .error
-            .as_ref()
-            .is_some_and(|error| error.contains("one named Naga Pro mouse entry"))
-    );
-    assert!(matches!(
-        app.profile_pages.dialog,
-        Some(Dialog::Import { bundle: None, .. })
-    ));
-    activate(&ctx, &mut app, Id::unique("profile-confirm"));
+    let preview = warm(&ctx, &mut app);
+    assert!(preview.iter().any(|label| label == "Razer Naga Pro"));
+    assert!(preview.iter().any(|label| label == "Not assigned"));
     assert_eq!(app.workspace, original);
+
+    click_profile_choice(&ctx, &mut app, "Profile · 1. Coupled wired", true);
+    click_profile_choice(&ctx, &mut app, "Profile · 2. Independent axes", false);
+    activate(&ctx, &mut app, Id::unique("profile-confirm"));
+    let profile = &app.workspace.profiles[0];
+    assert_eq!(profile.name, "Independent axes");
+    assert_eq!(app.workspace.active_profile, Some(profile.id));
+    assert!(profile.devices.is_empty());
+    let [mouse] = profile
+        .unbound_mice
+        .values()
+        .collect::<Vec<_>>()
+        .try_into()
+        .unwrap();
+    assert_eq!(mouse.model, "Razer Naga Pro");
+    assert_eq!(
+        mouse.sensitivity.stages[mouse.sensitivity.active],
+        [1600, 1650]
+    );
+    assert_eq!(mouse.polling_hz, 500);
+    app.activate_profile(profile.id).unwrap();
+    let notice = app.notices.items.last().unwrap();
+    assert_eq!(notice.title, "Profile activated");
+    assert_eq!(
+        notice.message,
+        "Unassigned mouse settings were kept for later."
+    );
+    let saved = warm(&ctx, &mut app);
+    assert!(
+        saved
+            .iter()
+            .any(|label| label == "1600 × 1650 DPI · 500 Hz")
+    );
+    assert!(
+        saved
+            .iter()
+            .any(|label| label == "Razer Naga Pro · Not assigned")
+    );
 }
 
 #[test]
@@ -592,7 +623,7 @@ fn mixed_export_selects_a_macro_independently_of_profile_template_and_rejected_r
     let mut app = app();
     let original = app.workspace.clone();
     load_synapse_file(&ctx, &mut app, path);
-    assert!(app.profile_pages.error.is_some());
+    assert!(app.profile_pages.error.is_none());
 
     click_profile_choice(&ctx, &mut app, "Profile · 1. Coupled wired", true);
     click_profile_choice(&ctx, &mut app, "Macro · 1. Recorded pointer", false);

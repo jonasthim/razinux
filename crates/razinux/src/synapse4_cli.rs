@@ -38,14 +38,18 @@ fn inspect(path: &Path, output: &mut impl Write) -> io::Result<()> {
 }
 
 pub(super) fn prepare_naga(args: &[OsString]) -> ExitCode {
-    let (source, number, template, device, with_macros) = match args {
-        [source, number, template, device] => (source, number, template, device, false),
-        [source, number, template, device, flag] if flag == "--with-macros" => {
-            (source, number, template, device, true)
-        }
+    let with_macros = args.last().is_some_and(|flag| flag == "--with-macros");
+    let positionals = if with_macros {
+        &args[..args.len() - 1]
+    } else {
+        args
+    };
+    let (source, number, target) = match positionals {
+        [source, number] => (source, number, None),
+        [source, number, template, device] => (source, number, Some((template, device))),
         _ => {
             eprintln!(
-                "Usage: razinux prepare-synapse4-naga SOURCE PROFILE_NUMBER TEMPLATE DEVICE_ID [--with-macros]"
+                "Usage: razinux prepare-synapse4-naga SOURCE PROFILE_NUMBER [TEMPLATE DEVICE_ID] [--with-macros]"
             );
             return ExitCode::from(2);
         }
@@ -54,21 +58,32 @@ pub(super) fn prepare_naga(args: &[OsString]) -> ExitCode {
         eprintln!("Choose a profile number starting at 1");
         return ExitCode::from(2);
     };
-    let Some(device) = device
-        .to_str()
-        .and_then(|value| value.parse::<DeviceId>().ok())
-    else {
-        eprintln!("Enter the template device UUID");
-        return ExitCode::from(2);
+    let target = match target {
+        Some((template, device)) => {
+            let Some(device) = device
+                .to_str()
+                .and_then(|value| value.parse::<DeviceId>().ok())
+            else {
+                eprintln!("Enter the template device UUID");
+                return ExitCode::from(2);
+            };
+            Some((template, device))
+        }
+        None => None,
     };
     let result = (|| {
         let file = Synapse4File::from_bytes(&read_file(Path::new(source), MAX_FILE_BYTES)?)?;
-        let template = decode_profile(&read_file(Path::new(template), MAX_DOCUMENT)?)
-            .map_err(io::Error::other)?;
-        let draft = if with_macros {
-            file.draft_naga_wired_profile_with_macros(index, device, template)?
-        } else {
-            file.draft_naga_wired_profile(index, device, template)?
+        let draft = match target {
+            Some((template, device)) => {
+                let template = decode_profile(&read_file(Path::new(template), MAX_DOCUMENT)?)
+                    .map_err(io::Error::other)?;
+                if with_macros {
+                    file.draft_naga_wired_profile_with_macros(index, device, template)?
+                } else {
+                    file.draft_naga_wired_profile(index, device, template)?
+                }
+            }
+            None => file.draft_unbound_naga_wired_profile(index, with_macros)?,
         };
         let bytes = encode_profile(&draft).map_err(io::Error::other)?;
         io::stdout().lock().write_all(&bytes)

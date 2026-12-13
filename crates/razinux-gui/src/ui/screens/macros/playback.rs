@@ -198,6 +198,12 @@ fn saved_mouse_assignments(workspace: &Workspace, macro_id: ProfileId) -> Vec<(S
                     .device_names
                     .get(device)
                     .cloned()
+                    .or_else(|| {
+                        profile
+                            .unbound_mice
+                            .get(device)
+                            .map(|mouse| mouse.model.clone())
+                    })
                     .unwrap_or_else(|| device.to_string());
                 let playback = mouse_playback_label(binding.playback);
                 rows.push((

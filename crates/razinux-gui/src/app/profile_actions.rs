@@ -238,24 +238,32 @@ impl DesktopApp {
             SynapseRecord::Profile(index) => index,
         };
         let prepared = (|| {
-            let active = self
-                .workspace
-                .active_profile
-                .ok_or("Set an active Razinux profile with a Naga Pro mouse entry first")?;
             let template = self
                 .workspace
-                .export_profile(active)
+                .active_profile
+                .map(|active| self.workspace.export_profile(active))
+                .transpose()
                 .map_err(|error| error.to_string())?;
-            let device = Synapse4File::naga_template_device(&template.profile)
-                .ok_or("The active Razinux profile must contain one named Naga Pro mouse entry")?;
-            match source
-                .file
-                .draft_naga_wired_profile_with_macros(index, device, template.clone())
-            {
-                Ok(draft) => Ok((draft, None)),
-                Err(link_error) => source
+            let target = template.and_then(|candidate| {
+                Synapse4File::naga_template_device(&candidate.profile)
+                    .map(|device| (device, candidate))
+            });
+            let prepare = |with_macros| match &target {
+                Some((device, template)) if with_macros => source
                     .file
-                    .draft_naga_wired_profile(index, device, template)
+                    .draft_naga_wired_profile_with_macros(index, *device, template.clone()),
+                Some((device, template)) => {
+                    source
+                        .file
+                        .draft_naga_wired_profile(index, *device, template.clone())
+                }
+                None => source
+                    .file
+                    .draft_unbound_naga_wired_profile(index, with_macros),
+            };
+            match prepare(true) {
+                Ok(draft) => Ok((draft, None)),
+                Err(link_error) => prepare(false)
                     .map(|draft| (draft, Some(link_error.to_string())))
                     .map_err(|error| error.to_string()),
             }

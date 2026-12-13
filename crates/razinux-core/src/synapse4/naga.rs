@@ -2,14 +2,15 @@ use super::{Record, Synapse4File};
 use crate::{
     device::{DeviceId, Range},
     settings::{DeviceSettings, Sensitivity},
-    workspace::{ProfileBundle, SavedProfile},
+    workspace::{ProfileBundle, SavedProfile, UnboundMouseProfile},
 };
 use razinux_protocol::naga_pro::{PollingRate, stages};
 use serde::Deserialize;
 use serde_json::Value;
-use std::io;
+use std::{collections::BTreeMap, io};
 
 const NAGA_PRO_PRODUCT: u32 = 143;
+const NAGA_PRO_MODEL: &str = "Razer Naga Pro";
 const MAX_STAGES: usize = 5;
 const DPI_RANGE: Range = Range {
     min: stages::DPI_MIN,
@@ -81,20 +82,47 @@ impl Synapse4File {
             ));
         };
 
-        let performance = Performance::deserialize(payload)?;
-        let rate = performance.polling_rate;
-        if ![PollingRate::Hz125, PollingRate::Hz500, PollingRate::Hz1000]
-            .into_iter()
-            .any(|supported| rate == supported.hertz())
-        {
-            return Err(invalid("Unsupported wired polling rate for the Naga Pro"));
-        }
-        settings.sensitivity = performance.dpi_stages.into_sensitivity()?;
-        settings.polling_hz = rate;
+        (settings.sensitivity, settings.polling_hz) = wired_performance(payload)?;
         profile.id = uuid::Uuid::new_v4();
         profile.name = name.to_owned();
         template.validate().map_err(invalid)?;
         Ok(template)
+    }
+
+    /// Draft the supported settings without associating the export with a
+    /// physical device or supplying a baseline for fields outside the import.
+    pub fn draft_unbound_naga_wired_profile(
+        &self,
+        index: usize,
+        include_macros: bool,
+    ) -> io::Result<ProfileBundle> {
+        let (name, payload) = self.naga_profile(index)?;
+        let (sensitivity, polling_hz) = wired_performance(payload)?;
+        let entry = DeviceId::new_v4();
+        let mut bundle = ProfileBundle {
+            profile: SavedProfile {
+                id: uuid::Uuid::new_v4(),
+                name: name.into(),
+                description: String::new(),
+                devices: BTreeMap::new(),
+                device_names: BTreeMap::new(),
+                unbound_mice: BTreeMap::from([(
+                    entry,
+                    UnboundMouseProfile {
+                        model: NAGA_PRO_MODEL.into(),
+                        sensitivity,
+                        polling_hz,
+                    },
+                )]),
+                mouse_macros: BTreeMap::new(),
+            },
+            macros: Vec::new(),
+        };
+        if include_macros {
+            self.import_naga_macro_links(payload, entry, &mut bundle)?;
+        }
+        bundle.validate().map_err(invalid)?;
+        Ok(bundle)
     }
 
     pub(super) fn naga_profile(&self, index: usize) -> io::Result<(&str, &Value)> {
@@ -109,7 +137,19 @@ impl Synapse4File {
 }
 
 fn is_naga_model(model: &str) -> bool {
-    model.eq_ignore_ascii_case("Razer Naga Pro") || model.eq_ignore_ascii_case("Naga Pro")
+    model.eq_ignore_ascii_case(NAGA_PRO_MODEL) || model.eq_ignore_ascii_case("Naga Pro")
+}
+
+fn wired_performance(payload: &Value) -> io::Result<(Sensitivity, u16)> {
+    let performance = Performance::deserialize(payload)?;
+    let rate = performance.polling_rate;
+    if ![PollingRate::Hz125, PollingRate::Hz500, PollingRate::Hz1000]
+        .into_iter()
+        .any(|supported| rate == supported.hertz())
+    {
+        return Err(invalid("Unsupported wired polling rate for the Naga Pro"));
+    }
+    Ok((performance.dpi_stages.into_sensitivity()?, rate))
 }
 
 impl StageBank {

@@ -37,6 +37,8 @@ fn profile_creation_duplication_and_invalid_edits_are_atomic() {
             description: String::new(),
             devices: BTreeMap::new(),
             device_names: BTreeMap::new(),
+            unbound_mice: BTreeMap::new(),
+            mouse_macros: BTreeMap::new(),
         })
         .unwrap()
         .profile

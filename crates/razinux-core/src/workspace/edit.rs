@@ -18,6 +18,8 @@ impl Workspace {
                 description,
                 devices,
                 device_names,
+                unbound_mice,
+                mouse_macros,
             } => {
                 let id = uuid::Uuid::new_v4();
                 self.profiles.push(SavedProfile {
@@ -26,7 +28,8 @@ impl Workspace {
                     description,
                     devices,
                     device_names,
-                    mouse_macros: Default::default(),
+                    unbound_mice,
+                    mouse_macros,
                 });
                 if self.active_profile.is_none() {
                     self.active_profile = Some(id);
