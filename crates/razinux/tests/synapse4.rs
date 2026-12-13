@@ -961,6 +961,49 @@ fn naga_clicks_disabled_and_turbo_survive_draft_workspace_and_export() {
 }
 
 #[test]
+fn naga_draft_retains_a_click_when_synapse_exports_the_turbo_rate_as_text() {
+    let mut file =
+        Synapse4File::from_bytes(include_bytes!("fixtures/naga-button-actions.synapse4")).unwrap();
+    let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
+        panic!("record rejected");
+    };
+    let row = payload["sidePanelMappings"]["6ButtonSide"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|row| row["inputID"] == "HPAD_NUM_2" && row["outputType"] == "mouseGroup")
+        .unwrap();
+    row["mouseGroup"]["turboMode"]["keysPerSecond"] = Value::String("99".into());
+
+    let bundle = file.draft_unbound_naga_wired_profile(0, false).unwrap();
+    let entry = *bundle.profile.imported_naga.keys().next().unwrap();
+    let buttons = &bundle.profile.mouse_buttons[&entry];
+    assert_eq!(
+        buttons.len(),
+        12,
+        "one textual rate must not drop its click"
+    );
+    let click = buttons
+        .iter()
+        .find(|row| {
+            row.input
+                == MouseBindingInput::Side {
+                    plate: MouseSideplate::SixButtons,
+                    position: 2,
+                }
+                && row.layer == MouseButtonLayer::Base
+        })
+        .unwrap();
+    assert_eq!(
+        click.action,
+        razinux_core::workspace::MouseButtonAction::RightClick
+    );
+    let turbo = click.turbo.unwrap();
+    assert!(turbo.enabled);
+    assert_eq!(turbo.keys_per_second.unwrap().get(), 99);
+}
+
+#[test]
 fn naga_click_and_disabled_assignments_cannot_share_a_saved_input_with_other_kinds() {
     let mut file =
         Synapse4File::from_bytes(include_bytes!("fixtures/naga-button-actions.synapse4")).unwrap();

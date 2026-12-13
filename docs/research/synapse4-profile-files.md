@@ -288,6 +288,36 @@ has SHA-256
 The separate [onboard replay](naga-button-assignment.md#turbo-clicks-in-the-wired-reference-replay)
 records how the encoder treats the optional rate.
 
+#### Numeric text from the turbo rate field
+
+REA 6.7.0 analysed the retained product 143 UI build 2610141010 in
+`ev_14a6a678f38a96ade5948652452befbc2609a791714896c282de1540fc833ec2`.
+The mouse editor factory is module 59119 [552,8924) in
+`MapMouse.af16e199.chunk.js`, SHA-256
+`cfcd6cb38929c9951da69f73c348856514b77f9d8bd9fde59c91b6db1c622cdc`.
+The stepper and slider are modules 44230 [232381,238802) and
+70130 [4369315,4376713) in the [pinned UI main](naga-pro-reference.md#frontend-and-middleware-are-separate-artifacts).
+Ranges count UTF-16 code units.
+
+The pinned factories ran against a fixture renderer and callbacks. The
+editor offered whole rates from 1 through 20, and enabling turbo on a
+row without prior settings used 7. While the stepper had uncommitted text
+`"99"`, the editor supplied that string as the rate. Blur converted it to
+the number 20. Separate replay through the pinned profile writer and
+reader preserved both representations when supplied by the harness. The
+on-board encoder accepted the string in a simulated exchange and produced
+a 10 ms delay. These replays establish the file and encoder behaviour.
+The installed lazy chunk, actual Save interaction and physical click
+timing remain unverified.
+
+The Rust importer keeps the click when a saved rate is a positive decimal
+integer string and stores its numeric value in the workspace. It keeps
+the original value outside the editor's range when present in the file.
+The regression reproduced a lost right-click row before the fix. In
+private evidence `naga-click-turbo-editor.AWItmApO`, the runtime and
+artifact checksums are bound by SHA-256
+`1fe25f637a40a1fb3548f5bcd418bb91040e3a8d1672ac0e2fd3a3fa022a30b1`.
+
 ### Import into a Razinux profile
 
 The development converter keeps these click and Disabled assignments by
