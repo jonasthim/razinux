@@ -153,23 +153,40 @@ impl Workspace {
                 }
                 result.profile = Some(profile);
             }
-            WorkspaceEdit::EditMouseKeys {
+            WorkspaceEdit::EditMouseBindings {
                 profile,
                 device,
                 changes,
             } => {
                 let saved = self.profile_mut(profile)?;
-                let keys = saved
-                    .mouse_keys
-                    .get_mut(&device)
-                    .ok_or(WorkspaceError::Missing)?;
                 for change in changes {
-                    let binding = keys
-                        .iter_mut()
-                        .find(|binding| **binding == change.original)
-                        .ok_or(WorkspaceError::Conflict)?;
-                    binding.hid_usage = change.hid_usage;
-                    binding.modifiers = change.modifiers;
+                    match change {
+                        MouseBindingEdit::Key {
+                            original,
+                            hid_usage,
+                            modifiers,
+                        } => {
+                            let binding = saved
+                                .mouse_keys
+                                .get_mut(&device)
+                                .ok_or(WorkspaceError::Missing)?
+                                .iter_mut()
+                                .find(|binding| **binding == original)
+                                .ok_or(WorkspaceError::Conflict)?;
+                            binding.hid_usage = hid_usage;
+                            binding.modifiers = modifiers;
+                        }
+                        MouseBindingEdit::Macro { original, macro_id } => {
+                            let binding = saved
+                                .mouse_macros
+                                .get_mut(&device)
+                                .ok_or(WorkspaceError::Missing)?
+                                .iter_mut()
+                                .find(|binding| **binding == original)
+                                .ok_or(WorkspaceError::Conflict)?;
+                            binding.macro_id = macro_id;
+                        }
+                    }
                 }
                 result.profile = Some(profile);
             }

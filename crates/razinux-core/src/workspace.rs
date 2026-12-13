@@ -75,7 +75,7 @@ impl SavedProfile {
 
 mod mouse_macro;
 pub use mouse_macro::{
-    MouseBindingInput, MouseButtonLayer, MouseKeyBinding, MouseKeyEdit, MouseKeyModifier,
+    MouseBindingEdit, MouseBindingInput, MouseButtonLayer, MouseKeyBinding, MouseKeyModifier,
     MouseMacroBinding, MouseMacroPlayback, MouseSideplate,
 };
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -224,10 +224,10 @@ pub enum WorkspaceEdit {
         target: NagaIdentityKey,
         binding: MouseKeyBinding,
     },
-    EditMouseKeys {
+    EditMouseBindings {
         profile: uuid::Uuid,
         device: DeviceId,
-        changes: Vec<MouseKeyEdit>,
+        changes: Vec<MouseBindingEdit>,
     },
     PutRule(AppRule),
     MoveRule {

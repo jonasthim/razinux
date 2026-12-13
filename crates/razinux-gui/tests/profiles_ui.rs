@@ -548,6 +548,126 @@ fn linked_synapse_import_previews_then_lists_saved_assignments_from_an_inactive_
 }
 
 #[test]
+fn saved_mouse_macro_links_can_be_retargeted_without_changing_playback() {
+    use razinux_core::workspace::{
+        MouseBindingInput, MouseButtonLayer, MouseMacroPlayback, MouseSideplate, WorkspaceEdit,
+    };
+
+    let ctx = context();
+    let mut app = app();
+    app.workspace.profiles[0]
+        .device_names
+        .insert(MOUSE_ID, "Razer Naga Pro".into());
+    load_synapse_file(&ctx, &mut app, Path::new(NAGA_LINKED_EXPORT));
+    activate(&ctx, &mut app, Id::unique("profile-confirm"));
+    let imported = app.workspace.profiles.last().unwrap();
+    let profile = imported.id;
+    assert!(imported.mouse_keys.is_empty());
+    let (&device, links) = imported.mouse_macros.iter().next().unwrap();
+    let target_index = links
+        .iter()
+        .position(|link| {
+            link.input
+                == MouseBindingInput::Side {
+                    plate: MouseSideplate::TwelveButtons,
+                    position: 1,
+                }
+                && link.layer == MouseButtonLayer::Second
+        })
+        .unwrap();
+    let source = links[target_index];
+    assert!(matches!(source.playback, MouseMacroPlayback::Repeat(count) if count.get() == 7));
+    let mut replacement = app
+        .workspace
+        .macros
+        .iter()
+        .find(|item| item.id == source.macro_id)
+        .unwrap()
+        .clone();
+    replacement.id = razinux_core::ProfileId::new_v4();
+    replacement.name = "Replacement side macro".into();
+    let replacement_id = replacement.id;
+    app.workspace
+        .edit(WorkspaceEdit::PutMacro(replacement))
+        .unwrap();
+    let before = app.workspace.clone();
+    let live_settings = app.backend.read(MOUSE_ID).unwrap();
+
+    warm(&ctx, &mut app);
+    ctx.memory_mut(|memory| memory.request_focus(Id::unique(("profile-card", profile))));
+    frame(
+        &ctx,
+        &mut app,
+        vec![Event::Key {
+            key: Key::F10,
+            physical_key: Some(Key::F10),
+            pressed: true,
+            repeat: false,
+            modifiers: Modifiers::SHIFT,
+        }],
+    );
+    click_profile_choice(&ctx, &mut app, "Edit saved settings", false);
+    assert_eq!(app.route, Route::SavedMouseButtons(profile, device));
+    click_profile_choice(&ctx, &mut app, "Second layer", false);
+
+    let stage = |app: &mut DesktopApp| {
+        click_profile_choice(&ctx, app, "Assignment for Side 1 · 12-button plate", true);
+        click_profile_choice(&ctx, app, "Macro: Replacement side macro", false);
+        assert_eq!(app.workspace, before);
+        profile_choice_position(&ctx, app, "Macro: Replacement side macro", true);
+        let output = ctx.run_ui(input(vec![]), |ui| app.show(ui));
+        assert!(
+            output
+                .platform_output
+                .accesskit_update
+                .unwrap()
+                .nodes
+                .iter()
+                .any(|(_, node)| { node.label() == Some("Apply to device") && node.is_disabled() })
+        );
+    };
+    stage(&mut app);
+    assert!(matches!(
+        app.delete_macro(replacement_id),
+        Err(razinux_gui::app::WorkspaceActionError::UnsavedChanges)
+    ));
+    assert_eq!(app.workspace, before);
+    activate(&ctx, &mut app, Id::unique(("dock", "Discard")));
+    assert_eq!(app.workspace, before);
+    let replacement = before
+        .macros
+        .iter()
+        .find(|item| item.id == replacement_id)
+        .unwrap()
+        .clone();
+    app.delete_macro(replacement_id).unwrap();
+    assert!(
+        !app.workspace
+            .macros
+            .iter()
+            .any(|item| item.id == replacement_id)
+    );
+    app.workspace
+        .edit(WorkspaceEdit::PutMacro(replacement))
+        .unwrap();
+    stage(&mut app);
+    activate(&ctx, &mut app, Id::unique(("dock", "Save to profile")));
+
+    let mut expected = before;
+    let saved = expected.profiles.last_mut().unwrap();
+    saved.mouse_macros.get_mut(&device).unwrap()[target_index].macro_id = replacement_id;
+    assert_eq!(app.workspace, expected);
+    assert_eq!(app.backend.read(MOUSE_ID).unwrap(), live_settings);
+    let export = app.workspace.export_profile(profile).unwrap();
+    assert_eq!(
+        export.profile.mouse_macros,
+        expected.profiles.last().unwrap().mouse_macros
+    );
+    assert!(export.macros.iter().any(|item| item.id == source.macro_id));
+    assert!(export.macros.iter().any(|item| item.id == replacement_id));
+}
+
+#[test]
 fn naga_key_assignments_are_previewed_and_saved_only_on_import() {
     let ctx = context();
     let mut app = app();

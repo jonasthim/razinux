@@ -1,4 +1,5 @@
 use super::*;
+use std::collections::BTreeSet;
 pub(super) fn show(
     ui: &mut Ui,
     width: f32,
@@ -172,7 +173,16 @@ pub(super) fn show(
                 .mouse_keys
                 .iter()
                 .filter(|(_, bindings)| !bindings.is_empty())
-                .filter_map(|(&device, _)| Some((device, profile.saved_mouse_name(device)?)))
+                .map(|(&device, _)| device)
+                .chain(
+                    profile
+                        .mouse_macros
+                        .iter()
+                        .filter_map(|(&device, bindings)| (!bindings.is_empty()).then_some(device)),
+                )
+                .collect::<BTreeSet<_>>()
+                .into_iter()
+                .filter_map(|device| Some((device, profile.saved_mouse_name(device)?)))
                 .collect();
             let editable = !saved_mice.is_empty() && data.interactive && !data.busy;
             let keyboard_menu = (assignable || editable)
