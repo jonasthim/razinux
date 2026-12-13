@@ -90,6 +90,34 @@ different or changed serials and unavailable values.
 | Current inactive receiver reply as reported by Razinux | `35fd80fe0a67322ea54f80622dbbe8e6e21408fc9269ef7738d918074dc0c007` |
 | Live feature-report header trace | `f6d7c81f81d149903c60da126225b11b70d8564fd16ca705d076c8ef393c6c63` |
 
+### Wired identity key
+
+`razinux naga-identity` selects a unique cabled Naga Pro control interface.
+Use `--device PATH` to select an interface explicitly when there is more
+than one. The isolated worker checks the USB generation on each exchange.
+The diagnostic requires two matching usable 22-byte `00:82` serial reports
+between two matching `00:84` device-mode reports. It prints a SHA-256 key
+derived from the complete serial report with a Razinux domain prefix.
+
+The serial format follows the pinned middleware chunk
+`7846.f61ac09d901526264e32.js`, SHA-256
+`e7b6477504d0e44b3b4bb3e7fb21c89217c8e754d31edb0c8f3ccff655fd34b1`,
+at the decoder range and REA evidence above. The repeated reads and stable
+mode requirement are Razinux validation policy.
+
+On Linux, two separate workers returned the same key from the cabled
+`1532:008f` on firmware 2.1 using automatic and explicit selection.
+Both header traces contained only two mode and two serial queries.
+An absent explicit path failed before any feature report. The evidence
+retains command headers and the comparison outcome. Profile binding and
+stability across physical reconnect, multiple mice and transport changes
+remain open.
+
+| Private evidence in `naga-wired-identity.6kvu0e9y` | SHA-256 |
+| --- | --- |
+| Automatic and explicit request header traces | `45ea4e6f625f72608dd7fd7ad6c9a882ebb05428167e4968f32dcf5ead23428d` |
+| Live comparison receipt | `a68ec919280896a0405e800c7920c003b169ef595da118fa47ad4e0bd9500b5d` |
+
 ### Read-only comparison through the desktop resident
 
 The Linux resident can run the same comparison for two observed USB connection
