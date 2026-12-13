@@ -14,7 +14,9 @@ use std::{
     time::{Duration, Instant},
 };
 
-const RETIRABLE_VERSIONS: [u16; 15] = [8, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24];
+const RETIRABLE_VERSIONS: [u16; 16] = [
+    8, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
+];
 const FIRST_RESIDENT_EQUALIZER_VERSION: u16 = 21;
 
 #[derive(Debug)]

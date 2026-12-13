@@ -5,6 +5,7 @@
 - Save supported plain key assignments from Synapse 4 exports for the main mouse buttons and all three Naga Pro sideplates.
 - Keep Base and Second layer assignments separate and count them in the import preview.
 - Preserve the saved bindings when exporting the Razinux profile.
+- Refresh an idle alpha.38 resident during the desktop upgrade.
 
 ## 0.1.0-alpha.38 — Assign and compare wired Naga Pro profiles
 
