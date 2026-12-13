@@ -211,6 +211,10 @@ impl Draft {
 
     fn can_edit_button(&self, index: usize, button: MouseButtonBinding) -> bool {
         button.action != MouseButtonAction::LeftClick
+            || !self
+                .original_buttons
+                .iter()
+                .any(|original| original.has_left_click_on(button))
             || (0..self.original_buttons.len())
                 .any(|other| other != index && self.button_binding(other).has_left_click_on(button))
     }

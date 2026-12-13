@@ -1088,3 +1088,75 @@ fn editing_saved_clicks_validates_the_whole_transaction_for_the_selected_plate_a
     assert!(buttons.contains(&right.with_action(MouseButtonAction::LeftClick)));
     assert!(buttons.contains(&second));
 }
+
+#[test]
+fn saving_a_bound_naga_key_cannot_remove_the_last_saved_left_click() {
+    use razinux_core::workspace::{MouseBindingEdit, MouseButtonAction, MouseKeyBinding};
+
+    let file =
+        Synapse4File::from_bytes(include_bytes!("fixtures/naga-button-actions.synapse4")).unwrap();
+    let bundle = file.draft_unbound_naga_wired_profile(0, false).unwrap();
+    let &device = bundle.profile.imported_naga.keys().next().unwrap();
+    let mut workspace = Workspace::default();
+    let profile = workspace
+        .import_profile(bundle, ImportConflict::KeepBoth)
+        .unwrap();
+    let target = NagaIdentityKey([0xa3; 32]);
+    workspace
+        .edit(WorkspaceEdit::AssignImportedNaga {
+            profile,
+            entry: device,
+            target,
+        })
+        .unwrap();
+    let input = |position| MouseBindingInput::Side {
+        plate: MouseSideplate::SixButtons,
+        position,
+    };
+    let layer = MouseButtonLayer::Base;
+    let key = WorkspaceEdit::SaveBoundNagaKey {
+        profile,
+        target,
+        binding: MouseKeyBinding {
+            input: input(1),
+            layer,
+            hid_usage: 4,
+            modifiers: vec![],
+        },
+    };
+    let before = workspace.clone();
+    assert!(matches!(
+        workspace.edit(key.clone()),
+        Err(WorkspaceError::Invalid(_))
+    ));
+    assert_eq!(workspace, before);
+    let right = *workspace.profiles[0].mouse_buttons[&device]
+        .iter()
+        .find(|row| row.input == input(2) && row.layer == layer)
+        .unwrap();
+    workspace
+        .edit(WorkspaceEdit::EditMouseBindings {
+            profile,
+            device,
+            changes: vec![MouseBindingEdit::Button {
+                original: right,
+                action: MouseButtonAction::LeftClick,
+            }],
+        })
+        .unwrap();
+    workspace.edit(key).unwrap();
+    let saved = &workspace.profiles[0];
+    assert!(
+        saved.mouse_buttons[&device].contains(&right.with_action(MouseButtonAction::LeftClick))
+    );
+    assert!(
+        !saved.mouse_buttons[&device]
+            .iter()
+            .any(|row| row.input == input(1) && row.layer == layer)
+    );
+    assert!(
+        saved.mouse_keys[&device]
+            .iter()
+            .any(|row| row.input == input(1) && row.layer == layer)
+    );
+}

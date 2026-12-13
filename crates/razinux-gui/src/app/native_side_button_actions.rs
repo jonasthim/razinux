@@ -200,6 +200,7 @@ impl DesktopApp {
                 if let Some((_, edit, apply)) = save {
                     let mut next = self.workspace.clone();
                     let result = next.edit(edit).map_err(Into::into).and_then(|result| {
+                        self.guard_replaced_drafts(&next)?;
                         self.begin_commit(next, AfterCommit::SideButtonSave(apply), result)
                     });
                     if let Err(error) = result {

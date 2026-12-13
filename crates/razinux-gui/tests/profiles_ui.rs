@@ -1231,20 +1231,13 @@ fn saved_naga_clicks_are_editable_and_keep_the_last_left_click_on_that_plate_and
     );
 
     click_profile_choice(&ctx, &mut app, "Second layer", false);
+    click_profile_choice(&ctx, &mut app, side_one, true);
+    click_profile_choice(&ctx, &mut app, "Right click", false);
+    click_profile_choice(&ctx, &mut app, side_two, true);
+    click_profile_choice(&ctx, &mut app, "Left click", false);
     click_profile_choice(&ctx, &mut app, side_two, true);
     click_profile_choice(&ctx, &mut app, "Middle click", false);
     activate(&ctx, &mut app, Id::unique(("dock", "Save to profile")));
-    let second = expected.profiles.last_mut().unwrap().mouse_buttons[&device]
-        .iter()
-        .position(|row| {
-            row.input
-                == MouseBindingInput::Side {
-                    plate: MouseSideplate::SixButtons,
-                    position: 2,
-                }
-                && row.layer == MouseButtonLayer::Second
-        })
-        .unwrap();
     let buttons = expected
         .profiles
         .last_mut()
@@ -1252,7 +1245,20 @@ fn saved_naga_clicks_are_editable_and_keep_the_last_left_click_on_that_plate_and
         .mouse_buttons
         .get_mut(&device)
         .unwrap();
-    buttons[second].action = MouseButtonAction::MiddleClick;
+    for (position, action) in [
+        (1, MouseButtonAction::RightClick),
+        (2, MouseButtonAction::MiddleClick),
+    ] {
+        let input = MouseBindingInput::Side {
+            plate: MouseSideplate::SixButtons,
+            position,
+        };
+        buttons
+            .iter_mut()
+            .find(|row| row.input == input && row.layer == MouseButtonLayer::Second)
+            .unwrap()
+            .action = action;
+    }
     assert_eq!(app.workspace, expected);
 }
 
