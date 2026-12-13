@@ -13,7 +13,10 @@ pub mod stages;
 #[cfg(feature = "viper-polling-write-lab")]
 pub mod viper_polling_edit;
 pub mod wired_edit;
-#[cfg(feature = "naga-lighting-write-lab")]
+#[cfg(any(
+    feature = "naga-lighting-write-lab",
+    feature = "viper-lighting-write-lab"
+))]
 pub mod wired_lighting_edit;
 #[cfg(feature = "naga-lighting-write-lab")]
 pub mod wired_lighting_frame;

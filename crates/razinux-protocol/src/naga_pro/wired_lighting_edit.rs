@@ -2,7 +2,7 @@
 use super::{
     Error as CommandError, Query, Response,
     lighting::{Observation, ReadError, WIRED_SLOT_ONE_CONTEXT, read_slot_one},
-    wired_edit::{ApplyError, ExchangeError, query},
+    wired_edit::{ApplyError, ExchangeError, query, require_mode},
 };
 use crate::{
     frame25::{Protocol25Encoder, decode_reply},
@@ -18,8 +18,15 @@ pub enum PlanError {
     Unchanged,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BrightnessTarget {
+    NagaPro,
+    ViperMini,
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub struct WiredBrightnessEdit {
+    target: BrightnessTarget,
     region: NonZeroU8,
     raw: u8,
     baseline: Observation,
@@ -29,11 +36,42 @@ pub struct WiredBrightnessEdit {
 impl WiredBrightnessEdit {
     /// The reference floors percent × 255 / 100 to the nearest byte below.
     pub fn new(baseline: &Observation, region: NonZeroU8, percent: u8) -> Result<Self, PlanError> {
-        if percent > 100 {
-            return Err(PlanError::PercentOutOfRange);
-        }
-        let raw = (u16::from(percent) * 255 / 100) as u8;
-        Self::with_raw(baseline, region, raw)
+        Self::with_raw(
+            BrightnessTarget::NagaPro,
+            baseline,
+            region,
+            percent_to_raw(percent)?,
+        )
+    }
+
+    /// The Viper Mini uses the all-regions selector for the slider write, but
+    /// reads back the single Logo region observed on wired firmware 1.3.
+    #[cfg(feature = "viper-lighting-write-lab")]
+    pub fn new_viper_mini(baseline_raw: u8, percent: u8) -> Result<Self, PlanError> {
+        use super::lighting::{BrightnessSample, Region};
+        let logo = NonZeroU8::new(4).unwrap();
+        let baseline = Observation {
+            samples: vec![BrightnessSample {
+                region: Region {
+                    id: logo,
+                    update_rate: 25,
+                    data_type: 3,
+                    array_x: 1,
+                    array_y: 1,
+                },
+                raw: baseline_raw,
+            }],
+        };
+        Self::with_raw(
+            BrightnessTarget::ViperMini,
+            &baseline,
+            logo,
+            percent_to_raw(percent)?,
+        )
+    }
+
+    pub fn target(&self) -> BrightnessTarget {
+        self.target
     }
 
     pub fn verifies(&self, observation: &Observation) -> bool {
@@ -52,10 +90,15 @@ impl WiredBrightnessEdit {
             .iter()
             .find(|sample| sample.region.id == self.region)
             .expect("validated region");
-        Self::with_raw(applied, self.region, previous.raw)
+        Self::with_raw(self.target, applied, self.region, previous.raw)
     }
 
-    fn with_raw(baseline: &Observation, region: NonZeroU8, raw: u8) -> Result<Self, PlanError> {
+    fn with_raw(
+        target: BrightnessTarget,
+        baseline: &Observation,
+        region: NonZeroU8,
+        raw: u8,
+    ) -> Result<Self, PlanError> {
         if !baseline.is_valid() {
             return Err(PlanError::InvalidObservation);
         }
@@ -70,6 +113,7 @@ impl WiredBrightnessEdit {
         }
         sample.raw = raw;
         Ok(Self {
+            target,
             region,
             raw,
             baseline: baseline.clone(),
@@ -86,18 +130,27 @@ impl WiredBrightnessEdit {
     ) -> Result<Observation, ApplyError<E>> {
         let firmware = query(Query::FirmwareVersion {}, encoder, &mut exchange)
             .map_err(ApplyError::BeforeWrite)?;
-        if firmware != (Response::Firmware { major: 2, minor: 1 }) {
+        let [major, minor] = match self.target {
+            BrightnessTarget::NagaPro => [2, 1],
+            BrightnessTarget::ViperMini => [1, 3],
+        };
+        if firmware != (Response::Firmware { major, minor }) {
             return Err(ApplyError::BeforeWrite(
                 ExchangeError::UnexpectedDeviceState,
             ));
         }
-        let current = read_in_context(encoder, &mut exchange).map_err(ApplyError::BeforeWrite)?;
+        let current = read_in_context(self.target, encoder, &mut exchange)
+            .map_err(ApplyError::BeforeWrite)?;
         if current != self.baseline {
             return Err(ApplyError::BaselineChanged);
         }
 
+        let selector = match self.target {
+            BrightnessTarget::NagaPro => self.region.get(),
+            BrightnessTarget::ViperMini => 0,
+        };
         let sent = encoder
-            .encode([3, 0x0f, 0x04], &[1, self.region.get(), self.raw], None)
+            .encode([3, 0x0f, 0x04], &[1, selector, self.raw], None)
             .map_err(|error| {
                 ApplyError::BeforeWrite(ExchangeError::Command(CommandError::Frame(error)))
             })?;
@@ -108,7 +161,8 @@ impl WiredBrightnessEdit {
         if ack.status != CommandStatus::Success {
             return Err(ApplyError::Unconfirmed(ExchangeError::Rejected(ack.status)));
         }
-        let readback = read_in_context(encoder, &mut exchange).map_err(ApplyError::Unconfirmed)?;
+        let readback = read_in_context(self.target, encoder, &mut exchange)
+            .map_err(ApplyError::Unconfirmed)?;
         if !self.verifies(&readback) {
             return Err(ApplyError::Unconfirmed(
                 ExchangeError::UnexpectedDeviceState,
@@ -118,11 +172,23 @@ impl WiredBrightnessEdit {
     }
 }
 
+fn percent_to_raw(percent: u8) -> Result<u8, PlanError> {
+    if percent > 100 {
+        return Err(PlanError::PercentOutOfRange);
+    }
+    Ok((u16::from(percent) * 255 / 100) as u8)
+}
+
 fn read_in_context<E>(
+    target: BrightnessTarget,
     encoder: &mut Protocol25Encoder,
     exchange: &mut impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
 ) -> Result<Observation, ExchangeError<E>> {
-    require_context(encoder, exchange)?;
+    let check = match target {
+        BrightnessTarget::NagaPro => require_context,
+        BrightnessTarget::ViperMini => require_mode,
+    };
+    check(encoder, exchange)?;
     let data =
         read_slot_one(|request| query(request, encoder, exchange)).map_err(
             |error| match error {
@@ -130,7 +196,7 @@ fn read_in_context<E>(
                 _ => ExchangeError::UnexpectedDeviceState,
             },
         )?;
-    require_context(encoder, exchange)?;
+    check(encoder, exchange)?;
     Ok(data)
 }
 
