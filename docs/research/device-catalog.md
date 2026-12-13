@@ -553,6 +553,34 @@ The transport and replies were simulated. The Synapse desktop route for
 triggering selection, physical keyboard readback and persistence remain
 open. The transaction is confined to the Rust lab.
 
+#### BlackWidow V4 on-board slot selection
+
+The current public product 647 manifest matched the pinned build
+2609301522, SHA-256
+`9456ae30d71314be07210aeb6856e2e2ab3c2831279ec65caba9c466192fd08b`.
+The selected on-board engine uses the catalogue routine from base
+chunk 9126, SHA-256
+`49551d578c86b1ddc4949a819bbed6966b9eced8b30451d32ead334810aa34bc`.
+Its [78732,79193) catalogue range matches the Huntsman source bytes.
+The BlackWidow Protocol 2.5 chunk 6913, SHA-256
+`beac5bf0186d621f0a704a3d9f1162a33a56716ce1e07bddef899afe3b3f4e3e`,
+has its own getter and setter bodies at [167829,168780) and
+[170554,171099), with descriptors at [86346,86900). REA 6.7.0 recorded
+these ranges in
+`ev_6a8718faa7fc4066c8b294de252af8bcf81e11bc588ade2168444508a3d88c0b`.
+
+Two byte-identical isolated Chromium runs exercised the BlackWidow
+catalogue and its loaded device methods with authored interface 03
+replies. With capacity 5 and occupied IDs 1, 2 and 4, the firmware
+fixture switched from active slot 2 to 4, then restored slot 2.
+The stale fixture acknowledged slot 4 and still reported slot 2.
+The private replay SHA-256 is
+`90496693e19fd34eb7b59838f250d3775c7072f51d9cfe52a20210cb15d4d7a9`.
+The Rust lab uses the same slot selection code for both keyboards
+and replays each model's frames separately. Physical BlackWidow
+firmware switching and readback remain open.
+[BlackWidow slot selection replay](../../crates/razinux-protocol/tests/fixtures/blackwidow-onboard-selection-replay.hex)
+
 ### BlackShark V2 Pro (2020)
 
 Catalog product 1320 declares two separate audio resources relevant here.

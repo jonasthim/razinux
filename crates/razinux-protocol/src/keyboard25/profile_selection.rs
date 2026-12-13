@@ -1,4 +1,4 @@
-//! Huntsman V3 Pro onboard slot catalogue and verified selection for the lab.
+//! Onboard slot catalogue and selection for the BlackWidow V4 and Huntsman V3 Pro lab.
 
 use super::PAYLOAD_CAPACITY;
 use crate::{
