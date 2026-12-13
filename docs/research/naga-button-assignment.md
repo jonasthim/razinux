@@ -404,6 +404,45 @@ which path is active on physical firmware.
 | Onboard replay | `a96d33ee940add52393cbc06e1f0b1985e4b818fc9665715672e33667eab72e9` |
 | Profile export and reader replay | `3781d5b797e0718182fd4222a03cd4535d19ff402e4f85ba439f69c798f2f6dd` |
 
+### What the Customize layer switch changes
+
+In product 143 UI build 2610141010, the rendered toggle [4998817,4999121)
+uses the handler at [4994177,4994500). Module 61350 [4344125,4345041)
+dispatches `IS_HYPERSHIFT_ON`. The two reducer branches at
+[4593242,4593427) and [4634061,4634111) remember the selected layer for
+the current software profile and update the Customize page state.
+The update path [5023494,5025277) selects the current view's mappings
+and re-filters them. REA 6.7.0 recorded the selected UI components in
+`ev_0a3a7fff457d5a8b5fad4c5a93cad2342380a6086f5fcee4b5f6cd990401efbf`.
+[Pinned UI artifact](#recovered-path)
+
+Two identical offline Chromium runs invoked the rendered control's click
+callback for Top and each of the three sideplate views. Each clean case
+switched to the stored second-layer rows and back to the stored standard
+rows. The same layout-0 geometry module supplied the button definitions
+in both views. The previous profile's cached layer stayed intact.
+With a pending mapping change, each click instead opened the existing
+save prompt and deferred the layer change. The replay stopped at the
+prompt in those four cases.
+
+Both replayed paths had zero middleware broadcasts before the prompt
+or through the clean toggle. The browser adapters, current software
+mappings, dispatch loop and final row rendering were supplied by the
+harness. The six- and twelve-button cases reached the row-rendering
+boundary with plate-specific mapping IDs `HPAD_NUM_6` and `SPAD_NUM_6`.
+The geometry defines `KEY_6` for both. The replay does not establish
+which assignments the installed Customize page ultimately renders for
+those IDs.
+
+Record the UI tab and the held physical trigger separately in the
+reference capture. A clean tab change selects cached assignments in
+this path. A separate firmware/input observation is needed to determine
+the active layer or understand the two identical getter replies.
+
+Private evidence `naga-hypershift-tab-route.DNPCZBvw` contains the projection
+and deterministic replay. Receipt SHA-256
+`a83c72bd141860b7b93f740fcebf2165be475b00e9182d6f5f4d66893d2765c2`.
+
 ### Software mapping by sideplate
 
 The pinned product 143 UI build 2610141010 identifies the two-button editor's

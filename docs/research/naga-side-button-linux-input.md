@@ -137,3 +137,11 @@ and the focused page SHA-256
 The real trial still needs the operator's physical trigger observation,
 correlated transport evidence and the identity of the loaded reference
 components.
+
+Use the Standard and Hypershift tabs to record which stored assignments
+Synapse shows. Observe the actual button held as the layer trigger
+independently. The pinned clean tab switch reads the software mapping
+list for the selected view and issues no middleware broadcast in the
+offline replay. A dirty tab switch opens a save prompt, so record the
+resulting save separately if the trial includes one.
+[Tab-route evidence](naga-button-assignment.md#what-the-customize-layer-switch-changes)
