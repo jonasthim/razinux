@@ -17,7 +17,11 @@ pub mod toolchain;
 pub const BINARIES: [&str; 3] = ["razinux", "razinux-gui", "razinux-setup"];
 pub const AUDIO_LIBRARY: &str = "librazinux_audio.so";
 const AUDIO_PAYLOAD: &str = "lib/razinux/librazinux_audio.so";
-const PAYLOAD: [&str; 12] = [
+const DESKTOP_SOURCE: &str = "packaging/razinux.desktop";
+const DESKTOP_NAME: &str = "org.razinux.Razinux.desktop";
+const APPDATA_NAME: &str = "org.razinux.Razinux.appdata.xml";
+const APPDATA_SOURCE: &str = "packaging/org.razinux.Razinux.appdata.xml";
+const PAYLOAD: [&str; 13] = [
     "LICENSE",
     "README.md",
     "CHANGELOG.md",
@@ -26,7 +30,8 @@ const PAYLOAD: [&str; 12] = [
     "docs/parity.md",
     "docs/releases.md",
     "packaging/install.sh",
-    "packaging/razinux.desktop",
+    DESKTOP_SOURCE,
+    APPDATA_SOURCE,
     "docs/design/assets/logo.svg",
     "crates/razinux-gui/assets/fonts/inter-OFL.txt",
     "crates/razinux-gui/assets/fonts/spacegrotesk-OFL.txt",
@@ -223,8 +228,13 @@ fn native_payload(portable: &Path, native: &Path) -> io::Result<()> {
         0o644,
     )?;
     copy(
-        &portable.join("packaging/razinux.desktop"),
-        &native.join("usr/share/applications/razinux.desktop"),
+        &portable.join(DESKTOP_SOURCE),
+        &native.join("usr/share/applications").join(DESKTOP_NAME),
+        0o644,
+    )?;
+    copy(
+        &portable.join(APPDATA_SOURCE),
+        &native.join("usr/share/metainfo").join(APPDATA_NAME),
         0o644,
     )?;
     copy(
