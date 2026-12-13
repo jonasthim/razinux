@@ -1030,3 +1030,28 @@ development.
 
 - Accepted `SHA256SUMS` SHA-256 `a7a5b1e86bc3425572161f23e76fd1500e6cf55372360d8988444b40f08baf0a`
 - Expected aligned capture SHA-256 `a6105f2de1320f21249e15d03ca2c30502a541dcc7011e81a8815274889f59c1`
+
+## Published resident profiles and receiver readback — 0.1.0-alpha.35
+
+The annotated tag points to exact main commit
+`f56eba6a28bef7cddf4972a2e2b393740771767b`. All ten public downloads
+matched the accepted main build and the non-publishing preview. The
+portable, Debian, Arch, RPM, AppImage and rebuilt binary AUR payloads
+contained the same stereo EQ plug-in.
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49041472702) ·
+[Preview](https://github.com/jonasthim/razinux/actions/runs/49043440283) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/49043567551) ·
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.35) ·
+[Release notes](releases/v0.1.0-alpha.35.md)
+
+The exact portable GUI and resident agreed on X11 profile selections across
+foreground changes and a window manager restart. The resident kept observing
+after the GUI closed. The extracted AppImage's resident EQ reproduced all
+3,584 aligned Windows reference frames per channel at 48 kHz on a private
+PipeWire graph. The linked-receiver on-board readout passed replay of captured
+reports. A new live receiver run, physical profile application and physical
+headset output remain open.
+
+- Accepted `SHA256SUMS` SHA-256 `4c7be68b31bf7fce257127b140f99ed0838249084d62e0ca30ef6e1f48d150de`
+- Packaged X11 receipt SHA-256 `ad27c69a21fb357a18a2cb54ca4520c8cfc170859b16078309e9a1fb5299acad`
+- AppImage resident EQ receipt SHA-256 `b02ff7b86bc57cf9a26ca6ebdc62e266613020290203d8fcdda06a2bb22b22c4`
