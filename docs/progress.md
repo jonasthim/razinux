@@ -25,6 +25,15 @@ Physical remapping remains in development.
 [Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.34) ·
 [Alpha.34 release evidence](releases.md#published-naga-pro-grouping-and-readback--010-alpha34)
 
+## Viper Mini button assignment research
+
+The source-only capture tool records the active profile and both requested
+button layers on the measured Viper Mini USB interface. The offline Synapse
+engine replay reproduced an aliased reply and the Linux guest verified that
+the collector preserves the requested and reported layers independently.
+A physical assignment capture, edit and emitted input remain open.
+[Viper Mini capture procedure](research/viper-mini-assignment-capture.md)
+
 ## Earlier alpha.33 acceptance
 
 Alpha.33 exposes USB playback observations through the CLI and resident and

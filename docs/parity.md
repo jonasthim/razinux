@@ -113,6 +113,13 @@ The [BlackWidow V4 and Huntsman V3 Pro assignment study](research/keyboard-assig
 replayed a shared command path in the pinned middleware. Stock Windows
 assignment routing and physical acceptance remain open.
 
+The [Viper Mini on-board button study](research/viper-mini-button-assignment.md)
+replayed a mouse-specific route. The engine labelled a fixture reply by the
+requested layer even when the report identified another layer. The
+[Linux capture tool](research/viper-mini-assignment-capture.md) records both
+values separately. Physical assignment reads, edits and input delivery remain
+open for the Viper Mini.
+
 | Area | Current evidence and implementation | Remaining acceptance |
 | --- | --- | --- |
 | Reference installation | Official App Engine/Synapse 4.0.896 packages acquired; Windows Synapse UI runs and reports frontend 4.0.86.2610281118 | Pin installed frontend/module payloads, complete screen/action inventory |

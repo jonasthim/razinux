@@ -15,6 +15,10 @@ binds the profile and assignment code below. The middleware inventory
 records the pinned product files and corresponding UI build.
 [Viper Mini reference inventory](viper-mini-dpi.md#pinned-reference-assets)
 
+The separate on-board engine replay verifies how Synapse labels a returned
+assignment under the requested layer. The Linux collector keeps the two layer
+values separate for comparison. [On-board engine evidence](viper-mini-button-assignment.md#isolated-renderer-observations)
+
 | Recovered boundary | Artifact SHA-256 | UTF-16 range |
 | --- | --- | --- |
 | Active-profile getter, header and decoder | Chunk 6120 `ece242a1ecc05db1e7d12587f8ea44ecc053948df0f5274919dca2b8d4645758` | [878646, 878869), [795545, 795573), [796398, 796493) |
