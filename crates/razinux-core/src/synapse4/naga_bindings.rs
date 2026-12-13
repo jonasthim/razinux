@@ -10,7 +10,7 @@ use crate::{
         MouseButtonTurbo, MouseKeyBinding, MouseKeyModifier, SavedProfile,
     },
 };
-use serde::Deserialize;
+use serde::{Deserialize, Deserializer, de::Error};
 use serde_json::Value;
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -85,7 +85,30 @@ struct MouseGroup<'a> {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct TurboMode {
     is_turbo: bool,
+    #[serde(default, deserialize_with = "deserialize_turbo_rate")]
     keys_per_second: Option<NonZeroU32>,
+}
+
+fn deserialize_turbo_rate<'de, D>(deserializer: D) -> Result<Option<NonZeroU32>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Rate<'a> {
+        Number(NonZeroU32),
+        Text(&'a str),
+    }
+
+    // Synapse's stepper can supply the rate to its profile writer as text.
+    match Option::<Rate>::deserialize(deserializer)? {
+        None => Ok(None),
+        Some(Rate::Number(rate)) => Ok(Some(rate)),
+        Some(Rate::Text(rate)) if rate.bytes().all(|byte| byte.is_ascii_digit()) => {
+            rate.parse().map(Some).map_err(D::Error::custom)
+        }
+        Some(Rate::Text(_)) => Err(D::Error::custom("expected a positive integral turbo rate")),
+    }
 }
 
 impl KeyboardGroup<'_> {
