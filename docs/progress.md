@@ -5,14 +5,14 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
-Alpha.43 edits the primary key of an existing saved mouse assignment.
-The packaged desktop replaced idle alpha.40 and alpha.42 services in
-separate trials, preserved an existing macro and reopened the edited
-profile after restart. The Arch and Fedora package tests also preserved
-saved workspaces. Physical keyboard Apply and Naga Pro button remapping
-remain in development.
-[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.43) ·
-[Alpha.43 release notes](releases/v0.1.0-alpha.43.md)
+Alpha.44 edits sided modifiers and retargets existing macro assignments
+in saved mouse profiles. The packaged desktop replaced idle alpha.40
+and alpha.43 services in separate trials and recovered both edits after
+restart. The Arch and Fedora package tests preserved saved workspaces.
+Physical keyboard Apply and Naga Pro button remapping remain in
+development.
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.44) ·
+[Alpha.44 release notes](releases/v0.1.0-alpha.44.md)
 
 ## Editing saved mouse profiles
 
@@ -24,12 +24,12 @@ profile, including inactive and unassigned imported profiles. Device
 Apply is disabled on this page.
 [Profile editor evidence](research/naga-button-assignment.md#editing-a-saved-profile-without-a-device)
 
-The development editor also offers **Keyboard key…** to change the sided
+Alpha.44 also offers **Keyboard key…** to change the sided
 modifiers in an existing saved assignment. **Choose key** stages the edit
 and **Save to profile** commits it. The preview shows the modifier order.
 [Shortcut editing evidence](research/naga-button-assignment.md#changing-saved-modifiers)
 
-The development Buttons page also retargets an existing saved macro link.
+The Buttons page in alpha.44 also retargets an existing saved macro link.
 Changing which macro the button points to keeps its sideplate, layer and
 playback option. The native test reopened the updated link after restart.
 [Saved macro link evidence](research/naga-profile-macro-links.md#changing-a-saved-macro-link)
