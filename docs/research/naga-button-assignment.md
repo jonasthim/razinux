@@ -1206,3 +1206,20 @@ The desktop lab test verified that applying leaves the saved revision
 intact, saving uses one device Apply in total, and discarding restores
 the original assignment without changing the saved revision. A
 synthetic external edit invalidates the trial without another Apply.
+
+### Editing a saved profile without a device
+
+**Edit saved settings** opens Buttons from the Profiles card menu. The
+page lists saved keyboard assignments by layer and retains each
+assignment's input and sideplate. It shows the modifiers in their
+stored order. The primary key choices are the usages already admitted
+by the saved profile format. They use the existing labels from the
+pinned [keyboard assignment replay](#keyboard-chords-in-the-wired-lab).
+
+Changing the primary key creates a workspace draft. Discard drops
+the draft, and Save to profile commits it through the workspace
+revision check. Apply to device remains disabled. The desktop test
+imports the ordered-chord fixture into an inactive profile without a
+hardware target, changes one primary key, and verifies that the active
+profile, mock device settings, other bindings and exported modifier
+sequence retain their original values.

@@ -42,7 +42,7 @@ pub(crate) fn dock_with_save(
         (
             "Save to profile",
             DockAction::Save,
-            if applied {
+            if applied || !can_apply {
                 ButtonKind::Primary
             } else {
                 ButtonKind::Normal

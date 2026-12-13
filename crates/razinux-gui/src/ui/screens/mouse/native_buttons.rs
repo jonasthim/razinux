@@ -188,7 +188,7 @@ struct AssignmentEditor<'a> {
     selected: &'a mut Option<(NagaButton, Option<SideButtonAssignment>)>,
 }
 
-fn key_label(usage: u8) -> Option<&'static str> {
+pub(super) fn key_label(usage: u8) -> Option<&'static str> {
     const LETTERS_AND_DIGITS: [&str; 36] = [
         "Key A", "Key B", "Key C", "Key D", "Key E", "Key F", "Key G", "Key H", "Key I", "Key J",
         "Key K", "Key L", "Key M", "Key N", "Key O", "Key P", "Key Q", "Key R", "Key S", "Key T",

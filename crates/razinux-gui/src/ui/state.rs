@@ -60,6 +60,7 @@ pub enum Route {
     Capture(DeviceId),
     Page(RailPage),
     Device(DeviceId, DeviceSection),
+    SavedMouseButtons(razinux_core::ProfileId, DeviceId),
     NativePerformance(razinux_core::inventory::UsbConnectionId),
     NativeButtons(razinux_core::inventory::UsbConnectionId),
     NativeLighting(razinux_core::inventory::UsbConnectionId),

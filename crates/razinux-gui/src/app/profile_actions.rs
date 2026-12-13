@@ -412,6 +412,10 @@ impl DesktopApp {
         for action in actions {
             let result = match action {
                 Action::Activate(id) => self.activate_profile(id),
+                Action::EditSavedMouse(profile, device) => {
+                    self.navigate(Route::SavedMouseButtons(profile, device));
+                    break;
+                }
                 Action::AssignNaga(profile, entry, connection) => {
                     if let Err(error) = self.start_naga_assignment(profile, entry, connection) {
                         self.workspace_failure("Could not assign profile", error);

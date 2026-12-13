@@ -127,4 +127,5 @@ pub(crate) mod native_lighting;
 pub(crate) mod native_performance;
 mod overview;
 mod performance;
+pub(crate) mod saved_buttons;
 pub(crate) use performance::field_slider;

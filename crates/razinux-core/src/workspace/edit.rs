@@ -153,6 +153,25 @@ impl Workspace {
                 }
                 result.profile = Some(profile);
             }
+            WorkspaceEdit::EditMouseKeyUsages {
+                profile,
+                device,
+                changes,
+            } => {
+                let saved = self.profile_mut(profile)?;
+                let keys = saved
+                    .mouse_keys
+                    .get_mut(&device)
+                    .ok_or(WorkspaceError::Missing)?;
+                for change in changes {
+                    let binding = keys
+                        .iter_mut()
+                        .find(|binding| **binding == change.original)
+                        .ok_or(WorkspaceError::Conflict)?;
+                    binding.hid_usage = change.hid_usage;
+                }
+                result.profile = Some(profile);
+            }
             WorkspaceEdit::PutRule(rule) => {
                 if let Some(r) = self.rules.iter_mut().find(|r| r.id == rule.id) {
                     *r = rule;

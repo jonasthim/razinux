@@ -7,7 +7,7 @@ use super::{
 };
 use eframe::egui::{self, Id, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, Vec2};
 use razinux_core::{
-    device::{Connection, Device, DeviceKind, Support},
+    device::{Connection, Device, DeviceId, DeviceKind, Support},
     workspace::SavedProfile,
 };
 #[derive(Default)]
@@ -248,6 +248,7 @@ pub fn rail(ui: &Ui, window: Rect, route: Route) -> Option<Route> {
     );
     let active = match route {
         Route::Page(p) => p,
+        Route::SavedMouseButtons(..) => RailPage::Profiles,
         Route::Device(..)
         | Route::NativePerformance(_)
         | Route::NativeButtons(_)
@@ -372,7 +373,7 @@ pub fn side(
     device_side(
         ui,
         window,
-        device,
+        device.into(),
         active,
         colour,
         &sections(device),
@@ -390,7 +391,7 @@ pub(crate) fn native_mouse_side(
     device_side(
         ui,
         window,
-        device,
+        device.into(),
         active,
         None,
         available,
@@ -408,7 +409,7 @@ pub(crate) fn native_keyboard_side(ui: &mut Ui, window: Rect, device: &Device) -
     device_side(
         ui,
         window,
-        device,
+        device.into(),
         DeviceSection::Keys,
         None,
         &[DeviceSection::Keys],
@@ -416,10 +417,68 @@ pub(crate) fn native_keyboard_side(ui: &mut Ui, window: Rect, device: &Device) -
     )
 }
 
+struct SideDevice<'a> {
+    id: DeviceId,
+    model: &'a str,
+    kind: DeviceKind,
+    connected: bool,
+    status: String,
+    footer: String,
+    support: Option<Support>,
+    back: RailPage,
+}
+
+impl<'a> From<&'a Device> for SideDevice<'a> {
+    fn from(device: &'a Device) -> Self {
+        let transport = match device.connection {
+            Connection::Dongle => "DONGLE",
+            Connection::Usb => "USB",
+            Connection::Bluetooth => "Bluetooth",
+        };
+        Self {
+            id: device.id,
+            model: &device.model,
+            kind: device.kind,
+            connected: device.connected,
+            status: connection_label(device),
+            footer: format!("{} · {transport}", kind_label(device.kind)),
+            support: Some(device.support()),
+            back: RailPage::Gear,
+        }
+    }
+}
+
+pub(crate) fn saved_mouse_side(
+    ui: &mut Ui,
+    window: Rect,
+    profile: &SavedProfile,
+    id: DeviceId,
+    model: &str,
+) -> Option<Route> {
+    device_side(
+        ui,
+        window,
+        SideDevice {
+            id,
+            model,
+            kind: DeviceKind::Mouse,
+            connected: false,
+            status: format!("Saved to {}", profile.name),
+            footer: kind_label(DeviceKind::Mouse).into(),
+            support: None,
+            back: RailPage::Profiles,
+        },
+        DeviceSection::Buttons,
+        None,
+        &[DeviceSection::Buttons],
+        |_| Route::SavedMouseButtons(profile.id, id),
+    )
+}
+
 fn device_side(
     ui: &mut Ui,
     window: Rect,
-    device: &Device,
+    device: SideDevice<'_>,
     active: DeviceSection,
     colour: Option<egui::Color32>,
     available: &[DeviceSection],
@@ -445,7 +504,11 @@ fn device_side(
     let width = rect.width() - 2. * m::SIDE_PADDING - m::HAIRLINE;
     let mut y = rect.top() + m::SIDE_PADDING;
     let back = Rect::from_min_size(Pos2::new(x, y), Vec2::new(width, s::SIDE_BACK_HEIGHT));
-    let response = w::interaction(ui, Id::unique("all-gear"), back, "All gear", true);
+    let (back_label, back_id) = match device.back {
+        RailPage::Profiles => ("Profiles", "back-to-profiles"),
+        _ => ("All gear", "all-gear"),
+    };
+    let response = w::interaction(ui, Id::unique(back_id), back, back_label, true);
     Icon::Left.paint(
         ui,
         Rect::from_center_size(
@@ -460,11 +523,11 @@ fn device_side(
             x + s::SEARCH_ICON + s::ROW_GAP,
             back.center().y - FontRole::Hint.size() / 2.,
         ),
-        "All gear",
+        back_label,
         FontRole::Hint,
         theme::MUTED,
     );
-    let mut target = response.clicked().then_some(Route::Page(RailPage::Gear));
+    let mut target = response.clicked().then_some(Route::Page(device.back));
     y += s::SIDE_BACK_HEIGHT + m::SIDE_PADDING;
     let art = Rect::from_min_size(Pos2::new(x, y), Vec2::new(width, m::SIDE_ART_HEIGHT));
     ui.scope_builder(egui::UiBuilder::new().max_rect(art), |ui| {
@@ -486,7 +549,7 @@ fn device_side(
     w::text(
         ui,
         Pos2::new(x, y),
-        &device.model,
+        device.model,
         FontRole::OverviewValue,
         theme::TEXT,
     );
@@ -503,7 +566,7 @@ fn device_side(
     w::text(
         ui,
         Pos2::new(x + s::STATUS_DOT + s::STATUS_DOT_GAP, y),
-        &connection_label(device),
+        &device.status,
         FontRole::Hint,
         theme::MUTED,
     );
@@ -566,22 +629,19 @@ fn device_side(
         [Pos2::new(x, foot_y), Pos2::new(x + width, foot_y)],
         Stroke::new(m::HAIRLINE, theme::LINE),
     );
-    let line = match device.connection {
-        Connection::Dongle => format!("{} · DONGLE", kind_label(device.kind)),
-        Connection::Usb => format!("{} · USB", kind_label(device.kind)),
-        Connection::Bluetooth => format!("{} · Bluetooth", kind_label(device.kind)),
-    };
     w::text(
         ui,
         Pos2::new(x, foot_y + s::SIDE_FOOTER_TOP),
-        &line.to_uppercase(),
+        &device.footer.to_uppercase(),
         FontRole::Caps,
         theme::FAINT,
     );
-    support_badge(
-        ui,
-        Pos2::new(x, rect.bottom() - m::SIDE_PADDING - m::BADGE_HEIGHT),
-        device.support(),
-    );
+    if let Some(support) = device.support {
+        support_badge(
+            ui,
+            Pos2::new(x, rect.bottom() - m::SIDE_PADDING - m::BADGE_HEIGHT),
+            support,
+        );
+    }
     target
 }

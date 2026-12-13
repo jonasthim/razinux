@@ -57,6 +57,7 @@ pub(super) enum AfterCommit {
     MacroSave(razinux_core::workspace::Macro),
     MacroDelete,
     Created(Vec<(DeviceId, razinux_core::ProfileId, DeviceSettings)>),
+    SavedMouseKeys(razinux_core::ProfileId, DeviceId),
     #[cfg(feature = "naga-side-button-write-lab")]
     SideButtonSave(super::native_side_button_actions::SavedKeyCommit),
     Edit,
@@ -412,6 +413,19 @@ impl DesktopApp {
         &self,
         next: &Workspace,
     ) -> Result<(), WorkspaceActionError> {
+        use super::saved_mouse_actions::saved_mouse_keys;
+
+        if self
+            .saved_mouse_buttons
+            .iter()
+            .any(|(&(profile, device), draft)| {
+                draft.change_count() > 0
+                    && saved_mouse_keys(next, profile, device)
+                        != saved_mouse_keys(&self.workspace, profile, device)
+            })
+        {
+            return Err(WorkspaceActionError::UnsavedChanges);
+        }
         let active = |w: &Workspace| {
             w.profiles
                 .iter()
@@ -430,6 +444,10 @@ impl DesktopApp {
         self.macro_editor.dirty()
             || self.macro_editor.recording()
             || self.macro_editor.testing()
+            || self
+                .saved_mouse_buttons
+                .values()
+                .any(|draft| draft.change_count() > 0)
             || self
                 .drafts
                 .values()
@@ -513,6 +531,15 @@ impl DesktopApp {
                 }
             }
             AfterCommit::Edit => self.refresh_idle_drafts(),
+            AfterCommit::SavedMouseKeys(profile, device) => {
+                self.saved_mouse_buttons.remove(&(profile, device));
+                self.notices.push(
+                    NoticeKind::Success,
+                    "Assignments saved to profile".into(),
+                    "The saved keyboard assignments were updated.".into(),
+                    self.started.elapsed().as_millis() as u64,
+                );
+            }
             #[cfg(feature = "naga-side-button-write-lab")]
             AfterCommit::SideButtonSave(apply) => self.saved_side_button_commit = Some(apply),
             AfterCommit::Activate => {

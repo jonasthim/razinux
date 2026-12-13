@@ -14,6 +14,16 @@ button remapping remain in development.
 [Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.42) ·
 [Alpha.42 release notes](releases/v0.1.0-alpha.42.md)
 
+## Editing saved mouse profiles
+
+The development desktop opens **Edit saved settings** from a profile
+card's menu when it contains saved mouse key assignments. The Buttons
+page edits the primary key of an existing assignment and preserves its
+button, layer, sideplate and modifier order. Saving updates the selected
+profile, including inactive and unassigned imported profiles. Device
+Apply is disabled on this page.
+[Profile editor evidence](research/naga-button-assignment.md#editing-a-saved-profile-without-a-device)
+
 ## Huntsman V3 Pro controls
 
 The development build verifies actuation, Rapid Trigger and single-pair

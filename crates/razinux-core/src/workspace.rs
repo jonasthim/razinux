@@ -55,6 +55,17 @@ pub struct ImportedNagaProfile {
 }
 
 impl SavedProfile {
+    pub fn saved_mouse_name(&self, device: DeviceId) -> Option<&str> {
+        if let Some(mouse) = self.imported_naga.get(&device) {
+            return Some(&mouse.model);
+        }
+        matches!(self.devices.get(&device), Some(DeviceSettings::Mouse(_))).then(|| {
+            self.device_names
+                .get(&device)
+                .map_or("Mouse", String::as_str)
+        })
+    }
+
     pub fn bound_naga_entry(&self, target: NagaIdentityKey) -> Option<DeviceId> {
         self.imported_naga
             .iter()
@@ -64,8 +75,8 @@ impl SavedProfile {
 
 mod mouse_macro;
 pub use mouse_macro::{
-    MouseBindingInput, MouseButtonLayer, MouseKeyBinding, MouseKeyModifier, MouseMacroBinding,
-    MouseMacroPlayback, MouseSideplate,
+    MouseBindingInput, MouseButtonLayer, MouseKeyBinding, MouseKeyModifier, MouseKeyUsageEdit,
+    MouseMacroBinding, MouseMacroPlayback, MouseSideplate,
 };
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -212,6 +223,11 @@ pub enum WorkspaceEdit {
         profile: uuid::Uuid,
         target: NagaIdentityKey,
         binding: MouseKeyBinding,
+    },
+    EditMouseKeyUsages {
+        profile: uuid::Uuid,
+        device: DeviceId,
+        changes: Vec<MouseKeyUsageEdit>,
     },
     PutRule(AppRule),
     MoveRule {

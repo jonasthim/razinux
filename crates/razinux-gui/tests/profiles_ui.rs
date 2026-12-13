@@ -577,6 +577,87 @@ fn naga_key_assignments_are_previewed_and_saved_only_on_import() {
 }
 
 #[test]
+fn saved_mouse_keys_can_be_edited_on_an_inactive_unassigned_profile() {
+    use razinux_core::workspace::{MouseBindingInput, MouseButtonLayer};
+
+    let ctx = context();
+    let mut app = app();
+    let source = Path::new(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../razinux/tests/fixtures/naga-modifier-chords.synapse4"
+    ));
+    load_synapse_file(&ctx, &mut app, source);
+    activate(&ctx, &mut app, Id::unique("profile-confirm"));
+    let before = app.workspace.clone();
+    let imported = before.profiles.last().unwrap();
+    let profile = imported.id;
+    let (&device, mouse) = imported.imported_naga.iter().next().unwrap();
+    assert!(mouse.target.is_none());
+    assert_ne!(before.active_profile, Some(profile));
+    let live_settings = app.backend.read(MOUSE_ID).unwrap();
+
+    warm(&ctx, &mut app);
+    ctx.memory_mut(|memory| memory.request_focus(Id::unique(("profile-card", profile))));
+    frame(
+        &ctx,
+        &mut app,
+        vec![Event::Key {
+            key: Key::F10,
+            physical_key: Some(Key::F10),
+            pressed: true,
+            repeat: false,
+            modifiers: Modifiers::SHIFT,
+        }],
+    );
+    click_profile_choice(&ctx, &mut app, "Edit saved settings", false);
+    assert_eq!(app.route, Route::SavedMouseButtons(profile, device));
+    click_profile_choice(&ctx, &mut app, "Second layer", false);
+
+    let stage_key = |app: &mut DesktopApp| {
+        click_profile_choice(&ctx, app, "Left Control + Right Shift + =", true);
+        click_profile_choice(&ctx, app, "Left Control + Right Shift + A", false);
+        assert_eq!(app.workspace, before);
+        let out = ctx.run_ui(input(vec![]), |ui| app.show(ui));
+        assert!(
+            out.platform_output
+                .accesskit_update
+                .unwrap()
+                .nodes
+                .iter()
+                .any(|(_, node)| { node.label() == Some("Apply to device") && node.is_disabled() })
+        );
+    };
+    stage_key(&mut app);
+    activate(&ctx, &mut app, Id::unique(("dock", "Discard")));
+    assert_eq!(app.workspace, before);
+    stage_key(&mut app);
+    activate(&ctx, &mut app, Id::unique(("dock", "Save to profile")));
+
+    let mut expected = before.clone();
+    let saved = expected.profiles.last_mut().unwrap();
+    let edited = saved
+        .mouse_keys
+        .get_mut(&device)
+        .unwrap()
+        .iter_mut()
+        .find(|key| {
+            key.input == MouseBindingInput::WheelClick && key.layer == MouseButtonLayer::Second
+        })
+        .unwrap();
+    edited.hid_usage = 0x04;
+    assert_eq!(app.workspace, expected);
+    assert_eq!(app.backend.read(MOUSE_ID).unwrap(), live_settings);
+    assert_eq!(
+        app.workspace
+            .export_profile(profile)
+            .unwrap()
+            .profile
+            .mouse_keys,
+        expected.profiles.last().unwrap().mouse_keys
+    );
+}
+
+#[test]
 fn naga_layer_triggers_survive_import_and_saving_a_profile_copy() {
     let ctx = context();
     let mut app = app();
