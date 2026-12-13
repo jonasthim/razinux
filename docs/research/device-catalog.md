@@ -244,11 +244,46 @@ separate GET returned the original values. Both variants finished with
 actuation 19656 and release 18018 in the final GET.
 
 The earlier direct device-method replay supplied context byte 1 and fixture
-threshold order. The on-board replay establishes the actual software path
-for this pinned product configuration. Its private receipt SHA-256 is
+threshold order. The on-board replay starts from a supplied mapping row
+at the collector. Its private receipt SHA-256 is
 `2ded5cdc250d082f9ea9c3ffdb69fdb4ee9b900d78661cf777b35883a7954586`.
 The installed Synapse component, physical distance calibration, persisted
 thresholds and Linux readback still need independent measurement.
+
+#### Huntsman V3 Pro actuation in exported profiles
+
+REA 6.7.0 recorded the frontend mapping, keyboard persistence and export
+projection in
+`ev_211fb78f83bcb76162e470cad6bdb9d21759447b50cee7a9445ed21608fc7454`.
+The frontend and middleware hashes are pinned above. The checksum helper
+comes from middleware chunk `432.9dd0afaa68cca8eab55d.js`, SHA-256
+`d8d75b059035d566a876a7a374b9aa3bfe2fdcc280c7008ab2eff4ccc6d6404b`.
+
+| Original artifact and UTF-16 range, exclusive end | Recovered behaviour |
+| --- | --- |
+| Frontend main [733752,736427) | Compiles the editor's actuation pair into Normal and Hypershift mapping rows for a new non-default key setting. |
+| Chunk 6737 [1589409,1599922), specifically [1595304,1595503) | For this keyboard path, `QA` recomputes an analog row's release value as `max(actuation − unit, minimum)` before persisting the mappings. |
+| Middleware main [151219,151600), chunk 6737 [1654810,1656414) and chunk 432 [36590,38489) | The stock profile contains a separate top-level actuation pair. The export task clones the saved profile, drops its generated `appEngine` field and hashes the payload. |
+
+Two isolated Chromium runs fed the same edited key through the frontend
+mapper, keyboard persistence task and writer. The mapper emitted raw
+actuation 32760 and release 8190 in both layers. The saved per-key entries
+contained 32760 and 31122. The top-level `actuationPoint` stayed 1.2/1.2.
+The package inspector decoded the resulting `.synapse4`, verified its
+sorted JSON checksum and preserved both representations. Replacing the
+stored release value with 8190 without recomputing the hash caused the
+inspector to reject the record.
+
+Two follow-up replays supplied the saved Normal row to the pinned on-board
+collector and setter. The SET payload carried release 31122 (`79 92`)
+before actuation 32760 (`7f f8`). A simulated device that applied the
+change returned those values. The other returned the original thresholds
+after acknowledging the same SET. The private end-to-end software receipt
+SHA-256 is `390ec547009a0fc1a275df2089763f893c725ee1d90711f61a9f02cf592d5683`.
+
+The replays use fixture storage, dispatch handlers, keyboard mapping and
+USB replies. A live Synapse export, firmware persistence and physical key
+travel remain open. See [Razinux profile inspection](synapse4-profile-files.md).
 
 #### Huntsman V3 Pro Snap Tap settings
 
