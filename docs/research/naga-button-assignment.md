@@ -119,6 +119,33 @@ reported layers for the lab transaction.
 - Six-button physical capture SHA-256 `4cacec736198e47d5eb02b1e5455f486e0576c85ba9760011eccbcf6432e0d93`
 - Slot import replay SHA-256 `5d052e35933e4bf8e7c5134c354cf6f00a877fb4c1dcbf64e8bbae61eef86cd5` in `naga-slot-layer-import-current`
 
+### Refused assignment reads
+
+In middleware build 2611161215, the slot reader in chunk 7303
+[11144,13260) resets each assignment row before it reads both layers. The
+per-button catch logs a refused GET and continues. The profile loader in
+the same chunk [5504,7900) returns its profile cache after the assignment
+reader finishes. The chunk SHA-256 is listed above. REA 6.7.0 recorded the
+profile loader, slot reader and decoder under
+`ev_2b39ecb909d05ee6c02bc50f90d29fd9922ad742d1d66b8ec21c426ddd22a954`.
+
+Two identical offline Chromium runs replayed the captured slot 1 traffic
+and injected correlated `command not supported` replies. Refusing either
+layer for side button 6 left that layer empty and populated the other from
+its successful reply. A seeded key 7 from an earlier read did not survive
+a refusal. With all twelve GETs refused, both layers stayed empty for all
+six side buttons. The pinned profile loader still returned slot 1 in the
+single- and all-refused cases. Profile metadata, unrelated setting readers
+and the HID bridge were fixtures. The result establishes the cache outcome
+on these inputs. The installed UI and physical refusal behaviour remain open.
+
+Razinux requires complete, correlated readback before an assignment can
+serve as an edit baseline. The replay shows why a returned profile object
+cannot verify an individual assignment. Use the independent
+[readback and input checkpoints](naga-side-button-linux-input.md) for a
+physical edit. Private replay `naga-slot-read-refusal.LRNkbiSw` has result
+SHA-256 `b24e7aadfe3a8e7704c57ad2d4caac72f02f563ae115420f0e69f2d397b66685`.
+
 ## Wired slot 1 top buttons
 
 The same wired interface and firmware 2.1 were observed with active onboard

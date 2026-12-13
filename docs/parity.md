@@ -167,6 +167,11 @@ the imported modifier order and changes only the selected profile.
 Automatic application and physical assignment acceptance remain open.
 [Saved profile editor](research/naga-button-assignment.md#editing-a-saved-profile-without-a-device)
 
+The pinned Naga Pro profile loader returned slot 1 with empty assignment
+rows in the refused-read replay. The physical trial still needs independent
+readback for each layer and input observations through restoration.
+[Refused read evidence](research/naga-button-assignment.md#refused-assignment-reads)
+
 | Area | Current evidence and implementation | Remaining acceptance |
 | --- | --- | --- |
 | Reference installation | Official App Engine/Synapse 4.0.896 packages acquired; Windows Synapse UI runs and reports frontend 4.0.86.2610281118 | Pin installed frontend/module payloads, complete screen/action inventory |
