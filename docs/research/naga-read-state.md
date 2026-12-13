@@ -251,7 +251,8 @@ This identifies why reading an on-board profile name requires a device with
 an additional occupied slot. A physical acceptance trial needs to correlate
 that slot and all fragments while the connection and active profile remain
 stable. The current evidence supports the on-board ID display. Physical name
-readback and editing remain open.
+readback and editing remain open. The [shared metadata reader](profile-metadata-transport.md)
+matches the Naga and Huntsman renderer captures and retains all 250 bytes.
 
 | Private evidence in `naga-profile-name-reference-current` | SHA-256 |
 | --- | --- |
