@@ -129,6 +129,26 @@ pub struct MouseButtonBinding {
 }
 
 impl MouseButtonBinding {
+    pub fn with_action(self, action: MouseButtonAction) -> Self {
+        Self {
+            action,
+            turbo: self.turbo.filter(|_| action != MouseButtonAction::Disabled),
+            ..self
+        }
+    }
+
+    pub fn has_left_click_on(self, other: Self) -> bool {
+        self.action == MouseButtonAction::LeftClick
+            && self.layer == other.layer
+            && matches!(
+                (self.input, other.input),
+                (
+                    MouseBindingInput::Side { plate, .. },
+                    MouseBindingInput::Side { plate: other_plate, .. }
+                ) if plate == other_plate
+            )
+    }
+
     pub(crate) fn is_valid(self) -> bool {
         matches!(self.input, MouseBindingInput::Side { .. })
             && self.input.valid_position()
@@ -147,6 +167,10 @@ pub enum MouseBindingEdit {
         original: MouseMacroBinding,
         macro_id: Uuid,
     },
+    Button {
+        original: MouseButtonBinding,
+        action: MouseButtonAction,
+    },
     KeyToLayerTrigger(MouseKeyBinding),
     LayerTriggerToKey(MouseKeyBinding),
 }
@@ -158,6 +182,7 @@ impl MouseBindingEdit {
             | Self::KeyToLayerTrigger(original)
             | Self::LayerTriggerToKey(original) => (original.input, original.layer),
             Self::Macro { original, .. } => (original.input, original.layer),
+            Self::Button { original, .. } => (original.input, original.layer),
         }
     }
 }

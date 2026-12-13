@@ -150,7 +150,12 @@ impl Workspace {
                     }
                 }
                 if let Some(buttons) = saved.mouse_buttons.get_mut(&device) {
+                    let removed_left_click = buttons.iter().copied().find(|entry| {
+                        matches(entry.input, entry.layer)
+                            && entry.action == MouseButtonAction::LeftClick
+                    });
                     buttons.retain(|entry| !matches(entry.input, entry.layer));
+                    preserve_saved_left_clicks(buttons, removed_left_click)?;
                     if buttons.is_empty() {
                         saved.mouse_buttons.remove(&device);
                     }
@@ -170,6 +175,7 @@ impl Workspace {
             } => {
                 let saved = self.profile_mut(profile)?;
                 let mut edited = BTreeSet::new();
+                let mut removed_left_clicks = Vec::new();
                 for change in changes {
                     if !edited.insert(change.input_and_layer()) {
                         return Err(WorkspaceError::Conflict);
@@ -199,6 +205,21 @@ impl Workspace {
                                 .find(|binding| **binding == original)
                                 .ok_or(WorkspaceError::Conflict)?;
                             binding.macro_id = macro_id;
+                        }
+                        MouseBindingEdit::Button { original, action } => {
+                            let binding = saved
+                                .mouse_buttons
+                                .get_mut(&device)
+                                .ok_or(WorkspaceError::Missing)?
+                                .iter_mut()
+                                .find(|binding| **binding == original)
+                                .ok_or(WorkspaceError::Conflict)?;
+                            if original.action == MouseButtonAction::LeftClick
+                                && action != MouseButtonAction::LeftClick
+                            {
+                                removed_left_clicks.push(original);
+                            }
+                            *binding = original.with_action(action);
                         }
                         MouseBindingEdit::KeyToLayerTrigger(original) => {
                             if !saved.is_saved_naga(device) || !original.can_hold_second_layer() {
@@ -247,6 +268,11 @@ impl Workspace {
                         }
                     }
                 }
+                let buttons = saved
+                    .mouse_buttons
+                    .get(&device)
+                    .map_or(&[][..], Vec::as_slice);
+                preserve_saved_left_clicks(buttons, removed_left_clicks)?;
                 result.profile = Some(profile);
             }
             WorkspaceEdit::PutRule(rule) => {
@@ -333,6 +359,22 @@ impl Workspace {
             .ok_or(WorkspaceError::Missing)
     }
 }
+fn preserve_saved_left_clicks(
+    buttons: &[MouseButtonBinding],
+    removed: impl IntoIterator<Item = MouseButtonBinding>,
+) -> Result<(), WorkspaceError> {
+    if removed.into_iter().any(|original| {
+        !buttons
+            .iter()
+            .any(|binding| binding.has_left_click_on(original))
+    }) {
+        return Err(WorkspaceError::Invalid(
+            "Keep a saved left-click assignment on this sideplate and layer".into(),
+        ));
+    }
+    Ok(())
+}
+
 pub(super) fn visit_assignments(
     settings: &mut DeviceSettings,
     mut visit: impl FnMut(&mut Assignment),
