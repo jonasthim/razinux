@@ -65,6 +65,113 @@ The private receipt SHA-256 is
 It records artifact digests, the bootstrap substitution, loaded chunks,
 request and reply frames, and decoded results.
 
+### Huntsman V3 Pro onboard task scheduling
+
+REA 6.7.0 inspected the Huntsman V3 Pro middleware 2610210956 scheduling
+path in common bundle `6737.f5d4ab06d453c701b8ee.js`, SHA-256
+`7ac99606a955e67846947101936ac8b43491c211cbe1468eeafc0e2dd987e451`.
+Evidence `ev_0ff400e527dccaabeec26d4f53978e268ca42b8f0f9fe5e6b124865bf761b804`
+covers the sync entry [1829912,1830025), slot selection [1559378,1559538),
+assignment comparison [1553984,1554260), default assignment lookup
+[1559538,1559857), queue call [1599928,1600363) and update planner
+[1602577,1604123).
+
+An isolated Chromium replay ran those same bodies with a recording task
+scheduler, fixture profiles and mapping adapters. The fixture selected
+the ordinary mapping branch with the extra analog adjustment path off.
+An edit with the active profile in slots 3 and 5 scheduled the default
+assignment followed by the new assignment for slots 3, 5 and 1. An
+unchanged assignment scheduled the current row alone. An unbound profile
+scheduled slot 1 alone. Removing a second-layer assignment scheduled the
+default row on the second layer. The scheduler ran up to the assignment
+runner boundary. No device write, delivered input or analogue behaviour
+was measured. The private receipt in `huntsman-assignment-queue.KlM36qXG`
+has SHA-256 `c371e7d04dbf9e88cb0cd2630215e67f4d768e496d6e5bd85967ac379d59156c`.
+
+For a live capture, record slot 1 alongside any assigned slots before the
+edit and during restoration. Record intermediate requests and the final
+independent reads for each slot. This documents the tested Huntsman task
+path. The BlackWidow scheduler and the Huntsman assignment runner still
+need separate evidence.
+
+### Huntsman V3 Pro onboard assignment reports
+
+The official product 678 middleware manifest still reports build
+2610210956. The pinned main asset's feature registration
+[223402,226974) and bundle 6737's engine selection [1196781,1197322)
+select `obmEngineKeyboardCalMaxMem`. Chunk 7601, SHA-256
+`5a4844128752db930452d0e13ab2d46e7c453a8e91bfcc109a4968bd3ccc26e7`,
+extends the engine in chunk 396, SHA-256
+`f4003c3faefea376970ebd82bfa5196b264dd2c6a88f098dcf60ec8a0fa37446`.
+REA 6.7.0 recorded the selected bodies in
+`ev_4d400adb32ee2a49beff2cf2fbde6adf659c478d55aa0afa1387e4ae4a9549a9`.
+[Razer middleware manifest](https://apps.razer.com/synapse/products/678/mw/manifest.json)
+
+The scheduler calls the per-slot runner in chunk 6737 [1840867,1841980).
+The base engine converts the assignment and selects the setter in chunk 396
+[98334,100835) and [100836,102857). The Huntsman feature enables
+`analogKeyboardV3`. The setter tests the separate `analogKeyboard` flag,
+so this configuration takes the ordinary single-assignment path. It passes
+the onboard slot as the assignment class and overrides the declared payload
+size to 10 bytes. The engine's single-assignment read path also uses 10 bytes.
+
+Two isolated Chromium 159.0.8154.58 runs loaded the pinned loader, both
+engine chunks and the pinned protocol class. The fixture supplied the
+input-to-firmware key mapping, slot cache, and USB replies. On the first
+pass, slots 3 and 1 accepted the assignment and slot 5 returned failure
+for all 20 attempts. The runner still reported completion. Independent
+reads returned `[7, 4, 7]`. A separate restore followed by independent
+reads returned `[4, 4, 4]`. The fixture disabled hash storage, so this
+measurement does not cover the separate profile-hash write. The matching
+receipts in `huntsman-assignment-runner.CAYxdox5` have SHA-256
+`c123e28f84134c7b06bff3dbf6d92bc37e35e572d3a0005ea7712c114816ad8f`.
+
+### Huntsman V3 Pro onboard mapping hash
+
+With profile caching enabled, the same engine can write the mapping hash
+after the assignment writes. REA evidence
+`ev_22c70035ef441c5306bffdfb97761751e8d8d8d25f7fb767824f267ab74d2712`
+covers chunk 396's mapping normalisation [25079,26085), metadata read
+[27858,29875) and metadata write [50214,53279), plus the pinned protocol
+chunk's profile-name methods [168736,170005).
+
+A separate replay enabled the cache callbacks and recorded the real
+engine's traffic against an in-memory profile slot. It wrote the full
+250-byte profile record in four blocks at offsets 0, 64, 128 and 192
+using class `05`, command `08`. The separate reads used `05:88`. The
+same mapping produced no device write on repetition. Changing one key
+changed bytes 244–249, and restoring it restored all 250 bytes. The GUID,
+name and owner matched at every read checkpoint. An independent MD5
+calculation matched the six ASCII bytes for the three measured canonical
+mapping documents. The repeated receipt in `huntsman-mapping-hash.PBWgowE3`
+has SHA-256 `0360429eb37d3d6af13414b02df431349a46bb61157e476fbaeb407ba9f3003b`.
+
+The physical capture needs the full profile record before the edit and
+after restoration. A matching key assignment alone leaves profile
+metadata unverified.
+
+## Rust verification
+
+The [shared codec](../../crates/razinux-protocol/src/keyboard25.rs) matches
+all seven request frames from each pinned renderer run and decodes each
+paired reply. It uses the common protocol 2.5 checksum and transaction
+checks. A single assignment preserves the reported data size and up to
+five returned bytes. Batch readback preserves the returned class, key and
+mode, including mode 2 when the reference fixture requested mode 1.
+
+The single-assignment codec also matches each distinct request in the
+10-byte onboard capture. It bounds data to the shorter payload and rejects
+the failed slot's response. Later reads preserve the mixed result and
+the restored result. The Rust codec provides no retry or multi-slot
+transaction policy.
+
+The request encoder bounds a batch to eight keys and a write to the space
+available after its five header bytes. The decoder rejects a partial batch
+row or failed status. These checks are Rust validation policy. A successful
+setter reply describes the returned data. Physical confirmation still needs
+an independent read and an input observation. The codec exposes no keyboard
+control through the native backend.
+
 ## Physical acceptance
 
 Neither keyboard was present in the Linux USB observation on 2026-12-12.

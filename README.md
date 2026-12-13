@@ -31,7 +31,8 @@ still need validation.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
-| [Published alpha.37](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.37) | **Profiles → Import** saves supported Synapse 4 macros and direct Naga Pro macro assignments. **Macros → Assigned to** shows the saved button, layer and sideplate. | `razinux import-synapse4-macro` imports the same macro records. |
+| [Published alpha.38](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.38) | **Profiles → Import** saves supported wired Naga Pro settings and macro links without a template. **Assign wired Naga Pro** binds the imported profile to the wired mouse in the local workspace. | **Performance → Read performance** compares saved active DPI and polling rate with the matching wired mouse. |
+| [Earlier alpha.37](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.37) | **Profiles → Import** saves supported Synapse 4 macros and direct Naga Pro macro assignments. **Macros → Assigned to** shows the saved button, layer and sideplate. | `razinux import-synapse4-macro` imports the same macro records. |
 | [Earlier alpha.36](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.36) | **Profiles → Import** previews and saves a wired Naga Pro performance profile from a Synapse 4 export. | `razinux inspect-synapse4` reports individual record checksum failures. The resident captures the requested 31-band EQ curve when starting playback. |
 | [Earlier alpha.35](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.35) | App switching shows the resident's selection. The Device page reads on-board profile IDs over a linked Naga Pro receiver. | The BlackShark playback EQ CLI can leave the selected route running under the resident. |
 | [Earlier alpha.34](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.34) | Gear groups uniquely matched cable and receiver connections. Buttons adds measured sideplate diagrams. Device shows active and reported wired on-board profile IDs. | The wired Naga Pro and idle receiver passed the read-only diagnostics. The EQ worker exits on a PipeWire core disconnect. |
@@ -113,7 +114,7 @@ sharing output.
 
 ## Downloads and installation
 
-[Alpha.37 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.37)
+[Alpha.38 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.38)
 include x86_64 Debian, Arch and RPM packages, an AppImage and portable archive,
 plus a checksum-pinned `razinux-bin` AUR recipe, complete AppImage runtime
 source/relink materials, release notes and SHA-256 checksums. Every format uses
@@ -134,7 +135,7 @@ resident service run as your ordinary user.
 For the AppImage, grant execute permission with `chmod +x` and launch it.
 Use `--appimage-extract-and-run` when FUSE mounting is unavailable; add
 `--install-access` for its explicit administrator-authenticated access setup.
-[Release notes and upgrades](docs/releases/v0.1.0-alpha.37.md)
+[Release notes and upgrades](docs/releases/v0.1.0-alpha.38.md)
 
 To try an extracted archive, run `./bin/razinux-gui` from its root. To install it
 under `~/.local`, run `sh packaging/install.sh` as your ordinary desktop user.
