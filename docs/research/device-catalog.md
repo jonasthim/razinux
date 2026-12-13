@@ -285,6 +285,34 @@ The replays use fixture storage, dispatch handlers, keyboard mapping and
 USB replies. A live Synapse export, firmware persistence and physical key
 travel remain open. See [Razinux profile inspection](synapse4-profile-files.md).
 
+#### Huntsman V3 Pro analog readback in the Rust lab
+
+REA 6.7.0 recorded the on-board engine's read loop in
+`ev_3050ddd1d4e955c31a15281d5ca5c236120d404997ee61c06636ecdb8729d290`.
+The engine chunk pinned above selects context 0 and batches Rapid Trigger
+in groups of 13 and actuation in groups of 15 at UTF-16 offsets
+[90921,91847). The pinned protocol device class ran both maximum-size
+getters in Chromium, using a local HID transfer fixture. Actuation used
+77 payload bytes and Rapid Trigger used all 80. The captured request and
+reply pairs appear in the
+[Rust replay fixture](../../crates/razinux-protocol/tests/fixtures/huntsman-analog-read-replay.hex),
+SHA-256 `7fb61b1bb5ca8021e4f6584a4b5544e68297b5936507ecf17b3bf5d72a2f78c2`.
+The fixture replies are authored. The pinned encoder generated the requests.
+
+The Rust `huntsman-actuation-lab` feature encodes those on-board getters
+and reports raw actuation and release thresholds or the Rapid Trigger enable
+byte and separate up/down values. Rust requires a correlated successful
+reply, the requested context and slot, and an exact list of returned
+selectors. It rejects empty, oversized and duplicate-selector requests.
+Those checks are Razinux validation policy. The tests exercise both maximum
+batch traces and malformed replies without opening any USB node.
+
+```sh
+cargo test -p razinux-protocol --features huntsman-actuation-lab --test huntsman_analog_reads
+```
+
+Hardware identity, descriptor admission, and physical readback remain open.
+
 #### Huntsman V3 Pro Snap Tap settings
 
 The same build 2610210956 declares `killSwitch` in the product's on-board
