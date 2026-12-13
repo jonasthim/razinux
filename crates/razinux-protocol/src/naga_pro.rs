@@ -169,6 +169,37 @@ impl NagaButton {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u8)]
+pub enum NagaKeyModifier {
+    LeftControl = 1,
+    LeftShift = 2,
+    LeftAlt = 4,
+    LeftMeta = 8,
+    RightControl = 16,
+    RightShift = 32,
+    RightAlt = 64,
+    RightMeta = 128,
+}
+
+impl NagaKeyModifier {
+    /// The order returned by the Synapse onboard assignment decoder.
+    pub const DECODE_ORDER: [Self; 8] = [
+        Self::LeftAlt,
+        Self::LeftControl,
+        Self::LeftShift,
+        Self::RightAlt,
+        Self::RightControl,
+        Self::RightShift,
+        Self::LeftMeta,
+        Self::RightMeta,
+    ];
+
+    pub const fn bit(self) -> u8 {
+        self as u8
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ButtonAssignmentReport {

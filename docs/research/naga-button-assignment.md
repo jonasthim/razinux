@@ -1106,3 +1106,45 @@ Eight additional cases checked write refusal or unconfirmed results
 when admission or readback failed. Guest receipt SHA-256
 `febcdbb924deb25ae9fb61ebd2d10d40311a392a72aa25020000e4c208b177ba`.
 Physical click delivery, disabling and persistence remain open.
+
+### Keyboard chords in the wired lab
+
+The lab Buttons editor offers **Keyboard key…** on the mapped side
+buttons. The picker can combine one supported primary key with any of
+the eight sided modifiers. **Choose key** updates the draft, and
+**Apply to device** runs the existing transaction. Reading assignments
+shows the modifier names with the key. Synapse 4 profile imports continue
+to preserve their original modifier sequences.
+
+REA 6.7.0 recorded the Synapse 4 middleware build 2611161215 keyboard
+encoder, modifier mask encoder and modifier tables in chunk 7846
+[33056,33700), [33861,33971), [69649,69830) and [860324,860428) as
+`ev_aff857a6a1b198528322b7b6c78616dbe81d1f617e7f5d67132aa2b803ca26fd`.
+The pinned chunk hash is listed above. A keyboard assignment uses
+function 2, size 2, with a modifier mask followed by the primary HID
+usage. The eight bits represent Left Control, Left Shift, Left Alt,
+Left Meta, Right Control, Right Shift, Right Alt and Right Meta.
+
+Two identical isolated Chromium runs covered 1,656 edit and restore
+requests with simulated replies. The onboard task accepted its own
+sided modifier names. It ignored the export-style `KEY_LEFT_CTRL` names
+when passed directly and encoded Left Control plus Right Shift as 33
+in either order. The pinned decoder expanded all 256 masks on both
+layers in a fixed order. These replays measured configuration data.
+Physical modifier press and release order remains unverified.
+
+| Private evidence | SHA-256 |
+| --- | --- |
+| Pinned assignment replay | `3801af1a17f2d85ccfcddc0b2527ea6240553376b371ed4c075eb21ab79f80bc` |
+| Pinned modifier decoder replay | `2215d9bf573a6867edc528a42abdd4fcc3f339c3f1aba6b3ca62dc64a7fd6312` |
+
+The Rust lab matches 648 requests from the replay for the eight single
+modifiers and one combined mask, including restores. [Chord request
+fixture](../../crates/razinux-protocol/tests/fixtures/naga-wired-modifier-set-replay.hex)
+
+A disposable Linux USB guest assigned Left Control + Right Shift + A
+to Second-layer side button 6 and restored the original key. It matched
+all 32 request and response pairs and reopened the HID interface to
+confirm both restored layer values. Eight further cases checked refused
+or unconfirmed edits. Guest receipt SHA-256
+`cd183910a1551527f5cb89b05e14b9c43cb5fe065ee2b18aa945b8dcf9625df7`.

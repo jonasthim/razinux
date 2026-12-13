@@ -299,8 +299,9 @@ fn key_assignment_dialog_keeps_invalid_input_local_and_chooses_a_valid_key_as_a_
     let mut app = DesktopApp::demo();
     app.navigate(Route::Device(MOUSE_ID, DeviceSection::Buttons));
     let original = app.drafts[&MOUSE_ID].edited.clone();
+    let choose_button = Id::unique(("button-key-dialog", MOUSE_ID)).with("choose");
     app.mouse_pages.entry(MOUSE_ID).or_default().key_edit = Some((0, 5, String::new()));
-    activate(&ctx, &mut app, Id::unique("choose-button-key"));
+    activate(&ctx, &mut app, choose_button);
     assert!(app.mouse_pages[&MOUSE_ID].key_edit.is_some());
     assert_eq!(app.drafts[&MOUSE_ID].edited, original);
     app.mouse_pages
@@ -310,7 +311,7 @@ fn key_assignment_dialog_keeps_invalid_input_local_and_chooses_a_valid_key_as_a_
         .as_mut()
         .unwrap()
         .2 = "KEY_A".into();
-    activate(&ctx, &mut app, Id::unique("choose-button-key"));
+    activate(&ctx, &mut app, choose_button);
     assert!(app.mouse_pages[&MOUSE_ID].key_edit.is_none());
     let DeviceSettings::Mouse(s) = &app.drafts[&MOUSE_ID].edited else {
         panic!()

@@ -1,5 +1,7 @@
 use crate::inventory::{NAGA_PRO_RECEIVER_PID, NAGA_PRO_WIRED_PID};
-pub use razinux_protocol::naga_pro::{AssignmentLayer, ButtonAssignmentReport, NagaButton};
+pub use razinux_protocol::naga_pro::{
+    AssignmentLayer, ButtonAssignmentReport, NagaButton, NagaKeyModifier,
+};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

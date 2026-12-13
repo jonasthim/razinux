@@ -1803,14 +1803,25 @@ fn desktop_side_button_edits_the_second_layer_without_touching_base() {
 fn desktop_side_button_can_assign_a_click_or_disable_the_button_and_restore_it() {
     use razinux_core::ipc::{AssignmentLayer, SideButtonAssignment};
     exercise_side_button_edit(
-        AssignmentLayer::Normal,
+        AssignmentLayer::Hypershift,
         SideButtonAssignment::Disabled,
         "Disabled",
     );
     exercise_side_button_edit(
-        AssignmentLayer::Hypershift,
+        AssignmentLayer::Normal,
         SideButtonAssignment::RightClick,
         "Right click",
+    );
+}
+
+#[cfg(feature = "naga-side-button-write-lab")]
+#[test]
+fn desktop_side_button_chord_editor_applies_and_restores_the_selected_layer() {
+    use razinux_core::ipc::{AssignmentLayer, SideButtonAssignment, SideButtonKey};
+    exercise_side_button_edit(
+        AssignmentLayer::Hypershift,
+        SideButtonAssignment::keyboard(SideButtonKey::B, 33),
+        "Left Control + Right Shift + B",
     );
 }
 
@@ -1905,6 +1916,9 @@ fn exercise_side_button_edit(
                                     match observed {
                                         SideButtonAssignment::Key(key) => {
                                             (2, 2, [0, key as u8, 0, 0, 0])
+                                        }
+                                        SideButtonAssignment::Chord { key, modifiers } => {
+                                            (2, 2, [modifiers.get(), key as u8, 0, 0, 0])
                                         }
                                         SideButtonAssignment::HoldSecondLayer => {
                                             (12, 1, [1, 0, 0, 0, 0])
@@ -2044,7 +2058,7 @@ fn exercise_side_button_edit(
             );
         }
     };
-    let choose = |app: &mut DesktopApp, old, target| {
+    let choose = |app: &mut DesktopApp, old, new| {
         let combo = wait_node(app, old, &|node| {
             node.role() == egui::Role::ComboBox
                 && node.label() == Some(assignment_label)
@@ -2052,12 +2066,37 @@ fn exercise_side_button_edit(
                 && !node.is_disabled()
         });
         pointer_click(app, combo);
-        let option = wait_node(app, target, &|node| {
+        let selecting_chord =
+            new == target_label && matches!(target, SideButtonAssignment::Chord { .. });
+        let choice = if selecting_chord {
+            "Keyboard key…"
+        } else {
+            new
+        };
+        let option = wait_node(app, choice, &|node| {
             node.role() != egui::Role::ComboBox
-                && node.label().or(node.value()) == Some(target)
+                && node.label().or(node.value()) == Some(choice)
                 && node.supports_action(Action::Click)
         });
         pointer_click(app, option);
+        if selecting_chord {
+            let key_code = wait_node(app, "Key code", &|node| {
+                node.role() == egui::Role::ComboBox && node.label() == Some("Key code")
+            });
+            pointer_click(app, key_code);
+            let key = wait_node(app, "Key B", &|node| {
+                node.label() == Some("Key B") && node.supports_action(Action::Click)
+            });
+            pointer_click(app, key);
+            for name in ["Left Control", "Right Shift"] {
+                let modifier = wait_node(app, name, &|node| {
+                    node.label() == Some(name) && node.supports_action(Action::Click)
+                });
+                pointer_click(app, modifier);
+            }
+            let accept = button(app, "Choose key");
+            click(app, accept);
+        }
     };
     let choose_layer = |app: &mut DesktopApp, label| {
         let tab = wait_node(app, label, &|node| {

@@ -32,76 +32,92 @@ pub fn show(
         _ => vec![],
     };
     if let Some((layer, button, mut code)) = state.key_edit.clone() {
-        let mut close = false;
-        let frame = egui::Frame::new()
-            .fill(theme::MODAL)
-            .stroke(egui::Stroke::new(m::HAIRLINE, theme::LINE_STRONG))
-            .corner_radius(m::DIALOG_RADIUS)
-            .inner_margin(m::DIALOG_PADDING)
-            .shadow(theme::dialog_shadow());
-        let modal = egui::Modal::new(Id::unique(("button-key-dialog", data.device.id)))
-            .backdrop_color(theme::scrim())
-            .frame(frame)
-            .show(ui.ctx(), |ui| {
-                ui.set_width(p::KEY_DIALOG_WIDTH - m::DIALOG_PADDING * 2.);
-                ui.label(egui::RichText::new("Keyboard key").font(FontRole::DialogTitle.id()));
-                ui.add_space(m::CARD_GAP);
-                ui.label("Enter a key code, for example KEY_A.");
-                ui.add(
-                    egui::TextEdit::singleline(&mut code)
-                        .hint_text("Key code")
-                        .font(FontRole::Mono.id()),
-                );
-                let valid =
-                    !code.is_empty() && code.len() <= 64 && !code.chars().any(char::is_control);
-                ui.add_space(m::CARD_GAP);
-                let start = ui.cursor().min;
-                let cancel = Rect::from_min_size(
-                    start,
-                    Vec2::new(w::button_width(ui, "Cancel"), theme::CONTROL_HEIGHT),
-                );
-                if w::button(
-                    ui,
-                    Id::unique("cancel-button-key"),
-                    cancel,
-                    "Cancel",
-                    w::ButtonKind::Normal,
-                    true,
-                )
-                .clicked()
-                {
-                    close = true;
-                }
-                let choose = Rect::from_min_size(
-                    cancel.right_top() + Vec2::new(m::CARD_GAP, s::ZERO),
-                    Vec2::new(w::button_width(ui, "Choose key"), theme::CONTROL_HEIGHT),
-                );
-                if w::button(
-                    ui,
-                    Id::unique("choose-button-key"),
-                    choose,
-                    "Choose key",
-                    w::ButtonKind::Primary,
-                    valid,
-                )
-                .clicked()
-                {
-                    actions.push(PageAction::Edit(MouseEdit::Assign {
-                        layer,
-                        button,
-                        value: Assignment::Key(code.clone()),
-                    }));
-                    close = true;
-                }
-                ui.allocate_rect(cancel.union(choose), egui::Sense::hover());
-            });
-        state.key_edit = if close || modal.should_close() {
-            None
-        } else {
-            Some((layer, button, code))
-        };
+        let id = Id::unique(("button-key-dialog", data.device.id));
+        let modal = keyboard_key_dialog(ui.ctx(), id, |ui| {
+            ui.label("Enter a key code, for example KEY_A.");
+            ui.add(
+                egui::TextEdit::singleline(&mut code)
+                    .hint_text("Key code")
+                    .font(FontRole::Mono.id()),
+            );
+            let valid = !code.is_empty() && code.len() <= 64 && !code.chars().any(char::is_control);
+            keyboard_key_actions(ui, id, valid)
+        });
+        if modal.inner == Some(KeyboardKeyAction::Choose) {
+            actions.push(PageAction::Edit(MouseEdit::Assign {
+                layer,
+                button,
+                value: Assignment::Key(code.clone()),
+            }));
+        }
+        state.key_edit =
+            (modal.inner.is_none() && !modal.should_close()).then_some((layer, button, code));
     }
     actions
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum KeyboardKeyAction {
+    Cancel,
+    Choose,
+}
+
+fn keyboard_key_dialog<T>(
+    ctx: &egui::Context,
+    id: Id,
+    body: impl FnOnce(&mut Ui) -> T,
+) -> egui::containers::ModalResponse<T> {
+    let frame = egui::Frame::new()
+        .fill(theme::MODAL)
+        .stroke(egui::Stroke::new(m::HAIRLINE, theme::LINE_STRONG))
+        .corner_radius(m::DIALOG_RADIUS)
+        .inner_margin(m::DIALOG_PADDING)
+        .shadow(theme::dialog_shadow());
+    egui::Modal::new(id)
+        .backdrop_color(theme::scrim())
+        .frame(frame)
+        .show(ctx, |ui| {
+            ui.set_width(p::KEY_DIALOG_WIDTH - m::DIALOG_PADDING * 2.);
+            ui.label(egui::RichText::new("Keyboard key").font(FontRole::DialogTitle.id()));
+            ui.add_space(m::CARD_GAP);
+            body(ui)
+        })
+}
+
+fn keyboard_key_actions(ui: &mut Ui, id: Id, valid: bool) -> Option<KeyboardKeyAction> {
+    ui.add_space(m::CARD_GAP);
+    let cancel = Rect::from_min_size(
+        ui.cursor().min,
+        Vec2::new(w::button_width(ui, "Cancel"), theme::CONTROL_HEIGHT),
+    );
+    let cancelled = w::button(
+        ui,
+        id.with("cancel"),
+        cancel,
+        "Cancel",
+        w::ButtonKind::Normal,
+        true,
+    )
+    .clicked();
+    let choose = Rect::from_min_size(
+        cancel.right_top() + Vec2::new(m::CARD_GAP, s::ZERO),
+        Vec2::new(w::button_width(ui, "Choose key"), theme::CONTROL_HEIGHT),
+    );
+    let chosen = w::button(
+        ui,
+        id.with("choose"),
+        choose,
+        "Choose key",
+        w::ButtonKind::Primary,
+        valid,
+    )
+    .clicked();
+    ui.allocate_rect(cancel.union(choose), egui::Sense::hover());
+    if cancelled {
+        Some(KeyboardKeyAction::Cancel)
+    } else {
+        chosen.then_some(KeyboardKeyAction::Choose)
+    }
 }
 
 mod buttons;
