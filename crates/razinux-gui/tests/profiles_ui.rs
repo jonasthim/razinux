@@ -548,6 +548,28 @@ fn linked_synapse_import_previews_then_lists_saved_assignments_from_an_inactive_
 }
 
 #[test]
+fn naga_key_assignments_are_previewed_and_saved_only_on_import() {
+    let ctx = context();
+    let mut app = app();
+    let original = app.workspace.clone();
+    let source = Path::new(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../razinux/tests/fixtures/naga-key-assignments.synapse4"
+    ));
+    load_synapse_file(&ctx, &mut app, source);
+    let preview = warm(&ctx, &mut app);
+    assert!(preview.iter().any(|text| text == "Key assignments"));
+    assert!(preview.iter().any(|text| text == "9"));
+    assert_eq!(app.workspace, original);
+
+    activate(&ctx, &mut app, Id::unique("profile-confirm"));
+    let imported = app.workspace.profiles.last().unwrap();
+    let entry = imported.imported_naga.keys().next().unwrap();
+    assert_eq!(imported.mouse_keys[entry].len(), 9);
+    assert_eq!(app.workspace.active_profile, original.active_profile);
+}
+
+#[test]
 fn unresolvable_macro_links_warn_and_leave_the_performance_preview_available() {
     let ctx = context();
     let mut app = app();

@@ -29,6 +29,12 @@ pub struct SavedProfile {
         skip_serializing_if = "BTreeMap::is_empty"
     )]
     pub mouse_macros: BTreeMap<DeviceId, Vec<MouseMacroBinding>>,
+    #[serde(
+        default,
+        deserialize_with = "unique_map::deserialize",
+        skip_serializing_if = "BTreeMap::is_empty"
+    )]
+    pub mouse_keys: BTreeMap<DeviceId, Vec<MouseKeyBinding>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -42,7 +48,8 @@ pub struct ImportedNagaProfile {
 }
 mod mouse_macro;
 pub use mouse_macro::{
-    MouseBindingInput, MouseButtonLayer, MouseMacroBinding, MouseMacroPlayback, MouseSideplate,
+    MouseBindingInput, MouseButtonLayer, MouseKeyBinding, MouseMacroBinding, MouseMacroPlayback,
+    MouseSideplate,
 };
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -160,6 +167,7 @@ pub enum WorkspaceEdit {
         device_names: BTreeMap<DeviceId, String>,
         imported_naga: BTreeMap<DeviceId, ImportedNagaProfile>,
         mouse_macros: BTreeMap<DeviceId, Vec<MouseMacroBinding>>,
+        mouse_keys: BTreeMap<DeviceId, Vec<MouseKeyBinding>>,
     },
     RenameProfile {
         id: uuid::Uuid,

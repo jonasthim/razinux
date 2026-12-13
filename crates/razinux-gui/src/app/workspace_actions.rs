@@ -362,6 +362,7 @@ impl DesktopApp {
         let mut device_names = active.map_or_else(BTreeMap::new, |p| p.device_names.clone());
         let imported_naga = active.map_or_else(BTreeMap::new, |p| p.imported_naga.clone());
         let mouse_macros = active.map_or_else(BTreeMap::new, |p| p.mouse_macros.clone());
+        let mouse_keys = active.map_or_else(BTreeMap::new, |p| p.mouse_keys.clone());
         for device in self.backend.devices() {
             if let Some(draft) = self.drafts.get(&device.id) {
                 draft
@@ -395,6 +396,7 @@ impl DesktopApp {
             device_names,
             imported_naga,
             mouse_macros,
+            mouse_keys,
         })?;
         next.edit(WorkspaceEdit::ActivateProfile(
             result.profile.ok_or(WorkspaceError::Missing)?,

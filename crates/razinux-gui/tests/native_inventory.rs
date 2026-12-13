@@ -2541,6 +2541,7 @@ fn desktop_saved_performance_applies_each_draft_after_explicit_confirmation() {
                 },
             )]),
             mouse_macros: BTreeMap::new(),
+            mouse_keys: BTreeMap::new(),
         }],
         active_profile: Some(profile),
         fallback_profile: Some(profile),

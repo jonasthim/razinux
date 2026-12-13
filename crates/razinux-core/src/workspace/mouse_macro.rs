@@ -62,3 +62,28 @@ pub struct MouseMacroBinding {
     pub macro_id: Uuid,
     pub playback: MouseMacroPlayback,
 }
+
+/// A saved plain key assignment on the USB Keyboard/Keypad usage page.
+/// A matching device or host input path needs its own Apply support.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MouseKeyBinding {
+    pub input: MouseBindingInput,
+    pub layer: MouseButtonLayer,
+    pub hid_usage: u8,
+}
+
+impl MouseKeyBinding {
+    pub(crate) fn supports_usage(usage: u8) -> bool {
+        matches!(usage, 4..=39 | 45..=46)
+    }
+}
+
+impl MouseBindingInput {
+    pub(crate) fn valid_position(self) -> bool {
+        match self {
+            Self::Side { plate, position } => (1..=plate.button_count()).contains(&position),
+            _ => true,
+        }
+    }
+}

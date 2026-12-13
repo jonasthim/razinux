@@ -164,20 +164,35 @@ impl Workspace {
                     return Err(WorkspaceError::Conflict);
                 }
             }
+            let is_saved_mouse = |device| {
+                matches!(profile.devices.get(device), Some(DeviceSettings::Mouse(_)))
+                    || profile.imported_naga.contains_key(device)
+            };
+            let mut inputs = BTreeSet::new();
             for (device, bindings) in &profile.mouse_macros {
-                if !matches!(profile.devices.get(device), Some(DeviceSettings::Mouse(_)))
-                    && !profile.imported_naga.contains_key(device)
-                {
+                if !is_saved_mouse(device) {
                     return Err(bad("Mouse macro bindings require a saved mouse"));
                 }
-                let mut inputs = BTreeSet::new();
                 for binding in bindings {
-                    if let MouseBindingInput::Side { plate, position } = binding.input
-                        && !(1..=plate.button_count()).contains(&position)
-                    {
+                    if !binding.input.valid_position() {
                         return Err(bad("Invalid mouse sideplate button position"));
                     }
-                    if !inputs.insert((binding.input, binding.layer)) {
+                    if !inputs.insert((*device, binding.input, binding.layer)) {
+                        return Err(bad("A mouse input has duplicate bindings on one layer"));
+                    }
+                }
+            }
+            for (device, bindings) in &profile.mouse_keys {
+                if !is_saved_mouse(device) {
+                    return Err(bad("Mouse key bindings require a saved mouse"));
+                }
+                for binding in bindings {
+                    if !binding.input.valid_position()
+                        || !MouseKeyBinding::supports_usage(binding.hid_usage)
+                    {
+                        return Err(bad("Invalid mouse key binding"));
+                    }
+                    if !inputs.insert((*device, binding.input, binding.layer)) {
                         return Err(bad("A mouse input has duplicate bindings on one layer"));
                     }
                 }
