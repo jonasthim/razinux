@@ -492,6 +492,42 @@ and the delivered key remain open. The live acceptance trial needs a
 base-only assignment, a physical second-layer press and release for that
 input, and the same observation after adding a second-layer assignment.
 
+### Rechecking active requests when device data changes
+
+**Recovered.** REA 6.7.0 and Ghidra 12.1.4 followed the device-data apply
+path at `0x1800aa2c8` in the same pinned `mapping_engine.dll` 1.3.17.2,
+SHA-256 `c64e539437b50da2b1f2e4155d8cbb0fb1c3e1ebaad894caf509bad97e9857f9`.
+One branch rechecks its existing active requests against the current
+assignment tables. A missing row yields a false comparison. The caller
+then calls the device callback with the original retained request and
+erases its active entry. A row found by the selector goes through an
+additional input comparison and an output-side comparison. The alternate
+apply branch posts work to the device thread. Which branch runs on the
+installed Naga Pro still needs a capture.
+
+| Recovered boundary | Address | REA evidence |
+| --- | --- | --- |
+| Device-data apply branch | `0x1800aa2c8` | `ev_2b0ddb5ddf7a336314100b1db183a97dfc3949d49091f971bc602a27e491b52f` |
+| Active request recheck and callback | `0x18008e988` | `ev_071d77e0c2f1665d9fd40f4aa695aca5341101c054eacf103f0241f63394f250` |
+| Missing-row and present-row decisions | `0x1800f9fee`, `0x1800fa056` | `ev_e6fbd87e39033513c8a0f97d96564ab3712da0548ed0ead6a4f6d60294a0bd84`, `ev_f6f5d271acb9769fd06dde4c630a410cc0c317c039d0bfd98da47dc9dc5e91dc` |
+| Active-entry removal | `0x1800a3090`, `0x18006127c` | `ev_7ec5e4d4cb3df3eeec418c23d2906076273c7c061c6375bb9255f5e264115794`, `ev_295fbc2e410c1bd0c2cf41c304ebf80b8bf25b38b6772b3cc3d4c02d0281b2d3` |
+
+**Measured.** Two isolated Wine 11.23 runs called the pinned recheck
+routine with fixture requests, empty assignment tables and a recording
+device callback. The empty active list returned without a callback. For
+both the Normal and Hypershift misses, the callback received the original
+request and its retained reference. The fixture stopped at the callback.
+It measured neither entry deletion nor the output of the real callback.
+The private transcript in `native-mapping-event-dispatch.khPAfyIS` has
+SHA-256 `b54b207a03c2ea32ffd327b0aac5db6c6f0242c63774c751e0f3f210bb09a00a`.
+
+For live profile-transition acceptance, capture what the focused
+application receives when a mapped side button is held across an assignment
+removal or profile switch, then when it is physically released. Record the
+loaded build, active profile, layer and mapping publication alongside that
+sequence. This covers an already active request. A fresh press after a
+lookup miss remains a separate input observation.
+
 ### Publishing the profile to the native mapping engine
 
 The same pinned middleware build 2611161215 prepares the storage document in
