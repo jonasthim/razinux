@@ -106,6 +106,8 @@ pub enum MouseButtonAction {
     LeftClick,
     RightClick,
     MiddleClick,
+    Forward,
+    Back,
     Disabled,
 }
 

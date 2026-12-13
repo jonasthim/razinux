@@ -444,6 +444,8 @@ pub(crate) fn show(
                                             (MouseButtonAction::LeftClick, LEFT_CLICK),
                                             (MouseButtonAction::RightClick, RIGHT_CLICK),
                                             (MouseButtonAction::MiddleClick, MIDDLE_CLICK),
+                                            (MouseButtonAction::Forward, "Forward"),
+                                            (MouseButtonAction::Back, "Back"),
                                             (MouseButtonAction::Disabled, DISABLED),
                                         ],
                                         select.width(),

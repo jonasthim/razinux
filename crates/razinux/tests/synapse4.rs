@@ -1160,3 +1160,64 @@ fn saving_a_bound_naga_key_cannot_remove_the_last_saved_left_click() {
             .any(|row| row.input == input(1) && row.layer == layer)
     );
 }
+
+#[test]
+fn naga_draft_keeps_back_and_forward_assignments_on_each_sideplate() {
+    let mut file =
+        Synapse4File::from_bytes(include_bytes!("fixtures/naga-button-actions.synapse4")).unwrap();
+    let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
+        panic!("record rejected");
+    };
+    for rows in payload["sidePanelMappings"]
+        .as_object_mut()
+        .unwrap()
+        .values_mut()
+    {
+        for row in rows.as_array_mut().unwrap() {
+            let Some(assignment) = row
+                .get_mut("mouseGroup")
+                .and_then(|group| group.get_mut("mouseAssignment"))
+            else {
+                continue;
+            };
+            match assignment.as_str() {
+                Some("Click") => *assignment = Value::String("Previous".into()),
+                Some("Menu") => *assignment = Value::String("Next".into()),
+                _ => {}
+            }
+        }
+    }
+
+    let draft = file.draft_unbound_naga_wired_profile(0, false).unwrap();
+    let entry = *draft.profile.imported_naga.keys().next().unwrap();
+    let buttons = &draft.profile.mouse_buttons[&entry];
+    assert_eq!(
+        buttons.len(),
+        12,
+        "navigation assignments must survive import"
+    );
+    for plate in [
+        MouseSideplate::TwoButtons,
+        MouseSideplate::SixButtons,
+        MouseSideplate::TwelveButtons,
+    ] {
+        for (position, action, rate) in [(1, "Back", None), (2, "Forward", Some(9))] {
+            let click = buttons
+                .iter()
+                .find(|row| {
+                    row.input == MouseBindingInput::Side { plate, position }
+                        && row.layer == MouseButtonLayer::Base
+                })
+                .unwrap();
+            assert_eq!(serde_json::to_value(click.action).unwrap(), action);
+            assert_eq!(
+                click
+                    .turbo
+                    .unwrap()
+                    .keys_per_second
+                    .map(|value| value.get()),
+                rate
+            );
+        }
+    }
+}

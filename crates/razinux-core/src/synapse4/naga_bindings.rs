@@ -210,6 +210,8 @@ fn button_binding(panel: Option<&str>, row: &Value) -> Option<MouseButtonBinding
                 "Click" => MouseButtonAction::LeftClick,
                 "Menu" => MouseButtonAction::RightClick,
                 "ScrollButton" => MouseButtonAction::MiddleClick,
+                "Next" => MouseButtonAction::Forward,
+                "Previous" => MouseButtonAction::Back,
                 _ => return None,
             };
             let turbo = group.turbo_mode.map(|mode| MouseButtonTurbo {
