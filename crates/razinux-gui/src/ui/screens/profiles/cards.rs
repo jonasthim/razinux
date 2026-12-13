@@ -168,7 +168,14 @@ pub(super) fn show(
                 && data.interactive
                 && !data.busy
                 && !data.wired_naga.is_empty();
-            let keyboard_menu = assignable
+            let saved_mice: Vec<_> = profile
+                .mouse_keys
+                .iter()
+                .filter(|(_, bindings)| !bindings.is_empty())
+                .filter_map(|(&device, _)| Some((device, profile.saved_mouse_name(device)?)))
+                .collect();
+            let editable = !saved_mice.is_empty() && data.interactive && !data.busy;
+            let keyboard_menu = (assignable || editable)
                 && response.has_focus()
                 && ui.input_mut(|input| input.consume_key(egui::Modifiers::SHIFT, egui::Key::F10));
             let anchor = response.id.with("keyboard-menu");
@@ -192,6 +199,39 @@ pub(super) fn show(
                     actions.push(Action::Activate(profile.id));
                     ui.close();
                 }
+                if editable {
+                    let mut select = |ui: &mut Ui, device, label: &str, focus| {
+                        let choice = ui.button(label);
+                        if focus {
+                            choice.request_focus();
+                        }
+                        if choice.clicked() {
+                            actions.push(Action::EditSavedMouse(profile.id, device));
+                            ui.close();
+                        }
+                    };
+                    let label = "Edit saved settings";
+                    if let [(device, _)] = saved_mice.as_slice() {
+                        select(ui, *device, label, keyboard_menu);
+                    } else {
+                        let submenu = ui.menu_button(label, |ui| {
+                            for (index, &(device, model)) in saved_mice.iter().enumerate() {
+                                let duplicate =
+                                    saved_mice.iter().filter(|(_, name)| *name == model).count()
+                                        > 1;
+                                let label = if duplicate {
+                                    format!("{model} · {}", index + 1)
+                                } else {
+                                    model.to_owned()
+                                };
+                                select(ui, device, &label, false);
+                            }
+                        });
+                        if keyboard_menu {
+                            submenu.response.request_focus();
+                        }
+                    }
+                }
                 if assignable && let Some(&entry) = profile.imported_naga.keys().next() {
                     let mut select = |ui: &mut Ui,
                                       connection: &razinux_core::inventory::UsbConnection,
@@ -208,7 +248,7 @@ pub(super) fn show(
                     };
                     let label = "Assign wired Naga Pro";
                     if let [connection] = data.wired_naga {
-                        select(ui, connection, label, keyboard_menu);
+                        select(ui, connection, label, keyboard_menu && !editable);
                     } else {
                         let assign = ui.menu_button(label, |ui| {
                             for connection in data.wired_naga {
@@ -222,7 +262,7 @@ pub(super) fn show(
                                 }
                             }
                         });
-                        if keyboard_menu {
+                        if keyboard_menu && !editable {
                             assign.response.request_focus();
                         }
                     }

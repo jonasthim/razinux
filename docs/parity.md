@@ -161,6 +161,12 @@ types and physical application remain open.
 [Profile file evidence](research/synapse4-profile-files.md) ·
 [Macro import evidence](research/synapse4-macro-import.md)
 
+The development desktop can edit the primary key of an existing saved
+mouse assignment without assigning the profile to hardware. It preserves
+the imported modifier order and changes only the selected profile.
+Automatic application and physical assignment acceptance remain open.
+[Saved profile editor](research/naga-button-assignment.md#editing-a-saved-profile-without-a-device)
+
 | Area | Current evidence and implementation | Remaining acceptance |
 | --- | --- | --- |
 | Reference installation | Official App Engine/Synapse 4.0.896 packages acquired; Windows Synapse UI runs and reports frontend 4.0.86.2610281118 | Pin installed frontend/module payloads, complete screen/action inventory |

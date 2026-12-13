@@ -75,6 +75,20 @@ pub enum MouseKeyModifier {
     RightAlt,
 }
 
+impl MouseKeyModifier {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::LeftControl => "Left Control",
+            Self::LeftShift => "Left Shift",
+            Self::LeftAlt => "Left Alt",
+            Self::LeftMeta => "Left Meta",
+            Self::RightControl => "Right Control",
+            Self::RightShift => "Right Shift",
+            Self::RightAlt => "Right Alt",
+        }
+    }
+}
+
 /// A saved key or chord on the USB Keyboard/Keypad usage page.
 /// A matching device or host input path needs its own Apply support.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -85,6 +99,12 @@ pub struct MouseKeyBinding {
     pub hid_usage: u8,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub modifiers: Vec<MouseKeyModifier>,
+}
+
+#[derive(Debug, Clone)]
+pub struct MouseKeyUsageEdit {
+    pub original: MouseKeyBinding,
+    pub hid_usage: u8,
 }
 
 impl MouseKeyBinding {
