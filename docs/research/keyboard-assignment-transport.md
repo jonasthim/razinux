@@ -310,6 +310,18 @@ restore took 135 exchanges. The complete Hypershift edit and restore took
 to the first slot was detected in final readback. Two runs of each case
 produced identical traces. The private receipt SHA-256 is
 `00662c4a4ae07315eb1c52117fc522cd5b98df20217e687f04e65b636915a944`.
+
+The [native lab session](../../crates/razinux-platform/src/hid/keyboard_onboard.rs)
+reused the pinned HID handle and exclusive lock on the isolated USB
+fixture. It validated the observed USB parent before and after each
+exchange and passed the correlated raw reply to the batch. In the repeated
+BlackWidow guest cases, a second session and a mismatched parent were
+rejected before any report. A busy reply caused one extra read with no
+extra write. With that read accounted for, the four traces matched the
+earlier guest receipt byte for byte. An unknown status or final readback
+drift closed the session to further operations. The native session
+receipt SHA-256 is
+`b7ea11500aa5ef3d6ba9ce6167e686b200a68fa33b76a74e37b9df2dd9ebe97f`.
 Live slot admission, delivered input and physical persistence remain open.
 
 ## Physical acceptance

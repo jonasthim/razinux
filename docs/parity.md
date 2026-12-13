@@ -115,8 +115,9 @@ each model's onboard slot task and profile metadata writes. The Linux USB
 guest verified single-slot Normal and Hypershift edits and restoration
 against both replays with simulated replies. The Rust batch lab verified
 partial success and restoration against both models' recorded checkpoints.
-The BlackWidow batch also passed an isolated Linux HID replay. Installed
-Windows routing, physical acceptance and Linux desktop controls remain open.
+The BlackWidow batch also passed an isolated replay through the pinned
+Linux HID session and its lock and parent checks. Installed Windows routing,
+physical acceptance and Linux desktop controls remain open.
 
 The [Viper Mini on-board button study](research/viper-mini-button-assignment.md)
 replayed a mouse-specific route. The engine labelled a fixture reply by the
