@@ -75,11 +75,7 @@ impl MappingHashEdit {
         encoder: &mut Protocol25Encoder,
         mut exchange: impl FnMut(&[u8; 90]) -> Result<[u8; 91], E>,
     ) -> Result<ProfileMetadata, ApplyError<E>> {
-        let current =
-            read_profile(self.read, encoder, &mut exchange).map_err(ApplyError::BeforeWrite)?;
-        if current.record != self.baseline {
-            return Err(ApplyError::BaselineChanged);
-        }
+        self.verify_baseline(encoder, &mut exchange)?;
 
         for (accepted_fragments, fragment) in self.read.fragments().into_iter().enumerate() {
             let [high, low] = (fragment.offset as u16).to_be_bytes();
@@ -111,6 +107,19 @@ impl MappingHashEdit {
             return Err(unconfirmed_readback(ExchangeError::RecordMismatch));
         }
         Ok(readback)
+    }
+
+    pub(crate) fn verify_baseline<E>(
+        &self,
+        encoder: &mut Protocol25Encoder,
+        exchange: &mut impl FnMut(&[u8; 90]) -> Result<[u8; 91], E>,
+    ) -> Result<(), ApplyError<E>> {
+        let current =
+            read_profile(self.read, encoder, exchange).map_err(ApplyError::BeforeWrite)?;
+        if current.record != self.baseline {
+            return Err(ApplyError::BaselineChanged);
+        }
+        Ok(())
     }
 }
 
