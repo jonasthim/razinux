@@ -64,6 +64,8 @@ pub enum Route {
     NativeButtons(razinux_core::inventory::UsbConnectionId),
     NativeLighting(razinux_core::inventory::UsbConnectionId),
     NativeDevice(razinux_core::inventory::UsbConnectionId),
+    #[cfg(feature = "keyboard-onboard-key-write-lab")]
+    NativeKeyboardKeys(razinux_core::inventory::UsbConnectionId),
 }
 pub fn sections(device: &Device) -> Vec<DeviceSection> {
     let has = |cap| device.level(cap) != razinux_core::device::CapLevel::Absent;

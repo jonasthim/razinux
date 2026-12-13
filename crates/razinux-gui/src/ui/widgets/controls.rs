@@ -445,6 +445,10 @@ pub fn dropdown<T: PartialEq + Clone>(
     if changed {
         response.mark_changed();
     }
+    ui.ctx().accesskit_node_builder(response.id, |node| {
+        node.set_label(label);
+        node.set_value(selected);
+    });
     focus(ui, &response, response.rect, theme::RADIUS_CONTROL);
     response.on_hover_text(label)
 }

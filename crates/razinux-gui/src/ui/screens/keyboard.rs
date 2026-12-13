@@ -43,11 +43,25 @@ pub fn show(
     match section {
         DeviceSection::Overview => overview::show(ui, rect, data, settings),
         DeviceSection::Lighting => lighting::show(ui, rect, data, settings, state),
-        DeviceSection::Keys => keys::show(ui, rect, data, settings, state),
+        DeviceSection::Keys => keys::show(ui, rect, data, settings, state, None),
         DeviceSection::Device => super::device::show(ui, rect, data),
         _ => vec![],
     }
 }
+#[cfg(feature = "keyboard-onboard-key-write-lab")]
+pub(crate) fn show_observed_keys(
+    ui: &mut Ui,
+    content: Rect,
+    data: &PageData<'_>,
+    settings: &KeyboardSettings,
+    state: &mut PageState,
+    options: &keys::TapOptions,
+) -> Vec<PageAction> {
+    keys::show(ui, body_rect(content), data, settings, state, Some(options))
+}
+
+#[cfg(feature = "keyboard-onboard-key-write-lab")]
+pub(crate) use keys::TapOptions;
 #[allow(clippy::too_many_arguments)] // A diagram combines data, selection, markers and input mode.
 fn keyboard_at(
     ui: &Ui,

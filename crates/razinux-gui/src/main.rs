@@ -40,6 +40,13 @@ impl Desktop {
         {
             app.configure_native_service(config.clone());
             app.configure_login_startup();
+            #[cfg(feature = "keyboard-onboard-key-write-lab")]
+            if let Some(path) = std::env::var_os("RAZINUX_KEYBOARD_LAB_LAYOUT")
+                && let Err(error) =
+                    app.configure_keyboard_slot_acceptance(std::path::Path::new(&path))
+            {
+                eprintln!("Keyboard slot lab layout: {error}");
+            }
         }
         if !smoke {
             match service.and_then(|config| {
