@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.39 — Preserve Naga Pro key assignments on import
+
+- Save supported plain key assignments from Synapse 4 exports for the main mouse buttons and all three Naga Pro sideplates.
+- Keep Base and Second layer assignments separate and count them in the import preview.
+- Preserve the saved bindings when exporting the Razinux profile.
+
 ## 0.1.0-alpha.38 — Assign and compare wired Naga Pro profiles
 
 - Import wired Naga Pro profiles and supported macro links without a template.
