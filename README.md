@@ -31,7 +31,8 @@ still need validation.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
-| [Published alpha.41](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.41) | **Profiles → Import** previews and saves supported Naga Pro modifier chords, preserving left and right modifiers and their order. | `razinux prepare-synapse4-naga` prepares the same saved assignments. |
+| [Published alpha.42](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.42) | **Profiles → Import** saves second-layer hold assignments for all three Naga Pro sideplates. **Buttons → Read assignments** labels plain A–Z assignments. | `razinux prepare-synapse4-naga` prepares the same saved hold assignments. |
+| [Earlier alpha.41](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.41) | **Profiles → Import** previews and saves supported Naga Pro modifier chords, preserving left and right modifiers and their order. | `razinux prepare-synapse4-naga` prepares the same saved assignments. |
 | [Earlier alpha.40](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.40) | **Profiles → Import** previews and saves supported Naga Pro assignments. | `razinux inspect-synapse4 PATH --huntsman-actuation` reads saved Huntsman V3 Pro actuation settings from an export. |
 | [Earlier alpha.39](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.39) | Naga Pro button-to-key assignments are saved by sideplate and layer, including in portable profile exports. | `razinux prepare-synapse4-naga` prepares the same assignments. Physical button remapping remains in development. |
 | [Earlier alpha.38](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.38) | **Profiles → Import** saves supported wired Naga Pro settings and macro links without a template. **Assign wired Naga Pro** binds the imported profile to the wired mouse in the local workspace. | **Performance → Read performance** compares saved active DPI and polling rate with the matching wired mouse. |
@@ -121,7 +122,7 @@ sharing output.
 
 ## Downloads and installation
 
-[Alpha.41 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.41)
+[Alpha.42 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.42)
 include x86_64 Debian, Arch and RPM packages, an AppImage and portable archive,
 plus a checksum-pinned `razinux-bin` AUR recipe, complete AppImage runtime
 source/relink materials, release notes and SHA-256 checksums. Every format uses
@@ -142,7 +143,7 @@ resident service run as your ordinary user.
 For the AppImage, grant execute permission with `chmod +x` and launch it.
 Use `--appimage-extract-and-run` when FUSE mounting is unavailable; add
 `--install-access` for its explicit administrator-authenticated access setup.
-[Alpha.41 release notes](docs/releases/v0.1.0-alpha.41.md)
+[Alpha.42 release notes](docs/releases/v0.1.0-alpha.42.md)
 
 To try an extracted archive, run `./bin/razinux-gui` from its root. To install it
 under `~/.local`, run `sh packaging/install.sh` as your ordinary desktop user.
@@ -151,10 +152,10 @@ up device access independently, using the same fixed setup operation as
 AppImage. A native Razinux package is no longer a prerequisite. [Installer details](packaging/README.md)
 
 For an upgrade, close the GUI and use the matching previous-version
-`razinux service stop` before replacing the binaries. The alpha.40 to
-alpha.41 Fedora test preserved the saved workspace. A separate private
+`razinux service stop` before replacing the binaries. The alpha.41 to
+alpha.42 Fedora test preserved the saved workspace. A separate private
 `XDG_STATE_HOME` starts a fresh workspace for an unsupported older format.
-[Fedora upgrade evidence](https://github.com/jonasthim/razinux/actions/runs/49107391536)
+[Fedora upgrade evidence](https://github.com/jonasthim/razinux/actions/runs/49113524624)
 
 ## Build and run the current source
 
