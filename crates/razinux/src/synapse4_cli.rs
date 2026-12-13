@@ -1,14 +1,19 @@
 use razinux_core::{
     device::DeviceId,
     synapse4::{MAX_FILE_BYTES, Synapse4File},
+    workspace::{Macro, Workspace, WorkspaceEdit},
 };
-use razinux_service::workspace_repository::{MAX_DOCUMENT, decode_profile, encode_profile};
+use razinux_service::{
+    session::Client,
+    workspace_repository::{MAX_DOCUMENT, decode_profile, encode_profile},
+};
 use rustix::fs::{Mode, OFlags};
 use std::{
-    ffi::OsString,
+    env,
+    ffi::{OsStr, OsString},
     fs::File,
     io::{self, Read, Write},
-    path::Path,
+    path::{Path, PathBuf},
     process::ExitCode,
 };
 
@@ -37,11 +42,7 @@ pub(super) fn prepare_naga(args: &[OsString]) -> ExitCode {
         eprintln!("Usage: razinux prepare-synapse4-naga SOURCE PROFILE_NUMBER TEMPLATE DEVICE_ID");
         return ExitCode::from(2);
     };
-    let Some(index) = number
-        .to_str()
-        .and_then(|value| value.parse::<usize>().ok())
-        .and_then(|number| number.checked_sub(1))
-    else {
+    let Some(index) = one_based_index(number) else {
         eprintln!("Choose a profile number starting at 1");
         return ExitCode::from(2);
     };
@@ -67,6 +68,69 @@ pub(super) fn prepare_naga(args: &[OsString]) -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+pub(super) fn import_keyboard_macro(args: &[OsString]) -> ExitCode {
+    let (source, number, runtime) = match args {
+        [source, number] => (
+            source,
+            number,
+            env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from),
+        ),
+        [source, number, flag, runtime] if flag == "--runtime-dir" => {
+            (source, number, Some(PathBuf::from(runtime)))
+        }
+        _ => {
+            eprintln!(
+                "Usage: razinux import-synapse4-macro SOURCE MACRO_NUMBER [--runtime-dir PATH]"
+            );
+            return ExitCode::from(2);
+        }
+    };
+    let Some(index) = one_based_index(number) else {
+        eprintln!("Choose a macro number starting at 1");
+        return ExitCode::from(2);
+    };
+    let Some(runtime) = runtime else {
+        eprintln!("Set XDG_RUNTIME_DIR or provide --runtime-dir.");
+        return ExitCode::FAILURE;
+    };
+    match save_keyboard_macro(Path::new(source), index, &runtime) {
+        Ok(draft) => {
+            println!(
+                "Imported macro {} with {} steps.",
+                draft.name,
+                draft.steps.len()
+            );
+            ExitCode::SUCCESS
+        }
+        Err(error) => {
+            eprintln!(
+                "Cannot import Synapse 4 macro: {}",
+                error.to_string().escape_debug()
+            );
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn save_keyboard_macro(source: &Path, index: usize, runtime: &Path) -> io::Result<Macro> {
+    let source = Synapse4File::from_bytes(&read_file(source, MAX_FILE_BYTES)?)?;
+    let draft = source.draft_keyboard_macro(index)?;
+    let mut client = Client::connect(runtime)?;
+    let (expected, mut workspace) = client.load_workspace()?.map_or_else(
+        || (None, Workspace::default()),
+        |snapshot| (Some(snapshot.generation), snapshot.workspace),
+    );
+    workspace
+        .edit(WorkspaceEdit::PutMacro(draft.clone()))
+        .map_err(io::Error::other)?;
+    client.save_workspace(expected, &workspace)?;
+    Ok(draft)
+}
+
+fn one_based_index(number: &OsStr) -> Option<usize> {
+    number.to_str()?.parse::<usize>().ok()?.checked_sub(1)
 }
 
 fn read_file(path: &Path, limit: usize) -> io::Result<Vec<u8>> {
