@@ -311,6 +311,20 @@ batch traces and malformed replies without opening any USB node.
 cargo test -p razinux-protocol --features huntsman-actuation-lab --test huntsman_analog_reads
 ```
 
+The lab slot reader now collects both settings for a caller-supplied
+selector list. An isolated Chromium replay of the recovered on-board loop
+used sixteen selectors and emitted Rapid Trigger batches of 13 and 3,
+followed by actuation batches of 15 and 1. Two runs produced the same
+wire trace. The private replay SHA-256 is
+`0edbab2dedfda7bbe4c8ca5bc03b647f47b75544b09dc24a601c8dc24232090a`.
+
+The Rust slot regression combines those four analog exchanges with the
+separate Huntsman slot 3 metadata replay. It verifies all sixteen pairs
+of rows. Rust reads the full slot metadata before and after the analog
+batches. A changed record or malformed batch discards the snapshot.
+The recorded values reflect one sequential read under matching slot metadata.
+[Analog slot replay frames](../../crates/razinux-protocol/tests/fixtures/huntsman-analog-slot-replay.hex)
+
 Hardware identity, descriptor admission, and physical readback remain open.
 
 #### Huntsman V3 Pro Snap Tap settings
