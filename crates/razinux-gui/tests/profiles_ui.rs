@@ -8,6 +8,16 @@ use razinux_gui::{
         theme,
     },
 };
+use std::path::Path;
+
+const NAGA_EXPORT: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../razinux/tests/fixtures/naga-performance-export.synapse4"
+);
+const MACRO_EXPORT: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../razinux/tests/fixtures/mixed-pointer.synapse4"
+);
 fn input(events: Vec<Event>) -> RawInput {
     RawInput {
         screen_rect: Some(egui::Rect::from_min_size(
@@ -317,13 +327,9 @@ fn an_import_path_reads_a_bounded_profile_file_on_the_worker() {
     std::fs::remove_file(path).unwrap();
 }
 
-fn load_synapse_file(ctx: &egui::Context, app: &mut DesktopApp) {
+fn load_synapse_file(ctx: &egui::Context, app: &mut DesktopApp, path: &Path) {
     app.profile_pages.open(Dialog::Import {
-        path: concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../razinux/tests/fixtures/naga-performance-export.synapse4"
-        )
-        .into(),
+        path: path.to_str().unwrap().into(),
         bundle: None,
         policy: razinux_core::workspace::ImportConflict::KeepBoth,
     });
@@ -336,7 +342,12 @@ fn load_synapse_file(ctx: &egui::Context, app: &mut DesktopApp) {
     }
 }
 
-fn click_profile_choice(ctx: &egui::Context, app: &mut DesktopApp, title: &str, combo: bool) {
+fn profile_choice_position(
+    ctx: &egui::Context,
+    app: &mut DesktopApp,
+    title: &str,
+    combo: bool,
+) -> Pos2 {
     warm(ctx, app);
     let mut output = ctx.run_ui(input(vec![]), |ui| app.show(ui));
     output.textures_delta.clear();
@@ -352,14 +363,21 @@ fn click_profile_choice(ctx: &egui::Context, app: &mut DesktopApp, title: &str, 
         .unwrap_or_else(|| {
             let labels: Vec<_> = nodes
                 .iter()
-                .filter_map(|(_, node)| node.label().or(node.value()))
+                .filter(|(_, node)| {
+                    node.role() == egui::Role::ComboBox || node.label() == Some(title)
+                })
+                .map(|(_, node)| (node.role(), node.label(), node.value(), node.is_disabled()))
                 .collect();
-            panic!("Missing enabled profile choice {title}. Visible labels: {labels:?}");
+            panic!("Missing enabled import choice {title}. Relevant nodes: {labels:?}");
         });
-    let pos = Pos2::new(
+    Pos2::new(
         ((bounds.x0 + bounds.x1) / 2.) as f32,
         ((bounds.y0 + bounds.y1) / 2.) as f32,
-    );
+    )
+}
+
+fn click_profile_choice(ctx: &egui::Context, app: &mut DesktopApp, title: &str, combo: bool) {
+    let pos = profile_choice_position(ctx, app, title, combo);
     frame(ctx, app, vec![Event::PointerMoved(pos)]);
     for pressed in [true, false] {
         frame(
@@ -380,7 +398,7 @@ fn synapse_import_requires_a_template_and_keeps_the_workspace_unchanged() {
     let ctx = context();
     let mut app = app();
     let original = app.workspace.clone();
-    load_synapse_file(&ctx, &mut app);
+    load_synapse_file(&ctx, &mut app, Path::new(NAGA_EXPORT));
     assert!(
         app.profile_pages
             .error
@@ -411,10 +429,10 @@ fn synapse_import_uses_the_selected_supported_record_on_confirmation() {
         .device_names
         .insert(MOUSE_ID, "Razer Naga Pro".into());
     let original = app.workspace.clone();
-    load_synapse_file(&ctx, &mut app);
+    load_synapse_file(&ctx, &mut app, Path::new(NAGA_EXPORT));
     assert!(app.profile_pages.error.is_none());
-    click_profile_choice(&ctx, &mut app, "1. Coupled wired", true);
-    click_profile_choice(&ctx, &mut app, "3. Hidden row", false);
+    click_profile_choice(&ctx, &mut app, "Profile · 1. Coupled wired", true);
+    click_profile_choice(&ctx, &mut app, "Profile · 3. Hidden row", false);
     assert!(
         app.profile_pages
             .error
@@ -423,8 +441,8 @@ fn synapse_import_uses_the_selected_supported_record_on_confirmation() {
     );
     activate(&ctx, &mut app, Id::unique("profile-confirm"));
     assert_eq!(app.workspace, original);
-    click_profile_choice(&ctx, &mut app, "3. Hidden row", true);
-    click_profile_choice(&ctx, &mut app, "2. Independent axes", false);
+    click_profile_choice(&ctx, &mut app, "Profile · 3. Hidden row", true);
+    click_profile_choice(&ctx, &mut app, "Profile · 2. Independent axes", false);
     assert!(app.profile_pages.error.is_none());
     assert_eq!(app.workspace, original);
 
@@ -442,4 +460,95 @@ fn synapse_import_uses_the_selected_supported_record_on_confirmation() {
     assert_eq!(settings.polling_hz, 500);
     assert_eq!(settings.sensitivity.active, 2);
     assert_eq!(settings.sensitivity.stages[2], [1600, 1650]);
+}
+
+#[test]
+fn macro_only_export_previews_before_confirmation_and_refuses_duplicate_names() {
+    let ctx = context();
+    let mut app = app();
+    app.workspace = Default::default();
+    let original = app.workspace.clone();
+    let path = Path::new(MACRO_EXPORT);
+    load_synapse_file(&ctx, &mut app, path);
+    let labels = warm(&ctx, &mut app);
+    for label in ["Import macro", "Recorded pointer", "37", "Not assigned"] {
+        assert!(labels.iter().any(|value| value == label), "{labels:?}");
+    }
+    activate(&ctx, &mut app, Id::unique("profile-cancel"));
+    assert_eq!(app.workspace, original);
+
+    load_synapse_file(&ctx, &mut app, path);
+    activate(&ctx, &mut app, Id::unique("profile-confirm"));
+    assert!(app.profile_pages.dialog.is_none());
+    assert!(app.workspace.profiles.is_empty());
+    let [saved] = &app.workspace.macros[..] else {
+        panic!("expected one saved macro")
+    };
+    assert_eq!(saved.name, "Recorded pointer");
+    assert_eq!(saved.steps.len(), 37);
+    assert_eq!(saved.steps.last().unwrap().at_us, 3_112_000);
+
+    let saved = app.workspace.clone();
+    load_synapse_file(&ctx, &mut app, path);
+    assert!(
+        warm(&ctx, &mut app)
+            .iter()
+            .any(|value| value == "A macro named Recorded pointer already exists")
+    );
+    activate(&ctx, &mut app, Id::unique("profile-confirm"));
+    assert_eq!(app.workspace, saved);
+}
+
+#[test]
+fn mixed_export_selects_a_macro_independently_of_profile_template_and_rejected_records() {
+    let path = Path::new(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../razinux/tests/fixtures/naga-mixed-import.synapse4"
+    ));
+    let ctx = context();
+    let mut app = app();
+    let original = app.workspace.clone();
+    load_synapse_file(&ctx, &mut app, path);
+    assert!(app.profile_pages.error.is_some());
+
+    click_profile_choice(&ctx, &mut app, "Profile · 1. Coupled wired", true);
+    click_profile_choice(&ctx, &mut app, "Macro · 1. Recorded pointer", false);
+    assert!(app.profile_pages.error.is_none());
+    click_profile_choice(&ctx, &mut app, "Macro · 1. Recorded pointer", true);
+    let menu = profile_choice_position(&ctx, &mut app, "Profile · 2. Independent axes", false);
+    frame(&ctx, &mut app, vec![Event::PointerMoved(menu)]);
+    frame(
+        &ctx,
+        &mut app,
+        vec![Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Point,
+            delta: egui::vec2(0.0, -160.0),
+            source: egui::MouseWheelSource::Wheel,
+            phase: egui::TouchPhase::Move,
+            modifiers: Modifiers::NONE,
+        }],
+    );
+    click_profile_choice(&ctx, &mut app, "Macro · 2. Bad record", false);
+    assert!(
+        app.profile_pages
+            .error
+            .as_ref()
+            .is_some_and(|error| error.contains("failed file validation")),
+        "Current error: {:?}",
+        app.profile_pages.error
+    );
+    activate(&ctx, &mut app, Id::unique("profile-confirm"));
+    assert_eq!(app.workspace, original);
+
+    click_profile_choice(&ctx, &mut app, "Macro · 2. Bad record", true);
+    click_profile_choice(&ctx, &mut app, "Macro · 1. Recorded pointer", false);
+    assert!(app.profile_pages.error.is_none());
+    activate(&ctx, &mut app, Id::unique("profile-confirm"));
+    assert_eq!(app.workspace.profiles, original.profiles);
+    assert_eq!(app.workspace.active_profile, original.active_profile);
+    assert_eq!(app.workspace.macros.len(), original.macros.len() + 1);
+    assert_eq!(
+        app.workspace.macros.last().unwrap().name,
+        "Recorded pointer"
+    );
 }
