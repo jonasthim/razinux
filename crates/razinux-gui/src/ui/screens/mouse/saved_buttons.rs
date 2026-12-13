@@ -88,6 +88,10 @@ impl Draft {
         self.edited_keys.len() + self.edited_macros.len()
     }
 
+    pub fn staged_macro_targets(&self) -> impl Iterator<Item = ProfileId> + '_ {
+        self.edited_macros.values().copied()
+    }
+
     pub fn changes(&self) -> Vec<MouseBindingEdit> {
         self.edited_keys
             .iter()

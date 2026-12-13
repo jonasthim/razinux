@@ -420,8 +420,11 @@ impl DesktopApp {
             .iter()
             .any(|(&(profile, device), draft)| {
                 draft.change_count() > 0
-                    && saved_mouse_bindings(next, profile, device)
+                    && (saved_mouse_bindings(next, profile, device)
                         != saved_mouse_bindings(&self.workspace, profile, device)
+                        || draft
+                            .staged_macro_targets()
+                            .any(|target| !next.macros.iter().any(|item| item.id == target)))
             })
         {
             return Err(WorkspaceActionError::UnsavedChanges);

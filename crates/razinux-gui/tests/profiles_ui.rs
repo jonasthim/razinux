@@ -627,8 +627,29 @@ fn saved_mouse_macro_links_can_be_retargeted_without_changing_playback() {
         );
     };
     stage(&mut app);
+    assert!(matches!(
+        app.delete_macro(replacement_id),
+        Err(razinux_gui::app::WorkspaceActionError::UnsavedChanges)
+    ));
+    assert_eq!(app.workspace, before);
     activate(&ctx, &mut app, Id::unique(("dock", "Discard")));
     assert_eq!(app.workspace, before);
+    let replacement = before
+        .macros
+        .iter()
+        .find(|item| item.id == replacement_id)
+        .unwrap()
+        .clone();
+    app.delete_macro(replacement_id).unwrap();
+    assert!(
+        !app.workspace
+            .macros
+            .iter()
+            .any(|item| item.id == replacement_id)
+    );
+    app.workspace
+        .edit(WorkspaceEdit::PutMacro(replacement))
+        .unwrap();
     stage(&mut app);
     activate(&ctx, &mut app, Id::unique(("dock", "Save to profile")));
 

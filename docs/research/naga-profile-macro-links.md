@@ -33,6 +33,8 @@ saved macro in the assignment dropdown and select **Save to profile**.
 The link keeps its button, sideplate, layer and playback option. The
 profile can be inactive or unassigned. The editor supports the direct
 links from the [pinned profile replay](#reference-and-replay).
+Saving or discarding a draft resolves the pending assignment before its
+selected macro can be deleted.
 
 A source-built 1280 × 800 X11 trial changed the Second-layer first link
 on the twelve-button plate from Recorded keys to Recorded pointer. The
