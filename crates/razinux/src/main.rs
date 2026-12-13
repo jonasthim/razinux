@@ -61,6 +61,10 @@ fn main() -> ExitCode {
             razinux::input_worker::run(parent)
         }
         [command, parent] if command == "--internal-device-worker" => device_worker::run(parent),
+        #[cfg(feature = "keyboard-onboard-key-write-lab")]
+        [command, node] if command == "--internal-keyboard-slot-lab" => {
+            device_worker::keyboard::command(node)
+        }
         [command, parent] if command == "--internal-playback-worker" => {
             resident_playback::run(parent)
         }

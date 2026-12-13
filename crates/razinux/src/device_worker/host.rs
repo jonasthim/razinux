@@ -9,6 +9,16 @@ pub(super) struct Hardware {
     session: Option<DiagnosticSession>,
 }
 impl Driver for Hardware {
+    #[cfg(feature = "keyboard-onboard-key-write-lab")]
+    fn keyboard_slot_lab(
+        &mut self,
+        expected: &ControlToken,
+        runtime: &Path,
+        request: &super::keyboard::Request,
+    ) -> Result<super::keyboard::Outcome, String> {
+        super::keyboard::execute(expected, runtime, request)
+    }
+
     fn read_dpi(
         &mut self,
         target: &super::dpi::Target,

@@ -14,7 +14,8 @@ pub mod mapping;
 mod transaction;
 pub use transaction::{SlotEditError, SlotEditOutcome, SlotEditResult, StagedSlotEdit};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum ReadStrategy {
     Single,
     Batch,

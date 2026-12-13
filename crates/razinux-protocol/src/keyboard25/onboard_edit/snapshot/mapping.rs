@@ -2,18 +2,39 @@
 
 use super::{ObservedAssignment, SlotSnapshot};
 use crate::keyboard25::onboard_edit::{Layer, ObservedMappingError, OnboardKeyEdit};
-use serde::Deserialize;
+use serde::{Deserialize, Deserializer, Serialize, de};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 
 /// Mapping data from the same model and layout as the slot read. Each HID
 /// template carries the keyboard group, including any base modifiers or
 /// extended key supplied by that layout.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Serialize)]
 pub struct MappingLayout {
+    #[serde(deserialize_with = "numeric_layout_keys")]
     pub input_ids: BTreeMap<u8, String>,
+    #[serde(deserialize_with = "numeric_layout_keys")]
     pub normal_keys: BTreeMap<u8, Value>,
+    #[serde(deserialize_with = "numeric_layout_keys")]
     pub hypershift_keys: BTreeMap<u8, Value>,
+}
+
+fn numeric_layout_keys<'de, D, V>(input: D) -> Result<BTreeMap<u8, V>, D::Error>
+where
+    D: Deserializer<'de>,
+    V: Deserialize<'de>,
+{
+    BTreeMap::<String, V>::deserialize(input)?
+        .into_iter()
+        .map(|(key, value)| {
+            // JSON object keys stay strings inside buffered worker messages.
+            let id = key.parse::<u8>().map_err(de::Error::custom)?;
+            if id.to_string() != key {
+                return Err(de::Error::custom("Non-canonical keyboard layout key"));
+            }
+            Ok((id, value))
+        })
+        .collect()
 }
 
 #[derive(Debug)]
