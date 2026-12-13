@@ -1791,7 +1791,7 @@ fn desktop_side_button_edits_the_second_layer_without_touching_base() {
 #[cfg(feature = "naga-side-button-write-lab")]
 fn exercise_side_button_edit(layer: razinux_core::ipc::AssignmentLayer) {
     use eframe::egui::{
-        self, Event, Pos2, Vec2,
+        self, Event, Pos2,
         accesskit::{Action, ActionRequest, Node, TreeId},
     };
     use razinux_core::ipc::{
@@ -1831,7 +1831,8 @@ fn exercise_side_button_edit(layer: razinux_core::ipc::AssignmentLayer) {
         AssignmentLayer::Normal => (SideButtonKey::A, "Key A"),
         AssignmentLayer::Hypershift => (SideButtonKey::C, "Key C"),
     };
-    let button = NagaButton::TwelveSide12;
+    let button = NagaButton::TwelveSide1;
+    let assignment_label = "Assignment for Side button 1";
     let edit = SideButtonApplyDraft {
         button,
         layer,
@@ -2008,23 +2009,10 @@ fn exercise_side_button_edit(layer: razinux_core::ipc::AssignmentLayer) {
             );
         }
     };
-    let scroll = |app: &mut DesktopApp, pos, amount| {
-        frame(app, vec![Event::PointerMoved(pos)]);
-        frame(
-            app,
-            vec![Event::MouseWheel {
-                unit: egui::MouseWheelUnit::Point,
-                delta: Vec2::new(0., amount),
-                source: egui::MouseWheelSource::Wheel,
-                phase: egui::TouchPhase::Move,
-                modifiers: egui::Modifiers::NONE,
-            }],
-        );
-    };
     let choose = |app: &mut DesktopApp, old, target| {
         let combo = wait_node(app, old, &|node| {
             node.role() == egui::Role::ComboBox
-                && node.label() == Some("Assignment for Side button 12")
+                && node.label() == Some(assignment_label)
                 && node.value() == Some(old)
                 && !node.is_disabled()
         });
@@ -2034,7 +2022,7 @@ fn exercise_side_button_edit(layer: razinux_core::ipc::AssignmentLayer) {
                 && node.label().or(node.value()) == Some(target)
                 && node.supports_action(Action::Click)
         });
-        click(app, option);
+        pointer_click(app, option);
     };
     let choose_layer = |app: &mut DesktopApp, label| {
         let tab = wait_node(app, label, &|node| {
@@ -2049,7 +2037,7 @@ fn exercise_side_button_edit(layer: razinux_core::ipc::AssignmentLayer) {
         !before
             .iter()
             .any(|(_, node)| node.role() == egui::Role::ComboBox
-                && node.label() == Some("Assignment for Side button 12"))
+                && node.label() == Some(assignment_label))
     );
     app.home_action(HomeAction::ReadAssignments(id));
     wait_node(&mut app, "Side button 1", &|node| {
@@ -2058,7 +2046,6 @@ fn exercise_side_button_edit(layer: razinux_core::ipc::AssignmentLayer) {
     if layer == AssignmentLayer::Hypershift {
         choose_layer(&mut app, "Second layer");
     }
-    scroll(&mut app, Pos2::new(1120., 370.), -1200.);
     let nodes = frame(&mut app, vec![]);
     assert_eq!(
         nodes
@@ -2077,7 +2064,7 @@ fn exercise_side_button_edit(layer: razinux_core::ipc::AssignmentLayer) {
         nodes
             .iter()
             .any(|(_, node)| node.role() == egui::Role::ComboBox
-                && node.label() == Some("Assignment for Side button 11")
+                && node.label() == Some("Assignment for Side button 2")
                 && node.is_disabled())
     );
     assert!(nodes.iter().any(|(_, node)| {
@@ -2103,10 +2090,9 @@ fn exercise_side_button_edit(layer: razinux_core::ipc::AssignmentLayer) {
 
     if layer == AssignmentLayer::Hypershift {
         choose_layer(&mut app, "Base layer");
-        scroll(&mut app, Pos2::new(1120., 370.), -1200.);
         wait_node(&mut app, "unchanged Base-layer key", &|node| {
             node.role() == egui::Role::ComboBox
-                && node.label() == Some("Assignment for Side button 12")
+                && node.label() == Some(assignment_label)
                 && node.value() == Some("Key 6")
         });
         choose_layer(&mut app, "Second layer");
@@ -2118,7 +2104,7 @@ fn exercise_side_button_edit(layer: razinux_core::ipc::AssignmentLayer) {
     assert_eq!(edits.recv_timeout(Duration::from_secs(2)).unwrap(), restore,);
     wait_node(&mut app, "restored assignment", &|node| {
         node.role() == egui::Role::ComboBox
-            && node.label() == Some("Assignment for Side button 12")
+            && node.label() == Some(assignment_label)
             && node.value() == Some(baseline_label)
             && !node.is_disabled()
     });

@@ -1023,6 +1023,14 @@ The Rust lab compares whole requests, allowing its own transaction
 counter, against the [reference frames](../../crates/razinux-protocol/tests/fixtures/naga-wired-letter-set-replay.hex).
 Physical keyboard output, mode transitions and persistence remain unverified.
 
+In a disposable Linux guest, the wired USB fixture on `dummy_hcd.0`
+changed Second-layer side button 6 to Z and restored the original key.
+Reopening the HID session confirmed both layers. The guest matched all
+32 request and response pairs in this scenario, including the two
+assignment writes. Eight admission and readback cases produced the
+expected zero or one assignment write. The guest receipt SHA-256 is
+`7f90d77d9a259dddb1074a03803a96a73814614d988b8ac8e9a95d5aca9ec99e`.
+
 A separate read-only Linux check on the cabled Naga Pro
 (`1532:008f`, firmware 2.1, onboard slot 1, mode 0/0, sideplate status 4)
 returned identical assignment data and reported mode 1 in all three
