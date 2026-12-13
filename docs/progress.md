@@ -33,6 +33,9 @@ reconnect remain open before desktop controls can be enabled.
 The lab's isolated device worker now carries the read and explicit Apply
 across separate processes, binding the draft to its observed slot and
 USB connection generation.
+Feature-gated builds can now run those jobs through the per-user service
+using the inventory connection handle. The Linux guest verified both
+fixtures through that service. The desktop editor is still in development.
 [Assignment evidence](research/keyboard-assignment-transport.md#rust-verification)
 
 ## Earlier alpha.35 acceptance
