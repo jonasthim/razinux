@@ -1,7 +1,7 @@
 use super::{ButtonRead, Readout, ServiceConfig, UsbConnectionId};
 use crate::{native_read::ConnectionRead, workspace_connection::check_cancel};
 use razinux_core::ipc::{
-    AssignmentLayer, NagaButton, SideButtonApplyDraft, SideButtonApplyOutcome, SideButtonKey,
+    AssignmentLayer, NagaButton, SideButtonApplyDraft, SideButtonApplyOutcome, SideButtonAssignment,
 };
 use std::time::{Duration, Instant};
 
@@ -19,12 +19,12 @@ impl Editor {
 }
 
 impl ButtonRead {
-    fn baseline_key(
+    fn baseline_assignment(
         &self,
         id: UsbConnectionId,
         button: NagaButton,
         layer: AssignmentLayer,
-    ) -> Option<SideButtonKey> {
+    ) -> Option<SideButtonAssignment> {
         let Readout {
             observation,
             editing_enabled: true,
@@ -32,7 +32,7 @@ impl ButtonRead {
         else {
             return None;
         };
-        SideButtonApplyDraft::observed_key(observation, button, layer)
+        SideButtonApplyDraft::observed_assignment(observation, button, layer)
     }
 
     pub(crate) fn edit_value(
@@ -40,8 +40,8 @@ impl ButtonRead {
         id: UsbConnectionId,
         button: NagaButton,
         layer: AssignmentLayer,
-    ) -> Option<SideButtonKey> {
-        let baseline = self.baseline_key(id, button, layer)?;
+    ) -> Option<SideButtonAssignment> {
+        let baseline = self.baseline_assignment(id, button, layer)?;
         Some(
             self.editor
                 .draft
@@ -71,25 +71,23 @@ impl ButtonRead {
         !self.pending() && !self.checking_plate() && !self.editor.apply.pending()
     }
 
-    pub(crate) fn set_key(
+    pub(crate) fn set_assignment(
         &mut self,
         id: UsbConnectionId,
         button: NagaButton,
         layer: AssignmentLayer,
-        target: SideButtonKey,
+        target: SideButtonAssignment,
     ) {
         if self.can_edit_button(id, button, layer)
-            && let Some(baseline) = self.baseline_key(id, button, layer)
+            && let Some(baseline) = self.baseline_assignment(id, button, layer)
         {
-            self.editor.draft = (baseline != target).then_some((
-                id,
-                SideButtonApplyDraft {
-                    button,
-                    layer,
-                    baseline,
-                    target,
-                },
-            ));
+            let draft = SideButtonApplyDraft {
+                button,
+                layer,
+                baseline,
+                target,
+            };
+            self.editor.draft = draft.plan().map(|_| (id, draft));
         }
     }
 
@@ -101,7 +99,8 @@ impl ButtonRead {
 
     pub(crate) fn dock(&self, id: UsbConnectionId) -> Option<bool> {
         let (connection, draft) = self.editor.draft?;
-        (connection == id && self.baseline_key(id, draft.button, draft.layer)? == draft.baseline)
+        (connection == id
+            && self.baseline_assignment(id, draft.button, draft.layer)? == draft.baseline)
             .then_some(self.editor.apply.pending())
     }
 
@@ -111,7 +110,7 @@ impl ButtonRead {
         };
         if connection != id
             || !self.edit_available()
-            || self.baseline_key(id, request.button, request.layer) != Some(request.baseline)
+            || self.baseline_assignment(id, request.button, request.layer) != Some(request.baseline)
         {
             return;
         }

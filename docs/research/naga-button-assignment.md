@@ -1036,3 +1036,35 @@ A separate read-only Linux check on the cabled Naga Pro
 returned identical assignment data and reported mode 1 in all three
 passes (Normal, Hypershift, Normal). It did not exercise the setter.
 Receipt SHA-256 `f82dfe64e46dc0e460d42d6b8865eeaffa2c93f9cc7fb86451c278f8923f0f92`.
+
+### Holding a button for the second layer in the wired lab
+
+The lab Buttons editor offers **Hold for second layer** on the Base layer
+of the mapped wired six- and twelve-button plates. It checks both layers
+and the original assignment before writing. After the write it checks that
+the selected assignment changed and the other layer matches its baseline.
+The same editor can replace the hold assignment with a key.
+
+REA 6.7.0 recorded the onboard converter and mode-button encoder from
+middleware build 2611161215 in
+`ev_a4aa9270f7c78b67ca70587131c655f07917cf1b7412761291f8ac8d7b642`.
+The converter is in chunk 7303 [14690,16933) and the encoder in chunk 7846
+[31040,31170). The setter and getter are in chunk 7846 [2041939,2043147).
+The pinned chunk hashes are listed above.
+
+Two identical isolated Chromium runs covered all 18 mapped selectors.
+Each assigned the hold function on the Base layer and restored the
+original key. Each operation independently queried its target and the
+Second layer through the simulated transport. The hold request used
+function 12, size 1 and data byte 1. Replay SHA-256
+`7e5e6474342e740161ec1c459ec94742ea6831aa8ecb22ba0304fe63e8645822`.
+[Hold and restore request fixture](../../crates/razinux-protocol/tests/fixtures/naga-wired-trigger-set-replay.hex)
+
+A disposable Linux guest using `dummy_hcd.0` matched all 32 request and
+response pairs for a Base-layer hold edit and restore on side button 6.
+The guest confirmed the restored assignments for both layers after
+reopening the HID session. Eight additional cases verified write refusal
+or an unconfirmed result when admission or independent readback failed.
+Guest receipt SHA-256
+`354ad4b5c3bca8c6fb8cad8c52f2b6fd4eccfe8041f759f8cfefb8a901f366cd`.
+Physical hold, release, input delivery and persistence remain open.

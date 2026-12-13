@@ -35,7 +35,7 @@ impl Target {
             Ok(()) => SideButtonApplyOutcome::Verified {
                 button: draft.button,
                 layer: draft.layer,
-                key: draft.target,
+                assignment: draft.target,
             },
             Err(ApplyError::BeforeWrite(error)) => before_write(&format!("{error:?}")),
             Err(ApplyError::BaselineChanged) => SideButtonApplyOutcome::BaselineChanged {},

@@ -1,24 +1,24 @@
 use super::{AssignmentLayer, NagaButton, NagaButtonObservation};
-pub use razinux_protocol::naga_pro::wired_side_button_edit::SideButtonKey;
 use razinux_protocol::naga_pro::wired_side_button_edit::WiredSideButtonEdit;
+pub use razinux_protocol::naga_pro::wired_side_button_edit::{SideButtonAssignment, SideButtonKey};
 use serde::{Deserialize, Serialize};
 
-/// One keyboard assignment for a side button on the simulated wired mouse.
+/// One side-button assignment on the simulated wired mouse.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SideButtonApplyDraft {
     pub button: NagaButton,
     pub layer: AssignmentLayer,
-    pub baseline: SideButtonKey,
-    pub target: SideButtonKey,
+    pub baseline: SideButtonAssignment,
+    pub target: SideButtonAssignment,
 }
 
 impl SideButtonApplyDraft {
-    pub fn observed_key(
+    pub fn observed_assignment(
         observation: &NagaButtonObservation,
         button: NagaButton,
         layer: AssignmentLayer,
-    ) -> Option<SideButtonKey> {
+    ) -> Option<SideButtonAssignment> {
         if WiredSideButtonEdit::sideplate_for(button)? != observation.sideplate_status {
             return None;
         }
@@ -42,7 +42,7 @@ impl SideButtonApplyDraft {
             AssignmentLayer::Normal => normal,
             AssignmentLayer::Hypershift => alternate,
         };
-        SideButtonKey::from_report(selected, layer)
+        SideButtonAssignment::from_report(selected, layer)
     }
 
     pub fn plan(self) -> Option<WiredSideButtonEdit> {
@@ -51,9 +51,11 @@ impl SideButtonApplyDraft {
 
     pub fn accepts_outcome(self, outcome: &SideButtonApplyOutcome) -> bool {
         match outcome {
-            SideButtonApplyOutcome::Verified { button, layer, key } => {
-                self.button == *button && self.layer == *layer && self.target == *key
-            }
+            SideButtonApplyOutcome::Verified {
+                button,
+                layer,
+                assignment,
+            } => self.button == *button && self.layer == *layer && self.target == *assignment,
             SideButtonApplyOutcome::BeforeWrite { message }
             | SideButtonApplyOutcome::Unconfirmed { message } => {
                 !message.is_empty() && message.chars().count() <= 256
@@ -69,7 +71,7 @@ pub enum SideButtonApplyOutcome {
     Verified {
         button: NagaButton,
         layer: AssignmentLayer,
-        key: SideButtonKey,
+        assignment: SideButtonAssignment,
     },
     BeforeWrite {
         message: String,

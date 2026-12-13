@@ -5,12 +5,13 @@ use razinux_protocol::{
     naga_pro::{
         AssignmentLayer, NagaButton,
         wired_edit::{ApplyError, ExchangeError},
-        wired_side_button_edit::{SideButtonKey, WiredSideButtonEdit},
+        wired_side_button_edit::{SideButtonAssignment, SideButtonKey, WiredSideButtonEdit},
     },
 };
 
 const KEY_6: u8 = 0x23;
 const KEY_7: u8 = 0x24;
+const HOLD_SECOND_LAYER: u8 = 0;
 const SET_ASSIGNMENT: [u8; 2] = [2, 0x0c];
 
 struct Device {
@@ -62,15 +63,21 @@ impl Device {
                 } else {
                     self.alternate
                 };
-                vec![1, self.selector, reported, 2, 2, 0, key, 0, 0, 0]
+                if key == HOLD_SECOND_LAYER {
+                    vec![1, self.selector, reported, 12, 1, 1, 0, 0, 0, 0]
+                } else {
+                    vec![1, self.selector, reported, 2, 2, 0, key, 0, 0, 0]
+                }
             }
             (2, 0x0c) => {
                 let layer = frame[10];
                 assert!(layer <= 1);
-                assert_eq!(
-                    frame[5..14],
-                    [10, 2, 0x0c, 1, self.selector, layer, 2, 2, 0]
-                );
+                assert_eq!(frame[5..11], [10, 2, 0x0c, 1, self.selector, layer]);
+                let assignment = match frame[11..18] {
+                    [2, 2, 0, key, 0, 0, 0] => key,
+                    [12, 1, 1, 0, 0, 0, 0] if layer == 0 => HOLD_SECOND_LAYER,
+                    ref bytes => panic!("unexpected assignment {bytes:?}"),
+                };
                 self.sets.push(*frame);
                 let (selected, other) = if layer == 0 {
                     (&mut self.normal, &mut self.alternate)
@@ -78,10 +85,10 @@ impl Device {
                     (&mut self.alternate, &mut self.normal)
                 };
                 if !self.ignore_edit {
-                    *selected = frame[14];
+                    *selected = assignment;
                 }
                 if self.clobber_other_layer {
-                    *other = frame[14];
+                    *other = assignment;
                 }
                 if self.change_profile_after_edit {
                     self.active = 2;
@@ -257,6 +264,50 @@ fn letter_edits_and_restores_match_the_reference_for_both_layers() {
                 compare_set_frames(&device, &reference.join("\n"));
             }
         }
+    }
+
+    assert!(frames.next().is_none());
+}
+
+#[test]
+fn base_layer_hold_and_restore_match_all_reference_selectors() {
+    let buttons = NagaButton::SIX_KEY_SIDE
+        .into_iter()
+        .zip(SideButtonKey::ALL)
+        .chain(
+            NagaButton::TWELVE_KEY_SIDE
+                .into_iter()
+                .zip(SideButtonKey::ALL),
+        );
+    let mut frames = include_str!("fixtures/naga-wired-trigger-set-replay.hex").lines();
+
+    for (button, baseline) in buttons {
+        let hold = SideButtonAssignment::HoldSecondLayer;
+        assert!(
+            WiredSideButtonEdit::new(button, AssignmentLayer::Hypershift, baseline, hold).is_none()
+        );
+        assert!(
+            WiredSideButtonEdit::new(button, AssignmentLayer::Hypershift, hold, baseline).is_none()
+        );
+        let edit =
+            WiredSideButtonEdit::new(button, AssignmentLayer::Normal, baseline, hold).unwrap();
+        let baseline = baseline as u8;
+        let mut device = Device {
+            selector: button.selector(),
+            sideplate: WiredSideButtonEdit::sideplate_for(button).unwrap(),
+            normal: baseline,
+            alternate: baseline,
+            ..Default::default()
+        };
+        assert_eq!(apply(&mut device, &edit), Ok(()));
+        assert_eq!(
+            (device.normal, device.alternate),
+            (HOLD_SECOND_LAYER, baseline)
+        );
+        assert_eq!(apply(&mut device, &edit.restoration()), Ok(()));
+        assert_eq!((device.normal, device.alternate), (baseline, baseline));
+        let reference = [frames.next().unwrap(), frames.next().unwrap()];
+        compare_set_frames(&device, &reference.join("\n"));
     }
 
     assert!(frames.next().is_none());
