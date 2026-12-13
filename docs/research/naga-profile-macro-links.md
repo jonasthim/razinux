@@ -9,9 +9,17 @@ without the flag prepares the wired performance settings alone.
 The bundle preserves the main buttons and each two-, six- and twelve-button
 sideplate separately, with base and second-layer assignments kept apart.
 Several buttons can share one imported macro and retain different playback
-options. The options in the bundle describe saved intent. Physical
-assignment editing, execution from these buttons and desktop preview of the
-individual links remain open.
+options. In the desktop app, **Profiles → Import** also accepts the original
+`.synapse4` file. The preview shows the number of saved macro assignments.
+If the source links cannot be resolved, it shows **Skipped** with the reason
+and still offers the wired performance import. The existing active profile
+stays selected after importing a profile under a new name.
+
+Select the imported macro in **Macros** to see its saved button and layer
+under **Assigned to**, even when the profile is inactive. Hover over a row
+for the profile, mouse and playback option. These saved rows describe the
+import. Physical assignment editing and playback from these buttons remain
+open.
 
 ## Reference and replay
 

@@ -223,6 +223,7 @@ impl DesktopApp {
         source.selected = index;
         *bundle = None;
         source.macro_draft = None;
+        source.linked_macro_warning = None;
         let index = match choice.record {
             SynapseRecord::Macro(index) => {
                 match source.file.draft_standard_macro(index) {
@@ -247,14 +248,22 @@ impl DesktopApp {
                 .map_err(|error| error.to_string())?;
             let device = Synapse4File::naga_template_device(&template.profile)
                 .ok_or("The active Razinux profile must contain one named Naga Pro mouse entry")?;
-            source
+            match source
                 .file
-                .draft_naga_wired_profile(index, device, template)
-                .map_err(|error| error.to_string())
+                .draft_naga_wired_profile_with_macros(index, device, template.clone())
+            {
+                Ok(draft) => Ok((draft, None)),
+                Err(link_error) => source
+                    .file
+                    .draft_naga_wired_profile(index, device, template)
+                    .map(|draft| (draft, Some(link_error.to_string())))
+                    .map_err(|error| error.to_string()),
+            }
         })();
         match prepared {
-            Ok(draft) => {
+            Ok((draft, link_warning)) => {
                 *bundle = Some(draft);
+                source.linked_macro_warning = link_warning;
                 self.profile_pages.error = None;
             }
             Err(error) => self.profile_pages.error = Some(error),
