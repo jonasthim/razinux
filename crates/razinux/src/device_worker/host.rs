@@ -60,6 +60,13 @@ impl Driver for Hardware {
     ) -> Result<u8, String> {
         target.read_receiver_link(runtime)
     }
+    fn read_naga_identity(
+        &mut self,
+        target: &super::dpi::Target,
+        runtime: &Path,
+    ) -> Result<razinux_core::ipc::NagaIdentityKey, String> {
+        target.read_naga_identity(runtime)
+    }
     fn read_naga_connections(
         &mut self,
         wired: &super::dpi::Target,

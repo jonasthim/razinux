@@ -5,6 +5,7 @@ mod battery;
 mod buttons;
 mod connection;
 mod effects;
+mod identity;
 mod lighting;
 #[cfg(feature = "naga-lighting-write-lab")]
 mod lighting_apply;
@@ -27,7 +28,7 @@ use crate::inventory::Reader;
 use razinux_core::{
     ProfileId,
     inventory::{InventoryPhase, UsbConnection, UsbConnectionId},
-    ipc::{DpiObservation, ErrorCode, RequestBody, ResponseBody},
+    ipc::{DpiObservation, ErrorCode, NagaIdentityKey, RequestBody, ResponseBody},
 };
 use std::{
     io,
@@ -54,6 +55,7 @@ pub(super) struct Access {
     pub power: Option<power::Provider>,
     pub receiver_link: Option<WiredProvider<u8>>,
     pub connection: Option<connection::Provider>,
+    pub identity: Option<WiredProvider<NagaIdentityKey>>,
     pub battery: Option<battery::Provider>,
     pub onboard: Option<onboard::Provider>,
     #[cfg(feature = "naga-onboard-profile-write-lab")]
@@ -83,6 +85,7 @@ pub(super) struct Session {
     power: Option<Job<power::ResultData>>,
     receiver_link: Option<Job<Result<u8, String>>>,
     connection: Option<Job<connection::ResultData>>,
+    identity: Option<Job<Result<NagaIdentityKey, String>>>,
     battery: Option<Job<battery::ResultData>>,
     onboard: Option<Job<onboard::ResultData>>,
     #[cfg(feature = "naga-onboard-profile-write-lab")]

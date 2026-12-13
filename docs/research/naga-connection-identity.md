@@ -109,14 +109,42 @@ On Linux, two separate workers returned the same key from the cabled
 `1532:008f` on firmware 2.1 using automatic and explicit selection.
 Both header traces contained only two mode and two serial queries.
 An absent explicit path failed before any feature report. The evidence
-retains command headers and the comparison outcome. Profile binding and
-stability across physical reconnect, multiple mice and transport changes
+retains command headers and the comparison outcome. The current Linux HID
+generation differs from the archived wired capture linked below. The live key
+matched an independent SHA-256 calculation from that capture's 22 bytes.
+This measures one mouse across two separately observed Linux generations.
+Profile binding, controlled reconnects, multiple mice and transport changes
 remain open.
 
 | Private evidence in `naga-wired-identity.6kvu0e9y` | SHA-256 |
 | --- | --- |
 | Automatic and explicit request header traces | `45ea4e6f625f72608dd7fd7ad6c9a882ebb05428167e4968f32dcf5ead23428d` |
 | Live comparison receipt | `a68ec919280896a0405e800c7920c003b169ef595da118fa47ad4e0bd9500b5d` |
+
+| Private follow-up evidence | SHA-256 |
+| --- | --- |
+| Archived-versus-current generation receipt in `naga-wired-generation.b48b_4fi` | `979e22d92c041a8ccb300c4b35f69cfb9ef70b93631cd5e68422ed30b803372c` |
+
+### Wired identity through the resident
+
+A client starts a read for one wired Naga Pro connection from the current
+inventory and polls on the same socket with its job ID. The isolated worker
+rechecks the selected USB generation and runs the same queries as the CLI.
+The resident discards the result if the selected connection changes or
+disappears. The reply contains the digest. The identity read stores no profile
+association and authorises no device writes.
+
+On the cabled firmware 2.1 mouse, the native resident produced the same
+digest as the direct CLI and rejected polling from a second socket. The
+request trace contained only the two mode and two serial getters. A separate
+IPC test changed the USB generation in a controlled inventory and verified
+that the earlier job could no longer return its result. Session protocol
+25 adds these requests and retains idle retirement for protocol 24.
+
+| Private evidence in `naga-resident-identity.hHBIsgVK` | SHA-256 |
+| --- | --- |
+| Native resident comparison and second-client rejection | `a0dfad2cf85b68d89d88d79d8e83bc1e509f117ffc9cd0a5753ea27545af8098` |
+| Native device worker request header trace | `45ea4e6f625f72608dd7fd7ad6c9a882ebb05428167e4968f32dcf5ead23428d` |
 
 ### Read-only comparison through the desktop resident
 

@@ -56,6 +56,13 @@ pub(super) trait Driver {
     fn read_receiver_link(&mut self, _: &super::dpi::Target, _: &Path) -> Result<u8, String> {
         Err("Receiver link observation unavailable".into())
     }
+    fn read_naga_identity(
+        &mut self,
+        _: &super::dpi::Target,
+        _: &Path,
+    ) -> Result<razinux_core::ipc::NagaIdentityKey, String> {
+        Err("Naga identity observation unavailable".into())
+    }
     fn read_naga_connections(
         &mut self,
         _: &super::dpi::Target,
@@ -263,6 +270,15 @@ pub(super) fn serve(
                     finished_one_shot = true;
                     Ok(Reply::ReceiverLink {
                         raw: driver.read_receiver_link(&target, &runtime)?,
+                    })
+                }
+                Operation::ReadNagaIdentity { target, runtime } => {
+                    if opened || inventory_used || !runtime.is_absolute() {
+                        return Err("Invalid Naga identity worker role or runtime directory".into());
+                    }
+                    finished_one_shot = true;
+                    Ok(Reply::NagaIdentity {
+                        key: driver.read_naga_identity(&target, &runtime)?,
                     })
                 }
                 Operation::ReadNagaConnections {

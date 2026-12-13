@@ -150,6 +150,16 @@ pub fn command(args: &[OsString]) -> ExitCode {
                         cancel,
                     )
                 });
+                let identity_pool = pool.clone();
+                let identity_runtime = dpi_runtime.clone();
+                server = server.with_naga_identity_reader(move |connection, cancel| {
+                    crate::device_worker::read_naga_identity(
+                        &identity_pool,
+                        connection,
+                        &identity_runtime,
+                        cancel,
+                    )
+                });
                 let comparison_pool = pool.clone();
                 let comparison_runtime = dpi_runtime.clone();
                 server = server.with_naga_connection_reader(move |wired, receiver, cancel| {

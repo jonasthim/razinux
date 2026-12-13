@@ -39,6 +39,10 @@ pub(super) enum Operation {
         target: super::dpi::Target,
         runtime: PathBuf,
     },
+    ReadNagaIdentity {
+        target: super::dpi::Target,
+        runtime: PathBuf,
+    },
     ReadNagaConnections {
         wired: super::dpi::Target,
         receiver: super::dpi::Target,
@@ -137,6 +141,9 @@ pub(super) enum Reply {
     },
     ReceiverLink {
         raw: u8,
+    },
+    NagaIdentity {
+        key: razinux_core::ipc::NagaIdentityKey,
     },
     NagaConnections {
         observation: razinux_core::ipc::NagaConnectionObservation,

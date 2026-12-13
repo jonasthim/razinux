@@ -30,7 +30,7 @@ pub(crate) use dpi::{observe_onboard, read_naga_onboard};
 pub(crate) use dpi::{observe_power, read_naga_power};
 pub(crate) use dpi::{observe_sensor, read_naga_sensor};
 pub(crate) use dpi::{observe_viper_mini, read_mouse_dpi};
-pub(crate) use dpi::{read_naga_connections, read_naga_receiver_link};
+pub(crate) use dpi::{read_naga_connections, read_naga_identity, read_naga_receiver_link};
 pub(crate) use inventory_client::capture as capture_inventory;
 use std::{io, process::ExitCode};
 pub(super) fn run(parent: &std::ffi::OsStr) -> ExitCode {

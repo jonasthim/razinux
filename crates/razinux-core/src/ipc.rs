@@ -5,7 +5,7 @@ pub use razinux_protocol::naga_pro::stages::{
     Observation as DpiStageBank, StageRecord as DpiStage,
 };
 use serde::{Deserialize, Serialize};
-pub const VERSION: u16 = 24;
+pub const VERSION: u16 = 25;
 
 mod equalizer;
 pub use equalizer::{
@@ -30,6 +30,20 @@ pub enum ForegroundProfile {
 pub struct NagaConnectionPair {
     pub wired: crate::inventory::UsbConnectionId,
     pub receiver: crate::inventory::UsbConnectionId,
+}
+
+/// Digest of a validated device-reported serial. It does not authorise USB operations.
+#[derive(Debug, Clone, Copy, Hash, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct NagaIdentityKey(pub [u8; 32]);
+
+impl std::fmt::Display for NagaIdentityKey {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        for byte in self.0 {
+            write!(formatter, "{byte:02x}")?;
+        }
+        Ok(())
+    }
 }
 
 /// A transient comparison of two connections. Raw device serials stay in the
@@ -271,6 +285,13 @@ pub enum RequestBody {
         connection: crate::inventory::UsbConnectionId,
     },
     NagaReceiverLinkReadPoll {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+    },
+    NagaIdentityReadStart {
+        connection: crate::inventory::UsbConnectionId,
+    },
+    NagaIdentityReadPoll {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
     },
@@ -617,6 +638,15 @@ pub enum ResponseBody {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
         raw: Option<u8>,
+    },
+    NagaIdentityReadStarted {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+    },
+    NagaIdentityReadStatus {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+        key: Option<NagaIdentityKey>,
     },
     NagaConnectionReadStarted {
         pair: NagaConnectionPair,
