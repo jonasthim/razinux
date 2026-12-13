@@ -102,6 +102,138 @@ A live Synapse load check, Linux interface observation and physical readback
 are still required. Replay SHA-256
 `719a8ebb2459d4dcdfa50ae5907eebdfcb275d0911a5f6bdee8aea3c2a44ce4c`.
 
+#### Huntsman V3 Pro Windows input reports
+
+REA 6.7.0 and Ghidra 12.1.4 resolved the internal queue callback in the
+same Huntsman driver package 25.0.1.0, whose SYS digest is recorded above.
+The device context constructor installs its method table at
+`0x14000b450`. The queue callback calls slot `+0x10`. REA mapped that
+slot to file offset `0x9a60`, and the eight bytes at that offset resolve
+to `0x140003600`.
+
+| Boundary | Address | REA evidence |
+| --- | --- | --- |
+| Context constructor | `0x140004cf4` | `ev_502cd9b8726f49ae52e05fc08676424f735d6f6ab592298777a0e76a1b4b5fb2` |
+| Queue callback | `0x140004960` | `ev_bd0f9aec3ccefdf1344884354de8d45cb10d15941ad9175634dd7bd531761ac4` |
+| Queue callback's method table entry | `0x14000b460` | `ev_c975a86b2b2acc900b3f9f8084ebe3dc4e62450d3cfc2d4df0d9b3da58e228fa` |
+| Internal request handler | `0x140003600` | `ev_9a0ed30913cd3fbd90eaafebad4cb3b88702b45165d6fe048ee67fa2277a4990` |
+| USB transfer completion | `0x140003cd0` | `ev_0cc1dbffc7acdb5364b94497ede9a7b2d97131a689bacc083f783df916c4231d` |
+| Report dispatch | `0x140003ee0` | `ev_ce93fcde6b176b8bb2d395eac70f3a6e76c0f80973293b0093a969325f532eb7` |
+
+The internal handler registers a completion routine for USB request block
+function `0x0009`, the bulk or interrupt transfer function. Completion
+passes a successful transfer's buffer and length to method table slot
+`+0x40`, which the driver file resolves to the report dispatcher.
+[Microsoft USB transfer structure](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/usb/ns-usb-_urb_bulk_or_interrupt_transfer)
+
+The dispatcher accepts buffers of 1–64 bytes. In its selector dispatch,
+the paths beginning with `06`, `07` and `0b` share a context flag.
+The first compares bytes by position. The second compares indexed
+one-byte values. The third compares indexed values with two payload
+bytes per entry. Changes reach the same callback slot. The indexed
+paths also clear remembered entries removed from a subsequent report.
+These are static properties of the Windows filter.
+
+The first capture needs the installed driver and loaded module identity,
+the actual USB endpoint and descriptor, and a trace pairing key travel
+and release with the transfer buffers and delivered events. The buffer
+formats, value units, firmware scope, actuation setters and Linux event
+mapping have yet to be verified on a connected keyboard. No Rust parser
+or keyboard control is enabled from this analysis. The private pointer
+and artifact receipt in `huntsman-analog-queue-mzN2SG` has SHA-256
+`8b2e41984e9427aa8efaf4d45042a85ab4f185e6d91ff4011a8c2dd7c6257b53`.
+
+#### Huntsman V3 Pro actuation and Rapid Trigger commands
+
+The pinned product 678 middleware is version 1.0.0, build 2610210956,
+commit `a8f23747f722442bee6781851e03c090b58afd89`. Its manifest SHA-256 is
+`24d2f94e9668daa771fbb11ee0dce1563425e40689d75cef3d71bd1b5702076a`.
+REA 6.7.0 indexed the projected source in
+`ev_75971254ab0745a2e090fa911d567f1cf7afcb54c183e6d096cd81746337419f`.
+The static analysis is partial because some minified call and property
+targets remain unresolved. The original UTF-16 ranges use exclusive ends.
+
+| Retained chunk | SHA-256 | Recovered boundary |
+| --- | --- | --- |
+| Product main | `894ffd603f853376ca37adfed67f996684990fe5135002a6d84de3d7a213b26f` | [144641,145662) selects two-byte actuation and provides raw default parameters. |
+| Shared keyboard chunk 6737 | `7ac99606a955e67846947101936ac8b43491c211cbe1468eeafc0e2dd987e451` | [1917622,1919220) delegates profile edits to the on-board engine when the runtime reports no mapping conflict. |
+| Protocol 2.5 chunk 1694 | `0a9fd0c61d8f674565272502534e39ee7aae2a5f3ee820292890b29738643440` | [184839,186111) encodes actuation, [186111,187360) encodes Rapid Trigger, and [71120,71795) decodes both replies. |
+| Command table chunk 3159 | `d39a0c52bc9402a36f495e3e0a2fa7fb454b1ab87cdc77b9e692fdde2de62dac` | [4846,5047) names the four command descriptors. |
+
+The vendor served byte-identical copies of the manifest and all four
+chunks on 2026-12-12 UTC. This checks availability and file identity.
+The installed Synapse process still needs its own module observation.
+[Product 678 manifest](https://apps.razer.com/synapse/products/678/mw/manifest.json)
+
+| Operation | GET | SET | SET row after the two context bytes |
+| --- | --- | --- | --- |
+| Actuation | `02:99` | `02:19` | Key selector followed by two big-endian thresholds, high then low |
+| Rapid Trigger | `02:9a` | `02:1a` | Key selector, enabled byte, then big-endian up and down sensitivities |
+
+The device methods accept up to 15 actuation rows or 13 Rapid Trigger
+rows per request. GET rows supply the selector and zero-filled remaining
+fields. Chromium 159.0.8154.58 loaded the pinned protocol through the
+product path with a local USB fixture. Each of two runs recorded ten
+paired feature reports through the claimed interface 03. Both replayed
+the initial read, edit, independent read and restore for one fixture key.
+When the simulated device kept its old state, both SET replies echoed
+the requested change while the following GETs still returned the old
+values. An over-limit read for either operation produced no report.
+
+The independent verifier checked the original source ranges, request
+context and fields, transaction correlation, checksums and separate
+readback. Its SHA-256 is
+`df171a899742b61bf9b973559682c296e2bbe4c81ca377813f1336320d987eba`
+in private evidence `huntsman-actuation-VgHtWY`. The transferred bytes and
+decoded values describe the offline device methods and authored replies.
+The installed Synapse UI, physical profile and actuation units, accepted
+ranges, persistence and Linux readback still need measurement.
+
+#### Huntsman V3 Pro Snap Tap settings
+
+The same build 2610210956 declares `killSwitch` in the product's on-board
+capabilities. The product binds those capabilities at registration. The
+shared Snap Tap task selects the keyboard KillSwitch path for this
+configuration. The generic multi-pair commands also exist in the shared
+protocol chunk. No generic multi-pair request was sent by this product
+configuration in the replay.
+
+REA 6.7.0 recorded the selected source in
+`ev_41900547140cd6c0914abcd4bcf57aeff00db8a9030ded60e4f5a098e13b6eb2`.
+The projection is partial at unresolved minified call and property targets.
+The SHA-256 values for the original chunks are in the table above.
+
+| Retained chunk | UTF-16 ranges, exclusive end |
+| --- | --- |
+| Product main | [145032,145152) declares the capability and [223450,223488) binds it to the on-board registration. |
+| Shared keyboard chunk 6737 | [1888523,1890810) chooses the command path and selects the on-board slot. |
+| Protocol 2.5 chunk 1694 | [193591,194424) builds the two commands and [73253,73397) decodes the setting. |
+| Command table chunk 3159 | [7236,7292) declares the GET and SET descriptors. |
+
+The GET uses `02:a1` with the slot and three zero bytes. The SET uses
+`02:21` with the slot, enabled byte and two key selectors. The shared
+task reads the mapped active slot, falling back to slot 1 when no mapping
+is present. It compares the enabled byte and both key selectors with
+the requested values before issuing a write.
+
+The recovered task and pinned device methods ran together in an isolated
+Chromium renderer. The fixture supplied profile storage, key selectors
+and USB replies. On a simulated slot 3, enabling and restoring produced
+one SET each. Reapplying the enabled value produced no SET once the
+getter reported matching values. With no fixture slot mapping the same
+operations addressed slot 1. In a separate run, a setter acknowledged
+enabling the setting while the following independent GET still reported
+it disabled. The reference task returned completion in that case.
+
+The independent verifier checked the source ranges and all 24 paired
+feature reports, including USB setup, command correlation and payload
+bytes. The private receipt in `huntsman-snap-tap-Q1VsKJ` has SHA-256
+`a87724383884c4527e7291d1047521ec1b0b41059e3d131cf9991c6d5695d7d3`.
+Live asset loading, physical key selectors, simultaneous key behaviour,
+hardware readback and persistence remain unverified. These results
+apply to this pinned product configuration and do not establish the
+behaviour of the generic multi-pair commands on other models.
+
 ### BlackShark V2 Pro (2020)
 
 Catalog product 1320 declares two separate audio resources relevant here.
