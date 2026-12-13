@@ -101,6 +101,41 @@ pub struct MouseKeyBinding {
     pub modifiers: Vec<MouseKeyModifier>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum MouseButtonAction {
+    LeftClick,
+    RightClick,
+    MiddleClick,
+    Disabled,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MouseButtonTurbo {
+    pub enabled: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keys_per_second: Option<NonZeroU32>,
+}
+
+/// A saved click or Disabled action. Device application has its own capability checks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MouseButtonBinding {
+    pub input: MouseBindingInput,
+    pub layer: MouseButtonLayer,
+    pub action: MouseButtonAction,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub turbo: Option<MouseButtonTurbo>,
+}
+
+impl MouseButtonBinding {
+    pub(crate) fn is_valid(self) -> bool {
+        matches!(self.input, MouseBindingInput::Side { .. })
+            && self.input.valid_position()
+            && (self.action != MouseButtonAction::Disabled || self.turbo.is_none())
+    }
+}
+
 #[derive(Debug, Clone)]
 pub enum MouseBindingEdit {
     Key {

@@ -1,7 +1,7 @@
 use super::{
     Record, Synapse4File,
     naga::invalid,
-    naga_key_bindings::{collect_keys_and_layer_triggers, remove_replaced_layer_triggers},
+    naga_bindings::{collect_bindings, remove_replaced_buttons, remove_replaced_layer_triggers},
 };
 use crate::{
     device::DeviceId,
@@ -84,7 +84,7 @@ impl Synapse4File {
         if bindings.is_empty() {
             return Ok(());
         }
-        let imported = collect_keys_and_layer_triggers(payload)?;
+        let imported = collect_bindings(payload)?;
         if bindings
             .keys()
             .any(|&(input, layer)| imported.contains(input, layer))
@@ -110,6 +110,9 @@ impl Synapse4File {
         }
         remove_replaced_layer_triggers(&mut draft.profile, device, |input| {
             bindings.contains_key(&(input, MouseButtonLayer::Base))
+        });
+        remove_replaced_buttons(&mut draft.profile, device, |input, layer| {
+            bindings.contains_key(&(input, layer))
         });
         let target = draft.profile.mouse_macros.entry(device).or_default();
         target.retain(|entry| !bindings.contains_key(&(entry.input, entry.layer)));

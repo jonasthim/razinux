@@ -21,6 +21,7 @@ impl Workspace {
                 imported_naga,
                 mouse_macros,
                 mouse_keys,
+                mouse_buttons,
                 mouse_layer_triggers,
             } => {
                 let id = uuid::Uuid::new_v4();
@@ -33,6 +34,7 @@ impl Workspace {
                     imported_naga,
                     mouse_macros,
                     mouse_keys,
+                    mouse_buttons,
                     mouse_layer_triggers,
                 });
                 if self.active_profile.is_none() {
@@ -143,6 +145,12 @@ impl Workspace {
                     macros.retain(|entry| !matches(entry.input, entry.layer));
                     if macros.is_empty() {
                         saved.mouse_macros.remove(&device);
+                    }
+                }
+                if let Some(buttons) = saved.mouse_buttons.get_mut(&device) {
+                    buttons.retain(|entry| !matches(entry.input, entry.layer));
+                    if buttons.is_empty() {
+                        saved.mouse_buttons.remove(&device);
                     }
                 }
                 if let Some(triggers) = saved.mouse_layer_triggers.get_mut(&device) {

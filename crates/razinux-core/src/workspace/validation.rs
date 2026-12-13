@@ -195,6 +195,19 @@ impl Workspace {
                     }
                 }
             }
+            for (device, bindings) in &profile.mouse_buttons {
+                if !is_saved_mouse(device) {
+                    return Err(bad("Mouse button bindings require a saved mouse"));
+                }
+                for binding in bindings {
+                    if !binding.is_valid() {
+                        return Err(bad("Invalid mouse button binding"));
+                    }
+                    if !inputs.insert((*device, binding.input, binding.layer)) {
+                        return Err(bad("A mouse input has duplicate bindings on one layer"));
+                    }
+                }
+            }
             for (device, triggers) in &profile.mouse_layer_triggers {
                 if !is_saved_mouse(device) {
                     return Err(bad("Mouse layer triggers require a saved mouse"));

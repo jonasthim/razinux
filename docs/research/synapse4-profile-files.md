@@ -266,6 +266,22 @@ has SHA-256
 The separate [onboard replay](naga-button-assignment.md#turbo-clicks-in-the-wired-reference-replay)
 records how the encoder treats the optional rate.
 
+### Import into a Razinux profile
+
+The development converter keeps these click and Disabled assignments by
+sideplate, input and layer. It keeps the saved turbo flag and optional
+rate as profile data. The import preview lists them as **Button
+assignments**. A template import replaces an assignment at the same
+input and layer and preserves other entries. Razinux rejects overlapping
+supported rows in one source profile.
+
+The CLI and desktop tests use the authored
+[turbo settings fixture](../../crates/razinux/tests/fixtures/naga-button-actions.synapse4)
+from the pinned writer. They verify all 12 rows, workspace reload,
+profile export, the import preview, and saving a profile copy.
+Device application and editing these assignments in the Buttons page
+still need separate verification.
+
 ## Import from the desktop
 
 Open **Profiles → Import → Choose file** and choose the `.synapse4` export.

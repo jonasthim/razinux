@@ -1,9 +1,10 @@
-//! Key, chord and layer assignments stored separately for each sideplate.
+//! Key, button and layer assignments in Naga Pro profiles.
 use super::{naga::invalid, naga_macro_links::decode_input};
 use crate::{
     device::DeviceId,
     workspace::{
-        MouseBindingInput, MouseButtonLayer, MouseKeyBinding, MouseKeyModifier, SavedProfile,
+        MouseBindingInput, MouseButtonAction, MouseButtonBinding, MouseButtonLayer,
+        MouseButtonTurbo, MouseKeyBinding, MouseKeyModifier, SavedProfile,
     },
 };
 use serde::Deserialize;
@@ -11,17 +12,20 @@ use serde_json::Value;
 use std::{
     collections::{BTreeMap, BTreeSet},
     io,
+    num::NonZeroU32,
 };
 
 #[derive(Default)]
 pub(super) struct Bindings {
     keys: BTreeMap<(MouseBindingInput, MouseButtonLayer), MouseKeyBinding>,
+    buttons: BTreeMap<(MouseBindingInput, MouseButtonLayer), MouseButtonBinding>,
     layer_triggers: BTreeSet<MouseBindingInput>,
 }
 
 impl Bindings {
     pub(super) fn contains(&self, input: MouseBindingInput, layer: MouseButtonLayer) -> bool {
         self.keys.contains_key(&(input, layer))
+            || self.buttons.contains_key(&(input, layer))
             || (layer == MouseButtonLayer::Base && self.layer_triggers.contains(&input))
     }
 }
@@ -65,6 +69,20 @@ struct Usage<'a> {
     #[serde(rename = "pageID")]
     page: &'a str,
     flag: u8,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct MouseGroup<'a> {
+    mouse_assignment: &'a str,
+    turbo_mode: Option<TurboMode>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct TurboMode {
+    is_turbo: bool,
+    keys_per_second: Option<NonZeroU32>,
 }
 
 impl KeyboardGroup<'_> {
@@ -131,7 +149,7 @@ fn named_usage(name: &str) -> Option<u8> {
     }
 }
 
-pub(super) fn collect_keys_and_layer_triggers(payload: &Value) -> io::Result<Bindings> {
+pub(super) fn collect_bindings(payload: &Value) -> io::Result<Bindings> {
     let mut bindings = Bindings::default();
     collect_rows(payload.get("mappings"), None, &mut bindings)?;
     if let Some(panels) = payload["sidePanelMappings"].as_object() {
@@ -154,6 +172,45 @@ fn layer_trigger(panel: Option<&str>, row: &Value) -> Option<MouseBindingInput> 
     decode_input(panel, row["inputID"].as_str()?, row["inputType"].as_str()?)
 }
 
+fn button_binding(panel: Option<&str>, row: &Value) -> Option<MouseButtonBinding> {
+    let input = decode_input(
+        Some(panel?),
+        row["inputID"].as_str()?,
+        row["inputType"].as_str()?,
+    )?;
+    let layer = match row.get("isHyperShift") {
+        None | Some(Value::Bool(false)) => MouseButtonLayer::Base,
+        Some(Value::Bool(true)) => MouseButtonLayer::Second,
+        _ => return None,
+    };
+    let (action, turbo) = match row["outputType"].as_str()? {
+        "disableGroup" if row.get("disableGroup").is_none() && row.get("mouseGroup").is_none() => {
+            (MouseButtonAction::Disabled, None)
+        }
+        "mouseGroup" => {
+            let group = MouseGroup::deserialize(row.get("mouseGroup")?).ok()?;
+            let action = match group.mouse_assignment {
+                "Click" => MouseButtonAction::LeftClick,
+                "Menu" => MouseButtonAction::RightClick,
+                "ScrollButton" => MouseButtonAction::MiddleClick,
+                _ => return None,
+            };
+            let turbo = group.turbo_mode.map(|mode| MouseButtonTurbo {
+                enabled: mode.is_turbo,
+                keys_per_second: mode.keys_per_second,
+            });
+            (action, turbo)
+        }
+        _ => return None,
+    };
+    Some(MouseButtonBinding {
+        input,
+        layer,
+        action,
+        turbo,
+    })
+}
+
 fn collect_rows(
     rows: Option<&Value>,
     panel: Option<&str>,
@@ -172,6 +229,14 @@ fn collect_rows(
             continue;
         }
         if row["outputType"] != "keyboardGroup" {
+            if let Some(binding) = button_binding(panel, row) {
+                if bindings.contains(binding.input, binding.layer) {
+                    return Err(invalid("A mouse input has duplicate bindings on one layer"));
+                }
+                bindings
+                    .buttons
+                    .insert((binding.input, binding.layer), binding);
+            }
             continue;
         }
         let Ok(mapping) = Mapping::deserialize(row) else {
@@ -196,13 +261,14 @@ fn collect_rows(
     Ok(())
 }
 
-pub(super) fn import_keys_and_layer_triggers(
+pub(super) fn import_bindings(
     payload: &Value,
     device: DeviceId,
     profile: &mut SavedProfile,
 ) -> io::Result<()> {
-    let bindings = collect_keys_and_layer_triggers(payload)?;
-    if bindings.keys.is_empty() && bindings.layer_triggers.is_empty() {
+    let bindings = collect_bindings(payload)?;
+    if bindings.keys.is_empty() && bindings.buttons.is_empty() && bindings.layer_triggers.is_empty()
+    {
         return Ok(());
     }
     if let Some(macros) = profile.mouse_macros.get_mut(&device) {
@@ -214,6 +280,16 @@ pub(super) fn import_keys_and_layer_triggers(
     remove_replaced_layer_triggers(profile, device, |input| {
         bindings.contains(input, MouseButtonLayer::Base)
     });
+    remove_replaced_buttons(profile, device, |input, layer| {
+        bindings.contains(input, layer)
+    });
+    if !bindings.buttons.is_empty() {
+        profile
+            .mouse_buttons
+            .entry(device)
+            .or_default()
+            .extend(bindings.buttons.values().copied());
+    }
     let target = profile.mouse_keys.entry(device).or_default();
     target.retain(|entry| !bindings.contains(entry.input, entry.layer));
     target.extend(bindings.keys.into_values());
@@ -228,6 +304,19 @@ pub(super) fn import_keys_and_layer_triggers(
             .extend(bindings.layer_triggers);
     }
     Ok(())
+}
+
+pub(super) fn remove_replaced_buttons(
+    profile: &mut SavedProfile,
+    device: DeviceId,
+    replaced: impl Fn(MouseBindingInput, MouseButtonLayer) -> bool,
+) {
+    if let Some(buttons) = profile.mouse_buttons.get_mut(&device) {
+        buttons.retain(|entry| !replaced(entry.input, entry.layer));
+        if buttons.is_empty() {
+            profile.mouse_buttons.remove(&device);
+        }
+    }
 }
 
 pub(super) fn remove_replaced_layer_triggers(
