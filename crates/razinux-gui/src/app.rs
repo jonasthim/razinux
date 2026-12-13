@@ -781,10 +781,14 @@ impl DesktopApp {
             current.filter(|handle| self.route == Route::NativeButtons(*handle));
         #[cfg(feature = "naga-side-button-write-lab")]
         self.poll_native_side_button_apply(buttons_connection);
+        #[cfg(feature = "naga-side-button-write-lab")]
+        let check_saved_button_identity = self.saved_button_profile().is_some();
         if let Some(after) = self.native_buttons.update(
             buttons_connection,
             self.native_service.as_ref(),
             ui.input(|input| input.focused),
+            #[cfg(feature = "naga-side-button-write-lab")]
+            check_saved_button_identity,
         ) {
             ui.ctx().request_repaint_after(after);
         }
@@ -1095,15 +1099,26 @@ impl DesktopApp {
                     self.native_service.is_some(),
                 )
             }
-            Route::NativeButtons(_) => native_buttons::show(
-                ui,
-                content,
-                native_connection.as_ref(),
-                inventory_phase,
-                &mut self.native_buttons,
-                self.native_service.is_some(),
-                &mut self.native_button_layer,
-            ),
+            Route::NativeButtons(_) => {
+                #[cfg(feature = "naga-side-button-write-lab")]
+                let saved = self.saved_button_profile().and_then(|profile| {
+                    let connection = native_connection.as_ref()?;
+                    self.native_buttons.saved_key(connection.handle, profile)
+                });
+                native_buttons::show(
+                    ui,
+                    content,
+                    native_connection.as_ref(),
+                    inventory_phase,
+                    &mut self.native_buttons,
+                    self.native_service.is_some(),
+                    native_buttons::LayerSelection {
+                        layer: &mut self.native_button_layer,
+                        #[cfg(feature = "naga-side-button-write-lab")]
+                        saved,
+                    },
+                )
+            }
             Route::NativeLighting(_) => native_lighting::show(
                 ui,
                 content,

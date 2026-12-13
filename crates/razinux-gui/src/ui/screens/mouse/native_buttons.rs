@@ -20,6 +20,12 @@ const RIGHT_CLICK: &str = "Right click";
 const MIDDLE_CLICK: &str = "Middle click";
 const DISABLED: &str = "Disabled";
 
+pub(crate) struct LayerSelection<'a> {
+    pub layer: &'a mut AssignmentLayer,
+    #[cfg(feature = "naga-side-button-write-lab")]
+    pub saved: Option<SideButtonKey>,
+}
+
 pub(crate) fn show(
     ui: &mut Ui,
     content: Rect,
@@ -27,8 +33,13 @@ pub(crate) fn show(
     phase: Option<InventoryPhase>,
     read: &mut ButtonRead,
     can_read: bool,
-    selection: &mut AssignmentLayer,
+    selection: LayerSelection<'_>,
 ) -> Option<HomeAction> {
+    let LayerSelection {
+        layer: selection,
+        #[cfg(feature = "naga-side-button-write-lab")]
+        saved,
+    } = selection;
     let rect = body_rect(content);
     let Some(connection) = connection else {
         return super::native_performance::unavailable(ui, rect, phase);
@@ -147,7 +158,7 @@ pub(crate) fn show(
                 read.open_keyboard_editor(connection.handle, button, *selection);
             }
         }
-        show_keyboard_editor(ui, id.with("keyboard-edit"), connection.handle, read);
+        show_keyboard_editor(ui, id.with("keyboard-edit"), connection.handle, read, saved);
     }
     let footer = Rect::from_min_max(Pos2::new(inside.left(), footer_top), inside.max);
     #[cfg(feature = "naga-side-button-write-lab")]
@@ -228,7 +239,13 @@ fn keyboard_keys() -> impl Iterator<Item = (SideButtonKey, &'static str)> {
 }
 
 #[cfg(feature = "naga-side-button-write-lab")]
-fn show_keyboard_editor(ui: &Ui, id: Id, connection: UsbConnectionId, read: &mut ButtonRead) {
+fn show_keyboard_editor(
+    ui: &Ui,
+    id: Id,
+    connection: UsbConnectionId,
+    read: &mut ButtonRead,
+    saved: Option<SideButtonKey>,
+) {
     let valid = !read.pending() && !read.checking_plate();
     let Some(edit) = read.keyboard_editor(connection) else {
         return;
@@ -243,6 +260,29 @@ fn show_keyboard_editor(ui: &Ui, id: Id, connection: UsbConnectionId, read: &mut
             &keys,
             ui.available_width(),
         );
+        if let Some(key) = saved
+            && let Some(label) = key_label(key as u8).and_then(|label| label.strip_prefix("Key "))
+        {
+            ui.add_space(m::CARD_GAP);
+            let caption = format!("Use saved key {label}");
+            let (button, _) = ui.allocate_exact_size(
+                Vec2::new(w::button_width(ui, &caption), theme::CONTROL_HEIGHT),
+                egui::Sense::hover(),
+            );
+            if w::button(
+                ui,
+                id.with("saved-key"),
+                button,
+                &caption,
+                w::ButtonKind::Normal,
+                valid,
+            )
+            .clicked()
+            {
+                edit.key = key;
+                edit.modifier_mask = 0;
+            }
+        }
         ui.add_space(m::CARD_GAP);
         use NagaKeyModifier::*;
         let modifiers = [

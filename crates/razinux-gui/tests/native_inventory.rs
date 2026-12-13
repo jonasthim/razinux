@@ -1784,6 +1784,7 @@ fn desktop_side_button_draft_only_writes_after_apply_and_can_restore() {
         AssignmentLayer::Normal,
         SideButtonAssignment::HoldSecondLayer,
         "Hold for second layer",
+        false,
     );
 }
 
@@ -1795,6 +1796,7 @@ fn desktop_side_button_edits_the_second_layer_without_touching_base() {
         AssignmentLayer::Hypershift,
         SideButtonAssignment::MiddleClick,
         "Middle click",
+        false,
     );
 }
 
@@ -1806,11 +1808,13 @@ fn desktop_side_button_can_assign_a_click_or_disable_the_button_and_restore_it()
         AssignmentLayer::Hypershift,
         SideButtonAssignment::Disabled,
         "Disabled",
+        false,
     );
     exercise_side_button_edit(
         AssignmentLayer::Normal,
         SideButtonAssignment::RightClick,
         "Right click",
+        false,
     );
 }
 
@@ -1822,6 +1826,19 @@ fn desktop_side_button_chord_editor_applies_and_restores_the_selected_layer() {
         AssignmentLayer::Hypershift,
         SideButtonAssignment::keyboard(SideButtonKey::B, 33),
         "Left Control + Right Shift + B",
+        false,
+    );
+}
+
+#[cfg(feature = "naga-side-button-write-lab")]
+#[test]
+fn desktop_side_button_stages_the_plain_key_from_the_bound_profile() {
+    use razinux_core::ipc::{AssignmentLayer, SideButtonAssignment, SideButtonKey};
+    exercise_side_button_edit(
+        AssignmentLayer::Hypershift,
+        SideButtonAssignment::Key(SideButtonKey::Seven),
+        "Key 7",
+        true,
     );
 }
 
@@ -1830,18 +1847,34 @@ fn exercise_side_button_edit(
     layer: razinux_core::ipc::AssignmentLayer,
     target: razinux_core::ipc::SideButtonAssignment,
     target_label: &str,
+    from_profile: bool,
 ) {
     use eframe::egui::{
         self, Event, Pos2,
         accesskit::{Action, ActionRequest, Node, TreeId},
     };
-    use razinux_core::ipc::{
-        AssignmentLayer, ButtonAssignmentReport, ButtonAssignmentSample, NagaButton,
-        NagaButtonObservation, SideButtonApplyDraft, SideButtonApplyOutcome, SideButtonAssignment,
-        SideButtonKey,
+    use razinux_core::{
+        device::{DeviceId, NagaIdentityKey},
+        ipc::{
+            AssignmentLayer, ButtonAssignmentReport, ButtonAssignmentSample, NagaButton,
+            NagaButtonObservation, SideButtonApplyDraft, SideButtonApplyOutcome,
+            SideButtonAssignment, SideButtonKey,
+        },
+        settings::Sensitivity,
+        workspace::{
+            ImportedNagaProfile, MouseBindingInput, MouseButtonLayer, MouseKeyBinding,
+            MouseKeyModifier, MouseSideplate, SavedProfile, Workspace,
+        },
     };
-    use razinux_gui::ui::{screens::home::HomeAction, state::Route, theme};
-    use std::sync::{Mutex, atomic::AtomicBool};
+    use razinux_gui::{
+        ui::{screens::home::HomeAction, state::Route, theme},
+        workspace_io::Worker,
+    };
+    use razinux_service::session::Client;
+    use std::{
+        collections::BTreeMap,
+        sync::{Mutex, atomic::AtomicBool},
+    };
 
     // Replay the dummy USB parent and control interface measured by the lab.
     let entry = HidEndpoint {
@@ -1884,6 +1917,7 @@ fn exercise_side_button_edit(
         target: baseline,
     };
     let assignment = Arc::new(Mutex::new(baseline));
+    let identity = NagaIdentityKey([4; 32]);
     let alias = Arc::new(AtomicBool::new(false));
     let (applied, edits) = std::sync::mpsc::channel();
     let fixture = Fixture::with_server(
@@ -1893,6 +1927,7 @@ fn exercise_side_button_edit(
             let readback = assignment.clone();
             let device = assignment.clone();
             server
+                .with_naga_identity_reader(move |_, _| Ok(identity))
                 .with_naga_button_reader(move |_, _| {
                     let assignment = *readback.lock().unwrap();
                     let aliases = reports_alias.load(Ordering::Acquire);
@@ -1968,15 +2003,104 @@ fn exercise_side_button_edit(
         },
     );
     let config = fixture.config();
+    let workspace = from_profile.then(|| {
+        let profile_id = DeviceId::new_v4();
+        let entry = DeviceId::new_v4();
+        let other_entry = DeviceId::new_v4();
+        let mouse = ImportedNagaProfile {
+            model: "Razer Naga Pro".into(),
+            sensitivity: Sensitivity {
+                stages: vec![[800, 800]],
+                active: 0,
+                separate_xy: false,
+            },
+            polling_hz: 1000,
+            target: Some(identity),
+        };
+        let binding = |plate, position, layer, key: SideButtonKey, modifiers| MouseKeyBinding {
+            input: MouseBindingInput::Side { plate, position },
+            layer,
+            hid_usage: key as u8,
+            modifiers,
+        };
+        let twelve = MouseSideplate::TwelveButtons;
+        let second = MouseButtonLayer::Second;
+        Workspace {
+            profiles: vec![SavedProfile {
+                id: profile_id,
+                name: "Imported buttons".into(),
+                description: String::new(),
+                devices: BTreeMap::new(),
+                device_names: BTreeMap::new(),
+                imported_naga: BTreeMap::from([
+                    (entry, mouse.clone()),
+                    (
+                        other_entry,
+                        ImportedNagaProfile {
+                            target: Some(NagaIdentityKey([5; 32])),
+                            ..mouse
+                        },
+                    ),
+                ]),
+                mouse_macros: BTreeMap::new(),
+                mouse_keys: BTreeMap::from([
+                    (
+                        entry,
+                        vec![
+                            binding(twelve, 1, second, SideButtonKey::Seven, vec![]),
+                            binding(
+                                twelve,
+                                1,
+                                MouseButtonLayer::Base,
+                                SideButtonKey::Nine,
+                                vec![],
+                            ),
+                            binding(
+                                MouseSideplate::SixButtons,
+                                1,
+                                second,
+                                SideButtonKey::Eight,
+                                vec![],
+                            ),
+                            binding(
+                                twelve,
+                                2,
+                                second,
+                                SideButtonKey::A,
+                                vec![MouseKeyModifier::RightShift],
+                            ),
+                        ],
+                    ),
+                    (
+                        other_entry,
+                        vec![binding(twelve, 1, second, SideButtonKey::Zero, vec![])],
+                    ),
+                ]),
+                mouse_layer_triggers: BTreeMap::new(),
+            }],
+            active_profile: Some(profile_id),
+            fallback_profile: Some(profile_id),
+            ..Workspace::default()
+        }
+    });
+    let generation = workspace.as_ref().map(|workspace| {
+        Client::connect(&config.runtime)
+            .unwrap()
+            .save_workspace(None, workspace)
+            .unwrap()
+    });
     let mut backend = NativeBackend::connect(config.clone()).unwrap();
     wait(&mut backend, |view| {
         view.status.phase == InventoryPhase::Ready
     });
     let id = backend.inventory().unwrap().usb_connections().unwrap()[0].handle;
     let mut app = DesktopApp::native(Box::new(backend));
-    app.configure_native_service(config);
-    app.navigate(Route::NativeButtons(id));
-
+    app.configure_native_service(config.clone());
+    if from_profile {
+        app.attach_workspace_store(Box::new(
+            Worker::open(config.clone(), Workspace::default()).unwrap(),
+        ));
+    }
     let ctx = egui::Context::default();
     DesktopApp::configure(&ctx);
     ctx.enable_accesskit();
@@ -2068,7 +2192,8 @@ fn exercise_side_button_edit(
         pointer_click(app, combo);
         let selecting_chord =
             new == target_label && matches!(target, SideButtonAssignment::Chord { .. });
-        let choice = if selecting_chord {
+        let selecting_saved = from_profile && new == target_label;
+        let choice = if selecting_chord || selecting_saved {
             "Keyboard key…"
         } else {
             new
@@ -2079,7 +2204,13 @@ fn exercise_side_button_edit(
                 && node.supports_action(Action::Click)
         });
         pointer_click(app, option);
-        if selecting_chord {
+        if selecting_saved {
+            let saved = button(app, "Use saved key 7");
+            click(app, saved);
+            assert!(edits.try_recv().is_err());
+            let accept = button(app, "Choose key");
+            click(app, accept);
+        } else if selecting_chord {
             let key_code = wait_node(app, "Key code", &|node| {
                 node.role() == egui::Role::ComboBox && node.label() == Some("Key code")
             });
@@ -2106,6 +2237,13 @@ fn exercise_side_button_edit(
         });
         pointer_click(app, tab);
     };
+    if let Some(workspace) = &workspace {
+        wait_node(&mut app, "loaded button profile", &|node| {
+            node.label() == Some("Active profile") && node.value() == Some("Imported buttons")
+        });
+        assert_eq!(&app.workspace, workspace);
+    }
+    app.navigate(Route::NativeButtons(id));
     let before = frame(&mut app, vec![]);
     assert!(
         !before
@@ -2184,6 +2322,16 @@ fn exercise_side_button_edit(
             && node.value() == Some(baseline_label)
             && !node.is_disabled()
     });
+    if let Some((workspace, generation)) = workspace.zip(generation) {
+        assert_eq!(app.workspace, workspace);
+        let saved = Client::connect(&config.runtime)
+            .unwrap()
+            .load_workspace()
+            .unwrap()
+            .unwrap();
+        assert_eq!(saved.workspace, workspace);
+        assert_eq!(saved.generation, generation);
+    }
     assert_eq!(*assignment.lock().unwrap(), baseline);
 
     alias.store(true, Ordering::Release);

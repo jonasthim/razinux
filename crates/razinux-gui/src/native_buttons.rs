@@ -1,4 +1,6 @@
 use crate::{native_read::ConnectionRead, workspace_connection::ServiceConfig};
+#[cfg(feature = "naga-side-button-write-lab")]
+use razinux_core::device::NagaIdentityKey;
 use razinux_core::{inventory::UsbConnectionId, ipc::NagaButtonObservation};
 use razinux_service::session::Client;
 use std::time::{Duration, Instant};
@@ -22,6 +24,8 @@ pub(crate) struct ButtonRead {
     watch: Option<Watch>,
     #[cfg(feature = "naga-side-button-write-lab")]
     editor: edit::Editor,
+    #[cfg(feature = "naga-side-button-write-lab")]
+    wired_identity: ConnectionRead<NagaIdentityKey>,
 }
 
 struct Readout {
@@ -50,7 +54,10 @@ impl ButtonRead {
         self.sideplate.clear();
         self.watch = None;
         #[cfg(feature = "naga-side-button-write-lab")]
-        self.editor.clear();
+        {
+            self.editor.clear();
+            self.wired_identity.clear();
+        }
     }
 
     fn read_assignments(&mut self, id: UsbConnectionId, config: &ServiceConfig) {
@@ -76,6 +83,14 @@ impl ButtonRead {
         if self.pending() || self.checking_plate() || self.edit_active() {
             return;
         }
+        #[cfg(feature = "naga-side-button-write-lab")]
+        if self
+            .wired_identity
+            .result(id)
+            .is_some_and(|result| result.is_err())
+        {
+            self.wired_identity.clear();
+        }
         let status = self
             .result(id)
             .and_then(Result::ok)
@@ -93,6 +108,7 @@ impl ButtonRead {
         current: Option<UsbConnectionId>,
         config: Option<&ServiceConfig>,
         focused: bool,
+        #[cfg(feature = "naga-side-button-write-lab")] check_saved_identity: bool,
     ) -> Option<Duration> {
         if self
             .watch
@@ -109,6 +125,8 @@ impl ButtonRead {
         let checking = self.checking_plate();
         self.assignments.poll(current);
         self.sideplate.poll(current);
+        #[cfg(feature = "naga-side-button-write-lab")]
+        self.wired_identity.poll(current);
         if self.pending() || self.checking_plate() {
             return Some(REPAINT_WHILE_READING);
         }
@@ -148,6 +166,25 @@ impl ButtonRead {
         }
 
         let config = active_config?;
+        #[cfg(feature = "naga-side-button-write-lab")]
+        if check_saved_identity
+            && self.wired_identity.result(watch.handle).is_none()
+            && self
+                .assignments
+                .result(watch.handle)
+                .is_some_and(|result| result.is_ok_and(|read| read.editing_enabled))
+        {
+            self.wired_identity.start(
+                watch.handle,
+                config,
+                "button profile identity",
+                Client::start_naga_identity_read,
+                Client::poll_naga_identity_read,
+            );
+            if self.wired_identity.pending() {
+                return Some(REPAINT_WHILE_READING);
+            }
+        }
         let due = watch.next_check.saturating_duration_since(now);
         if !due.is_zero() {
             return Some(due);

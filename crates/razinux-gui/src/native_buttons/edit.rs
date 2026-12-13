@@ -1,8 +1,11 @@
 use super::{ButtonRead, Readout, ServiceConfig, UsbConnectionId};
 use crate::{native_read::ConnectionRead, workspace_connection::check_cancel};
-use razinux_core::ipc::{
-    AssignmentLayer, NagaButton, SideButtonApplyDraft, SideButtonApplyOutcome,
-    SideButtonAssignment, SideButtonKey,
+use razinux_core::{
+    ipc::{
+        AssignmentLayer, NagaButton, SideButtonApplyDraft, SideButtonApplyOutcome,
+        SideButtonAssignment, SideButtonKey,
+    },
+    workspace::{MouseBindingInput, MouseButtonLayer, MouseSideplate, SavedProfile},
 };
 use std::time::{Duration, Instant};
 
@@ -30,6 +33,48 @@ impl Editor {
 }
 
 impl ButtonRead {
+    pub(crate) fn saved_key(
+        &self,
+        id: UsbConnectionId,
+        profile: &SavedProfile,
+    ) -> Option<SideButtonKey> {
+        let edit = self
+            .editor
+            .keyboard
+            .as_ref()
+            .filter(|edit| edit.connection == id)?;
+        let identity = self.wired_identity.result(id)?.ok()?;
+        let (entry, _) = profile
+            .imported_naga
+            .iter()
+            .find(|(_, mouse)| mouse.target.as_ref() == Some(identity))?;
+        let input = [
+            (MouseSideplate::SixButtons, &NagaButton::SIX_KEY_SIDE[..]),
+            (
+                MouseSideplate::TwelveButtons,
+                &NagaButton::TWELVE_KEY_SIDE[..],
+            ),
+        ]
+        .into_iter()
+        .find_map(|(plate, buttons)| {
+            let index = buttons.iter().position(|button| *button == edit.button)?;
+            Some(MouseBindingInput::Side {
+                plate,
+                position: u8::try_from(index + 1).ok()?,
+            })
+        })?;
+        let layer = match edit.layer {
+            AssignmentLayer::Normal => MouseButtonLayer::Base,
+            AssignmentLayer::Hypershift => MouseButtonLayer::Second,
+        };
+        let binding = profile.mouse_keys.get(entry)?.iter().find(|binding| {
+            binding.input == input && binding.layer == layer && binding.modifiers.is_empty()
+        })?;
+        SideButtonKey::ALL
+            .into_iter()
+            .find(|key| *key as u8 == binding.hid_usage)
+    }
+
     fn baseline_assignment(
         &self,
         id: UsbConnectionId,
