@@ -10,6 +10,8 @@ pub mod effects;
 pub mod lighting;
 mod read_state;
 pub mod stages;
+#[cfg(feature = "viper-polling-write-lab")]
+pub mod viper_polling_edit;
 pub mod wired_edit;
 #[cfg(feature = "naga-lighting-write-lab")]
 pub mod wired_lighting_edit;

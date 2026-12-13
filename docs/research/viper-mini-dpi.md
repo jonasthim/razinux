@@ -192,3 +192,34 @@ and desktop. It showed 500 Hz and highlighted stage 4 at 3200 DPI. No
 reports were sent just by opening the page. The desktop replay SHA-256 is
 `5b6bbd746ed4be6c9446f75ca615368a3ecfddfa65ee2b90fb7eb5eafe99950f`.
 The packaged release, other firmware and physical Apply remain open.
+
+## Device-wide polling edit in the isolated Linux lab
+
+REA 6.7.0 recorded the same pinned polling functions and codecs in
+`ev_72ce66bceafa77f642fdd00de0cd6cf3b04e7cb76d3cf44c7a4d56d27cb0955a`.
+The [polling-rate reference](#device-wide-polling-rate-edit-in-the-offline-middleware)
+lists the artifact hash and source ranges. Two runs in Chromium 159
+reproduced the five earlier scenarios. They also ran a 1000 → 500 Hz
+restoration using a device-wide `00:05` request with byte `02` and an
+independent `00:85` readback. The renderer used simulated device replies.
+
+The Rust lab transaction checks firmware 1.3, mode 0/0 and the staged
+baseline before sending a device-wide polling change. It confirms the
+result with a fresh rate read and mode check. An acknowledgement with
+an unchanged rate leaves the edit unconfirmed. This stricter admission is
+Razinux policy based on the measured Linux context. The caller must pin
+the measured interface 0 report descriptor and a dummy USB generation.
+
+A Linux guest replay used that report descriptor and the actual Rust
+example through `hidraw`, `dummy_hcd.0` and `raw_gadget`. It verified the
+500 → 1000 → 500 Hz sequence, rejected an acknowledgement with stale
+readback, and sent no setting writes with a stale baseline or a changed
+descriptor. The physical observation supplies the baseline, descriptor,
+firmware and mode. The edit and restoration replies in the guest were
+simulated. Physical Apply and delivered polling cadence remain open.
+
+| Private evidence in `viper-mini-global-polling-lab.uukGexo2` | SHA-256 |
+| --- | --- |
+| REA export | `e5fbe6eaaec40e6fd8046d8d461670e91c5330a78d5b561d42aed6c61bf1970e` |
+| Pinned browser replay | `3e201612c9b300070374aaeb3e379fe7eb5e01ead62c671cd2d5df381047a4bf` |
+| Isolated Linux acceptance | `a7a203ee2505c11608eb3fcb8f8e827780de808f9ae808663f00cb07a2493362` |
