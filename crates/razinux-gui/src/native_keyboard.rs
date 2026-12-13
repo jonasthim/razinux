@@ -8,7 +8,9 @@ use crate::{
 use razinux_core::{
     device::{CapLevel, Capability, Connection, Device, DeviceKind, KeyDefinition, Limits},
     inventory::{UsbConnection, UsbConnectionId},
-    ipc::keyboard_slot::{Action, Layer, MappingLayout, Observation, Outcome, Request, Selection},
+    ipc::keyboard_slot::{
+        Action, Layer, MappingLayout, Observation, Outcome, Request, Selection, SlotSelection,
+    },
     settings::{Assignment, KeyRemap, KeyboardSettings},
 };
 use serde::Deserialize;
@@ -358,7 +360,7 @@ impl SlotPage {
         }
         self.status = None;
         let request = Request {
-            selection: layout.selection.clone(),
+            selection: SlotSelection::Explicit(layout.selection.clone()),
             action,
         };
         self.transport

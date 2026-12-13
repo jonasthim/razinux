@@ -6,7 +6,7 @@ use super::{
 };
 use razinux_core::{
     inventory::UsbConnection,
-    ipc::keyboard_slot::{Action, Observation, Outcome, Request},
+    ipc::keyboard_slot::{Action, KeyboardEdition, Observation, Outcome, Request, SlotSelection},
 };
 use razinux_platform::hid::{
     ControlToken, DiagnosticSession, KeyboardSlotApplyError, discover_naga_controls,
@@ -43,7 +43,6 @@ pub(super) fn execute(
 }
 
 fn perform(expected: &ControlToken, runtime: &Path, request: &Request) -> Result<Outcome, String> {
-    let plan = request.selection.plan()?;
     let candidate = discover_naga_controls()
         .map_err(|error| error.to_string())?
         .into_iter()
@@ -52,14 +51,27 @@ fn perform(expected: &ControlToken, runtime: &Path, request: &Request) -> Result
     let parent = candidate.usb_parent().map_err(|error| error.to_string())?;
     let mut session =
         DiagnosticSession::open(&candidate, runtime).map_err(|error| format!("{error:?}"))?;
-    let baseline = session
-        .read_keyboard_slot(&parent, &plan)
-        .map_err(|error| format!("Keyboard slot observation failed: {error:?}"))?;
     let mut scope = Sha256::new();
     scope.update(serde_json::to_vec(expected).map_err(|error| error.to_string())?);
     scope.update(serde_json::to_vec(&parent).map_err(|error| error.to_string())?);
     scope.update(serde_json::to_vec(&request.selection).map_err(|error| error.to_string())?);
-    let observation = observe(&scope, &baseline);
+    let selection = match &request.selection {
+        SlotSelection::Explicit(selection) => selection,
+        SlotSelection::Reported(selection) => {
+            request.validate()?;
+            let result = session
+                .read_keyboard_model_slot(&parent, selection.model, selection.slot)
+                .map_err(|error| format!("Keyboard edition slot observation failed: {error:?}"))?;
+            return Ok(Outcome::Read {
+                slot: observe(&scope, &result.snapshot, Some(result.edition)),
+            });
+        }
+    };
+    let plan = selection.plan()?;
+    let baseline = session
+        .read_keyboard_slot(&parent, &plan)
+        .map_err(|error| format!("Keyboard slot observation failed: {error:?}"))?;
+    let observation = observe(&scope, &baseline, None);
     match &request.action {
         Action::Read => Ok(Outcome::Read { slot: observation }),
         Action::Apply {
@@ -78,7 +90,7 @@ fn perform(expected: &ControlToken, runtime: &Path, request: &Request) -> Result
             Ok(
                 match session.apply_keyboard_slot_edit(&parent, &plan, &edit) {
                     Ok(result) => {
-                        let slot = observe(&scope, &result.readback);
+                        let slot = observe(&scope, &result.readback, None);
                         match result.outcome {
                             SlotEditOutcome::Applied => Outcome::Applied { slot },
                             SlotEditOutcome::RefusedUnchanged => Outcome::RefusedUnchanged { slot },
@@ -108,9 +120,16 @@ fn perform(expected: &ControlToken, runtime: &Path, request: &Request) -> Result
     }
 }
 
-fn observe(scope: &Sha256, snapshot: &SlotSnapshot) -> Observation {
-    Observation::from_snapshot(snapshot, |bytes| {
+fn observe(
+    scope: &Sha256,
+    snapshot: &SlotSnapshot,
+    edition: Option<KeyboardEdition>,
+) -> Observation {
+    Observation::from_snapshot(snapshot, edition, |bytes| {
         let mut digest = scope.clone();
+        if let Some(report) = edition {
+            digest.update([report.keyboard_layout, report.edition, report.firmware_id]);
+        }
         digest.update(snapshot.metadata.as_bytes());
         for size in snapshot.metadata.reported_sizes() {
             digest.update(size.to_be_bytes());
@@ -142,6 +161,7 @@ fn exchange(
     request: Request,
     cancel: &AtomicBool,
 ) -> Result<Outcome, String> {
+    request.validate()?;
     let apply = request.is_apply();
     let deadline = Instant::now() + Duration::from_secs(if apply { 30 } else { 15 });
     let generation = expected.generation_key();

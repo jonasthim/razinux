@@ -43,7 +43,7 @@ impl Session {
         let Some(provider) = provider.cloned() else {
             return error(ErrorCode::Unavailable, "Keyboard slot lab is disabled");
         };
-        if let Err(message) = request.selection.plan() {
+        if let Err(message) = request.validate() {
             return error(ErrorCode::InvalidRequest, message);
         }
         let snapshot = inventory.freeze();

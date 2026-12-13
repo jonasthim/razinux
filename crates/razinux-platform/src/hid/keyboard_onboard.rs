@@ -20,13 +20,7 @@ use razinux_protocol::{
 };
 use std::num::NonZeroU8;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct KeyboardEdition {
-    pub keyboard_layout: u8,
-    pub edition: u8,
-    pub firmware_id: u8,
-}
-
+pub use razinux_protocol::keyboard25::layout::KeyboardEdition;
 #[derive(Debug)]
 pub struct KeyboardLayoutSlot {
     pub edition: KeyboardEdition,
