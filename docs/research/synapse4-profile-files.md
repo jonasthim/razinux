@@ -57,8 +57,8 @@ to decode the payload.
 
 The isolated replay used the retained assets and did not verify which
 chunks the installed Synapse UI loads. The live save dialog, typed settings
-migration beyond the wired Naga performance settings below, direct Synapse
-file import in the desktop and other Synapse file formats remain open.
+migration beyond the wired Naga performance settings below and other Synapse
+file formats remain open.
 [Razer Synapse 3 and 4 profile FAQ](https://mysupport.razer.com/app/answers/detail/a_id/13814/)
 
 ## Prepare a wired Naga Pro draft
@@ -102,3 +102,28 @@ The Rust test sends it through the native profile decoder and workspace
 import transaction. It checks that 1600/1650 remains the third active row,
 500 Hz becomes the wired rate and the template's other settings stay intact.
 The same test suite rejects the hidden and disabled cases.
+
+## Import from the desktop
+
+Open **Profiles → Import → Choose file** and choose the `.synapse4` export.
+The active Razinux profile must contain one named Naga Pro mouse entry.
+Razinux uses that profile as the template. When the source file contains
+several records, **Profile name** selects which record to preview. The
+existing device list shows the resulting profile, including settings carried
+over from the template. **Import** commits the preview to the workspace
+using the selected name conflict policy.
+
+The desktop tests select a hidden-row record and confirm that it cannot be
+imported. They then select the independent-axis record from the same file,
+check that the preview has made no workspace changes, and confirm the import
+with the expected values. A separate case verifies the message displayed
+when the active profile has no matching Naga Pro template.
+
+The source-built desktop also ran at 1280 × 800 under isolated X11 with
+demo inventory, a Naga Pro profile template and a Rust resident with devices
+disabled. The workspace stayed at generation 1 with three profiles during
+preview. Confirming the second record saved a fourth profile, "Independent
+axes", at generation 2 and preserved the original active profile. Separate
+resident readback reported active stage 3, 1600/1650 DPI and 500 Hz wired.
+The private receipt in `desktop-synapse-import.VXeCn2` has SHA-256
+`90db97ae20b4addd3858cfb3bd15b0db3e35658bd6e04ce68f6ca754af53012b`.

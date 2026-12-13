@@ -1,5 +1,7 @@
 use super::*;
+use crate::profile_files::{ImportDocument, SynapseImport};
 use crate::ui::screens::profiles::{Action, Dialog, Tab};
+use razinux_core::synapse4::Synapse4File;
 impl DesktopApp {
     pub fn profile_file_busy(&self) -> bool {
         self.profile_writer.is_some()
@@ -94,6 +96,11 @@ impl DesktopApp {
 
     pub(super) fn poll_profile_page(&mut self) {
         self.poll_window_picker();
+        if self.profile_pages.synapse_import.as_ref().is_some_and(|source| {
+            !matches!(&self.profile_pages.dialog, Some(Dialog::Import { path, .. }) if *path == source.path)
+        }) {
+            self.profile_pages.synapse_import = None;
+        }
         if let Some(result) = self.profile_writer.as_ref().and_then(|job| job.poll()) {
             self.profile_writer = None;
             self.export_finished(result);
@@ -153,13 +160,20 @@ impl DesktopApp {
                 self.profile_reader = None;
                 self.profile_pages.loading = false;
                 match result {
-                    Ok(bundle) => {
+                    Ok(ImportDocument::Razinux(bundle)) => {
                         if let Some(Dialog::Import { bundle: slot, .. }) =
                             &mut self.profile_pages.dialog
                         {
                             *slot = Some(bundle);
                         }
                         self.profile_pages.error = None;
+                    }
+                    Ok(ImportDocument::Synapse(file)) => {
+                        if let Some(Dialog::Import { path, .. }) = &self.profile_pages.dialog {
+                            self.profile_pages.synapse_import =
+                                Some(SynapseImport::new(path.clone(), file));
+                            self.prepare_synapse_record(0);
+                        }
                     }
                     Err(error) => self.profile_pages.error = Some(error),
                 }
@@ -179,6 +193,7 @@ impl DesktopApp {
         // A new explicit choice supersedes the earlier read. Dropping its
         // receiver is safe: file reads have no side effects.
         self.profile_reader = None;
+        self.profile_pages.synapse_import = None;
         if let Some(Dialog::Import { bundle, .. }) = &mut self.profile_pages.dialog {
             *bundle = None;
         }
@@ -191,6 +206,44 @@ impl DesktopApp {
             Err(error) => self.profile_pages.error = Some(error),
         }
     }
+
+    fn prepare_synapse_record(&mut self, index: usize) {
+        let Some(source) = &mut self.profile_pages.synapse_import else {
+            return;
+        };
+        let Some(Dialog::Import { path, bundle, .. }) = &mut self.profile_pages.dialog else {
+            return;
+        };
+        if *path != source.path || index >= source.labels.len() {
+            return;
+        }
+        source.selected = index;
+        *bundle = None;
+        let prepared = (|| {
+            let active = self
+                .workspace
+                .active_profile
+                .ok_or("Set an active Razinux profile with a Naga Pro mouse entry first")?;
+            let template = self
+                .workspace
+                .export_profile(active)
+                .map_err(|error| error.to_string())?;
+            let device = Synapse4File::naga_template_device(&template.profile)
+                .ok_or("The active Razinux profile must contain one named Naga Pro mouse entry")?;
+            source
+                .file
+                .draft_naga_wired_profile(index, device, template)
+                .map_err(|error| error.to_string())
+        })();
+        match prepared {
+            Ok(draft) => {
+                *bundle = Some(draft);
+                self.profile_pages.error = None;
+            }
+            Err(error) => self.profile_pages.error = Some(error),
+        }
+    }
+
     pub(super) fn profile_actions(&mut self, actions: Vec<Action>) {
         if self.workspace_busy() || self.file_write_busy() || self.search_open {
             return;
@@ -205,6 +258,10 @@ impl DesktopApp {
                 Action::Import(bundle, policy) => self.import_workspace_profile(bundle, policy),
                 Action::Load(path) => {
                     self.start_profile_read(path);
+                    continue;
+                }
+                Action::SelectSynapseRecord(index) => {
+                    self.prepare_synapse_record(index);
                     continue;
                 }
                 Action::PickWindow => {

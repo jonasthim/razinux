@@ -115,17 +115,15 @@ async fn choose(
     let mut options = HashMap::<&str, Value<'_>>::new();
     options.insert("handle_token", Value::from(token.as_str()));
     options.insert("multiple", Value::from(false));
-    options.insert(
-        "filters",
-        Value::from(vec![(
-            if matches!(selection, Selection::SaveCapture(_)) {
-                "Razinux captures"
-            } else {
-                "Razinux profiles"
-            },
-            vec![(0u32, "*.json")],
-        )]),
-    );
+    let filter = match &selection {
+        Selection::Open => (
+            "Profile files",
+            vec![(0u32, "*.json"), (0u32, "*.synapse4")],
+        ),
+        Selection::Save(_) => ("Razinux profiles", vec![(0u32, "*.json")]),
+        Selection::SaveCapture(_) => ("Razinux captures", vec![(0u32, "*.json")]),
+    };
+    options.insert("filters", Value::from(vec![filter]));
     let (method, title) = match &selection {
         Selection::Open => ("OpenFile", "Import profile"),
         Selection::SaveCapture(name) => {

@@ -123,7 +123,8 @@ open for the Viper Mini.
 Current source inspects the [Synapse 4 profile file envelope](research/synapse4-profile-files.md)
 and checks its profile and macro records. It can also prepare an importable
 profile containing the supported wired Naga Pro DPI stages and polling rate.
-Direct desktop import of the Synapse file and other settings remain open.
+The desktop Import dialog can preview the same settings using the active
+Razinux profile as a template. Import of other settings remains open.
 
 | Area | Current evidence and implementation | Remaining acceptance |
 | --- | --- | --- |

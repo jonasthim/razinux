@@ -1,4 +1,4 @@
-use eframe::egui::{self, Event, Id, Key, Modifiers, RawInput};
+use eframe::egui::{self, Event, Id, Key, Modifiers, PointerButton, Pos2, RawInput};
 use razinux_core::mock::MOUSE_ID;
 use razinux_gui::{
     app::DesktopApp,
@@ -315,4 +315,131 @@ fn an_import_path_reads_a_bounded_profile_file_on_the_worker() {
         })
     ));
     std::fs::remove_file(path).unwrap();
+}
+
+fn load_synapse_file(ctx: &egui::Context, app: &mut DesktopApp) {
+    app.profile_pages.open(Dialog::Import {
+        path: concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../razinux/tests/fixtures/naga-performance-export.synapse4"
+        )
+        .into(),
+        bundle: None,
+        policy: razinux_core::workspace::ImportConflict::KeepBoth,
+    });
+    activate(ctx, app, Id::unique("profile-path"));
+    let start = std::time::Instant::now();
+    while app.profile_pages.loading {
+        frame(ctx, app, vec![]);
+        assert!(start.elapsed() < std::time::Duration::from_secs(5));
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+}
+
+fn click_profile_choice(ctx: &egui::Context, app: &mut DesktopApp, title: &str, combo: bool) {
+    warm(ctx, app);
+    let mut output = ctx.run_ui(input(vec![]), |ui| app.show(ui));
+    output.textures_delta.clear();
+    let nodes = output.platform_output.accesskit_update.unwrap().nodes;
+    let bounds = nodes
+        .iter()
+        .find(|(_, node)| {
+            (node.role() == egui::Role::ComboBox) == combo
+                && (node.value() == Some(title) || node.label() == Some(title))
+                && !node.is_disabled()
+        })
+        .and_then(|(_, node)| node.bounds())
+        .unwrap_or_else(|| {
+            let labels: Vec<_> = nodes
+                .iter()
+                .filter_map(|(_, node)| node.label().or(node.value()))
+                .collect();
+            panic!("Missing enabled profile choice {title}. Visible labels: {labels:?}");
+        });
+    let pos = Pos2::new(
+        ((bounds.x0 + bounds.x1) / 2.) as f32,
+        ((bounds.y0 + bounds.y1) / 2.) as f32,
+    );
+    frame(ctx, app, vec![Event::PointerMoved(pos)]);
+    for pressed in [true, false] {
+        frame(
+            ctx,
+            app,
+            vec![Event::PointerButton {
+                pos,
+                button: PointerButton::Primary,
+                pressed,
+                modifiers: Modifiers::NONE,
+            }],
+        );
+    }
+}
+
+#[test]
+fn synapse_import_requires_a_template_and_keeps_the_workspace_unchanged() {
+    let ctx = context();
+    let mut app = app();
+    let original = app.workspace.clone();
+    load_synapse_file(&ctx, &mut app);
+    assert!(
+        app.profile_pages
+            .error
+            .as_ref()
+            .is_some_and(|error| error.contains("one named Naga Pro mouse entry"))
+    );
+    assert!(matches!(
+        app.profile_pages.dialog,
+        Some(Dialog::Import { bundle: None, .. })
+    ));
+    activate(&ctx, &mut app, Id::unique("profile-confirm"));
+    assert_eq!(app.workspace, original);
+}
+
+#[test]
+fn synapse_import_uses_the_selected_supported_record_on_confirmation() {
+    use razinux_core::settings::DeviceSettings;
+    let ctx = context();
+    let mut app = app();
+    let active = app.workspace.active_profile.unwrap();
+    let template = app
+        .workspace
+        .profiles
+        .iter_mut()
+        .find(|p| p.id == active)
+        .unwrap();
+    template
+        .device_names
+        .insert(MOUSE_ID, "Razer Naga Pro".into());
+    let original = app.workspace.clone();
+    load_synapse_file(&ctx, &mut app);
+    assert!(app.profile_pages.error.is_none());
+    click_profile_choice(&ctx, &mut app, "1. Coupled wired", true);
+    click_profile_choice(&ctx, &mut app, "3. Hidden row", false);
+    assert!(
+        app.profile_pages
+            .error
+            .as_ref()
+            .is_some_and(|error| error.contains("disabled or hidden DPI stage"))
+    );
+    activate(&ctx, &mut app, Id::unique("profile-confirm"));
+    assert_eq!(app.workspace, original);
+    click_profile_choice(&ctx, &mut app, "3. Hidden row", true);
+    click_profile_choice(&ctx, &mut app, "2. Independent axes", false);
+    assert!(app.profile_pages.error.is_none());
+    assert_eq!(app.workspace, original);
+
+    activate(&ctx, &mut app, Id::unique("profile-confirm"));
+    let imported = app.workspace.profiles.last().unwrap();
+    assert_eq!(imported.name, "Independent axes");
+    assert_eq!(app.workspace.active_profile, Some(active));
+    assert_eq!(
+        &app.workspace.profiles[..original.profiles.len()],
+        &original.profiles
+    );
+    let DeviceSettings::Mouse(settings) = &imported.devices[&MOUSE_ID] else {
+        panic!("missing mouse settings")
+    };
+    assert_eq!(settings.polling_hz, 500);
+    assert_eq!(settings.sensitivity.active, 2);
+    assert_eq!(settings.sensitivity.stages[2], [1600, 1650]);
 }
