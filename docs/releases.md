@@ -1101,3 +1101,27 @@ button remapping remain in development.
 [Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49059604708) ·
 [Fedora upgrade check](https://github.com/jonasthim/razinux/actions/runs/49061595638) ·
 [Publication](https://github.com/jonasthim/razinux/actions/runs/49061719441)
+
+## Published wired Naga Pro profile assignment and readback — 0.1.0-alpha.38
+
+The portable, Debian, Arch, RPM, AppImage and AUR recipe downloads come from
+the accepted main build at `b1cb9e913f21e24b39a1cf3b54924e884f2259e7`.
+All ten public downloads matched the accepted build byte for byte. The
+downloadable AUR recipe fetched and verified the published Arch package.
+The alpha.37 to alpha.38 upgrade and removal passed on disposable Fedora.
+
+At 1280 × 800 on isolated X11, the packaged desktop opened the workspace
+from an idle alpha.37 resident. It preserved an existing macro, imported a
+wired Naga Pro profile without a template, and kept all four imported macro
+links after reopening. The extracted AppImage passed the resident equaliser
+comparison on an isolated PipeWire graph. Physical DPI writes and button
+remapping remain in development.
+
+- Accepted `SHA256SUMS` SHA-256 `d80ffca7fe20214753243c4bafe6f0bddabdd1b28908bf3c4b4cf73d35c54660`
+- Packaged X11 receipt SHA-256 `47b70f3126464ac5024e94cd3c3ce72a8da2bbb0c77a295778d0703cd831052e`
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.38) ·
+[Release notes](releases/v0.1.0-alpha.38.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49065052182) ·
+[Fedora upgrade check](https://github.com/jonasthim/razinux/actions/runs/49066946023) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/49067057122)
