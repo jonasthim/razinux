@@ -103,18 +103,18 @@ pub(super) fn show(
                 egui::ScrollArea::vertical()
                     .id_salt(response.id.with("rows-scroll"))
                     .show(ui, |ui| {
-                        let bound = profile
-                            .devices
-                            .iter()
-                            .map(|(device, settings)| (device, kind(settings), summary(settings)));
+                        let bound = profile.devices.iter().map(|(device, settings)| {
+                            (device, kind(settings), None, summary(settings))
+                        });
                         let unbound = profile.unbound_mice.iter().map(|(device, mouse)| {
                             (
                                 device,
                                 mouse.model.as_str(),
+                                Some("Not assigned"),
                                 mouse_summary(&mouse.sensitivity, mouse.polling_hz),
                             )
                         });
-                        for (device, label, value) in bound.chain(unbound) {
+                        for (device, label, status, value) in bound.chain(unbound) {
                             let (row, _) = ui.allocate_exact_size(
                                 Vec2::new(rows.width(), p::CARD_ROW),
                                 egui::Sense::hover(),
@@ -123,17 +123,36 @@ pub(super) fn show(
                                 [row.left_top(), row.right_top()],
                                 egui::Stroke::new(m::HAIRLINE, theme::LINE),
                             );
-                            hint(
-                                ui,
-                                response.id.with((device, "kind")),
-                                row.min + Vec2::new(s::ZERO, p::SLOT_GAP),
-                                label,
-                            );
                             let g = w::galley(ui, &value, FontRole::Hint, theme::TEXT);
+                            let value_left = row.right() - g.size().x;
+                            let label_id = response.id.with((device, "kind"));
+                            if let Some(status) = status {
+                                w::elided_label(
+                                    ui,
+                                    label_id,
+                                    Rect::from_min_max(
+                                        row.min,
+                                        Pos2::new(
+                                            (value_left - m::CARD_GAP).max(row.left()),
+                                            row.bottom(),
+                                        ),
+                                    ),
+                                    &format!("{label} · {status}"),
+                                    FontRole::Hint,
+                                    theme::MUTED,
+                                );
+                            } else {
+                                hint(
+                                    ui,
+                                    label_id,
+                                    row.min + Vec2::new(s::ZERO, p::SLOT_GAP),
+                                    label,
+                                );
+                            }
                             w::accessible_galley(
                                 ui,
                                 response.id.with((device, "summary")),
-                                Pos2::new(row.right() - g.size().x, row.top() + p::SLOT_GAP),
+                                Pos2::new(value_left, row.top() + p::SLOT_GAP),
                                 g,
                                 theme::TEXT,
                             );

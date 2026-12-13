@@ -441,6 +441,11 @@ fn the_first_synapse_profile_saves_supported_fields_without_a_physical_device_as
             .iter()
             .any(|label| label == "1600 × 1650 DPI · 500 Hz")
     );
+    assert!(
+        saved
+            .iter()
+            .any(|label| label == "Razer Naga Pro · Not assigned")
+    );
 }
 
 #[test]
