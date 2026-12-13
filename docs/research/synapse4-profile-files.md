@@ -234,6 +234,60 @@ the workspace revision intact, and every other key and hold kept its
 original value. The trial used private storage without physical input.
 Receipt SHA-256 `9d2d0583d82d82f22446bc84522fd57cb97b45fe47584e8f6c08477678ef1f97`.
 
+## Click and Disabled assignments in Naga Pro profiles
+
+REA 6.7.0 recorded the sideplate mapping reducer, middleware save task,
+file writer and Profiles reader in
+`ev_90bee8f189ecfe57f9e585fec9017b6d92eb77038124cd2b39f142c6faba1e44`.
+The pinned product 143 UI build 2610141010 uses module 61350's reducer
+at [4635984,4636387). Middleware build 2611161215 uses chunk 7846
+[593964,598385) to save the selected plate and [621503,623175) to export
+the profile. Profiles build 2610141116 uses chunk 6360 [180785,181823)
+to read it back. The
+[UI and middleware artifact hashes](naga-button-assignment.md#recovered-path)
+and the [Profiles hashes](#recovered-file-contract) pin those ranges.
+
+Two identical isolated Chromium runs changed four rows on each of the
+two-, six- and twelve-button plates, then ran the pinned reducer, save
+task, writer and reader. Each plate kept two Base-layer and two
+Second-layer rows. The harness supplied the edited rows, active plate,
+storage callback, save dialog and file. The two-button rows used
+`MouseInput`. The six- and twelve-button rows used `KeyInput`.
+
+| Assignment | Stored `outputType` | Stored `mouseGroup.mouseAssignment` |
+| --- | --- | --- |
+| Left click | `mouseGroup` | `Click` |
+| Right click | `mouseGroup` | `Menu` |
+| Middle click | `mouseGroup` | `ScrollButton` |
+| Disabled | `disableGroup` | Field absent |
+
+The measured click group contains only the assignment. The Disabled rows
+have no `disableGroup` object. The exported profile preserves each input
+and layer field. The alpha.44 local package candidate's raw inspector
+decoded all twelve rows. Its typed profile preparation retained the
+fixture's 28 keyboard rows and omitted the click and Disabled assignments.
+These results cover the retained offline components. The installed UI,
+physical device writes and delivered input still need validation.
+[Separate onboard click replay](naga-button-assignment.md#click-and-disabled-assignments-in-the-wired-lab)
+
+The private runtime receipt in `naga-click-profile.IVsko2zy` has SHA-256
+`4e149f1a3fab7412b63bb6227ae91a37f69da634a4dc9bfd51b658e56025afaa`.
+The authored export has SHA-256
+`7c9ac062b5d94b81b69e4cf6e16a9c1650c6691df4cb2730724a29545fb3113e`.
+
+### Saved turbo settings
+
+The same pinned save and file routines preserved the optional
+`mouseGroup.turboMode` object across all three plates. Two repeated
+runs preserved an enabled flag with no `keysPerSecond` field, an
+enabled flag with rate 9, and a disabled flag with rate 5. The missing
+field remained absent after import. A disabled flag retained the saved
+rate alongside it. The private file receipt in `naga-turbo-click.DCXypnHL`
+has SHA-256
+`5897ea2611326f160272c63188be6115689c6b9ff8789c74448dcacf165957eb`.
+The separate [onboard replay](naga-button-assignment.md#turbo-clicks-in-the-wired-reference-replay)
+records how the encoder treats the optional rate.
+
 ## Import from the desktop
 
 Open **Profiles → Import → Choose file** and choose the `.synapse4` export.

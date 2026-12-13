@@ -1134,6 +1134,27 @@ when admission or readback failed. Guest receipt SHA-256
 `febcdbb924deb25ae9fb61ebd2d10d40311a392a72aa25020000e4c208b177ba`.
 Physical click delivery, disabling and persistence remain open.
 
+### Turbo clicks in the wired reference replay
+
+The same pinned mouse encoder and slot converter sent function 14 with
+three data bytes for enabled turbo clicks. In middleware build 2611161215,
+chunk 7846 [28960,29510) computes the delay in milliseconds as the integer
+part of 1000 divided by the requested rate. An absent rate uses 7. The
+function enum at [769658,769715) assigns ID 14 to this group. The encoder,
+chunk hash and REA evidence are listed in the preceding click section.
+
+Two identical isolated renderer runs exercised left, right and middle
+click on both layers at the first side-button position of each wired six-
+and twelve-button plate. Rates 1 and 9 produced delays of 1000 and 111
+milliseconds. An omitted rate produced 142 milliseconds. The three
+data bytes carried the click selector followed by the high and low delay
+bytes. The experiment matched 72 edit and restore operations, with
+separate queries for the selected and other layer. The transport and
+responses were simulated. Rate limits, emitted click timing and the
+physical setting still require validation. Private replay
+`naga-turbo-click.DCXypnHL/wire-replay.json` has SHA-256
+`313f938622a657df32586525a7b34cf49dac1b1e5cdb5aa09802a6389f15a10c`.
+
 ### Keyboard chords in the wired lab
 
 The lab Buttons editor offers **Keyboard key…** on the mapped side

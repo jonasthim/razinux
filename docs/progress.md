@@ -65,6 +65,12 @@ the profile even when all twelve reads failed. Razinux requires complete
 readback before a button edit can use the assignment as its baseline.
 [Refused read evidence](research/naga-button-assignment.md#refused-assignment-reads)
 
+The pinned Synapse writer and reader preserved click and Disabled
+assignments on all three Naga Pro plates in an isolated replay. The
+alpha.44 candidate's raw inspector shows those rows. Typed import and
+desktop editing are still open.
+[Saved click and Disabled evidence](research/synapse4-profile-files.md#click-and-disabled-assignments-in-naga-pro-profiles)
+
 ## BlackWidow V4 and Huntsman V3 Pro onboard assignment research
 
 Both pinned Synapse 4 engines exercised the edit and restore of a plain key
