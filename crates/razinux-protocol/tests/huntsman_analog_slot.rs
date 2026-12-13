@@ -1,5 +1,8 @@
 #![cfg(feature = "huntsman-actuation-lab")]
 
+#[path = "support/huntsman_snap_tap.rs"]
+mod snap_tap;
+
 use razinux_protocol::{
     frame25::Protocol25Encoder,
     keyboard25::huntsman_actuation::{
