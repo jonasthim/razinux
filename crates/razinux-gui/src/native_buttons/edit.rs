@@ -1,11 +1,14 @@
 use super::{ButtonRead, Readout, ServiceConfig, UsbConnectionId};
 use crate::{native_read::ConnectionRead, workspace_connection::check_cancel};
 use razinux_core::{
+    device::NagaIdentityKey,
     ipc::{
         AssignmentLayer, NagaButton, SideButtonApplyDraft, SideButtonApplyOutcome,
         SideButtonAssignment, SideButtonKey,
     },
-    workspace::{MouseBindingInput, MouseButtonLayer, MouseSideplate, SavedProfile},
+    workspace::{
+        MouseBindingInput, MouseButtonLayer, MouseKeyBinding, MouseSideplate, SavedProfile,
+    },
 };
 use std::time::{Duration, Instant};
 
@@ -13,6 +16,7 @@ use std::time::{Duration, Instant};
 pub(super) struct Editor {
     pub(super) draft: Option<(UsbConnectionId, SideButtonApplyDraft)>,
     pub(super) apply: ConnectionRead<SideButtonApplyOutcome>,
+    apply_saved_key: bool,
     pub(super) keyboard: Option<KeyboardEdit>,
 }
 
@@ -28,8 +32,35 @@ impl Editor {
     pub(super) fn clear(&mut self) {
         self.draft = None;
         self.apply.clear();
+        self.apply_saved_key = false;
         self.keyboard = None;
     }
+}
+
+fn profile_input(
+    button: NagaButton,
+    layer: AssignmentLayer,
+) -> Option<(MouseBindingInput, MouseButtonLayer)> {
+    let input = [
+        (MouseSideplate::SixButtons, &NagaButton::SIX_KEY_SIDE[..]),
+        (
+            MouseSideplate::TwelveButtons,
+            &NagaButton::TWELVE_KEY_SIDE[..],
+        ),
+    ]
+    .into_iter()
+    .find_map(|(plate, buttons)| {
+        let index = buttons.iter().position(|candidate| *candidate == button)?;
+        Some(MouseBindingInput::Side {
+            plate,
+            position: u8::try_from(index + 1).ok()?,
+        })
+    })?;
+    let layer = match layer {
+        AssignmentLayer::Normal => MouseButtonLayer::Base,
+        AssignmentLayer::Hypershift => MouseButtonLayer::Second,
+    };
+    Some((input, layer))
 }
 
 impl ButtonRead {
@@ -43,31 +74,10 @@ impl ButtonRead {
             .keyboard
             .as_ref()
             .filter(|edit| edit.connection == id)?;
-        let identity = self.wired_identity.result(id)?.ok()?;
-        let (entry, _) = profile
-            .imported_naga
-            .iter()
-            .find(|(_, mouse)| mouse.target.as_ref() == Some(identity))?;
-        let input = [
-            (MouseSideplate::SixButtons, &NagaButton::SIX_KEY_SIDE[..]),
-            (
-                MouseSideplate::TwelveButtons,
-                &NagaButton::TWELVE_KEY_SIDE[..],
-            ),
-        ]
-        .into_iter()
-        .find_map(|(plate, buttons)| {
-            let index = buttons.iter().position(|button| *button == edit.button)?;
-            Some(MouseBindingInput::Side {
-                plate,
-                position: u8::try_from(index + 1).ok()?,
-            })
-        })?;
-        let layer = match edit.layer {
-            AssignmentLayer::Normal => MouseButtonLayer::Base,
-            AssignmentLayer::Hypershift => MouseButtonLayer::Second,
-        };
-        let binding = profile.mouse_keys.get(entry)?.iter().find(|binding| {
+        let identity = *self.wired_identity.result(id)?.ok()?;
+        let entry = profile.bound_naga_entry(identity)?;
+        let (input, layer) = profile_input(edit.button, edit.layer)?;
+        let binding = profile.mouse_keys.get(&entry)?.iter().find(|binding| {
             binding.input == input && binding.layer == layer && binding.modifiers.is_empty()
         })?;
         SideButtonKey::ALL
@@ -204,22 +214,54 @@ impl ButtonRead {
     }
 
     pub(crate) fn dock(&self, id: UsbConnectionId) -> Option<bool> {
+        self.current_draft(id)?;
+        Some(self.editor.apply.pending())
+    }
+
+    fn current_draft(&self, id: UsbConnectionId) -> Option<SideButtonApplyDraft> {
         let (connection, draft) = self.editor.draft?;
         (connection == id
             && self.baseline_assignment(id, draft.button, draft.layer)? == draft.baseline)
-            .then_some(self.editor.apply.pending())
+            .then_some(draft)
     }
 
-    pub(crate) fn apply_edit(&mut self, id: UsbConnectionId, config: &ServiceConfig) {
-        let Some((connection, request)) = self.editor.draft else {
-            return;
+    pub(crate) fn draft_profile_key(
+        &self,
+        id: UsbConnectionId,
+        profile: &SavedProfile,
+    ) -> Option<(NagaIdentityKey, MouseKeyBinding, SideButtonApplyDraft)> {
+        let draft = self.current_draft(id)?;
+        let SideButtonAssignment::Key(key) = draft.target else {
+            return None;
         };
-        if connection != id
-            || !self.edit_available()
-            || self.baseline_assignment(id, request.button, request.layer) != Some(request.baseline)
-        {
-            return;
+        let identity = *self.wired_identity.result(id)?.ok()?;
+        profile.bound_naga_entry(identity)?;
+        let (input, layer) = profile_input(draft.button, draft.layer)?;
+        Some((
+            identity,
+            MouseKeyBinding {
+                input,
+                layer,
+                hid_usage: key as u8,
+                modifiers: Vec::new(),
+            },
+            draft,
+        ))
+    }
+
+    pub(crate) fn apply_edit(
+        &mut self,
+        id: UsbConnectionId,
+        config: &ServiceConfig,
+        committed: Option<SideButtonApplyDraft>,
+    ) -> bool {
+        let Some(request) = self.current_draft(id) else {
+            return false;
+        };
+        if !self.edit_available() || committed.is_some_and(|draft| draft != request) {
+            return false;
         }
+        self.editor.apply_saved_key = committed.is_some();
         self.editor
             .apply
             .start_with(id, config, "side-button-apply", move |client, cancelled| {
@@ -239,16 +281,18 @@ impl ButtonRead {
                 }
                 Err("The assignment Apply did not return a result.".into())
             });
+        true
     }
 
     pub(crate) fn poll_apply(
         &mut self,
         current: Option<UsbConnectionId>,
         config: Option<&ServiceConfig>,
-    ) -> Option<SideButtonApplyOutcome> {
+    ) -> Option<(SideButtonApplyOutcome, bool)> {
         self.editor.apply.poll(current);
         let id = current?;
         let result = self.editor.apply.take_result(id)?;
+        let saved = std::mem::take(&mut self.editor.apply_saved_key);
         self.editor.draft = None;
         self.assignments.clear();
         let outcome =
@@ -258,6 +302,6 @@ impl ButtonRead {
         {
             self.start(id, config);
         }
-        Some(outcome)
+        Some((outcome, saved))
     }
 }

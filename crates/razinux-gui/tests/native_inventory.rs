@@ -1784,7 +1784,7 @@ fn desktop_side_button_draft_only_writes_after_apply_and_can_restore() {
         AssignmentLayer::Normal,
         SideButtonAssignment::HoldSecondLayer,
         "Hold for second layer",
-        false,
+        ButtonProfileExercise::None,
     );
 }
 
@@ -1796,7 +1796,7 @@ fn desktop_side_button_edits_the_second_layer_without_touching_base() {
         AssignmentLayer::Hypershift,
         SideButtonAssignment::MiddleClick,
         "Middle click",
-        false,
+        ButtonProfileExercise::None,
     );
 }
 
@@ -1808,13 +1808,13 @@ fn desktop_side_button_can_assign_a_click_or_disable_the_button_and_restore_it()
         AssignmentLayer::Hypershift,
         SideButtonAssignment::Disabled,
         "Disabled",
-        false,
+        ButtonProfileExercise::None,
     );
     exercise_side_button_edit(
         AssignmentLayer::Normal,
         SideButtonAssignment::RightClick,
         "Right click",
-        false,
+        ButtonProfileExercise::None,
     );
 }
 
@@ -1826,7 +1826,7 @@ fn desktop_side_button_chord_editor_applies_and_restores_the_selected_layer() {
         AssignmentLayer::Hypershift,
         SideButtonAssignment::keyboard(SideButtonKey::B, 33),
         "Left Control + Right Shift + B",
-        false,
+        ButtonProfileExercise::None,
     );
 }
 
@@ -1838,8 +1838,36 @@ fn desktop_side_button_stages_the_plain_key_from_the_bound_profile() {
         AssignmentLayer::Hypershift,
         SideButtonAssignment::Key(SideButtonKey::Seven),
         "Key 7",
-        true,
+        ButtonProfileExercise::Stage,
     );
+}
+
+#[cfg(feature = "naga-side-button-write-lab")]
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ButtonProfileExercise {
+    None,
+    Stage,
+    Save,
+    Conflict,
+    Refused,
+}
+
+#[cfg(feature = "naga-side-button-write-lab")]
+#[test]
+fn desktop_side_button_saves_before_apply_and_handles_independent_failures() {
+    use razinux_core::ipc::{AssignmentLayer, SideButtonAssignment, SideButtonKey};
+    for action in [
+        ButtonProfileExercise::Save,
+        ButtonProfileExercise::Conflict,
+        ButtonProfileExercise::Refused,
+    ] {
+        exercise_side_button_edit(
+            AssignmentLayer::Hypershift,
+            SideButtonAssignment::Key(SideButtonKey::A),
+            "Key A",
+            action,
+        );
+    }
 }
 
 #[cfg(feature = "naga-side-button-write-lab")]
@@ -1847,7 +1875,7 @@ fn exercise_side_button_edit(
     layer: razinux_core::ipc::AssignmentLayer,
     target: razinux_core::ipc::SideButtonAssignment,
     target_label: &str,
-    from_profile: bool,
+    profile_action: ButtonProfileExercise,
 ) {
     use eframe::egui::{
         self, Event, Pos2,
@@ -1992,8 +2020,11 @@ fn exercise_side_button_edit(
                 .with_side_button_applier(move |_, draft, _| {
                     assert_eq!(draft.button, button);
                     assert_eq!(draft.layer, layer);
-                    *device.lock().unwrap() = draft.target;
                     applied.send(*draft).unwrap();
+                    if profile_action == ButtonProfileExercise::Refused {
+                        return SideButtonApplyOutcome::BaselineChanged {};
+                    }
+                    *device.lock().unwrap() = draft.target;
                     SideButtonApplyOutcome::Verified {
                         button: draft.button,
                         layer: draft.layer,
@@ -2003,7 +2034,7 @@ fn exercise_side_button_edit(
         },
     );
     let config = fixture.config();
-    let workspace = from_profile.then(|| {
+    let workspace = (profile_action != ButtonProfileExercise::None).then(|| {
         let profile_id = DeviceId::new_v4();
         let entry = DeviceId::new_v4();
         let other_entry = DeviceId::new_v4();
@@ -2096,7 +2127,7 @@ fn exercise_side_button_edit(
     let id = backend.inventory().unwrap().usb_connections().unwrap()[0].handle;
     let mut app = DesktopApp::native(Box::new(backend));
     app.configure_native_service(config.clone());
-    if from_profile {
+    if workspace.is_some() {
         app.attach_workspace_store(Box::new(
             Worker::open(config.clone(), Workspace::default()).unwrap(),
         ));
@@ -2155,6 +2186,14 @@ fn exercise_side_button_edit(
             node.role() == egui::Role::Button && node.label() == Some(label)
         })
     };
+    let wait_notice = |app: &mut DesktopApp, title: &str| {
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while !app.notices.items.iter().any(|notice| notice.title == title) {
+            frame(app, vec![]);
+            assert!(Instant::now() < deadline, "missing notice {title}");
+            thread::sleep(Duration::from_millis(5));
+        }
+    };
     let centre = |app: &mut DesktopApp, id| {
         let nodes = frame(app, vec![]);
         let bounds = nodes
@@ -2192,8 +2231,15 @@ fn exercise_side_button_edit(
         pointer_click(app, combo);
         let selecting_chord =
             new == target_label && matches!(target, SideButtonAssignment::Chord { .. });
-        let selecting_saved = from_profile && new == target_label;
-        let choice = if selecting_chord || selecting_saved {
+        let selecting_saved = profile_action == ButtonProfileExercise::Stage && new == target_label;
+        let selecting_profile_edit = new == target_label
+            && matches!(
+                profile_action,
+                ButtonProfileExercise::Save
+                    | ButtonProfileExercise::Conflict
+                    | ButtonProfileExercise::Refused
+            );
+        let choice = if selecting_chord || selecting_saved || selecting_profile_edit {
             "Keyboard key…"
         } else {
             new
@@ -2204,7 +2250,10 @@ fn exercise_side_button_edit(
                 && node.supports_action(Action::Click)
         });
         pointer_click(app, option);
-        if selecting_saved {
+        if selecting_profile_edit {
+            let accept = button(app, "Choose key");
+            click(app, accept);
+        } else if selecting_saved {
             let saved = button(app, "Use saved key 7");
             click(app, saved);
             assert!(edits.try_recv().is_err());
@@ -2295,10 +2344,72 @@ fn exercise_side_button_edit(
     );
 
     choose(&mut app, baseline_label, target_label);
-    let apply = button(&mut app, "Apply to device");
+    let save = matches!(
+        profile_action,
+        ButtonProfileExercise::Save
+            | ButtonProfileExercise::Conflict
+            | ButtonProfileExercise::Refused
+    );
+    let label = if save {
+        "Save to profile"
+    } else {
+        "Apply to device"
+    };
+    let apply = button(&mut app, label);
     assert!(edits.try_recv().is_err());
+    if profile_action == ButtonProfileExercise::Conflict {
+        let mut newer = workspace.clone().unwrap();
+        newer.profiles[0].description = "Independent edit".into();
+        let mut client = Client::connect(&config.runtime).unwrap();
+        let newer_generation = client.save_workspace(generation, &newer).unwrap();
+        click(&mut app, apply);
+        wait_notice(&mut app, "Could not save workspace");
+        let snapshot = client.load_workspace().unwrap().unwrap();
+        assert_eq!(snapshot.generation, newer_generation);
+        assert_eq!(snapshot.workspace, newer);
+        assert!(edits.try_recv().is_err());
+        assert_eq!(*assignment.lock().unwrap(), baseline);
+        return;
+    }
     click(&mut app, apply);
-    assert_eq!(edits.recv_timeout(Duration::from_secs(2)).unwrap(), edit,);
+    if save {
+        wait_notice(&mut app, "Assignment saved to profile");
+    }
+    assert_eq!(edits.recv_timeout(Duration::from_secs(2)).unwrap(), edit);
+    let expected_workspace = workspace
+        .zip(generation)
+        .map(|(mut workspace, mut generation)| {
+            if save {
+                let profile = &mut workspace.profiles[0];
+                let entry = profile.bound_naga_entry(identity).unwrap();
+                profile.mouse_keys.get_mut(&entry).unwrap()[0].hid_usage = SideButtonKey::A as u8;
+                generation += 1;
+            }
+            (workspace, generation)
+        });
+    let verify_saved_workspace = |app: &DesktopApp| {
+        if let Some((workspace, generation)) = &expected_workspace {
+            let saved = Client::connect(&config.runtime)
+                .unwrap()
+                .load_workspace()
+                .unwrap()
+                .unwrap();
+            assert_eq!(&app.workspace, workspace);
+            assert_eq!(&saved.workspace, workspace);
+            assert_eq!(saved.generation, *generation);
+        }
+    };
+    verify_saved_workspace(&app);
+    if profile_action == ButtonProfileExercise::Refused {
+        wait_notice(&mut app, "Stored assignment changed");
+        assert!(app.notices.items.iter().any(|notice| {
+            notice
+                .message
+                .contains("The assignment is saved in the profile.")
+        }));
+        assert_eq!(*assignment.lock().unwrap(), baseline);
+        return;
+    }
 
     let (active_tab, other_tab) = match layer {
         AssignmentLayer::Normal => ("Base layer", "Second layer"),
@@ -2322,16 +2433,7 @@ fn exercise_side_button_edit(
             && node.value() == Some(baseline_label)
             && !node.is_disabled()
     });
-    if let Some((workspace, generation)) = workspace.zip(generation) {
-        assert_eq!(app.workspace, workspace);
-        let saved = Client::connect(&config.runtime)
-            .unwrap()
-            .load_workspace()
-            .unwrap()
-            .unwrap();
-        assert_eq!(saved.workspace, workspace);
-        assert_eq!(saved.generation, generation);
-    }
+    verify_saved_workspace(&app);
     assert_eq!(*assignment.lock().unwrap(), baseline);
 
     alias.store(true, Ordering::Release);

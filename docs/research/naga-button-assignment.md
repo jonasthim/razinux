@@ -1168,3 +1168,26 @@ the other layer, and restores the original assignment. Ordered chords
 remain in the imported profile. Mapping them to the onboard mask would
 need separate evidence for physical modifier ordering.
 [Wired identity evidence](naga-connection-identity.md)
+
+### Saving a key to the active profile in the wired lab
+
+The Buttons dock offers **Save to profile** for a plain-key draft when
+the active saved profile is assigned to the verified wired Naga Pro.
+The commit replaces the binding for that sideplate, position and layer.
+The other layer, other sideplates and other mice keep their bindings.
+The normal **Apply to device** action continues to apply a draft without
+changing the profile.
+
+Razinux commits the workspace revision before requesting the existing
+assignment write. A concurrent workspace change aborts the save before
+device Apply. A refused write leaves the saved key in the profile and
+the desktop reports the failure separately. This is Razinux's
+persistence policy. The reference middleware also has distinct
+profile-save and onboard paths, as shown in the pinned renderer
+observations above.
+
+The desktop lab test exercises save, device readback and restoration,
+a stale workspace revision, and a device baseline refusal after a
+successful save. The feature remains scoped to the isolated wired lab.
+Saving an already-applied draft, automatic profile application and
+physical remapping still need acceptance.

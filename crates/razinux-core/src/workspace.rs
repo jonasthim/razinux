@@ -53,6 +53,15 @@ pub struct ImportedNagaProfile {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target: Option<NagaIdentityKey>,
 }
+
+impl SavedProfile {
+    pub fn bound_naga_entry(&self, target: NagaIdentityKey) -> Option<DeviceId> {
+        self.imported_naga
+            .iter()
+            .find_map(|(&id, mouse)| (mouse.target == Some(target)).then_some(id))
+    }
+}
+
 mod mouse_macro;
 pub use mouse_macro::{
     MouseBindingInput, MouseButtonLayer, MouseKeyBinding, MouseKeyModifier, MouseMacroBinding,
@@ -198,6 +207,11 @@ pub enum WorkspaceEdit {
         profile: uuid::Uuid,
         entry: DeviceId,
         target: NagaIdentityKey,
+    },
+    SaveBoundNagaKey {
+        profile: uuid::Uuid,
+        target: NagaIdentityKey,
+        binding: MouseKeyBinding,
     },
     PutRule(AppRule),
     MoveRule {
