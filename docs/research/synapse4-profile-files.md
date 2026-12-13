@@ -80,6 +80,9 @@ The template supplies the other settings and existing macro references.
 Razinux assigns a fresh profile ID and keeps the Synapse record's name. The
 conversion reads both files locally and sends no device command.
 
+Add `--with-macros` to include supported direct mouse macro links and their
+macro records. [Naga Pro profile macro links](naga-profile-macro-links.md)
+
 REA 6.7.0 recorded the same pinned middleware build 2611161215 in
 `ev_eb508c3acc6a9daf465be6a2ce32d6b5b2933a9c24322081f6fd16e79380a8fb`.
 The default profile is in `main.bee4eb8d6801f212d751.js`, SHA-256

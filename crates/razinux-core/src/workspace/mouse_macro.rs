@@ -1,0 +1,64 @@
+use serde::{Deserialize, Serialize};
+use std::num::NonZeroU32;
+use uuid::Uuid;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub enum MouseButtonLayer {
+    Base,
+    Second,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub enum MouseSideplate {
+    TwoButtons,
+    SixButtons,
+    TwelveButtons,
+}
+
+impl MouseSideplate {
+    pub fn button_count(self) -> u8 {
+        match self {
+            Self::TwoButtons => 2,
+            Self::SixButtons => 6,
+            Self::TwelveButtons => 12,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub enum MouseBindingInput {
+    PrimaryClick,
+    SecondaryClick,
+    WheelClick,
+    WheelUp,
+    WheelDown,
+    WheelLeft,
+    WheelRight,
+    SensitivityUp,
+    SensitivityDown,
+    ProfileCycle,
+    Side { plate: MouseSideplate, position: u8 },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum MouseMacroPlayback {
+    Once,
+    Repeat(NonZeroU32),
+    WhileHeld,
+    Toggle,
+    Sequence,
+    Queue,
+    PhasedMacro,
+    Phased,
+}
+
+/// A saved profile binding. Device application and input dispatch consume their own
+/// capability models, which must admit this input and playback mode independently.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MouseMacroBinding {
+    pub input: MouseBindingInput,
+    pub layer: MouseButtonLayer,
+    pub macro_id: Uuid,
+    pub playback: MouseMacroPlayback,
+}

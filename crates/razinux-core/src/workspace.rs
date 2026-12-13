@@ -15,7 +15,17 @@ pub struct SavedProfile {
     pub devices: BTreeMap<DeviceId, DeviceSettings>,
     #[serde(deserialize_with = "unique_map::deserialize")]
     pub device_names: BTreeMap<DeviceId, String>,
+    #[serde(
+        default,
+        deserialize_with = "unique_map::deserialize",
+        skip_serializing_if = "BTreeMap::is_empty"
+    )]
+    pub mouse_macros: BTreeMap<DeviceId, Vec<MouseMacroBinding>>,
 }
+mod mouse_macro;
+pub use mouse_macro::{
+    MouseBindingInput, MouseButtonLayer, MouseMacroBinding, MouseMacroPlayback, MouseSideplate,
+};
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AppRule {
@@ -199,4 +209,5 @@ pub enum ImportConflict {
     KeepBoth,
 }
 mod transfer;
+pub(crate) use transfer::unique_name;
 mod unique_map;

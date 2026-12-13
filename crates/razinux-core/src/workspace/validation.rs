@@ -1,5 +1,5 @@
 use super::*;
-use crate::settings::Assignment;
+use crate::settings::{Assignment, DeviceSettings};
 use std::collections::BTreeSet;
 pub const MAX_PROFILES: usize = 1024;
 pub const MAX_MACROS: usize = 1024;
@@ -143,6 +143,22 @@ impl Workspace {
             {
                 return Err(bad("Invalid saved device name"));
             }
+            for (device, bindings) in &profile.mouse_macros {
+                if !matches!(profile.devices.get(device), Some(DeviceSettings::Mouse(_))) {
+                    return Err(bad("Mouse macro bindings require a saved mouse"));
+                }
+                let mut inputs = BTreeSet::new();
+                for binding in bindings {
+                    if let MouseBindingInput::Side { plate, position } = binding.input
+                        && !(1..=plate.button_count()).contains(&position)
+                    {
+                        return Err(bad("Invalid mouse sideplate button position"));
+                    }
+                    if !inputs.insert((binding.input, binding.layer)) {
+                        return Err(bad("A mouse input has duplicate bindings on one layer"));
+                    }
+                }
+            }
             for (id, settings) in &profile.devices {
                 if id.is_nil() {
                     return Err(bad("Invalid device identity"));
@@ -150,11 +166,9 @@ impl Workspace {
                 settings
                     .validate_stored()
                     .map_err(|e| bad(&e.to_string()))?;
-                if assignments(settings)
-                    .any(|a| matches!(a,Assignment::Macro(id) if !macro_ids.contains(id)))
-                {
-                    return Err(bad("A saved assignment refers to a missing macro"));
-                }
+            }
+            if profile.macro_ids().any(|id| !macro_ids.contains(&id)) {
+                return Err(bad("A saved assignment refers to a missing macro"));
             }
         }
         if self.profiles.is_empty() {
@@ -225,7 +239,25 @@ impl Workspace {
         })
     }
 }
-pub(super) fn assignments(settings: &DeviceSettings) -> Box<dyn Iterator<Item = &Assignment> + '_> {
+impl SavedProfile {
+    pub(super) fn macro_ids(&self) -> impl Iterator<Item = uuid::Uuid> + '_ {
+        self.devices
+            .values()
+            .flat_map(assignments)
+            .filter_map(|assignment| match assignment {
+                Assignment::Macro(id) => Some(*id),
+                _ => None,
+            })
+            .chain(
+                self.mouse_macros
+                    .values()
+                    .flatten()
+                    .map(|binding| binding.macro_id),
+            )
+    }
+}
+
+fn assignments(settings: &DeviceSettings) -> Box<dyn Iterator<Item = &Assignment> + '_> {
     match settings {
         DeviceSettings::Mouse(s) => Box::new(s.buttons.iter().flatten()),
         DeviceSettings::Keyboard(s) => Box::new(
