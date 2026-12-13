@@ -127,3 +127,40 @@ axes", at generation 2 and preserved the original active profile. Separate
 resident readback reported active stage 3, 1600/1650 DPI and 500 Hz wired.
 The private receipt in `desktop-synapse-import.VXeCn2` has SHA-256
 `90db97ae20b4addd3858cfb3bd15b0db3e35658bd6e04ce68f6ca754af53012b`.
+
+## Macro links in Naga Pro profiles
+
+REA 6.7.0 recorded the product 143 middleware import task
+`on` in module 30525 at [623175,627758) and the Profiles frontend in
+`ev_89fd77aca1bd1612e7e6fc8c6118c7753e427d3b697746f66780ccff47896bc8`.
+The two artifacts and build numbers are listed above. The duplicate-name
+helper at [95505,95969) is in module 11936 of the same middleware build's
+`432.49ac3b674c20fff352d7.js`, SHA-256
+`98f883ea364dd49b2156e3772cf1c5e88a17f4154429a04a89585ccc4d62ad64`.
+The static import task handles ordinary mappings and each named sideplate
+group separately.
+
+Isolated Chromium 159.0.8154.58 executed the recovered task and
+duplicate-name helper with authored profiles. The harness supplied
+in-memory storage, a deterministic UUID generator and stubbed application
+engine compilation. It checked the saved profile and macro records.
+
+| Selection and starting workspace | Main assignment and sideplate assignments |
+| --- | --- |
+| Selected macro with a new GUID | Main and all three sideplate groups kept the GUID and took the imported macro's name. |
+| Selected macro with an existing GUID and name | The incoming macro got a new GUID and a ` (1)` suffix. The original stayed in storage. Main and all three sideplate groups pointed to the new GUID. |
+| Deselected macro absent from the workspace | The main assignment was removed. All three sideplate groups retained links to the missing GUID. |
+| Deselected macro already in the workspace | All four assignments kept the GUID and took the workspace macro's name. |
+
+The stored assignments kept their individual playback options. The test
+used an ordinary direct mapping and separate `2ButtonSide`, `6ButtonSide`
+and `12ButtonSide` groups. The private receipt in
+`synapse-macro-links.cO6XdT` has SHA-256
+`ac8118d9ab989f7f6caaae4847ab571d86cbe6b779348e33bc9a6f0cb3d58c5f`.
+This replay covers selected direct links and saved profile records. The
+installed import UI, nested mappings and physical input remain unverified.
+
+Razinux's wired performance importer takes button settings from the
+template. Importing vendor assignments needs separate storage for named
+sideplate groups and a policy for missing macro records. Physical assignment
+editing has its own [readback and input validation](naga-button-assignment.md).
