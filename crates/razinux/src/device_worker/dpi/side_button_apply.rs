@@ -34,6 +34,7 @@ impl Target {
         match session.apply_wired_side_button_edit(&parent, &edit) {
             Ok(()) => SideButtonApplyOutcome::Verified {
                 button: draft.button,
+                layer: draft.layer,
                 key: draft.target,
             },
             Err(ApplyError::BeforeWrite(error)) => before_write(&format!("{error:?}")),

@@ -3,7 +3,7 @@
 use razinux_protocol::{
     frame25::Protocol25Encoder,
     naga_pro::{
-        NagaButton,
+        AssignmentLayer, NagaButton,
         wired_edit::{ApplyError, ExchangeError},
         wired_side_button_edit::{SideButtonKey, WiredSideButtonEdit},
     },
@@ -22,7 +22,7 @@ struct Device {
     alias: bool,
     lose_acknowledgement: bool,
     ignore_edit: bool,
-    clobber_alternate: bool,
+    clobber_other_layer: bool,
     change_profile_after_edit: bool,
     sets: Vec<[u8; 90]>,
 }
@@ -38,7 +38,7 @@ impl Default for Device {
             alias: false,
             lose_acknowledgement: false,
             ignore_edit: false,
-            clobber_alternate: false,
+            clobber_other_layer: false,
             change_profile_after_edit: false,
             sets: vec![],
         }
@@ -65,13 +65,23 @@ impl Device {
                 vec![1, self.selector, reported, 2, 2, 0, key, 0, 0, 0]
             }
             (2, 0x0c) => {
-                assert_eq!(frame[5..14], [10, 2, 0x0c, 1, self.selector, 0, 2, 2, 0]);
+                let layer = frame[10];
+                assert!(layer <= 1);
+                assert_eq!(
+                    frame[5..14],
+                    [10, 2, 0x0c, 1, self.selector, layer, 2, 2, 0]
+                );
                 self.sets.push(*frame);
+                let (selected, other) = if layer == 0 {
+                    (&mut self.normal, &mut self.alternate)
+                } else {
+                    (&mut self.alternate, &mut self.normal)
+                };
                 if !self.ignore_edit {
-                    self.normal = frame[14];
+                    *selected = frame[14];
                 }
-                if self.clobber_alternate {
-                    self.alternate = frame[14];
+                if self.clobber_other_layer {
+                    *other = frame[14];
                 }
                 if self.change_profile_after_edit {
                     self.active = 2;
@@ -132,8 +142,13 @@ fn compare_set_frames(device: &Device, reference_frames: &str) {
 #[test]
 fn twelve_button_edit_uses_its_own_selector_and_preserves_the_second_layer() {
     let button = NagaButton::TwelveSide12;
-    let edit =
-        WiredSideButtonEdit::new(button, SideButtonKey::Equals, SideButtonKey::Hyphen).unwrap();
+    let edit = WiredSideButtonEdit::new(
+        button,
+        AssignmentLayer::Normal,
+        SideButtonKey::Equals,
+        SideButtonKey::Hyphen,
+    )
+    .unwrap();
     let mut device = Device {
         selector: button.selector(),
         sideplate: 3,
@@ -161,52 +176,112 @@ fn twelve_button_edit_uses_its_own_selector_and_preserves_the_second_layer() {
 }
 
 #[test]
-fn physical_alias_and_stale_baseline_fail_before_set() {
-    let edit = WiredSideButtonEdit::key_six_to_seven();
-    let mut alias = Device {
-        alias: true,
-        ..Default::default()
-    };
-    assert_eq!(
-        apply(&mut alias, &edit),
-        Err(ApplyError::BeforeWrite(
-            ExchangeError::UnexpectedDeviceState
-        ))
-    );
-    assert!(alias.sets.is_empty());
-    let mut stale = Device {
-        normal: KEY_7,
-        ..Default::default()
-    };
-    assert_eq!(apply(&mut stale, &edit), Err(ApplyError::BaselineChanged));
-    assert!(stale.sets.is_empty());
+fn second_layer_edits_match_all_reference_selectors_and_preserve_the_base_layer() {
+    let cases = NagaButton::SIX_KEY_SIDE
+        .into_iter()
+        .zip(SideButtonKey::ALL)
+        .chain(
+            NagaButton::TWELVE_KEY_SIDE
+                .into_iter()
+                .zip(SideButtonKey::ALL),
+        );
+    let frames: Vec<_> = include_str!("fixtures/naga-wired-second-layer-set-replay.hex")
+        .lines()
+        .collect();
+    assert_eq!(frames.len(), 36);
+    for ((button, baseline), sets) in cases.zip(frames.chunks_exact(2)) {
+        let target = if baseline == SideButtonKey::Seven {
+            SideButtonKey::Six
+        } else {
+            SideButtonKey::Seven
+        };
+        let edit = WiredSideButtonEdit::new(button, AssignmentLayer::Hypershift, baseline, target)
+            .unwrap();
+        let mut device = Device {
+            selector: button.selector(),
+            sideplate: WiredSideButtonEdit::sideplate_for(button).unwrap(),
+            normal: baseline as u8,
+            alternate: baseline as u8,
+            ..Default::default()
+        };
+        assert_eq!(apply(&mut device, &edit), Ok(()));
+        assert_eq!(
+            (device.normal, device.alternate),
+            (baseline as u8, target as u8)
+        );
+        assert_eq!(apply(&mut device, &edit.restoration()), Ok(()));
+        assert_eq!(
+            (device.normal, device.alternate),
+            (baseline as u8, baseline as u8)
+        );
+        compare_set_frames(&device, &sets.join("\n"));
+    }
+}
+
+#[test]
+fn physical_alias_and_stale_target_layer_fail_before_set() {
+    for layer in [AssignmentLayer::Normal, AssignmentLayer::Hypershift] {
+        let edit = WiredSideButtonEdit::new(
+            NagaButton::Side6,
+            layer,
+            SideButtonKey::Six,
+            SideButtonKey::Seven,
+        )
+        .unwrap();
+        let mut alias = Device {
+            alias: true,
+            ..Default::default()
+        };
+        assert_eq!(
+            apply(&mut alias, &edit),
+            Err(ApplyError::BeforeWrite(
+                ExchangeError::UnexpectedDeviceState
+            ))
+        );
+        assert!(alias.sets.is_empty());
+        let mut stale = Device::default();
+        match layer {
+            AssignmentLayer::Normal => stale.normal = KEY_7,
+            AssignmentLayer::Hypershift => stale.alternate = KEY_7,
+        }
+        assert_eq!(apply(&mut stale, &edit), Err(ApplyError::BaselineChanged));
+        assert!(stale.sets.is_empty());
+    }
 }
 
 #[test]
 fn unsafe_or_unconfirmed_readback_never_issues_a_second_set() {
-    let edit = WiredSideButtonEdit::key_six_to_seven();
-    for mut device in [
-        Device {
-            ignore_edit: true,
-            ..Default::default()
-        },
-        Device {
-            clobber_alternate: true,
-            ..Default::default()
-        },
-        Device {
-            change_profile_after_edit: true,
-            ..Default::default()
-        },
-        Device {
-            lose_acknowledgement: true,
-            ..Default::default()
-        },
-    ] {
-        assert!(matches!(
-            apply(&mut device, &edit),
-            Err(ApplyError::Unconfirmed(_))
-        ));
-        assert_eq!(device.sets.len(), 1);
+    for layer in [AssignmentLayer::Normal, AssignmentLayer::Hypershift] {
+        let edit = WiredSideButtonEdit::new(
+            NagaButton::Side6,
+            layer,
+            SideButtonKey::Six,
+            SideButtonKey::Seven,
+        )
+        .unwrap();
+        for mut device in [
+            Device {
+                ignore_edit: true,
+                ..Default::default()
+            },
+            Device {
+                clobber_other_layer: true,
+                ..Default::default()
+            },
+            Device {
+                change_profile_after_edit: true,
+                ..Default::default()
+            },
+            Device {
+                lose_acknowledgement: true,
+                ..Default::default()
+            },
+        ] {
+            assert!(matches!(
+                apply(&mut device, &edit),
+                Err(ApplyError::Unconfirmed(_))
+            ));
+            assert_eq!(device.sets.len(), 1);
+        }
     }
 }

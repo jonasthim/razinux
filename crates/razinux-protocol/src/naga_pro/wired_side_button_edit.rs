@@ -1,4 +1,4 @@
-//! Candidate normal-layer edit for the wired Naga Pro sideplate lab.
+//! Candidate assignment edit for the wired Naga Pro sideplate lab.
 //! The transport must own one checked USB generation throughout the transaction.
 
 use super::{
@@ -46,10 +46,10 @@ impl SideButtonKey {
         Self::Equals,
     ];
 
-    pub fn from_normal_report(report: &ButtonAssignmentReport) -> Option<Self> {
+    pub fn from_report(report: &ButtonAssignmentReport, layer: AssignmentLayer) -> Option<Self> {
         Self::ALL
             .into_iter()
-            .find(|key| *report == normal_key(*key))
+            .find(|key| *report == key_report(*key, layer))
     }
 }
 
@@ -57,6 +57,7 @@ impl SideButtonKey {
 pub struct WiredSideButtonEdit {
     button: NagaButton,
     sideplate_status: u8,
+    layer: AssignmentLayer,
     baseline_key: SideButtonKey,
     target_key: SideButtonKey,
 }
@@ -74,6 +75,7 @@ impl WiredSideButtonEdit {
 
     pub fn new(
         button: NagaButton,
+        layer: AssignmentLayer,
         baseline_key: SideButtonKey,
         target_key: SideButtonKey,
     ) -> Option<Self> {
@@ -81,6 +83,7 @@ impl WiredSideButtonEdit {
         (baseline_key != target_key).then_some(Self {
             button,
             sideplate_status,
+            layer,
             baseline_key,
             target_key,
         })
@@ -91,6 +94,7 @@ impl WiredSideButtonEdit {
         Self {
             button: NagaButton::Side6,
             sideplate_status: 4,
+            layer: AssignmentLayer::Normal,
             baseline_key: SideButtonKey::Six,
             target_key: SideButtonKey::Seven,
         }
@@ -120,9 +124,10 @@ impl WiredSideButtonEdit {
         }
         self.require_slot_context(encoder, &mut exchange)
             .map_err(ApplyError::BeforeWrite)?;
-        let (normal, alternate) =
+        let mut expected_readback =
             read_layers(self.button, encoder, &mut exchange).map_err(ApplyError::BeforeWrite)?;
-        if normal != normal_key(self.baseline_key) {
+        let layer_index = usize::from(self.layer.selector());
+        if expected_readback[layer_index] != key_report(self.baseline_key, self.layer) {
             return Err(ApplyError::BaselineChanged);
         }
         self.require_slot_context(encoder, &mut exchange)
@@ -131,7 +136,7 @@ impl WiredSideButtonEdit {
         let payload = [
             1,
             self.button.selector(),
-            AssignmentLayer::Normal.selector(),
+            self.layer.selector(),
             2,
             2,
             0,
@@ -159,7 +164,8 @@ impl WiredSideButtonEdit {
             read_layers(self.button, encoder, &mut exchange).map_err(ApplyError::Unconfirmed)?;
         self.require_slot_context(encoder, &mut exchange)
             .map_err(ApplyError::Unconfirmed)?;
-        if readback != (normal_key(self.target_key), alternate) {
+        expected_readback[layer_index] = key_report(self.target_key, self.layer);
+        if readback != expected_readback {
             return Err(ApplyError::Unconfirmed(
                 ExchangeError::UnexpectedDeviceState,
             ));
@@ -187,9 +193,9 @@ impl WiredSideButtonEdit {
     }
 }
 
-fn normal_key(key: SideButtonKey) -> ButtonAssignmentReport {
+fn key_report(key: SideButtonKey, layer: AssignmentLayer) -> ButtonAssignmentReport {
     ButtonAssignmentReport {
-        reported_mode: AssignmentLayer::Normal.selector(),
+        reported_mode: layer.selector(),
         function_id: 2,
         data_size: 2,
         data: [0, key as u8, 0, 0, 0],
@@ -200,7 +206,7 @@ fn read_layers<E>(
     button: NagaButton,
     encoder: &mut Protocol25Encoder,
     exchange: &mut impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
-) -> Result<(ButtonAssignmentReport, ButtonAssignmentReport), ExchangeError<E>> {
+) -> Result<[ButtonAssignmentReport; 2], ExchangeError<E>> {
     let mut read = |layer: AssignmentLayer| {
         let request = Query::SlotOneButtonAssignment { button, layer };
         match query(request, encoder, exchange)? {
@@ -212,8 +218,8 @@ fn read_layers<E>(
             _ => Err(ExchangeError::UnexpectedDeviceState),
         }
     };
-    Ok((
+    Ok([
         read(AssignmentLayer::Normal)?,
         read(AssignmentLayer::Hypershift)?,
-    ))
+    ])
 }

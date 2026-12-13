@@ -967,3 +967,38 @@ unverified.
 | Offline renderer receipt | `4ef1834e87f621cf40fc84dc0f7a3464fdcde697e7516b2c083212e0dbdefb5e` |
 | Fresh wired six-button read | `dc2aff9d95faded5c7c5073a6d0fd8632d89b7bc82bb65a244e2105067df447f` |
 | Linux dummy USB acceptance | `9beb5bc661a8ee4278a5c9dcdc7577415410fc5cca4f571f41f75725861b69d3` |
+
+### Second-layer assignments in the wired lab
+
+REA 6.7.0 recorded the layer-aware converter and device methods in
+`ev_f9f3b97adb12e1e12440a2b3a5742348ea92f5d81acaf4be1f9da32c7030ba81`.
+The pinned middleware is build 2611161215. Chunk 7303 [14690,16933) selects
+the assignment layer from the stored mapping. Chunk 7846
+[2041939,2043147) encodes the setter and getter. The chunk hashes are
+listed above.
+
+Two byte-identical isolated Chromium runs exercised one Second-layer key
+edit and its restore for each of the 18 wired six- and twelve-button
+selectors. The reference sent layer 1 in the SET and queried each layer
+separately. The transport fixture applied the write only to layer 1. The
+private replay SHA-256 is
+`96566009f8f96140f1a61f9dfcdc3bfa5da28c1268eb58f4d01ec2f7315084cd`.
+[Second-layer request fixture](../../crates/razinux-protocol/tests/fixtures/naga-wired-second-layer-set-replay.hex)
+
+The feature-gated Rust draft keeps the selected layer through the desktop,
+resident and worker. The request starts only after independent layer
+replies and a matching baseline. After SET it confirms the selected key
+and checks that the other layer is unchanged. The desktop keeps the
+selected layer visible while there is a pending draft. The lab tests
+cover the edit, restore, aliased readback and a provider reply with the
+wrong layer.
+
+Nine cases also passed in a disposable Linux guest using the measured
+USB descriptors through `dummy_hcd.0`. The successful case sent two
+assignment writes for the Second-layer edit and restore, then reopened
+the HID session to read both layers. The alias, stale baseline, receiver
+and wrong USB generation cases sent no assignment write. The
+cross-layer, stale readback, changed slot and refused cases each sent one
+write and retired the unconfirmed session. Linux guest receipt SHA-256
+`ab95e90114a254d0d15137cd11e8c474f24e118f2cdc7fd3d54c1c3f11ef8adc`.
+Physical key output and persistence remain open.

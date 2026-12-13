@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 #[serde(deny_unknown_fields)]
 pub struct SideButtonApplyDraft {
     pub button: NagaButton,
+    pub layer: AssignmentLayer,
     pub baseline: SideButtonKey,
     pub target: SideButtonKey,
 }
@@ -16,6 +17,7 @@ impl SideButtonApplyDraft {
     pub fn observed_key(
         observation: &NagaButtonObservation,
         button: NagaButton,
+        layer: AssignmentLayer,
     ) -> Option<SideButtonKey> {
         if WiredSideButtonEdit::sideplate_for(button)? != observation.sideplate_status {
             return None;
@@ -29,22 +31,28 @@ impl SideButtonApplyDraft {
         };
         let normal = report(AssignmentLayer::Normal)?;
         let alternate = report(AssignmentLayer::Hypershift)?;
-        if alternate.reported_mode != AssignmentLayer::Hypershift.selector()
+        if normal.reported_mode != AssignmentLayer::Normal.selector()
+            || !normal.is_valid()
+            || alternate.reported_mode != AssignmentLayer::Hypershift.selector()
             || !alternate.is_valid()
         {
             return None;
         }
-        SideButtonKey::from_normal_report(normal)
+        let selected = match layer {
+            AssignmentLayer::Normal => normal,
+            AssignmentLayer::Hypershift => alternate,
+        };
+        SideButtonKey::from_report(selected, layer)
     }
 
     pub fn plan(self) -> Option<WiredSideButtonEdit> {
-        WiredSideButtonEdit::new(self.button, self.baseline, self.target)
+        WiredSideButtonEdit::new(self.button, self.layer, self.baseline, self.target)
     }
 
     pub fn accepts_outcome(self, outcome: &SideButtonApplyOutcome) -> bool {
         match outcome {
-            SideButtonApplyOutcome::Verified { button, key } => {
-                self.button == *button && self.target == *key
+            SideButtonApplyOutcome::Verified { button, layer, key } => {
+                self.button == *button && self.layer == *layer && self.target == *key
             }
             SideButtonApplyOutcome::BeforeWrite { message }
             | SideButtonApplyOutcome::Unconfirmed { message } => {
@@ -60,6 +68,7 @@ impl SideButtonApplyDraft {
 pub enum SideButtonApplyOutcome {
     Verified {
         button: NagaButton,
+        layer: AssignmentLayer,
         key: SideButtonKey,
     },
     BeforeWrite {
