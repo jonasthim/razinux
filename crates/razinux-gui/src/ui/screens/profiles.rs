@@ -82,6 +82,11 @@ impl PageState {
 }
 pub enum Action {
     Activate(razinux_core::ProfileId),
+    AssignNaga(
+        razinux_core::ProfileId,
+        DeviceId,
+        razinux_core::inventory::UsbConnectionId,
+    ),
     Create(String, String),
     Edit(WorkspaceEdit),
     Import(ProfileBundle, ImportConflict),
@@ -95,6 +100,7 @@ pub enum Action {
 pub struct Data<'a> {
     pub workspace: &'a Workspace,
     pub devices: &'a [Device],
+    pub wired_naga: &'a [razinux_core::inventory::UsbConnection],
     pub application: Option<&'a ProfileApplication>,
     pub busy: bool,
     pub picking_window: bool,

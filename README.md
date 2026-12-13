@@ -239,11 +239,11 @@ confirm to save it. The CLI also accepts a one-based macro number through
 `razinux import-synapse4-macro PATH MACRO_NUMBER`. Saved steps appear in **Macros**.
 [Import scope and evidence](docs/research/synapse4-macro-import.md)
 
-On current source, import a Naga Pro profile without a template and run
-`razinux assign-naga-profile "Profile name"` with the mouse connected by USB.
-Use `--device PATH` from `razinux hid-devices` when more than one wired Naga
-Pro is connected. Reopen Profiles to see **Assigned**. The command saves the
-local association. Applying the imported settings to the mouse is in development.
+On current source, import a Naga Pro profile without a template, then open
+the profile card’s menu in **Profiles** and choose **Assign wired Naga Pro**.
+Razinux saves the local association and shows **Assigned** on the card.
+The CLI also supports `razinux assign-naga-profile "Profile name"`.
+Applying the imported settings to the mouse is in development.
 [Profile assignment and evidence](docs/research/naga-profile-macro-links.md#assigning-an-imported-profile-to-a-wired-mouse)
 
 ## Compatibility and development
