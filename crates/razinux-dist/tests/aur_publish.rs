@@ -26,6 +26,8 @@ fn aur_requires_a_published_accepted_stable_release_and_uses_verified_nonforce_s
             std::env::temp_dir().join(format!("rz-aur-publisher-{}-{mode}", std::process::id())),
         );
         fs::create_dir(&t.0).unwrap();
+        let scratch = t.0.join("temporary space's $files %");
+        fs::create_dir(&scratch).unwrap();
         let assets = t.0.join("assets");
         fs::create_dir(&assets).unwrap();
         let tools = t.0.join("tools");
@@ -78,11 +80,44 @@ fn aur_requires_a_published_accepted_stable_release_and_uses_verified_nonforce_s
             ),
             (
                 "makepkg",
-                "#!/bin/sh\n[ \"${VALIDATION_PHASE:-}\" = yes ] || exit 77\n[ -z \"${AUR_SSH_PRIVATE_KEY:-}\" ] || exit 78\ncat .SRCINFO\n",
+                "#!/bin/sh\n[ \"${VALIDATION_PHASE:-}\" = yes ] || exit 77\n[ -z \"${AUR_SSH_PRIVATE_KEY:-}\" ] || exit 78\n[ \"$(dirname \"$PWD\")\" = \"$TMPDIR\" ] || exit 79\ncat .SRCINFO\n",
             ),
             (
                 "git",
-                "#!/usr/bin/env python3\nimport json,os,pathlib,shlex,sys\na=sys.argv[1:];r=pathlib.Path(os.environ['FIXTURE_ROOT'])\nwith (r/'git-calls').open('a') as f:f.write(json.dumps(a)+'\\n')\nassert not any('force' in x for x in a)\ns=shlex.split(os.environ['GIT_SSH_COMMAND']);assert 'StrictHostKeyChecking=yes' in s and 'IdentitiesOnly=yes' in s\nk=pathlib.Path(s[s.index('-i')+1]);assert k.stat().st_mode & 0o777==0o600\nassert k.read_text().strip()=='dummy-test-key'\nassert 'AUR_SSH_PRIVATE_KEY' not in os.environ\nif 'clone' in a:pathlib.Path(a[-1]).mkdir()\nif 'diff' in a:sys.exit(1)\n",
+                r#"#!/usr/bin/env python3
+import json, os, pathlib, subprocess, sys
+
+args = sys.argv[1:]
+root = pathlib.Path(os.environ['FIXTURE_ROOT'])
+with (root / 'git-calls').open('a') as log:
+    log.write(json.dumps(args) + '\n')
+assert not any('force' in arg for arg in args)
+assert 'AUR_SSH_PRIVATE_KEY' not in os.environ
+subprocess.run(['/bin/sh', '-c', os.environ['GIT_SSH_COMMAND']], check=True)
+if 'clone' in args:
+    pathlib.Path(args[-1]).mkdir()
+if 'diff' in args:
+    sys.exit(1)
+"#,
+            ),
+            (
+                "ssh",
+                r#"#!/usr/bin/env python3
+import os, pathlib, sys
+
+key = pathlib.Path(os.environ['RAZINUX_AUR_KEY_PATH'])
+hosts = pathlib.Path(os.environ['RAZINUX_AUR_HOSTS_PATH'])
+assert key.parent.parent == pathlib.Path(os.environ['TMPDIR']).resolve()
+assert hosts.parent == key.parent
+assert sys.argv[1:] == [
+    '-i', str(key), '-o', 'IdentitiesOnly=yes', '-o', 'StrictHostKeyChecking=yes',
+    '-o', 'UserKnownHostsFile=${RAZINUX_AUR_HOSTS_PATH}',
+]
+assert key.stat().st_mode & 0o777 == 0o600
+assert key.read_text().strip() == 'dummy-test-key'
+assert hosts.read_text().strip() == 'dummy-test-host-key'
+assert 'AUR_SSH_PRIVATE_KEY' not in os.environ
+"#,
             ),
         ] {
             let p = tools.join(name);
@@ -99,6 +134,7 @@ fn aur_requires_a_published_accepted_stable_release_and_uses_verified_nonforce_s
                 .arg(&assets)
                 .arg(&receipt)
                 .env("PATH", std::env::join_paths(&path).unwrap())
+                .env("TMPDIR", &scratch)
                 .env_remove("AUR_SSH_PRIVATE_KEY")
                 .env_remove("AUR_KNOWN_HOSTS")
                 .env_remove("SSH_AUTH_SOCK")
@@ -124,6 +160,7 @@ fn aur_requires_a_published_accepted_stable_release_and_uses_verified_nonforce_s
             .arg(&assets)
             .arg(&receipt)
             .env("PATH", std::env::join_paths(path).unwrap())
+            .env("TMPDIR", &scratch)
             .env("GH_REPO", "fixture/fixture")
             .env("FIXTURE_ROOT", &t.0)
             .env("FIXTURE_MODE", mode)
@@ -145,6 +182,7 @@ fn aur_requires_a_published_accepted_stable_release_and_uses_verified_nonforce_s
         } else {
             assert!(calls.is_empty(), "unaccepted release touched AUR transport");
         }
+        assert!(scratch.read_dir().unwrap().next().is_none());
         assert!(!String::from_utf8_lossy(&out.stdout).contains("dummy-test-key"));
     }
 }

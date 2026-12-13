@@ -116,8 +116,10 @@ dedicated SSH public key and these repository settings:
 - Secret `AUR_KNOWN_HOSTS`: host entries checked against the official AUR SSH
   fingerprints through a trusted channel.
 
-SSH requires those exact host entries. Keys live only in a private temporary
-directory during publication. With no account configured, the AUR workflow is
+SSH requires those exact host entries. The recipe validator and publisher
+create private working directories under `TMPDIR` when configured, or
+`/tmp` by default. Keys live only in the publisher's temporary directory.
+With no account configured, the AUR workflow is
 skipped; GitHub releases and downloadable recipes continue to work. Real AUR
 publication remains unaccepted until the account and accepted stable release
 exist. This preparation does not establish Synapse parity or enable1.0.

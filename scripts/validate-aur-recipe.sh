@@ -18,7 +18,8 @@ PY
 archive="$assets/razinux-bin-$version-aur.tar.gz"
 # Pin the input before executable metadata validation; never hash modified recipe files.
 digest=$(sha256sum "$archive" | cut -d ' ' -f 1)
-work=$(mktemp -d /tmp/razinux-aur-validation.XXXXXXXXXX)
+temp_base=$(realpath -e -- "${TMPDIR:-/tmp}")
+work=$(mktemp -d -- "$temp_base/razinux-aur-validation.XXXXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 python3 -I - "$archive" "$work" <<'PY'
 import pathlib,sys,tarfile

@@ -30,7 +30,8 @@ PY
 : "${task_aur_key:?Set dedicated secret AUR_SSH_PRIVATE_KEY}"
 : "${AUR_KNOWN_HOSTS:?Set verified AUR_KNOWN_HOSTS entries from official fingerprints}"
 umask 077
-work=$(mktemp -d /tmp/razinux-aur.XXXXXXXXXX)
+temp_base=$(realpath -e -- "${TMPDIR:-/tmp}")
+work=$(mktemp -d -- "$temp_base/razinux-aur.XXXXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 recipe="$work/recipe"
 mkdir "$recipe"
@@ -55,7 +56,11 @@ PYRECEIPT
 printf '%s\n' "$task_aur_key" > "$work/key"
 printf '%s\n' "$AUR_KNOWN_HOSTS" > "$work/known_hosts"
 unset task_aur_key GH_TOKEN GITHUB_TOKEN
-export GIT_SSH_COMMAND="ssh -i '$work/key' -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile='$work/known_hosts'"
+# Keep paths out of Git's shell command. OpenSSH expands the known-hosts
+# path after parsing the option, preserving it as one filename.
+export RAZINUX_AUR_KEY_PATH="$work/key"
+export RAZINUX_AUR_HOSTS_PATH="$work/known_hosts"
+export GIT_SSH_COMMAND='ssh -i "$RAZINUX_AUR_KEY_PATH" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=\${RAZINUX_AUR_HOSTS_PATH}'
 git -c core.hooksPath=/dev/null clone ssh://aur@aur.archlinux.org/razinux-bin.git "$work/repo"
 git -C "$work/repo" config core.hooksPath /dev/null
 git -C "$work/repo" config commit.gpgsign false
