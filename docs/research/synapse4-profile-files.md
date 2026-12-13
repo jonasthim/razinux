@@ -322,6 +322,13 @@ plate and layer before replacing the old left click. Razinux checks the
 whole edit when saving the profile. The imported profile can be inactive
 or unassigned. Physical remapping and turbo timing still need acceptance.
 
+An isolated 1280 × 800 X11 trial edited the six-button plate in a saved
+profile. The Base layer moved left click from Side 1 to Side 2 and
+preserved Side 2's rate of nine. The Second layer let a newly staged
+left click be changed to middle click. Discard left the workspace
+revision intact, and a resident restart restored the saved edits.
+Receipt SHA-256 `3f5e05f6c7cdc0e2052302317faddace38a3bd36a2fabae9fcddffc57a07ae5d`.
+
 ## Import from the desktop
 
 Open **Profiles → Import → Choose file** and choose the `.synapse4` export.
