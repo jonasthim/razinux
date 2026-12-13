@@ -93,6 +93,9 @@ pub struct KeyDefinition {
     pub width: f32,
     #[serde(default = "one_key_unit")]
     pub height: f32,
+    /// A one-row extension to the left of the main keycap, in key units.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub top_overhang: Option<f32>,
 }
 
 fn one_key_unit() -> f32 {

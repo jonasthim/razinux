@@ -1,6 +1,6 @@
 //! Shared keyboard drawing from reported geometry, with accessible per-key controls.
 use crate::ui::keyboard::KeyboardLayout;
-use eframe::egui::{self, Color32, Id, Response, Ui};
+use eframe::egui::{self, Color32, Id, Rect, Response, Stroke, Ui};
 use razinux_core::settings::Rgb;
 use std::collections::{BTreeMap, BTreeSet};
 pub struct KeyboardVisual<'a> {
@@ -53,7 +53,7 @@ pub fn keyboard_diagram(
             let selected = visual.selected.contains(&key.code);
             let outline = selected && visual.show_selection_outline;
             let enabled = visual.interactive && ui.is_enabled();
-            let response = super::raw_interaction(
+            let mut response = super::raw_interaction(
                 ui,
                 key_id,
                 key.rect,
@@ -64,28 +64,45 @@ pub fn keyboard_diagram(
             let fill = colour.map_or(theme::ART_BODY, |rgb| {
                 Color32::from_rgb(rgb[0], rgb[1], rgb[2])
             });
-            ui.painter().rect(
-                key.rect,
-                m::KEY_RADIUS * scale,
-                if response.hovered() && colour.is_none() {
-                    theme::HOVER
-                } else {
-                    fill
-                },
-                egui::Stroke::new(
-                    if outline {
-                        m::FOCUS_WIDTH * scale
-                    } else {
-                        m::HAIRLINE * scale
-                    },
-                    if outline {
-                        theme::accent(ui)
-                    } else {
-                        theme::KEY_STROKE
-                    },
-                ),
-                egui::StrokeKind::Inside,
-            );
+            if let Some(overhang) = key.top_overhang {
+                let wing = super::raw_interaction(
+                    ui,
+                    key_id.with("overhang"),
+                    overhang,
+                    enabled,
+                    egui::Sense::CLICK | egui::Sense::DRAG,
+                );
+                if wing.clicked() {
+                    response.request_focus();
+                }
+                response = response.union(wing);
+            }
+            let fill = if response.hovered() && colour.is_none() {
+                theme::HOVER
+            } else {
+                fill
+            };
+            let stroke = if outline {
+                Stroke::new(m::FOCUS_WIDTH * scale, theme::accent(ui))
+            } else {
+                Stroke::new(m::HAIRLINE * scale, theme::KEY_STROKE)
+            };
+            if let Some(wing) = key.top_overhang {
+                let mut fill_mesh = egui::Mesh::default();
+                fill_mesh.add_colored_rect(key.rect, fill);
+                fill_mesh.add_colored_rect(wing, fill);
+                ui.painter().add(egui::Shape::mesh(fill_mesh));
+                ui.painter()
+                    .add(stepped_outline(key.rect, wing, 0., stroke));
+            } else {
+                ui.painter().rect(
+                    key.rect,
+                    m::KEY_RADIUS * scale,
+                    fill,
+                    stroke,
+                    egui::StrokeKind::Inside,
+                );
+            }
             response.widget_info(|| {
                 if visual.interactive {
                     egui::WidgetInfo::selected(egui::Role::Button, enabled, selected, &key.name)
@@ -123,9 +140,36 @@ pub fn keyboard_diagram(
                 super::describe(ui, &response, "Remapped key");
             }
             if visual.interactive {
-                super::focus(ui, &response, key.rect, m::KEY_RADIUS * scale);
+                if let Some(wing) = key.top_overhang {
+                    if response.has_focus() {
+                        ui.painter().add(stepped_outline(
+                            key.rect,
+                            wing,
+                            m::FOCUS_OFFSET,
+                            Stroke::new(m::FOCUS_WIDTH, theme::accent(ui)),
+                        ));
+                    }
+                } else {
+                    super::focus(ui, &response, key.rect, m::KEY_RADIUS * scale);
+                }
             }
             (key.code.clone(), response.on_hover_text(&key.name))
         })
         .collect()
+}
+
+fn stepped_outline(rect: Rect, wing: Rect, inset: f32, stroke: Stroke) -> egui::Shape {
+    let body = rect.expand(inset);
+    let wing = wing.expand(inset);
+    egui::Shape::closed_line(
+        vec![
+            wing.left_top(),
+            body.right_top(),
+            body.right_bottom(),
+            body.left_bottom(),
+            egui::pos2(body.left(), wing.bottom()),
+            wing.left_bottom(),
+        ],
+        stroke,
+    )
 }
