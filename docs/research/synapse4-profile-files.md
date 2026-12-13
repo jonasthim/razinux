@@ -359,6 +359,39 @@ left click be changed to middle click. Discard left the workspace
 revision intact, and a resident restart restored the saved edits.
 Receipt SHA-256 `3f5e05f6c7cdc0e2052302317faddace38a3bd36a2fabae9fcddffc57a07ae5d`.
 
+### Forward and Back assignments
+
+REA 6.7.0 recorded the navigation assignments in middleware build
+2611161215 in
+`ev_ae26f5d06e298d46d49db0977e79eeaf65a3d445874b31e4590ef24a68414992`.
+The pinned chunk 7846 [67214,67662) stores mouse button 4 as `Previous`
+and button 5 as `Next`. Its selector and report functions are at
+[28042,28570) and [28573,30025). The paired App Engine formatter in
+chunk 432 [79259,80359) uses the same aliases for software mouse presses.
+The [pinned artifact hashes](naga-button-assignment.md#recovered-path)
+identify those ranges.
+
+An isolated Chromium replay ran the pinned reducer, middleware save task,
+writer and reader with both actions on both layers of each of the three
+sideplates. It recovered all 12 saved rows. A separate replay exercised 288
+edit and restore operations on the 18 wired six- and twelve-button
+selectors. With simulated replies, Back and Forward used mouse button
+selectors 4 and 5 for ordinary and turbo assignments. The physical
+firmware and delivered events still need verification.
+
+Razinux imports these rows with their sideplate, layer and turbo metadata.
+Existing saved mouse-button rows offer **Forward** and **Back** in their
+assignment dropdown. Save to profile commits the draft under the existing
+left-click rule. The private evidence receipt in
+`naga-navigation-buttons.DF3lwVXB` has SHA-256
+`3db6e35382080ada6dde04d19a15aa43c58bdd782fa6cfb669be71dc5c503bd3`.
+
+An isolated 1280 × 800 X11 trial saved Forward on Base-layer Side 2 and
+Back on Second-layer Side 1 of the six-button plate. Both rows kept their
+turbo metadata. Discard left the workspace revision intact and the saved
+assignments survived a resident restart. The desktop receipt SHA-256 is
+`8830a2ab59a470ee334e9f7e6f7c587ab06ddbcc80d5f2a2be7283e867607f7b`.
+
 ## Import from the desktop
 
 Open **Profiles → Import → Choose file** and choose the `.synapse4` export.

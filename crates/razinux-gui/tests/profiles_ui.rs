@@ -1175,6 +1175,19 @@ fn saved_naga_clicks_are_editable_and_keep_the_last_left_click_on_that_plate_and
         click_profile_choice(&ctx, app, side_two, true);
         click_profile_choice(&ctx, app, "Left click", false);
         click_profile_choice(&ctx, app, side_one, true);
+        let menu = profile_choice_position(&ctx, app, "Left click", false);
+        frame(&ctx, app, vec![Event::PointerMoved(menu)]);
+        frame(
+            &ctx,
+            app,
+            vec![Event::MouseWheel {
+                unit: egui::MouseWheelUnit::Point,
+                delta: egui::vec2(0.0, -160.0),
+                source: egui::MouseWheelSource::Wheel,
+                phase: egui::TouchPhase::Move,
+                modifiers: Modifiers::NONE,
+            }],
+        );
         click_profile_choice(&ctx, app, "Disabled", false);
         let mut out = ctx.run_ui(input(vec![]), |ui| app.show(ui));
         out.textures_delta.clear();
@@ -1260,6 +1273,30 @@ fn saved_naga_clicks_are_editable_and_keep_the_last_left_click_on_that_plate_and
             .action = action;
     }
     assert_eq!(app.workspace, expected);
+
+    click_profile_choice(&ctx, &mut app, "Second layer", false);
+    click_profile_choice(&ctx, &mut app, side_one, true);
+    click_profile_choice(&ctx, &mut app, "Back", false);
+    click_profile_choice(&ctx, &mut app, side_two, true);
+    click_profile_choice(&ctx, &mut app, "Forward", false);
+    assert_eq!(app.workspace, expected);
+    activate(&ctx, &mut app, Id::unique(("dock", "Save to profile")));
+    let saved = app.workspace.profiles.last().unwrap();
+    for (position, action) in [
+        (1, MouseButtonAction::Back),
+        (2, MouseButtonAction::Forward),
+    ] {
+        let input = MouseBindingInput::Side {
+            plate: MouseSideplate::SixButtons,
+            position,
+        };
+        let button = saved.mouse_buttons[&device]
+            .iter()
+            .find(|row| row.input == input && row.layer == MouseButtonLayer::Second)
+            .unwrap();
+        assert_eq!(button.action, action);
+    }
+    assert_eq!(app.backend.read(MOUSE_ID).unwrap(), live_settings);
 }
 
 #[test]
