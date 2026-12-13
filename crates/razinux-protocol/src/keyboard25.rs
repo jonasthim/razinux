@@ -151,8 +151,7 @@ impl Command<'_> {
                 })
             }
             (Self::ReadBatch { .. }, [class_id, rows @ ..])
-                if rows.len().is_multiple_of(ROW_SIZE)
-                    && rows.len() / ROW_SIZE <= MAX_BATCH_KEYS =>
+                if rows.len() % ROW_SIZE == 0 && rows.len() / ROW_SIZE <= MAX_BATCH_KEYS =>
             {
                 let assignments = rows
                     .chunks_exact(ROW_SIZE)
