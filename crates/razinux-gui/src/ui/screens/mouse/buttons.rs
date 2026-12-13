@@ -20,17 +20,7 @@ fn assignment_name(value: &Assignment, macros: &[Macro]) -> String {
                 .find(|m| m.id == *id)
                 .map_or("Unavailable", |m| m.name.as_str())
         ),
-        Assignment::Media(v) => format!(
-            "Media: {}",
-            match v {
-                MediaKey::PlayPause => "Play / pause",
-                MediaKey::Next => "Next",
-                MediaKey::Previous => "Previous",
-                MediaKey::VolumeUp => "Volume up",
-                MediaKey::VolumeDown => "Volume down",
-                MediaKey::Mute => "Mute",
-            }
-        ),
+        Assignment::Media(key) => format!("Media: {}", key.label()),
         Assignment::CycleStage => "Cycle sensitivity stage".into(),
         Assignment::HoldLayer => "Hold for second layer".into(),
         Assignment::Disabled => "Disabled".into(),

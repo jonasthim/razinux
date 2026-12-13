@@ -51,6 +51,13 @@ or mouse action with an existing macro. The draft uses the **Once** playback
 mode and persists after **Save to profile**.
 [Saved side-button macro evidence](research/naga-profile-macro-links.md#assigning-a-saved-side-button-to-a-macro)
 
+The development Buttons page can also save ten media choices on an
+existing Naga Pro sideplate key or mouse action, including
+**Media: Play / pause**. The Synapse profile importer keeps these assignments
+on all three plates and both layers. The edited profile is available
+with the mouse disconnected.
+[Saved media evidence](research/synapse4-profile-files.md#media-assignments-in-naga-pro-profiles)
+
 ## Huntsman V3 Pro controls
 
 The development build verifies actuation, Rapid Trigger and single-pair

@@ -1684,6 +1684,109 @@ fn saved_naga_key_and_mouse_rows_can_select_an_existing_macro() {
 }
 
 #[test]
+fn saved_naga_mouse_and_key_assignments_can_save_media_on_either_layer() {
+    use egui::accesskit::{Action, ActionRequest, TreeId};
+    use razinux_core::{
+        settings::MediaKey,
+        workspace::{MouseBindingInput, MouseButtonAction, MouseButtonLayer, MouseSideplate},
+    };
+
+    let ctx = context();
+    let mut app = app();
+    let source = Path::new(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../razinux/tests/fixtures/naga-button-actions.synapse4"
+    ));
+    load_synapse_file(&ctx, &mut app, source);
+    activate(&ctx, &mut app, Id::unique("profile-confirm"));
+    let side = |position| MouseBindingInput::Side {
+        plate: MouseSideplate::SixButtons,
+        position,
+    };
+    let profile = app.workspace.profiles.last_mut().unwrap();
+    let profile_id = profile.id;
+    let &device = profile.mouse_buttons.keys().next().unwrap();
+    profile
+        .mouse_keys
+        .get_mut(&device)
+        .unwrap()
+        .retain(|key| key.input == side(3));
+    let before = app.workspace.clone();
+    let live = app.backend.read(MOUSE_ID).unwrap();
+    app.navigate(Route::SavedMouseButtons(profile_id, device));
+    let assign = |app: &mut DesktopApp, layer, row, label| {
+        click_profile_choice(&ctx, app, layer, false);
+        click_profile_choice(&ctx, app, row, true);
+        let out = ctx.run_ui(input(vec![]), |ui| app.show(ui));
+        let nodes = out.platform_output.accesskit_update.unwrap().nodes;
+        let (target_node, _) = nodes
+            .iter()
+            .find(|(_, node)| {
+                node.label() == Some(label)
+                    && node.supports_action(Action::Click)
+                    && node.role() != egui::Role::ComboBox
+            })
+            .unwrap_or_else(|| panic!("missing saved assignment {label}"));
+        frame(
+            &ctx,
+            app,
+            vec![Event::AccessKitActionRequest(ActionRequest {
+                action: Action::Click,
+                data: None,
+                target_tree: TreeId::ROOT,
+                target_node: *target_node,
+            })],
+        );
+        profile_choice_position(&ctx, app, label, true);
+    };
+    let stage = |app: &mut DesktopApp| {
+        assign(
+            app,
+            "Base layer",
+            "Assignment for Side 2 · 6-button plate",
+            "Media: Play / pause",
+        );
+        assign(
+            app,
+            "Second layer",
+            "Assignment for Side 3 · 6-button plate",
+            "Media: Volume up",
+        );
+        assert_eq!(app.workspace, before);
+    };
+    stage(&mut app);
+    activate(&ctx, &mut app, Id::unique(("dock", "Discard")));
+    assert_eq!(app.workspace, before);
+    stage(&mut app);
+    activate(&ctx, &mut app, Id::unique(("dock", "Save to profile")));
+
+    let after = app.workspace.export_profile(profile_id).unwrap().profile;
+    let bindings = &after.mouse_buttons[&device];
+    for (input, layer, key, use_turbo) in [
+        (side(2), MouseButtonLayer::Base, MediaKey::PlayPause, None),
+        (
+            side(3),
+            MouseButtonLayer::Second,
+            MediaKey::VolumeUp,
+            Some(true),
+        ),
+    ] {
+        let binding = bindings
+            .iter()
+            .find(|binding| binding.input == input && binding.layer == layer)
+            .unwrap();
+        assert!(binding.turbo.is_none());
+        assert_eq!(binding.action, MouseButtonAction::Media { key, use_turbo });
+        assert!(
+            !after.mouse_keys[&device]
+                .iter()
+                .any(|old| old.input == input && old.layer == layer)
+        );
+    }
+    assert_eq!(app.backend.read(MOUSE_ID).unwrap(), live);
+}
+
+#[test]
 fn unresolvable_macro_links_warn_and_leave_the_performance_preview_available() {
     let ctx = context();
     let mut app = app();

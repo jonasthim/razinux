@@ -47,6 +47,27 @@ pub enum MediaKey {
     VolumeUp,
     VolumeDown,
     Mute,
+    MicVolumeUp,
+    MicVolumeDown,
+    MuteMic,
+    MuteAll,
+}
+
+impl MediaKey {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::PlayPause => "Play / pause",
+            Self::Next => "Next",
+            Self::Previous => "Previous",
+            Self::VolumeUp => "Volume up",
+            Self::VolumeDown => "Volume down",
+            Self::Mute => "Mute",
+            Self::MicVolumeUp => "Microphone volume up",
+            Self::MicVolumeDown => "Microphone volume down",
+            Self::MuteMic => "Mute microphone",
+            Self::MuteAll => "Mute all audio",
+        }
+    }
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Assignment {

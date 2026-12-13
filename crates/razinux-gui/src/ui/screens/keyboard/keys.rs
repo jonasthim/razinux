@@ -38,17 +38,7 @@ fn name(value: &Assignment, data: &PageData<'_>) -> String {
                 .find(|m| m.id == *id)
                 .map_or("Unavailable", |m| m.name.as_str())
         ),
-        Assignment::Media(key) => format!(
-            "Media: {}",
-            match key {
-                MediaKey::PlayPause => "Play / pause",
-                MediaKey::Next => "Next",
-                MediaKey::Previous => "Previous",
-                MediaKey::VolumeUp => "Volume up",
-                MediaKey::VolumeDown => "Volume down",
-                MediaKey::Mute => "Mute",
-            }
-        ),
+        Assignment::Media(key) => format!("Media: {}", key.label()),
         Assignment::HoldLayer => "Fn layer".into(),
         Assignment::Disabled => "Disabled".into(),
         Assignment::CycleStage => "Cycle sensitivity stage".into(),

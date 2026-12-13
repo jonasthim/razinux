@@ -1,3 +1,4 @@
+use crate::settings::MediaKey;
 use serde::{Deserialize, Serialize};
 use std::num::NonZeroU32;
 use uuid::Uuid;
@@ -109,6 +110,24 @@ pub enum MouseButtonAction {
     Forward,
     Back,
     Disabled,
+    Media {
+        key: MediaKey,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        use_turbo: Option<bool>,
+    },
+}
+
+impl MouseButtonAction {
+    pub fn naga_media(key: MediaKey) -> Self {
+        Self::Media {
+            key,
+            use_turbo: matches!(key, MediaKey::VolumeUp | MediaKey::VolumeDown).then_some(true),
+        }
+    }
+
+    fn allows_click_turbo(self) -> bool {
+        !matches!(self, Self::Disabled | Self::Media { .. })
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -119,7 +138,7 @@ pub struct MouseButtonTurbo {
     pub keys_per_second: Option<NonZeroU32>,
 }
 
-/// A saved click or Disabled action. Device application has its own capability checks.
+/// A saved click, media or Disabled action. Device application has its own capability checks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MouseButtonBinding {
@@ -134,7 +153,7 @@ impl MouseButtonBinding {
     pub fn with_action(self, action: MouseButtonAction) -> Self {
         Self {
             action,
-            turbo: self.turbo.filter(|_| action != MouseButtonAction::Disabled),
+            turbo: self.turbo.filter(|_| action.allows_click_turbo()),
             ..self
         }
     }
@@ -154,7 +173,7 @@ impl MouseButtonBinding {
     pub(crate) fn is_valid(self) -> bool {
         matches!(self.input, MouseBindingInput::Side { .. })
             && self.input.valid_position()
-            && (self.action != MouseButtonAction::Disabled || self.turbo.is_none())
+            && (self.action.allows_click_turbo() || self.turbo.is_none())
     }
 }
 
