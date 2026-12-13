@@ -6,6 +6,8 @@ use crate::{
     protocol25::CommandStatus,
 };
 
+pub mod notification;
+
 const GET: u8 = 0x9f;
 const SET: u8 = 0x1f;
 const CONTROL_SELECTOR: u8 = 1;

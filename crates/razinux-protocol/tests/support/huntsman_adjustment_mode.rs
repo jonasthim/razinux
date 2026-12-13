@@ -6,6 +6,9 @@ use razinux_protocol::{
     },
 };
 
+#[path = "huntsman_adjustment_notifications.rs"]
+mod notifications;
+
 fn capture() -> [WirePair; 6] {
     analog_frames(include_str!(
         "../fixtures/huntsman-adjustment-mode-replay.hex"
