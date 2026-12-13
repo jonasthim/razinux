@@ -458,6 +458,38 @@ The replay uses pinned vendor software and simulated replies.
 The lab has no shipping transport or desktop integration. Physical
 selector identity, simultaneous key behaviour and persistence remain open.
 
+#### Huntsman V3 Pro adjustment-mode control in the Rust lab
+
+Shared chunk 6737 [1919220,1919289) in build 2610210956 sends selector
+1 with mode 1 or 0 when asked to enable or disable adjustment mode.
+Protocol 2.5 chunk 1694 [189816,190454) and command table chunk 3159
+[5755,5893) encode `02:9f` GET and `02:1f` SET with two payload
+bytes. The decoder at [72508,72615) reads the selector and mode.
+The pinned artifact hashes are listed under the actuation commands.
+REA 6.7.0 recorded the projection in
+`ev_c682aefba8b4cebec1f9a05c45b96ca0e0ab99093e6b3d6f7b26de7bedf650f0`.
+
+Two byte-identical isolated Chromium runs called the pinned handler
+and then used the device getter to observe the result. The handler
+returned immediately without returning the setter promise. The fixture
+recorded GET, SET, GET, SET, GET on interface 03 for enter and exit.
+One scenario applied the requested modes. The other echoed the same
+acknowledgements while its independent GET still reported mode 0.
+The private replay SHA-256 is
+`ab4357885d48cb225080d8e99ce6d3ec75207c44d331cf7baafe8ecf8c0c7508`.
+
+The Rust lab rechecks the previous mode, sends one SET only when the
+requested mode differs, then verifies a separate GET. It validates the
+selector, returned mode and response correlation. A stale baseline
+emits no setter. An acknowledged request with mismatched readback
+leaves the result unconfirmed. Exiting is a separate verified change.
+[Adjustment-mode replay frames](../../crates/razinux-protocol/tests/fixtures/huntsman-adjustment-mode-replay.hex)
+
+The replies were simulated. This verifies the control transaction
+shape. Physical adjustment-mode notifications, firmware key behaviour
+and Linux admission are still open. This lab path has no desktop or
+shipping transport.
+
 ### BlackShark V2 Pro (2020)
 
 Catalog product 1320 declares two separate audio resources relevant here.
