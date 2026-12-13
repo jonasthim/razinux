@@ -236,6 +236,14 @@ impl WiredSideButtonEdit {
         if expected_readback[layer_index] != self.baseline.report(self.layer) {
             return Err(ApplyError::BaselineChanged);
         }
+        let backup_left_click = if self.baseline == SideButtonAssignment::LeftClick {
+            Some(
+                self.other_left_click(encoder, &mut exchange)
+                    .map_err(ApplyError::BeforeWrite)?,
+            )
+        } else {
+            None
+        };
         self.require_slot_context(encoder, &mut exchange)
             .map_err(ApplyError::BeforeWrite)?;
 
@@ -266,6 +274,15 @@ impl WiredSideButtonEdit {
 
         let readback =
             read_layers(self.button, encoder, &mut exchange).map_err(ApplyError::Unconfirmed)?;
+        if let Some(button) = backup_left_click
+            && !self
+                .read_left_click(button, encoder, &mut exchange)
+                .map_err(ApplyError::Unconfirmed)?
+        {
+            return Err(ApplyError::Unconfirmed(
+                ExchangeError::UnexpectedDeviceState,
+            ));
+        }
         self.require_slot_context(encoder, &mut exchange)
             .map_err(ApplyError::Unconfirmed)?;
         expected_readback[layer_index] = target;
@@ -275,6 +292,45 @@ impl WiredSideButtonEdit {
             ));
         }
         Ok(())
+    }
+
+    fn other_left_click<E>(
+        &self,
+        encoder: &mut Protocol25Encoder,
+        exchange: &mut impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
+    ) -> Result<NagaButton, ExchangeError<E>> {
+        let side_buttons = if self.sideplate_status == 4 {
+            NagaButton::SIX_KEY_SIDE.as_slice()
+        } else {
+            NagaButton::TWELVE_KEY_SIDE.as_slice()
+        };
+        for button in NagaButton::TOP
+            .into_iter()
+            .chain(side_buttons.iter().copied())
+        {
+            if button != self.button && self.read_left_click(button, encoder, exchange)? {
+                return Ok(button);
+            }
+        }
+        Err(ExchangeError::UnexpectedDeviceState)
+    }
+
+    fn read_left_click<E>(
+        &self,
+        button: NagaButton,
+        encoder: &mut Protocol25Encoder,
+        exchange: &mut impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
+    ) -> Result<bool, ExchangeError<E>> {
+        let request = Query::SlotOneButtonAssignment {
+            button,
+            layer: self.layer,
+        };
+        match query(request, encoder, exchange)? {
+            Response::SlotOneButtonAssignment { report, .. } => {
+                Ok(report == SideButtonAssignment::LeftClick.report(self.layer))
+            }
+            _ => Err(ExchangeError::UnexpectedDeviceState),
+        }
     }
 
     fn require_slot_context<E>(

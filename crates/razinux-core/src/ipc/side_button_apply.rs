@@ -42,7 +42,18 @@ impl SideButtonApplyDraft {
             AssignmentLayer::Normal => normal,
             AssignmentLayer::Hypershift => alternate,
         };
-        SideButtonAssignment::from_report(selected, layer)
+        let assignment = SideButtonAssignment::from_report(selected, layer)?;
+        if assignment == SideButtonAssignment::LeftClick
+            && !observation.rows(layer).iter().any(|sample| {
+                sample.button != button
+                    && sample.requested_layer == layer
+                    && SideButtonAssignment::from_report(&sample.report, layer)
+                        == Some(SideButtonAssignment::LeftClick)
+            })
+        {
+            return None;
+        }
+        Some(assignment)
     }
 
     pub fn plan(self) -> Option<WiredSideButtonEdit> {
@@ -80,4 +91,58 @@ pub enum SideButtonApplyOutcome {
     Unconfirmed {
         message: String,
     },
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        inventory::NAGA_PRO_WIRED_PID,
+        ipc::{ButtonAssignmentReport, ButtonAssignmentSample},
+    };
+
+    #[test]
+    fn editor_keeps_the_last_left_click_on_its_layer_read_only() {
+        let observations = |backup_layer| {
+            let buttons =
+                NagaButtonObservation::buttons_for_context(NAGA_PRO_WIRED_PID, 4).unwrap();
+            let samples = AssignmentLayer::READBACK_ORDER
+                .into_iter()
+                .flat_map(|requested_layer| {
+                    buttons.iter().copied().map(move |button| {
+                        let left_click = button == NagaButton::Side1
+                            || (button == NagaButton::Primary && requested_layer == backup_layer);
+                        ButtonAssignmentSample {
+                            button,
+                            requested_layer,
+                            report: ButtonAssignmentReport {
+                                reported_mode: requested_layer.selector(),
+                                function_id: 1,
+                                data_size: 1,
+                                data: [if left_click { 1 } else { 2 }, 0, 0, 0, 0],
+                            },
+                        }
+                    })
+                })
+                .collect();
+            NagaButtonObservation {
+                sideplate_status: 4,
+                samples,
+            }
+        };
+        let editable_assignment = |backup_layer| {
+            let observation = observations(backup_layer);
+            assert!(observation.is_valid_for(NAGA_PRO_WIRED_PID));
+            SideButtonApplyDraft::observed_assignment(
+                &observation,
+                NagaButton::Side1,
+                AssignmentLayer::Normal,
+            )
+        };
+        assert_eq!(editable_assignment(AssignmentLayer::Hypershift), None);
+        assert_eq!(
+            editable_assignment(AssignmentLayer::Normal),
+            Some(SideButtonAssignment::LeftClick)
+        );
+    }
 }

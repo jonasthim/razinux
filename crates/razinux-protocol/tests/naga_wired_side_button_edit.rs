@@ -11,6 +11,7 @@ use razinux_protocol::{
 
 const KEY_6: [u8; 7] = key(0x23);
 const KEY_7: [u8; 7] = key(0x24);
+const LEFT_CLICK: [u8; 7] = [1, 1, 1, 0, 0, 0, 0];
 const HOLD_SECOND_LAYER: [u8; 7] = [12, 1, 1, 0, 0, 0, 0];
 const SET_ASSIGNMENT: [u8; 2] = [2, 0x0c];
 
@@ -29,6 +30,8 @@ struct Device {
     ignore_edit: bool,
     clobber_other_layer: bool,
     change_profile_after_edit: bool,
+    backup_left_click: Option<NagaButton>,
+    lose_backup_after_edit: bool,
     sets: Vec<[u8; 90]>,
 }
 
@@ -45,6 +48,8 @@ impl Default for Device {
             ignore_edit: false,
             clobber_other_layer: false,
             change_profile_after_edit: false,
+            backup_left_click: Some(NagaButton::Primary),
+            lose_backup_after_edit: false,
             sets: vec![],
         }
     }
@@ -58,16 +63,26 @@ impl Device {
             (5, 0x84) => vec![self.active],
             (0, 0xb9) => vec![self.sideplate],
             (2, 0x8c) => {
-                assert_eq!(frame[8..10], [1, self.selector]);
+                assert_eq!(frame[8], 1);
+                let selector = frame[9];
                 let requested = frame[10];
                 assert!(requested <= 1);
                 let reported = if self.alias { 1 } else { requested };
-                let assignment = if reported == 0 {
-                    self.normal
+                let assignment = if selector == self.selector {
+                    if reported == 0 {
+                        self.normal
+                    } else {
+                        self.alternate
+                    }
+                } else if self
+                    .backup_left_click
+                    .is_some_and(|button| button.selector() == selector)
+                {
+                    LEFT_CLICK
                 } else {
-                    self.alternate
+                    KEY_6
                 };
-                let mut payload = vec![1, self.selector, reported];
+                let mut payload = vec![1, selector, reported];
                 payload.extend(assignment);
                 payload
             }
@@ -96,6 +111,9 @@ impl Device {
                 }
                 if self.change_profile_after_edit {
                     self.active = 2;
+                }
+                if self.lose_backup_after_edit {
+                    self.backup_left_click = None;
                 }
                 if self.lose_acknowledgement {
                     return Err("lost acknowledgement");
@@ -362,6 +380,47 @@ fn click_and_disabled_assignments_match_the_reference_for_both_layers() {
     }
 
     assert!(frames.next().is_none());
+}
+
+#[test]
+fn removing_left_click_requires_another_confirmed_assignment_on_that_layer() {
+    let edit = WiredSideButtonEdit::new(
+        NagaButton::Side6,
+        AssignmentLayer::Normal,
+        SideButtonAssignment::LeftClick,
+        SideButtonAssignment::Disabled,
+    )
+    .unwrap();
+    let mut device = Device {
+        normal: LEFT_CLICK,
+        backup_left_click: None,
+        ..Default::default()
+    };
+    assert_eq!(
+        apply(&mut device, &edit),
+        Err(ApplyError::BeforeWrite(
+            ExchangeError::UnexpectedDeviceState
+        ))
+    );
+    assert!(device.sets.is_empty());
+
+    device.backup_left_click = Some(NagaButton::Side5);
+    assert_eq!(apply(&mut device, &edit), Ok(()));
+    assert_eq!((device.normal, device.alternate), ([0; 7], KEY_6));
+    assert_eq!(device.sets.len(), 1);
+
+    let mut lost = Device {
+        normal: LEFT_CLICK,
+        lose_backup_after_edit: true,
+        ..Default::default()
+    };
+    assert_eq!(
+        apply(&mut lost, &edit),
+        Err(ApplyError::Unconfirmed(
+            ExchangeError::UnexpectedDeviceState
+        ))
+    );
+    assert_eq!(lost.sets.len(), 1);
 }
 
 #[test]

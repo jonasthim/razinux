@@ -1075,7 +1075,10 @@ The lab Buttons editor can assign Left click, Right click, Middle click
 and Disabled to the mapped side buttons on either layer of the wired
 six- and twelve-button plates. The edit still requires distinct layer
 replies, a matching baseline and readback of both layers. The supported
-write selectors exclude the main mouse buttons.
+write selectors exclude the main mouse buttons. Razinux requires another
+left-click assignment on the same layer before replacing a left click.
+The transaction reads that assignment again after the write. This is
+Razinux's validation policy for preserving a usable mouse.
 
 REA 6.7.0 recorded the Synapse 4 middleware build 2611161215 mouse
 assignment encoder in chunk 7846 [28040,30025) and the slot converter in
@@ -1096,7 +1099,10 @@ A disposable Linux USB guest verified disabling the Second-layer
 side-button 6 and assigning Middle click on its Base layer in separate
 runs. Each run matched all 32 request and response pairs and verified
 remaining and restored assignments through independent layer reads.
+The guest restored a Left click to its original key after checking the
+primary button before and after the restore. A separate case with the
+side button as the last left click refused the edit before sending SET.
 Eight additional cases checked write refusal or unconfirmed results
 when admission or readback failed. Guest receipt SHA-256
-`f890088b624b10cc36d37de97d0a84059e28c4b6a5da6daf9bf958c30a8a390f`.
+`febcdbb924deb25ae9fb61ebd2d10d40311a392a72aa25020000e4c208b177ba`.
 Physical click delivery, disabling and persistence remain open.
