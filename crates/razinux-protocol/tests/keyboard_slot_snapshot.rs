@@ -49,6 +49,7 @@ enum FixtureChange {
     AliasFirstLayer,
     DuplicateFirstRow,
     ShortFirstBatch,
+    ShortSingleBody,
     ReorderBatches,
     MetadataChanged,
 }
@@ -117,6 +118,9 @@ impl Wire {
                     _ => {}
                 }
                 set_rows(&mut reply, &rows);
+                if self.change == FixtureChange::ShortSingleBody && self.assignment_reads == 1 {
+                    reply[5] -= 1;
+                }
                 let mut normalized = *request;
                 normalized[1] = 0;
                 self.request_hash.update(normalized);
@@ -201,6 +205,8 @@ fn rejects_aliases_and_incomplete_batches() {
                 FixtureChange::DuplicateFirstRow,
                 FixtureChange::ShortFirstBatch,
             ]);
+        } else {
+            changes.push(FixtureChange::ShortSingleBody);
         }
         for change in changes {
             let mut wire = Wire::new(change);

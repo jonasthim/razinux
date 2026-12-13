@@ -147,12 +147,15 @@ fn append_rows(
         if matched[index].is_some() {
             return false;
         }
+        let Ok(data) = row.data.try_into() else {
+            return false;
+        };
         matched[index] = Some(ObservedAssignment {
             layer,
             key_id: row.key.id,
             function_id: row.function_id,
             reported_size: row.reported_size,
-            data: row.data.try_into().expect("fixed decoded assignment body"),
+            data,
         });
     }
     output.extend(matched.into_iter().flatten());
