@@ -46,6 +46,11 @@ Edits stay in the profile draft until **Save to profile**.
 [Saved key-to-action evidence](research/synapse4-profile-files.md#changing-a-saved-sideplate-key-to-a-mouse-action) ·
 [Saved action-to-key evidence](research/synapse4-profile-files.md#changing-a-saved-mouse-action-to-a-key)
 
+The development Buttons page can also replace a saved Naga Pro sideplate key
+or mouse action with an existing macro. The draft uses the **Once** playback
+mode and persists after **Save to profile**.
+[Saved side-button macro evidence](research/naga-profile-macro-links.md#assigning-a-saved-side-button-to-a-macro)
+
 ## Huntsman V3 Pro controls
 
 The development build verifies actuation, Rapid Trigger and single-pair

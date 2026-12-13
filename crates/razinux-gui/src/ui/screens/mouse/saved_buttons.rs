@@ -11,7 +11,7 @@ use razinux_core::{
         MouseButtonLayer, MouseKeyBinding, MouseKeyModifier, MouseMacroBinding, MouseSideplate,
     },
 };
-use std::collections::BTreeMap;
+use std::{borrow::Cow, collections::BTreeMap};
 
 const BUTTON_ACTIONS: [(MouseButtonAction, &str); 6] = [
     (MouseButtonAction::LeftClick, LEFT_CLICK),
@@ -51,6 +51,7 @@ enum AssignmentChoice {
     EditChord,
     Hold,
     Button(MouseButtonAction),
+    Macro(ProfileId),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -70,11 +71,13 @@ enum KeyEdit {
     Key(MouseKeyBinding),
     Hold,
     Button(MouseButtonAction),
+    Macro(ProfileId),
 }
 
 enum ButtonEdit {
     Action(MouseButtonAction),
     Key(MouseKeyBinding),
+    Macro(ProfileId),
 }
 
 impl Draft {
@@ -137,7 +140,13 @@ impl Draft {
     }
 
     pub fn staged_macro_targets(&self) -> impl Iterator<Item = ProfileId> + '_ {
-        self.edited_macros.values().copied()
+        self.edited_macros.values().copied().chain(
+            self.edited_keys
+                .keys()
+                .copied()
+                .chain(self.edited_buttons.keys().copied().map(Row::Button))
+                .filter_map(|row| self.converted_macro(row)),
+        )
     }
 
     pub fn changes(&self) -> Vec<MouseBindingEdit> {
@@ -152,6 +161,10 @@ impl Draft {
                 (Row::Key(index), KeyEdit::Button(action)) => Some(MouseBindingEdit::KeyToButton {
                     original: self.original_keys[index].clone(),
                     action: *action,
+                }),
+                (Row::Key(index), KeyEdit::Macro(macro_id)) => Some(MouseBindingEdit::KeyToMacro {
+                    original: self.original_keys[index].clone(),
+                    macro_id: *macro_id,
                 }),
                 (Row::Key(index), KeyEdit::Hold) => Some(MouseBindingEdit::KeyToLayerTrigger(
                     self.original_keys[index].clone(),
@@ -181,6 +194,10 @@ impl Draft {
                         hid_usage: binding.hid_usage,
                         modifiers: binding.modifiers.clone(),
                     },
+                    ButtonEdit::Macro(macro_id) => MouseBindingEdit::ButtonToMacro {
+                        original,
+                        macro_id: *macro_id,
+                    },
                 }
             }))
             .collect()
@@ -202,7 +219,7 @@ impl Draft {
         }
         match self.edited_keys.get(&row) {
             Some(KeyEdit::Key(binding)) => Some(binding),
-            Some(KeyEdit::Hold | KeyEdit::Button(_)) => None,
+            Some(KeyEdit::Hold | KeyEdit::Button(_) | KeyEdit::Macro(_)) => None,
             None => self.original_key(row),
         }
     }
@@ -237,8 +254,21 @@ impl Draft {
         let original = self.original_buttons[index];
         match self.edited_buttons.get(&index) {
             Some(ButtonEdit::Action(action)) => Some(original.with_action(*action)),
-            Some(ButtonEdit::Key(_)) => None,
+            Some(ButtonEdit::Key(_) | ButtonEdit::Macro(_)) => None,
             None => Some(original),
+        }
+    }
+
+    fn converted_macro(&self, row: Row) -> Option<ProfileId> {
+        if let Row::Button(index) = row {
+            return match self.edited_buttons.get(&index) {
+                Some(ButtonEdit::Macro(id)) => Some(*id),
+                _ => None,
+            };
+        }
+        match self.edited_keys.get(&row) {
+            Some(KeyEdit::Macro(id)) => Some(*id),
+            _ => None,
         }
     }
 
@@ -363,7 +393,6 @@ pub(crate) fn show(
     let list = Rect::from_min_max(inside.min + Vec2::new(s::ZERO, m::TABLE_HEADER), inside.max);
     let macro_choices: Vec<_> = macros
         .iter()
-        .filter(|_| !draft.original_macros.is_empty())
         .map(|item| (item.id, format!("Macro: {}", item.name)))
         .collect();
     let macro_choices: Vec<_> = macro_choices
@@ -453,10 +482,16 @@ pub(crate) fn show(
                         let label = format!("Assignment for {name}");
                         let id = row_id.with("assignment");
                         match source {
-                            Row::Key(_) | Row::Hold(_) | Row::Button(_) => {
-                                assignment_dropdown(ui, id, &label, draft, source, select.width())
-                                    .map(|choice| RowEdit::Assignment(source, input, choice))
-                            }
+                            Row::Key(_) | Row::Hold(_) | Row::Button(_) => assignment_dropdown(
+                                ui,
+                                id,
+                                &label,
+                                draft,
+                                source,
+                                &macro_choices,
+                                select.width(),
+                            )
+                            .map(|choice| RowEdit::Assignment(source, input, choice)),
                             Row::Macro(index) => {
                                 let mut macro_id = draft
                                     .edited_macros
@@ -521,6 +556,15 @@ pub(crate) fn show(
                         draft.edited_keys.insert(row, KeyEdit::Button(action));
                     }
                 }
+                AssignmentChoice::Macro(macro_id) => {
+                    if let Row::Button(index) = row {
+                        draft
+                            .edited_buttons
+                            .insert(index, ButtonEdit::Macro(macro_id));
+                    } else {
+                        draft.edited_keys.insert(row, KeyEdit::Macro(macro_id));
+                    }
+                }
             }
         }
         Some(RowEdit::Macro(index, macro_id)) => draft.stage_macro(index, macro_id),
@@ -535,6 +579,7 @@ fn assignment_dropdown(
     label: &str,
     draft: &Draft,
     row: Row,
+    macro_choices: &[(ProfileId, &str)],
     width: f32,
 ) -> Option<AssignmentChoice> {
     let current = draft.key_binding(row);
@@ -543,7 +588,9 @@ fn assignment_dropdown(
         Row::Button(index) => draft.button_binding(index),
         _ => draft.staged_key_button(row),
     };
-    let mut value = if let Some(button) = button {
+    let mut value = if let Some(macro_id) = draft.converted_macro(row) {
+        AssignmentChoice::Macro(macro_id)
+    } else if let Some(button) = button {
         AssignmentChoice::Button(button.action)
     } else {
         current.map_or(AssignmentChoice::Hold, |key| {
@@ -556,7 +603,7 @@ fn assignment_dropdown(
     let button_row = matches!(row, Row::Button(_));
     let can_assign_button = button_row
         || (draft.is_saved_naga && original.is_some_and(MouseKeyBinding::is_sideplate_key));
-    let mut choices = Vec::new();
+    let mut choices: Vec<(_, Cow<'_, str>)> = Vec::new();
     if !button_row && binding.is_some() {
         choices.push((AssignmentChoice::EditChord, "Keyboard key…".into()));
     }
@@ -570,27 +617,34 @@ fn assignment_dropdown(
                 .map(|&(action, label)| (AssignmentChoice::Button(action), label.into())),
         );
     }
+    if button_row && draft.is_saved_naga {
+        choices.push((AssignmentChoice::EditChord, "Keyboard key…".into()));
+    }
+    if draft.is_saved_naga && can_assign_button {
+        choices.extend(
+            macro_choices
+                .iter()
+                .map(|&(id, name)| (AssignmentChoice::Macro(id), name.into())),
+        );
+    }
     if button_row {
-        if draft.is_saved_naga {
-            choices.push((AssignmentChoice::EditChord, "Keyboard key…".into()));
-        }
         if let Some(key) = current
             && let Some(name) = key_label(key.hid_usage)
         {
             choices.push((
                 AssignmentChoice::Key(key.hid_usage),
-                assignment_name(key, name),
+                assignment_name(key, name).into(),
             ));
         }
     } else {
         choices.extend(keys().map(|(usage, name)| {
-            let name = binding.map_or_else(|| name.into(), |key| assignment_name(key, name));
+            let name = binding.map_or_else(|| name.into(), |key| assignment_name(key, name).into());
             (AssignmentChoice::Key(usage), name)
         }));
     }
     let choices: Vec<_> = choices
         .iter()
-        .map(|(choice, label)| (*choice, label.as_str()))
+        .map(|(choice, label)| (*choice, label.as_ref()))
         .collect();
     ui.add_enabled_ui(
         button.is_none_or(|button| draft.can_edit_button(row, button)),

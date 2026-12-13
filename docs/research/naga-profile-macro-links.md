@@ -44,6 +44,46 @@ Staging and Discard left the stored revision intact. The trial used
 private storage and isolated input. Receipt SHA-256
 `5939dfcb75127e93c2ebcd914b576ea800e75b4ce23856486767431d5ce6e554`.
 
+## Assigning a saved side button to a macro
+
+REA 6.7.0 recorded the product 143 UI build 2610141010 macro editor in
+`ev_9c9111abf1452bf32fcfa02200041ba5d5e7c406db62081b17917dd1d3a42a04`.
+Module 82508 in `MapMacro.5f8339f4.chunk.js` sets the initial editor
+selection at [5174,5544) and emits the assignment at [4277,4733).
+The chunk SHA-256 is
+`8611acb0c396387d8182a3ce8069ce2b4a8560411c9f25ac22f3023f3facd99c`.
+The pinned UI main bundle supplies the playback options and converter at
+[4317318,4317637) and [4317783,4317864), respectively. The reducer and
+middleware save task use the same path as other sideplate assignments.
+[UI and middleware pins](synapse4-profile-files.md#changing-a-saved-mouse-action-to-a-key)
+
+Two isolated editor runs replaced saved keys, turbo clicks and Disabled
+assignments with standard macro links on both layers of all three Naga Pro
+sideplates. They emitted `Once` for the default playback option. The saved
+record also carried a count of two. The [reference formatter](#reference-and-replay)
+emits one repeat for `Once`. Two isolated Chromium runs passed all 36 rows
+through the pinned reducer and middleware save task. They recovered the
+selected macro, input and layer and kept the other rows intact.
+
+Razinux offers the workspace's saved macros in the side-button assignment
+dropdown. Saving a new link replaces the prior key or mouse action and keeps
+the original plate and layer. New links store the `Once` playback option.
+Retargeting an existing macro keeps its playback setting. The physical button
+path and delivered playback still need hardware acceptance.
+
+An isolated 1280 × 800 X11 trial started with a workspace seeded by the
+packaged alpha.46 resident. The development editor assigned the same saved
+macro to a Base-layer click and a Second-layer key on the six-button plate.
+Discard preserved the workspace revision. Saving preserved the other rows
+and recovered both `Once` links after resident restart with devices off.
+
+| Private evidence in `naga-saved-macro-assignment.nSguOdK2` | SHA-256 |
+| --- | --- |
+| REA export | `f20e8a6425e04db572f3c545c5944a9947f84e902148063ed9d498dc6165a291` |
+| Editor replay | `39d0d9b40fb8eeb866a486a110e5822ebd7c09a3e0c8df8dda2dbf9652ccc084` |
+| Reducer and middleware replay | `1d91f1dced8c33f230f6a74fce0e4cbf92e1ed9220537763540f3546889d2211` |
+| Isolated Razinux desktop receipt | `ca89167ee529ad9f9e6938bd086fee0dcff85577fd1902844a0d490d54885814` |
+
 ## Assigning an imported profile to a wired mouse
 
 After importing a profile with one Naga Pro entry, right-click its card in

@@ -249,21 +249,12 @@ impl Workspace {
                                         .into(),
                                 ));
                             }
-                            let buttons = saved
-                                .mouse_buttons
-                                .get_mut(&device)
-                                .ok_or(WorkspaceError::Missing)?;
-                            let index = buttons
-                                .iter()
-                                .position(|button| *button == original)
-                                .ok_or(WorkspaceError::Conflict)?;
-                            buttons.remove(index);
-                            if buttons.is_empty() {
-                                saved.mouse_buttons.remove(&device);
-                            }
-                            if original.action == MouseButtonAction::LeftClick {
-                                removed_left_clicks.push(original);
-                            }
+                            remove_saved_mouse_button(
+                                saved,
+                                device,
+                                original,
+                                &mut removed_left_clicks,
+                            )?;
                             saved
                                 .mouse_keys
                                 .entry(device)
@@ -274,6 +265,41 @@ impl Workspace {
                                     hid_usage,
                                     modifiers,
                                 });
+                        }
+                        MouseBindingEdit::KeyToMacro { original, macro_id } => {
+                            if !saved.is_saved_naga(device) || !original.is_sideplate_key() {
+                                return Err(WorkspaceError::Invalid(
+                                    "Assigning a saved macro requires a saved Naga Pro sideplate assignment".into(),
+                                ));
+                            }
+                            remove_saved_mouse_key(saved, device, &original)?;
+                            add_saved_mouse_macro(
+                                saved,
+                                device,
+                                original.input,
+                                original.layer,
+                                macro_id,
+                            );
+                        }
+                        MouseBindingEdit::ButtonToMacro { original, macro_id } => {
+                            if !saved.is_saved_naga(device) {
+                                return Err(WorkspaceError::Invalid(
+                                    "Assigning a saved macro requires a saved Naga Pro sideplate assignment".into(),
+                                ));
+                            }
+                            remove_saved_mouse_button(
+                                saved,
+                                device,
+                                original,
+                                &mut removed_left_clicks,
+                            )?;
+                            add_saved_mouse_macro(
+                                saved,
+                                device,
+                                original.input,
+                                original.layer,
+                                macro_id,
+                            );
                         }
                         MouseBindingEdit::KeyToLayerTrigger(original) => {
                             if !saved.is_saved_naga(device) || !original.can_hold_second_layer() {
@@ -420,6 +446,49 @@ fn remove_saved_mouse_key(
         saved.mouse_keys.remove(&device);
     }
     Ok(())
+}
+
+fn remove_saved_mouse_button(
+    saved: &mut SavedProfile,
+    device: DeviceId,
+    original: MouseButtonBinding,
+    removed_left_clicks: &mut Vec<MouseButtonBinding>,
+) -> Result<(), WorkspaceError> {
+    let buttons = saved
+        .mouse_buttons
+        .get_mut(&device)
+        .ok_or(WorkspaceError::Missing)?;
+    let index = buttons
+        .iter()
+        .position(|button| *button == original)
+        .ok_or(WorkspaceError::Conflict)?;
+    buttons.remove(index);
+    if buttons.is_empty() {
+        saved.mouse_buttons.remove(&device);
+    }
+    if original.action == MouseButtonAction::LeftClick {
+        removed_left_clicks.push(original);
+    }
+    Ok(())
+}
+
+fn add_saved_mouse_macro(
+    saved: &mut SavedProfile,
+    device: DeviceId,
+    input: MouseBindingInput,
+    layer: MouseButtonLayer,
+    macro_id: uuid::Uuid,
+) {
+    saved
+        .mouse_macros
+        .entry(device)
+        .or_default()
+        .push(MouseMacroBinding {
+            input,
+            layer,
+            macro_id,
+            playback: MouseMacroPlayback::Once,
+        });
 }
 
 fn preserve_saved_left_clicks(

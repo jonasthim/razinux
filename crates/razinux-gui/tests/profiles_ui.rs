@@ -1541,6 +1541,149 @@ fn saved_naga_mouse_actions_can_become_a_key_or_chord_on_either_layer() {
 }
 
 #[test]
+fn saved_naga_key_and_mouse_rows_can_select_an_existing_macro() {
+    use egui::accesskit::{Action, ActionRequest, TreeId};
+    use razinux_core::workspace::{
+        MouseBindingEdit, MouseBindingInput, MouseButtonLayer, MouseMacroBinding,
+        MouseMacroPlayback, MouseSideplate, RunMode, WorkspaceEdit,
+    };
+
+    let ctx = context();
+    let mut app = app();
+    let mut selected_macro = app.workspace.macros[0].clone();
+    selected_macro.id = razinux_core::ProfileId::new_v4();
+    selected_macro.name = "Saved side macro".into();
+    selected_macro.run = RunMode::Toggle;
+    let macro_id = selected_macro.id;
+    app.workspace
+        .edit(WorkspaceEdit::PutMacro(selected_macro))
+        .unwrap();
+    let source = Path::new(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../razinux/tests/fixtures/naga-button-actions.synapse4"
+    ));
+    load_synapse_file(&ctx, &mut app, source);
+    activate(&ctx, &mut app, Id::unique("profile-confirm"));
+    let side = |position| MouseBindingInput::Side {
+        plate: MouseSideplate::SixButtons,
+        position,
+    };
+    let profile = app.workspace.profiles.last_mut().unwrap();
+    let profile_id = profile.id;
+    let &device = profile.mouse_buttons.keys().next().unwrap();
+    profile
+        .mouse_keys
+        .get_mut(&device)
+        .unwrap()
+        .retain(|key| key.input == side(3));
+    let protected = *profile.mouse_buttons[&device]
+        .iter()
+        .find(|button| button.input == side(1) && button.layer == MouseButtonLayer::Base)
+        .unwrap();
+    let before = app.workspace.clone();
+    assert!(
+        app.workspace
+            .edit(WorkspaceEdit::EditMouseBindings {
+                profile: profile_id,
+                device,
+                changes: vec![MouseBindingEdit::ButtonToMacro {
+                    original: protected,
+                    macro_id
+                }],
+            })
+            .is_err()
+    );
+    assert_eq!(app.workspace, before);
+    let live = app.backend.read(MOUSE_ID).unwrap();
+    app.navigate(Route::SavedMouseButtons(profile_id, device));
+
+    let assign = |app: &mut DesktopApp, layer, row| {
+        click_profile_choice(&ctx, app, layer, false);
+        click_profile_choice(&ctx, app, row, true);
+        let out = ctx.run_ui(input(vec![]), |ui| app.show(ui));
+        let nodes = out.platform_output.accesskit_update.unwrap().nodes;
+        let (target_node, _) = nodes
+            .iter()
+            .find(|(_, node)| {
+                node.label() == Some("Macro: Saved side macro")
+                    && node.supports_action(Action::Click)
+                    && node.role() != egui::Role::ComboBox
+            })
+            .expect("saved macro choice");
+        frame(
+            &ctx,
+            app,
+            vec![Event::AccessKitActionRequest(ActionRequest {
+                action: Action::Click,
+                data: None,
+                target_tree: TreeId::ROOT,
+                target_node: *target_node,
+            })],
+        );
+        profile_choice_position(&ctx, app, "Macro: Saved side macro", true);
+    };
+    let stage = |app: &mut DesktopApp| {
+        assign(app, "Base layer", "Assignment for Side 2 · 6-button plate");
+        assign(
+            app,
+            "Second layer",
+            "Assignment for Side 3 · 6-button plate",
+        );
+        assert_eq!(app.workspace, before);
+    };
+    stage(&mut app);
+    assert!(matches!(
+        app.delete_macro(macro_id),
+        Err(razinux_gui::app::WorkspaceActionError::UnsavedChanges)
+    ));
+    activate(&ctx, &mut app, Id::unique(("dock", "Discard")));
+    assert_eq!(app.workspace, before);
+    stage(&mut app);
+    activate(&ctx, &mut app, Id::unique(("dock", "Save to profile")));
+
+    let mut expected = before;
+    let profile = expected.profiles.last_mut().unwrap();
+    profile
+        .mouse_buttons
+        .get_mut(&device)
+        .unwrap()
+        .retain(|button| button.input != side(2) || button.layer != MouseButtonLayer::Base);
+    profile
+        .mouse_keys
+        .get_mut(&device)
+        .unwrap()
+        .retain(|key| key.input != side(3) || key.layer != MouseButtonLayer::Second);
+    profile.mouse_macros.insert(
+        device,
+        vec![
+            MouseMacroBinding {
+                input: side(3),
+                layer: MouseButtonLayer::Second,
+                macro_id,
+                playback: MouseMacroPlayback::Once,
+            },
+            MouseMacroBinding {
+                input: side(2),
+                layer: MouseButtonLayer::Base,
+                macro_id,
+                playback: MouseMacroPlayback::Once,
+            },
+        ],
+    );
+    assert_eq!(app.workspace, expected);
+    assert_eq!(app.backend.read(MOUSE_ID).unwrap(), live);
+    let exported = app.workspace.export_profile(profile_id).unwrap();
+    assert_eq!(
+        exported
+            .macros
+            .iter()
+            .filter(|item| item.id == macro_id)
+            .count(),
+        1
+    );
+}
+
+#[test]
 fn unresolvable_macro_links_warn_and_leave_the_performance_preview_available() {
     let ctx = context();
     let mut app = app();
