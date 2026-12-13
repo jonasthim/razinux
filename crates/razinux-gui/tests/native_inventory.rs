@@ -1796,10 +1796,11 @@ fn exercise_side_button_edit(layer: razinux_core::ipc::AssignmentLayer) {
     };
     use razinux_core::ipc::{
         AssignmentLayer, ButtonAssignmentReport, ButtonAssignmentSample, NagaButton,
-        NagaButtonObservation, SideButtonApplyDraft, SideButtonApplyOutcome, SideButtonKey,
+        NagaButtonObservation, SideButtonApplyDraft, SideButtonApplyOutcome, SideButtonAssignment,
+        SideButtonKey,
     };
     use razinux_gui::ui::{screens::home::HomeAction, state::Route, theme};
-    use std::sync::atomic::{AtomicBool, AtomicU8};
+    use std::sync::{Mutex, atomic::AtomicBool};
 
     // Replay the dummy USB parent and control interface measured by the lab.
     let entry = HidEndpoint {
@@ -1825,11 +1826,14 @@ fn exercise_side_button_edit(layer: razinux_core::ipc::AssignmentLayer) {
         transport: HidTransport::Usb,
         product: None,
     };
-    let baseline = SideButtonKey::B;
+    let baseline = SideButtonAssignment::Key(SideButtonKey::B);
     let baseline_label = "Key B";
     let (target, target_label) = match layer {
-        AssignmentLayer::Normal => (SideButtonKey::A, "Key A"),
-        AssignmentLayer::Hypershift => (SideButtonKey::C, "Key C"),
+        AssignmentLayer::Normal => (
+            SideButtonAssignment::HoldSecondLayer,
+            "Hold for second layer",
+        ),
+        AssignmentLayer::Hypershift => (SideButtonAssignment::Key(SideButtonKey::C), "Key C"),
     };
     let button = NagaButton::TwelveSide1;
     let assignment_label = "Assignment for Side button 1";
@@ -1845,18 +1849,18 @@ fn exercise_side_button_edit(layer: razinux_core::ipc::AssignmentLayer) {
         baseline: target,
         target: baseline,
     };
-    let key = Arc::new(AtomicU8::new(baseline as u8));
+    let assignment = Arc::new(Mutex::new(baseline));
     let alias = Arc::new(AtomicBool::new(false));
     let (applied, edits) = std::sync::mpsc::channel();
     let fixture = Fixture::with_server(
         move |_| Ok(vec![entry.clone()]),
         |server| {
             let reports_alias = alias.clone();
-            let readback = key.clone();
-            let device = key.clone();
+            let readback = assignment.clone();
+            let device = assignment.clone();
             server
                 .with_naga_button_reader(move |_, _| {
-                    let usage = readback.load(Ordering::Acquire);
+                    let assignment = *readback.lock().unwrap();
                     let aliases = reports_alias.load(Ordering::Acquire);
                     let buttons =
                         NagaButtonObservation::buttons_for_context(NAGA_PRO_WIRED_PID, 3).unwrap();
@@ -1864,12 +1868,26 @@ fn exercise_side_button_edit(layer: razinux_core::ipc::AssignmentLayer) {
                         .into_iter()
                         .flat_map(|requested_layer| {
                             buttons.iter().copied().map(move |observed_button| {
-                                let key_usage =
-                                    if observed_button == button && requested_layer == layer {
-                                        usage
-                                    } else {
-                                        0x23
-                                    };
+                                let (function_id, data_size, data) = if observed_button
+                                    == NagaButton::Primary
+                                {
+                                    (1, 1, [1, 0, 0, 0, 0])
+                                } else {
+                                    let observed =
+                                        if observed_button == button && requested_layer == layer {
+                                            assignment
+                                        } else {
+                                            SideButtonAssignment::Key(SideButtonKey::Six)
+                                        };
+                                    match observed {
+                                        SideButtonAssignment::Key(key) => {
+                                            (2, 2, [0, key as u8, 0, 0, 0])
+                                        }
+                                        SideButtonAssignment::HoldSecondLayer => {
+                                            (12, 1, [1, 0, 0, 0, 0])
+                                        }
+                                    }
+                                };
                                 ButtonAssignmentSample {
                                     button: observed_button,
                                     requested_layer,
@@ -1879,21 +1897,9 @@ fn exercise_side_button_edit(layer: razinux_core::ipc::AssignmentLayer) {
                                         } else {
                                             requested_layer.selector()
                                         },
-                                        function_id: if observed_button == NagaButton::Primary {
-                                            1
-                                        } else {
-                                            2
-                                        },
-                                        data_size: if observed_button == NagaButton::Primary {
-                                            1
-                                        } else {
-                                            2
-                                        },
-                                        data: if observed_button == NagaButton::Primary {
-                                            [1, 0, 0, 0, 0]
-                                        } else {
-                                            [0, key_usage, 0, 0, 0]
-                                        },
+                                        function_id,
+                                        data_size,
+                                        data,
                                     },
                                 }
                             })
@@ -1908,12 +1914,12 @@ fn exercise_side_button_edit(layer: razinux_core::ipc::AssignmentLayer) {
                 .with_side_button_applier(move |_, draft, _| {
                     assert_eq!(draft.button, button);
                     assert_eq!(draft.layer, layer);
-                    device.store(draft.target as u8, Ordering::Release);
+                    *device.lock().unwrap() = draft.target;
                     applied.send(*draft).unwrap();
                     SideButtonApplyOutcome::Verified {
                         button: draft.button,
                         layer: draft.layer,
-                        key: draft.target,
+                        assignment: draft.target,
                     }
                 })
         },
@@ -2088,15 +2094,17 @@ fn exercise_side_button_edit(layer: razinux_core::ipc::AssignmentLayer) {
     click(&mut app, apply);
     assert_eq!(edits.recv_timeout(Duration::from_secs(2)).unwrap(), edit,);
 
-    if layer == AssignmentLayer::Hypershift {
-        choose_layer(&mut app, "Base layer");
-        wait_node(&mut app, "unchanged Base-layer key", &|node| {
-            node.role() == egui::Role::ComboBox
-                && node.label() == Some(assignment_label)
-                && node.value() == Some("Key 6")
-        });
-        choose_layer(&mut app, "Second layer");
-    }
+    let (active_tab, other_tab) = match layer {
+        AssignmentLayer::Normal => ("Base layer", "Second layer"),
+        AssignmentLayer::Hypershift => ("Second layer", "Base layer"),
+    };
+    choose_layer(&mut app, other_tab);
+    wait_node(&mut app, "unchanged other-layer key", &|node| {
+        node.role() == egui::Role::ComboBox
+            && node.label() == Some(assignment_label)
+            && node.value() == Some("Key 6")
+    });
+    choose_layer(&mut app, active_tab);
     choose(&mut app, target_label, baseline_label);
     let apply = button(&mut app, "Apply to device");
     assert!(edits.try_recv().is_err());
@@ -2108,7 +2116,7 @@ fn exercise_side_button_edit(layer: razinux_core::ipc::AssignmentLayer) {
             && node.value() == Some(baseline_label)
             && !node.is_disabled()
     });
-    assert_eq!(key.load(Ordering::Acquire), baseline as u8);
+    assert_eq!(*assignment.lock().unwrap(), baseline);
 
     alias.store(true, Ordering::Release);
     app.navigate(Route::NativePerformance(id));

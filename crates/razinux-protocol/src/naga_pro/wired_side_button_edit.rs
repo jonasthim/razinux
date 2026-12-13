@@ -97,11 +97,48 @@ impl SideButtonKey {
         Self::Y,
         Self::Z,
     ];
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SideButtonAssignment {
+    Key(SideButtonKey),
+    HoldSecondLayer,
+}
+
+impl From<SideButtonKey> for SideButtonAssignment {
+    fn from(key: SideButtonKey) -> Self {
+        Self::Key(key)
+    }
+}
+
+impl SideButtonAssignment {
+    fn supports_layer(self, layer: AssignmentLayer) -> bool {
+        matches!(self, Self::Key(_)) || layer == AssignmentLayer::Normal
+    }
 
     pub fn from_report(report: &ButtonAssignmentReport, layer: AssignmentLayer) -> Option<Self> {
-        Self::ALL
+        let hold = Self::HoldSecondLayer;
+        if hold.supports_layer(layer) && *report == hold.report(layer) {
+            return Some(hold);
+        }
+        SideButtonKey::ALL
             .into_iter()
-            .find(|key| *report == key_report(*key, layer))
+            .map(Self::Key)
+            .find(|assignment| *report == assignment.report(layer))
+    }
+
+    fn report(self, layer: AssignmentLayer) -> ButtonAssignmentReport {
+        let (function_id, data_size, data) = match self {
+            Self::Key(key) => (2, 2, [0, key as u8, 0, 0, 0]),
+            Self::HoldSecondLayer => (12, 1, [1, 0, 0, 0, 0]),
+        };
+        ButtonAssignmentReport {
+            reported_mode: layer.selector(),
+            function_id,
+            data_size,
+            data,
+        }
     }
 }
 
@@ -110,8 +147,8 @@ pub struct WiredSideButtonEdit {
     button: NagaButton,
     sideplate_status: u8,
     layer: AssignmentLayer,
-    baseline_key: SideButtonKey,
-    target_key: SideButtonKey,
+    baseline: SideButtonAssignment,
+    target: SideButtonAssignment,
 }
 
 impl WiredSideButtonEdit {
@@ -128,17 +165,20 @@ impl WiredSideButtonEdit {
     pub fn new(
         button: NagaButton,
         layer: AssignmentLayer,
-        baseline_key: SideButtonKey,
-        target_key: SideButtonKey,
+        baseline: impl Into<SideButtonAssignment>,
+        target: impl Into<SideButtonAssignment>,
     ) -> Option<Self> {
         let sideplate_status = Self::sideplate_for(button)?;
-        (baseline_key != target_key).then_some(Self {
-            button,
-            sideplate_status,
-            layer,
-            baseline_key,
-            target_key,
-        })
+        let baseline = baseline.into();
+        let target = target.into();
+        (baseline != target && baseline.supports_layer(layer) && target.supports_layer(layer))
+            .then_some(Self {
+                button,
+                sideplate_status,
+                layer,
+                baseline,
+                target,
+            })
     }
 
     /// The original wired six-button replay's edit.
@@ -147,15 +187,15 @@ impl WiredSideButtonEdit {
             button: NagaButton::Side6,
             sideplate_status: 4,
             layer: AssignmentLayer::Normal,
-            baseline_key: SideButtonKey::Six,
-            target_key: SideButtonKey::Seven,
+            baseline: SideButtonAssignment::Key(SideButtonKey::Six),
+            target: SideButtonAssignment::Key(SideButtonKey::Seven),
         }
     }
 
     pub fn restoration(&self) -> Self {
         Self {
-            baseline_key: self.target_key,
-            target_key: self.baseline_key,
+            baseline: self.target,
+            target: self.baseline,
             ..*self
         }
     }
@@ -179,24 +219,22 @@ impl WiredSideButtonEdit {
         let mut expected_readback =
             read_layers(self.button, encoder, &mut exchange).map_err(ApplyError::BeforeWrite)?;
         let layer_index = usize::from(self.layer.selector());
-        if expected_readback[layer_index] != key_report(self.baseline_key, self.layer) {
+        if expected_readback[layer_index] != self.baseline.report(self.layer) {
             return Err(ApplyError::BaselineChanged);
         }
         self.require_slot_context(encoder, &mut exchange)
             .map_err(ApplyError::BeforeWrite)?;
 
-        let payload = [
+        let target = self.target.report(self.layer);
+        let mut payload = [0; 10];
+        payload[..5].copy_from_slice(&[
             1,
             self.button.selector(),
-            self.layer.selector(),
-            2,
-            2,
-            0,
-            self.target_key as u8,
-            0,
-            0,
-            0,
-        ];
+            target.reported_mode,
+            target.function_id,
+            target.data_size,
+        ]);
+        payload[5..].copy_from_slice(&target.data);
         let request = encoder
             .encode([10, 2, 0x0c], &payload, None)
             .map_err(|error| {
@@ -216,7 +254,7 @@ impl WiredSideButtonEdit {
             read_layers(self.button, encoder, &mut exchange).map_err(ApplyError::Unconfirmed)?;
         self.require_slot_context(encoder, &mut exchange)
             .map_err(ApplyError::Unconfirmed)?;
-        expected_readback[layer_index] = key_report(self.target_key, self.layer);
+        expected_readback[layer_index] = target;
         if readback != expected_readback {
             return Err(ApplyError::Unconfirmed(
                 ExchangeError::UnexpectedDeviceState,
@@ -242,15 +280,6 @@ impl WiredSideButtonEdit {
             }
         }
         Ok(())
-    }
-}
-
-fn key_report(key: SideButtonKey, layer: AssignmentLayer) -> ButtonAssignmentReport {
-    ButtonAssignmentReport {
-        reported_mode: layer.selector(),
-        function_id: 2,
-        data_size: 2,
-        data: [0, key as u8, 0, 0, 0],
     }
 }
 

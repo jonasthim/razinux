@@ -1527,7 +1527,7 @@ fn side_button_apply_is_bound_to_the_dummy_connection_and_owning_peer() {
         inventory::HidAssociation,
         ipc::{
             AssignmentLayer, NagaButton, SideButtonApplyDraft, SideButtonApplyOutcome,
-            SideButtonKey,
+            SideButtonAssignment, SideButtonKey,
         },
     };
     use std::io::ErrorKind;
@@ -1536,8 +1536,8 @@ fn side_button_apply_is_bound_to_the_dummy_connection_and_owning_peer() {
     let change = SideButtonApplyDraft {
         button,
         layer: AssignmentLayer::Hypershift,
-        baseline: SideButtonKey::Equals,
-        target: SideButtonKey::Hyphen,
+        baseline: SideButtonKey::Equals.into(),
+        target: SideButtonKey::Hyphen.into(),
     };
     let restore = SideButtonApplyDraft {
         button,
@@ -1547,6 +1547,7 @@ fn side_button_apply_is_bound_to_the_dummy_connection_and_owning_peer() {
     };
     let base = SideButtonApplyDraft {
         layer: AssignmentLayer::Normal,
+        target: SideButtonAssignment::HoldSecondLayer,
         ..change
     };
 
@@ -1581,7 +1582,7 @@ fn side_button_apply_is_bound_to_the_dummy_connection_and_owning_peer() {
             SideButtonApplyOutcome::Verified {
                 button: reported_button,
                 layer: reported_layer,
-                key: draft.target,
+                assignment: draft.target,
             }
         })
     });
@@ -1616,6 +1617,10 @@ fn side_button_apply_is_bound_to_the_dummy_connection_and_owning_peer() {
         },
         SideButtonApplyDraft {
             target: change.baseline,
+            ..change
+        },
+        SideButtonApplyDraft {
+            target: SideButtonAssignment::HoldSecondLayer,
             ..change
         },
     ] {
@@ -1661,7 +1666,7 @@ fn side_button_apply_is_bound_to_the_dummy_connection_and_owning_peer() {
                 SideButtonApplyOutcome::Verified {
                     button,
                     layer: change.layer,
-                    key: change.target
+                    assignment: change.target
                 }
             );
         } else {

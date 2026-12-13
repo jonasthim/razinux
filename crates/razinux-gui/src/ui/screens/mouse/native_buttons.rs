@@ -9,10 +9,12 @@ use razinux_core::{
 #[cfg(feature = "naga-side-button-write-lab")]
 use razinux_core::{
     inventory::UsbConnectionId,
-    ipc::{NagaButton, SideButtonKey},
+    ipc::{NagaButton, SideButtonAssignment, SideButtonKey},
 };
 
 mod diagram;
+
+const HOLD_SECOND_LAYER: &str = "Hold for second layer";
 
 pub(crate) fn show(
     ui: &mut Ui,
@@ -133,8 +135,8 @@ pub(crate) fn show(
         None => (),
     }
     #[cfg(feature = "naga-side-button-write-lab")]
-    if let Some((button, key)) = selected {
-        read.set_key(connection.handle, button, *selection, key);
+    if let Some((button, assignment)) = selected {
+        read.set_assignment(connection.handle, button, *selection, assignment);
     }
     let footer = Rect::from_min_max(Pos2::new(inside.left(), footer_top), inside.max);
     #[cfg(feature = "naga-side-button-write-lab")]
@@ -161,7 +163,7 @@ pub(crate) fn show(
 struct AssignmentEditor<'a> {
     read: &'a ButtonRead,
     connection: UsbConnectionId,
-    selected: &'a mut Option<(NagaButton, SideButtonKey)>,
+    selected: &'a mut Option<(NagaButton, SideButtonAssignment)>,
 }
 
 fn key_label(usage: u8) -> Option<&'static str> {
@@ -189,11 +191,15 @@ fn show_assignments(
     let rows = observation.rows(requested);
     #[cfg(feature = "naga-side-button-write-lab")]
     let choices = {
-        let mut choices: Vec<_> = SideButtonKey::ALL
-            .into_iter()
-            .filter_map(|key| key_label(key as u8).map(|label| (key, label)))
-            .collect();
-        choices.sort_unstable_by_key(|(key, _)| *key as u8);
+        let mut keys = SideButtonKey::ALL;
+        keys.sort_unstable_by_key(|key| *key as u8);
+        let mut choices = Vec::with_capacity(keys.len() + 1);
+        if requested == AssignmentLayer::Normal {
+            choices.push((SideButtonAssignment::HoldSecondLayer, HOLD_SECOND_LAYER));
+        }
+        choices.extend(keys.into_iter().filter_map(|key| {
+            key_label(key as u8).map(|label| (SideButtonAssignment::Key(key), label))
+        }));
         choices
     };
     let height =
@@ -335,6 +341,7 @@ fn assignment(report: &ButtonAssignmentReport) -> String {
         (2, [0, usage]) => key_label(*usage).unwrap_or("Function 2").into(),
         (6, [1]) => "Sensitivity up".into(),
         (6, [2]) => "Sensitivity down".into(),
+        (12, [1]) => HOLD_SECOND_LAYER.into(),
         (function, _) => format!("Function {function}"),
     }
 }
