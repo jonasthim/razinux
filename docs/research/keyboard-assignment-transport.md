@@ -590,19 +590,44 @@ IPC boundaries check the ordered rows against the table for the reported
 layout. Unknown layouts or edition changes produce a read error.
 
 The model is an explicit input to the isolated fixture. The edition
-response provides layout information for that model. Edition-selected
-jobs are read-only until Apply checks the edition across its own
-transaction. The desktop continues to use its explicit lab layout.
+response provides layout information for that model. The desktop
+continues to use its explicit lab layout.
 
 The ordinary-user Linux 6.18.67 guest ran the compiled native service,
 private worker and client over the actual Unix socket. It reported 222
 BlackWidow, 186 Huntsman stock and 200 Huntsman UK rows from the
 simulated HID replies. The unknown layout stopped after one edition
 request. The edition change discarded the 186 collected rows. Each
-case ran twice with matching wire traces. The client also attempted
-edition-selected Apply before each read and the service rejected it.
-The wire traces confirm zero setting writes. The acceptance receipt
-SHA-256 is `5ccf82d8e6c1d837effb163b3995aea93fcb4bae6ac9a2a5d5e391727b556467`.
+case ran twice with matching wire traces and zero setting writes. The
+read acceptance receipt SHA-256 is
+`5ccf82d8e6c1d837effb163b3995aea93fcb4bae6ac9a2a5d5e391727b556467`.
+
+### Applying an edition-selected keyboard edit in the lab
+
+An explicit Apply carries the complete edition observed with the draft.
+The worker repeats the slot read and compares both the edition and the
+digest before staging the edit. The original assignment and metadata
+checks still precede the first key write. On the same pinned HID handle,
+the worker queries the edition after those checks, after the metadata
+baseline read and before the first metadata fragment, and after the
+complete slot readback. The worker compares all three edition fields at
+each checkpoint. A mismatch before the key write returns a stale draft.
+A mismatch before the first metadata fragment skips the metadata writes
+and leaves the earlier key write unconfirmed. A mismatch at final
+verification also leaves Apply unconfirmed. The edition checkpoints
+are Razinux validation policy around the existing measured requests.
+
+The ordinary-user Linux 6.18.67 guest ran the compiled service against both stock keyboard layouts with simulated
+HID replies on the pinned USB descriptor carrier. The client verified edit and explicit restoration
+on BlackWidow V4 and Huntsman V3 Pro. A firmware-field change between
+draft and Apply and a layout change at the first key write checkpoint
+both sent zero setting writes. A layout change at the metadata checkpoint
+sent one key write and zero metadata writes, then returned unconfirmed.
+A change at final verification returned unconfirmed after one key write
+and four metadata writes. A correlated refusal returned its unchanged
+state after one key write attempt and zero metadata writes. The seven cases
+ran twice with matching wire traces. The acceptance receipt SHA-256 is
+`e1fd06156d25683cc65becc012c708e2f7da60b2a38fdbf21f0d0a0a26036513`.
 Physical keyboard and firmware testing remain open.
 
 ### Keyboard Keys desktop lab
