@@ -1825,8 +1825,12 @@ fn exercise_side_button_edit(layer: razinux_core::ipc::AssignmentLayer) {
         transport: HidTransport::Usb,
         product: None,
     };
-    let baseline = SideButtonKey::Equals;
-    let target = SideButtonKey::Hyphen;
+    let baseline = SideButtonKey::B;
+    let baseline_label = "Key B";
+    let (target, target_label) = match layer {
+        AssignmentLayer::Normal => (SideButtonKey::A, "Key A"),
+        AssignmentLayer::Hypershift => (SideButtonKey::C, "Key C"),
+    };
     let button = NagaButton::TwelveSide12;
     let edit = SideButtonApplyDraft {
         button,
@@ -2025,19 +2029,12 @@ fn exercise_side_button_edit(layer: razinux_core::ipc::AssignmentLayer) {
                 && !node.is_disabled()
         });
         pointer_click(app, combo);
-        let first = wait_node(app, "first assignment option", &|node| {
-            node.label() == Some("Key 1") && node.supports_action(Action::Click)
-        });
-        let pos = centre(app, first);
-        scroll(app, pos, -600.);
-        // Let egui settle its smoothed scrolling before clicking near the end.
-        for _ in 0..15 {
-            frame(app, vec![]);
-        }
         let option = wait_node(app, target, &|node| {
-            node.label().or(node.value()) == Some(target) && node.supports_action(Action::Click)
+            node.role() != egui::Role::ComboBox
+                && node.label().or(node.value()) == Some(target)
+                && node.supports_action(Action::Click)
         });
-        pointer_click(app, option);
+        click(app, option);
     };
     let choose_layer = |app: &mut DesktopApp, label| {
         let tab = wait_node(app, label, &|node| {
@@ -2074,7 +2071,7 @@ fn exercise_side_button_edit(layer: razinux_core::ipc::AssignmentLayer) {
         12,
     );
 
-    choose(&mut app, "Key =", "Key -");
+    choose(&mut app, baseline_label, target_label);
     let nodes = frame(&mut app, vec![]);
     assert!(
         nodes
@@ -2098,7 +2095,7 @@ fn exercise_side_button_edit(layer: razinux_core::ipc::AssignmentLayer) {
             .any(|(_, node)| node.label() == Some("Apply to device"))
     );
 
-    choose(&mut app, "Key =", "Key -");
+    choose(&mut app, baseline_label, target_label);
     let apply = button(&mut app, "Apply to device");
     assert!(edits.try_recv().is_err());
     click(&mut app, apply);
@@ -2114,15 +2111,15 @@ fn exercise_side_button_edit(layer: razinux_core::ipc::AssignmentLayer) {
         });
         choose_layer(&mut app, "Second layer");
     }
-    choose(&mut app, "Key -", "Key =");
+    choose(&mut app, target_label, baseline_label);
     let apply = button(&mut app, "Apply to device");
     assert!(edits.try_recv().is_err());
     click(&mut app, apply);
     assert_eq!(edits.recv_timeout(Duration::from_secs(2)).unwrap(), restore,);
-    wait_node(&mut app, "restored Key =", &|node| {
+    wait_node(&mut app, "restored assignment", &|node| {
         node.role() == egui::Role::ComboBox
             && node.label() == Some("Assignment for Side button 12")
-            && node.value() == Some("Key =")
+            && node.value() == Some(baseline_label)
             && !node.is_disabled()
     });
     assert_eq!(key.load(Ordering::Acquire), baseline as u8);
