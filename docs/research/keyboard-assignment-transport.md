@@ -258,20 +258,22 @@ Huntsman slot 5 stops without a metadata write. The feature remains
 available to the protocol lab alone.
 
 An isolated QEMU 11.1.4 guest on Linux 6.18.67 ran the Rust edit through
-`hidapi` and `hidraw` as UID 1000. The guest used the measured wired Naga
-Pro report descriptor as a carrier for the Huntsman replay. Its
-`dummy_hcd` gadget kept both key layers and all 250 metadata bytes in
-memory and answered reads from that state. Each layer's edit and restore
-took 46 exchanges. A layer alias stopped after two reads before any
-write. A refused key write stopped after one attempt with zero metadata
-writes. Two runs of each case produced identical wire traces, and the
-guest removed the HID node after each run.
+`hidapi` and `hidraw` as UID 1000. It used the measured wired Naga Pro
+report descriptor as a carrier for each model's replay. Its `dummy_hcd`
+gadget kept both key layers and all 250 metadata bytes in memory and
+answered reads from that state. Each layer's edit and restore took
+46 exchanges on both replays. A layer alias stopped after two reads before
+any write. A refused key write stopped after one attempt with zero
+metadata writes. Two runs of each case produced identical wire traces
+for each model. The guest removed the HID node after each run.
 
-The private receipt SHA-256 is
+The Huntsman receipt SHA-256 is
 `1683413834ca3c270452b6ebc5d605188292503b47201468d9584716a9c932e7`.
+The BlackWidow receipt SHA-256 is
+`3e3ce71b0d1eb11191297ea614a148a528cca164f293bd38460bae109d2b1052`.
 This verifies the Linux feature-report transport and the Rust transaction
-against the simulated device state. Huntsman enumeration, emitted input,
-reconnect and firmware restoration still require the physical keyboard.
+against simulated device state. Enumeration, emitted input, reconnect
+and firmware restoration still require both physical keyboards.
 
 ## Physical acceptance
 

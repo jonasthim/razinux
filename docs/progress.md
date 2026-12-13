@@ -18,9 +18,9 @@ Physical Apply and button remapping remain in development.
 Both pinned Synapse 4 engines exercised the edit and restore of a plain key
 in each layer with simulated device replies. Independent reads exposed
 partial slot success in both models. The isolated Linux USB guest verified
-the Rust edit and restore through HID using the Huntsman replay. Protocol
-tests cover both model captures. Physical keyboard reads, delivered input
-and reconnect remain open before desktop controls can be enabled.
+the Rust edit and restore through HID against both captures. Physical
+keyboard reads, delivered input and reconnect remain open before desktop
+controls can be enabled.
 [Assignment evidence](research/keyboard-assignment-transport.md#rust-verification)
 
 ## Earlier alpha.35 acceptance
