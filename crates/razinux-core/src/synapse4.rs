@@ -9,10 +9,10 @@ mod basilisk_v3;
 mod cobra_pro;
 mod deathadder_v3_pro;
 mod huntsman_actuation;
+mod mouse_macro_links;
 mod mouse_performance;
 mod naga;
 mod naga_bindings;
-mod naga_macro_links;
 mod standard_macro;
 mod viper_mini;
 
@@ -21,7 +21,7 @@ pub use cobra_pro::COBRA_PRO_PROFILE_PRODUCT;
 pub use deathadder_v3_pro::{
     DEATHADDER_V3_PRO_HYPERPOLLING_PROFILE_PRODUCT, DEATHADDER_V3_PRO_PROFILE_PRODUCT,
 };
-pub use huntsman_actuation::HuntsmanActuationInspection;
+pub use huntsman_actuation::{HUNTSMAN_V3_PRO_PROFILE_PRODUCT, HuntsmanActuationInspection};
 pub use viper_mini::VIPER_MINI_PROFILE_PRODUCT;
 
 pub const MAX_FILE_BYTES: usize = 16 * 1024 * 1024;

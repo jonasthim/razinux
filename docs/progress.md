@@ -5,12 +5,14 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
-Alpha.53 can start a saved profile from Naga Pro or Viper Mini defaults
-and opens the Buttons editor immediately. **Profiles → ⋯ → Edit saved
-settings → Buttons** also opens a supported saved profile. Live button
-editing still requires a physical remap, keypress and restore check.
-[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.53) ·
-[Alpha.53 release notes](releases/v0.1.0-alpha.53.md)
+Alpha.54 imports Basilisk V3 performance, lighting and button assignments
+from Synapse 4 exports. **Profiles → ⋯ → Edit saved settings → Buttons**
+saves edits on both layers. The desktop can replace an idle alpha.52 or
+alpha.53 background service after an upgrade and reopen the same workspace.
+Live button editing still requires a physical remap, keypress and restore
+check.
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.54) ·
+[Alpha.54 release notes](releases/v0.1.0-alpha.54.md)
 
 ## Editing saved mouse profiles
 
@@ -76,6 +78,11 @@ brightness changes and restoration await acceptance.
 [Desktop and USB lab results](research/viper-mini-lighting.md#desktop-apply-and-restore-in-the-isolated-lab)
 
 ## Huntsman V3 Pro controls
+
+The development build imports saved Huntsman V3 Pro actuation and release
+thresholds from Synapse 4 exports. Profiles preserves the profile-level pair
+and the raw threshold entries per key and layer as an unassigned keyboard.
+[Export replay and import](research/synapse4-profile-files.md#import-huntsman-v3-pro-actuation)
 
 The development build verifies actuation, Rapid Trigger and single-pair
 Snap Tap edits against isolated fixtures derived from the pinned Synapse 4

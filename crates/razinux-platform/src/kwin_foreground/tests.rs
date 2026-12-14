@@ -73,6 +73,7 @@ fn profile(id: ProfileId, name: &str) -> SavedProfile {
         description: String::new(),
         devices: Default::default(),
         device_names: Default::default(),
+        imported_keyboards: Default::default(),
         imported_mice: Default::default(),
         mouse_macros: Default::default(),
         mouse_keys: Default::default(),

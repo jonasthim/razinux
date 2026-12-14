@@ -1096,6 +1096,13 @@ fn assignment_dropdown(
                 inter_device_label(binding).into(),
             ));
         }
+    }
+    let supports_macro_assignment = draft.is_saved_naga
+        || (!matches!(row, Row::Hold(_))
+            && draft
+                .paired_layer_hold_layout
+                .is_some_and(|layout| layout.supports_macro_assignment(input)));
+    if can_assign_button && supports_macro_assignment {
         choices.extend(
             options
                 .macros

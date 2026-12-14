@@ -119,7 +119,17 @@ pub(super) fn show(
                                 mouse_summary(&mouse.sensitivity, mouse.polling_hz),
                             )
                         });
-                        for (device, label, status, value) in bound.chain(imported) {
+                        let keyboards =
+                            profile.imported_keyboards.iter().map(|(device, keyboard)| {
+                                let summary = match keyboard.actuation.key_count() {
+                                    0 => "Saved actuation".into(),
+                                    1 => "1 key".into(),
+                                    count => format!("{count} keys"),
+                                };
+                                (device, keyboard.model.name(), Some("Not assigned"), summary)
+                            });
+                        for (device, label, status, value) in bound.chain(imported).chain(keyboards)
+                        {
                             let (row, _) = ui.allocate_exact_size(
                                 Vec2::new(rows.width(), p::CARD_ROW),
                                 egui::Sense::hover(),

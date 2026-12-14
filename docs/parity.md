@@ -106,9 +106,10 @@ polling rates and two independent light levels. The original writer and
 reader replay includes wireless dock rates through 8,000 Hz with fixture
 firmware. The saved Buttons editor imports both layers, including
 the two sensitivity buttons and profile button, and restores stock
-assignments when removing a second-layer hold. Physical configuration and
-measured cadence remain open.
-[Cobra Pro saved-profile evidence](research/cobra-pro-profile.md#saved-button-assignments)
+assignments when removing a second-layer hold. Saved macro links retain
+their playback options and share one copy of each included macro.
+Physical settings, measured cadence and triggered playback remain open.
+[Cobra Pro saved-profile evidence](research/cobra-pro-profile.md#linked-macros)
 
 The development build imports Basilisk V3 saved profiles with independent
 DPI axes, polling, brightness and wheel settings. **Edit saved settings →
@@ -202,6 +203,12 @@ scroll macros as unassigned workspace entries. Other settings, assignment
 types and physical application remain open.
 [Profile file evidence](research/synapse4-profile-files.md) ·
 [Macro import evidence](research/synapse4-macro-import.md)
+
+Development builds import product 678 Huntsman V3 Pro profiles as unassigned
+keyboard settings. The workspace preserves the separate profile-level values
+and all saved threshold positions per key and layer. Physical actuation
+settings, key remaps and the remaining Huntsman profile fields are still open.
+[Huntsman V3 Pro import evidence](research/synapse4-profile-files.md#import-huntsman-v3-pro-actuation)
 
 Alpha.43 can edit the primary key of an existing saved
 mouse assignment without assigning the profile to hardware. It preserves
