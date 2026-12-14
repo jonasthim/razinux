@@ -3245,3 +3245,102 @@ fn cobra_pro_imports_both_button_layers_and_restores_model_defaults() {
         }
     }
 }
+
+#[test]
+fn cobra_pro_imports_linked_macros_and_deduplicates_shared_records() {
+    use MouseBindingInput::{ProfileCycle, SensitivityUp, SideBack, SideFront, WheelClick};
+    use MouseButtonLayer::{Base, Second};
+    use MouseMacroPlayback::{Once, Queue, Repeat, Toggle, WhileHeld};
+    use razinux_core::workspace::MouseBindingEdit;
+    use std::num::NonZeroU32;
+
+    let fixture = include_bytes!("fixtures/cobra-pro-linked-macros.synapse4");
+    let file = Synapse4File::from_bytes(fixture).unwrap();
+    assert_eq!(file.macros.len(), 2);
+    let linked = file.draft_cobra_pro_profile_with_macros(0).unwrap();
+    let (&device, mouse) = linked.profile.imported_mice.first_key_value().unwrap();
+    assert!(mouse.target.is_none() && linked.profile.devices.is_empty());
+    assert_eq!(linked.macros.len(), 1);
+    let macro_id = linked.macros[0].id;
+    let bindings = &linked.profile.mouse_macros[&device];
+    assert_eq!(bindings.len(), 5);
+    assert_eq!(linked.profile.mouse_buttons[&device].len(), 15);
+    let expected = [
+        (WheelClick, Base, Once),
+        (SideFront, Second, Repeat(NonZeroU32::new(4).unwrap())),
+        (SensitivityUp, Base, WhileHeld),
+        (ProfileCycle, Second, Toggle),
+        (SideBack, Base, Queue),
+    ];
+    for (input, layer, playback) in expected {
+        assert!(bindings.iter().any(|entry| {
+            (entry.input, entry.layer, entry.playback, entry.macro_id)
+                == (input, layer, playback, macro_id)
+        }));
+        assert!(
+            linked.profile.mouse_buttons[&device]
+                .iter()
+                .all(|entry| (entry.input, entry.layer) != (input, layer))
+        );
+    }
+
+    let mut workspace = Workspace::default();
+    let profile = workspace
+        .import_profile(linked.clone(), ImportConflict::KeepBoth)
+        .unwrap();
+    let reloaded = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+    assert_eq!(reloaded.export_profile(profile).unwrap(), linked);
+    let stock = linked.profile.mouse_buttons[&device]
+        .iter()
+        .find(|row| row.input == SideFront && row.layer == Base)
+        .unwrap()
+        .clone();
+    workspace
+        .edit(WorkspaceEdit::EditMouseBindings {
+            profile,
+            device,
+            changes: vec![MouseBindingEdit::ButtonToMacro {
+                original: stock,
+                macro_id,
+            }],
+        })
+        .unwrap();
+    let saved = workspace.export_profile(profile).unwrap();
+    assert!(
+        saved.profile.mouse_macros[&device]
+            .iter()
+            .any(|entry| entry.input == SideFront
+                && entry.layer == Base
+                && entry.macro_id == macro_id
+                && entry.playback == Once)
+    );
+
+    let mut missing =
+        Synapse4File::from_bytes(include_bytes!("fixtures/cobra-pro-excluded-macro.synapse4"))
+            .unwrap();
+    assert_eq!(missing.macros.len(), 0);
+    assert!(
+        missing
+            .draft_cobra_pro_profile_with_macros(0)
+            .unwrap_err()
+            .to_string()
+            .contains("No decoded macro record")
+    );
+    let recovered = missing.draft_cobra_pro_profile(0).unwrap();
+    assert!(recovered.macros.is_empty() && recovered.profile.mouse_macros.is_empty());
+    let recovered_buttons = recovered.profile.mouse_buttons.values().next().unwrap();
+    assert_eq!(recovered_buttons, &linked.profile.mouse_buttons[&device]);
+
+    missing.macros = Synapse4File::from_bytes(fixture).unwrap().macros;
+    let Record::Decoded { name, .. } = &mut missing.macros[1] else {
+        panic!("writer emitted an invalid duplicate");
+    };
+    name.push_str(" duplicate");
+    assert!(
+        missing
+            .draft_cobra_pro_profile_with_macros(0)
+            .unwrap_err()
+            .to_string()
+            .contains("Conflicting macro records")
+    );
+}

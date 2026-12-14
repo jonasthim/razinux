@@ -74,8 +74,7 @@ levels off. The preview showed the values, and the saved workspace agreed
 after restarting the resident. No hardware was accessible in that test.
 
 Cobra Pro application
-to hardware, onboard settings, wireless pairing, effects and linked
-macro import remain open.
+to hardware, onboard settings, wireless pairing and effects remain open.
 
 ## Saved button assignments
 
@@ -125,3 +124,59 @@ the result. Both layers regained their stock forward profile cycle after
 the resident restarted. The other fourteen assignments and remaining two
 holds were preserved. Applying assignments to a Cobra Pro, the emitted
 input and firmware behaviour remain open.
+
+## Linked macros
+
+**Profiles → Import** saves direct Cobra Pro button-to-macro assignments
+when the selected export includes the referenced standard macros. In the
+saved Buttons editor, you can retarget an assignment or assign an existing
+macro to a button in either layer. Retargeting keeps the saved playback
+option. A newly assigned macro defaults to one play. Use
+`razinux prepare-synapse4-cobra-pro SOURCE PROFILE_NUMBER --with-macros` to
+include the same links in a CLI draft.
+
+The pinned renderer's webpack loader resolved chunk 8997 to
+`MapMacro.a40ab4ac.chunk.js`, SHA-256
+`29eeb39aa402363a450858fb4862827d3e9e8d881d6b12fa48420deb21f292fc`.
+Module 2508 chose the playback options at UTF-16 offsets [1459, 2350),
+constructed the macro group at [4185, 4433), and authored the assignment
+at [4434, 4640). The offline browser ran those original functions using
+the actual Cobra Pro layout and the previously captured
+[standard keyboard macro](../../crates/razinux/tests/fixtures/recorded-keys.synapse4),
+SHA-256 `61407fa493e32e101309388a381fbae42d1704f024f082ebad13df33b3852e9e`.
+
+| Input and layer | Saved playback |
+| --- | --- |
+| Wheel click, Base | Once |
+| Side front, Second | Four repeats |
+| Sensitivity up, Base | While held |
+| Profile button, Second | Toggle |
+| Side back, Base | Queue |
+
+The original middleware applied the assignments to the fixture store with
+`xt` [1553920, 1558251) and exported with `nn` [1581369, 1583041).
+Selecting the shared macro for each of two profiles produced two
+byte-identical macro records. Clearing the macro selection preserved
+both profile records and omitted the macro payload. The original reader
+accepted the export with both identical records. REA 6.7.0 captured
+evidence
+`ev_b0c1c0b91274c7827a9a234bd928512c73e191cc98341cb5303d5f0a6ed5925f`
+and view
+`ev_7d35724ade43ebae1770652f7fd6acebdb6b3ffbad4804418003db18864c3f1f`.
+Two offline runs produced matching renderer and writer receipts.
+
+Razinux coalesces identical copies by source GUID and reports missing or
+conflicting payloads. If a link cannot be imported, the desktop offers
+the remaining settings and shows **Macro assignments · Skipped** before
+confirmation. The explicit CLI macro import returns an error. The Rust
+tests use the original
+[linked export](../../crates/razinux/tests/fixtures/cobra-pro-linked-macros.synapse4)
+and [excluded-macro export](../../crates/razinux/tests/fixtures/cobra-pro-excluded-macro.synapse4),
+with SHA-256
+`09072f79a1e4db29155047df5f31ceafe63efb487d7851fe15643c9b63b9f82d`
+and `24a0c213c3007ef36359b25359c0d27653d440a5855114d0b52a7f369c51f922`
+respectively. Separate 1280 × 800 Linux desktop tests imported both
+exports. With the macro included, the import and one new assignment
+survived a resident restart. With the macro excluded, the remaining
+settings survived restart with the missing links skipped. On-device
+or triggered playback of these Cobra Pro assignments remains open.

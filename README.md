@@ -259,6 +259,7 @@ the DPI stage bank, separate wired and wireless polling rates, brightness
 and dimming from a Synapse 4 export. The profile preview shows the selected
 settings before import. **Edit saved settings → Buttons** opens both layers
 and supports removing a second-layer hold to restore the stock assignments.
+Direct macro assignments are imported when their macro records are included.
 Physical application remains in development.
 [Cobra Pro saved-profile evidence](docs/research/cobra-pro-profile.md)
 

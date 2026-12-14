@@ -615,6 +615,10 @@ impl PairedLayerHoldLayout {
         }
     }
 
+    pub fn supports_macro_assignment(self, input: MouseBindingInput) -> bool {
+        self == Self::CobraPro && self.inputs().contains(&input)
+    }
+
     pub fn supports_profile_cycling(self, input: MouseBindingInput) -> bool {
         self == Self::CobraPro && self.supports(input)
     }
