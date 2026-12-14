@@ -327,7 +327,9 @@ stored setting. **Done** stages the assignment. **Save to profile**
 commits it for the original button, plate and layer. Disabling an
 enabled setting removes it from the saved row. Imported missing or
 out-of-range rates remain in the draft until the user picks a rate.
-An untouched imported disabled setting keeps its saved fields.
+An untouched imported disabled setting keeps its saved fields. Switching a
+draft to Disabled and back to a click keeps the staged repeat choice.
+Saving Disabled clears the click repeat setting for that row.
 
 The editor also offers Turbo on the last saved left click in a plate
 and layer. The assignment menu keeps that action selected. This is a

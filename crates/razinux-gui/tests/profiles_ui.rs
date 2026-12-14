@@ -1505,6 +1505,136 @@ fn saved_naga_turbo_stages_updates_and_clears_the_protected_left_click() {
     assert_eq!(app.backend.read(MOUSE_ID).unwrap(), live);
 }
 
+fn open_side_two_turbo(ctx: &egui::Context, app: &mut DesktopApp) {
+    use egui::accesskit::{Action, ActionRequest, TreeId};
+
+    click_profile_choice(ctx, app, "Assignment for Side 2 · 6-button plate", true);
+    let mut output = ctx.run_ui(input(vec![]), |ui| app.show(ui));
+    output.textures_delta.clear();
+    let nodes = output.platform_output.accesskit_update.unwrap().nodes;
+    let (option, _) = nodes
+        .iter()
+        .find(|(_, node)| {
+            node.role() != egui::Role::ComboBox
+                && node.supports_action(Action::Click)
+                && node.label() == Some("Turbo…")
+        })
+        .unwrap_or_else(|| panic!("Missing Turbo assignment option"));
+    frame(
+        ctx,
+        app,
+        vec![Event::AccessKitActionRequest(ActionRequest {
+            action: Action::Click,
+            data: None,
+            target_node: *option,
+            target_tree: TreeId::ROOT,
+        })],
+    );
+}
+
+#[test]
+fn saved_naga_turbo_preserves_imported_rates_until_changed() {
+    use razinux_core::workspace::{
+        MouseBindingInput, MouseButtonLayer, MouseButtonTurbo, MouseSideplate,
+    };
+    use std::num::NonZeroU32;
+
+    for (enabled, rate, shown_rate) in [
+        (true, None, "Unspecified"),
+        (true, NonZeroU32::new(99), "99 per second"),
+        (false, NonZeroU32::new(5), "5 per second"),
+    ] {
+        let ctx = context();
+        let mut app = app();
+        let source = Path::new(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../razinux/tests/fixtures/naga-button-actions.synapse4"
+        ));
+        load_synapse_file(&ctx, &mut app, source);
+        activate(&ctx, &mut app, Id::unique("profile-confirm"));
+        let profile = app.workspace.profiles.last_mut().unwrap();
+        profile.mouse_keys.clear();
+        let id = profile.id;
+        let (&device, buttons) = profile.mouse_buttons.iter_mut().next().unwrap();
+        buttons.retain(|row| {
+            row.layer == MouseButtonLayer::Base
+                && matches!(
+                    row.input,
+                    MouseBindingInput::Side {
+                        plate: MouseSideplate::SixButtons,
+                        ..
+                    }
+                )
+        });
+        let index = buttons
+            .iter()
+            .position(|row| {
+                row.input
+                    == MouseBindingInput::Side {
+                        plate: MouseSideplate::SixButtons,
+                        position: 2,
+                    }
+                    && row.layer == MouseButtonLayer::Base
+            })
+            .unwrap();
+        buttons[index].turbo = Some(MouseButtonTurbo {
+            enabled,
+            keys_per_second: rate,
+        });
+        let before = app.workspace.clone();
+        app.navigate(Route::SavedMouseButtons(id, device));
+
+        let open = |app: &mut DesktopApp| {
+            open_side_two_turbo(&ctx, app);
+        };
+        let pick_rate = |app: &mut DesktopApp| {
+            if !enabled {
+                click_profile_choice(&ctx, app, "Repeat while held", false);
+            }
+            assert!(profile_choice_position(&ctx, app, shown_rate, true).is_finite());
+            click_profile_choice(&ctx, app, "Clicks per second", true);
+            click_profile_choice(&ctx, app, "4 per second", false);
+        };
+
+        open(&mut app);
+        pick_rate(&mut app);
+        click_profile_choice(&ctx, &mut app, "Cancel", false);
+        assert_eq!(app.workspace, before);
+        assert!(
+            !warm(&ctx, &mut app)
+                .iter()
+                .any(|label| label == "Save to profile")
+        );
+        open(&mut app);
+        click_profile_choice(&ctx, &mut app, "Done", false);
+        assert_eq!(app.workspace, before);
+        assert!(
+            !warm(&ctx, &mut app)
+                .iter()
+                .any(|label| label == "Save to profile")
+        );
+
+        open(&mut app);
+        pick_rate(&mut app);
+        click_profile_choice(&ctx, &mut app, "Done", false);
+        assert_eq!(app.workspace, before);
+        activate(&ctx, &mut app, Id::unique(("dock", "Save to profile")));
+        let mut expected = before;
+        expected
+            .profiles
+            .last_mut()
+            .unwrap()
+            .mouse_buttons
+            .get_mut(&device)
+            .unwrap()[index]
+            .turbo = Some(MouseButtonTurbo {
+            enabled: true,
+            keys_per_second: NonZeroU32::new(4),
+        });
+        assert_eq!(app.workspace, expected);
+    }
+}
+
 #[test]
 fn saved_naga_mouse_actions_can_become_a_key_or_chord_on_either_layer() {
     use razinux_core::workspace::{

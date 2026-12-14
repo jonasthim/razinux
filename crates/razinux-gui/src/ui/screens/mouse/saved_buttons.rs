@@ -239,11 +239,14 @@ impl Draft {
             .chain(self.edited_buttons.iter().map(|(&index, edit)| {
                 let original = self.original_buttons[index];
                 match edit {
-                    ButtonEdit::Action(binding) => MouseBindingEdit::Button {
-                        original,
-                        action: binding.action,
-                        turbo: binding.turbo,
-                    },
+                    ButtonEdit::Action(binding) => {
+                        let binding = binding.with_action(binding.action);
+                        MouseBindingEdit::Button {
+                            original,
+                            action: binding.action,
+                            turbo: binding.turbo,
+                        }
+                    }
                     ButtonEdit::Key(binding) => MouseBindingEdit::ButtonToKey {
                         original,
                         hid_usage: binding.hid_usage,
@@ -308,7 +311,7 @@ impl Draft {
     fn button_binding(&self, index: usize) -> Option<MouseButtonBinding> {
         let original = self.original_buttons[index];
         match self.edited_buttons.get(&index) {
-            Some(ButtonEdit::Action(binding)) => Some(*binding),
+            Some(ButtonEdit::Action(binding)) => Some(binding.with_action(binding.action)),
             Some(ButtonEdit::Key(_) | ButtonEdit::Macro(_)) => None,
             None => Some(original),
         }
@@ -358,6 +361,15 @@ impl Draft {
                         .staged_key_button(other)
                         .is_some_and(|binding| binding.has_left_click_on(button))
             })
+    }
+
+    fn stage_button_action(&mut self, index: usize, action: MouseButtonAction) {
+        let binding = match self.edited_buttons.get(&index) {
+            Some(ButtonEdit::Action(binding)) => *binding,
+            _ => self.original_buttons[index],
+        };
+        // Keep the pending click setting if the user switches back before saving.
+        self.stage_button(index, MouseButtonBinding { action, ..binding });
     }
 
     fn stage_button(&mut self, index: usize, binding: MouseButtonBinding) {
@@ -613,11 +625,7 @@ pub(crate) fn show(
                 AssignmentChoice::Hold => draft.stage_hold(row),
                 AssignmentChoice::Button(action) => {
                     if let Row::Button(index) = row {
-                        let binding = draft
-                            .button_binding(index)
-                            .filter(|binding| binding.action.allows_click_turbo())
-                            .unwrap_or(draft.original_buttons[index]);
-                        draft.stage_button(index, binding.with_action(action));
+                        draft.stage_button_action(index, action);
                     } else {
                         draft.edited_keys.insert(row, KeyEdit::Button(action));
                     }
@@ -894,4 +902,52 @@ fn input_name(input: MouseBindingInput) -> String {
         }
     }
     .into()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn button_draft_preserves_repeat_when_switching_to_disabled_and_back() {
+        let repeat = |rate| MouseButtonTurbo {
+            enabled: true,
+            keys_per_second: NonZeroU32::new(rate),
+        };
+        let original = MouseButtonBinding {
+            input: MouseBindingInput::Side {
+                plate: MouseSideplate::SixButtons,
+                position: 2,
+            },
+            layer: MouseButtonLayer::Base,
+            action: MouseButtonAction::RightClick,
+            turbo: Some(repeat(9)),
+        };
+        for turbo in [None, Some(repeat(4))] {
+            let mut draft = Draft::new(Bindings {
+                keys: &[],
+                macros: &[],
+                buttons: &[original],
+                holds: &[],
+                is_saved_naga: true,
+            });
+            let edited = MouseButtonBinding { turbo, ..original };
+            draft.stage_button(0, edited);
+            draft.stage_button_action(0, MouseButtonAction::Disabled);
+            assert!(matches!(
+                &draft.changes()[..],
+                [MouseBindingEdit::Button {
+                    action: MouseButtonAction::Disabled,
+                    turbo: None,
+                    ..
+                }]
+            ));
+            draft.stage_button_action(0, MouseButtonAction::RightClick);
+            assert_eq!(draft.button_binding(0), Some(edited));
+            assert_eq!(draft.change_count(), 1);
+            assert!(matches!(&draft.changes()[..], [MouseBindingEdit::Button {
+                action: MouseButtonAction::RightClick, turbo: saved, ..
+            }] if *saved == turbo));
+        }
+    }
 }
