@@ -16,7 +16,9 @@ mod standard_macro;
 mod viper_mini;
 
 pub use basilisk_v3::BASILISK_V3_PROFILE_PRODUCT;
-pub use deathadder_v3_pro::DEATHADDER_V3_PRO_PROFILE_PRODUCT;
+pub use deathadder_v3_pro::{
+    DEATHADDER_V3_PRO_HYPERPOLLING_PROFILE_PRODUCT, DEATHADDER_V3_PRO_PROFILE_PRODUCT,
+};
 pub use huntsman_actuation::HuntsmanActuationInspection;
 pub use viper_mini::VIPER_MINI_PROFILE_PRODUCT;
 

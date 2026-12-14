@@ -4,8 +4,8 @@ Import a Synapse 4 product 182 export from **Profiles → Import**. The
 preview shows the saved sensitivity and separate wired and wireless
 polling rates. The imported profile remains unassigned. The CLI equivalent
 is `razinux prepare-synapse4-deathadder-v3-pro SOURCE PROFILE_NUMBER`.
-The HyperPolling product uses a separate product ID and remains outside
-this acceptance.
+The HyperPolling edition uses a separate product ID and has its own
+reference capture.
 
 ## Reference evidence
 
@@ -110,3 +110,65 @@ Side front back to Forward on both layers, and **Save to profile** kept
 the other 14 assignments. The resident reopened the same workspace after
 restart with devices disabled. The native receipt SHA-256 is
 `c3204ad445ea0c7edced1f8cf00a000f4395ea14bc4680ef97839c5f3ad1a9f8`.
+
+## DeathAdder V3 Pro HyperPolling Technology profiles
+
+Product 194 uses the same desktop import and CLI command. The importer
+keeps the original Hyperpolling model name, separate wired and wireless
+polling rates, full DPI stage list, and supported button assignments and
+paired holds. The profile remains unassigned. Device hardware capability
+depends on the physical mouse, receiver, connection and firmware.
+
+REA 6.7.0 recorded the original renderer and writer functions in
+`ev_f1aace9be94154e05541aedd96b36e16dfd9b0890507e9ee1156eca2002f5cab`.
+The product 194 renderer is version `1.0.0`, build `2610141041`, commit
+`bc1ea3e50e834becfec75716a18d9955cdf93be3`. The middleware is version
+`1.0.0`, build `2611250617`, commit
+`ae4819da089b9fe4123b4d80991458601fbaf99a`. Their SHA-256 manifest digests
+are `2f8dd76652d866d70a59bf2c6d6a77aa86fd74fa3e786ae5ed014a8dd5250ad9`
+and `c485daeef80a2720b8fc29c6301f11bd14de2b067feb55649391dd34d5dc10a2`,
+respectively. [Renderer manifest](https://apps.razer.com/synapse/products/194/ui/manifest.json) · [Middleware manifest](https://apps.razer.com/synapse/products/194/mw/manifest.json)
+
+| Original artifact and SHA-256 | Function and UTF-16 range |
+| --- | --- |
+| Renderer `main.3923a0a5.js` · `1a382736f24c9909a0a6fdf1c19cf0aa180b60aabeeeea5195a59512e17dd537` | Product factory 1057 [97880,107268), layout 1368 [117041,120503), transport choice [5168525,5169170), rate list update [5171424,5172386), firmware comparison [5172387,5172735), click handler [5172736,5173028) |
+| `MapMouse.a563db80.chunk.js` · `48efe3bab5ae8011a70921322a5130fc5e9576e561ddd0dcdf046e24b5e2d927` | Mouse assignment data [4727,5000) and save [5001,5300) |
+| `MapHyper.e6939173.chunk.js` · `8a77bf37500bbda677bd3939ad9cd12ee390bdfdadb426650e13a72b0c3093f0` | Paired hold save [793,1057) |
+| Middleware `main.e3ba87715fcb4b8a28f0.js` · `8a640657ec17f098c345b510deee9f312fe1be2e875694add41fcc0f88deefd3` | Product factory 20783 [143474,152501) |
+| Middleware `6120.c0a0640966519641706e.js` · `dfb90ea22708fb1326852adcb6e2840742858cc110dd709bf3ed081fa30dfa0d` | DPI stage save `mt` [1536473,1538400), polling save `Nt` [1549381,1551475), mapping setter `Ht` [1558975,1563333), profile writer `nn` [1586630,1588311) |
+
+Two isolated Chromium runs executed the original renderer factory,
+firmware comparison, rate-list update and click handler. The harness
+supplied simulated device context with no DualLink pairing. The final
+wired list contained 125, 500 and 1,000 Hz. The final wireless list added
+2,000 and 4,000 Hz with missing firmware metadata or version `1.9.9.9`.
+The replay with version `2.0.0.0` added 8,000 Hz. Each selected rate used
+the matching transport callback. Both original lazy assignment editors
+loaded in the same renderer, and produced a Second-layer Forward action
+and a paired side-front hold.
+
+The renderer factory preset carries 2,000 Hz wireless. The middleware
+factory emitted the stock profile with 1,000 Hz wireless. The importer
+keeps the value from the exported record.
+
+The original middleware save and writer functions emitted five records.
+They covered stock, 500 Hz wired with 2,000 Hz wireless, 125 Hz wired with
+4,000 Hz wireless, 1,000 Hz wired with 8,000 Hz wireless, and disabled
+stages. The high-rate profile also saved a hidden stage, independent
+30,000 × 29,950 DPI and the captured assignment edits. The original
+Profiles reader checked every record and returned the stored values.
+The replay used local software state and no USB operations. The importer
+accepts 8,000 Hz as saved wireless intent. Physical polling cadence,
+settings readback and attached DualLink routing remain open.
+
+| Reference receipt or fixture | SHA-256 |
+| --- | --- |
+| Renderer rate choices and assignment replay | `40572318bddaf832ebf814082e70db70d775854dfd27a17bb925571ada3baea8` |
+| Middleware save, writer and reader replay | `87f61b38ca5bca3a68990286584d493342fc920a72ddb882d8af426e1b1ce799` |
+| Synapse 4 profile fixture | `8e99afadab03d1b6dbba0415df51e193412ee5d3988387f7e357c8bcdf85bf8b` |
+
+The native Linux desktop preview showed 30,000 × 29,950 DPI, 1,000 Hz
+wired and 8,000 Hz wireless. It imported an unassigned HyperPolling
+profile and kept both rates, the hidden stage and the paired hold after
+restarting the resident with devices disabled. The native receipt
+SHA-256 is `dc97ef7c5a2577c067c751926243f3338e70c3130dd85a39d5c743c61363a48a`.
