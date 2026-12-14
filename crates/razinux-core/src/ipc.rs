@@ -6,7 +6,7 @@ pub use razinux_protocol::naga_pro::stages::{
     Observation as DpiStageBank, StageRecord as DpiStage,
 };
 use serde::{Deserialize, Serialize};
-pub const VERSION: u16 = 36;
+pub const VERSION: u16 = 37;
 
 mod equalizer;
 pub use equalizer::{

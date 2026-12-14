@@ -1127,6 +1127,42 @@ fn naga_draft_preserves_windows_shortcuts_by_plate_and_layer() {
 }
 
 #[test]
+fn naga_draft_preserves_direct_profile_switches_and_reference_identity() {
+    let mut file =
+        Synapse4File::from_bytes(include_bytes!("fixtures/naga-button-actions.synapse4")).unwrap();
+    let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
+        panic!("record rejected");
+    };
+    payload["sidePanelMappings"] = serde_json::json!({"6ButtonSide":[
+        {"inputID":"HPAD_NUM_1","inputType":"KeyInput","isHyperShift":false,
+         "outputType":"profileNavigationGroup","profileNavigationGroup":{"profileNavigationAssignment":"NextProfile"}},
+        {"inputID":"HPAD_NUM_1","inputType":"KeyInput","isHyperShift":true,
+         "outputType":"profileNavigationGroup","profileNavigationGroup":{"profileNavigationAssignment":"Specific",
+         "guid":"6cf5ba91-fee5-4db4-b45b-3cc5f80db800","lightpacId":"1c5f06b2-a262-4b9e-9fe5-fadab3bbdc5c"}},
+    ]});
+
+    let bundle = file.draft_unbound_naga_wired_profile(0, false).unwrap();
+    let entry = *bundle.profile.imported_naga.keys().next().unwrap();
+    let rows = serde_json::to_value(&bundle.profile.mouse_buttons[&entry]).unwrap();
+    let rows = rows.as_array().unwrap();
+    assert_eq!(rows.len(), 2);
+    let base = rows.iter().find(|row| row["layer"] == "Base").unwrap();
+    assert_eq!(base["action"]["SwitchProfile"], "Next");
+    let second = rows.iter().find(|row| row["layer"] == "Second").unwrap();
+    assert_eq!(
+        second["action"]["SwitchProfile"]["Specific"],
+        serde_json::json!({
+            "guid":"6cf5ba91-fee5-4db4-b45b-3cc5f80db800",
+            "lighting_effect":"1c5f06b2-a262-4b9e-9fe5-fadab3bbdc5c"
+        })
+    );
+    assert_eq!(
+        decode_profile(&encode_profile(&bundle).unwrap()).unwrap(),
+        bundle
+    );
+}
+
+#[test]
 fn naga_draft_preserves_all_saved_sensitivity_assignments() {
     use razinux_core::workspace::{
         MouseButtonAction, MouseButtonLayer, MouseSensitivityAction, MouseSensitivityBinding,

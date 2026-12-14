@@ -149,7 +149,7 @@ enum ProfileNavigationGroup {
     CycleDown,
     Specific {
         guid: String,
-        name: String,
+        name: Option<String>,
         #[serde(rename = "lightpacId")]
         lighting_effect: Option<String>,
     },
@@ -190,7 +190,9 @@ impl InterDeviceGroup<'_> {
             self.keymap_group,
             self.sensitivity_group,
         ) {
-            ("profileNavigationGroup", Some(group), None, None) => {
+            ("profileNavigationGroup", Some(group), None, None)
+                if !matches!(group, ProfileNavigationGroup::Specific { name: None, .. }) =>
+            {
                 MouseInterDeviceAction::Profile(group.into())
             }
             ("keymapGroup", None, Some(group), None) => {
@@ -420,6 +422,11 @@ fn button_binding(panel: Option<&str>, row: &Value) -> Option<MouseButtonBinding
                 MouseButtonAction::WindowsShortcut(group.windows_shortcut_assignment),
                 None,
             )
+        }
+        "profileNavigationGroup" => {
+            let group =
+                ProfileNavigationGroup::deserialize(row.get("profileNavigationGroup")?).ok()?;
+            (MouseButtonAction::SwitchProfile(group.into()), None)
         }
         "interDeviceGroup" => {
             let group = InterDeviceGroup::deserialize(row.get("interDeviceGroup")?).ok()?;

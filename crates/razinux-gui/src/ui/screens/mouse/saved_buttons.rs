@@ -9,8 +9,9 @@ use razinux_core::{
     workspace::{
         Macro, MouseBindingEdit, MouseBindingInput, MouseButtonAction, MouseButtonBinding,
         MouseButtonLayer, MouseButtonTurbo, MouseInterDeviceAction, MouseInterDeviceBinding,
-        MouseKeyBinding, MouseKeyModifier, MouseMacroBinding, MouseScrollDirection,
-        MouseSensitivityAction, MouseSensitivityBinding, MouseSideplate, MouseWindowsShortcut,
+        MouseKeyBinding, MouseKeyModifier, MouseMacroBinding, MouseProfileNavigation,
+        MouseScrollDirection, MouseSensitivityAction, MouseSensitivityBinding, MouseSideplate,
+        MouseWindowsShortcut,
     },
 };
 use std::{borrow::Cow, collections::BTreeMap, num::NonZeroU32};
@@ -108,6 +109,7 @@ pub(crate) struct Draft {
     turbo_editor: Option<TurboEditor>,
     sensitivity_editor: Option<SensitivityEditor>,
     windows_shortcut_editor: Option<(Row, MouseWindowsShortcut)>,
+    profile_switch_editor: Option<ProfileSwitchEditor>,
     layer: MouseButtonLayer,
 }
 
@@ -118,6 +120,7 @@ enum AssignmentChoice {
     EditTurbo,
     EditSensitivity,
     EditWindowsShortcut,
+    EditProfileSwitch,
     Hold,
     Button(MouseButtonAction),
     Macro(ProfileId),
@@ -160,6 +163,17 @@ struct SensitivityEditor {
     row: Row,
     layer: MouseButtonLayer,
     binding: MouseSensitivityBinding,
+}
+
+struct ProfileSwitchEditor {
+    row: Row,
+    original: MouseProfileNavigation,
+    selection: MouseProfileNavigation,
+}
+
+struct AssignmentOptions<'a> {
+    macros: &'a [(ProfileId, &'a str)],
+    profiles: &'a [(ProfileId, &'a str)],
 }
 
 impl TurboEditor {
@@ -207,6 +221,7 @@ impl Draft {
             turbo_editor: None,
             sensitivity_editor: None,
             windows_shortcut_editor: None,
+            profile_switch_editor: None,
             layer: if !bindings.holds.is_empty()
                 || bindings
                     .keys
@@ -235,6 +250,7 @@ impl Draft {
             || self.turbo_editor.is_some()
             || self.sensitivity_editor.is_some()
             || self.windows_shortcut_editor.is_some()
+            || self.profile_switch_editor.is_some()
     }
 
     pub fn dismiss_editor(&mut self) {
@@ -242,6 +258,7 @@ impl Draft {
         self.turbo_editor = None;
         self.sensitivity_editor = None;
         self.windows_shortcut_editor = None;
+        self.profile_switch_editor = None;
     }
 
     pub fn sync_clean(&mut self, bindings: Bindings<'_>) {
@@ -471,6 +488,7 @@ pub(crate) fn show(
     id: Id,
     draft: &mut Draft,
     macros: &[Macro],
+    profile_targets: &[(ProfileId, &str)],
     interactive: bool,
 ) {
     let page_interactive = interactive && !draft.editor_open();
@@ -638,7 +656,10 @@ pub(crate) fn show(
                                 &label,
                                 draft,
                                 source,
-                                &macro_choices,
+                                AssignmentOptions {
+                                    macros: &macro_choices,
+                                    profiles: profile_targets,
+                                },
                                 select.width(),
                             )
                             .map(|choice| RowEdit::Assignment(source, input, choice)),
@@ -733,6 +754,22 @@ pub(crate) fn show(
                     };
                     draft.windows_shortcut_editor = Some((row, shortcut));
                 }
+                AssignmentChoice::EditProfileSwitch => {
+                    let staged = draft.staged_key_button(row);
+                    let current = match row {
+                        Row::Button(index) => draft.button_binding(index),
+                        _ => staged.as_ref(),
+                    };
+                    let selection = match current.map(|button| &button.action) {
+                        Some(MouseButtonAction::SwitchProfile(target)) => target.clone(),
+                        _ => MouseProfileNavigation::Next,
+                    };
+                    draft.profile_switch_editor = Some(ProfileSwitchEditor {
+                        row,
+                        original: selection.clone(),
+                        selection,
+                    });
+                }
                 AssignmentChoice::Hold => draft.stage_hold(row),
                 AssignmentChoice::Button(action) => {
                     draft.stage_action(row, action);
@@ -755,6 +792,13 @@ pub(crate) fn show(
     show_turbo_editor(ui, id.with("turbo"), draft, interactive);
     show_sensitivity_editor(ui, id.with("sensitivity"), draft, interactive);
     show_windows_shortcut_editor(ui, id.with("windows-shortcut"), draft, interactive);
+    show_profile_switch_editor(
+        ui,
+        id.with("profile-switch"),
+        draft,
+        profile_targets,
+        interactive,
+    );
 }
 
 fn assignment_dropdown(
@@ -763,7 +807,7 @@ fn assignment_dropdown(
     label: &str,
     draft: &Draft,
     row: Row,
-    macro_choices: &[(ProfileId, &str)],
+    options: AssignmentOptions<'_>,
     width: f32,
 ) -> Option<AssignmentChoice> {
     let current = draft.key_binding(row);
@@ -812,6 +856,16 @@ fn assignment_dropdown(
             AssignmentChoice::EditWindowsShortcut,
             "Windows shortcut…".into(),
         ));
+        choices.push((
+            AssignmentChoice::EditProfileSwitch,
+            "Switch profile…".into(),
+        ));
+        if let Some(action @ MouseButtonAction::SwitchProfile(target)) = button_action {
+            choices.push((
+                AssignmentChoice::Button(action.clone()),
+                profile_switch_label(target, options.profiles),
+            ));
+        }
         if let Some(action @ MouseButtonAction::WindowsShortcut(shortcut)) = button_action {
             choices.push((
                 AssignmentChoice::Button(action.clone()),
@@ -832,7 +886,8 @@ fn assignment_dropdown(
             ));
         }
         choices.extend(
-            macro_choices
+            options
+                .macros
                 .iter()
                 .map(|&(id, name)| (AssignmentChoice::Macro(id), name.into())),
         );
@@ -1047,6 +1102,83 @@ fn show_windows_shortcut_editor(ui: &Ui, id: Id, draft: &mut Draft, interactive:
         }
     } else if modal.inner == Some(KeyboardKeyAction::Cancel) || modal.should_close() {
         draft.windows_shortcut_editor = None;
+    }
+}
+
+fn profile_switch_label(
+    target: &MouseProfileNavigation,
+    profiles: &[(ProfileId, &str)],
+) -> Cow<'static, str> {
+    match target {
+        MouseProfileNavigation::Next => "Next profile".into(),
+        MouseProfileNavigation::Previous => "Previous profile".into(),
+        MouseProfileNavigation::CycleUp => "Cycle profiles forwards".into(),
+        MouseProfileNavigation::CycleDown => "Cycle profiles backwards".into(),
+        MouseProfileNavigation::Specific { guid, name, .. } => {
+            format!("Synapse profile · {}", name.as_deref().unwrap_or(guid)).into()
+        }
+        MouseProfileNavigation::SavedProfile(id) => profiles
+            .iter()
+            .find(|(candidate, _)| candidate == id)
+            .map_or_else(
+                || "Saved profile unavailable".into(),
+                |(_, name)| format!("Switch to {name}").into(),
+            ),
+    }
+}
+
+fn show_profile_switch_editor(
+    ui: &Ui,
+    id: Id,
+    draft: &mut Draft,
+    profiles: &[(ProfileId, &str)],
+    interactive: bool,
+) {
+    let Some(editor) = &mut draft.profile_switch_editor else {
+        return;
+    };
+    let modal = assignment_dialog(ui.ctx(), id, "Switch profile", |ui| {
+        let mut targets = Vec::from([
+            MouseProfileNavigation::Next,
+            MouseProfileNavigation::Previous,
+            MouseProfileNavigation::CycleUp,
+            MouseProfileNavigation::CycleDown,
+        ]);
+        targets.extend(
+            profiles
+                .iter()
+                .map(|(id, _)| MouseProfileNavigation::SavedProfile(*id)),
+        );
+        if !targets.contains(&editor.original) {
+            targets.push(editor.original.clone());
+        }
+        let labels: Vec<_> = targets
+            .iter()
+            .map(|target| profile_switch_label(target, profiles))
+            .collect();
+        let choices: Vec<_> = targets
+            .into_iter()
+            .zip(labels.iter().map(|label| label.as_ref()))
+            .collect();
+        w::dropdown(
+            ui,
+            id.with("target"),
+            "Profile action",
+            &mut editor.selection,
+            &choices,
+            ui.available_width(),
+        );
+        assignment_dialog_actions(ui, id, "Done", interactive)
+    });
+    if modal.inner == Some(KeyboardKeyAction::Choose) {
+        if let Some(editor) = draft.profile_switch_editor.take() {
+            draft.stage_action(
+                editor.row,
+                MouseButtonAction::SwitchProfile(editor.selection),
+            );
+        }
+    } else if modal.inner == Some(KeyboardKeyAction::Cancel) || modal.should_close() {
+        draft.profile_switch_editor = None;
     }
 }
 

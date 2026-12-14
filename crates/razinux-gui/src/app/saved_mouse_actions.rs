@@ -90,6 +90,13 @@ impl DesktopApp {
             return;
         };
         let interactive = !self.workspace_busy() && !self.search_open;
+        let profile_targets: Vec<_> = self
+            .workspace
+            .profiles
+            .iter()
+            .filter(|candidate| candidate.id != profile)
+            .map(|candidate| (candidate.id, candidate.name.as_str()))
+            .collect();
         let draft = self
             .saved_mouse_buttons
             .entry((profile, device))
@@ -101,6 +108,7 @@ impl DesktopApp {
             page_id,
             draft,
             &self.workspace.macros,
+            &profile_targets,
             interactive,
         );
     }
