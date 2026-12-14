@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0-alpha.53 — Create and edit saved mouse profiles
+
+- Start with Naga Pro or Viper Mini defaults and open the saved Buttons editor immediately.
+- Import supported Viper Mini sensitivity, polling and button assignments from Synapse 4 exports.
+- Edit saved Viper Mini buttons, including paired second-layer holds and restoring stock assignments.
+- Import and edit supported Naga Pro main button assignments alongside the three sideplate layouts.
+- Show the measured firmware version for the idle Naga Pro receiver.
+
 ## 0.1.0-alpha.52 — Saved text assignments and wired firmware details
 
 - Import and edit saved Naga Pro Text Function assignments, including Unicode, spaces and multiline text.
