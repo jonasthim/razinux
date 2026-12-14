@@ -8,7 +8,7 @@ impl DesktopApp {
             && self.profile_pages.dialog.is_none()
             && self.macro_pages.dialog.is_none()
             && self.capture_pages.dialog.is_none()
-            && !self.saved_mouse_keyboard_editor_open()
+            && !self.saved_mouse_assignment_editor_open()
             && !self.macro_editor.recording()
             && !self.macro_editor.testing()
             && !self.native_macro_pending()
