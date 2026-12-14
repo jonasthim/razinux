@@ -109,3 +109,55 @@ physical wheel behaviour remain separate acceptance tasks.
 The native Linux desktop preview showed Free-spin and both wheel toggles on.
 The saved profile reopened unchanged after a resident restart with devices
 disabled. The desktop acceptance receipt SHA-256 is `57e4bc680e4388e5c98005c8841090755571f5e63fdee6018383ef33a4e5ad51`.
+
+## Edit saved button assignments
+
+**Profiles → ⋯ → Edit saved settings → Buttons** opens an imported
+Basilisk V3 profile without a connected mouse. Both layers show the 13 stock
+controls, including wheel tilt, the wheel mode button and the sensitivity
+clutch. Key and button edits are written to the profile by **Save to profile**.
+
+REA 6.7.0 recorded the original sources in
+`ev_00dfb13fd548300e6d695ec01490318b5f9072b51c974bb7452fbea5185785a2`.
+The product renderer is version `0.0.14`, commit
+`dba0bde48d72763c9b786d864c3c88ab0154e7b7`. Ranges are UTF-16 code units
+with exclusive ends. [Product renderer manifest](https://apps.razer.com/synapse/products/153/ui/manifest.json)
+
+| Original artifact and SHA-256 | Function and range |
+| --- | --- |
+| `main.25544445.js` · `fe3bd364b86a4226f38cb886b45fdb97700d0dd502402bc71783e5d3d62941a8` | Loaded product module 1057 [94279,106732) and button geometry 1368 [117890,123722) |
+| Same renderer | Mapping filter [4854812,4856289), renderer update [4857737,4859135) and default initializer [4863154,4864198) |
+| `MapMouse.2c26322c.chunk.js` · `fd7b37484b6d2d105a9a4887e298ae77d379f6166d616fdaf22cdcb1f56be9b6` | Loaded mouse assignment editor |
+| `MapDisable.c02b292a.chunk.js` · `0751b52a5fe024ba4e78e2c0389423f6bce39d4ebdeb719ef32310750aefa119` | Loaded disabled assignment editor |
+| `MapKeyboard.76d7f3c1.chunk.js` · `a7db5386823ce0bf01b652624329f45b61193627613dbc35c41dec0201b5c64b` | Loaded keyboard assignment editor |
+| Middleware `main.13212a9fcf9f63d3e397.js`, pinned above | `DEFAULTMAPPINGS` [223637,225112) |
+| Middleware chunk `763.a34404889c2c905e8256.js`, pinned above | Wheel tilt alias normalization `Bt` [1587396,1587486), assignment save `Ht` [1587486,1591817) and profile writer [1614958,1616633) |
+
+Two isolated Chromium runs loaded the pinned renderer and lazy editors
+and drew the same 13 stock controls on each layer. The renderer and
+middleware agree on horizontal repeat for stock wheel tilt. The editors
+produced Forward for the Second-layer secondary click, Disabled for the
+Base-layer wheel mode button and Ctrl+C for the Second-layer clutch. Two
+middleware replays saved those rows and verified the exported records
+with the original Profiles reader. The stock record omitted its mappings.
+Neither replay used a device bridge or sent USB reports.
+
+Razinux inserts the measured stock assignments for omitted controls and
+keeps the explicit edits on their original layer. A known input with an
+unsupported explicit assignment reserves its slot, which prevents a
+stock row from replacing it. The saved-profile editor keeps the last
+primary click on a layer and stores edits independently of hardware.
+Live remapping and firmware behaviour remain unverified for this model.
+
+| Reference receipt or fixture | SHA-256 |
+| --- | --- |
+| Renderer replay | `97a75a68b310ee80e3300d423e2ef507260f67a88f14223b8942c7a7a52905f8` |
+| Middleware save and reader replay | `0915546ab8fd3b789b2109322d293fe43b5fab89cda2801daef9a0ac0583f60c` |
+| Stock and edited Synapse 4 fixture | `9ccc5cbf0231f9066118dc8c2aad1e3a5fb8d543840406252dea75a24179b300` |
+
+Native Linux desktop acceptance used a private X11 display with devices
+and networking disabled. Import preview showed 26 assignments. The
+editor changed the Second-layer secondary click to Forward, saved it and
+reopened the same workspace after restarting the resident. The other 25
+assignments and the unassigned mouse entry were unchanged. The native
+receipt SHA-256 is `e8ab3ebaccaf8b9e5b98c56b8638f890c1b82a99fa1fd0ce5dccaaf075caf026`.

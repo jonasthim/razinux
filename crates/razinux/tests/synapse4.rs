@@ -2632,3 +2632,127 @@ fn basilisk_v3_import_rejects_malformed_wheel_settings_and_foreign_model() {
     assert!(file.draft_basilisk_v3_profile(0).is_err());
     assert!(file.draft_viper_mini_profile(1).is_err());
 }
+
+#[test]
+fn basilisk_v3_import_preserves_omitted_defaults_and_independent_layer_edits() {
+    use MouseBindingInput as Input;
+    use MouseButtonLayer::{Base, Second};
+    use razinux_core::workspace::{
+        MouseBindingEdit, MouseButtonAction as Action, MouseKeyBinding, MouseKeyModifier,
+        MouseProfileNavigation, MouseScrollDirection, MouseSensitivityAction,
+    };
+
+    let file =
+        Synapse4File::from_bytes(include_bytes!("fixtures/basilisk-v3-buttons.synapse4")).unwrap();
+    let stock = file.draft_basilisk_v3_profile(0).unwrap();
+    let edited = file.draft_basilisk_v3_profile(1).unwrap();
+    let device = |draft: &ProfileBundle| *draft.profile.imported_mice.first_key_value().unwrap().0;
+    let stock_device = device(&stock);
+    let edited_device = device(&edited);
+    let stock_rows = &stock.profile.mouse_buttons[&stock_device];
+    let edited_rows = &edited.profile.mouse_buttons[&edited_device];
+    let find_row = |input, layer| {
+        stock_rows
+            .iter()
+            .find(|row| row.input == input && row.layer == layer)
+            .unwrap()
+    };
+    assert!(!stock.profile.mouse_keys.contains_key(&stock_device));
+    assert_eq!(stock_rows.len(), 26);
+    for layer in [Base, Second] {
+        assert_eq!(
+            stock_rows.iter().filter(|row| row.layer == layer).count(),
+            13
+        );
+        assert_eq!(
+            find_row(Input::WheelLeft, layer).action,
+            Action::RepeatScroll(MouseScrollDirection::Left)
+        );
+        assert_eq!(
+            find_row(Input::WheelRight, layer).action,
+            Action::RepeatScroll(MouseScrollDirection::Right)
+        );
+        assert_eq!(
+            find_row(Input::WheelModeToggle, layer).action,
+            Action::ToggleWheelMode
+        );
+        assert_eq!(
+            find_row(Input::ProfileCycle, layer).action,
+            Action::SwitchProfile(MouseProfileNavigation::CycleUp)
+        );
+        let Action::Sensitivity(clutch) = &find_row(Input::SensitivityClutch, layer).action else {
+            panic!("stock clutch missing");
+        };
+        assert_eq!(clutch.action, MouseSensitivityAction::Clutch);
+        assert_eq!((clutch.x, clutch.y, clutch.independent), (400, 400, false));
+    }
+    let expected_key = MouseKeyBinding {
+        input: Input::SensitivityClutch,
+        layer: Second,
+        hid_usage: 6,
+        modifiers: vec![MouseKeyModifier::LeftControl],
+    };
+    assert_eq!(
+        edited.profile.mouse_keys[&edited_device].as_slice(),
+        std::slice::from_ref(&expected_key)
+    );
+    let expected_rows: Vec<_> = stock_rows
+        .iter()
+        .filter_map(|row| match (row.input, row.layer) {
+            (Input::SensitivityClutch, Second) => None,
+            (Input::SecondaryClick, Second) => Some(row.clone().with_action(Action::Forward)),
+            (Input::WheelModeToggle, Base) => Some(row.clone().with_action(Action::Disabled)),
+            _ => Some(row.clone()),
+        })
+        .collect();
+    assert_eq!(edited_rows.len(), expected_rows.len());
+    assert!(edited_rows.iter().all(|row| expected_rows.contains(row)));
+    assert_eq!(edited.profile.imported_mice[&edited_device].target, None);
+
+    let mut workspace = Workspace::default();
+    let profile = workspace
+        .import_profile(stock.clone(), ImportConflict::KeepBoth)
+        .unwrap();
+    let convert =
+        |row: &razinux_core::workspace::MouseButtonBinding| WorkspaceEdit::EditMouseBindings {
+            profile,
+            device: stock_device,
+            changes: vec![MouseBindingEdit::ButtonToKey {
+                original: row.clone(),
+                hid_usage: expected_key.hid_usage,
+                modifiers: expected_key.modifiers.clone(),
+            }],
+        };
+    let before = workspace.clone();
+    assert!(matches!(
+        workspace.edit(convert(find_row(Input::PrimaryClick, Base))),
+        Err(WorkspaceError::Invalid(_))
+    ));
+    assert_eq!(workspace, before);
+    workspace
+        .edit(convert(find_row(Input::SensitivityClutch, Second)))
+        .unwrap();
+    let saved = decode_workspace(&encode_workspace(&workspace).unwrap())
+        .unwrap()
+        .export_profile(profile)
+        .unwrap();
+    assert_eq!(saved.profile.mouse_keys[&stock_device], [expected_key]);
+    assert_eq!(saved.profile.imported_mice[&stock_device].target, None);
+
+    let mut unsupported = file;
+    let Record::Decoded { payload, .. } = &mut unsupported.profiles[0] else {
+        panic!("stock record rejected");
+    };
+    payload["mappings"] = serde_json::json!([
+        {"inputID":"DKM_M_106","inputType":"DKMInput","outputType":"unknownGroup"},
+        {"inputID":"DKM_M_01","inputType":"DKMInput","outputType":"disableGroup"}
+    ]);
+    let draft = unsupported.draft_basilisk_v3_profile(0).unwrap();
+    let rows = &draft.profile.mouse_buttons[&device(&draft)];
+    assert_eq!(rows.len(), 25);
+    assert!(rows.iter().all(|row| row.input != Input::SensitivityUp));
+    assert!(
+        rows.iter()
+            .all(|row| (row.input, row.layer) != (Input::WheelModeToggle, Base))
+    );
+}

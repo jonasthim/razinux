@@ -5,12 +5,12 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
-Alpha.52 imports and edits saved Naga Pro Text Function assignments.
-The wired Naga Pro Device page shows the full firmware version after reading
-on-board slots. Live button editing still requires a physical remap, keypress
-and restore check.
-[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.52) ·
-[Alpha.52 release notes](releases/v0.1.0-alpha.52.md)
+Alpha.53 can start a saved profile from Naga Pro or Viper Mini defaults
+and opens the Buttons editor immediately. **Profiles → ⋯ → Edit saved
+settings → Buttons** also opens a supported saved profile. Live button
+editing still requires a physical remap, keypress and restore check.
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.53) ·
+[Alpha.53 release notes](releases/v0.1.0-alpha.53.md)
 
 ## Editing saved mouse profiles
 
