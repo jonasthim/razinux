@@ -9,6 +9,9 @@ import sys
 root = Path(sys.argv[1]).resolve()
 version = sys.argv[2].removeprefix('v')
 assert re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?', version)
+stable = re.fullmatch(r'[1-9][0-9]*\.[0-9]+\.[0-9]+', version) is not None
+if stable:
+    assert len(sys.argv) == 4, 'Stable releases require an exact source revision.'
 names = {
     f'razinux-{version}-x86_64-unknown-linux-gnu.tar.gz',
     f'razinux_{version}_amd64.deb',
@@ -26,11 +29,16 @@ assert manifest['version'] == version and manifest['target'] == 'x86_64-unknown-
 if len(sys.argv) == 4:
     revision = sys.argv[3]
     assert re.fullmatch(r'[0-9a-f]{40}', revision) and manifest['revision'] == revision
-    assert version.startswith('0.') and '-' in version
-    assert manifest['full_synapse_compatibility'] is False
-    assert manifest['gui_backend'] == 'native-interface-inventory'
-    assert manifest['demo_backend_available'] is True
-    assert manifest['hardware_settings_writes'] is False
+    if stable:
+        assert manifest['full_synapse_compatibility'] is True and manifest['hardware_settings_writes'] is True, (
+            'Stable releases require full parity and hardware writes.'
+        )
+    else:
+        assert version.startswith('0.') and '-' in version
+        assert manifest['full_synapse_compatibility'] is False
+        assert manifest['gui_backend'] == 'native-interface-inventory'
+        assert manifest['demo_backend_available'] is True
+        assert manifest['hardware_settings_writes'] is False
     image = manifest['appimage']
     companion = f'razinux-appimage-runtime-source-relink-{version}.tar.gz'
     assert image['source_relink_artifact'] == companion

@@ -13,7 +13,9 @@ def git(*args):
 
 
 tag = sys.argv[1]
-assert re.fullmatch(r'v0\.[0-9]+\.[0-9]+-[0-9A-Za-z][0-9A-Za-z.-]*', tag), 'Prerelease tag required.'
+assert re.fullmatch(r'v(?:0\.[0-9]+\.[0-9]+-[0-9A-Za-z][0-9A-Za-z.-]*|[1-9][0-9]*\.[0-9]+\.[0-9]+)', tag), (
+    'Development prerelease or stable release tag required.'
+)
 ref = 'refs/tags/' + tag
 assert git('cat-file', '-t', ref) == 'tag', 'An annotated acceptance tag is required.'
 source = sys.argv[2] if len(sys.argv) == 3 else git('rev-parse', 'HEAD')
