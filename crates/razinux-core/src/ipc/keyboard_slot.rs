@@ -12,7 +12,9 @@ pub use razinux_protocol::keyboard25::onboard_edit::{
 pub use razinux_protocol::keyboard25::layout::{CatalogueKey, KeyboardEdition, KeyboardModel};
 
 mod analog;
+mod snap_tap;
 pub use analog::{ActuationDraft, AnalogKey, AnalogObservation, RapidTriggerDraft};
+pub use snap_tap::{SnapTapDraft, SnapTapObservation, SnapTapSettings};
 
 const ROW_BYTES: usize = 9;
 const MAX_ROWS: usize = 300;
@@ -37,6 +39,10 @@ impl Request {
             }
             (selection, Action::ApplyActuation { draft }) => draft.validate(selection),
             (selection, Action::ApplyRapidTrigger { draft }) => draft.validate(selection),
+            (selection, Action::ReadSnapTap) => snap_tap::validate_selection(selection, None),
+            (selection, Action::ApplySnapTap { draft }) => {
+                snap_tap::validate_selection(selection, Some(draft.edition))
+            }
             (
                 SlotSelection::Explicit(_),
                 Action::Apply {
@@ -61,7 +67,10 @@ impl Request {
     pub fn is_apply(&self) -> bool {
         matches!(
             self.action,
-            Action::Apply { .. } | Action::ApplyActuation { .. } | Action::ApplyRapidTrigger { .. }
+            Action::Apply { .. }
+                | Action::ApplyActuation { .. }
+                | Action::ApplyRapidTrigger { .. }
+                | Action::ApplySnapTap { .. }
         )
     }
 }
@@ -132,6 +141,10 @@ impl Selection {
 pub enum Action {
     Read,
     ReadAnalog,
+    ReadSnapTap,
+    ApplySnapTap {
+        draft: SnapTapDraft,
+    },
     ApplyActuation {
         draft: ActuationDraft,
     },
@@ -155,6 +168,9 @@ pub enum Action {
 pub enum Outcome {
     Read { slot: Observation },
     ReadAnalog { analog: AnalogObservation },
+    ReadSnapTap { snap_tap: SnapTapObservation },
+    SnapTapApplied { snap_tap: SnapTapObservation },
+    SnapTapUnchanged { snap_tap: SnapTapObservation },
     ActuationApplied { analog: AnalogObservation },
     RapidTriggerApplied { analog: AnalogObservation },
     Applied { slot: Observation },
@@ -178,6 +194,17 @@ pub struct Observation {
 impl Outcome {
     pub fn matches_request(&self, request: &Request) -> bool {
         let observation = match (self, &request.action) {
+            (Self::ReadSnapTap { snap_tap }, Action::ReadSnapTap) => {
+                return snap_tap.matches_selection(&request.selection);
+            }
+            (Self::SnapTapApplied { snap_tap }, Action::ApplySnapTap { draft }) => {
+                return snap_tap.matches_draft(&request.selection, draft)
+                    && snap_tap.observed != draft.observed;
+            }
+            (Self::SnapTapUnchanged { snap_tap }, Action::ApplySnapTap { draft }) => {
+                return snap_tap.matches_draft(&request.selection, draft)
+                    && snap_tap.observed == draft.observed;
+            }
             (Self::ReadAnalog { analog }, Action::ReadAnalog) => {
                 return analog.selected_rows(&request.selection).is_some();
             }
@@ -221,7 +248,8 @@ impl Outcome {
                 Self::StaleBaseline | Self::BeforeWrite { .. } | Self::Unconfirmed { .. },
                 Action::Apply { .. }
                 | Action::ApplyActuation { .. }
-                | Action::ApplyRapidTrigger { .. },
+                | Action::ApplyRapidTrigger { .. }
+                | Action::ApplySnapTap { .. },
             ) => return true,
             _ => return false,
         };

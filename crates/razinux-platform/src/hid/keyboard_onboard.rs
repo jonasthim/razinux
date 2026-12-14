@@ -12,6 +12,7 @@ use razinux_protocol::{
             edit::{ApplyError as AnalogApplyError, StagedEdit as StagedAnalogEdit},
             snapshot::{self as analog, SlotReadError as AnalogReadError},
         },
+        huntsman_snap_tap as snap_tap,
         layout::KeyboardModel,
         onboard_edit::{
             batch::{BatchReport, OnboardKeyBatch},
@@ -39,11 +40,18 @@ pub struct HuntsmanAnalogSlot {
 }
 
 #[derive(Debug)]
+pub struct HuntsmanSnapTapSlot {
+    pub edition: KeyboardEdition,
+    pub snapshot: snap_tap::Snapshot,
+}
+
+#[derive(Debug)]
 pub enum KeyboardLayoutSlotError {
     Edition(DiagnosticError),
     UnsupportedLayout(KeyboardEdition),
     Read(KeyboardSlotReadError),
     AnalogRead(AnalogReadError<DiagnosticError>),
+    SnapTapRead(snap_tap::ReadError<DiagnosticError>),
     EditionChanged {
         before: KeyboardEdition,
         after: KeyboardEdition,
@@ -66,6 +74,13 @@ pub enum KeyboardSlotApplyError {
 pub enum KeyboardActuationApplyError {
     Admission(DiagnosticError),
     Edit(AnalogApplyError<DiagnosticError>),
+    ReadbackEdition(KeyboardLayoutSlotError),
+}
+
+#[derive(Debug)]
+pub enum KeyboardSnapTapApplyError {
+    Admission(DiagnosticError),
+    Edit(snap_tap::ApplyError<DiagnosticError>),
     ReadbackEdition(KeyboardLayoutSlotError),
 }
 
@@ -131,6 +146,45 @@ impl DiagnosticSession {
         self.confirm_keyboard_edition(expected_parent, edition)
             .map_err(KeyboardActuationApplyError::ReadbackEdition)?;
         Ok(HuntsmanAnalogSlot { edition, snapshot })
+    }
+
+    /// Read the ordered Snap Tap pair from a selected slot in the isolated lab.
+    pub fn read_huntsman_snap_tap_slot(
+        &mut self,
+        expected_parent: &UsbParentObservation,
+        slot: NonZeroU8,
+    ) -> Result<HuntsmanSnapTapSlot, KeyboardLayoutSlotError> {
+        let edition = self.read_keyboard_edition(expected_parent)?;
+        KeyboardModel::HuntsmanV3Pro
+            .key_catalogue(edition.keyboard_layout)
+            .ok_or(KeyboardLayoutSlotError::UnsupportedLayout(edition))?;
+        let result = snap_tap::read_with_transport(slot, &mut self.encoder, |request| {
+            keyboard_exchange(&self.control, &mut self.device, expected_parent, request)
+        });
+        self.usable = result.is_ok();
+        let snapshot = result.map_err(KeyboardLayoutSlotError::SnapTapRead)?;
+        self.confirm_keyboard_edition(expected_parent, edition)?;
+        Ok(HuntsmanSnapTapSlot { edition, snapshot })
+    }
+
+    pub fn apply_huntsman_snap_tap_edit(
+        &mut self,
+        expected_parent: &UsbParentObservation,
+        edition: KeyboardEdition,
+        edit: &snap_tap::StagedEdit,
+    ) -> Result<HuntsmanSnapTapSlot, KeyboardSnapTapApplyError> {
+        self.admit_wired_lab(expected_parent)
+            .map_err(KeyboardSnapTapApplyError::Admission)?;
+        let result = edit.apply_with_guard(
+            &mut self.encoder,
+            |request| keyboard_exchange(&self.control, &mut self.device, expected_parent, request),
+            |encoder, exchange| check_keyboard_edition(encoder, exchange, edition),
+        );
+        self.usable = result.is_ok();
+        let snapshot = result.map_err(KeyboardSnapTapApplyError::Edit)?;
+        self.confirm_keyboard_edition(expected_parent, edition)
+            .map_err(KeyboardSnapTapApplyError::ReadbackEdition)?;
+        Ok(HuntsmanSnapTapSlot { edition, snapshot })
     }
 
     fn confirm_keyboard_edition(

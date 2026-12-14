@@ -6,13 +6,15 @@ use crate::{
     profiles25::{ProfileMetadata, ProfileRead, ReadExchangeError},
     protocol25::CommandStatus,
 };
+use serde::{Deserialize, Serialize};
 use std::num::NonZeroU8;
 
 const GET: u8 = 0xa1;
 const SET: u8 = 0x21;
 const PAYLOAD_SIZE: u8 = 4;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct Settings {
     pub enabled: bool,
     /// Ordered firmware selectors reported by the keyboard or selected for a draft.
@@ -65,6 +67,7 @@ pub enum StageError {
 pub enum ApplyError<E> {
     BaselineRead(ReadError<E>),
     BaselineChanged,
+    BeforeWriteGuard(E),
     SetterUnconfirmed(ReportError<E>),
     UnexpectedAcknowledgement,
     Readback(ReadError<E>),
@@ -142,14 +145,28 @@ impl StagedEdit {
     pub fn apply_with_transport<E>(
         &self,
         encoder: &mut Protocol25Encoder,
-        mut exchange: impl FnMut(&[u8; 90]) -> Result<[u8; 91], E>,
+        exchange: impl FnMut(&[u8; 90]) -> Result<[u8; 91], E>,
     ) -> Result<Snapshot, ApplyError<E>> {
+        self.apply_with_guard(encoder, exchange, |_, _| Ok(()))
+    }
+
+    /// Confirm caller-specific state after reading the baseline and before SET.
+    pub fn apply_with_guard<E, Exchange>(
+        &self,
+        encoder: &mut Protocol25Encoder,
+        mut exchange: Exchange,
+        guard: impl FnOnce(&mut Protocol25Encoder, &mut Exchange) -> Result<(), E>,
+    ) -> Result<Snapshot, ApplyError<E>>
+    where
+        Exchange: FnMut(&[u8; 90]) -> Result<[u8; 91], E>,
+    {
         let slot = self.baseline.metadata.slot();
         let before =
             read_with_transport(slot, encoder, &mut exchange).map_err(ApplyError::BaselineRead)?;
         if before != self.baseline {
             return Err(ApplyError::BaselineChanged);
         }
+        guard(encoder, &mut exchange).map_err(ApplyError::BeforeWriteGuard)?;
         let [first, second] = self.target.keys;
         let payload = [slot.get(), u8::from(self.target.enabled), first, second];
         let acknowledgement =

@@ -450,7 +450,10 @@ impl SlotPage {
             Ok(
                 Outcome::ReadAnalog { .. }
                 | Outcome::ActuationApplied { .. }
-                | Outcome::RapidTriggerApplied { .. },
+                | Outcome::RapidTriggerApplied { .. }
+                | Outcome::ReadSnapTap { .. }
+                | Outcome::SnapTapApplied { .. }
+                | Outcome::SnapTapUnchanged { .. },
             ) => (None, Some("Unexpected keyboard response".into())),
             Ok(Outcome::Applied { slot }) => (Some(slot), Some("Assignment applied".into())),
             Ok(Outcome::RefusedUnchanged { slot }) => {

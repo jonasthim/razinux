@@ -547,9 +547,36 @@ These checks are Razinux validation policy.
 [Enable and restore frames](../../crates/razinux-protocol/tests/fixtures/huntsman-snap-tap-replay.hex) ·
 [Pair replacement frames](../../crates/razinux-protocol/tests/fixtures/huntsman-snap-tap-pair-replay.hex)
 
-The replay uses pinned vendor software and simulated replies.
-The lab has no shipping transport or desktop integration. Physical
-selector identity, simultaneous key behaviour and persistence remain open.
+REA 6.7.0 recorded the original single-pair task and device methods in
+`ev_ab887b63f29f7ba1dbda2e7451a087cbd54588e2dbf37cc887486ba48ff685a5`.
+Fresh Chromium runs used the pinned product 678 middleware with the
+observed catalogue selectors 31 (A), 33 (D) and 48 (C). The fixtures
+supplied profile storage, device replies and the active slot. The toggle
+replay enabled and restored A/D. The pair replay changed A/D to A/C
+and restored A/D. The active slot fixtures used slot 3. The reference
+sent zero setters when the requested setting already matched. Private
+replay SHA-256 values are
+`91393532cda963a9ca81d1b2432fbadf29cbcfc39e8986ea30ed3b6fdf6d214a` (toggle)
+and `86a858a233a5c49e8312871ee5b0a334312efe2650f319518cfa97784219966d`
+(pair replacement).
+
+The native lab service verifies the USB parent at each exchange. Its
+observation binds the device, slot metadata, reported edition and ordered
+pair. Apply checks the token, verifies the edition before SET, and rechecks
+both metadata and edition against the independent readback. A repeated
+request with the same observation and settings reports them unchanged and
+sends zero setters.
+
+Five isolated Linux `dummy_hcd.0` runs exercised the native client, resident
+and worker through 439 exchanges, including 51 matching reference Snap Tap
+pairs after transaction normalisation. The US and Nordic runs enabled A/D,
+reapplied it with zero setters, replaced the pair with A/C, and restored the
+original disabled setting and token. An edition change before SET sent zero
+writes. An acknowledgement with unchanged readback and an edition change
+after SET reported unconfirmed outcomes. The private acceptance SHA-256 is
+`39882d894ceaed542e47219560540c520edfc69795e67ba017b22d885d013dc0`.
+The service remains limited to the isolated USB lab. Physical selector
+identity, simultaneous key behaviour and persistence remain open.
 
 #### Huntsman V3 Pro adjustment-mode control in the Rust lab
 
