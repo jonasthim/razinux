@@ -150,10 +150,13 @@ impl Workspace {
                     }
                 }
                 if let Some(buttons) = saved.mouse_buttons.get_mut(&device) {
-                    let removed_left_click = buttons.iter().copied().find(|entry| {
-                        matches(entry.input, entry.layer)
-                            && entry.action == MouseButtonAction::LeftClick
-                    });
+                    let removed_left_click = buttons
+                        .iter()
+                        .find(|entry| {
+                            matches(entry.input, entry.layer)
+                                && entry.action == MouseButtonAction::LeftClick
+                        })
+                        .cloned();
                     buttons.retain(|entry| !matches(entry.input, entry.layer));
                     preserve_saved_left_clicks(buttons, removed_left_click)?;
                     if buttons.is_empty() {
@@ -223,11 +226,8 @@ impl Workspace {
                             {
                                 removed_left_clicks.push(original);
                             }
-                            *binding = MouseButtonBinding {
-                                action,
-                                turbo,
-                                ..original
-                            };
+                            binding.action = action;
+                            binding.turbo = turbo;
                         }
                         MouseBindingEdit::KeyToButton { original, action } => {
                             if !saved.is_saved_naga(device) || !original.is_sideplate_key() {
@@ -260,7 +260,7 @@ impl Workspace {
                             remove_saved_mouse_button(
                                 saved,
                                 device,
-                                original,
+                                &original,
                                 &mut removed_left_clicks,
                             )?;
                             saved
@@ -298,7 +298,7 @@ impl Workspace {
                             remove_saved_mouse_button(
                                 saved,
                                 device,
-                                original,
+                                &original,
                                 &mut removed_left_clicks,
                             )?;
                             add_saved_mouse_macro(
@@ -459,7 +459,7 @@ fn remove_saved_mouse_key(
 fn remove_saved_mouse_button(
     saved: &mut SavedProfile,
     device: DeviceId,
-    original: MouseButtonBinding,
+    original: &MouseButtonBinding,
     removed_left_clicks: &mut Vec<MouseButtonBinding>,
 ) -> Result<(), WorkspaceError> {
     let buttons = saved
@@ -468,14 +468,14 @@ fn remove_saved_mouse_button(
         .ok_or(WorkspaceError::Missing)?;
     let index = buttons
         .iter()
-        .position(|button| *button == original)
+        .position(|button| button == original)
         .ok_or(WorkspaceError::Conflict)?;
-    buttons.remove(index);
+    let removed = buttons.remove(index);
     if buttons.is_empty() {
         saved.mouse_buttons.remove(&device);
     }
-    if original.action == MouseButtonAction::LeftClick {
-        removed_left_clicks.push(original);
+    if removed.action == MouseButtonAction::LeftClick {
+        removed_left_clicks.push(removed);
     }
     Ok(())
 }
@@ -506,7 +506,7 @@ fn preserve_saved_left_clicks(
     if removed.into_iter().any(|original| {
         !buttons
             .iter()
-            .any(|binding| binding.has_left_click_on(original))
+            .any(|binding| binding.has_left_click_on(&original))
     }) {
         return Err(WorkspaceError::Invalid(
             "Keep a saved left-click assignment on this sideplate and layer".into(),

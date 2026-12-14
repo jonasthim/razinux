@@ -93,8 +93,9 @@ impl SavedProfile {
 mod mouse_macro;
 pub use mouse_macro::{
     MouseBindingEdit, MouseBindingInput, MouseButtonAction, MouseButtonBinding, MouseButtonLayer,
-    MouseButtonTurbo, MouseKeyBinding, MouseKeyModifier, MouseMacroBinding, MouseMacroPlayback,
-    MouseSensitivityAction, MouseSensitivityBinding, MouseSideplate,
+    MouseButtonTurbo, MouseInterDeviceAction, MouseInterDeviceBinding, MouseKeyBinding,
+    MouseKeyModifier, MouseKeymapNavigation, MouseMacroBinding, MouseMacroPlayback,
+    MouseProfileNavigation, MouseSensitivityAction, MouseSensitivityBinding, MouseSideplate,
 };
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

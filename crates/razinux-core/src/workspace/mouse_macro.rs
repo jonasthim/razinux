@@ -102,7 +102,7 @@ pub struct MouseKeyBinding {
     pub modifiers: Vec<MouseKeyModifier>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum MouseButtonAction {
     LeftClick,
     RightClick,
@@ -116,6 +116,7 @@ pub enum MouseButtonAction {
         use_turbo: Option<bool>,
     },
     Sensitivity(MouseSensitivityBinding),
+    InterDevice(MouseInterDeviceBinding),
 }
 
 impl MouseButtonAction {
@@ -126,7 +127,7 @@ impl MouseButtonAction {
         }
     }
 
-    pub fn allows_click_turbo(self) -> bool {
+    pub fn allows_click_turbo(&self) -> bool {
         matches!(
             self,
             Self::LeftClick | Self::RightClick | Self::MiddleClick | Self::Forward | Self::Back
@@ -177,6 +178,44 @@ impl MouseSensitivityBinding {
     }
 }
 
+/// A saved reference to a target product. A physical target is resolved separately.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MouseInterDeviceBinding {
+    pub product_id: NonZeroU32,
+    pub target_name: String,
+    pub action: MouseInterDeviceAction,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum MouseInterDeviceAction {
+    Profile(MouseProfileNavigation),
+    Keymap(MouseKeymapNavigation),
+    Sensitivity(MouseSensitivityBinding),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum MouseProfileNavigation {
+    Next,
+    Previous,
+    CycleUp,
+    CycleDown,
+    Specific {
+        guid: String,
+        name: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        lighting_effect: Option<String>,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum MouseKeymapNavigation {
+    Next,
+    Previous,
+    CycleUp,
+    CycleDown,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MouseButtonTurbo {
@@ -191,7 +230,7 @@ impl MouseButtonTurbo {
 }
 
 /// A saved mouse action. Device application has its own capability checks.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MouseButtonBinding {
     pub input: MouseBindingInput,
@@ -202,15 +241,17 @@ pub struct MouseButtonBinding {
 }
 
 impl MouseButtonBinding {
-    pub fn with_action(self, action: MouseButtonAction) -> Self {
-        Self {
-            action,
-            turbo: self.turbo.filter(|_| action.allows_click_turbo()),
-            ..self
-        }
+    pub fn with_action(mut self, action: MouseButtonAction) -> Self {
+        self.action = action;
+        self.without_unused_turbo()
     }
 
-    pub fn has_left_click_on(self, other: Self) -> bool {
+    pub fn without_unused_turbo(mut self) -> Self {
+        self.turbo = self.turbo.filter(|_| self.action.allows_click_turbo());
+        self
+    }
+
+    pub fn has_left_click_on(&self, other: &Self) -> bool {
         self.action == MouseButtonAction::LeftClick
             && self.layer == other.layer
             && matches!(
@@ -222,12 +263,16 @@ impl MouseButtonBinding {
             )
     }
 
-    pub(crate) fn is_valid(self) -> bool {
+    pub(crate) fn is_valid(&self) -> bool {
         matches!(self.input, MouseBindingInput::Side { .. })
             && self.input.valid_position()
             && (self.action.allows_click_turbo() || self.turbo.is_none())
-            && match self.action {
-                MouseButtonAction::Sensitivity(binding) => binding.action.allows_layer(self.layer),
+            && match &self.action {
+                MouseButtonAction::Sensitivity(binding)
+                | MouseButtonAction::InterDevice(MouseInterDeviceBinding {
+                    action: MouseInterDeviceAction::Sensitivity(binding),
+                    ..
+                }) => binding.action.allows_layer(self.layer),
                 _ => true,
             }
     }

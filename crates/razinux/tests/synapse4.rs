@@ -1170,6 +1170,127 @@ fn naga_draft_preserves_all_saved_sensitivity_assignments() {
 }
 
 #[test]
+fn naga_draft_preserves_inter_device_actions_and_unresolved_targets() {
+    use serde_json::json;
+
+    let mut variants = Vec::new();
+    for (vendor, action) in [
+        ("NextProfile", "Next"),
+        ("PreviousProfile", "Previous"),
+        ("CycleUp", "CycleUp"),
+        ("CycleDown", "CycleDown"),
+    ] {
+        variants.push((
+            "profileNavigationGroup",
+            json!({"profileNavigationAssignment":vendor}),
+            json!({"Profile":action}),
+        ));
+    }
+    variants.push((
+        "profileNavigationGroup",
+        json!({
+            "profileNavigationAssignment":"Specific",
+            "guid":"saved-profile",
+            "name":"Left-handed",
+            "lightpacId":"light-effect",
+        }),
+        json!({"Profile":{"Specific":{
+            "guid":"saved-profile","name":"Left-handed","lighting_effect":"light-effect"
+        }}}),
+    ));
+    for (vendor, action) in [
+        ("nextKeymap", "Next"),
+        ("previousKeymap", "Previous"),
+        ("cycleUpKeymap", "CycleUp"),
+        ("cycleDownKeymap", "CycleDown"),
+    ] {
+        variants.push((
+            "keymapGroup",
+            json!({"type":vendor}),
+            json!({"Keymap":action}),
+        ));
+    }
+    for (vendor, action) in [
+        ("DPI_Clutch", "Clutch"),
+        ("DPI_Up", "StageUp"),
+        ("DPI_Down", "StageDown"),
+        ("DPI_OnTheFly", "OnTheFly"),
+        ("DPI_CycleUp", "CycleUp"),
+        ("DPI_CycleDown", "CycleDown"),
+    ] {
+        let (x, y, independent) = if action == "Clutch" {
+            (1250, 2350, true)
+        } else {
+            (800, 800, false)
+        };
+        let mut fields = json!({"sensitivityAssignment":vendor,"x":x,"y":y});
+        if independent {
+            fields["independent"] = json!(true);
+        }
+        variants.push((
+            "sensitivityGroup",
+            fields,
+            json!({"Sensitivity":{"action":action,"x":x,"y":y,"independent":independent}}),
+        ));
+    }
+
+    for (kind, fields, action) in variants {
+        let mut file =
+            Synapse4File::from_bytes(include_bytes!("fixtures/naga-button-actions.synapse4"))
+                .unwrap();
+        let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
+            panic!("record rejected");
+        };
+        let mut panels = serde_json::Map::new();
+        let mut expected = Vec::new();
+        for (panel, plate, input_type, input) in [
+            ("2ButtonSide", "TwoButtons", "MouseInput", "Button5"),
+            ("6ButtonSide", "SixButtons", "KeyInput", "HPAD_NUM_1"),
+            ("12ButtonSide", "TwelveButtons", "KeyInput", "SPAD_NUM_1"),
+        ] {
+            let rows = [false, true].map(|second| {
+                if !second || fields["sensitivityAssignment"] != "DPI_OnTheFly" {
+                    expected.push(json!({
+                        "input":{"Side":{"plate":plate,"position":1}},
+                        "layer":if second {"Second"} else {"Base"},
+                        "action":{"InterDevice":{"product_id":182,"target_name":"Target", "action":action}},
+                    }));
+                }
+                json!({
+                    "inputID":input,
+                    "inputType":input_type,
+                    "isHyperShift":second,
+                    "outputType":"interDeviceGroup",
+                    "interDeviceGroup":{
+                        "interPID":182,"name":"Target","interDeviceType":kind,(kind):fields
+                    }
+                })
+            });
+            panels.insert(panel.to_owned(), Value::Array(rows.into()));
+        }
+        payload["sidePanelMappings"] = Value::Object(panels);
+        let bundle = file.draft_unbound_naga_wired_profile(0, false).unwrap();
+        let (&entry, source) = bundle.profile.imported_naga.iter().next().unwrap();
+        assert!(source.target.is_none());
+        let buttons = bundle
+            .profile
+            .mouse_buttons
+            .get(&entry)
+            .cloned()
+            .unwrap_or_default();
+        assert_eq!(
+            serde_json::to_value(buttons).unwrap(),
+            Value::Array(expected),
+            "{kind}: {fields}"
+        );
+        assert_eq!(
+            decode_profile(&encode_profile(&bundle).unwrap()).unwrap(),
+            bundle
+        );
+    }
+}
+
+#[test]
 fn naga_click_and_disabled_assignments_cannot_share_a_saved_input_with_other_kinds() {
     let mut file =
         Synapse4File::from_bytes(include_bytes!("fixtures/naga-button-actions.synapse4")).unwrap();
@@ -1240,10 +1361,11 @@ fn editing_saved_clicks_validates_the_whole_transaction_for_the_selected_plate_a
             plate: MouseSideplate::SixButtons,
             position,
         };
-        *bundle.profile.mouse_buttons[&device]
+        bundle.profile.mouse_buttons[&device]
             .iter()
             .find(|row| row.input == input && row.layer == layer)
             .unwrap()
+            .clone()
     };
     let left = button(1, MouseButtonLayer::Base);
     let right = button(2, MouseButtonLayer::Base);
@@ -1254,7 +1376,7 @@ fn editing_saved_clicks_validates_the_whole_transaction_for_the_selected_plate_a
         .unwrap();
     let before = workspace.clone();
     let disable = MouseBindingEdit::Button {
-        original: left,
+        original: left.clone(),
         action: MouseButtonAction::Disabled,
         turbo: None,
     };
@@ -1271,7 +1393,7 @@ fn editing_saved_clicks_validates_the_whole_transaction_for_the_selected_plate_a
         workspace.edit(edit(vec![
             disable.clone(),
             MouseBindingEdit::Button {
-                original: second,
+                original: second.clone(),
                 action: MouseButtonAction::LeftClick,
                 turbo: second.turbo,
             }
@@ -1283,7 +1405,7 @@ fn editing_saved_clicks_validates_the_whole_transaction_for_the_selected_plate_a
         .edit(edit(vec![
             disable.clone(),
             MouseBindingEdit::Button {
-                original: right,
+                original: right.clone(),
                 action: MouseButtonAction::LeftClick,
                 turbo: right.turbo,
             },
@@ -1342,16 +1464,17 @@ fn saving_a_bound_naga_key_cannot_remove_the_last_saved_left_click() {
         Err(WorkspaceError::Invalid(_))
     ));
     assert_eq!(workspace, before);
-    let right = *workspace.profiles[0].mouse_buttons[&device]
+    let right = workspace.profiles[0].mouse_buttons[&device]
         .iter()
         .find(|row| row.input == input(2) && row.layer == layer)
-        .unwrap();
+        .unwrap()
+        .clone();
     workspace
         .edit(WorkspaceEdit::EditMouseBindings {
             profile,
             device,
             changes: vec![MouseBindingEdit::Button {
-                original: right,
+                original: right.clone(),
                 action: MouseButtonAction::LeftClick,
                 turbo: right.turbo,
             }],
@@ -1422,7 +1545,7 @@ fn naga_draft_keeps_back_and_forward_assignments_on_each_sideplate() {
                         && row.layer == MouseButtonLayer::Base
                 })
                 .unwrap();
-            assert_eq!(serde_json::to_value(click.action).unwrap(), action);
+            assert_eq!(serde_json::to_value(&click.action).unwrap(), action);
             assert_eq!(
                 click
                     .turbo
