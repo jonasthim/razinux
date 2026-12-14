@@ -110,6 +110,7 @@ pub(crate) struct Draft {
     sensitivity_editor: Option<SensitivityEditor>,
     windows_shortcut_editor: Option<(Row, MouseWindowsShortcut)>,
     profile_switch_editor: Option<ProfileSwitchEditor>,
+    text_editor: Option<(Row, String)>,
     layer: MouseButtonLayer,
 }
 
@@ -121,6 +122,7 @@ enum AssignmentChoice {
     EditSensitivity,
     EditWindowsShortcut,
     EditProfileSwitch,
+    EditText,
     Hold,
     Button(MouseButtonAction),
     Macro(ProfileId),
@@ -222,6 +224,7 @@ impl Draft {
             sensitivity_editor: None,
             windows_shortcut_editor: None,
             profile_switch_editor: None,
+            text_editor: None,
             layer: if !bindings.holds.is_empty()
                 || bindings
                     .keys
@@ -251,6 +254,7 @@ impl Draft {
             || self.sensitivity_editor.is_some()
             || self.windows_shortcut_editor.is_some()
             || self.profile_switch_editor.is_some()
+            || self.text_editor.is_some()
     }
 
     pub fn dismiss_editor(&mut self) {
@@ -259,6 +263,7 @@ impl Draft {
         self.sensitivity_editor = None;
         self.windows_shortcut_editor = None;
         self.profile_switch_editor = None;
+        self.text_editor = None;
     }
 
     pub fn sync_clean(&mut self, bindings: Bindings<'_>) {
@@ -770,6 +775,18 @@ pub(crate) fn show(
                         selection,
                     });
                 }
+                AssignmentChoice::EditText => {
+                    let staged = draft.staged_key_button(row);
+                    let current = match row {
+                        Row::Button(index) => draft.button_binding(index),
+                        _ => staged.as_ref(),
+                    };
+                    let text = match current.map(|button| &button.action) {
+                        Some(MouseButtonAction::Text(text)) => text.clone(),
+                        _ => String::new(),
+                    };
+                    draft.text_editor = Some((row, text));
+                }
                 AssignmentChoice::Hold => draft.stage_hold(row),
                 AssignmentChoice::Button(action) => {
                     draft.stage_action(row, action);
@@ -799,6 +816,7 @@ pub(crate) fn show(
         profile_targets,
         interactive,
     );
+    show_text_editor(ui, id.with("text-assignment"), draft, interactive);
 }
 
 fn assignment_dropdown(
@@ -860,6 +878,13 @@ fn assignment_dropdown(
             AssignmentChoice::EditProfileSwitch,
             "Switch profile…".into(),
         ));
+        choices.push((AssignmentChoice::EditText, "Text function…".into()));
+        if let Some(action @ MouseButtonAction::Text(_)) = button_action {
+            choices.push((
+                AssignmentChoice::Button(action.clone()),
+                "Text function".into(),
+            ));
+        }
         if let Some(action @ MouseButtonAction::SwitchProfile(target)) = button_action {
             choices.push((
                 AssignmentChoice::Button(action.clone()),
@@ -1102,6 +1127,33 @@ fn show_windows_shortcut_editor(ui: &Ui, id: Id, draft: &mut Draft, interactive:
         }
     } else if modal.inner == Some(KeyboardKeyAction::Cancel) || modal.should_close() {
         draft.windows_shortcut_editor = None;
+    }
+}
+
+fn show_text_editor(ui: &Ui, id: Id, draft: &mut Draft, interactive: bool) {
+    let Some((_, text)) = &mut draft.text_editor else {
+        return;
+    };
+    let modal = assignment_dialog(ui.ctx(), id, "Text function", |ui| {
+        w::assignment_text_field(ui, id.with("text"), "Assignment text", text);
+        ui.label(format!(
+            "{} / {}",
+            text.encode_utf16().count(),
+            MouseButtonAction::NAGA_TEXT_LIMIT
+        ));
+        assignment_dialog_actions(
+            ui,
+            id,
+            "Done",
+            interactive && MouseButtonAction::naga_text_is_valid(text),
+        )
+    });
+    if modal.inner == Some(KeyboardKeyAction::Choose) {
+        if let Some((row, text)) = draft.text_editor.take() {
+            draft.stage_action(row, MouseButtonAction::Text(text));
+        }
+    } else if modal.inner == Some(KeyboardKeyAction::Cancel) || modal.should_close() {
+        draft.text_editor = None;
     }
 }
 

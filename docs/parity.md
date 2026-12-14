@@ -199,6 +199,11 @@ messages. Duplicate devices still require independently verified physical
 identity before Razinux can route those actions.
 [Inter-device assignment evidence](research/naga-inter-device-assignments.md)
 
+Razinux imports and edits saved Naga Pro text assignments across the three
+sideplates and both layers. The pinned middleware replay identifies clipboard
+output on press. Linux clipboard delivery and physical activation remain open.
+[Saved text assignment evidence](research/synapse4-profile-files.md#saved-text-assignments)
+
 The pinned Naga Pro profile loader returned slot 1 with empty assignment
 rows in the refused-read replay. The physical trial still needs independent
 readback for each layer and input observations through restoration.

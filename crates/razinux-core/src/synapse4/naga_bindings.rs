@@ -432,6 +432,10 @@ fn button_binding(panel: Option<&str>, row: &Value) -> Option<MouseButtonBinding
             let group = InterDeviceGroup::deserialize(row.get("interDeviceGroup")?).ok()?;
             (MouseButtonAction::InterDevice(group.binding()?), None)
         }
+        "textBlockGroup" => {
+            let text = row.get("textBlockGroup")?.get("text")?.as_str()?;
+            (MouseButtonAction::Text(text.to_owned()), None)
+        }
         _ => return None,
     };
     let binding = MouseButtonBinding {
