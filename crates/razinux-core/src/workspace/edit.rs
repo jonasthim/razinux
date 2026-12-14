@@ -180,6 +180,8 @@ impl Workspace {
                 let saved = self.profile_mut(profile)?;
                 let mut edited = BTreeSet::new();
                 let mut removed_left_clicks = Vec::new();
+                let supports_button_conversion =
+                    saved.is_saved_naga(device) || saved.is_saved_viper_mini(device);
                 for change in changes {
                     if !edited.insert(change.input_and_layer()) {
                         return Err(WorkspaceError::Conflict);
@@ -231,9 +233,9 @@ impl Workspace {
                             binding.turbo = turbo;
                         }
                         MouseBindingEdit::KeyToButton { original, action } => {
-                            if !saved.is_saved_naga(device) {
+                            if !supports_button_conversion {
                                 return Err(WorkspaceError::Invalid(
-                                    "Changing a key to a mouse button action requires a saved Naga Pro key"
+                                    "Changing a key to a mouse button action requires a supported saved mouse key"
                                         .into(),
                                 ));
                             }
@@ -252,9 +254,9 @@ impl Workspace {
                             hid_usage,
                             modifiers,
                         } => {
-                            if !saved.is_saved_naga(device) {
+                            if !supports_button_conversion {
                                 return Err(WorkspaceError::Invalid(
-                                    "Changing a mouse action to a key requires a saved Naga Pro assignment"
+                                    "Changing a mouse action to a key requires a supported saved mouse assignment"
                                         .into(),
                                 ));
                             }
@@ -327,6 +329,11 @@ impl Workspace {
                                 .push(original.input);
                         }
                         MouseBindingEdit::LayerTriggerToKey(binding) => {
+                            if saved.is_saved_viper_mini(device) {
+                                return Err(WorkspaceError::Invalid(
+                                    "Viper Mini layer holds are read-only".into(),
+                                ));
+                            }
                             if binding.layer != MouseButtonLayer::Base {
                                 return Err(WorkspaceError::Invalid(
                                     "A saved layer hold belongs to the Base layer".into(),

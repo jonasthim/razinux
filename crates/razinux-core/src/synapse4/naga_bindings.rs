@@ -110,7 +110,7 @@ impl SensitivityGroup<'_> {
     fn binding(
         self,
         default_independent: Option<bool>,
-        allow_stock_stage_step: bool,
+        stock_input: Option<MouseBindingInput>,
     ) -> Option<MouseSensitivityBinding> {
         let action = match self.sensitivity_assignment {
             "DPI_Clutch" => MouseSensitivityAction::Clutch,
@@ -121,13 +121,17 @@ impl SensitivityGroup<'_> {
             "DPI_CycleDown" => MouseSensitivityAction::CycleDown,
             _ => return None,
         };
-        if allow_stock_stage_step
-            && matches!(
-                action,
+        let stock_step = matches!(
+            (stock_input, action),
+            (
+                Some(MouseBindingInput::SensitivityUp | MouseBindingInput::SensitivityDown),
                 MouseSensitivityAction::StageUp | MouseSensitivityAction::StageDown
+            ) | (
+                Some(MouseBindingInput::SensitivityCycle),
+                MouseSensitivityAction::CycleUp
             )
-            && (self.x, self.y, self.independent) == (None, None, None)
-        {
+        );
+        if stock_step && (self.x, self.y, self.independent) == (None, None, None) {
             // Stock sensitivity buttons select a stage without specifying DPI axes.
             return Some(MouseSensitivityBinding::naga_default(action));
         }
@@ -220,7 +224,7 @@ impl InterDeviceGroup<'_> {
             }
             ("sensitivityGroup", None, None, Some(group)) => {
                 // The inter-device editor can omit this flag from a coupled assignment.
-                MouseInterDeviceAction::Sensitivity(group.binding(Some(false), false)?)
+                MouseInterDeviceAction::Sensitivity(group.binding(Some(false), None)?)
             }
             _ => return None,
         };
@@ -326,19 +330,59 @@ fn named_usage(name: &str) -> Option<u8> {
     }
 }
 
-pub(super) fn collect_bindings(payload: &Value) -> io::Result<Bindings> {
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Layout {
+    Naga,
+    ViperMini,
+}
+
+impl Layout {
+    fn decode(self, panel: Option<&str>, id: &str, kind: &str) -> Option<MouseBindingInput> {
+        use MouseBindingInput::*;
+        match (self, panel, id, kind) {
+            (Self::Naga, _, _, _) => decode_input(panel, id, kind),
+            (Self::ViperMini, None, "Button5", "MouseInput") => Some(SideFront),
+            (Self::ViperMini, None, "Button4", "MouseInput") => Some(SideBack),
+            (Self::ViperMini, None, "DKM_SB_03", "DKMInput") => Some(SensitivityCycle),
+            (
+                Self::ViperMini,
+                None,
+                "LeftClick" | "RightClick" | "ScrollButton" | "ScrollUp" | "ScrollDown",
+                "MouseInput",
+            ) => decode_input(None, id, kind),
+            _ => None,
+        }
+    }
+}
+
+fn collect_bindings(payload: &Value, layout: Layout) -> io::Result<Bindings> {
     let mut bindings = Bindings::default();
     let mut macro_inputs = BTreeSet::new();
     collect_rows(
         payload.get("mappings"),
         None,
+        layout,
         &mut bindings,
         &mut macro_inputs,
     )?;
-    if let Some(panels) = payload["sidePanelMappings"].as_object() {
+    if layout == Layout::Naga
+        && let Some(panels) = payload["sidePanelMappings"].as_object()
+    {
         for (panel, rows) in panels {
-            collect_rows(Some(rows), Some(panel), &mut bindings, &mut macro_inputs)?;
+            collect_rows(
+                Some(rows),
+                Some(panel),
+                layout,
+                &mut bindings,
+                &mut macro_inputs,
+            )?;
         }
+    }
+    if layout == Layout::ViperMini {
+        collect_viper_holds(
+            payload["mappings"].as_array().into_iter().flatten(),
+            &mut bindings,
+        )?;
     }
     if macro_inputs
         .into_iter()
@@ -349,6 +393,36 @@ pub(super) fn collect_bindings(payload: &Value) -> io::Result<Bindings> {
         ));
     }
     Ok(bindings)
+}
+
+fn collect_viper_holds<'a>(
+    rows: impl Iterator<Item = &'a Value>,
+    bindings: &mut Bindings,
+) -> io::Result<()> {
+    let mut pairs = BTreeMap::<_, BTreeSet<_>>::new();
+    for row in rows.filter(|row| row["outputType"] == "hyperShiftGroup") {
+        let Some(input) = row["inputID"]
+            .as_str()
+            .zip(row["inputType"].as_str())
+            .and_then(|(id, kind)| Layout::ViperMini.decode(None, id, kind))
+        else {
+            continue;
+        };
+        let Some(layer) = button_layer(row) else {
+            continue;
+        };
+        if !pairs.entry(input).or_default().insert(layer) || bindings.contains(input, layer) {
+            return Err(invalid(
+                "A Viper Mini input has duplicate bindings on one layer",
+            ));
+        }
+    }
+    bindings.layer_triggers.extend(
+        pairs
+            .into_iter()
+            .filter_map(|(input, layers)| (layers.len() == 2).then_some(input)),
+    );
+    Ok(())
 }
 
 fn layer_trigger(panel: Option<&str>, row: &Value) -> Option<MouseBindingInput> {
@@ -363,13 +437,20 @@ fn layer_trigger(panel: Option<&str>, row: &Value) -> Option<MouseBindingInput> 
     decode_input(panel, row["inputID"].as_str()?, row["inputType"].as_str()?)
 }
 
-fn button_binding(panel: Option<&str>, row: &Value) -> Option<MouseButtonBinding> {
-    let input = decode_input(panel, row["inputID"].as_str()?, row["inputType"].as_str()?)?;
-    let layer = match row.get("isHyperShift") {
-        None | Some(Value::Bool(false)) => MouseButtonLayer::Base,
-        Some(Value::Bool(true)) => MouseButtonLayer::Second,
-        _ => return None,
-    };
+fn button_layer(row: &Value) -> Option<MouseButtonLayer> {
+    match row.get("isHyperShift") {
+        None | Some(Value::Bool(false)) => Some(MouseButtonLayer::Base),
+        Some(Value::Bool(true)) => Some(MouseButtonLayer::Second),
+        _ => None,
+    }
+}
+
+fn button_binding(
+    layout: Layout,
+    input: MouseBindingInput,
+    row: &Value,
+) -> Option<MouseButtonBinding> {
+    let layer = button_layer(row)?;
     let (action, turbo) = match row["outputType"].as_str()? {
         "disableGroup" if row.get("disableGroup").is_none() && row.get("mouseGroup").is_none() => {
             (MouseButtonAction::Disabled, None)
@@ -380,6 +461,7 @@ fn button_binding(panel: Option<&str>, row: &Value) -> Option<MouseButtonBinding
                 "Click" => MouseButtonAction::LeftClick,
                 "Menu" => MouseButtonAction::RightClick,
                 "ScrollButton" => MouseButtonAction::MiddleClick,
+                "ScrollClick" if layout == Layout::ViperMini => MouseButtonAction::MiddleClick,
                 "DoubleClick" => MouseButtonAction::DoubleClick,
                 "Next" => MouseButtonAction::Forward,
                 "Previous" => MouseButtonAction::Back,
@@ -424,12 +506,8 @@ fn button_binding(panel: Option<&str>, row: &Value) -> Option<MouseButtonBinding
         }
         "sensitivityGroup" => {
             let group = SensitivityGroup::deserialize(row.get("sensitivityGroup")?).ok()?;
-            let stock_step = matches!(
-                input,
-                MouseBindingInput::SensitivityUp | MouseBindingInput::SensitivityDown
-            );
             (
-                MouseButtonAction::Sensitivity(group.binding(None, stock_step)?),
+                MouseButtonAction::Sensitivity(group.binding(None, Some(input))?),
                 None,
             )
         }
@@ -467,18 +545,23 @@ fn button_binding(panel: Option<&str>, row: &Value) -> Option<MouseButtonBinding
 fn collect_rows(
     rows: Option<&Value>,
     panel: Option<&str>,
+    layout: Layout,
     bindings: &mut Bindings,
     macro_inputs: &mut BTreeSet<(MouseBindingInput, MouseButtonLayer)>,
 ) -> io::Result<()> {
     for row in rows.and_then(Value::as_array).into_iter().flatten() {
         if row["outputType"] == "macroGroup" {
-            if let Ok((input_layer, _)) = decode_direct_macro(panel, row) {
+            if layout == Layout::Naga
+                && let Ok((input_layer, _)) = decode_direct_macro(panel, row)
+            {
                 macro_inputs.insert(input_layer);
             }
             continue;
         }
         if row["outputType"] == "hyperShiftGroup" {
-            if let Some(input) = layer_trigger(panel, row) {
+            if layout == Layout::Naga
+                && let Some(input) = layer_trigger(panel, row)
+            {
                 if bindings.contains(input, MouseButtonLayer::Base) {
                     return Err(invalid(
                         "A mouse input has duplicate base-layer assignments",
@@ -489,7 +572,20 @@ fn collect_rows(
             continue;
         }
         if row["outputType"] != "keyboardGroup" {
-            if let Some(binding) = button_binding(panel, row) {
+            if layout == Layout::ViperMini
+                && !matches!(
+                    row["outputType"].as_str(),
+                    Some("mouseGroup" | "disableGroup" | "sensitivityGroup" | "multimediaGroup")
+                )
+            {
+                continue;
+            }
+            let binding = row["inputID"]
+                .as_str()
+                .zip(row["inputType"].as_str())
+                .and_then(|(id, kind)| layout.decode(panel, id, kind))
+                .and_then(|input| button_binding(layout, input, row));
+            if let Some(binding) = binding {
                 if bindings.contains(binding.input, binding.layer) {
                     return Err(invalid("A mouse input has duplicate bindings on one layer"));
                 }
@@ -502,7 +598,7 @@ fn collect_rows(
         let Ok(mapping) = Mapping::deserialize(row) else {
             continue;
         };
-        let Some(input) = decode_input(panel, mapping.input_id, mapping.input_type) else {
+        let Some(input) = layout.decode(panel, mapping.input_id, mapping.input_type) else {
             continue;
         };
         let layer = if mapping.is_hyper_shift {
@@ -526,7 +622,12 @@ pub(super) fn import_bindings(
     device: DeviceId,
     profile: &mut SavedProfile,
 ) -> io::Result<()> {
-    let bindings = collect_bindings(payload)?;
+    let layout = if profile.is_saved_viper_mini(device) {
+        Layout::ViperMini
+    } else {
+        Layout::Naga
+    };
+    let bindings = collect_bindings(payload, layout)?;
     if bindings.keys.is_empty() && bindings.buttons.is_empty() && bindings.layer_triggers.is_empty()
     {
         return Ok(());

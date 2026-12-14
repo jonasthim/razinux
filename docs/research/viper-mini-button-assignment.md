@@ -146,6 +146,54 @@ Private desktop receipt
 `viper-mini-button-desktop-lab.BPeiRpCK/desktop/acceptance.json`
 SHA-256 `1ac5d743bc4038e07bdcf25707b7c5ccec0cbd1665ad6bca8a22c72659e1ee06`.
 
+## Saved button assignments in Synapse profiles
+
+Import a Viper Mini `.synapse4` file in **Profiles**, then choose
+**Edit saved settings → Buttons** on the imported profile. When the file
+includes mappings, the editor preserves both layers of the primary and
+secondary buttons, wheel click, wheel up and down, side front and back,
+and sensitivity cycle. Supported rows include clicks, scroll, Disabled,
+keyboard keys and chords, mouse turbo, media, and sensitivity actions.
+A paired Second-layer hold appears on both layers and is read-only.
+Changes to the editable rows go through **Save to profile**.
+
+The pinned product 138 renderer build `2610141009` declares the inputs in
+`main.b5ba5a24.js`, SHA-256
+`74a895dc9932559259912bf1a3806bc1260f606cae35c6d03d1724ea9732b1a5`.
+Its loader selected `MapMouse.d8aa9393.chunk.js` `[4947,5246)`,
+`MapKeyboard.c2a15041.chunk.js` `[6313,7006)`, and
+`MapHyper.3cda9b58.chunk.js` `[739,1003)` for the mouse, keyboard and hold
+row builders. The assets have SHA-256 `e37505e4da366c9e04187725b6aa415d292e009597ad0341e71a10cef1774404`,
+`4ed83ca11ed8b0cd140e16af1901da90edd64c891f887543e6138676e7c3cba0`,
+and `06cb43d92f95baf8b85e40563629ca7aef232d2f15e6f01101f8f2d6ee2b0284`,
+respectively. Middleware build `2610140919` stores the main mapping list at
+`[1592920,1597251)` and exports it at `[1620392,1622067)` of chunk 6120
+pinned above. REA evidence is
+`ev_b104affb7211566032bac0bc95f1095fe706b93f7980279a8990c38f999c9994`.
+
+An isolated Chromium replay ran 13 pinned editor saves, including a side
+back assignment that kept Back on Base and used Middle click on Second.
+The renderer's stock wheel-click output used `ScrollClick`. An explicit
+Middle click edit used `ScrollButton`. Razinux keeps the same action for
+both spellings in Viper Mini profiles.
+The keyboard editor emitted Left Control + A. The mouse editor emitted
+seven clicks per second, the media editor emitted Volume up with repeat,
+and the sensitivity editor emitted backward stage cycling. The hold editor
+emitted one row per layer for the same button. The storage task, writer and
+reader preserved 16 assignments in each of four profiles. The private
+replay receipt SHA-256 is
+`d748f2e07a62c579c7c50c0b7cba00b5f1f1a00d0b1af3d5f526025778564e92`.
+The Rust importer matched all 64 assignment rows in the four exports.
+The comparison has SHA-256
+`6bfa7bf3f30c9d4440cfb03f5462c03e0e326016d7fb8150e85bbafc4ff5110c`.
+The Linux desktop imported the edited reference profile, saved Forward on
+Side back in the Second layer, and preserved the other 15 assignments
+across a resident restart. Its isolated X11 receipt has SHA-256
+`5c940781c64d7170f6011d595f0f7b57c818d88075248d666177dd565203f175`.
+
+These are saved software settings. The physical button, layer, and output
+checks below remain open. [Viper Mini profile performance](viper-mini-dpi.md#import-saved-viper-mini-performance)
+
 ## Physical acceptance
 
 Earlier Linux captures observed USB `1532:008a` with interfaces 00, 01 and

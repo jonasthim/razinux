@@ -91,6 +91,12 @@ impl SavedProfile {
         self.saved_mouse_name(device).is_some_and(is_naga_model)
     }
 
+    pub fn is_saved_viper_mini(&self, device: DeviceId) -> bool {
+        self.saved_mouse_name(device).is_some_and(|model| {
+            model.eq_ignore_ascii_case(VIPER_MINI_MODEL) || model.eq_ignore_ascii_case("Viper Mini")
+        })
+    }
+
     pub fn sole_imported_naga(&self) -> Option<(DeviceId, &ImportedMouseProfile)> {
         let mut entries = self
             .imported_mice

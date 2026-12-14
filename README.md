@@ -245,8 +245,10 @@ for either layer.
 The development build's **Profiles → Import** opens Viper Mini Synapse 4
 exports. Choose a record to save its visible DPI stages, active stage and
 wired polling rate. The saved profile remains available with the mouse
-disconnected. Hardware application and Viper Mini button imports are in
-development. [Viper Mini profile evidence](docs/research/viper-mini-dpi.md#import-saved-viper-mini-performance)
+disconnected. When the export includes assignments, **Edit saved settings →
+Buttons** opens both layers. Hardware application is in development.
+[Viper Mini performance import](docs/research/viper-mini-dpi.md#import-saved-viper-mini-performance) ·
+[Saved Viper Mini buttons](docs/research/viper-mini-button-assignment.md#saved-button-assignments-in-synapse-profiles)
 
 ## Record one Linux input source
 

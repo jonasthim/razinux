@@ -20,6 +20,105 @@ const PERFORMANCE_FIXTURE: &str = "fixtures/naga-performance-export.synapse4";
 const LINKED_MACRO_FIXTURE: &str = "fixtures/naga-linked-macro.synapse4";
 
 #[test]
+fn viper_mini_button_import_keeps_both_layers_and_paired_holds() {
+    use MouseBindingInput::{SecondaryClick, SensitivityCycle, SideBack, SideFront, WheelClick};
+    use MouseButtonLayer::{Base, Second};
+    use razinux_core::{
+        settings::MediaKey,
+        workspace::{MouseBindingEdit, MouseButtonAction, MouseSensitivityAction},
+    };
+
+    let file =
+        Synapse4File::from_bytes(include_bytes!("fixtures/viper-mini-buttons.synapse4")).unwrap();
+    let edited = file.draft_viper_mini_profile(1).unwrap();
+    let (&device, _) = edited.profile.imported_mice.first_key_value().unwrap();
+    let buttons = &edited.profile.mouse_buttons[&device];
+    let find = |input, layer| {
+        buttons
+            .iter()
+            .find(|row| row.input == input && row.layer == layer)
+            .unwrap()
+    };
+    assert_eq!(buttons.len(), 14);
+    assert_eq!(find(SideBack, Base).action, MouseButtonAction::Back);
+    assert_eq!(
+        find(SideBack, Second).action,
+        MouseButtonAction::MiddleClick
+    );
+    assert_eq!(find(SideFront, Second).action, MouseButtonAction::Disabled);
+    assert_eq!(
+        find(SecondaryClick, Base)
+            .turbo
+            .unwrap()
+            .keys_per_second
+            .unwrap()
+            .get(),
+        7
+    );
+    assert_eq!(edited.profile.mouse_keys[&device].len(), 2);
+    assert!(
+        edited.profile.mouse_keys[&device]
+            .iter()
+            .all(|row| row.input == WheelClick && row.hid_usage == 4)
+    );
+    let secondary = find(SideBack, Second).clone();
+
+    let media = file.draft_viper_mini_profile(2).unwrap();
+    let media_rows = media.profile.mouse_buttons.values().next().unwrap();
+    assert!(media_rows.iter().any(|row| row.input == SideFront
+        && row.layer == Second
+        && row.action
+            == MouseButtonAction::Media {
+                key: MediaKey::VolumeUp,
+                use_turbo: Some(true)
+            }));
+    assert!(media_rows.iter().any(|row| row.input == SensitivityCycle && matches!(row.action, MouseButtonAction::Sensitivity(binding) if binding.action == MouseSensitivityAction::CycleDown)));
+
+    let held = file.draft_viper_mini_profile(3).unwrap();
+    assert_eq!(
+        held.profile.mouse_buttons.values().next().unwrap().len(),
+        14
+    );
+    assert_eq!(
+        held.profile.mouse_layer_triggers.values().next().unwrap(),
+        &[SideBack]
+    );
+    assert_eq!(
+        decode_profile(&encode_profile(&held).unwrap()).unwrap(),
+        held
+    );
+
+    let mut workspace = Workspace::default();
+    let profile = workspace
+        .import_profile(edited, ImportConflict::KeepBoth)
+        .unwrap();
+    workspace
+        .edit(WorkspaceEdit::EditMouseBindings {
+            profile,
+            device,
+            changes: vec![MouseBindingEdit::ButtonToKey {
+                original: secondary,
+                hid_usage: 5,
+                modifiers: vec![],
+            }],
+        })
+        .unwrap();
+    let saved = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+    assert!(
+        saved.profiles[0].mouse_keys[&device]
+            .iter()
+            .any(|row| row.input == SideBack && row.layer == Second && row.hid_usage == 5)
+    );
+    assert!(
+        saved.profiles[0].mouse_buttons[&device]
+            .iter()
+            .any(|row| row.input == SideBack
+                && row.layer == Base
+                && row.action == MouseButtonAction::Back)
+    );
+}
+
+#[test]
 fn viper_mini_performance_import_is_unbound_and_preserves_measured_settings() {
     let source = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/fixtures/viper-mini-performance.synapse4");

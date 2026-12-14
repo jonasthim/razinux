@@ -1,4 +1,7 @@
-use super::{Record, Synapse4File, mouse_performance::wired_performance, naga::invalid};
+use super::{
+    Record, Synapse4File, mouse_performance::wired_performance, naga::invalid,
+    naga_bindings::import_bindings,
+};
 use crate::{
     device::Range,
     workspace::{ProfileBundle, VIPER_MINI_MODEL},
@@ -23,8 +26,9 @@ impl Synapse4File {
             step: 100,
         };
         let (sensitivity, polling_hz) = wired_performance(payload, range, 5, false)?;
-        let (bundle, _) =
+        let (mut bundle, entry) =
             ProfileBundle::unbound_mouse(VIPER_MINI_MODEL, name.clone(), sensitivity, polling_hz);
+        import_bindings(payload, entry, &mut bundle.profile)?;
         bundle.validate().map_err(invalid)?;
         Ok(bundle)
     }

@@ -38,6 +38,9 @@ pub enum MouseBindingInput {
     SensitivityUp,
     SensitivityDown,
     ProfileCycle,
+    SideFront,
+    SideBack,
+    SensitivityCycle,
     Side { plate: MouseSideplate, position: u8 },
 }
 
