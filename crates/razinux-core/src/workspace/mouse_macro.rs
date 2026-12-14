@@ -1,4 +1,4 @@
-use crate::{device::Range, settings::MediaKey};
+use crate::{ProfileId, device::Range, settings::MediaKey};
 use serde::{Deserialize, Serialize};
 use std::num::NonZeroU32;
 use uuid::Uuid;
@@ -121,6 +121,7 @@ pub enum MouseButtonAction {
     Sensitivity(MouseSensitivityBinding),
     InterDevice(MouseInterDeviceBinding),
     WindowsShortcut(MouseWindowsShortcut),
+    SwitchProfile(MouseProfileNavigation),
 }
 
 impl MouseButtonAction {
@@ -296,10 +297,12 @@ pub enum MouseProfileNavigation {
     CycleDown,
     Specific {
         guid: String,
-        name: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        name: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         lighting_effect: Option<String>,
     },
+    SavedProfile(ProfileId),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

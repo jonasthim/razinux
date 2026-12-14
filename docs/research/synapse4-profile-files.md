@@ -599,6 +599,52 @@ is `9789e5c7b2f755c6d224922ac34fffbc4c0c741ffb90fb7ce477edd31df32a8b`.
 Applying these assignments and reproducing their desktop actions on Linux
 still require separate validation.
 
+## Profile switching in Naga Pro button assignments
+
+The product 143 renderer build `2610141010` resolves chunk 986 to
+`MapSwitchProfile.c2cfdd72.chunk.js`. The chunk SHA-256 is
+`8c364e9547917e43fe689f068a3a3bfb897c799ec5359707f86da430d385fe8a`.
+Its module 58361 builds `profileNavigationGroup`. The option table is
+at UTF-16 offsets `[4316887,4317111)` in `main.060d6222.js`. REA 6.7.0
+recorded the renderer, product capability table and row builder in
+`ev_589dc2137c850be513720e79da83c92dbe95cfe8e09a960dcc3623326d845c4d`.
+[Pinned main artifact](naga-button-assignment.md#recovered-path)
+
+The pinned editor ran in offline Chromium with fixture profiles and lighting
+effects. It emitted next, previous, both cycle directions, and a specific
+target with and without a linked lighting effect. Only the specific target
+was marked as requiring Synapse by the tested renderer. That saved row
+held a target `guid` and an optional `lightpacId`. The pinned profile
+writer and reader round-tripped 36 rows across three sideplates and both
+layers. Renderer receipt SHA-256
+`68b96f504ccacf950a7b1edb14d210760fb32900003426b0a3662c57ba1a4801`.
+Profile file receipt SHA-256
+`074a44e96e2a9d08ee14ce32ebf33df41b903c462a088d16da11c4e3b69ca715`.
+
+The generic codec in middleware build `2611161215` encodes at
+`[31915,32413)` and decodes at `[23782,24162)` in chunk `7846`. The
+isolated replay encoded function 7 with selector bytes 1, 2, 4 and 5 for
+the four relative actions. Its specific action used selector 3 with a
+fixture onboard slot number. The same decoder reported CycleUp in both
+retained selector 14 rows from the physical wired six-button Naga Pro on
+firmware `2.1.0.0`. No profile switch was triggered during that read.
+REA evidence `ev_880e76143cdb2e2d48b547016918b0b6e87b1239d1463dd0e6eda2a58300f861`.
+[Middleware artifact hash](naga-button-assignment.md#recovered-path) ·
+[Physical bank scope](naga-button-banks.md#physical-linux-observation)
+
+Razinux matched all 36 rows to the pinned exports. **Switch profile…**
+in the saved Buttons editor offers the four relative actions and local
+saved profiles. An imported specific action keeps the original Synapse
+profile reference and lighting ID until an edit replaces it. The importer
+receipt SHA-256 is
+`3ee5c5eefe2ea9e9a73493121481f6cdb1f288286d82d41bc19637ba5c6116d5`.
+An isolated 1280 × 800 Linux desktop replaced one imported target with a
+local saved profile. Discard left the workspace intact. Saving changed
+only the six-button plate's second-layer side button 1, and its local
+profile reference reopened after restart. The desktop receipt SHA-256 is
+`bee358c458a37cddc6477eb2e84cbe6306a80c56a19b6a10bae3f8c323240d6d`.
+Live profile switching still needs routing and emitted-input validation.
+
 ## Import from the desktop
 
 Open **Profiles → Import → Choose file** and choose the `.synapse4` export.
