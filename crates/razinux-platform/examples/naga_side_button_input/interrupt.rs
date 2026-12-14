@@ -59,12 +59,69 @@ struct Sample {
 }
 
 #[derive(Serialize)]
-pub(super) struct Receipt {
+pub(super) struct Trace {
     interface: i32,
     descriptor_sha256: &'static str,
+    samples: Vec<Sample>,
+}
+
+impl Trace {
+    pub(super) fn new() -> Self {
+        Self {
+            interface: INTERFACE,
+            descriptor_sha256: DESCRIPTOR_SHA256,
+            samples: Vec::new(),
+        }
+    }
+
+    pub(super) fn record(&mut self, report: &[u8]) -> io::Result<()> {
+        if self.samples.len() == MAX_SAMPLES {
+            return Err(io::Error::other(
+                "Too many reports arrived for a single observation",
+            ));
+        }
+        let bytes = report.try_into().map_err(|_| {
+            io::Error::other("The selected report did not match the observed 16-byte framing")
+        })?;
+        self.samples.push(Sample {
+            observed_us: monotonic_time_us()?,
+            bytes,
+        });
+        Ok(())
+    }
+
+    pub(super) fn settled(&self, now: u64) -> bool {
+        self.samples
+            .last()
+            .is_none_or(|sample| now.saturating_sub(sample.observed_us) >= SETTLE_US)
+    }
+}
+
+pub(super) struct Stream {
+    file: File,
+    buffer: [u8; 64],
+}
+
+impl Stream {
+    pub(super) fn packet(&mut self) -> io::Result<Option<&[u8]>> {
+        match self.file.read(&mut self.buffer) {
+            Ok(0) => Err(io::Error::new(
+                io::ErrorKind::UnexpectedEof,
+                "The hidraw stream closed",
+            )),
+            Ok(len) => Ok(Some(&self.buffer[..len])),
+            Err(error) if error.kind() == io::ErrorKind::WouldBlock => Ok(None),
+            Err(error) => Err(error),
+        }
+    }
+}
+
+#[derive(Serialize)]
+pub(super) struct Receipt {
+    #[serde(flatten)]
+    trace: Trace,
     report_id: u8,
     started_us: u64,
-    samples: Vec<Sample>,
     finished_us: u64,
 }
 
@@ -115,41 +172,36 @@ impl Endpoint {
         })
     }
 
-    pub(super) fn observe(&self, report_id: u8) -> io::Result<Receipt> {
-        let mut file = OpenOptions::new()
+    pub(super) fn open(&self) -> io::Result<Stream> {
+        let file = OpenOptions::new()
             .read(true)
             .custom_flags(libc::O_NONBLOCK | libc::O_NOFOLLOW)
             .open(&self.path)?;
         if NodeIdentity::from_metadata(file.metadata()?)? != self.node {
             return Err(io::Error::other("The hidraw node changed before it opened"));
         }
-        let mut buffer = [0; 64];
+        let mut stream = Stream {
+            file,
+            buffer: [0; 64],
+        };
         for _ in 0..MAX_QUEUED {
-            if packet(&mut file, &mut buffer)?.is_none() {
-                return capture(&mut file, &mut buffer, report_id);
+            if stream.packet()?.is_none() {
+                return Ok(stream);
             }
         }
         Err(io::Error::other(
             "Release the mouse buttons before arming the observation",
         ))
     }
-}
 
-fn packet<'a>(file: &mut File, buffer: &'a mut [u8]) -> io::Result<Option<&'a [u8]>> {
-    match file.read(buffer) {
-        Ok(0) => Err(io::Error::new(
-            io::ErrorKind::UnexpectedEof,
-            "The hidraw stream closed",
-        )),
-        Ok(len) => Ok(Some(&buffer[..len])),
-        Err(error) if error.kind() == io::ErrorKind::WouldBlock => Ok(None),
-        Err(error) => Err(error),
+    pub(super) fn observe(&self, report_id: u8) -> io::Result<Receipt> {
+        capture(&mut self.open()?, report_id)
     }
 }
 
-fn capture(file: &mut File, buffer: &mut [u8], report_id: u8) -> io::Result<Receipt> {
+fn capture(stream: &mut Stream, report_id: u8) -> io::Result<Receipt> {
     let started_us = monotonic_time_us()?;
-    let mut samples: Vec<Sample> = Vec::new();
+    let mut trace = Trace::new();
     eprintln!(
         "Tap the selected Naga button once now. Observing report ID {report_id} for up to eight seconds."
     );
@@ -160,32 +212,15 @@ fn capture(file: &mut File, buffer: &mut [u8], report_id: u8) -> io::Result<Rece
                 "No bounded sample window completed before the deadline",
             ));
         }
-        if let Some(report) = packet(file, buffer)? {
-            if report[0] != report_id {
-                continue;
+        if let Some(report) = stream.packet()? {
+            if report[0] == report_id {
+                trace.record(report)?;
             }
-            if samples.len() == MAX_SAMPLES {
-                return Err(io::Error::other(
-                    "Too many reports arrived for a single observation",
-                ));
-            }
-            let bytes = report.try_into().map_err(|_| {
-                io::Error::other("The selected report did not match the observed 16-byte framing")
-            })?;
-            samples.push(Sample {
-                observed_us: monotonic_time_us()?,
-                bytes,
-            });
-        } else if samples
-            .last()
-            .is_some_and(|sample| now.saturating_sub(sample.observed_us) >= SETTLE_US)
-        {
+        } else if !trace.samples.is_empty() && trace.settled(now) {
             return Ok(Receipt {
-                interface: INTERFACE,
-                descriptor_sha256: DESCRIPTOR_SHA256,
+                trace,
                 report_id,
                 started_us,
-                samples,
                 finished_us: now,
             });
         } else {

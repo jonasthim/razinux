@@ -80,6 +80,37 @@ ID 5 while the gadget sent only ID 4. It expired without a receipt. The
 gadget refused HID feature requests and the guest had no physical device
 passthrough. [Reference replay and measured report routes](naga-text-activation.md)
 
+### Observe the raw reports and the key in one tap
+
+For the sixth side-button remap trial, use one capture window for both
+input paths. Choose expected key `6` at baseline and after restoration,
+or `7` at the edited checkpoint. Read both onboard banks and record the
+active sideplate and the physical Hypershift trigger state independently.
+
+```sh
+cargo run --locked -p razinux-platform --example naga_side_button_input -- --correlate-tap 6 > baseline-tap.json
+```
+
+At the prompt, tap the intended button once. The result gives the evdev
+press and release timestamps and interface. Its `hidraw` section holds
+all observed interface 01 reports with IDs 1, 4 and 5, in read order.
+The kernel timestamps the evdev edges. Razinux timestamps raw reports
+on receipt against the same monotonic clock. The observer waits for quiet
+after both the release and the last selected raw report. A valid tap on
+interface 02 can leave the interface 01 report list empty. A raw-only
+observation needs the separate `--observe-interrupt` command.
+
+The Linux 6.18.67 USB guest repeated six scenarios twice. The correlator
+retained a report 4 marker before the key and a report 5 marker after
+release, including all bytes in both report 1 frames. The interface 02
+key produced an empty interface 01 raw list. The raw-only and wrong-key
+cases produced no correlated receipt. The original standalone evdev and
+interrupt observers retained their results. The guest used the measured
+wired descriptors and synthetic packets. The raw markers provide
+neither a physical button identity nor an assignment-layer observation.
+Private receipt SHA-256
+`01cebe331f811e4c42ed6c2d59f2df1f469ebead223e40b27f209ba7b29ddab4`.
+
 ## Isolated Linux verification
 
 A disposable Linux 6.18.67 QEMU guest used the measured USB report descriptors
