@@ -2,6 +2,8 @@ use super::{
     protocol::{Operation, Reply},
     server::{Driver, serve},
 };
+#[cfg(feature = "viper-button-write-lab")]
+use razinux_core::ipc::{ButtonAssignmentReport, ViperButtonApplyOutcome, ViperButtonEdit};
 use razinux_platform::hid::ControlToken;
 use razinux_protocol::naga_pro::{Query, Response};
 use razinux_service::{
@@ -18,12 +20,48 @@ use std::{
 struct Calls {
     opens: usize,
     queries: Vec<Query>,
+    #[cfg(feature = "viper-button-write-lab")]
+    inventories: usize,
+    #[cfg(feature = "viper-button-write-lab")]
+    viper_edits: Vec<(serde_json::Value, PathBuf, ViperButtonEdit)>,
 }
 struct Fake {
     calls: Arc<Mutex<Calls>>,
     fail: bool,
 }
 impl Driver for Fake {
+    #[cfg(feature = "viper-button-write-lab")]
+    fn inventory(&mut self) -> Result<Vec<razinux_core::inventory::HidEndpoint>, String> {
+        self.calls.lock().unwrap().inventories += 1;
+        Ok(Vec::new())
+    }
+
+    #[cfg(feature = "viper-button-write-lab")]
+    fn apply_viper_button(
+        &mut self,
+        target: &super::dpi::Target,
+        runtime: &Path,
+        edit: ViperButtonEdit,
+    ) -> ViperButtonApplyOutcome {
+        self.calls.lock().unwrap().viper_edits.push((
+            serde_json::to_value(target).unwrap(),
+            runtime.to_owned(),
+            edit,
+        ));
+        let click = match edit {
+            ViperButtonEdit::Apply => 3,
+            ViperButtonEdit::Restore => 5,
+        };
+        ViperButtonApplyOutcome::Verified {
+            report: ButtonAssignmentReport {
+                reported_mode: 1,
+                function_id: 1,
+                data_size: 1,
+                data: [click, 0, 0, 0, 0],
+            },
+        }
+    }
+
     fn open(&mut self, _: &ControlToken, _: &Path) -> Result<(), String> {
         self.calls.lock().unwrap().opens += 1;
         Ok(())
@@ -221,6 +259,128 @@ fn default_worker_rejects_side_button_apply_before_opening_a_device() {
     let calls = calls.lock().unwrap();
     assert_eq!(calls.opens, 0);
     assert!(calls.queries.is_empty());
+}
+
+#[cfg(not(feature = "viper-button-write-lab"))]
+#[test]
+fn default_worker_rejects_viper_button_apply() {
+    let request = Message {
+        version: razinux_service::isolated_worker::VERSION,
+        id: 1,
+        bytes: br#"{"operation":"apply_viper_button"}"#.to_vec(),
+    };
+    let (result, replies, calls) = execute(vec![request], false);
+    result.unwrap();
+    assert!(matches!(
+        replies.as_slice(),
+        [Reply::Failed { message }] if message.contains("unknown variant")
+    ));
+    let calls = calls.lock().unwrap();
+    assert_eq!(calls.opens, 0);
+    assert!(calls.queries.is_empty());
+}
+
+#[cfg(feature = "viper-button-write-lab")]
+fn viper_target() -> serde_json::Value {
+    serde_json::json!({
+        "product_id": razinux_core::inventory::VIPER_MINI_PID,
+        "node": &b"/dev/unused-test-viper-hidraw"[..],
+        "generation": {
+            "sysfs_path": &b"/sys/devices/platform/dummy_hcd.0/usb1/1-1"[..],
+            "device": 1,
+            "inode": 2,
+            "changed": 3,
+            "changed_ns": 4,
+        },
+    })
+}
+
+#[cfg(feature = "viper-button-write-lab")]
+fn viper_apply(runtime: &Path, edit: ViperButtonEdit) -> Operation {
+    Operation::ApplyViperButton {
+        target: serde_json::from_value(viper_target()).unwrap(),
+        runtime: runtime.into(),
+        edit,
+    }
+}
+
+#[cfg(feature = "viper-button-write-lab")]
+#[test]
+fn viper_button_worker_dispatches_either_edit_and_stops_after_the_reply() {
+    let runtime = Path::new("/unused-test-runtime");
+    for (edit, next) in [
+        (ViperButtonEdit::Apply, ViperButtonEdit::Restore),
+        (ViperButtonEdit::Restore, ViperButtonEdit::Apply),
+    ] {
+        let (result, replies, calls) = execute(
+            vec![
+                frame(1, &Operation::Hello {}),
+                frame(2, &viper_apply(runtime, edit)),
+                frame(3, &viper_apply(runtime, next)),
+            ],
+            false,
+        );
+        result.unwrap();
+        assert!(matches!(
+            replies.as_slice(),
+            [
+                Reply::Hello { .. },
+                Reply::ViperButtonApplied {
+                    outcome: ViperButtonApplyOutcome::Verified { report }
+                },
+            ] if edit.verifies(report)
+        ));
+        let calls = calls.lock().unwrap();
+        assert_eq!(
+            calls.viper_edits,
+            [(viper_target(), runtime.to_owned(), edit)]
+        );
+        assert_eq!(calls.opens, 0);
+        assert_eq!(calls.inventories, 0);
+        assert!(calls.queries.is_empty());
+    }
+}
+
+#[cfg(feature = "viper-button-write-lab")]
+#[test]
+fn viper_button_worker_refuses_other_roles_and_relative_runtime_before_dispatch() {
+    for (first, runtime, opens, inventories) in [
+        (Some(open()), "/unused-test-runtime", 1, 0),
+        (
+            Some(Operation::InventoryBegin {}),
+            "/unused-test-runtime",
+            0,
+            1,
+        ),
+        (None, "unused-test-relative-runtime", 0, 0),
+    ] {
+        let mut messages: Vec<_> = first.iter().map(|operation| frame(1, operation)).collect();
+        let id = messages.len() as u64 + 1;
+        messages.extend([
+            frame(id, &viper_apply(Path::new(runtime), ViperButtonEdit::Apply)),
+            frame(id + 1, &Operation::Hello {}),
+        ]);
+        let (result, replies, calls) = execute(messages, false);
+        result.unwrap();
+        assert_eq!(replies.len(), id as usize);
+        match first {
+            Some(Operation::Open { .. }) => assert!(matches!(replies[0], Reply::Ready {})),
+            Some(Operation::InventoryBegin {}) => {
+                assert!(matches!(replies[0], Reply::InventoryStarted { .. }));
+            }
+            None => (),
+            _ => unreachable!("unexpected test setup"),
+        }
+        assert!(matches!(
+            replies.last().unwrap(),
+            Reply::Failed { message } if message.contains("Viper Mini button worker role or runtime directory")
+        ));
+        let calls = calls.lock().unwrap();
+        assert_eq!(calls.opens, opens);
+        assert_eq!(calls.inventories, inventories);
+        assert!(calls.queries.is_empty());
+        assert!(calls.viper_edits.is_empty());
+    }
 }
 
 #[test]

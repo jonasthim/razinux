@@ -108,7 +108,10 @@ Each of these cases ran twice. The replay matched the complete HID trace.
 Every run refused the job's poll from another client and reaped both the
 resident and the USB fixture. An inert service regression also passes
 a physical-shaped connection and a forged normal-layer result to confirm
-that they cannot start a write or verify a second-layer restoration.
+that they cannot start a write or verify a second-layer restoration. Worker
+tests exercise the framed Apply and Restore requests directly. Both close the
+worker after the result. A getter session, an inventory session or a relative
+runtime directory prevents the request from reaching the driver.
 
 The guest uses the measured descriptor, mode and firmware seed with
 simulated assignments and active profile. It covers the service and HID
