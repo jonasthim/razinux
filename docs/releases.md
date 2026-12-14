@@ -1333,3 +1333,27 @@ to alpha.46 upgrade preserved the workspace through package removal.
 [Release notes](releases/v0.1.0-alpha.46.md) ·
 [Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49169822556) ·
 [Publication](https://github.com/jonasthim/razinux/actions/runs/49172769570)
+
+
+## Published saved Naga Pro macro and media edits — 0.1.0-alpha.47
+
+The saved Buttons editor assigns an existing Naga Pro sideplate key or
+mouse action to a macro or media control. The desktop trials started
+with workspace state from packaged alpha.46 and recovered the changes
+after restarting the resident. Physical assignment and delivered input
+still require acceptance.
+
+All ten public downloads matched the accepted build at
+`8c11a4975244afcaee6b1ea825192be52b4eeda7`. The portable, Debian,
+Arch, RPM and AppImage builds passed local checks. The binary AUR recipe
+rebuilt after fetching its pinned public Arch package. AppStream metadata validated in
+the extracted trees.
+
+- Accepted checksum manifest SHA-256 `2812c7e3802dcfd0d1285a4ebc21ee108b98c1df2a49933e3202111a3056169b`
+- Macro and media desktop receipts SHA-256 `71e7f9e441eec25bdaac31f95f10c173f3d9b2af04f9784fe07aeb21fd328794` and `198a520906fb8b1d37be10e0496073728fc8c48d172b1d05204dbdf8d7bc1ddc`
+- Public asset verification receipt SHA-256 `05d9372f55a9564f1c2af18f4b37f0fef6955f69564f81d03bf79b481cf769de`
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.47) ·
+[Release notes](releases/v0.1.0-alpha.47.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49180379624) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/49185915247)

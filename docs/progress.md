@@ -5,13 +5,12 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
-Alpha.46 switches saved Naga Pro assignments between mouse actions and
-keyboard keys or shortcuts. The packaged desktop recovered both directions
-of edit after restarting the resident. Arch and Fedora upgraded from alpha.45
-and preserved their saved workspaces through removal. Physical keyboard Apply
-and Naga Pro button remapping remain in development.
-[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.46) ·
-[Alpha.46 release notes](releases/v0.1.0-alpha.46.md)
+Alpha.47 edits saved Naga Pro sideplate key or mouse assignments
+to run a macro or a media action. The packaged desktop recovered both
+types of edit after restarting the resident. Packages include AppStream
+metadata. Physical Naga Pro remapping remains in development.
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.47) ·
+[Alpha.47 release notes](releases/v0.1.0-alpha.47.md)
 
 ## Editing saved mouse profiles
 
@@ -50,12 +49,12 @@ Edits stay in the profile draft until **Save to profile**.
 [Saved key-to-action evidence](research/synapse4-profile-files.md#changing-a-saved-sideplate-key-to-a-mouse-action) ·
 [Saved action-to-key evidence](research/synapse4-profile-files.md#changing-a-saved-mouse-action-to-a-key)
 
-The development Buttons page can also replace a saved Naga Pro sideplate key
+The alpha.47 Buttons page can also replace a saved Naga Pro sideplate key
 or mouse action with an existing macro. The draft uses the **Once** playback
 mode and persists after **Save to profile**.
 [Saved side-button macro evidence](research/naga-profile-macro-links.md#assigning-a-saved-side-button-to-a-macro)
 
-The development Buttons page can also save ten media choices on an
+The alpha.47 Buttons page can also save ten media choices on an
 existing Naga Pro sideplate key or mouse action, including
 **Media: Play / pause**. The Synapse profile importer keeps these assignments
 on all three plates and both layers. The edited profile is available
