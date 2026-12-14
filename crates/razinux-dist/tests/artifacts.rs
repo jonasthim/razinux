@@ -35,16 +35,7 @@ fn fixture(t: &Temp) -> Build {
     let binaries = t.0.join("bin");
     fs::create_dir(&binaries).unwrap();
     for name in ["razinux", "razinux-gui", "razinux-setup"] {
-        let p = binaries.join(name);
-        fs::write(
-            &p,
-            format!(
-                "#!/bin/sh\nprintf '%s\\n' '{name} {}'\n",
-                env!("CARGO_PKG_VERSION")
-            ),
-        )
-        .unwrap();
-        fs::set_permissions(&p, fs::Permissions::from_mode(0o755)).unwrap();
+        install_version_fixture(&binaries, name, env!("CARGO_PKG_VERSION"));
     }
     fs::write(
         binaries.join(razinux_dist::AUDIO_LIBRARY),
@@ -74,6 +65,19 @@ fn fixture(t: &Temp) -> Build {
         appimage_tools: None,
         metadata: json!({"packages":[{"name":"fixture-dependency","version":"1.0.0","source":"registry+https://github.com/rust-lang/crates.io-index","manifest_path":package.join("Cargo.toml"),"license":"MIT","authors":["Fixture Author"],"repository":"https://example.com/fixture"}]}),
     }
+}
+fn install_version_fixture(binaries: &Path, name: &str, version: &str) {
+    let source = format!("{name}.source");
+    let path = binaries.join(&source);
+    fs::write(
+        &path,
+        format!("#!/bin/sh\nprintf '%s\\n' '{name} {version}'\n"),
+    )
+    .unwrap();
+    // The test runner forks other commands concurrently. Keep writable handles to
+    // the executable in the installer child, which exits before build runs it.
+    run("install", &["-m", "0755", "--", &source, name], binaries);
+    fs::remove_file(path).unwrap();
 }
 fn run(cmd: &str, args: &[&str], cwd: &Path) -> String {
     let o = Command::new(cmd)
@@ -637,12 +641,15 @@ fn release_rejects_unrepresentable_or_future_rpm_timestamps() {
 fn rejects_mismatched_binary_versions() {
     let t = Temp::new();
     let config = fixture(&t);
-    fs::write(
-        config.binaries.join("razinux-gui"),
-        "#!/bin/sh\necho razinux-gui 99.0.0\n",
-    )
-    .unwrap();
-    assert!(build(&config).is_err());
+    install_version_fixture(&config.binaries, "razinux-gui", "99.0.0");
+    let failure = build(&config).unwrap_err();
+    assert_eq!(
+        failure.to_string(),
+        concat!(
+            "razinux-gui version does not match ",
+            env!("CARGO_PKG_VERSION")
+        ),
+    );
 }
 #[test]
 fn rejects_symlinked_binaries() {
