@@ -7,6 +7,41 @@ use std::num::NonZeroU8;
 const ROW_BYTES: usize = 10;
 const MAX_SELECTORS: usize = 256;
 
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ActuationDraft {
+    pub observed: [u8; 32],
+    pub edition: KeyboardEdition,
+    pub selector: u8,
+    pub actuation: u16,
+    pub release: u16,
+}
+
+impl ActuationDraft {
+    pub(super) fn validate(&self, selection: &SlotSelection) -> Result<(), String> {
+        let SlotSelection::Reported(selection) = selection else {
+            return Err("Actuation requires a reported keyboard layout".into());
+        };
+        let supported_key = selection.model == KeyboardModel::HuntsmanV3Pro
+            && selection
+                .model
+                .key_catalogue(self.edition.keyboard_layout)
+                .is_some_and(|catalogue| {
+                    catalogue
+                        .keys
+                        .iter()
+                        .any(|key| key.selector == self.selector)
+                });
+        if !supported_key {
+            return Err("Actuation requires a mapped Huntsman V3 Pro key".into());
+        }
+        if self.actuation < 1638 || self.release < 256 || self.release > self.actuation {
+            return Err("Actuation and release thresholds are outside the lab range".into());
+        }
+        Ok(())
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AnalogKey {
     pub selector: u8,
@@ -22,12 +57,17 @@ pub struct AnalogKey {
 pub struct AnalogObservation {
     pub slot: NonZeroU8,
     pub edition: KeyboardEdition,
+    pub observed: [u8; 32],
     // Fixed-width rows keep a complete layout within the worker message limit.
     settings: String,
 }
 
 impl AnalogObservation {
-    pub fn from_snapshot(edition: KeyboardEdition, snapshot: &SlotSnapshot) -> Option<Self> {
+    pub fn from_snapshot(
+        edition: KeyboardEdition,
+        snapshot: &SlotSnapshot,
+        make_digest: impl FnOnce(&[u8]) -> [u8; 32],
+    ) -> Option<Self> {
         let slot = snapshot.metadata.slot();
         let plan = KeyboardModel::HuntsmanV3Pro.slot_read(edition.keyboard_layout, slot)?;
         let expected = || plan.button_ids.iter().copied();
@@ -56,6 +96,7 @@ impl AnalogObservation {
         Some(Self {
             slot,
             edition,
+            observed: make_digest(&bytes),
             settings: STANDARD_NO_PAD.encode(bytes),
         })
     }
@@ -94,22 +135,21 @@ impl AnalogObservation {
         )
     }
 
-    pub(super) fn matches_selection(&self, selection: &SlotSelection) -> bool {
+    pub(super) fn selected_rows(&self, selection: &SlotSelection) -> Option<Vec<AnalogKey>> {
         let SlotSelection::Reported(selection) = selection else {
-            return false;
+            return None;
         };
-        let Some(plan) =
-            KeyboardModel::HuntsmanV3Pro.slot_read(self.edition.keyboard_layout, self.slot)
-        else {
-            return false;
-        };
-        selection.model == KeyboardModel::HuntsmanV3Pro
-            && selection.slot == self.slot
-            && self.rows().is_some_and(|rows| {
-                rows.iter()
-                    .map(|row| row.selector)
-                    .eq(plan.button_ids.iter().copied())
-            })
+        if selection.model != KeyboardModel::HuntsmanV3Pro || selection.slot != self.slot {
+            return None;
+        }
+        let plan = selection
+            .model
+            .slot_read(self.edition.keyboard_layout, self.slot)?;
+        let rows = self.rows()?;
+        rows.iter()
+            .map(|row| row.selector)
+            .eq(plan.button_ids.iter().copied())
+            .then_some(rows)
     }
 }
 
@@ -136,6 +176,7 @@ mod tests {
         let observation = AnalogObservation {
             slot,
             edition,
+            observed: [9; 32],
             settings: STANDARD_NO_PAD.encode(&bytes),
         };
         let mut request = Request {
@@ -184,6 +225,40 @@ mod tests {
             ..observation.clone()
         };
         assert!(!outcome(&wrong_selector).matches_request(&request));
+
+        let mut applied = observation.clone();
+        let selector = plan.button_ids[0];
+        let mut applied_bytes = STANDARD_NO_PAD.decode(&applied.settings).unwrap();
+        applied_bytes[1..5].copy_from_slice(&[0x56, 0x78, 0x12, 0x34]);
+        applied.settings = STANDARD_NO_PAD.encode(applied_bytes);
+        applied.observed = [10; 32];
+        let draft = ActuationDraft {
+            observed: observation.observed,
+            edition,
+            selector,
+            actuation: 0x5678,
+            release: 0x1234,
+        };
+        request.action = Action::ApplyActuation {
+            draft: draft.clone(),
+        };
+        assert!(request.is_apply());
+        assert!(request.validate().is_ok());
+        assert!(Outcome::StaleBaseline.matches_request(&request));
+        let result = |analog: &AnalogObservation| Outcome::ActuationApplied {
+            analog: analog.clone(),
+        };
+        assert!(result(&applied).matches_request(&request));
+        assert!(!result(&observation).matches_request(&request));
+        applied.observed = observation.observed;
+        assert!(!result(&applied).matches_request(&request));
+        request.action = Action::ApplyActuation {
+            draft: ActuationDraft {
+                release: u16::MAX,
+                ..draft
+            },
+        };
+        assert!(request.validate().is_err());
 
         request.action = Action::Read;
         assert!(!outcome(&observation).matches_request(&request));

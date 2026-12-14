@@ -12,7 +12,7 @@ pub use razinux_protocol::keyboard25::onboard_edit::{
 pub use razinux_protocol::keyboard25::layout::{CatalogueKey, KeyboardEdition, KeyboardModel};
 
 mod analog;
-pub use analog::{AnalogKey, AnalogObservation};
+pub use analog::{ActuationDraft, AnalogKey, AnalogObservation};
 
 const ROW_BYTES: usize = 9;
 const MAX_ROWS: usize = 300;
@@ -35,6 +35,7 @@ impl Request {
             (_, Action::ReadAnalog) => {
                 Err("Analog settings require a reported Huntsman V3 Pro layout".into())
             }
+            (selection, Action::ApplyActuation { draft }) => draft.validate(selection),
             (
                 SlotSelection::Explicit(_),
                 Action::Apply {
@@ -57,7 +58,10 @@ impl Request {
     }
 
     pub fn is_apply(&self) -> bool {
-        matches!(self.action, Action::Apply { .. })
+        matches!(
+            self.action,
+            Action::Apply { .. } | Action::ApplyActuation { .. }
+        )
     }
 }
 
@@ -127,6 +131,9 @@ impl Selection {
 pub enum Action {
     Read,
     ReadAnalog,
+    ApplyActuation {
+        draft: ActuationDraft,
+    },
     Apply {
         observed: [u8; 32],
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -144,6 +151,7 @@ pub enum Action {
 pub enum Outcome {
     Read { slot: Observation },
     ReadAnalog { analog: AnalogObservation },
+    ActuationApplied { analog: AnalogObservation },
     Applied { slot: Observation },
     RefusedUnchanged { slot: Observation },
     StaleBaseline,
@@ -166,7 +174,19 @@ impl Outcome {
     pub fn matches_request(&self, request: &Request) -> bool {
         let observation = match (self, &request.action) {
             (Self::ReadAnalog { analog }, Action::ReadAnalog) => {
-                return analog.matches_selection(&request.selection);
+                return analog.selected_rows(&request.selection).is_some();
+            }
+            (Self::ActuationApplied { analog }, Action::ApplyActuation { draft }) => {
+                return analog.edition == draft.edition
+                    && analog.observed != draft.observed
+                    && analog
+                        .selected_rows(&request.selection)
+                        .is_some_and(|rows| {
+                            rows.iter().any(|row| {
+                                (row.selector, row.actuation, row.release)
+                                    == (draft.selector, draft.actuation, draft.release)
+                            })
+                        });
             }
             (Self::Read { slot }, Action::Read)
             | (Self::Applied { slot } | Self::RefusedUnchanged { slot }, Action::Apply { .. }) => {
@@ -174,7 +194,7 @@ impl Outcome {
             }
             (
                 Self::StaleBaseline | Self::BeforeWrite { .. } | Self::Unconfirmed { .. },
-                Action::Apply { .. },
+                Action::Apply { .. } | Action::ApplyActuation { .. },
             ) => return true,
             _ => return false,
         };

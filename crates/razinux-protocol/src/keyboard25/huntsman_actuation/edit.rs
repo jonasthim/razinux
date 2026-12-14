@@ -29,6 +29,7 @@ pub enum StageError {
 pub enum ApplyError<E> {
     BaselineRead(SlotReadError<E>),
     BaselineChanged,
+    BeforeWriteGuard(E),
     Encode(EncodeError),
     Unconfirmed(Unconfirmed<E>),
 }
@@ -120,8 +121,21 @@ impl StagedEdit {
     pub fn apply_with_transport<E>(
         &self,
         encoder: &mut Protocol25Encoder,
-        mut exchange: impl FnMut(&[u8; 90]) -> Result<[u8; 91], E>,
+        exchange: impl FnMut(&[u8; 90]) -> Result<[u8; 91], E>,
     ) -> Result<SlotSnapshot, ApplyError<E>> {
+        self.apply_with_guard(encoder, exchange, |_, _| Ok(()))
+    }
+
+    /// Confirm caller-specific state after the baseline read and before the setter.
+    pub fn apply_with_guard<E, Exchange>(
+        &self,
+        encoder: &mut Protocol25Encoder,
+        mut exchange: Exchange,
+        guard: impl FnOnce(&mut Protocol25Encoder, &mut Exchange) -> Result<(), E>,
+    ) -> Result<SlotSnapshot, ApplyError<E>>
+    where
+        Exchange: FnMut(&[u8; 90]) -> Result<[u8; 91], E>,
+    {
         let plan = SlotRead {
             slot: self.baseline.metadata.slot(),
             selectors: &self.selectors,
@@ -133,6 +147,7 @@ impl StagedEdit {
             return Err(ApplyError::BaselineChanged);
         }
 
+        guard(encoder, &mut exchange).map_err(ApplyError::BeforeWriteGuard)?;
         let slot = plan.slot.get();
         let actuation_payload;
         let rapid_trigger_payload;
