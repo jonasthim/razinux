@@ -355,7 +355,7 @@ impl Layout {
     }
 }
 
-fn collect_bindings(payload: &Value, layout: Layout) -> io::Result<Bindings> {
+fn collect_bindings(payload: &Value, layout: Layout, unassigned: bool) -> io::Result<Bindings> {
     let mut bindings = Bindings::default();
     let mut macro_inputs = BTreeSet::new();
     collect_rows(
@@ -397,7 +397,76 @@ fn collect_bindings(payload: &Value, layout: Layout) -> io::Result<Bindings> {
     {
         add_viper_defaults(rows, &mut bindings);
     }
+    if layout == Layout::Naga && unassigned {
+        add_naga_defaults(payload, &mut bindings);
+    }
     Ok(bindings)
+}
+
+fn add_naga_defaults(payload: &Value, bindings: &mut Bindings) {
+    use crate::workspace::naga_default_bindings;
+
+    let Some(main) = payload.get("mappings").and_then(Value::as_array) else {
+        return;
+    };
+    let mut occupied = BTreeSet::new();
+    reserve_naga_overrides(main, None, &mut occupied);
+    if let Some(value) = payload.get("sidePanelMappings") {
+        let Some(panels) = value.as_object() else {
+            return;
+        };
+        for panel in ["2ButtonSide", "6ButtonSide", "12ButtonSide"] {
+            if let Some(value) = panels.get(panel) {
+                let Some(rows) = value.as_array() else {
+                    return;
+                };
+                reserve_naga_overrides(rows, Some(panel), &mut occupied);
+            }
+        }
+    }
+    let (key_defaults, button_defaults) = naga_default_bindings();
+    for binding in key_defaults {
+        let slot = (binding.input, binding.layer);
+        if !occupied.contains(&slot) && !bindings.contains(binding.input, binding.layer) {
+            bindings.keys.insert(slot, binding);
+        }
+    }
+    for binding in button_defaults {
+        let slot = (binding.input, binding.layer);
+        if !occupied.contains(&slot) && !bindings.contains(binding.input, binding.layer) {
+            bindings.buttons.insert(slot, binding);
+        }
+    }
+}
+
+fn reserve_naga_overrides(
+    rows: &[Value],
+    panel: Option<&str>,
+    occupied: &mut BTreeSet<(MouseBindingInput, MouseButtonLayer)>,
+) {
+    for row in rows
+        .iter()
+        .filter(|row| row["outputType"] != "defaultGroup")
+    {
+        let Some(input) = row["inputID"]
+            .as_str()
+            .zip(row["inputType"].as_str())
+            .and_then(|(id, kind)| decode_input(panel, id, kind))
+        else {
+            continue;
+        };
+        // A stored action occupies its slot even when its action cannot be edited.
+        match button_layer(row) {
+            Some(layer) => {
+                occupied.insert((input, layer));
+            }
+            None => {
+                occupied.extend(
+                    [MouseButtonLayer::Base, MouseButtonLayer::Second].map(|layer| (input, layer)),
+                );
+            }
+        }
+    }
 }
 
 fn add_viper_defaults(rows: &[Value], bindings: &mut Bindings) {
@@ -661,7 +730,7 @@ pub(super) fn import_bindings(
     } else {
         Layout::Naga
     };
-    let bindings = collect_bindings(payload, layout)?;
+    let bindings = collect_bindings(payload, layout, profile.imported_mice.contains_key(&device))?;
     if bindings.keys.is_empty() && bindings.buttons.is_empty() && bindings.layer_triggers.is_empty()
     {
         return Ok(());
