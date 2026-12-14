@@ -14,6 +14,9 @@ use std::{
     process::ExitCode,
 };
 
+mod onboard_watch;
+pub(crate) use onboard_watch::command as onboard_watch_command;
+
 fn discover(readout: DeviceReadout) -> Result<Vec<ControlDevice>, ExitCode> {
     let devices = match readout {
         DeviceReadout::ViperMini | DeviceReadout::ViperMiniLighting => {
@@ -149,6 +152,7 @@ pub(crate) enum DeviceReadout {
     Lighting,
     Effects,
     Onboard,
+    OnboardWatch(std::time::Duration),
     Battery,
     Power,
     Sensor,
@@ -226,11 +230,13 @@ pub fn status(path: Option<&OsStr>, readout: DeviceReadout) -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    println!(
-        "1532:{:04x} {:?} (read-only diagnostics)",
-        candidate.product_id(),
-        candidate.path()
-    );
+    if !matches!(readout, DeviceReadout::OnboardWatch(_)) {
+        println!(
+            "1532:{:04x} {:?} (read-only diagnostics)",
+            candidate.product_id(),
+            candidate.path()
+        );
+    }
     let mut output = io::stdout().lock();
     let mut query = |query| session.query(query);
     let result = match readout {
@@ -254,6 +260,12 @@ pub fn status(path: Option<&OsStr>, readout: DeviceReadout) -> ExitCode {
         }
         DeviceReadout::Effects => report_effects(&mut output, candidate.product_id(), query),
         DeviceReadout::Onboard => report_onboard(&mut output, candidate.product_id(), query),
+        DeviceReadout::OnboardWatch(duration) => onboard_watch::observe(
+            &mut output,
+            &candidate.path().to_string_lossy(),
+            duration,
+            query,
+        ),
         DeviceReadout::Battery => report_battery(&mut output, candidate.product_id(), query),
         DeviceReadout::Power => report_power(&mut output, candidate.product_id(), query),
         DeviceReadout::ViperMini => report_viper_mini(&mut output, query),

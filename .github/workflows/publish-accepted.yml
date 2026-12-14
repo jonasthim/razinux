@@ -1,4 +1,4 @@
-name: Publish accepted prerelease
+name: Publish accepted release
 on:
   push:
     branches: [main]

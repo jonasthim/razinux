@@ -37,13 +37,7 @@ jobs:
           gh run download "$run" --name "razinux-linux-x86_64-$attempt" --dir accepted
           gh release download "$RELEASE_TAG" --dir artifacts
           cmp accepted/SHA256SUMS artifacts/SHA256SUMS
-          python3 -I scripts/validate-release-assets.py artifacts "$RELEASE_TAG"
-          python3 - "$RELEASE_TAG" "$revision" <<'PY'
-          import json,sys
-          m=json.load(open('artifacts/release.json'))
-          assert sys.argv[1]=='v'+m['version'] and sys.argv[2]==m['revision']
-          assert m['full_synapse_compatibility'] is True and m['hardware_settings_writes'] is True
-          PY
+          python3 -I scripts/validate-release-assets.py artifacts "$RELEASE_TAG" "$revision"
       - name: Install recipe metadata tooling
         run: |
           ubuntu_sources=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-)
@@ -86,7 +80,7 @@ jobs:
           gh run download "$run" --name "razinux-linux-x86_64-$attempt" --dir accepted
           gh release download "$RELEASE_TAG" --dir artifacts
           cmp accepted/SHA256SUMS artifacts/SHA256SUMS
-          python3 -I scripts/validate-release-assets.py artifacts "$RELEASE_TAG"
+          python3 -I scripts/validate-release-assets.py artifacts "$RELEASE_TAG" "$revision"
       - name: Publish validated data with a dedicated verified AUR identity
         env:
           AUR_USERNAME: ${{ vars.AUR_USERNAME }}

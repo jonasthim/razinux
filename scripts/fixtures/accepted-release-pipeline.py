@@ -34,13 +34,15 @@ elif args[:4] == ['api', '--method', 'POST', 'repos/fixture/razinux/git/tags']:
     tagged = f"object {data['object']}\\ntype commit\\ntag {data['tag']}\\ntagger {name} <{email}> 0 +0000\\n\\n{data['message']}\\n"
     print(subprocess.check_output(['git', '-C', fixture / 'origin.git', 'mktag'], input=tagged, text=True).strip())
 elif args[:4] == ['api', '--method', 'POST', 'repos/fixture/razinux/git/refs']:
-    assert args[4:7] == ['-f', 'ref=refs/tags/v0.1.0-alpha.16', '-f']
+    tag = json.loads(pathlib.Path('packaging/accepted-release.json').read_text())['tag']
+    assert args[4:7] == ['-f', f'ref=refs/tags/{tag}', '-f']
     subprocess.run(['git', '-C', fixture / 'origin.git', 'update-ref',
                     args[5].removeprefix('ref='), args[7].removeprefix('sha='), '0' * 40], check=True)
 elif args[:2] == ['release', 'view']:
     sys.exit(0 if (fixture / 'release.json').exists() else 1)
 elif args[:2] == ['release', 'create']:
-    assert '--verify-tag' in args and '--prerelease' in args and '--draft' in args
+    assert '--verify-tag' in args and '--draft' in args
+    assert ('--prerelease' in args) == ('-' in args[2])
     assert pathlib.Path(args[args.index('--notes-file') + 1]).read_text() == 'Release notes\\n'
     (fixture / 'release.json').write_text('draft')
 elif args[:2] == ['release', 'upload']:
@@ -48,13 +50,21 @@ elif args[:2] == ['release', 'upload']:
     assert {pathlib.Path(name).name for name in args[3:]} == {p.name for p in (fixture / 'candidate').iterdir()}
 elif args[:2] == ['release', 'edit']:
     assert (fixture / 'release.json').read_text() == 'draft' and '--draft=false' in args
+    prerelease = '-' in args[2]
+    assert ('--prerelease' in args) == prerelease
+    assert ('--latest=false' in args) == prerelease
+    title = f'Razinux {args[2]}' + (' — development preview' if prerelease else '')
+    assert args[args.index('--title') + 1] == title
     (fixture / 'release.json').write_text('published')
 else:
     raise ValueError(args)
 """
 
 
-class AcceptedRelease(unittest.TestCase):
+class ReleaseFixture(unittest.TestCase):
+    tag = 'v0.1.0-alpha.16'
+    full_parity = False
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
@@ -70,7 +80,6 @@ class AcceptedRelease(unittest.TestCase):
         self.git('config', 'user.name', 'Release fixture')
         self.git('config', 'user.email', 'fixture@example.invalid')
         self.git('remote', 'add', 'origin', str(self.remote))
-        self.tag = 'v0.1.0-alpha.16'
         self.version = self.tag[1:]
         (self.repo / 'Cargo.toml').write_text(f"[workspace.package]\nversion='{self.version}'\n")
         (self.repo / 'docs/releases').mkdir(parents=True)
@@ -124,14 +133,19 @@ class AcceptedRelease(unittest.TestCase):
         (directory / 'release.json').write_text(json.dumps({
             'revision': self.source, 'version': version, 'target': 'x86_64-unknown-linux-gnu',
             'gui_backend': 'native-interface-inventory', 'demo_backend_available': True,
-            'hardware_settings_writes': False, 'full_synapse_compatibility': False,
+            'hardware_settings_writes': self.full_parity,
+            'full_synapse_compatibility': self.full_parity,
             'appimage': {'offline_build': True, 'source_relink_artifact': companion,
                          'source_relink_sha256': hashlib.sha256(companion.encode()).hexdigest(),
                          'changed_fuse_relink_proof': {'runtime_source_unchanged': True,
                                                        'all_link_inputs_private': True}},
         }))
+        return self.checksum_manifest(directory)
+
+    @staticmethod
+    def checksum_manifest(directory):
         sums = ''.join(hashlib.sha256(file.read_bytes()).hexdigest() + f'  {file.name}\n'
-                       for file in sorted(directory.iterdir()))
+                       for file in sorted(directory.iterdir()) if file.name != 'SHA256SUMS')
         (directory / 'SHA256SUMS').write_text(sums)
         return hashlib.sha256(sums.encode()).hexdigest()
 
@@ -146,6 +160,8 @@ class AcceptedRelease(unittest.TestCase):
             self.assertIn(error, result.stderr)
         return result
 
+
+class AcceptedRelease(ReleaseFixture):
     def test_exact_attempt_publishes_annotated_tag_and_refuses_duplicate(self):
         self.operation('preview')
         self.assertEqual(self.git('ls-remote', '--tags', 'origin'), '')
@@ -184,6 +200,34 @@ class AcceptedRelease(unittest.TestCase):
         self.operation('publish', 'An annotated acceptance tag is required')
         self.assertEqual(self.git('-C', str(self.remote), 'rev-parse', self.tag), self.source)
         self.assertNotIn('/git/tags', (self.root / 'calls').read_text())
+
+
+class AcceptedStableRelease(ReleaseFixture):
+    tag = 'v1.0.0'
+    full_parity = True
+
+    def test_exact_accepted_stable_build_publishes_without_a_prerelease_label(self):
+        self.operation('preview')
+        self.assertEqual(self.git('ls-remote', '--tags', 'origin'), '')
+        self.operation('publish')
+        self.assertEqual(self.git('rev-parse', self.tag + '^{commit}'), self.source)
+        self.assertIn(self.record['checksums_sha256'], self.git('cat-file', 'tag', self.tag))
+        self.assertEqual((self.root / 'release.json').read_text(), 'published')
+
+    def test_stable_release_needs_both_verified_capabilities_before_tag_creation(self):
+        directory = self.root / 'candidate'
+        manifest_path = directory / 'release.json'
+        original = json.loads(manifest_path.read_bytes())
+        for field in ('full_synapse_compatibility', 'hardware_settings_writes'):
+            with self.subTest(field=field):
+                manifest_path.write_text(json.dumps({**original, field: False}))
+                self.record['checksums_sha256'] = self.checksum_manifest(directory)
+                self.record_file.write_text(json.dumps(self.record))
+                self.operation('preview', 'Stable releases require full parity and hardware writes.')
+                self.operation('publish', 'Stable releases require full parity and hardware writes.')
+                self.assertEqual(self.git('ls-remote', '--tags', 'origin'), '')
+                self.assertNotIn('/git/tags', (self.root / 'calls').read_text())
+                shutil.rmtree(self.assets)
 
 
 if __name__ == '__main__':

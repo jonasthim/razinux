@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-alpha.51 — Expand saved Naga Pro button editing
+
+- Save sensitivity, wheel, double-click, Windows shortcut and profile-switch actions on an existing saved assignment.
+- Preserve supported inter-device assignments when importing a Synapse 4 profile.
+- Read the stored wheel and underside profile switch assignments in both banks on the measured wired six-button Naga Pro.
+- Sample the active onboard profile ID with the read-only `naga-onboard-watch` diagnostic.
+
 ## 0.1.0-alpha.50 — Verify wired Naga Pro button assignments in the desktop
 
 - Check the assignments shown on both layer tabs against the complete on-board banks for the measured wired six-button configuration.

@@ -30,7 +30,7 @@ CI is defined in .github/workflows/ci.yml, with pinned action commits and a Rust
 
 ### Publish a reviewed acceptance record from GitHub Actions
 
-`Publish accepted prerelease` also supports publishing an exact successful
+`Publish accepted release` supports publishing an exact successful
 main build from `packaging/accepted-release.json`. After reviewing the full
 downloaded asset set, merge a record on `main` with the version tag, source
 commit, CI run ID, attempt and SHA-256 of that candidate's `SHA256SUMS`.
@@ -56,11 +56,17 @@ retains its own preview. The original CLI and version-tag route remains availabl
 
 Publication refuses existing releases and drafts. Each run creates a draft with
 a unique title. If GitHub reports a creation error, the run checks whether its
-own empty prerelease draft exists for the exact tag. Once confirmed, it can
+own empty draft exists for the exact tag and release channel. Once confirmed, it can
 upload the accepted files and publish with the normal release title. A
 failed upload leaves a draft for inspection; do not move a released tag or
-replace its assets. The pipeline still rejects stable versions and 1.0 until
-full parity acceptance is implemented and verified.
+replace its assets.
+
+The acceptance-record workflow checks stable candidates against their exact
+source revision, checksum manifest and AppImage provenance. The approved
+candidate must report both full Synapse compatibility and verified hardware
+setting writes. The current assembler produces development previews. A stable
+build requires verified acceptance of the full [compatibility ledger](parity.md)
+before the assembler can issue that metadata.
 
 ## Versioned package upgrade acceptance
 
@@ -147,7 +153,11 @@ package installation on target desktop sessions remains unverified. See
 
 The initial version is0.1.0-alpha.1, a foundation preview. `cargo run --locked --release -p razinux-dist` builds the locked release executables from a clean checkout and assembles Cargo-reported artifact paths; it accepts no external binary override. It validates executable versions and preserves existing output files. Portable contents are explicitly whitelisted; private analysis/vendor artifacts are excluded. Identical assembly inputs produce identical archives; this does not assert identical compiled binaries across different toolchains or OS packages. Dependency notices are collected offline from the resolved target crates and pinned upstream files, including font licences; missing texts or altered pins fail assembly. See [licence provenance](../packaging/licenses/README.md).
 
-Candidate artifacts are retained by CI for14days. A v0 prerelease tag publishes only a successful main build and attempt snapshot of that exact source revision, after manifest/version/target/support and checksum checks. The foundation pipeline refuses stable1.0 publication until it is deliberately updated after verified full-parity acceptance. No existing release asset is overwritten. A failed runtime or package check keeps a candidate unpublished; a public defect is fixed in a new prerelease with an explicit changelog.
+CI retains candidate artifacts for 14 days. The v0 tag workflow publishes
+the exact accepted main build as a prerelease after verifying the manifest,
+version, target and checksums. Stable publication uses the reviewed acceptance
+record. A failed runtime or package check keeps a candidate unpublished. A
+public defect is fixed in a new release with an explicit changelog.
 
 CI checks native package generation and staging. Full package installation on target desktop sessions remains open. The published alpha.9 desktop defaults to cached Razer HID interface inventory and offers labelled samples through `--demo`. Older alpha.5 opens demonstration devices by default. `naga-status` remains a limited Naga Pro getter diagnostic. Physical settings controls remain in development. See [development progress](progress.md).
 
@@ -1441,3 +1451,22 @@ rebuilt it with `makepkg`.
 [Release notes](releases/v0.1.0-alpha.50.md) ·
 [Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49277522887) ·
 [Publication](https://github.com/jonasthim/razinux/actions/runs/49286752923)
+
+## Published saved Naga Pro actions and onboard profile observation — 0.1.0-alpha.51
+
+The saved Buttons editor adds sensitivity, wheel, double-click, Windows
+shortcut and profile-switch actions. The packaged wired Naga Pro readback
+shows wheel and underside profile-switch assignments for both layers on
+firmware `2.1.0.0` with the six-button plate. The `naga-onboard-watch`
+diagnostic samples the active slot. Physical remapping remains in development.
+[Release notes](releases/v0.1.0-alpha.51.md)
+
+The release used source `18f7e14a009f28fdaa5b9e0d6d5edd1d3989d7da`
+and main CI run `49303509273`. Local acceptance verified all package
+formats, the private alpha.50 workspace upgrade and unchanged wired
+Naga assignment banks after the packaged desktop read. All ten public
+assets matched the accepted candidate. The public binary AUR recipe
+rebuilt from its pinned Arch package.
+[Candidate CI](https://github.com/jonasthim/razinux/actions/runs/49303509273) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/49316288278) ·
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.51)
