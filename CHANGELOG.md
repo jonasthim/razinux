@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.49 — Read wired Naga Pro firmware and button banks
+
+- Read all four firmware version fields over the wired connection.
+- Compare both onboard button banks on the measured six-button plate and
+  report differences across the 30 stored assignments per bank.
+
 ## 0.1.0-alpha.48 — Edit repeat on saved Naga Pro clicks
 
 - Change or disable repeat on an existing saved click, Forward or Back action.
