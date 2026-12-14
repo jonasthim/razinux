@@ -1,9 +1,12 @@
-use razinux_core::{inventory::InventoryPhase, workspace::WorkspaceEdit};
-use razinux_service::session::Client;
+use razinux_core::{
+    inventory::InventoryPhase,
+    workspace::{ProfileBundle, WorkspaceEdit},
+};
+use razinux_service::{session::Client, workspace_repository::encode_profile};
 use std::{
     env,
     ffi::{OsStr, OsString},
-    io,
+    io::{self, Write},
     os::unix::ffi::OsStrExt,
     path::{Path, PathBuf},
     process::ExitCode,
@@ -13,6 +16,28 @@ use std::{
 
 const USAGE: &str =
     "Usage: razinux assign-naga-profile PROFILE_NAME [--device PATH] [--runtime-dir PATH]";
+
+pub(super) fn prepare_sideplate_profile(args: &[OsString]) -> ExitCode {
+    let [name] = args else {
+        eprintln!("Usage: razinux prepare-naga-sideplate-profile NAME");
+        return ExitCode::from(2);
+    };
+    let Some(name) = name.to_str() else {
+        eprintln!("Enter a UTF-8 profile name.");
+        return ExitCode::from(2);
+    };
+    let bundle = ProfileBundle::naga_sideplate_profile(name.to_owned());
+    let result = encode_profile(&bundle)
+        .map_err(io::Error::other)
+        .and_then(|bytes| io::stdout().lock().write_all(&bytes));
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("Cannot prepare Naga Pro sideplate profile: {error}");
+            ExitCode::FAILURE
+        }
+    }
+}
 
 pub(super) fn command(args: &[OsString]) -> ExitCode {
     let Some((profile, options)) = args.split_first() else {

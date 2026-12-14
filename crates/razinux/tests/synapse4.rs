@@ -657,6 +657,82 @@ fn cli_prepares_a_native_import_with_the_active_stage_and_wired_rate() {
 }
 
 #[test]
+fn offline_naga_sideplate_starter_imports_and_edits_each_plate() {
+    use razinux_core::workspace::{MouseBindingEdit, MouseButtonAction};
+
+    let result = Command::new(env!("CARGO_BIN_EXE_razinux"))
+        .args(["prepare-naga-sideplate-profile", "Sideplate starter"])
+        .output()
+        .unwrap();
+    assert!(result.status.success(), "{:?}", result.stderr);
+    let draft = decode_profile(&result.stdout).unwrap();
+    assert_eq!(draft.profile.name, "Sideplate starter");
+    assert!(draft.profile.devices.is_empty());
+    let [entry] = draft
+        .profile
+        .imported_naga
+        .keys()
+        .copied()
+        .collect::<Vec<_>>()[..]
+    else {
+        panic!("expected one unbound Naga Pro entry");
+    };
+    assert_eq!(draft.profile.imported_naga[&entry].target, None);
+    assert_eq!(draft.profile.mouse_buttons[&entry].len(), 4);
+    assert_eq!(draft.profile.mouse_keys[&entry].len(), 36);
+    let mut changes = Vec::new();
+    for layer in [MouseButtonLayer::Base, MouseButtonLayer::Second] {
+        let original = draft.profile.mouse_buttons[&entry]
+            .iter()
+            .find(|row| row.layer == layer && row.action == MouseButtonAction::Back)
+            .unwrap();
+        changes.push(MouseBindingEdit::ButtonToKey {
+            original: original.clone(),
+            hid_usage: 4,
+            modifiers: Vec::new(),
+        });
+        for (plate, position, usage) in [
+            (MouseSideplate::SixButtons, 6, 35),
+            (MouseSideplate::TwelveButtons, 12, 46),
+        ] {
+            let original = draft.profile.mouse_keys[&entry]
+                .iter()
+                .find(|row| {
+                    row.layer == layer && row.input == MouseBindingInput::Side { plate, position }
+                })
+                .unwrap();
+            assert_eq!(original.hid_usage, usage);
+            changes.push(MouseBindingEdit::Key {
+                original: original.clone(),
+                hid_usage: 4,
+                modifiers: Vec::new(),
+            });
+        }
+    }
+    let mut workspace = Workspace::default();
+    let id = workspace
+        .import_profile(draft, ImportConflict::KeepBoth)
+        .unwrap();
+    workspace
+        .edit(WorkspaceEdit::EditMouseBindings {
+            profile: id,
+            device: entry,
+            changes,
+        })
+        .unwrap();
+    let reloaded = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+    assert_eq!(reloaded, workspace);
+    assert_eq!(
+        reloaded.profiles[0].mouse_keys[&entry]
+            .iter()
+            .filter(|row| row.hid_usage == 4)
+            .count(),
+        6
+    );
+    assert_eq!(reloaded.profiles[0].mouse_buttons[&entry].len(), 2);
+}
+
+#[test]
 fn a_hidden_or_disabled_bank_never_becomes_a_different_draft() {
     let bytes = include_bytes!("fixtures/naga-performance-export.synapse4");
     let source = Synapse4File::from_bytes(bytes).unwrap();
