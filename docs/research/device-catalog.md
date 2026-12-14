@@ -46,6 +46,12 @@ below when checked on 2026-12-11. The dependency counts guide the order of
 source comparisons. Protocol, HID interface and feature coverage each require
 their own device evidence.
 
+The [mouse control interface study](mouse-family-routing.md) records factory
+configuration and driver bindings for Basilisk V3, Naga V2 Pro, Cobra Pro
+and DeathAdder V3 Pro. Basilisk V3 declares interface 03. The other three
+declare interface 00. Cobra Pro and DeathAdder V3 Pro share a middleware
+revision and declare different on-board settings.
+
 ### BlackWidow V4 and Huntsman V3 Pro
 
 Both keyboard manifests declare `rz-middleware-kb-blade`, at different
