@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.52 — Saved text assignments and wired firmware details
+
+- Import and edit saved Naga Pro Text Function assignments, including Unicode, spaces and multiline text.
+- Show the complete firmware version on the wired Naga Pro Device page after reading on-board slots.
+
 ## 0.1.0-alpha.51 — Expand saved Naga Pro button editing
 
 - Save sensitivity, wheel, double-click, Windows shortcut and profile-switch actions on an existing saved assignment.
