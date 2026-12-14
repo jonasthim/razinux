@@ -98,7 +98,7 @@ fn palette_opens_the_saved_buttons_of_an_inactive_unassigned_naga() {
 
     let (ctx, mut app) = fixture();
     let file = Synapse4File::from_bytes(include_bytes!(
-        "../../razinux/tests/fixtures/naga-modifier-chords.synapse4"
+        "../../razinux/tests/fixtures/naga-brightness.synapse4"
     ))
     .unwrap();
     let bundle = file.draft_unbound_naga_wired_profile(0, false).unwrap();
@@ -124,12 +124,9 @@ fn palette_opens_the_saved_buttons_of_an_inactive_unassigned_naga() {
     assert_eq!(app.workspace, before);
 
     app.navigate(Route::Page(RailPage::Gear));
-    app.workspace
-        .profiles
-        .last_mut()
-        .unwrap()
-        .mouse_keys
-        .clear();
+    let saved = app.workspace.profiles.last_mut().unwrap();
+    saved.mouse_keys.clear();
+    saved.mouse_buttons.clear();
     assert!(app.execute_search(command).is_err());
     assert_eq!(app.route, Route::Page(RailPage::Gear));
 }
