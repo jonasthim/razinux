@@ -118,6 +118,7 @@ pub(super) fn prepare_viper_mini(args: &[OsString]) -> ExitCode {
         "viper-mini",
         "Viper Mini",
         Synapse4File::draft_viper_mini_profile,
+        None,
     )
 }
 
@@ -127,6 +128,7 @@ pub(super) fn prepare_basilisk_v3(args: &[OsString]) -> ExitCode {
         "basilisk-v3",
         "Basilisk V3",
         Synapse4File::draft_basilisk_v3_profile,
+        None,
     )
 }
 
@@ -136,6 +138,7 @@ pub(super) fn prepare_cobra_pro(args: &[OsString]) -> ExitCode {
         "cobra-pro",
         "Cobra Pro",
         Synapse4File::draft_cobra_pro_profile,
+        Some(Synapse4File::draft_cobra_pro_profile_with_macros),
     )
 }
 
@@ -145,17 +148,27 @@ pub(super) fn prepare_deathadder_v3_pro(args: &[OsString]) -> ExitCode {
         "deathadder-v3-pro",
         "DeathAdder V3 Pro",
         Synapse4File::draft_deathadder_v3_pro_profile,
+        None,
     )
 }
+
+type PrepareMouseProfile =
+    fn(&Synapse4File, usize) -> io::Result<razinux_core::workspace::ProfileBundle>;
 
 fn prepare_mouse(
     args: &[OsString],
     command: &str,
     name: &str,
-    prepare: fn(&Synapse4File, usize) -> io::Result<razinux_core::workspace::ProfileBundle>,
+    prepare: PrepareMouseProfile,
+    with_macros: Option<PrepareMouseProfile>,
 ) -> ExitCode {
+    let (args, prepare) = match (args, with_macros) {
+        ([args @ .., flag], Some(prepare)) if flag == "--with-macros" => (args, prepare),
+        _ => (args, prepare),
+    };
     let [source, number] = args else {
-        eprintln!("Usage: razinux prepare-synapse4-{command} SOURCE PROFILE_NUMBER");
+        let option = with_macros.map_or("", |_| " [--with-macros]");
+        eprintln!("Usage: razinux prepare-synapse4-{command} SOURCE PROFILE_NUMBER{option}");
         return ExitCode::from(2);
     };
     let Some(index) = one_based_index(number) else {

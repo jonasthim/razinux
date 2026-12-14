@@ -192,6 +192,17 @@ impl SavedProfile {
         }
     }
 
+    pub(crate) fn supports_saved_macro_assignment(
+        &self,
+        device: DeviceId,
+        input: MouseBindingInput,
+    ) -> bool {
+        self.is_saved_naga(device)
+            || self
+                .paired_layer_hold_layout(device)
+                .is_some_and(|layout| layout.supports_macro_assignment(input))
+    }
+
     pub fn uses_paired_layer_holds(&self, device: DeviceId) -> bool {
         self.paired_layer_hold_layout(device).is_some()
     }

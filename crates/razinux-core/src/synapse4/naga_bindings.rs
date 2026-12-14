@@ -1,7 +1,7 @@
 //! Key, button and layer assignments in supported Synapse mouse profiles.
 use super::{
+    mouse_macro_links::{decode_direct_macro, decode_input},
     naga::invalid,
-    naga_macro_links::{decode_direct_macro, decode_input},
 };
 use crate::{
     device::DeviceId,
@@ -332,14 +332,19 @@ fn named_usage(name: &str) -> Option<u8> {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Layout {
+pub(super) enum Layout {
     BasiliskV3,
     Naga,
     PairedMouse(PairedLayerHoldLayout),
 }
 
 impl Layout {
-    fn decode(self, panel: Option<&str>, id: &str, kind: &str) -> Option<MouseBindingInput> {
+    pub(super) fn decode(
+        self,
+        panel: Option<&str>,
+        id: &str,
+        kind: &str,
+    ) -> Option<MouseBindingInput> {
         use MouseBindingInput::*;
         match (self, panel, id, kind) {
             (Self::Naga, _, _, _) => decode_input(panel, id, kind),
@@ -408,10 +413,11 @@ fn collect_bindings(payload: &Value, layout: Layout, unassigned: bool) -> io::Re
     {
         collect_paired_holds(rows, hold_layout, &mut bindings)?;
     }
-    if macro_inputs
-        .into_iter()
-        .any(|(input, layer)| bindings.contains(input, layer))
-    {
+    if macro_inputs.into_iter().any(|(input, layer)| {
+        bindings.contains(input, layer)
+            || (matches!(layout, Layout::PairedMouse(_))
+                && bindings.layer_triggers.contains(&input))
+    }) {
         return Err(invalid(
             "A mouse macro link overlaps another assignment on the same layer",
         ));
@@ -708,8 +714,10 @@ fn collect_rows(
 ) -> io::Result<()> {
     for row in rows.and_then(Value::as_array).into_iter().flatten() {
         if row["outputType"] == "macroGroup" {
-            if layout == Layout::Naga
-                && let Ok((input_layer, _)) = decode_direct_macro(panel, row)
+            if matches!(
+                layout,
+                Layout::Naga | Layout::PairedMouse(PairedLayerHoldLayout::CobraPro)
+            ) && let Ok((input_layer, _)) = decode_direct_macro(layout, panel, row)
             {
                 macro_inputs.insert(input_layer);
             }
