@@ -116,7 +116,7 @@ impl XorgAdmission {
     }
 }
 
-fn local_display(display: &str) -> bool {
+pub(crate) fn local_display(display: &str) -> bool {
     display.starts_with(':') || display.starts_with("unix:")
 }
 
