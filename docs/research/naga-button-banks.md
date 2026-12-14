@@ -116,3 +116,32 @@ layer, and applies the restore. A shared-mode read without bank corroboration
 keeps the row read-only. This tests UI admission and assignment job routing.
 The separate USB guest above tests the transport. Physical setting changes
 and input delivery remain unverified.
+
+## Shared-mode resident and USB worker replay
+
+Source `b9368640aaff6b455d8ab02cf97dd26feaf52cc6` ran the ordinary-user
+resident and its actual USB worker in an isolated Linux guest. The fixture
+used the measured wired control descriptor and bank rows. It projected
+individual replies from those rows and reused the prior lab setter replay.
+
+Two edit and restore runs each matched 249 correlated USB exchanges. The
+resident read Base key 6, key 7 and restored key 6 in separate jobs. The
+Second layer stayed at key 6 and both banks corroborated each checkpoint.
+The resident rejected Apply-job polling from a different IPC peer. Two further runs
+initially reported Base key 7, then returned key 6 consistently from the
+bank reads and their individual checks. Each of those runs matched 61
+exchanges, kept the initial read available without edit eligibility, and
+sent zero assignment writes.
+
+Two fault runs modelled a write that changed both banks. Even with a
+successful setter reply and matching individual and bank reads, the worker
+reported an unconfirmed outcome. Each run matched 94 exchanges and sent one
+assignment write.
+
+The private success and stale receipt SHA-256 is
+`a877af9be87862f3106eda8bd9d2f783736eab2281984a7947992a97de5021c6`.
+The cross-layer fault receipt SHA-256 is
+`075097fbf5eeb02648403683f8f11944055d4a0b0321f04f73992bec76860b8f`.
+The guest validates resident messages and simulated USB exchanges. The
+physical mouse still needs separate edit, restoration and emitted-input
+verification.

@@ -114,6 +114,12 @@ before and after the bounded edit and verifies the simulated key separately.
 Physical edit and input acceptance remain open.
 [Shared-mode edit and restore](research/naga-button-banks.md#shared-mode-in-the-isolated-edit-and-restore-trial)
 
+The isolated resident and USB worker also verified a Base-layer edit and
+restore through the same job path the desktop uses. Mismatching snapshots
+withheld edit eligibility, and a simulated edit affecting both banks
+returned an unconfirmed outcome after one write.
+[Resident and USB worker evidence](research/naga-button-banks.md#shared-mode-resident-and-usb-worker-replay)
+
 The measured banks contain no onboard Hold for second layer assignment.
 The offline trial verifier can now check temporary Hold provisioning and
 restoration around the two-layer input trial. Its synthetic replay accepts
