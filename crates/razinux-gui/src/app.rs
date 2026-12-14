@@ -803,6 +803,8 @@ impl DesktopApp {
             current.filter(|handle| self.route == Route::NativeButtons(*handle));
         #[cfg(feature = "naga-side-button-write-lab")]
         self.poll_native_side_button_apply(buttons_connection);
+        #[cfg(feature = "viper-button-write-lab")]
+        self.poll_viper_button_apply(buttons_connection, ui.ctx());
         #[cfg(feature = "naga-side-button-write-lab")]
         let check_saved_button_identity = self.saved_button_profile().is_some();
         if let Some(after) = self.native_buttons.update(
@@ -1331,7 +1333,10 @@ impl DesktopApp {
             );
             self.native_onboard_dock(ui, bounds, handle);
         }
-        #[cfg(feature = "naga-side-button-write-lab")]
+        #[cfg(any(
+            feature = "naga-side-button-write-lab",
+            feature = "viper-button-write-lab"
+        ))]
         if let Some(handle) = buttons_connection
             && self.route == Route::NativeButtons(handle)
             && !self.search_open
@@ -1340,7 +1345,10 @@ impl DesktopApp {
                 Pos2::new(window.left() + theme::RAIL, content.top()),
                 window.max,
             );
+            #[cfg(feature = "naga-side-button-write-lab")]
             self.native_side_button_dock(ui, bounds, handle);
+            #[cfg(feature = "viper-button-write-lab")]
+            self.viper_button_dock(ui, bounds, handle);
         }
         #[cfg(feature = "naga-lighting-write-lab")]
         if let Some(connection) = &native_connection
@@ -1624,6 +1632,8 @@ mod native_polling_actions;
 mod native_power_actions;
 #[cfg(feature = "naga-side-button-write-lab")]
 mod native_side_button_actions;
+#[cfg(feature = "viper-button-write-lab")]
+mod viper_button_actions;
 
 mod saved_mouse_actions;
 mod workspace_actions;

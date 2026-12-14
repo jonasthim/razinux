@@ -10,6 +10,9 @@ mod edit;
 #[cfg(feature = "naga-side-button-write-lab")]
 pub(crate) use edit::{ApplyOrigin, ButtonDock};
 
+#[cfg(feature = "viper-button-read-lab")]
+mod viper;
+
 const CHECK_INTERVAL: Duration = Duration::from_secs(5);
 const REPAINT_WHILE_READING: Duration = Duration::from_millis(100);
 
@@ -22,7 +25,7 @@ struct Watch {
 #[derive(Default)]
 pub(crate) struct ButtonRead {
     #[cfg(feature = "viper-button-read-lab")]
-    viper: ConnectionRead<razinux_core::ipc::ViperButtonObservation>,
+    pub(crate) viper: viper::Buttons,
     assignments: ConnectionRead<Readout>,
     sideplate: ConnectionRead<u8>,
     watch: Option<Watch>,
@@ -48,25 +51,10 @@ impl ButtonRead {
     }
 
     #[cfg(feature = "viper-button-read-lab")]
-    pub fn viper_result(
-        &self,
-        id: UsbConnectionId,
-    ) -> Option<Result<&razinux_core::ipc::ViperButtonObservation, &str>> {
-        self.viper.result(id)
-    }
-
-    #[cfg(feature = "viper-button-read-lab")]
     pub fn start_viper(&mut self, id: UsbConnectionId, config: &ServiceConfig) {
-        if self.pending() || self.checking_plate() {
-            return;
+        if !self.pending() && !self.checking_plate() && !self.edit_active() {
+            self.viper.start(id, config);
         }
-        self.viper.start(
-            id,
-            config,
-            "Viper Mini button",
-            Client::start_viper_button_read,
-            Client::poll_viper_button_read,
-        );
     }
 
     pub fn checking_plate(&self) -> bool {
@@ -81,7 +69,7 @@ impl ButtonRead {
 
     pub fn has_readback(&self, id: UsbConnectionId) -> bool {
         #[cfg(feature = "viper-button-read-lab")]
-        if matches!(self.viper_result(id), Some(Ok(_))) {
+        if matches!(self.viper.result(id), Some(Ok(_))) {
             return true;
         }
         matches!(self.result(id), Some(Ok(_)))
@@ -162,7 +150,7 @@ impl ButtonRead {
             return Some(REPAINT_WHILE_READING);
         }
         #[cfg(feature = "viper-button-read-lab")]
-        self.viper.poll(current);
+        self.viper.poll_read(current);
         let reading = self.assignments.pending();
         let checking = self.checking_plate();
         self.assignments.poll(current);
@@ -247,6 +235,11 @@ impl ButtonRead {
     }
 
     pub fn edit_active(&self) -> bool {
+        #[cfg(feature = "viper-button-write-lab")]
+        if self.viper.edit_active() {
+            return true;
+        }
+
         #[cfg(feature = "naga-side-button-write-lab")]
         return self.editor.draft.is_some()
             || self.editor.apply.pending()

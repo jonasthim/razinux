@@ -3158,28 +3158,25 @@ fn desktop_saved_performance_applies_each_draft_after_explicit_confirmation() {
 }
 
 #[cfg(feature = "viper-button-read-lab")]
-#[test]
-fn desktop_viper_button_read_displays_requested_and_reported_modes_separately() {
-    use eframe::egui;
+fn viper_lab_endpoint(port: u8, simulated: bool) -> HidEndpoint {
+    let mut endpoint = naga_control(VIPER_MINI_PID, port);
+    let HidAssociation::Usb { parent, .. } = &mut endpoint.association else {
+        unreachable!("wired fixture");
+    };
+    parent.product = Some("Razer Viper Mini".into());
+    if simulated {
+        parent.generation.sysfs_path = b"/sys/devices/platform/dummy_hcd.0/usb1/1-1".to_vec();
+    }
+    endpoint
+}
+
+#[cfg(feature = "viper-button-read-lab")]
+fn viper_assignment_fixture() -> razinux_core::ipc::ViperButtonObservation {
     use razinux_core::ipc::{
         AssignmentLayer, ButtonAssignmentReport, ViperButtonObservation, ViperButtonSample,
     };
-    use razinux_gui::ui::{state::Route, theme};
-    use razinux_service::session::Client;
     use std::num::NonZeroU8;
 
-    let viper = |port, simulated| {
-        let mut endpoint = naga_control(VIPER_MINI_PID, port);
-        let HidAssociation::Usb { parent, .. } = &mut endpoint.association else {
-            unreachable!("wired fixture");
-        };
-        parent.product = Some("Razer Viper Mini".into());
-        if simulated {
-            parent.generation.sysfs_path = b"/sys/devices/platform/dummy_hcd.0/usb1/1-1".to_vec();
-        }
-        endpoint
-    };
-    let entries = vec![viper(1, true), viper(2, false)];
     let samples: Vec<_> =
         include_str!("../../razinux-protocol/tests/fixtures/viper-mini-assignment-read-replay.hex")
             .lines()
@@ -3204,10 +3201,21 @@ fn desktop_viper_button_read_displays_requested_and_reported_modes_separately() 
                 }
             })
             .collect();
-    let expected = ViperButtonObservation {
+    ViperButtonObservation {
         active_profile: NonZeroU8::new(7).unwrap(),
         samples,
-    };
+    }
+}
+
+#[cfg(feature = "viper-button-read-lab")]
+#[test]
+fn desktop_viper_button_read_displays_requested_and_reported_modes_separately() {
+    use eframe::egui;
+    use razinux_gui::ui::{state::Route, theme};
+    use razinux_service::session::Client;
+
+    let entries = vec![viper_lab_endpoint(1, true), viper_lab_endpoint(2, false)];
+    let expected = viper_assignment_fixture();
     assert!(expected.is_valid());
 
     let reads = Arc::new(AtomicUsize::new(0));
@@ -3330,4 +3338,223 @@ fn desktop_viper_button_read_displays_requested_and_reported_modes_separately() 
     app.navigate(Route::NativeButtons(simulated));
     wait(&mut app, "No reading yet");
     assert_eq!(reads.load(Ordering::Acquire), 2);
+}
+
+#[cfg(feature = "viper-button-write-lab")]
+#[test]
+fn desktop_viper_button_edit_waits_for_apply_and_revalidates_the_second_layer() {
+    use eframe::egui::{
+        self,
+        accesskit::{Action, Node, NodeId},
+    };
+    use razinux_core::ipc::{
+        AssignmentLayer, ButtonAssignmentReport, ViperButtonApplyOutcome as Outcome,
+        ViperButtonEdit as Edit,
+    };
+    use razinux_gui::ui::{state::Route, theme};
+    use std::num::NonZeroU8;
+
+    let report = |mode, value| ButtonAssignmentReport {
+        reported_mode: mode,
+        function_id: 1,
+        data_size: 1,
+        data: [value, 0, 0, 0, 0],
+    };
+    let mut baseline = viper_assignment_fixture();
+    baseline.active_profile = NonZeroU8::new(1).unwrap();
+    for sample in baseline
+        .samples
+        .iter_mut()
+        .filter(|sample| sample.selector == Edit::BUTTON)
+    {
+        sample.report = match sample.requested_layer {
+            AssignmentLayer::Normal => report(0, 4),
+            AssignmentLayer::Hypershift => report(1, 5),
+        };
+    }
+    assert_eq!(Edit::from_observation(&baseline), Some(Edit::Apply));
+    let entry = viper_lab_endpoint(1, true);
+    let read_count = Arc::new(AtomicUsize::new(0));
+    let reads = read_count.clone();
+    let (applied, edits) = std::sync::mpsc::channel();
+    let fixture = Fixture::with_server(
+        move |_| Ok(vec![entry.clone()]),
+        |server| {
+            server
+                .with_viper_button_reader(move |_, _| {
+                    let mut sample = baseline.clone();
+                    if reads.fetch_add(1, Ordering::AcqRel) == 1 {
+                        let alternate = sample
+                            .samples
+                            .iter_mut()
+                            .find(|row| {
+                                row.selector == Edit::BUTTON
+                                    && row.requested_layer == AssignmentLayer::Hypershift
+                            })
+                            .unwrap();
+                        alternate.report = report(0, 4);
+                    }
+                    Ok(sample)
+                })
+                .with_viper_button_applier({
+                    let attempts = AtomicUsize::new(0);
+                    move |_, operation, _| {
+                        applied.send(operation).unwrap();
+                        match (attempts.fetch_add(1, Ordering::AcqRel), operation) {
+                            (0, Edit::Apply) => Outcome::Verified {
+                                report: report(1, 3),
+                            },
+                            (1, Edit::Restore) => Outcome::Verified {
+                                report: report(1, 5),
+                            },
+                            (_, _) => Outcome::Unconfirmed {
+                                message: "UnexpectedAssignmentReply".into(),
+                            },
+                        }
+                    }
+                })
+        },
+    );
+    let config = fixture.config();
+    let mut backend = NativeBackend::connect(config.clone()).unwrap();
+    wait(&mut backend, |view| {
+        view.status.phase == InventoryPhase::Ready
+    });
+    let id = backend.inventory().unwrap().usb_connections().unwrap()[0].handle;
+    let mut app = DesktopApp::native(Box::new(backend));
+    app.configure_native_service(config);
+    let ctx = egui::Context::default();
+    DesktopApp::configure(&ctx);
+    ctx.enable_accesskit();
+    let frame = |app: &mut DesktopApp, events| {
+        let mut output = ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    theme::WINDOW_SIZE.into(),
+                )),
+                events,
+                ..Default::default()
+            },
+            |ui| app.show(ui),
+        );
+        output.textures_delta.clear();
+        output.platform_output.accesskit_update.unwrap().nodes
+    };
+    let find = |nodes: &[(NodeId, Node)], predicate: &dyn Fn(&Node) -> bool| {
+        nodes
+            .iter()
+            .find(|(_, node)| predicate(node))
+            .map(|(id, _)| *id)
+    };
+    let wait_node = |app: &mut DesktopApp, name: &str, predicate: &dyn Fn(&Node) -> bool| {
+        let until = Instant::now() + Duration::from_secs(5);
+        loop {
+            let nodes = frame(app, vec![]);
+            if let Some(id) = find(&nodes, predicate) {
+                break id;
+            }
+            assert!(Instant::now() < until, "{name}");
+            thread::sleep(Duration::from_millis(5));
+        }
+    };
+    let click = |app: &mut DesktopApp, node| {
+        let nodes = frame(app, vec![]);
+        let bounds = nodes
+            .iter()
+            .find(|(candidate, _)| *candidate == node)
+            .and_then(|(_, node)| node.bounds())
+            .expect("pointer target bounds");
+        let pos = egui::Pos2::new(
+            ((bounds.x0 + bounds.x1) / 2.) as f32,
+            ((bounds.y0 + bounds.y1) / 2.) as f32,
+        );
+        frame(app, vec![egui::Event::PointerMoved(pos)]);
+        for pressed in [true, false] {
+            frame(
+                app,
+                vec![egui::Event::PointerButton {
+                    pos,
+                    button: egui::PointerButton::Primary,
+                    pressed,
+                    modifiers: Default::default(),
+                }],
+            );
+        }
+    };
+    let press = |app: &mut DesktopApp, role, name| {
+        let id = wait_node(app, name, &|node| {
+            node.role() == role && node.label() == Some(name) && !node.is_disabled()
+        });
+        click(app, id);
+    };
+    let edit_label = format!("Assignment for Button {}", Edit::BUTTON);
+    let is_editor = |node: &Node| {
+        node.role() == egui::Role::ComboBox && node.label() == Some(edit_label.as_str())
+    };
+    let choose = |app: &mut DesktopApp, current, target| {
+        let combo = wait_node(app, current, &|node| {
+            is_editor(node) && node.value() == Some(current)
+        });
+        click(app, combo);
+        let option = wait_node(app, target, &|node| {
+            node.label() == Some(target) && node.supports_action(Action::Click)
+        });
+        click(app, option);
+    };
+    let notice = |app: &mut DesktopApp, title| {
+        wait_node(app, title, &|node| {
+            node.label().or(node.value()) == Some(title)
+        });
+    };
+    app.navigate(Route::NativeButtons(id));
+    assert!(find(&frame(&mut app, vec![]), &is_editor).is_none());
+    press(&mut app, egui::Role::Button, "Read assignments");
+    wait_node(&mut app, "Normal layer readback", &|node| {
+        node.label()
+            .or(node.value())
+            .is_some_and(|label| label.starts_with("Profile 1 · Requested mode 0"))
+    });
+    assert!(find(&frame(&mut app, vec![]), &is_editor).is_none());
+    press(&mut app, egui::Role::RadioButton, "Second layer");
+    choose(&mut app, "Forward", "Middle click");
+    assert!(edits.try_recv().is_err());
+    press(&mut app, egui::Role::Button, "Discard");
+    assert!(edits.try_recv().is_err());
+    choose(&mut app, "Forward", "Middle click");
+    press(&mut app, egui::Role::Button, "Apply to device");
+    assert_eq!(
+        edits.recv_timeout(Duration::from_secs(3)).unwrap(),
+        Edit::Apply
+    );
+    notice(&mut app, "Button assignment applied");
+
+    choose(&mut app, "Middle click", "Forward");
+    assert!(edits.try_recv().is_err());
+    press(&mut app, egui::Role::Button, "Apply to device");
+    assert_eq!(
+        edits.recv_timeout(Duration::from_secs(3)).unwrap(),
+        Edit::Restore
+    );
+    wait_node(&mut app, "Restored Forward", &|node| {
+        is_editor(node) && node.value() == Some("Forward") && !node.is_disabled()
+    });
+    assert_eq!(read_count.load(Ordering::Acquire), 1);
+
+    choose(&mut app, "Forward", "Middle click");
+    press(&mut app, egui::Role::Button, "Apply to device");
+    assert_eq!(
+        edits.recv_timeout(Duration::from_secs(3)).unwrap(),
+        Edit::Apply
+    );
+    notice(&mut app, "Button assignment change unconfirmed");
+    assert!(find(&frame(&mut app, vec![]), &is_editor).is_none());
+    press(&mut app, egui::Role::Button, "Read assignments");
+    wait_node(&mut app, "Aliased layer", &|node| {
+        node.label()
+            .or(node.value())
+            .is_some_and(|label| label.contains("Some replies reported a different mode."))
+    });
+    assert!(find(&frame(&mut app, vec![]), &is_editor).is_none());
+    assert!(edits.try_recv().is_err());
 }

@@ -110,7 +110,11 @@ impl<T, Target: Copy + Eq> ConnectionRead<T, Target> {
         }
     }
 
-    #[cfg(any(feature = "naga-lighting-write-lab", feature = "naga-power-write-lab"))]
+    #[cfg(any(
+        feature = "naga-lighting-write-lab",
+        feature = "naga-power-write-lab",
+        feature = "viper-button-write-lab",
+    ))]
     pub fn update_current(&mut self, handle: Target, update: impl FnOnce(&mut T)) {
         if self.selected == Some(handle)
             && let Some(Ok(value)) = &mut self.result

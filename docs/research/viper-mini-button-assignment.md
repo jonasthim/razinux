@@ -112,10 +112,36 @@ that they cannot start a write or verify a second-layer restoration.
 
 The guest uses the measured descriptor, mode and firmware seed with
 simulated assignments and active profile. It covers the service and HID
-exchange. Physical assignment changes, emitted input and the desktop
-editor still need acceptance. Private receipt
+exchange. Physical assignment changes and emitted input still need
+acceptance. Private receipt
 `viper-mini-button-apply-lab.QQ2WrBvD/linux-replay/acceptance.json`
 SHA-256 `99d43326476ffd4944ebf2bb73fbdc09dcfb1cc910075419dba60c8045030ea0`.
+
+### Buttons desktop editor
+
+The optional lab desktop exposes the edit after a complete slot 1 read and
+resident confirmation that editing is available. Under **Second layer**,
+Button 4 offers **Forward** and **Middle click** when that button's base
+and alternate readbacks match the measured baseline or its verified edit.
+Making a selection opens the shared floating dock. **Discard** drops the
+draft. **Apply to device** submits the edit. A verified response replaces
+only that row in the displayed observation. An uncertain result clears the
+observation and requires another explicit read. A mismatched reported mode
+for that button keeps its row read-only.
+
+A 1280 × 800 X11 run exercised the native window through real session IPC
+with a simulated connection and inert providers. It verified that staging
+and discarding sent no Apply requests, that Apply and restoration reached
+the provider in order, and that the base row still showed Back after the
+round trip. An uncertain result cleared the editor. The following explicit
+read returned the base assignment for both layers of Button 4 and did not
+offer a dropdown. The guest receipt above covers the USB exchange
+independently. Physical edit, layer activation, and emitted input remain
+open.
+
+Private desktop receipt
+`viper-mini-button-desktop-lab.BPeiRpCK/desktop/acceptance.json`
+SHA-256 `1ac5d743bc4038e07bdcf25707b7c5ccec0cbd1665ad6bca8a22c72659e1ee06`.
 
 ## Physical acceptance
 

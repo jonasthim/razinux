@@ -1,5 +1,5 @@
 //! Slot 1 Viper Mini click edit from the isolated Synapse replay.
-use super::{ReadError, assignment, context, read_assignment, request};
+use super::{Observation, ReadError, assignment, context, read_assignment, request};
 use crate::{
     frame25::Protocol25Encoder,
     naga_pro::{AssignmentLayer, ButtonAssignmentReport, Command, Response},
@@ -30,6 +30,47 @@ pub enum ApplyError<E> {
 }
 
 impl ViperButtonEdit {
+    pub const BUTTON: u8 = BACK_BUTTON;
+
+    /// Which edit the complete, current readback supports in slot 1.
+    pub fn from_observation(observation: &Observation) -> Option<Self> {
+        if observation.active_profile.get() != SLOT || !observation.is_valid() {
+            return None;
+        }
+        let base = observation
+            .rows(AssignmentLayer::Normal)
+            .iter()
+            .find(|sample| sample.selector == Self::BUTTON)?;
+        let alternate = observation
+            .rows(AssignmentLayer::Hypershift)
+            .iter()
+            .find(|sample| sample.selector == Self::BUTTON)?;
+        if base.report != click(AssignmentLayer::Normal, 4) {
+            return None;
+        }
+        [Self::Apply, Self::Restore]
+            .into_iter()
+            .find(|edit| alternate.report == click(AssignmentLayer::Hypershift, edit.selectors().0))
+    }
+
+    /// Keep the rest of the guarded observation after the independent verification.
+    pub fn record_verified(
+        self,
+        observation: &mut Observation,
+        report: &ButtonAssignmentReport,
+    ) -> bool {
+        if !self.verifies(report) || Self::from_observation(observation) != Some(self) {
+            return false;
+        }
+        let Some(sample) = observation.samples.iter_mut().find(|sample| {
+            sample.requested_layer == AssignmentLayer::Hypershift && sample.selector == Self::BUTTON
+        }) else {
+            return false;
+        };
+        sample.report = report.clone();
+        true
+    }
+
     fn selectors(self) -> (u8, u8) {
         match self {
             Self::Apply => (5, 3),
