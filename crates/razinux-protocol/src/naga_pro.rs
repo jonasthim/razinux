@@ -241,6 +241,8 @@ const AVAGO_PROXIMITY_SELECTOR: [u8; 2] = [0, 4];
 pub enum Query {
     FirmwareVersion {},
     ExtendedFirmwareVersion {},
+    ReceiverFirmwareVersion {},
+    ReceiverExtendedFirmwareVersion {},
     DeviceMode {},
     ReceiverLink {},
     Polling {},
@@ -298,7 +300,9 @@ impl Query {
                     WIRED_PRODUCT_ID | RECEIVER_PRODUCT_ID | VIPER_MINI_PRODUCT_ID
                 )
             }
-            Self::ReceiverLink {} => product_id == RECEIVER_PRODUCT_ID,
+            Self::ReceiverLink {}
+            | Self::ReceiverFirmwareVersion {}
+            | Self::ReceiverExtendedFirmwareVersion {} => product_id == RECEIVER_PRODUCT_ID,
             Self::SlotOneButtonAssignment { button, .. }
                 if NagaButton::SIX_KEY_SIDE.contains(&button) =>
             {
@@ -327,6 +331,11 @@ impl Query {
         match (self, response) {
             (Self::FirmwareVersion {}, Response::Firmware { .. })
             | (Self::ExtendedFirmwareVersion {}, Response::ExtendedFirmware { .. })
+            | (Self::ReceiverFirmwareVersion {}, Response::ReceiverFirmware { .. })
+            | (
+                Self::ReceiverExtendedFirmwareVersion {},
+                Response::ReceiverExtendedFirmware { .. },
+            )
             | (Self::DeviceMode {}, Response::DeviceMode { .. })
             | (Self::ReceiverLink {}, Response::ReceiverLink { .. })
             | (Self::Polling {}, Response::Polling { .. }) => true,
@@ -414,6 +423,8 @@ impl From<Query> for Command {
         match query {
             Query::FirmwareVersion {} => Self::FirmwareVersion,
             Query::ExtendedFirmwareVersion {} => Self::ExtendedFirmwareVersion,
+            Query::ReceiverFirmwareVersion {} => Self::ReceiverFirmwareVersion,
+            Query::ReceiverExtendedFirmwareVersion {} => Self::ReceiverExtendedFirmwareVersion,
             Query::DeviceMode {} => Self::DeviceMode,
             Query::ReceiverLink {} => Self::ReceiverLink,
             Query::Polling {} => Self::Polling,
@@ -452,6 +463,8 @@ impl From<Query> for Command {
 pub enum Command {
     FirmwareVersion,
     ExtendedFirmwareVersion,
+    ReceiverFirmwareVersion,
+    ReceiverExtendedFirmwareVersion,
     DeviceMode,
     ReceiverLink,
     Polling,
@@ -603,6 +616,12 @@ pub enum Response {
         internal: u8,
         reserved: u8,
     },
+    ReceiverFirmware {
+        version: [u8; 2],
+    },
+    ReceiverExtendedFirmware {
+        version: [u8; 4],
+    },
     Dpi {
         class_id: u8,
         x: u16,
@@ -737,6 +756,8 @@ impl Command {
             Self::Polling => ([1, 0, 0x85], [0; 7]),
             Self::FirmwareVersion => ([2, 0, 0x81], [0; 7]),
             Self::ExtendedFirmwareVersion => ([4, 0, 0x87], [0; 7]),
+            Self::ReceiverFirmwareVersion => ([2, 0, 0x91], [0; 7]),
+            Self::ReceiverExtendedFirmwareVersion => ([4, 0, 0x93], [0; 7]),
             Self::Dpi { class_id } => ([7, 4, 0x85], [class_id, 0, 0, 0, 0, 0, 0]),
             Self::SetDpi { class_id, x, y } => {
                 for value in [x, y] {
@@ -802,7 +823,7 @@ impl Command {
         let expected = match self {
             Self::Serial => 22,
             Self::Edition | Self::ProximitySensorState => 3,
-            Self::ExtendedFirmwareVersion => 4,
+            Self::ExtendedFirmwareVersion | Self::ReceiverExtendedFirmwareVersion => 4,
             Self::Polling
             | Self::Sideplate
             | Self::ReceiverLink
@@ -922,6 +943,12 @@ impl Command {
                 minor: data[1],
                 internal: data[2],
                 reserved: data[3],
+            }),
+            Self::ReceiverFirmwareVersion => Ok(Response::ReceiverFirmware {
+                version: [data[0], data[1]],
+            }),
+            Self::ReceiverExtendedFirmwareVersion => Ok(Response::ReceiverExtendedFirmware {
+                version: [data[0], data[1], data[2], data[3]],
             }),
             Self::Dpi { class_id } | Self::SetDpi { class_id, .. } => {
                 if data[0] != class_id {

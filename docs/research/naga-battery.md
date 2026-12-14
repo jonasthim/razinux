@@ -159,6 +159,7 @@ The ordinary-user Linux desktop on physical cable `1532:008f` showed 2.1
 following either read. Leaving and reopening Device cleared the earlier
 reading. These are the existing getter batches. The USB descriptor and the
 mouse firmware reply provide no independent dongle firmware reading.
+[Independent inactive-dongle firmware diagnostic](naga-receiver-firmware.md)
 
 The private wired desktop receipt in `naga-firmware-device-info-current` has
 SHA-256 `2fcfe6242aa06865b0205d6171768c05f8746d2d9877bab31384ca21b2972069`.
