@@ -1,7 +1,7 @@
 use super::{
     Record, Synapse4File,
     naga::invalid,
-    naga_bindings::{remove_replaced_buttons, remove_replaced_layer_triggers},
+    naga_bindings::{Layout, remove_replaced_buttons, remove_replaced_layer_triggers},
 };
 use crate::{
     device::DeviceId,
@@ -60,25 +60,28 @@ impl Synapse4File {
     ) -> io::Result<ProfileBundle> {
         let mut draft = self.draft_naga_wired_profile(index, device, template)?;
         let (_, payload) = self.naga_profile(index)?;
-        self.import_naga_macro_links(payload, device, &mut draft)?;
+        self.import_mouse_macro_links(payload, device, &mut draft, Layout::Naga)?;
         draft.validate().map_err(invalid)?;
         Ok(draft)
     }
 
-    pub(super) fn import_naga_macro_links(
+    pub(super) fn import_mouse_macro_links(
         &self,
         payload: &Value,
         device: DeviceId,
         draft: &mut ProfileBundle,
+        layout: Layout,
     ) -> io::Result<()> {
         let mut bindings = BTreeMap::new();
-        collect_mappings(payload.get("mappings"), None, &mut bindings)?;
-        if let Some(panels) = payload.get("sidePanelMappings") {
+        collect_mappings(payload.get("mappings"), None, layout, &mut bindings)?;
+        if layout == Layout::Naga
+            && let Some(panels) = payload.get("sidePanelMappings")
+        {
             let panels = panels
                 .as_object()
                 .ok_or_else(|| invalid("Expected named mouse sideplate mappings"))?;
             for (name, rows) in panels {
-                collect_mappings(Some(rows), Some(name), &mut bindings)?;
+                collect_mappings(Some(rows), Some(name), layout, &mut bindings)?;
             }
         }
         if bindings.is_empty() {
@@ -160,6 +163,7 @@ type Bindings = BTreeMap<InputLayer, MacroLink>;
 fn collect_mappings(
     source: Option<&Value>,
     panel: Option<&str>,
+    layout: Layout,
     bindings: &mut Bindings,
 ) -> io::Result<()> {
     let Some(source) = source else { return Ok(()) };
@@ -176,7 +180,7 @@ fn collect_mappings(
         if row["outputType"] != "macroGroup" {
             continue;
         }
-        let (input_layer, link) = decode_direct_macro(panel, row)?;
+        let (input_layer, link) = decode_direct_macro(layout, panel, row)?;
         if bindings.insert(input_layer, link).is_some() {
             return Err(invalid(
                 "A mouse input has duplicate macro links on one layer",
@@ -187,11 +191,13 @@ fn collect_mappings(
 }
 
 pub(super) fn decode_direct_macro(
+    layout: Layout,
     panel: Option<&str>,
     row: &Value,
 ) -> io::Result<(InputLayer, MacroLink)> {
     let mapping = Mapping::deserialize(row)?;
-    let input = decode_input(panel, mapping.input_id, mapping.input_type)
+    let input = layout
+        .decode(panel, mapping.input_id, mapping.input_type)
         .ok_or_else(|| invalid(format!("Unknown mouse macro input {}", mapping.input_id)))?;
     let layer = if mapping.is_hyper_shift {
         MouseButtonLayer::Second

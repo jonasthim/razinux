@@ -88,7 +88,12 @@ impl Synapse4File {
         );
         import_bindings(payload, entry, &mut bundle.profile)?;
         if include_macros {
-            self.import_naga_macro_links(payload, entry, &mut bundle)?;
+            self.import_mouse_macro_links(
+                payload,
+                entry,
+                &mut bundle,
+                super::naga_bindings::Layout::Naga,
+            )?;
         }
         bundle.validate().map_err(invalid)?;
         Ok(bundle)

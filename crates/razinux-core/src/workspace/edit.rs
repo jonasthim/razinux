@@ -285,9 +285,9 @@ impl Workspace {
                                 });
                         }
                         MouseBindingEdit::KeyToMacro { original, macro_id } => {
-                            if !saved.is_saved_naga(device) {
+                            if !saved.supports_saved_macro_assignment(device, original.input) {
                                 return Err(WorkspaceError::Invalid(
-                                    "Assigning a saved macro requires a saved Naga Pro assignment"
+                                    "This saved mouse input does not support macro assignments"
                                         .into(),
                                 ));
                             }
@@ -301,9 +301,9 @@ impl Workspace {
                             );
                         }
                         MouseBindingEdit::ButtonToMacro { original, macro_id } => {
-                            if !saved.is_saved_naga(device) {
+                            if !saved.supports_saved_macro_assignment(device, original.input) {
                                 return Err(WorkspaceError::Invalid(
-                                    "Assigning a saved macro requires a saved Naga Pro assignment"
+                                    "This saved mouse input does not support macro assignments"
                                         .into(),
                                 ));
                             }

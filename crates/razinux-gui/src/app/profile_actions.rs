@@ -17,6 +17,17 @@ pub(super) struct NagaAssignment {
     read: crate::native_read::ConnectionRead<NagaIdentityKey>,
 }
 
+fn prepare_profile_with_links(
+    prepare: impl Fn(bool) -> std::io::Result<ProfileBundle>,
+) -> Result<(ProfileBundle, Option<String>), String> {
+    match prepare(true) {
+        Ok(draft) => Ok((draft, None)),
+        Err(link_error) => prepare(false)
+            .map(|draft| (draft, Some(link_error.to_string())))
+            .map_err(|error| error.to_string()),
+    }
+}
+
 impl DesktopApp {
     pub fn profile_file_busy(&self) -> bool {
         self.profile_writer.is_some()
@@ -259,9 +270,17 @@ impl DesktopApp {
                 DEATHADDER_V3_PRO_HYPERPOLLING_PROFILE_PRODUCT, DEATHADDER_V3_PRO_PROFILE_PRODUCT,
                 HUNTSMAN_V3_PRO_PROFILE_PRODUCT, VIPER_MINI_PROFILE_PRODUCT,
             };
+            if source.file.product_id == COBRA_PRO_PROFILE_PRODUCT {
+                return prepare_profile_with_links(|with_macros| {
+                    if with_macros {
+                        source.file.draft_cobra_pro_profile_with_macros(index)
+                    } else {
+                        source.file.draft_cobra_pro_profile(index)
+                    }
+                });
+            }
             let unbound = match source.file.product_id {
                 BASILISK_V3_PROFILE_PRODUCT => Some(source.file.draft_basilisk_v3_profile(index)),
-                COBRA_PRO_PROFILE_PRODUCT => Some(source.file.draft_cobra_pro_profile(index)),
                 DEATHADDER_V3_PRO_PROFILE_PRODUCT
                 | DEATHADDER_V3_PRO_HYPERPOLLING_PROFILE_PRODUCT => {
                     Some(source.file.draft_deathadder_v3_pro_profile(index))
@@ -300,12 +319,7 @@ impl DesktopApp {
                     .file
                     .draft_unbound_naga_wired_profile(index, with_macros),
             };
-            match prepare(true) {
-                Ok(draft) => Ok((draft, None)),
-                Err(link_error) => prepare(false)
-                    .map(|draft| (draft, Some(link_error.to_string())))
-                    .map_err(|error| error.to_string()),
-            }
+            prepare_profile_with_links(prepare)
         })();
         match prepared {
             Ok((draft, link_warning)) => {

@@ -34,7 +34,7 @@ using the one-based profile number from `inspect-synapse4`.
 razinux prepare-synapse4-huntsman-v3-pro SOURCE PROFILE_NUMBER > profile.json
 ```
 
-The two saved profile values retain their original JSON number representation.
+The two saved profile values remain separate JSON numbers.
 The per-key values are raw unsigned 16-bit words. The import preserves the
 key ID, layer and mapping entry order. An entry without a threshold pair
 keeps its position as JSON `null`. The workspace rejects malformed threshold

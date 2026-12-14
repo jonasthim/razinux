@@ -9,10 +9,10 @@ mod basilisk_v3;
 mod cobra_pro;
 mod deathadder_v3_pro;
 mod huntsman_actuation;
+mod mouse_macro_links;
 mod mouse_performance;
 mod naga;
 mod naga_bindings;
-mod naga_macro_links;
 mod standard_macro;
 mod viper_mini;
 
