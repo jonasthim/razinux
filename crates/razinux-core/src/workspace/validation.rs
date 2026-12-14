@@ -188,7 +188,7 @@ impl Workspace {
                 {
                     return Err(bad("Invalid imported keyboard identity"));
                 }
-                keyboard.actuation.validate()?;
+                keyboard.validate()?;
             }
             let is_saved_mouse = |device| {
                 matches!(profile.devices.get(device), Some(DeviceSettings::Mouse(_)))

@@ -91,6 +91,11 @@ layers in an unassigned Razinux profile. Physical keyboard application
 remains in development.
 [Huntsman V3 Pro import](docs/research/synapse4-profile-files.md#import-huntsman-v3-pro-actuation)
 
+Development builds also import plain BlackWidow V4 remaps and disabled
+keys on both layers through **Profiles → Import**. The preview reports
+skipped assignments and saves the supported settings as unassigned.
+[BlackWidow V4 import](docs/research/synapse4-profile-files.md#import-blackwidow-v4-key-assignments)
+
 Alpha.33 adds USB playback discovery, checks the selected PipeWire graph
 when applying BlackShark EQ and reports Naga Pro receiver and cable
 identity observations. [Alpha.33 release notes](docs/releases/v0.1.0-alpha.33.md)

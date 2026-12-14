@@ -1,7 +1,7 @@
 use super::{Record, Rejection, Synapse4File, naga::invalid};
 use crate::workspace::{
-    ActuationPair, ImportedKeyboardProfile, KeyboardActuationLayer, ProfileBundle,
-    SavedKeyActuation, SavedKeyboardActuation, SavedKeyboardModel,
+    ActuationPair, ImportedKeyboardProfile, ProfileBundle, SavedKeyActuation,
+    SavedKeyboardActuation, SavedKeyboardLayer,
 };
 use serde::Serialize;
 use serde_json::Value;
@@ -107,8 +107,7 @@ impl Synapse4File {
         }
         let bundle = ProfileBundle::unbound_keyboard(
             name.clone(),
-            ImportedKeyboardProfile {
-                model: SavedKeyboardModel::HuntsmanV3Pro,
+            ImportedKeyboardProfile::HuntsmanV3Pro {
                 actuation: SavedKeyboardActuation { profile, keys },
             },
         );
@@ -156,8 +155,8 @@ fn saved_key(row: &Value) -> io::Result<Option<SavedKeyActuation>> {
     Ok(Some(SavedKeyActuation {
         input_id: input_id.to_owned(),
         layer: match layer {
-            Layer::Normal => KeyboardActuationLayer::Base,
-            Layer::Hypershift => KeyboardActuationLayer::Second,
+            Layer::Normal => SavedKeyboardLayer::Base,
+            Layer::Hypershift => SavedKeyboardLayer::Second,
         },
         thresholds,
     }))

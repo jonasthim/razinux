@@ -229,13 +229,27 @@ pub(super) fn show(
     if bundle.profile.imported_keyboards.len() == 1
         && let Some(keyboard) = bundle.profile.imported_keyboards.values().next()
     {
-        if let Some(pair) = &keyboard.actuation.profile {
-            w::key_value(ui, "Profile actuation", &pair.actuation.to_string());
-            w::key_value(ui, "Profile release", &pair.release.to_string());
-        }
-        let count = keyboard.actuation.key_count();
-        if count > 0 {
-            w::key_value(ui, "Keys with saved thresholds", &count.to_string());
+        match keyboard {
+            ImportedKeyboardProfile::HuntsmanV3Pro { actuation } => {
+                if let Some(pair) = &actuation.profile {
+                    w::key_value(ui, "Profile actuation", &pair.actuation.to_string());
+                    w::key_value(ui, "Profile release", &pair.release.to_string());
+                }
+                let count = actuation.key_count();
+                if count > 0 {
+                    w::key_value(ui, "Keys with saved thresholds", &count.to_string());
+                }
+            }
+            ImportedKeyboardProfile::BlackWidowV4 { assignments } => {
+                w::key_value(ui, "Key assignments", &assignments.len().to_string());
+                if let Some(source) = source.filter(|source| source.skipped_key_assignments > 0) {
+                    w::key_value(
+                        ui,
+                        "Skipped assignments",
+                        &source.skipped_key_assignments.to_string(),
+                    );
+                }
+            }
         }
     }
     egui::ScrollArea::vertical()
@@ -267,9 +281,7 @@ pub(super) fn show(
                 .profile
                 .imported_keyboards
                 .iter()
-                .map(|(id, keyboard)| {
-                    (id, keyboard.model.name().to_owned(), "Not assigned", false)
-                });
+                .map(|(id, keyboard)| (id, keyboard.name().to_owned(), "Not assigned", false));
             for (id, name, state, connected) in bound.chain(unbound).chain(keyboards) {
                 let (row, _) = ui.allocate_exact_size(
                     Vec2::new(ui.available_width(), p::FORM_ROW),

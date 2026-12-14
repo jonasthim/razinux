@@ -822,8 +822,118 @@ fn cli_separates_huntsman_profile_values_from_raw_primary_key_thresholds() {
 }
 
 #[test]
+fn blackwidow_import_keeps_both_layers_and_disabled_keys() {
+    use razinux_core::workspace::{
+        ImportedKeyboardProfile, SavedKeyboardAction, SavedKeyboardLayer,
+    };
+
+    let fixture =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/blackwidow-saved-keys.synapse4");
+    let file = Synapse4File::from_bytes(&fs::read(&fixture).unwrap()).unwrap();
+    let mut workspace = Workspace::default();
+    for index in 0..2 {
+        let import = file.draft_blackwidow_v4_profile(index).unwrap();
+        assert_eq!(import.skipped_assignments, 0);
+        let draft = import.bundle;
+        assert!(draft.profile.devices.is_empty());
+        assert_eq!(
+            draft.profile.name,
+            ["BlackWidow edited keys", "BlackWidow stock"][index]
+        );
+        let Some(ImportedKeyboardProfile::BlackWidowV4 { assignments }) =
+            draft.profile.imported_keyboards.values().next()
+        else {
+            panic!("expected an unassigned BlackWidow V4");
+        };
+        let expected = [
+            (
+                "KEY_A",
+                4,
+                SavedKeyboardLayer::Base,
+                SavedKeyboardAction::Key { usage: 5 },
+            ),
+            (
+                "KEY_A",
+                4,
+                SavedKeyboardLayer::Second,
+                SavedKeyboardAction::Key { usage: 58 },
+            ),
+            (
+                "KEY_B",
+                5,
+                SavedKeyboardLayer::Base,
+                SavedKeyboardAction::Disabled,
+            ),
+        ];
+        let observed: Vec<_> = assignments
+            .iter()
+            .map(|entry| {
+                (
+                    entry.input_id.as_str(),
+                    entry.input_usage,
+                    entry.layer,
+                    entry.action,
+                )
+            })
+            .collect();
+        assert_eq!(observed, if index == 0 { expected.as_slice() } else { &[] });
+        let prepared = Command::new(env!("CARGO_BIN_EXE_razinux"))
+            .arg("prepare-synapse4-blackwidow-v4")
+            .arg(&fixture)
+            .arg((index + 1).to_string())
+            .output()
+            .unwrap();
+        assert!(prepared.status.success(), "{:?}", prepared.stderr);
+        assert!(prepared.stderr.is_empty());
+        let mut portable = decode_profile(&prepared.stdout).unwrap();
+        assert_eq!(portable.profile.name, draft.profile.name);
+        assert_eq!(
+            portable.profile.imported_keyboards.values().next(),
+            draft.profile.imported_keyboards.values().next(),
+        );
+        portable.profile.name = format!("{} · copy", draft.profile.name);
+        let id = workspace
+            .import_profile(portable.clone(), ImportConflict::KeepBoth)
+            .unwrap();
+        let reloaded = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+        assert_eq!(reloaded.export_profile(id).unwrap(), portable);
+    }
+}
+
+#[test]
+fn blackwidow_import_reports_unsupported_assignments_and_rejects_ambiguous_rows() {
+    let source = include_bytes!("fixtures/blackwidow-saved-keys.synapse4");
+    let mut file = Synapse4File::from_bytes(source).unwrap();
+    let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
+        unreachable!();
+    };
+    payload["mappings"][0]["keyboardGroup"]["turboMode"] = serde_json::json!({"isEnabled": true});
+    payload["mappings"][1]["keyboardGroup"]["modifiers"] = serde_json::json!(["Left_Control"]);
+    let import = file.draft_blackwidow_v4_profile(0).unwrap();
+    assert_eq!(import.skipped_assignments, 2);
+
+    let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
+        unreachable!();
+    };
+    payload["mappings"][2]["keyInput"]["HID"] = serde_json::json!("09");
+    assert!(file.draft_blackwidow_v4_profile(0).is_err());
+    let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
+        unreachable!();
+    };
+    let rows = payload["mappings"].as_array_mut().unwrap();
+    rows[2]["keyInput"]["HID"] = serde_json::json!("5");
+    rows.push(rows[0].clone());
+    assert!(file.draft_blackwidow_v4_profile(0).is_err());
+
+    let huntsman =
+        Synapse4File::from_bytes(include_bytes!("fixtures/huntsman-saved-actuation.synapse4"))
+            .unwrap();
+    assert!(huntsman.draft_blackwidow_v4_profile(0).is_err());
+}
+
+#[test]
 fn huntsman_import_preserves_saved_pairs_and_all_mapping_entries() {
-    use razinux_core::workspace::{ActuationPair, KeyboardActuationLayer, SavedKeyboardModel};
+    use razinux_core::workspace::{ActuationPair, ImportedKeyboardProfile, SavedKeyboardLayer};
 
     let file =
         Synapse4File::from_bytes(include_bytes!("fixtures/huntsman-saved-actuation.synapse4"))
@@ -837,9 +947,11 @@ fn huntsman_import_preserves_saved_pairs_and_all_mapping_entries() {
         );
         assert!(draft.profile.devices.is_empty());
         assert!(draft.profile.imported_mice.is_empty());
-        let keyboard = draft.profile.imported_keyboards.values().next().unwrap();
-        assert_eq!(keyboard.model, SavedKeyboardModel::HuntsmanV3Pro);
-        let actuation = &keyboard.actuation;
+        let Some(ImportedKeyboardProfile::HuntsmanV3Pro { actuation }) =
+            draft.profile.imported_keyboards.values().next()
+        else {
+            panic!("expected an unassigned Huntsman V3 Pro");
+        };
         assert_eq!(
             actuation.profile.as_ref().unwrap(),
             &ActuationPair {
@@ -849,7 +961,7 @@ fn huntsman_import_preserves_saved_pairs_and_all_mapping_entries() {
         );
         assert_eq!(actuation.key_count(), [2, 0][index]);
         if index == 0 {
-            use KeyboardActuationLayer::{Base, Second};
+            use SavedKeyboardLayer::{Base, Second};
             let expected = [
                 ("KEY_A", Base, 32760, 31122),
                 ("KEY_A", Second, 32760, 31122),
@@ -910,14 +1022,12 @@ fn huntsman_import_keeps_mapping_positions_and_rejects_bad_thresholds() {
         .unwrap()
         .remove("actuationPoint");
     let draft = file.draft_huntsman_actuation_profile(0).unwrap();
-    let key = &draft
-        .profile
-        .imported_keyboards
-        .values()
-        .next()
-        .unwrap()
-        .actuation
-        .keys[0];
+    let Some(razinux_core::workspace::ImportedKeyboardProfile::HuntsmanV3Pro { actuation }) =
+        draft.profile.imported_keyboards.values().next()
+    else {
+        panic!("expected an unassigned Huntsman V3 Pro");
+    };
+    let key = &actuation.keys[0];
     assert!(key.thresholds[0].is_none());
     assert_eq!(key.thresholds[1].as_ref().unwrap().actuation, 32760);
 
@@ -941,16 +1051,12 @@ fn huntsman_prepare_cli_exports_an_editable_saved_profile() {
         .unwrap();
     assert!(output.status.success(), "{:?}", output.stderr);
     let mut draft = decode_profile(&output.stdout).unwrap();
-    let keyboard = draft
-        .profile
-        .imported_keyboards
-        .values_mut()
-        .next()
-        .unwrap();
-    keyboard.actuation.keys[0].thresholds[1]
-        .as_mut()
-        .unwrap()
-        .actuation = 32000;
+    let Some(razinux_core::workspace::ImportedKeyboardProfile::HuntsmanV3Pro { actuation }) =
+        draft.profile.imported_keyboards.values_mut().next()
+    else {
+        panic!("expected an unassigned Huntsman V3 Pro");
+    };
+    actuation.keys[0].thresholds[1].as_mut().unwrap().actuation = 32000;
     let edited = decode_profile(&encode_profile(&draft).unwrap()).unwrap();
     let mut workspace = Workspace::default();
     let id = workspace

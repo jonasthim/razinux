@@ -210,6 +210,12 @@ and all saved threshold positions per key and layer. Physical actuation
 settings, key remaps and the remaining Huntsman profile fields are still open.
 [Huntsman V3 Pro import evidence](research/synapse4-profile-files.md#import-huntsman-v3-pro-actuation)
 
+For BlackWidow V4 product 647, development builds preserve plain digital
+key remaps and disabled keys by layer in unassigned profiles. Profile
+settings beyond those assignments, special controls, modifiers, turbo,
+macro links and physical remapping remain open.
+[BlackWidow V4 import evidence](research/synapse4-profile-files.md#import-blackwidow-v4-key-assignments)
+
 Alpha.43 can edit the primary key of an existing saved
 mouse assignment without assigning the profile to hardware. It preserves
 the imported modifier order and changes only the selected profile.

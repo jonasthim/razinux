@@ -2,27 +2,77 @@ use super::{ProfileBundle, WorkspaceError, validation::text};
 use crate::device::DeviceId;
 use serde::{Deserialize, Serialize};
 use serde_json::Number;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum SavedKeyboardModel {
-    HuntsmanV3Pro,
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "model", rename_all = "snake_case", deny_unknown_fields)]
+pub enum ImportedKeyboardProfile {
+    HuntsmanV3Pro {
+        actuation: SavedKeyboardActuation,
+    },
+    BlackWidowV4 {
+        assignments: Vec<SavedKeyboardAssignment>,
+    },
 }
 
-impl SavedKeyboardModel {
-    pub fn name(self) -> &'static str {
+impl ImportedKeyboardProfile {
+    pub fn name(&self) -> &'static str {
         match self {
-            Self::HuntsmanV3Pro => "Razer Huntsman V3 Pro",
+            Self::HuntsmanV3Pro { .. } => "Razer Huntsman V3 Pro",
+            Self::BlackWidowV4 { .. } => "Razer BlackWidow V4",
         }
+    }
+
+    pub(super) fn validate(&self) -> Result<(), WorkspaceError> {
+        let assignments = match self {
+            Self::HuntsmanV3Pro { actuation } => return actuation.validate(),
+            Self::BlackWidowV4 { assignments } => assignments,
+        };
+        if assignments.len() > MAX_KEYBOARD_ROWS {
+            return Err(WorkspaceError::Limit);
+        }
+        let mut keys = BTreeSet::new();
+        let mut usages = BTreeSet::new();
+        let mut source_usages = BTreeMap::new();
+        let invalid = assignments.iter().any(|entry| {
+            let code = source_usages.entry(entry.input_id.as_str()).or_insert(entry.input_usage);
+            !text(&entry.input_id, 128, false)
+                || entry.input_usage < FIRST_KEYBOARD_USAGE
+                || *code != entry.input_usage
+                || !keys.insert((entry.input_id.as_str(), entry.layer))
+                || !usages.insert((entry.input_usage, entry.layer))
+                || matches!(entry.action, SavedKeyboardAction::Key { usage } if usage < FIRST_KEYBOARD_USAGE)
+        });
+        if invalid {
+            return Err(WorkspaceError::Invalid(
+                "Invalid saved keyboard assignments".into(),
+            ));
+        }
+        Ok(())
     }
 }
 
+pub(crate) const MAX_KEYBOARD_ROWS: usize = 512;
+pub(crate) const FIRST_KEYBOARD_USAGE: u8 = 4;
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct ImportedKeyboardProfile {
-    pub model: SavedKeyboardModel,
-    pub actuation: SavedKeyboardActuation,
+pub struct SavedKeyboardAssignment {
+    pub input_id: String,
+    /// Usage on the HID keyboard page.
+    pub input_usage: u8,
+    pub layer: SavedKeyboardLayer,
+    pub action: SavedKeyboardAction,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
+pub enum SavedKeyboardAction {
+    /// Usage on the same HID keyboard page.
+    Key {
+        usage: u8,
+    },
+    Disabled,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -42,7 +92,7 @@ pub struct ActuationPair<T> {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum KeyboardActuationLayer {
+pub enum SavedKeyboardLayer {
     Base,
     Second,
 }
@@ -51,7 +101,7 @@ pub enum KeyboardActuationLayer {
 #[serde(deny_unknown_fields)]
 pub struct SavedKeyActuation {
     pub input_id: String,
-    pub layer: KeyboardActuationLayer,
+    pub layer: SavedKeyboardLayer,
     /// Preserve the source mapping indices, including entries without thresholds.
     pub thresholds: Vec<Option<ActuationPair<u16>>>,
 }
@@ -66,7 +116,9 @@ impl SavedKeyboardActuation {
     }
 
     pub(super) fn validate(&self) -> Result<(), WorkspaceError> {
-        if self.keys.len() > 512 || self.keys.iter().any(|key| key.thresholds.len() > 16) {
+        if self.keys.len() > MAX_KEYBOARD_ROWS
+            || self.keys.iter().any(|key| key.thresholds.len() > 16)
+        {
             return Err(WorkspaceError::Limit);
         }
         let mut inputs = BTreeSet::new();

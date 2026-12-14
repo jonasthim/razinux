@@ -152,6 +152,25 @@ pub(super) fn prepare_deathadder_v3_pro(args: &[OsString]) -> ExitCode {
     )
 }
 
+pub(super) fn prepare_blackwidow_v4(args: &[OsString]) -> ExitCode {
+    prepare_profile(
+        args,
+        "blackwidow-v4",
+        "BlackWidow V4",
+        |file, index| {
+            let import = file.draft_blackwidow_v4_profile(index)?;
+            if import.skipped_assignments > 0 {
+                eprintln!(
+                    "Skipped {} unsupported key assignments",
+                    import.skipped_assignments
+                );
+            }
+            Ok(import.bundle)
+        },
+        None,
+    )
+}
+
 pub(super) fn prepare_huntsman_v3_pro(args: &[OsString]) -> ExitCode {
     prepare_profile(
         args,
