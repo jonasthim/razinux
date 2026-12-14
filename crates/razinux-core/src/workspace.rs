@@ -125,6 +125,11 @@ impl SavedProfile {
         })
     }
 
+    pub fn is_saved_basilisk_v3(&self, device: DeviceId) -> bool {
+        self.saved_mouse_name(device)
+            .is_some_and(|model| model.eq_ignore_ascii_case(BASILISK_V3_MODEL))
+    }
+
     pub fn sole_imported_naga(&self) -> Option<(DeviceId, &ImportedMouseProfile)> {
         let mut entries = self
             .imported_mice

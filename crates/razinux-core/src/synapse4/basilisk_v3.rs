@@ -2,6 +2,7 @@ use super::{
     Record, Synapse4File,
     mouse_performance::{profile_brightness, wired_performance},
     naga::invalid,
+    naga_bindings::import_bindings,
 };
 use crate::{
     device::Range,
@@ -57,6 +58,7 @@ impl Synapse4File {
             .get_mut(&entry)
             .unwrap()
             .scroll_wheel = scroll_wheel;
+        import_bindings(payload, entry, &mut bundle.profile)?;
         bundle.validate().map_err(invalid)?;
         Ok(bundle)
     }

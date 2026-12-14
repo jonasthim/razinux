@@ -41,6 +41,8 @@ pub enum MouseBindingInput {
     SideFront,
     SideBack,
     SensitivityCycle,
+    SensitivityClutch,
+    WheelModeToggle,
     Side { plate: MouseSideplate, position: u8 },
 }
 
@@ -116,6 +118,7 @@ pub enum MouseButtonAction {
     Disabled,
     Scroll(MouseScrollDirection),
     RepeatScroll(MouseScrollDirection),
+    ToggleWheelMode,
     Media {
         key: MediaKey,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -507,6 +510,45 @@ impl MouseBindingInput {
         Self::SideFront,
         Self::SensitivityCycle,
     ];
+
+    pub(crate) const BASILISK_V3_PROFILE_INPUTS: [Self; 13] = [
+        Self::PrimaryClick,
+        Self::SecondaryClick,
+        Self::WheelClick,
+        Self::WheelUp,
+        Self::WheelDown,
+        Self::WheelLeft,
+        Self::WheelRight,
+        Self::SideFront,
+        Self::SideBack,
+        Self::SensitivityCycle,
+        Self::SensitivityClutch,
+        Self::WheelModeToggle,
+        Self::ProfileCycle,
+    ];
+
+    pub fn basilisk_v3_default_button(self, layer: MouseButtonLayer) -> Option<MouseButtonBinding> {
+        use MouseButtonAction as Action;
+        let action = match self {
+            Self::WheelLeft => Action::RepeatScroll(MouseScrollDirection::Left),
+            Self::WheelRight => Action::RepeatScroll(MouseScrollDirection::Right),
+            Self::SensitivityClutch => Action::Sensitivity(MouseSensitivityBinding {
+                action: MouseSensitivityAction::Clutch,
+                x: 400,
+                y: 400,
+                independent: false,
+            }),
+            Self::WheelModeToggle => Action::ToggleWheelMode,
+            Self::ProfileCycle => Action::SwitchProfile(MouseProfileNavigation::CycleUp),
+            _ => return self.viper_mini_default_button(layer),
+        };
+        Some(MouseButtonBinding {
+            input: self,
+            layer,
+            action,
+            turbo: None,
+        })
+    }
 
     pub fn supports_viper_layer_hold(self) -> bool {
         matches!(

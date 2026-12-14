@@ -332,6 +332,7 @@ fn named_usage(name: &str) -> Option<u8> {
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Layout {
+    BasiliskV3,
     Naga,
     ViperMini,
 }
@@ -341,6 +342,15 @@ impl Layout {
         use MouseBindingInput::*;
         match (self, panel, id, kind) {
             (Self::Naga, _, _, _) => decode_input(panel, id, kind),
+            (Self::BasiliskV3, None, "Button5", "MouseInput") => Some(SideFront),
+            (Self::BasiliskV3, None, "Button4", "MouseInput") => Some(SideBack),
+            (Self::BasiliskV3, None, "DKM_SB_03", "DKMInput") => Some(SensitivityCycle),
+            (Self::BasiliskV3, None, "DKM_SB_02", "DKMInput") => Some(SensitivityClutch),
+            (Self::BasiliskV3, None, "DKM_M_106", "DKMInput") => Some(WheelModeToggle),
+            (Self::BasiliskV3, None, "RepeatScrollLeft", "MouseInput") => Some(WheelLeft),
+            (Self::BasiliskV3, None, "RepeatScrollRight", "MouseInput") => Some(WheelRight),
+            (Self::BasiliskV3, None, _, _) => decode_input(None, id, kind)
+                .filter(|input| MouseBindingInput::BASILISK_V3_PROFILE_INPUTS.contains(input)),
             (Self::ViperMini, None, "Button5", "MouseInput") => Some(SideFront),
             (Self::ViperMini, None, "Button4", "MouseInput") => Some(SideBack),
             (Self::ViperMini, None, "DKM_SB_03", "DKMInput") => Some(SensitivityCycle),
@@ -400,6 +410,21 @@ fn collect_bindings(payload: &Value, layout: Layout, unassigned: bool) -> io::Re
     if layout == Layout::Naga && unassigned {
         add_naga_defaults(payload, &mut bindings);
     }
+    if layout == Layout::BasiliskV3
+        && let Some(rows) = payload["mappings"].as_array()
+    {
+        let mut occupied = BTreeSet::new();
+        reserve_overrides(rows, None, layout, &mut occupied);
+        for input in MouseBindingInput::BASILISK_V3_PROFILE_INPUTS {
+            for layer in [MouseButtonLayer::Base, MouseButtonLayer::Second] {
+                if !occupied.contains(&(input, layer))
+                    && let Some(binding) = input.basilisk_v3_default_button(layer)
+                {
+                    bindings.buttons.insert((input, layer), binding);
+                }
+            }
+        }
+    }
     Ok(bindings)
 }
 
@@ -410,7 +435,7 @@ fn add_naga_defaults(payload: &Value, bindings: &mut Bindings) {
         return;
     };
     let mut occupied = BTreeSet::new();
-    reserve_naga_overrides(main, None, &mut occupied);
+    reserve_overrides(main, None, Layout::Naga, &mut occupied);
     if let Some(value) = payload.get("sidePanelMappings") {
         let Some(panels) = value.as_object() else {
             return;
@@ -420,7 +445,7 @@ fn add_naga_defaults(payload: &Value, bindings: &mut Bindings) {
                 let Some(rows) = value.as_array() else {
                     return;
                 };
-                reserve_naga_overrides(rows, Some(panel), &mut occupied);
+                reserve_overrides(rows, Some(panel), Layout::Naga, &mut occupied);
             }
         }
     }
@@ -439,9 +464,10 @@ fn add_naga_defaults(payload: &Value, bindings: &mut Bindings) {
     }
 }
 
-fn reserve_naga_overrides(
+fn reserve_overrides(
     rows: &[Value],
     panel: Option<&str>,
+    layout: Layout,
     occupied: &mut BTreeSet<(MouseBindingInput, MouseButtonLayer)>,
 ) {
     for row in rows
@@ -451,7 +477,7 @@ fn reserve_naga_overrides(
         let Some(input) = row["inputID"]
             .as_str()
             .zip(row["inputType"].as_str())
-            .and_then(|(id, kind)| decode_input(panel, id, kind))
+            .and_then(|(id, kind)| layout.decode(panel, id, kind))
         else {
             continue;
         };
@@ -564,7 +590,12 @@ fn button_binding(
                 "Click" => MouseButtonAction::LeftClick,
                 "Menu" => MouseButtonAction::RightClick,
                 "ScrollButton" => MouseButtonAction::MiddleClick,
-                "ScrollClick" if layout == Layout::ViperMini => MouseButtonAction::MiddleClick,
+                "ScrollClick" if matches!(layout, Layout::ViperMini | Layout::BasiliskV3) => {
+                    MouseButtonAction::MiddleClick
+                }
+                "ScrollModeSwitch" if layout == Layout::BasiliskV3 => {
+                    MouseButtonAction::ToggleWheelMode
+                }
                 "DoubleClick" => MouseButtonAction::DoubleClick,
                 "Next" => MouseButtonAction::Forward,
                 "Previous" => MouseButtonAction::Back,
@@ -725,7 +756,9 @@ pub(super) fn import_bindings(
     device: DeviceId,
     profile: &mut SavedProfile,
 ) -> io::Result<()> {
-    let layout = if profile.is_saved_viper_mini(device) {
+    let layout = if profile.is_saved_basilisk_v3(device) {
+        Layout::BasiliskV3
+    } else if profile.is_saved_viper_mini(device) {
         Layout::ViperMini
     } else {
         Layout::Naga

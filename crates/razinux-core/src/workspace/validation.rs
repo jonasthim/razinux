@@ -206,7 +206,10 @@ impl Workspace {
                     return Err(bad("Mouse button bindings require a saved mouse"));
                 }
                 for binding in bindings {
-                    if !binding.is_valid() {
+                    if !binding.is_valid()
+                        || (binding.action == super::MouseButtonAction::ToggleWheelMode
+                            && !profile.is_saved_basilisk_v3(*device))
+                    {
                         return Err(bad("Invalid mouse button binding"));
                     }
                     if !inputs.insert((*device, binding.input, binding.layer)) {
