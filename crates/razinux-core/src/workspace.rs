@@ -1,12 +1,20 @@
 //! Multi-device workspace intent. Pre-1.0 data shapes are not compatibility guarantees.
 use crate::{
-    device::{DeviceId, NagaIdentityKey},
+    device::{DeviceId, NagaIdentityKey, Range},
     settings::{DeviceSettings, MouseAction, Sensitivity},
 };
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 pub(crate) const BASILISK_V3_MODEL: &str = "Razer Basilisk V3";
+pub(crate) const DEATHADDER_V3_PRO_MODEL: &str = "Razer DeathAdder V3 Pro";
+pub(crate) const DEATHADDER_V3_PRO_DPI: Range = Range {
+    min: 100,
+    max: 30_000,
+    step: 50,
+};
+pub(crate) const DEATHADDER_V3_PRO_MAX_STAGES: usize = 5;
+pub(crate) const MOUSE_STANDARD_POLLING_HZ: [u16; 3] = [125, 500, 1000];
 pub(crate) const NAGA_PRO_MODEL: &str = "Razer Naga Pro";
 pub(crate) const VIPER_MINI_MODEL: &str = "Razer Viper Mini";
 
@@ -69,9 +77,21 @@ pub struct ImportedMouseProfile {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub brightness: Option<SavedMouseBrightness>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub performance: Option<SavedMousePerformance>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scroll_wheel: Option<SavedMouseScrollWheel>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target: Option<NagaIdentityKey>,
+}
+
+/// Performance fields stored alongside the selected DPI stage and wired polling rate.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SavedMousePerformance {
+    pub wireless_polling_hz: u16,
+    pub dpi: [u16; 2],
+    pub dpi_stages_enabled: bool,
+    pub visible_dpi_stages: Vec<bool>,
 }
 
 /// Software-profile brightness intent, with the percentage retained when disabled.
@@ -373,6 +393,7 @@ impl ProfileBundle {
                         sensitivity,
                         polling_hz,
                         brightness,
+                        performance: None,
                         scroll_wheel: None,
                         target: None,
                     },

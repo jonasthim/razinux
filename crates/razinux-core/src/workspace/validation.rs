@@ -158,6 +158,10 @@ impl Workspace {
                     || mouse
                         .brightness
                         .is_some_and(|brightness| brightness.percent > 100)
+                    || mouse
+                        .performance
+                        .as_ref()
+                        .is_some_and(|performance| !valid_saved_performance(mouse, performance))
                     || (mouse.scroll_wheel.is_some()
                         && !mouse.model.eq_ignore_ascii_case(super::BASILISK_V3_MODEL))
                     || (mouse.target.is_some() && !mouse.is_naga())
@@ -362,4 +366,26 @@ fn glob(pattern: &str, value: &str) -> bool {
         previous = next;
     }
     previous[chars.len()]
+}
+
+fn valid_saved_performance(
+    mouse: &super::ImportedMouseProfile,
+    performance: &super::SavedMousePerformance,
+) -> bool {
+    use super::{
+        DEATHADDER_V3_PRO_DPI, DEATHADDER_V3_PRO_MAX_STAGES, DEATHADDER_V3_PRO_MODEL,
+        MOUSE_STANDARD_POLLING_HZ,
+    };
+    mouse.model.eq_ignore_ascii_case(DEATHADDER_V3_PRO_MODEL)
+        && MOUSE_STANDARD_POLLING_HZ.contains(&performance.wireless_polling_hz)
+        && MOUSE_STANDARD_POLLING_HZ.contains(&mouse.polling_hz)
+        && mouse.sensitivity.stages.len() <= DEATHADDER_V3_PRO_MAX_STAGES
+        && performance.visible_dpi_stages.len() == mouse.sensitivity.stages.len()
+        && (!performance.dpi_stages_enabled
+            || performance.visible_dpi_stages.get(mouse.sensitivity.active) == Some(&true))
+        && performance
+            .dpi
+            .iter()
+            .chain(mouse.sensitivity.stages.iter().flatten())
+            .all(|&value| DEATHADDER_V3_PRO_DPI.contains(value))
 }
