@@ -85,7 +85,8 @@ const SENSITIVITY_ACTIONS: [(MouseSensitivityAction, &str); 6] = [
         "Cycle sensitivity stage backwards",
     ),
 ];
-const KEEP_LEFT_CLICK: &str = "Keep a saved left-click assignment on this sideplate and layer.";
+const KEEP_LEFT_CLICK: &str =
+    "Left click stays assigned to at least one button so the mouse is always usable.";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Bindings<'a> {
@@ -575,7 +576,7 @@ pub(crate) fn show(
     let mut selected = None;
     scope(ui, list, id.with("rows"), |ui| {
         egui::ScrollArea::vertical().id_salt(id).show(ui, |ui| {
-            let mut rows = draft
+            let mut rows: Vec<_> = draft
                 .original_keys
                 .iter()
                 .enumerate()
@@ -602,8 +603,12 @@ pub(crate) fn show(
                         .map(|(index, button)| (Row::Button(index), button.input, button.layer)),
                 )
                 .filter(|&(_, _, layer)| layer == draft.layer)
-                .peekable();
-            if rows.peek().is_none() {
+                .collect();
+            rows.sort_by_key(|&(_, input, _)| match input {
+                MouseBindingInput::Side { .. } => (true, None),
+                _ => (false, Some(input)),
+            });
+            if rows.is_empty() {
                 hint(
                     ui,
                     id.with("empty-layer"),
@@ -611,7 +616,7 @@ pub(crate) fn show(
                     "No saved button assignments on this layer.",
                 );
             }
-            for (position, (source, input, _)) in rows.enumerate() {
+            for (position, (source, input, _)) in rows.into_iter().enumerate() {
                 let (row, _) = ui.allocate_exact_size(
                     Vec2::new(ui.available_width(), m::TABLE_ROW),
                     egui::Sense::hover(),
@@ -849,11 +854,20 @@ fn assignment_dropdown(
     let can_hold = matches!(row, Row::Hold(_))
         || (draft.is_saved_naga && original.is_some_and(MouseKeyBinding::can_hold_second_layer));
     let button_row = matches!(row, Row::Button(_));
-    let can_assign_button = button_row
-        || (draft.is_saved_naga && original.is_some_and(MouseKeyBinding::is_sideplate_key));
+    let can_assign_button = button_row || (draft.is_saved_naga && original.is_some());
     let mut choices: Vec<(_, Cow<'_, str>)> = Vec::new();
     if !button_row && binding.is_some() {
         choices.push((AssignmentChoice::EditChord, "Keyboard key…".into()));
+    }
+    let main_key = original.is_some_and(|key| !matches!(key.input, MouseBindingInput::Side { .. }));
+    let key_choices = || {
+        keys().map(|(usage, name)| {
+            let name = binding.map_or_else(|| name.into(), |key| assignment_name(key, name).into());
+            (AssignmentChoice::Key(usage), name)
+        })
+    };
+    if main_key {
+        choices.extend(key_choices());
     }
     if can_hold {
         choices.push((AssignmentChoice::Hold, HOLD_SECOND_LAYER.into()));
@@ -944,11 +958,8 @@ fn assignment_dropdown(
                 assignment_name(key, name).into(),
             ));
         }
-    } else {
-        choices.extend(keys().map(|(usage, name)| {
-            let name = binding.map_or_else(|| name.into(), |key| assignment_name(key, name).into());
-            (AssignmentChoice::Key(usage), name)
-        }));
+    } else if !main_key {
+        choices.extend(key_choices());
     }
     let can_change_action = button.is_none_or(|button| draft.can_edit_button(row, button));
     let can_edit_turbo = draft.is_saved_naga

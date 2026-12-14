@@ -203,6 +203,48 @@ The Rust regression checks nine plain assignments, including both encodings,
 through CLI preparation, workspace persistence and export. The fixture also
 contains an aggregate modifier label outside the supported subset.
 
+### Preserve main-control assignments
+
+The saved Naga Pro Buttons page now includes main clicks, scroll and tilt,
+sensitivity buttons and the profile switch when a Synapse export supplies
+those rows. The editor lists them before the sideplate assignments on each
+layer. Import keeps the explicit wheel repeat rate. Stock sensitivity steps
+carry only the direction in Synapse. Razinux uses its existing editor
+placeholder for the DPI axes of those stage-step actions.
+
+The product 143 renderer build `2610141010` uses `[4635984,4636387)` for the
+assignment commit at view index 0. `main.060d6222.js` has SHA-256
+`2e67bfb6a55b63fb9cf2cab9a3f9243f08d1dd6e699630e081039eb8b6f610aa`.
+The product middleware build `2611161215` fills the main mapping list from
+`[15602,25435)` of `main.bee4eb8d6801f212d751.js`, SHA-256
+`e83245a2ab46bc3f12461510d872de8523661af09f55e8910438071e8561e04b`.
+Its chunk `7846.f61ac09d901526264e32.js`, SHA-256
+`e7b6477504d0e44b3b4bb3e7fb21c89217c8e754d31edb0c8f3ccff655fd34b1`,
+stores the list in `[593964,598385)` and exports it in `[621503,623175)`.
+REA 6.7.0 recorded the renderer commit and middleware path as
+`ev_166990a48834451478701cd74e99c1969cbc6a949ce55bb4ee00878b11dd0918`.
+
+The pinned row builder, reducer and middleware ran 75 main-control edit
+cases in a private replay. Each case changed its selected assignment and
+preserved the other main rows. The pinned writer and Profiles reader
+retained ten main inputs per layer for two populated exports. The edited
+export set the Second-layer secondary button to Forward and the Base-layer
+wheel click to Right click. The replay SHA-256 is
+`0c68fde683f6b2a4126f195ba767a24ce9a0c9a216b7aff0aaa53019c69f72b1`.
+The Rust importer matched all 40 main rows in the two populated records
+and kept 40 sideplate rows in each profile. The comparison SHA-256 is
+`b50253fba9e2fa91325488ae16485285d23bad839393ee3b74fc9463426fb3d8`.
+The [wired bank observation](naga-button-banks.md#physical-linux-observation)
+independently covers the stored stock actions. Saved edits do not change the
+hardware. The physical edit, output and restoration checks remain open.
+
+Razinux protects the last shared left-click button on each layer. A shared
+left-click button remains available when a sideplate changes. A replacement
+on the same sideplate can also preserve that plate's left click. A wheel
+rotation does not qualify as a replacement button. The workspace validates
+an edit batch before publishing it, so a transfer between two main buttons
+can be saved together.
+
 ### Preserve named modifier chords
 
 REA 6.7.0 recorded the output formatter in

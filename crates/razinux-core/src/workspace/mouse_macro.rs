@@ -358,18 +358,19 @@ impl MouseButtonBinding {
     pub fn has_left_click_on(&self, other: &Self) -> bool {
         self.action == MouseButtonAction::LeftClick
             && self.layer == other.layer
-            && matches!(
-                (self.input, other.input),
-                (
-                    MouseBindingInput::Side { plate, .. },
-                    MouseBindingInput::Side { plate: other_plate, .. }
-                ) if plate == other_plate
-            )
+            && match self.input {
+                MouseBindingInput::Side { plate, .. } => matches!(
+                    other.input,
+                    MouseBindingInput::Side { plate: other_plate, .. } if plate == other_plate
+                ),
+                // A wheel rotation is not a left-click button.
+                MouseBindingInput::WheelUp | MouseBindingInput::WheelDown => false,
+                _ => true,
+            }
     }
 
     pub(crate) fn is_valid(&self) -> bool {
-        matches!(self.input, MouseBindingInput::Side { .. })
-            && self.input.valid_position()
+        self.input.valid_position()
             && (self.action.allows_turbo() || self.turbo.is_none())
             && match &self.action {
                 MouseButtonAction::Sensitivity(binding)
@@ -437,12 +438,8 @@ impl MouseBindingEdit {
 }
 
 impl MouseKeyBinding {
-    pub fn is_sideplate_key(&self) -> bool {
-        matches!(self.input, MouseBindingInput::Side { .. })
-    }
-
     pub fn can_hold_second_layer(&self) -> bool {
-        self.layer == MouseButtonLayer::Base && self.is_sideplate_key()
+        self.layer == MouseButtonLayer::Base && matches!(self.input, MouseBindingInput::Side { .. })
     }
 
     pub(crate) fn is_valid(&self) -> bool {

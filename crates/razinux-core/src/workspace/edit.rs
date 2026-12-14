@@ -230,9 +230,9 @@ impl Workspace {
                             binding.turbo = turbo;
                         }
                         MouseBindingEdit::KeyToButton { original, action } => {
-                            if !saved.is_saved_naga(device) || !original.is_sideplate_key() {
+                            if !saved.is_saved_naga(device) {
                                 return Err(WorkspaceError::Invalid(
-                                    "Changing a key to a mouse button action requires a saved Naga Pro sideplate key"
+                                    "Changing a key to a mouse button action requires a saved Naga Pro key"
                                         .into(),
                                 ));
                             }
@@ -253,7 +253,7 @@ impl Workspace {
                         } => {
                             if !saved.is_saved_naga(device) {
                                 return Err(WorkspaceError::Invalid(
-                                    "Changing a mouse action to a key requires a saved Naga Pro sideplate"
+                                    "Changing a mouse action to a key requires a saved Naga Pro assignment"
                                         .into(),
                                 ));
                             }
@@ -275,9 +275,10 @@ impl Workspace {
                                 });
                         }
                         MouseBindingEdit::KeyToMacro { original, macro_id } => {
-                            if !saved.is_saved_naga(device) || !original.is_sideplate_key() {
+                            if !saved.is_saved_naga(device) {
                                 return Err(WorkspaceError::Invalid(
-                                    "Assigning a saved macro requires a saved Naga Pro sideplate assignment".into(),
+                                    "Assigning a saved macro requires a saved Naga Pro assignment"
+                                        .into(),
                                 ));
                             }
                             remove_saved_mouse_key(saved, device, &original)?;
@@ -292,7 +293,8 @@ impl Workspace {
                         MouseBindingEdit::ButtonToMacro { original, macro_id } => {
                             if !saved.is_saved_naga(device) {
                                 return Err(WorkspaceError::Invalid(
-                                    "Assigning a saved macro requires a saved Naga Pro sideplate assignment".into(),
+                                    "Assigning a saved macro requires a saved Naga Pro assignment"
+                                        .into(),
                                 ));
                             }
                             remove_saved_mouse_button(
@@ -504,12 +506,15 @@ fn preserve_saved_left_clicks(
     removed: impl IntoIterator<Item = MouseButtonBinding>,
 ) -> Result<(), WorkspaceError> {
     if removed.into_iter().any(|original| {
-        !buttons
+        !matches!(
+            original.input,
+            MouseBindingInput::WheelUp | MouseBindingInput::WheelDown
+        ) && !buttons
             .iter()
             .any(|binding| binding.has_left_click_on(&original))
     }) {
         return Err(WorkspaceError::Invalid(
-            "Keep a saved left-click assignment on this sideplate and layer".into(),
+            "Keep a saved left-click assignment available on this layer".into(),
         ));
     }
     Ok(())
