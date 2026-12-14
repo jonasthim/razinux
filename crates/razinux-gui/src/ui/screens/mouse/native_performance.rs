@@ -9,7 +9,7 @@ use crate::{
 use razinux_core::{
     inventory::{InventoryPhase, NAGA_PRO_RECEIVER_PID, UsbConnection, VIPER_MINI_PID},
     ipc::{DpiObservation, DpiStageBank, NagaSensorObservation},
-    workspace::ImportedNagaProfile,
+    workspace::ImportedMouseProfile,
 };
 
 pub(crate) type SensorRead = ConnectionRead<NagaSensorObservation>;
@@ -67,7 +67,7 @@ pub(crate) fn show(
     content: Rect,
     connection: Option<&UsbConnection>,
     phase: Option<InventoryPhase>,
-    (read, saved): (&mut DpiRead, Option<&ImportedNagaProfile>),
+    (read, saved): (&mut DpiRead, Option<&ImportedMouseProfile>),
     (power_read, sensor_read): (&mut PowerRead, &SensorRead),
     can_read: bool,
 ) -> Option<HomeAction> {

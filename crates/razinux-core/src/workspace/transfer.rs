@@ -23,7 +23,7 @@ impl Workspace {
             .find(|p| p.id == id)
             .ok_or(WorkspaceError::Missing)?
             .clone();
-        for mouse in profile.imported_naga.values_mut() {
+        for mouse in profile.imported_mice.values_mut() {
             mouse.target = None;
         }
         let ids: BTreeSet<_> = profile.macro_ids().collect();
@@ -44,7 +44,7 @@ impl Workspace {
     ) -> Result<uuid::Uuid, WorkspaceError> {
         self.validate()?;
         bundle.validate()?;
-        for mouse in bundle.profile.imported_naga.values_mut() {
+        for mouse in bundle.profile.imported_mice.values_mut() {
             mouse.target = None;
         }
         let mut next = self.clone();

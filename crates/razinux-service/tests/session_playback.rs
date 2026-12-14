@@ -3,7 +3,7 @@ use razinux_core::{
     ipc::{MacroPlaybackPhase, SavedTextAssignment},
     settings::Sensitivity,
     workspace::{
-        ImportedNagaProfile, Macro, MacroKey, MacroStep, MouseBindingInput, MouseButtonAction,
+        ImportedMouseProfile, Macro, MacroKey, MacroStep, MouseBindingInput, MouseButtonAction,
         MouseButtonBinding, MouseButtonLayer, MouseSideplate, RunMode, SavedProfile, StepAction,
         Workspace,
     },
@@ -108,9 +108,9 @@ impl Fixture {
             description: String::new(),
             devices: Default::default(),
             device_names: Default::default(),
-            imported_naga: [(
+            imported_mice: [(
                 text_assignment.device,
-                ImportedNagaProfile {
+                ImportedMouseProfile {
                     model: "Razer Naga Pro".into(),
                     sensitivity: Sensitivity {
                         stages: vec![[800, 800]],

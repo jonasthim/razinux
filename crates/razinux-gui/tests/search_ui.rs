@@ -102,8 +102,8 @@ fn palette_opens_the_saved_buttons_of_an_inactive_unassigned_naga() {
     ))
     .unwrap();
     let bundle = file.draft_unbound_naga_wired_profile(0, false).unwrap();
-    let &device = bundle.profile.imported_naga.keys().next().unwrap();
-    assert!(bundle.profile.imported_naga[&device].target.is_none());
+    let &device = bundle.profile.imported_mice.keys().next().unwrap();
+    assert!(bundle.profile.imported_mice[&device].target.is_none());
     let expected = format!("Edit saved settings · {}", bundle.profile.name);
     let profile = app
         .workspace

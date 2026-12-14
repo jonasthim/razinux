@@ -20,7 +20,7 @@ impl Workspace {
                 description,
                 devices,
                 device_names,
-                imported_naga,
+                imported_mice,
                 mouse_macros,
                 mouse_keys,
                 mouse_buttons,
@@ -33,7 +33,7 @@ impl Workspace {
                     description,
                     devices,
                     device_names,
-                    imported_naga,
+                    imported_mice,
                     mouse_macros,
                     mouse_keys,
                     mouse_buttons,
@@ -116,8 +116,9 @@ impl Workspace {
             } => {
                 let profile = self.profile_mut(profile)?;
                 let mouse = profile
-                    .imported_naga
+                    .imported_mice
                     .get_mut(&entry)
+                    .filter(|mouse| mouse.is_naga())
                     .ok_or(WorkspaceError::Missing)?;
                 mouse.target = Some(target);
                 result.profile = Some(profile.id);

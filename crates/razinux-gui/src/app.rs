@@ -275,7 +275,7 @@ impl DesktopApp {
                     let verify_identity = self.workspace.profiles.iter().any(|profile| {
                         Some(profile.id) == self.workspace.active_profile
                             && profile
-                                .imported_naga
+                                .imported_mice
                                 .values()
                                 .any(|mouse| mouse.target.is_some())
                     }) && self
@@ -1127,7 +1127,7 @@ impl DesktopApp {
                         .iter()
                         .find(|profile| Some(profile.id) == self.workspace.active_profile)?;
                     profile
-                        .imported_naga
+                        .imported_mice
                         .values()
                         .find(|mouse| mouse.target == Some(identity))
                 });

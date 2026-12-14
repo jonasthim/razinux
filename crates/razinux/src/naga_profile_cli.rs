@@ -100,10 +100,8 @@ fn assign(runtime: &Path, name: &str, path: Option<&OsStr>) -> io::Result<bool> 
         .iter()
         .find(|profile| profile.name == name)
         .ok_or_else(|| io::Error::other("No saved profile has that name"))?;
-    let mut imported = profile.imported_naga.iter();
-    let (entry, mouse) = imported
-        .next()
-        .filter(|_| imported.next().is_none())
+    let (entry, mouse) = profile
+        .sole_imported_naga()
         .ok_or_else(|| io::Error::other("Choose a profile with one imported Naga Pro entry"))?;
     let view = client.load_inventory()?;
     if view.status.phase != InventoryPhase::Ready {
@@ -144,7 +142,6 @@ fn assign(runtime: &Path, name: &str, path: Option<&OsStr>) -> io::Result<bool> 
 
     let previous = mouse.target;
     let profile_id = profile.id;
-    let entry = *entry;
     if previous == Some(key) {
         return Ok(false);
     }

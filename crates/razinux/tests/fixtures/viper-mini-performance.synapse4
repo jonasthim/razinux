@@ -1,0 +1,37 @@
+{
+  "productId": 138,
+  "deviceName": "Razer Viper Mini",
+  "category": "MOUSE",
+  "profiles": [
+    {
+      "name": "Viper Mini defaults",
+      "payload": "eyJkcGlTdGFnZXMiOnsiYWN0aXZlIjozLCJjb3VudCI6NSwiZW5hYmxlIjp0cnVlLCJzdGFnZXMiOlt7ImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZSwieCI6NDAwLCJ5Ijo0MDB9LHsiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlLCJ4Ijo4MDAsInkiOjgwMH0seyJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWUsIngiOjE2MDAsInkiOjE2MDB9LHsiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlLCJ4IjozMjAwLCJ5IjozMjAwfSx7ImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZSwieCI6NjQwMCwieSI6NjQwMH1dfSwiZ3VpZCI6InZpcGVyLXBlcmZvcm1hbmNlLXRlc3QtMSIsIm5hbWUiOiJWaXBlciBNaW5pIGRlZmF1bHRzIiwicG9sbGluZ1JhdGUiOjEwMDB9",
+      "hash": "7e13f708e07ba697787f64a7613d9ca6"
+    },
+    {
+      "name": "Measured Viper Mini performance",
+      "payload": "eyJkcGlTdGFnZXMiOnsiYWN0aXZlIjo0LCJjb3VudCI6NSwiZW5hYmxlIjp0cnVlLCJzdGFnZXMiOlt7ImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZSwieCI6NDAwLCJ5Ijo0MDB9LHsiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlLCJ4Ijo4MDAsInkiOjgwMH0seyJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWUsIngiOjE2MDAsInkiOjE2MDB9LHsiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlLCJ4IjozMjAwLCJ5IjozMjAwfSx7ImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZSwieCI6NjQwMCwieSI6NjQwMH1dfSwiZ3VpZCI6InZpcGVyLXBlcmZvcm1hbmNlLXRlc3QtMiIsIm5hbWUiOiJNZWFzdXJlZCBWaXBlciBNaW5pIHBlcmZvcm1hbmNlIiwicG9sbGluZ1JhdGUiOjUwMH0=",
+      "hash": "99d4f796085e2c27ff7ee1fe3fe86ccd"
+    },
+    {
+      "name": "Edited Viper Mini performance",
+      "payload": "eyJkcGlTdGFnZXMiOnsiYWN0aXZlIjozLCJjb3VudCI6NSwiZW5hYmxlIjp0cnVlLCJzdGFnZXMiOlt7ImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZSwieCI6NDAwLCJ5Ijo0MDB9LHsiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlLCJ4Ijo4MDAsInkiOjgwMH0seyJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWUsIngiOjE3MDAsInkiOjE3MDB9LHsiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlLCJ4IjozMjAwLCJ5IjozMjAwfSx7ImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZSwieCI6NjQwMCwieSI6NjQwMH1dfSwiZ3VpZCI6InZpcGVyLXBlcmZvcm1hbmNlLXRlc3QtMyIsIm5hbWUiOiJFZGl0ZWQgVmlwZXIgTWluaSBwZXJmb3JtYW5jZSIsInBvbGxpbmdSYXRlIjoxMjV9",
+      "hash": "4932df4df356b6ae8f13d417c54818cd"
+    },
+    {
+      "name": "Hidden stage",
+      "payload": "eyJkcGlTdGFnZXMiOnsiYWN0aXZlIjozLCJjb3VudCI6NCwiZW5hYmxlIjp0cnVlLCJzdGFnZXMiOlt7ImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZSwieCI6NDAwLCJ5Ijo0MDB9LHsiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjpmYWxzZSwieCI6ODAwLCJ5Ijo4MDB9LHsiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlLCJ4IjoxNjAwLCJ5IjoxNjAwfSx7ImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZSwieCI6MzIwMCwieSI6MzIwMH0seyJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWUsIngiOjY0MDAsInkiOjY0MDB9XX0sImd1aWQiOiJ2aXBlci1wZXJmb3JtYW5jZS10ZXN0LTQiLCJuYW1lIjoiSGlkZGVuIHN0YWdlIiwicG9sbGluZ1JhdGUiOjUwMH0=",
+      "hash": "5d3a337a340713cc291d2c4c08cdfb14"
+    },
+    {
+      "name": "Independent axes",
+      "payload": "eyJkcGlTdGFnZXMiOnsiYWN0aXZlIjozLCJjb3VudCI6NSwiZW5hYmxlIjp0cnVlLCJzdGFnZXMiOlt7ImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZSwieCI6NDAwLCJ5Ijo0MDB9LHsiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlLCJ4Ijo4MDAsInkiOjgwMH0seyJpbmRlcGVuZGVudCI6dHJ1ZSwidmlzaWJsZSI6dHJ1ZSwieCI6MTYwMCwieSI6MTcwMH0seyJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWUsIngiOjMyMDAsInkiOjMyMDB9LHsiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlLCJ4Ijo2NDAwLCJ5Ijo2NDAwfV19LCJndWlkIjoidmlwZXItcGVyZm9ybWFuY2UtdGVzdC01IiwibmFtZSI6IkluZGVwZW5kZW50IGF4ZXMiLCJwb2xsaW5nUmF0ZSI6NTAwfQ==",
+      "hash": "ba8e7fe8875c40ed2c0ee1828d26275a"
+    },
+    {
+      "name": "Disabled stages",
+      "payload": "eyJkcGlTdGFnZXMiOnsiYWN0aXZlIjozLCJjb3VudCI6NSwiZW5hYmxlIjpmYWxzZSwic3RhZ2VzIjpbeyJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWUsIngiOjQwMCwieSI6NDAwfSx7ImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZSwieCI6ODAwLCJ5Ijo4MDB9LHsiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlLCJ4IjoxNjAwLCJ5IjoxNjAwfSx7ImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZSwieCI6MzIwMCwieSI6MzIwMH0seyJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWUsIngiOjY0MDAsInkiOjY0MDB9XX0sImd1aWQiOiJ2aXBlci1wZXJmb3JtYW5jZS10ZXN0LTYiLCJuYW1lIjoiRGlzYWJsZWQgc3RhZ2VzIiwicG9sbGluZ1JhdGUiOjUwMH0=",
+      "hash": "2f28ce48291263569c1ac61c311518ae"
+    }
+  ]
+}

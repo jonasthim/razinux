@@ -106,7 +106,7 @@ pub(super) fn show(
                         let bound = profile.devices.iter().map(|(device, settings)| {
                             (device, kind(settings), None, summary(settings))
                         });
-                        let imported = profile.imported_naga.iter().map(|(device, mouse)| {
+                        let imported = profile.imported_mice.iter().map(|(device, mouse)| {
                             let status = if mouse.target.is_some() {
                                 "Assigned"
                             } else {
@@ -164,7 +164,8 @@ pub(super) fn show(
                         }
                     });
             });
-            let assignable = profile.imported_naga.len() == 1
+            let naga_entry = profile.sole_imported_naga().map(|(entry, _)| entry);
+            let assignable = naga_entry.is_some()
                 && data.interactive
                 && !data.busy
                 && !data.wired_naga.is_empty();
@@ -185,7 +186,7 @@ pub(super) fn show(
                 menu = menu.open_memory(egui::SetOpenCommand::Bool(true));
             }
             menu.show(|ui| {
-                let action = if profile.devices.is_empty() && !profile.imported_naga.is_empty() {
+                let action = if profile.devices.is_empty() && !profile.imported_mice.is_empty() {
                     "Activate"
                 } else {
                     "Apply profile"
@@ -219,7 +220,7 @@ pub(super) fn show(
                         }
                     }
                 }
-                if assignable && let Some(&entry) = profile.imported_naga.keys().next() {
+                if assignable && let Some(entry) = naga_entry {
                     let mut select = |ui: &mut Ui,
                                       connection: &razinux_core::inventory::UsbConnection,
                                       label: &str,

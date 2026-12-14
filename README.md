@@ -240,6 +240,14 @@ page to edit the main clicks, wheel, sensitivity and profile-switch actions
 for either layer.
 [Main-control import and editing](docs/research/synapse4-profile-files.md#preserve-main-control-assignments)
 
+## Import a Viper Mini performance profile
+
+The development build's **Profiles → Import** opens Viper Mini Synapse 4
+exports. Choose a record to save its visible DPI stages, active stage and
+wired polling rate. The saved profile remains available with the mouse
+disconnected. Hardware application and Viper Mini button imports are in
+development. [Viper Mini profile evidence](docs/research/viper-mini-dpi.md#import-saved-viper-mini-performance)
+
 ## Record one Linux input source
 
 Run the matching ordinary-user service with `razinux service run`, then in a

@@ -200,7 +200,7 @@ fn saved_mouse_assignments(workspace: &Workspace, macro_id: ProfileId) -> Vec<(S
                     .cloned()
                     .or_else(|| {
                         profile
-                            .imported_naga
+                            .imported_mice
                             .get(device)
                             .map(|mouse| mouse.model.clone())
                     })

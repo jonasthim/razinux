@@ -363,7 +363,7 @@ impl DesktopApp {
             .find(|p| Some(p.id) == self.workspace.active_profile);
         let mut devices = active.map_or_else(BTreeMap::new, |p| p.devices.clone());
         let mut device_names = active.map_or_else(BTreeMap::new, |p| p.device_names.clone());
-        let imported_naga = active.map_or_else(BTreeMap::new, |p| p.imported_naga.clone());
+        let imported_mice = active.map_or_else(BTreeMap::new, |p| p.imported_mice.clone());
         let mouse_macros = active.map_or_else(BTreeMap::new, |p| p.mouse_macros.clone());
         let mouse_keys = active.map_or_else(BTreeMap::new, |p| p.mouse_keys.clone());
         let mouse_buttons = active.map_or_else(BTreeMap::new, |p| p.mouse_buttons.clone());
@@ -400,7 +400,7 @@ impl DesktopApp {
             description,
             devices,
             device_names,
-            imported_naga,
+            imported_mice,
             mouse_macros,
             mouse_keys,
             mouse_buttons,
@@ -641,7 +641,7 @@ impl DesktopApp {
         } else {
             NoticeKind::Failure
         };
-        let imported = !profile.imported_naga.is_empty();
+        let imported = !profile.imported_mice.is_empty();
         let title = match (applied == total, imported) {
             (true, true) => "Profile activated",
             (true, false) => "Profile applied",
@@ -657,7 +657,7 @@ impl DesktopApp {
                 detail.push(' ');
             }
             let assigned = profile
-                .imported_naga
+                .imported_mice
                 .values()
                 .any(|mouse| mouse.target.is_some());
             detail.push_str(if assigned {

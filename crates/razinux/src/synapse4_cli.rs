@@ -112,6 +112,33 @@ pub(super) fn prepare_naga(args: &[OsString]) -> ExitCode {
     }
 }
 
+pub(super) fn prepare_viper_mini(args: &[OsString]) -> ExitCode {
+    let [source, number] = args else {
+        eprintln!("Usage: razinux prepare-synapse4-viper-mini SOURCE PROFILE_NUMBER");
+        return ExitCode::from(2);
+    };
+    let Some(index) = one_based_index(number) else {
+        eprintln!("Choose a profile number starting at 1");
+        return ExitCode::from(2);
+    };
+    let result = (|| {
+        let file = Synapse4File::from_bytes(&read_file(Path::new(source), MAX_FILE_BYTES)?)?;
+        let draft = file.draft_viper_mini_profile(index)?;
+        let bytes = encode_profile(&draft).map_err(io::Error::other)?;
+        io::stdout().lock().write_all(&bytes)
+    })();
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!(
+                "Cannot prepare Viper Mini profile: {}",
+                error.to_string().escape_debug()
+            );
+            ExitCode::FAILURE
+        }
+    }
+}
+
 pub(super) fn import_macro(args: &[OsString]) -> ExitCode {
     let (source, number, runtime) = match args {
         [source, number] => (

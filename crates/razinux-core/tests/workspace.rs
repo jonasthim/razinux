@@ -37,7 +37,7 @@ fn profile_creation_duplication_and_invalid_edits_are_atomic() {
             description: String::new(),
             devices: BTreeMap::new(),
             device_names: BTreeMap::new(),
-            imported_naga: BTreeMap::new(),
+            imported_mice: BTreeMap::new(),
             mouse_macros: BTreeMap::new(),
             mouse_keys: BTreeMap::new(),
             mouse_buttons: BTreeMap::new(),

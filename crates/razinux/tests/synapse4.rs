@@ -20,6 +20,60 @@ const PERFORMANCE_FIXTURE: &str = "fixtures/naga-performance-export.synapse4";
 const LINKED_MACRO_FIXTURE: &str = "fixtures/naga-linked-macro.synapse4";
 
 #[test]
+fn viper_mini_performance_import_is_unbound_and_preserves_measured_settings() {
+    let source = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures/viper-mini-performance.synapse4");
+    let output = Command::new(env!("CARGO_BIN_EXE_razinux"))
+        .arg("prepare-synapse4-viper-mini")
+        .arg(&source)
+        .arg("2")
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let draft = decode_profile(&output.stdout).unwrap();
+    assert!(draft.profile.devices.is_empty());
+    assert!(draft.profile.sole_imported_naga().is_none());
+    let (&entry, mouse) = draft.profile.imported_mice.first_key_value().unwrap();
+    assert_eq!(mouse.model, "Razer Viper Mini");
+    assert_eq!(mouse.polling_hz, 500);
+    assert_eq!(mouse.sensitivity.active, 3);
+    assert_eq!(
+        mouse.sensitivity.stages,
+        [[400; 2], [800; 2], [1600; 2], [3200; 2], [6400; 2]]
+    );
+    assert!(!mouse.sensitivity.separate_xy);
+    let mut workspace = Workspace::default();
+    let profile = workspace
+        .import_profile(draft.clone(), ImportConflict::KeepBoth)
+        .unwrap();
+    assert!(matches!(
+        workspace.edit(WorkspaceEdit::AssignImportedNaga {
+            profile,
+            entry,
+            target: NagaIdentityKey([1; 32])
+        }),
+        Err(WorkspaceError::Missing)
+    ));
+    let reloaded = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+    assert_eq!(reloaded.export_profile(profile).unwrap(), draft);
+
+    let file = Synapse4File::from_bytes(&fs::read(source).unwrap()).unwrap();
+    for (record, reason) in [
+        (3, "disabled or hidden"),
+        (4, "unsupported DPI stage"),
+        (5, "disabled or hidden"),
+    ] {
+        let error = file.draft_viper_mini_profile(record).unwrap_err();
+        assert!(error.to_string().contains(reason), "{error}");
+    }
+    assert!(file.draft_unbound_naga_wired_profile(1, false).is_err());
+}
+
+#[test]
 fn mixed_import_preserves_five_button_pairs_and_both_scroll_axes() {
     let file = Synapse4File::from_bytes(include_bytes!("fixtures/mixed-pointer.synapse4")).unwrap();
     let draft = file.draft_standard_macro(0).unwrap();
@@ -362,7 +416,7 @@ fn cli_imports_without_a_template_and_retains_macro_links_in_profile_round_trips
     assert!(bundle.profile.device_names.is_empty());
     let [(device, settings)] = bundle
         .profile
-        .imported_naga
+        .imported_mice
         .iter()
         .collect::<Vec<_>>()
         .try_into()
@@ -397,14 +451,14 @@ fn cli_imports_without_a_template_and_retains_macro_links_in_profile_round_trips
         })
         .unwrap();
     let saved = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
-    assert_eq!(saved.profiles[0].imported_naga[device].target, Some(target));
+    assert_eq!(saved.profiles[0].imported_mice[device].target, Some(target));
     assert_eq!(saved.profiles[0].mouse_macros[device], *bindings);
     assert_eq!(workspace.export_profile(id).unwrap(), bundle);
 
     let mut supplied_target = bundle.clone();
     supplied_target
         .profile
-        .imported_naga
+        .imported_mice
         .get_mut(device)
         .unwrap()
         .target = Some(target);
@@ -412,12 +466,12 @@ fn cli_imports_without_a_template_and_retains_macro_links_in_profile_round_trips
     received
         .import_profile(supplied_target, ImportConflict::Reject)
         .unwrap();
-    assert_eq!(received.profiles[0].imported_naga[device].target, None);
+    assert_eq!(received.profiles[0].imported_mice[device].target, None);
 
     let mut ambiguous = saved;
     let second_entry = DeviceId::new_v4();
     ambiguous.profiles[0]
-        .imported_naga
+        .imported_mice
         .insert(second_entry, settings.clone());
     let original = ambiguous.clone();
     assert_eq!(
@@ -442,8 +496,8 @@ fn cli_imports_without_a_template_and_retains_macro_links_in_profile_round_trips
             .export_profile(copy)
             .unwrap()
             .profile
-            .imported_naga,
-        bundle.profile.imported_naga
+            .imported_mice,
+        bundle.profile.imported_mice
     );
     workspace
         .edit(WorkspaceEdit::DeleteMacro {
@@ -670,14 +724,14 @@ fn offline_naga_sideplate_starter_imports_and_edits_each_plate() {
     assert!(draft.profile.devices.is_empty());
     let [entry] = draft
         .profile
-        .imported_naga
+        .imported_mice
         .keys()
         .copied()
         .collect::<Vec<_>>()[..]
     else {
         panic!("expected one unbound Naga Pro entry");
     };
-    assert_eq!(draft.profile.imported_naga[&entry].target, None);
+    assert_eq!(draft.profile.imported_mice[&entry].target, None);
     assert_eq!(draft.profile.mouse_buttons[&entry].len(), 4);
     assert_eq!(draft.profile.mouse_keys[&entry].len(), 36);
     let mut changes = Vec::new();
@@ -761,7 +815,7 @@ fn direct_naga_keys_survive_cli_import_all_three_sideplates_and_workspace_round_
     let bundle = decode_profile(&result.stdout).unwrap();
     let [entry] = bundle
         .profile
-        .imported_naga
+        .imported_mice
         .keys()
         .copied()
         .collect::<Vec<_>>()
@@ -834,7 +888,7 @@ fn naga_modifier_chords_round_trip_with_side_and_order() {
         .unwrap();
     assert!(output.status.success(), "{:?}", output.stderr);
     let bundle = decode_profile(&output.stdout).unwrap();
-    let entry = bundle.profile.imported_naga.keys().next().unwrap();
+    let entry = bundle.profile.imported_mice.keys().next().unwrap();
     let bindings = &bundle.profile.mouse_keys[entry];
     assert_eq!(bindings.len(), 10);
     let chords: Vec<_> = bindings
@@ -892,7 +946,7 @@ fn naga_layer_triggers_preserve_sideplate_and_replace_only_the_base_assignment()
         .unwrap();
     assert!(output.status.success(), "{:?}", output.stderr);
     let bundle = decode_profile(&output.stdout).unwrap();
-    let entry = bundle.profile.imported_naga.keys().next().unwrap();
+    let entry = bundle.profile.imported_mice.keys().next().unwrap();
     let two = MouseBindingInput::Side {
         plate: MouseSideplate::TwoButtons,
         position: 2,
@@ -959,7 +1013,7 @@ fn naga_clicks_disabled_and_turbo_survive_draft_workspace_and_export() {
         .unwrap();
     assert!(output.status.success(), "{:?}", output.stderr);
     let bundle = decode_profile(&output.stdout).unwrap();
-    let entry = *bundle.profile.imported_naga.keys().next().unwrap();
+    let entry = *bundle.profile.imported_mice.keys().next().unwrap();
     let encoded = serde_json::to_value(&bundle.profile).unwrap();
     let actions = encoded["mouse_buttons"][entry.to_string()]
         .as_array()
@@ -1052,7 +1106,7 @@ fn naga_draft_retains_a_click_when_synapse_exports_the_turbo_rate_as_text() {
     row["mouseGroup"]["turboMode"]["keysPerSecond"] = Value::String("99".into());
 
     let bundle = file.draft_unbound_naga_wired_profile(0, false).unwrap();
-    let entry = *bundle.profile.imported_naga.keys().next().unwrap();
+    let entry = *bundle.profile.imported_mice.keys().next().unwrap();
     let buttons = &bundle.profile.mouse_buttons[&entry];
     assert_eq!(
         buttons.len(),
@@ -1124,7 +1178,7 @@ fn naga_draft_preserves_media_action_and_optional_repeat_from_each_plate() {
     }
 
     let bundle = file.draft_unbound_naga_wired_profile(0, false).unwrap();
-    let entry = *bundle.profile.imported_naga.keys().next().unwrap();
+    let entry = *bundle.profile.imported_mice.keys().next().unwrap();
     let actions = serde_json::to_value(&bundle.profile.mouse_buttons[&entry]).unwrap();
     let rows = actions.as_array().unwrap();
     let mut observed = 0;
@@ -1185,7 +1239,7 @@ fn naga_draft_preserves_windows_shortcuts_by_plate_and_layer() {
     payload["sidePanelMappings"] = panels.into();
 
     let bundle = file.draft_unbound_naga_wired_profile(0, false).unwrap();
-    let entry = *bundle.profile.imported_naga.keys().next().unwrap();
+    let entry = *bundle.profile.imported_mice.keys().next().unwrap();
     let rows = serde_json::to_value(&bundle.profile.mouse_buttons[&entry]).unwrap();
     let rows = rows.as_array().unwrap();
     assert_eq!(rows.len(), 6);
@@ -1238,7 +1292,7 @@ fn naga_draft_preserves_text_across_sideplates_and_layers_with_the_renderer_limi
     payload["sidePanelMappings"] = panels.into();
 
     let bundle = file.draft_unbound_naga_wired_profile(0, false).unwrap();
-    let entry = *bundle.profile.imported_naga.keys().next().unwrap();
+    let entry = *bundle.profile.imported_mice.keys().next().unwrap();
     let rows = serde_json::to_value(&bundle.profile.mouse_buttons[&entry]).unwrap();
     let rows = rows.as_array().unwrap();
     assert_eq!(rows.len(), 7);
@@ -1276,7 +1330,7 @@ fn naga_draft_preserves_direct_profile_switches_and_reference_identity() {
     ]});
 
     let bundle = file.draft_unbound_naga_wired_profile(0, false).unwrap();
-    let entry = *bundle.profile.imported_naga.keys().next().unwrap();
+    let entry = *bundle.profile.imported_mice.keys().next().unwrap();
     let rows = serde_json::to_value(&bundle.profile.mouse_buttons[&entry]).unwrap();
     let rows = rows.as_array().unwrap();
     assert_eq!(rows.len(), 2);
@@ -1347,7 +1401,7 @@ fn naga_draft_preserves_all_saved_sensitivity_assignments() {
         payload["sidePanelMappings"] = Value::Object(panels);
 
         let bundle = file.draft_unbound_naga_wired_profile(0, false).unwrap();
-        let entry = *bundle.profile.imported_naga.keys().next().unwrap();
+        let entry = *bundle.profile.imported_mice.keys().next().unwrap();
         let buttons = &bundle.profile.mouse_buttons[&entry];
         assert_eq!(
             buttons.len(),
@@ -1489,7 +1543,7 @@ fn naga_draft_preserves_inter_device_actions_and_unresolved_targets() {
         }
         payload["sidePanelMappings"] = Value::Object(panels);
         let bundle = file.draft_unbound_naga_wired_profile(0, false).unwrap();
-        let (&entry, source) = bundle.profile.imported_naga.iter().next().unwrap();
+        let (&entry, source) = bundle.profile.imported_mice.iter().next().unwrap();
         assert!(source.target.is_none());
         let buttons = bundle
             .profile
@@ -1562,7 +1616,7 @@ fn naga_draft_preserves_scroll_repeat_and_double_click_from_each_plate() {
         }
         payload["sidePanelMappings"] = Value::Object(panels);
         let bundle = file.draft_unbound_naga_wired_profile(0, false).unwrap();
-        let entry = *bundle.profile.imported_naga.keys().next().unwrap();
+        let entry = *bundle.profile.imported_mice.keys().next().unwrap();
         let buttons = bundle
             .profile
             .mouse_buttons
@@ -1646,7 +1700,7 @@ fn editing_saved_clicks_validates_the_whole_transaction_for_the_selected_plate_a
     let file =
         Synapse4File::from_bytes(include_bytes!("fixtures/naga-button-actions.synapse4")).unwrap();
     let bundle = file.draft_unbound_naga_wired_profile(0, false).unwrap();
-    let &device = bundle.profile.imported_naga.keys().next().unwrap();
+    let &device = bundle.profile.imported_mice.keys().next().unwrap();
     let button = |position, layer| {
         let input = MouseBindingInput::Side {
             plate: MouseSideplate::SixButtons,
@@ -1738,7 +1792,7 @@ fn imported_naga_main_buttons_are_editable_and_keep_a_shared_left_click() {
         {"inputID":"DKM_SB_01","inputType":"DKMInput","outputType":"profileNavigationGroup","profileNavigationGroup":{"profileNavigationAssignment":"CycleUp"}},
     ]);
     let draft = file.draft_unbound_naga_wired_profile(0, false).unwrap();
-    let (&device, _) = draft.profile.imported_naga.first_key_value().unwrap();
+    let (&device, _) = draft.profile.imported_mice.first_key_value().unwrap();
     let buttons = &draft.profile.mouse_buttons[&device];
     let find = |input, layer| {
         buttons
@@ -1842,7 +1896,7 @@ fn saving_a_bound_naga_key_cannot_remove_the_last_saved_left_click() {
     let file =
         Synapse4File::from_bytes(include_bytes!("fixtures/naga-button-actions.synapse4")).unwrap();
     let bundle = file.draft_unbound_naga_wired_profile(0, false).unwrap();
-    let &device = bundle.profile.imported_naga.keys().next().unwrap();
+    let &device = bundle.profile.imported_mice.keys().next().unwrap();
     let mut workspace = Workspace::default();
     let profile = workspace
         .import_profile(bundle, ImportConflict::KeepBoth)
@@ -1937,7 +1991,7 @@ fn naga_draft_keeps_back_and_forward_assignments_on_each_sideplate() {
     }
 
     let draft = file.draft_unbound_naga_wired_profile(0, false).unwrap();
-    let entry = *draft.profile.imported_naga.keys().next().unwrap();
+    let entry = *draft.profile.imported_mice.keys().next().unwrap();
     let buttons = &draft.profile.mouse_buttons[&entry];
     assert_eq!(
         buttons.len(),
