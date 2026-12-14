@@ -1,6 +1,6 @@
 use super::{AssignmentLayer, ButtonAssignmentReport, Error, Query, Response};
 use serde::{Deserialize, Serialize};
-use std::collections::HashSet;
+use std::{collections::HashSet, num::NonZeroU16};
 
 pub(super) const PAYLOAD_LEN: usize = 80;
 const ROW_LEN: usize = 8;
@@ -82,6 +82,58 @@ impl ButtonBankRow {
             && self.data_size == report.data_size
             && self.data == report.data
     }
+
+    /// Input selectors observed in the wired six-button bank.
+    pub fn wheel_input_label(&self) -> Option<&'static str> {
+        match self.selector {
+            9 => Some("Wheel scroll up"),
+            10 => Some("Wheel scroll down"),
+            52 => Some("Wheel tilt left"),
+            53 => Some("Wheel tilt right"),
+            _ => None,
+        }
+    }
+
+    /// Decode the measured vertical scroll outputs from a stored row.
+    pub fn stored_scroll(&self) -> Option<StoredScroll> {
+        let repeat_interval_ms = match (self.function_id, self.data_size, self.data) {
+            (1, 1, [_, 0, 0, 0, 0]) => None,
+            (14, 3, [_, high, low, 0, 0]) => {
+                Some(NonZeroU16::new(u16::from_be_bytes([high, low]))?)
+            }
+            _ => return None,
+        };
+        let direction = match self.data[0] {
+            9 => ScrollDirection::Up,
+            10 => ScrollDirection::Down,
+            _ => return None,
+        };
+        Some(StoredScroll {
+            direction,
+            repeat_interval_ms,
+        })
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ScrollDirection {
+    Up,
+    Down,
+}
+
+impl ScrollDirection {
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Up => "Scroll up",
+            Self::Down => "Scroll down",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StoredScroll {
+    pub direction: ScrollDirection,
+    pub repeat_interval_ms: Option<NonZeroU16>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
