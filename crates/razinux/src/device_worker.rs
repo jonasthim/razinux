@@ -20,6 +20,8 @@ pub(crate) use dpi::apply_naga_polling;
 pub(crate) use dpi::apply_naga_power;
 #[cfg(feature = "naga-side-button-write-lab")]
 pub(crate) use dpi::apply_naga_side_button;
+#[cfg(feature = "viper-button-write-lab")]
+pub(crate) use dpi::apply_viper_button;
 #[cfg(feature = "naga-lighting-write-lab")]
 pub(crate) use dpi::preview_naga_lighting;
 #[cfg(feature = "viper-button-read-lab")]

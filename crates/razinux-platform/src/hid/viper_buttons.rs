@@ -68,6 +68,15 @@ impl DiagnosticSession {
     }
 
     #[cfg(feature = "viper-button-write-lab")]
+    pub fn apply_pinned_viper_button_edit(
+        &mut self,
+        expected_parent: &UsbParentObservation,
+        edit: ViperButtonEdit,
+    ) -> Result<ButtonAssignmentReport, ApplyError<DiagnosticError>> {
+        self.apply_viper_button_edit(expected_parent, &super::VIPER_CONTROL_DESCRIPTOR, edit)
+    }
+
+    #[cfg(feature = "viper-button-write-lab")]
     pub fn apply_viper_button_edit(
         &mut self,
         expected_parent: &UsbParentObservation,

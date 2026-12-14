@@ -178,13 +178,14 @@ mode visible when the two differ. Physical assignment capture, edit
 and emitted input remain open.
 [Viper Mini resident and desktop evidence](research/viper-mini-assignment-capture.md#resident-and-desktop-readback-in-the-isolated-lab)
 
-The isolated Rust USB lab also verifies changing the alternate-layer
-Back button from Forward to wheel click and restoring Forward. It confirms
-normal-layer Back at both checkpoints and rejects an acknowledgement with
-unchanged readback. A physical assignment capture, edit and emitted input
-remain open.
+The isolated USB lab also verifies a resident edit of the alternate-layer
+Back button from Forward to wheel click and restores Forward. It confirms
+normal-layer Back at both checkpoints. The resident reports an
+acknowledgement with unchanged readback as unconfirmed and rejects status
+polls from a different client. Desktop editing, physical assignment
+capture, physical edits and emitted input remain open.
 [Viper Mini capture procedure](research/viper-mini-assignment-capture.md) ·
-[Edit and restore evidence](research/viper-mini-button-assignment.md#alternate-layer-edit-and-restore-in-the-isolated-linux-usb-lab)
+[Resident edit and restore evidence](research/viper-mini-button-assignment.md#resident-edit-and-restore)
 
 ## Earlier alpha.33 acceptance
 

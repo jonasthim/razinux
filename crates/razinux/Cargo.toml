@@ -15,6 +15,7 @@ naga-lighting-write-lab = ["razinux-platform/naga-lighting-write-lab", "razinux-
 naga-polling-write-lab = ["razinux-platform/naga-polling-write-lab", "razinux-service/naga-polling-write-lab"]
 naga-power-write-lab = ["razinux-platform/naga-power-write-lab", "razinux-service/naga-power-write-lab"]
 viper-button-read-lab = ["razinux-platform/viper-button-research", "razinux-service/viper-button-read-lab"]
+viper-button-write-lab = ["viper-button-read-lab", "razinux-platform/viper-button-write-lab", "razinux-service/viper-button-write-lab"]
 viper-lighting-write-lab = ["naga-lighting-write-lab", "razinux-platform/viper-lighting-write-lab", "razinux-service/viper-lighting-write-lab"]
 
 [dependencies]

@@ -58,6 +58,17 @@ pub(super) trait Driver {
     ) -> Result<razinux_core::ipc::ViperButtonObservation, String> {
         Err("Viper Mini button observation unavailable".into())
     }
+    #[cfg(feature = "viper-button-write-lab")]
+    fn apply_viper_button(
+        &mut self,
+        _: &super::dpi::Target,
+        _: &Path,
+        _: razinux_core::ipc::ViperButtonEdit,
+    ) -> razinux_core::ipc::ViperButtonApplyOutcome {
+        razinux_core::ipc::ViperButtonApplyOutcome::BeforeWrite {
+            message: "Viper Mini button editing unavailable".into(),
+        }
+    }
     fn read_sideplate(&mut self, _: &super::dpi::Target, _: &Path) -> Result<u8, String> {
         Err("Sideplate observation unavailable".into())
     }
@@ -280,6 +291,22 @@ pub(super) fn serve(
                     finished_one_shot = true;
                     Ok(Reply::ViperButtons {
                         observation: driver.read_viper_buttons(&target, &runtime)?,
+                    })
+                }
+                #[cfg(feature = "viper-button-write-lab")]
+                Operation::ApplyViperButton {
+                    target,
+                    runtime,
+                    edit,
+                } => {
+                    if opened || inventory_used || !runtime.is_absolute() {
+                        return Err(
+                            "Invalid Viper Mini button worker role or runtime directory".into()
+                        );
+                    }
+                    finished_one_shot = true;
+                    Ok(Reply::ViperButtonApplied {
+                        outcome: driver.apply_viper_button(&target, &runtime, edit),
                     })
                 }
                 Operation::ReadSideplate { target, runtime } => {

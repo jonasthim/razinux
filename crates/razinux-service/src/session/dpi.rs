@@ -25,6 +25,8 @@ mod receiver_link;
 mod sensor;
 #[cfg(feature = "naga-side-button-write-lab")]
 mod side_button_apply;
+#[cfg(feature = "viper-button-write-lab")]
+mod viper_button_apply;
 #[cfg(feature = "viper-button-read-lab")]
 mod viper_buttons;
 use super::{Client, FRAME_TIMEOUT};
@@ -54,6 +56,8 @@ pub(super) struct Access {
     pub buttons: Option<buttons::Provider>,
     #[cfg(feature = "viper-button-read-lab")]
     pub viper_buttons: Option<viper_buttons::Provider>,
+    #[cfg(feature = "viper-button-write-lab")]
+    pub viper_button_applier: Option<viper_button_apply::Provider>,
     pub sideplate: Option<WiredProvider<u8>>,
     pub lighting: Option<lighting::Provider>,
     pub effects: Option<effects::Provider>,
@@ -88,6 +92,8 @@ pub(super) struct Session {
     buttons: Option<Job<buttons::ResultData>>,
     #[cfg(feature = "viper-button-read-lab")]
     viper_buttons: Option<Job<viper_buttons::ResultData>>,
+    #[cfg(feature = "viper-button-write-lab")]
+    viper_button_apply_job: Option<Job<razinux_core::ipc::ViperButtonApplyOutcome>>,
     sideplate: Option<Job<Result<u8, String>>>,
     lighting: Option<Job<lighting::ResultData>>,
     effects: Option<Job<effects::ResultData>>,
@@ -330,7 +336,8 @@ fn poll_wired_read<T: Send + 'static>(
     feature = "naga-onboard-profile-write-lab",
     feature = "naga-polling-write-lab",
     feature = "naga-power-write-lab",
-    feature = "naga-side-button-write-lab"
+    feature = "naga-side-button-write-lab",
+    feature = "viper-button-write-lab"
 ))]
 fn poll_write_job<T: Send + 'static>(
     slot: &mut Option<Job<T>>,

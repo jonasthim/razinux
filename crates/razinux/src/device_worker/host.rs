@@ -64,6 +64,16 @@ impl Driver for Hardware {
     ) -> Result<razinux_core::ipc::ViperButtonObservation, String> {
         target.read_viper_buttons(runtime)
     }
+    #[cfg(feature = "viper-button-write-lab")]
+    fn apply_viper_button(
+        &mut self,
+        target: &super::dpi::Target,
+        runtime: &Path,
+        edit: razinux_core::ipc::ViperButtonEdit,
+    ) -> razinux_core::ipc::ViperButtonApplyOutcome {
+        target.apply_viper_button(runtime, edit)
+    }
+
     fn read_sideplate(
         &mut self,
         target: &super::dpi::Target,
