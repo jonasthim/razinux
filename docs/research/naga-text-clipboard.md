@@ -176,3 +176,6 @@ an incremental transfer without taking ownership. A new owner during the
 paste retained its copy. A nonresponsive editor caused a timeout followed by
 restoration. The 20-case Rust lab receipt SHA-256 is
 `1c47a1513b0238fa5f6348137601de8b73b2771f625f148a621f00c51b624b6b`.
+
+[Native KDE Wayland tests](naga-text-wayland.md) cover portal permission,
+clipboard transfer timing and KWin's conditional restoration.
