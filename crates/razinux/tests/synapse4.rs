@@ -850,13 +850,21 @@ fn blackwidow_import_keeps_both_layers_and_disabled_keys() {
                 "KEY_A",
                 4,
                 SavedKeyboardLayer::Base,
-                SavedKeyboardAction::Key { usage: 5 },
+                SavedKeyboardAction::Key {
+                    usage: 5,
+                    modifiers: vec![],
+                    repeat_per_second: None,
+                },
             ),
             (
                 "KEY_A",
                 4,
                 SavedKeyboardLayer::Second,
-                SavedKeyboardAction::Key { usage: 58 },
+                SavedKeyboardAction::Key {
+                    usage: 58,
+                    modifiers: vec![],
+                    repeat_per_second: None,
+                },
             ),
             (
                 "KEY_B",
@@ -872,7 +880,7 @@ fn blackwidow_import_keeps_both_layers_and_disabled_keys() {
                     entry.input_id.as_str(),
                     entry.input_usage,
                     entry.layer,
-                    entry.action,
+                    entry.action.clone(),
                 )
             })
             .collect();
@@ -907,7 +915,8 @@ fn blackwidow_import_reports_unsupported_assignments_and_rejects_ambiguous_rows(
     let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
         unreachable!();
     };
-    payload["mappings"][0]["keyboardGroup"]["turboMode"] = serde_json::json!({"isEnabled": true});
+    payload["mappings"][0]["keyboardGroup"]["mouseGroup"] =
+        serde_json::json!({"mouseAssignment": "Click"});
     payload["mappings"][1]["keyboardGroup"]["modifiers"] = serde_json::json!(["Left_Control"]);
     let import = file.draft_blackwidow_v4_profile(0).unwrap();
     assert_eq!(import.skipped_assignments, 2);
@@ -929,6 +938,104 @@ fn blackwidow_import_reports_unsupported_assignments_and_rejects_ambiguous_rows(
         Synapse4File::from_bytes(include_bytes!("fixtures/huntsman-saved-actuation.synapse4"))
             .unwrap();
     assert!(huntsman.draft_blackwidow_v4_profile(0).is_err());
+}
+
+#[test]
+fn blackwidow_import_keeps_current_editor_shortcuts_and_repeat() {
+    use razinux_core::workspace::{
+        ImportedKeyboardProfile, SavedKeyboardAction, SavedKeyboardLayer,
+    };
+
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures/blackwidow-saved-shortcuts.synapse4");
+    let file = Synapse4File::from_bytes(&fs::read(&fixture).unwrap()).unwrap();
+    let draft = file.draft_blackwidow_v4_profile(0).unwrap();
+    assert_eq!(draft.skipped_assignments, 0);
+    assert!(draft.bundle.profile.devices.is_empty());
+    let output = Command::new(env!("CARGO_BIN_EXE_razinux"))
+        .arg("prepare-synapse4-blackwidow-v4")
+        .arg(&fixture)
+        .arg("1")
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{:?}", output.stderr);
+    assert!(output.stderr.is_empty());
+    let portable = decode_profile(&output.stdout).unwrap();
+    assert_eq!(
+        portable.profile.imported_keyboards.values().next(),
+        draft.bundle.profile.imported_keyboards.values().next()
+    );
+    let mut workspace = Workspace::default();
+    let id = workspace
+        .import_profile(portable.clone(), ImportConflict::KeepBoth)
+        .unwrap();
+    let restored = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+    assert_eq!(restored.export_profile(id).unwrap(), portable);
+
+    let Some(ImportedKeyboardProfile::BlackWidowV4 { assignments }) =
+        portable.profile.imported_keyboards.values().next()
+    else {
+        panic!("expected an unassigned BlackWidow V4");
+    };
+    let expected = [
+        (
+            "KEY_A",
+            4,
+            SavedKeyboardLayer::Base,
+            5,
+            &[228, 225][..],
+            Some(13),
+        ),
+        (
+            "KEY_A",
+            4,
+            SavedKeyboardLayer::Second,
+            58,
+            &[230][..],
+            Some(20),
+        ),
+        ("KEY_B", 5, SavedKeyboardLayer::Base, 74, &[][..], None),
+    ];
+    assert_eq!(assignments.len(), expected.len());
+    for (row, (name, input_usage, layer, usage, modifiers, repeat_per_second)) in
+        assignments.iter().zip(expected)
+    {
+        assert_eq!(
+            (row.input_id.as_str(), row.input_usage, row.layer),
+            (name, input_usage, layer)
+        );
+        assert_eq!(
+            row.action,
+            SavedKeyboardAction::Key {
+                usage,
+                modifiers: modifiers.to_vec(),
+                repeat_per_second
+            }
+        );
+    }
+}
+
+#[test]
+fn blackwidow_import_refuses_conflicting_usages_and_out_of_range_repeat() {
+    let source = include_bytes!("fixtures/blackwidow-saved-shortcuts.synapse4");
+    let mut file = Synapse4File::from_bytes(source).unwrap();
+    let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
+        unreachable!();
+    };
+    payload["mappings"][0]["keyInput"] = serde_json::json!({"pageID": "7", "HID": "5"});
+    let error = file.draft_blackwidow_v4_profile(0).err().unwrap();
+    assert!(error.to_string().contains("name and usage differ"));
+
+    let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
+        unreachable!();
+    };
+    payload["mappings"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("keyInput");
+    payload["mappings"][0]["keyboardGroup"]["turboMode"]["keysPerSecond"] = serde_json::json!("21");
+    let error = file.draft_blackwidow_v4_profile(0).err().unwrap();
+    assert!(error.to_string().contains("Invalid saved key repeat rate"));
 }
 
 #[test]

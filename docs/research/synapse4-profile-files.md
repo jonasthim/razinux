@@ -83,12 +83,45 @@ names, HID usages and actions, or prepare the same file with the CLI.
 razinux prepare-synapse4-blackwidow-v4 SOURCE PROFILE_NUMBER > profile.json
 ```
 
-Razinux imports digital keyboard page 7 assignments with no modifiers,
-extension flags or turbo, plus disabled digital keys. Its validation rejects
-duplicate input identities on one layer and conflicting usage IDs across
-layers. An empty mapping list imports with zero remaps. Special controls,
-macro links, modifiers, turbo and other profile settings remain open for
-this model. Hardware assignment and input delivery also remain open.
+Razinux imports named digital keys from the captured renderer table and
+explicit HID keyboard-page rows. It retains modifier usages in their saved
+order and preserves repeat rates from 1 to 20 presses per second. It also
+imports disabled digital keys. Its validation rejects conflicting names and
+usage IDs and duplicate assignments on one layer. An empty mapping list
+imports with zero remaps. Special controls, macro links, combined keyboard
+and mouse actions, settings beyond these assignments and physical
+application remain open.
+
+### Current BlackWidow keyboard editor
+
+The current renderer routes the Keyboard Function panel through
+`5107.38768a80.chunk.js` `[17602, 17746)` to
+`MapKeyboard.18a3f6c2.chunk.js`. Their SHA-256 values are
+`c6b2221a246ab24d21063218091182c158f29edbcfcb692aaf35af00315a8045`
+and `5081e1bc9c4b36347981202a11d99548a54a3cbe6f0c0c22fd77f632df7adc4f`.
+The panel `getMappingData [22921, 23801)` collects the selection,
+modifiers and repeat. `saveMapping [24002, 24678)` writes the input and
+output as names and normalises modifier entries to key names.
+`changeTurboSpeed [25310, 25417)` preserves the value passed by the
+number field. The pinned main renderer's key table is at
+`[5240885, 5260177)`. Its number field at `[1280587, 1281109)`
+passes text while typing. The blur handler at `[1281539, 1282274)`
+passes a clamped number. REA indexed these ranges under
+`ev_488e56b169d9fd401cccabee1e5a8516bafdf6d3558838e99bdd844d8936ea9e`.
+
+In two identical offline Chromium replays, the original editor saved
+Normal A as B with right Control then left Shift and a text repeat rate of
+13. It saved Hypershift A as F1 with right Alt and a numeric rate of 20.
+The original editor also saved B as Home with repeat disabled. The
+records contained the source and output names without an explicit
+`keyInput` usage object. The same pinned middleware saved and exported
+the three assignments and a separate stock profile.
+`blackwidow-saved-shortcuts.synapse4` has SHA-256
+`a9363116ab150e97c14195dda452375a4ce81a6a22c675e5dfcd43eabff023e9`.
+Razinux uses only the captured keyboard-page name and usage facts from the
+reference table. The replay used isolated browser controls and storage.
+Physical key delivery, connected-device capabilities and the installed
+Synapse interface were outside the replay.
 
 ### Pinned BlackWidow reference and replay
 
