@@ -1624,6 +1624,7 @@ fn exercise_keyboard_slot(bundled: bool) {
                 assert_eq!(selection.slot.get(), 3);
                 let mut edition = stock;
                 let state = match &request.action {
+                    SlotAction::ReadAnalog => panic!("Assignment editor requested analog settings"),
                     SlotAction::Read => {
                         if reads.fetch_add(1, Ordering::AcqRel) == 0 {
                             edition.keyboard_layout = 7;

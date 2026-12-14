@@ -58,8 +58,8 @@ mod handle;
 mod keyboard_onboard;
 #[cfg(feature = "keyboard-onboard-key-write-lab")]
 pub use keyboard_onboard::{
-    KeyboardEdition, KeyboardLayoutSlot, KeyboardLayoutSlotError, KeyboardSlotApplyError,
-    KeyboardSlotReadError,
+    HuntsmanAnalogSlot, KeyboardEdition, KeyboardLayoutSlot, KeyboardLayoutSlotError,
+    KeyboardSlotApplyError, KeyboardSlotReadError,
 };
 mod metadata;
 #[cfg(feature = "viper-button-research")]

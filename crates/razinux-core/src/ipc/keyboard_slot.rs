@@ -11,6 +11,9 @@ pub use razinux_protocol::keyboard25::onboard_edit::{
 
 pub use razinux_protocol::keyboard25::layout::{CatalogueKey, KeyboardEdition, KeyboardModel};
 
+mod analog;
+pub use analog::{AnalogKey, AnalogObservation};
+
 const ROW_BYTES: usize = 9;
 const MAX_ROWS: usize = 300;
 
@@ -24,6 +27,14 @@ pub struct Request {
 impl Request {
     pub fn validate(&self) -> Result<(), String> {
         match (&self.selection, &self.action) {
+            (SlotSelection::Reported(selection), Action::ReadAnalog)
+                if selection.model == KeyboardModel::HuntsmanV3Pro =>
+            {
+                Ok(())
+            }
+            (_, Action::ReadAnalog) => {
+                Err("Analog settings require a reported Huntsman V3 Pro layout".into())
+            }
             (
                 SlotSelection::Explicit(_),
                 Action::Apply {
@@ -115,6 +126,7 @@ impl Selection {
 #[serde(tag = "operation", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Action {
     Read,
+    ReadAnalog,
     Apply {
         observed: [u8; 32],
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -131,6 +143,7 @@ pub enum Action {
 #[serde(tag = "state", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Outcome {
     Read { slot: Observation },
+    ReadAnalog { analog: AnalogObservation },
     Applied { slot: Observation },
     RefusedUnchanged { slot: Observation },
     StaleBaseline,
@@ -152,6 +165,9 @@ pub struct Observation {
 impl Outcome {
     pub fn matches_request(&self, request: &Request) -> bool {
         let observation = match (self, &request.action) {
+            (Self::ReadAnalog { analog }, Action::ReadAnalog) => {
+                return analog.matches_selection(&request.selection);
+            }
             (Self::Read { slot }, Action::Read)
             | (Self::Applied { slot } | Self::RefusedUnchanged { slot }, Action::Apply { .. }) => {
                 slot

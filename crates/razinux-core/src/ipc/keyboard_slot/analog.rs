@@ -1,0 +1,198 @@
+use super::{KeyboardEdition, KeyboardModel, SlotSelection};
+use base64::{Engine as _, engine::general_purpose::STANDARD_NO_PAD};
+use razinux_protocol::keyboard25::huntsman_actuation::snapshot::SlotSnapshot;
+use serde::{Deserialize, Serialize};
+use std::num::NonZeroU8;
+
+const ROW_BYTES: usize = 10;
+const MAX_SELECTORS: usize = 256;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AnalogKey {
+    pub selector: u8,
+    pub actuation: u16,
+    pub release: u16,
+    pub rapid_trigger_enabled: u8,
+    pub up_sensitivity: u16,
+    pub down_sensitivity: u16,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AnalogObservation {
+    pub slot: NonZeroU8,
+    pub edition: KeyboardEdition,
+    // Fixed-width rows keep a complete layout within the worker message limit.
+    settings: String,
+}
+
+impl AnalogObservation {
+    pub fn from_snapshot(edition: KeyboardEdition, snapshot: &SlotSnapshot) -> Option<Self> {
+        let slot = snapshot.metadata.slot();
+        let plan = KeyboardModel::HuntsmanV3Pro.slot_read(edition.keyboard_layout, slot)?;
+        let expected = || plan.button_ids.iter().copied();
+        if !snapshot
+            .actuation
+            .iter()
+            .map(|row| row.selector)
+            .eq(expected())
+            || !snapshot
+                .rapid_trigger
+                .iter()
+                .map(|row| row.selector)
+                .eq(expected())
+        {
+            return None;
+        }
+        let mut bytes = Vec::with_capacity(plan.button_ids.len() * ROW_BYTES);
+        for (actuation, rapid) in snapshot.actuation.iter().zip(&snapshot.rapid_trigger) {
+            bytes.push(actuation.selector);
+            bytes.extend(actuation.actuation.to_be_bytes());
+            bytes.extend(actuation.release.to_be_bytes());
+            bytes.push(rapid.enabled);
+            bytes.extend(rapid.up_sensitivity.to_be_bytes());
+            bytes.extend(rapid.down_sensitivity.to_be_bytes());
+        }
+        Some(Self {
+            slot,
+            edition,
+            settings: STANDARD_NO_PAD.encode(bytes),
+        })
+    }
+
+    pub fn rows(&self) -> Option<Vec<AnalogKey>> {
+        if self.settings.len() > (MAX_SELECTORS * ROW_BYTES * 4).div_ceil(3) {
+            return None;
+        }
+        let bytes = STANDARD_NO_PAD.decode(&self.settings).ok()?;
+        let (rows, extra) = bytes.as_chunks::<ROW_BYTES>();
+        extra.is_empty().then_some(())?;
+        Some(
+            rows.iter()
+                .map(
+                    |&[
+                        selector,
+                        act_h,
+                        act_l,
+                        rel_h,
+                        rel_l,
+                        enabled,
+                        up_h,
+                        up_l,
+                        down_h,
+                        down_l,
+                    ]| AnalogKey {
+                        selector,
+                        actuation: u16::from_be_bytes([act_h, act_l]),
+                        release: u16::from_be_bytes([rel_h, rel_l]),
+                        rapid_trigger_enabled: enabled,
+                        up_sensitivity: u16::from_be_bytes([up_h, up_l]),
+                        down_sensitivity: u16::from_be_bytes([down_h, down_l]),
+                    },
+                )
+                .collect(),
+        )
+    }
+
+    pub(super) fn matches_selection(&self, selection: &SlotSelection) -> bool {
+        let SlotSelection::Reported(selection) = selection else {
+            return false;
+        };
+        let Some(plan) =
+            KeyboardModel::HuntsmanV3Pro.slot_read(self.edition.keyboard_layout, self.slot)
+        else {
+            return false;
+        };
+        selection.model == KeyboardModel::HuntsmanV3Pro
+            && selection.slot == self.slot
+            && self.rows().is_some_and(|rows| {
+                rows.iter()
+                    .map(|row| row.selector)
+                    .eq(plan.button_ids.iter().copied())
+            })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ipc::keyboard_slot::{Action, Outcome, ReportedSelection, Request};
+
+    #[test]
+    fn complete_layout_observation_preserves_raw_settings_and_rejects_mismatches() {
+        let slot = NonZeroU8::new(3).unwrap();
+        let edition = KeyboardEdition {
+            keyboard_layout: 7,
+            edition: 9,
+            firmware_id: 42,
+        };
+        let plan = KeyboardModel::HuntsmanV3Pro
+            .slot_read(edition.keyboard_layout, slot)
+            .unwrap();
+        let mut bytes = Vec::new();
+        for &id in plan.button_ids {
+            bytes.extend([id, 0x12, 0x34, 0x56, 0x78, 0x7f, 0x9a, 0xbc, 0xde, 0xf0]);
+        }
+        let observation = AnalogObservation {
+            slot,
+            edition,
+            settings: STANDARD_NO_PAD.encode(&bytes),
+        };
+        let mut request = Request {
+            selection: SlotSelection::Reported(ReportedSelection {
+                model: KeyboardModel::HuntsmanV3Pro,
+                slot,
+            }),
+            action: Action::ReadAnalog,
+        };
+        assert!(request.validate().is_ok());
+        assert!(!request.is_apply());
+        let outcome = |analog: &AnalogObservation| Outcome::ReadAnalog {
+            analog: analog.clone(),
+        };
+        let reply = serde_json::to_vec(&outcome(&observation)).unwrap();
+        assert!(reply.len() < 4096);
+        assert!(
+            serde_json::from_slice::<Outcome>(&reply)
+                .unwrap()
+                .matches_request(&request)
+        );
+        assert_eq!(
+            observation.rows().unwrap()[0],
+            AnalogKey {
+                selector: plan.button_ids[0],
+                actuation: 0x1234,
+                release: 0x5678,
+                rapid_trigger_enabled: 0x7f,
+                up_sensitivity: 0x9abc,
+                down_sensitivity: 0xdef0,
+            }
+        );
+
+        let mut wrong_slot = observation.clone();
+        wrong_slot.slot = NonZeroU8::new(4).unwrap();
+        assert!(!outcome(&wrong_slot).matches_request(&request));
+        let mut wrong_layout = observation.clone();
+        wrong_layout.edition.keyboard_layout = 1;
+        assert!(!outcome(&wrong_layout).matches_request(&request));
+        let mut partial = observation.clone();
+        partial.settings = STANDARD_NO_PAD.encode(&bytes[..bytes.len() - ROW_BYTES]);
+        assert!(!outcome(&partial).matches_request(&request));
+        bytes[ROW_BYTES] = bytes[0];
+        let wrong_selector = AnalogObservation {
+            settings: STANDARD_NO_PAD.encode(&bytes),
+            ..observation.clone()
+        };
+        assert!(!outcome(&wrong_selector).matches_request(&request));
+
+        request.action = Action::Read;
+        assert!(!outcome(&observation).matches_request(&request));
+        request.action = Action::ReadAnalog;
+        request.selection = SlotSelection::Reported(ReportedSelection {
+            model: KeyboardModel::BlackWidowV4,
+            slot,
+        });
+        assert!(request.validate().is_err());
+        assert!(!outcome(&observation).matches_request(&request));
+    }
+}
