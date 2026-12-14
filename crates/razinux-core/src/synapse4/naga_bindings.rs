@@ -101,13 +101,17 @@ struct WindowsShortcutGroup {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct SensitivityGroup<'a> {
     sensitivity_assignment: &'a str,
-    x: u16,
-    y: u16,
+    x: Option<u16>,
+    y: Option<u16>,
     independent: Option<bool>,
 }
 
 impl SensitivityGroup<'_> {
-    fn binding(self, default_independent: Option<bool>) -> Option<MouseSensitivityBinding> {
+    fn binding(
+        self,
+        default_independent: Option<bool>,
+        allow_stock_stage_step: bool,
+    ) -> Option<MouseSensitivityBinding> {
         let action = match self.sensitivity_assignment {
             "DPI_Clutch" => MouseSensitivityAction::Clutch,
             "DPI_Up" => MouseSensitivityAction::StageUp,
@@ -117,10 +121,20 @@ impl SensitivityGroup<'_> {
             "DPI_CycleDown" => MouseSensitivityAction::CycleDown,
             _ => return None,
         };
+        if allow_stock_stage_step
+            && matches!(
+                action,
+                MouseSensitivityAction::StageUp | MouseSensitivityAction::StageDown
+            )
+            && (self.x, self.y, self.independent) == (None, None, None)
+        {
+            // Stock sensitivity buttons select a stage without specifying DPI axes.
+            return Some(MouseSensitivityBinding::naga_default(action));
+        }
         Some(MouseSensitivityBinding {
             action,
-            x: self.x,
-            y: self.y,
+            x: self.x?,
+            y: self.y?,
             independent: self.independent.or(default_independent)?,
         })
     }
@@ -206,7 +220,7 @@ impl InterDeviceGroup<'_> {
             }
             ("sensitivityGroup", None, None, Some(group)) => {
                 // The inter-device editor can omit this flag from a coupled assignment.
-                MouseInterDeviceAction::Sensitivity(group.binding(Some(false))?)
+                MouseInterDeviceAction::Sensitivity(group.binding(Some(false), false)?)
             }
             _ => return None,
         };
@@ -350,11 +364,7 @@ fn layer_trigger(panel: Option<&str>, row: &Value) -> Option<MouseBindingInput> 
 }
 
 fn button_binding(panel: Option<&str>, row: &Value) -> Option<MouseButtonBinding> {
-    let input = decode_input(
-        Some(panel?),
-        row["inputID"].as_str()?,
-        row["inputType"].as_str()?,
-    )?;
+    let input = decode_input(panel, row["inputID"].as_str()?, row["inputType"].as_str()?)?;
     let layer = match row.get("isHyperShift") {
         None | Some(Value::Bool(false)) => MouseButtonLayer::Base,
         Some(Value::Bool(true)) => MouseButtonLayer::Second,
@@ -414,7 +424,14 @@ fn button_binding(panel: Option<&str>, row: &Value) -> Option<MouseButtonBinding
         }
         "sensitivityGroup" => {
             let group = SensitivityGroup::deserialize(row.get("sensitivityGroup")?).ok()?;
-            (MouseButtonAction::Sensitivity(group.binding(None)?), None)
+            let stock_step = matches!(
+                input,
+                MouseBindingInput::SensitivityUp | MouseBindingInput::SensitivityDown
+            );
+            (
+                MouseButtonAction::Sensitivity(group.binding(None, stock_step)?),
+                None,
+            )
         }
         "win8ShortcutsGroup" => {
             let group = WindowsShortcutGroup::deserialize(row.get("win8ShortcutsGroup")?).ok()?;

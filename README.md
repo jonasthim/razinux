@@ -234,6 +234,12 @@ and use **Save to profile** after editing. This workflow also works with the
 mouse disconnected. Applying assignments to the mouse is still in development.
 [Sideplate defaults and validation](docs/research/synapse4-profile-files.md#start-a-local-sideplate-profile)
 
+In the development source, **Profiles → Import** also keeps the supported
+main-button actions in a Naga Pro Synapse export. Open the saved Buttons
+page to edit the main clicks, wheel, sensitivity and profile-switch actions
+for either layer.
+[Main-control import and editing](docs/research/synapse4-profile-files.md#preserve-main-control-assignments)
+
 ## Record one Linux input source
 
 Run the matching ordinary-user service with `razinux service run`, then in a

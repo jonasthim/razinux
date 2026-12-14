@@ -1715,6 +1715,127 @@ fn editing_saved_clicks_validates_the_whole_transaction_for_the_selected_plate_a
 }
 
 #[test]
+fn imported_naga_main_buttons_are_editable_and_keep_a_shared_left_click() {
+    use razinux_core::workspace::{
+        MouseBindingEdit, MouseButtonAction, MouseProfileNavigation, MouseScrollDirection,
+        MouseSensitivityAction,
+    };
+    use serde_json::json;
+
+    let mut file =
+        Synapse4File::from_bytes(include_bytes!("fixtures/naga-button-actions.synapse4")).unwrap();
+    let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
+        panic!("record rejected");
+    };
+    payload["mappings"] = json!([
+        {"inputID":"LeftClick","inputType":"MouseInput","outputType":"mouseGroup","mouseGroup":{"mouseAssignment":"Click"}},
+        {"inputID":"RightClick","inputType":"MouseInput","outputType":"mouseGroup","mouseGroup":{"mouseAssignment":"Menu"}},
+        {"inputID":"RightClick","inputType":"MouseInput","isHyperShift":true,"outputType":"mouseGroup","mouseGroup":{"mouseAssignment":"Next"}},
+        {"inputID":"ScrollButton","inputType":"MouseInput","outputType":"mouseGroup","mouseGroup":{"mouseAssignment":"Menu"}},
+        {"inputID":"ScrollLeft","inputType":"MouseInput","outputType":"mouseGroup","mouseGroup":{"mouseAssignment":"ScrollUp","turboMode":{"isTurbo":true,"keysPerSecond":50}}},
+        {"inputID":"ScrollUp","inputType":"MouseInput","outputType":"mouseGroup","mouseGroup":{"mouseAssignment":"Click"}},
+        {"inputID":"DKM_M_01","inputType":"DKMInput","outputType":"sensitivityGroup","sensitivityGroup":{"sensitivityAssignment":"DPI_Up"}},
+        {"inputID":"DKM_SB_01","inputType":"DKMInput","outputType":"profileNavigationGroup","profileNavigationGroup":{"profileNavigationAssignment":"CycleUp"}},
+    ]);
+    let draft = file.draft_unbound_naga_wired_profile(0, false).unwrap();
+    let (&device, _) = draft.profile.imported_naga.first_key_value().unwrap();
+    let buttons = &draft.profile.mouse_buttons[&device];
+    let find = |input, layer| {
+        buttons
+            .iter()
+            .find(|row| row.input == input && row.layer == layer)
+            .unwrap()
+            .clone()
+    };
+    let base = MouseButtonLayer::Base;
+    let primary = find(MouseBindingInput::PrimaryClick, base);
+    let secondary = find(MouseBindingInput::SecondaryClick, base);
+    let wheel = find(MouseBindingInput::WheelClick, base);
+    let tilt = find(MouseBindingInput::WheelLeft, base);
+    assert_eq!(
+        tilt.action,
+        MouseButtonAction::Scroll(MouseScrollDirection::Up)
+    );
+    assert_eq!(tilt.turbo.unwrap().keys_per_second.unwrap().get(), 50);
+    let MouseButtonAction::Sensitivity(step) = find(MouseBindingInput::SensitivityUp, base).action
+    else {
+        panic!("stock sensitivity step missing");
+    };
+    assert_eq!(step.action, MouseSensitivityAction::StageUp);
+    assert_eq!(
+        find(MouseBindingInput::ProfileCycle, base).action,
+        MouseButtonAction::SwitchProfile(MouseProfileNavigation::CycleUp)
+    );
+    let second = find(MouseBindingInput::SecondaryClick, MouseButtonLayer::Second);
+    assert_eq!(second.action, MouseButtonAction::Forward);
+
+    let mut workspace = Workspace::default();
+    let profile = workspace
+        .import_profile(draft, ImportConflict::KeepBoth)
+        .unwrap();
+    let before = workspace.clone();
+    let edit = |changes| WorkspaceEdit::EditMouseBindings {
+        profile,
+        device,
+        changes,
+    };
+    let change_primary = MouseBindingEdit::ButtonToKey {
+        original: primary.clone(),
+        hid_usage: 4,
+        modifiers: vec![],
+    };
+    assert!(matches!(
+        workspace.edit(edit(vec![change_primary.clone()])),
+        Err(WorkspaceError::Invalid(_))
+    ));
+    assert_eq!(workspace, before);
+
+    // Transfer the main left click in the same transaction, then restore both rows.
+    let transfer = MouseBindingEdit::Button {
+        original: secondary.clone(),
+        action: MouseButtonAction::LeftClick,
+        turbo: None,
+    };
+    workspace
+        .edit(edit(vec![change_primary, transfer]))
+        .unwrap();
+    let saved = &workspace.profiles[0];
+    let replacement = secondary.with_action(MouseButtonAction::LeftClick);
+    assert!(saved.mouse_buttons[&device].contains(&replacement));
+    assert!(saved.mouse_buttons[&device].contains(&second));
+    assert!(saved.mouse_buttons[&device].contains(&wheel));
+    let key = saved.mouse_keys[&device]
+        .iter()
+        .find(|row| row.input == MouseBindingInput::PrimaryClick && row.layer == base)
+        .unwrap()
+        .clone();
+    workspace
+        .edit(edit(vec![
+            MouseBindingEdit::KeyToButton {
+                original: key,
+                action: MouseButtonAction::LeftClick,
+            },
+            MouseBindingEdit::Button {
+                original: replacement,
+                action: MouseButtonAction::RightClick,
+                turbo: None,
+            },
+        ]))
+        .unwrap();
+    let reloaded = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+    let restored_buttons = &reloaded.profiles[0].mouse_buttons[&device];
+    assert_eq!(
+        restored_buttons.len(),
+        before.profiles[0].mouse_buttons[&device].len()
+    );
+    assert!(
+        before.profiles[0].mouse_buttons[&device]
+            .iter()
+            .all(|row| restored_buttons.contains(row))
+    );
+}
+
+#[test]
 fn saving_a_bound_naga_key_cannot_remove_the_last_saved_left_click() {
     use razinux_core::workspace::{MouseBindingEdit, MouseButtonAction, MouseKeyBinding};
 
