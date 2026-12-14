@@ -494,7 +494,22 @@ impl Server {
         + Sync
         + 'static,
     ) -> Self {
-        self.playback = super::playback::Access::new(provider);
+        self.playback.set_macros(provider);
+        self
+    }
+
+    pub fn with_saved_text_playback(
+        mut self,
+        provider: impl Fn(
+            razinux_core::ProfileId,
+            String,
+            &super::PlaybackCancel,
+        ) -> Result<super::PlaybackOutcome, String>
+        + Send
+        + Sync
+        + 'static,
+    ) -> Self {
+        self.playback.set_text(provider);
         self
     }
     pub fn shutdown_handle(&self) -> Shutdown {
@@ -671,13 +686,14 @@ fn serve(
                     | RequestBody::Status
                     | RequestBody::Shutdown
                     | RequestBody::MacroPlaybackStart { .. }
+                    | RequestBody::SavedTextPlaybackStart { .. }
                     | RequestBody::MacroPlaybackPoll { .. }
                     | RequestBody::MacroPlaybackStop { .. }
             )
         {
             super::workspace::error(
                 ErrorCode::Busy,
-                "Stop macro playback before starting another operation on this connection",
+                "Stop playback before starting another operation on this connection",
             )
         } else {
             match request.body {
@@ -701,6 +717,11 @@ fn serve(
                     generation,
                     consent,
                 } => playback.start(macro_id, generation, consent),
+                RequestBody::SavedTextPlaybackStart {
+                    assignment,
+                    generation,
+                    consent,
+                } => playback.start_text(assignment, generation, consent),
                 RequestBody::MacroPlaybackPoll { job } => playback.status(job, false),
                 RequestBody::MacroPlaybackStop { job } => playback.status(job, true),
                 RequestBody::DpiReadStart { connection } => {

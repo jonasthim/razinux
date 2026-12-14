@@ -7,7 +7,7 @@ license.workspace = true
 description = "Independent Rust reconstruction of Razer Synapse"
 
 [features]
-x11-text-paste-lab = ["x11rb/res", "x11rb/xfixes", "x11rb/xtest"]
+x11-text-paste-lab = ["rustix/event", "x11rb/res", "x11rb/xfixes", "x11rb/xtest"]
 keyboard-onboard-key-write-lab = ["razinux-platform/keyboard-onboard-key-write-lab", "razinux-service/keyboard-onboard-key-write-lab"]
 naga-onboard-profile-write-lab = ["razinux-platform/naga-onboard-profile-write-lab", "razinux-service/naga-onboard-profile-write-lab"]
 naga-side-button-write-lab = ["razinux-platform/naga-side-button-write-lab", "razinux-service/naga-side-button-write-lab"]

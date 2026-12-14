@@ -1,7 +1,12 @@
 use razinux_core::{
     ProfileId,
-    ipc::MacroPlaybackPhase,
-    workspace::{Macro, MacroKey, MacroStep, RunMode, StepAction, Workspace},
+    ipc::{MacroPlaybackPhase, SavedTextAssignment},
+    settings::Sensitivity,
+    workspace::{
+        ImportedNagaProfile, Macro, MacroKey, MacroStep, MouseBindingInput, MouseButtonAction,
+        MouseButtonBinding, MouseButtonLayer, MouseSideplate, RunMode, SavedProfile, StepAction,
+        Workspace,
+    },
 };
 use razinux_service::{
     session::{Client, PlaybackCancel, PlaybackOutcome, Server, Shutdown},
@@ -20,6 +25,8 @@ use std::{
     time::{Duration, Instant},
 };
 
+const SAVED_TEXT: &str = "  Ž字é 🙂\nlast  ";
+
 struct Fixture {
     root: PathBuf,
     stop: Shutdown,
@@ -27,6 +34,8 @@ struct Fixture {
     entered: Arc<AtomicUsize>,
     exited: Arc<AtomicUsize>,
     workspace: Workspace,
+    text_assignment: SavedTextAssignment,
+    pasted: Arc<AtomicUsize>,
 }
 
 impl Fixture {
@@ -37,6 +46,8 @@ impl Fixture {
         let exited = Arc::new(AtomicUsize::new(0));
         let provider_entered = entered.clone();
         let provider_exited = exited.clone();
+        let pasted = Arc::new(AtomicUsize::new(0));
+        let provider_pasted = pasted.clone();
         let repository = Repository::open(&root.join("workspace.sqlite3")).unwrap();
         let server = Server::bind(&root)
             .unwrap()
@@ -61,7 +72,13 @@ impl Fixture {
                     provider_exited.fetch_add(1, Ordering::AcqRel);
                     Ok(PlaybackOutcome::Cancelled)
                 },
-            );
+            )
+            .with_saved_text_playback(move |_, text, cancel| {
+                assert!(!cancel.requested());
+                assert_eq!(text, SAVED_TEXT);
+                provider_pasted.fetch_add(1, Ordering::AcqRel);
+                Ok(PlaybackOutcome::Completed)
+            });
         let stop = server.shutdown_handle();
         let server = Some(thread::spawn(move || server.run()));
         let mut workspace = Workspace::default();
@@ -76,6 +93,59 @@ impl Fixture {
                 action: StepAction::KeyDown(MacroKey::LinuxEvdev(30)),
             }],
         });
+        let text_assignment = SavedTextAssignment {
+            profile: ProfileId::new_v4(),
+            device: ProfileId::new_v4(),
+            input: MouseBindingInput::Side {
+                plate: MouseSideplate::SixButtons,
+                position: 1,
+            },
+            layer: MouseButtonLayer::Second,
+        };
+        workspace.profiles.push(SavedProfile {
+            id: text_assignment.profile,
+            name: "Saved text".into(),
+            description: String::new(),
+            devices: Default::default(),
+            device_names: Default::default(),
+            imported_naga: [(
+                text_assignment.device,
+                ImportedNagaProfile {
+                    model: "Razer Naga Pro".into(),
+                    sensitivity: Sensitivity {
+                        stages: vec![[800, 800]],
+                        active: 0,
+                        separate_xy: false,
+                    },
+                    polling_hz: 500,
+                    target: None,
+                },
+            )]
+            .into(),
+            mouse_macros: Default::default(),
+            mouse_keys: Default::default(),
+            mouse_buttons: [(
+                text_assignment.device,
+                vec![
+                    MouseButtonBinding {
+                        input: text_assignment.input,
+                        layer: MouseButtonLayer::Base,
+                        action: MouseButtonAction::Disabled,
+                        turbo: None,
+                    },
+                    MouseButtonBinding {
+                        input: text_assignment.input,
+                        layer: text_assignment.layer,
+                        action: MouseButtonAction::Text(SAVED_TEXT.into()),
+                        turbo: None,
+                    },
+                ],
+            )]
+            .into(),
+            mouse_layer_triggers: Default::default(),
+        });
+        workspace.active_profile = Some(text_assignment.profile);
+        workspace.fallback_profile = Some(text_assignment.profile);
         let out = Self {
             root,
             stop,
@@ -83,6 +153,8 @@ impl Fixture {
             entered,
             exited,
             workspace,
+            text_assignment,
+            pasted,
         };
         assert_eq!(
             out.client().save_workspace(None, &out.workspace).unwrap(),
@@ -190,4 +262,67 @@ fn workspace_change_and_each_socket_disconnect_cancel_the_owned_run() {
     wait_until(|| fixture.entered.load(Ordering::Acquire) == 2);
     drop(owner);
     wait_until(|| fixture.exited.load(Ordering::Acquire) == 2);
+}
+
+#[test]
+fn saved_text_uses_the_exact_binding_generation_and_shared_playback_slot() {
+    let fixture = Fixture::new();
+    let assignment = fixture.text_assignment;
+    let wrong = SavedTextAssignment {
+        layer: MouseButtonLayer::Base,
+        ..assignment
+    };
+    assert_eq!(
+        fixture
+            .client()
+            .start_saved_text_playback(assignment, 1, false)
+            .unwrap_err()
+            .kind(),
+        ErrorKind::InvalidData,
+    );
+    assert_eq!(
+        fixture
+            .client()
+            .start_saved_text_playback(assignment, 0, true)
+            .unwrap_err()
+            .kind(),
+        ErrorKind::AlreadyExists,
+    );
+    assert_eq!(
+        fixture
+            .client()
+            .start_saved_text_playback(wrong, 1, true)
+            .unwrap_err()
+            .kind(),
+        ErrorKind::InvalidData,
+    );
+    assert_eq!(fixture.pasted.load(Ordering::Acquire), 0);
+
+    let mut macro_client = fixture.client();
+    let macro_job = macro_client
+        .start_macro_playback(fixture.macro_id(), 1, true)
+        .unwrap();
+    wait_until(|| fixture.entered.load(Ordering::Acquire) == 1);
+    assert_eq!(
+        fixture
+            .client()
+            .start_saved_text_playback(assignment, 1, true)
+            .unwrap_err()
+            .kind(),
+        ErrorKind::WouldBlock,
+    );
+    macro_client.stop_macro_playback(macro_job).unwrap();
+    wait_for_cancellation(&mut macro_client, macro_job);
+
+    let mut client = fixture.client();
+    let text_job = client
+        .start_saved_text_playback(assignment, 1, true)
+        .unwrap();
+    wait_until(|| match client.poll_macro_playback(text_job).unwrap() {
+        MacroPlaybackPhase::Running => false,
+        MacroPlaybackPhase::Completed => true,
+        unexpected => panic!("unexpected terminal phase {unexpected:?}"),
+    });
+    assert_eq!(fixture.pasted.load(Ordering::Acquire), 1);
+    assert_eq!(client.load_workspace().unwrap().unwrap().generation, 1);
 }

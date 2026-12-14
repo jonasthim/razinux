@@ -1,18 +1,32 @@
 //! Internal session protocol. Readiness is distinct from device support.
-use crate::ProfileId;
 pub use crate::device::NagaIdentityKey;
+use crate::{
+    ProfileId,
+    device::DeviceId,
+    workspace::{MouseBindingInput, MouseButtonLayer},
+};
 pub use razinux_protocol::naga_pro::PollingRate;
 pub use razinux_protocol::naga_pro::stages::{
     Observation as DpiStageBank, StageRecord as DpiStage,
 };
 use serde::{Deserialize, Serialize};
-pub const VERSION: u16 = 39;
+pub const VERSION: u16 = 40;
 
 mod equalizer;
 pub use equalizer::{
     EQUALIZER_BANDS, EqualizerGains, EqualizerRoutePhase, EqualizerRouteRequest,
     EqualizerRouteStatus,
 };
+
+/// The exact saved mouse assignment to play.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SavedTextAssignment {
+    pub profile: ProfileId,
+    pub device: DeviceId,
+    pub input: MouseBindingInput,
+    pub layer: MouseButtonLayer,
+}
 
 /// The resident’s transient selection from the saved workspace and current desktop.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -232,6 +246,11 @@ pub enum RequestBody {
     },
     MacroPlaybackStart {
         macro_id: ProfileId,
+        generation: u64,
+        consent: bool,
+    },
+    SavedTextPlaybackStart {
+        assignment: SavedTextAssignment,
         generation: u64,
         consent: bool,
     },

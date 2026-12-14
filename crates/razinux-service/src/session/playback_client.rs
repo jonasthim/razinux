@@ -1,7 +1,7 @@
 use super::{Client, FRAME_TIMEOUT};
 use razinux_core::{
     ProfileId,
-    ipc::{MacroPlaybackPhase, RequestBody, ResponseBody},
+    ipc::{MacroPlaybackPhase, RequestBody, ResponseBody, SavedTextAssignment},
 };
 use std::io;
 
@@ -13,16 +13,30 @@ impl Client {
         generation: u64,
         consent: bool,
     ) -> io::Result<ProfileId> {
-        match self.request_with_budget(
-            RequestBody::MacroPlaybackStart {
-                macro_id,
-                generation,
-                consent,
-            },
-            FRAME_TIMEOUT,
-        )? {
+        self.start_playback(RequestBody::MacroPlaybackStart {
+            macro_id,
+            generation,
+            consent,
+        })
+    }
+
+    pub fn start_saved_text_playback(
+        &mut self,
+        assignment: SavedTextAssignment,
+        generation: u64,
+        consent: bool,
+    ) -> io::Result<ProfileId> {
+        self.start_playback(RequestBody::SavedTextPlaybackStart {
+            assignment,
+            generation,
+            consent,
+        })
+    }
+
+    fn start_playback(&mut self, request: RequestBody) -> io::Result<ProfileId> {
+        match self.request_with_budget(request, FRAME_TIMEOUT)? {
             ResponseBody::MacroPlaybackStarted { job } if !job.is_nil() => Ok(job),
-            _ => self.reject("Invalid macro playback start acknowledgement"),
+            _ => self.reject("Invalid playback start acknowledgement"),
         }
     }
 

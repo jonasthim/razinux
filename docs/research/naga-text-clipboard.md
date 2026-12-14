@@ -179,3 +179,43 @@ restoration. The 20-case Rust lab receipt SHA-256 is
 
 [Native KDE Wayland tests](naga-text-wayland.md) cover portal permission,
 clipboard transfer timing and KWin's conditional restoration.
+
+## Playing a saved assignment through the resident
+
+With the `x11-text-paste-lab` feature, the normal `razinux` CLI can play
+one saved Naga Pro side button assignment explicitly. The resident resolves
+the exact profile, device, sideplate, button and layer from the selected
+saved workspace generation. Macro and text jobs share one playback slot.
+
+The worker prepares the X11 selection snapshot before the resident rechecks
+the workspace revision and commits the paste. An edit during preparation
+discards the pending text before ownership changes or input is emitted.
+An independent worker remains available to serve the restored clipboard
+after the job and its client finish. A resident thread with the same lifetime
+as the worker owns its process supervision. This keeps the clipboard available
+between jobs, including when a subsequent job snapshots the resident's own data.
+[Linux parent-death signal semantics](https://man7.org/linux/man-pages/man2/pr_set_pdeathsig.2const.html)
+
+Run the command from a private X11 test session with the intended editor
+already focused and an imported profile saved in the resident's workspace.
+
+```sh
+razinux play-naga-text --profile 'Text Function unicode' \
+  --plate 6 --button 1 --layer second --consent
+```
+
+With two saved devices matching the same button and layer, use `--device UUID`
+to select the assignment. The desktop's physical trigger is still in
+development, and the Wayland path remains outside this X11 feature.
+
+The normal CLI, private session protocol and resident passed 12 isolated
+trials with native Qt and GTK recipients. Tests imported the pinned Unicode
+and multiline profiles through the CLI. Two successive runs reused the same
+worker, restored the original UTF-8, HTML and binary clipboard data after
+each client exited, and independently verified a later copy. During a
+separate test a workspace update completed while the snapshot was in flight.
+The resident cancelled playback and retained the original owner. A timed-out
+recipient restored the snapshot, and a competing clipboard owner retained
+its newer copy.
+
+The resident receipt SHA-256 is `0f81fd510f01e1db0b80a51f40d4e65b0749d00f344184b3128c9cc083e97714`.
