@@ -351,6 +351,14 @@ impl DesktopApp {
                     );
                 }
             }
+            HomeAction::ReadReceiverFirmware(id) => {
+                if self.route == Route::Page(RailPage::Gear)
+                    && !self.native_dpi.pending()
+                    && let Some(config) = self.native_service.as_ref()
+                {
+                    self.native_receiver_links.read_firmware(id, config);
+                }
+            }
             HomeAction::ReadPower(id) => {
                 if self.route == Route::NativePerformance(id)
                     && !self.native_dpi.pending()
@@ -869,6 +877,7 @@ impl DesktopApp {
                     || matches!(self.native_lighting.effect_result(handle), Some(Ok(_))),
                 matches!(self.native_onboard.result(handle), Some(Ok(_))),
             );
+            let onboard = self.native_onboard.result(handle).and_then(Result::ok);
             let mut firmware = dpi.map(|observation| observation.firmware);
             use razinux_core::device::{CapLevel, Capability};
             if self.route == Route::NativePerformance(handle)
@@ -888,12 +897,7 @@ impl DesktopApp {
                 device.battery_pct = battery.map(|observation| observation.percent());
                 firmware = battery
                     .map(|observation| observation.firmware)
-                    .or_else(|| {
-                        self.native_onboard
-                            .result(handle)
-                            .and_then(Result::ok)
-                            .map(|observation| observation.firmware)
-                    })
+                    .or_else(|| onboard.map(|observation| observation.firmware))
                     .or(firmware);
                 let level = if battery.is_some() {
                     CapLevel::Partial
@@ -902,7 +906,12 @@ impl DesktopApp {
                 };
                 device.capabilities.insert(Capability::Battery, level);
             }
-            device.firmware = firmware.map(|[major, minor]| format!("{major}.{minor}"));
+            device.firmware = onboard
+                .and_then(|observation| observation.extended_firmware)
+                .map(|[major, minor, internal, reserved]| {
+                    format!("{major}.{minor}.{internal}.{reserved}")
+                })
+                .or_else(|| firmware.map(|[major, minor]| format!("{major}.{minor}")));
             device
         });
         let side = if let (Some(device), Route::Device(_, section)) = (&device, self.route) {

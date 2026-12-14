@@ -34,7 +34,10 @@ use crate::inventory::Reader;
 use razinux_core::{
     ProfileId,
     inventory::{InventoryPhase, UsbConnection, UsbConnectionId},
-    ipc::{DpiObservation, ErrorCode, NagaIdentityKey, RequestBody, ResponseBody},
+    ipc::{
+        DpiObservation, ErrorCode, NagaIdentityKey, NagaReceiverObservation, RequestBody,
+        ResponseBody,
+    },
 };
 use std::{
     io,
@@ -63,7 +66,7 @@ pub(super) struct Access {
     pub effects: Option<effects::Provider>,
     pub sensor: Option<sensor::Provider>,
     pub power: Option<power::Provider>,
-    pub receiver_link: Option<WiredProvider<u8>>,
+    pub receiver_link: Option<receiver_link::Provider>,
     pub connection: Option<connection::Provider>,
     pub identity: Option<WiredProvider<NagaIdentityKey>>,
     pub battery: Option<battery::Provider>,
@@ -99,7 +102,7 @@ pub(super) struct Session {
     effects: Option<Job<effects::ResultData>>,
     sensor: Option<Job<sensor::ResultData>>,
     power: Option<Job<power::ResultData>>,
-    receiver_link: Option<Job<Result<u8, String>>>,
+    receiver_link: Option<Job<Result<NagaReceiverObservation, String>>>,
     connection: Option<Job<connection::ResultData>>,
     identity: Option<Job<Result<NagaIdentityKey, String>>>,
     battery: Option<Job<battery::ResultData>>,

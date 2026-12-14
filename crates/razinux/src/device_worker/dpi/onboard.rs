@@ -15,6 +15,31 @@ use std::{
     time::{Duration, Instant},
 };
 
+pub(crate) fn observe_extended_firmware(
+    mut query_device: impl FnMut(Query) -> Result<Response, String>,
+) -> Result<Response, String> {
+    let basic = query_device(Query::FirmwareVersion {})?;
+    let mode = Response::DeviceMode {
+        mode: 0,
+        parameter: 0,
+    };
+    if query_device(Query::DeviceMode {})? != mode {
+        return Err("Extended firmware read requires device mode 0/0".into());
+    }
+
+    let extended = query_device(Query::ExtendedFirmwareVersion {})?;
+    let Response::ExtendedFirmware { major, minor, .. } = extended else {
+        return Err("Unexpected extended firmware response".into());
+    };
+    let basic_after = query_device(Query::FirmwareVersion {})?;
+    let mode_after = query_device(Query::DeviceMode {})?;
+    if basic != (Response::Firmware { major, minor }) || basic_after != basic || mode_after != mode
+    {
+        return Err("Firmware or device mode observations disagree".into());
+    }
+    Ok(extended)
+}
+
 pub(crate) fn observe_onboard(
     product_id: u16,
     query_device: impl FnMut(Query) -> Result<Response, String>,
@@ -95,6 +120,7 @@ fn observe_onboard_in_context(
     }
     let observation = NagaOnboardObservation {
         firmware: [major, minor],
+        extended_firmware: None,
         active_id,
         count,
         capacity,
@@ -119,14 +145,26 @@ impl Target {
         let isolated_lab = session.is_onboard_profile_lab(&_parent);
         #[cfg(not(feature = "naga-onboard-profile-write-lab"))]
         let isolated_lab = false;
-        let observation = observe_onboard_in_context(
-            self.product_id,
-            |query| {
-                self.verify(&candidate)?;
-                session.query(query).map_err(|error| format!("{error:?}"))
-            },
-            isolated_lab,
-        )?;
+        let mut query = |query| {
+            self.verify(&candidate)?;
+            session.query(query).map_err(|error| format!("{error:?}"))
+        };
+        let mut observation =
+            observe_onboard_in_context(self.product_id, &mut query, isolated_lab)?;
+        // The onboard result is already independently verified. An unavailable
+        // extended version should not discard that result.
+        if self.product_id == NAGA_PRO_WIRED_PID
+            && !isolated_lab
+            && let Ok(Response::ExtendedFirmware {
+                major,
+                minor,
+                internal,
+                reserved,
+            }) = observe_extended_firmware(&mut query)
+            && [major, minor] == observation.firmware
+        {
+            observation.extended_firmware = Some([major, minor, internal, reserved]);
+        }
         self.verify(&candidate)?;
         Ok(observation)
     }

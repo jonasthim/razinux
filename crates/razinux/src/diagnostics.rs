@@ -157,6 +157,7 @@ pub(crate) enum DeviceReadout {
     Power,
     Sensor,
     Receiver,
+    ReceiverFirmware,
     ViperMini,
     ViperMiniLighting,
 }
@@ -171,7 +172,9 @@ impl DeviceReadout {
             | Self::ButtonAssignments
             | Self::Lighting
             | Self::Onboard => (None, "Naga Pro"),
-            Self::Receiver => (Some(RECEIVER_PRODUCT_ID), "Naga Pro receiver (1532:0090)"),
+            Self::Receiver | Self::ReceiverFirmware => {
+                (Some(RECEIVER_PRODUCT_ID), "Naga Pro receiver (1532:0090)")
+            }
             Self::ViperMini | Self::ViperMiniLighting => {
                 (Some(VIPER_MINI_PRODUCT_ID), "Viper Mini (1532:008a)")
             }
@@ -274,6 +277,7 @@ pub fn status(path: Option<&OsStr>, readout: DeviceReadout) -> ExitCode {
             write_status_response(&mut output, &value)
                 .map_err(|error| format!("Cannot print receiver link observation: {error}"))
         }),
+        DeviceReadout::ReceiverFirmware => report_receiver_firmware(&mut output, query),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,
@@ -552,29 +556,44 @@ pub(crate) fn report_status(
 
 fn report_firmware(
     writer: &mut impl Write,
-    mut query_device: impl FnMut(Query) -> Result<Response, String>,
+    query_device: impl FnMut(Query) -> Result<Response, String>,
 ) -> Result<(), String> {
-    let basic = query_device(Query::FirmwareVersion {})?;
-    let mode = Response::DeviceMode {
-        mode: 0,
-        parameter: 0,
-    };
-    if query_device(Query::DeviceMode {})? != mode {
-        return Err("Extended firmware read requires device mode 0/0".into());
-    }
-
-    let extended = query_device(Query::ExtendedFirmwareVersion {})?;
-    let Response::ExtendedFirmware { major, minor, .. } = extended else {
-        return Err("Unexpected extended firmware response".into());
-    };
-    let basic_after = query_device(Query::FirmwareVersion {})?;
-    let mode_after = query_device(Query::DeviceMode {})?;
-    if basic != (Response::Firmware { major, minor }) || basic_after != basic || mode_after != mode
-    {
-        return Err("Firmware or device mode observations disagree".into());
-    }
-
+    let extended = crate::device_worker::observe_extended_firmware(query_device)?;
     write_status_response(writer, &extended).map_err(|error| error.to_string())
+}
+
+fn report_receiver_firmware(
+    writer: &mut impl Write,
+    query_device: impl FnMut(Query) -> Result<Response, String>,
+) -> Result<(), String> {
+    let version = observe_receiver_firmware(query_device)?;
+    write_status_response(writer, &Response::ReceiverExtendedFirmware { version })
+        .map_err(|error| error.to_string())
+}
+
+pub(crate) fn observe_receiver_firmware(
+    mut query_device: impl FnMut(Query) -> Result<Response, String>,
+) -> Result<[u8; 4], String> {
+    let idle = Response::ReceiverLink { raw: 0 };
+    if query_device(Query::ReceiverLink {})? != idle {
+        return Err("The receiver firmware diagnostic requires an inactive mouse link".into());
+    }
+    let basic = query_device(Query::ReceiverFirmwareVersion {})?;
+    let extended = query_device(Query::ReceiverExtendedFirmwareVersion {})?;
+    let Response::ReceiverExtendedFirmware { version } = extended else {
+        return Err("Unexpected extended receiver firmware reply".into());
+    };
+    if query_device(Query::ReceiverLink {})? != idle {
+        return Err("The receiver link changed during the firmware read".into());
+    }
+    if basic
+        != (Response::ReceiverFirmware {
+            version: [version[0], version[1]],
+        })
+    {
+        return Err("The two receiver firmware versions disagree".into());
+    }
+    Ok(version)
 }
 
 fn report_onboard(
@@ -710,6 +729,15 @@ pub(crate) fn write_status_response(writer: &mut impl Write, value: &Response) -
         } => writeln!(
             writer,
             "Extended firmware response: {major}.{minor}.{internal}.{reserved}"
+        ),
+        Response::ReceiverFirmware {
+            version: [major, minor],
+        } => writeln!(writer, "Dongle firmware response: {major}.{minor}"),
+        Response::ReceiverExtendedFirmware {
+            version: [major, minor, internal, reserved],
+        } => writeln!(
+            writer,
+            "Dongle firmware response: {major}.{minor}.{internal}.{reserved}"
         ),
         Response::Dpi { class_id, x, y, z } => {
             writeln!(writer, "DPI class {class_id}: X={x}, Y={y}, Z={z}")
@@ -938,6 +966,54 @@ mod tests {
 
     use super::*;
     use razinux_core::inventory::{HidEndpoint, HidTransport};
+
+    #[test]
+    fn receiver_firmware_requires_the_same_inactive_link_and_matching_versions() {
+        let idle = (Query::ReceiverLink {}, Response::ReceiverLink { raw: 0 });
+        let active = (Query::ReceiverLink {}, Response::ReceiverLink { raw: 1 });
+        let version = (
+            Query::ReceiverFirmwareVersion {},
+            Response::ReceiverFirmware { version: [2, 1] },
+        );
+        let extended = (
+            Query::ReceiverExtendedFirmwareVersion {},
+            Response::ReceiverExtendedFirmware {
+                version: [2, 1, 0, 0],
+            },
+        );
+        let run = |fixture: &[(Query, Response)]| {
+            let mut steps = fixture.iter();
+            let mut output = Vec::new();
+            let result = report_receiver_firmware(&mut output, |query| {
+                let (expected, answer) = steps.next().unwrap();
+                assert_eq!(*expected, query);
+                Ok(answer.clone())
+            });
+            assert!(steps.next().is_none());
+            (result, output)
+        };
+        let (result, output) = run(&[
+            idle.clone(),
+            version.clone(),
+            extended.clone(),
+            idle.clone(),
+        ]);
+        result.unwrap();
+        assert_eq!(output, b"Dongle firmware response: 2.1.0.0\n");
+        let wrong_version = (
+            Query::ReceiverFirmwareVersion {},
+            Response::ReceiverFirmware { version: [2, 3] },
+        );
+        for fixture in [
+            vec![active.clone()],
+            vec![idle.clone(), version, extended.clone(), active],
+            vec![idle.clone(), wrong_version, extended, idle],
+        ] {
+            let (result, output) = run(&fixture);
+            assert!(result.is_err());
+            assert!(output.is_empty());
+        }
+    }
 
     #[test]
     fn extended_firmware_is_printed_only_after_stable_version_and_mode_reads() {

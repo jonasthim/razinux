@@ -8,7 +8,7 @@ use razinux_core::{
     inventory::{
         HidAssociation, HidTransport, NAGA_PRO_RECEIVER_PID, UsbConnection, UsbGeneration,
     },
-    ipc::DpiObservation,
+    ipc::{DpiObservation, NagaReceiverObservation, NagaReceiverRead},
 };
 use razinux_platform::hid::{
     ControlDevice, DiagnosticError, DiagnosticSession, UsbParentObservation,
@@ -182,7 +182,7 @@ pub(crate) use lighting::{observe_lighting, read_mouse_lighting};
 pub(crate) use lighting_apply::apply_mouse_lighting;
 #[cfg(feature = "naga-lighting-write-lab")]
 pub(crate) use lighting_preview::preview_naga_lighting;
-pub(crate) use onboard::{observe_onboard, read_naga_onboard};
+pub(crate) use onboard::{observe_extended_firmware, observe_onboard, read_naga_onboard};
 #[cfg(feature = "naga-onboard-profile-write-lab")]
 pub(crate) use onboard_apply::apply_naga_onboard;
 #[cfg(feature = "naga-polling-write-lab")]
@@ -331,18 +331,36 @@ pub(crate) fn read_mouse_dpi(
 }
 
 impl Target {
-    pub(super) fn read_receiver_link(&self, runtime: &Path) -> Result<u8, String> {
-        let query = Query::ReceiverLink {};
-        if !query.supports_usb_product(self.product_id) {
+    pub(super) fn read_receiver_link(
+        &self,
+        runtime: &Path,
+        read: NagaReceiverRead,
+    ) -> Result<NagaReceiverObservation, String> {
+        if self.product_id != NAGA_PRO_RECEIVER_PID {
             return Err("Link reads require the Naga Pro wireless dongle".into());
         }
         let (candidate, _, mut session) = self.open(runtime)?;
-        let response = session.query(query).map_err(|error| format!("{error:?}"))?;
+        let mut query = |request| {
+            self.verify(&candidate)?;
+            session.query(request).map_err(|error| format!("{error:?}"))
+        };
+        let observation = match read {
+            NagaReceiverRead::Link => {
+                let Response::ReceiverLink { raw } = query(Query::ReceiverLink {})? else {
+                    return Err("Unexpected receiver link response".into());
+                };
+                NagaReceiverObservation {
+                    link: raw,
+                    firmware: None,
+                }
+            }
+            NagaReceiverRead::Firmware => NagaReceiverObservation {
+                link: 0,
+                firmware: Some(crate::diagnostics::observe_receiver_firmware(query)?),
+            },
+        };
         self.verify(&candidate)?;
-        match response {
-            Response::ReceiverLink { raw } => Ok(raw),
-            _ => Err("Unexpected receiver link response".into()),
-        }
+        Ok(observation)
     }
 }
 
@@ -350,8 +368,9 @@ pub(crate) fn read_naga_receiver_link(
     pool: &WorkerPool,
     connection: &UsbConnection,
     runtime: &Path,
+    read: NagaReceiverRead,
     cancel: &AtomicBool,
-) -> Result<u8, String> {
+) -> Result<NagaReceiverObservation, String> {
     if !connection.supports_naga_receiver_link_read() || cancel.load(Ordering::Acquire) {
         return Err("Receiver link read is unavailable for this connection".into());
     }
@@ -363,6 +382,7 @@ pub(crate) fn read_naga_receiver_link(
         &Operation::ReadReceiverLink {
             target,
             runtime: runtime.into(),
+            read,
         },
         deadline,
         cancel,
@@ -371,7 +391,7 @@ pub(crate) fn read_naga_receiver_link(
         return Err("Receiver link observation cancelled or expired".into());
     }
     match reply {
-        Reply::ReceiverLink { raw } => Ok(raw),
+        Reply::ReceiverLink { observation } if read.matches(observation) => Ok(observation),
         _ => Err("Invalid receiver link readback".into()),
     }
 }

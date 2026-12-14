@@ -8,6 +8,8 @@ use serde::{Deserialize, Serialize};
 #[serde(deny_unknown_fields)]
 pub struct NagaOnboardObservation {
     pub firmware: [u8; 2],
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub extended_firmware: Option<[u8; 4]>,
     pub active_id: u8,
     pub count: u8,
     pub capacity: Option<u8>,
@@ -16,7 +18,12 @@ pub struct NagaOnboardObservation {
 
 impl NagaOnboardObservation {
     pub fn is_valid(&self) -> bool {
-        if self.firmware != [2, 1] || !self.profiles.is_structurally_valid() {
+        if self.firmware != [2, 1]
+            || self
+                .extended_firmware
+                .is_some_and(|[major, minor, _, _]| [major, minor] != self.firmware)
+            || !self.profiles.is_structurally_valid()
+        {
             return false;
         }
         #[cfg(feature = "naga-onboard-profile-write-lab")]
@@ -45,17 +52,43 @@ impl NagaOnboardObservation {
                 (product_id, self.capacity),
                 (NAGA_PRO_WIRED_PID, Some(_)) | (NAGA_PRO_RECEIVER_PID, None)
             )
+            && (product_id == NAGA_PRO_WIRED_PID || self.extended_firmware.is_none())
     }
 }
 
-#[cfg(all(test, feature = "naga-onboard-profile-write-lab"))]
+#[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
+    fn extended_firmware_has_to_match_the_basic_wired_version() {
+        let mut observation = NagaOnboardObservation {
+            firmware: [2, 1],
+            extended_firmware: Some([2, 1, 0, 0]),
+            active_id: 1,
+            count: 1,
+            capacity: Some(5),
+            profiles: ProfileListObservation {
+                reported_total: 5,
+                returned: vec![1],
+            },
+        };
+        assert!(observation.is_valid_for(NAGA_PRO_WIRED_PID));
+        observation.extended_firmware = Some([2, 3, 0, 0]);
+        assert!(!observation.is_valid_for(NAGA_PRO_WIRED_PID));
+        observation.extended_firmware = Some([2, 1, 0, 0]);
+        observation.capacity = None;
+        assert!(!observation.is_valid_for(NAGA_PRO_RECEIVER_PID));
+        observation.extended_firmware = None;
+        assert!(observation.is_valid_for(NAGA_PRO_RECEIVER_PID));
+    }
+
+    #[cfg(feature = "naga-onboard-profile-write-lab")]
+    #[test]
     fn only_a_measured_wired_capacity_can_produce_a_selectable_profile_list() {
         let wired = NagaOnboardObservation {
             firmware: [2, 1],
+            extended_firmware: None,
             active_id: 1,
             count: 2,
             capacity: Some(5),

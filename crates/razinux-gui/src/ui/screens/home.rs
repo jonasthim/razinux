@@ -44,6 +44,7 @@ pub enum HomeAction {
     ReadEffects(razinux_core::inventory::UsbConnectionId),
     ReadOnboard(razinux_core::inventory::UsbConnectionId),
     ReadBattery(razinux_core::inventory::UsbConnectionId),
+    ReadReceiverFirmware(razinux_core::inventory::UsbConnectionId),
     ReadPower(razinux_core::inventory::UsbConnectionId),
     ReadSensor(razinux_core::inventory::UsbConnectionId),
     Rescan,
