@@ -187,6 +187,13 @@ sideplate and layer.
 Automatic application and physical assignment acceptance remain open.
 [Saved profile editor](research/naga-button-assignment.md#editing-a-saved-profile-without-a-device)
 
+The pinned inter-device editor and profile-file replay covered 15 assignments
+for profile navigation, keypad keymap navigation and mouse sensitivity.
+The middleware replay demonstrated product-ID matching and paired sensitivity
+messages. Duplicate devices still require independently verified physical
+identity before Razinux can route those actions.
+[Inter-device assignment evidence](research/naga-inter-device-assignments.md)
+
 The pinned Naga Pro profile loader returned slot 1 with empty assignment
 rows in the refused-read replay. The physical trial still needs independent
 readback for each layer and input observations through restoration.
