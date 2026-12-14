@@ -1,0 +1,71 @@
+# Wired Naga Pro onboard button banks
+
+The development command `razinux naga-button-banks-status [--device PATH]`
+reads the Normal and Hypershift banks of onboard slot 1 on the wired Naga
+Pro `1532:008f`. The admitted operating context is firmware `2.1.0.0`,
+device mode `0/0` and the six-button plate. The two bank selectors provide
+a second readback path for a future edit-and-restore trial.
+
+## Recovered reference behaviour
+
+Synapse middleware build `2611161215` exposes the bulk getter in chunk
+`7846.f61ac09d901526264e32.js`, SHA-256
+`e7b6477504d0e44b3b4bb3e7fb21c89217c8e754d31edb0c8f3ccff655fd34b1`.
+The method and report descriptor are at bytes `2043147..2043770` and
+`1941248..1941307`. The method preserves the three returned selectors.
+[Synapse getter evidence](naga-button-assignment.md#alternate-mapping-getters)
+
+The official Naga Pro updater `v2.03.02_r1`, SHA-256
+`6ce8d05cdfebe7eb203b548cb94b7c66be444097dae5cf8134c4624508863c23`,
+contains a wired image at flash address `0x27000`. The wired bytes have
+SHA-256 `49db55971a3967c85854bf06ce4761bf5925401856aba25d0b82f3c1ecf86917`.
+An ARM ELF projection preserved those bytes exactly and set the opening
+Thumb entry from the image vector table. REA 6.7.0 and Ghidra 12.1.4
+decompiled the class 2 handler at `0x452e4` and its bulk reader at
+`0x2861c`. The evidence IDs are
+`ev_5c2802e9f5a9f77ec33c14ee32b22580e45290cbc634f95a7fa8f2094f43f497`
+and `ev_934097f7b64b82e09ed6ec7e2f386a8febd19fef2f4a79d311d06a284e951045`.
+[Firmware artifact and physical version boundary](naga-extended-firmware.md#updater-version-boundary)
+
+In the newer image, the stored single-button path uses the request layer
+to select the bank's function, data size and five data bytes. The layer
+byte in its reply comes from a field shared by both reads. The setter also
+stores its layer byte in that shared field. This accounts for how the two
+reported mode bytes can agree even when the action bytes come from separate
+storage.
+
+For the bulk path, the handler passes the slot, bank and start row to the
+helper. Each eight-byte row contains one button selector, function, data
+size and five data bytes. With an 80-byte payload, the helper can copy
+nine rows at a time, stopping at 30 for a slot. The four measured offsets
+are 0, 9, 18 and 27. The final page therefore contains three rows.
+
+## Physical Linux observation
+
+An ordinary-user HID feature exchange on the measured wired mouse read
+`2.1.0.0`, mode `0/0`, active slot 1 and plate status 4 before and after
+the bulk reads. The same Linux device generation answered all eight
+`02:8e` requests, echoing the requested slot, bank and row offset.
+Each bank had 30 unique selectors in the same order. No action differed
+between the two banks on this device profile. Both banks reported key 6
+for side button 6, selector 85, and matched the independent individual
+assignment before and after the batch. The single-button replies still
+both reported mode 1. No assignment writes or input events were collected.
+
+The physical receipt SHA-256 is
+`be5deec73064caffe8d5fe77728bc0306a1281944749d0fee924fcd43cb532a8`.
+The observation establishes that this firmware accepts the bank and page
+selectors. With identical stored assignments, it cannot establish that
+editing one bank preserves the other. The 30 stored rows include selectors
+for sideplates beyond the attached one.
+
+Razinux checks the response selectors, complete page sizes, bank ordering
+and uniqueness, and consistency with both single-button observations
+before printing. The diagnostic remains read-only. The physical trial
+still needs to verify the edited bank, the unchanged bank and emitted input,
+then verify restoration.
+[Physical side-button trial](naga-side-button-linux-input.md)
+
+The compiled Rust diagnostic reproduced all 60 measured rows on the
+same mouse. The CLI receipt SHA-256 is
+`89eb1ad24c04835389ea17fd9d5b4f70299f0757c85353975`.
