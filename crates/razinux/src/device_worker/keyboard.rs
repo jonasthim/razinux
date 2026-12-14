@@ -6,7 +6,9 @@ use super::{
 };
 use razinux_core::{
     inventory::UsbConnection,
-    ipc::keyboard_slot::{Action, KeyboardEdition, Observation, Outcome, Request, SlotSelection},
+    ipc::keyboard_slot::{
+        Action, AnalogObservation, KeyboardEdition, Observation, Outcome, Request, SlotSelection,
+    },
 };
 use razinux_platform::hid::{
     ControlToken, DiagnosticError, DiagnosticSession, KeyboardSlotApplyError,
@@ -53,6 +55,17 @@ fn perform(expected: &ControlToken, runtime: &Path, request: &Request) -> Result
     let parent = candidate.usb_parent().map_err(|error| error.to_string())?;
     let mut session =
         DiagnosticSession::open(&candidate, runtime).map_err(|error| format!("{error:?}"))?;
+    if let Action::ReadAnalog = request.action {
+        let SlotSelection::Reported(selection) = &request.selection else {
+            return Err("Analog settings require a reported keyboard layout".into());
+        };
+        let result = session
+            .read_huntsman_analog_slot(&parent, selection.slot)
+            .map_err(|error| format!("Keyboard analog observation failed: {error:?}"))?;
+        let analog = AnalogObservation::from_snapshot(result.edition, &result.snapshot)
+            .ok_or("Keyboard analog observation did not cover the reported layout")?;
+        return Ok(Outcome::ReadAnalog { analog });
+    }
     let mut scope = Sha256::new();
     scope.update(serde_json::to_vec(expected).map_err(|error| error.to_string())?);
     scope.update(serde_json::to_vec(&parent).map_err(|error| error.to_string())?);
@@ -79,6 +92,7 @@ fn perform(expected: &ControlToken, runtime: &Path, request: &Request) -> Result
     let observation = observe(&scope, &baseline, edition);
     match &request.action {
         Action::Read => Ok(Outcome::Read { slot: observation }),
+        Action::ReadAnalog => unreachable!("Analog reads return before reading assignments"),
         Action::Apply {
             observed,
             edition: expected_edition,

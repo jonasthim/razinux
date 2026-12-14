@@ -337,7 +337,37 @@ batches. A changed record or malformed batch discards the snapshot.
 The recorded values reflect one sequential read under matching slot metadata.
 [Analog slot replay frames](../../crates/razinux-protocol/tests/fixtures/huntsman-analog-slot-replay.hex)
 
-Hardware identity, descriptor admission, and physical readback remain open.
+The resident slot lab can request both settings for the complete keyboard
+layout. REA 6.7.0 recorded the original `_loadAnalogActuationFromDevice`
+function at [90638,91921) in the engine chunk pinned above, under
+`ev_ba132ff62a6a641329a278b1d672087440db2a9ba0b50c46771915a4916c2a30`.
+The function takes every selector from the active `buttonIdList`. In an
+isolated Chromium run that exact function called the pinned product 678
+middleware for all 96 US selectors and 103 Nordic selectors. Each edition
+emitted eight Rapid Trigger and seven actuation requests for slot 3.
+The selector lists came from the corresponding edition observations and
+USB replies were authored. Private receipt SHA-256 values are
+`7d672478ad287a5e5326678ce6f5e0f18651e9df3fdee9b39e97c3ad9632f243` (US)
+and `2724989880436e8e739d687c18fe0eea217d8a00f29336f4d824eeb2edf1168b`
+(Nordic).
+
+The Rust worker uses the reported Huntsman layout and checks the USB parent
+at each exchange. It reads the full edition report on both sides of the
+slot observation. The resident and client require the complete ordered
+layout before returning raw per-key values. The first actuation wire word
+is the release threshold (`thresholdH` in the vendor getter). The second
+is the actuation threshold (`thresholdL`).
+
+Independent Linux verification used a QEMU `dummy_hcd.0` device with the
+recorded lab descriptor and simulated replies. The resident and worker
+returned 96 US rows and 103 Nordic rows. Each sent 25 exchanges, including
+15 getter pairs that matched the reference commands and payloads. A third
+run changed the final firmware ID from 42 to 43 and discarded the entire
+observation. All three sent zero device write commands. The private
+acceptance SHA-256 is
+`787126b30c8a7042dd382a4a2e314b5dc778b03fa4348669791c0ce13baa2238`.
+Lab admission still requires the isolated USB connection. Physical Huntsman
+admission and readback remain open.
 
 #### Huntsman V3 Pro actuation edit in the Rust lab
 

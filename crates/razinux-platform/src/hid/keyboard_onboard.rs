@@ -8,6 +8,7 @@ use crate::transport25::exchange_reply;
 use razinux_protocol::{
     frame25::{Protocol25Encoder, decode_reply},
     keyboard25::{
+        huntsman_actuation::snapshot::{self as analog, SlotReadError as AnalogReadError},
         layout::KeyboardModel,
         onboard_edit::{
             batch::{BatchReport, OnboardKeyBatch},
@@ -29,10 +30,17 @@ pub struct KeyboardLayoutSlot {
 }
 
 #[derive(Debug)]
+pub struct HuntsmanAnalogSlot {
+    pub edition: KeyboardEdition,
+    pub snapshot: analog::SlotSnapshot,
+}
+
+#[derive(Debug)]
 pub enum KeyboardLayoutSlotError {
     Edition(DiagnosticError),
     UnsupportedLayout(KeyboardEdition),
     Read(KeyboardSlotReadError),
+    AnalogRead(AnalogReadError<DiagnosticError>),
     EditionChanged {
         before: KeyboardEdition,
         after: KeyboardEdition,
@@ -67,6 +75,38 @@ impl DiagnosticSession {
         let snapshot = self
             .read_keyboard_slot(expected_parent, &plan)
             .map_err(KeyboardLayoutSlotError::Read)?;
+        self.confirm_keyboard_edition(expected_parent, edition)?;
+        Ok(KeyboardLayoutSlot { edition, snapshot })
+    }
+
+    /// Read raw actuation and Rapid Trigger values from a complete lab slot.
+    pub fn read_huntsman_analog_slot(
+        &mut self,
+        expected_parent: &UsbParentObservation,
+        slot: NonZeroU8,
+    ) -> Result<HuntsmanAnalogSlot, KeyboardLayoutSlotError> {
+        let edition = self.read_keyboard_edition(expected_parent)?;
+        let layout = KeyboardModel::HuntsmanV3Pro
+            .slot_read(edition.keyboard_layout, slot)
+            .ok_or(KeyboardLayoutSlotError::UnsupportedLayout(edition))?;
+        let plan = analog::SlotRead {
+            slot,
+            selectors: layout.button_ids,
+        };
+        let result = plan.read_with_transport(&mut self.encoder, |request| {
+            keyboard_exchange(&self.control, &mut self.device, expected_parent, request)
+        });
+        self.usable = result.is_ok();
+        let snapshot = result.map_err(KeyboardLayoutSlotError::AnalogRead)?;
+        self.confirm_keyboard_edition(expected_parent, edition)?;
+        Ok(HuntsmanAnalogSlot { edition, snapshot })
+    }
+
+    fn confirm_keyboard_edition(
+        &mut self,
+        expected_parent: &UsbParentObservation,
+        edition: KeyboardEdition,
+    ) -> Result<(), KeyboardLayoutSlotError> {
         let after = self.read_keyboard_edition(expected_parent)?;
         if edition != after {
             self.usable = false;
@@ -75,7 +115,7 @@ impl DiagnosticSession {
                 after,
             });
         }
-        Ok(KeyboardLayoutSlot { edition, snapshot })
+        Ok(())
     }
 
     fn read_keyboard_edition(
