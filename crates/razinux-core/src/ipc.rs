@@ -6,7 +6,7 @@ pub use razinux_protocol::naga_pro::stages::{
     Observation as DpiStageBank, StageRecord as DpiStage,
 };
 use serde::{Deserialize, Serialize};
-pub const VERSION: u16 = 34;
+pub const VERSION: u16 = 35;
 
 mod equalizer;
 pub use equalizer::{
@@ -112,8 +112,8 @@ mod power_apply;
 pub use power_apply::{PowerApplyDraft, PowerApplyOutcome, PowerSetting};
 mod naga_buttons;
 pub use naga_buttons::{
-    AssignmentLayer, ButtonAssignmentReport, ButtonAssignmentSample, NagaButton,
-    NagaButtonObservation, NagaKeyModifier,
+    AssignmentLayer, ButtonAssignmentReport, ButtonAssignmentSample, ButtonBankRow, NagaButton,
+    NagaButtonObservation, NagaKeyModifier, NagaWheelBanks,
 };
 #[cfg(feature = "viper-button-read-lab")]
 pub use razinux_protocol::viper_buttons::{

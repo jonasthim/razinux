@@ -121,6 +121,22 @@ mouse, the new Rust readout reproduced all 60 raw rows and reported the
 four expected wheel assignments in each bank. The full CLI read receipt
 SHA-256 is `1b4cd096b1840355057b20ee1ddec9c5d9cd131a62a02f5ef10a3f1064eb4109`.
 
+#### Desktop wheel readout
+
+**Buttons → Read assignments** adds the four wheel inputs to the diagram
+and assignment table when the wired six-button bank read succeeds. Each
+layer shows the wheel rows from its own bank. These rows come from the bank
+getter. The individual button getter and its reported mode continue to
+describe the separately read buttons.
+
+The 1280 × 800 Linux desktop connected to an ordinary-user resident and the
+physical wired Naga Pro. Both layer tabs showed the four wheel inputs and
+the two stored 20 ms repeat intervals. All 60 raw assignment rows were
+identical before and after the desktop read. The physical desktop receipt
+SHA-256 is `67574b55ed02d28b26b90efe313b32b4149f1c74bc3fedd562a4266392cd6572`.
+An isolated desktop test also varied one layer's interval to confirm that
+switching tabs displays the selected bank without a new device request.
+
 ## Shared mode in the isolated edit and restore trial
 
 The feature-gated Linux lab can verify a plain-key edit to side button 6

@@ -1,7 +1,13 @@
 use super::*;
-use razinux_core::ipc::{ButtonAssignmentSample, NagaButton};
+use razinux_core::ipc::{ButtonAssignmentSample, ButtonBankRow, NagaButton};
 
-pub(super) fn show(ui: &Ui, stage: Rect, id: Id, rows: &[ButtonAssignmentSample]) {
+pub(super) fn show(
+    ui: &Ui,
+    stage: Rect,
+    id: Id,
+    rows: &[ButtonAssignmentSample],
+    wheel: &[ButtonBankRow],
+) {
     let side = rows
         .iter()
         .enumerate()
@@ -34,13 +40,26 @@ pub(super) fn show(ui: &Ui, stage: Rect, id: Id, rows: &[ButtonAssignmentSample]
                 .iter()
                 .position(|&button| button == sample.button)
             {
-                let [label, target] = p::TOP_BUTTON_CALLOUTS[top_button]
-                    .map(|[x, y]| bounds.min + bounds.size() * Vec2::new(x, y) / p::ANCHOR_SCALE);
-                ui.painter().line_segment(
-                    [label, target],
-                    egui::Stroke::new(m::HAIRLINE, theme::FAINT),
+                callout(
+                    ui,
+                    id,
+                    bounds,
+                    p::TOP_BUTTON_CALLOUTS[top_button],
+                    index,
+                    (sample.button.selector(), sample.button.label()),
                 );
-                number(ui, id, label, index, sample.button);
+            }
+        }
+        for (offset, (row, anchors)) in wheel.iter().zip(p::WHEEL_CALLOUTS).enumerate() {
+            if let Some(label) = row.wheel_input_label() {
+                callout(
+                    ui,
+                    id,
+                    bounds,
+                    anchors,
+                    rows.len() + offset,
+                    (row.selector, label),
+                );
             }
         }
     }
@@ -59,19 +78,36 @@ pub(super) fn show(ui: &Ui, stage: Rect, id: Id, rows: &[ButtonAssignmentSample]
         let origin = Pos2::new(title.x - width / 2., title.y + p::BUTTON_GRID_PITCH);
         for (index, button, column, row) in side {
             let centre = origin + Vec2::new(column as f32, row as f32) * p::BUTTON_GRID_PITCH;
-            number(ui, id, centre, index, button);
+            number(ui, id, centre, index, (button.selector(), button.label()));
         }
     }
 }
 
-fn number(ui: &Ui, id: Id, position: Pos2, index: usize, button: NagaButton) {
-    let response = w::diagram_number(ui, id.with(("button", button.selector())), position, index)
-        .on_hover_text(button.label());
+fn callout(
+    ui: &Ui,
+    id: Id,
+    bounds: Rect,
+    anchors: [[f32; 2]; 2],
+    index: usize,
+    button: (u8, &str),
+) {
+    let [label, target] =
+        anchors.map(|[x, y]| bounds.min + bounds.size() * Vec2::new(x, y) / p::ANCHOR_SCALE);
+    ui.painter().line_segment(
+        [label, target],
+        egui::Stroke::new(m::HAIRLINE, theme::FAINT),
+    );
+    number(ui, id, label, index, button);
+}
+
+fn number(ui: &Ui, id: Id, position: Pos2, index: usize, (selector, label): (u8, &str)) {
+    let response =
+        w::diagram_number(ui, id.with(("button", selector)), position, index).on_hover_text(label);
     response.widget_info(|| {
         egui::WidgetInfo::labeled(
             egui::Role::Label,
             ui.is_enabled(),
-            format!("{} · {}", index + 1, button.label()),
+            format!("{} · {label}", index + 1),
         )
     });
 }
