@@ -35,13 +35,15 @@ impl ImportedKeyboardProfile {
         let mut usages = BTreeSet::new();
         let mut source_usages = BTreeMap::new();
         let invalid = assignments.iter().any(|entry| {
-            let code = source_usages.entry(entry.input_id.as_str()).or_insert(entry.input_usage);
+            let code = source_usages
+                .entry(entry.input_id.as_str())
+                .or_insert(entry.input_usage);
             !text(&entry.input_id, 128, false)
                 || entry.input_usage < FIRST_KEYBOARD_USAGE
                 || *code != entry.input_usage
                 || !keys.insert((entry.input_id.as_str(), entry.layer))
                 || !usages.insert((entry.input_usage, entry.layer))
-                || matches!(entry.action, SavedKeyboardAction::Key { usage } if usage < FIRST_KEYBOARD_USAGE)
+                || !entry.action.is_valid()
         });
         if invalid {
             return Err(WorkspaceError::Invalid(
@@ -54,6 +56,8 @@ impl ImportedKeyboardProfile {
 
 pub(crate) const MAX_KEYBOARD_ROWS: usize = 512;
 pub(crate) const FIRST_KEYBOARD_USAGE: u8 = 4;
+pub(crate) const MAX_KEYBOARD_REPEAT_RATE: u8 = 20;
+pub(crate) const KEYBOARD_MODIFIER_USAGES: std::ops::RangeInclusive<u8> = 224..=231;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -65,14 +69,38 @@ pub struct SavedKeyboardAssignment {
     pub action: SavedKeyboardAction,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum SavedKeyboardAction {
     /// Usage on the same HID keyboard page.
     Key {
         usage: u8,
+        /// Modifier usages on the keyboard page, in the order saved in the profile.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        modifiers: Vec<u8>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        repeat_per_second: Option<u8>,
     },
     Disabled,
+}
+
+impl SavedKeyboardAction {
+    fn is_valid(&self) -> bool {
+        let Self::Key {
+            usage,
+            modifiers,
+            repeat_per_second,
+        } = self
+        else {
+            return true;
+        };
+        let mut unique = BTreeSet::new();
+        *usage >= FIRST_KEYBOARD_USAGE
+            && modifiers.iter().all(|modifier| {
+                KEYBOARD_MODIFIER_USAGES.contains(modifier) && unique.insert(modifier)
+            })
+            && repeat_per_second.is_none_or(|rate| (1..=MAX_KEYBOARD_REPEAT_RATE).contains(&rate))
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

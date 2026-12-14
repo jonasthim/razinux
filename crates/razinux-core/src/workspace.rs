@@ -495,7 +495,9 @@ pub use keyboard_profiles::{
     ActuationPair, ImportedKeyboardProfile, SavedKeyActuation, SavedKeyboardAction,
     SavedKeyboardActuation, SavedKeyboardAssignment, SavedKeyboardLayer,
 };
-pub(crate) use keyboard_profiles::{FIRST_KEYBOARD_USAGE, MAX_KEYBOARD_ROWS};
+pub(crate) use keyboard_profiles::{
+    FIRST_KEYBOARD_USAGE, KEYBOARD_MODIFIER_USAGES, MAX_KEYBOARD_REPEAT_RATE, MAX_KEYBOARD_ROWS,
+};
 mod mouse_profiles;
 pub(crate) use mouse_profiles::naga_default_bindings;
 mod transfer;

@@ -1,11 +1,14 @@
 use super::{Record, Synapse4File, naga::invalid};
 use crate::workspace::{
-    FIRST_KEYBOARD_USAGE, ImportedKeyboardProfile, MAX_KEYBOARD_ROWS, ProfileBundle,
-    SavedKeyboardAction, SavedKeyboardAssignment, SavedKeyboardLayer,
+    FIRST_KEYBOARD_USAGE, ImportedKeyboardProfile, KEYBOARD_MODIFIER_USAGES,
+    MAX_KEYBOARD_REPEAT_RATE, MAX_KEYBOARD_ROWS, ProfileBundle, SavedKeyboardAction,
+    SavedKeyboardAssignment, SavedKeyboardLayer,
 };
 use serde::Deserialize;
 use serde_json::Value;
 use std::{collections::BTreeSet, io};
+
+mod key_names;
 
 pub const BLACKWIDOW_V4_PROFILE_PRODUCT: u32 = 647;
 
@@ -55,8 +58,8 @@ impl Synapse4File {
 struct Mapping<'a> {
     #[serde(rename = "inputID")]
     input_id: &'a str,
-    #[serde(rename = "keyInput")]
-    key_input: Usage<'a>,
+    #[serde(rename = "keyInput", default, borrow)]
+    key_input: Option<Usage<'a>>,
     #[serde(rename = "isHyperShift", default)]
     second_layer: bool,
 }
@@ -74,21 +77,102 @@ impl Usage<'_> {
         if self.page != "7" {
             return Ok(None);
         }
-        let code = self.usage.parse::<u8>().map_err(invalid)?;
-        if code < FIRST_KEYBOARD_USAGE || code.to_string() != self.usage {
-            return Err(invalid("Invalid saved keyboard usage"));
-        }
+        let code = decimal_byte(self.usage)
+            .filter(|code| *code >= FIRST_KEYBOARD_USAGE)
+            .ok_or_else(|| invalid("Invalid saved keyboard usage"))?;
         Ok(Some(code))
     }
+}
+
+fn decimal_byte(value: &str) -> Option<u8> {
+    value
+        .parse::<u8>()
+        .ok()
+        .filter(|code| code.to_string() == value)
 }
 
 #[derive(Deserialize)]
 struct KeyOutput<'a> {
     #[serde(borrow)]
-    key: Usage<'a>,
+    key: SavedKey<'a>,
     modifiers: Vec<&'a str>,
     #[serde(rename = "turboMode", default)]
-    turbo_mode: Option<Value>,
+    turbo_mode: Option<RepeatSetting<'a>>,
+    #[serde(rename = "mouseGroup", default)]
+    mouse_group: Option<Value>,
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum SavedKey<'a> {
+    Name(&'a str),
+    Usage {
+        #[serde(flatten, borrow)]
+        usage: Usage<'a>,
+        flag: u8,
+    },
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RepeatSetting<'a> {
+    is_turbo: bool,
+    #[serde(default, borrow)]
+    keys_per_second: Option<RepeatRate<'a>>,
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum RepeatRate<'a> {
+    Number(u8),
+    Text(&'a str),
+}
+
+impl RepeatSetting<'_> {
+    fn active_rate(&self) -> io::Result<Option<u8>> {
+        if !self.is_turbo {
+            return Ok(None);
+        }
+        let rate = match self.keys_per_second {
+            Some(RepeatRate::Number(rate)) => Some(rate),
+            Some(RepeatRate::Text(rate)) => decimal_byte(rate),
+            None => None,
+        };
+        rate.filter(|rate| (1..=MAX_KEYBOARD_REPEAT_RATE).contains(rate))
+            .map(Some)
+            .ok_or_else(|| invalid("Invalid saved key repeat rate"))
+    }
+}
+
+fn decode_key_output(value: &Value) -> io::Result<Option<SavedKeyboardAction>> {
+    let output = KeyOutput::deserialize(value).map_err(invalid)?;
+    if output.mouse_group.is_some() {
+        return Ok(None);
+    }
+    let usage = match output.key {
+        SavedKey::Name(name) => key_names::usage(name),
+        SavedKey::Usage { usage, flag: 0 } => usage.keyboard_usage()?,
+        SavedKey::Usage { .. } => None,
+    };
+    let modifiers: Option<Vec<_>> = output
+        .modifiers
+        .iter()
+        .map(|name| key_names::usage(name).filter(|usage| KEYBOARD_MODIFIER_USAGES.contains(usage)))
+        .collect();
+    let (Some(usage), Some(modifiers)) = (usage, modifiers) else {
+        return Ok(None);
+    };
+    let repeat_per_second = output
+        .turbo_mode
+        .as_ref()
+        .map(RepeatSetting::active_rate)
+        .transpose()?
+        .flatten();
+    Ok(Some(SavedKeyboardAction::Key {
+        usage,
+        modifiers,
+        repeat_per_second,
+    }))
 }
 
 fn decode_assignment<'a>(
@@ -109,23 +193,28 @@ fn decode_assignment<'a>(
             "A keyboard input has duplicate assignments on one layer",
         ));
     }
-    let Some(input_usage) = mapping.key_input.keyboard_usage()? else {
+    let named_usage = key_names::usage(mapping.input_id);
+    let input_usage = match &mapping.key_input {
+        Some(usage) => {
+            let code = usage.keyboard_usage()?;
+            if let (Some(named), Some(explicit)) = (named_usage, code)
+                && named != explicit
+            {
+                return Err(invalid("Saved keyboard name and usage differ"));
+            }
+            code
+        }
+        None => named_usage,
+    };
+    let Some(input_usage) = input_usage else {
         return Ok(None);
     };
     let action = match row["outputType"].as_str() {
         Some("keyboardGroup") => {
-            let value = &row["keyboardGroup"];
-            let output = KeyOutput::deserialize(value).map_err(invalid)?;
-            if !output.modifiers.is_empty()
-                || output.turbo_mode.is_some()
-                || value["key"]["flag"].as_u64() != Some(0)
-            {
-                return Ok(None);
-            }
-            let Some(usage) = output.key.keyboard_usage()? else {
+            let Some(action) = decode_key_output(&row["keyboardGroup"])? else {
                 return Ok(None);
             };
-            SavedKeyboardAction::Key { usage }
+            action
         }
         Some("disableGroup") => SavedKeyboardAction::Disabled,
         _ => return Ok(None),
