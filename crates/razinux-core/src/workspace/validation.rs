@@ -231,12 +231,18 @@ impl Workspace {
                 if !is_saved_mouse(device) {
                     return Err(bad("Mouse layer triggers require a saved mouse"));
                 }
+                let paired_layout = profile.paired_layer_hold_layout(*device);
                 for &input in triggers {
-                    if !input.valid_position() {
+                    if !input.valid_position()
+                        || paired_layout.is_some_and(|layout| {
+                            layout == super::PairedLayerHoldLayout::CobraPro
+                                && !layout.supports(input)
+                        })
+                    {
                         return Err(bad("Invalid mouse layer trigger"));
                     }
                     if !inputs.insert((*device, input, MouseButtonLayer::Base))
-                        || (profile.uses_paired_layer_holds(*device)
+                        || (paired_layout.is_some()
                             && !inputs.insert((*device, input, MouseButtonLayer::Second)))
                     {
                         return Err(bad("A mouse input has duplicate bindings on one layer"));

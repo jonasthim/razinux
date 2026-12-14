@@ -10,7 +10,8 @@ use crate::{
         MouseBindingInput, MouseButtonAction, MouseButtonBinding, MouseButtonLayer,
         MouseButtonTurbo, MouseInterDeviceAction, MouseInterDeviceBinding, MouseKeyBinding,
         MouseKeyModifier, MouseKeymapNavigation, MouseProfileNavigation, MouseScrollDirection,
-        MouseSensitivityAction, MouseSensitivityBinding, MouseWindowsShortcut, SavedProfile,
+        MouseSensitivityAction, MouseSensitivityBinding, MouseWindowsShortcut,
+        PairedLayerHoldLayout, SavedProfile,
     },
 };
 use serde::{Deserialize, Deserializer, de::Error};
@@ -334,7 +335,7 @@ fn named_usage(name: &str) -> Option<u8> {
 enum Layout {
     BasiliskV3,
     Naga,
-    StandardMouse,
+    PairedMouse(PairedLayerHoldLayout),
 }
 
 impl Layout {
@@ -351,11 +352,25 @@ impl Layout {
             (Self::BasiliskV3, None, "RepeatScrollRight", "MouseInput") => Some(WheelRight),
             (Self::BasiliskV3, None, _, _) => decode_input(None, id, kind)
                 .filter(|input| MouseBindingInput::BASILISK_V3_PROFILE_INPUTS.contains(input)),
-            (Self::StandardMouse, None, "Button5", "MouseInput") => Some(SideFront),
-            (Self::StandardMouse, None, "Button4", "MouseInput") => Some(SideBack),
-            (Self::StandardMouse, None, "DKM_SB_03", "DKMInput") => Some(SensitivityCycle),
+            (Self::PairedMouse(_), None, "Button5", "MouseInput") => Some(SideFront),
+            (Self::PairedMouse(_), None, "Button4", "MouseInput") => Some(SideBack),
             (
-                Self::StandardMouse,
+                Self::PairedMouse(PairedLayerHoldLayout::StandardMouse),
+                None,
+                "DKM_SB_03",
+                "DKMInput",
+            ) => Some(SensitivityCycle),
+            (Self::PairedMouse(PairedLayerHoldLayout::CobraPro), None, "DKM_M_01", "DKMInput") => {
+                Some(SensitivityUp)
+            }
+            (Self::PairedMouse(PairedLayerHoldLayout::CobraPro), None, "DKM_M_02", "DKMInput") => {
+                Some(SensitivityDown)
+            }
+            (Self::PairedMouse(PairedLayerHoldLayout::CobraPro), None, "DKM_SB_01", "DKMInput") => {
+                Some(ProfileCycle)
+            }
+            (
+                Self::PairedMouse(_),
                 None,
                 "LeftClick" | "RightClick" | "ScrollButton" | "ScrollUp" | "ScrollDown",
                 "MouseInput",
@@ -388,11 +403,10 @@ fn collect_bindings(payload: &Value, layout: Layout, unassigned: bool) -> io::Re
             )?;
         }
     }
-    if layout == Layout::StandardMouse {
-        collect_paired_holds(
-            payload["mappings"].as_array().into_iter().flatten(),
-            &mut bindings,
-        )?;
+    if let Layout::PairedMouse(hold_layout) = layout
+        && let Some(rows) = payload["mappings"].as_array()
+    {
+        collect_paired_holds(rows, hold_layout, &mut bindings)?;
     }
     if macro_inputs
         .into_iter()
@@ -402,10 +416,10 @@ fn collect_bindings(payload: &Value, layout: Layout, unassigned: bool) -> io::Re
             "A mouse macro link overlaps another assignment on the same layer",
         ));
     }
-    if layout == Layout::StandardMouse
+    if let Layout::PairedMouse(hold_layout) = layout
         && let Some(rows) = payload["mappings"].as_array()
     {
-        add_standard_mouse_defaults(rows, &mut bindings);
+        add_paired_mouse_defaults(rows, hold_layout, &mut bindings);
     }
     if layout == Layout::Naga && unassigned {
         add_naga_defaults(payload, &mut bindings);
@@ -495,14 +509,18 @@ fn reserve_overrides(
     }
 }
 
-fn add_standard_mouse_defaults(rows: &[Value], bindings: &mut Bindings) {
+fn add_paired_mouse_defaults(
+    rows: &[Value],
+    hold_layout: PairedLayerHoldLayout,
+    bindings: &mut Bindings,
+) {
     use MouseButtonLayer::{Base, Second};
 
     // Reserve explicitly stored inputs even when their actions are unsupported.
     let Some(occupied) = rows
         .iter()
         .map(|row| {
-            let input = Layout::StandardMouse.decode(
+            let input = Layout::PairedMouse(hold_layout).decode(
                 None,
                 row["inputID"].as_str()?,
                 row["inputType"].as_str()?,
@@ -513,10 +531,10 @@ fn add_standard_mouse_defaults(rows: &[Value], bindings: &mut Bindings) {
     else {
         return;
     };
-    for input in MouseBindingInput::STANDARD_MOUSE_PROFILE_INPUTS {
+    for &input in hold_layout.inputs() {
         for layer in [Base, Second] {
             if !occupied.contains(&(input, layer))
-                && let Some(binding) = input.standard_mouse_default_button(layer)
+                && let Some(binding) = hold_layout.default_button(input, layer)
             {
                 bindings.buttons.insert((input, layer), binding);
             }
@@ -524,16 +542,23 @@ fn add_standard_mouse_defaults(rows: &[Value], bindings: &mut Bindings) {
     }
 }
 
-fn collect_paired_holds<'a>(
-    rows: impl Iterator<Item = &'a Value>,
+fn collect_paired_holds(
+    rows: &[Value],
+    hold_layout: PairedLayerHoldLayout,
     bindings: &mut Bindings,
 ) -> io::Result<()> {
     let mut pairs = BTreeMap::<_, BTreeSet<_>>::new();
-    for row in rows.filter(|row| row["outputType"] == "hyperShiftGroup") {
+    for row in rows
+        .iter()
+        .filter(|row| row["outputType"] == "hyperShiftGroup")
+    {
         let Some(input) = row["inputID"]
             .as_str()
             .zip(row["inputType"].as_str())
-            .and_then(|(id, kind)| Layout::StandardMouse.decode(None, id, kind))
+            .and_then(|(id, kind)| Layout::PairedMouse(hold_layout).decode(None, id, kind))
+            .filter(|&input| {
+                hold_layout != PairedLayerHoldLayout::CobraPro || hold_layout.supports(input)
+            })
         else {
             continue;
         };
@@ -588,7 +613,7 @@ fn button_binding(
                 "Click" => MouseButtonAction::LeftClick,
                 "Menu" => MouseButtonAction::RightClick,
                 "ScrollButton" => MouseButtonAction::MiddleClick,
-                "ScrollClick" if matches!(layout, Layout::StandardMouse | Layout::BasiliskV3) => {
+                "ScrollClick" if matches!(layout, Layout::PairedMouse(_) | Layout::BasiliskV3) => {
                     MouseButtonAction::MiddleClick
                 }
                 "ScrollModeSwitch" if layout == Layout::BasiliskV3 => {
@@ -704,7 +729,9 @@ fn collect_rows(
             continue;
         }
         if row["outputType"] != "keyboardGroup" {
-            if layout == Layout::StandardMouse
+            if let Layout::PairedMouse(hold_layout) = layout
+                && !(hold_layout == PairedLayerHoldLayout::CobraPro
+                    && row["outputType"] == "profileNavigationGroup")
                 && !matches!(
                     row["outputType"].as_str(),
                     Some("mouseGroup" | "disableGroup" | "sensitivityGroup" | "multimediaGroup")
@@ -756,8 +783,8 @@ pub(super) fn import_bindings(
 ) -> io::Result<()> {
     let layout = if profile.is_saved_basilisk_v3(device) {
         Layout::BasiliskV3
-    } else if profile.uses_paired_layer_holds(device) {
-        Layout::StandardMouse
+    } else if let Some(hold_layout) = profile.paired_layer_hold_layout(device) {
+        Layout::PairedMouse(hold_layout)
     } else {
         Layout::Naga
     };

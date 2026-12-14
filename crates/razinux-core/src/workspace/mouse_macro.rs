@@ -511,6 +511,19 @@ impl MouseBindingInput {
         Self::SensitivityCycle,
     ];
 
+    pub(crate) const COBRA_PRO_PROFILE_INPUTS: [Self; 10] = [
+        Self::PrimaryClick,
+        Self::SecondaryClick,
+        Self::WheelClick,
+        Self::WheelUp,
+        Self::WheelDown,
+        Self::SideBack,
+        Self::SideFront,
+        Self::SensitivityDown,
+        Self::SensitivityUp,
+        Self::ProfileCycle,
+    ];
+
     pub(crate) const BASILISK_V3_PROFILE_INPUTS: [Self; 13] = [
         Self::PrimaryClick,
         Self::SecondaryClick,
@@ -550,18 +563,6 @@ impl MouseBindingInput {
         })
     }
 
-    pub fn supports_paired_layer_hold(self) -> bool {
-        matches!(
-            self,
-            Self::PrimaryClick
-                | Self::SecondaryClick
-                | Self::WheelClick
-                | Self::SideFront
-                | Self::SideBack
-                | Self::SensitivityCycle
-        )
-    }
-
     pub fn standard_mouse_default_button(
         self,
         layer: MouseButtonLayer,
@@ -593,5 +594,70 @@ impl MouseBindingInput {
             Self::Side { plate, position } => (1..=plate.button_count()).contains(&position),
             _ => true,
         }
+    }
+}
+
+/// Saved mouse controls whose layer hold occupies both layers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PairedLayerHoldLayout {
+    StandardMouse,
+    CobraPro,
+}
+
+impl PairedLayerHoldLayout {
+    pub fn supports(self, input: MouseBindingInput) -> bool {
+        use MouseBindingInput::*;
+        match input {
+            PrimaryClick | SecondaryClick | WheelClick | SideFront | SideBack => true,
+            SensitivityCycle => self == Self::StandardMouse,
+            SensitivityUp | SensitivityDown | ProfileCycle => self == Self::CobraPro,
+            _ => false,
+        }
+    }
+
+    pub fn supports_profile_cycling(self, input: MouseBindingInput) -> bool {
+        self == Self::CobraPro && self.supports(input)
+    }
+
+    pub(crate) fn inputs(self) -> &'static [MouseBindingInput] {
+        match self {
+            Self::StandardMouse => &MouseBindingInput::STANDARD_MOUSE_PROFILE_INPUTS,
+            Self::CobraPro => &MouseBindingInput::COBRA_PRO_PROFILE_INPUTS,
+        }
+    }
+
+    pub fn default_button(
+        self,
+        input: MouseBindingInput,
+        layer: MouseButtonLayer,
+    ) -> Option<MouseButtonBinding> {
+        use MouseBindingInput::{ProfileCycle, SensitivityDown, SensitivityUp};
+        use MouseButtonAction as Action;
+        let action = match (self, input) {
+            (Self::CobraPro, SensitivityUp | SensitivityDown) => {
+                let action = if input == SensitivityUp {
+                    MouseSensitivityAction::StageUp
+                } else {
+                    MouseSensitivityAction::StageDown
+                };
+                Action::Sensitivity(MouseSensitivityBinding {
+                    action,
+                    x: 800,
+                    y: 800,
+                    independent: false,
+                })
+            }
+            (Self::CobraPro, ProfileCycle) => {
+                Action::SwitchProfile(MouseProfileNavigation::CycleUp)
+            }
+            (Self::CobraPro, MouseBindingInput::SensitivityCycle) => return None,
+            _ => return input.standard_mouse_default_button(layer),
+        };
+        Some(MouseButtonBinding {
+            input,
+            layer,
+            action,
+            turbo: None,
+        })
     }
 }

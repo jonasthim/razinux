@@ -179,17 +179,21 @@ impl SavedProfile {
         })
     }
 
+    pub fn paired_layer_hold_layout(&self, device: DeviceId) -> Option<PairedLayerHoldLayout> {
+        if self.is_saved_viper_mini(device) {
+            return Some(PairedLayerHoldLayout::StandardMouse);
+        }
+        let mouse = self.imported_mice.get(&device)?;
+        match SavedMouseModel::from_name(&mouse.model)? {
+            SavedMouseModel::DeathAdderV3Pro | SavedMouseModel::DeathAdderV3ProHyperPolling => {
+                Some(PairedLayerHoldLayout::StandardMouse)
+            }
+            SavedMouseModel::CobraPro => Some(PairedLayerHoldLayout::CobraPro),
+        }
+    }
+
     pub fn uses_paired_layer_holds(&self, device: DeviceId) -> bool {
-        self.is_saved_viper_mini(device)
-            || self.imported_mice.get(&device).is_some_and(|mouse| {
-                matches!(
-                    SavedMouseModel::from_name(&mouse.model),
-                    Some(
-                        SavedMouseModel::DeathAdderV3Pro
-                            | SavedMouseModel::DeathAdderV3ProHyperPolling
-                    )
-                )
-            })
+        self.paired_layer_hold_layout(device).is_some()
     }
 
     pub fn is_saved_basilisk_v3(&self, device: DeviceId) -> bool {
@@ -219,7 +223,8 @@ pub use mouse_macro::{
     MouseButtonTurbo, MouseInterDeviceAction, MouseInterDeviceBinding, MouseKeyBinding,
     MouseKeyModifier, MouseKeymapNavigation, MouseMacroBinding, MouseMacroPlayback,
     MouseProfileNavigation, MouseScrollDirection, MouseSensitivityAction, MouseSensitivityBinding,
-    MouseSideplate, MouseWindowsShortcut, PairedLayerHoldEdit, SavedMouseAssignment,
+    MouseSideplate, MouseWindowsShortcut, PairedLayerHoldEdit, PairedLayerHoldLayout,
+    SavedMouseAssignment,
 };
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

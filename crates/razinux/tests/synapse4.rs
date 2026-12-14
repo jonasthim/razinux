@@ -3105,3 +3105,143 @@ fn cobra_pro_import_rejects_unsupported_product_and_values() {
         assert!(file.draft_cobra_pro_profile(2).is_err());
     }
 }
+
+#[test]
+fn cobra_pro_imports_both_button_layers_and_restores_model_defaults() {
+    use MouseBindingInput::{
+        ProfileCycle, SecondaryClick, SensitivityDown, SensitivityUp, SideFront,
+    };
+    use MouseButtonLayer::{Base, Second};
+    use razinux_core::workspace::{
+        MouseBindingEdit, MouseButtonAction as Action, MouseProfileNavigation as Navigate,
+        MouseSensitivityAction, MouseSensitivityBinding, PairedLayerHoldEdit, SavedMouseAssignment,
+    };
+
+    let file =
+        Synapse4File::from_bytes(include_bytes!("fixtures/cobra-pro-buttons.synapse4")).unwrap();
+    let stock = file.draft_cobra_pro_profile(0).unwrap();
+    let edited = file.draft_cobra_pro_profile(1).unwrap();
+    let reference_reset = file.draft_cobra_pro_profile(2).unwrap();
+    let held = file.draft_cobra_pro_profile(3).unwrap();
+    let device = |draft: &ProfileBundle| *draft.profile.imported_mice.first_key_value().unwrap().0;
+    let stock_rows = &stock.profile.mouse_buttons[&device(&stock)];
+    let stage = |action| {
+        Action::Sensitivity(MouseSensitivityBinding {
+            action,
+            x: 800,
+            y: 800,
+            independent: false,
+        })
+    };
+    for layer in [Base, Second] {
+        assert_eq!(
+            stock_rows.iter().filter(|row| row.layer == layer).count(),
+            10
+        );
+        for (input, action) in [
+            (SensitivityUp, stage(MouseSensitivityAction::StageUp)),
+            (SensitivityDown, stage(MouseSensitivityAction::StageDown)),
+            (ProfileCycle, Action::SwitchProfile(Navigate::CycleUp)),
+        ] {
+            assert!(
+                stock_rows
+                    .iter()
+                    .any(|row| row.layer == layer && row.input == input && row.action == action)
+            );
+        }
+    }
+    let edited_device = device(&edited);
+    assert_eq!(
+        edited.profile.mouse_layer_triggers[&edited_device],
+        [SideFront]
+    );
+    let edited_rows = &edited.profile.mouse_buttons[&edited_device];
+    assert_eq!(edited_rows.len(), 18);
+    for (input, layer, action) in [
+        (ProfileCycle, Base, Action::Back),
+        (
+            ProfileCycle,
+            Second,
+            Action::SwitchProfile(Navigate::CycleDown),
+        ),
+        (SecondaryClick, Second, Action::Forward),
+    ] {
+        assert!(
+            edited_rows
+                .iter()
+                .any(|row| row.layer == layer && row.input == input && row.action == action)
+        );
+    }
+    assert!(edited_rows.iter().all(|row| row.input != SideFront));
+
+    let held_device = device(&held);
+    assert_eq!(
+        held.profile.mouse_layer_triggers[&held_device],
+        [SensitivityUp, SensitivityDown, ProfileCycle]
+    );
+    assert_eq!(held.profile.mouse_buttons[&held_device].len(), 14);
+
+    let mut workspace = Workspace::default();
+    for (draft, inputs, reset) in [
+        (edited, &[SideFront][..], &reference_reset),
+        (
+            held,
+            &[SensitivityUp, SensitivityDown, ProfileCycle][..],
+            &stock,
+        ),
+    ] {
+        let id = device(&draft);
+        let profile = workspace
+            .import_profile(draft, ImportConflict::KeepBoth)
+            .unwrap();
+        let change = |changes| WorkspaceEdit::EditMouseBindings {
+            profile,
+            device: id,
+            changes,
+        };
+        workspace
+            .edit(change(
+                inputs
+                    .iter()
+                    .map(|&input| {
+                        MouseBindingEdit::PairedLayerHold(PairedLayerHoldEdit::Remove {
+                            input,
+                            base: None,
+                        })
+                    })
+                    .collect(),
+            ))
+            .unwrap();
+        let saved = decode_workspace(&encode_workspace(&workspace).unwrap())
+            .unwrap()
+            .export_profile(profile)
+            .unwrap();
+        let rows = &saved.profile.mouse_buttons[&id];
+        let reference_rows = &reset.profile.mouse_buttons[&device(reset)];
+        assert_eq!(rows.len(), reference_rows.len());
+        assert!(reference_rows.iter().all(|row| rows.contains(row)));
+        assert!(!saved.profile.mouse_layer_triggers.contains_key(&id));
+        assert!(saved.profile.imported_mice[&id].target.is_none());
+
+        if inputs.contains(&ProfileCycle) {
+            let assignment = |layer| {
+                SavedMouseAssignment::Button(
+                    rows.iter()
+                        .find(|row| row.input == ProfileCycle && row.layer == layer)
+                        .unwrap()
+                        .clone(),
+                )
+            };
+            workspace
+                .edit(change(vec![MouseBindingEdit::PairedLayerHold(
+                    PairedLayerHoldEdit::Set {
+                        base: assignment(Base),
+                        second: assignment(Second),
+                    },
+                )]))
+                .unwrap();
+            let saved = workspace.export_profile(profile).unwrap();
+            assert_eq!(saved.profile.mouse_layer_triggers[&id], [ProfileCycle]);
+        }
+    }
+}

@@ -74,5 +74,54 @@ levels off. The preview showed the values, and the saved workspace agreed
 after restarting the resident. No hardware was accessible in that test.
 
 Cobra Pro application
-to hardware, onboard settings, wireless pairing, effects and assignment
-import remain open.
+to hardware, onboard settings, wireless pairing, effects and linked
+macro import remain open.
+
+## Saved button assignments
+
+After import, open **Profiles → ⋯ → Edit saved settings → Buttons**. The
+editor shows both layers for ten controls, including front and back side
+buttons, separate sensitivity buttons, and the profile button. Saving
+persists the selected assignments in the local profile.
+
+The same pinned renderer's module 1368 [122867, 127254) supplies the button
+layout and initial labels. Product module 1057 supplies the stock action
+definitions, including the 800 DPI records for sensitivity up and down and
+the default forward profile cycle. The stock software export starts with
+an empty assignment list, so the importer fills controls from the recovered
+defaults wherever the saved file supplies no assignment for that input
+and layer.
+
+| Lazy component | SHA-256 | Executed functions, UTF-16 offsets with exclusive end |
+| --- | --- | --- |
+| `MapMouse.b5a0d807.chunk.js` | `3f8f7ed2ee1fe8f413054f05b1af8fb74ab3966e3b8219c8f0e07c77689b8b4d` | Mouse action [4594, 5167) |
+| `MapHyper.39ac775e.chunk.js` | `96b4eb2f677ee2c27dbeb4ea380d1698f339b08c27e57c875623f3ce6faee7e9` | Layer hold [660, 924) |
+| `MapSwitchProfile.857f82f3.chunk.js` | `a8412a06f78e3b4d17ca53b70b4d71bb7697da2dcd168545e11349f5bc6c53a5` | Profile navigation [3343, 3912) |
+
+The offline browser verified each chunk name through the pinned webpack
+loader, registered the original chunk and executed its original handler.
+The Side front hold produced paired records, one per layer. Separate
+replays produced the same format for both sensitivity buttons and the
+profile button. The renderer's main bundle removed the hold records with
+`getMappingIndex` [5359983, 5360140) and `assignDefaultMapping`
+[5365508, 5365661). The middleware in the table above saved the result
+using `xt` [1553920, 1558251) and exported it using `nn`. The original
+Profiles reader loaded all four records. The repeated byte-identical
+[writer fixture](../../crates/razinux/tests/fixtures/cobra-pro-buttons.synapse4)
+has SHA-256 `e2f8ea7295668568eb19aa82128a75797003f0c00c91acbba9992f01ff6339a3`.
+
+REA 6.7.0 analysed the two bounded projections. Evidence
+`ev_0837c44b3c6831325289e52467379b3cf40666fdcd4e0c1c6ccb4426fb91b5a7`
+and view
+`ev_16670543ff57aad53566606596acd4ac4785af24ec2adcb6e5fd9c025eecae6a`
+record the matched source and unresolved semantic edges. Browser replay used
+fixture state, with scheduling of device writes disabled.
+
+The Rust test verifies both layers, the side-button edit, forward and
+backward profile cycling, and hold restoration for the three model-specific
+buttons. An isolated 1280 × 800 Linux desktop run imported the original
+hold record, restored the profile button from the Buttons screen and saved
+the result. Both layers regained their stock forward profile cycle after
+the resident restarted. The other fourteen assignments and remaining two
+holds were preserved. Applying assignments to a Cobra Pro, the emitted
+input and firmware behaviour remain open.

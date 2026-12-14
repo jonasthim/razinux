@@ -257,7 +257,9 @@ Buttons** opens both layers. Hardware application is in development.
 In development builds with Cobra Pro import, **Profiles → Import** saves
 the DPI stage bank, separate wired and wireless polling rates, brightness
 and dimming from a Synapse 4 export. The profile preview shows the selected
-settings before import. Physical application remains in development.
+settings before import. **Edit saved settings → Buttons** opens both layers
+and supports removing a second-layer hold to restore the stock assignments.
+Physical application remains in development.
 [Cobra Pro saved-profile evidence](docs/research/cobra-pro-profile.md)
 
 ## Record one Linux input source
