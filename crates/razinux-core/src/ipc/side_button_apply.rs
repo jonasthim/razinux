@@ -22,6 +22,14 @@ impl SideButtonApplyDraft {
         if WiredSideButtonEdit::sideplate_for(button)? != observation.sideplate_status {
             return None;
         }
+        if button == NagaButton::Side6 && observation.side_six_banks_verified {
+            let reports = observation.shared_side_six_reports()?;
+            // Decode the key using the verified bank selector, preserving the raw mode in the readout.
+            let mut selected = reports[usize::from(layer.selector())].clone();
+            selected.reported_mode = layer.selector();
+            return SideButtonAssignment::from_report(&selected, layer)
+                .filter(|assignment| matches!(assignment, SideButtonAssignment::Key(_)));
+        }
         let report = |layer| {
             observation
                 .rows(layer)
@@ -97,9 +105,65 @@ pub enum SideButtonApplyOutcome {
 mod tests {
     use super::*;
     use crate::{
-        inventory::NAGA_PRO_WIRED_PID,
+        inventory::{NAGA_PRO_RECEIVER_PID, NAGA_PRO_WIRED_PID},
         ipc::{ButtonAssignmentReport, ButtonAssignmentSample},
     };
+
+    #[test]
+    fn shared_mode_needs_verified_banks_to_expose_plain_keys() {
+        let buttons = NagaButtonObservation::buttons_for_context(NAGA_PRO_WIRED_PID, 4).unwrap();
+        let samples = AssignmentLayer::READBACK_ORDER
+            .into_iter()
+            .flat_map(|requested_layer| {
+                buttons.iter().copied().map(move |button| {
+                    let key = match requested_layer {
+                        AssignmentLayer::Normal => SideButtonKey::Six,
+                        AssignmentLayer::Hypershift => SideButtonKey::Seven,
+                    };
+                    ButtonAssignmentSample {
+                        button,
+                        requested_layer,
+                        report: ButtonAssignmentReport {
+                            reported_mode: 1,
+                            function_id: 2,
+                            data_size: 2,
+                            data: [0, key as u8, 0, 0, 0],
+                        },
+                    }
+                })
+            })
+            .collect();
+        let mut observation = NagaButtonObservation {
+            sideplate_status: 4,
+            samples,
+            side_six_banks_verified: false,
+        };
+        let observed = SideButtonApplyDraft::observed_assignment;
+        let base = AssignmentLayer::Normal;
+        let second = AssignmentLayer::Hypershift;
+        assert_eq!(observed(&observation, NagaButton::Side6, base), None);
+
+        observation.side_six_banks_verified = true;
+        assert!(observation.is_valid_for(NAGA_PRO_WIRED_PID));
+        assert!(!observation.is_valid_for(NAGA_PRO_RECEIVER_PID));
+        assert_eq!(observed(&observation, NagaButton::Side5, base), None);
+        assert_eq!(
+            observed(&observation, NagaButton::Side6, base),
+            Some(SideButtonKey::Six.into())
+        );
+        assert_eq!(
+            observed(&observation, NagaButton::Side6, second),
+            Some(SideButtonKey::Seven.into())
+        );
+
+        let second_row = observation
+            .samples
+            .iter_mut()
+            .find(|row| row.button == NagaButton::Side6 && row.requested_layer == second)
+            .unwrap();
+        second_row.report.data[0] = 2;
+        assert_eq!(observed(&observation, NagaButton::Side6, second), None);
+    }
 
     #[test]
     fn editor_keeps_the_last_left_click_on_its_layer_read_only() {
@@ -128,6 +192,7 @@ mod tests {
             NagaButtonObservation {
                 sideplate_status: 4,
                 samples,
+                side_six_banks_verified: false,
             }
         };
         let editable_assignment = |backup_layer| {

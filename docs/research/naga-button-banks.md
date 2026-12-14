@@ -100,3 +100,19 @@ private acceptance receipt SHA-256 is
 This exercise uses simulated USB settings and simulated input. The public
 desktop still requires physical evidence that a reversible edit changes
 only the intended bank and changes the emitted key on the attached mouse.
+
+## Lab desktop staging with shared mode replies
+
+On the isolated wired connection, the worker can corroborate shared-mode
+side-button 6 reports with both complete bank reads. The worker checks the
+extended firmware, device mode, slot and plate on the same connection. It
+keeps the original reported mode bytes. After corroboration the Buttons
+page offers plain keys for that row on each layer. The apply transaction
+checks both banks again before and after the write.
+
+The simulated desktop test chooses key 7 on the Base layer, discards a draft
+without an Apply request, applies a fresh draft, confirms key 6 on the Second
+layer, and applies the restore. A shared-mode read without bank corroboration
+keeps the row read-only. This tests UI admission and assignment job routing.
+The separate USB guest above tests the transport. Physical setting changes
+and input delivery remain unverified.

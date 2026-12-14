@@ -383,6 +383,10 @@ fn show_assignments(
 ) {
     let rows = observation.rows(requested);
     #[cfg(feature = "naga-side-button-write-lab")]
+    let key_choices: Vec<_> = keyboard_keys()
+        .map(|(key, label)| (Some(SideButtonAssignment::Key(key)), label))
+        .collect();
+    #[cfg(feature = "naga-side-button-write-lab")]
     let choices: Vec<_> = std::iter::once((None, "Keyboard key…"))
         .chain(
             SideButtonAssignment::ACTIONS
@@ -390,7 +394,7 @@ fn show_assignments(
                 .filter(|choice| choice.supports_layer(requested))
                 .filter_map(|choice| choice_label(choice).map(|label| (Some(choice), label))),
         )
-        .chain(keyboard_keys().map(|(key, label)| (Some(SideButtonAssignment::Key(key)), label)))
+        .chain(key_choices.iter().copied())
         .collect();
     let area = assignment_table(ui, id, rows.len(), m::CARD_GAP + p::MAINTENANCE_ROW);
     let row_top = area.top() + m::TABLE_HEADER;
@@ -421,7 +425,12 @@ fn show_assignments(
             let mut selected = Some(current);
             let expanded;
             let chord_label;
-            let available = if let SideButtonAssignment::Chord { key, modifiers } = current {
+            let available = if editor
+                .read
+                .assignment_is_key_only(editor.connection, sample.button)
+            {
+                key_choices.as_slice()
+            } else if let SideButtonAssignment::Chord { key, modifiers } = current {
                 chord_label = keyboard_label(key as u8, modifiers.get()).unwrap_or_default();
                 expanded = std::iter::once((Some(current), chord_label.as_str()))
                     .chain(choices.iter().copied())

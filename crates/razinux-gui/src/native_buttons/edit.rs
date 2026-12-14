@@ -145,6 +145,23 @@ impl ButtonRead {
         )
     }
 
+    pub(crate) fn assignment_is_key_only(&self, id: UsbConnectionId, button: NagaButton) -> bool {
+        button == NagaButton::Side6
+            && self
+                .result(id)
+                .and_then(Result::ok)
+                .is_some_and(|observation| observation.side_six_banks_verified)
+    }
+
+    fn supports_target(
+        &self,
+        id: UsbConnectionId,
+        button: NagaButton,
+        target: SideButtonAssignment,
+    ) -> bool {
+        !self.assignment_is_key_only(id, button) || matches!(target, SideButtonAssignment::Key(_))
+    }
+
     pub(crate) fn can_edit_button(
         &self,
         id: UsbConnectionId,
@@ -178,7 +195,7 @@ impl ButtonRead {
         button: NagaButton,
         layer: AssignmentLayer,
     ) {
-        if !self.can_edit_button(id, button, layer) {
+        if !self.can_edit_button(id, button, layer) || self.assignment_is_key_only(id, button) {
             return;
         }
         let Some(current) = self.edit_value(id, button, layer) else {
@@ -227,6 +244,7 @@ impl ButtonRead {
         target: SideButtonAssignment,
     ) {
         if self.can_edit_button(id, button, layer)
+            && self.supports_target(id, button, target)
             && let Some(baseline) = self.baseline_assignment(id, button, layer)
         {
             let draft = SideButtonApplyDraft {
@@ -258,6 +276,7 @@ impl ButtonRead {
     fn current_draft(&self, id: UsbConnectionId) -> Option<SideButtonApplyDraft> {
         let (connection, draft) = self.editor.draft?;
         (connection == id
+            && self.supports_target(id, draft.button, draft.target)
             && self.baseline_assignment(id, draft.button, draft.layer)? == draft.baseline)
             .then_some(draft)
     }
@@ -265,6 +284,7 @@ impl ButtonRead {
     fn current_trial(&self, id: UsbConnectionId) -> Option<TrialKey> {
         let trial = self.editor.trial?;
         (trial.connection == id
+            && self.supports_target(id, trial.draft.button, trial.draft.baseline)
             && self.baseline_assignment(id, trial.draft.button, trial.draft.layer)?
                 == trial.draft.target)
             .then_some(trial)

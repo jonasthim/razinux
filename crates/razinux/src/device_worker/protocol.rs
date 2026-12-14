@@ -151,6 +151,8 @@ pub(super) enum Reply {
     Buttons {
         sideplate_status: u8,
         samples: Vec<WorkerButtonSample>,
+        #[cfg(feature = "naga-side-button-write-lab")]
+        side_six_banks_verified: bool,
     },
     #[cfg(feature = "viper-button-read-lab")]
     ViperButtons {
@@ -316,12 +318,16 @@ mod tests {
         let encoded = serde_json::to_vec(&Reply::Buttons {
             sideplate_status: 3,
             samples,
+            #[cfg(feature = "naga-side-button-write-lab")]
+            side_six_banks_verified: false,
         })
         .unwrap();
         assert!(encoded.len() <= MAX_BODY, "{} bytes", encoded.len());
         let Reply::Buttons {
             sideplate_status,
             samples,
+            #[cfg(feature = "naga-side-button-write-lab")]
+            side_six_banks_verified,
         } = serde_json::from_slice(&encoded).unwrap()
         else {
             panic!("expected a button readback");
@@ -329,6 +335,8 @@ mod tests {
         let mut observation = NagaButtonObservation {
             sideplate_status,
             samples: samples.into_iter().map(Into::into).collect(),
+            #[cfg(feature = "naga-side-button-write-lab")]
+            side_six_banks_verified,
         };
         assert!(observation.is_valid_for(NAGA_PRO_WIRED_PID));
         assert!(observation.is_valid_for(NAGA_PRO_RECEIVER_PID));
@@ -364,12 +372,16 @@ mod tests {
         let encoded = serde_json::to_vec(&Reply::Buttons {
             sideplate_status: 4,
             samples,
+            #[cfg(feature = "naga-side-button-write-lab")]
+            side_six_banks_verified: false,
         })
         .unwrap();
         assert!(encoded.len() <= MAX_BODY, "{} bytes", encoded.len());
         let Reply::Buttons {
             sideplate_status,
             samples,
+            #[cfg(feature = "naga-side-button-write-lab")]
+            side_six_banks_verified,
         } = serde_json::from_slice(&encoded).unwrap()
         else {
             panic!("expected a button readback");
@@ -377,6 +389,8 @@ mod tests {
         let observation = NagaButtonObservation {
             sideplate_status,
             samples: samples.into_iter().map(Into::into).collect(),
+            #[cfg(feature = "naga-side-button-write-lab")]
+            side_six_banks_verified,
         };
         assert!(observation.is_valid_for(NAGA_PRO_WIRED_PID));
     }
