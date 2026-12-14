@@ -31,7 +31,8 @@ still need validation.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
-| [Published alpha.49](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.49) | Open **Edit saved settings → Buttons** from **Ctrl+K** or a profile card. **Turbo…** edits repeat for a saved Naga Pro click, Forward or Back assignment, including with the mouse disconnected. | `razinux naga-firmware-status` reads the four wired Naga Pro firmware fields. `razinux naga-button-banks-status` reads 30 assignments per bank on the measured wired six-button configuration. |
+| [Published alpha.50](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.50) | **Gear → Configure → Buttons → Read assignments** compares the Base layer and Second layer readings with both onboard banks on the wired six-button Naga Pro. The release verified 11 buttons in each layer on firmware `2.1.0.0`. Live remapping still requires a physical edit and restore test. | `razinux naga-button-banks-status` reads 30 assignments per bank on that configuration. |
+| [Earlier alpha.49](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.49) | Open **Edit saved settings → Buttons** from **Ctrl+K** or a profile card. **Turbo…** edits repeat for a saved Naga Pro click, Forward or Back assignment, including with the mouse disconnected. | `razinux naga-firmware-status` reads the four wired Naga Pro firmware fields. `razinux naga-button-banks-status` reads 30 assignments per bank on the measured wired six-button configuration. |
 | [Earlier alpha.48](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.48) | Added saved click repeat editing and **Ctrl+K** search by profile or mouse name. | The wired Naga Pro readout reports the assignment and firmware mode for each requested layer. |
 | [Earlier alpha.47](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.47) | Right-click a card in **Profiles** and choose **Edit saved settings → Buttons** to assign an existing sideplate key or mouse action to a macro or media control. | The importer preserves supported media actions. Linux packages include AppStream metadata. |
 | [Earlier alpha.46](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.46) | Right-click a card in **Profiles** and choose **Edit saved settings → Buttons** to switch saved Naga Pro assignments between mouse actions and keyboard keys or shortcuts. **Save to profile** works with the mouse disconnected. | `razinux prepare-synapse4-naga` imports Forward and Back assignments and preserves supported clicks whose saved turbo rate is numeric text. |
@@ -129,12 +130,15 @@ sharing output.
 
 ## Downloads and installation
 
-[Alpha.49 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.49)
+[Alpha.50 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.50)
 include x86_64 Debian, Arch and RPM packages, an AppImage and portable archive,
 plus a checksum-pinned `razinux-bin` AUR recipe, complete AppImage runtime
 source/relink materials, release notes and SHA-256 checksums. Every format uses
 the same tested Rust binaries, built on Ubuntu 24.04 with Rust 1.95 and requiring
 glibc 2.39 or newer and desktop graphics libraries.
+
+Before upgrading from alpha.49, close the app and run `razinux service stop`
+with alpha.49 still installed. Then install alpha.50 and reopen the app.
 
 The downloadable AUR recipe can be extracted in a clean directory and installed
 on Arch with `makepkg -si`. No AUR registry entry is published yet, so installation
@@ -150,7 +154,7 @@ resident service run as your ordinary user.
 For the AppImage, grant execute permission with `chmod +x` and launch it.
 Use `--appimage-extract-and-run` when FUSE mounting is unavailable; add
 `--install-access` for its explicit administrator-authenticated access setup.
-[Alpha.49 release notes](docs/releases/v0.1.0-alpha.49.md)
+[Alpha.50 release notes](docs/releases/v0.1.0-alpha.50.md)
 
 To try an extracted archive, run `./bin/razinux-gui` from its root. To install it
 under `~/.local`, run `sh packaging/install.sh` as your ordinary desktop user.

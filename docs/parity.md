@@ -4,6 +4,11 @@ Full Synapse 4 compatibility: **not achieved**.
 
 The target is the complete application. This table records the current boundaries; rows are not removed because their implementation is difficult. Device/firmware/transport-specific rows will expand from the recovered reference inventory.
 
+[Alpha.50](releases/v0.1.0-alpha.50.md) verifies the displayed assignments
+for all 11 visible buttons in each onboard layer on the wired six-button
+Naga Pro, firmware `2.1.0.0`, slot 1 and mode `0/0`. Live edits still need
+physical button output and restoration checks.
+
 [Alpha.31](releases/v0.1.0-alpha.31.md) shows the raw proximity sensor ID,
 state and configuration bytes on the measured wired Naga Pro. The packaged
 desktop and resident repeated that physical readback on firmware 2.1.
@@ -222,6 +227,6 @@ assignment before and after that query.
 | Account/cloud/content/SDKs | In full scope | Recover contracts and perform authorized end-to-end conformance checks |
 | Pairing, firmware and onboard persistence | In full scope | Recover transactions, image validation/model checks, failure/recovery and controlled hardware tests |
 | Capture and diagnostics | Bounded local session, marks, finite authored demonstration reports, explicit local JSON export, retained failure/cleanup ownership and normal-close protection; native page and isolated-bus chooser tests | Actual USB/bus traffic observation, transport timing/identity, capture filtering, native chooser acceptance, forced-exit recovery and real-device acceptance |
-| Packaging and source release | Public MIT source, verified alpha.49 portable/Debian/Arch/RPM/AppImage packages, pinned AUR recipe, runtime source/relink materials, installer policy and exact-source CI. All ten alpha.49 public files match the accepted build. AppStream metadata validates in the extracted package trees. On Arch and Fedora, the alpha.45 to alpha.46 upgrade preserved the workspace through removal. Installer maintenance archives two known historical policies and preserves unknown administrator overrides. | Remaining target-desktop authentication and inactive-seat ACL acceptance, remaining distribution coverage, AUR registry publication |
+| Packaging and source release | Public MIT source, verified alpha.50 portable/Debian/Arch/RPM/AppImage packages, pinned AUR recipe, runtime source/relink materials, installer policy and exact-source CI. All ten alpha.50 public files match the accepted build. The public AUR recipe rebuilt against its pinned Arch package. The alpha.49 to alpha.50 resident replacement preserved the saved workspace. AppStream metadata validates in the extracted package trees. Installer maintenance archives two known historical policies and preserves unknown administrator overrides. | Remaining target-desktop authentication and inactive-seat ACL acceptance, remaining distribution coverage, AUR registry publication |
 
 No device setting has been written by the Rust application. Static packet classification and enumeration do not establish device feature support.
