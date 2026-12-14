@@ -2,8 +2,8 @@ use razinux_platform::hid::{
     ControlDevice, Query, discover_naga_controls, discover_viper_mini_controls,
 };
 use razinux_protocol::naga_pro::{
-    NagaButton, RECEIVER_PRODUCT_ID, Response, VIPER_MINI_PRODUCT_ID, WIRED_PRODUCT_ID,
-    battery_percent, effects, lighting::brightness_percent,
+    ButtonBankRow, NagaButton, RECEIVER_PRODUCT_ID, Response, VIPER_MINI_PRODUCT_ID,
+    WIRED_PRODUCT_ID, battery_percent, effects, lighting::brightness_percent,
 };
 use std::{
     env,
@@ -333,7 +333,7 @@ fn report_button_banks(
             writer,
             "{count} rows per bank · {differing} different assignments"
         )?;
-        for (normal, alternate) in normal.into_iter().zip(alternate) {
+        for (normal, alternate) in normal.iter().zip(&alternate) {
             writeln!(
                 writer,
                 "Selector {} · Normal function {}, size {}, data {:?} · Hypershift function {}, size {}, data {:?}",
@@ -346,9 +346,47 @@ fn report_button_banks(
                 alternate.data,
             )?;
         }
-        Ok::<(), io::Error>(())
+        write_stored_wheel_assignments(writer, &normal, &alternate)
     })();
     print.map_err(|error| error.to_string())
+}
+
+fn write_stored_wheel_assignments(
+    writer: &mut impl Write,
+    normal: &[ButtonBankRow],
+    alternate: &[ButtonBankRow],
+) -> io::Result<()> {
+    let rows = normal
+        .iter()
+        .zip(alternate)
+        .filter_map(|(normal, alternate)| {
+            let label = normal.wheel_input_label()?;
+            Some((label, normal, alternate))
+        });
+    let mut rows = rows.peekable();
+    if rows.peek().is_some() {
+        writeln!(writer, "Stored wheel assignments")?;
+    }
+    let assignment = |row: &ButtonBankRow| {
+        let Some(scroll) = row.stored_scroll() else {
+            return "Unmapped".to_owned();
+        };
+        let label = scroll.direction.label();
+        match scroll.repeat_interval_ms {
+            Some(interval) => format!("{label} ({interval} ms repeat)"),
+            None => label.to_owned(),
+        }
+    };
+    for (label, normal, alternate) in rows {
+        writeln!(
+            writer,
+            "{label} (ID {}) · Normal {} · Hypershift {}",
+            normal.selector,
+            assignment(normal),
+            assignment(alternate),
+        )?;
+    }
+    Ok(())
 }
 
 fn report_lighting(
@@ -783,6 +821,61 @@ pub(crate) fn write_status_response(writer: &mut impl Write, value: &Response) -
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn labels_stored_wheel_inputs_separately_from_their_outputs() {
+        use razinux_protocol::naga_pro::ButtonBankRow;
+
+        let rows = [
+            ButtonBankRow {
+                selector: 52,
+                function_id: 14,
+                data_size: 3,
+                data: [9, 0, 20, 0, 0],
+            },
+            ButtonBankRow {
+                selector: 53,
+                function_id: 14,
+                data_size: 3,
+                data: [10, 0, 20, 0, 0],
+            },
+            ButtonBankRow {
+                selector: 9,
+                function_id: 1,
+                data_size: 1,
+                data: [9, 0, 0, 0, 0],
+            },
+            ButtonBankRow {
+                selector: 10,
+                function_id: 1,
+                data_size: 1,
+                data: [10, 0, 0, 0, 0],
+            },
+            ButtonBankRow {
+                selector: 1,
+                function_id: 1,
+                data_size: 1,
+                data: [1, 0, 0, 0, 0],
+            },
+        ];
+        let mut alternate = rows.clone();
+        alternate[0].data = [10, 1, 44, 0, 0];
+        alternate[1].data = [10, 0, 0, 0, 0];
+        alternate[2].data[4] = 1;
+        alternate[3].data_size = 6;
+        let mut output = Vec::new();
+        super::write_stored_wheel_assignments(&mut output, &rows, &alternate).unwrap();
+        assert_eq!(
+            String::from_utf8(output).unwrap(),
+            concat!(
+                "Stored wheel assignments\n",
+                "Wheel tilt left (ID 52) · Normal Scroll up (20 ms repeat) · Hypershift Scroll down (300 ms repeat)\n",
+                "Wheel tilt right (ID 53) · Normal Scroll down (20 ms repeat) · Hypershift Unmapped\n",
+                "Wheel scroll up (ID 9) · Normal Scroll up · Hypershift Unmapped\n",
+                "Wheel scroll down (ID 10) · Normal Scroll down · Hypershift Unmapped\n",
+            )
+        );
+    }
+
     use super::*;
     use razinux_core::inventory::{HidEndpoint, HidTransport};
 

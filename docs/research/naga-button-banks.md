@@ -89,6 +89,38 @@ The compiled Rust diagnostic reproduced all 60 measured rows on the
 same mouse. The CLI receipt SHA-256 is
 `89eb1ad24c04835389ea17fd9d5b4f70299f0757c85353975`.
 
+### Stored wheel assignments
+
+Synapse middleware build `2611161215` identifies selectors 9 and 10 as
+`ScrollUp` and `ScrollDown`, and 52 and 53 as `LeftTilt` and `RightTilt`.
+The identifier table is at UTF-16 offsets `[767764,769462)` in the pinned
+chunk and hash above. The mouse configuration entries at `[1030569,1030958)`
+also connect left and right tilt to selectors 52 and 53. They default to
+repeating scroll up and down at seven steps per second. The chunk's plain
+and repeating button-action decoders are at `[23188,23354)` and
+`[24165,24404)`. The encoder at `[28573,30025)`
+uses function 1 for plain scroll and function 14 with a direction and
+big-endian interval in milliseconds for repeat. REA 6.7.0 recorded the
+projections in
+`ev_2be053d7e3aa10cd9dbef1d880a4142943dd362de8b85a1c3dacebe999b78a74`.
+
+A fresh read with the verified alpha.50 Arch candidate reproduced the
+same 60 rows and receipt hash. On wired firmware `2.1.0.0`, mode `0/0`,
+slot 1, six-button plate, selectors 9 and 10 stored plain scroll up and
+down in both banks. Selectors 52 and 53 stored scroll up and down with a
+20 ms repeat interval in both banks. These are stored assignments. Emitted
+scroll direction, repeat timing and application of edits still need physical
+verification.
+
+The CLI keeps the raw rows and adds **Stored wheel assignments** for these
+four inputs. It reports each bank independently. The semantic readout is
+limited to the two measured vertical output directions and leaves invalid
+lengths, zero repeat intervals, unrecognised values and nonzero padding
+unmapped. The raw rows remain available for those values. On the physical
+mouse, the new Rust readout reproduced all 60 raw rows and reported the
+four expected wheel assignments in each bank. The full CLI read receipt
+SHA-256 is `1b4cd096b1840355057b20ee1ddec9c5d9cd131a62a02f5ef10a3f1064eb4109`.
+
 ## Shared mode in the isolated edit and restore trial
 
 The feature-gated Linux lab can verify a plain-key edit to side button 6
