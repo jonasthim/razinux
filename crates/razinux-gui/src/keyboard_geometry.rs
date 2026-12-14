@@ -6,7 +6,7 @@ use razinux_core::ipc::keyboard_slot::CatalogueKey;
 
 #[cfg_attr(
     feature = "keyboard-onboard-key-write-lab",
-    derive(serde::Deserialize),
+    derive(Debug, serde::Deserialize),
     serde(deny_unknown_fields)
 )]
 pub(crate) struct LayoutKey {
