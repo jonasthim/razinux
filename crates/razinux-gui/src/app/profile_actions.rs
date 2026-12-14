@@ -1,11 +1,11 @@
 use super::*;
 use crate::profile_files::{ImportDocument, SynapseImport, SynapseRecord};
-use crate::ui::screens::profiles::{Action, Dialog, Tab};
+use crate::ui::screens::profiles::{Action, Dialog, ProfileSource, Tab};
 use razinux_core::{
     inventory::{InventoryPhase, UsbConnection, UsbConnectionId},
     ipc::NagaIdentityKey,
     synapse4::Synapse4File,
-    workspace::WorkspaceEdit,
+    workspace::{ProfileBundle, WorkspaceEdit},
 };
 use razinux_service::session::Client;
 
@@ -429,9 +429,21 @@ impl DesktopApp {
                     }
                     break;
                 }
-                Action::Create(name, description) => {
-                    self.save_current_as_profile(name, description)
-                }
+                Action::Create {
+                    name,
+                    description,
+                    source,
+                } => match source {
+                    ProfileSource::CurrentSettings => {
+                        self.save_current_as_profile(name, description)
+                    }
+                    ProfileSource::NagaDefaults => self
+                        .save_mouse_preset(ProfileBundle::naga_default_profile(name), description),
+                    ProfileSource::ViperMiniDefaults => self.save_mouse_preset(
+                        ProfileBundle::viper_mini_default_profile(name),
+                        description,
+                    ),
+                },
                 Action::Edit(edit) => self.edit_workspace(edit),
                 Action::Import(bundle, policy) => self.import_workspace_profile(bundle, policy),
                 Action::Load(path) => {

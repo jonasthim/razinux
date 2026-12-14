@@ -164,6 +164,30 @@ packaged-desktop receipts have SHA-256
 `8780829ca5701af5ed5fdaa08cbcd2373245679a1f021383ec37fe07dd9c74f8`
 and `ab66d1e2531afbca6401e04ed21235ccf05541dbcc2464df4f2682fb52348132`.
 
+### Start a profile with the mouse defaults
+
+In **Profiles → New profile**, choose **Naga Pro defaults** or **Viper Mini
+defaults** under **Start from**, then select **Save profile**. The first
+profile is also available through **Save current settings as a profile**.
+The saved profile opens in Buttons with both layers ready to edit, even
+when the mouse is disconnected. Creating a preset leaves an existing
+active profile selected and keeps the new mouse entry unassigned.
+
+The Naga Pro preset includes all 40 sideplate assignments and the 20 main
+assignments from the same reference export. It preserves the wheel tilt
+repeat setting and the profile cycle. The Viper Mini preset combines the
+third 1,600 DPI stage at 1,000 Hz from its pinned writer/reader export with
+both layers of the renderer's 16 button defaults. The default stage is
+independent of the setting currently reported by a connected device.
+[Viper Mini performance evidence](viper-mini-dpi.md#import-saved-viper-mini-performance) ·
+[Viper Mini button evidence](viper-mini-button-assignment.md#saved-button-assignments-in-synapse-profiles)
+
+An isolated Linux desktop created both presets and matched all 76 saved
+assignments against the imported reference records. It edited Viper Mini
+Side back on the Second layer and reopened both profiles after restarting
+the resident. Desktop receipt SHA-256
+`f2f1f9de123643bc514387e53c38cf3a8c58813aa0bfbe47c01daaf8dd299faf`.
+
 ## Preserve direct Naga Pro key assignments
 
 Profile preparation preserves supported plain keyboard assignments from the

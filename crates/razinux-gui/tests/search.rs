@@ -172,6 +172,7 @@ fn palette_cannot_open_over_capture_profile_or_macro_dialogs_or_during_recording
         .open(razinux_gui::ui::screens::profiles::Dialog::New {
             name: String::new(),
             description: String::new(),
+            source: Default::default(),
         });
     assert!(!app.open_search());
     app.profile_pages.dialog = None;

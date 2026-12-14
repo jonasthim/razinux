@@ -497,6 +497,17 @@ impl MouseKeyBinding {
 }
 
 impl MouseBindingInput {
+    pub(crate) const VIPER_MINI_PROFILE_INPUTS: [Self; 8] = [
+        Self::PrimaryClick,
+        Self::SecondaryClick,
+        Self::WheelClick,
+        Self::WheelUp,
+        Self::WheelDown,
+        Self::SideBack,
+        Self::SideFront,
+        Self::SensitivityCycle,
+    ];
+
     pub fn supports_viper_layer_hold(self) -> bool {
         matches!(
             self,

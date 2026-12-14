@@ -260,6 +260,66 @@ fn new_profile_form_captures_current_intent_and_rename_conflicts_keep_the_dialog
     assert!(app.profile_pages.dialog.is_some());
 }
 #[test]
+fn mouse_presets_open_saved_buttons_and_keep_existing_profile_active() {
+    use razinux_gui::ui::screens::profiles::ProfileSource;
+
+    let ctx = context();
+    let mut app = app();
+    let active = app.workspace.active_profile;
+    let originals = app.workspace.profiles.clone();
+    for (source, model, button_count, key_count) in [
+        (ProfileSource::NagaDefaults, "Razer Naga Pro", 24, 36),
+        (ProfileSource::ViperMiniDefaults, "Razer Viper Mini", 16, 0),
+    ] {
+        app.navigate(Route::Page(RailPage::Profiles));
+        activate(&ctx, &mut app, Id::unique("profiles").with("new"));
+        let labels = warm(&ctx, &mut app);
+        assert!(labels.iter().any(|label| label == "Start from"));
+        let Some(Dialog::New {
+            name,
+            source: selection,
+            ..
+        }) = &mut app.profile_pages.dialog
+        else {
+            panic!("expected the new profile form");
+        };
+        *name = "Desktop".into();
+        *selection = source;
+        activate(&ctx, &mut app, Id::unique("profile-confirm"));
+        assert!(app.profile_pages.error.is_some());
+        let Some(Dialog::New {
+            name, description, ..
+        }) = &mut app.profile_pages.dialog
+        else {
+            panic!("naming conflict should leave the form open");
+        };
+        *name = format!("{model} preset");
+        *description = "Offline reference settings".into();
+        activate(&ctx, &mut app, Id::unique("profile-confirm"));
+        let saved = app.workspace.profiles.last().unwrap();
+        let (&entry, mouse) = saved.imported_mice.first_key_value().unwrap();
+        assert_eq!(mouse.model, model);
+        assert_eq!(mouse.polling_hz, 1000);
+        assert_eq!(
+            mouse.sensitivity.stages[mouse.sensitivity.active],
+            [1600; 2]
+        );
+        assert!(mouse.target.is_none());
+        assert!(saved.devices.is_empty());
+        assert_eq!(saved.description, "Offline reference settings");
+        assert_eq!(saved.mouse_buttons[&entry].len(), button_count);
+        assert_eq!(saved.mouse_keys.get(&entry).map_or(0, Vec::len), key_count);
+        assert_eq!(app.route, Route::SavedMouseButtons(saved.id, entry));
+        assert!(app.profile_pages.dialog.is_none());
+        assert_eq!(app.workspace.active_profile, active);
+        assert_eq!(
+            &app.workspace.profiles[..originals.len()],
+            originals.as_slice()
+        );
+    }
+}
+
+#[test]
 fn import_preview_keeps_disconnected_devices_and_keep_both_is_a_real_action() {
     use razinux_core::workspace::ImportConflict;
     let ctx = context();

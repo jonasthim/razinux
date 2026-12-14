@@ -401,7 +401,6 @@ fn collect_bindings(payload: &Value, layout: Layout) -> io::Result<Bindings> {
 }
 
 fn add_viper_defaults(rows: &[Value], bindings: &mut Bindings) {
-    use MouseBindingInput::*;
     use MouseButtonLayer::{Base, Second};
 
     // Reserve explicitly stored inputs even when their actions are unsupported.
@@ -419,16 +418,7 @@ fn add_viper_defaults(rows: &[Value], bindings: &mut Bindings) {
     else {
         return;
     };
-    for input in [
-        PrimaryClick,
-        SecondaryClick,
-        WheelClick,
-        WheelUp,
-        WheelDown,
-        SideBack,
-        SideFront,
-        SensitivityCycle,
-    ] {
+    for input in MouseBindingInput::VIPER_MINI_PROFILE_INPUTS {
         for layer in [Base, Second] {
             if !occupied.contains(&(input, layer))
                 && let Some(binding) = input.viper_mini_default_button(layer)
