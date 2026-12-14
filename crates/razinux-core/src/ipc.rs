@@ -10,7 +10,7 @@ pub use razinux_protocol::naga_pro::stages::{
     Observation as DpiStageBank, StageRecord as DpiStage,
 };
 use serde::{Deserialize, Serialize};
-pub const VERSION: u16 = 41;
+pub const VERSION: u16 = 42;
 
 mod equalizer;
 pub use equalizer::{
@@ -159,6 +159,29 @@ pub struct NagaSensorObservation {
 impl NagaSensorObservation {
     pub const fn is_valid(&self) -> bool {
         self.sensor_id == 4
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NagaReceiverRead {
+    Link,
+    Firmware,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NagaReceiverObservation {
+    pub link: u8,
+    pub firmware: Option<[u8; 4]>,
+}
+
+impl NagaReceiverRead {
+    pub fn matches(self, observation: NagaReceiverObservation) -> bool {
+        match self {
+            Self::Link => observation.firmware.is_none(),
+            Self::Firmware => observation.link == 0 && observation.firmware.is_some(),
+        }
     }
 }
 
@@ -327,6 +350,7 @@ pub enum RequestBody {
     },
     NagaReceiverLinkReadStart {
         connection: crate::inventory::UsbConnectionId,
+        read: NagaReceiverRead,
     },
     NagaReceiverLinkReadPoll {
         connection: crate::inventory::UsbConnectionId,
@@ -738,7 +762,7 @@ pub enum ResponseBody {
     NagaReceiverLinkReadStatus {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
-        raw: Option<u8>,
+        observation: Option<NagaReceiverObservation>,
     },
     NagaIdentityReadStarted {
         connection: crate::inventory::UsbConnectionId,

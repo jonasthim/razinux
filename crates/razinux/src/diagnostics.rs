@@ -564,18 +564,23 @@ fn report_firmware(
 
 fn report_receiver_firmware(
     writer: &mut impl Write,
-    mut query_device: impl FnMut(Query) -> Result<Response, String>,
+    query_device: impl FnMut(Query) -> Result<Response, String>,
 ) -> Result<(), String> {
+    let version = observe_receiver_firmware(query_device)?;
+    write_status_response(writer, &Response::ReceiverExtendedFirmware { version })
+        .map_err(|error| error.to_string())
+}
+
+pub(crate) fn observe_receiver_firmware(
+    mut query_device: impl FnMut(Query) -> Result<Response, String>,
+) -> Result<[u8; 4], String> {
     let idle = Response::ReceiverLink { raw: 0 };
     if query_device(Query::ReceiverLink {})? != idle {
         return Err("The receiver firmware diagnostic requires an inactive mouse link".into());
     }
     let basic = query_device(Query::ReceiverFirmwareVersion {})?;
     let extended = query_device(Query::ReceiverExtendedFirmwareVersion {})?;
-    let Response::ReceiverExtendedFirmware {
-        version: [major, minor, _, _],
-    } = extended
-    else {
+    let Response::ReceiverExtendedFirmware { version } = extended else {
         return Err("Unexpected extended receiver firmware reply".into());
     };
     if query_device(Query::ReceiverLink {})? != idle {
@@ -583,12 +588,12 @@ fn report_receiver_firmware(
     }
     if basic
         != (Response::ReceiverFirmware {
-            version: [major, minor],
+            version: [version[0], version[1]],
         })
     {
         return Err("The two receiver firmware versions disagree".into());
     }
-    write_status_response(writer, &extended).map_err(|error| error.to_string())
+    Ok(version)
 }
 
 fn report_onboard(

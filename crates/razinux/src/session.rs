@@ -162,11 +162,12 @@ pub fn command(args: &[OsString]) -> ExitCode {
                 });
                 let receiver_pool = pool.clone();
                 let receiver_runtime = dpi_runtime.clone();
-                server = server.with_naga_receiver_link_reader(move |connection, cancel| {
+                server = server.with_naga_receiver_link_reader(move |connection, read, cancel| {
                     crate::device_worker::read_naga_receiver_link(
                         &receiver_pool,
                         connection,
                         &receiver_runtime,
+                        read,
                         cancel,
                     )
                 });

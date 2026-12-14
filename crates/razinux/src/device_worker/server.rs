@@ -72,7 +72,12 @@ pub(super) trait Driver {
     fn read_sideplate(&mut self, _: &super::dpi::Target, _: &Path) -> Result<u8, String> {
         Err("Sideplate observation unavailable".into())
     }
-    fn read_receiver_link(&mut self, _: &super::dpi::Target, _: &Path) -> Result<u8, String> {
+    fn read_receiver_link(
+        &mut self,
+        _: &super::dpi::Target,
+        _: &Path,
+        _: razinux_core::ipc::NagaReceiverRead,
+    ) -> Result<razinux_core::ipc::NagaReceiverObservation, String> {
         Err("Receiver link observation unavailable".into())
     }
     fn read_naga_identity(
@@ -321,13 +326,17 @@ pub(super) fn serve(
                         status: driver.read_sideplate(&target, &runtime)?,
                     })
                 }
-                Operation::ReadReceiverLink { target, runtime } => {
+                Operation::ReadReceiverLink {
+                    target,
+                    runtime,
+                    read,
+                } => {
                     if opened || inventory_used || !runtime.is_absolute() {
                         return Err("Invalid receiver worker role or runtime directory".into());
                     }
                     finished_one_shot = true;
                     Ok(Reply::ReceiverLink {
-                        raw: driver.read_receiver_link(&target, &runtime)?,
+                        observation: driver.read_receiver_link(&target, &runtime, read)?,
                     })
                 }
                 Operation::ReadNagaIdentity { target, runtime } => {

@@ -67,3 +67,19 @@ worker trace recorded the two version getters and both link checks in
 each run. Passing the wired mouse's control interface sent zero reports.
 Private Linux acceptance receipt SHA-256
 `9b189fdda51f084db93b171aed399ac2536b3eb737d160545fc93b559563ad5d`.
+
+## Gear receiver details
+
+Open **Gear → USB receivers** and choose **Read firmware** on the idle
+Naga Pro dongle. The card displays **Dongle firmware** after the native
+worker confirms both version replies and both link checks. The action
+appears only for an observed inactive link. A rescan, removed connection or
+changed link clears the earlier observation.
+
+The source-built 1280 × 800 Linux desktop used the connected idle receiver
+through its ordinary-user resident. Opening **USB receivers** sent only the
+normal link queries. One **Read firmware** click sent one basic and one
+extended version getter between two inactive link checks. The displayed
+`2.1.0.0` matched the separate CLI read. The USB node generation stayed
+the same. Private desktop receipt manifest SHA-256
+`98b727898bbd075d0738464523cb389b65e21f06053d6e549cb9e8095c78802d`.

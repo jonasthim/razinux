@@ -4,7 +4,7 @@ use razinux_core::{
     ProfileId,
     ipc::{
         AssignmentLayer, ButtonAssignmentReport, ButtonAssignmentSample, ButtonBankRow, NagaButton,
-        NagaWheelBanks,
+        NagaReceiverObservation, NagaReceiverRead, NagaWheelBanks,
     },
 };
 use razinux_platform::hid::ControlToken;
@@ -52,6 +52,7 @@ pub(super) enum Operation {
     ReadReceiverLink {
         target: super::dpi::Target,
         runtime: PathBuf,
+        read: NagaReceiverRead,
     },
     ReadNagaIdentity {
         target: super::dpi::Target,
@@ -170,7 +171,7 @@ pub(super) enum Reply {
         status: u8,
     },
     ReceiverLink {
-        raw: u8,
+        observation: NagaReceiverObservation,
     },
     NagaIdentity {
         key: razinux_core::ipc::NagaIdentityKey,

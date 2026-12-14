@@ -351,6 +351,14 @@ impl DesktopApp {
                     );
                 }
             }
+            HomeAction::ReadReceiverFirmware(id) => {
+                if self.route == Route::Page(RailPage::Gear)
+                    && !self.native_dpi.pending()
+                    && let Some(config) = self.native_service.as_ref()
+                {
+                    self.native_receiver_links.read_firmware(id, config);
+                }
+            }
             HomeAction::ReadPower(id) => {
                 if self.route == Route::NativePerformance(id)
                     && !self.native_dpi.pending()

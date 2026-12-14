@@ -236,7 +236,11 @@ impl Server {
 
     pub fn with_naga_receiver_link_reader(
         mut self,
-        reader: impl Fn(&razinux_core::inventory::UsbConnection, &AtomicBool) -> Result<u8, String>
+        reader: impl Fn(
+            &razinux_core::inventory::UsbConnection,
+            razinux_core::ipc::NagaReceiverRead,
+            &AtomicBool,
+        ) -> Result<razinux_core::ipc::NagaReceiverObservation, String>
         + Send
         + Sync
         + 'static,
@@ -778,9 +782,10 @@ fn serve(
                 RequestBody::NagaSideplateReadPoll { connection, job } => {
                     dpi.poll_sideplate(connection, job, &inventory.reader)
                 }
-                RequestBody::NagaReceiverLinkReadStart { connection } => dpi
+                RequestBody::NagaReceiverLinkReadStart { connection, read } => dpi
                     .start_receiver_link_read(
                         connection,
+                        read,
                         &inventory.reader,
                         dpi_access.receiver_link.as_ref(),
                     ),
