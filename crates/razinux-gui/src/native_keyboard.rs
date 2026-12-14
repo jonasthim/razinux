@@ -447,9 +447,11 @@ impl SlotPage {
         };
         let (observation, message) = match result {
             Ok(Outcome::Read { slot }) => (Some(slot), None),
-            Ok(Outcome::ReadAnalog { .. } | Outcome::ActuationApplied { .. }) => {
-                (None, Some("Unexpected keyboard response".into()))
-            }
+            Ok(
+                Outcome::ReadAnalog { .. }
+                | Outcome::ActuationApplied { .. }
+                | Outcome::RapidTriggerApplied { .. },
+            ) => (None, Some("Unexpected keyboard response".into())),
             Ok(Outcome::Applied { slot }) => (Some(slot), Some("Assignment applied".into())),
             Ok(Outcome::RefusedUnchanged { slot }) => {
                 (Some(slot), Some("Assignment unchanged".into()))

@@ -227,11 +227,11 @@ fn baseline_for_edit(frames: &[WirePair]) -> SlotSnapshot {
 
 fn apply_wire(
     before: &[WirePair],
-    write: WirePair,
+    writes: &[WirePair],
     after: &[WirePair],
 ) -> std::vec::IntoIter<WirePair> {
     let mut frames = with_metadata(before, "baseline");
-    frames.push(write);
+    frames.extend_from_slice(writes);
     frames.extend(with_metadata(after, "baseline"));
     frames.into_iter()
 }
@@ -242,7 +242,7 @@ fn applies_and_restores_one_actuation_setting_with_complete_slot_readback() {
     let baseline = baseline_for_edit(&capture[..4]);
     assert_eq!(baseline.actuation[15], ORIGINAL);
     let edit = StagedEdit::new(baseline, EDITED).unwrap();
-    let mut wire = apply_wire(&capture[..4], capture[4], &capture[5..9]);
+    let mut wire = apply_wire(&capture[..4], &capture[4..5], &capture[5..9]);
     let mut encoder = Protocol25Encoder::default();
     let actual = edit
         .apply_with_transport(&mut encoder, |request| {
@@ -253,7 +253,7 @@ fn applies_and_restores_one_actuation_setting_with_complete_slot_readback() {
     assert!(wire.next().is_none());
 
     let restore = StagedEdit::new(actual, ORIGINAL).unwrap();
-    let mut wire = apply_wire(&capture[5..9], capture[9], &capture[10..]);
+    let mut wire = apply_wire(&capture[5..9], &capture[9..10], &capture[10..]);
     let restored = restore
         .apply_with_transport(&mut encoder, |request| {
             Ok::<_, ()>(exchange(&wire.next().unwrap(), request))
@@ -272,7 +272,7 @@ fn an_acknowledged_set_with_stale_or_unrelated_changes_is_unconfirmed() {
     let mut changed_actuation: [WirePair; 4] = capture[5..9].try_into().unwrap();
     patch_reply(&mut changed_actuation[2].1, 12, 42);
     for readback in [&capture[..4], &changed_rapid, &changed_actuation] {
-        let mut wire = apply_wire(&capture[..4], capture[4], readback);
+        let mut wire = apply_wire(&capture[..4], &capture[4..5], readback);
         assert_eq!(
             edit.apply_with_transport(&mut Protocol25Encoder::default(), |request| {
                 Ok::<_, ()>(exchange(&wire.next().unwrap(), request))
@@ -350,19 +350,19 @@ const EDITED_RAPID: RapidTrigger = RapidTrigger {
     down_sensitivity: 6552,
 };
 
-fn rapid_edit_capture() -> [WirePair; 18] {
+fn rapid_edit_capture() -> [WirePair; 20] {
     analog_frames(include_str!("fixtures/huntsman-rapid-edit-replay.hex"))
         .try_into()
         .unwrap()
 }
 
 #[test]
-fn applies_and_restores_rapid_trigger_after_one_set_for_each_change() {
+fn applies_and_restores_rapid_trigger_after_two_setters_for_each_change() {
     let capture = rapid_edit_capture();
     let baseline = baseline_for_edit(&capture[..4]);
     assert_eq!(baseline.rapid_trigger[15], ORIGINAL_RAPID);
     let edit = StagedEdit::new_rapid_trigger(baseline, EDITED_RAPID).unwrap();
-    let mut wire = apply_wire(&capture[..4], capture[4], &capture[5..9]);
+    let mut wire = apply_wire(&capture[..4], &capture[4..6], &capture[6..10]);
     let mut encoder = Protocol25Encoder::default();
     let edited = edit
         .apply_with_transport(&mut encoder, |request| {
@@ -373,7 +373,7 @@ fn applies_and_restores_rapid_trigger_after_one_set_for_each_change() {
     assert!(wire.next().is_none());
 
     let restore = StagedEdit::new_rapid_trigger(edited, ORIGINAL_RAPID).unwrap();
-    let mut wire = apply_wire(&capture[5..9], capture[9], &capture[10..14]);
+    let mut wire = apply_wire(&capture[6..10], &capture[10..12], &capture[12..16]);
     let restored = restore
         .apply_with_transport(&mut encoder, |request| {
             Ok::<_, ()>(exchange(&wire.next().unwrap(), request))
@@ -388,15 +388,41 @@ fn rapid_trigger_readback_must_match_target_and_preserve_actuation() {
     let capture = rapid_edit_capture();
     let edit =
         StagedEdit::new_rapid_trigger(baseline_for_edit(&capture[..4]), EDITED_RAPID).unwrap();
-    let mut changed_actuation: [WirePair; 4] = capture[5..9].try_into().unwrap();
+    let mut changed_actuation: [WirePair; 4] = capture[6..10].try_into().unwrap();
     patch_reply(&mut changed_actuation[2].1, 12, 42);
-    for readback in [&capture[14..18], &changed_actuation] {
-        let mut wire = apply_wire(&capture[..4], capture[4], readback);
+    for readback in [&capture[16..20], &changed_actuation] {
+        let mut wire = apply_wire(&capture[..4], &capture[4..6], readback);
         assert_eq!(
             edit.apply_with_transport(&mut Protocol25Encoder::default(), |request| {
                 Ok::<_, ()>(exchange(&wire.next().unwrap(), request))
             }),
             Err(ApplyError::Unconfirmed(Unconfirmed::ReadbackMismatch))
+        );
+        assert!(wire.next().is_none());
+    }
+}
+
+#[test]
+fn a_failed_rapid_trigger_acknowledgement_stops_the_write_sequence() {
+    let capture = rapid_edit_capture();
+    let edit =
+        StagedEdit::new_rapid_trigger(baseline_for_edit(&capture[..4]), EDITED_RAPID).unwrap();
+    for failing_set in 0..2 {
+        let mut setters = capture[4..=4 + failing_set].to_vec();
+        patch_reply(&mut setters[failing_set].1, 11, 0);
+        let mut wire = with_metadata(&capture[..4], "baseline")
+            .into_iter()
+            .chain(setters);
+        assert_eq!(
+            edit.apply_with_transport(&mut Protocol25Encoder::default(), |request| {
+                Ok::<_, ()>(exchange(
+                    &wire.next().expect("no further report after failed SET"),
+                    request,
+                ))
+            }),
+            Err(ApplyError::Unconfirmed(
+                Unconfirmed::UnexpectedAcknowledgement
+            ))
         );
         assert!(wire.next().is_none());
     }

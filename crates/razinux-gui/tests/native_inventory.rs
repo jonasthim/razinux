@@ -1624,7 +1624,9 @@ fn exercise_keyboard_slot(bundled: bool) {
                 assert_eq!(selection.slot.get(), 3);
                 let mut edition = stock;
                 let state = match &request.action {
-                    SlotAction::ReadAnalog | SlotAction::ApplyActuation { .. } => {
+                    SlotAction::ReadAnalog
+                    | SlotAction::ApplyActuation { .. }
+                    | SlotAction::ApplyRapidTrigger { .. } => {
                         panic!("Assignment editor requested analog settings")
                     }
                     SlotAction::Read => {

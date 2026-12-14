@@ -446,17 +446,36 @@ while leaving the readback unchanged. The cache adopted the acknowledged
 values in both cases. The private replay SHA-256 is
 `7cc10355e572de22024cec6b7fbfb6c4ab57d0d880a0eda8e2d0fe3b91597a6c`.
 
-The feature-gated Rust transaction uses one SET per deliberate change.
-It requires a fresh full-slot read with the requested values and every
-other setting unchanged. It rejects the broadcast selector, non-binary
-enable values, and sensitivities outside the collector's bounds as lab
-validation policy. The replay uses the first of each identical setter
-pair and compares the independent reads for the edit, restore and stale
-acknowledgement.
+The Rust slot service applies the observed two-setter sequence for a
+single Rapid Trigger edit in the isolated lab. It verifies both correlated
+acknowledgements, then reads the entire slot and checks the edition again.
+It requires the requested Rapid Trigger values, the original actuation
+settings and all unrelated slot data. A failed acknowledgement ends the
+operation without further writes. The worker refuses an edit if the baseline
+token or edition changed. Non-binary enable values, broadcast selectors and
+sensitivities outside the collector's bounds are excluded by lab validation.
 [Rapid Trigger replay frames](../../crates/razinux-protocol/tests/fixtures/huntsman-rapid-edit-replay.hex)
 
-The replies came from a fixture. The effect of one or two SETs on real
-firmware, physical actuation, persistence and device admission remain open.
+REA 6.7.0 recorded the original Rapid Trigger task, setter and full slot
+loader in `ev_300870a9274b1a8498318180834d7c57d1e5e7cfc7d8587cff57fadfbb2c69f4`.
+Fresh isolated Chromium runs used the pinned product 678 middleware and
+read the full US and Nordic lists at baseline, after enabling the setting,
+and after restoring it. Both layouts used the observed `KEY_TAB` selector
+16 with an authored profile entry in slot 3. Private replay SHA-256 values
+are `850a92c1121dda7626e3dc5888c053f3aed7ceb72a427d09dac0407a2d3d0d97`
+(US) and `7fdeff6646989d2820c306fbd2df4f115eb72069410f66777ecff13b39630ad3`
+(Nordic).
+
+Five Linux `dummy_hcd.0` runs exercised the native client, resident and
+worker through 649 exchanges. The US and Nordic runs restored their whole
+slot and original observation token. A changed edition before Apply sent
+zero setters. Two acknowledged setters with unchanged readback and a failed
+second acknowledgement both returned unconfirmed outcomes. The 402 analog
+exchanges matched the reference requests and simulated replies after
+transaction normalisation, with one intentionally changed acknowledgement.
+The private acceptance SHA-256 is
+`1d1f3729d833f798a3fd170d3991746b16006b4f1efde11c6d6d69ccce32bb65`.
+Physical device admission, rapid triggering and persistence remain open.
 
 #### Huntsman V3 Pro Snap Tap settings
 

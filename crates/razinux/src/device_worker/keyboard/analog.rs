@@ -9,7 +9,7 @@ use razinux_platform::hid::{
     UsbParentObservation,
 };
 use razinux_protocol::keyboard25::huntsman_actuation::{
-    Actuation,
+    Actuation, RapidTrigger,
     edit::{ApplyError, StagedEdit},
 };
 use sha2::{Digest, Sha256};
@@ -29,24 +29,47 @@ pub(super) fn perform(
         .map_err(|error| format!("Keyboard analog observation failed: {error:?}"))?;
     let before = observe(&scope, &baseline)
         .ok_or("Keyboard analog observation did not cover the reported layout")?;
-    let Action::ApplyActuation { draft } = &request.action else {
-        return Ok(Outcome::ReadAnalog { analog: before });
+    let (edition, observed, staged) = match &request.action {
+        Action::ApplyActuation { draft } => (
+            draft.edition,
+            draft.observed,
+            StagedEdit::new(
+                baseline.snapshot,
+                Actuation {
+                    selector: draft.selector,
+                    actuation: draft.actuation,
+                    release: draft.release,
+                },
+            ),
+        ),
+        Action::ApplyRapidTrigger { draft } => (
+            draft.edition,
+            draft.observed,
+            StagedEdit::new_rapid_trigger(
+                baseline.snapshot,
+                RapidTrigger {
+                    selector: draft.selector,
+                    enabled: draft.enabled.into(),
+                    up_sensitivity: draft.up_sensitivity,
+                    down_sensitivity: draft.down_sensitivity,
+                },
+            ),
+        ),
+        Action::ReadAnalog => return Ok(Outcome::ReadAnalog { analog: before }),
+        _ => return Err("Expected an analog keyboard operation".into()),
     };
-    if draft.edition != before.edition || draft.observed != before.observed {
+    if edition != before.edition || observed != before.observed {
         return Ok(Outcome::StaleBaseline);
     }
-    let target = Actuation {
-        selector: draft.selector,
-        actuation: draft.actuation,
-        release: draft.release,
-    };
-    let edit = StagedEdit::new(baseline.snapshot, target)
-        .map_err(|error| format!("Cannot stage actuation change: {error:?}"))?;
+    let edit = staged.map_err(|error| format!("Cannot stage analog change: {error:?}"))?;
     let outcome = match session.apply_huntsman_analog_edit(parent, baseline.edition, &edit) {
         Ok(result) => match observe(&scope, &result) {
+            Some(analog) if matches!(request.action, Action::ApplyRapidTrigger { .. }) => {
+                Outcome::RapidTriggerApplied { analog }
+            }
             Some(analog) => Outcome::ActuationApplied { analog },
             None => Outcome::Unconfirmed {
-                message: "Actuation readback did not cover the reported layout".into(),
+                message: "Analog readback did not cover the reported layout".into(),
             },
         },
         Err(KeyboardActuationApplyError::Edit(

@@ -1512,7 +1512,9 @@ fn keyboard_slot_jobs_bind_to_the_connection_and_owning_peer() {
         server.with_keyboard_slot_lab(move |target, request, _| {
             observed.send((target.handle, request.clone())).unwrap();
             let (state, digest, assignments) = match &request.action {
-                Action::ReadAnalog | Action::ApplyActuation { .. } => {
+                Action::ReadAnalog
+                | Action::ApplyActuation { .. }
+                | Action::ApplyRapidTrigger { .. } => {
                     panic!("Assignment test requested analog settings")
                 }
                 Action::Read => ("read", 1, "HwACAgAEAAAAHwECAgAGAAAA"),

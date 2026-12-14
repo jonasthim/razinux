@@ -11,7 +11,7 @@ use crate::{
 
 const SET_ACTUATION: u8 = 0x19;
 const SET_RAPID_TRIGGER: u8 = 0x1a;
-const RAPID_TRIGGER_SENSITIVITY: std::ops::RangeInclusive<u16> = 1638..=16380;
+pub const RAPID_TRIGGER_SENSITIVITY: std::ops::RangeInclusive<u16> = 1638..=16380;
 const BROADCAST_SELECTOR: u8 = 255;
 
 #[derive(Debug, PartialEq, Eq)]
@@ -182,22 +182,31 @@ impl StagedEdit {
                 (SET_RAPID_TRIGGER, &rapid_trigger_payload)
             }
         };
-        let request = encoder
-            .encode([payload.len() as u8, COMMAND_CLASS, command], payload, None)
-            .map_err(ApplyError::Encode)?;
-        let raw = exchange(&request)
-            .map_err(|error| ApplyError::Unconfirmed(Unconfirmed::Transport(error)))?;
-        let reply = decode_reply(&raw, &request)
-            .map_err(|error| ApplyError::Unconfirmed(Unconfirmed::WireReply(error)))?;
-        if reply.status != CommandStatus::Success {
-            return Err(ApplyError::Unconfirmed(Unconfirmed::DeviceStatus(
-                reply.status,
-            )));
-        }
-        if reply.payload != payload {
-            return Err(ApplyError::Unconfirmed(
-                Unconfirmed::UnexpectedAcknowledgement,
-            ));
+        let encode_set = |encoder: &mut Protocol25Encoder| {
+            encoder
+                .encode([payload.len() as u8, COMMAND_CLASS, command], payload, None)
+                .map_err(ApplyError::Encode)
+        };
+        let first = encode_set(encoder)?;
+        // The pinned Huntsman task issues two identical Rapid Trigger setters.
+        let second = (command == SET_RAPID_TRIGGER)
+            .then(|| encode_set(encoder))
+            .transpose()?;
+        for request in std::iter::once(first).chain(second) {
+            let raw = exchange(&request)
+                .map_err(|error| ApplyError::Unconfirmed(Unconfirmed::Transport(error)))?;
+            let reply = decode_reply(&raw, &request)
+                .map_err(|error| ApplyError::Unconfirmed(Unconfirmed::WireReply(error)))?;
+            if reply.status != CommandStatus::Success {
+                return Err(ApplyError::Unconfirmed(Unconfirmed::DeviceStatus(
+                    reply.status,
+                )));
+            }
+            if reply.payload != payload {
+                return Err(ApplyError::Unconfirmed(
+                    Unconfirmed::UnexpectedAcknowledgement,
+                ));
+            }
         }
 
         let observed = plan

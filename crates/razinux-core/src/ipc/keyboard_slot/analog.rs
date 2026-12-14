@@ -1,6 +1,8 @@
 use super::{KeyboardEdition, KeyboardModel, SlotSelection};
 use base64::{Engine as _, engine::general_purpose::STANDARD_NO_PAD};
-use razinux_protocol::keyboard25::huntsman_actuation::snapshot::SlotSnapshot;
+use razinux_protocol::keyboard25::huntsman_actuation::{
+    edit::RAPID_TRIGGER_SENSITIVITY, snapshot::SlotSnapshot,
+};
 use serde::{Deserialize, Serialize};
 use std::num::NonZeroU8;
 
@@ -19,26 +21,54 @@ pub struct ActuationDraft {
 
 impl ActuationDraft {
     pub(super) fn validate(&self, selection: &SlotSelection) -> Result<(), String> {
-        let SlotSelection::Reported(selection) = selection else {
-            return Err("Actuation requires a reported keyboard layout".into());
-        };
-        let supported_key = selection.model == KeyboardModel::HuntsmanV3Pro
-            && selection
-                .model
-                .key_catalogue(self.edition.keyboard_layout)
-                .is_some_and(|catalogue| {
-                    catalogue
-                        .keys
-                        .iter()
-                        .any(|key| key.selector == self.selector)
-                });
-        if !supported_key {
-            return Err("Actuation requires a mapped Huntsman V3 Pro key".into());
-        }
+        validate_analog_key(selection, self.edition, self.selector)?;
         if self.actuation < 1638 || self.release < 256 || self.release > self.actuation {
             return Err("Actuation and release thresholds are outside the lab range".into());
         }
         Ok(())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct RapidTriggerDraft {
+    pub observed: [u8; 32],
+    pub edition: KeyboardEdition,
+    pub selector: u8,
+    pub enabled: bool,
+    pub up_sensitivity: u16,
+    pub down_sensitivity: u16,
+}
+
+impl RapidTriggerDraft {
+    pub(super) fn validate(&self, selection: &SlotSelection) -> Result<(), String> {
+        validate_analog_key(selection, self.edition, self.selector)?;
+        if !RAPID_TRIGGER_SENSITIVITY.contains(&self.up_sensitivity)
+            || !RAPID_TRIGGER_SENSITIVITY.contains(&self.down_sensitivity)
+        {
+            return Err("Rapid Trigger sensitivities are outside the lab range".into());
+        }
+        Ok(())
+    }
+}
+
+fn validate_analog_key(
+    selection: &SlotSelection,
+    edition: KeyboardEdition,
+    selector: u8,
+) -> Result<(), String> {
+    let SlotSelection::Reported(selection) = selection else {
+        return Err("Analog edits require a reported keyboard layout".into());
+    };
+    if selection.model == KeyboardModel::HuntsmanV3Pro
+        && selection
+            .model
+            .key_catalogue(edition.keyboard_layout)
+            .is_some_and(|catalogue| catalogue.keys.iter().any(|key| key.selector == selector))
+    {
+        Ok(())
+    } else {
+        Err("Analog edits require a mapped Huntsman V3 Pro key".into())
     }
 }
 
@@ -133,6 +163,21 @@ impl AnalogObservation {
                 )
                 .collect(),
         )
+    }
+
+    pub(super) fn edited_key(
+        &self,
+        selection: &SlotSelection,
+        edition: KeyboardEdition,
+        baseline: [u8; 32],
+        selector: u8,
+    ) -> Option<AnalogKey> {
+        if self.edition != edition || self.observed == baseline {
+            return None;
+        }
+        self.selected_rows(selection)?
+            .into_iter()
+            .find(|row| row.selector == selector)
     }
 
     pub(super) fn selected_rows(&self, selection: &SlotSelection) -> Option<Vec<AnalogKey>> {
@@ -256,6 +301,47 @@ mod tests {
             draft: ActuationDraft {
                 release: u16::MAX,
                 ..draft
+            },
+        };
+        assert!(request.validate().is_err());
+
+        let rapid = RapidTriggerDraft {
+            observed: observation.observed,
+            edition,
+            selector,
+            enabled: true,
+            up_sensitivity: 4914,
+            down_sensitivity: 6552,
+        };
+        request.action = Action::ApplyRapidTrigger {
+            draft: rapid.clone(),
+        };
+        assert!(request.is_apply());
+        assert!(request.validate().is_ok());
+        assert!(
+            Outcome::Unconfirmed {
+                message: "Second acknowledgement missing".into()
+            }
+            .matches_request(&request)
+        );
+        let mut rapid_bytes = STANDARD_NO_PAD.decode(&observation.settings).unwrap();
+        rapid_bytes[5..10].copy_from_slice(&[1, 0x13, 0x32, 0x19, 0x98]);
+        let mut rapid_observation = AnalogObservation {
+            settings: STANDARD_NO_PAD.encode(&rapid_bytes),
+            observed: [11; 32],
+            ..observation.clone()
+        };
+        let rapid_applied = |analog: &AnalogObservation| Outcome::RapidTriggerApplied {
+            analog: analog.clone(),
+        };
+        assert!(rapid_applied(&rapid_observation).matches_request(&request));
+        rapid_bytes[9] = 0x97;
+        rapid_observation.settings = STANDARD_NO_PAD.encode(&rapid_bytes);
+        assert!(!rapid_applied(&rapid_observation).matches_request(&request));
+        request.action = Action::ApplyRapidTrigger {
+            draft: RapidTriggerDraft {
+                up_sensitivity: 0,
+                ..rapid
             },
         };
         assert!(request.validate().is_err());
