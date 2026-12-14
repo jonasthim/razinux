@@ -7,7 +7,6 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 pub(crate) const BASILISK_V3_MODEL: &str = "Razer Basilisk V3";
-pub(crate) const DEATHADDER_V3_PRO_MODEL: &str = "Razer DeathAdder V3 Pro";
 pub(crate) const DEATHADDER_V3_PRO_DPI: Range = Range {
     min: 100,
     max: 30_000,
@@ -17,6 +16,32 @@ pub(crate) const DEATHADDER_V3_PRO_MAX_STAGES: usize = 5;
 pub(crate) const MOUSE_STANDARD_POLLING_HZ: [u16; 3] = [125, 500, 1000];
 pub(crate) const NAGA_PRO_MODEL: &str = "Razer Naga Pro";
 pub(crate) const VIPER_MINI_MODEL: &str = "Razer Viper Mini";
+
+#[derive(Clone, Copy)]
+pub(crate) enum DeathAdderV3ProModel {
+    Standard,
+    HyperPolling,
+}
+
+impl DeathAdderV3ProModel {
+    pub(crate) fn from_name(name: &str) -> Option<Self> {
+        [Self::Standard, Self::HyperPolling]
+            .into_iter()
+            .find(|model| name.eq_ignore_ascii_case(model.name()))
+    }
+
+    pub(crate) fn name(self) -> &'static str {
+        match self {
+            Self::Standard => "Razer DeathAdder V3 Pro",
+            Self::HyperPolling => "Razer DeathAdder V3 Pro Hyperpolling Technology",
+        }
+    }
+
+    pub(crate) fn accepts_wireless_rate(self, hertz: u16) -> bool {
+        MOUSE_STANDARD_POLLING_HZ.contains(&hertz)
+            || (matches!(self, Self::HyperPolling) && matches!(hertz, 2000 | 4000 | 8000))
+    }
+}
 
 pub(crate) fn is_naga_model(model: &str) -> bool {
     model.eq_ignore_ascii_case(NAGA_PRO_MODEL) || model.eq_ignore_ascii_case("Naga Pro")
@@ -150,7 +175,7 @@ impl SavedProfile {
             || self
                 .imported_mice
                 .get(&device)
-                .is_some_and(|mouse| mouse.model.eq_ignore_ascii_case(DEATHADDER_V3_PRO_MODEL))
+                .is_some_and(|mouse| DeathAdderV3ProModel::from_name(&mouse.model).is_some())
     }
 
     pub fn is_saved_basilisk_v3(&self, device: DeviceId) -> bool {

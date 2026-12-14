@@ -373,11 +373,13 @@ fn valid_saved_performance(
     performance: &super::SavedMousePerformance,
 ) -> bool {
     use super::{
-        DEATHADDER_V3_PRO_DPI, DEATHADDER_V3_PRO_MAX_STAGES, DEATHADDER_V3_PRO_MODEL,
+        DEATHADDER_V3_PRO_DPI, DEATHADDER_V3_PRO_MAX_STAGES, DeathAdderV3ProModel,
         MOUSE_STANDARD_POLLING_HZ,
     };
-    mouse.model.eq_ignore_ascii_case(DEATHADDER_V3_PRO_MODEL)
-        && MOUSE_STANDARD_POLLING_HZ.contains(&performance.wireless_polling_hz)
+    let Some(model) = DeathAdderV3ProModel::from_name(&mouse.model) else {
+        return false;
+    };
+    model.accepts_wireless_rate(performance.wireless_polling_hz)
         && MOUSE_STANDARD_POLLING_HZ.contains(&mouse.polling_hz)
         && mouse.sensitivity.stages.len() <= DEATHADDER_V3_PRO_MAX_STAGES
         && performance.visible_dpi_stages.len() == mouse.sensitivity.stages.len()
