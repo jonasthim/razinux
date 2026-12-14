@@ -137,6 +137,40 @@ SHA-256 is `67574b55ed02d28b26b90efe313b32b4149f1c74bc3fedd562a4266392cd6572`.
 An isolated desktop test also varied one layer's interval to confirm that
 switching tabs displays the selected bank without a new device request.
 
+### Stored profile switch assignment
+
+In product 143 renderer build `2610141010`, `main.060d6222.js`
+identifies the profile button as `DKM_SB_01` at UTF-16 offsets
+`[73794,74263)`. The pinned middleware `2611161215` configures that input
+as selector 14 with `CycleUp` in both banks at `[1029733,1029903)` and
+`[1036283,1036469)` in chunk `7846`. The selector enum at
+`[767764,769462)` identifies 14 as `ProfileSwitch`. REA 6.7.0 recorded
+these projections in
+`ev_5ace1bd5bf6ac04589ed07776a49eae3c1ff2418453c98b08a68d13ed3b53b49`.
+[Pinned renderer artifact](naga-button-assignment.md#recovered-path) ·
+[Naga Pro hardware layout](https://mysupport.razer.com/app/pre_page_check/redirect/%2Fapp%2Fanswers%2Fdetail%2Fa_id%2F3260)
+
+A fresh read with the published alpha.50 binary on wired firmware
+`2.1.0.0`, mode `0/0`, slot 1 and the six-button plate reproduced
+selector 14 with function 7, data size 1 and byte 4 in both banks. A replay
+of the pinned decoder interpreted both records as `CycleUp`. The Linux
+bank receipt SHA-256 is
+`89eb1ad24c04835389ea17fd9d5b4f70299f0757c85353975`.
+[Codec evidence](synapse4-profile-files.md#profile-switching-in-naga-pro-button-assignments)
+
+The diagnostic names the selector and shows the stored action in each
+bank. **Buttons → Read assignments** exposes the same row for the
+selected layer and places its numbered marker under **Underside**. An
+unmapped output retains its raw function in the desktop and its bytes in
+the CLI. A stored numeric profile ID remains separate from any Razinux
+workspace profile. The 1280 × 800 Linux desktop displayed the physical
+mouse's profile switch row in both layers. The 60 raw assignment records
+matched the published alpha.50 read and stayed byte-identical across the
+desktop observation. The desktop receipt SHA-256 is
+`e2963c1f2ee70b359fe3fbfe71a43bb850ecb96b33907e71709a2bdc3b352410`.
+Actual changes to the active profile and input delivery still need hardware
+verification.
+
 ## Shared mode in the isolated edit and restore trial
 
 The feature-gated Linux lab can verify a plain-key edit to side button 6

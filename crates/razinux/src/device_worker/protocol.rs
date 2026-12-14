@@ -3,7 +3,8 @@ pub(super) use razinux_core::ipc::DpiApplyOutcome;
 use razinux_core::{
     ProfileId,
     ipc::{
-        AssignmentLayer, ButtonAssignmentReport, ButtonAssignmentSample, NagaButton, NagaWheelBanks,
+        AssignmentLayer, ButtonAssignmentReport, ButtonAssignmentSample, ButtonBankRow, NagaButton,
+        NagaWheelBanks,
     },
 };
 use razinux_platform::hid::ControlToken;
@@ -155,6 +156,7 @@ pub(super) enum Reply {
         samples: Vec<WorkerButtonSample>,
         bank_verified: Vec<NagaButton>,
         wheel_banks: Option<NagaWheelBanks>,
+        profile_button_rows: Option<[ButtonBankRow; 2]>,
     },
     #[cfg(feature = "viper-button-read-lab")]
     ViperButtons {
@@ -322,6 +324,7 @@ mod tests {
             samples,
             bank_verified: Vec::new(),
             wheel_banks: None,
+            profile_button_rows: None,
         })
         .unwrap();
         assert!(encoded.len() <= MAX_BODY, "{} bytes", encoded.len());
@@ -330,6 +333,7 @@ mod tests {
             samples,
             bank_verified,
             wheel_banks,
+            profile_button_rows,
         } = serde_json::from_slice(&encoded).unwrap()
         else {
             panic!("expected a button readback");
@@ -339,6 +343,7 @@ mod tests {
             samples: samples.into_iter().map(Into::into).collect(),
             bank_verified,
             wheel_banks,
+            profile_button_rows,
         };
         assert!(observation.is_valid_for(NAGA_PRO_WIRED_PID));
         assert!(observation.is_valid_for(NAGA_PRO_RECEIVER_PID));
@@ -348,8 +353,6 @@ mod tests {
 
     #[test]
     fn complete_six_key_button_readback_fits_the_worker_message_limit() {
-        use razinux_core::ipc::ButtonBankRow;
-
         let buttons = NagaButtonObservation::buttons_for_context(NAGA_PRO_WIRED_PID, 4).unwrap();
         let report = ButtonAssignmentReport {
             reported_mode: u8::MAX,
@@ -381,11 +384,17 @@ mod tests {
         });
         let wheel_banks = NagaWheelBanks::from_banks(&[rows.to_vec(), rows.to_vec()]);
         assert!(wheel_banks.is_some());
+        let profile_button = ButtonBankRow {
+            selector: ButtonBankRow::PROFILE_BUTTON_SELECTOR,
+            ..rows[0].clone()
+        };
+        let profile_button_rows = Some([profile_button.clone(), profile_button]);
         let encoded = serde_json::to_vec(&Reply::Buttons {
             sideplate_status: 4,
             samples,
             bank_verified: buttons.clone(),
             wheel_banks: wheel_banks.clone(),
+            profile_button_rows: profile_button_rows.clone(),
         })
         .unwrap();
         assert!(encoded.len() <= MAX_BODY, "{} bytes", encoded.len());
@@ -394,6 +403,7 @@ mod tests {
             samples,
             bank_verified,
             wheel_banks: returned_wheel_banks,
+            profile_button_rows: returned_profile_button,
         } = serde_json::from_slice(&encoded).unwrap()
         else {
             panic!("expected a button readback");
@@ -403,10 +413,12 @@ mod tests {
             samples: samples.into_iter().map(Into::into).collect(),
             bank_verified,
             wheel_banks: returned_wheel_banks,
+            profile_button_rows: returned_profile_button,
         };
         assert!(observation.is_valid_for(NAGA_PRO_WIRED_PID));
         assert_eq!(observation.bank_verified, buttons);
         assert_eq!(observation.wheel_banks, wheel_banks);
+        assert_eq!(observation.profile_button_rows, profile_button_rows);
         let mut duplicate = observation;
         duplicate.bank_verified.push(NagaButton::Primary);
         assert!(!duplicate.is_valid_for(NAGA_PRO_WIRED_PID));

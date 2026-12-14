@@ -1,6 +1,10 @@
 use super::{AssignmentLayer, ButtonAssignmentReport, Error, Query, Response};
 use serde::{Deserialize, Serialize};
-use std::{collections::HashSet, fmt, num::NonZeroU16};
+use std::{
+    collections::HashSet,
+    fmt,
+    num::{NonZeroU8, NonZeroU16},
+};
 
 pub(super) const PAYLOAD_LEN: usize = 80;
 const ROW_LEN: usize = 8;
@@ -76,6 +80,8 @@ pub struct ButtonBankRow {
 }
 
 impl ButtonBankRow {
+    pub const PROFILE_BUTTON_SELECTOR: u8 = 14;
+
     /// Input selectors and labels observed in the wired six-button bank.
     pub const WHEEL_INPUTS: [(u8, &'static str); 4] = [
         (52, "Wheel tilt left"),
@@ -114,6 +120,56 @@ impl ButtonBankRow {
         Some(StoredScroll {
             direction,
             repeat_interval_ms,
+        })
+    }
+
+    pub fn stored_profile_switch(&self) -> Option<StoredProfileSwitch> {
+        match (self.function_id, self.data_size, self.data) {
+            (7, 1, [1, 0, 0, 0, 0]) => Some(StoredProfileSwitch::Next),
+            (7, 1, [2, 0, 0, 0, 0]) => Some(StoredProfileSwitch::Previous),
+            (7, 2, [3, id, 0, 0, 0]) => NonZeroU8::new(id).map(StoredProfileSwitch::ProfileId),
+            (7, 1, [4, 0, 0, 0, 0]) => Some(StoredProfileSwitch::CycleUp),
+            (7, 1, [5, 0, 0, 0, 0]) => Some(StoredProfileSwitch::CycleDown),
+            _ => None,
+        }
+    }
+
+    /// The profile-button rows from two already validated banks.
+    pub fn profile_button_pair<'a>(
+        normal: &'a [Self],
+        alternate: &'a [Self],
+    ) -> Option<[&'a Self; 2]> {
+        normal.iter().zip(alternate).find_map(|(base, second)| {
+            [base, second]
+                .into_iter()
+                .all(Self::is_profile_button_row)
+                .then_some([base, second])
+        })
+    }
+
+    pub fn is_profile_button_row(&self) -> bool {
+        self.selector == Self::PROFILE_BUTTON_SELECTOR
+            && usize::from(self.data_size) <= self.data.len()
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StoredProfileSwitch {
+    Next,
+    Previous,
+    CycleUp,
+    CycleDown,
+    ProfileId(NonZeroU8),
+}
+
+impl fmt::Display for StoredProfileSwitch {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(match self {
+            Self::Next => "Next profile",
+            Self::Previous => "Previous profile",
+            Self::CycleUp => "Cycle profiles forwards",
+            Self::CycleDown => "Cycle profiles backwards",
+            Self::ProfileId(id) => return write!(formatter, "Stored profile ID {id}"),
         })
     }
 }
