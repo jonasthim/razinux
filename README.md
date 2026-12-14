@@ -105,6 +105,12 @@ and their playback modes on both layers, including wheel tilt. The import
 preview reports skipped links when the export leaves out a macro.
 [Basilisk V3 macro assignments](docs/research/basilisk-v3-scroll.md#import-and-edit-saved-macro-assignments)
 
+Development builds preserve Viper Mini macro links and their playback modes
+on both layers, including profiles with a paired second-layer hold. The
+import preview reports missing macro assignments. Use **Edit saved settings
+→ Buttons** to assign an existing workspace macro.
+[Viper Mini macro assignments](docs/research/viper-mini-button-assignment.md#import-and-edit-saved-macro-assignments)
+
 Alpha.33 adds USB playback discovery, checks the selected PipeWire graph
 when applying BlackShark EQ and reports Naga Pro receiver and cable
 identity observations. [Alpha.33 release notes](docs/releases/v0.1.0-alpha.33.md)

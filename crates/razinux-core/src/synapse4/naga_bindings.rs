@@ -336,9 +336,22 @@ pub(super) enum Layout {
     BasiliskV3,
     Naga,
     PairedMouse(PairedLayerHoldLayout),
+    ViperMini,
 }
 
 impl Layout {
+    fn paired_layout(self) -> Option<PairedLayerHoldLayout> {
+        match self {
+            Self::PairedMouse(layout) => Some(layout),
+            Self::ViperMini => Some(PairedLayerHoldLayout::StandardMouse),
+            _ => None,
+        }
+    }
+
+    pub(super) fn allows_partial_macro_import(self) -> bool {
+        matches!(self, Self::BasiliskV3 | Self::ViperMini)
+    }
+
     pub(super) fn decode(
         self,
         panel: Option<&str>,
@@ -348,6 +361,9 @@ impl Layout {
         use MouseBindingInput::*;
         match (self, panel, id, kind) {
             (Self::Naga, _, _, _) => decode_input(panel, id, kind),
+            (Self::ViperMini, _, _, _) => {
+                Self::PairedMouse(PairedLayerHoldLayout::StandardMouse).decode(panel, id, kind)
+            }
             (Self::BasiliskV3, None, "Button5", "MouseInput") => Some(SideFront),
             (Self::BasiliskV3, None, "Button4", "MouseInput") => Some(SideBack),
             (Self::BasiliskV3, None, "DKM_SB_03", "DKMInput") => Some(SensitivityCycle),
@@ -408,21 +424,20 @@ fn collect_bindings(payload: &Value, layout: Layout, unassigned: bool) -> io::Re
             )?;
         }
     }
-    if let Layout::PairedMouse(hold_layout) = layout
+    if let Some(hold_layout) = layout.paired_layout()
         && let Some(rows) = payload["mappings"].as_array()
     {
         collect_paired_holds(rows, hold_layout, &mut bindings)?;
     }
     if macro_inputs.into_iter().any(|(input, layer)| {
         bindings.contains(input, layer)
-            || (matches!(layout, Layout::PairedMouse(_))
-                && bindings.layer_triggers.contains(&input))
+            || (layout.paired_layout().is_some() && bindings.layer_triggers.contains(&input))
     }) {
         return Err(invalid(
             "A mouse macro link overlaps another assignment on the same layer",
         ));
     }
-    if let Layout::PairedMouse(hold_layout) = layout
+    if let Some(hold_layout) = layout.paired_layout()
         && let Some(rows) = payload["mappings"].as_array()
     {
         add_paired_mouse_defaults(rows, hold_layout, &mut bindings);
@@ -619,7 +634,9 @@ fn button_binding(
                 "Click" => MouseButtonAction::LeftClick,
                 "Menu" => MouseButtonAction::RightClick,
                 "ScrollButton" => MouseButtonAction::MiddleClick,
-                "ScrollClick" if matches!(layout, Layout::PairedMouse(_) | Layout::BasiliskV3) => {
+                "ScrollClick"
+                    if layout.paired_layout().is_some() || layout == Layout::BasiliskV3 =>
+                {
                     MouseButtonAction::MiddleClick
                 }
                 "ScrollModeSwitch" if layout == Layout::BasiliskV3 => {
@@ -714,7 +731,7 @@ fn collect_rows(
 ) -> io::Result<()> {
     for row in rows.and_then(Value::as_array).into_iter().flatten() {
         if row["outputType"] == "macroGroup" {
-            if layout == Layout::BasiliskV3 {
+            if layout.allows_partial_macro_import() {
                 if let Ok(input_layer) = decode_macro_input(layout, panel, row) {
                     macro_inputs.insert(input_layer);
                 }
@@ -741,7 +758,7 @@ fn collect_rows(
             continue;
         }
         if row["outputType"] != "keyboardGroup" {
-            if let Layout::PairedMouse(hold_layout) = layout
+            if let Some(hold_layout) = layout.paired_layout()
                 && !(hold_layout == PairedLayerHoldLayout::CobraPro
                     && row["outputType"] == "profileNavigationGroup")
                 && !matches!(
@@ -795,6 +812,8 @@ pub(super) fn import_bindings(
 ) -> io::Result<()> {
     let layout = if profile.is_saved_basilisk_v3(device) {
         Layout::BasiliskV3
+    } else if profile.is_saved_viper_mini(device) {
+        Layout::ViperMini
     } else if let Some(hold_layout) = profile.paired_layer_hold_layout(device) {
         Layout::PairedMouse(hold_layout)
     } else {

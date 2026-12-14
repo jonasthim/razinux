@@ -19,6 +19,12 @@ use std::{
 };
 use uuid::Uuid;
 
+/// A saved mouse profile and the count of explicit macro links left unresolved.
+pub struct MouseProfileImport {
+    pub bundle: ProfileBundle,
+    pub skipped_macro_assignments: usize,
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Mapping<'a> {
@@ -69,7 +75,7 @@ impl Synapse4File {
         for (guid, index) in records {
             let mut item = match index.and_then(|index| self.draft_standard_macro(index)) {
                 Ok(item) => item,
-                Err(_) if layout == Layout::BasiliskV3 => continue,
+                Err(_) if layout.allows_partial_macro_import() => continue,
                 Err(error) => return Err(error),
             };
             item.name = unique_name(&item.name, draft.macros.iter().map(|m| m.name.as_str()))
@@ -125,7 +131,7 @@ fn collect_mappings(
     let rows = source
         .as_array()
         .ok_or_else(|| invalid("Expected a list of mouse mappings"))?;
-    let allow_skips = layout == Layout::BasiliskV3;
+    let allow_skips = layout.allows_partial_macro_import();
     let mut skipped = 0;
     let mut seen = BTreeSet::new();
     for row in rows {
@@ -201,16 +207,19 @@ fn decode_macro_playback(
     row: &Value,
 ) -> io::Result<MacroLink> {
     let group = &row["macroGroup"];
-    if layout == Layout::BasiliskV3 {
-        let link = decode_group(group, numeric_or_decimal_count)?;
-        if !input.supports_basilisk_v3_macro(link.1) {
-            return Err(invalid(
-                "Unsupported Basilisk V3 macro playback for this input",
-            ));
-        }
-        return Ok(link);
+    if !layout.allows_partial_macro_import() {
+        return decode_group(group, numeric_count);
     }
-    decode_group(group, numeric_count)
+    let link = decode_group(group, numeric_or_decimal_count)?;
+    let supported = match layout {
+        Layout::BasiliskV3 => input.supports_basilisk_v3_macro(link.1),
+        Layout::ViperMini => input.supports_viper_mini_macro(link.1),
+        _ => false,
+    };
+    if !supported {
+        return Err(invalid("Unsupported macro playback for this mouse input"));
+    }
+    Ok(link)
 }
 
 pub(super) fn decode_input(panel: Option<&str>, id: &str, kind: &str) -> Option<MouseBindingInput> {
