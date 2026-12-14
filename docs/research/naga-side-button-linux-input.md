@@ -59,6 +59,27 @@ operator's tap identifies the physical button. The receipt alone establishes
 neither a firmware layer nor an assignment change. Correlate it with the USB
 trace, context reads and independent restoration checks. [Linux EV_KEY and SYN_DROPPED](https://docs.kernel.org/input/event-codes.html)
 
+### Capture numbered interrupt reports
+
+Use the optional raw capture for the selected report ID on wired interface
+01. The command checks the measured descriptor and device identity, opens
+the node read-only without grabbing it, and prints byte arrays and monotonic
+observation times. It samples for up to eight seconds and completes after a
+quiet interval following the last selected report. Run each report ID
+separately. Tap only the intended button at the prompt.
+
+```sh
+cargo run --locked -p razinux-platform --example naga_side_button_input -- --observe-interrupt 4 > report4.json
+```
+
+The supported report IDs are 1, 4 and 5. The capture leaves the payload
+uninterpreted and checks the USB and HID identity again before publishing
+it. In the isolated guest the Rust example ran as UID 1000 and reproduced
+both complete synthetic reports in two runs per ID. A seventh run requested
+ID 5 while the gadget sent only ID 4. It expired without a receipt. The
+gadget refused HID feature requests and the guest had no physical device
+passthrough. [Reference replay and measured report routes](naga-text-activation.md)
+
 ## Isolated Linux verification
 
 A disposable Linux 6.18.67 QEMU guest used the measured USB report descriptors
