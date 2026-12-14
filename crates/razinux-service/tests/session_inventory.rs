@@ -531,6 +531,7 @@ fn onboard_read_is_scoped_to_the_connection_and_owning_peer() {
     .unwrap();
     let observed = NagaOnboardObservation {
         firmware: [2, 1],
+        extended_firmware: Some([2, 1, 0, 0]),
         active_id: 1,
         count: 1,
         capacity: Some(5),
@@ -547,6 +548,7 @@ fn onboard_read_is_scoped_to_the_connection_and_owning_peer() {
             let mut value = fixture.clone();
             if target.parent.product_id == NAGA_PRO_RECEIVER_PID {
                 value.capacity = None;
+                value.extended_firmware = None;
             }
             Ok(value)
         });
@@ -605,6 +607,7 @@ fn onboard_read_is_scoped_to_the_connection_and_owning_peer() {
                     result,
                     NagaOnboardObservation {
                         capacity,
+                        extended_firmware: capacity.and(observed.extended_firmware),
                         ..observed.clone()
                     },
                 );

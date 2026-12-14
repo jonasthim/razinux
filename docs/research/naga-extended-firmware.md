@@ -36,6 +36,25 @@ This is a validation policy for the measured path. The observation records
 assignment writes and emitted input each require their own physical evidence.
 [Side-button input validation](naga-side-button-linux-input.md)
 
+## Device page
+
+On the measured wired Naga Pro, **Device → Read on-board slots** also
+reads the four-part version for the existing **Firmware** row. The slot
+result is verified before the version query runs. The CLI and device
+worker share the same mode and version checks. If the extended query
+cannot confirm the four fields, the page can still display the independently
+verified slots and basic version. The receiver uses its existing basic
+version observation.
+
+A source-built 1280 × 800 X11 desktop and ordinary-user resident read
+the connected wired Naga Pro on interface 00. The Firmware row showed
+`2.1.0.0` alongside the active slot and the CLI reported the same four
+values. The USB node generation and both on-board button banks matched
+before and after the read. The separate comparison used the published
+alpha.51 diagnostic. No physical input was captured or setting written.
+Private receipt SHA-256
+`54bfa5ad460e2390c873d1a0407a113ec840d0cb132ce496ef47aa40f5aef187`.
+
 ## Updater version boundary
 
 The separately acquired official updater `v2.03.02_r1` has SHA-256

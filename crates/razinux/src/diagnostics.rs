@@ -552,28 +552,9 @@ pub(crate) fn report_status(
 
 fn report_firmware(
     writer: &mut impl Write,
-    mut query_device: impl FnMut(Query) -> Result<Response, String>,
+    query_device: impl FnMut(Query) -> Result<Response, String>,
 ) -> Result<(), String> {
-    let basic = query_device(Query::FirmwareVersion {})?;
-    let mode = Response::DeviceMode {
-        mode: 0,
-        parameter: 0,
-    };
-    if query_device(Query::DeviceMode {})? != mode {
-        return Err("Extended firmware read requires device mode 0/0".into());
-    }
-
-    let extended = query_device(Query::ExtendedFirmwareVersion {})?;
-    let Response::ExtendedFirmware { major, minor, .. } = extended else {
-        return Err("Unexpected extended firmware response".into());
-    };
-    let basic_after = query_device(Query::FirmwareVersion {})?;
-    let mode_after = query_device(Query::DeviceMode {})?;
-    if basic != (Response::Firmware { major, minor }) || basic_after != basic || mode_after != mode
-    {
-        return Err("Firmware or device mode observations disagree".into());
-    }
-
+    let extended = crate::device_worker::observe_extended_firmware(query_device)?;
     write_status_response(writer, &extended).map_err(|error| error.to_string())
 }
 
