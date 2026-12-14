@@ -455,6 +455,19 @@ pub fn dropdown<T: PartialEq + Clone>(
     response.on_hover_text(format!("{label}\n{selected}"))
 }
 
+pub fn assignment_text_field(ui: &mut Ui, id: Id, label: &str, text: &mut String) -> Response {
+    let response = ui.add(
+        egui::TextEdit::multiline(text)
+            .id(id)
+            .font(FontRole::Body.id())
+            .return_key(None)
+            .desired_width(ui.available_width()),
+    );
+    ui.ctx()
+        .accesskit_node_builder(response.id, |node| node.set_label(label));
+    response
+}
+
 pub fn hex_field(ui: &mut Ui, id: Id, text: &mut String, width: f32) -> Response {
     let (rect, _) = ui.allocate_exact_size(Vec2::new(width, theme::CONTROL_HEIGHT), Sense::hover());
     ui.painter().rect(

@@ -645,6 +645,51 @@ profile reference reopened after restart. The desktop receipt SHA-256 is
 `bee358c458a37cddc6477eb2e84cbe6306a80c56a19b6a10bae3f8c323240d6d`.
 Live profile switching still needs routing and emitted-input validation.
 
+## Saved text assignments
+
+The Naga Pro product 143 renderer build `2610141010` resolves chunk 470
+to `MapText.ed817768.chunk.js`, SHA-256
+`a8018e67aba250bdc3bdbe3a1248d0d7257f85acc982bf145b7ed3dbc26278cc`.
+The editor at UTF-16 offsets `[67264,73818)` writes a
+`textBlockGroup.text` string through the shared row builder at
+`[4307300,4307380)` in the pinned main bundle.
+[Pinned main artifact](naga-button-assignment.md#recovered-path)
+
+REA 6.7.0 recorded the renderer and middleware slices in
+`ev_720f73dd4b5813b5201b2177dc394b1da4775427e8f1dfaff32d952b0a489f47`.
+The middleware build `2611161215` chunk 7846, SHA-256
+`e7b6477504d0e44b3b4bb3e7fb21c89217c8e754d31edb0c8f3ccff655fd34b1`,
+converts the saved row at `[327707,327821)` to a clipboard operation
+on press and a disabled operation on release. The offline Chromium
+replay ran that converter and the pinned editor with a real textarea.
+The editor counted UTF-16 code units, limited entry to 250, and saved
+whitespace and pasted line breaks. It blocked the Enter key and disabled
+saving an empty string. The 30 assignments covered all three sideplates
+and both layers. The pinned writer and Profiles reader round-tripped
+all five generated files.
+
+The replay receipt SHA-256 is
+`60218d349f22e112504e315ec9c48383f4edcbbdab3de045195daf76a9eb9aa4`.
+The profile-file receipt SHA-256 is
+`9a01b5343b60e3dcb28af887feae2612edee7c41ad9b94584c6d0f1e312561bf`.
+
+The published alpha.50 binary dropped all 30 rows during profile preparation.
+The source-built Rust comparator preserved each row's text, input, sideplate
+and layer. Its receipt SHA-256 is
+`d7cb46e462b9e301655f611a75c27eb7f1429d1f55dd7e40f101b3d4f92500bb`.
+
+Razinux imports these rows and opens an existing saved sideplate assignment
+with **Text function…**. **Done** stages a nonempty string within the
+250-unit limit, and **Save to profile** commits it. The draft keeps Unicode,
+whitespace and pasted line breaks on the original sideplate and layer.
+
+An isolated 1280 × 800 Linux desktop imported the reference file and
+edited Second-layer side button 1 on the six-button plate. Discard left the
+workspace unchanged. Saving changed only that binding, and reopening the
+editor after a resident restart showed the edited text. The desktop receipt
+SHA-256 is `9b801efa2c0ce0392b01de42ec6cf60cb492b9363cb688b00f2e047d3ea56ea7`.
+The clipboard operation and physical activation still require independent validation.
+
 ## Import from the desktop
 
 Open **Profiles → Import → Choose file** and choose the `.synapse4` export.

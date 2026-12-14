@@ -1127,6 +1127,64 @@ fn naga_draft_preserves_windows_shortcuts_by_plate_and_layer() {
 }
 
 #[test]
+fn naga_draft_preserves_text_across_sideplates_and_layers_with_the_renderer_limit() {
+    let mut file =
+        Synapse4File::from_bytes(include_bytes!("fixtures/naga-button-actions.synapse4")).unwrap();
+    let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
+        panic!("record rejected");
+    };
+    let unicode_boundary = format!("{}🧪", "x".repeat(248));
+    let multiline = "  日本語 e\u{301}\nLine two\tend  ";
+    let mut panels = serde_json::Map::new();
+    for (plate, input, kind) in [
+        ("2ButtonSide", "Button5", "MouseInput"),
+        ("6ButtonSide", "HPAD_NUM_1", "KeyInput"),
+        ("12ButtonSide", "SPAD_NUM_1", "KeyInput"),
+    ] {
+        panels.insert(plate.into(), serde_json::json!([
+            {"inputID":input,"inputType":kind,"isHyperShift":false,"outputType":"textBlockGroup",
+             "textBlockGroup":{"text":multiline}},
+            {"inputID":input,"inputType":kind,"isHyperShift":true,"outputType":"textBlockGroup",
+             "textBlockGroup":{"text":unicode_boundary}},
+        ]));
+    }
+    let six = panels["6ButtonSide"].as_array_mut().unwrap();
+    for (input, text) in [
+        ("HPAD_NUM_2", format!("{unicode_boundary}x")),
+        ("HPAD_NUM_3", String::new()),
+        ("HPAD_NUM_4", "   ".into()),
+    ] {
+        six.push(serde_json::json!({
+            "inputID":input,"inputType":"KeyInput","isHyperShift":false,"outputType":"textBlockGroup",
+            "textBlockGroup":{"text":text},
+        }));
+    }
+    payload["sidePanelMappings"] = panels.into();
+
+    let bundle = file.draft_unbound_naga_wired_profile(0, false).unwrap();
+    let entry = *bundle.profile.imported_naga.keys().next().unwrap();
+    let rows = serde_json::to_value(&bundle.profile.mouse_buttons[&entry]).unwrap();
+    let rows = rows.as_array().unwrap();
+    assert_eq!(rows.len(), 7);
+    for plate in ["TwoButtons", "SixButtons", "TwelveButtons"] {
+        for (layer, text) in [("Base", multiline), ("Second", unicode_boundary.as_str())] {
+            assert!(rows.iter().any(|row| row["input"]["Side"]["plate"] == plate
+                && row["input"]["Side"]["position"] == 1
+                && row["layer"] == layer
+                && row["action"]["Text"] == text));
+        }
+    }
+    assert!(
+        rows.iter()
+            .any(|row| row["input"]["Side"]["position"] == 4 && row["action"]["Text"] == "   ")
+    );
+    assert_eq!(
+        decode_profile(&encode_profile(&bundle).unwrap()).unwrap(),
+        bundle
+    );
+}
+
+#[test]
 fn naga_draft_preserves_direct_profile_switches_and_reference_identity() {
     let mut file =
         Synapse4File::from_bytes(include_bytes!("fixtures/naga-button-actions.synapse4")).unwrap();

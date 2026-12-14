@@ -122,9 +122,16 @@ pub enum MouseButtonAction {
     InterDevice(MouseInterDeviceBinding),
     WindowsShortcut(MouseWindowsShortcut),
     SwitchProfile(MouseProfileNavigation),
+    Text(String),
 }
 
 impl MouseButtonAction {
+    pub const NAGA_TEXT_LIMIT: usize = 250;
+
+    pub fn naga_text_is_valid(text: &str) -> bool {
+        !text.is_empty() && text.encode_utf16().count() <= Self::NAGA_TEXT_LIMIT
+    }
+
     pub fn naga_media(key: MediaKey) -> Self {
         Self::Media {
             key,
@@ -370,6 +377,7 @@ impl MouseButtonBinding {
                     action: MouseInterDeviceAction::Sensitivity(binding),
                     ..
                 }) => binding.action.allows_layer(self.layer),
+                MouseButtonAction::Text(text) => MouseButtonAction::naga_text_is_valid(text),
                 _ => true,
             }
     }

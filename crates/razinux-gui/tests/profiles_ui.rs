@@ -2097,6 +2097,115 @@ fn saved_naga_sensitivity_stages_a_profile_action_without_touching_the_device() 
 }
 
 #[test]
+fn saved_naga_text_draft_is_validated_and_commits_only_to_the_profile() {
+    use egui::accesskit::{Action, ActionRequest, TreeId};
+    use razinux_core::workspace::{
+        MouseBindingInput, MouseButtonAction, MouseButtonLayer, MouseSideplate,
+    };
+
+    let ctx = context();
+    let mut app = app();
+    let source = Path::new(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../razinux/tests/fixtures/naga-button-actions.synapse4"
+    ));
+    load_synapse_file(&ctx, &mut app, source);
+    activate(&ctx, &mut app, Id::unique("profile-confirm"));
+    let profile = app.workspace.profiles.last_mut().unwrap();
+    let id = profile.id;
+    let &device = profile.mouse_buttons.keys().next().unwrap();
+    profile.mouse_keys.get_mut(&device).unwrap().retain(|key| {
+        key.input
+            == MouseBindingInput::Side {
+                plate: MouseSideplate::SixButtons,
+                position: 3,
+            }
+    });
+    let before = app.workspace.clone();
+    let live_before = app.backend.read(MOUSE_ID).unwrap();
+    app.navigate(Route::SavedMouseButtons(id, device));
+    click_profile_choice(&ctx, &mut app, "Base layer", false);
+
+    let open = |app: &mut DesktopApp| {
+        click_profile_choice(&ctx, app, "Assignment for Side 2 · 6-button plate", true);
+        let output = ctx.run_ui(input(vec![]), |ui| app.show(ui));
+        let nodes = output.platform_output.accesskit_update.unwrap().nodes;
+        let (target_node, _) = nodes
+            .iter()
+            .find(|(_, node)| {
+                node.label() == Some("Text function…")
+                    && node.supports_action(Action::Click)
+                    && node.role() != egui::Role::ComboBox
+            })
+            .unwrap_or_else(|| {
+                let labels: Vec<_> = nodes.iter().filter_map(|(_, node)| node.label()).collect();
+                panic!("Missing text assignment. Labels: {labels:?}");
+            });
+        frame(
+            &ctx,
+            app,
+            vec![Event::AccessKitActionRequest(ActionRequest {
+                action: Action::Click,
+                data: None,
+                target_tree: TreeId::ROOT,
+                target_node: *target_node,
+            })],
+        );
+        click_profile_choice(&ctx, app, "Assignment text", false);
+    };
+    open(&mut app);
+    frame(&ctx, &mut app, vec![Event::Paste("🧪".repeat(126))]);
+    let output = ctx.run_ui(input(vec![]), |ui| app.show(ui));
+    let nodes = output.platform_output.accesskit_update.unwrap().nodes;
+    assert!(
+        nodes
+            .iter()
+            .any(|(_, node)| node.label() == Some("Done") && node.is_disabled())
+    );
+    click_profile_choice(&ctx, &mut app, "Cancel", false);
+    assert_eq!(app.workspace, before);
+
+    open(&mut app);
+    let text = "  日本語 e\u{301}\nLine two\tend  ";
+    frame(&ctx, &mut app, vec![Event::Paste(text.into())]);
+    frame(
+        &ctx,
+        &mut app,
+        vec![Event::Key {
+            key: Key::Enter,
+            physical_key: Some(Key::Enter),
+            pressed: true,
+            repeat: false,
+            modifiers: Modifiers::NONE,
+        }],
+    );
+    click_profile_choice(&ctx, &mut app, "Done", false);
+    assert_eq!(app.workspace, before);
+    activate(&ctx, &mut app, Id::unique(("dock", "Save to profile")));
+
+    let saved = app.workspace.export_profile(id).unwrap().profile;
+    let original = before.export_profile(id).unwrap().profile;
+    let mut expected = original.mouse_buttons[&device].clone();
+    let target = expected
+        .iter_mut()
+        .find(|row| {
+            row.layer == MouseButtonLayer::Base
+                && row.input
+                    == MouseBindingInput::Side {
+                        plate: MouseSideplate::SixButtons,
+                        position: 2,
+                    }
+        })
+        .unwrap();
+    target.action = MouseButtonAction::Text(text.into());
+    target.turbo = None;
+    assert_eq!(saved.mouse_buttons[&device], expected);
+    assert_eq!(saved.mouse_keys, original.mouse_keys);
+    assert_eq!(saved.mouse_macros, original.mouse_macros);
+    assert_eq!(app.backend.read(MOUSE_ID).unwrap(), live_before);
+}
+
+#[test]
 fn unresolvable_macro_links_warn_and_leave_the_performance_preview_available() {
     let ctx = context();
     let mut app = app();
