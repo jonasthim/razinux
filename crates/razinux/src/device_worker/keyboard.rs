@@ -64,7 +64,7 @@ fn perform(expected: &ControlToken, runtime: &Path, request: &Request) -> Result
     scope.update(serde_json::to_vec(&request.selection).map_err(|error| error.to_string())?);
     if matches!(
         request.action,
-        Action::ReadAnalog | Action::ApplyActuation { .. }
+        Action::ReadAnalog | Action::ApplyActuation { .. } | Action::ApplyRapidTrigger { .. }
     ) {
         return analog::perform(&mut session, &parent, scope, request);
     }
@@ -90,7 +90,7 @@ fn perform(expected: &ControlToken, runtime: &Path, request: &Request) -> Result
     let observation = observe(&scope, &baseline, edition);
     match &request.action {
         Action::Read => Ok(Outcome::Read { slot: observation }),
-        Action::ReadAnalog | Action::ApplyActuation { .. } => {
+        Action::ReadAnalog | Action::ApplyActuation { .. } | Action::ApplyRapidTrigger { .. } => {
             unreachable!("Analog operations return before reading assignments")
         }
         Action::Apply {
