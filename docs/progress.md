@@ -5,14 +5,13 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
-Alpha.49 adds read-only firmware and onboard button bank diagnostics for
-the wired Naga Pro. The packaged Arch CLI read firmware `2.1.0.0` and
-reproduced all 60 measured assignment rows on the six-button plate in
+Alpha.50 verifies 11 visible Naga Pro assignments in each onboard bank
+in the desktop on the wired six-button plate, firmware `2.1.0.0`,
 slot 1. **Ctrl+K** still opens the saved Buttons editor by profile or
 mouse name. Live button edits require a physical change, input and
 restoration trial.
-[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.49) ·
-[Alpha.49 release notes](releases/v0.1.0-alpha.49.md)
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.50) ·
+[Alpha.50 release notes](releases/v0.1.0-alpha.50.md)
 
 ## Editing saved mouse profiles
 
