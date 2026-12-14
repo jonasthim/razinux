@@ -118,6 +118,7 @@ impl Fixture {
                         separate_xy: false,
                     },
                     polling_hz: 500,
+                    brightness: None,
                     target: None,
                 },
             )]

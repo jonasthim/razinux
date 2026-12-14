@@ -155,6 +155,9 @@ impl Workspace {
                     || !text(&mouse.model, 256, false)
                     || !mouse.sensitivity.valid_stored()
                     || mouse.polling_hz == 0
+                    || mouse
+                        .brightness
+                        .is_some_and(|brightness| brightness.percent > 100)
                     || (mouse.target.is_some() && !mouse.is_naga())
                 {
                     return Err(bad("Invalid imported mouse settings or identity"));

@@ -128,5 +128,5 @@ fn mouse_profile_defaults(model: &str, name: String) -> (ProfileBundle, DeviceId
         active: 2,
         separate_xy: false,
     };
-    ProfileBundle::unbound_mouse(model, name, sensitivity, 1000)
+    ProfileBundle::unbound_mouse(model, name, sensitivity, 1000, None)
 }
