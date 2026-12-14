@@ -130,6 +130,16 @@ pub fn command(args: &[OsString]) -> ExitCode {
                         cancel,
                     )
                 });
+                #[cfg(feature = "viper-button-read-lab")]
+                {
+                    let pool = pool.clone();
+                    let runtime = dpi_runtime.clone();
+                    server = server.with_viper_button_reader(move |connection, cancel| {
+                        crate::device_worker::read_viper_buttons(
+                            &pool, connection, &runtime, cancel,
+                        )
+                    });
+                }
                 let sideplate_pool = pool.clone();
                 let sideplate_runtime = dpi_runtime.clone();
                 server = server.with_naga_sideplate_reader(move |connection, cancel| {

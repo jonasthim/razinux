@@ -292,6 +292,14 @@ impl DesktopApp {
                     self.native_buttons.start(id, config);
                 }
             }
+            #[cfg(feature = "viper-button-read-lab")]
+            HomeAction::ReadViperAssignments(id) => {
+                if self.route == Route::NativeButtons(id)
+                    && let Some(config) = self.native_service.as_ref()
+                {
+                    self.native_buttons.start_viper(id, config);
+                }
+            }
             HomeAction::ReadLighting(id) => {
                 if self.route == Route::NativeLighting(id)
                     && let Some(config) = self.native_service.as_ref()
@@ -768,7 +776,7 @@ impl DesktopApp {
                     connections.into_iter().find(|group| {
                         group.handle == handle
                             && match section {
-                                DeviceSection::Buttons => group.supports_naga_button_read(),
+                                DeviceSection::Buttons => group.supports_mouse_button_read(),
                                 DeviceSection::Lighting => group.supports_mouse_lighting_read(),
                                 DeviceSection::Device => {
                                     group.supports_naga_onboard_read()
@@ -854,7 +862,7 @@ impl DesktopApp {
                 handle,
                 native_connection.as_ref(),
                 dpi.is_some(),
-                matches!(self.native_buttons.result(handle), Some(Ok(_))),
+                self.native_buttons.has_readback(handle),
                 matches!(self.native_lighting.result(handle), Some(Ok(_)))
                     || matches!(self.native_lighting.effect_result(handle), Some(Ok(_))),
                 matches!(self.native_onboard.result(handle), Some(Ok(_))),
@@ -912,7 +920,7 @@ impl DesktopApp {
             let mut available = vec![DeviceSection::Performance];
             let has_buttons = native_connection
                 .as_ref()
-                .is_some_and(|group| group.supports_naga_button_read());
+                .is_some_and(|group| group.supports_mouse_button_read());
             let has_lighting = native_connection
                 .as_ref()
                 .is_some_and(|group| group.supports_mouse_lighting_read());

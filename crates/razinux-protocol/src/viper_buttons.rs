@@ -4,22 +4,58 @@ use crate::{
     naga_pro::{AssignmentLayer, ButtonAssignmentReport, Command, Error, Response},
     protocol25::CommandStatus,
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::num::NonZeroU8;
 
 pub const SELECTORS: [u8; 8] = [1, 2, 3, 4, 5, 9, 10, 96];
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Sample {
     pub selector: u8,
     pub requested_layer: AssignmentLayer,
     pub report: ButtonAssignmentReport,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Observation {
     pub active_profile: NonZeroU8,
     pub samples: Vec<Sample>,
+}
+
+impl Observation {
+    pub fn is_valid(&self) -> bool {
+        self.samples.len() == SELECTORS.len() * AssignmentLayer::READBACK_ORDER.len()
+            && self
+                .samples
+                .iter()
+                .zip(
+                    AssignmentLayer::READBACK_ORDER
+                        .into_iter()
+                        .flat_map(|layer| SELECTORS.map(|selector| (layer, selector))),
+                )
+                .all(|(sample, (layer, selector))| {
+                    sample.requested_layer == layer
+                        && sample.selector == selector
+                        && sample.report.is_valid()
+                })
+            && normal_bookends_match(&self.samples)
+    }
+
+    pub fn rows(&self, layer: AssignmentLayer) -> &[Sample] {
+        let start = usize::from(layer.selector()) * SELECTORS.len();
+        self.samples
+            .get(start..start + SELECTORS.len())
+            .unwrap_or_default()
+    }
+}
+
+fn normal_bookends_match(samples: &[Sample]) -> bool {
+    samples[..SELECTORS.len()]
+        .iter()
+        .zip(&samples[2 * SELECTORS.len()..])
+        .all(|(before, after)| before.report == after.report)
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -84,13 +120,7 @@ pub fn observe<E>(
     {
         return Err(ReadError::ContextChanged);
     }
-    let first = &samples[..SELECTORS.len()];
-    let last = &samples[2 * SELECTORS.len()..];
-    if first
-        .iter()
-        .zip(last)
-        .any(|(before, after)| before.report != after.report)
-    {
+    if !normal_bookends_match(&samples) {
         return Err(ReadError::BaseLayerChanged);
     }
     Ok(Observation {

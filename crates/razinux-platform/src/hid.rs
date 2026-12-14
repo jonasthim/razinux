@@ -392,7 +392,8 @@ impl DiagnosticSession {
     feature = "naga-power-write-lab",
     feature = "naga-side-button-write-lab",
     feature = "viper-polling-write-lab",
-    feature = "viper-lighting-write-lab"
+    feature = "viper-lighting-write-lab",
+    feature = "viper-button-research"
 ))]
 fn validate_dummy_usb_parent(
     control: &ControlDevice,

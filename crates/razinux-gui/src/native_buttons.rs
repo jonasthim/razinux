@@ -21,6 +21,8 @@ struct Watch {
 
 #[derive(Default)]
 pub(crate) struct ButtonRead {
+    #[cfg(feature = "viper-button-read-lab")]
+    viper: ConnectionRead<razinux_core::ipc::ViperButtonObservation>,
     assignments: ConnectionRead<Readout>,
     sideplate: ConnectionRead<u8>,
     watch: Option<Watch>,
@@ -38,7 +40,33 @@ struct Readout {
 
 impl ButtonRead {
     pub fn pending(&self) -> bool {
+        #[cfg(feature = "viper-button-read-lab")]
+        if self.viper.pending() {
+            return true;
+        }
         self.assignments.pending()
+    }
+
+    #[cfg(feature = "viper-button-read-lab")]
+    pub fn viper_result(
+        &self,
+        id: UsbConnectionId,
+    ) -> Option<Result<&razinux_core::ipc::ViperButtonObservation, &str>> {
+        self.viper.result(id)
+    }
+
+    #[cfg(feature = "viper-button-read-lab")]
+    pub fn start_viper(&mut self, id: UsbConnectionId, config: &ServiceConfig) {
+        if self.pending() || self.checking_plate() {
+            return;
+        }
+        self.viper.start(
+            id,
+            config,
+            "Viper Mini button",
+            Client::start_viper_button_read,
+            Client::poll_viper_button_read,
+        );
     }
 
     pub fn checking_plate(&self) -> bool {
@@ -51,7 +79,17 @@ impl ButtonRead {
             .map(|result| result.map(|read| &read.observation))
     }
 
+    pub fn has_readback(&self, id: UsbConnectionId) -> bool {
+        #[cfg(feature = "viper-button-read-lab")]
+        if matches!(self.viper_result(id), Some(Ok(_))) {
+            return true;
+        }
+        matches!(self.result(id), Some(Ok(_)))
+    }
+
     pub fn clear(&mut self) {
+        #[cfg(feature = "viper-button-read-lab")]
+        self.viper.clear();
         self.assignments.clear();
         self.sideplate.clear();
         self.watch = None;
@@ -123,7 +161,9 @@ impl ButtonRead {
         if self.editor.apply.pending() && current.is_some() {
             return Some(REPAINT_WHILE_READING);
         }
-        let reading = self.pending();
+        #[cfg(feature = "viper-button-read-lab")]
+        self.viper.poll(current);
+        let reading = self.assignments.pending();
         let checking = self.checking_plate();
         self.assignments.poll(current);
         self.sideplate.poll(current);

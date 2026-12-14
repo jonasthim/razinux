@@ -56,6 +56,14 @@ impl Driver for Hardware {
     ) -> Result<razinux_core::ipc::NagaButtonObservation, String> {
         target.read_buttons(runtime)
     }
+    #[cfg(feature = "viper-button-read-lab")]
+    fn read_viper_buttons(
+        &mut self,
+        target: &super::dpi::Target,
+        runtime: &Path,
+    ) -> Result<razinux_core::ipc::ViperButtonObservation, String> {
+        target.read_viper_buttons(runtime)
+    }
     fn read_sideplate(
         &mut self,
         target: &super::dpi::Target,

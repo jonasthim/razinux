@@ -38,6 +38,8 @@ pub enum HomeAction {
     OpenPerformance(razinux_core::inventory::UsbConnectionId),
     ReadSensitivity(razinux_core::inventory::UsbConnectionId),
     ReadAssignments(razinux_core::inventory::UsbConnectionId),
+    #[cfg(feature = "viper-button-read-lab")]
+    ReadViperAssignments(razinux_core::inventory::UsbConnectionId),
     ReadLighting(razinux_core::inventory::UsbConnectionId),
     ReadEffects(razinux_core::inventory::UsbConnectionId),
     ReadOnboard(razinux_core::inventory::UsbConnectionId),

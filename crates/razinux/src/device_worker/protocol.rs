@@ -31,6 +31,11 @@ pub(super) enum Operation {
         target: super::dpi::Target,
         runtime: PathBuf,
     },
+    #[cfg(feature = "viper-button-read-lab")]
+    ReadViperButtons {
+        target: super::dpi::Target,
+        runtime: PathBuf,
+    },
     ReadSideplate {
         target: super::dpi::Target,
         runtime: PathBuf,
@@ -140,6 +145,10 @@ pub(super) enum Reply {
     Buttons {
         sideplate_status: u8,
         samples: Vec<WorkerButtonSample>,
+    },
+    #[cfg(feature = "viper-button-read-lab")]
+    ViperButtons {
+        observation: razinux_core::ipc::ViperButtonObservation,
     },
     Sideplate {
         status: u8,

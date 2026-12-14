@@ -25,6 +25,8 @@ mod receiver_link;
 mod sensor;
 #[cfg(feature = "naga-side-button-write-lab")]
 mod side_button_apply;
+#[cfg(feature = "viper-button-read-lab")]
+mod viper_buttons;
 use super::{Client, FRAME_TIMEOUT};
 use crate::inventory::Reader;
 use razinux_core::{
@@ -50,6 +52,8 @@ const RESULT_LIFETIME: Duration = Duration::from_secs(15);
 pub(super) struct Access {
     pub reader: Option<Provider>,
     pub buttons: Option<buttons::Provider>,
+    #[cfg(feature = "viper-button-read-lab")]
+    pub viper_buttons: Option<viper_buttons::Provider>,
     pub sideplate: Option<WiredProvider<u8>>,
     pub lighting: Option<lighting::Provider>,
     pub effects: Option<effects::Provider>,
@@ -82,6 +86,8 @@ pub(super) struct Access {
 pub(super) struct Session {
     job: Option<Job<ResultData>>,
     buttons: Option<Job<buttons::ResultData>>,
+    #[cfg(feature = "viper-button-read-lab")]
+    viper_buttons: Option<Job<viper_buttons::ResultData>>,
     sideplate: Option<Job<Result<u8, String>>>,
     lighting: Option<Job<lighting::ResultData>>,
     effects: Option<Job<effects::ResultData>>,

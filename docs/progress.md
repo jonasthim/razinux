@@ -163,8 +163,11 @@ The source-only capture tool records the active profile and both requested
 button layers on the measured Viper Mini USB interface. The offline Synapse
 engine replay reproduced an aliased reply and the Linux guest verified that
 the collector preserves the requested and reported layers independently.
-A physical assignment capture, edit and emitted input remain open.
-[Viper Mini capture procedure](research/viper-mini-assignment-capture.md)
+The isolated lab desktop now reads the same assignments through the
+resident. The Buttons page keeps the requested layer and reported
+mode visible when the two differ. Physical assignment capture, edit
+and emitted input remain open.
+[Viper Mini resident and desktop evidence](research/viper-mini-assignment-capture.md#resident-and-desktop-readback-in-the-isolated-lab)
 
 ## Earlier alpha.33 acceptance
 

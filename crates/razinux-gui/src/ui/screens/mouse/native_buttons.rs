@@ -60,18 +60,26 @@ pub(crate) fn show(
         Vec2::new(selector_width, theme::CONTROL_HEIGHT),
     );
     let result = read.result(connection.handle);
+    #[cfg(feature = "viper-button-read-lab")]
+    let viper = read.viper_result(connection.handle);
+    let status = result.map(|observation| observation.map(|_| ()));
+    #[cfg(feature = "viper-button-read-lab")]
+    let status = status.or_else(|| viper.map(|observation| observation.map(|_| ())));
     scope(ui, selector, id.with("layer-scope"), |ui| {
-        ui.add_enabled_ui(matches!(result, Some(Ok(_))) && !read.edit_active(), |ui| {
-            w::segmented(
-                ui,
-                id.with("layer"),
-                selection,
-                &[
-                    (AssignmentLayer::Normal, layers[0]),
-                    (AssignmentLayer::Hypershift, layers[1]),
-                ],
-            );
-        });
+        ui.add_enabled_ui(
+            matches!(status, Some(Ok(()))) && !read.edit_active(),
+            |ui| {
+                w::segmented(
+                    ui,
+                    id.with("layer"),
+                    selection,
+                    &[
+                        (AssignmentLayer::Normal, layers[0]),
+                        (AssignmentLayer::Hypershift, layers[1]),
+                    ],
+                );
+            },
+        );
     });
 
     let top = rect.top() + p::HEADER_HEIGHT;
@@ -118,23 +126,29 @@ pub(crate) fn show(
     );
     #[cfg(feature = "naga-side-button-write-lab")]
     let mut selected = None;
-    match result {
-        Some(Ok(observation)) => scope(ui, area, id.with("assignments"), |ui| {
+    match status {
+        Some(Ok(())) => scope(ui, area, id.with("assignments"), |ui| {
             egui::ScrollArea::vertical()
                 .id_salt(id.with("scroll"))
                 .show(ui, |ui| {
-                    show_assignments(
-                        ui,
-                        id,
-                        observation,
-                        *selection,
-                        #[cfg(feature = "naga-side-button-write-lab")]
-                        AssignmentEditor {
-                            read,
-                            connection: connection.handle,
-                            selected: &mut selected,
-                        },
-                    );
+                    #[cfg(feature = "viper-button-read-lab")]
+                    if let Some(Ok(observation)) = viper {
+                        show_viper_assignments(ui, id, observation, *selection);
+                    }
+                    if let Some(Ok(observation)) = result {
+                        show_assignments(
+                            ui,
+                            id,
+                            observation,
+                            *selection,
+                            #[cfg(feature = "naga-side-button-write-lab")]
+                            AssignmentEditor {
+                                read,
+                                connection: connection.handle,
+                                selected: &mut selected,
+                            },
+                        );
+                    }
                 });
         }),
         Some(Err(error)) => paragraph(
@@ -177,7 +191,17 @@ pub(crate) fn show(
     };
     #[cfg(not(feature = "naga-side-button-write-lab"))]
     let footer_label = "Assignment editing · Not mapped yet";
+    #[cfg(feature = "viper-button-read-lab")]
+    let viper_summary = viper
+        .and_then(Result::ok)
+        .map(|observation| viper_assignment_summary(observation, *selection));
+    #[cfg(feature = "viper-button-read-lab")]
+    let footer_label = viper_summary.as_deref().unwrap_or(footer_label);
     paragraph(ui, id.with("assignment-status"), footer, footer_label);
+    #[cfg(feature = "viper-button-read-lab")]
+    if connection.supports_viper_button_lab_read() {
+        return clicked.then_some(HomeAction::ReadViperAssignments(connection.handle));
+    }
     clicked.then_some(HomeAction::ReadAssignments(connection.handle))
 }
 
@@ -345,68 +369,26 @@ fn show_assignments(
         )
         .chain(keyboard_keys().map(|(key, label)| (Some(SideButtonAssignment::Key(key)), label)))
         .collect();
-    let height =
-        m::TABLE_HEADER + rows.len() as f32 * m::TABLE_ROW + m::CARD_GAP + p::MAINTENANCE_ROW;
-    let (area, _) = ui.allocate_exact_size(
-        Vec2::new(ui.available_width(), height),
-        egui::Sense::hover(),
-    );
-    let columns = [
-        ("No.", m::TABLE_CELL_PAD),
-        ("Button", p::NUMBER_COLUMN + m::TABLE_CELL_PAD),
-        (
-            "Assignment",
-            p::NUMBER_COLUMN + p::NAME_COLUMN + m::TABLE_CELL_PAD,
-        ),
-    ];
-    for (heading, x) in columns {
-        w::label_at(
-            ui,
-            id.with(heading),
-            area.min + Vec2::new(x, p::TABLE_PAD_Y),
-            &heading.to_uppercase(),
-            FontRole::Caps,
-            theme::FAINT,
-        );
-    }
+    let area = assignment_table(ui, id, rows.len(), m::CARD_GAP + p::MAINTENANCE_ROW);
     let row_top = area.top() + m::TABLE_HEADER;
     for (index, sample) in rows.iter().enumerate() {
         let y = row_top + index as f32 * m::TABLE_ROW;
         let row_id = id.with(("row", sample.button.selector()));
-        ui.painter().hline(
-            area.x_range(),
+        let label_y = assignment_row(
+            ui,
+            row_id,
+            area,
             y,
-            egui::Stroke::new(m::HAIRLINE, theme::LINE),
-        );
-        scope(
-            ui,
-            Rect::from_min_size(
-                Pos2::new(
-                    area.left() + columns[0].1,
-                    y + (m::TABLE_ROW - m::NUMBER_CHIP) / 2.,
-                ),
-                Vec2::splat(m::NUMBER_CHIP),
-            ),
-            row_id.with("chip"),
-            |ui| {
-                w::chip(ui, &(index + 1).to_string())
-                    .on_hover_text(format!("Device selector {}", sample.button.selector()));
-            },
-        );
-        let label_y = y + (m::TABLE_ROW - FontRole::Body.size()) / 2.;
-        label(
-            ui,
-            row_id.with("button"),
-            Pos2::new(area.left() + columns[1].1, label_y),
+            index,
+            sample.button.selector(),
             sample.button.label(),
-            FontRole::BodyStrong,
         );
         #[cfg(feature = "naga-side-button-write-lab")]
         if let Some(current) = editor
             .read
             .edit_value(editor.connection, sample.button, requested)
         {
-            let left = area.left() + columns[2].1;
+            let left = area.left() + ASSIGNMENT_COLUMNS[2].1;
             let top = y + (m::TABLE_ROW - theme::CONTROL_HEIGHT) / 2.;
             let width = area.right() - left - m::TABLE_CELL_PAD - theme::CONTROL_HEIGHT;
             let field = Rect::from_min_size(
@@ -450,7 +432,7 @@ fn show_assignments(
         label(
             ui,
             row_id.with("assignment"),
-            Pos2::new(area.left() + columns[2].1, label_y),
+            Pos2::new(area.left() + ASSIGNMENT_COLUMNS[2].1, label_y),
             &format!(
                 "{} · Mode {}",
                 assignment(&sample.report),
@@ -484,6 +466,127 @@ fn show_assignments(
             requested.selector()
         ),
     );
+}
+
+const ASSIGNMENT_COLUMNS: [(&str, f32); 3] = [
+    ("No.", m::TABLE_CELL_PAD),
+    ("Button", p::NUMBER_COLUMN + m::TABLE_CELL_PAD),
+    (
+        "Assignment",
+        p::NUMBER_COLUMN + p::NAME_COLUMN + m::TABLE_CELL_PAD,
+    ),
+];
+
+fn assignment_table(ui: &mut Ui, id: Id, row_count: usize, note_height: f32) -> Rect {
+    let height = m::TABLE_HEADER + row_count as f32 * m::TABLE_ROW + note_height;
+    let (area, _) = ui.allocate_exact_size(
+        Vec2::new(ui.available_width(), height),
+        egui::Sense::hover(),
+    );
+    for (heading, x) in ASSIGNMENT_COLUMNS {
+        w::label_at(
+            ui,
+            id.with(heading),
+            area.min + Vec2::new(x, p::TABLE_PAD_Y),
+            &heading.to_uppercase(),
+            FontRole::Caps,
+            theme::FAINT,
+        );
+    }
+    area
+}
+
+fn assignment_row(
+    ui: &mut Ui,
+    row_id: Id,
+    area: Rect,
+    y: f32,
+    index: usize,
+    selector: u8,
+    button: &str,
+) -> f32 {
+    ui.painter().hline(
+        area.x_range(),
+        y,
+        egui::Stroke::new(m::HAIRLINE, theme::LINE),
+    );
+    scope(
+        ui,
+        Rect::from_min_size(
+            Pos2::new(
+                area.left() + ASSIGNMENT_COLUMNS[0].1,
+                y + (m::TABLE_ROW - m::NUMBER_CHIP) / 2.,
+            ),
+            Vec2::splat(m::NUMBER_CHIP),
+        ),
+        row_id.with("chip"),
+        |ui| {
+            w::chip(ui, &(index + 1).to_string())
+                .on_hover_text(format!("Device selector {}", selector));
+        },
+    );
+    let label_y = y + (m::TABLE_ROW - FontRole::Body.size()) / 2.;
+    label(
+        ui,
+        row_id.with("button"),
+        Pos2::new(area.left() + ASSIGNMENT_COLUMNS[1].1, label_y),
+        button,
+        FontRole::BodyStrong,
+    );
+    label_y
+}
+
+#[cfg(feature = "viper-button-read-lab")]
+fn show_viper_assignments(
+    ui: &mut Ui,
+    id: Id,
+    observation: &razinux_core::ipc::ViperButtonObservation,
+    requested: AssignmentLayer,
+) {
+    let rows = observation.rows(requested);
+    let area = assignment_table(ui, id, rows.len(), s::ZERO);
+    let row_top = area.top() + m::TABLE_HEADER;
+    for (index, sample) in rows.iter().enumerate() {
+        let y = row_top + index as f32 * m::TABLE_ROW;
+        let row_id = id.with(("row", sample.selector));
+        let button = format!("Button {}", sample.selector);
+        let label_y = assignment_row(ui, row_id, area, y, index, sample.selector, &button);
+        let report = &sample.report;
+        let description = match (report.function_id, report.data_size, report.data[0]) {
+            (1, 1, 3) => MIDDLE_CLICK.into(),
+            (1, 1, 4) => "Back".into(),
+            (1, 1, 5) => "Forward".into(),
+            (function, _, _) => format!("Function {function}"),
+        };
+        label(
+            ui,
+            row_id.with("assignment"),
+            Pos2::new(area.left() + ASSIGNMENT_COLUMNS[2].1, label_y),
+            &format!("{description} · Mode {}", report.reported_mode),
+            FontRole::Body,
+        );
+    }
+}
+
+#[cfg(feature = "viper-button-read-lab")]
+fn viper_assignment_summary(
+    observation: &razinux_core::ipc::ViperButtonObservation,
+    requested: AssignmentLayer,
+) -> String {
+    let note = if observation
+        .rows(requested)
+        .iter()
+        .any(|sample| sample.report.reported_mode != requested.selector())
+    {
+        " Some replies reported a different mode."
+    } else {
+        ""
+    };
+    format!(
+        "Profile {} · Requested mode {}.{note}",
+        observation.active_profile,
+        requested.selector()
+    )
 }
 
 fn assignment(report: &ButtonAssignmentReport) -> String {

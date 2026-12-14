@@ -115,6 +115,10 @@ pub use naga_buttons::{
     AssignmentLayer, ButtonAssignmentReport, ButtonAssignmentSample, NagaButton,
     NagaButtonObservation, NagaKeyModifier,
 };
+#[cfg(feature = "viper-button-read-lab")]
+pub use razinux_protocol::viper_buttons::{
+    Observation as ViperButtonObservation, Sample as ViperButtonSample,
+};
 
 mod naga_lighting;
 pub use naga_lighting::{
@@ -255,6 +259,15 @@ pub enum RequestBody {
         connection: crate::inventory::UsbConnectionId,
     },
     NagaSensorReadPoll {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+    },
+    #[cfg(feature = "viper-button-read-lab")]
+    ViperButtonReadStart {
+        connection: crate::inventory::UsbConnectionId,
+    },
+    #[cfg(feature = "viper-button-read-lab")]
+    ViperButtonReadPoll {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
     },
@@ -632,6 +645,17 @@ pub enum ResponseBody {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
         observation: Option<NagaSensorObservation>,
+    },
+    #[cfg(feature = "viper-button-read-lab")]
+    ViperButtonReadStarted {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+    },
+    #[cfg(feature = "viper-button-read-lab")]
+    ViperButtonReadStatus {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+        observation: Option<ViperButtonObservation>,
     },
     NagaButtonReadStarted {
         connection: crate::inventory::UsbConnectionId,

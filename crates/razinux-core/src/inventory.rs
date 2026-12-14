@@ -101,6 +101,19 @@ impl UsbConnection {
         self.supports_naga_dpi_read()
     }
 
+    #[cfg(feature = "viper-button-read-lab")]
+    pub fn supports_viper_button_lab_read(&self) -> bool {
+        self.supports_viper_mini_read() && self.has_dummy_usb_parent()
+    }
+
+    pub fn supports_mouse_button_read(&self) -> bool {
+        #[cfg(feature = "viper-button-read-lab")]
+        if self.supports_viper_button_lab_read() {
+            return true;
+        }
+        self.supports_naga_button_read()
+    }
+
     pub fn supports_naga_lighting_read(&self) -> bool {
         self.supports_naga_dpi_read()
     }
@@ -185,7 +198,8 @@ impl UsbConnection {
         feature = "naga-onboard-profile-write-lab",
         feature = "naga-polling-write-lab",
         feature = "naga-power-write-lab",
-        feature = "naga-side-button-write-lab"
+        feature = "naga-side-button-write-lab",
+        feature = "viper-button-read-lab"
     ))]
     fn has_dummy_usb_parent(&self) -> bool {
         let path = &self.parent.generation.sysfs_path;

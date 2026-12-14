@@ -3156,3 +3156,178 @@ fn desktop_saved_performance_applies_each_draft_after_explicit_confirmation() {
     assert_eq!(saved.generation, generation);
     assert_eq!(saved.workspace, workspace);
 }
+
+#[cfg(feature = "viper-button-read-lab")]
+#[test]
+fn desktop_viper_button_read_displays_requested_and_reported_modes_separately() {
+    use eframe::egui;
+    use razinux_core::ipc::{
+        AssignmentLayer, ButtonAssignmentReport, ViperButtonObservation, ViperButtonSample,
+    };
+    use razinux_gui::ui::{state::Route, theme};
+    use razinux_service::session::Client;
+    use std::num::NonZeroU8;
+
+    let viper = |port, simulated| {
+        let mut endpoint = naga_control(VIPER_MINI_PID, port);
+        let HidAssociation::Usb { parent, .. } = &mut endpoint.association else {
+            unreachable!("wired fixture");
+        };
+        parent.product = Some("Razer Viper Mini".into());
+        if simulated {
+            parent.generation.sysfs_path = b"/sys/devices/platform/dummy_hcd.0/usb1/1-1".to_vec();
+        }
+        endpoint
+    };
+    let entries = vec![viper(1, true), viper(2, false)];
+    let samples: Vec<_> =
+        include_str!("../../razinux-protocol/tests/fixtures/viper-mini-assignment-read-replay.hex")
+            .lines()
+            .skip(3)
+            .take(24)
+            .map(|pair| {
+                let (request, response) = pair.split_once(' ').unwrap();
+                let byte = |frame: &str, index| {
+                    u8::from_str_radix(&frame[2 * index..2 * index + 2], 16).unwrap()
+                };
+                let data = std::array::from_fn(|index| byte(response, 13 + index));
+                ViperButtonSample {
+                    selector: byte(request, 9),
+                    requested_layer: AssignmentLayer::READBACK_ORDER
+                        [usize::from(byte(request, 10))],
+                    report: ButtonAssignmentReport {
+                        reported_mode: byte(response, 10),
+                        function_id: byte(response, 11),
+                        data_size: byte(response, 12),
+                        data,
+                    },
+                }
+            })
+            .collect();
+    let expected = ViperButtonObservation {
+        active_profile: NonZeroU8::new(7).unwrap(),
+        samples,
+    };
+    assert!(expected.is_valid());
+
+    let reads = Arc::new(AtomicUsize::new(0));
+    let calls = reads.clone();
+    let fixture = Fixture::with_server(
+        move |_| Ok(entries.clone()),
+        |server| {
+            server.with_viper_button_reader(move |target, _| {
+                assert!(target.supports_viper_button_lab_read());
+                let mut observed = expected.clone();
+                if calls.fetch_add(1, Ordering::AcqRel) == 1 {
+                    observed.samples.pop();
+                }
+                Ok(observed)
+            })
+        },
+    );
+    let config = fixture.config();
+    let mut backend = NativeBackend::connect(config.clone()).unwrap();
+    wait(&mut backend, |view| {
+        view.status.phase == InventoryPhase::Ready
+    });
+    let groups = backend.inventory().unwrap().usb_connections().unwrap();
+    let simulated = groups
+        .iter()
+        .find(|c| c.supports_viper_button_lab_read())
+        .unwrap()
+        .handle;
+    let physical = groups
+        .iter()
+        .find(|c| c.handle != simulated)
+        .unwrap()
+        .handle;
+    let mut client = Client::connect(&config.runtime).unwrap();
+    assert_eq!(
+        client.start_viper_button_read(physical).unwrap_err().kind(),
+        std::io::ErrorKind::Unsupported,
+    );
+    let mut app = DesktopApp::native(Box::new(backend));
+    app.configure_native_service(config);
+    let ctx = egui::Context::default();
+    DesktopApp::configure(&ctx);
+    let render = |app: &mut DesktopApp, events| {
+        let mut output = ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    theme::WINDOW_SIZE.into(),
+                )),
+                events,
+                ..Default::default()
+            },
+            |ui| app.show(ui),
+        );
+        output.textures_delta.clear();
+        output
+            .shapes
+            .into_iter()
+            .filter_map(|s| match s.shape {
+                egui::Shape::Text(text) => Some(text.galley.text().to_owned()),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    };
+    let wait = |app: &mut DesktopApp, expected: &str| {
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            let labels = render(app, vec![]);
+            if labels.iter().any(|label| label.contains(expected)) {
+                break labels;
+            }
+            assert!(Instant::now() < deadline, "{expected}: {labels:?}");
+            thread::sleep(Duration::from_millis(5));
+        }
+    };
+    let click = |app: &mut DesktopApp, id| {
+        let pos = ctx.read_response(id).unwrap().rect.center();
+        render(app, vec![egui::Event::PointerMoved(pos)]);
+        for pressed in [true, false] {
+            render(
+                app,
+                vec![egui::Event::PointerButton {
+                    pos,
+                    button: egui::PointerButton::Primary,
+                    pressed,
+                    modifiers: Default::default(),
+                }],
+            );
+        }
+    };
+    app.navigate(Route::NativePerformance(physical));
+    let labels = wait(&mut app, "Read sensitivity stages");
+    assert!(!labels.iter().any(|label| label == "Buttons"));
+    assert_eq!(reads.load(Ordering::Acquire), 0);
+
+    app.navigate(Route::NativeButtons(simulated));
+    wait(&mut app, "No reading yet");
+    assert_eq!(reads.load(Ordering::Acquire), 0);
+    let id = egui::Id::unique(("native-buttons", simulated));
+    click(&mut app, id.with("read"));
+    let base = wait(&mut app, "Requested mode 0");
+    assert!(base.iter().any(|label| label == "Back · Mode 0"));
+    assert!(!base.iter().any(|label| label == "Forward · Mode 1"));
+    click(&mut app, id.with("layer").with(1_usize));
+    let alternate = wait(&mut app, "Some replies reported a different mode.");
+    assert!(alternate.iter().any(|label| label == "Back · Mode 0"));
+    assert!(alternate.iter().any(|label| label == "Forward · Mode 1"));
+    assert!(
+        alternate
+            .iter()
+            .any(|label| label.contains("Profile 7 · Requested mode 1"))
+    );
+    assert!(!alternate.iter().any(|label| label == "Apply to device"));
+    assert_eq!(reads.load(Ordering::Acquire), 1);
+
+    click(&mut app, id.with("read"));
+    let invalid = wait(&mut app, "Incomplete or invalid observation");
+    assert!(!invalid.iter().any(|label| label.contains("Requested mode")));
+    app.navigate(Route::NativePerformance(simulated));
+    app.navigate(Route::NativeButtons(simulated));
+    wait(&mut app, "No reading yet");
+    assert_eq!(reads.load(Ordering::Acquire), 2);
+}
