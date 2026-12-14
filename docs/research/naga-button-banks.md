@@ -69,3 +69,34 @@ then verify restoration.
 The compiled Rust diagnostic reproduced all 60 measured rows on the
 same mouse. The CLI receipt SHA-256 is
 `89eb1ad24c04835389ea17fd9d5b4f70299f0757c85353975`.
+
+## Shared mode in the isolated edit and restore trial
+
+The feature-gated Linux lab can verify a plain-key edit to side button 6
+when both individual replies report the same mode. It first compares the
+individual assignment against each complete bank. After one SET it checks
+both banks again and requires the expected change in exactly one row. The
+context reads check the active slot, sideplate and device mode. The bank
+path also checks the four firmware fields before and after the write. An
+unexpected post-write result leaves the assignment unconfirmed and sends
+no second SET.
+
+The Rust tests retain the physical bank rows and model a shared mode byte
+derived from the updater firmware handler. They cover edit and restore on
+each layer, a repeated page selector, an acknowledged write with no change,
+and corruption of the other layer or a different button.
+
+The isolated Linux USB guest exercised the native HID session with the
+measured descriptors, the Linux bank response bytes and synthetic edit
+replies derived from the pinned Synapse setter. Two runs accepted the
+emitted key sequence 6, 7, 6. Two runs returned the same settings readback
+with stale key 6 at the edited checkpoint. The input check in those runs
+failed as expected, and the final restore readback and key 6 passed. All
+four runs matched 76 correlated exchanges, with exactly one edit SET and
+one restore SET. A fresh session reread both banks after restoration. The
+private acceptance receipt SHA-256 is
+`086a9437e4e05c67111b8fea30699ac091dffd883d894a807a35ecd6848a5ee8`.
+
+This exercise uses simulated USB settings and simulated input. The public
+desktop still requires physical evidence that a reversible edit changes
+only the intended bank and changes the emitted key on the attached mouse.

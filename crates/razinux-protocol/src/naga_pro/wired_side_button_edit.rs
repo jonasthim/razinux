@@ -2,8 +2,10 @@
 //! The transport must own one checked USB generation throughout the transaction.
 
 use super::{
-    AssignmentLayer, ButtonAssignmentReport, Error, NagaButton, Query, Response,
+    AssignmentLayer, ButtonAssignmentReport, ButtonBankReadError, ButtonBankRow, Error, NagaButton,
+    Query, Response,
     lighting::WIRED_SLOT_ONE_CONTEXT,
+    read_slot_one_button_banks,
     wired_edit::{ApplyError, ExchangeError, query},
 };
 use crate::{
@@ -253,6 +255,11 @@ impl WiredSideButtonEdit {
             .map_err(ApplyError::BeforeWrite)?;
         let mut expected_readback =
             read_layers(self.button, encoder, &mut exchange).map_err(ApplyError::BeforeWrite)?;
+        if expected_readback[0].reported_mode != AssignmentLayer::Normal.selector()
+            || expected_readback[1].reported_mode != AssignmentLayer::Hypershift.selector()
+        {
+            return self.apply_with_bank_readback(&expected_readback, encoder, &mut exchange);
+        }
         let layer_index = usize::from(self.layer.selector());
         if expected_readback[layer_index] != self.baseline.report(self.layer) {
             return Err(ApplyError::BaselineChanged);
@@ -269,6 +276,109 @@ impl WiredSideButtonEdit {
             .map_err(ApplyError::BeforeWrite)?;
 
         let target = self.target.report(self.layer);
+        self.write_assignment(&target, encoder, &mut exchange)?;
+
+        let readback =
+            read_layers(self.button, encoder, &mut exchange).map_err(ApplyError::Unconfirmed)?;
+        if let Some(button) = backup_left_click
+            && !self
+                .read_left_click(button, encoder, &mut exchange)
+                .map_err(ApplyError::Unconfirmed)?
+        {
+            return Err(ApplyError::Unconfirmed(
+                ExchangeError::UnexpectedDeviceState,
+            ));
+        }
+        self.require_slot_context(encoder, &mut exchange)
+            .map_err(ApplyError::Unconfirmed)?;
+        expected_readback[layer_index] = target;
+        if readback != expected_readback {
+            return Err(ApplyError::Unconfirmed(
+                ExchangeError::UnexpectedDeviceState,
+            ));
+        }
+        Ok(())
+    }
+
+    fn apply_with_bank_readback<E>(
+        &self,
+        individual_before: &[ButtonAssignmentReport; 2],
+        encoder: &mut Protocol25Encoder,
+        exchange: &mut impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
+    ) -> Result<(), ApplyError<E>> {
+        let selector = self.button.selector();
+        if self.button != NagaButton::Side6
+            || !matches!(self.baseline, SideButtonAssignment::Key(_))
+            || !matches!(self.target, SideButtonAssignment::Key(_))
+            || individual_before[0].reported_mode > 1
+            || individual_before[0].reported_mode != individual_before[1].reported_mode
+        {
+            return Err(ApplyError::BeforeWrite(
+                ExchangeError::UnexpectedDeviceState,
+            ));
+        }
+        self.require_bank_firmware(encoder, exchange)
+            .map_err(ApplyError::BeforeWrite)?;
+        let mut expected = read_checked_banks(selector, individual_before, encoder, exchange)
+            .map_err(ApplyError::BeforeWrite)?;
+        let selected = expected[usize::from(self.layer.selector())]
+            .iter_mut()
+            .find(|row| row.selector == selector)
+            .ok_or(ApplyError::BeforeWrite(
+                ExchangeError::UnexpectedDeviceState,
+            ))?;
+        if !selected.matches_assignment(selector, &self.baseline.report(self.layer)) {
+            return Err(ApplyError::BaselineChanged);
+        }
+        let target = self.target.report(self.layer);
+        selected.function_id = target.function_id;
+        selected.data_size = target.data_size;
+        selected.data = target.data;
+        self.require_slot_context(encoder, exchange)
+            .map_err(ApplyError::BeforeWrite)?;
+
+        self.write_assignment(&target, encoder, exchange)?;
+
+        let individual_after =
+            read_layers(self.button, encoder, exchange).map_err(ApplyError::Unconfirmed)?;
+        let readback = read_checked_banks(selector, &individual_after, encoder, exchange)
+            .map_err(ApplyError::Unconfirmed)?;
+        self.require_slot_context(encoder, exchange)
+            .map_err(ApplyError::Unconfirmed)?;
+        self.require_bank_firmware(encoder, exchange)
+            .map_err(ApplyError::Unconfirmed)?;
+        if readback != expected {
+            return Err(ApplyError::Unconfirmed(
+                ExchangeError::UnexpectedDeviceState,
+            ));
+        }
+        Ok(())
+    }
+
+    fn require_bank_firmware<E>(
+        &self,
+        encoder: &mut Protocol25Encoder,
+        exchange: &mut impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
+    ) -> Result<(), ExchangeError<E>> {
+        let expected = Response::ExtendedFirmware {
+            major: 2,
+            minor: 1,
+            internal: 0,
+            reserved: 0,
+        };
+        if query(Query::ExtendedFirmwareVersion {}, encoder, exchange)? == expected {
+            Ok(())
+        } else {
+            Err(ExchangeError::UnexpectedDeviceState)
+        }
+    }
+
+    fn write_assignment<E>(
+        &self,
+        target: &ButtonAssignmentReport,
+        encoder: &mut Protocol25Encoder,
+        exchange: &mut impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
+    ) -> Result<(), ApplyError<E>> {
         let mut payload = [0; 10];
         payload[..5].copy_from_slice(&[
             1,
@@ -293,25 +403,6 @@ impl WiredSideButtonEdit {
             )));
         }
 
-        let readback =
-            read_layers(self.button, encoder, &mut exchange).map_err(ApplyError::Unconfirmed)?;
-        if let Some(button) = backup_left_click
-            && !self
-                .read_left_click(button, encoder, &mut exchange)
-                .map_err(ApplyError::Unconfirmed)?
-        {
-            return Err(ApplyError::Unconfirmed(
-                ExchangeError::UnexpectedDeviceState,
-            ));
-        }
-        self.require_slot_context(encoder, &mut exchange)
-            .map_err(ApplyError::Unconfirmed)?;
-        expected_readback[layer_index] = target;
-        if readback != expected_readback {
-            return Err(ApplyError::Unconfirmed(
-                ExchangeError::UnexpectedDeviceState,
-            ));
-        }
         Ok(())
     }
 
@@ -382,11 +473,7 @@ fn read_layers<E>(
     let mut read = |layer: AssignmentLayer| {
         let request = Query::SlotOneButtonAssignment { button, layer };
         match query(request, encoder, exchange)? {
-            Response::SlotOneButtonAssignment { report, .. }
-                if report.reported_mode == layer.selector() =>
-            {
-                Ok(report)
-            }
+            Response::SlotOneButtonAssignment { report, .. } => Ok(report),
             _ => Err(ExchangeError::UnexpectedDeviceState),
         }
     };
@@ -394,4 +481,27 @@ fn read_layers<E>(
         read(AssignmentLayer::Normal)?,
         read(AssignmentLayer::Hypershift)?,
     ])
+}
+
+fn read_checked_banks<E>(
+    selector: u8,
+    individual: &[ButtonAssignmentReport; 2],
+    encoder: &mut Protocol25Encoder,
+    exchange: &mut impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
+) -> Result<[Vec<ButtonBankRow>; 2], ExchangeError<E>> {
+    let banks = read_slot_one_button_banks(|request| query(request, encoder, exchange)).map_err(
+        |error| match error {
+            ButtonBankReadError::Query(error) => error,
+            _ => ExchangeError::UnexpectedDeviceState,
+        },
+    )?;
+    for (bank, report) in banks.iter().zip(individual) {
+        if !bank
+            .iter()
+            .any(|row| row.matches_assignment(selector, report))
+        {
+            return Err(ExchangeError::UnexpectedDeviceState);
+        }
+    }
+    Ok(banks)
 }

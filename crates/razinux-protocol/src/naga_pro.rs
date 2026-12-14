@@ -7,7 +7,9 @@ use serde::{Deserialize, Serialize};
 use std::num::NonZeroU8;
 
 mod button_bank;
-pub use button_bank::{ButtonBankPage, ButtonBankRow};
+pub use button_bank::{
+    ButtonBankPage, ButtonBankReadError, ButtonBankRow, read_slot_one_button_banks,
+};
 pub mod effects;
 pub mod lighting;
 mod read_state;

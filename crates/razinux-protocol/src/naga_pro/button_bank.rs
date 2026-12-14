@@ -1,5 +1,6 @@
-use super::{AssignmentLayer, Error};
+use super::{AssignmentLayer, ButtonAssignmentReport, Error, Query, Response};
 use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
 
 pub(super) const PAYLOAD_LEN: usize = 80;
 const ROW_LEN: usize = 8;
@@ -72,4 +73,52 @@ pub struct ButtonBankRow {
     pub function_id: u8,
     pub data_size: u8,
     pub data: [u8; 5],
+}
+
+impl ButtonBankRow {
+    pub fn matches_assignment(&self, selector: u8, report: &ButtonAssignmentReport) -> bool {
+        self.selector == selector
+            && self.function_id == report.function_id
+            && self.data_size == report.data_size
+            && self.data == report.data
+    }
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum ButtonBankReadError<E> {
+    Query(E),
+    UnexpectedPage,
+    MismatchedSelectors,
+}
+
+/// Read both banks from the same caller-owned device transaction.
+pub fn read_slot_one_button_banks<E>(
+    mut query_device: impl FnMut(Query) -> Result<Response, E>,
+) -> Result<[Vec<ButtonBankRow>; 2], ButtonBankReadError<E>> {
+    let layers = [AssignmentLayer::Normal, AssignmentLayer::Hypershift];
+    let mut banks = [Vec::new(), Vec::new()];
+    for page in ButtonBankPage::ALL {
+        for (layer, bank) in layers.into_iter().zip(&mut banks) {
+            let query = Query::SlotOneButtonBankPage { layer, page };
+            let response = query_device(query).map_err(ButtonBankReadError::Query)?;
+            match response {
+                Response::SlotOneButtonBankPage { ref rows, .. }
+                    if query.matches_response(&response) =>
+                {
+                    bank.extend_from_slice(rows);
+                }
+                _ => return Err(ButtonBankReadError::UnexpectedPage),
+            }
+        }
+    }
+
+    let mut selectors = HashSet::with_capacity(banks[0].len());
+    if banks[0].len() != banks[1].len()
+        || banks[0].iter().zip(&banks[1]).any(|(normal, alternate)| {
+            normal.selector != alternate.selector || !selectors.insert(normal.selector)
+        })
+    {
+        return Err(ButtonBankReadError::MismatchedSelectors);
+    }
+    Ok(banks)
 }
