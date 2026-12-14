@@ -107,9 +107,12 @@ pub enum MouseButtonAction {
     LeftClick,
     RightClick,
     MiddleClick,
+    DoubleClick,
     Forward,
     Back,
     Disabled,
+    Scroll(MouseScrollDirection),
+    RepeatScroll(MouseScrollDirection),
     Media {
         key: MediaKey,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -127,12 +130,26 @@ impl MouseButtonAction {
         }
     }
 
-    pub fn allows_click_turbo(&self) -> bool {
+    pub fn allows_turbo(&self) -> bool {
         matches!(
             self,
-            Self::LeftClick | Self::RightClick | Self::MiddleClick | Self::Forward | Self::Back
+            Self::LeftClick
+                | Self::RightClick
+                | Self::MiddleClick
+                | Self::DoubleClick
+                | Self::Forward
+                | Self::Back
+                | Self::Scroll(_)
         )
     }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum MouseScrollDirection {
+    Up,
+    Down,
+    Left,
+    Right,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -247,7 +264,7 @@ impl MouseButtonBinding {
     }
 
     pub fn without_unused_turbo(mut self) -> Self {
-        self.turbo = self.turbo.filter(|_| self.action.allows_click_turbo());
+        self.turbo = self.turbo.filter(|_| self.action.allows_turbo());
         self
     }
 
@@ -266,7 +283,7 @@ impl MouseButtonBinding {
     pub(crate) fn is_valid(&self) -> bool {
         matches!(self.input, MouseBindingInput::Side { .. })
             && self.input.valid_position()
-            && (self.action.allows_click_turbo() || self.turbo.is_none())
+            && (self.action.allows_turbo() || self.turbo.is_none())
             && match &self.action {
                 MouseButtonAction::Sensitivity(binding)
                 | MouseButtonAction::InterDevice(MouseInterDeviceBinding {

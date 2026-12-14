@@ -9,8 +9,8 @@ use razinux_core::{
     workspace::{
         Macro, MouseBindingEdit, MouseBindingInput, MouseButtonAction, MouseButtonBinding,
         MouseButtonLayer, MouseButtonTurbo, MouseInterDeviceAction, MouseInterDeviceBinding,
-        MouseKeyBinding, MouseKeyModifier, MouseMacroBinding, MouseSensitivityAction,
-        MouseSensitivityBinding, MouseSideplate,
+        MouseKeyBinding, MouseKeyModifier, MouseMacroBinding, MouseScrollDirection,
+        MouseSensitivityAction, MouseSensitivityBinding, MouseSideplate,
     },
 };
 use std::{borrow::Cow, collections::BTreeMap, num::NonZeroU32};
@@ -22,6 +22,41 @@ const BUTTON_ACTIONS: [(MouseButtonAction, &str); 6] = [
     (MouseButtonAction::Forward, "Forward"),
     (MouseButtonAction::Back, "Back"),
     (MouseButtonAction::Disabled, DISABLED),
+];
+const SCROLL_AND_CLICK_ACTIONS: [(MouseButtonAction, &str); 9] = [
+    (MouseButtonAction::DoubleClick, "Double click"),
+    (
+        MouseButtonAction::Scroll(MouseScrollDirection::Up),
+        "Scroll up",
+    ),
+    (
+        MouseButtonAction::Scroll(MouseScrollDirection::Down),
+        "Scroll down",
+    ),
+    (
+        MouseButtonAction::Scroll(MouseScrollDirection::Left),
+        "Scroll left",
+    ),
+    (
+        MouseButtonAction::Scroll(MouseScrollDirection::Right),
+        "Scroll right",
+    ),
+    (
+        MouseButtonAction::RepeatScroll(MouseScrollDirection::Up),
+        "Repeat scroll up",
+    ),
+    (
+        MouseButtonAction::RepeatScroll(MouseScrollDirection::Down),
+        "Repeat scroll down",
+    ),
+    (
+        MouseButtonAction::RepeatScroll(MouseScrollDirection::Left),
+        "Repeat scroll left",
+    ),
+    (
+        MouseButtonAction::RepeatScroll(MouseScrollDirection::Right),
+        "Repeat scroll right",
+    ),
 ];
 const MEDIA_KEYS: [MediaKey; 10] = [
     MediaKey::PlayPause,
@@ -786,6 +821,11 @@ fn assignment_dropdown(
                 format!("Media: {}", key.label()).into(),
             )
         }));
+        choices.extend(
+            SCROLL_AND_CLICK_ACTIONS
+                .into_iter()
+                .map(|(action, label)| (AssignmentChoice::Button(action), label.into())),
+        );
     }
     if button_row {
         if let Some(key) = current
@@ -805,7 +845,7 @@ fn assignment_dropdown(
     let can_change_action = button.is_none_or(|button| draft.can_edit_button(row, button));
     let can_edit_turbo = draft.is_saved_naga
         && button_row
-        && button.is_some_and(|button| button.action.allows_click_turbo());
+        && button.is_some_and(|button| button.action.allows_turbo());
     if !can_change_action {
         choices.retain(|(choice, _)| choice == &value);
     }
@@ -932,10 +972,15 @@ fn show_turbo_editor(ui: &Ui, id: Id, draft: &mut Draft, interactive: bool) {
                 .iter()
                 .map(|(rate, label)| (*rate, label.as_str()))
                 .collect();
+            let label = match editor.original.action {
+                MouseButtonAction::Scroll(_) => "Scroll steps per second",
+                MouseButtonAction::DoubleClick => "Double clicks per second",
+                _ => "Clicks per second",
+            };
             w::dropdown(
                 ui,
                 id.with("rate"),
-                "Clicks per second",
+                label,
                 &mut editor.rate,
                 &choices,
                 ui.available_width(),
