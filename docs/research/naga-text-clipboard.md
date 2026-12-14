@@ -132,3 +132,47 @@ production completion condition. The experiment exercised no peripheral and
 used no live desktop clipboard. Native Wayland and the Rust runtime remain
 open. The lab receipt SHA-256 is
 `5ee172d300f0cb31aafa4e6782021c33e67f004a3b8e06d96f7263f9a38bc9f5`.
+
+## Rust X11 lab
+
+The optional `x11-text-paste-lab` feature implements the same transaction in
+Rust using the workspace's existing X11 dependency. It checks focus and
+held keys before sending the recovered shortcut order. It reads a bounded
+clipboard snapshot first. It correlates the focused client with the UTF-8
+requestor through X-Resource and waits for that requestor to delete the
+converted property. The original owner can discard its content after the
+handoff because the Rust process remains available to serve the restored
+formats.
+
+The lab refuses unsupported or incremental targets before taking ownership.
+It restores its snapshot after a delivery timeout and preserves a newer
+clipboard owner. The restored selection retains the temporary claim's
+timestamp, which allows a queued newer request to take ownership. The lab
+currently accepts up to 16 content targets and 64 KiB per target, with an
+two-second deadline for snapshot conversions and a separate two-second
+read deadline.
+These are lab policy and do not describe the Synapse limits.
+
+The example sends input to the currently focused X11 application. Supply
+synthetic text on a private X server with an editor already in focus.
+
+```sh
+cargo run --locked -p razinux --features x11-text-paste-lab \
+  --example x11_text_paste -- --consent < text.txt
+```
+
+The example keeps serving restored clipboard data until another X11 client
+takes ownership. The lab example runs independently of the desktop and
+resident. Physical button activation and native Wayland still need validation.
+
+The independent Qt and GTK recipients verified one exact Unicode insertion
+in the standard, delayed and initially ownerless trials. An independent
+reader between the chord and delayed conversion could read the temporary
+text while the completion check continued waiting for the editor. Text,
+HTML and opaque 16-bit clipboard data survived restoration and a later
+copy replaced the restored selection. In separate trials the example refused
+a changed focus, a same-window copy, held keys, a side-effect target and
+an incremental transfer without taking ownership. A new owner during the
+paste retained its copy. A nonresponsive editor caused a timeout followed by
+restoration. The 20-case Rust lab receipt SHA-256 is
+`1c47a1513b0238fa5f6348137601de8b73b2771f625f148a621f00c51b624b6b`.
