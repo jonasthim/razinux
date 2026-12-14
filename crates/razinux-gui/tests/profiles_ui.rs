@@ -441,7 +441,38 @@ fn profile_choice_position(
 }
 
 fn click_profile_choice(ctx: &egui::Context, app: &mut DesktopApp, title: &str, combo: bool) {
-    let pos = profile_choice_position(ctx, app, title, combo);
+    let mut pos = profile_choice_position(ctx, app, title, combo);
+    if combo
+        && title.starts_with("Assignment for ")
+        && matches!(app.route, Route::SavedMouseButtons(..))
+    {
+        // Keep the row away from the table's clipped edges before clicking it.
+        for _ in 0..5 {
+            if (174.0..560.0).contains(&pos.y) {
+                break;
+            }
+            frame(
+                ctx,
+                app,
+                vec![Event::PointerMoved(egui::pos2(pos.x, 410.0))],
+            );
+            frame(
+                ctx,
+                app,
+                vec![Event::MouseWheel {
+                    unit: egui::MouseWheelUnit::Point,
+                    delta: egui::vec2(0.0, 360.0 - pos.y),
+                    source: egui::MouseWheelSource::Wheel,
+                    phase: egui::TouchPhase::Move,
+                    modifiers: Modifiers::NONE,
+                }],
+            );
+            for _ in 0..20 {
+                frame(ctx, app, vec![]);
+            }
+            pos = profile_choice_position(ctx, app, title, combo);
+        }
+    }
     frame(ctx, app, vec![Event::PointerMoved(pos)]);
     for pressed in [true, false] {
         frame(
@@ -812,13 +843,13 @@ fn naga_key_assignments_are_previewed_and_saved_only_on_import() {
     load_synapse_file(&ctx, &mut app, source);
     let preview = warm(&ctx, &mut app);
     assert!(preview.iter().any(|text| text == "Key assignments"));
-    assert!(preview.iter().any(|text| text == "10"));
+    assert!(preview.iter().any(|text| text == "38"));
     assert_eq!(app.workspace, original);
 
     activate(&ctx, &mut app, Id::unique("profile-confirm"));
     let imported = app.workspace.profiles.last().unwrap();
     let entry = imported.imported_mice.keys().next().unwrap();
-    assert_eq!(imported.mouse_keys[entry].len(), 10);
+    assert_eq!(imported.mouse_keys[entry].len(), 38);
     assert_eq!(
         imported.mouse_keys[entry]
             .iter()
@@ -1372,13 +1403,13 @@ fn naga_click_and_disabled_assignments_are_previewed_and_copied_with_the_profile
     load_synapse_file(&ctx, &mut app, source);
     let preview = warm(&ctx, &mut app);
     assert!(preview.iter().any(|text| text == "Button assignments"));
-    assert!(preview.iter().any(|text| text == "12"));
+    assert!(preview.iter().any(|text| text == "32"));
     assert_eq!(app.workspace, original);
 
     activate(&ctx, &mut app, Id::unique("profile-confirm"));
     let imported = app.workspace.profiles.last().unwrap();
     let buttons = imported.mouse_buttons.clone();
-    assert_eq!(buttons.values().map(Vec::len).sum::<usize>(), 12);
+    assert_eq!(buttons.values().map(Vec::len).sum::<usize>(), 32);
     app.activate_profile(imported.id).unwrap();
     app.save_current_as_profile("Button assignment copy".into(), String::new())
         .unwrap();
@@ -1407,6 +1438,11 @@ fn saved_naga_clicks_are_editable_and_keep_the_last_left_click_on_that_plate_and
     profile.mouse_keys.clear();
     let profile_id = profile.id;
     let &device = profile.mouse_buttons.keys().next().unwrap();
+    profile
+        .mouse_buttons
+        .get_mut(&device)
+        .unwrap()
+        .retain(|row| row.input != MouseBindingInput::PrimaryClick);
     let live_settings = app.backend.read(MOUSE_ID).unwrap();
     let before = app.workspace.clone();
     app.navigate(Route::SavedMouseButtons(profile_id, device));
@@ -1572,6 +1608,7 @@ fn saved_naga_turbo_stages_updates_and_clears_the_protected_left_click() {
     profile.mouse_keys.clear();
     let id = profile.id;
     let (&device, buttons) = profile.mouse_buttons.iter_mut().next().unwrap();
+    buttons.retain(|row| row.input != MouseBindingInput::PrimaryClick);
     let index = buttons
         .iter()
         .position(|row| {
@@ -1787,6 +1824,11 @@ fn saved_naga_mouse_actions_can_become_a_key_or_chord_on_either_layer() {
     profile.mouse_keys.clear();
     let profile_id = profile.id;
     let &device = profile.mouse_buttons.keys().next().unwrap();
+    profile
+        .mouse_buttons
+        .get_mut(&device)
+        .unwrap()
+        .retain(|row| row.input != MouseBindingInput::PrimaryClick);
     let protected = profile.mouse_buttons[&device]
         .iter()
         .find(|button| {
@@ -1923,6 +1965,11 @@ fn saved_naga_key_and_mouse_rows_can_select_an_existing_macro() {
     let profile = app.workspace.profiles.last_mut().unwrap();
     let profile_id = profile.id;
     let &device = profile.mouse_buttons.keys().next().unwrap();
+    profile
+        .mouse_buttons
+        .get_mut(&device)
+        .unwrap()
+        .retain(|row| row.input != MouseBindingInput::PrimaryClick);
     profile
         .mouse_keys
         .get_mut(&device)

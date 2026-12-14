@@ -978,3 +978,46 @@ repeat has its own assignment choice.
 The source-built Rust CLI matched all 54 assignments from the nine
 reference exports. The comparison receipt SHA-256 is
 `94356ca3ec188ab483b751f92a5fe85f2eb7895b848851e4ceb6ad591d09a99a`.
+
+## Edit stock Naga Pro profiles after import
+
+An unassigned Naga Pro Synapse import opens in the saved Buttons editor with
+stock actions for omitted slots. Each layer has ten main controls and
+20 sideplate positions across the two-, six- and twelve-button plates.
+Stored assignments take precedence in their own layer and plate. A stored
+action outside Razinux's editor support keeps its slot reserved. An explicit
+Synapse reset restores the stock choice for that slot.
+
+REA 6.7.0 analysis `ev_e197d6f5fb99b04d23091520c26c74da9fd22a445a8f3a7c791382536fa3cee3`
+pins the product 143 renderer from build 2610141010. Its `main.060d6222.js`
+SHA-256 is `2e67bfb6a55b63fb9cf2cab9a3f9243f08d1dd6e699630e081039eb8b6f610aa`.
+The geometry module 21368 starts at 69815, product module 99171 at 4517189,
+and view lookup is at [135016,135272). Layer filtering [5007879,5009356),
+the attached-mouse update [5012203,5013844) and default initialization
+[5016221,5017265) resolve assignments for an empty export. These are UTF-16
+offsets. The main and sideplate actions are also covered by the pinned
+middleware export replays above.
+
+Two isolated Chromium runs loaded those modules and ran the renderer's
+available views on a profile emitted by the original writer with empty main
+and sideplate arrays. Each layer returned 10, 2, 6 and 12 stock rows. A
+stored top-view Disable changed only that row. A Second-layer Disable on the
+two-button plate changed that slot. For the six- and twelve-button cases,
+layer filtering selected the stored HPAD and SPAD IDs while the replayed
+layout-0 geometry used KEY IDs. The displayed rows in that projection kept
+their defaults. The Rust importer preserves those stored keypad edits using
+the panel and input IDs observed in the writer and reader, independently of
+how the projected renderer matched them. The identical renderer receipts
+have SHA-256 `092578f4618b177b9dc8bcd3bbee9a84132e6ffe4c8f4ca21b9b3b9483affc86`.
+
+The Rust regression checks all 60 stock rows, both sideplate and main
+overrides, explicit reset, and reservation of a slot with an unsupported
+action. The import remains an unassigned profile. The Naga converter using
+an existing device template keeps its overlay behaviour. Physical
+application and delivered input require separate verification.
+
+The isolated native X11 desktop preview showed 36 saved keys and 24 button
+assignments. The saved editor changed Side 2 of the two-button plate from
+Back to Forward on the Second layer. The other 59 assignments matched the
+stock reference after a resident restart. Desktop receipt SHA-256
+`8a720b0aeeddc65c014e0b7f9a2396e686b0018f67034a5a25d5e0b244850916`.

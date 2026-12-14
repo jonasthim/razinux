@@ -16,52 +16,10 @@ impl ProfileBundle {
 
     /// The reference's main buttons and all three sideplates in an offline preset.
     pub fn naga_default_profile(name: String) -> Self {
-        use MouseBindingInput::*;
-        use MouseButtonAction as Action;
-        use MouseScrollDirection::{Down, Up};
-        use MouseSensitivityAction::{StageDown, StageUp};
-        let tilt_repeat = Some(MouseButtonTurbo {
-            enabled: true,
-            keys_per_second: NonZeroU32::new(50),
-        });
-        let defaults = [
-            (PrimaryClick, Action::LeftClick, None),
-            (SecondaryClick, Action::RightClick, None),
-            (WheelClick, Action::MiddleClick, None),
-            (WheelUp, Action::Scroll(Up), None),
-            (WheelDown, Action::Scroll(Down), None),
-            (WheelLeft, Action::Scroll(Up), tilt_repeat),
-            (WheelRight, Action::Scroll(Down), tilt_repeat),
-            (
-                SensitivityUp,
-                Action::Sensitivity(MouseSensitivityBinding::naga_default(StageUp)),
-                None,
-            ),
-            (
-                SensitivityDown,
-                Action::Sensitivity(MouseSensitivityBinding::naga_default(StageDown)),
-                None,
-            ),
-            (
-                ProfileCycle,
-                Action::SwitchProfile(MouseProfileNavigation::CycleUp),
-                None,
-            ),
-        ];
-        let (mut bundle, entry) = Self::naga_sideplate_profile_entry(name);
-        let buttons = bundle.profile.mouse_buttons.entry(entry).or_default();
-        for layer in [MouseButtonLayer::Base, MouseButtonLayer::Second] {
-            buttons.extend(
-                defaults
-                    .iter()
-                    .map(|(input, action, turbo)| MouseButtonBinding {
-                        input: *input,
-                        layer,
-                        action: action.clone(),
-                        turbo: *turbo,
-                    }),
-            );
-        }
+        let (mut bundle, entry) = mouse_profile_defaults(NAGA_PRO_MODEL, name);
+        let (keys, buttons) = naga_default_bindings();
+        bundle.profile.mouse_keys.insert(entry, keys);
+        bundle.profile.mouse_buttons.insert(entry, buttons);
         bundle
     }
 
@@ -82,43 +40,98 @@ impl ProfileBundle {
 
     fn naga_sideplate_profile_entry(name: String) -> (Self, DeviceId) {
         let (mut bundle, entry) = mouse_profile_defaults(NAGA_PRO_MODEL, name);
-        let mut keys = Vec::new();
-        let mut buttons = Vec::new();
-        // USB Keyboard/Keypad page usages for 1–9, 0, hyphen and equals.
-        let side_keys = [30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 45, 46];
-        for layer in [MouseButtonLayer::Base, MouseButtonLayer::Second] {
-            for (position, action) in [
-                (1, MouseButtonAction::Forward),
-                (2, MouseButtonAction::Back),
-            ] {
-                buttons.push(MouseButtonBinding {
-                    input: MouseBindingInput::Side {
-                        plate: MouseSideplate::TwoButtons,
-                        position,
-                    },
-                    layer,
-                    action,
-                    turbo: None,
-                });
-            }
-            for (plate, usages) in [
-                (MouseSideplate::SixButtons, &side_keys[..6]),
-                (MouseSideplate::TwelveButtons, &side_keys[..]),
-            ] {
-                for (position, &hid_usage) in (1..).zip(usages) {
-                    keys.push(MouseKeyBinding {
-                        input: MouseBindingInput::Side { plate, position },
-                        layer,
-                        hid_usage,
-                        modifiers: Vec::new(),
-                    });
-                }
-            }
-        }
+        let (keys, buttons) = naga_sideplate_bindings();
         bundle.profile.mouse_keys.insert(entry, keys);
         bundle.profile.mouse_buttons.insert(entry, buttons);
         (bundle, entry)
     }
+}
+
+/// Stock assignments observed in both layers of the pinned Naga editor and export.
+pub(crate) fn naga_default_bindings() -> (Vec<MouseKeyBinding>, Vec<MouseButtonBinding>) {
+    use MouseBindingInput::*;
+    use MouseButtonAction as Action;
+    use MouseScrollDirection::{Down, Up};
+    use MouseSensitivityAction::{StageDown, StageUp};
+    let tilt_repeat = Some(MouseButtonTurbo {
+        enabled: true,
+        keys_per_second: NonZeroU32::new(50),
+    });
+    let defaults = [
+        (PrimaryClick, Action::LeftClick, None),
+        (SecondaryClick, Action::RightClick, None),
+        (WheelClick, Action::MiddleClick, None),
+        (WheelUp, Action::Scroll(Up), None),
+        (WheelDown, Action::Scroll(Down), None),
+        (WheelLeft, Action::Scroll(Up), tilt_repeat),
+        (WheelRight, Action::Scroll(Down), tilt_repeat),
+        (
+            SensitivityUp,
+            Action::Sensitivity(MouseSensitivityBinding::naga_default(StageUp)),
+            None,
+        ),
+        (
+            SensitivityDown,
+            Action::Sensitivity(MouseSensitivityBinding::naga_default(StageDown)),
+            None,
+        ),
+        (
+            ProfileCycle,
+            Action::SwitchProfile(MouseProfileNavigation::CycleUp),
+            None,
+        ),
+    ];
+    let (keys, mut buttons) = naga_sideplate_bindings();
+    for layer in [MouseButtonLayer::Base, MouseButtonLayer::Second] {
+        buttons.extend(
+            defaults
+                .iter()
+                .map(|(input, action, turbo)| MouseButtonBinding {
+                    input: *input,
+                    layer,
+                    action: action.clone(),
+                    turbo: *turbo,
+                }),
+        );
+    }
+    (keys, buttons)
+}
+
+fn naga_sideplate_bindings() -> (Vec<MouseKeyBinding>, Vec<MouseButtonBinding>) {
+    let mut keys = Vec::new();
+    let mut buttons = Vec::new();
+    // USB Keyboard/Keypad page usages for 1–9, 0, hyphen and equals.
+    let side_keys = [30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 45, 46];
+    for layer in [MouseButtonLayer::Base, MouseButtonLayer::Second] {
+        for (position, action) in [
+            (1, MouseButtonAction::Forward),
+            (2, MouseButtonAction::Back),
+        ] {
+            buttons.push(MouseButtonBinding {
+                input: MouseBindingInput::Side {
+                    plate: MouseSideplate::TwoButtons,
+                    position,
+                },
+                layer,
+                action,
+                turbo: None,
+            });
+        }
+        for (plate, usages) in [
+            (MouseSideplate::SixButtons, &side_keys[..6]),
+            (MouseSideplate::TwelveButtons, &side_keys[..]),
+        ] {
+            for (position, &hid_usage) in (1..).zip(usages) {
+                keys.push(MouseKeyBinding {
+                    input: MouseBindingInput::Side { plate, position },
+                    layer,
+                    hid_usage,
+                    modifiers: Vec::new(),
+                });
+            }
+        }
+    }
+    (keys, buttons)
 }
 
 // Both pinned exports select the third stage at 1,000 Hz.

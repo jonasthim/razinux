@@ -370,6 +370,7 @@ pub enum ImportConflict {
     KeepBoth,
 }
 mod mouse_profiles;
+pub(crate) use mouse_profiles::naga_default_bindings;
 mod transfer;
 pub(crate) use transfer::unique_name;
 mod unique_map;
