@@ -1470,3 +1470,28 @@ rebuilt from its pinned Arch package.
 [Candidate CI](https://github.com/jonasthim/razinux/actions/runs/49303509273) ·
 [Publication](https://github.com/jonasthim/razinux/actions/runs/49316288278) ·
 [Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.51)
+
+## Published saved Naga Pro Text Function and wired firmware display — 0.1.0-alpha.52
+
+The packaged desktop imported, edited and reopened a saved Text Function
+assignment. The CLI preserved 30 text assignments in five pinned exports.
+The wired Naga Pro Device page showed `2.1.0.0` and both 30-row banks
+were unchanged after the read. The previous resident stopped cleanly
+and the newer session reopened its workspace. Live button remapping
+and physical Text Function activation remain in development.
+
+All ten public assets matched the accepted build at `03e1cf063315ba1da31af02c1d8cca8ccc2af105`. Package
+validation covered the portable, Debian, Arch, RPM and AppImage builds.
+The downloadable AUR recipe rebuilt from its checksum-pinned Arch package.
+
+- Accepted checksum manifest SHA-256 `784e796f5e78c32bd610a07d59aff1fc2c166df90731551266306036efa58a3a`
+- Saved text desktop receipt SHA-256 `fe1bd67cae3955cb49a7162d37fc6e55477b0a0b0d89754297a79fa182fa1681`
+- Wired firmware receipt manifest SHA-256 `be924ebcda496d8aae12b33def7f749b22cf0a2be49938b784c7448f7aebe762`
+- Upgrade receipt SHA-256 `68c9bb7be394b2e7488475fbce91294eef8c7250783a5c94e85a580f72d04a68`
+- Public assets receipt SHA-256 `ed830768534a09db1eb4486c5e5e6e676d78a25bc8c69254c69eb3e59c68b5b5`
+- Public AUR rebuild manifest SHA-256 `d6edcfa0fbe3c859804aa429f4d2d91f8273cd2a59e49261696504c0de6e06cd`
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.52) ·
+[Release notes](releases/v0.1.0-alpha.52.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49347151134) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/49362046245)

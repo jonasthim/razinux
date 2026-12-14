@@ -31,7 +31,8 @@ still need validation.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
-| [Published alpha.51](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.51) | **Profiles → Edit saved settings → Buttons** saves sensitivity, wheel, double-click, Windows shortcut and profile-switch actions for existing Naga Pro assignments. **Gear → Configure → Buttons → Read assignments** includes stored wheel and underside profile switch assignments on both layer tabs for the wired six-button Naga Pro. Applying remaps to the physical mouse still needs an edit and restore test. | `razinux naga-onboard-watch` samples the active onboard profile ID on the measured wired mouse. |
+| [Published alpha.52](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.52) | **Profiles → Edit saved settings → Buttons** saves Naga Pro Text Function assignments, including Unicode and multiline text. **Device → Read on-board slots** shows the full firmware version on the measured wired Naga Pro. | The CLI firmware read matched the desktop's `2.1.0.0` and both on-board button banks were unchanged. |
+| [Earlier alpha.51](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.51) | **Profiles → Edit saved settings → Buttons** saves sensitivity, wheel, double-click, Windows shortcut and profile-switch actions for existing Naga Pro assignments. **Gear → Configure → Buttons → Read assignments** includes stored wheel and underside profile switch assignments on both layer tabs for the wired six-button Naga Pro. Applying remaps to the physical mouse still needs an edit and restore test. | `razinux naga-onboard-watch` samples the active onboard profile ID on the measured wired mouse. |
 | [Earlier alpha.50](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.50) | **Gear → Configure → Buttons → Read assignments** compares the Base layer and Second layer readings with both onboard banks on the wired six-button Naga Pro. The release verified 11 buttons in each layer on firmware `2.1.0.0`. Live remapping still requires a physical edit and restore test. | `razinux naga-button-banks-status` reads 30 assignments per bank on that configuration. |
 | [Earlier alpha.49](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.49) | Open **Edit saved settings → Buttons** from **Ctrl+K** or a profile card. **Turbo…** edits repeat for a saved Naga Pro click, Forward or Back assignment, including with the mouse disconnected. | `razinux naga-firmware-status` reads the four wired Naga Pro firmware fields. `razinux naga-button-banks-status` reads 30 assignments per bank on the measured wired six-button configuration. |
 | [Earlier alpha.48](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.48) | Added saved click repeat editing and **Ctrl+K** search by profile or mouse name. | The wired Naga Pro readout reports the assignment and firmware mode for each requested layer. |
@@ -131,15 +132,15 @@ sharing output.
 
 ## Downloads and installation
 
-[Alpha.51 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.51)
+[Alpha.52 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.52)
 include x86_64 Debian, Arch and RPM packages, an AppImage and portable archive,
 plus a checksum-pinned `razinux-bin` AUR recipe, complete AppImage runtime
 source/relink materials, release notes and SHA-256 checksums. Every format uses
 the same tested Rust binaries, built on Ubuntu 24.04 with Rust 1.95 and requiring
 glibc 2.39 or newer and desktop graphics libraries.
 
-Before upgrading from alpha.50, close the app and run `razinux service stop`
-with alpha.50 still installed. Then install alpha.51 and reopen the app.
+Before upgrading from alpha.51, close the app and run `razinux service stop`
+with alpha.51 still installed. Then install alpha.52 and reopen the app.
 
 The downloadable AUR recipe can be extracted in a clean directory and installed
 on Arch with `makepkg -si`. No AUR registry entry is published yet, so installation
@@ -155,7 +156,7 @@ resident service run as your ordinary user.
 For the AppImage, grant execute permission with `chmod +x` and launch it.
 Use `--appimage-extract-and-run` when FUSE mounting is unavailable; add
 `--install-access` for its explicit administrator-authenticated access setup.
-[Alpha.51 release notes](docs/releases/v0.1.0-alpha.51.md)
+[Alpha.52 release notes](docs/releases/v0.1.0-alpha.52.md)
 
 To try an extracted archive, run `./bin/razinux-gui` from its root. To install it
 under `~/.local`, run `sh packaging/install.sh` as your ordinary desktop user.
