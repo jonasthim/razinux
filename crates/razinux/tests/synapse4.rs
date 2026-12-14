@@ -145,6 +145,7 @@ fn viper_mini_performance_import_is_unbound_and_preserves_measured_settings() {
         [[400; 2], [800; 2], [1600; 2], [3200; 2], [6400; 2]]
     );
     assert!(!mouse.sensitivity.separate_xy);
+    assert!(draft.profile.mouse_buttons.is_empty());
     let mut workspace = Workspace::default();
     let profile = workspace
         .import_profile(draft.clone(), ImportConflict::KeepBoth)
@@ -170,6 +171,71 @@ fn viper_mini_performance_import_is_unbound_and_preserves_measured_settings() {
         assert!(error.to_string().contains(reason), "{error}");
     }
     assert!(file.draft_unbound_naga_wired_profile(1, false).is_err());
+}
+
+#[test]
+fn viper_mini_defaults_only_unmapped_slots_in_a_known_layout() {
+    use MouseBindingInput::*;
+    use MouseButtonLayer::{Base, Second};
+    use razinux_core::workspace::MouseScrollDirection::{Down, Up};
+    use razinux_core::workspace::{MouseButtonAction as Action, MouseSensitivityAction};
+    use serde_json::json;
+
+    let source = include_bytes!("fixtures/viper-mini-performance.synapse4");
+    let mut file = Synapse4File::from_bytes(source).unwrap();
+    let disable =
+        json!({"inputID":"Button5", "inputType":"MouseInput", "outputType":"disableGroup"});
+    let unsupported = json!({"inputID":"ScrollButton", "inputType":"MouseInput", "isHyperShift":true, "outputType":"macroGroup"});
+    let bindings = |file: &mut Synapse4File, mappings| {
+        let Record::Decoded { payload, .. } = &mut file.profiles[1] else {
+            panic!("expected a decoded Viper Mini export");
+        };
+        payload["mappings"] = mappings;
+        let draft = file.draft_viper_mini_profile(1).unwrap();
+        draft.profile.mouse_buttons.into_values().next().unwrap()
+    };
+    let buttons = bindings(&mut file, json!([]));
+    assert_eq!(buttons.len(), 16);
+    for layer in [Base, Second] {
+        let find = |input| {
+            buttons
+                .iter()
+                .find(|row| row.input == input && row.layer == layer)
+                .unwrap()
+        };
+        for (input, action) in [
+            (PrimaryClick, Action::LeftClick),
+            (SecondaryClick, Action::RightClick),
+            (WheelClick, Action::MiddleClick),
+            (WheelUp, Action::Scroll(Up)),
+            (WheelDown, Action::Scroll(Down)),
+            (SideBack, Action::Back),
+            (SideFront, Action::Forward),
+        ] {
+            assert_eq!(find(input).action, action);
+        }
+        assert!(
+            matches!(find(SensitivityCycle).action, Action::Sensitivity(binding)
+            if binding.action == MouseSensitivityAction::CycleUp)
+        );
+    }
+
+    let buttons = bindings(&mut file, json!([disable, unsupported]));
+    assert_eq!(buttons.len(), 15);
+    let action_at = |input, layer| {
+        buttons
+            .iter()
+            .find(|row| row.input == input && row.layer == layer)
+            .map(|row| &row.action)
+    };
+    assert_eq!(action_at(SideFront, Base), Some(&Action::Disabled));
+    assert_eq!(action_at(SideFront, Second), Some(&Action::Forward));
+    assert_eq!(action_at(WheelClick, Base), Some(&Action::MiddleClick));
+    assert_eq!(action_at(WheelClick, Second), None);
+
+    let buttons = bindings(&mut file, json!([disable, {"inputID":"ScrollButton"}]));
+    assert_eq!(buttons.len(), 1);
+    assert_eq!(buttons[0].action, Action::Disabled);
 }
 
 #[test]

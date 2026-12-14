@@ -11,7 +11,7 @@ use std::io;
 pub const VIPER_MINI_PROFILE_PRODUCT: u32 = 138;
 
 impl Synapse4File {
-    /// Import the measured wired Viper Mini performance fields into an unassigned entry.
+    /// Import measured Viper Mini settings and button defaults into an unassigned entry.
     pub fn draft_viper_mini_profile(&self, index: usize) -> io::Result<ProfileBundle> {
         if self.product_id != VIPER_MINI_PROFILE_PRODUCT || self.category != "MOUSE" {
             return Err(invalid("Expected a Viper Mini product 138 profile file"));
