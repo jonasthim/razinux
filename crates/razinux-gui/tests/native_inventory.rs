@@ -556,6 +556,8 @@ fn gear_collapses_the_idle_receiver_and_opens_it_as_a_mouse_when_linked() {
                         })
                         .collect();
                     Ok(NagaButtonObservation {
+                        #[cfg(feature = "naga-side-button-write-lab")]
+                        side_six_banks_verified: false,
                         sideplate_status: 3,
                         samples,
                     })
@@ -1289,6 +1291,8 @@ fn buttons_refresh_after_a_sideplate_change_and_preserve_an_unchanged_read() {
                         })
                         .collect();
                     Ok(NagaButtonObservation {
+                        #[cfg(feature = "naga-side-button-write-lab")]
+                        side_six_banks_verified: false,
                         sideplate_status: status,
                         samples,
                     })
@@ -1892,11 +1896,35 @@ fn desktop_side_button_saves_before_apply_and_handles_independent_failures() {
 }
 
 #[cfg(feature = "naga-side-button-write-lab")]
+#[test]
+fn desktop_side_button_with_shared_modes_only_offers_verified_plain_keys() {
+    use razinux_core::ipc::{AssignmentLayer, SideButtonKey};
+    exercise_side_button_edit_with_readback(
+        AssignmentLayer::Normal,
+        SideButtonKey::Seven.into(),
+        "Key 7",
+        ButtonProfileExercise::None,
+        true,
+    );
+}
+
+#[cfg(feature = "naga-side-button-write-lab")]
 fn exercise_side_button_edit(
     layer: razinux_core::ipc::AssignmentLayer,
     target: razinux_core::ipc::SideButtonAssignment,
     target_label: &str,
     profile_action: ButtonProfileExercise,
+) {
+    exercise_side_button_edit_with_readback(layer, target, target_label, profile_action, false);
+}
+
+#[cfg(feature = "naga-side-button-write-lab")]
+fn exercise_side_button_edit_with_readback(
+    layer: razinux_core::ipc::AssignmentLayer,
+    target: razinux_core::ipc::SideButtonAssignment,
+    target_label: &str,
+    profile_action: ButtonProfileExercise,
+    shared_banks: bool,
 ) {
     use eframe::egui::{
         self, Event, Pos2,
@@ -1949,10 +1977,23 @@ fn exercise_side_button_edit(
         transport: HidTransport::Usb,
         product: None,
     };
-    let baseline = SideButtonAssignment::LeftClick;
-    let baseline_label = "Left click";
-    let button = NagaButton::TwelveSide1;
-    let assignment_label = "Assignment for Side button 1";
+    let (sideplate, baseline, baseline_label, button, assignment_label) = if shared_banks {
+        (
+            4,
+            SideButtonKey::Six.into(),
+            "Key 6",
+            NagaButton::Side6,
+            "Assignment for Side button 6",
+        )
+    } else {
+        (
+            3,
+            SideButtonAssignment::LeftClick,
+            "Left click",
+            NagaButton::TwelveSide1,
+            "Assignment for Side button 1",
+        )
+    };
     let edit = SideButtonApplyDraft {
         button,
         layer,
@@ -1981,7 +2022,8 @@ fn exercise_side_button_edit(
                     let assignment = *readback.lock().unwrap();
                     let aliases = reports_alias.load(Ordering::Acquire);
                     let buttons =
-                        NagaButtonObservation::buttons_for_context(NAGA_PRO_WIRED_PID, 3).unwrap();
+                        NagaButtonObservation::buttons_for_context(NAGA_PRO_WIRED_PID, sideplate)
+                            .unwrap();
                     let samples = AssignmentLayer::READBACK_ORDER
                         .into_iter()
                         .flat_map(|requested_layer| {
@@ -2019,7 +2061,7 @@ fn exercise_side_button_edit(
                                     button: observed_button,
                                     requested_layer,
                                     report: ButtonAssignmentReport {
-                                        reported_mode: if aliases {
+                                        reported_mode: if aliases || shared_banks {
                                             AssignmentLayer::Hypershift.selector()
                                         } else {
                                             requested_layer.selector()
@@ -2033,11 +2075,12 @@ fn exercise_side_button_edit(
                         })
                         .collect();
                     Ok(NagaButtonObservation {
-                        sideplate_status: 3,
+                        side_six_banks_verified: shared_banks && !aliases,
+                        sideplate_status: sideplate,
                         samples,
                     })
                 })
-                .with_naga_sideplate_reader(|_, _| Ok(3))
+                .with_naga_sideplate_reader(move |_, _| Ok(sideplate))
                 .with_side_button_applier(move |_, draft, _| {
                     assert_eq!(draft.button, button);
                     assert_eq!(draft.layer, layer);
@@ -2250,7 +2293,17 @@ fn exercise_side_button_edit(
                 && node.value() == Some(old)
                 && !node.is_disabled()
         });
-        pointer_click(app, combo);
+        if shared_banks {
+            pointer_click(app, combo);
+            let options = frame(app, vec![]);
+            assert!(
+                !options
+                    .iter()
+                    .any(|(_, node)| matches!(node.label(), Some("Keyboard key…" | "Disabled")))
+            );
+        } else {
+            pointer_click(app, combo);
+        }
         let selecting_chord =
             new == target_label && matches!(target, SideButtonAssignment::Chord { .. });
         let selecting_saved = profile_action == ButtonProfileExercise::Stage && new == target_label;
@@ -2269,7 +2322,21 @@ fn exercise_side_button_edit(
                 && node.label().or(node.value()) == Some(choice)
                 && node.supports_action(Action::Click)
         });
-        pointer_click(app, option);
+        if shared_banks {
+            click(app, option);
+            frame(
+                app,
+                vec![Event::Key {
+                    key: egui::Key::Escape,
+                    physical_key: None,
+                    pressed: true,
+                    repeat: false,
+                    modifiers: egui::Modifiers::NONE,
+                }],
+            );
+        } else {
+            pointer_click(app, option);
+        }
         if selecting_profile_edit {
             let accept = button(app, "Choose key");
             click(app, accept);
@@ -2324,6 +2391,23 @@ fn exercise_side_button_edit(
     wait_node(&mut app, "Side button 1", &|node| {
         node.label().or(node.value()) == Some("Side button 1")
     });
+    if shared_banks {
+        let pos = Pos2::new(1150., 480.);
+        frame(&mut app, vec![Event::PointerMoved(pos)]);
+        frame(
+            &mut app,
+            vec![Event::MouseWheel {
+                unit: egui::MouseWheelUnit::Point,
+                delta: egui::vec2(0., -400.),
+                source: egui::MouseWheelSource::Wheel,
+                phase: egui::TouchPhase::Move,
+                modifiers: egui::Modifiers::NONE,
+            }],
+        );
+        for _ in 0..15 {
+            frame(&mut app, vec![]);
+        }
+    }
     if layer == AssignmentLayer::Hypershift {
         choose_layer(&mut app, "Second layer");
     }
@@ -2336,24 +2420,26 @@ fn exercise_side_button_edit(
                     .label()
                     .is_some_and(|label| label.starts_with("Assignment for Side button")))
             .count(),
-        12,
+        if shared_banks { 1 } else { 12 },
     );
 
     choose(&mut app, baseline_label, target_label);
+    let discard = button(&mut app, "Discard");
     let nodes = frame(&mut app, vec![]);
-    assert!(
-        nodes
-            .iter()
-            .any(|(_, node)| node.role() == egui::Role::ComboBox
-                && node.label() == Some("Assignment for Side button 2")
-                && node.is_disabled())
-    );
+    if !shared_banks {
+        assert!(
+            nodes
+                .iter()
+                .any(|(_, node)| node.role() == egui::Role::ComboBox
+                    && node.label() == Some("Assignment for Side button 2")
+                    && node.is_disabled())
+        );
+    }
     assert!(nodes.iter().any(|(_, node)| {
         node.role() == egui::Role::RadioButton
             && node.label() == Some("Base layer")
             && node.is_disabled()
     }));
-    let discard = button(&mut app, "Discard");
     assert!(edits.try_recv().is_err());
     click(&mut app, discard);
     let nodes = frame(&mut app, vec![]);

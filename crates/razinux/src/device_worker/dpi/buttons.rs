@@ -75,6 +75,8 @@ pub(crate) fn observe_button_assignments(
             Ok(NagaButtonObservation {
                 sideplate_status,
                 samples,
+                #[cfg(feature = "naga-side-button-write-lab")]
+                side_six_banks_verified: false,
             })
         },
     )
@@ -119,16 +121,43 @@ impl Target {
         &self,
         runtime: &Path,
     ) -> Result<NagaButtonObservation, String> {
-        let (candidate, _, mut session) = self.open(runtime)?;
-        let observation = observe_button_assignments(self.product_id, None, |query| {
+        let (candidate, _parent, mut session) = self.open(runtime)?;
+        #[cfg(feature = "naga-side-button-write-lab")]
+        let in_lab = session.is_side_button_lab(&_parent);
+        let mut query_device = |query| {
             self.verify(&candidate)?;
             session
                 .query(query)
                 .map_err(|error| format!("Button observation failed: {error:?}"))
-        })?;
+        };
+        let observation = observe_button_assignments(self.product_id, None, &mut query_device)?;
+        #[cfg(feature = "naga-side-button-write-lab")]
+        let observation = if in_lab {
+            let mut observation = observation;
+            observation.side_six_banks_verified = verify_side_six_banks(&observation, query_device);
+            observation
+        } else {
+            observation
+        };
         self.verify(&candidate)?;
         Ok(observation)
     }
+}
+
+#[cfg(feature = "naga-side-button-write-lab")]
+fn verify_side_six_banks(
+    observation: &NagaButtonObservation,
+    query: impl FnMut(Query) -> Result<Response, String>,
+) -> bool {
+    let Some(reports) = observation.shared_side_six_reports() else {
+        return false;
+    };
+    crate::device_worker::wired_slot_one::observe_button_banks(query).is_ok_and(|banks| {
+        banks.iter().zip(reports).all(|(bank, report)| {
+            bank.iter()
+                .any(|row| row.matches_assignment(NagaButton::Side6.selector(), report))
+        })
+    })
 }
 
 pub(crate) fn read_naga_buttons(
@@ -161,11 +190,15 @@ pub(crate) fn read_naga_buttons(
     if let Reply::Buttons {
         sideplate_status,
         samples,
+        #[cfg(feature = "naga-side-button-write-lab")]
+        side_six_banks_verified,
     } = reply
     {
         let observation = NagaButtonObservation {
             sideplate_status,
             samples: samples.into_iter().map(Into::into).collect(),
+            #[cfg(feature = "naga-side-button-write-lab")]
+            side_six_banks_verified,
         };
         if observation.is_valid_for(connection.parent.product_id) {
             return Ok(observation);

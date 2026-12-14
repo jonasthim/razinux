@@ -18,6 +18,9 @@ pub struct ButtonAssignmentSample {
 pub struct NagaButtonObservation {
     pub sideplate_status: u8,
     pub samples: Vec<ButtonAssignmentSample>,
+    /// The isolated worker matched both side-button 6 reports to complete banks.
+    #[cfg(feature = "naga-side-button-write-lab")]
+    pub side_six_banks_verified: bool,
 }
 
 impl NagaButtonObservation {
@@ -43,6 +46,12 @@ impl NagaButtonObservation {
     }
 
     pub fn is_valid_for(&self, product_id: u16) -> bool {
+        #[cfg(feature = "naga-side-button-write-lab")]
+        if self.side_six_banks_verified
+            && (product_id != NAGA_PRO_WIRED_PID || self.shared_side_six_reports().is_none())
+        {
+            return false;
+        }
         let Some(buttons) = Self::buttons_for_context(product_id, self.sideplate_status) else {
             return false;
         };
@@ -61,6 +70,25 @@ impl NagaButtonObservation {
                         && sample.report.is_valid()
                 })
             && self.samples[..count] == self.samples[2 * count..]
+    }
+
+    #[cfg(feature = "naga-side-button-write-lab")]
+    pub fn shared_side_six_reports(&self) -> Option<[&ButtonAssignmentReport; 2]> {
+        if self.sideplate_status != 4 {
+            return None;
+        }
+        let report = |layer| {
+            self.rows(layer)
+                .iter()
+                .find(|sample| {
+                    sample.button == NagaButton::Side6 && sample.requested_layer == layer
+                })
+                .map(|sample| &sample.report)
+        };
+        let normal = report(AssignmentLayer::Normal)?;
+        let alternate = report(AssignmentLayer::Hypershift)?;
+        (normal.reported_mode < 2 && normal.reported_mode == alternate.reported_mode)
+            .then_some([normal, alternate])
     }
 
     pub fn rows(&self, layer: AssignmentLayer) -> &[ButtonAssignmentSample] {
@@ -94,6 +122,8 @@ mod tests {
         let data = NagaButtonObservation {
             sideplate_status: 4,
             samples,
+            #[cfg(feature = "naga-side-button-write-lab")]
+            side_six_banks_verified: false,
         };
         assert!(data.is_valid());
 
