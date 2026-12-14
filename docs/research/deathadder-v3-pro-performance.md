@@ -56,3 +56,57 @@ The native Linux desktop preview showed 1,600 DPI, 1,000 Hz wired and
 profile unassigned, and the same settings remained in the workspace after
 restarting the resident with devices disabled. The desktop receipt SHA-256
 is `89f1d7ae67c2ddbe492411ce34709f22c1c9de10fc1971809e6ce2995d201392`.
+
+## Edit saved button assignments
+
+From the imported profile card, open **Edit saved settings → Buttons**.
+The saved editor shows eight controls on both layers, including wheel up
+and down, both side buttons and the sensitivity cycle button. It can save
+mouse actions, keyboard chords, media, sensitivity cycling and supported
+click repeat. A **Hold for second layer** assignment occupies the same
+input on both layers. **Restore defaults** restores both stock rows.
+**Save to profile** keeps edits on the unassigned profile.
+
+The DeathAdder V3 Pro product 182 renderer version `1.0.0`, build
+`2610141458`, identifies commit `9b2a33596e82a51320673f082e906a7284f0dfe0`.
+REA 6.7.0 recorded the saved editor and writer projections in
+`ev_3e729ab3005d238c37931a99981c5d0d21b6052c1d5de9b97dd3ffaa03e5a1db`.
+The recorder checked the chunk filenames against the loaded webpack
+runtime and registered the original lazy bundles in offline Chromium.
+The run used the original layout and assignment authoring functions.
+It supplied parent state in the harness. Host-action classification,
+physical input and hardware assignment writes remain separate checks.
+[Renderer manifest](https://apps.razer.com/synapse/products/182/ui/manifest.json)
+
+| Original artifact and SHA-256 | Function and range |
+| --- | --- |
+| `main.529a6075.js` · `08b5e81640a361ddcbd80b64d8d3456512145a319d25ca0d415d32549962c7e1` | Product factory 1057 [105759,115037), layout 1368 [124810,128253), layer filter [5103728,5105205), table update [5106653,5108051) |
+| `MapMouse.31b889d6.chunk.js` · `8c21eaa52fb6f52a5da6514f3a925c18c98cd60bb083c65e4f53fefd1a7cd6be` | Click data and save [4679,5252) |
+| `MapDisable.8f547a8f.chunk.js` · `501ef3e78f5bd4c362f257b63dd4ef1e4de996a651e7dcbab4b028358943eec2` | Disabled save [726,899) |
+| `MapKeyboard.667f8aea.chunk.js` · `e4156bd3a0f752140e12d2087637284af2f666a3705dcb4b78d02a91b19649ba` | Chord data [5235,6135) and save [6319,7012) |
+| `MapHyper.adc375b1.chunk.js` · `6f7e4a43355d3cb535fc4c1b538f43f39bb517c093b11a32ff11e427ce52947b` | Hold save [745,1009) |
+| `MapMedia.468d65e2.chunk.js` · `1cb50aafbdaf21bb39dd269a747275fdded450bdbbf506625c8334c07d2b224a` | Multimedia data and save [1893,2321) |
+| `MapSensitivity.9fae269b.chunk.js` · `5c8181aa66f5298bed643ffb1803c485a5cdc393cfd08510fa2afdeb766bc3ed` | Sensitivity data and save [3741,4118) |
+| Middleware `6259.ec5b9efcd6f165af8d73.js`, pinned above | Input alias `Bt` [594834,594924), mapping save `xt` [594924,599255) and writer `nn` [622373,624045) |
+
+The renderer produced a Forward action on the Second-layer secondary
+click, Disabled on Base-layer sensitivity cycle, Ctrl+C on Second-layer
+side back, and matching Hold rows for side front. A separate profile
+saved Volume Up with the original repeat flag, sensitivity cycle down,
+and Forward with click repeat at 10 per second. The middleware save and
+writer preserved the layer and action fields, and the original Profiles
+reader verified all three exports. The stock export omitted assignments.
+The repeated offline runs produced identical receipts and fixture bytes.
+
+| Reference receipt or fixture | SHA-256 |
+| --- | --- |
+| Renderer and lazy editor replay | `08bde7160d170ef080662ef84f42132c9a83c104d03c1693e3e2397d646ebd3d` |
+| Middleware save and reader replay | `ddc035ebdf1d6ebbaf3a492c05c33831bb68962f10d6dc75de5c61e70a81af06` |
+| Synapse 4 profile fixture | `94e807340f0861865e28b5737e4da0eb0365ca8b09fca6ceeb840e7672ccde87` |
+
+In the isolated Linux desktop, the original editor rows opened from the
+unassigned imported profile at 1280 × 800. **Restore defaults** changed
+Side front back to Forward on both layers, and **Save to profile** kept
+the other 14 assignments. The resident reopened the same workspace after
+restart with devices disabled. The native receipt SHA-256 is
+`c3204ad445ea0c7edced1f8cf00a000f4395ea14bc4680ef97839c5f3ad1a9f8`.

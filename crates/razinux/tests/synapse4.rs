@@ -289,8 +289,8 @@ fn viper_mini_layer_hold_edits_commit_both_layers_or_neither() {
     use MouseBindingInput::{PrimaryClick, SideBack, WheelClick, WheelUp};
     use MouseButtonLayer::{Base, Second};
     use razinux_core::workspace::{
-        MouseBindingEdit, MouseButtonAction, MouseKeyBinding, SavedMouseAssignment,
-        ViperLayerHoldEdit,
+        MouseBindingEdit, MouseButtonAction, MouseKeyBinding, PairedLayerHoldEdit,
+        SavedMouseAssignment,
     };
 
     let file =
@@ -306,7 +306,7 @@ fn viper_mini_layer_hold_edits_commit_both_layers_or_neither() {
             .clone()
     };
     let create = |input| {
-        MouseBindingEdit::ViperLayerHold(ViperLayerHoldEdit::Set {
+        MouseBindingEdit::PairedLayerHold(PairedLayerHoldEdit::Set {
             base: SavedMouseAssignment::Button(button(input, Base)),
             second: SavedMouseAssignment::Button(button(input, Second)),
         })
@@ -332,10 +332,12 @@ fn viper_mini_layer_hold_edits_commit_both_layers_or_neither() {
     for conflict in [
         vec![create(SideBack), second_edit.clone()],
         vec![second_edit, create(SideBack)],
-        vec![MouseBindingEdit::ViperLayerHold(ViperLayerHoldEdit::Set {
-            base: SavedMouseAssignment::Button(base.clone()),
-            second: SavedMouseAssignment::Button(button(PrimaryClick, Second)),
-        })],
+        vec![MouseBindingEdit::PairedLayerHold(
+            PairedLayerHoldEdit::Set {
+                base: SavedMouseAssignment::Button(base.clone()),
+                second: SavedMouseAssignment::Button(button(PrimaryClick, Second)),
+            },
+        )],
     ] {
         assert!(matches!(
             workspace.edit(edit(conflict)),
@@ -364,8 +366,8 @@ fn viper_mini_layer_hold_edits_commit_both_layers_or_neither() {
 
     let mut reset = saved.clone();
     reset
-        .edit(edit(vec![MouseBindingEdit::ViperLayerHold(
-            ViperLayerHoldEdit::Remove {
+        .edit(edit(vec![MouseBindingEdit::PairedLayerHold(
+            PairedLayerHoldEdit::Remove {
                 input: SideBack,
                 base: None,
             },
@@ -375,7 +377,7 @@ fn viper_mini_layer_hold_edits_commit_both_layers_or_neither() {
     for layer in [Base, Second] {
         assert!(
             reset.profiles[0].mouse_buttons[&device]
-                .contains(&SideBack.viper_mini_default_button(layer).unwrap())
+                .contains(&SideBack.standard_mouse_default_button(layer).unwrap())
         );
     }
     let replacement = MouseKeyBinding {
@@ -386,8 +388,8 @@ fn viper_mini_layer_hold_edits_commit_both_layers_or_neither() {
     };
     let mut reassigned = saved;
     reassigned
-        .edit(edit(vec![MouseBindingEdit::ViperLayerHold(
-            ViperLayerHoldEdit::Remove {
+        .edit(edit(vec![MouseBindingEdit::PairedLayerHold(
+            PairedLayerHoldEdit::Remove {
                 input: SideBack,
                 base: Some(SavedMouseAssignment::Key(replacement.clone())),
             },
@@ -397,7 +399,7 @@ fn viper_mini_layer_hold_edits_commit_both_layers_or_neither() {
     assert!(reassigned.profiles[0].mouse_keys[&device].contains(&replacement));
     assert!(
         reassigned.profiles[0].mouse_buttons[&device]
-            .contains(&SideBack.viper_mini_default_button(Second).unwrap())
+            .contains(&SideBack.standard_mouse_default_button(Second).unwrap())
     );
     assert!(reassigned.profiles[0].devices.is_empty());
 
@@ -411,8 +413,8 @@ fn viper_mini_layer_hold_edits_commit_both_layers_or_neither() {
         )
     };
     reassigned
-        .edit(edit(vec![MouseBindingEdit::ViperLayerHold(
-            ViperLayerHoldEdit::Set {
+        .edit(edit(vec![MouseBindingEdit::PairedLayerHold(
+            PairedLayerHoldEdit::Set {
                 base: key(Base),
                 second: key(Second),
             },
@@ -2821,4 +2823,135 @@ fn deathadder_v3_pro_import_checks_active_stage_visibility_and_transport_scope()
     assert!(file.draft_deathadder_v3_pro_profile(0).is_err());
     file.product_id = 194;
     assert!(file.draft_deathadder_v3_pro_profile(1).is_err());
+}
+
+#[test]
+fn deathadder_v3_pro_preserves_stock_actions_and_paired_layer_holds() {
+    use MouseBindingInput::{PrimaryClick, SecondaryClick, SensitivityCycle, SideBack, SideFront};
+    use MouseButtonLayer::{Base, Second};
+    use razinux_core::workspace::{
+        MouseBindingEdit, MouseButtonAction as Action, MouseKeyBinding, MouseKeyModifier,
+        PairedLayerHoldEdit, SavedMouseAssignment,
+    };
+
+    let file = Synapse4File::from_bytes(include_bytes!(
+        "fixtures/deathadder-v3-pro-buttons.synapse4"
+    ))
+    .unwrap();
+    let stock = file.draft_deathadder_v3_pro_profile(0).unwrap();
+    let edited = file.draft_deathadder_v3_pro_profile(1).unwrap();
+    let device = |draft: &ProfileBundle| *draft.profile.imported_mice.first_key_value().unwrap().0;
+    let stock_rows = &stock.profile.mouse_buttons[&device(&stock)];
+    assert_eq!(stock_rows.len(), 16);
+    for layer in [Base, Second] {
+        assert_eq!(
+            stock_rows.iter().filter(|row| row.layer == layer).count(),
+            8
+        );
+        assert!(stock_rows.contains(&SideFront.standard_mouse_default_button(layer).unwrap()));
+    }
+    let id = device(&edited);
+    let expected_key = MouseKeyBinding {
+        input: SideBack,
+        layer: Second,
+        hid_usage: 6,
+        modifiers: vec![MouseKeyModifier::LeftControl],
+    };
+    assert_eq!(edited.profile.mouse_keys[&id], [expected_key]);
+    assert_eq!(edited.profile.mouse_layer_triggers[&id], [SideFront]);
+    let expected: Vec<_> = stock_rows
+        .iter()
+        .filter_map(|row| match (row.input, row.layer) {
+            (SideFront, _) | (SideBack, Second) => None,
+            (SecondaryClick, Second) => Some(row.clone().with_action(Action::Forward)),
+            (SensitivityCycle, Base) => Some(row.clone().with_action(Action::Disabled)),
+            _ => Some(row.clone()),
+        })
+        .collect();
+    assert_eq!(edited.profile.mouse_buttons[&id], expected);
+
+    let mut workspace = Workspace::default();
+    let profile = workspace
+        .import_profile(edited, ImportConflict::KeepBoth)
+        .unwrap();
+    let apply = |change| WorkspaceEdit::EditMouseBindings {
+        profile,
+        device: id,
+        changes: vec![MouseBindingEdit::PairedLayerHold(change)],
+    };
+    let primary = |layer| {
+        SavedMouseAssignment::Button(PrimaryClick.standard_mouse_default_button(layer).unwrap())
+    };
+    let before = workspace.clone();
+    assert!(matches!(
+        workspace.edit(apply(PairedLayerHoldEdit::Set {
+            base: primary(Base),
+            second: primary(Second),
+        })),
+        Err(WorkspaceError::Invalid(_))
+    ));
+    assert_eq!(workspace, before);
+    workspace
+        .edit(apply(PairedLayerHoldEdit::Remove {
+            input: SideFront,
+            base: None,
+        }))
+        .unwrap();
+    let saved = decode_workspace(&encode_workspace(&workspace).unwrap())
+        .unwrap()
+        .export_profile(profile)
+        .unwrap();
+    assert_eq!(saved.profile.mouse_buttons[&id].len(), 15);
+    assert!(!saved.profile.mouse_layer_triggers.contains_key(&id));
+    assert_eq!(
+        saved.profile.mouse_keys[&id],
+        before.profiles[0].mouse_keys[&id]
+    );
+    for layer in [Base, Second] {
+        assert!(
+            saved.profile.mouse_buttons[&id]
+                .contains(&SideFront.standard_mouse_default_button(layer).unwrap())
+        );
+    }
+    assert!(saved.profile.imported_mice[&id].target.is_none());
+}
+
+#[test]
+fn deathadder_v3_pro_import_keeps_media_sensitivity_and_repeat_edits() {
+    use MouseBindingInput::{SecondaryClick, SensitivityCycle, SideFront};
+    use MouseButtonLayer::{Base, Second};
+    use razinux_core::{
+        settings::MediaKey,
+        workspace::{MouseButtonAction as Action, MouseSensitivityAction},
+    };
+
+    let file = Synapse4File::from_bytes(include_bytes!(
+        "fixtures/deathadder-v3-pro-buttons.synapse4"
+    ))
+    .unwrap();
+    let draft = file.draft_deathadder_v3_pro_profile(2).unwrap();
+    let rows = draft.profile.mouse_buttons.values().next().unwrap();
+    let row = |input, layer| {
+        rows.iter()
+            .find(|row| row.input == input && row.layer == layer)
+            .unwrap()
+    };
+    assert_eq!(rows.len(), 16);
+    assert_eq!(
+        row(SideFront, Base).action,
+        Action::Media {
+            key: MediaKey::VolumeUp,
+            use_turbo: Some(true)
+        }
+    );
+    let Action::Sensitivity(step) = &row(SensitivityCycle, Base).action else {
+        panic!("sensitivity cycle missing");
+    };
+    assert_eq!(step.action, MouseSensitivityAction::CycleDown);
+    assert_eq!((step.x, step.y, step.independent), (800, 800, false));
+    let repeated = row(SecondaryClick, Second);
+    assert_eq!(repeated.action, Action::Forward);
+    let turbo = repeated.turbo.unwrap();
+    assert!(turbo.enabled);
+    assert_eq!(turbo.keys_per_second.unwrap().get(), 10);
 }

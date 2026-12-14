@@ -96,7 +96,9 @@ Linux routing and physical settings remain unverified.
 DeathAdder V3 Pro product 182 saved-profile import preserves the full DPI
 stage list and separate wired and wireless polling rates. Physical device
 application and the HyperPolling product are open.
-[DeathAdder V3 Pro saved profile evidence](research/deathadder-v3-pro-performance.md)
+The saved Buttons editor also preserves the original two layers and can
+restore both stock assignments when removing a second-layer hold.
+[DeathAdder V3 Pro saved profile evidence](research/deathadder-v3-pro-performance.md#edit-saved-button-assignments)
 
 The development build imports Basilisk V3 saved profiles with independent
 DPI axes, polling, brightness and wheel settings. **Edit saved settings →

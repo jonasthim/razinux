@@ -11,7 +11,7 @@ use razinux_core::{
         MouseButtonLayer, MouseButtonTurbo, MouseInterDeviceAction, MouseInterDeviceBinding,
         MouseKeyBinding, MouseKeyModifier, MouseMacroBinding, MouseProfileNavigation,
         MouseScrollDirection, MouseSensitivityAction, MouseSensitivityBinding, MouseSideplate,
-        MouseWindowsShortcut, SavedMouseAssignment, ViperLayerHoldEdit,
+        MouseWindowsShortcut, PairedLayerHoldEdit, SavedMouseAssignment,
     },
 };
 use std::{borrow::Cow, collections::BTreeMap, num::NonZeroU32};
@@ -96,7 +96,7 @@ pub(crate) struct Bindings<'a> {
     pub holds: &'a [MouseBindingInput],
     pub is_saved_naga: bool,
     pub is_saved_basilisk_v3: bool,
-    pub is_saved_viper_mini: bool,
+    pub uses_paired_layer_holds: bool,
 }
 
 pub(crate) struct Draft {
@@ -106,11 +106,11 @@ pub(crate) struct Draft {
     original_holds: Vec<MouseBindingInput>,
     is_saved_naga: bool,
     is_saved_basilisk_v3: bool,
-    is_saved_viper_mini: bool,
+    uses_paired_layer_holds: bool,
     edited_keys: BTreeMap<Row, KeyEdit>,
     edited_macros: BTreeMap<usize, ProfileId>,
     edited_buttons: BTreeMap<usize, ButtonEdit>,
-    viper_holds: BTreeMap<MouseBindingInput, ViperLayerHoldEdit>,
+    paired_holds: BTreeMap<MouseBindingInput, PairedLayerHoldEdit>,
     keyboard_editor: Option<(Row, MouseKeyBinding)>,
     turbo_editor: Option<TurboEditor>,
     sensitivity_editor: Option<SensitivityEditor>,
@@ -224,11 +224,11 @@ impl Draft {
             original_holds: bindings.holds.to_vec(),
             is_saved_naga: bindings.is_saved_naga,
             is_saved_basilisk_v3: bindings.is_saved_basilisk_v3,
-            is_saved_viper_mini: bindings.is_saved_viper_mini,
+            uses_paired_layer_holds: bindings.uses_paired_layer_holds,
             edited_keys: BTreeMap::new(),
             edited_macros: BTreeMap::new(),
             edited_buttons: BTreeMap::new(),
-            viper_holds: BTreeMap::new(),
+            paired_holds: BTreeMap::new(),
             keyboard_editor: None,
             turbo_editor: None,
             sensitivity_editor: None,
@@ -255,7 +255,7 @@ impl Draft {
         self.edited_keys.clear();
         self.edited_macros.clear();
         self.edited_buttons.clear();
-        self.viper_holds.clear();
+        self.paired_holds.clear();
         self.dismiss_editor();
     }
 
@@ -285,7 +285,7 @@ impl Draft {
                 || self.original_holds != bindings.holds
                 || self.is_saved_naga != bindings.is_saved_naga
                 || self.is_saved_basilisk_v3 != bindings.is_saved_basilisk_v3
-                || self.is_saved_viper_mini != bindings.is_saved_viper_mini)
+                || self.uses_paired_layer_holds != bindings.uses_paired_layer_holds)
         {
             *self = Self::new(bindings);
         }
@@ -295,7 +295,7 @@ impl Draft {
         self.edited_keys.len()
             + self.edited_macros.len()
             + self.edited_buttons.len()
-            + self.viper_holds.len()
+            + self.paired_holds.len()
     }
 
     pub fn staged_macro_targets(&self) -> impl Iterator<Item = ProfileId> + '_ {
@@ -364,16 +364,19 @@ impl Draft {
                 }
             }))
             .chain(
-                self.viper_holds
+                self.paired_holds
                     .values()
                     .cloned()
-                    .map(MouseBindingEdit::ViperLayerHold),
+                    .map(MouseBindingEdit::PairedLayerHold),
             )
             .collect()
     }
 
-    fn viper_pair(&self, input: MouseBindingInput) -> Option<[(Row, SavedMouseAssignment); 2]> {
-        if !self.is_saved_viper_mini || !input.supports_viper_layer_hold() {
+    fn paired_assignments(
+        &self,
+        input: MouseBindingInput,
+    ) -> Option<[(Row, SavedMouseAssignment); 2]> {
+        if !self.uses_paired_layer_holds || !input.supports_paired_layer_hold() {
             return None;
         }
         let source = |layer| {
@@ -417,8 +420,8 @@ impl Draft {
         }
     }
 
-    fn viper_hold_edit(&self, row: Row) -> Option<&ViperLayerHoldEdit> {
-        self.viper_holds.get(&self.row_input(row))
+    fn paired_hold_edit(&self, row: Row) -> Option<&PairedLayerHoldEdit> {
+        self.paired_holds.get(&self.row_input(row))
     }
 
     fn original_key(&self, row: Row) -> Option<&MouseKeyBinding> {
@@ -430,10 +433,10 @@ impl Draft {
 
     fn key_binding(&self, row: Row) -> Option<&MouseKeyBinding> {
         if self.layer == MouseButtonLayer::Base
-            && let Some(ViperLayerHoldEdit::Remove {
+            && let Some(PairedLayerHoldEdit::Remove {
                 base: Some(SavedMouseAssignment::Key(binding)),
                 ..
-            }) = self.viper_hold_edit(row)
+            }) = self.paired_hold_edit(row)
         {
             return Some(binding);
         }
@@ -452,12 +455,12 @@ impl Draft {
 
     fn stage_key(&mut self, row: Row, binding: MouseKeyBinding) {
         if let Row::Hold(index) = row
-            && self.is_saved_viper_mini
+            && self.uses_paired_layer_holds
         {
-            self.stage_viper_hold_removal(index, Some(SavedMouseAssignment::Key(binding)));
+            self.stage_paired_hold_removal(index, Some(SavedMouseAssignment::Key(binding)));
             return;
         }
-        self.viper_holds.remove(&binding.input);
+        self.paired_holds.remove(&binding.input);
         if let Row::Button(index) = row {
             self.edited_buttons.insert(index, ButtonEdit::Key(binding));
         } else if self.original_key(row) == Some(&binding) {
@@ -468,13 +471,15 @@ impl Draft {
     }
 
     fn stage_hold(&mut self, row: Row, input: MouseBindingInput) {
-        if self.is_saved_viper_mini {
+        if self.uses_paired_layer_holds {
             if self.layer != MouseButtonLayer::Base {
                 return;
             }
             if matches!(row, Row::Hold(_)) {
-                self.viper_holds.remove(&input);
-            } else if let Some([(base_row, base), (second_row, second)]) = self.viper_pair(input) {
+                self.paired_holds.remove(&input);
+            } else if let Some([(base_row, base), (second_row, second)]) =
+                self.paired_assignments(input)
+            {
                 for row in [base_row, second_row] {
                     match row {
                         Row::Button(index) => {
@@ -486,8 +491,8 @@ impl Draft {
                         _ => {}
                     }
                 }
-                self.viper_holds
-                    .insert(input, ViperLayerHoldEdit::Set { base, second });
+                self.paired_holds
+                    .insert(input, PairedLayerHoldEdit::Set { base, second });
             }
         } else if matches!(row, Row::Hold(_)) {
             self.edited_keys.remove(&row);
@@ -496,10 +501,10 @@ impl Draft {
         }
     }
 
-    fn stage_viper_hold_removal(&mut self, index: usize, base: Option<SavedMouseAssignment>) {
+    fn stage_paired_hold_removal(&mut self, index: usize, base: Option<SavedMouseAssignment>) {
         let input = self.original_holds[index];
-        self.viper_holds
-            .insert(input, ViperLayerHoldEdit::Remove { input, base });
+        self.paired_holds
+            .insert(input, PairedLayerHoldEdit::Remove { input, base });
     }
 
     fn stage_macro(&mut self, index: usize, macro_id: ProfileId) {
@@ -512,8 +517,8 @@ impl Draft {
 
     fn button_binding(&self, index: usize) -> Option<&MouseButtonBinding> {
         if matches!(
-            self.viper_hold_edit(Row::Button(index)),
-            Some(ViperLayerHoldEdit::Set { .. })
+            self.paired_hold_edit(Row::Button(index)),
+            Some(PairedLayerHoldEdit::Set { .. })
         ) {
             return None;
         }
@@ -591,7 +596,7 @@ impl Draft {
     fn stage_action(&mut self, row: Row, action: MouseButtonAction) {
         let input = self.row_input(row);
         if let Row::Hold(index) = row
-            && self.is_saved_viper_mini
+            && self.uses_paired_layer_holds
         {
             let binding = MouseButtonBinding {
                 input,
@@ -599,10 +604,10 @@ impl Draft {
                 action,
                 turbo: None,
             };
-            self.stage_viper_hold_removal(index, Some(SavedMouseAssignment::Button(binding)));
+            self.stage_paired_hold_removal(index, Some(SavedMouseAssignment::Button(binding)));
             return;
         }
-        self.viper_holds.remove(&input);
+        self.paired_holds.remove(&input);
         if let Row::Button(index) = row {
             self.stage_button_action(index, action);
         } else {
@@ -726,7 +731,7 @@ pub(crate) fn show(
                         .iter()
                         .enumerate()
                         .map(|(index, &input)| {
-                            let layer = if draft.is_saved_viper_mini {
+                            let layer = if draft.uses_paired_layer_holds {
                                 draft.layer
                             } else {
                                 MouseButtonLayer::Base
@@ -934,7 +939,7 @@ pub(crate) fn show(
                 AssignmentChoice::Hold => draft.stage_hold(row, input),
                 AssignmentChoice::RestoreDefaults => {
                     if let Row::Hold(index) = row {
-                        draft.stage_viper_hold_removal(index, None);
+                        draft.stage_paired_hold_removal(index, None);
                     }
                 }
                 AssignmentChoice::Button(action) => {
@@ -980,13 +985,13 @@ fn assignment_dropdown(
     let input = draft.row_input(row);
     let current = draft.key_binding(row);
     let original = draft.original_key(row);
-    let hold_edit = draft.viper_hold_edit(row);
-    let staged_hold = matches!(hold_edit, Some(ViperLayerHoldEdit::Set { .. }));
-    let paired_hold = draft.is_saved_viper_mini && matches!(row, Row::Hold(_));
+    let hold_edit = draft.paired_hold_edit(row);
+    let staged_hold = matches!(hold_edit, Some(PairedLayerHoldEdit::Set { .. }));
+    let paired_hold = draft.uses_paired_layer_holds && matches!(row, Row::Hold(_));
     let staged = match hold_edit {
-        Some(ViperLayerHoldEdit::Remove { base, .. }) => match (draft.layer, base) {
+        Some(PairedLayerHoldEdit::Remove { base, .. }) => match (draft.layer, base) {
             (MouseButtonLayer::Second, _) | (MouseButtonLayer::Base, None) => {
-                input.viper_mini_default_button(draft.layer)
+                input.standard_mouse_default_button(draft.layer)
             }
             (MouseButtonLayer::Base, Some(SavedMouseAssignment::Button(binding))) => {
                 Some(binding.clone())
@@ -1014,9 +1019,9 @@ fn assignment_dropdown(
     let binding = current.or(original);
     let can_hold = matches!(row, Row::Hold(_))
         || (draft.is_saved_naga && original.is_some_and(MouseKeyBinding::can_hold_second_layer))
-        || (draft.layer == MouseButtonLayer::Base && draft.viper_pair(input).is_some());
+        || (draft.layer == MouseButtonLayer::Base && draft.paired_assignments(input).is_some());
     let button_row = matches!(row, Row::Button(_));
-    let supported_mouse = draft.is_saved_naga || draft.is_saved_viper_mini;
+    let supported_mouse = draft.is_saved_naga || draft.uses_paired_layer_holds;
     let supports_key_conversion = supported_mouse || draft.is_saved_basilisk_v3;
     let can_assign_button =
         button_row || paired_hold || (supports_key_conversion && original.is_some());
@@ -1099,7 +1104,7 @@ fn assignment_dropdown(
                 .map(|&(id, name)| (AssignmentChoice::Macro(id), name.into())),
         );
     }
-    if draft.is_saved_viper_mini && can_assign_button {
+    if draft.uses_paired_layer_holds && can_assign_button {
         for (action, label) in SENSITIVITY_ACTIONS.into_iter().filter(|(action, _)| {
             matches!(
                 action,
@@ -1192,7 +1197,7 @@ fn assignment_dropdown(
         choices.extend(key_choices());
     }
     let locked_hold = (paired_hold || staged_hold) && draft.layer == MouseButtonLayer::Second
-        || paired_hold && !input.supports_viper_layer_hold();
+        || paired_hold && !input.supports_paired_layer_hold();
     let can_change_action =
         !locked_hold && button.is_none_or(|button| draft.can_edit_button(row, button));
     let can_edit_turbo = !staged_hold
@@ -1619,7 +1624,7 @@ mod tests {
                 holds: &[],
                 is_saved_naga: true,
                 is_saved_basilisk_v3: false,
-                is_saved_viper_mini: false,
+                uses_paired_layer_holds: false,
             });
             let edited = MouseButtonBinding {
                 turbo,

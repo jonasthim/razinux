@@ -145,6 +145,14 @@ impl SavedProfile {
         })
     }
 
+    pub fn uses_paired_layer_holds(&self, device: DeviceId) -> bool {
+        self.is_saved_viper_mini(device)
+            || self
+                .imported_mice
+                .get(&device)
+                .is_some_and(|mouse| mouse.model.eq_ignore_ascii_case(DEATHADDER_V3_PRO_MODEL))
+    }
+
     pub fn is_saved_basilisk_v3(&self, device: DeviceId) -> bool {
         self.saved_mouse_name(device)
             .is_some_and(|model| model.eq_ignore_ascii_case(BASILISK_V3_MODEL))
@@ -172,7 +180,7 @@ pub use mouse_macro::{
     MouseButtonTurbo, MouseInterDeviceAction, MouseInterDeviceBinding, MouseKeyBinding,
     MouseKeyModifier, MouseKeymapNavigation, MouseMacroBinding, MouseMacroPlayback,
     MouseProfileNavigation, MouseScrollDirection, MouseSensitivityAction, MouseSensitivityBinding,
-    MouseSideplate, MouseWindowsShortcut, SavedMouseAssignment, ViperLayerHoldEdit,
+    MouseSideplate, MouseWindowsShortcut, PairedLayerHoldEdit, SavedMouseAssignment,
 };
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

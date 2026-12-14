@@ -29,9 +29,9 @@ impl ProfileBundle {
         let buttons = [MouseButtonLayer::Base, MouseButtonLayer::Second]
             .into_iter()
             .flat_map(|layer| {
-                MouseBindingInput::VIPER_MINI_PROFILE_INPUTS
+                MouseBindingInput::STANDARD_MOUSE_PROFILE_INPUTS
                     .into_iter()
-                    .filter_map(move |input| input.viper_mini_default_button(layer))
+                    .filter_map(move |input| input.standard_mouse_default_button(layer))
             })
             .collect();
         bundle.profile.mouse_buttons.insert(entry, buttons);
