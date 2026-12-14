@@ -85,8 +85,9 @@ impl Driver for Hardware {
         &mut self,
         target: &super::dpi::Target,
         runtime: &Path,
-    ) -> Result<u8, String> {
-        target.read_receiver_link(runtime)
+        read: razinux_core::ipc::NagaReceiverRead,
+    ) -> Result<razinux_core::ipc::NagaReceiverObservation, String> {
+        target.read_receiver_link(runtime, read)
     }
     fn read_naga_identity(
         &mut self,

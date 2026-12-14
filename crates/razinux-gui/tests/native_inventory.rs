@@ -490,7 +490,7 @@ fn gear_collapses_the_idle_receiver_and_opens_it_as_a_mouse_when_linked() {
     use razinux_core::ipc::{
         AssignmentLayer, ButtonAssignmentReport, ButtonAssignmentSample, EffectReport,
         LightingRegion, NagaButtonObservation, NagaEffectsObservation, NagaLightingObservation,
-        RegionEffects,
+        NagaReceiverObservation, NagaReceiverRead, RegionEffects,
     };
     use razinux_gui::ui::{screens::home::HomeAction, state::Route, theme};
 
@@ -502,6 +502,8 @@ fn gear_collapses_the_idle_receiver_and_opens_it_as_a_mouse_when_linked() {
     ];
     let link = Arc::new(std::sync::atomic::AtomicU8::new(2));
     let sampled = link.clone();
+    let firmware_reads = Arc::new(AtomicUsize::new(0));
+    let firmware_count = firmware_reads.clone();
     let brightness_reads = Arc::new(AtomicUsize::new(0));
     let read_count = brightness_reads.clone();
     let effect_reads = Arc::new(AtomicUsize::new(0));
@@ -510,9 +512,15 @@ fn gear_collapses_the_idle_receiver_and_opens_it_as_a_mouse_when_linked() {
         move |_| Ok(connections.clone()),
         |server| {
             server
-                .with_naga_receiver_link_reader(move |target, _| {
+                .with_naga_receiver_link_reader(move |target, read, _| {
                     assert_eq!(target.parent.product_id, NAGA_PRO_RECEIVER_PID);
-                    Ok(sampled.load(Ordering::Acquire))
+                    let link = sampled.load(Ordering::Acquire);
+                    let firmware = (read == NagaReceiverRead::Firmware).then(|| {
+                        assert_eq!(link, 0);
+                        firmware_count.fetch_add(1, Ordering::Release);
+                        [2, 1, 0, 0]
+                    });
+                    Ok(NagaReceiverObservation { link, firmware })
                 })
                 .with_naga_lighting_reader(move |target, _| {
                     assert_eq!(target.parent.product_id, NAGA_PRO_RECEIVER_PID);
@@ -658,6 +666,7 @@ fn gear_collapses_the_idle_receiver_and_opens_it_as_a_mouse_when_linked() {
         );
     }
     let labels = wait_for_label(&mut app, "Mouse link unknown");
+    assert!(!labels.iter().any(|label| label == "Read firmware"));
     assert!(
         labels
             .iter()
@@ -671,6 +680,12 @@ fn gear_collapses_the_idle_receiver_and_opens_it_as_a_mouse_when_linked() {
     link.store(0, Ordering::Release);
     app.home_action(HomeAction::Rescan);
     let labels = wait_for_label(&mut app, "No active mouse link");
+    assert!(labels.iter().any(|label| label == "Read firmware"));
+    assert_eq!(firmware_reads.load(Ordering::Acquire), 0);
+    app.home_action(HomeAction::ReadReceiverFirmware(receiver));
+    let firmware = wait_for_label(&mut app, "2.1.0.0");
+    assert!(firmware.iter().any(|label| label == "Dongle firmware"));
+    assert_eq!(firmware_reads.load(Ordering::Acquire), 1);
     assert_eq!(
         labels.iter().filter(|label| *label == "Configure").count(),
         1
@@ -686,6 +701,7 @@ fn gear_collapses_the_idle_receiver_and_opens_it_as_a_mouse_when_linked() {
     link.store(1, Ordering::Release);
     app.home_action(HomeAction::Rescan);
     let labels = wait_for_label(&mut app, "Mouse linked");
+    assert!(!labels.iter().any(|label| label == "2.1.0.0"));
     assert!(!labels.iter().any(|label| label == "USB receivers"));
     assert_eq!(
         labels.iter().filter(|label| *label == "Configure").count(),
@@ -2751,7 +2767,12 @@ fn gear_groups_only_a_mutually_unique_naga_pair_and_keeps_both_interfaces() {
         move |_| Ok(connections.clone()),
         |server| {
             server
-                .with_naga_receiver_link_reader(|_, _| Ok(1))
+                .with_naga_receiver_link_reader(|_, _, _| {
+                    Ok(razinux_core::ipc::NagaReceiverObservation {
+                        link: 1,
+                        firmware: None,
+                    })
+                })
                 .with_naga_connection_reader(move |wired, receiver, _| {
                     assert_eq!(receiver.parent.product_id, NAGA_PRO_RECEIVER_PID);
                     observed.fetch_add(1, Ordering::Release);

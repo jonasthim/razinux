@@ -25,6 +25,8 @@ pub(crate) struct ReceiverLinks {
     link_read: ConnectionRead<u8>,
     pending_link: Option<UsbConnectionId>,
     observed: HashMap<UsbConnectionId, (Instant, ReceiverLink)>,
+    firmware_read: ConnectionRead<[u8; 4]>,
+    firmware_target: Option<UsbConnectionId>,
     comparison_read: ConnectionRead<NagaConnectionObservation, NagaConnectionPair>,
     pending_comparison: Option<NagaConnectionPair>,
     comparisons: HashMap<NagaConnectionPair, (Instant, Option<NagaConnectionObservation>)>,
@@ -42,9 +44,41 @@ impl ReceiverLinks {
         self.link_read.clear();
         self.pending_link = None;
         self.observed.clear();
+        self.firmware_read.clear();
+        self.firmware_target = None;
         self.comparison_read.clear();
         self.pending_comparison = None;
         self.comparisons.clear();
+    }
+
+    pub fn can_read_firmware(&self, handle: UsbConnectionId) -> bool {
+        self.state(handle) == ReceiverLink::Inactive
+            && !self.link_read.pending()
+            && !self.comparison_read.pending()
+            && !self.firmware_read.pending()
+    }
+
+    pub fn read_firmware(&mut self, handle: UsbConnectionId, config: &ServiceConfig) {
+        if self.can_read_firmware(handle) {
+            self.firmware_target = Some(handle);
+            self.firmware_read.start(
+                handle,
+                config,
+                "receiver-firmware",
+                Client::start_naga_receiver_firmware_read,
+                Client::poll_naga_receiver_firmware_read,
+            );
+        }
+    }
+
+    pub fn firmware_pending(&self, handle: UsbConnectionId) -> bool {
+        self.firmware_target == Some(handle) && self.firmware_read.pending()
+    }
+
+    pub fn firmware_result(&self, handle: UsbConnectionId) -> Option<Result<&[u8; 4], &str>> {
+        (self.state(handle) == ReceiverLink::Inactive)
+            .then(|| self.firmware_read.result(handle))
+            .flatten()
     }
 
     pub fn update(
@@ -108,7 +142,16 @@ impl ReceiverLinks {
             }
         }
 
-        if !can_start || self.link_read.pending() || self.comparison_read.pending() {
+        self.firmware_target = self.firmware_target.filter(|handle| {
+            receivers.contains(handle) && self.state(*handle) == ReceiverLink::Inactive
+        });
+        self.firmware_read.poll(self.firmware_target);
+
+        if !can_start
+            || self.link_read.pending()
+            || self.comparison_read.pending()
+            || self.firmware_read.pending()
+        {
             return;
         }
         let Some(config) = config else { return };

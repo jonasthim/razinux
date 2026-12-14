@@ -344,7 +344,15 @@ fn contents(
                 });
                 if let Some(selected) = ui
                     .push_id(connection.handle, |ui| {
-                        usb_device(ui, connection, alternate, dpi, link, can_read)
+                        usb_device(
+                            ui,
+                            connection,
+                            alternate,
+                            dpi,
+                            link,
+                            receiver_links,
+                            can_read,
+                        )
                     })
                     .inner
                 {
@@ -358,9 +366,22 @@ fn contents(
                     "USB receivers",
                     |ui| {
                         for (connection, link) in receivers {
-                            ui.push_id(connection.handle, |ui| {
-                                usb_device(ui, connection, None, dpi, link, false);
-                            });
+                            if let Some(selected) = ui
+                                .push_id(connection.handle, |ui| {
+                                    usb_device(
+                                        ui,
+                                        connection,
+                                        None,
+                                        dpi,
+                                        link,
+                                        receiver_links,
+                                        can_read,
+                                    )
+                                })
+                                .inner
+                            {
+                                action = Some(selected);
+                            }
                         }
                     },
                 );
@@ -387,6 +408,7 @@ fn usb_device(
     alternate: Option<&UsbConnection>,
     dpi: &DpiRead,
     link: ReceiverLink,
+    receiver_links: &ReceiverLinks,
     can_read: bool,
 ) -> Option<HomeAction> {
     w::card(ui, |ui| {
@@ -422,7 +444,31 @@ fn usb_device(
                     };
                     w::badge(ui, label, w::BadgeKind::Muted);
                 }
-                if receiver_only || !connection.supports_mouse_dpi_read() {
+                if receiver_only {
+                    if link != ReceiverLink::Inactive {
+                        return None;
+                    }
+                    let caption = if receiver_links.firmware_pending(connection.handle) {
+                        "Reading firmware…"
+                    } else {
+                        "Read firmware"
+                    };
+                    let (rect, _) = ui.allocate_exact_size(
+                        Vec2::new(w::button_width(ui, caption), theme::CONTROL_HEIGHT),
+                        egui::Sense::hover(),
+                    );
+                    return w::button(
+                        ui,
+                        Id::unique(("receiver-firmware", connection.handle)),
+                        rect,
+                        caption,
+                        w::ButtonKind::Normal,
+                        can_read && receiver_links.can_read_firmware(connection.handle),
+                    )
+                    .clicked()
+                    .then_some(HomeAction::ReadReceiverFirmware(connection.handle));
+                }
+                if !connection.supports_mouse_dpi_read() {
                     return None;
                 }
                 let (rect, _) = ui.allocate_exact_size(
@@ -464,6 +510,21 @@ fn usb_device(
                 }
                 Err(error) => {
                     let message = format!("Could not read sensitivity stages: {}", escaped(error));
+                    paragraph(ui, &message, FontRole::Body, theme::CAUTION);
+                }
+            }
+        }
+        if receiver_only && let Some(result) = receiver_links.firmware_result(connection.handle) {
+            match result {
+                Ok([major, minor, internal, reserved]) => {
+                    w::key_value(
+                        ui,
+                        "Dongle firmware",
+                        &format!("{major}.{minor}.{internal}.{reserved}"),
+                    );
+                }
+                Err(error) => {
+                    let message = format!("Could not read dongle firmware: {}", escaped(error));
                     paragraph(ui, &message, FontRole::Body, theme::CAUTION);
                 }
             }
