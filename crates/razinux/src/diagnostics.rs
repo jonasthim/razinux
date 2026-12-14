@@ -141,6 +141,7 @@ pub fn input_sources(json: bool) -> ExitCode {
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum DeviceReadout {
     Status,
+    Firmware,
     Identity,
     Wheel,
     ButtonAssignments,
@@ -233,6 +234,7 @@ pub fn status(path: Option<&OsStr>, readout: DeviceReadout) -> ExitCode {
     let mut query = |query| session.query(query);
     let result = match readout {
         DeviceReadout::Status => report_status(&mut output, query),
+        DeviceReadout::Firmware => report_firmware(&mut output, query),
         DeviceReadout::Identity => crate::naga_connections::wired_identity(query).and_then(|key| {
             writeln!(output, "Wired Naga Pro identity key {key}").map_err(|error| error.to_string())
         }),
@@ -442,6 +444,33 @@ pub(crate) fn report_status(
     Ok(())
 }
 
+fn report_firmware(
+    writer: &mut impl Write,
+    mut query_device: impl FnMut(Query) -> Result<Response, String>,
+) -> Result<(), String> {
+    let basic = query_device(Query::FirmwareVersion {})?;
+    let mode = Response::DeviceMode {
+        mode: 0,
+        parameter: 0,
+    };
+    if query_device(Query::DeviceMode {})? != mode {
+        return Err("Extended firmware read requires device mode 0/0".into());
+    }
+
+    let extended = query_device(Query::ExtendedFirmwareVersion {})?;
+    let Response::ExtendedFirmware { major, minor, .. } = extended else {
+        return Err("Unexpected extended firmware response".into());
+    };
+    let basic_after = query_device(Query::FirmwareVersion {})?;
+    let mode_after = query_device(Query::DeviceMode {})?;
+    if basic != (Response::Firmware { major, minor }) || basic_after != basic || mode_after != mode
+    {
+        return Err("Firmware or device mode observations disagree".into());
+    }
+
+    write_status_response(writer, &extended).map_err(|error| error.to_string())
+}
+
 fn report_onboard(
     writer: &mut impl Write,
     product_id: u16,
@@ -567,6 +596,15 @@ pub(crate) fn write_status_response(writer: &mut impl Write, value: &Response) -
         Response::Firmware { major, minor } => {
             writeln!(writer, "Firmware response: {major}.{minor}")
         }
+        Response::ExtendedFirmware {
+            major,
+            minor,
+            internal,
+            reserved,
+        } => writeln!(
+            writer,
+            "Extended firmware response: {major}.{minor}.{internal}.{reserved}"
+        ),
         Response::Dpi { class_id, x, y, z } => {
             writeln!(writer, "DPI class {class_id}: X={x}, Y={y}, Z={z}")
         }
@@ -704,6 +742,61 @@ pub(crate) fn write_status_response(writer: &mut impl Write, value: &Response) -
 mod tests {
     use super::*;
     use razinux_core::inventory::{HidEndpoint, HidTransport};
+
+    #[test]
+    fn extended_firmware_is_printed_only_after_stable_version_and_mode_reads() {
+        let firmware = Response::Firmware { major: 2, minor: 1 };
+        let mode = Response::DeviceMode {
+            mode: 0,
+            parameter: 0,
+        };
+        let baseline = [
+            (Query::FirmwareVersion {}, firmware.clone()),
+            (Query::DeviceMode {}, mode.clone()),
+            (
+                Query::ExtendedFirmwareVersion {},
+                Response::ExtendedFirmware {
+                    major: 2,
+                    minor: 1,
+                    internal: 0,
+                    reserved: 0,
+                },
+            ),
+            (Query::FirmwareVersion {}, firmware),
+            (Query::DeviceMode {}, mode),
+        ];
+        let mut output = Vec::new();
+        let mut run = |readouts: [(Query, Response); 5]| {
+            output.clear();
+            let mut replies = readouts.into_iter();
+            let result = report_firmware(&mut output, |query| {
+                let (expected, reply) = replies.next().unwrap();
+                assert_eq!(query, expected);
+                Ok(reply)
+            });
+            assert!(replies.next().is_none());
+            (result, output.clone())
+        };
+        let (result, report) = run(baseline.clone());
+        result.unwrap();
+        assert_eq!(report, b"Extended firmware response: 2.1.0.0\n");
+
+        let mut replaced = baseline.clone();
+        replaced[3].1 = Response::Firmware { major: 2, minor: 3 };
+        let (result, report) = run(replaced);
+        assert!(result.is_err());
+        assert!(report.is_empty());
+
+        let mut changed_mode = baseline;
+        changed_mode[4].1 = Response::DeviceMode {
+            mode: 1,
+            parameter: 0,
+        };
+        let (result, report) = run(changed_mode);
+        assert!(result.is_err());
+        assert!(report.is_empty());
+    }
+
     #[test]
     fn input_source_output_escapes_control_bytes_and_json_preserves_raw_selection() {
         use razinux_platform::{input_capture::InputIdentity, input_sources::*};

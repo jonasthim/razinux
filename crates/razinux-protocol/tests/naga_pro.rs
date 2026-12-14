@@ -1,6 +1,9 @@
 use razinux_protocol::{
     frame25::{Protocol25Encoder, Reply},
-    naga_pro::{Command, Error, PollingRate, Response},
+    naga_pro::{
+        Command, Error, PollingRate, Query, RECEIVER_PRODUCT_ID, Response, VIPER_MINI_PRODUCT_ID,
+        WIRED_PRODUCT_ID,
+    },
     protocol25::CommandStatus,
 };
 
@@ -106,6 +109,47 @@ fn decodes_firmware_and_big_endian_dpi_payloads() {
             x: 1600,
             y: 3200,
             z: 0
+        })
+    );
+}
+
+#[test]
+fn extended_firmware_matches_the_wired_naga_observation() {
+    let query = Query::ExtendedFirmwareVersion {};
+    assert!(query.supports_usb_product(WIRED_PRODUCT_ID));
+    assert!(!query.supports_usb_product(RECEIVER_PRODUCT_ID));
+    assert!(!query.supports_usb_product(VIPER_MINI_PRODUCT_ID));
+
+    let command = Command::from(query);
+    let frame = command.encode(&mut Protocol25Encoder::default()).unwrap();
+    assert_eq!(&frame[5..12], &[4, 0, 0x87, 0, 0, 0, 0]);
+    let response = command
+        .decode(Reply {
+            status: CommandStatus::Success,
+            payload: &[2, 1, 0, 0],
+        })
+        .unwrap();
+    assert_eq!(
+        response,
+        Response::ExtendedFirmware {
+            major: 2,
+            minor: 1,
+            internal: 0,
+            reserved: 0,
+        }
+    );
+    assert!(query.matches_response(&response));
+    assert!(!Query::FirmwareVersion {}.matches_response(&response));
+
+    let legacy_payload = &[2, 1];
+    assert_eq!(
+        command.decode(Reply {
+            status: CommandStatus::Success,
+            payload: legacy_payload,
+        }),
+        Err(Error::PayloadLength {
+            expected: 4,
+            actual: legacy_payload.len(),
         })
     );
 }
