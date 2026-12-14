@@ -1451,3 +1451,22 @@ rebuilt it with `makepkg`.
 [Release notes](releases/v0.1.0-alpha.50.md) ·
 [Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49277522887) ·
 [Publication](https://github.com/jonasthim/razinux/actions/runs/49286752923)
+
+## Published saved Naga Pro actions and onboard profile observation — 0.1.0-alpha.51
+
+The saved Buttons editor adds sensitivity, wheel, double-click, Windows
+shortcut and profile-switch actions. The packaged wired Naga Pro readback
+shows wheel and underside profile-switch assignments for both layers on
+firmware `2.1.0.0` with the six-button plate. The `naga-onboard-watch`
+diagnostic samples the active slot. Physical remapping remains in development.
+[Release notes](releases/v0.1.0-alpha.51.md)
+
+The release used source `18f7e14a009f28fdaa5b9e0d6d5edd1d3989d7da`
+and main CI run `49303509273`. Local acceptance verified all package
+formats, the private alpha.50 workspace upgrade and unchanged wired
+Naga assignment banks after the packaged desktop read. All ten public
+assets matched the accepted candidate. The public binary AUR recipe
+rebuilt from its pinned Arch package.
+[Candidate CI](https://github.com/jonasthim/razinux/actions/runs/49303509273) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/49316288278) ·
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.51)
