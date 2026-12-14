@@ -79,6 +79,33 @@ fn viper_mini_import_preserves_saved_brightness_and_enable_state() {
 }
 
 #[test]
+fn naga_import_preserves_saved_brightness_without_assigning_the_mouse() {
+    use razinux_core::workspace::SavedMouseBrightness;
+
+    let file =
+        Synapse4File::from_bytes(include_bytes!("fixtures/naga-brightness.synapse4")).unwrap();
+    let mut workspace = Workspace::default();
+    for (index, (enabled, percent)) in [(true, 33), (true, 25), (false, 25), (false, 0)]
+        .into_iter()
+        .enumerate()
+    {
+        let draft = file.draft_unbound_naga_wired_profile(index, true).unwrap();
+        let profile_id = workspace
+            .import_profile(draft, ImportConflict::KeepBoth)
+            .unwrap();
+        let reloaded = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+        let profile = reloaded.export_profile(profile_id).unwrap().profile;
+        let mouse = profile.imported_mice.values().next().unwrap();
+        assert_eq!(
+            mouse.brightness,
+            Some(SavedMouseBrightness { enabled, percent })
+        );
+        assert_eq!(mouse.target, None);
+        assert!(profile.devices.is_empty());
+    }
+}
+
+#[test]
 fn viper_mini_button_import_keeps_both_layers_and_paired_holds() {
     use MouseBindingInput::{SecondaryClick, SensitivityCycle, SideBack, SideFront, WheelClick};
     use MouseButtonLayer::{Base, Second};

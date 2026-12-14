@@ -1,5 +1,5 @@
 use super::naga::invalid;
-use crate::{device::Range, settings::Sensitivity};
+use crate::{device::Range, settings::Sensitivity, workspace::SavedMouseBrightness};
 use serde::Deserialize;
 use serde_json::Value;
 use std::io;
@@ -25,6 +25,25 @@ struct Stage {
     y: u16,
     independent: bool,
     visible: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ProfileBrightness {
+    is_enabled: bool,
+    value: u8,
+}
+
+pub(super) fn profile_brightness(payload: &Value) -> io::Result<Option<SavedMouseBrightness>> {
+    Ok(payload
+        .get("brightness")
+        .filter(|value| !value.is_null())
+        .map(ProfileBrightness::deserialize)
+        .transpose()?
+        .map(|source| SavedMouseBrightness {
+            enabled: source.is_enabled,
+            percent: source.value,
+        }))
 }
 
 pub(super) fn wired_performance(
