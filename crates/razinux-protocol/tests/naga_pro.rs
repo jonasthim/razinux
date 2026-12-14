@@ -114,6 +114,53 @@ fn decodes_firmware_and_big_endian_dpi_payloads() {
 }
 
 #[test]
+fn receiver_firmware_keeps_the_dongle_commands_and_replies_separate() {
+    let mut encoder = Protocol25Encoder::default();
+    for (query, header, payload, expected) in [
+        (
+            Query::ReceiverFirmwareVersion {},
+            [2, 0, 0x91],
+            [2, 1].as_slice(),
+            Response::ReceiverFirmware { version: [2, 1] },
+        ),
+        (
+            Query::ReceiverExtendedFirmwareVersion {},
+            [4, 0, 0x93],
+            [2, 1, 0, 0].as_slice(),
+            Response::ReceiverExtendedFirmware {
+                version: [2, 1, 0, 0],
+            },
+        ),
+    ] {
+        assert!(query.supports_usb_product(RECEIVER_PRODUCT_ID));
+        assert!(!query.supports_usb_product(WIRED_PRODUCT_ID));
+        assert!(!query.supports_usb_product(VIPER_MINI_PRODUCT_ID));
+        let command = Command::from(query);
+        let frame = command.encode(&mut encoder).unwrap();
+        assert_eq!(&frame[5..8], &header);
+        assert_eq!(&frame[8..88], &[0; 80]);
+        let response = command
+            .decode(Reply {
+                status: CommandStatus::Success,
+                payload,
+            })
+            .unwrap();
+        assert_eq!(response, expected);
+        assert!(query.matches_response(&response));
+        assert!(!Query::FirmwareVersion {}.matches_response(&response));
+        assert!(!Query::ExtendedFirmwareVersion {}.matches_response(&response));
+        assert!(
+            command
+                .decode(Reply {
+                    status: CommandStatus::Success,
+                    payload: &payload[..payload.len() - 1],
+                })
+                .is_err()
+        );
+    }
+}
+
+#[test]
 fn extended_firmware_matches_the_wired_naga_observation() {
     let query = Query::ExtendedFirmwareVersion {};
     assert!(query.supports_usb_product(WIRED_PRODUCT_ID));
