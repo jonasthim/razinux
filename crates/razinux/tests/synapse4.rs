@@ -1078,6 +1078,55 @@ fn naga_draft_preserves_media_action_and_optional_repeat_from_each_plate() {
 }
 
 #[test]
+fn naga_draft_preserves_windows_shortcuts_by_plate_and_layer() {
+    let mut file =
+        Synapse4File::from_bytes(include_bytes!("fixtures/naga-button-actions.synapse4")).unwrap();
+    let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
+        panic!("record rejected");
+    };
+    let mut panels = serde_json::Map::new();
+    for (plate, input, kind) in [
+        ("2ButtonSide", "Button5", "MouseInput"),
+        ("6ButtonSide", "HPAD_NUM_1", "KeyInput"),
+        ("12ButtonSide", "SPAD_NUM_1", "KeyInput"),
+    ] {
+        panels.insert(plate.into(), serde_json::json!([
+            {"inputID":input,"inputType":kind,"isHyperShift":false,"outputType":"win8ShortcutsGroup",
+             "win8ShortcutsGroup":{"windowsShortcutAssignment":"Copy"}},
+            {"inputID":input,"inputType":kind,"isHyperShift":true,"outputType":"win8ShortcutsGroup",
+             "win8ShortcutsGroup":{"windowsShortcutAssignment":"Paste"}},
+        ]));
+    }
+    panels
+        .get_mut("6ButtonSide")
+        .unwrap()
+        .as_array_mut()
+        .unwrap()
+        .push(serde_json::json!({
+            "inputID":"HPAD_NUM_2","inputType":"KeyInput","outputType":"win8ShortcutsGroup",
+            "win8ShortcutsGroup":{"windowsShortcutAssignment":"UnrecognisedAction"},
+        }));
+    payload["sidePanelMappings"] = panels.into();
+
+    let bundle = file.draft_unbound_naga_wired_profile(0, false).unwrap();
+    let entry = *bundle.profile.imported_naga.keys().next().unwrap();
+    let rows = serde_json::to_value(&bundle.profile.mouse_buttons[&entry]).unwrap();
+    let rows = rows.as_array().unwrap();
+    assert_eq!(rows.len(), 6);
+    for plate in ["TwoButtons", "SixButtons", "TwelveButtons"] {
+        for (layer, shortcut) in [("Base", "Copy"), ("Second", "Paste")] {
+            assert!(rows.iter().any(|row| row["input"]["Side"]["plate"] == plate
+                && row["layer"] == layer
+                && row["action"]["WindowsShortcut"] == shortcut));
+        }
+    }
+    assert_eq!(
+        decode_profile(&encode_profile(&bundle).unwrap()).unwrap(),
+        bundle
+    );
+}
+
+#[test]
 fn naga_draft_preserves_all_saved_sensitivity_assignments() {
     use razinux_core::workspace::{
         MouseButtonAction, MouseButtonLayer, MouseSensitivityAction, MouseSensitivityBinding,

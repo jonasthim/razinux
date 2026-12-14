@@ -96,7 +96,7 @@ pub use mouse_macro::{
     MouseButtonTurbo, MouseInterDeviceAction, MouseInterDeviceBinding, MouseKeyBinding,
     MouseKeyModifier, MouseKeymapNavigation, MouseMacroBinding, MouseMacroPlayback,
     MouseProfileNavigation, MouseScrollDirection, MouseSensitivityAction, MouseSensitivityBinding,
-    MouseSideplate,
+    MouseSideplate, MouseWindowsShortcut,
 };
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

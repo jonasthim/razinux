@@ -10,7 +10,7 @@ use crate::{
         MouseBindingInput, MouseButtonAction, MouseButtonBinding, MouseButtonLayer,
         MouseButtonTurbo, MouseInterDeviceAction, MouseInterDeviceBinding, MouseKeyBinding,
         MouseKeyModifier, MouseKeymapNavigation, MouseProfileNavigation, MouseScrollDirection,
-        MouseSensitivityAction, MouseSensitivityBinding, SavedProfile,
+        MouseSensitivityAction, MouseSensitivityBinding, MouseWindowsShortcut, SavedProfile,
     },
 };
 use serde::{Deserialize, Deserializer, de::Error};
@@ -89,6 +89,12 @@ struct MouseGroup<'a> {
 struct MultimediaGroup<'a> {
     multimedia_assignment: &'a str,
     use_turbo: Option<bool>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct WindowsShortcutGroup {
+    windows_shortcut_assignment: MouseWindowsShortcut,
 }
 
 #[derive(Deserialize)]
@@ -407,6 +413,13 @@ fn button_binding(panel: Option<&str>, row: &Value) -> Option<MouseButtonBinding
         "sensitivityGroup" => {
             let group = SensitivityGroup::deserialize(row.get("sensitivityGroup")?).ok()?;
             (MouseButtonAction::Sensitivity(group.binding(None)?), None)
+        }
+        "win8ShortcutsGroup" => {
+            let group = WindowsShortcutGroup::deserialize(row.get("win8ShortcutsGroup")?).ok()?;
+            (
+                MouseButtonAction::WindowsShortcut(group.windows_shortcut_assignment),
+                None,
+            )
         }
         "interDeviceGroup" => {
             let group = InterDeviceGroup::deserialize(row.get("interDeviceGroup")?).ok()?;

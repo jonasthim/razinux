@@ -10,7 +10,7 @@ use razinux_core::{
         Macro, MouseBindingEdit, MouseBindingInput, MouseButtonAction, MouseButtonBinding,
         MouseButtonLayer, MouseButtonTurbo, MouseInterDeviceAction, MouseInterDeviceBinding,
         MouseKeyBinding, MouseKeyModifier, MouseMacroBinding, MouseScrollDirection,
-        MouseSensitivityAction, MouseSensitivityBinding, MouseSideplate,
+        MouseSensitivityAction, MouseSensitivityBinding, MouseSideplate, MouseWindowsShortcut,
     },
 };
 use std::{borrow::Cow, collections::BTreeMap, num::NonZeroU32};
@@ -107,6 +107,7 @@ pub(crate) struct Draft {
     keyboard_editor: Option<(Row, MouseKeyBinding)>,
     turbo_editor: Option<TurboEditor>,
     sensitivity_editor: Option<SensitivityEditor>,
+    windows_shortcut_editor: Option<(Row, MouseWindowsShortcut)>,
     layer: MouseButtonLayer,
 }
 
@@ -116,6 +117,7 @@ enum AssignmentChoice {
     EditChord,
     EditTurbo,
     EditSensitivity,
+    EditWindowsShortcut,
     Hold,
     Button(MouseButtonAction),
     Macro(ProfileId),
@@ -204,6 +206,7 @@ impl Draft {
             keyboard_editor: None,
             turbo_editor: None,
             sensitivity_editor: None,
+            windows_shortcut_editor: None,
             layer: if !bindings.holds.is_empty()
                 || bindings
                     .keys
@@ -231,12 +234,14 @@ impl Draft {
         self.keyboard_editor.is_some()
             || self.turbo_editor.is_some()
             || self.sensitivity_editor.is_some()
+            || self.windows_shortcut_editor.is_some()
     }
 
     pub fn dismiss_editor(&mut self) {
         self.keyboard_editor = None;
         self.turbo_editor = None;
         self.sensitivity_editor = None;
+        self.windows_shortcut_editor = None;
     }
 
     pub fn sync_clean(&mut self, bindings: Bindings<'_>) {
@@ -716,6 +721,18 @@ pub(crate) fn show(
                         binding,
                     });
                 }
+                AssignmentChoice::EditWindowsShortcut => {
+                    let staged = draft.staged_key_button(row);
+                    let current = match row {
+                        Row::Button(index) => draft.button_binding(index),
+                        _ => staged.as_ref(),
+                    };
+                    let shortcut = match current.map(|button| &button.action) {
+                        Some(MouseButtonAction::WindowsShortcut(shortcut)) => *shortcut,
+                        _ => MouseWindowsShortcut::Calculator,
+                    };
+                    draft.windows_shortcut_editor = Some((row, shortcut));
+                }
                 AssignmentChoice::Hold => draft.stage_hold(row),
                 AssignmentChoice::Button(action) => {
                     draft.stage_action(row, action);
@@ -737,6 +754,7 @@ pub(crate) fn show(
     show_keyboard_editor(ui, id.with("keyboard-key"), draft, interactive);
     show_turbo_editor(ui, id.with("turbo"), draft, interactive);
     show_sensitivity_editor(ui, id.with("sensitivity"), draft, interactive);
+    show_windows_shortcut_editor(ui, id.with("windows-shortcut"), draft, interactive);
 }
 
 fn assignment_dropdown(
@@ -790,6 +808,16 @@ fn assignment_dropdown(
     }
     if draft.is_saved_naga && can_assign_button {
         choices.push((AssignmentChoice::EditSensitivity, "Sensitivity…".into()));
+        choices.push((
+            AssignmentChoice::EditWindowsShortcut,
+            "Windows shortcut…".into(),
+        ));
+        if let Some(action @ MouseButtonAction::WindowsShortcut(shortcut)) = button_action {
+            choices.push((
+                AssignmentChoice::Button(action.clone()),
+                format!("Windows shortcut · {}", shortcut.label()).into(),
+            ));
+        }
         if let Some(action @ MouseButtonAction::Sensitivity(binding)) = button_action
             && let Some((_, name)) = SENSITIVITY_ACTIONS
                 .iter()
@@ -995,6 +1023,30 @@ fn show_turbo_editor(ui: &Ui, id: Id, draft: &mut Draft, interactive: bool) {
         draft.stage_button(index, binding);
     } else if modal.inner == Some(KeyboardKeyAction::Cancel) || modal.should_close() {
         draft.turbo_editor = None;
+    }
+}
+
+fn show_windows_shortcut_editor(ui: &Ui, id: Id, draft: &mut Draft, interactive: bool) {
+    let Some((_, shortcut)) = &mut draft.windows_shortcut_editor else {
+        return;
+    };
+    let modal = assignment_dialog(ui.ctx(), id, "Windows shortcut", |ui| {
+        w::dropdown(
+            ui,
+            id.with("shortcut"),
+            "Shortcut",
+            shortcut,
+            &MouseWindowsShortcut::OPTIONS,
+            ui.available_width(),
+        );
+        assignment_dialog_actions(ui, id, "Done", interactive)
+    });
+    if modal.inner == Some(KeyboardKeyAction::Choose) {
+        if let Some((row, shortcut)) = draft.windows_shortcut_editor.take() {
+            draft.stage_action(row, MouseButtonAction::WindowsShortcut(shortcut));
+        }
+    } else if modal.inner == Some(KeyboardKeyAction::Cancel) || modal.should_close() {
+        draft.windows_shortcut_editor = None;
     }
 }
 

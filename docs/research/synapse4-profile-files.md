@@ -553,6 +553,52 @@ SHA-256 is
 The installed Synapse route, physical remapping, and actual mouse or
 audio output still require validation.
 
+## Windows shortcut assignments in Naga Pro profiles
+
+In the pinned product 143 renderer build `2610141010`, `main.060d6222.js`
+resolves chunk 978 to `MapWindows.6bbfcd7a.chunk.js` at UTF-16 offsets
+`[4550554,4550570)` and `[4551266,4551280)`. The chunk SHA-256 is
+`aaacba7e1e02109b1a61f8796352905f10c4a3041ade51f22cee05bbcc7f5256`.
+Its module 97569 `[552,3041)` uses the product menu table in the main
+bundle at `[4314504,4315624)`. It emits a `win8ShortcutsGroup` with a
+`windowsShortcutAssignment` identifier. REA 6.7.0 recorded the factory,
+menu and row builder in
+`ev_3da0c2b525cd6349a300eb1aab420ce7069f0cc674eefc001d6de36397a425d9`.
+[Pinned main artifact](naga-button-assignment.md#recovered-path)
+
+The exact editor factory ran in offline Chromium with the pinned product
+menu and a simulated React and Redux connection. Its 26 options emitted
+156 rows across the two-, six- and twelve-button plates and both layers.
+The pinned middleware writer and Profiles reader round-tripped 26 files
+with six assignments each, preserving the identifiers and each row's
+input and layer. The renderer receipt SHA-256 is
+`fe28c33c7e560d6b688f6b6acfa21a06293d4c9fdecaa492530557eb2c310a92`.
+The export receipt SHA-256 is
+`9784358bdafa3fde3849a6510e4f432591682a62700ae845a5ade62835dd1342`.
+
+The generic onboard codec in middleware build `2611161215` encodes at
+`[31540,31912)` and decodes at `[24671,24748)` in chunk `7846`. A replay
+with the pinned code tables found that only `CycleApps` among the 26
+editor options encoded as function 21, with payload byte 101. The other
+options followed the encoder's `Off` case. This replay measures the
+generic codec boundary. Installed routing and firmware handling still
+need verification. REA recorded the projections in
+`ev_fbb0c3a649a782990e8fc41f8a61a46c5077f2099d66fffb1b85d79a6720ee33`.
+[Middleware artifact hash](naga-button-assignment.md#recovered-path)
+
+Razinux imports the observed identifiers and offers **Windows shortcut…**
+in the saved Buttons editor. The saved assignment stays on its original
+sideplate, input and layer. The Rust importer matched all 156 assignments
+to the pinned exports. Its receipt SHA-256 is
+`7c0aee0ec398f45185750fdcd58eb0a787557665b00ffc3829cb752273770074`.
+In an isolated 1280 × 800 Linux desktop, changing the six-button plate's
+Second-layer side button 1 from Copy to Paste preserved the other five
+assignments. Discard left the saved workspace unchanged. The saved edit
+reopened after restarting the resident and desktop. The receipt SHA-256
+is `9789e5c7b2f755c6d224922ac34fffbc4c0c741ffb90fb7ce477edd31df32a8b`.
+Applying these assignments and reproducing their desktop actions on Linux
+still require separate validation.
+
 ## Import from the desktop
 
 Open **Profiles → Import → Choose file** and choose the `.synapse4` export.
