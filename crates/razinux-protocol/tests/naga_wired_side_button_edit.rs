@@ -9,6 +9,7 @@ use razinux_protocol::{
     },
 };
 
+const KEY_5: [u8; 7] = key(0x22);
 const KEY_6: [u8; 7] = key(0x23);
 const KEY_7: [u8; 7] = key(0x24);
 const LEFT_CLICK: [u8; 7] = [1, 1, 1, 0, 0, 0, 0];
@@ -63,6 +64,7 @@ struct Device {
     button_banks: bool,
     shared_mode: u8,
     repeat_bank_selector: bool,
+    existing_other_trigger: bool,
     corrupt_other_button: bool,
     lose_acknowledgement: bool,
     ignore_edit: bool,
@@ -85,6 +87,7 @@ impl Default for Device {
             button_banks: false,
             shared_mode: 1,
             repeat_bank_selector: false,
+            existing_other_trigger: false,
             corrupt_other_button: false,
             lose_acknowledgement: false,
             ignore_edit: false,
@@ -214,6 +217,9 @@ impl Device {
             }
             if self.corrupt_other_button && !self.sets.is_empty() && bank == 1 && row[0] == 3 {
                 row[3] = 4;
+            }
+            if self.existing_other_trigger && bank == 0 && row[0] == NagaButton::Side1.selector() {
+                row[1..].copy_from_slice(&HOLD_SECOND_LAYER);
             }
             let start = 3 + index * 8;
             payload[start..start + 8].copy_from_slice(&row);
@@ -621,6 +627,75 @@ fn shared_mode_with_matching_banks_verifies_one_edit_and_restore_per_layer() {
                 include_str!("fixtures/naga-wired-side-button-set-replay.hex"),
             );
         }
+    }
+}
+
+#[test]
+fn shared_mode_verifies_trial_trigger_and_key_five_restoration() {
+    let edit = WiredSideButtonEdit::new(
+        NagaButton::Side5,
+        AssignmentLayer::Normal,
+        SideButtonKey::Five,
+        SideButtonAssignment::HoldSecondLayer,
+    )
+    .unwrap();
+    let mut device = Device {
+        selector: NagaButton::Side5.selector(),
+        normal: KEY_5,
+        alternate: KEY_5,
+        button_banks: true,
+        ..Default::default()
+    };
+    assert_eq!(apply(&mut device, &edit), Ok(()));
+    assert_eq!(device.normal, HOLD_SECOND_LAYER);
+    assert_eq!(device.alternate, KEY_5);
+    assert_eq!(apply(&mut device, &edit.restoration()), Ok(()));
+    assert_eq!((device.normal, device.alternate), (KEY_5, KEY_5));
+    compare_set_frames(
+        &device,
+        include_str!("fixtures/naga-wired-trigger-bank-set-replay.hex"),
+    );
+}
+
+#[test]
+fn banked_trial_trigger_requires_the_measured_baseline_and_single_trigger_scope() {
+    for (baseline, normal, other_trigger, expected) in [
+        (
+            SideButtonKey::Five,
+            KEY_6,
+            false,
+            ApplyError::BaselineChanged,
+        ),
+        (
+            SideButtonKey::Six,
+            KEY_6,
+            false,
+            ApplyError::BeforeWrite(ExchangeError::UnexpectedDeviceState),
+        ),
+        (
+            SideButtonKey::Five,
+            KEY_5,
+            true,
+            ApplyError::BeforeWrite(ExchangeError::UnexpectedDeviceState),
+        ),
+    ] {
+        let edit = WiredSideButtonEdit::new(
+            NagaButton::Side5,
+            AssignmentLayer::Normal,
+            baseline,
+            SideButtonAssignment::HoldSecondLayer,
+        )
+        .unwrap();
+        let mut device = Device {
+            selector: NagaButton::Side5.selector(),
+            normal,
+            alternate: KEY_5,
+            existing_other_trigger: other_trigger,
+            button_banks: true,
+            ..Default::default()
+        };
+        assert_eq!(apply(&mut device, &edit), Err(expected));
+        assert!(device.sets.is_empty());
     }
 }
 
