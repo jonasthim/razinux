@@ -16,6 +16,7 @@ naga-onboard-profile-write-lab = ["razinux-protocol/naga-onboard-profile-write-l
 naga-polling-write-lab = ["razinux-protocol/naga-polling-write-lab"]
 naga-power-write-lab = ["razinux-protocol/naga-power-write-lab"]
 viper-button-research = ["razinux-protocol/viper-button-research"]
+viper-button-write-lab = ["viper-button-research", "razinux-protocol/viper-button-write-lab"]
 viper-lighting-write-lab = ["razinux-protocol/viper-lighting-write-lab"]
 viper-polling-write-lab = ["razinux-protocol/viper-polling-write-lab"]
 
@@ -48,3 +49,7 @@ required-features = ["viper-polling-write-lab"]
 [[example]]
 name = "viper_lighting_lab"
 required-features = ["viper-lighting-write-lab"]
+
+[[example]]
+name = "viper_button_edit_lab"
+required-features = ["viper-button-write-lab"]

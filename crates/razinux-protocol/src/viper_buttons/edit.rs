@@ -1,0 +1,145 @@
+//! Slot 1 Viper Mini click edit from the isolated Synapse replay.
+use super::{ReadError, assignment, context, read_assignment, request};
+use crate::{
+    frame25::Protocol25Encoder,
+    naga_pro::{AssignmentLayer, ButtonAssignmentReport, Command, Response},
+};
+
+const SLOT: u8 = 1;
+const BACK_BUTTON: u8 = 4;
+const MODE: Response = Response::DeviceMode {
+    mode: 0,
+    parameter: 0,
+};
+const PROFILE: Response = Response::ActiveProfile { profile_id: SLOT };
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ViperButtonEdit {
+    Apply,
+    Restore,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum ApplyError<E> {
+    BeforeWrite(ReadError<E>),
+    BaselineChanged,
+    Unconfirmed(ReadError<E>),
+}
+
+impl ViperButtonEdit {
+    /// Stage the observed Forward-to-wheel edit, or restore Forward from the
+    /// exact edited baseline. The platform admits only simulated USB.
+    pub fn apply_with_transport<E>(
+        self,
+        encoder: &mut Protocol25Encoder,
+        mut exchange: impl FnMut(&[u8; 90]) -> Result<[u8; 91], E>,
+    ) -> Result<ButtonAssignmentReport, ApplyError<E>> {
+        let firmware = context(encoder, &mut exchange, Command::FirmwareVersion)
+            .map_err(ApplyError::BeforeWrite)?;
+        if firmware != (Response::Firmware { major: 1, minor: 3 }) {
+            return Err(ApplyError::BeforeWrite(ReadError::UnsupportedContext));
+        }
+        let (baseline, target) = match self {
+            Self::Apply => (5, 3),
+            Self::Restore => (3, 5),
+        };
+        let normal = click(AssignmentLayer::Normal, 4);
+        let before = read_both_layers(encoder, &mut exchange).map_err(ApplyError::BeforeWrite)?;
+        if before != [normal.clone(), click(AssignmentLayer::Hypershift, baseline)] {
+            return Err(ApplyError::BaselineChanged);
+        }
+
+        let expected = click(AssignmentLayer::Hypershift, target);
+        let frame = encoder
+            .encode(
+                [10, 2, 0x0c],
+                &[
+                    SLOT,
+                    BACK_BUTTON,
+                    expected.reported_mode,
+                    expected.function_id,
+                    expected.data_size,
+                    target,
+                ],
+                None,
+            )
+            .map_err(|error| ApplyError::BeforeWrite(ReadError::Encode(error)))?;
+        let acknowledged = request(&mut exchange, &frame, |reply| {
+            assignment(reply, SLOT, BACK_BUTTON)
+        })
+        .map_err(ApplyError::Unconfirmed)?;
+        if acknowledged != expected {
+            return Err(ApplyError::Unconfirmed(
+                ReadError::UnexpectedAssignmentReply,
+            ));
+        }
+
+        let [base, alternate] =
+            read_both_layers(encoder, &mut exchange).map_err(ApplyError::Unconfirmed)?;
+        if base != normal || alternate != expected {
+            return Err(ApplyError::Unconfirmed(
+                ReadError::UnexpectedAssignmentReply,
+            ));
+        }
+        Ok(alternate)
+    }
+}
+
+fn click(layer: AssignmentLayer, selector: u8) -> ButtonAssignmentReport {
+    ButtonAssignmentReport {
+        reported_mode: layer.selector(),
+        function_id: 1,
+        data_size: 1,
+        data: [selector, 0, 0, 0, 0],
+    }
+}
+
+fn require_slot_one<E>(
+    encoder: &mut Protocol25Encoder,
+    exchange: &mut impl FnMut(&[u8; 90]) -> Result<[u8; 91], E>,
+) -> Result<(), ReadError<E>> {
+    if context(encoder, exchange, Command::DeviceMode)? != MODE
+        || context(encoder, exchange, Command::ActiveProfile)? != PROFILE
+    {
+        return Err(ReadError::ContextChanged);
+    }
+    Ok(())
+}
+
+fn read_both_layers<E>(
+    encoder: &mut Protocol25Encoder,
+    exchange: &mut impl FnMut(&[u8; 90]) -> Result<[u8; 91], E>,
+) -> Result<[ButtonAssignmentReport; 2], ReadError<E>> {
+    require_slot_one(encoder, exchange)?;
+    let normal = read_assignment(
+        encoder,
+        exchange,
+        SLOT,
+        BACK_BUTTON,
+        AssignmentLayer::Normal,
+    )?;
+    let alternate = read_assignment(
+        encoder,
+        exchange,
+        SLOT,
+        BACK_BUTTON,
+        AssignmentLayer::Hypershift,
+    )?;
+    let normal_again = read_assignment(
+        encoder,
+        exchange,
+        SLOT,
+        BACK_BUTTON,
+        AssignmentLayer::Normal,
+    )?;
+    require_slot_one(encoder, exchange)?;
+    if normal != normal_again {
+        return Err(ReadError::BaseLayerChanged);
+    }
+    if normal.reported_mode != AssignmentLayer::Normal.selector()
+        || alternate.reported_mode != AssignmentLayer::Hypershift.selector()
+    {
+        return Err(ReadError::AssignmentLayerMismatch);
+    }
+    Ok([normal, alternate])
+}

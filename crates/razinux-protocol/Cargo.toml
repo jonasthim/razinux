@@ -16,6 +16,7 @@ naga-polling-write-lab = []
 naga-power-write-lab = []
 profile-mapping-hash-write-lab = ["dep:md-5", "dep:ryu-js", "dep:serde_json"]
 viper-button-research = []
+viper-button-write-lab = ["viper-button-research"]
 viper-lighting-write-lab = []
 viper-polling-write-lab = []
 

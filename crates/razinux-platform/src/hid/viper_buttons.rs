@@ -7,6 +7,15 @@ use razinux_protocol::viper_buttons::{Observation, observe};
 use serde::Serialize;
 use std::io;
 
+#[cfg(feature = "viper-button-write-lab")]
+use razinux_protocol::{
+    naga_pro::ButtonAssignmentReport,
+    viper_buttons::{
+        ReadError,
+        edit::{ApplyError, ViperButtonEdit},
+    },
+};
+
 #[derive(Debug, Serialize)]
 #[serde(tag = "direction", rename_all = "snake_case")]
 enum FeatureReport {
@@ -57,6 +66,26 @@ impl DiagnosticSession {
             .map_err(|error| format!("{error:?}"))?
             .outcome
     }
+
+    #[cfg(feature = "viper-button-write-lab")]
+    pub fn apply_viper_button_edit(
+        &mut self,
+        expected_parent: &UsbParentObservation,
+        reference_descriptor: &[u8],
+        edit: ViperButtonEdit,
+    ) -> Result<ButtonAssignmentReport, ApplyError<DiagnosticError>> {
+        self.admit_viper_lab(expected_parent, reference_descriptor)
+            .map_err(|error| ApplyError::BeforeWrite(ReadError::Transport(error)))?;
+        let result = edit.apply_with_transport(&mut self.encoder, |frame| {
+            validate_parent(&self.control, expected_parent)?;
+            let response = super::pinned_exchange(&self.control, &mut self.device, frame)?;
+            validate_parent(&self.control, expected_parent)?;
+            Ok(response)
+        });
+        self.usable = result.is_ok();
+        result
+    }
+
     /// Manually capture Viper Mini interface zero using the recorded descriptor.
     /// The feature holds the per-node lock and sends only bounded getter reports.
     pub fn capture_viper_buttons(

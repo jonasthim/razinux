@@ -376,6 +376,7 @@ impl DiagnosticSession {
     }
 
     #[cfg(any(
+        feature = "viper-button-write-lab",
         feature = "viper-lighting-write-lab",
         feature = "viper-polling-write-lab"
     ))]
@@ -406,6 +407,7 @@ impl DiagnosticSession {
     feature = "naga-polling-write-lab",
     feature = "naga-power-write-lab",
     feature = "naga-side-button-write-lab",
+    feature = "viper-button-write-lab",
     feature = "viper-polling-write-lab",
     feature = "viper-lighting-write-lab",
     feature = "viper-button-research"

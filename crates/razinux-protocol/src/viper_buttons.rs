@@ -7,6 +7,9 @@ use crate::{
 use serde::{Deserialize, Serialize};
 use std::num::NonZeroU8;
 
+#[cfg(feature = "viper-button-write-lab")]
+pub mod edit;
+
 pub const SELECTORS: [u8; 8] = [1, 2, 3, 4, 5, 9, 10, 96];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -67,6 +70,8 @@ pub enum ReadError<E> {
     UnsupportedContext,
     ContextChanged,
     BaseLayerChanged,
+    #[cfg(feature = "viper-button-write-lab")]
+    AssignmentLayerMismatch,
     RejectedAssignment(CommandStatus),
     UnexpectedAssignmentReply,
 }
@@ -97,16 +102,7 @@ pub fn observe<E>(
     let mut samples = Vec::with_capacity(SELECTORS.len() * AssignmentLayer::READBACK_ORDER.len());
     for layer in AssignmentLayer::READBACK_ORDER {
         for selector in SELECTORS {
-            let frame = encoder
-                .encode(
-                    [10, 2, 0x8c],
-                    &[profile_id, selector, layer.selector()],
-                    None,
-                )
-                .map_err(ReadError::Encode)?;
-            let report = request(&mut exchange, &frame, |reply| {
-                assignment(reply, profile_id, selector)
-            })?;
+            let report = read_assignment(encoder, &mut exchange, profile_id, selector, layer)?;
             samples.push(Sample {
                 selector,
                 requested_layer: layer,
@@ -147,6 +143,21 @@ fn request<E, T>(
 ) -> Result<T, ReadError<E>> {
     let raw = exchange(frame).map_err(ReadError::Transport)?;
     parse(decode_reply(&raw, frame).map_err(ReadError::Reply)?)
+}
+
+fn read_assignment<E>(
+    encoder: &mut Protocol25Encoder,
+    exchange: &mut impl FnMut(&[u8; 90]) -> Result<[u8; 91], E>,
+    profile: u8,
+    selector: u8,
+    layer: AssignmentLayer,
+) -> Result<ButtonAssignmentReport, ReadError<E>> {
+    let frame = encoder
+        .encode([10, 2, 0x8c], &[profile, selector, layer.selector()], None)
+        .map_err(ReadError::Encode)?;
+    request(exchange, &frame, |reply| {
+        assignment(reply, profile, selector)
+    })
 }
 
 fn assignment<E>(
