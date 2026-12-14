@@ -7,7 +7,7 @@ use crate::transport25::FeatureReports;
 use razinux_protocol::naga_pro::{
     lighting::Observation,
     wired_edit::{ApplyError, ExchangeError},
-    wired_lighting_edit::WiredBrightnessEdit,
+    wired_lighting_edit::{BrightnessTarget, WiredBrightnessEdit},
     wired_lighting_preview::{PreviewAttempt, PreviewError, PreviewTransport, preview_static},
 };
 use std::time::Duration;
@@ -21,6 +21,9 @@ impl DiagnosticSession {
         edit: &WiredBrightnessEdit,
     ) -> Result<Observation, ApplyError<DiagnosticError>> {
         let before_write = |error| ApplyError::BeforeWrite(ExchangeError::Transport(error));
+        if edit.target() != BrightnessTarget::NagaPro {
+            return Err(before_write(DiagnosticError::UnsupportedTransport));
+        }
         self.admit_wired_lab(expected_parent)
             .map_err(before_write)?;
 
