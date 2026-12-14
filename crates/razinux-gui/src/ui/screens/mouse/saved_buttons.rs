@@ -11,7 +11,7 @@ use razinux_core::{
         MouseButtonLayer, MouseButtonTurbo, MouseInterDeviceAction, MouseInterDeviceBinding,
         MouseKeyBinding, MouseKeyModifier, MouseMacroBinding, MouseProfileNavigation,
         MouseScrollDirection, MouseSensitivityAction, MouseSensitivityBinding, MouseSideplate,
-        MouseWindowsShortcut, PairedLayerHoldEdit, SavedMouseAssignment,
+        MouseWindowsShortcut, PairedLayerHoldEdit, PairedLayerHoldLayout, SavedMouseAssignment,
     },
 };
 use std::{borrow::Cow, collections::BTreeMap, num::NonZeroU32};
@@ -96,7 +96,7 @@ pub(crate) struct Bindings<'a> {
     pub holds: &'a [MouseBindingInput],
     pub is_saved_naga: bool,
     pub is_saved_basilisk_v3: bool,
-    pub uses_paired_layer_holds: bool,
+    pub paired_layer_hold_layout: Option<PairedLayerHoldLayout>,
 }
 
 pub(crate) struct Draft {
@@ -106,7 +106,7 @@ pub(crate) struct Draft {
     original_holds: Vec<MouseBindingInput>,
     is_saved_naga: bool,
     is_saved_basilisk_v3: bool,
-    uses_paired_layer_holds: bool,
+    paired_layer_hold_layout: Option<PairedLayerHoldLayout>,
     edited_keys: BTreeMap<Row, KeyEdit>,
     edited_macros: BTreeMap<usize, ProfileId>,
     edited_buttons: BTreeMap<usize, ButtonEdit>,
@@ -224,7 +224,7 @@ impl Draft {
             original_holds: bindings.holds.to_vec(),
             is_saved_naga: bindings.is_saved_naga,
             is_saved_basilisk_v3: bindings.is_saved_basilisk_v3,
-            uses_paired_layer_holds: bindings.uses_paired_layer_holds,
+            paired_layer_hold_layout: bindings.paired_layer_hold_layout,
             edited_keys: BTreeMap::new(),
             edited_macros: BTreeMap::new(),
             edited_buttons: BTreeMap::new(),
@@ -285,7 +285,7 @@ impl Draft {
                 || self.original_holds != bindings.holds
                 || self.is_saved_naga != bindings.is_saved_naga
                 || self.is_saved_basilisk_v3 != bindings.is_saved_basilisk_v3
-                || self.uses_paired_layer_holds != bindings.uses_paired_layer_holds)
+                || self.paired_layer_hold_layout != bindings.paired_layer_hold_layout)
         {
             *self = Self::new(bindings);
         }
@@ -376,9 +376,8 @@ impl Draft {
         &self,
         input: MouseBindingInput,
     ) -> Option<[(Row, SavedMouseAssignment); 2]> {
-        if !self.uses_paired_layer_holds || !input.supports_paired_layer_hold() {
-            return None;
-        }
+        self.paired_layer_hold_layout
+            .filter(|layout| layout.supports(input))?;
         let source = |layer| {
             self.original_buttons
                 .iter()
@@ -455,7 +454,7 @@ impl Draft {
 
     fn stage_key(&mut self, row: Row, binding: MouseKeyBinding) {
         if let Row::Hold(index) = row
-            && self.uses_paired_layer_holds
+            && self.paired_layer_hold_layout.is_some()
         {
             self.stage_paired_hold_removal(index, Some(SavedMouseAssignment::Key(binding)));
             return;
@@ -471,7 +470,7 @@ impl Draft {
     }
 
     fn stage_hold(&mut self, row: Row, input: MouseBindingInput) {
-        if self.uses_paired_layer_holds {
+        if self.paired_layer_hold_layout.is_some() {
             if self.layer != MouseButtonLayer::Base {
                 return;
             }
@@ -596,7 +595,7 @@ impl Draft {
     fn stage_action(&mut self, row: Row, action: MouseButtonAction) {
         let input = self.row_input(row);
         if let Row::Hold(index) = row
-            && self.uses_paired_layer_holds
+            && self.paired_layer_hold_layout.is_some()
         {
             let binding = MouseButtonBinding {
                 input,
@@ -731,7 +730,7 @@ pub(crate) fn show(
                         .iter()
                         .enumerate()
                         .map(|(index, &input)| {
-                            let layer = if draft.uses_paired_layer_holds {
+                            let layer = if draft.paired_layer_hold_layout.is_some() {
                                 draft.layer
                             } else {
                                 MouseButtonLayer::Base
@@ -987,12 +986,12 @@ fn assignment_dropdown(
     let original = draft.original_key(row);
     let hold_edit = draft.paired_hold_edit(row);
     let staged_hold = matches!(hold_edit, Some(PairedLayerHoldEdit::Set { .. }));
-    let paired_hold = draft.uses_paired_layer_holds && matches!(row, Row::Hold(_));
+    let paired_hold = draft.paired_layer_hold_layout.is_some() && matches!(row, Row::Hold(_));
     let staged = match hold_edit {
         Some(PairedLayerHoldEdit::Remove { base, .. }) => match (draft.layer, base) {
-            (MouseButtonLayer::Second, _) | (MouseButtonLayer::Base, None) => {
-                input.standard_mouse_default_button(draft.layer)
-            }
+            (MouseButtonLayer::Second, _) | (MouseButtonLayer::Base, None) => draft
+                .paired_layer_hold_layout
+                .and_then(|layout| layout.default_button(input, draft.layer)),
             (MouseButtonLayer::Base, Some(SavedMouseAssignment::Button(binding))) => {
                 Some(binding.clone())
             }
@@ -1021,7 +1020,7 @@ fn assignment_dropdown(
         || (draft.is_saved_naga && original.is_some_and(MouseKeyBinding::can_hold_second_layer))
         || (draft.layer == MouseButtonLayer::Base && draft.paired_assignments(input).is_some());
     let button_row = matches!(row, Row::Button(_));
-    let supported_mouse = draft.is_saved_naga || draft.uses_paired_layer_holds;
+    let supported_mouse = draft.is_saved_naga || draft.paired_layer_hold_layout.is_some();
     let supports_key_conversion = supported_mouse || draft.is_saved_basilisk_v3;
     let can_assign_button =
         button_row || paired_hold || (supports_key_conversion && original.is_some());
@@ -1104,7 +1103,23 @@ fn assignment_dropdown(
                 .map(|&(id, name)| (AssignmentChoice::Macro(id), name.into())),
         );
     }
-    if draft.uses_paired_layer_holds && can_assign_button {
+    if can_assign_button
+        && draft
+            .paired_layer_hold_layout
+            .is_some_and(|layout| layout.supports_profile_cycling(input))
+    {
+        for target in [
+            MouseProfileNavigation::CycleUp,
+            MouseProfileNavigation::CycleDown,
+        ] {
+            let label = profile_switch_label(&target, options.profiles);
+            choices.push((
+                AssignmentChoice::Button(MouseButtonAction::SwitchProfile(target)),
+                label,
+            ));
+        }
+    }
+    if draft.paired_layer_hold_layout.is_some() && can_assign_button {
         for (action, label) in SENSITIVITY_ACTIONS.into_iter().filter(|(action, _)| {
             matches!(
                 action,
@@ -1197,7 +1212,10 @@ fn assignment_dropdown(
         choices.extend(key_choices());
     }
     let locked_hold = (paired_hold || staged_hold) && draft.layer == MouseButtonLayer::Second
-        || paired_hold && !input.supports_paired_layer_hold();
+        || paired_hold
+            && !draft
+                .paired_layer_hold_layout
+                .is_some_and(|layout| layout.supports(input));
     let can_change_action =
         !locked_hold && button.is_none_or(|button| draft.can_edit_button(row, button));
     let can_edit_turbo = !staged_hold
@@ -1624,7 +1642,7 @@ mod tests {
                 holds: &[],
                 is_saved_naga: true,
                 is_saved_basilisk_v3: false,
-                uses_paired_layer_holds: false,
+                paired_layer_hold_layout: None,
             });
             let edited = MouseButtonBinding {
                 turbo,

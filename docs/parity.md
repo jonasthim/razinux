@@ -104,8 +104,11 @@ restore both stock assignments when removing a second-layer hold.
 Cobra Pro product 175 saved profiles preserve the DPI stage bank, both
 polling rates and two independent light levels. The original writer and
 reader replay includes wireless dock rates through 8,000 Hz with fixture
-firmware. Physical configuration and measured cadence remain open.
-[Cobra Pro saved-profile evidence](research/cobra-pro-profile.md)
+firmware. The saved Buttons editor imports both layers, including
+the two sensitivity buttons and profile button, and restores stock
+assignments when removing a second-layer hold. Physical configuration and
+measured cadence remain open.
+[Cobra Pro saved-profile evidence](research/cobra-pro-profile.md#saved-button-assignments)
 
 The development build imports Basilisk V3 saved profiles with independent
 DPI axes, polling, brightness and wheel settings. **Edit saved settings →

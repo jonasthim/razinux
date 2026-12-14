@@ -535,11 +535,14 @@ fn apply_paired_layer_hold(
 ) -> Result<(), WorkspaceError> {
     use MouseButtonLayer::{Base, Second};
     let input = edit.input();
-    if !saved.uses_paired_layer_holds(device) || !input.supports_paired_layer_hold() {
+    let Some(layout) = saved
+        .paired_layer_hold_layout(device)
+        .filter(|layout| layout.supports(input))
+    else {
         return Err(WorkspaceError::Invalid(
             "A paired layer hold requires a supported mouse button".into(),
         ));
-    }
+    };
     match edit {
         PairedLayerHoldEdit::Set { base, second } => {
             if base.input_and_layer() != (input, Base)
@@ -565,7 +568,7 @@ fn apply_paired_layer_hold(
         }
         PairedLayerHoldEdit::Remove { base, .. } => {
             let default = |layer| {
-                input.standard_mouse_default_button(layer).ok_or_else(|| {
+                layout.default_button(input, layer).ok_or_else(|| {
                     WorkspaceError::Invalid(
                         "A paired layer hold requires a default for both layers".into(),
                     )
