@@ -95,7 +95,8 @@ pub use mouse_macro::{
     MouseBindingEdit, MouseBindingInput, MouseButtonAction, MouseButtonBinding, MouseButtonLayer,
     MouseButtonTurbo, MouseInterDeviceAction, MouseInterDeviceBinding, MouseKeyBinding,
     MouseKeyModifier, MouseKeymapNavigation, MouseMacroBinding, MouseMacroPlayback,
-    MouseProfileNavigation, MouseSensitivityAction, MouseSensitivityBinding, MouseSideplate,
+    MouseProfileNavigation, MouseScrollDirection, MouseSensitivityAction, MouseSensitivityBinding,
+    MouseSideplate,
 };
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

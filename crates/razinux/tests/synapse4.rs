@@ -1291,6 +1291,78 @@ fn naga_draft_preserves_inter_device_actions_and_unresolved_targets() {
 }
 
 #[test]
+fn naga_draft_preserves_scroll_repeat_and_double_click_from_each_plate() {
+    use serde_json::json;
+
+    let actions = [
+        ("ScrollUp", json!({"Scroll":"Up"}), true),
+        ("ScrollDown", json!({"Scroll":"Down"}), true),
+        ("ScrollLeft", json!({"Scroll":"Left"}), true),
+        ("ScrollRight", json!({"Scroll":"Right"}), true),
+        ("RepeatScrollUp", json!({"RepeatScroll":"Up"}), false),
+        ("RepeatScrollDown", json!({"RepeatScroll":"Down"}), false),
+        ("RepeatScrollLeft", json!({"RepeatScroll":"Left"}), false),
+        ("RepeatScrollRight", json!({"RepeatScroll":"Right"}), false),
+        ("DoubleClick", json!("DoubleClick"), true),
+    ];
+    for (vendor, action, supports_turbo) in actions {
+        let mut file =
+            Synapse4File::from_bytes(include_bytes!("fixtures/naga-button-actions.synapse4"))
+                .unwrap();
+        let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
+            panic!("record rejected");
+        };
+        let mut panels = serde_json::Map::new();
+        let mut expected = Vec::new();
+        for (panel, plate, input_type, input) in [
+            ("2ButtonSide", "TwoButtons", "MouseInput", "Button5"),
+            ("6ButtonSide", "SixButtons", "KeyInput", "HPAD_NUM_1"),
+            ("12ButtonSide", "TwelveButtons", "KeyInput", "SPAD_NUM_1"),
+        ] {
+            let rows = [false, true].map(|second| {
+                let mut group = json!({"mouseAssignment":vendor});
+                let mut binding = json!({
+                    "input":{"Side":{"plate":plate,"position":1}},
+                    "layer":if second {"Second"} else {"Base"},
+                    "action":action
+                });
+                if second && supports_turbo {
+                    group["turboMode"] = json!({"isTurbo":true,"keysPerSecond":9});
+                    binding["turbo"] = json!({"enabled":true,"keys_per_second":9});
+                }
+                expected.push(binding);
+                json!({
+                    "inputID":input,
+                    "inputType":input_type,
+                    "isHyperShift":second,
+                    "outputType":"mouseGroup",
+                    "mouseGroup":group,
+                })
+            });
+            panels.insert(panel.to_owned(), Value::Array(rows.into()));
+        }
+        payload["sidePanelMappings"] = Value::Object(panels);
+        let bundle = file.draft_unbound_naga_wired_profile(0, false).unwrap();
+        let entry = *bundle.profile.imported_naga.keys().next().unwrap();
+        let buttons = bundle
+            .profile
+            .mouse_buttons
+            .get(&entry)
+            .cloned()
+            .unwrap_or_default();
+        assert_eq!(
+            serde_json::to_value(buttons).unwrap(),
+            Value::Array(expected),
+            "{vendor}"
+        );
+        assert_eq!(
+            decode_profile(&encode_profile(&bundle).unwrap()).unwrap(),
+            bundle
+        );
+    }
+}
+
+#[test]
 fn naga_click_and_disabled_assignments_cannot_share_a_saved_input_with_other_kinds() {
     let mut file =
         Synapse4File::from_bytes(include_bytes!("fixtures/naga-button-actions.synapse4")).unwrap();

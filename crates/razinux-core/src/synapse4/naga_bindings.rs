@@ -9,8 +9,8 @@ use crate::{
     workspace::{
         MouseBindingInput, MouseButtonAction, MouseButtonBinding, MouseButtonLayer,
         MouseButtonTurbo, MouseInterDeviceAction, MouseInterDeviceBinding, MouseKeyBinding,
-        MouseKeyModifier, MouseKeymapNavigation, MouseProfileNavigation, MouseSensitivityAction,
-        MouseSensitivityBinding, SavedProfile,
+        MouseKeyModifier, MouseKeymapNavigation, MouseProfileNavigation, MouseScrollDirection,
+        MouseSensitivityAction, MouseSensitivityBinding, SavedProfile,
     },
 };
 use serde::{Deserialize, Deserializer, de::Error};
@@ -362,8 +362,17 @@ fn button_binding(panel: Option<&str>, row: &Value) -> Option<MouseButtonBinding
                 "Click" => MouseButtonAction::LeftClick,
                 "Menu" => MouseButtonAction::RightClick,
                 "ScrollButton" => MouseButtonAction::MiddleClick,
+                "DoubleClick" => MouseButtonAction::DoubleClick,
                 "Next" => MouseButtonAction::Forward,
                 "Previous" => MouseButtonAction::Back,
+                "ScrollUp" => MouseButtonAction::Scroll(MouseScrollDirection::Up),
+                "ScrollDown" => MouseButtonAction::Scroll(MouseScrollDirection::Down),
+                "ScrollLeft" => MouseButtonAction::Scroll(MouseScrollDirection::Left),
+                "ScrollRight" => MouseButtonAction::Scroll(MouseScrollDirection::Right),
+                "RepeatScrollUp" => MouseButtonAction::RepeatScroll(MouseScrollDirection::Up),
+                "RepeatScrollDown" => MouseButtonAction::RepeatScroll(MouseScrollDirection::Down),
+                "RepeatScrollLeft" => MouseButtonAction::RepeatScroll(MouseScrollDirection::Left),
+                "RepeatScrollRight" => MouseButtonAction::RepeatScroll(MouseScrollDirection::Right),
                 _ => return None,
             };
             let turbo = group.turbo_mode.map(|mode| MouseButtonTurbo {

@@ -688,3 +688,46 @@ The receipt SHA-256 is
 `d118c5ab316e5a3bb85a5ccd64984898660bec871e2f137e2613e2bb1cd444c7`.
 Physical application requires independent device identity and a paired-device
 trace.
+
+## Saved wheel and double-click assignments
+
+The Naga Pro renderer build `2610141010` supplies the Mouse Function
+editor in module 59119 of `MapMouse.af16e199.chunk.js`, SHA-256
+`cfcd6cb38929c9951da69f73c348856514b77f9d8bd9fde59c91b6db1c622cdc`,
+at UTF-16 range `[552,8924)`. The shared option tables and the product's
+repeat-scroll configuration come from the pinned
+`main.060d6222.js` at `[4307384,4308193)` and `[4536125,4536214)`.
+REA recorded these ranges and the middleware comparisons in
+`ev_2be053d7e3aa10cd9dbef1d880a4142943dd362de8b85a1c3dacebe999b78a74`.
+
+The isolated Chromium editor replay saved 108 cases across three sideplates
+and both layers. The four ordinary scroll directions and double click
+retained a configurable turbo flag and rate when enabled. The four fixed
+repeat-scroll actions removed that override. The pinned writer and Profiles
+reader round-tripped all nine variants in separate files with six rows each.
+The profile receipt SHA-256 is
+`3b68c906eec1de0f072c6608d8f167586dd53cba64f64d40733efed378e7213b`.
+
+The projected middleware encoder in chunk `7846.f61ac09d901526264e32.js`
+at `[28042,30025)` used a 142 ms interval for fixed repeat and 111 ms for
+an ordinary turbo scroll saved at nine steps per second. The renderer
+classified plain horizontal directions and turbo double click as requiring
+Synapse in the authored side-button cases. Those classifications limit
+what can be inferred from the encoder alone.
+
+The accepted alpha.50 wired firmware `2.1.0.0` bank capture reported a
+20 ms interval on the two vertical scroll rows in both banks. Replaying
+those bytes through the pinned decoder with the direction lookup fixture
+returned 50 steps per second. The capture measured stored assignments.
+Physical input delivery and timing still require separate acceptance.
+[Onboard bank scope](naga-button-banks.md)
+
+Razinux imports the nine actions as saved Naga Pro sideplate assignments
+and keeps their layer and repeat settings through profile export. **Edit
+saved settings → Buttons** can stage these actions for **Save to profile**.
+The saved turbo editor presents a scroll rate for ordinary scroll. Fixed
+repeat has its own assignment choice.
+
+The source-built Rust CLI matched all 54 assignments from the nine
+reference exports. The comparison receipt SHA-256 is
+`94356ca3ec188ab483b751f92a5fe85f2eb7895b848851e4ceb6ad591d09a99a`.
