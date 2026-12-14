@@ -592,6 +592,12 @@ pub mod mouse {
         [[760., 410.], [518., 370.]],
         [[760., 548.], [518., 400.]],
     ];
+    pub const WHEEL_CALLOUTS: [[[f32; 2]; 2]; 4] = [
+        [[240., 155.], [470., 245.]],
+        [[630., 66.], [522., 245.]],
+        [[390., 66.], [486., 212.]],
+        [[510., 66.], [501., 273.]],
+    ];
     pub const CALL_OUT_RADIUS: f32 = 12.;
     pub const SENSITIVITY_HEIGHT: f32 = 233.;
     pub const SENSITIVITY_STAGES_Y: f32 = 51.;

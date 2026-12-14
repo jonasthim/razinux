@@ -93,10 +93,15 @@ pub(crate) fn show(
     );
     w::stage_at(ui, stage, theme::RADIUS_STAGE, theme::BASE);
     scope(ui, stage, id.with("stage"), |ui| {
-        let rows = result
+        let (rows, wheel) = result
             .and_then(Result::ok)
-            .map_or(&[][..], |observation| observation.rows(*selection));
-        diagram::show(ui, stage, id.with("stage"), rows);
+            .map_or((&[][..], &[][..]), |observation| {
+                (
+                    observation.rows(*selection),
+                    observation.wheel_rows(*selection),
+                )
+            });
+        diagram::show(ui, stage, id.with("stage"), rows, wheel);
     });
     let table = Rect::from_min_size(
         Pos2::new(right, top),
@@ -382,6 +387,8 @@ fn show_assignments(
     #[cfg(feature = "naga-side-button-write-lab")] editor: AssignmentEditor<'_>,
 ) {
     let rows = observation.rows(requested);
+    let wheel = observation.wheel_rows(requested);
+    let row_count = rows.len() + wheel.len();
     #[cfg(feature = "naga-side-button-write-lab")]
     let key_choices: Vec<_> = keyboard_keys()
         .map(|(key, label)| (Some(SideButtonAssignment::Key(key)), label))
@@ -396,7 +403,7 @@ fn show_assignments(
         )
         .chain(key_choices.iter().copied())
         .collect();
-    let area = assignment_table(ui, id, rows.len(), m::CARD_GAP + p::MAINTENANCE_ROW);
+    let area = assignment_table(ui, id, row_count, m::CARD_GAP + p::MAINTENANCE_ROW);
     let row_top = area.top() + m::TABLE_HEADER;
     for (index, sample) in rows.iter().enumerate() {
         let y = row_top + index as f32 * m::TABLE_ROW;
@@ -475,8 +482,28 @@ fn show_assignments(
             FontRole::Body,
         );
     }
+    for (offset, row) in wheel.iter().enumerate() {
+        let Some(button) = row.wheel_input_label() else {
+            continue;
+        };
+        let index = rows.len() + offset;
+        let y = row_top + index as f32 * m::TABLE_ROW;
+        let row_id = id.with(("row", row.selector));
+        let label_y = assignment_row(ui, row_id, area, y, index, row.selector, button);
+        let description = row.stored_scroll().map_or_else(
+            || format!("Function {}", row.function_id),
+            |scroll| scroll.to_string(),
+        );
+        label(
+            ui,
+            row_id.with("assignment"),
+            Pos2::new(area.left() + ASSIGNMENT_COLUMNS[2].1, label_y),
+            &description,
+            FontRole::Body,
+        );
+    }
     let checked = observation.bank_verified.len();
-    let note = if checked == 0 {
+    let mut note = if checked == 0 {
         let repeated = observation
             .rows(AssignmentLayer::Normal)
             .iter()
@@ -499,13 +526,16 @@ fn show_assignments(
             rows.len()
         )
     };
+    if !wheel.is_empty() {
+        note.push_str(" Wheel assignments are read from the selected onboard bank.");
+    }
     paragraph(
         ui,
         id.with("mode"),
         Rect::from_min_max(
             Pos2::new(
                 area.left(),
-                row_top + rows.len() as f32 * m::TABLE_ROW + m::CARD_GAP,
+                row_top + row_count as f32 * m::TABLE_ROW + m::CARD_GAP,
             ),
             area.max,
         ),

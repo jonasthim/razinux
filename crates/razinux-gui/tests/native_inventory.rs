@@ -557,6 +557,7 @@ fn gear_collapses_the_idle_receiver_and_opens_it_as_a_mouse_when_linked() {
                         .collect();
                     Ok(NagaButtonObservation {
                         bank_verified: Vec::new(),
+                        wheel_banks: None,
                         sideplate_status: 3,
                         samples,
                     })
@@ -1205,12 +1206,12 @@ fn desktop_power_drafts_require_apply_and_fresh_reads_after_a_stale_baseline() {
 fn buttons_refresh_after_a_sideplate_change_and_preserve_an_unchanged_read() {
     use eframe::egui;
     use razinux_core::ipc::{
-        AssignmentLayer, ButtonAssignmentReport, ButtonAssignmentSample, NagaButton,
-        NagaButtonObservation,
+        AssignmentLayer, ButtonAssignmentReport, ButtonAssignmentSample, ButtonBankRow, NagaButton,
+        NagaButtonObservation, NagaWheelBanks,
     };
     use razinux_gui::ui::{screens::home::HomeAction, state::Route, theme};
     use std::{
-        cell::Cell,
+        cell::{Cell, RefCell},
         sync::atomic::{AtomicBool, AtomicU8},
     };
 
@@ -1295,6 +1296,28 @@ fn buttons_refresh_after_a_sideplate_change_and_preserve_an_unchanged_read() {
                         } else {
                             Vec::new()
                         },
+                        wheel_banks: if status == 4 {
+                            let rows = [
+                                (52, 14, 3, [9, 0, 20, 0, 0]),
+                                (53, 14, 3, [10, 0, 20, 0, 0]),
+                                (9, 1, 1, [9, 0, 0, 0, 0]),
+                                (10, 1, 1, [10, 0, 0, 0, 0]),
+                            ]
+                            .map(
+                                |(selector, function_id, data_size, data)| ButtonBankRow {
+                                    selector,
+                                    function_id,
+                                    data_size,
+                                    data,
+                                },
+                            );
+                            let mut alternate = rows.clone();
+                            // Vary one stored interval to prove both tabs use the selected bank.
+                            alternate[0].data[2] = 60;
+                            NagaWheelBanks::from_banks(&[rows.to_vec(), alternate.to_vec()])
+                        } else {
+                            None
+                        },
                         sideplate_status: status,
                         samples,
                     })
@@ -1313,6 +1336,7 @@ fn buttons_refresh_after_a_sideplate_change_and_preserve_an_unchanged_read() {
     let ctx = egui::Context::default();
     DesktopApp::configure(&ctx);
     let focused = Cell::new(true);
+    let events = RefCell::new(Vec::new());
     let render = |app: &mut DesktopApp| {
         let mut output = ctx.run_ui(
             egui::RawInput {
@@ -1321,6 +1345,7 @@ fn buttons_refresh_after_a_sideplate_change_and_preserve_an_unchanged_read() {
                     theme::WINDOW_SIZE.into(),
                 )),
                 focused: focused.get(),
+                events: events.take(),
                 ..Default::default()
             },
             |ui| app.show(ui),
@@ -1352,13 +1377,13 @@ fn buttons_refresh_after_a_sideplate_change_and_preserve_an_unchanged_read() {
     assert_eq!(full_reads.load(Ordering::Acquire), 0);
     assert!(probes.try_recv().is_err());
 
-    let marker = |button: NagaButton| {
-        let marker = egui::Id::unique(("native-buttons", id))
-            .with("stage")
-            .with(("button", button.selector()));
+    let buttons_id = egui::Id::unique(("native-buttons", id));
+    let marker_by_selector = |selector| {
+        let marker = buttons_id.with("stage").with(("button", selector));
         ctx.read_response(marker)
             .map(|response| response.rect.center())
     };
+    let marker = |button: NagaButton| marker_by_selector(button.selector());
     assert!(marker(NagaButton::TwelveSide12).is_none());
     app.home_action(HomeAction::ReadAssignments(id));
     wait(&mut app, &mut |labels| {
@@ -1367,6 +1392,7 @@ fn buttons_refresh_after_a_sideplate_change_and_preserve_an_unchanged_read() {
     let first = marker(NagaButton::TwelveSide1).unwrap();
     let third = marker(NagaButton::TwelveSide3).unwrap();
     let twelfth = marker(NagaButton::TwelveSide12).unwrap();
+    assert!(marker_by_selector(52).is_none());
     assert!(first.x < third.x && third.y < twelfth.y);
     assert!((third.x - twelfth.x).abs() < 1.);
     wait(&mut app, &mut |labels| {
@@ -1408,6 +1434,50 @@ fn buttons_refresh_after_a_sideplate_change_and_preserve_an_unchanged_read() {
     let lower = marker(NagaButton::Side4).unwrap();
     assert!(left.x < right.x && left.y < lower.y);
     assert!((left.y - right.y).abs() < 1.);
+    for (selector, _) in ButtonBankRow::WHEEL_INPUTS {
+        assert!(marker_by_selector(selector).is_some());
+    }
+    let table_pos = egui::Pos2::new(1150., 480.);
+    events.replace(vec![egui::Event::PointerMoved(table_pos)]);
+    render(&mut app);
+    events.replace(vec![egui::Event::MouseWheel {
+        unit: egui::MouseWheelUnit::Point,
+        delta: egui::vec2(0., -720.),
+        source: egui::MouseWheelSource::Wheel,
+        phase: egui::TouchPhase::Move,
+        modifiers: egui::Modifiers::NONE,
+    }]);
+    render(&mut app);
+    wait(&mut app, &mut |labels| {
+        labels.iter().any(|label| label == "Wheel tilt left")
+            && labels
+                .iter()
+                .any(|label| label == "Scroll up (20 ms repeat)")
+    });
+    let second = ctx
+        .read_response(buttons_id.with("layer").with(1_usize))
+        .unwrap();
+    let pos = second.rect.center();
+    events.replace(vec![egui::Event::PointerMoved(pos)]);
+    render(&mut app);
+    for pressed in [true, false] {
+        events.replace(vec![egui::Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        }]);
+        render(&mut app);
+    }
+    wait(&mut app, &mut |labels| {
+        labels
+            .iter()
+            .any(|label| label == "Scroll up (60 ms repeat)")
+            && !labels
+                .iter()
+                .any(|label| label == "Scroll up (20 ms repeat)")
+    });
+    assert_eq!(full_reads.load(Ordering::Acquire), 3);
     app.navigate(Route::NativePerformance(id));
     app.navigate(Route::NativeButtons(id));
     wait(&mut app, &mut |labels| {
@@ -2084,6 +2154,7 @@ fn exercise_side_button_edit_with_readback(
                         } else {
                             Vec::new()
                         },
+                        wheel_banks: None,
                         sideplate_status: sideplate,
                         samples,
                     })

@@ -368,14 +368,8 @@ fn write_stored_wheel_assignments(
         writeln!(writer, "Stored wheel assignments")?;
     }
     let assignment = |row: &ButtonBankRow| {
-        let Some(scroll) = row.stored_scroll() else {
-            return "Unmapped".to_owned();
-        };
-        let label = scroll.direction.label();
-        match scroll.repeat_interval_ms {
-            Some(interval) => format!("{label} ({interval} ms repeat)"),
-            None => label.to_owned(),
-        }
+        row.stored_scroll()
+            .map_or_else(|| "Unmapped".to_owned(), |scroll| scroll.to_string())
     };
     for (label, normal, alternate) in rows {
         writeln!(

@@ -5,7 +5,9 @@ use crate::device_worker::{
 };
 use razinux_core::{
     inventory::{NAGA_PRO_RECEIVER_PID, NAGA_PRO_WIRED_PID, UsbConnection},
-    ipc::{AssignmentLayer, ButtonAssignmentSample, NagaButton, NagaButtonObservation},
+    ipc::{
+        AssignmentLayer, ButtonAssignmentSample, NagaButton, NagaButtonObservation, NagaWheelBanks,
+    },
 };
 use razinux_protocol::naga_pro::{ButtonBankRow, Query, Response};
 use razinux_service::isolated_worker::WorkerPool;
@@ -76,6 +78,7 @@ pub(crate) fn observe_button_assignments(
                 sideplate_status,
                 samples,
                 bank_verified: Vec::new(),
+                wheel_banks: None,
             })
         },
     )
@@ -134,6 +137,7 @@ impl Target {
                 crate::device_worker::wired_slot_one::observe_button_banks(query_device)
         {
             observation.bank_verified = verified_buttons(&observation, &banks);
+            observation.wheel_banks = NagaWheelBanks::from_banks(&banks);
         }
         self.verify(&candidate)?;
         Ok(observation)
@@ -189,12 +193,14 @@ pub(crate) fn read_naga_buttons(
         sideplate_status,
         samples,
         bank_verified,
+        wheel_banks,
     } = reply
     {
         let observation = NagaButtonObservation {
             sideplate_status,
             samples: samples.into_iter().map(Into::into).collect(),
             bank_verified,
+            wheel_banks,
         };
         if observation.is_valid_for(connection.parent.product_id) {
             return Ok(observation);
@@ -262,6 +268,7 @@ mod tests {
                 })
                 .collect(),
             bank_verified: Vec::new(),
+            wheel_banks: None,
         };
         let bank: Vec<_> = buttons
             .into_iter()

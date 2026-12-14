@@ -1,6 +1,6 @@
 use crate::inventory::{NAGA_PRO_RECEIVER_PID, NAGA_PRO_WIRED_PID};
 pub use razinux_protocol::naga_pro::{
-    AssignmentLayer, ButtonAssignmentReport, NagaButton, NagaKeyModifier,
+    AssignmentLayer, ButtonAssignmentReport, ButtonBankRow, NagaButton, NagaKeyModifier,
 };
 use serde::{Deserialize, Serialize};
 
@@ -20,6 +20,43 @@ pub struct NagaButtonObservation {
     pub samples: Vec<ButtonAssignmentSample>,
     /// Buttons whose reported assignments matched both complete onboard banks.
     pub bank_verified: Vec<NagaButton>,
+    /// Wheel rows obtained directly from the two validated onboard banks.
+    pub wheel_banks: Option<NagaWheelBanks>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NagaWheelBanks([[ButtonBankRow; 4]; 2]);
+
+impl NagaWheelBanks {
+    pub fn from_banks(banks: &[Vec<ButtonBankRow>; 2]) -> Option<Self> {
+        let select = |bank: &[ButtonBankRow]| {
+            let rows = ButtonBankRow::WHEEL_INPUTS
+                .into_iter()
+                .map(|(selector, _)| {
+                    let mut matches = bank.iter().filter(|row| row.selector == selector);
+                    let row = matches.next()?;
+                    (matches.next().is_none() && usize::from(row.data_size) <= row.data.len())
+                        .then(|| row.clone())
+                })
+                .collect::<Option<Vec<_>>>()?;
+            rows.try_into().ok()
+        };
+        Some(Self([select(&banks[0])?, select(&banks[1])?]))
+    }
+
+    pub fn rows(&self, layer: AssignmentLayer) -> &[ButtonBankRow] {
+        &self.0[usize::from(layer.selector())]
+    }
+
+    fn is_valid(&self) -> bool {
+        self.0.iter().all(|bank| {
+            bank.iter()
+                .zip(ButtonBankRow::WHEEL_INPUTS)
+                .all(|(row, (selector, _))| {
+                    row.selector == selector && usize::from(row.data_size) <= row.data.len()
+                })
+        })
+    }
 }
 
 impl NagaButtonObservation {
@@ -57,6 +94,11 @@ impl NagaButtonObservation {
                         .filter(|button| self.bank_verified.contains(button))
                         .count())
         {
+            return false;
+        }
+        if self.wheel_banks.as_ref().is_some_and(|wheel| {
+            product_id != NAGA_PRO_WIRED_PID || self.sideplate_status != 4 || !wheel.is_valid()
+        }) {
             return false;
         }
         let count = buttons.len();
@@ -100,11 +142,43 @@ impl NagaButtonObservation {
         let start = usize::from(layer.selector()) * count;
         &self.samples[start..start + count]
     }
+
+    pub fn wheel_rows(&self, layer: AssignmentLayer) -> &[ButtonBankRow] {
+        self.wheel_banks
+            .as_ref()
+            .map_or(&[], |bank| bank.rows(layer))
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn wheel_banks_keep_layer_values_and_reject_incomplete_or_duplicate_rows() {
+        let rows = [
+            (52, 14, 3, [9, 0, 20, 0, 0]),
+            (53, 14, 3, [10, 0, 20, 0, 0]),
+            (9, 1, 1, [9, 0, 0, 0, 0]),
+            (10, 1, 1, [10, 0, 0, 0, 0]),
+        ]
+        .map(|(selector, function_id, data_size, data)| ButtonBankRow {
+            selector,
+            function_id,
+            data_size,
+            data,
+        });
+        let mut banks = [rows.to_vec(), rows.to_vec()];
+        banks[1][0].data[0] = 10;
+        let wheel = NagaWheelBanks::from_banks(&banks).unwrap();
+        assert_eq!(wheel.rows(AssignmentLayer::Normal)[0].data[0], 9);
+        assert_eq!(wheel.rows(AssignmentLayer::Hypershift)[0].data[0], 10);
+        banks[1].pop();
+        assert!(NagaWheelBanks::from_banks(&banks).is_none());
+        banks[1].push(rows[3].clone());
+        banks[1].push(rows[3].clone());
+        assert!(NagaWheelBanks::from_banks(&banks).is_none());
+    }
 
     #[test]
     fn readback_requires_the_full_order_and_matching_bookends() {
@@ -127,6 +201,7 @@ mod tests {
             sideplate_status: 4,
             samples,
             bank_verified: Vec::new(),
+            wheel_banks: None,
         };
         assert!(data.is_valid());
 

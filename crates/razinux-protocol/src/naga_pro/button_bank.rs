@@ -1,6 +1,6 @@
 use super::{AssignmentLayer, ButtonAssignmentReport, Error, Query, Response};
 use serde::{Deserialize, Serialize};
-use std::{collections::HashSet, num::NonZeroU16};
+use std::{collections::HashSet, fmt, num::NonZeroU16};
 
 pub(super) const PAYLOAD_LEN: usize = 80;
 const ROW_LEN: usize = 8;
@@ -76,6 +76,14 @@ pub struct ButtonBankRow {
 }
 
 impl ButtonBankRow {
+    /// Input selectors and labels observed in the wired six-button bank.
+    pub const WHEEL_INPUTS: [(u8, &'static str); 4] = [
+        (52, "Wheel tilt left"),
+        (53, "Wheel tilt right"),
+        (9, "Wheel scroll up"),
+        (10, "Wheel scroll down"),
+    ];
+
     pub fn matches_assignment(&self, selector: u8, report: &ButtonAssignmentReport) -> bool {
         self.selector == selector
             && self.function_id == report.function_id
@@ -83,15 +91,10 @@ impl ButtonBankRow {
             && self.data == report.data
     }
 
-    /// Input selectors observed in the wired six-button bank.
     pub fn wheel_input_label(&self) -> Option<&'static str> {
-        match self.selector {
-            9 => Some("Wheel scroll up"),
-            10 => Some("Wheel scroll down"),
-            52 => Some("Wheel tilt left"),
-            53 => Some("Wheel tilt right"),
-            _ => None,
-        }
+        Self::WHEEL_INPUTS
+            .into_iter()
+            .find_map(|(selector, label)| (selector == self.selector).then_some(label))
     }
 
     /// Decode the measured vertical scroll outputs from a stored row.
@@ -134,6 +137,16 @@ impl ScrollDirection {
 pub struct StoredScroll {
     pub direction: ScrollDirection,
     pub repeat_interval_ms: Option<NonZeroU16>,
+}
+
+impl fmt::Display for StoredScroll {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(self.direction.label())?;
+        if let Some(interval) = self.repeat_interval_ms {
+            write!(formatter, " ({interval} ms repeat)")?;
+        }
+        Ok(())
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]
