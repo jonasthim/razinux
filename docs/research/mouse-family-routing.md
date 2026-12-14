@@ -47,6 +47,11 @@ firmware, HID descriptors and actual control interface before exercising a
 read-only getter. Profile and assignment support also require readback,
 input delivery and restoration on the physical device.
 
+The [Basilisk V3 wheel replay](basilisk-v3-scroll.md) traces the separate
+mode, acceleration and Smart Reel routes through interface 03. It records
+which slots each write addressed and compares acknowledgements with fresh
+fixture reads.
+
 ## Native driver evidence
 
 REA 6.7.0 with Ghidra 12.1.4 and JDK 27.0.1.1 decompiled the x64 lower
