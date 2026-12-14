@@ -318,6 +318,31 @@ private evidence `naga-click-turbo-editor.AWItmApO`, the runtime and
 artifact checksums are bound by SHA-256
 `1fe25f637a40a1fb3548f5bcd418bb91040e3a8d1672ac0e2fd3a3fa022a30b1`.
 
+#### Editing saved click repeat
+
+Open **Turbo…** on an existing click, Forward or Back row in the saved
+Buttons editor. **Repeat while held** enables the setting. The rate
+selector offers 1–20 clicks per second, with 7 for a row that had no
+stored setting. **Done** stages the assignment. **Save to profile**
+commits it for the original button, plate and layer. Disabling an
+enabled setting removes it from the saved row. Imported missing or
+out-of-range rates remain in the draft until the user picks a rate.
+An untouched imported disabled setting keeps its saved fields.
+
+The editor also offers Turbo on the last saved left click in a plate
+and layer. The assignment menu keeps that action selected. This is a
+Razinux editing rule. The pinned editor replay above reproduced the
+range, initial rate and removal of the disabled group. The replay
+receipt SHA-256 is
+`65a3e623c0e74c391ca078ed6f6881b5588590c0bc52c3218df1c80051a11de8`.
+A source-built 1280 × 800 X11 trial changed six-button Base Side 2
+from 9 to 4 clicks per second, saved it and reopened the rate after
+restarting the resident. Cancel and staging preserved the workspace
+revision. The rest of the profile and the pre-existing workspace macro
+matched the original. Desktop receipt SHA-256
+`0e51101c5c6bcbc22dfbaab38e2acb72643160841ac9e6f2cff2a5975b82cfc3`.
+Physical delivery and timing still require separate acceptance.
+
 ### Import into a Razinux profile
 
 The development converter keeps these click and Disabled assignments by

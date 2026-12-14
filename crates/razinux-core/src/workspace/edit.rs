@@ -206,7 +206,11 @@ impl Workspace {
                                 .ok_or(WorkspaceError::Conflict)?;
                             binding.macro_id = macro_id;
                         }
-                        MouseBindingEdit::Button { original, action } => {
+                        MouseBindingEdit::Button {
+                            original,
+                            action,
+                            turbo,
+                        } => {
                             let binding = saved
                                 .mouse_buttons
                                 .get_mut(&device)
@@ -219,7 +223,11 @@ impl Workspace {
                             {
                                 removed_left_clicks.push(original);
                             }
-                            *binding = original.with_action(action);
+                            *binding = MouseButtonBinding {
+                                action,
+                                turbo,
+                                ..original
+                            };
                         }
                         MouseBindingEdit::KeyToButton { original, action } => {
                             if !saved.is_saved_naga(device) || !original.is_sideplate_key() {

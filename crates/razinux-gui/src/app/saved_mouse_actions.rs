@@ -42,13 +42,13 @@ pub(super) fn saved_mouse_bindings(
 }
 
 impl DesktopApp {
-    pub(super) fn saved_mouse_keyboard_editor_open(&self) -> bool {
+    pub(super) fn saved_mouse_assignment_editor_open(&self) -> bool {
         let Route::SavedMouseButtons(profile, device) = self.route else {
             return false;
         };
         self.saved_mouse_buttons
             .get(&(profile, device))
-            .is_some_and(saved_buttons::Draft::keyboard_editor_open)
+            .is_some_and(saved_buttons::Draft::editor_open)
     }
 
     pub(super) fn saved_mouse_side(&mut self, ui: &mut Ui, window: Rect) -> bool {
@@ -119,7 +119,7 @@ impl DesktopApp {
             return;
         };
         let changes = draft.change_count();
-        if changes == 0 || draft.keyboard_editor_open() {
+        if changes == 0 || draft.editor_open() {
             return;
         }
         match overlays::dock(

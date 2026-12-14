@@ -62,6 +62,11 @@ on all three plates and both layers. The edited profile is available
 with the mouse disconnected.
 [Saved media evidence](research/synapse4-profile-files.md#media-assignments-in-naga-pro-profiles)
 
+The development saved Buttons editor offers **Turbo…** for existing
+Naga Pro click, Forward and Back rows. It can stage and save a repeat
+rate while preserving the original sideplate and layer.
+[Click repeat evidence](research/synapse4-profile-files.md#editing-saved-click-repeat)
+
 ## Huntsman V3 Pro controls
 
 The development build verifies actuation, Rapid Trigger and single-pair
