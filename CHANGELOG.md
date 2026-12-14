@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.48 — Edit repeat on saved Naga Pro clicks
+
+- Change or disable repeat on an existing saved click, Forward or Back action.
+- Set a saved rate from 1 to 20 clicks per second.
+- Use Ctrl+K to find saved Buttons settings by profile or mouse name.
+
 ## 0.1.0-alpha.47 — Save Naga Pro macro and media assignments
 
 - Assign an existing macro or one of ten media actions to a saved Naga Pro
