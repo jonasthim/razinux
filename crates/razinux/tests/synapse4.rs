@@ -1078,6 +1078,98 @@ fn naga_draft_preserves_media_action_and_optional_repeat_from_each_plate() {
 }
 
 #[test]
+fn naga_draft_preserves_all_saved_sensitivity_assignments() {
+    use razinux_core::workspace::{
+        MouseButtonAction, MouseButtonLayer, MouseSensitivityAction, MouseSensitivityBinding,
+    };
+
+    let actions = [
+        ("DPI_Clutch", MouseSensitivityAction::Clutch),
+        ("DPI_Up", MouseSensitivityAction::StageUp),
+        ("DPI_Down", MouseSensitivityAction::StageDown),
+        ("DPI_OnTheFly", MouseSensitivityAction::OnTheFly),
+        ("DPI_CycleUp", MouseSensitivityAction::CycleUp),
+        ("DPI_CycleDown", MouseSensitivityAction::CycleDown),
+    ];
+    for (vendor, action) in actions {
+        let mut file =
+            Synapse4File::from_bytes(include_bytes!("fixtures/naga-button-actions.synapse4"))
+                .unwrap();
+        let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
+            panic!("record rejected");
+        };
+        let mut panels = serde_json::Map::new();
+        for (panel, input_type, input) in [
+            ("2ButtonSide", "MouseInput", "Button5"),
+            ("6ButtonSide", "KeyInput", "HPAD_NUM_1"),
+            ("12ButtonSide", "KeyInput", "SPAD_NUM_1"),
+        ] {
+            let rows = [false, true].map(|second| {
+                let (x, y, independent) = match (action, second) {
+                    (MouseSensitivityAction::Clutch, false) => (1250, 1250, false),
+                    (MouseSensitivityAction::Clutch, true) => (1250, 2350, true),
+                    _ => (800, 800, false),
+                };
+                serde_json::json!({
+                    "inputType": input_type,
+                    "inputID": input,
+                    "isHyperShift": second,
+                    "outputType": "sensitivityGroup",
+                    "sensitivityGroup": {
+                        "sensitivityAssignment": vendor,
+                        "x": x,
+                        "y": y,
+                        "independent": independent,
+                    }
+                })
+            });
+            panels.insert(panel.to_owned(), Value::Array(rows.into()));
+        }
+        payload["sidePanelMappings"] = Value::Object(panels);
+
+        let bundle = file.draft_unbound_naga_wired_profile(0, false).unwrap();
+        let entry = *bundle.profile.imported_naga.keys().next().unwrap();
+        let buttons = &bundle.profile.mouse_buttons[&entry];
+        assert_eq!(
+            buttons.len(),
+            if action == MouseSensitivityAction::OnTheFly {
+                3
+            } else {
+                6
+            }
+        );
+        for button in buttons {
+            let expected = match (action, button.layer) {
+                (MouseSensitivityAction::Clutch, MouseButtonLayer::Base) => {
+                    MouseSensitivityBinding {
+                        action,
+                        x: 1250,
+                        y: 1250,
+                        independent: false,
+                    }
+                }
+                (MouseSensitivityAction::Clutch, MouseButtonLayer::Second) => {
+                    MouseSensitivityBinding {
+                        action,
+                        x: 1250,
+                        y: 2350,
+                        independent: true,
+                    }
+                }
+                _ => MouseSensitivityBinding::naga_default(action),
+            };
+            assert_eq!(button.action, MouseButtonAction::Sensitivity(expected));
+            assert!(button.turbo.is_none());
+            assert!(action.allows_layer(button.layer));
+        }
+        assert_eq!(
+            decode_profile(&encode_profile(&bundle).unwrap()).unwrap(),
+            bundle
+        );
+    }
+}
+
+#[test]
 fn naga_click_and_disabled_assignments_cannot_share_a_saved_input_with_other_kinds() {
     let mut file =
         Synapse4File::from_bytes(include_bytes!("fixtures/naga-button-actions.synapse4")).unwrap();

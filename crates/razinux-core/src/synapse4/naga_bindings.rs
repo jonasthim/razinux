@@ -8,7 +8,8 @@ use crate::{
     settings::MediaKey,
     workspace::{
         MouseBindingInput, MouseButtonAction, MouseButtonBinding, MouseButtonLayer,
-        MouseButtonTurbo, MouseKeyBinding, MouseKeyModifier, SavedProfile,
+        MouseButtonTurbo, MouseKeyBinding, MouseKeyModifier, MouseSensitivityAction,
+        MouseSensitivityBinding, SavedProfile,
     },
 };
 use serde::{Deserialize, Deserializer, de::Error};
@@ -87,6 +88,15 @@ struct MouseGroup<'a> {
 struct MultimediaGroup<'a> {
     multimedia_assignment: &'a str,
     use_turbo: Option<bool>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct SensitivityGroup<'a> {
+    sensitivity_assignment: &'a str,
+    x: u16,
+    y: u16,
+    independent: bool,
 }
 
 #[derive(Deserialize)]
@@ -271,6 +281,30 @@ fn button_binding(panel: Option<&str>, row: &Value) -> Option<MouseButtonBinding
                     key,
                     use_turbo: group.use_turbo,
                 },
+                None,
+            )
+        }
+        "sensitivityGroup" => {
+            let group = SensitivityGroup::deserialize(row.get("sensitivityGroup")?).ok()?;
+            let action = match group.sensitivity_assignment {
+                "DPI_Clutch" => MouseSensitivityAction::Clutch,
+                "DPI_Up" => MouseSensitivityAction::StageUp,
+                "DPI_Down" => MouseSensitivityAction::StageDown,
+                "DPI_OnTheFly" => MouseSensitivityAction::OnTheFly,
+                "DPI_CycleUp" => MouseSensitivityAction::CycleUp,
+                "DPI_CycleDown" => MouseSensitivityAction::CycleDown,
+                _ => return None,
+            };
+            if !action.allows_layer(layer) {
+                return None;
+            }
+            (
+                MouseButtonAction::Sensitivity(MouseSensitivityBinding {
+                    action,
+                    x: group.x,
+                    y: group.y,
+                    independent: group.independent,
+                }),
                 None,
             )
         }

@@ -613,3 +613,55 @@ Razinux's wired performance importer takes button settings from the
 template. Importing vendor assignments needs separate storage for named
 sideplate groups and a policy for missing macro records. Physical assignment
 editing has its own [readback and input validation](naga-button-assignment.md).
+## Saved sensitivity assignments
+
+The pinned Naga Pro renderer build `2610141010` binds lazy chunk 400 to
+the sensitivity editor at UTF-16 range `[4549974,4549994)` in
+`main.060d6222.js`, SHA-256
+`2e67bfb6a55b63fb9cf2cab9a3f9243f08d1dd6e699630e081039eb8b6f610aa`.
+Module 36903 of `MapSensitivity.485781ac.chunk.js`, SHA-256
+`5001dc608739e6025c47ffd64f6f517980ac3c9bbb8f8ed361a5d66c756315e3`,
+provides the available actions and builds the saved row. REA 6.7.0 recorded
+those functions in
+`ev_6cb5b0781c9a22513411f8223a3136ba529cfca6a2ec1abec85e0099ae3c8518`.
+
+The isolated Chromium replay exercised 99 default editor saves and
+12 custom hold-sensitivity saves. The ordinary side-button editor offered
+six actions on the Base layer and excluded on-the-fly adjustment from the
+Second layer. Each row preserved its input type, ID and layer. The
+`sensitivityGroup` carried `sensitivityAssignment`, `x`, `y` and
+`independent`. The default axes were both 800 DPI. Setting separate axes
+preserved the two values. Turning separate axes off made Y follow X.
+
+The exporter and Profiles reader round-tripped six profile files, one per
+action, with rows for all three sideplates. The hold-sensitivity profile
+preserved a coupled 1250 DPI Base row and an independent 1250/2350 DPI
+Second row on each plate. The on-the-fly profile contained Base rows only.
+The pinned exporter ran at `[621503,623175)` in
+middleware build `2611161215` chunk `7846.f61ac09d901526264e32.js`,
+SHA-256 `e7b6477504d0e44b3b4bb3e7fb21c89217c8e754d31edb0c8f3ccff655fd34b1`.
+The Profiles build `2610141116` reader ran at `[180785,181823)` in
+`6360.49064bb7.chunk.js`, SHA-256
+`3e37bbe65b293441793ac411e3c16fb68f98e60909e8fd1eeab52d17f28d1dc1`.
+
+The DPI constraints for new edits are 100–20,000 in steps of 50. Both the
+renderer main bundle at `[4535820,4535868)` and the middleware main bundle
+`main.bee4eb8d6801f212d751.js` at `[13557,13605)` declare this range
+and support separate axes. The middleware main SHA-256 is
+`e83245a2ab46bc3f12461510d872de8523661af09f55e8910438071e8561e04b`.
+REA recorded both metadata ranges in
+`ev_13e02b31082ba6a06fa405c63189b6903d927ca868e26965985910f1cc8a19bc`.
+Razinux keeps imported axis values in the saved profile and uses the
+declared step when the user changes a value.
+
+In Razinux, **Edit saved settings → Buttons → Sensitivity…** stages an
+assignment for an existing saved sideplate binding. **Save to profile**
+commits the chosen layer and sideplate to the workspace. A source-built
+`prepare-synapse4-naga` comparison matched all 33 assignments in the six
+generated files, including both axis values and the separate-axis flag.
+The desktop test confirmed that staging, discarding and saving the
+assignment leave the device settings intact.
+
+The replay used pinned assets in an isolated renderer. Their exact
+identities on the installed Synapse route, physical application and
+emitted input still need verification.

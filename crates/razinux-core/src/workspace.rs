@@ -94,7 +94,7 @@ mod mouse_macro;
 pub use mouse_macro::{
     MouseBindingEdit, MouseBindingInput, MouseButtonAction, MouseButtonBinding, MouseButtonLayer,
     MouseButtonTurbo, MouseKeyBinding, MouseKeyModifier, MouseMacroBinding, MouseMacroPlayback,
-    MouseSideplate,
+    MouseSensitivityAction, MouseSensitivityBinding, MouseSideplate,
 };
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
