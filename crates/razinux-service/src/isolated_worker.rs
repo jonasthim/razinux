@@ -462,8 +462,11 @@ mod tests {
         );
         assert!(!worker.is_usable());
         await_empty(&pool);
-        let mut bytes = vec![];
-        observer.read_to_end(&mut bytes).unwrap();
-        assert!(bytes.is_empty());
+        // A concurrent spawn may still hold the close-on-exec writer until
+        // exec, even after the pool has reaped this test's worker.
+        let cancelled = AtomicBool::new(false);
+        let until = Instant::now() + Duration::from_secs(3);
+        let mut observer = DeadlinePipe::new(&mut observer, until, &cancelled);
+        assert_eq!(observer.read(&mut [0]).unwrap(), 0);
     }
 }

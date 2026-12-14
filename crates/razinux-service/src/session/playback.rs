@@ -2,7 +2,7 @@
 use super::workspace::{Store, error};
 use razinux_core::{
     ProfileId,
-    ipc::{ErrorCode, MacroPlaybackPhase, ResponseBody},
+    ipc::{ErrorCode, MacroPlaybackPhase, ResponseBody, SavedTextAssignment},
     workspace::{Macro, RunMode},
 };
 use std::{
@@ -19,6 +19,7 @@ pub enum PlaybackOutcome {
     Cancelled,
 }
 
+#[derive(Clone)]
 pub struct PlaybackCancel {
     requested: Arc<AtomicBool>,
     shutdown: Arc<AtomicBool>,
@@ -35,22 +36,28 @@ impl PlaybackCancel {
 }
 
 type RunResult = Result<PlaybackOutcome, String>;
-type Provider = dyn Fn(ProfileId, Macro, &PlaybackCancel) -> RunResult + Send + Sync;
+type Provider<T> = dyn Fn(ProfileId, T, &PlaybackCancel) -> RunResult + Send + Sync;
 
 #[derive(Clone, Default)]
 pub(super) struct Access {
-    provider: Option<Arc<Provider>>,
+    macros: Option<Arc<Provider<Macro>>>,
+    text: Option<Arc<Provider<String>>>,
     busy: Arc<AtomicBool>,
 }
 
 impl Access {
-    pub(super) fn new(
+    pub(super) fn set_macros(
+        &mut self,
         provider: impl Fn(ProfileId, Macro, &PlaybackCancel) -> RunResult + Send + Sync + 'static,
-    ) -> Self {
-        Self {
-            provider: Some(Arc::new(provider)),
-            ..Self::default()
-        }
+    ) {
+        self.macros = Some(Arc::new(provider));
+    }
+
+    pub(super) fn set_text(
+        &mut self,
+        provider: impl Fn(ProfileId, String, &PlaybackCancel) -> RunResult + Send + Sync + 'static,
+    ) {
+        self.text = Some(Arc::new(provider));
     }
 
     fn claim(&self) -> Option<Permit> {
@@ -98,7 +105,7 @@ impl Job {
                     message: message.chars().take(1024).collect(),
                 },
                 Err(_) => MacroPlaybackPhase::Failed {
-                    message: "The macro playback worker failed".into(),
+                    message: "The playback worker failed".into(),
                 },
             };
         }
@@ -148,29 +155,55 @@ impl Session {
         generation: u64,
         consent: bool,
     ) -> ResponseBody {
+        self.start_job(self.access.macros.clone(), consent, |workspace| {
+            let (mut program, revision) = workspace.playback_macro(macro_id, generation)?;
+            program.run = RunMode::Once;
+            Ok((program, revision))
+        })
+    }
+
+    pub(super) fn start_text(
+        &mut self,
+        assignment: SavedTextAssignment,
+        generation: u64,
+        consent: bool,
+    ) -> ResponseBody {
+        self.start_job(self.access.text.clone(), consent, |workspace| {
+            workspace.playback_text(assignment, generation)
+        })
+    }
+
+    fn start_job<T: Send + 'static>(
+        &mut self,
+        provider: Option<Arc<Provider<T>>>,
+        consent: bool,
+        load: impl FnOnce(&Store) -> Result<(T, u64), Box<ResponseBody>>,
+    ) -> ResponseBody {
         if !consent {
             return error(
                 ErrorCode::InvalidRequest,
-                "Macro playback requires explicit consent",
+                "Playback requires explicit consent",
             );
         }
         if self.live() {
-            return error(ErrorCode::Busy, "This connection already owns a macro run");
+            return error(
+                ErrorCode::Busy,
+                "This connection already owns a playback job",
+            );
         }
-        let (Some(provider), Some(workspace)) = (&self.access.provider, &self.workspace) else {
+        let (Some(provider), Some(workspace)) = (provider, &self.workspace) else {
             return error(
                 ErrorCode::Unavailable,
-                "Macro playback is unavailable in this session",
+                "Playback is unavailable in this session",
             );
         };
         let Some(permit) = self.access.claim() else {
-            return error(ErrorCode::Busy, "Another macro is already playing");
+            return error(ErrorCode::Busy, "Another playback job is active");
         };
-        let (mut program, revision) = match workspace.playback_macro(macro_id, generation) {
+        let (program, revision) = match load(workspace) {
             Ok(saved) => saved,
             Err(response) => return *response,
         };
-        program.run = RunMode::Once;
         let cancel = PlaybackCancel {
             requested: Arc::new(AtomicBool::new(false)),
             shutdown: self.shutdown.clone(),
@@ -179,9 +212,8 @@ impl Session {
         };
         let id = ProfileId::new_v4();
         let requested = cancel.requested.clone();
-        let provider = provider.clone();
         let worker = match thread::Builder::new()
-            .name("razinux-macro-playback".into())
+            .name("razinux-playback".into())
             .spawn(move || {
                 let _permit = permit;
                 if cancel.requested() {
@@ -205,7 +237,7 @@ impl Session {
         let Some(job) = self.job.as_mut().filter(|job| job.id == id) else {
             return error(
                 ErrorCode::InvalidRequest,
-                "Macro run does not belong to this connection",
+                "Playback job does not belong to this connection",
             );
         };
         job.observe();

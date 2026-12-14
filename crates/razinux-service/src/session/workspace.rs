@@ -1,6 +1,10 @@
 //! One bounded transfer per peer; only a validated complete upload may commit.
 use crate::workspace_repository::{self as repository, MAX_DOCUMENT, Repository, Snapshot};
-use razinux_core::{ProfileId, ipc::*, workspace::Macro};
+use razinux_core::{
+    ProfileId,
+    ipc::*,
+    workspace::{Macro, MouseButtonAction, Workspace},
+};
 use std::{
     io,
     sync::{
@@ -62,6 +66,43 @@ impl Store {
         id: ProfileId,
         generation: u64,
     ) -> Result<(Macro, u64), Box<ResponseBody>> {
+        self.load_playback(generation, |workspace| {
+            workspace
+                .macros
+                .into_iter()
+                .find(|program| program.id == id)
+        })
+    }
+
+    pub(super) fn playback_text(
+        &self,
+        assignment: SavedTextAssignment,
+        generation: u64,
+    ) -> Result<(String, u64), Box<ResponseBody>> {
+        self.load_playback(generation, |workspace| {
+            let profile = workspace
+                .profiles
+                .into_iter()
+                .find(|p| p.id == assignment.profile)?;
+            let bindings = profile.mouse_buttons.get(&assignment.device)?;
+            bindings.iter().find_map(|binding| {
+                if binding.input == assignment.input
+                    && binding.layer == assignment.layer
+                    && let MouseButtonAction::Text(text) = &binding.action
+                {
+                    Some(text.clone())
+                } else {
+                    None
+                }
+            })
+        })
+    }
+
+    fn load_playback<T>(
+        &self,
+        generation: u64,
+        select: impl FnOnce(Workspace) -> Option<T>,
+    ) -> Result<(T, u64), Box<ResponseBody>> {
         if let Some(owner) = &self.owner {
             owner
                 .check()
@@ -78,17 +119,12 @@ impl Store {
                 "The saved workspace generation has changed",
             )));
         };
-        let program = snapshot
-            .workspace
-            .macros
-            .into_iter()
-            .find(|program| program.id == id)
-            .ok_or_else(|| {
-                Box::new(error(
-                    ErrorCode::InvalidRequest,
-                    "The macro is missing from the saved workspace",
-                ))
-            })?;
+        let program = select(snapshot.workspace).ok_or_else(|| {
+            Box::new(error(
+                ErrorCode::InvalidRequest,
+                "The assignment is missing from the saved workspace",
+            ))
+        })?;
         Ok((program, self.revision()))
     }
 

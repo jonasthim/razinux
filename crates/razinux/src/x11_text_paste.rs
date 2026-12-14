@@ -1,4 +1,5 @@
 //! X11 text paste with bounded clipboard snapshot and restoration.
+use std::os::fd::{AsFd, BorrowedFd};
 use std::{
     io, thread,
     time::{Duration, Instant},
@@ -79,6 +80,14 @@ struct Snapshot {
     data: Vec<SelectionData>,
 }
 
+struct PreparedPaste {
+    focus: Window,
+    client: res::Client,
+    keys: [u8; 2],
+    snapshot: Snapshot,
+    data: Vec<SelectionData>,
+}
+
 struct OfferedSelection {
     since: Timestamp,
     data: Vec<SelectionData>,
@@ -99,6 +108,7 @@ pub struct X11TextClipboard {
     changes: u64,
     offered: Option<OfferedSelection>,
     editor: Option<EditorTransfer>,
+    prepared: Option<PreparedPaste>,
 }
 
 impl X11TextClipboard {
@@ -147,6 +157,7 @@ impl X11TextClipboard {
             changes: 0,
             offered: None,
             editor: None,
+            prepared: None,
         })
     }
 
@@ -155,6 +166,13 @@ impl X11TextClipboard {
     /// Completion observes the editor client's deletion of the converted UTF-8
     /// property. The receiver's application-level insertion is its own action.
     pub fn paste(&mut self, text: &str) -> io::Result<ClipboardAfterPaste> {
+        self.prepare_paste(text)?;
+        self.commit_paste()
+    }
+
+    /// Take a snapshot before the caller authorises the paste.
+    pub fn prepare_paste(&mut self, text: &str) -> io::Result<()> {
+        self.prepared = None;
         if text.is_empty() || text.contains('\0') || text.len() > MAX_TARGET_BYTES as usize {
             return Err(io::Error::other(
                 "Text paste requires nonempty UTF-8 text within the lab limit",
@@ -168,7 +186,6 @@ impl X11TextClipboard {
             .ok_or_else(|| io::Error::other("The focused X11 client could not be identified"))?;
         let keys = self.paste_keys()?;
         let snapshot = self.snapshot()?;
-        let since = self.server_time(Instant::now() + EVENT_TIMEOUT)?;
         let data = vec![SelectionData {
             target: self.atoms.utf8,
             type_: self.atoms.utf8,
@@ -177,6 +194,33 @@ impl X11TextClipboard {
             bytes: text.as_bytes().to_vec(),
         }];
 
+        self.prepared = Some(PreparedPaste {
+            focus,
+            client,
+            keys,
+            snapshot,
+            data,
+        });
+        Ok(())
+    }
+
+    pub fn discard_prepared_paste(&mut self) {
+        self.prepared = None;
+    }
+
+    /// Recheck the prepared owner and focused window before emitting a chord.
+    pub fn commit_paste(&mut self) -> io::Result<ClipboardAfterPaste> {
+        let PreparedPaste {
+            focus,
+            client,
+            keys,
+            snapshot,
+            data,
+        } = self
+            .prepared
+            .take()
+            .ok_or_else(|| io::Error::other("No prepared X11 paste"))?;
+        let since = self.server_time(Instant::now() + EVENT_TIMEOUT)?;
         let send = self.with_server_grab(|clipboard| {
             clipboard.dispatch_pending()?;
             if clipboard.changes != snapshot.changes || clipboard.owner()? != snapshot.owner {
@@ -233,11 +277,16 @@ impl X11TextClipboard {
         Ok(())
     }
 
-    fn dispatch_pending(&mut self) -> io::Result<bool> {
+    /// Handle available events without blocking on the next clipboard request.
+    pub fn dispatch_pending(&mut self) -> io::Result<bool> {
         while let Some(event) = x11(self.connection.poll_for_event())? {
             self.handle_event(event)?;
         }
         Ok(self.offered.is_some())
+    }
+
+    pub fn event_descriptor(&self) -> BorrowedFd<'_> {
+        self.connection.stream().as_fd()
     }
 
     fn focus(&self) -> io::Result<Window> {

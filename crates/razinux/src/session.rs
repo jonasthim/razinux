@@ -317,7 +317,10 @@ pub fn command(args: &[OsString]) -> ExitCode {
                 )?;
                 server = server.with_inventory(monitor);
             }
-            return crate::resident_playback::configure(server)?.run();
+            let server = crate::resident_playback::configure(server)?;
+            #[cfg(feature = "x11-text-paste-lab")]
+            let server = crate::resident_text::configure(server)?;
+            return server.run();
         }
         let mut c = Client::connect(&runtime)?;
         if mode == "status" {
