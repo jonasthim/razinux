@@ -1,0 +1,78 @@
+# Cobra Pro saved profiles
+
+**Profiles → Import** reads a Cobra Pro Synapse 4 export and previews the
+selected sensitivity, wired and wireless polling rates, brightness and
+dimming level. The saved profile retains the complete stage bank, including
+hidden stages and the disabled state. It remains unassigned. The CLI
+`razinux prepare-synapse4-cobra-pro SOURCE PROFILE_NUMBER` emits the same draft
+using a one-based record number.
+
+## Pinned reference
+
+The middleware is product 175, category `MOUSE`, version 1.0.0 build
+2611250617. The manifest SHA-256 is
+`44a221dd5fc468b72a2dbbadf36889b113a24f556ccc2bcc3e4e30b2bd623119`.
+The renderer is version 1.0.0 build 2611040953, commit
+`7beee783610bdb2d0c43c3c216707ab676288563`. Its manifest SHA-256 is
+`6e9541508ade4132dc72d16f1d9b3dbb384d2cfb96b2f8bbacafe2e78b476a3a`.
+
+| Artifact | SHA-256 | Recovered location, UTF-16 offsets with exclusive end |
+| --- | --- | --- |
+| Middleware `main.003971601ae543fabe32.js` | `d16cac2b2a6f293224c4e00c1357c1248e61718901745efac18c47ac57701ba4` | Product factory 3298 [144560, 155317) |
+| Middleware `6259.186f1added26d01c782a.js` | `f252d0224b8c94ae96631739dc378a401a496423b0e690a7a1af24a2bd9874c3` | Stage save `mt` [1531620, 1533528), polling save `bt` [1544439, 1546514), brightness save `at` [1516384, 1519184), brightness toggle `lt` [1520094, 1523065), dimming save `Oo` [1656035, 1656792), export `nn` [1581369, 1583041) |
+| Renderer `main.e30be3b2.js` | `b8982f6e6ba4f55ec10ab6b46c7239f2ffe685562a9792fc8f2fa35dfc4eeec2` | Product factory 1057 [101109, 111661), shared limit [5254847, 5255020), rate list [5256910, 5257889), 8 kHz check [5257890, 5258238), click dispatch [5258239, 5258531) |
+| Profiles `6360.49064bb7.chunk.js` | `3e37bbe65b293441793ac411e3c16fb68f98e60909e8fd1eeab52d17f28d1dc1` | Reader [180785, 181823) |
+
+REA 6.7.0 audited and analysed bounded JavaScript projections of the exact
+sources. The stored analysis is
+`ev_7d781114368140cbcbb6d370c7632ee5e5866a06ca1aca6db229acc343d96904`
+and its projected view is
+`ev_43766506d25096a3a4dcdb0063d1f5ddaced94fe42a6691eeb42a3780df41e84`.
+Both files parsed. The view records unresolved semantic edges. Browser
+replay used the original pinned webpack factories and functions along the
+tested save and read paths. The original renderer's packaging and installed
+Windows application were outside this test.
+
+## Measured software behaviour
+
+An offline Chromium replay of the renderer produced the following choices
+using fixture connection and firmware state. The original click handler
+returned the selected value and the wired or wireless save route.
+
+| Fixture connection | Choices in Hz |
+| --- | --- |
+| Wired, or ordinary USB receiver | 125, 500, 1000 |
+| Single compatible dock at 2.0.1.9 | 125, 500, 1000, 2000, 4000 |
+| Single compatible dock at 2.0.2.0 | 125, 500, 1000, 2000, 4000, 8000 |
+| Shared compatible dock with paired keyboard at 3.0.1 | 125, 500, 1000 |
+| Same shared-dock fixture at 3.0.2 | 125, 500, 1000, 2000 |
+
+The original middleware saved both rates independently and exported the
+profile. The original Profiles reader accepted the resulting records.
+The writer produced five profiles spanning stock settings, independent axes,
+hidden and disabled stages, wired 500 Hz, wireless 125, 4000 and 8000 Hz,
+brightness saved at 61 percent even when switched off, and dimming saved at
+0, 25 and 50 percent with its own enable flag. The saved top-level DPI stayed
+at 800 × 800 when the enabled stage changed to 30,000 × 29,950. Two runs
+produced byte-identical receipts and fixture files. The retained writer
+fixture is [cobra-pro.synapse4](../../crates/razinux/tests/fixtures/cobra-pro.synapse4),
+SHA-256 `e7e5907f95b22108e9acbe9d7320490b4a4f479c99465ffdf2b39a6789a00219`.
+
+## Razinux validation and scope
+
+The importer checks the product and category, the recovered 100–30,000 DPI
+range in increments of 50, up to five stages, and consistency of the active
+stage and visibility flags. It accepts the observed wider wireless rate set
+in a saved profile and constrains dimming to the recovered 0, 25 and 50
+percent choices. These are file validation rules. Supported physical
+configurations and measured polling cadence remain open.
+
+Rust tests check the original exporter fixture, validation of unsupported
+inputs, and serialisation of the resulting workspace. An isolated 1280 × 800 Linux
+desktop test loaded both the 8 kHz dock export and the export with both light
+levels off. The preview showed the values, and the saved workspace agreed
+after restarting the resident. No hardware was accessible in that test.
+
+Cobra Pro application
+to hardware, onboard settings, wireless pairing, effects and assignment
+import remain open.

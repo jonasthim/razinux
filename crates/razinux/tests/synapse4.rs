@@ -3032,3 +3032,76 @@ fn deathadder_hyperpolling_import_rejects_high_wired_and_unknown_wireless_rates(
         assert!(file.draft_deathadder_v3_pro_profile(3).is_err());
     }
 }
+
+#[test]
+fn cobra_pro_import_preserves_measured_performance_and_light_levels() {
+    use razinux_core::workspace::SavedMouseBrightness;
+    use razinux_service::workspace_repository::{decode_workspace, encode_workspace};
+
+    let file = Synapse4File::from_bytes(include_bytes!("fixtures/cobra-pro.synapse4")).unwrap();
+    let mut workspace = Workspace::default();
+    let cases = [
+        ((1000, 1000), (true, 33), (true, 25)),
+        ((500, 125), (true, 61), (true, 50)),
+        ((1000, 4000), (false, 61), (false, 50)),
+        ((1000, 8000), (true, 33), (true, 0)),
+        ((1000, 1000), (true, 33), (true, 25)),
+    ];
+    let setting = |(enabled, percent)| Some(SavedMouseBrightness { enabled, percent });
+    for (index, (rates, brightness, dimming)) in cases.into_iter().enumerate() {
+        let draft = file.draft_cobra_pro_profile(index).unwrap();
+        let mouse = draft.profile.imported_mice.values().next().unwrap();
+        assert_eq!(mouse.model, "Razer Cobra Pro");
+        assert!(mouse.target.is_none() && draft.profile.devices.is_empty());
+        assert_eq!(mouse.brightness, setting(brightness));
+        assert_eq!(mouse.smart_dimming, setting(dimming));
+        let performance = mouse.performance.as_ref().unwrap();
+        assert_eq!((mouse.polling_hz, performance.wireless_polling_hz), rates);
+        assert_eq!(performance.dpi, [800, 800]);
+        assert_eq!(performance.dpi_stages_enabled, index != 4);
+        assert_eq!(
+            performance.visible_dpi_stages,
+            [true, true, index != 3, true, true]
+        );
+        if index == 3 {
+            assert_eq!(mouse.sensitivity.active, 4);
+            assert_eq!(mouse.sensitivity.stages[4], [30_000, 29_950]);
+            assert!(mouse.sensitivity.separate_xy);
+        }
+        let profile = workspace
+            .import_profile(draft.clone(), ImportConflict::KeepBoth)
+            .unwrap();
+        let reloaded = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+        assert_eq!(reloaded.export_profile(profile).unwrap(), draft);
+    }
+}
+
+#[test]
+fn cobra_pro_import_rejects_unsupported_product_and_values() {
+    let fixture = include_bytes!("fixtures/cobra-pro.synapse4");
+    let mut file = Synapse4File::from_bytes(fixture).unwrap();
+    file.product_id = 176;
+    assert!(file.draft_cobra_pro_profile(0).is_err());
+    let mut file = Synapse4File::from_bytes(fixture).unwrap();
+    file.category = "KEYBOARD".into();
+    assert!(file.draft_cobra_pro_profile(0).is_err());
+    for (field, invalid_value) in [
+        ("pollingRate", 4000.into()),
+        ("pollingRateWireless", 16000.into()),
+        (
+            "brightness",
+            serde_json::json!({"isEnabled": false, "value": 101}),
+        ),
+        (
+            "smartDimming",
+            serde_json::json!({"isEnabled": false, "value": 33}),
+        ),
+    ] {
+        let mut file = Synapse4File::from_bytes(fixture).unwrap();
+        let Record::Decoded { payload, .. } = &mut file.profiles[2] else {
+            panic!("Cobra Pro writer record rejected");
+        };
+        payload[field] = invalid_value;
+        assert!(file.draft_cobra_pro_profile(2).is_err());
+    }
+}

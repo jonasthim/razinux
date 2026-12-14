@@ -50,7 +50,7 @@ impl Synapse4File {
             name.clone(),
             sensitivity,
             polling_hz,
-            profile_brightness(payload)?,
+            profile_brightness(payload, "brightness")?,
         );
         bundle
             .profile

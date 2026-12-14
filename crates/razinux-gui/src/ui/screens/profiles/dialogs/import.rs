@@ -175,13 +175,18 @@ pub(super) fn show(
                 &format!("{} Hz", performance.wireless_polling_hz),
             );
         }
-        if let Some(brightness) = mouse.brightness {
-            let value = if brightness.enabled {
-                format!("{}%", brightness.percent)
-            } else {
-                format!("Off · {}% saved", brightness.percent)
-            };
-            w::key_value(ui, "Brightness", &value);
+        for (label, setting) in [
+            ("Brightness", mouse.brightness),
+            ("Dimming level", mouse.smart_dimming),
+        ] {
+            if let Some(setting) = setting {
+                let value = if setting.enabled {
+                    format!("{}%", setting.percent)
+                } else {
+                    format!("Off · {}% saved", setting.percent)
+                };
+                w::key_value(ui, label, &value);
+            }
         }
         if let Some(wheel) = mouse.scroll_wheel {
             use razinux_core::workspace::MouseScrollMode;

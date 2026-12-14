@@ -2,7 +2,10 @@ use super::naga::invalid;
 use crate::{
     device::Range,
     settings::Sensitivity,
-    workspace::{MOUSE_STANDARD_POLLING_HZ, SavedMouseBrightness},
+    workspace::{
+        DUAL_RATE_MOUSE_DPI, DUAL_RATE_MOUSE_MAX_STAGES, MOUSE_STANDARD_POLLING_HZ, ProfileBundle,
+        SavedMouseBrightness, SavedMouseModel, SavedMousePerformance,
+    },
 };
 use serde::Deserialize;
 use serde_json::Value;
@@ -10,13 +13,26 @@ use std::io;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub(super) struct Performance {
-    pub(super) dpi_stages: StageBank,
-    pub(super) polling_rate: u16,
+struct Performance {
+    dpi_stages: StageBank,
+    polling_rate: u16,
 }
 
 #[derive(Deserialize)]
-pub(super) struct StageBank {
+struct Dpi {
+    x: u16,
+    y: u16,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct DualRatePerformance {
+    dpi: Dpi,
+    polling_rate_wireless: u16,
+}
+
+#[derive(Deserialize)]
+struct StageBank {
     stages: Vec<Stage>,
     active: usize,
     enable: bool,
@@ -38,9 +54,12 @@ struct ProfileBrightness {
     value: u8,
 }
 
-pub(super) fn profile_brightness(payload: &Value) -> io::Result<Option<SavedMouseBrightness>> {
+pub(super) fn profile_brightness(
+    payload: &Value,
+    field: &str,
+) -> io::Result<Option<SavedMouseBrightness>> {
     Ok(payload
-        .get("brightness")
+        .get(field)
         .filter(|value| !value.is_null())
         .map(ProfileBrightness::deserialize)
         .transpose()?
@@ -66,7 +85,42 @@ pub(super) fn wired_performance(
     ))
 }
 
-pub(super) fn polling_rate(rate: u16, transport: &str) -> io::Result<u16> {
+pub(super) fn dual_rate_profile(
+    payload: &Value,
+    name: String,
+    model: SavedMouseModel,
+    brightness: Option<SavedMouseBrightness>,
+) -> io::Result<(ProfileBundle, crate::device::DeviceId)> {
+    let standard = Performance::deserialize(payload)?;
+    let source = DualRatePerformance::deserialize(payload)?;
+    let (dpi_stages_enabled, visible_dpi_stages) = standard.dpi_stages.visibility()?;
+    if !model.accepts_wireless_rate(source.polling_rate_wireless) {
+        return Err(invalid("Unsupported wireless polling rate for this mouse"));
+    }
+    let (mut bundle, entry) = ProfileBundle::unbound_mouse(
+        model.name(),
+        name,
+        standard
+            .dpi_stages
+            .sensitivity(DUAL_RATE_MOUSE_DPI, DUAL_RATE_MOUSE_MAX_STAGES, true)?,
+        polling_rate(standard.polling_rate, "wired")?,
+        brightness,
+    );
+    bundle
+        .profile
+        .imported_mice
+        .get_mut(&entry)
+        .unwrap()
+        .performance = Some(SavedMousePerformance {
+        wireless_polling_hz: source.polling_rate_wireless,
+        dpi: [source.dpi.x, source.dpi.y],
+        dpi_stages_enabled,
+        visible_dpi_stages,
+    });
+    Ok((bundle, entry))
+}
+
+fn polling_rate(rate: u16, transport: &str) -> io::Result<u16> {
     if MOUSE_STANDARD_POLLING_HZ.contains(&rate) {
         Ok(rate)
     } else {
@@ -77,7 +131,7 @@ pub(super) fn polling_rate(rate: u16, transport: &str) -> io::Result<u16> {
 }
 
 impl StageBank {
-    pub(super) fn visibility(&self) -> io::Result<(bool, Vec<bool>)> {
+    fn visibility(&self) -> io::Result<(bool, Vec<bool>)> {
         let visible: Vec<_> = self.stages.iter().map(|stage| stage.visible).collect();
         if self.count != visible.iter().filter(|&&stage| stage).count() {
             return Err(invalid("Unexpected number of visible DPI stages"));
@@ -111,7 +165,7 @@ impl StageBank {
         self.sensitivity(range, max_stages, allow_separate_xy)
     }
 
-    pub(super) fn sensitivity(
+    fn sensitivity(
         self,
         range: Range,
         max_stages: usize,

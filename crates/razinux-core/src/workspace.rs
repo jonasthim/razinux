@@ -7,39 +7,46 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 pub(crate) const BASILISK_V3_MODEL: &str = "Razer Basilisk V3";
-pub(crate) const DEATHADDER_V3_PRO_DPI: Range = Range {
+pub(crate) const DUAL_RATE_MOUSE_DPI: Range = Range {
     min: 100,
     max: 30_000,
     step: 50,
 };
-pub(crate) const DEATHADDER_V3_PRO_MAX_STAGES: usize = 5;
+pub(crate) const DUAL_RATE_MOUSE_MAX_STAGES: usize = 5;
 pub(crate) const MOUSE_STANDARD_POLLING_HZ: [u16; 3] = [125, 500, 1000];
 pub(crate) const NAGA_PRO_MODEL: &str = "Razer Naga Pro";
 pub(crate) const VIPER_MINI_MODEL: &str = "Razer Viper Mini";
 
 #[derive(Clone, Copy)]
-pub(crate) enum DeathAdderV3ProModel {
-    Standard,
-    HyperPolling,
+pub(crate) enum SavedMouseModel {
+    DeathAdderV3Pro,
+    DeathAdderV3ProHyperPolling,
+    CobraPro,
 }
 
-impl DeathAdderV3ProModel {
+impl SavedMouseModel {
     pub(crate) fn from_name(name: &str) -> Option<Self> {
-        [Self::Standard, Self::HyperPolling]
-            .into_iter()
-            .find(|model| name.eq_ignore_ascii_case(model.name()))
+        [
+            Self::DeathAdderV3Pro,
+            Self::DeathAdderV3ProHyperPolling,
+            Self::CobraPro,
+        ]
+        .into_iter()
+        .find(|model| name.eq_ignore_ascii_case(model.name()))
     }
 
     pub(crate) fn name(self) -> &'static str {
         match self {
-            Self::Standard => "Razer DeathAdder V3 Pro",
-            Self::HyperPolling => "Razer DeathAdder V3 Pro Hyperpolling Technology",
+            Self::DeathAdderV3Pro => "Razer DeathAdder V3 Pro",
+            Self::DeathAdderV3ProHyperPolling => "Razer DeathAdder V3 Pro Hyperpolling Technology",
+            Self::CobraPro => "Razer Cobra Pro",
         }
     }
 
     pub(crate) fn accepts_wireless_rate(self, hertz: u16) -> bool {
         MOUSE_STANDARD_POLLING_HZ.contains(&hertz)
-            || (matches!(self, Self::HyperPolling) && matches!(hertz, 2000 | 4000 | 8000))
+            || (matches!(self, Self::DeathAdderV3ProHyperPolling | Self::CobraPro)
+                && matches!(hertz, 2000 | 4000 | 8000))
     }
 }
 
@@ -102,6 +109,8 @@ pub struct ImportedMouseProfile {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub brightness: Option<SavedMouseBrightness>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub smart_dimming: Option<SavedMouseBrightness>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub performance: Option<SavedMousePerformance>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scroll_wheel: Option<SavedMouseScrollWheel>,
@@ -119,7 +128,7 @@ pub struct SavedMousePerformance {
     pub visible_dpi_stages: Vec<bool>,
 }
 
-/// Software-profile brightness intent, with the percentage retained when disabled.
+/// Software-profile light level, with the percentage retained when disabled.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SavedMouseBrightness {
@@ -172,10 +181,15 @@ impl SavedProfile {
 
     pub fn uses_paired_layer_holds(&self, device: DeviceId) -> bool {
         self.is_saved_viper_mini(device)
-            || self
-                .imported_mice
-                .get(&device)
-                .is_some_and(|mouse| DeathAdderV3ProModel::from_name(&mouse.model).is_some())
+            || self.imported_mice.get(&device).is_some_and(|mouse| {
+                matches!(
+                    SavedMouseModel::from_name(&mouse.model),
+                    Some(
+                        SavedMouseModel::DeathAdderV3Pro
+                            | SavedMouseModel::DeathAdderV3ProHyperPolling
+                    )
+                )
+            })
     }
 
     pub fn is_saved_basilisk_v3(&self, device: DeviceId) -> bool {
@@ -426,6 +440,7 @@ impl ProfileBundle {
                         sensitivity,
                         polling_hz,
                         brightness,
+                        smart_dimming: None,
                         performance: None,
                         scroll_wheel: None,
                         target: None,
