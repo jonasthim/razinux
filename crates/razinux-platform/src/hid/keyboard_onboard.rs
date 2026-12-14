@@ -8,7 +8,10 @@ use crate::transport25::exchange_reply;
 use razinux_protocol::{
     frame25::{Protocol25Encoder, decode_reply},
     keyboard25::{
-        huntsman_actuation::snapshot::{self as analog, SlotReadError as AnalogReadError},
+        huntsman_actuation::{
+            edit::{ApplyError as AnalogApplyError, StagedEdit as StagedAnalogEdit},
+            snapshot::{self as analog, SlotReadError as AnalogReadError},
+        },
         layout::KeyboardModel,
         onboard_edit::{
             batch::{BatchReport, OnboardKeyBatch},
@@ -59,6 +62,13 @@ pub enum KeyboardSlotApplyError {
     Edit(SlotEditError<DiagnosticError>),
 }
 
+#[derive(Debug)]
+pub enum KeyboardActuationApplyError {
+    Admission(DiagnosticError),
+    Edit(AnalogApplyError<DiagnosticError>),
+    ReadbackEdition(KeyboardLayoutSlotError),
+}
+
 impl DiagnosticSession {
     /// Resolve the reported layout on this pinned lab connection, read one
     /// complete slot, and confirm the edition again before returning it.
@@ -99,6 +109,27 @@ impl DiagnosticSession {
         self.usable = result.is_ok();
         let snapshot = result.map_err(KeyboardLayoutSlotError::AnalogRead)?;
         self.confirm_keyboard_edition(expected_parent, edition)?;
+        Ok(HuntsmanAnalogSlot { edition, snapshot })
+    }
+
+    /// Apply a staged analog change while the reported layout stays pinned.
+    pub fn apply_huntsman_analog_edit(
+        &mut self,
+        expected_parent: &UsbParentObservation,
+        edition: KeyboardEdition,
+        edit: &StagedAnalogEdit,
+    ) -> Result<HuntsmanAnalogSlot, KeyboardActuationApplyError> {
+        self.admit_wired_lab(expected_parent)
+            .map_err(KeyboardActuationApplyError::Admission)?;
+        let result = edit.apply_with_guard(
+            &mut self.encoder,
+            |request| keyboard_exchange(&self.control, &mut self.device, expected_parent, request),
+            |encoder, exchange| check_keyboard_edition(encoder, exchange, edition),
+        );
+        self.usable = result.is_ok();
+        let snapshot = result.map_err(KeyboardActuationApplyError::Edit)?;
+        self.confirm_keyboard_edition(expected_parent, edition)
+            .map_err(KeyboardActuationApplyError::ReadbackEdition)?;
         Ok(HuntsmanAnalogSlot { edition, snapshot })
     }
 
@@ -163,10 +194,7 @@ impl DiagnosticSession {
             |request| keyboard_exchange(&self.control, &mut self.device, expected_parent, request),
             |encoder, exchange| {
                 if let Some(expected) = expected_edition {
-                    let reported = keyboard_edition(encoder, exchange)?;
-                    if reported != expected {
-                        return Err(DiagnosticError::KeyboardEditionChanged { expected, reported });
-                    }
+                    check_keyboard_edition(encoder, exchange, expected)?;
                 }
                 Ok(())
             },
@@ -194,6 +222,18 @@ impl DiagnosticSession {
         self.usable = report.final_readback_complete;
         Ok(report)
     }
+}
+
+fn check_keyboard_edition(
+    encoder: &mut Protocol25Encoder,
+    exchange: impl FnMut(&[u8; 90]) -> Result<[u8; 91], DiagnosticError>,
+    expected: KeyboardEdition,
+) -> Result<(), DiagnosticError> {
+    let reported = keyboard_edition(encoder, exchange)?;
+    if reported != expected {
+        return Err(DiagnosticError::KeyboardEditionChanged { expected, reported });
+    }
+    Ok(())
 }
 
 fn keyboard_edition(

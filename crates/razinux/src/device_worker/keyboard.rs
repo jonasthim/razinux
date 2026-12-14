@@ -6,17 +6,18 @@ use super::{
 };
 use razinux_core::{
     inventory::UsbConnection,
-    ipc::keyboard_slot::{
-        Action, AnalogObservation, KeyboardEdition, Observation, Outcome, Request, SlotSelection,
-    },
+    ipc::keyboard_slot::{Action, KeyboardEdition, Observation, Outcome, Request, SlotSelection},
 };
 use razinux_platform::hid::{
     ControlToken, DiagnosticError, DiagnosticSession, KeyboardSlotApplyError,
     discover_naga_controls,
 };
-use razinux_protocol::keyboard25::onboard_edit::{
-    ApplyError,
-    snapshot::{SlotEditError, SlotEditOutcome, SlotSnapshot},
+use razinux_protocol::{
+    keyboard25::onboard_edit::{
+        ApplyError,
+        snapshot::{SlotEditError, SlotEditOutcome, SlotSnapshot},
+    },
+    profiles25::ProfileMetadata,
 };
 use razinux_service::isolated_worker::{MAX_BODY, WorkerPool};
 use sha2::{Digest, Sha256};
@@ -30,6 +31,8 @@ use std::{
     sync::atomic::AtomicBool,
     time::{Duration, Instant},
 };
+
+mod analog;
 
 pub(super) fn execute(
     expected: &ControlToken,
@@ -55,21 +58,16 @@ fn perform(expected: &ControlToken, runtime: &Path, request: &Request) -> Result
     let parent = candidate.usb_parent().map_err(|error| error.to_string())?;
     let mut session =
         DiagnosticSession::open(&candidate, runtime).map_err(|error| format!("{error:?}"))?;
-    if let Action::ReadAnalog = request.action {
-        let SlotSelection::Reported(selection) = &request.selection else {
-            return Err("Analog settings require a reported keyboard layout".into());
-        };
-        let result = session
-            .read_huntsman_analog_slot(&parent, selection.slot)
-            .map_err(|error| format!("Keyboard analog observation failed: {error:?}"))?;
-        let analog = AnalogObservation::from_snapshot(result.edition, &result.snapshot)
-            .ok_or("Keyboard analog observation did not cover the reported layout")?;
-        return Ok(Outcome::ReadAnalog { analog });
-    }
     let mut scope = Sha256::new();
     scope.update(serde_json::to_vec(expected).map_err(|error| error.to_string())?);
     scope.update(serde_json::to_vec(&parent).map_err(|error| error.to_string())?);
     scope.update(serde_json::to_vec(&request.selection).map_err(|error| error.to_string())?);
+    if matches!(
+        request.action,
+        Action::ReadAnalog | Action::ApplyActuation { .. }
+    ) {
+        return analog::perform(&mut session, &parent, scope, request);
+    }
     let (plan, baseline, edition) = match &request.selection {
         SlotSelection::Explicit(selection) => {
             let plan = selection.plan()?;
@@ -92,7 +90,9 @@ fn perform(expected: &ControlToken, runtime: &Path, request: &Request) -> Result
     let observation = observe(&scope, &baseline, edition);
     match &request.action {
         Action::Read => Ok(Outcome::Read { slot: observation }),
-        Action::ReadAnalog => unreachable!("Analog reads return before reading assignments"),
+        Action::ReadAnalog | Action::ApplyActuation { .. } => {
+            unreachable!("Analog operations return before reading assignments")
+        }
         Action::Apply {
             observed,
             edition: expected_edition,
@@ -161,17 +161,26 @@ fn observe(
     edition: Option<KeyboardEdition>,
 ) -> Observation {
     Observation::from_snapshot(snapshot, edition, |bytes| {
-        let mut digest = scope.clone();
-        if let Some(report) = edition {
-            digest.update([report.keyboard_layout, report.edition, report.firmware_id]);
-        }
-        digest.update(snapshot.metadata.as_bytes());
-        for size in snapshot.metadata.reported_sizes() {
-            digest.update(size.to_be_bytes());
-        }
-        digest.update(bytes);
-        digest.finalize().into()
+        slot_digest(scope, &snapshot.metadata, edition, bytes)
     })
+}
+
+fn slot_digest(
+    scope: &Sha256,
+    metadata: &ProfileMetadata,
+    edition: Option<KeyboardEdition>,
+    bytes: &[u8],
+) -> [u8; 32] {
+    let mut digest = scope.clone();
+    if let Some(report) = edition {
+        digest.update([report.keyboard_layout, report.edition, report.firmware_id]);
+    }
+    digest.update(metadata.as_bytes());
+    for size in metadata.reported_sizes() {
+        digest.update(size.to_be_bytes());
+    }
+    digest.update(bytes);
+    digest.finalize().into()
 }
 
 pub(crate) fn for_connection(

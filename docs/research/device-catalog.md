@@ -390,8 +390,40 @@ The replay covers the edit and restore, refusal of a stale draft before
 sending SET, and rejection of an acknowledgement for another slot.
 [Actuation edit replay frames](../../crates/razinux-protocol/tests/fixtures/huntsman-analog-edit-replay.hex)
 
-The transport and replies in this test are simulated. Physical Linux
-admission, threshold readback and persistence remain open.
+The resident and worker lab also support a single explicit actuation edit
+on a complete reported Huntsman layout. The observation token covers the
+active USB parent, slot metadata and both setting lists. The worker
+re-reads that baseline on Apply and verifies the reported edition again
+immediately before SET. It independently re-reads the entire slot and
+confirms the edition again before it reports success. The requested key must have a
+mapped selector. The frontend configuration above supplies the raw
+minimums of 1638 for actuation and 256 for release. The worker enforces
+those minimums and `release <= actuation` as lab validation policy.
+
+REA 6.7.0 recorded the original collector and on-board setter with the
+complete slot loader under
+`ev_fce076c329e255571388d3e56f7851fafc0dec0b15e1e26cc55f3194b5656195`.
+The original ranges and product 678 build 2610210956 hashes are listed
+above. The isolated Chromium replays used the captured US and Nordic
+selector lists and a supplied `KEY_TAB` profile entry (selector 16).
+The loaded middleware sent slot 3 release 31122 before actuation 32760,
+then restored release 18018 and actuation 19656. It read both setting
+lists at baseline, after the edit, and after the restore. The fixture
+provided the device replies. Private replay SHA-256 values are
+`2682ae76731567625d39208b72564f01e22fcc780078f7c9c7311b5b8a190e6a` (US)
+and `5603cbe163c05fad6d8b7b48c63b04c9e32c7fd5f07d3fa15b0f330f60b32a21`
+(Nordic).
+
+Five independent QEMU `dummy_hcd.0` runs exercised the native client,
+resident and worker. The US and Nordic runs applied and restored one
+setting, preserved the rest of the slot and recovered its original
+observation token. A changed firmware ID before SET sent zero writes.
+An acknowledged SET with unchanged readback and a changed firmware ID
+after SET both returned unconfirmed outcomes. The 667 exchanges included
+411 analog getter and setter pairs matching the reference traces after
+transaction normalisation. The private acceptance SHA-256 is
+`e79f42e74943df2c3a845a09034bcca53235271cd1b7b8507966d122ae8edb71`.
+Physical Linux admission, threshold readback and persistence remain open.
 
 #### Huntsman V3 Pro Rapid Trigger edit in the Rust lab
 
