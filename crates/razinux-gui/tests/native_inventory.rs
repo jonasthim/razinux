@@ -1626,7 +1626,9 @@ fn exercise_keyboard_slot(bundled: bool) {
                 let state = match &request.action {
                     SlotAction::ReadAnalog
                     | SlotAction::ApplyActuation { .. }
-                    | SlotAction::ApplyRapidTrigger { .. } => {
+                    | SlotAction::ApplyRapidTrigger { .. }
+                    | SlotAction::ReadSnapTap
+                    | SlotAction::ApplySnapTap { .. } => {
                         panic!("Assignment editor requested analog settings")
                     }
                     SlotAction::Read => {

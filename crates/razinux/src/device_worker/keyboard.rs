@@ -33,6 +33,7 @@ use std::{
 };
 
 mod analog;
+mod snap_tap;
 
 pub(super) fn execute(
     expected: &ControlToken,
@@ -68,6 +69,12 @@ fn perform(expected: &ControlToken, runtime: &Path, request: &Request) -> Result
     ) {
         return analog::perform(&mut session, &parent, scope, request);
     }
+    if matches!(
+        request.action,
+        Action::ReadSnapTap | Action::ApplySnapTap { .. }
+    ) {
+        return snap_tap::perform(&mut session, &parent, scope, request);
+    }
     let (plan, baseline, edition) = match &request.selection {
         SlotSelection::Explicit(selection) => {
             let plan = selection.plan()?;
@@ -92,6 +99,9 @@ fn perform(expected: &ControlToken, runtime: &Path, request: &Request) -> Result
         Action::Read => Ok(Outcome::Read { slot: observation }),
         Action::ReadAnalog | Action::ApplyActuation { .. } | Action::ApplyRapidTrigger { .. } => {
             unreachable!("Analog operations return before reading assignments")
+        }
+        Action::ReadSnapTap | Action::ApplySnapTap { .. } => {
+            unreachable!("Snap Tap operations return before reading assignments")
         }
         Action::Apply {
             observed,
