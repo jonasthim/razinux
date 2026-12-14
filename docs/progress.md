@@ -5,13 +5,12 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
-Alpha.51 adds saved Naga Pro sensitivity, wheel, double-click, Windows
-shortcut and profile-switch actions. The wired six-button Naga Pro with
-firmware `2.1.0.0` shows stored wheel and profile-switch assignments on both
-layer tabs. The package also adds a read-only active onboard profile observer.
-Live button edits still need a physical edit, input and restore trial.
-[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.51) ·
-[Alpha.51 release notes](releases/v0.1.0-alpha.51.md)
+Alpha.52 imports and edits saved Naga Pro Text Function assignments.
+The wired Naga Pro Device page shows the full firmware version after reading
+on-board slots. Live button editing still requires a physical remap, keypress
+and restore check.
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.52) ·
+[Alpha.52 release notes](releases/v0.1.0-alpha.52.md)
 
 ## Editing saved mouse profiles
 
