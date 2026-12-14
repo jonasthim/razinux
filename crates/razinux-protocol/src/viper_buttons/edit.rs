@@ -5,6 +5,8 @@ use crate::{
     naga_pro::{AssignmentLayer, ButtonAssignmentReport, Command, Response},
 };
 
+use serde::{Deserialize, Serialize};
+
 const SLOT: u8 = 1;
 const BACK_BUTTON: u8 = 4;
 const MODE: Response = Response::DeviceMode {
@@ -13,7 +15,8 @@ const MODE: Response = Response::DeviceMode {
 };
 const PROFILE: Response = Response::ActiveProfile { profile_id: SLOT };
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum ViperButtonEdit {
     Apply,
     Restore,
@@ -27,6 +30,17 @@ pub enum ApplyError<E> {
 }
 
 impl ViperButtonEdit {
+    fn selectors(self) -> (u8, u8) {
+        match self {
+            Self::Apply => (5, 3),
+            Self::Restore => (3, 5),
+        }
+    }
+
+    pub fn verifies(self, report: &ButtonAssignmentReport) -> bool {
+        *report == click(AssignmentLayer::Hypershift, self.selectors().1)
+    }
+
     /// Stage the observed Forward-to-wheel edit, or restore Forward from the
     /// exact edited baseline. The platform admits only simulated USB.
     pub fn apply_with_transport<E>(
@@ -39,10 +53,7 @@ impl ViperButtonEdit {
         if firmware != (Response::Firmware { major: 1, minor: 3 }) {
             return Err(ApplyError::BeforeWrite(ReadError::UnsupportedContext));
         }
-        let (baseline, target) = match self {
-            Self::Apply => (5, 3),
-            Self::Restore => (3, 5),
-        };
+        let (baseline, target) = self.selectors();
         let normal = click(AssignmentLayer::Normal, 4);
         let before = read_both_layers(encoder, &mut exchange).map_err(ApplyError::BeforeWrite)?;
         if before != [normal.clone(), click(AssignmentLayer::Hypershift, baseline)] {

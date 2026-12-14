@@ -58,6 +58,34 @@ sent.
 | Pinned browser replay | `9a34f67cf24c33c73caa4a3c6c0189d3c41f24ed0ca2decdfbedcdad97db22b1` |
 | Isolated Linux acceptance | `6e7a36df11b10e197d0404bae14c97c7886f2e10ace31068ae996bc9fbc02804` |
 
+## Resident and desktop readback in the isolated lab
+
+The optional `viper-button-read-lab` feature exposes the capture through the
+native resident and the existing Buttons page for a simulated wired Viper
+Mini. The resident binds the inventory generation. The worker checks the
+measured interface 00 descriptor, runs the same getter sweep and exits
+before returning the result. The ordinary build and a physical USB
+connection lack this lab assignment route.
+
+The Buttons page groups values by the requested layer and shows the
+reported mode next to each row. When a Second-layer request returns a
+Mode 0 response, the row shows Mode 0 and the page notes the mismatch.
+The resident rejects an incomplete sweep or a changed profile.
+
+Eight isolated Linux guest runs used the real native resident, isolated
+worker and `hidraw` on `dummy_hcd.0`. Distinct and aliased sweeps both
+returned 24 samples under fixture profile 7. A profile change caused the
+worker to reject the sweep. An altered descriptor was rejected before
+any exchange. Each scenario matched its captured or simulated getter
+exchanges in both runs. No firmware setting was written.
+
+Private native resident receipt SHA-256 `9e156d4612d6fa250806eec5a35d60363dcca1439b528ce511f3a0df5d2dfde0`.
+A separate 1280 × 800 X11 desktop trial used an inert IPC provider
+with the same alias fixture. Opening the page made zero requests. Reading
+made one request. The Second layer tab displayed both reported modes and
+the mismatch notice together. Desktop receipt SHA-256 `6c32cbace07caab3b5e41b86ce55972b0828447975837a93eb5e2ef458d398f8`.
+Physical Viper Mini assignment readback remains unverified.
+
 ## Capture on a connected Viper Mini
 
 Use the previously verified descriptor file and the selected interface 00

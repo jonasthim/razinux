@@ -111,12 +111,16 @@ jobs:
           cargo test --locked -p razinux --features keyboard-onboard-key-write-lab --bin razinux device_worker
           cargo test --locked -p razinux-service --features keyboard-onboard-key-write-lab --test session_inventory keyboard_slot_jobs
           cargo test --locked -p razinux-gui --features keyboard-onboard-key-write-lab --test native_inventory desktop_keyboard_slot
-      - name: Replay Viper Mini assignment capture, polling and brightness without hardware
+      - name: Replay Viper Mini assignments, polling and brightness without hardware
         run: |
           cargo test --locked -p razinux-protocol --features viper-button-research --test viper_button_research
           cargo check --locked -p razinux-platform --features viper-button-research --example viper_button_capture
+          cargo check --locked -p razinux --features viper-button-read-lab
+          cargo test --locked -p razinux-gui --features viper-button-read-lab --test native_inventory desktop_viper_button_read
           cargo test --locked -p razinux-protocol --features viper-button-write-lab --test viper_button_edit
           cargo check --locked -p razinux-platform --features viper-button-write-lab --example viper_button_edit_lab
+          cargo test --locked -p razinux --features viper-button-write-lab --bin razinux device_worker
+          cargo test --locked -p razinux-service --features viper-button-write-lab --test session_inventory viper_button_apply
           cargo test --locked -p razinux-protocol --features viper-polling-write-lab --test viper_polling_edit
           cargo check --locked -p razinux-platform --features viper-polling-write-lab --example viper_polling_lab
           cargo test --locked -p razinux-protocol --features viper-lighting-write-lab --test viper_brightness_edit

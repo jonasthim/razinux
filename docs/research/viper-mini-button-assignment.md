@@ -84,6 +84,42 @@ changes and emitted clicks remain unverified.
 Private Linux receipt `viper-mini-button-edit-lab.zVKqxk39/linux-replay/acceptance.json`
 SHA-256 `432d49bdc289c6b46c1150b928a1cfefb4b63e8417855fc588654a6be5e4a960`.
 
+## Resident edit and restore
+
+The same feature enables the native resident to submit the bounded edit
+and restoration through a one-shot worker. The request names the current
+USB connection generation and the operation. Only the client that started
+the job can poll it. The resident and client verify that the reported
+layer and assignment match the requested operation. The platform checks the
+pinned descriptor and simulated parent before sending the first report.
+
+In a disposable Linux 6.18.67 guest, the native resident and its client ran
+as UID 1000 against the recorded USB interface through `dummy_hcd.0`.
+Each of these cases ran twice. The replay matched the complete HID trace.
+
+| Case | HID exchanges | On-board SET values | Resident result |
+| --- | ---: | --- | --- |
+| Edit followed by restore | 32 | 3, 5 | Both confirmed with separate readback of both layers |
+| Both layer requests return the same mode | 8 | None | Refused before writing |
+| Acknowledged write leaves the old assignment | 16 | 3 | Unconfirmed |
+| Active profile changes before the verification reads | 16 | 3 | Unconfirmed |
+| A different HID descriptor still enumerates | 0 | None | Refused before writing |
+
+Every run refused the job's poll from another client and reaped both the
+resident and the USB fixture. An inert service regression also passes
+a physical-shaped connection and a forged normal-layer result to confirm
+that they cannot start a write or verify a second-layer restoration. Worker
+tests exercise the framed Apply and Restore requests directly. Both close the
+worker after the result. A getter session, an inventory session or a relative
+runtime directory prevents the request from reaching the driver.
+
+The guest uses the measured descriptor, mode and firmware seed with
+simulated assignments and active profile. It covers the service and HID
+exchange. Physical assignment changes, emitted input and the desktop
+editor still need acceptance. Private receipt
+`viper-mini-button-apply-lab.QQ2WrBvD/linux-replay/acceptance.json`
+SHA-256 `99d43326476ffd4944ebf2bb73fbdc09dcfb1cc910075419dba60c8045030ea0`.
+
 ## Physical acceptance
 
 Earlier Linux captures observed USB `1532:008a` with interfaces 00, 01 and

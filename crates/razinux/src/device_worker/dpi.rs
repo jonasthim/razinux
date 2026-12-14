@@ -147,6 +147,14 @@ mod apply;
 pub(crate) use apply::apply_naga_dpi;
 mod battery;
 mod buttons;
+#[cfg(feature = "viper-button-write-lab")]
+mod viper_button_apply;
+#[cfg(feature = "viper-button-write-lab")]
+pub(crate) use viper_button_apply::apply_viper_button;
+#[cfg(feature = "viper-button-read-lab")]
+mod viper_buttons;
+#[cfg(feature = "viper-button-read-lab")]
+pub(crate) use viper_buttons::read_viper_buttons;
 mod connection;
 mod effects;
 mod lighting;

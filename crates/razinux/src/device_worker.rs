@@ -20,8 +20,12 @@ pub(crate) use dpi::apply_naga_polling;
 pub(crate) use dpi::apply_naga_power;
 #[cfg(feature = "naga-side-button-write-lab")]
 pub(crate) use dpi::apply_naga_side_button;
+#[cfg(feature = "viper-button-write-lab")]
+pub(crate) use dpi::apply_viper_button;
 #[cfg(feature = "naga-lighting-write-lab")]
 pub(crate) use dpi::preview_naga_lighting;
+#[cfg(feature = "viper-button-read-lab")]
+pub(crate) use dpi::read_viper_buttons;
 pub(crate) use dpi::{observe_battery, read_naga_battery};
 pub(crate) use dpi::{observe_button_assignments, read_naga_buttons, read_naga_sideplate};
 pub(crate) use dpi::{observe_effects, read_naga_effects};

@@ -766,17 +766,12 @@ fn lighting_apply_keeps_physical_connections_closed_and_checks_provider_readback
     }
 }
 
-#[cfg(feature = "viper-lighting-write-lab")]
-#[test]
-fn viper_lighting_apply_requires_a_simulated_viper_with_its_measured_region() {
-    use razinux_core::{
-        inventory::{HidAssociation, UsbConnectionId, VIPER_MINI_PID},
-        ipc::{
-            BrightnessDraft, BrightnessTarget, LightingApplyDraft, LightingApplyOutcome,
-            NagaLightingObservation,
-        },
-    };
-    use std::{io::ErrorKind, num::NonZeroU8};
+#[cfg(any(
+    feature = "viper-button-write-lab",
+    feature = "viper-lighting-write-lab"
+))]
+fn viper_connections() -> Monitor {
+    use razinux_core::inventory::{HidAssociation, UsbConnectionId, VIPER_MINI_PID};
 
     let mut physical = wired_control();
     physical.product_id = VIPER_MINI_PID;
@@ -793,11 +788,23 @@ fn viper_lighting_apply_requires_a_simulated_viper_with_its_measured_region() {
     };
     *handle = UsbConnectionId::new_v4();
     parent.generation.sysfs_path = b"/sys/devices/platform/dummy_hcd.0/usb1/1-1".to_vec();
-    let monitor = Monitor::start(
+    Monitor::start(
         move |_| Ok(vec![physical.clone(), simulated.clone()]),
         Duration::from_secs(60),
     )
-    .unwrap();
+    .unwrap()
+}
+
+#[cfg(feature = "viper-lighting-write-lab")]
+#[test]
+fn viper_lighting_apply_requires_a_simulated_viper_with_its_measured_region() {
+    use razinux_core::ipc::{
+        BrightnessDraft, BrightnessTarget, LightingApplyDraft, LightingApplyOutcome,
+        NagaLightingObservation,
+    };
+    use std::{io::ErrorKind, num::NonZeroU8};
+
+    let monitor = viper_connections();
     let logo_observation = |raw| -> NagaLightingObservation {
         serde_json::from_value(serde_json::json!({
             "samples": [{
@@ -2030,4 +2037,87 @@ fn naga_identity_is_peer_owned_and_expires_when_usb_generation_is_replaced() {
             .kind(),
         ErrorKind::Unsupported
     );
+}
+
+#[cfg(feature = "viper-button-write-lab")]
+#[test]
+fn viper_button_apply_validates_admission_ownership_and_the_returned_layer() {
+    use razinux_core::ipc::{
+        ButtonAssignmentReport, ViperButtonApplyOutcome as Outcome, ViperButtonEdit as Edit,
+    };
+
+    let (observed, targets) = std::sync::mpsc::channel();
+    let running = Running::configured(Some(viper_connections()), |server| {
+        server.with_viper_button_applier(move |target, edit, _| {
+            observed.send((target.handle, edit)).unwrap();
+            let (reported_mode, selector) = match edit {
+                Edit::Apply => (1, 3),
+                Edit::Restore => (0, 5),
+            };
+            Outcome::Verified {
+                report: ButtonAssignmentReport {
+                    reported_mode,
+                    function_id: 1,
+                    data_size: 1,
+                    data: [selector, 0, 0, 0, 0],
+                },
+            }
+        })
+    });
+    ready(&running);
+    let mut client = running.client();
+    let connections = client.load_inventory().unwrap().usb_connections().unwrap();
+    let handle_at = |path: &[u8]| {
+        connections
+            .iter()
+            .find(|c| c.endpoints.iter().any(|e| e.path == path))
+            .unwrap()
+            .handle
+    };
+    let physical = handle_at(b"/dev/hidraw10");
+    let simulated = handle_at(b"/dev/hidraw11");
+    assert!(!client.viper_button_apply_available(physical).unwrap());
+    assert!(client.viper_button_apply_available(simulated).unwrap());
+    assert_eq!(
+        running
+            .client()
+            .start_viper_button_apply(physical, Edit::Apply)
+            .unwrap_err()
+            .kind(),
+        ErrorKind::Unsupported,
+    );
+    assert!(targets.try_recv().is_err());
+
+    for edit in [Edit::Apply, Edit::Restore] {
+        let job = client.start_viper_button_apply(simulated, edit).unwrap();
+        assert_eq!(
+            targets.recv_timeout(Duration::from_secs(2)).unwrap(),
+            (simulated, edit)
+        );
+        assert_eq!(
+            running
+                .client()
+                .poll_viper_button_apply(simulated, job, edit)
+                .unwrap_err()
+                .kind(),
+            ErrorKind::InvalidData,
+        );
+        let until = Instant::now() + Duration::from_secs(2);
+        let outcome = loop {
+            if let Some(outcome) = client
+                .poll_viper_button_apply(simulated, job, edit)
+                .unwrap()
+            {
+                break outcome;
+            }
+            assert!(Instant::now() < until);
+            thread::sleep(Duration::from_millis(5));
+        };
+        match edit {
+            Edit::Apply => {
+                assert!(matches!(outcome, Outcome::Verified { report } if edit.verifies(&report)))
+            }
+            Edit::Restore => assert!(matches!(outcome, Outcome::Unconfirmed { .. })),
+        }
+    }
 }

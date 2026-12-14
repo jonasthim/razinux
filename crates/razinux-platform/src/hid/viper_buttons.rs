@@ -56,6 +56,26 @@ impl FeatureReports for Trace<'_> {
 }
 
 impl DiagnosticSession {
+    pub fn read_viper_buttons_in_lab(
+        &mut self,
+        expected_parent: &UsbParentObservation,
+    ) -> Result<Observation, String> {
+        super::validate_dummy_usb_parent(&self.control, expected_parent)
+            .map_err(|error| format!("{error:?}"))?;
+        self.capture_viper_buttons(expected_parent, &super::VIPER_CONTROL_DESCRIPTOR)
+            .map_err(|error| format!("{error:?}"))?
+            .outcome
+    }
+
+    #[cfg(feature = "viper-button-write-lab")]
+    pub fn apply_pinned_viper_button_edit(
+        &mut self,
+        expected_parent: &UsbParentObservation,
+        edit: ViperButtonEdit,
+    ) -> Result<ButtonAssignmentReport, ApplyError<DiagnosticError>> {
+        self.apply_viper_button_edit(expected_parent, &super::VIPER_CONTROL_DESCRIPTOR, edit)
+    }
+
     #[cfg(feature = "viper-button-write-lab")]
     pub fn apply_viper_button_edit(
         &mut self,

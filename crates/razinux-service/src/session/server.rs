@@ -192,6 +192,37 @@ impl Server {
         self.dpi.buttons = Some(Arc::new(reader));
         self
     }
+    #[cfg(feature = "viper-button-read-lab")]
+    pub fn with_viper_button_reader(
+        mut self,
+        reader: impl Fn(
+            &razinux_core::inventory::UsbConnection,
+            &AtomicBool,
+        ) -> Result<razinux_core::ipc::ViperButtonObservation, String>
+        + Send
+        + Sync
+        + 'static,
+    ) -> Self {
+        self.dpi.viper_buttons = Some(Arc::new(reader));
+        self
+    }
+
+    #[cfg(feature = "viper-button-write-lab")]
+    pub fn with_viper_button_applier(
+        mut self,
+        apply: impl Fn(
+            &razinux_core::inventory::UsbConnection,
+            razinux_core::ipc::ViperButtonEdit,
+            &AtomicBool,
+        ) -> razinux_core::ipc::ViperButtonApplyOutcome
+        + Send
+        + Sync
+        + 'static,
+    ) -> Self {
+        self.dpi.viper_button_applier = Some(Arc::new(apply));
+        self
+    }
+
     pub fn with_naga_sideplate_reader(
         mut self,
         reader: impl Fn(&razinux_core::inventory::UsbConnection, &AtomicBool) -> Result<u8, String>
@@ -683,6 +714,40 @@ fn serve(
                 }
                 RequestBody::NagaButtonReadPoll { connection, job } => {
                     dpi.poll_buttons(connection, job, &inventory.reader)
+                }
+                #[cfg(feature = "viper-button-read-lab")]
+                RequestBody::ViperButtonReadStart { connection } => dpi.start_viper_buttons(
+                    connection,
+                    &inventory.reader,
+                    dpi_access.viper_buttons.as_ref(),
+                ),
+                #[cfg(feature = "viper-button-read-lab")]
+                RequestBody::ViperButtonReadPoll { connection, job } => {
+                    dpi.poll_viper_buttons(connection, job, &inventory.reader)
+                }
+                #[cfg(feature = "viper-button-write-lab")]
+                RequestBody::ViperButtonApplyCapability { connection } => {
+                    ResponseBody::ViperButtonApplyCapability {
+                        connection,
+                        enabled: dpi_access.viper_button_applier.is_some()
+                            && inventory
+                                .reader
+                                .freeze()
+                                .resolve_connection(connection)
+                                .is_ok_and(|target| target.supports_viper_button_lab_read()),
+                    }
+                }
+                #[cfg(feature = "viper-button-write-lab")]
+                RequestBody::ViperButtonApplyStart { connection, edit } => dpi
+                    .start_viper_button_apply(
+                        connection,
+                        edit,
+                        &inventory.reader,
+                        dpi_access.viper_button_applier.as_ref(),
+                    ),
+                #[cfg(feature = "viper-button-write-lab")]
+                RequestBody::ViperButtonApplyPoll { connection, job } => {
+                    dpi.poll_viper_button_apply(connection, job, &inventory.reader)
                 }
                 RequestBody::NagaSideplateReadStart { connection } => dpi.start_sideplate(
                     connection,

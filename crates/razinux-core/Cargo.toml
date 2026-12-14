@@ -13,6 +13,8 @@ naga-dpi-write-lab = []
 naga-lighting-write-lab = ["razinux-protocol/naga-lighting-write-lab"]
 naga-polling-write-lab = ["razinux-protocol/naga-polling-write-lab"]
 naga-power-write-lab = ["razinux-protocol/naga-power-write-lab"]
+viper-button-read-lab = ["razinux-protocol/viper-button-research"]
+viper-button-write-lab = ["viper-button-read-lab", "razinux-protocol/viper-button-write-lab"]
 viper-lighting-write-lab = ["naga-lighting-write-lab", "razinux-protocol/viper-lighting-write-lab"]
 
 [dependencies]

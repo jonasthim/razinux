@@ -151,7 +151,9 @@ The [Viper Mini on-board button study](research/viper-mini-button-assignment.md)
 replayed a mouse-specific route. The engine labelled a fixture reply by the
 requested layer even when the report identified another layer. The
 [Linux capture tool](research/viper-mini-assignment-capture.md) records both
-values separately. Physical assignment reads, edits and input delivery remain
+values separately. The optional [resident edit lab](research/viper-mini-button-assignment.md#resident-edit-and-restore)
+verifies the slot 1 alternate-layer edit and restoration over simulated USB.
+Desktop editing, physical assignment reads, edits and input delivery remain
 open for the Viper Mini.
 
 Alpha.40 inspects the Synapse 4 profile file envelope, checks its profile
