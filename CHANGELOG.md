@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.50 — Verify wired Naga Pro button assignments in the desktop
+
+- Check the assignments shown on both layer tabs against the complete on-board banks for the measured wired six-button configuration.
+- Keep the firmware-reported mode visible for assignments without bank corroboration.
+
 ## 0.1.0-alpha.49 — Read wired Naga Pro firmware and button banks
 
 - Read all four firmware version fields over the wired connection.
