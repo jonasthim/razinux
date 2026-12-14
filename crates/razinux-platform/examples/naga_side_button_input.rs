@@ -21,6 +21,8 @@ const INPUT_SYSFS: &str = "/sys/class/input";
 const INPUT_DEV: &str = "/dev/input";
 const KEY_INTERFACES: [u8; 2] = [1, 2];
 
+#[path = "naga_side_button_input/bank.rs"]
+mod bank;
 #[path = "naga_side_button_input/interrupt.rs"]
 mod interrupt;
 
@@ -95,21 +97,25 @@ fn endpoints(parent: &UsbParentObservation) -> io::Result<Vec<Endpoint>> {
 #[derive(Clone, Copy)]
 enum Mode {
     Inspect,
-    Observe { expected: evdev::KeyCode, raw: bool },
+    Observe { key: bank::TrialKey, raw: bool },
     ObserveInterrupt(u8),
+    CheckNormalBank(bank::TrialKey),
+    VerifyNormalTap(bank::TrialKey),
 }
 
 fn args() -> Result<Mode, &'static str> {
     match env::args().skip(1).collect::<Vec<_>>().as_slice() {
         [mode] if mode == "--inspect" => Ok(Mode::Inspect),
         [mode, key] if mode == "--observe" || mode == "--correlate-tap" => Ok(Mode::Observe {
-            expected: match key.as_str() {
-                "6" => evdev::KeyCode::KEY_6,
-                "7" => evdev::KeyCode::KEY_7,
-                _ => return Err("Expected key 6 or 7"),
-            },
+            key: bank::TrialKey::parse(key)?,
             raw: mode == "--correlate-tap",
         }),
+        [mode, key] if mode == "--check-normal-bank" => {
+            Ok(Mode::CheckNormalBank(bank::TrialKey::parse(key)?))
+        }
+        [mode, key] if mode == "--verify-normal-tap" => {
+            Ok(Mode::VerifyNormalTap(bank::TrialKey::parse(key)?))
+        }
         [mode, report] if mode == "--observe-interrupt" => match report.as_str() {
             "1" => Ok(Mode::ObserveInterrupt(1)),
             "4" => Ok(Mode::ObserveInterrupt(4)),
@@ -117,7 +123,7 @@ fn args() -> Result<Mode, &'static str> {
             _ => Err("Expected report ID 1, 4 or 5"),
         },
         _ => Err(
-            "Usage: naga_side_button_input --inspect | --observe 6|7 | --observe-interrupt 1|4|5 | --correlate-tap 6|7",
+            "Usage: naga_side_button_input --inspect | --observe 6|7 | --observe-interrupt 1|4|5 | --correlate-tap 6|7 | --check-normal-bank 6|7 | --verify-normal-tap 6|7",
         ),
     }
 }
@@ -269,42 +275,84 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         println!("{}", serde_json::to_string_pretty(&receipt)?);
         return Ok(());
     }
+    if let Mode::CheckNormalBank(key) = mode {
+        let mut session = bank::open(device)?;
+        let checkpoint = bank::inspect(|| bank::read(&mut session), key)?;
+        if device.usb_parent()? != parent {
+            return Err("The Naga USB generation changed during bank inspection".into());
+        }
+        return print_checkpoint(device, &checkpoint);
+    }
+
     let sources = endpoints(&parent)?;
-    let receipt = match mode {
-        Mode::Inspect => None,
-        Mode::Observe { expected, raw } => {
-            let raw = raw
-                .then(|| interrupt::Endpoint::discover(&parent))
-                .transpose()?;
-            let mut input = sources
-                .iter()
-                .map(|endpoint| Ok((endpoint.interface, LinuxInput::open(&endpoint.selection)?)))
-                .collect::<io::Result<Vec<_>>>()?;
-            let receipt = observe(&mut input, expected, raw.as_ref())?;
-            if let Some(raw) = raw
-                && interrupt::Endpoint::discover(&parent)? != raw
-            {
-                return Err("The Naga HID generation changed during the observation".into());
-            }
-            Some(receipt)
+    let capture = |key: bank::TrialKey, include_raw| {
+        let raw = if include_raw {
+            Some(interrupt::Endpoint::discover(&parent)?)
+        } else {
+            None
+        };
+        let mut input = sources
+            .iter()
+            .map(|endpoint| Ok((endpoint.interface, LinuxInput::open(&endpoint.selection)?)))
+            .collect::<io::Result<Vec<_>>>()?;
+        let receipt = observe(&mut input, key.linux_code(), raw.as_ref())?;
+        if let Some(raw) = raw
+            && interrupt::Endpoint::discover(&parent)? != raw
+        {
+            return Err("The Naga HID generation changed during the observation".into());
         }
-        Mode::ObserveInterrupt(_) => unreachable!(),
+        Ok(receipt)
     };
-    if device.usb_parent()? != parent || endpoints(&parent)? != sources {
-        return Err("The Naga USB or input generation changed during the observation".into());
-    }
-    if let Some(receipt) = receipt {
-        println!("{}", serde_json::to_string_pretty(&receipt)?);
-    } else {
-        for endpoint in sources {
-            let path = Path::new(std::ffi::OsStr::from_bytes(&endpoint.selection.path));
-            println!(
-                "1532:008f interface {:02x} {}",
-                endpoint.interface,
-                path.display()
-            );
+    let revalidate = || -> Result<(), Box<dyn std::error::Error>> {
+        if device.usb_parent()? != parent || endpoints(&parent)? != sources {
+            return Err("The Naga USB or input generation changed during the observation".into());
         }
+        Ok(())
+    };
+    match mode {
+        Mode::Inspect => {
+            revalidate()?;
+            for endpoint in sources {
+                let path = Path::new(std::ffi::OsStr::from_bytes(&endpoint.selection.path));
+                println!(
+                    "1532:008f interface {:02x} {}",
+                    endpoint.interface,
+                    path.display()
+                );
+            }
+        }
+        Mode::Observe { key, raw } => {
+            let receipt = capture(key, raw)?;
+            revalidate()?;
+            println!("{}", serde_json::to_string_pretty(&receipt)?);
+        }
+        Mode::VerifyNormalTap(key) => {
+            let mut session = bank::open(device)?;
+            let receipt = bank::verify(|| bank::read(&mut session), key, || capture(key, true))?;
+            revalidate()?;
+            print_checkpoint(device, &receipt)?;
+        }
+        Mode::ObserveInterrupt(_) | Mode::CheckNormalBank(_) => unreachable!(),
     }
+    Ok(())
+}
+
+#[derive(Serialize)]
+struct GenerationReceipt<'a, T> {
+    control_generation: String,
+    #[serde(flatten)]
+    observation: &'a T,
+}
+
+fn print_checkpoint(
+    device: &razinux_platform::hid::ControlDevice,
+    observation: &impl Serialize,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let receipt = GenerationReceipt {
+        control_generation: device.token().generation_key(),
+        observation,
+    };
+    println!("{}", serde_json::to_string_pretty(&receipt)?);
     Ok(())
 }
 

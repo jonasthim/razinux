@@ -1,9 +1,11 @@
+//! Scoped queries for the measured slot-one operating context.
+
 use razinux_protocol::naga_pro::{
     AssignmentLayer, ButtonBankReadError, ButtonBankRow, NagaButton, Query, Response,
     lighting::WIRED_SLOT_ONE_CONTEXT, read_slot_one_button_banks,
 };
 
-pub(crate) fn observe_button_banks(
+pub fn observe_button_banks(
     query_device: impl FnMut(Query) -> Result<Response, String>,
 ) -> Result<[Vec<ButtonBankRow>; 2], String> {
     let subject = "Button bank";
@@ -56,7 +58,7 @@ pub(crate) fn observe_button_banks(
 }
 
 /// Checks the measured slot-one operating context on both sides of a getter batch.
-pub(crate) fn observe<T, F>(
+pub fn observe<T, F>(
     subject: &str,
     query_device: F,
     read: impl FnOnce(&mut F) -> Result<T, String>,
@@ -67,7 +69,7 @@ where
     observe_with_sideplates(subject, query_device, &[4], |device, _| read(device))
 }
 
-pub(crate) fn observe_with_sideplates<T, F>(
+pub fn observe_with_sideplates<T, F>(
     subject: &str,
     query_device: F,
     supported: &[u8],
@@ -86,7 +88,7 @@ where
     })
 }
 
-pub(super) fn observe_slot_one_context<T, F>(
+pub fn observe_slot_one_context<T, F>(
     subject: &str,
     mut query_device: F,
     read: impl FnOnce(&mut F, u8) -> Result<T, String>,

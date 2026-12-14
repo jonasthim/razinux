@@ -4,10 +4,11 @@ use nix::{
     unistd::geteuid,
 };
 use std::{
+    env,
     fs::{self, File, OpenOptions},
     io,
     os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt},
-    path::Path,
+    path::{Path, PathBuf},
 };
 
 #[derive(Debug)]
@@ -24,6 +25,13 @@ fn private_directory(path: &Path) -> io::Result<()> {
         ));
     }
     Ok(())
+}
+
+/// Shared runtime location for normal device workers and standalone observations.
+pub fn device_runtime_directory() -> PathBuf {
+    env::var_os("XDG_RUNTIME_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(format!("/run/user/{}", geteuid().as_raw())))
 }
 
 impl SessionLock {
