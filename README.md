@@ -100,6 +100,11 @@ reports skipped assignments and saves the supported settings as unassigned. Open
 output, disable it or reset its assignment.
 [BlackWidow V4 import](docs/research/synapse4-profile-files.md#import-blackwidow-v4-key-assignments)
 
+Development builds also import Basilisk V3 standard macro assignments
+and their playback modes on both layers, including wheel tilt. The import
+preview reports skipped links when the export leaves out a macro.
+[Basilisk V3 macro assignments](docs/research/basilisk-v3-scroll.md#import-and-edit-saved-macro-assignments)
+
 Alpha.33 adds USB playback discovery, checks the selected PipeWire graph
 when applying BlackShark EQ and reports Naga Pro receiver and cable
 identity observations. [Alpha.33 release notes](docs/releases/v0.1.0-alpha.33.md)

@@ -112,9 +112,10 @@ Physical settings, measured cadence and triggered playback remain open.
 [Cobra Pro saved-profile evidence](research/cobra-pro-profile.md#linked-macros)
 
 The development build imports Basilisk V3 saved profiles with independent
-DPI axes, polling, brightness and wheel settings. **Edit saved settings →
-Buttons** edits assignments from both layers of the imported profile.
-Physical application and restoration remain open.
+DPI axes, polling, brightness, wheel settings and standard macro assignments.
+**Edit saved settings → Buttons** edits both layers of the imported profile
+and shows the saved macro modes. Physical playback, application and restoration
+remain open.
 [Basilisk V3 saved-profile evidence](research/basilisk-v3-scroll.md#edit-saved-button-assignments)
 
 The wired Naga returned 500 Hz for global polling and profile 1. Its complete

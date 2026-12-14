@@ -127,7 +127,16 @@ pub(super) fn prepare_basilisk_v3(args: &[OsString]) -> ExitCode {
         args,
         "basilisk-v3",
         "Basilisk V3",
-        Synapse4File::draft_basilisk_v3_profile,
+        |file, index| {
+            let import = file.draft_basilisk_v3_profile_report(index)?;
+            if import.skipped_macro_assignments > 0 {
+                eprintln!(
+                    "Skipped {} macro assignments",
+                    import.skipped_macro_assignments
+                );
+            }
+            Ok(import.bundle)
+        },
         None,
     )
 }

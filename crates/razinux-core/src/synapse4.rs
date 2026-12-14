@@ -18,7 +18,7 @@ mod naga_bindings;
 mod standard_macro;
 mod viper_mini;
 
-pub use basilisk_v3::BASILISK_V3_PROFILE_PRODUCT;
+pub use basilisk_v3::{BASILISK_V3_PROFILE_PRODUCT, BasiliskProfileImport};
 pub use blackwidow_v4::{
     BLACKWIDOW_V4_PROFILE_PRODUCT, BlackWidowProfileImport, blackwidow_v4_key_name,
 };

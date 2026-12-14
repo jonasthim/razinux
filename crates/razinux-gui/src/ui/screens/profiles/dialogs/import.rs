@@ -226,6 +226,13 @@ pub(super) fn show(
             w::key_value(ui, "Macro assignments", &count.to_string());
         }
     }
+    if let Some(source) = source.filter(|source| source.skipped_macro_assignments > 0) {
+        w::key_value(
+            ui,
+            "Skipped macro assignments",
+            &source.skipped_macro_assignments.to_string(),
+        );
+    }
     if bundle.profile.imported_keyboards.len() == 1
         && let Some(keyboard) = bundle.profile.imported_keyboards.values().next()
     {

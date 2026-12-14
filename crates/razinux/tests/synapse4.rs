@@ -3193,6 +3193,175 @@ fn basilisk_v3_import_keeps_each_wheel_setting_and_independent_axes() {
 }
 
 #[test]
+fn basilisk_v3_import_saves_known_macro_links_and_keeps_remaining_stock_buttons() {
+    use MouseBindingInput as Input;
+    use MouseButtonLayer::{Base, Second};
+    use MouseMacroPlayback as Playback;
+    use razinux_core::workspace::MouseBindingEdit;
+    use std::num::NonZeroU32;
+
+    let bytes = include_bytes!("fixtures/basilisk-v3-linked-macros.synapse4");
+    let source = Synapse4File::from_bytes(bytes).unwrap();
+    let stock = source.draft_basilisk_v3_profile(0).unwrap();
+    let draft = source.draft_basilisk_v3_profile_report(1).unwrap();
+    assert_eq!(draft.skipped_macro_assignments, 0);
+    let bundle = draft.bundle;
+    let (&device, mouse) = bundle.profile.imported_mice.first_key_value().unwrap();
+    assert_eq!(mouse, stock.profile.imported_mice.values().next().unwrap());
+    assert!(bundle.profile.devices.is_empty());
+    let [item] = bundle.macros.as_slice() else {
+        panic!("expected one referenced macro")
+    };
+    assert_eq!(item.name, "Recorded keys");
+    let recorded = item.id;
+    let rows = &bundle.profile.mouse_macros[&device];
+    let expected = [
+        (Input::SecondaryClick, Base, Playback::Once),
+        (
+            Input::SecondaryClick,
+            Second,
+            Playback::Repeat(NonZeroU32::new(4).unwrap()),
+        ),
+        (Input::SideFront, Base, Playback::WhileHeld),
+        (Input::SensitivityClutch, Second, Playback::Toggle),
+        (Input::WheelLeft, Base, Playback::Queue),
+    ];
+    assert_eq!(rows.len(), expected.len());
+    for (input, layer, playback) in expected {
+        assert!(rows.iter().any(|row| row.input == input
+            && row.layer == layer
+            && row.playback == playback
+            && row.macro_id == recorded));
+    }
+    let stock_rows = stock.profile.mouse_buttons.values().next().unwrap();
+    let buttons = &bundle.profile.mouse_buttons[&device];
+    assert_eq!(buttons.len() + rows.len(), stock_rows.len());
+    assert!(stock_rows.iter().all(|row| {
+        buttons.contains(row)
+            || expected
+                .iter()
+                .any(|&(input, layer, _)| (row.input, row.layer) == (input, layer))
+    }));
+    let mut workspace = Workspace::default();
+    let profile = workspace
+        .import_profile(bundle.clone(), ImportConflict::Reject)
+        .unwrap();
+    let restored = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+    assert_eq!(restored.export_profile(profile).unwrap(), bundle);
+
+    let button = |input| {
+        buttons
+            .iter()
+            .find(|row| row.input == input && row.layer == Base)
+            .unwrap()
+            .clone()
+    };
+    let assign = |input| WorkspaceEdit::EditMouseBindings {
+        profile,
+        device,
+        changes: vec![MouseBindingEdit::ButtonToMacro {
+            original: button(input),
+            macro_id: recorded,
+        }],
+    };
+    assert!(matches!(
+        workspace.edit(assign(Input::PrimaryClick)),
+        Err(WorkspaceError::Invalid(_))
+    ));
+    assert_eq!(workspace, restored);
+    workspace.edit(assign(Input::WheelUp)).unwrap();
+    let saved = workspace.export_profile(profile).unwrap();
+    assert_eq!(saved.macros, bundle.macros);
+    assert!(
+        saved.profile.mouse_macros[&device]
+            .iter()
+            .any(|row| row.input == Input::WheelUp
+                && row.layer == Base
+                && row.macro_id == recorded
+                && row.playback == Playback::Once)
+    );
+    assert!(
+        rows.iter()
+            .all(|row| saved.profile.mouse_macros[&device].contains(row))
+    );
+}
+
+#[test]
+fn basilisk_v3_import_reports_missing_macros_and_preserves_unrelated_settings() {
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures/basilisk-v3-excluded-macros.synapse4");
+    let source = Synapse4File::from_bytes(&fs::read(&fixture).unwrap()).unwrap();
+    let draft = source.draft_basilisk_v3_profile_report(1).unwrap();
+    assert_eq!(draft.skipped_macro_assignments, 5);
+    let bundle = draft.bundle;
+    assert!(bundle.macros.is_empty() && bundle.profile.mouse_macros.is_empty());
+    let stock_buttons = bundle.profile.mouse_buttons.values().next().unwrap();
+    assert_eq!(stock_buttons.len(), 21);
+    let output = Command::new(env!("CARGO_BIN_EXE_razinux"))
+        .arg("prepare-synapse4-basilisk-v3")
+        .arg(fixture)
+        .arg("2")
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    assert_eq!(
+        String::from_utf8_lossy(&output.stderr),
+        "Skipped 5 macro assignments\n"
+    );
+    let portable = decode_profile(&output.stdout).unwrap();
+    assert_eq!(
+        portable.profile.mouse_buttons.values().next(),
+        Some(stock_buttons)
+    );
+    assert_eq!(
+        portable.profile.imported_mice.values().next(),
+        bundle.profile.imported_mice.values().next()
+    );
+    assert!(portable.macros.is_empty() && portable.profile.mouse_macros.is_empty());
+}
+
+#[test]
+fn basilisk_v3_import_skips_individual_missing_or_unsupported_assignments() {
+    let mut source = Synapse4File::from_bytes(include_bytes!(
+        "fixtures/basilisk-v3-linked-macros.synapse4"
+    ))
+    .unwrap();
+    let Record::Decoded { payload, .. } = &mut source.profiles[1] else {
+        panic!("expected macro profile")
+    };
+    let rows = payload["mappings"].as_array_mut().unwrap();
+    rows[0]["macroGroup"]["guid"] = "00000000-0000-4000-8000-000000000001".into();
+    rows[1]["macroGroup"]["repeatCount"] = "04".into();
+    // The pinned renderer offers Once, Repeat and Queue for vertical wheel steps.
+    rows[2]["inputID"] = "ScrollUp".into();
+    let report = source.draft_basilisk_v3_profile_report(1).unwrap();
+    assert_eq!(report.skipped_macro_assignments, 2);
+    assert_eq!(report.bundle.macros.len(), 1);
+    assert_eq!(
+        report
+            .bundle
+            .profile
+            .mouse_macros
+            .values()
+            .next()
+            .unwrap()
+            .len(),
+        3
+    );
+    let links = report.bundle.profile.mouse_macros.values().next().unwrap();
+    assert!(links.iter().any(
+        |link| matches!(link.playback, MouseMacroPlayback::Repeat(count) if count.get() == 4)
+    ));
+    let Record::Decoded { payload, .. } = &mut source.profiles[1] else {
+        unreachable!()
+    };
+    let rows = payload["mappings"].as_array_mut().unwrap();
+    rows.push(rows[1].clone());
+    let error = source.draft_basilisk_v3_profile_report(1).err().unwrap();
+    assert!(error.to_string().contains("duplicate macro links"));
+}
+
+#[test]
 fn basilisk_v3_import_rejects_malformed_wheel_settings_and_foreign_model() {
     let mut file =
         Synapse4File::from_bytes(include_bytes!("fixtures/basilisk-v3.synapse4")).unwrap();

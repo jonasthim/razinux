@@ -7,11 +7,12 @@ use super::{
 use razinux_core::{
     ProfileId,
     workspace::{
-        Macro, MouseBindingEdit, MouseBindingInput, MouseButtonAction, MouseButtonBinding,
-        MouseButtonLayer, MouseButtonTurbo, MouseInterDeviceAction, MouseInterDeviceBinding,
-        MouseKeyBinding, MouseKeyModifier, MouseMacroBinding, MouseProfileNavigation,
-        MouseScrollDirection, MouseSensitivityAction, MouseSensitivityBinding, MouseSideplate,
-        MouseWindowsShortcut, PairedLayerHoldEdit, PairedLayerHoldLayout, SavedMouseAssignment,
+        Macro, MacroBindingPlayback, MouseBindingEdit, MouseBindingInput, MouseButtonAction,
+        MouseButtonBinding, MouseButtonLayer, MouseButtonTurbo, MouseInterDeviceAction,
+        MouseInterDeviceBinding, MouseKeyBinding, MouseKeyModifier, MouseMacroBinding,
+        MouseProfileNavigation, MouseScrollDirection, MouseSensitivityAction,
+        MouseSensitivityBinding, MouseSideplate, MouseWindowsShortcut, PairedLayerHoldEdit,
+        PairedLayerHoldLayout, SavedMouseAssignment,
     },
 };
 use std::{borrow::Cow, collections::BTreeMap, num::NonZeroU32};
@@ -822,16 +823,38 @@ pub(crate) fn show(
                                     .get(&index)
                                     .copied()
                                     .unwrap_or(draft.original_macros[index].macro_id);
-                                w::dropdown(
-                                    ui,
-                                    id,
-                                    &label,
-                                    &mut macro_id,
-                                    &macro_choices,
-                                    select.width(),
-                                )
-                                .changed()
-                                .then_some(RowEdit::Macro(index, macro_id))
+                                let decorated;
+                                let selected_label;
+                                let choices = if draft.is_saved_basilisk_v3 {
+                                    let playback =
+                                        macro_playback_label(draft.original_macros[index].playback);
+                                    selected_label = macro_choices
+                                        .iter()
+                                        .find(|(id, _)| *id == macro_id)
+                                        .map_or_else(
+                                            || playback.clone(),
+                                            |(_, name)| format!("{name} · {playback}"),
+                                        );
+                                    decorated = macro_choices
+                                        .iter()
+                                        .map(|&(id, name)| {
+                                            (
+                                                id,
+                                                if id == macro_id {
+                                                    selected_label.as_str()
+                                                } else {
+                                                    name
+                                                },
+                                            )
+                                        })
+                                        .collect::<Vec<_>>();
+                                    &decorated
+                                } else {
+                                    &macro_choices
+                                };
+                                w::dropdown(ui, id, &label, &mut macro_id, choices, select.width())
+                                    .changed()
+                                    .then_some(RowEdit::Macro(index, macro_id))
                             }
                         }
                     })
@@ -1098,6 +1121,8 @@ fn assignment_dropdown(
         }
     }
     let supports_macro_assignment = draft.is_saved_naga
+        || (draft.is_saved_basilisk_v3
+            && input.supports_basilisk_v3_macro(MacroBindingPlayback::Once))
         || (!matches!(row, Row::Hold(_))
             && draft
                 .paired_layer_hold_layout
