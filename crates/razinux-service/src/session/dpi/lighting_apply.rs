@@ -2,7 +2,10 @@ use super::{Client, FRAME_TIMEOUT, Job, ReadFailure, Reader, Session, error, pol
 use razinux_core::{
     ProfileId,
     inventory::{UsbConnection, UsbConnectionId},
-    ipc::{ErrorCode, LightingApplyDraft, LightingApplyOutcome, RequestBody, ResponseBody},
+    ipc::{
+        BrightnessTarget, ErrorCode, LightingApplyDraft, LightingApplyOutcome, RequestBody,
+        ResponseBody,
+    },
 };
 use std::{
     io,
@@ -35,27 +38,30 @@ impl Session {
         let Some(provider) = provider.cloned() else {
             return error(ErrorCode::Unavailable, "Native lighting Apply is disabled");
         };
-        if draft.plan().is_err() {
-            return error(ErrorCode::InvalidRequest, "Invalid wired brightness draft");
-        }
         let snapshot = inventory.freeze();
         let revision = snapshot.status.revision;
-        let target = match snapshot.resolve_connection(connection) {
-            Ok(target) if target.is_naga_lighting_lab_connection() => target,
-            _ => {
-                return error(
-                    ErrorCode::Unavailable,
-                    "Brightness Apply requires the simulated wired Naga Pro connection",
-                );
-            }
+        let Ok(target) = snapshot.resolve_connection(connection) else {
+            return error(
+                ErrorCode::Unavailable,
+                "Brightness Apply connection unavailable",
+            );
         };
+        let Some(model) = target.lighting_apply_lab_target() else {
+            return error(
+                ErrorCode::Unavailable,
+                "Brightness Apply requires a supported simulated wired mouse",
+            );
+        };
+        if draft.plan(model).is_err() {
+            return error(ErrorCode::InvalidRequest, "Invalid wired brightness draft");
+        }
         match Job::launch(
             "razinux-lighting-apply",
             target,
             revision,
             move |target, stop| {
                 let outcome = provider(target, &draft, stop);
-                if draft.accepts_outcome(&outcome) {
+                if draft.accepts_outcome(model, &outcome) {
                     outcome
                 } else {
                     unconfirmed("Invalid lighting Apply result from the provider")
@@ -135,6 +141,7 @@ impl Client {
         connection: UsbConnectionId,
         job: ProfileId,
         draft: &LightingApplyDraft,
+        model: BrightnessTarget,
     ) -> io::Result<Option<LightingApplyOutcome>> {
         match self.request_with_budget(
             RequestBody::LightingApplyPoll { connection, job },
@@ -148,7 +155,7 @@ impl Client {
                 && id == job
                 && outcome
                     .as_ref()
-                    .is_none_or(|value| draft.accepts_outcome(value)) =>
+                    .is_none_or(|value| draft.accepts_outcome(model, value)) =>
             {
                 Ok(outcome)
             }

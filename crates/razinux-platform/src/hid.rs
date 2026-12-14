@@ -66,6 +66,8 @@ mod metadata;
 mod viper_buttons;
 #[cfg(feature = "viper-button-research")]
 pub use viper_buttons::ViperButtonCapture;
+#[cfg(feature = "viper-lighting-write-lab")]
+mod viper_lighting;
 #[cfg(feature = "viper-polling-write-lab")]
 mod viper_polling;
 #[cfg(feature = "naga-dpi-write-lab")]
@@ -357,6 +359,29 @@ impl DiagnosticSession {
         }
         validate_dummy_usb_parent(&self.control, expected_parent)
     }
+
+    #[cfg(any(
+        feature = "viper-lighting-write-lab",
+        feature = "viper-polling-write-lab"
+    ))]
+    fn admit_viper_lab(
+        &mut self,
+        expected_parent: &UsbParentObservation,
+        reference_descriptor: &[u8],
+    ) -> Result<(), DiagnosticError> {
+        if !self.usable {
+            return Err(DiagnosticError::Unusable);
+        }
+        if !is_viper_control(self.control.identity) {
+            return Err(DiagnosticError::UnsupportedTransport);
+        }
+        validate_dummy_usb_parent(&self.control, expected_parent)?;
+        let descriptor = self.device.report_descriptor()?;
+        if descriptor.is_empty() || descriptor != reference_descriptor {
+            return Err(DiagnosticError::IdentityChanged);
+        }
+        Ok(())
+    }
 }
 
 #[cfg(any(
@@ -366,7 +391,8 @@ impl DiagnosticSession {
     feature = "naga-polling-write-lab",
     feature = "naga-power-write-lab",
     feature = "naga-side-button-write-lab",
-    feature = "viper-polling-write-lab"
+    feature = "viper-polling-write-lab",
+    feature = "viper-lighting-write-lab"
 ))]
 fn validate_dummy_usb_parent(
     control: &ControlDevice,
@@ -403,6 +429,7 @@ fn pinned_exchange(
     feature = "naga-power-write-lab",
     feature = "naga-side-button-write-lab",
     feature = "viper-button-research",
+    feature = "viper-lighting-write-lab",
     feature = "viper-polling-write-lab"
 ))]
 fn validate_parent(

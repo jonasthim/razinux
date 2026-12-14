@@ -41,3 +41,88 @@ and repeat the zone and mode checks before displaying any sample. The guest
 replayed all six physical responses on Linux hidraw. The desktop displayed
 **Logo · 75%** after the click. Physical edits, effect controls and other
 firmware versions still need verification.
+
+## How Synapse writes brightness
+
+The pinned Viper Mini UI build 2610141009 uses the brightness slider
+[5118348,5118639) and the reducer [4592305,4593165) in
+`main.b5ba5a24.js`, SHA-256
+`74a895dc9932559259912bf1a3806bc1260f606cae35c6d03d1724ea9732b1a5`.
+The middleware task in the pinned chunk 6120 [1555370,1558170) stores
+the new brightness for the software profile and schedules application.
+[1549593,1549755) selects the on-board IDs associated with that profile.
+The runner [1758850,1761532) and its follow-up [1805891,1806404) call the
+device wrapper [911791,911914), which uses the encoder [714213,714584)
+and descriptor [720724,720750). REA 6.7.0 recorded the selected bodies
+under `ev_521054a37f5f6930169f775d551c9f1c96894f98fcc1b105749dbfe33a37ee88`.
+
+The offline Chromium replay ran the pinned slider, reducer, middleware
+task and real Viper Mini protocol class. The product feature map selected
+the standard wired class with no brightness override. The initial mode,
+firmware, reported region and original raw value came from the Linux
+capture above. Software profile selection, storage, scheduler, and SET
+acknowledgements came from the harness.
+
+Moving the enabled slider from 75% to 25% sent `0f:04` with
+`01 00 3f`. The middle byte was the **all-regions** selector. The
+getter selected the reported Logo region 4 and returned 25% when its
+simulated raw byte changed to 63. Returning to 75% sent `01 00 bf`.
+Both the associated slot 1 and the unassociated software profile
+fixtures used the same first GET and SET pair. A linked-slot fixture
+with stale value replies issued a second SET and still reported the
+runner's success. The separate GET reported the original 75%.
+The two runs produced identical receipts with SHA-256
+`03846937d2c52df56d628456f08086448fe249b2ed07fa5d052eebda45b3fc7f`
+in private evidence `viper-mini-brightness-setter.cn3qgV1h`.
+[Reference artifact versions](viper-mini-dpi.md#pinned-reference-assets)
+
+## Viper Mini brightness in the isolated Linux USB lab
+
+The optional `viper-lighting-write-lab` transaction pins the wired Viper
+Mini interface and descriptor on `dummy_hcd.0`. It checks firmware 1.3,
+mode 0/0 and the complete measured one-region baseline. It sends one
+slot 1 SET to selector 0, then independently reads region 4 and brackets
+the read with context and region-list checks. The restore plan keeps the
+original raw byte and the same model admission.
+
+Five disposable Linux guests exercised the Rust example through
+`hidraw`. The round trip applied raw 63 and restored raw 191 with two
+writes. A stale baseline and a changed HID descriptor stopped before
+SET. Unchanged brightness after a successful acknowledgement and a
+changed region descriptor each returned unconfirmed after one SET.
+The guest receipt SHA-256 is
+`214bc4bbb3ced35269d14496ed46a31614fc0e72e5ab892ee523c1be43288fee`.
+The measured getter frames and recovered request encoding were replayed
+with fixture write replies. The installed Synapse route, physical SET
+behaviour, emitted brightness and restoration still need acceptance.
+
+
+## Desktop Apply and Restore in the isolated lab
+
+With the Viper lighting lab enabled in both binaries, the Lighting page
+uses the shared brightness editor for the simulated wired Viper Mini.
+The resident resolves the selected USB generation and checks the measured
+Logo region before accepting the draft. The worker pins interface 00 to
+the captured 94-byte report descriptor, SHA-256
+`7617239978ffd0d1a82b5d22ee7038ccc51881e019af72cb4d78185db54ad9b4`.
+It waits for the previous worker to exit before returning a completed
+read or write, so an immediate Apply or Restore can claim the device.
+
+In a disposable Linux USB guest, the native resident used the descriptor
+and replayed exchanges described above. Two runs each verified raw 191
+at baseline, raw 63 after Apply, and raw 191 after Restore and a fresh
+read. All 36 exchanges matched per run, including exactly two brightness
+SETs. Two acknowledgement-only runs matched all 18 exchanges per run,
+issued one SET each and returned an unconfirmed result.
+Resident receipt SHA-256
+`d66c0d1397bacb1b547c8e2e8d96548cf35b9fec6895e033fd760e2d6bf03659`.
+
+At 1280 × 800, the native desktop used a separate inert IPC provider.
+Discard produced no Apply, the confirmed edit and Restore returned the
+expected raw values, and an unconfirmed result required a fresh read.
+The default build and the lab build with a physical-shaped inventory
+entry both offered readback only. Desktop receipt SHA-256
+`c8feb93d05138285a5269b78deeb042e7fafbf1ae859ed243a09717fcb0f2a03`.
+Both receipts are in private evidence
+`viper-mini-brightness-desktop-lab.cTV1bjVV`. Physical brightness output
+and restoration still require acceptance.

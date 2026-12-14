@@ -67,6 +67,15 @@ Naga Pro click, Forward and Back rows. It can stage and save a repeat
 rate while preserving the original sideplate and layer.
 [Click repeat evidence](research/synapse4-profile-files.md#editing-saved-click-repeat)
 
+## Viper Mini brightness controls
+
+The lab desktop applies and restores stored Logo brightness for the
+simulated wired Viper Mini with firmware 1.3. The native resident
+verified the exact original brightness byte after a fresh read in a
+Linux USB guest. The release desktop offers readback while physical
+brightness changes and restoration await acceptance.
+[Desktop and USB lab results](research/viper-mini-lighting.md#desktop-apply-and-restore-in-the-isolated-lab)
+
 ## Huntsman V3 Pro controls
 
 The development build verifies actuation, Rapid Trigger and single-pair

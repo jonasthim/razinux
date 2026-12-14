@@ -672,7 +672,10 @@ fn lighting_observation_is_explicit_and_stays_with_its_peer() {
 fn lighting_apply_keeps_physical_connections_closed_and_checks_provider_readback() {
     use razinux_core::{
         inventory::HidAssociation,
-        ipc::{BrightnessDraft, LightingApplyDraft, LightingApplyOutcome, NagaLightingObservation},
+        ipc::{
+            BrightnessDraft, BrightnessTarget, LightingApplyDraft, LightingApplyOutcome,
+            NagaLightingObservation,
+        },
     };
     use std::{io::ErrorKind, num::NonZeroU8};
 
@@ -746,7 +749,10 @@ fn lighting_apply_keeps_physical_connections_closed_and_checks_provider_readback
     );
     let deadline = Instant::now() + Duration::from_secs(2);
     loop {
-        if let Some(outcome) = client.poll_lighting_apply(simulated, job, &draft).unwrap() {
+        if let Some(outcome) = client
+            .poll_lighting_apply(simulated, job, &draft, BrightnessTarget::NagaPro)
+            .unwrap()
+        {
             assert_eq!(
                 outcome,
                 LightingApplyOutcome::Unconfirmed {
@@ -757,6 +763,133 @@ fn lighting_apply_keeps_physical_connections_closed_and_checks_provider_readback
         }
         assert!(Instant::now() < deadline);
         thread::sleep(Duration::from_millis(2));
+    }
+}
+
+#[cfg(feature = "viper-lighting-write-lab")]
+#[test]
+fn viper_lighting_apply_requires_a_simulated_viper_with_its_measured_region() {
+    use razinux_core::{
+        inventory::{HidAssociation, UsbConnectionId, VIPER_MINI_PID},
+        ipc::{
+            BrightnessDraft, BrightnessTarget, LightingApplyDraft, LightingApplyOutcome,
+            NagaLightingObservation,
+        },
+    };
+    use std::{io::ErrorKind, num::NonZeroU8};
+
+    let mut physical = wired_control();
+    physical.product_id = VIPER_MINI_PID;
+    physical.product = Some("Razer Viper Mini".into());
+    let HidAssociation::Usb { parent, .. } = &mut physical.association else {
+        unreachable!("fixture USB association");
+    };
+    parent.product_id = VIPER_MINI_PID;
+    parent.product = physical.product.clone();
+    let mut simulated = physical.clone();
+    simulated.path = b"/dev/hidraw11".to_vec();
+    let HidAssociation::Usb { handle, parent } = &mut simulated.association else {
+        unreachable!("fixture USB association");
+    };
+    *handle = UsbConnectionId::new_v4();
+    parent.generation.sysfs_path = b"/sys/devices/platform/dummy_hcd.0/usb1/1-1".to_vec();
+    let monitor = Monitor::start(
+        move |_| Ok(vec![physical.clone(), simulated.clone()]),
+        Duration::from_secs(60),
+    )
+    .unwrap();
+    let logo_observation = |raw| -> NagaLightingObservation {
+        serde_json::from_value(serde_json::json!({
+            "samples": [{
+                "region": {"id": 4, "update_rate": 25, "data_type": 3, "array_x": 1, "array_y": 1},
+                "raw": raw
+            }]
+        }))
+        .unwrap()
+    };
+    let baseline = logo_observation(191);
+    let applied = logo_observation(127);
+    let edit = BrightnessDraft {
+        baseline: baseline.clone(),
+        region: NonZeroU8::new(4).unwrap(),
+        percent: 50,
+    };
+    let set = LightingApplyDraft::Set { edit: edit.clone() };
+    let restore = LightingApplyDraft::Restore {
+        edit: edit.clone(),
+        applied: applied.clone(),
+    };
+    let (observed, targets) = std::sync::mpsc::channel();
+    let restored = baseline.clone();
+    let updated = applied.clone();
+    let running = Running::configured(Some(monitor), |server| {
+        server.with_lighting_applier(move |target, draft, _| {
+            observed.send(target.handle).unwrap();
+            let observation = match draft {
+                LightingApplyDraft::Set { .. } => updated.clone(),
+                LightingApplyDraft::Restore { .. } => restored.clone(),
+            };
+            LightingApplyOutcome::Verified { observation }
+        })
+    });
+    ready(&running);
+    let mut client = running.client();
+    let connections = client.load_inventory().unwrap().usb_connections().unwrap();
+    let handle_at = |path: &[u8]| {
+        connections
+            .iter()
+            .find(|c| c.endpoints.iter().any(|e| e.path == path))
+            .unwrap()
+            .handle
+    };
+    let physical = handle_at(b"/dev/hidraw10");
+    let simulated = handle_at(b"/dev/hidraw11");
+    assert!(!client.lighting_apply_enabled(physical).unwrap());
+    assert!(client.lighting_apply_enabled(simulated).unwrap());
+    assert!(!client.lighting_preview_enabled(simulated).unwrap());
+    assert_eq!(
+        client
+            .start_lighting_apply(physical, &set)
+            .unwrap_err()
+            .kind(),
+        ErrorKind::Unsupported
+    );
+    let mut client = running.client();
+    let mut forged = edit;
+    forged.baseline.samples[0].region.array_x = 2;
+    assert_eq!(
+        client
+            .start_lighting_apply(simulated, &LightingApplyDraft::Set { edit: forged })
+            .unwrap_err()
+            .kind(),
+        ErrorKind::InvalidData
+    );
+    assert!(targets.try_recv().is_err());
+
+    let mut client = running.client();
+    for (draft, expected) in [(set, applied), (restore, baseline)] {
+        let job = client.start_lighting_apply(simulated, &draft).unwrap();
+        assert_eq!(
+            targets.recv_timeout(Duration::from_secs(2)).unwrap(),
+            simulated
+        );
+        let deadline = Instant::now() + Duration::from_secs(2);
+        loop {
+            if let Some(outcome) = client
+                .poll_lighting_apply(simulated, job, &draft, BrightnessTarget::ViperMini)
+                .unwrap()
+            {
+                assert_eq!(
+                    outcome,
+                    LightingApplyOutcome::Verified {
+                        observation: expected
+                    }
+                );
+                break;
+            }
+            assert!(Instant::now() < deadline);
+            thread::sleep(Duration::from_millis(2));
+        }
     }
 }
 

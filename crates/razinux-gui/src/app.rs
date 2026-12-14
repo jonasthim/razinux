@@ -1345,7 +1345,7 @@ impl DesktopApp {
                     Pos2::new(window.left() + theme::RAIL, content.top()),
                     window.max,
                 ),
-                connection.handle,
+                connection,
             );
         }
         if let Some(device) = &device

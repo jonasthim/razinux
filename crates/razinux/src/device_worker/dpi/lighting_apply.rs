@@ -5,7 +5,7 @@ use crate::device_worker::{
 };
 use razinux_core::{
     inventory::{NAGA_PRO_WIRED_PID, UsbConnection},
-    ipc::{LightingApplyDraft, LightingApplyOutcome},
+    ipc::{BrightnessTarget, LightingApplyDraft, LightingApplyOutcome},
 };
 use razinux_protocol::naga_pro::wired_edit::ApplyError;
 use razinux_service::isolated_worker::WorkerPool;
@@ -21,10 +21,13 @@ impl Target {
         runtime: &Path,
         draft: &LightingApplyDraft,
     ) -> LightingApplyOutcome {
-        if self.product_id != NAGA_PRO_WIRED_PID {
-            return before_write("Brightness Apply requires the wired Naga Pro connection");
-        }
-        let edit = match draft.plan() {
+        let model = match self.product_id {
+            NAGA_PRO_WIRED_PID => BrightnessTarget::NagaPro,
+            #[cfg(feature = "viper-lighting-write-lab")]
+            razinux_core::inventory::VIPER_MINI_PID => BrightnessTarget::ViperMini,
+            _ => return before_write("Brightness Apply requires a supported wired mouse"),
+        };
+        let edit = match draft.plan(model) {
             Ok(edit) => edit,
             Err(error) => return before_write(format!("Invalid brightness draft: {error:?}")),
         };
@@ -32,7 +35,18 @@ impl Target {
             Ok(open) => open,
             Err(message) => return before_write(message),
         };
-        match session.apply_wired_brightness_edit(&parent, &edit) {
+        let outcome = match model {
+            BrightnessTarget::NagaPro => session.apply_wired_brightness_edit(&parent, &edit),
+            #[cfg(feature = "viper-lighting-write-lab")]
+            BrightnessTarget::ViperMini => {
+                session.apply_pinned_viper_brightness_edit(&parent, &edit)
+            }
+            #[cfg(not(feature = "viper-lighting-write-lab"))]
+            BrightnessTarget::ViperMini => {
+                return before_write("Viper Mini brightness Apply is disabled");
+            }
+        };
+        match outcome {
             Ok(observation) => LightingApplyOutcome::Verified { observation },
             Err(ApplyError::BeforeWrite(error)) => before_write(format!("{error:?}")),
             Err(ApplyError::BaselineChanged) => LightingApplyOutcome::BaselineChanged {},
@@ -41,7 +55,7 @@ impl Target {
     }
 }
 
-pub(crate) fn apply_naga_lighting(
+pub(crate) fn apply_mouse_lighting(
     pool: &WorkerPool,
     connection: &UsbConnection,
     runtime: &Path,
@@ -49,10 +63,10 @@ pub(crate) fn apply_naga_lighting(
     cancel: &AtomicBool,
 ) -> LightingApplyOutcome {
     let deadline = Instant::now() + Duration::from_secs(8);
-    if !connection.is_naga_lighting_lab_connection() {
-        return before_write("Brightness Apply requires the simulated wired Naga Pro connection");
-    }
-    let target = match Target::from_connection(connection) {
+    let Some(model) = connection.lighting_apply_lab_target() else {
+        return before_write("Brightness Apply requires a supported simulated wired mouse");
+    };
+    let target = match Target::bind(connection) {
         Ok(target) => target,
         Err(message) => return before_write(message),
     };
@@ -76,7 +90,12 @@ pub(crate) fn apply_naga_lighting(
         deadline,
         cancel,
     ) {
-        Ok(Reply::LightingApplied { outcome }) if draft.accepts_outcome(&outcome) => outcome,
+        Ok(Reply::LightingApplied { outcome }) if draft.accepts_outcome(model, &outcome) => {
+            match worker.finish_one_shot(deadline, cancel) {
+                Ok(()) => outcome,
+                Err(error) => unconfirmed(error.to_string()),
+            }
+        }
         Ok(_) => unconfirmed("Invalid lighting Apply reply from worker"),
         Err(message) => unconfirmed(message),
     }

@@ -9,7 +9,7 @@ use crate::{
 };
 use eframe::egui::{Context, Rect, Ui};
 use razinux_core::{
-    inventory::UsbConnectionId,
+    inventory::{UsbConnection, UsbConnectionId},
     ipc::{LightingApplyOutcome, LightingPreviewOutcome, PreviewStep},
 };
 use std::time::Duration;
@@ -94,7 +94,16 @@ impl DesktopApp {
         );
     }
 
-    pub(super) fn native_lighting_dock(&mut self, ui: &Ui, content: Rect, handle: UsbConnectionId) {
+    pub(super) fn native_lighting_dock(
+        &mut self,
+        ui: &Ui,
+        content: Rect,
+        connection: &UsbConnection,
+    ) {
+        let Some(model) = connection.lighting_apply_lab_target() else {
+            return;
+        };
+        let handle = connection.handle;
         let Some(phase) = self.native_lighting.dock(handle) else {
             return;
         };
@@ -108,7 +117,9 @@ impl DesktopApp {
             Some(DockAction::Discard) => self.native_lighting.discard_draft(handle),
             Some(DockAction::Apply) => {
                 if let Some(config) = &self.native_service
-                    && let Err(error) = self.native_lighting.apply_edit(handle, config, phase)
+                    && let Err(error) = self
+                        .native_lighting
+                        .apply_edit(handle, config, phase, model)
                 {
                     self.notices.push(
                         NoticeKind::Failure,
