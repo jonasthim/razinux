@@ -102,3 +102,35 @@ receipt in `naga-onboard-alpha35-rebase-current` has SHA-256
 
 The physical mouse still has one occupied profile. Release builds leave
 on-board selection disabled.
+
+## Read-only active-ID observation
+
+Run `razinux naga-onboard-watch --device /dev/hidrawN --duration-ms 1200`
+against the wired control interface. The command opens one Linux USB session
+and checks firmware `2.1.0.0`, mode `0/0` and active ID 1 before sampling.
+It uses the recovered `05:84` getter above, then checks the firmware,
+mode, occupied count, raw profile list and capacity before emitting a
+completion record.
+
+The command streams JSON Lines. The `context` record contains the initial
+state and wall-clock start. Each `sample` records the start and end of
+one getter in elapsed monotonic milliseconds. Successive queries pause
+for 200 ms after each reply. A query started within the requested window
+can finish after it. Samples are observations of the returned IDs. Use a
+separate observation to correlate a physical press, and allow for
+transitions between samples. A return requires a sampled change followed
+by the first sampled ID. A failed closing check leaves partial samples
+and exits without a `complete` record.
+
+The attached wired mouse reported one occupied ID and six samples of ID 1.
+The ordinary onboard readouts before and after the watch agreed. A
+separate isolated Linux USB guest supplied a synthetic second ID and
+returned `1 → 2 → 1`, which produced two transitions. A steady guest run
+produced zero. A third changed its reported profile list after sampling
+and exited without a completion record. The guest verifier correlated
+the samples with the getter replies and checked that every captured
+request was a getter. A physical switch between two occupied profiles
+still requires observation.
+
+The private observer receipt SHA-256 is
+`73303eb594fc6603ac8b0d1bb5d21592b1884966e3a126bc54a7d0139c2a41a5`.
