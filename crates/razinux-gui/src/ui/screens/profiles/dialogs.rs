@@ -37,10 +37,37 @@ fn body(
     actions: &mut Vec<Action>,
 ) -> (Option<Action>, bool) {
     match dialog {
-        Dialog::New { name, description } => {
-            let changed = profile_fields(ui, name, description, state.focus_cancel);
-            let action = (!name.trim().is_empty())
-                .then(|| Action::Create(name.clone(), description.clone()));
+        Dialog::New {
+            name,
+            description,
+            source,
+        } => {
+            let mut changed = profile_fields(ui, name, description, state.focus_cancel);
+            ui.add_space(p::FORM_GAP);
+            ui.label(
+                egui::RichText::new("Start from")
+                    .font(FontRole::Hint.id())
+                    .color(theme::MUTED),
+            );
+            ui.add_space(p::ICON_GAP);
+            changed |= w::dropdown(
+                ui,
+                Id::unique("profile-source"),
+                "Start from",
+                source,
+                &[
+                    (ProfileSource::CurrentSettings, "Current settings"),
+                    (ProfileSource::NagaDefaults, "Naga Pro defaults"),
+                    (ProfileSource::ViperMiniDefaults, "Viper Mini defaults"),
+                ],
+                ui.available_width(),
+            )
+            .changed();
+            let action = (!name.trim().is_empty()).then(|| Action::Create {
+                name: name.clone(),
+                description: description.clone(),
+                source: *source,
+            });
             (action, changed)
         }
         Dialog::Rename {

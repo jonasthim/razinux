@@ -58,6 +58,7 @@ pub(super) enum AfterCommit {
     MacroDelete,
     Created(Vec<(DeviceId, razinux_core::ProfileId, DeviceSettings)>),
     SavedMouseBindings(razinux_core::ProfileId, DeviceId),
+    OpenMousePreset(razinux_core::ProfileId, DeviceId),
     #[cfg(feature = "naga-side-button-write-lab")]
     SideButtonSave(super::native_side_button_actions::SavedKeyCommit),
     Edit,
@@ -336,13 +337,37 @@ impl DesktopApp {
         bundle: ProfileBundle,
         policy: ImportConflict,
     ) -> Result<CommitStatus, WorkspaceActionError> {
+        self.commit_profile_bundle(bundle, policy, None)
+    }
+    pub(super) fn save_mouse_preset(
+        &mut self,
+        mut bundle: ProfileBundle,
+        description: String,
+    ) -> Result<CommitStatus, WorkspaceActionError> {
+        let entry = *bundle
+            .profile
+            .imported_mice
+            .first_key_value()
+            .ok_or(WorkspaceError::Missing)?
+            .0;
+        bundle.profile.description = description;
+        self.commit_profile_bundle(bundle, ImportConflict::Reject, Some(entry))
+    }
+    fn commit_profile_bundle(
+        &mut self,
+        bundle: ProfileBundle,
+        policy: ImportConflict,
+        open_entry: Option<DeviceId>,
+    ) -> Result<CommitStatus, WorkspaceActionError> {
         self.ensure_store_ready()?;
         let mut next = self.workspace.clone();
         let profile = next.import_profile(bundle, policy)?;
         self.guard_replaced_drafts(&next)?;
         self.begin_commit(
             next,
-            AfterCommit::Edit,
+            open_entry.map_or(AfterCommit::Edit, |entry| {
+                AfterCommit::OpenMousePreset(profile, entry)
+            }),
             EditResult {
                 profile: Some(profile),
                 macro_id: None,
@@ -536,6 +561,11 @@ impl DesktopApp {
                 }
             }
             AfterCommit::Edit => self.refresh_idle_drafts(),
+            AfterCommit::OpenMousePreset(profile, entry) => {
+                if self.route == Route::Page(RailPage::Profiles) {
+                    self.navigate(Route::SavedMouseButtons(profile, entry));
+                }
+            }
             AfterCommit::SavedMouseBindings(profile, device) => {
                 self.saved_mouse_buttons.remove(&(profile, device));
                 self.notices.push(

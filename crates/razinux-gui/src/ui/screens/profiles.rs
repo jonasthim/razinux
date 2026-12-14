@@ -66,11 +66,20 @@ pub enum Tab {
     Profiles,
     Rules,
 }
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum ProfileSource {
+    #[default]
+    CurrentSettings,
+    NagaDefaults,
+    ViperMiniDefaults,
+}
+
 #[derive(Debug, Clone)]
 pub enum Dialog {
     New {
         name: String,
         description: String,
+        source: ProfileSource,
     },
     Rename {
         id: razinux_core::ProfileId,
@@ -138,7 +147,11 @@ pub enum Action {
         DeviceId,
         razinux_core::inventory::UsbConnectionId,
     ),
-    Create(String, String),
+    Create {
+        name: String,
+        description: String,
+        source: ProfileSource,
+    },
     Edit(WorkspaceEdit),
     Import(ProfileBundle, ImportConflict),
     Load(String),
@@ -215,6 +228,7 @@ pub fn show(ui: &mut Ui, content: Rect, data: &Data<'_>, state: &mut PageState) 
             state.open(Dialog::New {
                 name: "New profile".into(),
                 description: String::new(),
+                source: ProfileSource::default(),
             });
         } else if let Some(profile) = data.workspace.fallback_profile {
             state.new_rule(profile, String::new());
@@ -364,6 +378,7 @@ fn empty(ui: &mut Ui, body: Rect, state: &mut PageState) {
         state.open(Dialog::New {
             name: "New profile".into(),
             description: String::new(),
+            source: ProfileSource::default(),
         });
     }
 }

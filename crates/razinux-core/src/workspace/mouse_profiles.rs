@@ -1,0 +1,132 @@
+use super::{
+    MouseBindingInput, MouseButtonAction, MouseButtonBinding, MouseButtonLayer, MouseButtonTurbo,
+    MouseKeyBinding, MouseProfileNavigation, MouseScrollDirection, MouseSensitivityAction,
+    MouseSensitivityBinding, MouseSideplate, NAGA_PRO_MODEL, ProfileBundle, VIPER_MINI_MODEL,
+};
+use crate::{device::DeviceId, settings::Sensitivity};
+use std::num::NonZeroU32;
+
+impl ProfileBundle {
+    /// An editable offline starter for the three Naga Pro sideplates.
+    /// Sideplate actions and wired performance defaults are from the pinned
+    /// product 143 task and export replay in docs/research/synapse4-profile-files.md.
+    pub fn naga_sideplate_profile(name: String) -> Self {
+        Self::naga_sideplate_profile_entry(name).0
+    }
+
+    /// The reference's main buttons and all three sideplates in an offline preset.
+    pub fn naga_default_profile(name: String) -> Self {
+        use MouseBindingInput::*;
+        use MouseButtonAction as Action;
+        use MouseScrollDirection::{Down, Up};
+        use MouseSensitivityAction::{StageDown, StageUp};
+        let tilt_repeat = Some(MouseButtonTurbo {
+            enabled: true,
+            keys_per_second: NonZeroU32::new(50),
+        });
+        let defaults = [
+            (PrimaryClick, Action::LeftClick, None),
+            (SecondaryClick, Action::RightClick, None),
+            (WheelClick, Action::MiddleClick, None),
+            (WheelUp, Action::Scroll(Up), None),
+            (WheelDown, Action::Scroll(Down), None),
+            (WheelLeft, Action::Scroll(Up), tilt_repeat),
+            (WheelRight, Action::Scroll(Down), tilt_repeat),
+            (
+                SensitivityUp,
+                Action::Sensitivity(MouseSensitivityBinding::naga_default(StageUp)),
+                None,
+            ),
+            (
+                SensitivityDown,
+                Action::Sensitivity(MouseSensitivityBinding::naga_default(StageDown)),
+                None,
+            ),
+            (
+                ProfileCycle,
+                Action::SwitchProfile(MouseProfileNavigation::CycleUp),
+                None,
+            ),
+        ];
+        let (mut bundle, entry) = Self::naga_sideplate_profile_entry(name);
+        let buttons = bundle.profile.mouse_buttons.entry(entry).or_default();
+        for layer in [MouseButtonLayer::Base, MouseButtonLayer::Second] {
+            buttons.extend(
+                defaults
+                    .iter()
+                    .map(|(input, action, turbo)| MouseButtonBinding {
+                        input: *input,
+                        layer,
+                        action: action.clone(),
+                        turbo: *turbo,
+                    }),
+            );
+        }
+        bundle
+    }
+
+    /// The reference's initial DPI stages, polling rate and both button layers.
+    pub fn viper_mini_default_profile(name: String) -> Self {
+        let (mut bundle, entry) = mouse_profile_defaults(VIPER_MINI_MODEL, name);
+        let buttons = [MouseButtonLayer::Base, MouseButtonLayer::Second]
+            .into_iter()
+            .flat_map(|layer| {
+                MouseBindingInput::VIPER_MINI_PROFILE_INPUTS
+                    .into_iter()
+                    .filter_map(move |input| input.viper_mini_default_button(layer))
+            })
+            .collect();
+        bundle.profile.mouse_buttons.insert(entry, buttons);
+        bundle
+    }
+
+    fn naga_sideplate_profile_entry(name: String) -> (Self, DeviceId) {
+        let (mut bundle, entry) = mouse_profile_defaults(NAGA_PRO_MODEL, name);
+        let mut keys = Vec::new();
+        let mut buttons = Vec::new();
+        // USB Keyboard/Keypad page usages for 1–9, 0, hyphen and equals.
+        let side_keys = [30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 45, 46];
+        for layer in [MouseButtonLayer::Base, MouseButtonLayer::Second] {
+            for (position, action) in [
+                (1, MouseButtonAction::Forward),
+                (2, MouseButtonAction::Back),
+            ] {
+                buttons.push(MouseButtonBinding {
+                    input: MouseBindingInput::Side {
+                        plate: MouseSideplate::TwoButtons,
+                        position,
+                    },
+                    layer,
+                    action,
+                    turbo: None,
+                });
+            }
+            for (plate, usages) in [
+                (MouseSideplate::SixButtons, &side_keys[..6]),
+                (MouseSideplate::TwelveButtons, &side_keys[..]),
+            ] {
+                for (position, &hid_usage) in (1..).zip(usages) {
+                    keys.push(MouseKeyBinding {
+                        input: MouseBindingInput::Side { plate, position },
+                        layer,
+                        hid_usage,
+                        modifiers: Vec::new(),
+                    });
+                }
+            }
+        }
+        bundle.profile.mouse_keys.insert(entry, keys);
+        bundle.profile.mouse_buttons.insert(entry, buttons);
+        (bundle, entry)
+    }
+}
+
+// Both pinned exports select the third stage at 1,000 Hz.
+fn mouse_profile_defaults(model: &str, name: String) -> (ProfileBundle, DeviceId) {
+    let sensitivity = Sensitivity {
+        stages: [400, 800, 1600, 3200, 6400].map(|dpi| [dpi; 2]).to_vec(),
+        active: 2,
+        separate_xy: false,
+    };
+    ProfileBundle::unbound_mouse(model, name, sensitivity, 1000)
+}
