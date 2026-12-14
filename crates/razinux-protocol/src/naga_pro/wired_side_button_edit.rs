@@ -306,10 +306,17 @@ impl WiredSideButtonEdit {
         encoder: &mut Protocol25Encoder,
         exchange: &mut impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
     ) -> Result<(), ApplyError<E>> {
+        use SideButtonAssignment::{HoldSecondLayer, Key};
+
         let selector = self.button.selector();
-        if self.button != NagaButton::Side6
-            || !matches!(self.baseline, SideButtonAssignment::Key(_))
-            || !matches!(self.target, SideButtonAssignment::Key(_))
+        let is_plain_key_edit = self.button == NagaButton::Side6
+            && matches!((self.baseline, self.target), (Key(_), Key(_)));
+        let trial_key = Key(SideButtonKey::Five);
+        let is_trial_trigger_edit = self.button == NagaButton::Side5
+            && self.layer == AssignmentLayer::Normal
+            && (self.baseline == trial_key && self.target == HoldSecondLayer
+                || self.baseline == HoldSecondLayer && self.target == trial_key);
+        if !(is_plain_key_edit || is_trial_trigger_edit)
             || individual_before[0].reported_mode > 1
             || individual_before[0].reported_mode != individual_before[1].reported_mode
         {
@@ -321,6 +328,12 @@ impl WiredSideButtonEdit {
             .map_err(ApplyError::BeforeWrite)?;
         let mut expected = read_checked_banks(selector, individual_before, encoder, exchange)
             .map_err(ApplyError::BeforeWrite)?;
+        let target = self.target.report(self.layer);
+        let previous_trigger = self.target == HoldSecondLayer
+            && expected
+                .iter()
+                .flatten()
+                .any(|row| row.function_id == target.function_id);
         let selected = expected[usize::from(self.layer.selector())]
             .iter_mut()
             .find(|row| row.selector == selector)
@@ -330,7 +343,11 @@ impl WiredSideButtonEdit {
         if !selected.matches_assignment(selector, &self.baseline.report(self.layer)) {
             return Err(ApplyError::BaselineChanged);
         }
-        let target = self.target.report(self.layer);
+        if previous_trigger {
+            return Err(ApplyError::BeforeWrite(
+                ExchangeError::UnexpectedDeviceState,
+            ));
+        }
         selected.function_id = target.function_id;
         selected.data_size = target.data_size;
         selected.data = target.data;
