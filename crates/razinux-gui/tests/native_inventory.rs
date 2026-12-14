@@ -355,6 +355,8 @@ fn check_device_profile_read(product_id: u16, capacity: Option<u8>, usage: &str)
                 .with_naga_onboard_reader(move |_, _| {
                     Ok(NagaOnboardObservation {
                         firmware: [2, 1],
+                        extended_firmware: (product_id == NAGA_PRO_WIRED_PID)
+                            .then_some([2, 1, 0, 0]),
                         active_id: 1,
                         count: 1,
                         capacity,
@@ -423,6 +425,17 @@ fn check_device_profile_read(product_id: u16, capacity: Option<u8>, usage: &str)
         labels.iter().any(|label| label == "Reported profile IDs")
     });
     assert!(labels.iter().any(|label| label == usage), "{labels:?}");
+    let firmware = if product_id == NAGA_PRO_WIRED_PID {
+        "2.1.0.0"
+    } else {
+        "2.1"
+    };
+    assert!(
+        labels
+            .windows(2)
+            .any(|fields| fields == ["Firmware", firmware]),
+        "{labels:?}"
+    );
     assert!(
         labels
             .windows(2)
@@ -2891,6 +2904,7 @@ fn desktop_onboard_selection_requires_apply_and_reads_back_the_selected_slot() {
                 .with_naga_onboard_reader(move |_, _| {
                     Ok(NagaOnboardObservation {
                         firmware: [2, 1],
+                        extended_firmware: None,
                         active_id: read.load(Ordering::Acquire),
                         count: 2,
                         capacity: Some(5),

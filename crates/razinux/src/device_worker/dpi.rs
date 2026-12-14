@@ -182,7 +182,7 @@ pub(crate) use lighting::{observe_lighting, read_mouse_lighting};
 pub(crate) use lighting_apply::apply_mouse_lighting;
 #[cfg(feature = "naga-lighting-write-lab")]
 pub(crate) use lighting_preview::preview_naga_lighting;
-pub(crate) use onboard::{observe_onboard, read_naga_onboard};
+pub(crate) use onboard::{observe_extended_firmware, observe_onboard, read_naga_onboard};
 #[cfg(feature = "naga-onboard-profile-write-lab")]
 pub(crate) use onboard_apply::apply_naga_onboard;
 #[cfg(feature = "naga-polling-write-lab")]
