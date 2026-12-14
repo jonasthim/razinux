@@ -145,3 +145,35 @@ list for the selected view and issues no middleware broadcast in the
 offline replay. A dirty tab switch opens a save prompt, so record the
 resulting save separately if the trial includes one.
 [Tab-route evidence](naga-button-assignment.md#what-the-customize-layer-switch-changes)
+
+## Review a capture with shared mode replies
+
+The measured wired firmware `2.1.0.0` returned a shared mode byte for
+the individual reads. The bulk getter `02:8e` echoed the requested bank
+separately. The maintained offline checker offers a bank readback option
+for a trace that contains complete bank captures. It compares all 30
+rows in each bank at baseline, after the Normal edit, and after
+restoration. It requires the per-button actions to agree with the
+requested banks, the other 59 rows to stay the same after the edit, and
+all 60 rows to match baseline after restoration.
+[Firmware version evidence](naga-extended-firmware.md) ·
+[Synapse getter evidence](naga-button-assignment.md#alternate-mapping-getters)
+
+Each checkpoint needs all four pages for both banks, with offsets 0, 9,
+18 and 27. Record the individual Normal and Hypershift reads as well as
+the full firmware, mode, slot and plate readbacks. Arm the focused input
+check after the first complete, correlated readback for that checkpoint.
+Collect the Normal and Hypershift taps before the following write or final
+mode check. Record the physical layer trigger independently of the focused
+receipt. The retained Synapse slot reader uses individual reports, so a
+typical Synapse log may lack the bank pages. Keep the command capture and
+focused receipts from one device generation and clock.
+
+The private `physical-trial-verifier` evidence contains the CLI replay,
+33 passing checks, and retained source hashes. The manifest SHA-256 is
+`c9e3cd32a4b9af5da506fda0156d23aad6613976898b2b2c6810e371a4e59355`.
+The replay projects the isolated USB guest's exchanges into the pinned
+logger format with synthetic time and input receipts. It accepted six
+correlated key receipts and rejected a stale edited key even when the
+bank readback matched. Physical isolation of an edit between the banks
+and physical input on both layers still require the live trial.
