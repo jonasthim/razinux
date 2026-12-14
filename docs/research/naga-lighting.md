@@ -235,3 +235,45 @@ output remain open.
 - Pinned Synapse replay SHA-256 `5de874cbfbced5818dca836cc88751d872e64c8ee53310f6e8fcd698a77e19f1`
 - Physical Rust diagnostic SHA-256 `a2c63ca981d07f6d575d20cdb3fd4bbd0f59544b0f70606db1fcb8a61fbde181`
 - Physical desktop receipt SHA-256 `38e1cf117edaa8652bd6a3138e7dbadec4ae55362a9502724d92a59ff2f05d0b`
+
+## Brightness in saved Synapse profiles
+
+Importing an unassigned Naga Pro profile preserves the saved lighting switch
+and brightness percentage. The preview shows the stored percentage even when
+lighting is off. This setting is profile data. The per-zone device readings
+above describe a separate observation of the connected mouse.
+
+REA 6.7.0 analysis `ev_c900f6217094b7b1ede0702bf416d685d78f123b7f9161d22a19b74937f3ef18`
+links the product 143 renderer `main.060d6222.js` from build 2610141010
+(SHA-256 `2e67bfb6a55b63fb9cf2cab9a3f9243f08d1dd6e699630e081039eb8b6f610aa`)
+to the product middleware and Profiles reader. Renderer ranges [5065811,5066305)
+and [4651885,4652745) are the slider and toggle handlers and the brightness
+reducer. Middleware chunk `7846.f61ac09d901526264e32.js` from build 2611161215
+has the brightness value task [556518,559318), the enable task
+[560228,563199) and the profile writer [621503,623175). Their offsets are in
+UTF-16 code units. The chunk identity is recorded above.
+
+Two runs in isolated Chromium executed those functions from the pinned
+scripts, with device application disabled and a fixture profile store. The
+writer emitted four records. The Profiles reader verified the same settings
+in both runs.
+
+| Lighting enabled | Saved percentage |
+| --- | ---: |
+| Yes | 33 |
+| Yes | 25 |
+| No | 25 |
+| No | 0 |
+
+Moving the slider to zero issued two state updates and ended with lighting
+disabled. Turning the switch off at 25 retained that percentage. The saved
+records contain these fields under `brightness`. The repeated runtime receipt
+SHA-256 is `d793a91ea618cbc46df14aa0eaf258f08d42fdc20c057eb52b50bc3bb4eb0bf7`.
+The Rust importer preserves all four records across workspace serialization.
+Hardware output and applying this profile-level value to a connected device
+still require validation.
+
+The ordinary-user Linux desktop showed **Off · 25% saved**, imported the
+profile and reopened the same workspace after restarting the resident. The
+isolated run used `--devices off`. Its acceptance receipt SHA-256 is
+`e1b5285116cb0451c3051cdef0022e82e63c48afd5923fd2fabc61ff321d37d1`.

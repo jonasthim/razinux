@@ -1,22 +1,16 @@
 use super::{
-    Record, Synapse4File, mouse_performance::wired_performance, naga::invalid,
+    Record, Synapse4File,
+    mouse_performance::{profile_brightness, wired_performance},
+    naga::invalid,
     naga_bindings::import_bindings,
 };
 use crate::{
     device::Range,
-    workspace::{ProfileBundle, SavedMouseBrightness, VIPER_MINI_MODEL},
+    workspace::{ProfileBundle, VIPER_MINI_MODEL},
 };
-use serde::Deserialize;
 use std::io;
 
 pub const VIPER_MINI_PROFILE_PRODUCT: u32 = 138;
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct ProfileBrightness {
-    is_enabled: bool,
-    value: u8,
-}
 
 impl Synapse4File {
     /// Import measured Viper Mini settings and button defaults into an unassigned entry.
@@ -34,21 +28,12 @@ impl Synapse4File {
             step: 100,
         };
         let (sensitivity, polling_hz) = wired_performance(payload, range, 5, false)?;
-        let brightness = payload
-            .get("brightness")
-            .filter(|value| !value.is_null())
-            .map(ProfileBrightness::deserialize)
-            .transpose()?
-            .map(|source| SavedMouseBrightness {
-                enabled: source.is_enabled,
-                percent: source.value,
-            });
         let (mut bundle, entry) = ProfileBundle::unbound_mouse(
             VIPER_MINI_MODEL,
             name.clone(),
             sensitivity,
             polling_hz,
-            brightness,
+            profile_brightness(payload)?,
         );
         import_bindings(payload, entry, &mut bundle.profile)?;
         bundle.validate().map_err(invalid)?;

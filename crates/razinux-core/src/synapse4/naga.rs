@@ -1,5 +1,7 @@
 use super::{
-    Record, Synapse4File, mouse_performance::wired_performance, naga_bindings::import_bindings,
+    Record, Synapse4File,
+    mouse_performance::{profile_brightness, wired_performance},
+    naga_bindings::import_bindings,
 };
 use crate::{
     device::{DeviceId, Range},
@@ -82,7 +84,7 @@ impl Synapse4File {
             name.into(),
             sensitivity,
             polling_hz,
-            None,
+            profile_brightness(payload)?,
         );
         import_bindings(payload, entry, &mut bundle.profile)?;
         if include_macros {
