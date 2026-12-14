@@ -1357,3 +1357,35 @@ the extracted trees.
 [Release notes](releases/v0.1.0-alpha.47.md) ·
 [Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49180379624) ·
 [Publication](https://github.com/jonasthim/razinux/actions/runs/49185915247)
+
+
+## Published saved Naga Pro repeat edits — 0.1.0-alpha.48
+
+The saved Buttons editor changes the repeat rate on an existing click,
+Forward or Back assignment. **Ctrl+K** opens that editor through profile
+search. In X11, the packaged desktop saved four clicks per second, then
+reopened that value after the resident restarted. The released Arch GUI
+and resident matched the binaries from the six-gesture KDE Wayland resize
+trial byte for byte.
+
+The published wired Naga Pro getter observed firmware 2.1, mode 0/0,
+slot 1 and the six-button sideplate. All eleven observed buttons returned
+the same assignment for both requested layers. The getter made zero
+setting changes. Physical remapping and repeat timing still need acceptance.
+
+All ten public downloads matched the accepted build at
+`122bdabb087dd2b011d0a7d7dd3be9f202a25172`. The portable, Debian, Arch, RPM and
+AppImage builds passed local checks, including validation of AppStream
+metadata in the extracted trees. The public binary AUR recipe downloaded
+its pinned Arch package and rebuilt successfully.
+
+- Accepted checksum manifest SHA-256 `ac8014174297bf82e67b0526f870f01dcf32d437bbf36f99f15f2f20b17b49a7`
+- Saved repeat desktop receipt SHA-256 `87e9fa1190eb3c8833e868e74cc73ca1eefc29366441ac2647b372d0cd7fc89e`
+- Read-only Naga Pro receipt SHA-256 `c47691bc124ab82fc437b8034049cf2762626c6f8ea6a4b73993a64ca3ec48df`
+- Public asset verification receipt SHA-256 `7bf44af058bb66707d60ad86b3be56545f9023c523db15c1a4941b3abb6616f7`
+- Public AUR rebuild receipt SHA-256 `4e02190495d9b3ba33e3c6306401de256b8d21158c5c135c2d51dd6249bf8215`
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.48) ·
+[Release notes](releases/v0.1.0-alpha.48.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49194162384) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/49197191519)

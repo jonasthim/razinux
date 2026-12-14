@@ -5,12 +5,13 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
-Alpha.47 edits saved Naga Pro sideplate key or mouse assignments
-to run a macro or a media action. The packaged desktop recovered both
-types of edit after restarting the resident. Packages include AppStream
-metadata. Physical Naga Pro remapping remains in development.
-[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.47) ·
-[Alpha.47 release notes](releases/v0.1.0-alpha.47.md)
+Alpha.48 edits repeat for saved Naga Pro click, Forward and Back
+assignments. **Ctrl+K** searches by profile or mouse name and opens the
+saved editor. The packaged desktop saved an edit and recovered the rate
+after restarting the resident. Physical assignment writes and repeat
+timing still require hardware acceptance.
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.48) ·
+[Alpha.48 release notes](releases/v0.1.0-alpha.48.md)
 
 ## Editing saved mouse profiles
 
@@ -61,7 +62,7 @@ on all three plates and both layers. The edited profile is available
 with the mouse disconnected.
 [Saved media evidence](research/synapse4-profile-files.md#media-assignments-in-naga-pro-profiles)
 
-The development saved Buttons editor offers **Turbo…** for existing
+The alpha.48 saved Buttons editor offers **Turbo…** for existing
 Naga Pro click, Forward and Back rows. It can stage and save a repeat
 rate while preserving the original sideplate and layer.
 [Click repeat evidence](research/synapse4-profile-files.md#editing-saved-click-repeat)
