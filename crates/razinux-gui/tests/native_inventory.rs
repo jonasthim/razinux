@@ -1851,16 +1851,25 @@ fn exercise_keyboard_slot(bundled: bool) {
     };
 
     button(&mut app, "Read assignments");
-    wait(&mut app, "missing UK key map", &|node| {
-        node.label()
-            .or(node.value())
-            .is_some_and(|text| text.contains("No key map is available for reported layout 7"))
-    });
+    if bundled {
+        wait(&mut app, "Nordic key Å", &|node| {
+            node.label() == Some("Å") && node.supports_action(Action::Click)
+        });
+        button(&mut app, "All gear");
+        frame(&mut app, vec![]);
+        app.home_action(HomeAction::OpenPerformance(id));
+    } else {
+        wait(&mut app, "missing custom Nordic key map", &|node| {
+            node.label()
+                .or(node.value())
+                .is_some_and(|text| text.contains("No key map is available for reported layout 7"))
+        });
+        assert!(!frame(&mut app, vec![]).iter().any(|(_, node)| {
+            (node.label() == Some("When tapped") || node.label() == Some("Apply to device"))
+                && !node.is_disabled()
+        }));
+    }
     assert!(edits.try_recv().is_err());
-    assert!(!frame(&mut app, vec![]).iter().any(|(_, node)| {
-        (node.label() == Some("When tapped") || node.label() == Some("Apply to device"))
-            && !node.is_disabled()
-    }));
     button(&mut app, "Read assignments");
     if bundled {
         button(&mut app, "F12");

@@ -28,7 +28,11 @@ use std::{
 mod full_size;
 
 const US_ENGLISH: u8 = 1;
+const GERMAN: u8 = 3;
+const FRENCH: u8 = 4;
 const UK_ENGLISH: u8 = 6;
+const NORDIC: u8 = 7;
+const TURKISH: u8 = 10;
 const LAYERS: [Layer; 2] = [Layer::Normal, Layer::Hypershift];
 const MAX_LAYOUT_BYTES: usize = 64 * 1024;
 
@@ -78,11 +82,16 @@ struct KeyMap<'a> {
 impl Layout {
     fn catalogue(model: KeyboardModel, slot: NonZeroU8) -> Result<Self, String> {
         let mut layouts = Vec::new();
+        use full_size::{IsoLegends, Position};
         for (edition, position) in [
-            (US_ENGLISH, full_size::Position::Ansi),
-            (UK_ENGLISH, full_size::Position::UkIso),
+            (US_ENGLISH, Position::Ansi),
+            (GERMAN, Position::Iso(IsoLegends::German)),
+            (FRENCH, Position::Iso(IsoLegends::French)),
+            (UK_ENGLISH, Position::Iso(IsoLegends::English)),
+            (NORDIC, Position::Iso(IsoLegends::Nordic)),
+            (TURKISH, Position::Iso(IsoLegends::Turkish)),
         ] {
-            if edition == UK_ENGLISH && model != KeyboardModel::HuntsmanV3Pro {
+            if edition != US_ENGLISH && model != KeyboardModel::HuntsmanV3Pro {
                 continue;
             }
             let catalogue = model

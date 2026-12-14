@@ -770,8 +770,7 @@ report returns layout 6. The pinned build 2610210956 chunk
 contains `PC_English_United_Kingdom = 6` at UTF-16 range [885130,885855).
 The [UK-table middleware replay](#huntsman-uk-table-slot-hashes) selected
 that edition, queried all 200 rows and used the same selector table as
-the other four editions in its UK-table group. Those editions still
-need their own desktop layouts.
+the other four editions in its UK-table group.
 
 The original keycap drawing uses the stepped Enter and three-row ISO
 position changes from Razer's keycap guide (PDF page 6, SHA-256
@@ -819,6 +818,7 @@ orientation. Selecting such a key leaves assignment editing disabled.
 The retained layout covers the conventional key clusters. The dedicated
 buttons and the Fn key require separate selector evidence. The US diagram
 requires edition value 1. The Huntsman UK-English diagram uses value 6.
+The other Huntsman ISO editions use the labels described below.
 
 Set `RAZINUX_KEYBOARD_LAB_MODEL` to `black_widow_v4` or
 `huntsman_v3_pro` in a feature-gated desktop build. The built-in
@@ -842,6 +842,41 @@ that the taller keypad caps leave the neighbouring keys unobstructed.
 
 Physical USB admission, automatic physical model identification and
 saving keyboard assignments to a profile remain open.
+
+### Bundled German, French, Nordic and Turkish desktop layouts
+
+The Huntsman V3 Pro Keys lab selects German (3), French (4), Nordic (7)
+or Turkish (10) from the edition report. The four can use the existing
+ISO key positions and onboard selector table. BlackWidow V4 keeps its
+separately recovered US layout. [Razer Huntsman V3 Pro layout options](https://www.razer.com/eu-en/gaming-keyboards/Razer-Huntsman-V3-Pro/RZ03-04970400-R3G1) ·
+[Full-size Nordic SKU](https://www.inet.se/produkt/6602902/razer-huntsman-v3-pro)
+
+REA 6.7.0 recorded the renderer layout selection as
+`ev_e0d32815e1d1d901625588a94b7481aa57c8e169f4d663dab6b607970b5c47dc`.
+The pinned product 678 renderer `main.3b17f2db.js`, SHA-256
+`67735d39e03eb7a27b187886157ce6e6f45d38912a33447008b5bbe1eedfe0f0`,
+loads the layout enum at `[721075,721325)` and selects the matching key
+list at `[491828,492230)`. The French, German, Nordic and Turkish lists
+are at `[207385,278560)`, `[278563,350000)`, `[350003,420929)` and
+`[420932,491825)`. The isolated Chromium replay matched all 104 HID
+keyboard-page entries and their drawing anchors against the UK list
+for each edition. Replay receipt SHA-256
+`8dcd253532caf56edc7b430580605a3a6929724c11940f479e95785f53a8a80d`.
+
+Razinux labels the character positions with the observed glyphs and uses
+its existing English names for navigation and modifier controls. The
+Nordic drawing shows both Ö/Ø and Ä/Æ on their shared positions. Turkish
+Ğ and İ use their conventional printed forms. These display changes
+preserve all underlying USB usages, selector IDs and layer rules.
+
+The 1280 × 800 desktop ran against the compiled resident and private
+worker in the isolated Linux 6.18.67 USB guest. All four editions passed a
+read, discard, edit and explicit restoration in each layer. Before the
+explicit Apply there were no setting requests. Each run matched all 296
+exchanges in the existing fixture after substituting its edition reply
+and checksum. Physical layout and input still need verification. Guest
+receipt SHA-256
+`8afdabb95fc42c3cc172a3970c046d72b8594e854010677a95f1763a92de884b`.
 
 ## Physical acceptance
 
