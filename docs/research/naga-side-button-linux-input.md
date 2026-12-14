@@ -177,3 +177,30 @@ logger format with synthetic time and input receipts. It accepted six
 correlated key receipts and rejected a stale edited key even when the
 bank readback matched. Physical isolation of an edit between the banks
 and physical input on both layers still require the live trial.
+
+## Checking temporary Hypershift provisioning
+
+The physical wired bank snapshot on firmware `2.1.0.0`, mode `0/0`,
+slot 1 and plate status 4 contains no function 12 row across its 60
+assignments. Normal side button 5, selector 84, currently holds key 5.
+The snapshot records onboard storage. Synapse software triggers and
+physical Hold behaviour require separate observations.
+[Physical bank receipt](naga-button-banks.md#physical-linux-observation)
+
+Pinned Synapse middleware build `2611161215` uses function 12, size 1
+and data byte 1 for the recovered onboard Hold write. The REA converter
+and encoder evidence is
+`ev_83dbcb030c175568741299b9ae96622109337c89c14c59ec0a6e886983a7b260`.
+The pinned renderer replay issued that Normal write for selector 84 and
+restored it to key 5 with simulated device replies.
+[Synapse converter and replay](naga-button-assignment.md#where-the-second-layer-trigger-is-assigned)
+
+The private `trigger-trial-verifier` adds independent bank probes
+before temporary Hold provisioning and after its restoration. The verifier
+requires the two acknowledged trigger writes, the isolated side-button 6
+edit and restore, six focused key receipts, and equality of all 60 original
+and final rows. It rejects a successful acknowledgement if the final
+bank data still differs. Record the physical Hold press and release
+separately. The 53 passing checks and positive and rejected CLI replays
+use synthetic timing and input receipts. Their manifest SHA-256 is
+`e7123f9b15c7daa19cef33232b313b2d20fd6e5a5b3b035cf3c6902c5a99bfdc`.

@@ -5,13 +5,14 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
-Alpha.48 edits repeat for saved Naga Pro click, Forward and Back
-assignments. **Ctrl+K** searches by profile or mouse name and opens the
-saved editor. The packaged desktop saved an edit and recovered the rate
-after restarting the resident. Physical assignment writes and repeat
-timing still require hardware acceptance.
-[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.48) ·
-[Alpha.48 release notes](releases/v0.1.0-alpha.48.md)
+Alpha.49 adds read-only firmware and onboard button bank diagnostics for
+the wired Naga Pro. The packaged Arch CLI read firmware `2.1.0.0` and
+reproduced all 60 measured assignment rows on the six-button plate in
+slot 1. **Ctrl+K** still opens the saved Buttons editor by profile or
+mouse name. Live button edits require a physical change, input and
+restoration trial.
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.49) ·
+[Alpha.49 release notes](releases/v0.1.0-alpha.49.md)
 
 ## Editing saved mouse profiles
 
@@ -96,12 +97,12 @@ matched, then verified the restored assignment and key. Physical button input
 and assignment edits remain pending.
 [Capture procedure and evidence](research/naga-side-button-linux-input.md)
 
-The development `naga-firmware-status` diagnostic reports the four firmware
+The published `naga-firmware-status` diagnostic reports the four firmware
 fields on the wired Naga Pro. The physical baseline returned `2.1.0.0` in
 mode `0/0`.
 [Extended firmware evidence](research/naga-extended-firmware.md)
 
-The development `naga-button-banks-status` diagnostic reads both
+The published `naga-button-banks-status` diagnostic reads both
 onboard banks over the wired connection. All 30 action rows matched
 between banks on the measured slot 1 profile. A later reversible edit
 can now compare both complete banks before testing emitted input.
@@ -112,6 +113,13 @@ individual reports carry the same mode byte. It compares all 60 rows
 before and after the bounded edit and verifies the simulated key separately.
 Physical edit and input acceptance remain open.
 [Shared-mode edit and restore](research/naga-button-banks.md#shared-mode-in-the-isolated-edit-and-restore-trial)
+
+The measured banks contain no onboard Hold for second layer assignment.
+The offline trial verifier can now check temporary Hold provisioning and
+restoration around the two-layer input trial. Its synthetic replay accepts
+the exact setup and confirms all 60 original rows after restoration.
+Physical Hold press and release still require a separate observation.
+[Trigger trial evidence](research/naga-side-button-linux-input.md#checking-temporary-hypershift-provisioning)
 
 The pinned Synapse replay left refused assignment rows empty and returned
 the profile even when all twelve reads failed. Razinux requires complete

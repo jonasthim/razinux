@@ -1389,3 +1389,28 @@ its pinned Arch package and rebuilt successfully.
 [Release notes](releases/v0.1.0-alpha.48.md) ·
 [Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49194162384) ·
 [Publication](https://github.com/jonasthim/razinux/actions/runs/49197191519)
+
+## Published wired Naga Pro firmware and button banks — 0.1.0-alpha.49
+
+The published Arch CLI read the four wired Naga Pro firmware fields as
+\`2.1.0.0\` and observed mode \`0/0\`, slot 1 and the six-button plate.
+It reproduced the physical baseline of 30 assignment rows in each onboard
+bank. The diagnostics used getters only. Live assignment editing still
+requires physical setting change, delivered input and restoration checks.
+[Button bank evidence](research/naga-button-banks.md#physical-linux-observation)
+
+All ten public downloads matched the accepted build at
+\`0fcfae5458f93e37e8d2a3c30dcc8b7bbfa8e6c3\`. The portable, Debian, Arch,
+RPM and AppImage builds passed local package and ordinary-user checks.
+AppStream metadata validated in the extracted trees. The public binary
+AUR recipe downloaded its pinned Arch package and rebuilt successfully.
+
+- Accepted checksum manifest SHA-256 \`db5be8b66dc3b79873c15de88a3419e94b9bb9584c568244e3b84c93c2d1fd7f\`
+- Physical wired diagnostic receipt SHA-256 \`66d29242734b0245de97cfc1de521d6e70e310f5af0187ec454042b64af19ced\`
+- Public asset verification receipt SHA-256 \`0634a9416839ef4d5b0a85991885d36f481a8979ed128620b637968b62f6e9d2\`
+- Public AUR rebuild manifest SHA-256 \`92a6bbef9c308f8fdd0a3fdb6dfea22a5911ab32f331e121cd5c71806aa7a4f1\`
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.49) ·
+[Release notes](releases/v0.1.0-alpha.49.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49204115018) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/49206869896)

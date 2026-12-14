@@ -1,6 +1,6 @@
 # Wired Naga Pro onboard button banks
 
-The development command `razinux naga-button-banks-status [--device PATH]`
+The alpha.49 command `razinux naga-button-banks-status [--device PATH]`
 reads the Normal and Hypershift banks of onboard slot 1 on the wired Naga
 Pro `1532:008f`. The admitted operating context is firmware `2.1.0.0`,
 device mode `0/0` and the six-button plate. The two bank selectors provide
