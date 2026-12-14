@@ -786,8 +786,10 @@ preserves the returned mode when it differs from the request. The
 mapping-mode decoder exposed the fixture's echoed selector and raw mode.
 Both returned refusals without decoded assignment or mode data. The
 retained Naga Pro onboard assignment reader invokes the single-button
-getter. It provides no measured list selectors, so the bulk request
-remains unadmitted on physical firmware.
+getter. Later firmware analysis recovered the bulk request selectors,
+and a separate Linux capture measured both banks on wired firmware
+`2.1.0.0`.
+[Bulk getter and physical replies](naga-button-banks.md)
 
 A separate ordinary-user measurement on wired `1532:008f`, firmware 2.1,
 slot 1, mode 0/0 and plate status 4 issued 15 read-only exchanges on

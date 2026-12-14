@@ -101,6 +101,12 @@ fields on the wired Naga Pro. The physical baseline returned `2.1.0.0` in
 mode `0/0`.
 [Extended firmware evidence](research/naga-extended-firmware.md)
 
+The development `naga-button-banks-status` diagnostic reads both
+onboard banks over the wired connection. All 30 action rows matched
+between banks on the measured slot 1 profile. A later reversible edit
+can now compare both complete banks before testing emitted input.
+[Button bank evidence](research/naga-button-banks.md)
+
 The pinned Synapse replay left refused assignment rows empty and returned
 the profile even when all twelve reads failed. Razinux requires complete
 readback before a button edit can use the assignment as its baseline.

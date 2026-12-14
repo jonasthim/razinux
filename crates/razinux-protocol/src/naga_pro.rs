@@ -6,6 +6,8 @@ use crate::{
 use serde::{Deserialize, Serialize};
 use std::num::NonZeroU8;
 
+mod button_bank;
+pub use button_bank::{ButtonBankPage, ButtonBankRow};
 pub mod effects;
 pub mod lighting;
 mod read_state;
@@ -275,6 +277,10 @@ pub enum Query {
         button: NagaButton,
         layer: AssignmentLayer,
     },
+    SlotOneButtonBankPage {
+        layer: AssignmentLayer,
+        page: ButtonBankPage,
+    },
 }
 impl Query {
     pub fn supports_usb_product(self, product_id: u16) -> bool {
@@ -303,6 +309,7 @@ impl Query {
                 )
             }
             Self::ExtendedFirmwareVersion {}
+            | Self::SlotOneButtonBankPage { .. }
             | Self::LightingEffectList { .. }
             | Self::LightingEffect { .. }
             | Self::ProfileCapacity {}
@@ -375,6 +382,14 @@ impl Query {
                 },
             ) => button == *returned_button && layer == *requested_layer && report.is_valid(),
             (
+                Self::SlotOneButtonBankPage { layer, page },
+                Response::SlotOneButtonBankPage {
+                    layer: returned_layer,
+                    page: returned_page,
+                    rows,
+                },
+            ) => layer == *returned_layer && page == *returned_page && page.matches_rows(rows),
+            (
                 Self::Dpi { class_id },
                 Response::Dpi {
                     class_id: returned, ..
@@ -422,6 +437,9 @@ impl From<Query> for Command {
             Query::SlotOneBrightness { region } => Self::SlotOneBrightness { region },
             Query::SlotOneButtonAssignment { button, layer } => {
                 Self::SlotOneButtonAssignment { button, layer }
+            }
+            Query::SlotOneButtonBankPage { layer, page } => {
+                Self::SlotOneButtonBankPage { layer, page }
             }
         }
     }
@@ -478,6 +496,10 @@ pub enum Command {
     SlotOneButtonAssignment {
         button: NagaButton,
         layer: AssignmentLayer,
+    },
+    SlotOneButtonBankPage {
+        layer: AssignmentLayer,
+        page: ButtonBankPage,
     },
 }
 
@@ -556,6 +578,11 @@ pub enum Response {
         requested_layer: AssignmentLayer,
         report: ButtonAssignmentReport,
     },
+    SlotOneButtonBankPage {
+        layer: AssignmentLayer,
+        page: ButtonBankPage,
+        rows: Vec<ButtonBankRow>,
+    },
     DeviceMode {
         mode: u8,
         parameter: u8,
@@ -597,6 +624,7 @@ pub enum Error {
     LightingRegions,
     LightingEffectLength(usize),
     AssignmentDataSize(u8),
+    InvalidButtonBankPage,
     Stages(stages::Error),
 }
 
@@ -695,6 +723,13 @@ impl Command {
                 [10, 2, 0x8c],
                 [1, button.selector(), layer.selector(), 0, 0, 0, 0],
             ),
+            Self::SlotOneButtonBankPage { layer, page } => {
+                let [slot, bank, offset] = page.selectors(layer);
+                (
+                    [button_bank::PAYLOAD_LEN as u8, 2, 0x8e],
+                    [slot, bank, offset, 0, 0, 0, 0],
+                )
+            }
             Self::DeviceMode => ([2, 0, 0x84], [0; 7]),
             Self::Polling => ([1, 0, 0x85], [0; 7]),
             Self::FirmwareVersion => ([2, 0, 0x81], [0; 7]),
@@ -774,6 +809,7 @@ impl Command {
             | Self::CriticalBatteryThreshold => 1,
             Self::Dpi { .. } | Self::SetDpi { .. } => 7,
             Self::SlotOneButtonAssignment { .. } | Self::ProximitySensorConfiguration => 10,
+            Self::SlotOneButtonBankPage { .. } => button_bank::PAYLOAD_LEN,
             _ => 2,
         };
         if reply.payload.len() != expected {
@@ -862,6 +898,11 @@ impl Command {
                     },
                 })
             }
+            Self::SlotOneButtonBankPage { layer, page } => Ok(Response::SlotOneButtonBankPage {
+                layer,
+                page,
+                rows: page.decode(layer, data)?,
+            }),
             Self::DeviceMode => Ok(Response::DeviceMode {
                 mode: data[0],
                 parameter: data[1],

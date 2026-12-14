@@ -145,6 +145,7 @@ pub(crate) enum DeviceReadout {
     Identity,
     Wheel,
     ButtonAssignments,
+    ButtonBanks,
     Lighting,
     Effects,
     Onboard,
@@ -247,6 +248,7 @@ pub fn status(path: Option<&OsStr>, readout: DeviceReadout) -> ExitCode {
         DeviceReadout::ButtonAssignments => {
             report_assignments(&mut output, candidate.product_id(), None, query)
         }
+        DeviceReadout::ButtonBanks => report_button_banks(&mut output, query),
         DeviceReadout::Lighting | DeviceReadout::ViperMiniLighting => {
             report_lighting(&mut output, candidate.product_id(), query)
         }
@@ -309,6 +311,44 @@ fn report_assignments(
         .map_err(|error| error.to_string())?;
     }
     Ok(())
+}
+
+fn report_button_banks(
+    writer: &mut impl Write,
+    query_device: impl FnMut(Query) -> Result<Response, String>,
+) -> Result<(), String> {
+    let [normal, alternate] = crate::device_worker::observe_button_banks(query_device)?;
+    let count = normal.len();
+    let differing = normal
+        .iter()
+        .zip(&alternate)
+        .filter(|(a, b)| a != b)
+        .count();
+    let print = (|| {
+        writeln!(
+            writer,
+            "Button bank observations · slot 1 · firmware 2.1.0.0 · mode 0/0 · sideplate 4"
+        )?;
+        writeln!(
+            writer,
+            "{count} rows per bank · {differing} different assignments"
+        )?;
+        for (normal, alternate) in normal.into_iter().zip(alternate) {
+            writeln!(
+                writer,
+                "Selector {} · Normal function {}, size {}, data {:?} · Hypershift function {}, size {}, data {:?}",
+                normal.selector,
+                normal.function_id,
+                normal.data_size,
+                normal.data,
+                alternate.function_id,
+                alternate.data_size,
+                alternate.data,
+            )?;
+        }
+        Ok::<(), io::Error>(())
+    })();
+    print.map_err(|error| error.to_string())
 }
 
 fn report_lighting(
@@ -735,6 +775,9 @@ pub(crate) fn write_status_response(writer: &mut impl Write, value: &Response) -
             report.data_size,
             report.data
         ),
+        Response::SlotOneButtonBankPage { layer, page, rows } => {
+            writeln!(writer, "{layer:?} button bank page {page:?}: {rows:?}")
+        }
     }
 }
 

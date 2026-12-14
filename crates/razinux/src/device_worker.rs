@@ -37,6 +37,7 @@ pub(crate) use dpi::{observe_viper_mini, read_mouse_dpi};
 pub(crate) use dpi::{read_naga_connections, read_naga_identity, read_naga_receiver_link};
 pub(crate) use inventory_client::capture as capture_inventory;
 use std::{io, process::ExitCode};
+pub(crate) use wired_slot_one::observe_button_banks;
 #[cfg(feature = "keyboard-onboard-key-write-lab")]
 pub(super) mod keyboard;
 pub(super) fn run(parent: &std::ffi::OsStr) -> ExitCode {
