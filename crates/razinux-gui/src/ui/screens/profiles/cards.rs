@@ -121,12 +121,22 @@ pub(super) fn show(
                         });
                         let keyboards =
                             profile.imported_keyboards.iter().map(|(device, keyboard)| {
-                                let summary = match keyboard.actuation.key_count() {
-                                    0 => "Saved actuation".into(),
-                                    1 => "1 key".into(),
-                                    count => format!("{count} keys"),
+                                let summary = match keyboard {
+                                    ImportedKeyboardProfile::HuntsmanV3Pro { actuation } => {
+                                        match actuation.key_count() {
+                                            0 => "Saved actuation".into(),
+                                            1 => "1 key".into(),
+                                            count => format!("{count} keys"),
+                                        }
+                                    }
+                                    ImportedKeyboardProfile::BlackWidowV4 { assignments } => {
+                                        match assignments.len() {
+                                            1 => "1 remap".into(),
+                                            count => format!("{count} remaps"),
+                                        }
+                                    }
                                 };
-                                (device, keyboard.model.name(), Some("Not assigned"), summary)
+                                (device, keyboard.name(), Some("Not assigned"), summary)
                             });
                         for (device, label, status, value) in bound.chain(imported).chain(keyboards)
                         {

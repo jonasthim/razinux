@@ -71,6 +71,52 @@ the stored profile and key values on a portable file and workspace round
 trip. The Chromium replay exercised the pinned functions in isolation.
 The current running Synapse UI and physical keyboard were outside this test.
 
+## Import BlackWidow V4 key assignments
+
+Open a BlackWidow V4 `.synapse4` file through **Profiles → Import** and select
+a profile. The preview counts plain key remaps and disabled keys on both
+layers and reports how many entries it skips. Import saves the keyboard
+as unassigned. Use its exported Razinux profile to inspect the input
+names, HID usages and actions, or prepare the same file with the CLI.
+
+```sh
+razinux prepare-synapse4-blackwidow-v4 SOURCE PROFILE_NUMBER > profile.json
+```
+
+Razinux imports digital keyboard page 7 assignments with no modifiers,
+extension flags or turbo, plus disabled digital keys. Its validation rejects
+duplicate input identities on one layer and conflicting usage IDs across
+layers. An empty mapping list imports with zero remaps. Special controls,
+macro links, modifiers, turbo and other profile settings remain open for
+this model. Hardware assignment and input delivery also remain open.
+
+### Pinned BlackWidow reference and replay
+
+Product 647 uses renderer build `2610141026` and middleware build
+`2609301522`, both version `1.0.0`. The current renderer and middleware
+manifest SHA-256 values were
+`4fd37b4e4e25fc1877a23674c5a3b3d9c2ccfbdedec523d028aecab91c04b983`
+and `9456ae30d71314be07210aeb6856e2e2ab3c2831279ec65caba9c466192fd08b`.
+The ranges below use UTF-16 offsets with an exclusive end.
+
+| Artifact and SHA-256 | Recovered behaviour |
+| --- | --- |
+| Renderer `main.f4099df8.js` · `23973e389472cbdeec3565053ce1a76cd4f958b342a2a75403c46a671f24f3d6` | `[73014, 74356)` converts digital rows with a separate layer field. The pinned key template for `KEY_A` is at `[5450054, 5450210)`. |
+| Middleware `main.c0ddf19defcc02406216.js` · `5d92f0afc43445c2d90c0d37d1a6dba1692be953ed8814c38490cb6a859765c5` | The stock profile at `[151469, 151833)` starts with an empty mapping list. |
+| Middleware `2592.58a9838daca0b5a78f88.js` · `99bdfcd2b40c068a7440dc4b79a92029a64ea0c4b8cccd312e43b4546a835b88` | `yc [1605972, 1616665)` saves the changed mappings and `rA [1673119, 1674762)` exports the stored profiles using checksum module 97564. |
+| Middleware `517.05c70bbb4dd57333f11c.js` · `6461eca9d9b7826dbc9794a6d4c5768048e7fe658a0f003186ac6131bafbf3b1` | Supplies dependencies used by the original checksum module. |
+
+REA 6.7.0 recorded the writers and renderer converter in
+`ev_1e3475fca0c42d154bbcd1d8233b407af131b8458bf3cc885e394b5859f766d7`.
+Two identical offline Chromium replays ran the original save and export
+functions. They saved the renderer's A input to B in Normal and F1 in
+Hypershift, and saved B as disabled in Normal. The separate stock profile
+kept its empty mapping list. Rust verified both record checksums in
+`blackwidow-saved-keys.synapse4`, SHA-256
+`f5c849d4e555b2ac6061242459751190b89647b87c9ce103b305914dcbfee63a`.
+The replay used isolated storage and notification boundaries. The running
+Synapse interface and physical device were outside the replay.
+
 ## Recovered file contract
 
 REA 6.7.0 inspected the pinned Naga Pro product 143 middleware build

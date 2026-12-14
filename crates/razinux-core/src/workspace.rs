@@ -492,9 +492,10 @@ pub enum ImportConflict {
 }
 mod keyboard_profiles;
 pub use keyboard_profiles::{
-    ActuationPair, ImportedKeyboardProfile, KeyboardActuationLayer, SavedKeyActuation,
-    SavedKeyboardActuation, SavedKeyboardModel,
+    ActuationPair, ImportedKeyboardProfile, SavedKeyActuation, SavedKeyboardAction,
+    SavedKeyboardActuation, SavedKeyboardAssignment, SavedKeyboardLayer,
 };
+pub(crate) use keyboard_profiles::{FIRST_KEYBOARD_USAGE, MAX_KEYBOARD_ROWS};
 mod mouse_profiles;
 pub(crate) use mouse_profiles::naga_default_bindings;
 mod transfer;
