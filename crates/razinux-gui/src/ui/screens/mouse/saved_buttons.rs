@@ -95,6 +95,7 @@ pub(crate) struct Bindings<'a> {
     pub buttons: &'a [MouseButtonBinding],
     pub holds: &'a [MouseBindingInput],
     pub is_saved_naga: bool,
+    pub is_saved_viper_mini: bool,
 }
 
 pub(crate) struct Draft {
@@ -103,6 +104,7 @@ pub(crate) struct Draft {
     original_buttons: Vec<MouseButtonBinding>,
     original_holds: Vec<MouseBindingInput>,
     is_saved_naga: bool,
+    is_saved_viper_mini: bool,
     edited_keys: BTreeMap<Row, KeyEdit>,
     edited_macros: BTreeMap<usize, ProfileId>,
     edited_buttons: BTreeMap<usize, ButtonEdit>,
@@ -217,6 +219,7 @@ impl Draft {
             original_buttons: bindings.buttons.to_vec(),
             original_holds: bindings.holds.to_vec(),
             is_saved_naga: bindings.is_saved_naga,
+            is_saved_viper_mini: bindings.is_saved_viper_mini,
             edited_keys: BTreeMap::new(),
             edited_macros: BTreeMap::new(),
             edited_buttons: BTreeMap::new(),
@@ -273,7 +276,8 @@ impl Draft {
                 || self.original_macros != bindings.macros
                 || self.original_buttons != bindings.buttons
                 || self.original_holds != bindings.holds
-                || self.is_saved_naga != bindings.is_saved_naga)
+                || self.is_saved_naga != bindings.is_saved_naga
+                || self.is_saved_viper_mini != bindings.is_saved_viper_mini)
         {
             *self = Self::new(bindings);
         }
@@ -593,7 +597,14 @@ pub(crate) fn show(
                         .original_holds
                         .iter()
                         .enumerate()
-                        .map(|(index, &input)| (Row::Hold(index), input, MouseButtonLayer::Base)),
+                        .map(|(index, &input)| {
+                            let layer = if draft.is_saved_viper_mini {
+                                draft.layer
+                            } else {
+                                MouseButtonLayer::Base
+                            };
+                            (Row::Hold(index), input, layer)
+                        }),
                 )
                 .chain(
                     draft
@@ -854,7 +865,8 @@ fn assignment_dropdown(
     let can_hold = matches!(row, Row::Hold(_))
         || (draft.is_saved_naga && original.is_some_and(MouseKeyBinding::can_hold_second_layer));
     let button_row = matches!(row, Row::Button(_));
-    let can_assign_button = button_row || (draft.is_saved_naga && original.is_some());
+    let supported_mouse = draft.is_saved_naga || draft.is_saved_viper_mini;
+    let can_assign_button = button_row || (supported_mouse && original.is_some());
     let mut choices: Vec<(_, Cow<'_, str>)> = Vec::new();
     if !button_row && binding.is_some() {
         choices.push((AssignmentChoice::EditChord, "Keyboard key…".into()));
@@ -879,7 +891,7 @@ fn assignment_dropdown(
                 .map(|(action, label)| (AssignmentChoice::Button(action), label.into())),
         );
     }
-    if button_row && draft.is_saved_naga {
+    if button_row && supported_mouse {
         choices.push((AssignmentChoice::EditChord, "Keyboard key…".into()));
     }
     if draft.is_saved_naga && can_assign_button {
@@ -930,6 +942,38 @@ fn assignment_dropdown(
                 .iter()
                 .map(|&(id, name)| (AssignmentChoice::Macro(id), name.into())),
         );
+    }
+    if draft.is_saved_viper_mini && can_assign_button {
+        for (action, label) in SENSITIVITY_ACTIONS.into_iter().filter(|(action, _)| {
+            matches!(
+                action,
+                MouseSensitivityAction::CycleUp | MouseSensitivityAction::CycleDown
+            )
+        }) {
+            let binding = match button_action {
+                Some(MouseButtonAction::Sensitivity(binding)) if binding.action == action => {
+                    *binding
+                }
+                _ => MouseSensitivityBinding::naga_default(action),
+            };
+            choices.push((
+                AssignmentChoice::Button(MouseButtonAction::Sensitivity(binding)),
+                label.into(),
+            ));
+        }
+        if let Some(action @ MouseButtonAction::Sensitivity(binding)) = button_action
+            && !matches!(
+                binding.action,
+                MouseSensitivityAction::CycleUp | MouseSensitivityAction::CycleDown
+            )
+            && let Some((_, name)) = SENSITIVITY_ACTIONS
+                .iter()
+                .find(|(kind, _)| *kind == binding.action)
+        {
+            choices.push((AssignmentChoice::Button(action.clone()), (*name).into()));
+        }
+    }
+    if supported_mouse && can_assign_button {
         choices.extend(MEDIA_KEYS.into_iter().map(|key| {
             // An imported action can carry an explicit value different from the editor default.
             let action = match button_action {
@@ -961,10 +1005,11 @@ fn assignment_dropdown(
     } else if !main_key {
         choices.extend(key_choices());
     }
-    let can_change_action = button.is_none_or(|button| draft.can_edit_button(row, button));
-    let can_edit_turbo = draft.is_saved_naga
-        && button_row
-        && button.is_some_and(|button| button.action.allows_turbo());
+    let paired_hold = draft.is_saved_viper_mini && matches!(row, Row::Hold(_));
+    let can_change_action =
+        !paired_hold && button.is_none_or(|button| draft.can_edit_button(row, button));
+    let can_edit_turbo =
+        supported_mouse && button_row && button.is_some_and(|button| button.action.allows_turbo());
     if !can_change_action {
         choices.retain(|(choice, _)| choice == &value);
     }
@@ -977,7 +1022,7 @@ fn assignment_dropdown(
         .collect();
     ui.add_enabled_ui(can_change_action || can_edit_turbo, |ui| {
         let response = w::dropdown(ui, id, label, &mut value, &choices, width);
-        let response = if !can_change_action {
+        let response = if !can_change_action && !paired_hold {
             response.on_hover_text(KEEP_LEFT_CLICK)
         } else {
             response
@@ -1341,6 +1386,9 @@ fn input_name(input: MouseBindingInput) -> String {
         MouseBindingInput::SensitivityUp => "Sensitivity up",
         MouseBindingInput::SensitivityDown => "Sensitivity down",
         MouseBindingInput::ProfileCycle => "Cycle profile",
+        MouseBindingInput::SideFront => "Side front",
+        MouseBindingInput::SideBack => "Side back",
+        MouseBindingInput::SensitivityCycle => "Sensitivity cycle",
         MouseBindingInput::Side { plate, position } => {
             let plate = match plate {
                 MouseSideplate::TwoButtons => "2-button plate",
@@ -1379,6 +1427,7 @@ mod tests {
                 buttons: std::slice::from_ref(&original),
                 holds: &[],
                 is_saved_naga: true,
+                is_saved_viper_mini: false,
             });
             let edited = MouseButtonBinding {
                 turbo,

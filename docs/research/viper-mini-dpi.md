@@ -220,8 +220,10 @@ razinux prepare-synapse4-viper-mini SOURCE PROFILE_NUMBER > viper-mini.json
 
 The importer accepts one to five visible, enabled stages within the
 product's 200–8500 DPI range at 100 DPI steps. It accepts 125, 500 and 1000 Hz.
-The profile holds these performance settings locally. Viper Mini assignment
-import and physical profile application need separate acceptance.
+The profile holds these performance settings locally. The saved Buttons
+editor shows supported assignments when the export includes them. Physical
+profile application needs separate acceptance.
+[Saved Viper Mini assignments](viper-mini-button-assignment.md#saved-button-assignments-in-synapse-profiles)
 
 REA 6.7.0 recorded the product 138 writer and storage tasks as
 `ev_fd45dee3358d4b37ac6cf57d44032edb34368ed44ce27dbc0985562c47b80387`.

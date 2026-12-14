@@ -217,7 +217,10 @@ impl Workspace {
                     if !input.valid_position() {
                         return Err(bad("Invalid mouse layer trigger"));
                     }
-                    if !inputs.insert((*device, input, MouseButtonLayer::Base)) {
+                    if !inputs.insert((*device, input, MouseButtonLayer::Base))
+                        || (profile.is_saved_viper_mini(*device)
+                            && !inputs.insert((*device, input, MouseButtonLayer::Second)))
+                    {
                         return Err(bad("A mouse input has duplicate bindings on one layer"));
                     }
                 }

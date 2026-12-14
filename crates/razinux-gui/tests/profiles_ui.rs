@@ -398,6 +398,47 @@ fn click_profile_choice(ctx: &egui::Context, app: &mut DesktopApp, title: &str, 
 }
 
 #[test]
+fn saved_viper_mini_buttons_edit_the_selected_layer_without_applying_to_hardware() {
+    use razinux_core::workspace::{MouseBindingInput, MouseButtonAction, MouseButtonLayer};
+    let ctx = context();
+    let mut app = app();
+    let source = Path::new(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../razinux/tests/fixtures/viper-mini-buttons.synapse4"
+    ));
+    load_synapse_file(&ctx, &mut app, source);
+    click_profile_choice(&ctx, &mut app, "1. Viper Mini stock buttons", true);
+    click_profile_choice(&ctx, &mut app, "2. Viper Mini edited buttons", false);
+    activate(&ctx, &mut app, Id::unique("profile-confirm"));
+    let before = app.workspace.clone();
+    let profile = before.profiles.last().unwrap();
+    let (&device, mouse) = profile.imported_mice.first_key_value().unwrap();
+    assert!(mouse.target.is_none());
+    app.navigate(Route::SavedMouseButtons(profile.id, device));
+    click_profile_choice(&ctx, &mut app, "Second layer", false);
+    click_profile_choice(&ctx, &mut app, "Middle click", true);
+    click_profile_choice(&ctx, &mut app, "Forward", false);
+    assert_eq!(app.workspace, before);
+    activate(&ctx, &mut app, Id::unique(("dock", "Save to profile")));
+    let mut expected = before;
+    let buttons = expected
+        .profiles
+        .last_mut()
+        .unwrap()
+        .mouse_buttons
+        .get_mut(&device)
+        .unwrap();
+    let edited = buttons
+        .iter_mut()
+        .find(|row| {
+            row.input == MouseBindingInput::SideBack && row.layer == MouseButtonLayer::Second
+        })
+        .unwrap();
+    edited.action = MouseButtonAction::Forward;
+    assert_eq!(app.workspace, expected);
+}
+
+#[test]
 fn synapse_import_keeps_viper_mini_performance_in_an_unassigned_profile() {
     let ctx = context();
     let mut app = app();

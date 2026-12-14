@@ -232,6 +232,9 @@ fn mouse_input_label(input: MouseBindingInput) -> String {
         SensitivityUp => "Sensitivity up",
         SensitivityDown => "Sensitivity down",
         ProfileCycle => "Cycle profile",
+        SideFront => "Side front",
+        SideBack => "Side back",
+        SensitivityCycle => "Sensitivity cycle",
         Side { plate, position } => {
             return format!("{}-button · Button {position}", plate.button_count());
         }

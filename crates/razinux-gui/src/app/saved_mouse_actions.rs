@@ -33,6 +33,7 @@ pub(super) fn saved_mouse_bindings(
             .get(&device)
             .map_or(&[], Vec::as_slice),
         is_saved_naga: profile.is_saved_naga(device),
+        is_saved_viper_mini: profile.is_saved_viper_mini(device),
     };
     (!bindings.keys.is_empty()
         || !bindings.macros.is_empty()
