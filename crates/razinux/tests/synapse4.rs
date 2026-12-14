@@ -119,6 +119,147 @@ fn viper_mini_button_import_keeps_both_layers_and_paired_holds() {
 }
 
 #[test]
+fn viper_mini_layer_hold_edits_commit_both_layers_or_neither() {
+    use MouseBindingInput::{PrimaryClick, SideBack, WheelClick, WheelUp};
+    use MouseButtonLayer::{Base, Second};
+    use razinux_core::workspace::{
+        MouseBindingEdit, MouseButtonAction, MouseKeyBinding, SavedMouseAssignment,
+        ViperLayerHoldEdit,
+    };
+
+    let file =
+        Synapse4File::from_bytes(include_bytes!("fixtures/viper-mini-buttons.synapse4")).unwrap();
+    let bundle = file.draft_viper_mini_profile(1).unwrap();
+    let device = *bundle.profile.imported_mice.first_key_value().unwrap().0;
+    let before = bundle.profile.clone();
+    let button = |input, layer| {
+        before.mouse_buttons[&device]
+            .iter()
+            .find(|row| row.input == input && row.layer == layer)
+            .unwrap()
+            .clone()
+    };
+    let create = |input| {
+        MouseBindingEdit::ViperLayerHold(ViperLayerHoldEdit::Set {
+            base: SavedMouseAssignment::Button(button(input, Base)),
+            second: SavedMouseAssignment::Button(button(input, Second)),
+        })
+    };
+    let mut workspace = Workspace::default();
+    let profile = workspace
+        .import_profile(bundle, ImportConflict::KeepBoth)
+        .unwrap();
+    let edit = |changes| WorkspaceEdit::EditMouseBindings {
+        profile,
+        device,
+        changes,
+    };
+    let unchanged = workspace.clone();
+    let base = button(SideBack, Base);
+    let second = button(SideBack, Second);
+    assert_eq!(second.action, MouseButtonAction::MiddleClick);
+    let second_edit = MouseBindingEdit::Button {
+        original: second.clone(),
+        action: MouseButtonAction::Back,
+        turbo: None,
+    };
+    for conflict in [
+        vec![create(SideBack), second_edit.clone()],
+        vec![second_edit, create(SideBack)],
+        vec![MouseBindingEdit::ViperLayerHold(ViperLayerHoldEdit::Set {
+            base: SavedMouseAssignment::Button(base.clone()),
+            second: SavedMouseAssignment::Button(button(PrimaryClick, Second)),
+        })],
+    ] {
+        assert!(matches!(
+            workspace.edit(edit(conflict)),
+            Err(WorkspaceError::Conflict)
+        ));
+        assert_eq!(workspace, unchanged);
+    }
+    for input in [PrimaryClick, WheelUp] {
+        assert!(matches!(
+            workspace.edit(edit(vec![create(input)])),
+            Err(WorkspaceError::Invalid(_))
+        ));
+        assert_eq!(workspace, unchanged);
+    }
+
+    workspace.edit(edit(vec![create(SideBack)])).unwrap();
+    let saved = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+    assert_eq!(saved.profiles[0].mouse_layer_triggers[&device], &[SideBack]);
+    assert_eq!(saved.profiles[0].mouse_keys, before.mouse_keys);
+    let remaining: Vec<_> = before.mouse_buttons[&device]
+        .iter()
+        .filter(|row| row.input != SideBack)
+        .cloned()
+        .collect();
+    assert_eq!(saved.profiles[0].mouse_buttons[&device], remaining);
+
+    let mut reset = saved.clone();
+    reset
+        .edit(edit(vec![MouseBindingEdit::ViperLayerHold(
+            ViperLayerHoldEdit::Remove {
+                input: SideBack,
+                base: None,
+            },
+        )]))
+        .unwrap();
+    assert!(reset.profiles[0].mouse_layer_triggers.is_empty());
+    for layer in [Base, Second] {
+        assert!(
+            reset.profiles[0].mouse_buttons[&device]
+                .contains(&SideBack.viper_mini_default_button(layer).unwrap())
+        );
+    }
+    let replacement = MouseKeyBinding {
+        input: SideBack,
+        layer: Base,
+        hid_usage: 5,
+        modifiers: vec![],
+    };
+    let mut reassigned = saved;
+    reassigned
+        .edit(edit(vec![MouseBindingEdit::ViperLayerHold(
+            ViperLayerHoldEdit::Remove {
+                input: SideBack,
+                base: Some(SavedMouseAssignment::Key(replacement.clone())),
+            },
+        )]))
+        .unwrap();
+    assert!(reassigned.profiles[0].mouse_layer_triggers.is_empty());
+    assert!(reassigned.profiles[0].mouse_keys[&device].contains(&replacement));
+    assert!(
+        reassigned.profiles[0].mouse_buttons[&device]
+            .contains(&SideBack.viper_mini_default_button(Second).unwrap())
+    );
+    assert!(reassigned.profiles[0].devices.is_empty());
+
+    let key = |layer| {
+        SavedMouseAssignment::Key(
+            before.mouse_keys[&device]
+                .iter()
+                .find(|row| row.input == WheelClick && row.layer == layer)
+                .unwrap()
+                .clone(),
+        )
+    };
+    reassigned
+        .edit(edit(vec![MouseBindingEdit::ViperLayerHold(
+            ViperLayerHoldEdit::Set {
+                base: key(Base),
+                second: key(Second),
+            },
+        )]))
+        .unwrap();
+    assert_eq!(
+        reassigned.profiles[0].mouse_layer_triggers[&device],
+        &[WheelClick]
+    );
+    assert_eq!(reassigned.profiles[0].mouse_keys[&device], &[replacement]);
+}
+
+#[test]
 fn viper_mini_performance_import_is_unbound_and_preserves_measured_settings() {
     let source = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/fixtures/viper-mini-performance.synapse4");

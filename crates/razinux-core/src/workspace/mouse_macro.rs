@@ -388,6 +388,43 @@ impl MouseButtonBinding {
 }
 
 #[derive(Debug, Clone)]
+pub enum SavedMouseAssignment {
+    Key(MouseKeyBinding),
+    Button(MouseButtonBinding),
+}
+
+impl SavedMouseAssignment {
+    pub fn input_and_layer(&self) -> (MouseBindingInput, MouseButtonLayer) {
+        match self {
+            Self::Key(binding) => (binding.input, binding.layer),
+            Self::Button(binding) => (binding.input, binding.layer),
+        }
+    }
+}
+
+/// A Viper Mini hold occupies the same input on both layers.
+#[derive(Debug, Clone)]
+pub enum ViperLayerHoldEdit {
+    Set {
+        base: SavedMouseAssignment,
+        second: SavedMouseAssignment,
+    },
+    Remove {
+        input: MouseBindingInput,
+        base: Option<SavedMouseAssignment>,
+    },
+}
+
+impl ViperLayerHoldEdit {
+    pub fn input(&self) -> MouseBindingInput {
+        match self {
+            Self::Set { base, .. } => base.input_and_layer().0,
+            Self::Remove { input, .. } => *input,
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
 pub enum MouseBindingEdit {
     Key {
         original: MouseKeyBinding,
@@ -422,6 +459,7 @@ pub enum MouseBindingEdit {
     },
     KeyToLayerTrigger(MouseKeyBinding),
     LayerTriggerToKey(MouseKeyBinding),
+    ViperLayerHold(ViperLayerHoldEdit),
 }
 
 impl MouseBindingEdit {
@@ -433,6 +471,7 @@ impl MouseBindingEdit {
             | Self::KeyToLayerTrigger(original)
             | Self::LayerTriggerToKey(original) => (original.input, original.layer),
             Self::Macro { original, .. } => (original.input, original.layer),
+            Self::ViperLayerHold(edit) => (edit.input(), MouseButtonLayer::Base),
             Self::Button { original, .. }
             | Self::ButtonToKey { original, .. }
             | Self::ButtonToMacro { original, .. } => (original.input, original.layer),
@@ -458,6 +497,41 @@ impl MouseKeyBinding {
 }
 
 impl MouseBindingInput {
+    pub fn supports_viper_layer_hold(self) -> bool {
+        matches!(
+            self,
+            Self::PrimaryClick
+                | Self::SecondaryClick
+                | Self::WheelClick
+                | Self::SideFront
+                | Self::SideBack
+                | Self::SensitivityCycle
+        )
+    }
+
+    pub fn viper_mini_default_button(self, layer: MouseButtonLayer) -> Option<MouseButtonBinding> {
+        use MouseButtonAction as Action;
+        let action = match self {
+            Self::PrimaryClick => Action::LeftClick,
+            Self::SecondaryClick => Action::RightClick,
+            Self::WheelClick => Action::MiddleClick,
+            Self::WheelUp => Action::Scroll(MouseScrollDirection::Up),
+            Self::WheelDown => Action::Scroll(MouseScrollDirection::Down),
+            Self::SideBack => Action::Back,
+            Self::SideFront => Action::Forward,
+            Self::SensitivityCycle => Action::Sensitivity(MouseSensitivityBinding::naga_default(
+                MouseSensitivityAction::CycleUp,
+            )),
+            _ => return None,
+        };
+        Some(MouseButtonBinding {
+            input: self,
+            layer,
+            action,
+            turbo: None,
+        })
+    }
+
     pub(crate) fn valid_position(self) -> bool {
         match self {
             Self::Side { plate, position } => (1..=plate.button_count()).contains(&position),

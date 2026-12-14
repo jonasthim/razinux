@@ -155,8 +155,10 @@ preserves supported saved mappings for the primary and secondary buttons,
 wheel click, wheel up and down, side front and back, and sensitivity cycle.
 Supported rows include clicks, scroll, Disabled, keyboard keys and chords,
 mouse turbo, media, and sensitivity actions.
-A paired Second-layer hold appears on both layers and is read-only.
-Changes to the editable rows go through **Save to profile**.
+Choose **Hold for second layer** on the Base layer to set a paired hold.
+It appears on both layers. Replace it on the Base layer to restore the
+Second-layer default, or select **Restore defaults** to restore both.
+Changes go through **Save to profile**.
 
 The pinned product 138 renderer build `2610141009` declares the inputs in
 `main.b5ba5a24.js`, SHA-256
@@ -206,6 +208,30 @@ from the reference export in comparison receipt
 Razinux leaves an explicitly occupied slot without an editable row when
 its saved action is unsupported. If an entry cannot be assigned to an
 input and layer, Razinux only imports the supported explicit rows.
+
+The pinned assignment panel `5107.f00cae1b.chunk.js`, SHA-256
+`6243b0b54ab5712582032c68dbf2673076b77eb8ad328faa22bd821bed3ed499`,
+loads the hold and reset editors and merges their authored rows in
+`saveChanges` `[49933,52773)`. `MapDefault.731f1270.chunk.js`, SHA-256
+`dad933174db96ae769b8fd57f1cf77e2f3504ed89a2a40da353d0eb4ac08396d`,
+authors the two reset rows at `[5277,5711)`. REA evidence is
+`ev_ba90e3a953a24ac5165635c4ff1dd150b124e5d2392caf04eb903ce70a2418fb`.
+The Chromium replay replaced an explicitly mapped Second-layer Side back
+and assigned Hold to both layers. A Base-layer Right click replacement
+removed the Second-layer hold. Reset removed both stored rows and left
+both layers at their defaults. The pinned writer and Profiles reader
+preserved the three resulting mapping lists. Replay receipt SHA-256
+`676f7d5f9a2374b7a8c141e22bb9544d9bbdc9aa240ca3d7f0c3572c9f98b60f`.
+The Top view definition allows the hold on the primary, secondary, wheel
+click, both side buttons and the sensitivity button. Wheel up and down
+have no hold option. Razinux reserves both layers for the operation and
+keeps the existing last-left-click validation on each layer.
+The Rust importer matched 48 displayed assignments across all three
+exports. Comparison receipt SHA-256 `562dcf72e152f9c96d0fe4c5fcdc99fbd2b1ea354308b918dee8bb818ca13ff3`.
+The isolated Linux desktop created, replaced and reset the Side back
+hold, then restored the workspace after a resident restart. It preserved
+all 14 unrelated settings. Desktop receipt SHA-256
+`56516c46030bf16339b4d38b3ef99acc516c5dbd4847a204c32a07f3d39a786f`.
 
 These are saved software settings. The physical button, layer, and output
 checks below remain open. [Viper Mini profile performance](viper-mini-dpi.md#import-saved-viper-mini-performance)
