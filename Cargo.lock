@@ -2794,6 +2794,7 @@ dependencies = [
  "razinux-service",
  "serde",
  "serde_json",
+ "sha2",
  "uuid",
  "x11rb-async",
  "zbus",

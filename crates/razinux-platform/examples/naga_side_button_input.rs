@@ -1,4 +1,4 @@
-//! Bounded evdev observation for the wired six-button Naga reference trial.
+//! Bounded evdev and hidraw observation for wired Naga Pro reference trials.
 use razinux_platform::{
     hid::{UsbParentObservation, current_user_id, discover_naga_controls},
     input_capture::{CaptureRead, KeyValue, LinuxInput, SampleKind, monotonic_time_us},
@@ -20,6 +20,9 @@ const NAGA_WIRED: u16 = razinux_protocol::naga_pro::WIRED_PRODUCT_ID;
 const INPUT_SYSFS: &str = "/sys/class/input";
 const INPUT_DEV: &str = "/dev/input";
 const KEY_INTERFACES: [u8; 2] = [1, 2];
+
+#[path = "naga_side_button_input/interrupt.rs"]
+mod interrupt;
 
 #[derive(Debug, PartialEq, Eq)]
 struct Endpoint {
@@ -93,6 +96,7 @@ fn endpoints(parent: &UsbParentObservation) -> io::Result<Vec<Endpoint>> {
 enum Mode {
     Inspect,
     Observe(evdev::KeyCode),
+    ObserveInterrupt(u8),
 }
 
 fn args() -> Result<Mode, &'static str> {
@@ -104,7 +108,15 @@ fn args() -> Result<Mode, &'static str> {
         [mode, key] if mode == "--observe" && key == "7" => {
             Ok(Mode::Observe(evdev::KeyCode::KEY_7))
         }
-        _ => Err("Usage: naga_side_button_input --inspect | --observe 6|7"),
+        [mode, report] if mode == "--observe-interrupt" => match report.as_str() {
+            "1" => Ok(Mode::ObserveInterrupt(1)),
+            "4" => Ok(Mode::ObserveInterrupt(4)),
+            "5" => Ok(Mode::ObserveInterrupt(5)),
+            _ => Err("Expected report ID 1, 4 or 5"),
+        },
+        _ => Err(
+            "Usage: naga_side_button_input --inspect | --observe 6|7 | --observe-interrupt 1|4|5",
+        ),
     }
 }
 
@@ -231,6 +243,15 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         return Err("Connect exactly one cabled Naga Pro (1532:008f)".into());
     };
     let parent = device.usb_parent()?;
+    if let Mode::ObserveInterrupt(report) = mode {
+        let endpoint = interrupt::Endpoint::discover(&parent)?;
+        let receipt = endpoint.observe(report)?;
+        if device.usb_parent()? != parent || interrupt::Endpoint::discover(&parent)? != endpoint {
+            return Err("The Naga USB or HID generation changed during the observation".into());
+        }
+        println!("{}", serde_json::to_string_pretty(&receipt)?);
+        return Ok(());
+    }
     let sources = endpoints(&parent)?;
     let receipt = match mode {
         Mode::Inspect => None,
@@ -241,6 +262,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 .collect::<io::Result<Vec<_>>>()?;
             Some(observe(&mut input, expected)?)
         }
+        Mode::ObserveInterrupt(_) => unreachable!(),
     };
     if device.usb_parent()? != parent || endpoints(&parent)? != sources {
         return Err("The Naga USB or input generation changed during the observation".into());
