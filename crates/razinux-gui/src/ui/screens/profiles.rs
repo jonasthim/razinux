@@ -142,6 +142,7 @@ impl PageState {
 pub enum Action {
     Activate(razinux_core::ProfileId),
     EditSavedMouse(razinux_core::ProfileId, DeviceId),
+    EditSavedKeyboard(razinux_core::ProfileId, DeviceId),
     AssignNaga(
         razinux_core::ProfileId,
         DeviceId,

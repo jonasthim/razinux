@@ -212,8 +212,10 @@ settings, key remaps and the remaining Huntsman profile fields are still open.
 
 For BlackWidow V4 product 647, development builds preserve digital key
 remaps, supported modifier chords, repeat rates and disabled keys by layer
-in unassigned profiles. Special controls, macro links, combined keyboard
-and mouse actions, other profile settings and physical remapping remain open.
+in unassigned profiles. The saved Keys page edits the primary output,
+disables keys and resets either layer while preserving untouched settings.
+Special controls, macro links, combined keyboard and mouse actions, other
+profile settings and physical remapping remain open.
 [BlackWidow V4 import evidence](research/synapse4-profile-files.md#import-blackwidow-v4-key-assignments)
 
 Alpha.43 can edit the primary key of an existing saved

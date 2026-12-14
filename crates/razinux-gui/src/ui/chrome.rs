@@ -248,7 +248,7 @@ pub fn rail(ui: &Ui, window: Rect, route: Route) -> Option<Route> {
     );
     let active = match route {
         Route::Page(p) => p,
-        Route::SavedMouseButtons(..) => RailPage::Profiles,
+        Route::SavedMouseButtons(..) | Route::SavedKeyboardKeys(..) => RailPage::Profiles,
         Route::Device(..)
         | Route::NativePerformance(_)
         | Route::NativeButtons(_)
@@ -455,23 +455,65 @@ pub(crate) fn saved_mouse_side(
     id: DeviceId,
     model: &str,
 ) -> Option<Route> {
+    saved_device_side(
+        ui,
+        window,
+        profile,
+        id,
+        model,
+        DeviceKind::Mouse,
+        DeviceSection::Buttons,
+        Route::SavedMouseButtons(profile.id, id),
+    )
+}
+
+pub(crate) fn saved_keyboard_side(
+    ui: &mut Ui,
+    window: Rect,
+    profile: &SavedProfile,
+    id: DeviceId,
+    model: &str,
+) -> Option<Route> {
+    saved_device_side(
+        ui,
+        window,
+        profile,
+        id,
+        model,
+        DeviceKind::Keyboard,
+        DeviceSection::Keys,
+        Route::SavedKeyboardKeys(profile.id, id),
+    )
+}
+
+#[allow(clippy::too_many_arguments)] // A saved entry needs its own route and a single available page.
+fn saved_device_side(
+    ui: &mut Ui,
+    window: Rect,
+    profile: &SavedProfile,
+    id: DeviceId,
+    model: &str,
+    kind: DeviceKind,
+    section: DeviceSection,
+    route: Route,
+) -> Option<Route> {
     device_side(
         ui,
         window,
         SideDevice {
             id,
             model,
-            kind: DeviceKind::Mouse,
+            kind,
             connected: false,
             status: format!("Saved to {}", profile.name),
-            footer: kind_label(DeviceKind::Mouse).into(),
+            footer: kind_label(kind).into(),
             support: None,
             back: RailPage::Profiles,
         },
-        DeviceSection::Buttons,
+        section,
         None,
-        &[DeviceSection::Buttons],
-        |_| Route::SavedMouseButtons(profile.id, id),
+        &[section],
+        |_| route,
     )
 }
 
@@ -563,9 +605,13 @@ fn device_side(
             theme::FAINT
         },
     );
-    w::text(
+    w::elided_label(
         ui,
-        Pos2::new(x + s::STATUS_DOT + s::STATUS_DOT_GAP, y),
+        Id::unique(("device-side-status", device.id)),
+        Rect::from_min_max(
+            Pos2::new(x + s::STATUS_DOT + s::STATUS_DOT_GAP, y),
+            Pos2::new(x + width, y + s::SIDE_CONNECTION_HEIGHT),
+        ),
         &device.status,
         FontRole::Hint,
         theme::MUTED,

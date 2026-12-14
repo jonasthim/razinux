@@ -173,6 +173,24 @@ impl Workspace {
                 }
                 result.profile = Some(profile);
             }
+            WorkspaceEdit::EditBlackWidowAssignments {
+                profile,
+                device,
+                expected,
+                assignments,
+            } => {
+                let profile = self.profile_mut(profile)?;
+                let Some(ImportedKeyboardProfile::BlackWidowV4 { assignments: saved }) =
+                    profile.imported_keyboards.get_mut(&device)
+                else {
+                    return Err(WorkspaceError::Missing);
+                };
+                if *saved != expected {
+                    return Err(WorkspaceError::Conflict);
+                }
+                *saved = assignments;
+                result.profile = Some(profile.id);
+            }
             WorkspaceEdit::EditMouseBindings {
                 profile,
                 device,

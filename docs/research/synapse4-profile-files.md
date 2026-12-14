@@ -92,6 +92,17 @@ imports with zero remaps. Special controls, macro links, combined keyboard
 and mouse actions, settings beyond these assignments and physical
 application remain open.
 
+### Edit a saved BlackWidow profile
+
+Open the profile card menu and choose **Edit saved settings**. The **Keys**
+page shows a US English layout preview for the unassigned BlackWidow V4.
+Choose **Base layer** or **Fn layer**, select a supported key and choose its
+output under **When tapped**. Existing shortcuts keep their modifiers and
+repeat rate when the primary output changes. **Off** disables the key.
+The reset button removes its override from that layer. **Save to profile**
+stores the draft in the selected workspace profile. **Discard** restores
+the last saved assignments. This editor leaves the keyboard unassigned.
+
 ### Current BlackWidow keyboard editor
 
 The current renderer routes the Keyboard Function panel through

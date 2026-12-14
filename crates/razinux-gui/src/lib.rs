@@ -13,6 +13,7 @@ mod window_picker;
 mod atomic_files;
 pub mod capture_files;
 use razinux_platform::foreground;
+mod keyboard_geometry;
 mod login_startup;
 use razinux_platform::x11_window_picker;
 

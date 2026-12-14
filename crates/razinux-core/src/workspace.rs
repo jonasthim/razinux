@@ -395,6 +395,12 @@ pub enum WorkspaceEdit {
         device: DeviceId,
         changes: Vec<MouseBindingEdit>,
     },
+    EditBlackWidowAssignments {
+        profile: uuid::Uuid,
+        device: DeviceId,
+        expected: Vec<SavedKeyboardAssignment>,
+        assignments: Vec<SavedKeyboardAssignment>,
+    },
     PutRule(AppRule),
     MoveRule {
         id: uuid::Uuid,
