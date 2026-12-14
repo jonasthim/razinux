@@ -96,6 +96,11 @@ matched, then verified the restored assignment and key. Physical button input
 and assignment edits remain pending.
 [Capture procedure and evidence](research/naga-side-button-linux-input.md)
 
+The development `naga-firmware-status` diagnostic reports the four firmware
+fields on the wired Naga Pro. The physical baseline returned `2.1.0.0` in
+mode `0/0`.
+[Extended firmware evidence](research/naga-extended-firmware.md)
+
 The pinned Synapse replay left refused assignment rows empty and returned
 the profile even when all twelve reads failed. Razinux requires complete
 readback before a button edit can use the assignment as its baseline.

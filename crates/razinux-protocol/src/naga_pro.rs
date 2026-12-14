@@ -235,6 +235,7 @@ const AVAGO_PROXIMITY_SELECTOR: [u8; 2] = [0, 4];
 #[serde(tag = "query", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Query {
     FirmwareVersion {},
+    ExtendedFirmwareVersion {},
     DeviceMode {},
     ReceiverLink {},
     Polling {},
@@ -301,7 +302,8 @@ impl Query {
                     WIRED_PRODUCT_ID | RECEIVER_PRODUCT_ID | VIPER_MINI_PRODUCT_ID
                 )
             }
-            Self::LightingEffectList { .. }
+            Self::ExtendedFirmwareVersion {}
+            | Self::LightingEffectList { .. }
             | Self::LightingEffect { .. }
             | Self::ProfileCapacity {}
             | Self::ProximitySensorList {}
@@ -314,6 +316,7 @@ impl Query {
     pub fn matches_response(self, response: &Response) -> bool {
         match (self, response) {
             (Self::FirmwareVersion {}, Response::Firmware { .. })
+            | (Self::ExtendedFirmwareVersion {}, Response::ExtendedFirmware { .. })
             | (Self::DeviceMode {}, Response::DeviceMode { .. })
             | (Self::ReceiverLink {}, Response::ReceiverLink { .. })
             | (Self::Polling {}, Response::Polling { .. }) => true,
@@ -392,6 +395,7 @@ impl From<Query> for Command {
     fn from(query: Query) -> Self {
         match query {
             Query::FirmwareVersion {} => Self::FirmwareVersion,
+            Query::ExtendedFirmwareVersion {} => Self::ExtendedFirmwareVersion,
             Query::DeviceMode {} => Self::DeviceMode,
             Query::ReceiverLink {} => Self::ReceiverLink,
             Query::Polling {} => Self::Polling,
@@ -426,6 +430,7 @@ impl From<Query> for Command {
 #[derive(Debug, Clone, Copy)]
 pub enum Command {
     FirmwareVersion,
+    ExtendedFirmwareVersion,
     DeviceMode,
     ReceiverLink,
     Polling,
@@ -562,6 +567,12 @@ pub enum Response {
         major: u8,
         minor: u8,
     },
+    ExtendedFirmware {
+        major: u8,
+        minor: u8,
+        internal: u8,
+        reserved: u8,
+    },
     Dpi {
         class_id: u8,
         x: u16,
@@ -687,6 +698,7 @@ impl Command {
             Self::DeviceMode => ([2, 0, 0x84], [0; 7]),
             Self::Polling => ([1, 0, 0x85], [0; 7]),
             Self::FirmwareVersion => ([2, 0, 0x81], [0; 7]),
+            Self::ExtendedFirmwareVersion => ([4, 0, 0x87], [0; 7]),
             Self::Dpi { class_id } => ([7, 4, 0x85], [class_id, 0, 0, 0, 0, 0, 0]),
             Self::SetDpi { class_id, x, y } => {
                 for value in [x, y] {
@@ -752,6 +764,7 @@ impl Command {
         let expected = match self {
             Self::Serial => 22,
             Self::Edition | Self::ProximitySensorState => 3,
+            Self::ExtendedFirmwareVersion => 4,
             Self::Polling
             | Self::Sideplate
             | Self::ReceiverLink
@@ -859,6 +872,12 @@ impl Command {
             Self::FirmwareVersion => Ok(Response::Firmware {
                 major: data[0],
                 minor: data[1],
+            }),
+            Self::ExtendedFirmwareVersion => Ok(Response::ExtendedFirmware {
+                major: data[0],
+                minor: data[1],
+                internal: data[2],
+                reserved: data[3],
             }),
             Self::Dpi { class_id } | Self::SetDpi { class_id, .. } => {
                 if data[0] != class_id {
