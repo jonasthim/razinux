@@ -120,6 +120,7 @@ pub enum MouseButtonAction {
     },
     Sensitivity(MouseSensitivityBinding),
     InterDevice(MouseInterDeviceBinding),
+    WindowsShortcut(MouseWindowsShortcut),
 }
 
 impl MouseButtonAction {
@@ -141,6 +142,82 @@ impl MouseButtonAction {
                 | Self::Back
                 | Self::Scroll(_)
         )
+    }
+}
+
+/// A shortcut identifier preserved in a Naga Pro saved profile.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum MouseWindowsShortcut {
+    Calculator,
+    #[serde(rename = "MSPaint")]
+    Paint,
+    Notepad,
+    #[serde(rename = "Snipping_Tool")]
+    SnippingTool,
+    #[serde(rename = "LaunchTaskManager")]
+    TaskManager,
+    #[serde(rename = "MSCopilot")]
+    Copilot,
+    #[serde(rename = "User_Directory")]
+    HomeFolder,
+    PowerUserMenu,
+    ShowDesktop,
+    CycleApps,
+    SwitchApps,
+    CloseApp,
+    Cut,
+    Copy,
+    Paste,
+    Mail,
+    #[serde(rename = "ThisPC")]
+    ThisPc,
+    Refresh,
+    DisplayBrightnessUp,
+    DisplayBrightnessDown,
+    #[serde(rename = "File_Explorer")]
+    FileExplorer,
+    LockComputer,
+    WindowsZoomIn,
+    WindowsZoomOut,
+    OfficeZoomIn,
+    OfficeZoomOut,
+}
+
+impl MouseWindowsShortcut {
+    pub const OPTIONS: [(Self, &'static str); 26] = [
+        (Self::Calculator, "Open Calculator"),
+        (Self::Paint, "Open Paint"),
+        (Self::Notepad, "Open Notepad"),
+        (Self::SnippingTool, "Open Snipping Tool"),
+        (Self::TaskManager, "Open Task Manager"),
+        (Self::Copilot, "Open Windows Copilot"),
+        (Self::HomeFolder, "Open home folder"),
+        (Self::PowerUserMenu, "Open system tools menu"),
+        (Self::ShowDesktop, "Show desktop"),
+        (Self::CycleApps, "Cycle through apps"),
+        (Self::SwitchApps, "Switch apps"),
+        (Self::CloseApp, "Close app"),
+        (Self::Cut, "Cut"),
+        (Self::Copy, "Copy"),
+        (Self::Paste, "Paste"),
+        (Self::Mail, "Open mail"),
+        (Self::ThisPc, "Open This PC"),
+        (Self::Refresh, "Refresh"),
+        (Self::DisplayBrightnessUp, "Increase display brightness"),
+        (Self::DisplayBrightnessDown, "Decrease display brightness"),
+        (Self::FileExplorer, "Open File Explorer"),
+        (Self::LockComputer, "Lock computer"),
+        (Self::WindowsZoomIn, "Zoom in on desktop"),
+        (Self::WindowsZoomOut, "Zoom out on desktop"),
+        (Self::OfficeZoomIn, "Enlarge Office view"),
+        (Self::OfficeZoomOut, "Reduce Office view"),
+    ];
+
+    pub fn label(self) -> &'static str {
+        Self::OPTIONS
+            .into_iter()
+            .find_map(|(shortcut, label)| (shortcut == self).then_some(label))
+            .unwrap_or("Windows shortcut")
     }
 }
 
