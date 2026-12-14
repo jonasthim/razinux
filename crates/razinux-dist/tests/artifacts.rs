@@ -293,7 +293,8 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
         fs::read_to_string(debdir.join("debian-binary")).unwrap(),
         "2.0\n"
     );
-    run("tar", &["-xzf", "data.tar.gz"], &debdir);
+    // Check the archived modes without applying the invoking user's umask.
+    run("tar", &["-xpzf", "data.tar.gz"], &debdir);
     run("tar", &["-xzf", "control.tar.gz"], &debdir);
     assert_eq!(
         fs::read(debdir.join("usr").join(audio_path)).unwrap(),
