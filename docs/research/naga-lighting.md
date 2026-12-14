@@ -275,5 +275,5 @@ still require validation.
 
 The ordinary-user Linux desktop showed **Off · 25% saved**, imported the
 profile and reopened the same workspace after restarting the resident. The
-isolated run used \. Its acceptance receipt SHA-256 is
-\.
+isolated run used `--devices off`. Its acceptance receipt SHA-256 is
+`e1b5285116cb0451c3051cdef0022e82e63c48afd5923fd2fabc61ff321d37d1`.
