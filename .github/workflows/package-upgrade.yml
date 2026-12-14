@@ -58,14 +58,9 @@ jobs:
           )
             [[ "$attempt" =~ ^[0-9]+$ ]]
             gh run download "$run" --name "razinux-linux-x86_64-$attempt" --dir "$directory"
-            version=$(python3 - "$directory/release.json" "$directory-run.json" <<'PY'
-          import json,sys
-          m=json.load(open(sys.argv[1]));r=json.load(open(sys.argv[2]))
-          assert m['revision']==r['headSha']
-          print(m['version'])
-          PY
-          )
-            python3 -I scripts/validate-release-assets.py "$directory" "v$version"
+            version=$(jq -er .version "$directory/release.json")
+            revision=$(jq -er .headSha "$directory-run.json")
+            python3 -I scripts/validate-release-assets.py "$directory" "v$version" "$revision"
           done
       - name: Upgrade and remove on disposable Fedora with ordinary-user saved intent
         run: bash scripts/validate-rpm-upgrade-container.sh old new "$UNSUPPORTED_OLD_SCHEMA" "$EXPECTED_NEW_SCHEMA"
