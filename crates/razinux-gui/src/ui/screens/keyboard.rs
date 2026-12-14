@@ -43,7 +43,7 @@ pub fn show(
     match section {
         DeviceSection::Overview => overview::show(ui, rect, data, settings),
         DeviceSection::Lighting => lighting::show(ui, rect, data, settings, state),
-        DeviceSection::Keys => keys::show(ui, rect, data, settings, state, None),
+        DeviceSection::Keys => keys::show(ui, rect, data, settings, state, keys::KeyScope::Device),
         DeviceSection::Device => super::device::show(ui, rect, data),
         _ => vec![],
     }
@@ -57,8 +57,37 @@ pub(crate) fn show_observed_keys(
     state: &mut PageState,
     options: &keys::TapOptions,
 ) -> Vec<PageAction> {
-    keys::show(ui, body_rect(content), data, settings, state, Some(options))
+    keys::show(
+        ui,
+        body_rect(content),
+        data,
+        settings,
+        state,
+        keys::KeyScope::Observed(options),
+    )
 }
+
+pub(crate) fn show_saved_keys(
+    ui: &mut Ui,
+    content: Rect,
+    data: &PageData<'_>,
+    state: &mut PageState,
+    options: &SavedKeysOptions,
+) -> Vec<PageAction> {
+    let DeviceSettings::Keyboard(settings) = data.settings else {
+        return vec![];
+    };
+    keys::show(
+        ui,
+        body_rect(content),
+        data,
+        settings,
+        state,
+        keys::KeyScope::Saved(options),
+    )
+}
+
+pub(crate) use keys::SavedKeysOptions;
 
 #[cfg(feature = "keyboard-onboard-key-write-lab")]
 pub(crate) use keys::TapOptions;

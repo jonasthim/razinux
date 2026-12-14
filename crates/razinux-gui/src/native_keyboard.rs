@@ -1,12 +1,13 @@
 //! Feature-gated keyboard editor for measured USB lab layouts.
 
 use crate::{
+    keyboard_geometry::{self as full_size, LayoutKey, US_ENGLISH},
     native_read::ConnectionRead,
     ui::screens::{keyboard::TapOptions, keyboard_edit::KeyboardEdit},
     workspace_connection::{ServiceConfig, check_cancel},
 };
 use razinux_core::{
-    device::{CapLevel, Capability, Connection, Device, DeviceKind, KeyDefinition, Limits},
+    device::{CapLevel, Capability, Connection, Device, DeviceKind, Limits},
     inventory::{UsbConnection, UsbConnectionId},
     ipc::keyboard_slot::{
         Action, KeyboardEdition, KeyboardModel, Layer, MappingLayout, Observation, Outcome,
@@ -25,9 +26,6 @@ use std::{
     time::{Duration, Instant},
 };
 
-mod full_size;
-
-const US_ENGLISH: u8 = 1;
 const GERMAN: u8 = 3;
 const FRENCH: u8 = 4;
 const UK_ENGLISH: u8 = 6;
@@ -35,14 +33,6 @@ const NORDIC: u8 = 7;
 const TURKISH: u8 = 10;
 const LAYERS: [Layer; 2] = [Layer::Normal, Layer::Hypershift];
 const MAX_LAYOUT_BYTES: usize = 64 * 1024;
-
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct LayoutKey {
-    selector: Option<u8>,
-    usage: u8,
-    definition: KeyDefinition,
-}
 
 #[derive(Debug, Deserialize)]
 #[serde(untagged, deny_unknown_fields)]
@@ -100,7 +90,7 @@ impl Layout {
             layouts.push(LayoutVariant {
                 keyboard_layout: edition,
                 mapping: catalogue.assignment_mapping(),
-                geometry: full_size::geometry(catalogue.keys, position),
+                geometry: full_size::observed_geometry(catalogue.keys, position),
             });
         }
         Ok(Self::Catalogue {
@@ -630,5 +620,113 @@ impl SlotPage {
                 }
                 Err("Keyboard slot operation unconfirmed".into())
             });
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn huntsman_uk_enter_and_iso_keys_match_the_reported_catalogue() {
+    use crate::{
+        native_keyboard::{KeyboardEdition, KeyboardModel, Layout, UK_ENGLISH},
+        ui::{keyboard, theme},
+    };
+    use eframe::egui::{Pos2, Rect};
+    use std::{collections::BTreeSet, num::NonZeroU8};
+
+    let slot = NonZeroU8::new(3).unwrap();
+    let bundle = Layout::catalogue(KeyboardModel::HuntsmanV3Pro, slot).unwrap();
+    let edition = |keyboard_layout| KeyboardEdition {
+        keyboard_layout,
+        edition: 9,
+        firmware_id: 42,
+    };
+    let map = bundle.key_map(Some(edition(UK_ENGLISH))).unwrap();
+    assert!(bundle.key_map(Some(edition(15))).is_none());
+    assert!(
+        Layout::catalogue(KeyboardModel::BlackWidowV4, slot)
+            .unwrap()
+            .key_map(Some(edition(UK_ENGLISH)))
+            .is_none()
+    );
+
+    let keys = map.geometry;
+    assert!(keys.iter().all(|key| key.usage != 49));
+    for (usage, selector) in [(50, 42), (40, 43), (100, 45)] {
+        assert_eq!(
+            keys.iter().find(|key| key.usage == usage).unwrap().selector,
+            Some(selector)
+        );
+    }
+    let definitions: Vec<_> = keys.iter().map(|key| key.definition.clone()).collect();
+    let stage = Rect::from_min_size(Pos2::ZERO, theme::keyboard::EDITOR_ART.into());
+    let layout = keyboard::layout(&definitions, stage).unwrap();
+    let enter = layout
+        .keys
+        .iter()
+        .find(|key| key.code == "KEY_ENTER")
+        .unwrap();
+    let wing = enter.top_overhang.unwrap();
+    assert!(stage.contains_rect(wing));
+    assert!(
+        layout
+            .keys
+            .iter()
+            .filter(|key| key.code != enter.code)
+            .all(|key| { !key.rect.intersects(wing) && !key.rect.intersects(enter.rect) })
+    );
+    let mut stroke =
+        keyboard::SelectionStroke::begin(&layout, wing.center(), &BTreeSet::new()).unwrap();
+    assert_eq!(
+        stroke.sweep(&layout, wing.center()),
+        [enter.code.clone()].into()
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn huntsman_iso_editions_change_legends_without_changing_key_positions() {
+    use crate::native_keyboard::{
+        FRENCH, GERMAN, KeyboardEdition, KeyboardModel, Layout, NORDIC, TURKISH, UK_ENGLISH,
+    };
+
+    let slot = std::num::NonZeroU8::new(3).unwrap();
+    let configured = Layout::catalogue(KeyboardModel::HuntsmanV3Pro, slot).unwrap();
+    let report = |keyboard_layout| {
+        Some(KeyboardEdition {
+            keyboard_layout,
+            edition: 0,
+            firmware_id: 0,
+        })
+    };
+    let reference = configured.key_map(report(UK_ENGLISH)).unwrap();
+    let blackwidow = Layout::catalogue(KeyboardModel::BlackWidowV4, slot).unwrap();
+    for (edition, labels) in [
+        (GERMAN, [(28, "Z"), (29, "Y"), (51, "Ö")]),
+        (FRENCH, [(4, "Q"), (20, "A"), (30, "&")]),
+        (NORDIC, [(47, "Å"), (51, "Ö/Ø"), (52, "Ä/Æ")]),
+        (TURKISH, [(47, "Ğ"), (52, "İ"), (55, "Ç")]),
+    ] {
+        let map = configured.key_map(report(edition)).unwrap();
+        assert_eq!(map.selectors, reference.selectors);
+        assert_eq!(map.geometry.len(), reference.geometry.len());
+        assert!(blackwidow.key_map(report(edition)).is_none());
+        for (key, original) in map.geometry.iter().zip(reference.geometry) {
+            assert_eq!(key.usage, original.usage);
+            assert_eq!(key.selector, original.selector);
+            assert_eq!(key.definition.code, original.definition.code);
+            assert_eq!(key.definition.x, original.definition.x);
+            assert_eq!(key.definition.y, original.definition.y);
+            assert_eq!(key.definition.width, original.definition.width);
+            assert_eq!(key.definition.height, original.definition.height);
+            assert_eq!(
+                key.definition.top_overhang,
+                original.definition.top_overhang
+            );
+        }
+        for (usage, label) in labels {
+            let key = map.geometry.iter().find(|key| key.usage == usage).unwrap();
+            assert_eq!(key.definition.label, label);
+            assert!(key.selector.is_some());
+        }
     }
 }

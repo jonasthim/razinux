@@ -58,6 +58,7 @@ pub(super) enum AfterCommit {
     MacroDelete,
     Created(Vec<(DeviceId, razinux_core::ProfileId, DeviceSettings)>),
     SavedMouseBindings(razinux_core::ProfileId, DeviceId),
+    SavedKeyboardAssignments(razinux_core::ProfileId, DeviceId),
     OpenMousePreset(razinux_core::ProfileId, DeviceId),
     #[cfg(feature = "naga-side-button-write-lab")]
     SideButtonSave(super::native_side_button_actions::SavedKeyCommit),
@@ -456,6 +457,18 @@ impl DesktopApp {
         {
             return Err(WorkspaceActionError::UnsavedChanges);
         }
+        use super::saved_keyboard_actions::saved_assignments;
+        if self
+            .saved_keyboard_keys
+            .iter()
+            .any(|(&(profile, device), draft)| {
+                draft.dirty()
+                    && saved_assignments(next, profile, device)
+                        != saved_assignments(&self.workspace, profile, device)
+            })
+        {
+            return Err(WorkspaceActionError::UnsavedChanges);
+        }
         let active = |w: &Workspace| {
             w.profiles
                 .iter()
@@ -478,6 +491,7 @@ impl DesktopApp {
                 .saved_mouse_buttons
                 .values()
                 .any(|draft| draft.change_count() > 0)
+            || self.saved_keyboard_keys.values().any(|draft| draft.dirty())
             || self
                 .drafts
                 .values()
@@ -565,6 +579,17 @@ impl DesktopApp {
                 if self.route == Route::Page(RailPage::Profiles) {
                     self.navigate(Route::SavedMouseButtons(profile, entry));
                 }
+            }
+            AfterCommit::SavedKeyboardAssignments(profile, device) => {
+                if let Some(draft) = self.saved_keyboard_keys.get_mut(&(profile, device)) {
+                    draft.mark_saved();
+                }
+                self.notices.push(
+                    NoticeKind::Success,
+                    "Assignments saved to profile".into(),
+                    "The saved key assignments were updated.".into(),
+                    self.started.elapsed().as_millis() as u64,
+                );
             }
             AfterCommit::SavedMouseBindings(profile, device) => {
                 self.saved_mouse_buttons.remove(&(profile, device));

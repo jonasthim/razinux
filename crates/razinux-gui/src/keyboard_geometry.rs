@@ -1,7 +1,23 @@
 //! Key positions for the original Razinux full-size keyboard drawing.
 
-use super::LayoutKey;
-use razinux_core::{device::KeyDefinition, ipc::keyboard_slot::CatalogueKey};
+use razinux_core::device::KeyDefinition;
+#[cfg(feature = "keyboard-onboard-key-write-lab")]
+use razinux_core::ipc::keyboard_slot::CatalogueKey;
+
+#[cfg_attr(
+    feature = "keyboard-onboard-key-write-lab",
+    derive(Debug, serde::Deserialize),
+    serde(deny_unknown_fields)
+)]
+pub(crate) struct LayoutKey {
+    #[cfg(feature = "keyboard-onboard-key-write-lab")]
+    pub(crate) selector: Option<u8>,
+    pub(crate) usage: u8,
+    pub(crate) definition: KeyDefinition,
+}
+
+#[cfg(feature = "keyboard-onboard-key-write-lab")]
+pub(crate) const US_ENGLISH: u8 = 1;
 
 struct Keycap {
     usage: u8,
@@ -34,6 +50,7 @@ impl Keycap {
         self
     }
 
+    #[cfg(feature = "keyboard-onboard-key-write-lab")]
     const fn overhang(mut self, width: f32) -> Self {
         self.top_overhang = Some(width);
         self
@@ -56,13 +73,15 @@ const fn row(x: f32, y: f32, caps: &'static [Keycap]) -> Row {
 }
 
 #[derive(Clone, Copy)]
-pub(super) enum Position {
+pub(crate) enum Position {
     Ansi,
+    #[cfg(feature = "keyboard-onboard-key-write-lab")]
     Iso(IsoLegends),
 }
 
+#[cfg(feature = "keyboard-onboard-key-write-lab")]
 #[derive(Clone, Copy)]
-pub(super) enum IsoLegends {
+pub(crate) enum IsoLegends {
     English,
     German,
     French,
@@ -70,6 +89,7 @@ pub(super) enum IsoLegends {
     Turkish,
 }
 
+#[cfg(feature = "keyboard-onboard-key-write-lab")]
 impl IsoLegends {
     fn glyph(self, usage: u8) -> Option<&'static str> {
         // Keys are indexed by their USB position, independent of the printed legend.
@@ -102,28 +122,41 @@ impl IsoLegends {
     }
 }
 
-pub(super) fn geometry(catalogue: &[CatalogueKey], position: Position) -> Vec<LayoutKey> {
+#[cfg(feature = "keyboard-onboard-key-write-lab")]
+pub(crate) fn observed_geometry(catalogue: &[CatalogueKey], position: Position) -> Vec<LayoutKey> {
+    geometry(position, |usage| {
+        catalogue
+            .iter()
+            .find(|key| key.default_usage == usage)
+            .map_or((None, None), |key| (Some(key.input_id), Some(key.selector)))
+    })
+}
+
+pub(crate) fn geometry(
+    position: Position,
+    binding: impl Fn(u8) -> (Option<&'static str>, Option<u8>),
+) -> Vec<LayoutKey> {
     let typing_rows = match position {
         Position::Ansi => ANSI_TYPING_ROWS,
+        #[cfg(feature = "keyboard-onboard-key-write-lab")]
         Position::Iso(_) => ISO_TYPING_ROWS,
     };
     let mut keys = Vec::new();
     for row in TOP_ROWS.iter().chain(typing_rows).chain(BOTTOM_ROWS) {
         let mut x = row.x;
         for cap in row.caps {
-            let input = catalogue.iter().find(|key| key.default_usage == cap.usage);
+            let (name, _selector) = binding(cap.usage);
             let glyph = match position {
-                Position::Ansi => None,
+                Position::Ansi => None::<&str>,
+                #[cfg(feature = "keyboard-onboard-key-write-lab")]
                 Position::Iso(legends) => legends.glyph(cap.usage),
             };
             keys.push(LayoutKey {
-                selector: input.map(|key| key.selector),
+                #[cfg(feature = "keyboard-onboard-key-write-lab")]
+                selector: _selector,
                 usage: cap.usage,
                 definition: KeyDefinition {
-                    code: input.map_or_else(
-                        || format!("usb-keyboard-{}", cap.usage),
-                        |key| key.input_id.to_owned(),
-                    ),
+                    code: name.map_or_else(|| format!("usb-keyboard-{}", cap.usage), str::to_owned),
                     name: if cap.name == cap.label {
                         glyph.unwrap_or(cap.name)
                     } else {
@@ -227,6 +260,7 @@ const ANSI_TYPING_ROWS: &[Row] = &[
 ];
 
 #[rustfmt::skip]
+#[cfg(feature = "keyboard-onboard-key-write-lab")]
 const ISO_TYPING_ROWS: &[Row] = &[
     row(0., 2.25, &[
         key(43, "Tab").wide(1.5), key(20, "Q"), key(26, "W"), key(8, "E"), key(21, "R"),
@@ -246,7 +280,7 @@ const ISO_TYPING_ROWS: &[Row] = &[
     ]),
 ];
 
-#[cfg(test)]
+#[cfg(all(test, feature = "keyboard-onboard-key-write-lab"))]
 mod tests {
     use super::*;
     use crate::ui::{keyboard, theme};
@@ -259,8 +293,8 @@ mod tests {
             (KeyboardModel::BlackWidowV4, true),
             (KeyboardModel::HuntsmanV3Pro, false),
         ] {
-            let keys = geometry(
-                model.key_catalogue(super::super::US_ENGLISH).unwrap().keys,
+            let keys = observed_geometry(
+                model.key_catalogue(US_ENGLISH).unwrap().keys,
                 Position::Ansi,
             );
             let f12 = keys.iter().find(|key| key.usage == 69).unwrap();
@@ -292,114 +326,6 @@ mod tests {
                 .find(|key| key.code == "KEY_ENTER")
                 .unwrap();
             assert!(keypad_enter.rect.height() > 2. * enter.rect.height());
-        }
-    }
-}
-
-#[cfg(test)]
-#[test]
-fn huntsman_uk_enter_and_iso_keys_match_the_reported_catalogue() {
-    use crate::{
-        native_keyboard::{KeyboardEdition, KeyboardModel, Layout, UK_ENGLISH},
-        ui::{keyboard, theme},
-    };
-    use eframe::egui::{Pos2, Rect};
-    use std::{collections::BTreeSet, num::NonZeroU8};
-
-    let slot = NonZeroU8::new(3).unwrap();
-    let bundle = Layout::catalogue(KeyboardModel::HuntsmanV3Pro, slot).unwrap();
-    let edition = |keyboard_layout| KeyboardEdition {
-        keyboard_layout,
-        edition: 9,
-        firmware_id: 42,
-    };
-    let map = bundle.key_map(Some(edition(UK_ENGLISH))).unwrap();
-    assert!(bundle.key_map(Some(edition(15))).is_none());
-    assert!(
-        Layout::catalogue(KeyboardModel::BlackWidowV4, slot)
-            .unwrap()
-            .key_map(Some(edition(UK_ENGLISH)))
-            .is_none()
-    );
-
-    let keys = map.geometry;
-    assert!(keys.iter().all(|key| key.usage != 49));
-    for (usage, selector) in [(50, 42), (40, 43), (100, 45)] {
-        assert_eq!(
-            keys.iter().find(|key| key.usage == usage).unwrap().selector,
-            Some(selector)
-        );
-    }
-    let definitions: Vec<_> = keys.iter().map(|key| key.definition.clone()).collect();
-    let stage = Rect::from_min_size(Pos2::ZERO, theme::keyboard::EDITOR_ART.into());
-    let layout = keyboard::layout(&definitions, stage).unwrap();
-    let enter = layout
-        .keys
-        .iter()
-        .find(|key| key.code == "KEY_ENTER")
-        .unwrap();
-    let wing = enter.top_overhang.unwrap();
-    assert!(stage.contains_rect(wing));
-    assert!(
-        layout
-            .keys
-            .iter()
-            .filter(|key| key.code != enter.code)
-            .all(|key| { !key.rect.intersects(wing) && !key.rect.intersects(enter.rect) })
-    );
-    let mut stroke =
-        keyboard::SelectionStroke::begin(&layout, wing.center(), &BTreeSet::new()).unwrap();
-    assert_eq!(
-        stroke.sweep(&layout, wing.center()),
-        [enter.code.clone()].into()
-    );
-}
-
-#[cfg(test)]
-#[test]
-fn huntsman_iso_editions_change_legends_without_changing_key_positions() {
-    use crate::native_keyboard::{
-        FRENCH, GERMAN, KeyboardEdition, KeyboardModel, Layout, NORDIC, TURKISH, UK_ENGLISH,
-    };
-
-    let slot = std::num::NonZeroU8::new(3).unwrap();
-    let configured = Layout::catalogue(KeyboardModel::HuntsmanV3Pro, slot).unwrap();
-    let report = |keyboard_layout| {
-        Some(KeyboardEdition {
-            keyboard_layout,
-            edition: 0,
-            firmware_id: 0,
-        })
-    };
-    let reference = configured.key_map(report(UK_ENGLISH)).unwrap();
-    let blackwidow = Layout::catalogue(KeyboardModel::BlackWidowV4, slot).unwrap();
-    for (edition, labels) in [
-        (GERMAN, [(28, "Z"), (29, "Y"), (51, "Ö")]),
-        (FRENCH, [(4, "Q"), (20, "A"), (30, "&")]),
-        (NORDIC, [(47, "Å"), (51, "Ö/Ø"), (52, "Ä/Æ")]),
-        (TURKISH, [(47, "Ğ"), (52, "İ"), (55, "Ç")]),
-    ] {
-        let map = configured.key_map(report(edition)).unwrap();
-        assert_eq!(map.selectors, reference.selectors);
-        assert_eq!(map.geometry.len(), reference.geometry.len());
-        assert!(blackwidow.key_map(report(edition)).is_none());
-        for (key, original) in map.geometry.iter().zip(reference.geometry) {
-            assert_eq!(key.usage, original.usage);
-            assert_eq!(key.selector, original.selector);
-            assert_eq!(key.definition.code, original.definition.code);
-            assert_eq!(key.definition.x, original.definition.x);
-            assert_eq!(key.definition.y, original.definition.y);
-            assert_eq!(key.definition.width, original.definition.width);
-            assert_eq!(key.definition.height, original.definition.height);
-            assert_eq!(
-                key.definition.top_overhang,
-                original.definition.top_overhang
-            );
-        }
-        for (usage, label) in labels {
-            let key = map.geometry.iter().find(|key| key.usage == usage).unwrap();
-            assert_eq!(key.definition.label, label);
-            assert!(key.selector.is_some());
         }
     }
 }

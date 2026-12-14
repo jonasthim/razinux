@@ -12,6 +12,11 @@ mod key_names;
 
 pub const BLACKWIDOW_V4_PROFILE_PRODUCT: u32 = 647;
 
+/// The input name for an observed BlackWidow V4 keyboard-page usage.
+pub fn blackwidow_v4_key_name(usage: u8) -> Option<&'static str> {
+    key_names::name(usage)
+}
+
 pub struct BlackWidowProfileImport {
     pub bundle: ProfileBundle,
     pub skipped_assignments: usize,

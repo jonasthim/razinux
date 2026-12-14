@@ -2,7 +2,51 @@ use super::*;
 use crate::ui::icons::Icon;
 use std::collections::BTreeMap;
 
+#[cfg(feature = "keyboard-onboard-key-write-lab")]
 pub(crate) type TapOptions = [BTreeMap<String, Vec<Assignment>>; 2];
+
+pub(crate) struct SavedKeysOptions {
+    pub inputs: BTreeSet<String>,
+    pub summaries: [BTreeMap<String, String>; 2],
+}
+
+#[derive(Clone, Copy)]
+pub(super) enum KeyScope<'a> {
+    Device,
+    #[cfg(feature = "keyboard-onboard-key-write-lab")]
+    Observed(&'a TapOptions),
+    Saved(&'a SavedKeysOptions),
+}
+
+impl KeyScope<'_> {
+    fn is_device(self) -> bool {
+        matches!(self, Self::Device)
+    }
+
+    fn is_saved(self) -> bool {
+        matches!(self, Self::Saved(_))
+    }
+
+    fn summary(self, layer: usize, input: &str) -> Option<String> {
+        match self {
+            Self::Saved(options) => options.summaries[layer].get(input).cloned(),
+            _ => None,
+        }
+    }
+
+    fn can_reset(self, layer: usize, input: &str) -> bool {
+        match self {
+            #[cfg(feature = "keyboard-onboard-key-write-lab")]
+            Self::Observed(options) => options[layer]
+                .get(input)
+                .is_some_and(|choices| choices.contains(&Assignment::Key(input.to_owned()))),
+            _ => {
+                let _ = (layer, input);
+                true
+            }
+        }
+    }
+}
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Kind {
     Key,
@@ -71,7 +115,7 @@ pub(super) fn show(
     data: &PageData<'_>,
     settings: &KeyboardSettings,
     state: &mut PageState,
-    options: Option<&TapOptions>,
+    mode: KeyScope<'_>,
 ) -> Vec<PageAction> {
     let d = data.device;
     let id = Id::unique(("keyboard-key-editor", d.id));
@@ -100,7 +144,7 @@ pub(super) fn show(
     } else {
         Capability::Keys
     };
-    if options.is_none() && !mapped(d, cap) {
+    if mode.is_device() && !mapped(d, cap) {
         return super::super::device::not_mapped(
             ui,
             rect,
@@ -196,10 +240,14 @@ pub(super) fn show(
             inner.min + Vec2::new(s::ZERO, k::KEY_TYPE_Y),
             "Type",
         );
-        let target_options = options.and_then(|options| options[state.layer].get(&key.code));
-        let editable = options.is_none() || target_options.is_some();
+        let editable = match mode {
+            KeyScope::Device => true,
+            #[cfg(feature = "keyboard-onboard-key-write-lab")]
+            KeyScope::Observed(options) => options[state.layer].contains_key(&key.code),
+            KeyScope::Saved(options) => options.inputs.contains(&key.code),
+        };
         let mut types = vec![(Kind::Key, "Key")];
-        if options.is_none() {
+        if mode.is_device() {
             if mapped(d, Capability::Macros) && !data.macros.is_empty() {
                 types.push((Kind::Macro, "Macro"));
             }
@@ -207,6 +255,8 @@ pub(super) fn show(
             if mapped(d, Capability::FnLayer) {
                 types.push((Kind::Layer, "Layer"));
             }
+        }
+        if mode.is_device() || mode.is_saved() {
             types.push((Kind::Off, "Off"));
         }
         let mut selected = kind(&tap);
@@ -216,9 +266,10 @@ pub(super) fn show(
         );
         let type_changed = if editable {
             scope(ui, r, id.with("type-scope"), |ui| {
-                ui.add_enabled_ui(options.is_none(), |ui| {
-                    w::segmented(ui, Id::unique(("key-type", d.id)), &mut selected, &types)
-                })
+                ui.add_enabled_ui(
+                    mode.is_device() || mode.is_saved() && data.interactive,
+                    |ui| w::segmented(ui, Id::unique(("key-type", d.id)), &mut selected, &types),
+                )
                 .inner
                 .changed()
             })
@@ -264,12 +315,24 @@ pub(super) fn show(
             Pos2::new(hold_r.left(), inner.top() + k::KEY_ASSIGN_Y),
             "When held",
         );
-        let mut available = if let Some(choices) = target_options {
-            choices.clone()
-        } else if options.is_some() {
-            vec![]
-        } else {
-            match kind(&tap) {
+        let mut available = match mode {
+            #[cfg(feature = "keyboard-onboard-key-write-lab")]
+            KeyScope::Observed(options) => options[state.layer]
+                .get(&key.code)
+                .cloned()
+                .unwrap_or_default(),
+            KeyScope::Saved(options) => match kind(&tap) {
+                Kind::Key => d
+                    .limits
+                    .keys
+                    .iter()
+                    .filter(|key| options.inputs.contains(&key.code))
+                    .map(|key| Assignment::Key(key.code.clone()))
+                    .collect(),
+                Kind::Off => vec![Assignment::Disabled],
+                _ => vec![],
+            },
+            KeyScope::Device => match kind(&tap) {
                 Kind::Key => key_choices(data),
                 Kind::Macro => {
                     if mapped(d, Capability::Macros) {
@@ -285,7 +348,7 @@ pub(super) fn show(
                 Kind::Layer => vec![Assignment::HoldLayer],
                 Kind::Off => vec![Assignment::Disabled],
                 Kind::Other => vec![],
-            }
+            },
         };
         if !available.contains(&tap) {
             available.insert(0, tap.clone());
@@ -294,7 +357,12 @@ pub(super) fn show(
             .iter()
             .map(|v| {
                 if editable {
-                    name(v, data)
+                    if v == &tap {
+                        mode.summary(state.layer, &key.code)
+                            .unwrap_or_else(|| name(v, data))
+                    } else {
+                        name(v, data)
+                    }
                 } else {
                     "Not mapped yet".into()
                 }
@@ -307,7 +375,7 @@ pub(super) fn show(
             .collect();
         let mut value = tap.clone();
         if scope(ui, tap_r, id.with("tap-scope"), |ui| {
-            ui.add_enabled_ui(editable && (options.is_none() || data.interactive), |ui| {
+            ui.add_enabled_ui(editable && (mode.is_device() || data.interactive), |ui| {
                 w::dropdown(
                     ui,
                     id.with("tap"),
@@ -329,7 +397,7 @@ pub(super) fn show(
             }));
         }
         let mut available = vec![None];
-        if options.is_none() {
+        if mode.is_device() {
             available.extend(key_choices(data).into_iter().map(Some));
             available.extend(media_choices().into_iter().map(Some));
             if mapped(d, Capability::FnLayer) {
@@ -347,7 +415,7 @@ pub(super) fn show(
             .map(|v| {
                 v.as_ref().map_or_else(
                     || {
-                        if options.is_some() {
+                        if !mode.is_device() {
                             "Not mapped yet".into()
                         } else {
                             "Nothing".into()
@@ -364,7 +432,7 @@ pub(super) fn show(
             .collect();
         let mut value = hold.clone();
         if scope(ui, hold_r, id.with("hold-scope"), |ui| {
-            ui.add_enabled_ui(options.is_none(), |ui| {
+            ui.add_enabled_ui(mode.is_device(), |ui| {
                 w::dropdown(
                     ui,
                     id.with("hold"),
@@ -471,7 +539,8 @@ pub(super) fn show(
                             name(hold, data)
                         )
                     } else {
-                        name(&remap.on_tap, data)
+                        mode.summary(state.layer, &remap.key)
+                            .unwrap_or_else(|| name(&remap.on_tap, data))
                     };
                     let text = Rect::from_min_max(
                         row.min
@@ -494,19 +563,17 @@ pub(super) fn show(
                         Pos2::new(row.right() - k::REMAP_RESET_COLUMN / 2., row.center().y),
                         Vec2::splat(m::ICON_BUTTON),
                     );
-                    if options.is_none_or(|options| {
-                        options[state.layer].get(&remap.key).is_some_and(|choices| {
-                            choices.contains(&Assignment::Key(remap.key.clone()))
-                        })
-                    }) && w::icon_button(
-                        ui,
-                        Id::unique(("reset-key", d.id, remap.key.as_str())),
-                        button,
-                        &format!("Reset {key_label}"),
-                        Icon::Trash,
-                        m::BUTTON_PAD_X,
-                    )
-                    .clicked()
+                    if mode.can_reset(state.layer, &remap.key)
+                        && (!mode.is_saved() || data.interactive)
+                        && w::icon_button(
+                            ui,
+                            Id::unique(("reset-key", d.id, remap.key.as_str())),
+                            button,
+                            &format!("Reset {key_label}"),
+                            Icon::Trash,
+                            m::BUTTON_PAD_X,
+                        )
+                        .clicked()
                     {
                         actions.push(PageAction::Keyboard(KeyboardEdit::Reset {
                             layer: state.layer,

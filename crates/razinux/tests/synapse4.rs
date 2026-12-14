@@ -1039,6 +1039,50 @@ fn blackwidow_import_refuses_conflicting_usages_and_out_of_range_repeat() {
 }
 
 #[test]
+fn blackwidow_saved_edit_keeps_other_layers_and_rejects_stale_profile_state() {
+    use razinux_core::workspace::{ImportedKeyboardProfile, SavedKeyboardAction};
+
+    let file = Synapse4File::from_bytes(include_bytes!(
+        "fixtures/blackwidow-saved-shortcuts.synapse4"
+    ))
+    .unwrap();
+    let bundle = file.draft_blackwidow_v4_profile(0).unwrap().bundle;
+    let profile = bundle.profile.id;
+    let (&device, keyboard) = bundle.profile.imported_keyboards.iter().next().unwrap();
+    let ImportedKeyboardProfile::BlackWidowV4 { assignments } = keyboard else {
+        unreachable!();
+    };
+    let original = assignments.clone();
+    let mut edited = original.clone();
+    let SavedKeyboardAction::Key { usage, .. } = &mut edited[0].action else {
+        unreachable!();
+    };
+    *usage = 6;
+    let mut workspace = Workspace::default();
+    workspace
+        .import_profile(bundle, ImportConflict::Reject)
+        .unwrap();
+    let edit = || WorkspaceEdit::EditBlackWidowAssignments {
+        profile,
+        device,
+        expected: original.clone(),
+        assignments: edited.clone(),
+    };
+    workspace.edit(edit()).unwrap();
+    let restored = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+    assert_eq!(
+        restored.profiles[0].imported_keyboards[&device],
+        ImportedKeyboardProfile::BlackWidowV4 {
+            assignments: edited.clone()
+        }
+    );
+    let mut newer = restored.clone();
+    assert_eq!(newer.edit(edit()).unwrap_err(), WorkspaceError::Conflict);
+    assert_eq!(newer, restored);
+    assert!(newer.profiles[0].devices.is_empty());
+}
+
+#[test]
 fn huntsman_import_preserves_saved_pairs_and_all_mapping_entries() {
     use razinux_core::workspace::{ActuationPair, ImportedKeyboardProfile, SavedKeyboardLayer};
 

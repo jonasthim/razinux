@@ -94,7 +94,9 @@ remains in development.
 Development builds also import BlackWidow V4 key remaps and disabled
 keys on both layers through **Profiles → Import**. Supported shortcuts
 preserve modifier order and repeat rate. The preview reports skipped
-assignments and saves the supported settings as unassigned.
+assignments and saves the supported settings as unassigned. Open
+**Edit saved settings** from the profile card to change a saved key's
+output, disable it or reset its assignment.
 [BlackWidow V4 import](docs/research/synapse4-profile-files.md#import-blackwidow-v4-key-assignments)
 
 Alpha.33 adds USB playback discovery, checks the selected PipeWire graph

@@ -42,6 +42,8 @@ pub struct DesktopApp {
     #[cfg(feature = "keyboard-onboard-key-write-lab")]
     native_keyboard: crate::native_keyboard::SlotPage,
     native_buttons: crate::native_buttons::ButtonRead,
+    saved_keyboard_keys:
+        BTreeMap<(razinux_core::ProfileId, DeviceId), saved_keyboard_actions::Draft>,
     saved_mouse_buttons: BTreeMap<
         (razinux_core::ProfileId, DeviceId),
         crate::ui::screens::mouse::saved_buttons::Draft,
@@ -124,6 +126,7 @@ impl DesktopApp {
             native_keyboard: Default::default(),
             native_buttons: Default::default(),
             saved_mouse_buttons: BTreeMap::new(),
+            saved_keyboard_keys: BTreeMap::new(),
             #[cfg(feature = "naga-side-button-write-lab")]
             saved_side_button_commit: None,
             native_lighting: Default::default(),
@@ -923,9 +926,7 @@ impl DesktopApp {
                 self.navigate(route);
             }
             theme::SIDE_PANE
-        } else if matches!(self.route, Route::SavedMouseButtons(..))
-            && self.saved_mouse_side(ui, window)
-        {
+        } else if self.saved_mouse_side(ui, window) || self.saved_keyboard_side(ui, window) {
             theme::SIDE_PANE
         } else if let (Some((_, active)), Some(device)) = (native_page, &native_mouse) {
             let mut available = vec![DeviceSection::Performance];
@@ -980,6 +981,7 @@ impl DesktopApp {
             },
             Route::Device(_, section) => section.label(),
             Route::SavedMouseButtons(..) => "Buttons",
+            Route::SavedKeyboardKeys(..) => "Keys",
             Route::NativePerformance(_) => "Performance",
             Route::NativeButtons(_) => "Buttons",
             Route::NativeLighting(_) => "Lighting",
@@ -1117,6 +1119,10 @@ impl DesktopApp {
             Route::Setup => crate::ui::screens::setup::show(ui, content, self.home.setup.as_ref()),
             Route::SavedMouseButtons(profile, device) => {
                 self.show_saved_mouse_buttons(ui, content, profile, device);
+                None
+            }
+            Route::SavedKeyboardKeys(profile, device) => {
+                self.show_saved_keyboard_keys(ui, content, profile, device);
                 None
             }
             Route::NativePerformance(handle) => {
@@ -1289,14 +1295,20 @@ impl DesktopApp {
         for action in settings_actions {
             self.settings_action(action, ui.ctx());
         }
-        if let Route::SavedMouseButtons(profile, device) = self.route
-            && !self.search_open
-        {
+        if !self.search_open {
             let bounds = Rect::from_min_max(
                 Pos2::new(window.left() + theme::RAIL, content.top()),
                 window.max,
             );
-            self.saved_mouse_dock(ui, bounds, profile, device);
+            match self.route {
+                Route::SavedMouseButtons(profile, device) => {
+                    self.saved_mouse_dock(ui, bounds, profile, device)
+                }
+                Route::SavedKeyboardKeys(profile, device) => {
+                    self.saved_keyboard_dock(ui, bounds, profile, device)
+                }
+                _ => {}
+            }
         }
         for action in capture_actions {
             self.capture_action(action);
@@ -1644,6 +1656,7 @@ mod native_side_button_actions;
 #[cfg(feature = "viper-button-write-lab")]
 mod viper_button_actions;
 
+mod saved_keyboard_actions;
 mod saved_mouse_actions;
 mod workspace_actions;
 pub use workspace_actions::{CommitStatus, ProfileApplication, WorkspaceActionError};

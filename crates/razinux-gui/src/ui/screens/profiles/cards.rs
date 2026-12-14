@@ -189,8 +189,22 @@ pub(super) fn show(
                 && data.interactive
                 && !data.busy
                 && !data.wired_naga.is_empty();
-            let saved_mice = saved_mouse_choices(profile);
-            let editable = !saved_mice.is_empty() && data.interactive && !data.busy;
+            let mut saved_devices: Vec<_> = saved_mouse_choices(profile)
+                .into_iter()
+                .map(|(device, name)| (name, device, DeviceKind::Mouse))
+                .collect();
+            saved_devices.extend(
+                profile
+                    .imported_keyboards
+                    .iter()
+                    .filter(|(_, keyboard)| {
+                        matches!(keyboard, ImportedKeyboardProfile::BlackWidowV4 { .. })
+                    })
+                    .map(|(&device, keyboard)| {
+                        (keyboard.name().to_owned(), device, DeviceKind::Keyboard)
+                    }),
+            );
+            let editable = !saved_devices.is_empty() && data.interactive && !data.busy;
             let keyboard_menu = (assignable || editable)
                 && response.has_focus()
                 && ui.input_mut(|input| input.consume_key(egui::Modifiers::SHIFT, egui::Key::F10));
@@ -206,7 +220,9 @@ pub(super) fn show(
                 menu = menu.open_memory(egui::SetOpenCommand::Bool(true));
             }
             menu.show(|ui| {
-                let action = if profile.devices.is_empty() && !profile.imported_mice.is_empty() {
+                let action = if profile.devices.is_empty()
+                    && (!profile.imported_mice.is_empty() || !profile.imported_keyboards.is_empty())
+                {
                     "Activate"
                 } else {
                     "Apply profile"
@@ -216,23 +232,27 @@ pub(super) fn show(
                     ui.close();
                 }
                 if editable {
-                    let mut select = |ui: &mut Ui, device, label: &str, focus| {
+                    let mut select = |ui: &mut Ui, device, kind, label: &str, focus| {
                         let choice = ui.button(label);
                         if focus {
                             choice.request_focus();
                         }
                         if choice.clicked() {
-                            actions.push(Action::EditSavedMouse(profile.id, device));
+                            actions.push(if kind == DeviceKind::Mouse {
+                                Action::EditSavedMouse(profile.id, device)
+                            } else {
+                                Action::EditSavedKeyboard(profile.id, device)
+                            });
                             ui.close();
                         }
                     };
                     let label = EDIT_SAVED_SETTINGS;
-                    if let [(device, _)] = saved_mice.as_slice() {
-                        select(ui, *device, label, keyboard_menu);
+                    if let [(_, device, kind)] = saved_devices.as_slice() {
+                        select(ui, *device, *kind, label, keyboard_menu);
                     } else {
                         let submenu = ui.menu_button(label, |ui| {
-                            for (device, label) in &saved_mice {
-                                select(ui, *device, label, false);
+                            for (label, device, kind) in &saved_devices {
+                                select(ui, *device, *kind, label, false);
                             }
                         });
                         if keyboard_menu {
