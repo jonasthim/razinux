@@ -1,6 +1,6 @@
 use super::{
     Synapse4File,
-    macro_links::{decode_group, numeric_count},
+    macro_links::{decode_group, numeric_count, numeric_or_decimal_count},
     naga::invalid,
     naga_bindings::{Layout, remove_replaced_buttons, remove_replaced_layer_triggers},
 };
@@ -13,7 +13,10 @@ use crate::{
 };
 use serde::Deserialize;
 use serde_json::Value;
-use std::{collections::BTreeMap, io};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    io,
+};
 use uuid::Uuid;
 
 #[derive(Deserialize)]
@@ -48,9 +51,9 @@ impl Synapse4File {
         device: DeviceId,
         draft: &mut ProfileBundle,
         layout: Layout,
-    ) -> io::Result<()> {
+    ) -> io::Result<usize> {
         let mut bindings = BTreeMap::new();
-        collect_mappings(payload.get("mappings"), None, layout, &mut bindings)?;
+        let mut skipped = collect_mappings(payload.get("mappings"), None, layout, &mut bindings)?;
         if layout == Layout::Naga
             && let Some(panels) = payload.get("sidePanelMappings")
         {
@@ -58,20 +61,27 @@ impl Synapse4File {
                 .as_object()
                 .ok_or_else(|| invalid("Expected named mouse sideplate mappings"))?;
             for (name, rows) in panels {
-                collect_mappings(Some(rows), Some(name), layout, &mut bindings)?;
+                skipped += collect_mappings(Some(rows), Some(name), layout, &mut bindings)?;
             }
-        }
-        if bindings.is_empty() {
-            return Ok(());
         }
         let records = self.linked_macro_records(bindings.values().map(|(guid, _)| *guid));
         let mut ids = BTreeMap::new();
         for (guid, index) in records {
-            let mut item = self.draft_standard_macro(index?)?;
+            let mut item = match index.and_then(|index| self.draft_standard_macro(index)) {
+                Ok(item) => item,
+                Err(_) if layout == Layout::BasiliskV3 => continue,
+                Err(error) => return Err(error),
+            };
             item.name = unique_name(&item.name, draft.macros.iter().map(|m| m.name.as_str()))
                 .map_err(invalid)?;
             ids.insert(guid, item.id);
             draft.macros.push(item);
+        }
+        let original_count = bindings.len();
+        bindings.retain(|_, (guid, _)| ids.contains_key(guid));
+        skipped += original_count - bindings.len();
+        if bindings.is_empty() {
+            return Ok(skipped);
         }
         if let Some(keys) = draft.profile.mouse_keys.get_mut(&device) {
             keys.retain(|entry| !bindings.contains_key(&(entry.input, entry.layer)));
@@ -97,7 +107,7 @@ impl Synapse4File {
                     playback,
                 }),
         );
-        Ok(())
+        Ok(skipped)
     }
 }
 
@@ -110,29 +120,50 @@ fn collect_mappings(
     panel: Option<&str>,
     layout: Layout,
     bindings: &mut Bindings,
-) -> io::Result<()> {
-    let Some(source) = source else { return Ok(()) };
+) -> io::Result<usize> {
+    let Some(source) = source else { return Ok(0) };
     let rows = source
         .as_array()
         .ok_or_else(|| invalid("Expected a list of mouse mappings"))?;
+    let allow_skips = layout == Layout::BasiliskV3;
+    let mut skipped = 0;
+    let mut seen = BTreeSet::new();
     for row in rows {
         if row["mapping"]
             .as_array()
             .is_some_and(|nested| nested.iter().any(|entry| !entry["macroGroup"].is_null()))
         {
+            if allow_skips {
+                skipped += 1;
+                continue;
+            }
             return Err(invalid("Nested mouse macro links are not mapped"));
         }
         if row["outputType"] != "macroGroup" {
             continue;
         }
-        let (input_layer, link) = decode_direct_macro(layout, panel, row)?;
-        if bindings.insert(input_layer, link).is_some() {
+        let input_layer = match decode_macro_input(layout, panel, row) {
+            Ok(input_layer) => input_layer,
+            Err(_) if allow_skips => {
+                skipped += 1;
+                continue;
+            }
+            Err(error) => return Err(error),
+        };
+        if !seen.insert(input_layer) || bindings.contains_key(&input_layer) {
             return Err(invalid(
                 "A mouse input has duplicate macro links on one layer",
             ));
         }
+        match decode_macro_playback(layout, input_layer.0, row) {
+            Ok(link) => {
+                bindings.insert(input_layer, link);
+            }
+            Err(_) if allow_skips => skipped += 1,
+            Err(error) => return Err(error),
+        }
     }
-    Ok(())
+    Ok(skipped)
 }
 
 pub(super) fn decode_direct_macro(
@@ -140,6 +171,18 @@ pub(super) fn decode_direct_macro(
     panel: Option<&str>,
     row: &Value,
 ) -> io::Result<(InputLayer, MacroLink)> {
+    let input_layer = decode_macro_input(layout, panel, row)?;
+    Ok((
+        input_layer,
+        decode_macro_playback(layout, input_layer.0, row)?,
+    ))
+}
+
+pub(super) fn decode_macro_input(
+    layout: Layout,
+    panel: Option<&str>,
+    row: &Value,
+) -> io::Result<InputLayer> {
     let mapping = Mapping::deserialize(row)?;
     let input = layout
         .decode(panel, mapping.input_id, mapping.input_type)
@@ -149,8 +192,25 @@ pub(super) fn decode_direct_macro(
     } else {
         MouseButtonLayer::Base
     };
-    let link = decode_group(&row["macroGroup"], numeric_count)?;
-    Ok(((input, layer), link))
+    Ok((input, layer))
+}
+
+fn decode_macro_playback(
+    layout: Layout,
+    input: MouseBindingInput,
+    row: &Value,
+) -> io::Result<MacroLink> {
+    let group = &row["macroGroup"];
+    if layout == Layout::BasiliskV3 {
+        let link = decode_group(group, numeric_or_decimal_count)?;
+        if !input.supports_basilisk_v3_macro(link.1) {
+            return Err(invalid(
+                "Unsupported Basilisk V3 macro playback for this input",
+            ));
+        }
+        return Ok(link);
+    }
+    decode_group(group, numeric_count)
 }
 
 pub(super) fn decode_input(panel: Option<&str>, id: &str, kind: &str) -> Option<MouseBindingInput> {

@@ -74,6 +74,7 @@ pub(crate) struct SynapseImport {
     pub macro_draft: Option<Macro>,
     pub linked_macro_warning: Option<String>,
     pub skipped_key_assignments: usize,
+    pub skipped_macro_assignments: usize,
 }
 
 pub(crate) struct SynapseChoice {
@@ -106,6 +107,7 @@ impl SynapseImport {
             macro_draft: None,
             linked_macro_warning: None,
             skipped_key_assignments: 0,
+            skipped_macro_assignments: 0,
         }
     }
 

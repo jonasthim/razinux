@@ -204,6 +204,8 @@ impl SavedProfile {
         input: MouseBindingInput,
     ) -> bool {
         self.is_saved_naga(device)
+            || (self.is_saved_basilisk_v3(device)
+                && input.supports_basilisk_v3_macro(MacroBindingPlayback::Once))
             || self
                 .paired_layer_hold_layout(device)
                 .is_some_and(|layout| layout.supports_macro_assignment(input))

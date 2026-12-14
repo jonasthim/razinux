@@ -103,20 +103,11 @@ impl SavedKeyboardAction {
         }
     }
 
-    pub(crate) fn supports_macro_playback(playback: MacroBindingPlayback) -> bool {
-        use MacroBindingPlayback::*;
-        match playback {
-            Once | WhileHeld | Toggle | Queue => true,
-            Repeat(count) => count.get() <= 99,
-            Sequence | PhasedMacro | Phased => false,
-        }
-    }
-
     fn is_valid(&self) -> bool {
         let (usage, modifiers, repeat_per_second) = match self {
             Self::Disabled => return true,
             Self::Macro { macro_id, playback } => {
-                return !macro_id.is_nil() && Self::supports_macro_playback(*playback);
+                return !macro_id.is_nil() && playback.is_standard_synapse4();
             }
             Self::Key {
                 usage,

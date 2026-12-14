@@ -203,6 +203,11 @@ impl Workspace {
                     if !binding.input.valid_position() {
                         return Err(bad("Invalid mouse sideplate button position"));
                     }
+                    if profile.is_saved_basilisk_v3(*device)
+                        && !binding.input.supports_basilisk_v3_macro(binding.playback)
+                    {
+                        return Err(bad("Unsupported saved Basilisk V3 macro assignment"));
+                    }
                     if !inputs.insert((*device, binding.input, binding.layer)) {
                         return Err(bad("A mouse input has duplicate bindings on one layer"));
                     }

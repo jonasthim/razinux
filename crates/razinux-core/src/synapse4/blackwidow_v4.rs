@@ -1,6 +1,6 @@
 use super::{
     Record, Synapse4File,
-    macro_links::{decode_group, numeric_count},
+    macro_links::{decode_group, numeric_or_decimal_count},
     naga::invalid,
 };
 use crate::workspace::{
@@ -13,7 +13,6 @@ use serde_json::Value;
 use std::{
     collections::{BTreeMap, BTreeSet},
     io,
-    num::NonZeroU32,
 };
 
 mod key_names;
@@ -254,10 +253,12 @@ fn decode_assignment<'a>(
         }
         Some("disableGroup") => SavedKeyboardAction::Disabled,
         Some("macroGroup") if named_usage == Some(input_usage) => {
-            let Ok((macro_id, playback)) = decode_group(&row["macroGroup"], repeat_count) else {
+            let Ok((macro_id, playback)) =
+                decode_group(&row["macroGroup"], numeric_or_decimal_count)
+            else {
                 return Ok(None);
             };
-            if !SavedKeyboardAction::supports_macro_playback(playback) {
+            if !playback.is_standard_synapse4() {
                 return Ok(None);
             }
             SavedKeyboardAction::Macro { macro_id, playback }
@@ -270,11 +271,4 @@ fn decode_assignment<'a>(
         layer,
         action,
     }))
-}
-
-fn repeat_count(count: &Value) -> Option<NonZeroU32> {
-    numeric_count(count).or_else(|| {
-        let count = decimal_byte(count.as_str()?)?;
-        NonZeroU32::new(u32::from(count))
-    })
 }

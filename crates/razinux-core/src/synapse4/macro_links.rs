@@ -63,6 +63,16 @@ pub(super) fn numeric_count(count: &Value) -> Option<NonZeroU32> {
         .and_then(NonZeroU32::new)
 }
 
+pub(super) fn numeric_or_decimal_count(count: &Value) -> Option<NonZeroU32> {
+    numeric_count(count).or_else(|| {
+        let text = count.as_str()?;
+        if !text.bytes().all(|byte| byte.is_ascii_digit()) {
+            return None;
+        }
+        text.parse().ok()
+    })
+}
+
 impl Synapse4File {
     pub(super) fn linked_macro_records(
         &self,

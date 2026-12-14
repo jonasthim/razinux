@@ -161,3 +161,66 @@ editor changed the Second-layer secondary click to Forward, saved it and
 reopened the same workspace after restarting the resident. The other 25
 assignments and the unassigned mouse entry were unchanged. The native
 receipt SHA-256 is `e8ab3ebaccaf8b9e5b98c56b8638f890c1b82a99fa1fd0ce5dccaaf075caf026`.
+
+## Import and edit saved macro assignments
+
+Development builds import standard macro assignments through **Profiles → Import**.
+The preview counts saved and skipped links separately. The imported profile stays
+unassigned. Open **Edit saved settings → Buttons** to see a macro name and its
+playback mode, replace the linked macro or assign a saved macro to a supported
+button. A new assignment defaults to Once. Saving an existing link keeps its mode
+and layer. The saved-profile editor protects the last primary click on a layer.
+
+The current renderer and middleware manifests match the pinned `0.0.14`
+artifacts. Their SHA-256 values are
+`933d78efe1a9428c030cb12545c00670a2db9c7b65ba1733f63ee7751b8edc9c` and
+`e818fb2065b64b58c96d9c4fc5af5358461e5549aea1ea42a19e94c96eb60505`.
+REA 6.7.0 recorded the renderer and middleware projections in
+`ev_36f8725bc189f8c6268911d679d3e2e0a0d27faa1fe65cdf74e01623d5e8bba7`.
+The original webpack registry resolved chunk 8997 to
+`MapMacro.2a7652e6.chunk.js` and isolated Chromium loaded it. This chunk's
+SHA-256 is `b7f51504537d0286125e7c9d7b3fc9244890b222662a9c5be4243598c8af096b`.
+The choices, count setter, data author and assignment author occupy
+`[1542,2433)`, `[3953,4267)`, `[4268,4516)` and `[4517,4723)`. The number
+field's change callback and parent dispatch at `[205258,205909)` in the
+pinned main renderer passed `"4"` as text. Another replay passed `"04"`.
+Offsets count UTF-16 code units with an exclusive end.
+
+The original choices offered Once, Repeat, and Queue for vertical wheel
+steps on both layers. The other eleven controls also offered While held
+and Toggle. The number field specifies 1 through 99. Razinux enforces
+that range when it imports or validates a Basilisk V3 macro assignment.
+The full options receipt SHA-256 is
+`da7d8db8e453d820a6a90510099402ccc91e09bcee83e1f873330a4a0300e4d3`.
+
+The original save and export operations in the pinned middleware ran twice
+with the macro included and twice with it omitted. Both exports kept the
+five observed mappings on their original layers. `RepeatScrollLeft` kept
+its input ID through save and export. The reader accepted the records in
+both cases. Rust turns the five references into assignments to one saved
+standard macro. With an absent or unsupported macro, Rust skips its links
+and keeps the available mappings and other profile settings.
+
+| Input and layer | Saved playback |
+| --- | --- |
+| Right click · Base | Once |
+| Right click · Second | Repeat four times |
+| Side front · Base | While held |
+| Sensitivity clutch · Second | Toggle |
+| Wheel left · Base | Queue |
+
+The two reference exports have SHA-256 values
+`17283e44442dfacc0d68bf57d424845d44cec285247cb9c572e79f3a700a8882` and
+`f33ff66648d2ec03d1fada7216e1717dde3486f6f1f2ff367a85a197005ec74e`.
+The replay used isolated callbacks and storage. Physical playback and
+firmware writes still need acceptance.
+
+In private 1280 × 800 X11 trials, the linked file showed five assignments
+in **Profiles → Import** and the excluded file reported five skipped links.
+Both retained 21 other button assignments and reopened their saved settings
+after a resident restart with devices off. The saved Buttons page showed
+Queue for the Base-layer left tilt and the Second-layer secondary click's
+full label read **Repeat 4 times** on hover. The linked and excluded desktop
+receipts have SHA-256 values
+`6353ee84be0274043a97566feff00f94a4f5bef0d2467f351a2dcec71c763172` and
+`70a5a4f2e46d2a97469f263b3ce1492e414446f950223d6a81e26340bd0db5b7`.

@@ -58,6 +58,16 @@ pub enum MacroBindingPlayback {
     Phased,
 }
 
+impl MacroBindingPlayback {
+    pub(crate) fn is_standard_synapse4(self) -> bool {
+        match self {
+            Self::Once | Self::WhileHeld | Self::Toggle | Self::Queue => true,
+            Self::Repeat(count) => count.get() <= 99,
+            Self::Sequence | Self::PhasedMacro | Self::Phased => false,
+        }
+    }
+}
+
 pub use MacroBindingPlayback as MouseMacroPlayback;
 
 /// A saved profile binding. Device application and input dispatch consume their own
@@ -541,6 +551,16 @@ impl MouseBindingInput {
         Self::WheelModeToggle,
         Self::ProfileCycle,
     ];
+
+    pub fn supports_basilisk_v3_macro(self, playback: MacroBindingPlayback) -> bool {
+        Self::BASILISK_V3_PROFILE_INPUTS.contains(&self)
+            && playback.is_standard_synapse4()
+            && !(matches!(self, Self::WheelUp | Self::WheelDown)
+                && matches!(
+                    playback,
+                    MacroBindingPlayback::WhileHeld | MacroBindingPlayback::Toggle
+                ))
+    }
 
     pub fn basilisk_v3_default_button(self, layer: MouseButtonLayer) -> Option<MouseButtonBinding> {
         use MouseButtonAction as Action;

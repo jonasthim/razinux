@@ -252,6 +252,7 @@ impl DesktopApp {
         source.macro_draft = None;
         source.linked_macro_warning = None;
         source.skipped_key_assignments = 0;
+        source.skipped_macro_assignments = 0;
         let index = match choice.record {
             SynapseRecord::Macro(index) => {
                 match source.file.draft_standard_macro(index) {
@@ -276,11 +277,22 @@ impl DesktopApp {
             }
             return;
         }
+        if source.file.product_id == razinux_core::synapse4::BASILISK_V3_PROFILE_PRODUCT {
+            match source.file.draft_basilisk_v3_profile_report(index) {
+                Ok(import) => {
+                    *bundle = Some(import.bundle);
+                    source.skipped_macro_assignments = import.skipped_macro_assignments;
+                    self.profile_pages.error = None;
+                }
+                Err(error) => self.profile_pages.error = Some(error.to_string()),
+            }
+            return;
+        }
         let prepared = (|| {
             use razinux_core::synapse4::{
-                BASILISK_V3_PROFILE_PRODUCT, COBRA_PRO_PROFILE_PRODUCT,
-                DEATHADDER_V3_PRO_HYPERPOLLING_PROFILE_PRODUCT, DEATHADDER_V3_PRO_PROFILE_PRODUCT,
-                HUNTSMAN_V3_PRO_PROFILE_PRODUCT, VIPER_MINI_PROFILE_PRODUCT,
+                COBRA_PRO_PROFILE_PRODUCT, DEATHADDER_V3_PRO_HYPERPOLLING_PROFILE_PRODUCT,
+                DEATHADDER_V3_PRO_PROFILE_PRODUCT, HUNTSMAN_V3_PRO_PROFILE_PRODUCT,
+                VIPER_MINI_PROFILE_PRODUCT,
             };
             if source.file.product_id == COBRA_PRO_PROFILE_PRODUCT {
                 return prepare_profile_with_links(|with_macros| {
@@ -292,7 +304,6 @@ impl DesktopApp {
                 });
             }
             let unbound = match source.file.product_id {
-                BASILISK_V3_PROFILE_PRODUCT => Some(source.file.draft_basilisk_v3_profile(index)),
                 DEATHADDER_V3_PRO_PROFILE_PRODUCT
                 | DEATHADDER_V3_PRO_HYPERPOLLING_PROFILE_PRODUCT => {
                     Some(source.file.draft_deathadder_v3_pro_profile(index))

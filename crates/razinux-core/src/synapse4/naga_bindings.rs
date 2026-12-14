@@ -1,6 +1,6 @@
 //! Key, button and layer assignments in supported Synapse mouse profiles.
 use super::{
-    mouse_macro_links::{decode_direct_macro, decode_input},
+    mouse_macro_links::{decode_direct_macro, decode_input, decode_macro_input},
     naga::invalid,
 };
 use crate::{
@@ -714,7 +714,11 @@ fn collect_rows(
 ) -> io::Result<()> {
     for row in rows.and_then(Value::as_array).into_iter().flatten() {
         if row["outputType"] == "macroGroup" {
-            if matches!(
+            if layout == Layout::BasiliskV3 {
+                if let Ok(input_layer) = decode_macro_input(layout, panel, row) {
+                    macro_inputs.insert(input_layer);
+                }
+            } else if matches!(
                 layout,
                 Layout::Naga | Layout::PairedMouse(PairedLayerHoldLayout::CobraPro)
             ) && let Ok((input_layer, _)) = decode_direct_macro(layout, panel, row)
