@@ -300,6 +300,7 @@ pub enum ImportConflict {
     Replace,
     KeepBoth,
 }
+mod naga_sideplate_profile;
 mod transfer;
 pub(crate) use transfer::unique_name;
 mod unique_map;

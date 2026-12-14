@@ -219,6 +219,21 @@ available from `razinux naga-power-status`.
 [Wireless power evidence](docs/research/naga-power.md#active-usb-receiver-read)
 · [Battery measurements](docs/research/naga-battery.md)
 
+## Start a saved Naga Pro sideplate profile
+
+The development CLI can prepare a profile with the default sideplate
+assignments for both layers of the two-, six- and twelve-button plates.
+
+```sh
+razinux prepare-naga-sideplate-profile "Naga side buttons" > naga-side-buttons.json
+```
+
+Open **Profiles → Import** and select `naga-side-buttons.json`. On the new
+profile, choose **Edit saved settings → Buttons**, select the plate and layer,
+and use **Save to profile** after editing. This workflow also works with the
+mouse disconnected. Applying assignments to the mouse is still in development.
+[Sideplate defaults and validation](docs/research/synapse4-profile-files.md#start-a-local-sideplate-profile)
+
 ## Record one Linux input source
 
 Run the matching ordinary-user service with `razinux service run`, then in a

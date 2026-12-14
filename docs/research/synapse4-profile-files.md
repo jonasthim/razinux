@@ -122,6 +122,48 @@ import transaction. It checks that 1600/1650 remains the third active row,
 500 Hz becomes the wired rate and the template's other settings stay intact.
 The same test suite rejects the hidden and disabled cases.
 
+## Start a local sideplate profile
+
+`prepare-naga-sideplate-profile NAME` creates an unassigned local draft with
+20 sideplate actions per layer. The two-button plate starts with Forward and
+Back. The six-button plate starts with the number-row keys 1–6. The
+twelve-button plate starts with 1–9, 0, hyphen and equals. Wired performance
+starts at 1600 DPI on the third of five coupled stages and 1000 Hz. The draft
+holds the sideplate assignments and wired performance values. Main buttons,
+lighting, power and physical assignment application have separate paths.
+
+The pinned product 143 middleware build `2611161215` supplies the empty
+profile at `[12726,13291)` and the stock mapping table at `[15602,25435)`
+of `main.bee4eb8d6801f212d751.js`. Its SHA-256 is
+`e83245a2ab46bc3f12461510d872de8523661af09f55e8910438071e8561e04b`.
+The mapping task `[593964,598385)` and writer `[621503,623175)` in chunk
+7846 from the same build have parent SHA-256
+`e7b6477504d0e44b3b4bb3e7fb21c89217c8e754d31edb0c8f3ccff655fd34b1`.
+REA 6.7.0 recorded the stock table and the task projection as
+`ev_2e5e3ca886ba4f1e9a912476c293294ac631c9467ce293518271259cda12d722`.
+
+An isolated Chromium replay ran the pinned reducer, middleware mapping task,
+writer and Profiles reader. It exported the empty default profile and a
+second profile populated by saving the stock rows. The first file record
+kept empty assignment arrays. The second retained four, twelve and
+twenty-four sideplate rows, covering both layers, and twenty main rows.
+The private replay SHA-256 is
+`fe9f2bf16e17a4915f5d68f528107a36d3e4dd943c50a7a373b55d264c8727ea`.
+The Linux read of the wired firmware `2.1.0.0` mouse in slot 1 and mode `0/0`
+confirmed both six-button and twelve-button key banks and the two stored
+Forward and Back selectors. This is a settings readback. Button presses and
+assignment changes still require a physical trial.
+[Linux bank observation](naga-button-banks.md#physical-linux-observation)
+
+The Rust starter matched all 40 sideplate rows from the pinned export and
+all 40 corresponding rows from the wired firmware read. The exact packaged
+alpha.51 desktop imported the starter and opened its Buttons editor in an
+isolated X11 session. The Rust test changed one row on every plate in each
+layer and round-tripped the saved workspace. The private comparison and
+packaged-desktop receipts have SHA-256
+`8780829ca5701af5ed5fdaa08cbcd2373245679a1f021383ec37fe07dd9c74f8`
+and `ab66d1e2531afbca6401e04ed21235ccf05541dbcc2464df4f2682fb52348132`.
+
 ## Preserve direct Naga Pro key assignments
 
 Profile preparation preserves supported plain keyboard assignments from the

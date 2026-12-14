@@ -2,12 +2,12 @@ use super::{Record, Synapse4File, naga_bindings::import_bindings};
 use crate::{
     device::{DeviceId, Range},
     settings::{DeviceSettings, Sensitivity},
-    workspace::{ImportedNagaProfile, NAGA_PRO_MODEL, ProfileBundle, SavedProfile, is_naga_model},
+    workspace::{ProfileBundle, SavedProfile, is_naga_model},
 };
 use razinux_protocol::naga_pro::{PollingRate, stages};
 use serde::Deserialize;
 use serde_json::Value;
-use std::{collections::BTreeMap, io};
+use std::io;
 
 const NAGA_PRO_PRODUCT: u32 = 143;
 const MAX_STAGES: usize = 5;
@@ -98,30 +98,7 @@ impl Synapse4File {
     ) -> io::Result<ProfileBundle> {
         let (name, payload) = self.naga_profile(index)?;
         let (sensitivity, polling_hz) = wired_performance(payload)?;
-        let entry = DeviceId::new_v4();
-        let mut bundle = ProfileBundle {
-            profile: SavedProfile {
-                id: uuid::Uuid::new_v4(),
-                name: name.into(),
-                description: String::new(),
-                devices: BTreeMap::new(),
-                device_names: BTreeMap::new(),
-                imported_naga: BTreeMap::from([(
-                    entry,
-                    ImportedNagaProfile {
-                        model: NAGA_PRO_MODEL.into(),
-                        sensitivity,
-                        polling_hz,
-                        target: None,
-                    },
-                )]),
-                mouse_macros: BTreeMap::new(),
-                mouse_keys: BTreeMap::new(),
-                mouse_buttons: BTreeMap::new(),
-                mouse_layer_triggers: BTreeMap::new(),
-            },
-            macros: Vec::new(),
-        };
+        let (mut bundle, entry) = ProfileBundle::unbound_naga(name.into(), sensitivity, polling_hz);
         import_bindings(payload, entry, &mut bundle.profile)?;
         if include_macros {
             self.import_naga_macro_links(payload, entry, &mut bundle)?;
