@@ -6,6 +6,7 @@ use crate::{
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+pub(crate) const BASILISK_V3_MODEL: &str = "Razer Basilisk V3";
 pub(crate) const NAGA_PRO_MODEL: &str = "Razer Naga Pro";
 pub(crate) const VIPER_MINI_MODEL: &str = "Razer Viper Mini";
 
@@ -68,6 +69,8 @@ pub struct ImportedMouseProfile {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub brightness: Option<SavedMouseBrightness>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scroll_wheel: Option<SavedMouseScrollWheel>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target: Option<NagaIdentityKey>,
 }
 
@@ -77,6 +80,21 @@ pub struct ImportedMouseProfile {
 pub struct SavedMouseBrightness {
     pub enabled: bool,
     pub percent: u8,
+}
+
+/// Wheel settings saved in a software profile, with independent toggles.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SavedMouseScrollWheel {
+    pub mode: MouseScrollMode,
+    pub acceleration: bool,
+    pub auto_switch: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum MouseScrollMode {
+    Tactile,
+    FreeSpin,
 }
 
 impl ImportedMouseProfile {
@@ -350,6 +368,7 @@ impl ProfileBundle {
                         sensitivity,
                         polling_hz,
                         brightness,
+                        scroll_wheel: None,
                         target: None,
                     },
                 )]),
