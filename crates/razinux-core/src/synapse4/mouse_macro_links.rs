@@ -1,5 +1,6 @@
 use super::{
-    Record, Synapse4File,
+    Synapse4File,
+    macro_links::{decode_group, numeric_count},
     naga::invalid,
     naga_bindings::{Layout, remove_replaced_buttons, remove_replaced_layer_triggers},
 };
@@ -12,11 +13,7 @@ use crate::{
 };
 use serde::Deserialize;
 use serde_json::Value;
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    io,
-    num::NonZeroU32,
-};
+use std::{collections::BTreeMap, io};
 use uuid::Uuid;
 
 #[derive(Deserialize)]
@@ -27,26 +24,6 @@ struct Mapping<'a> {
     input_type: &'a str,
     #[serde(default)]
     is_hyper_shift: bool,
-    macro_group: MacroGroup,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct MacroGroup {
-    guid: Uuid,
-    macro_playback_option: PlaybackOption,
-}
-
-#[derive(Deserialize)]
-enum PlaybackOption {
-    Once,
-    NTimes,
-    ContinuousHeld,
-    ContinuousToggle,
-    Sequence,
-    Queue,
-    PhasedMacro,
-    Phased,
 }
 
 impl Synapse4File {
@@ -87,10 +64,10 @@ impl Synapse4File {
         if bindings.is_empty() {
             return Ok(());
         }
-        let records = self.linked_macro_records(bindings.values().map(|(guid, _)| *guid))?;
+        let records = self.linked_macro_records(bindings.values().map(|(guid, _)| *guid));
         let mut ids = BTreeMap::new();
         for (guid, index) in records {
-            let mut item = self.draft_standard_macro(index)?;
+            let mut item = self.draft_standard_macro(index?)?;
             item.name = unique_name(&item.name, draft.macros.iter().map(|m| m.name.as_str()))
                 .map_err(invalid)?;
             ids.insert(guid, item.id);
@@ -121,38 +98,6 @@ impl Synapse4File {
                 }),
         );
         Ok(())
-    }
-
-    fn linked_macro_records(
-        &self,
-        guids: impl Iterator<Item = Uuid>,
-    ) -> io::Result<BTreeMap<Uuid, usize>> {
-        let mut pending = guids.collect::<BTreeSet<_>>();
-        let mut found = BTreeMap::new();
-        for (index, record) in self.macros.iter().enumerate() {
-            let Record::Decoded { name, payload, .. } = record else {
-                continue;
-            };
-            let Some(guid) = payload["guid"].as_str().and_then(|id| id.parse().ok()) else {
-                continue;
-            };
-            if pending.remove(&guid) {
-                found.insert(guid, index);
-            } else if let Some(&first) = found.get(&guid)
-                && let Record::Decoded {
-                    name: first_name,
-                    payload: first_payload,
-                    ..
-                } = &self.macros[first]
-                && (first_name != name || first_payload != payload)
-            {
-                return Err(invalid(format!("Conflicting macro records for {guid}")));
-            }
-        }
-        if let Some(guid) = pending.first() {
-            return Err(invalid(format!("No decoded macro record for {guid}")));
-        }
-        Ok(found)
     }
 }
 
@@ -204,15 +149,8 @@ pub(super) fn decode_direct_macro(
     } else {
         MouseButtonLayer::Base
     };
-    let guid = mapping.macro_group.guid;
-    if guid.is_nil() {
-        return Err(invalid("A linked macro has an empty GUID"));
-    }
-    let playback = decode_playback(
-        mapping.macro_group.macro_playback_option,
-        &row["macroGroup"]["repeatCount"],
-    )?;
-    Ok(((input, layer), (guid, playback)))
+    let link = decode_group(&row["macroGroup"], numeric_count)?;
+    Ok(((input, layer), link))
 }
 
 pub(super) fn decode_input(panel: Option<&str>, id: &str, kind: &str) -> Option<MouseBindingInput> {
@@ -248,23 +186,4 @@ fn side_position(id: &str, prefix: &str) -> Option<u8> {
     let digits = id.strip_prefix(prefix)?;
     let position: u8 = digits.parse().ok()?;
     (position.to_string() == digits).then_some(position)
-}
-
-fn decode_playback(option: PlaybackOption, count: &Value) -> io::Result<MouseMacroPlayback> {
-    Ok(match option {
-        PlaybackOption::Once => MouseMacroPlayback::Once,
-        PlaybackOption::NTimes => MouseMacroPlayback::Repeat(
-            count
-                .as_u64()
-                .and_then(|n| u32::try_from(n).ok())
-                .and_then(NonZeroU32::new)
-                .ok_or_else(|| invalid("A repeated macro needs a positive repeat count"))?,
-        ),
-        PlaybackOption::ContinuousHeld => MouseMacroPlayback::WhileHeld,
-        PlaybackOption::ContinuousToggle => MouseMacroPlayback::Toggle,
-        PlaybackOption::Sequence => MouseMacroPlayback::Sequence,
-        PlaybackOption::Queue => MouseMacroPlayback::Queue,
-        PlaybackOption::PhasedMacro => MouseMacroPlayback::PhasedMacro,
-        PlaybackOption::Phased => MouseMacroPlayback::Phased,
-    })
 }

@@ -47,7 +47,7 @@ pub enum MouseBindingInput {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum MouseMacroPlayback {
+pub enum MacroBindingPlayback {
     Once,
     Repeat(NonZeroU32),
     WhileHeld,
@@ -57,6 +57,8 @@ pub enum MouseMacroPlayback {
     PhasedMacro,
     Phased,
 }
+
+pub use MacroBindingPlayback as MouseMacroPlayback;
 
 /// A saved profile binding. Device application and input dispatch consume their own
 /// capability models, which must admit this input and playback mode independently.

@@ -256,6 +256,9 @@ pub(super) fn show(
                 types.push((Kind::Layer, "Layer"));
             }
         }
+        if mode.is_saved() && matches!(tap, Assignment::Macro(_)) {
+            types.push((Kind::Macro, "Macro"));
+        }
         if mode.is_device() || mode.is_saved() {
             types.push((Kind::Off, "Off"));
         }
@@ -280,7 +283,8 @@ pub(super) fn show(
         if type_changed {
             let value = match selected {
                 Kind::Key => Assignment::Key(key.code.clone()),
-                Kind::Macro => Assignment::Macro(data.macros[0].id),
+                Kind::Macro if mode.is_device() => Assignment::Macro(data.macros[0].id),
+                Kind::Macro => tap.clone(),
                 Kind::Media => Assignment::Media(MediaKey::PlayPause),
                 Kind::Layer => Assignment::HoldLayer,
                 Kind::Off => Assignment::Disabled,

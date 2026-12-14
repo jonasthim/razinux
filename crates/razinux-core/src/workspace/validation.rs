@@ -354,6 +354,12 @@ impl SavedProfile {
                     .flatten()
                     .map(|binding| binding.macro_id),
             )
+            .chain(
+                self.imported_keyboards
+                    .values()
+                    .flat_map(ImportedKeyboardProfile::assignments)
+                    .filter_map(|row| row.action.macro_id()),
+            )
     }
 }
 

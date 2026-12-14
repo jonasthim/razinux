@@ -236,12 +236,12 @@ impl SavedProfile {
 
 mod mouse_macro;
 pub use mouse_macro::{
-    MouseBindingEdit, MouseBindingInput, MouseButtonAction, MouseButtonBinding, MouseButtonLayer,
-    MouseButtonTurbo, MouseInterDeviceAction, MouseInterDeviceBinding, MouseKeyBinding,
-    MouseKeyModifier, MouseKeymapNavigation, MouseMacroBinding, MouseMacroPlayback,
-    MouseProfileNavigation, MouseScrollDirection, MouseSensitivityAction, MouseSensitivityBinding,
-    MouseSideplate, MouseWindowsShortcut, PairedLayerHoldEdit, PairedLayerHoldLayout,
-    SavedMouseAssignment,
+    MacroBindingPlayback, MouseBindingEdit, MouseBindingInput, MouseButtonAction,
+    MouseButtonBinding, MouseButtonLayer, MouseButtonTurbo, MouseInterDeviceAction,
+    MouseInterDeviceBinding, MouseKeyBinding, MouseKeyModifier, MouseKeymapNavigation,
+    MouseMacroBinding, MouseMacroPlayback, MouseProfileNavigation, MouseScrollDirection,
+    MouseSensitivityAction, MouseSensitivityBinding, MouseSideplate, MouseWindowsShortcut,
+    PairedLayerHoldEdit, PairedLayerHoldLayout, SavedMouseAssignment,
 };
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

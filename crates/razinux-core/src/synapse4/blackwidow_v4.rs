@@ -1,12 +1,20 @@
-use super::{Record, Synapse4File, naga::invalid};
+use super::{
+    Record, Synapse4File,
+    macro_links::{decode_group, numeric_count},
+    naga::invalid,
+};
 use crate::workspace::{
     FIRST_KEYBOARD_USAGE, ImportedKeyboardProfile, KEYBOARD_MODIFIER_USAGES,
-    MAX_KEYBOARD_REPEAT_RATE, MAX_KEYBOARD_ROWS, ProfileBundle, SavedKeyboardAction,
-    SavedKeyboardAssignment, SavedKeyboardLayer,
+    MAX_KEYBOARD_REPEAT_RATE, MAX_KEYBOARD_ROWS, Macro, ProfileBundle, SavedKeyboardAction,
+    SavedKeyboardAssignment, SavedKeyboardLayer, unique_name,
 };
 use serde::Deserialize;
 use serde_json::Value;
-use std::{collections::BTreeSet, io};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    io,
+    num::NonZeroU32,
+};
 
 mod key_names;
 
@@ -46,11 +54,34 @@ impl Synapse4File {
                 assignments.push(assignment);
             }
         }
+        let records =
+            self.linked_macro_records(assignments.iter().filter_map(|row| row.action.macro_id()));
+        let mut macros: Vec<Macro> = Vec::new();
+        let mut imported = BTreeMap::new();
+        for (guid, record) in records {
+            let Ok(mut item) = record.and_then(|index| self.draft_standard_macro(index)) else {
+                continue;
+            };
+            item.name =
+                unique_name(&item.name, macros.iter().map(|m| m.name.as_str())).map_err(invalid)?;
+            imported.insert(guid, item.id);
+            macros.push(item);
+        }
+        assignments.retain_mut(|row| {
+            if let SavedKeyboardAction::Macro { macro_id, .. } = &mut row.action {
+                let Some(id) = imported.get(macro_id) else {
+                    return false;
+                };
+                *macro_id = *id;
+            }
+            true
+        });
         let skipped_assignments = rows.len() - assignments.len();
-        let bundle = ProfileBundle::unbound_keyboard(
+        let mut bundle = ProfileBundle::unbound_keyboard(
             name.clone(),
             ImportedKeyboardProfile::BlackWidowV4 { assignments },
         );
+        bundle.macros = macros;
         bundle.validate().map_err(invalid)?;
         Ok(BlackWidowProfileImport {
             bundle,
@@ -222,6 +253,15 @@ fn decode_assignment<'a>(
             action
         }
         Some("disableGroup") => SavedKeyboardAction::Disabled,
+        Some("macroGroup") if named_usage == Some(input_usage) => {
+            let Ok((macro_id, playback)) = decode_group(&row["macroGroup"], repeat_count) else {
+                return Ok(None);
+            };
+            if !SavedKeyboardAction::supports_macro_playback(playback) {
+                return Ok(None);
+            }
+            SavedKeyboardAction::Macro { macro_id, playback }
+        }
         _ => return Ok(None),
     };
     Ok(Some(SavedKeyboardAssignment {
@@ -230,4 +270,11 @@ fn decode_assignment<'a>(
         layer,
         action,
     }))
+}
+
+fn repeat_count(count: &Value) -> Option<NonZeroU32> {
+    numeric_count(count).or_else(|| {
+        let count = decimal_byte(count.as_str()?)?;
+        NonZeroU32::new(u32::from(count))
+    })
 }

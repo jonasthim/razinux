@@ -1083,6 +1083,190 @@ fn blackwidow_saved_edit_keeps_other_layers_and_rejects_stale_profile_state() {
 }
 
 #[test]
+fn blackwidow_import_keeps_standard_macro_links_on_both_layers() {
+    use razinux_core::workspace::{
+        MacroBindingPlayback as Playback, SavedKeyboardAction, SavedKeyboardLayer::*,
+    };
+    use std::num::NonZeroU32;
+
+    let source = include_bytes!("fixtures/blackwidow-linked-macros.synapse4");
+    let file = Synapse4File::from_bytes(source).unwrap();
+    let import = file.draft_blackwidow_v4_profile(0).unwrap();
+    assert_eq!(import.skipped_assignments, 0);
+    let bundle = import.bundle;
+    assert!(bundle.profile.devices.is_empty());
+    let [item] = bundle.macros.as_slice() else {
+        panic!("expected one shared macro")
+    };
+    assert_eq!(item.name, "Recorded keys");
+    let item_id = item.id;
+    let macro_links = |bundle: &ProfileBundle| {
+        bundle
+            .profile
+            .imported_keyboards
+            .values()
+            .next()
+            .unwrap()
+            .assignments()
+            .iter()
+            .filter_map(|row| match row.action {
+                SavedKeyboardAction::Macro { macro_id, playback } => {
+                    Some((row.input_usage, row.layer, macro_id, playback))
+                }
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        macro_links(&bundle),
+        [
+            (4, Base, item_id, Playback::Once),
+            (
+                4,
+                Second,
+                item_id,
+                Playback::Repeat(NonZeroU32::new(4).unwrap())
+            ),
+            (8, Base, item_id, Playback::WhileHeld),
+            (6, Second, item_id, Playback::Toggle),
+            (7, Base, item_id, Playback::Queue),
+        ]
+    );
+    let mut broken = bundle.clone();
+    broken.macros.clear();
+    assert!(broken.validate().is_err());
+    let mut workspace = Workspace::default();
+    let mut unrelated = item.clone();
+    unrelated.name = "Existing macro with the imported ID".into();
+    workspace
+        .edit(WorkspaceEdit::PutMacro(unrelated.clone()))
+        .unwrap();
+    let profile = workspace
+        .import_profile(bundle, ImportConflict::Reject)
+        .unwrap();
+    let restored = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+    let exported = restored.export_profile(profile).unwrap();
+    let [imported] = exported.macros.as_slice() else {
+        panic!("expected only the referenced macro")
+    };
+    let imported_id = imported.id;
+    assert_ne!(imported_id, item_id);
+    let links = macro_links(&exported);
+    assert_eq!(links.len(), 5);
+    assert!(links.iter().all(|link| link.2 == imported_id));
+    assert_eq!(
+        decode_profile(&encode_profile(&exported).unwrap()).unwrap(),
+        exported
+    );
+    let mut workspace = restored;
+    let before = workspace.clone();
+    assert_eq!(
+        workspace
+            .edit(WorkspaceEdit::DeleteMacro {
+                id: imported_id,
+                unassign: false
+            })
+            .unwrap_err(),
+        WorkspaceError::InUse
+    );
+    assert_eq!(workspace, before);
+    workspace
+        .edit(WorkspaceEdit::DeleteMacro {
+            id: imported_id,
+            unassign: true,
+        })
+        .unwrap();
+    assert_eq!(workspace.macros, [unrelated]);
+    let remaining = workspace.export_profile(profile).unwrap();
+    assert!(remaining.macros.is_empty());
+    assert!(macro_links(&remaining).is_empty());
+    let rows = remaining
+        .profile
+        .imported_keyboards
+        .values()
+        .next()
+        .unwrap()
+        .assignments();
+    let [row] = rows else {
+        panic!("expected the independent key mapping to remain")
+    };
+    assert_eq!(row.input_usage, 5);
+    assert_eq!(
+        row.action,
+        SavedKeyboardAction::Key {
+            usage: 74,
+            modifiers: vec![],
+            repeat_per_second: None
+        }
+    );
+}
+
+#[test]
+fn blackwidow_import_skips_absent_macro_records_without_dropping_plain_keys() {
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures/blackwidow-excluded-macros.synapse4");
+    let file = Synapse4File::from_bytes(&fs::read(&fixture).unwrap()).unwrap();
+    let import = file.draft_blackwidow_v4_profile(0).unwrap();
+    assert_eq!(import.skipped_assignments, 5);
+    let keyboard = import
+        .bundle
+        .profile
+        .imported_keyboards
+        .values()
+        .next()
+        .unwrap();
+    assert_eq!(keyboard.assignments().len(), 1);
+    assert_eq!(keyboard.assignments()[0].input_usage, 5);
+    assert!(import.bundle.macros.is_empty());
+    let output = Command::new(env!("CARGO_BIN_EXE_razinux"))
+        .arg("prepare-synapse4-blackwidow-v4")
+        .arg(fixture)
+        .arg("1")
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    assert_eq!(
+        String::from_utf8_lossy(&output.stderr),
+        "Skipped 5 key assignments\n"
+    );
+    let bundle = decode_profile(&output.stdout).unwrap();
+    assert_eq!(
+        bundle.profile.imported_keyboards.values().next(),
+        Some(keyboard)
+    );
+    assert!(bundle.macros.is_empty());
+}
+
+#[test]
+fn blackwidow_import_preserves_valid_links_when_one_playback_is_out_of_range() {
+    let mut file =
+        Synapse4File::from_bytes(include_bytes!("fixtures/blackwidow-linked-macros.synapse4"))
+            .unwrap();
+    let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
+        unreachable!()
+    };
+    payload["mappings"][1]["macroGroup"]["repeatCount"] = "100".into();
+    let import = file.draft_blackwidow_v4_profile(0).unwrap();
+    assert_eq!(import.skipped_assignments, 1);
+    assert_eq!(import.bundle.macros.len(), 1);
+    let keyboard = import
+        .bundle
+        .profile
+        .imported_keyboards
+        .values()
+        .next()
+        .unwrap();
+    assert_eq!(
+        keyboard
+            .assignments()
+            .iter()
+            .filter(|row| row.action.macro_id().is_some())
+            .count(),
+        4
+    );
+}
+
+#[test]
 fn huntsman_import_preserves_saved_pairs_and_all_mapping_entries() {
     use razinux_core::workspace::{ActuationPair, ImportedKeyboardProfile, SavedKeyboardLayer};
 

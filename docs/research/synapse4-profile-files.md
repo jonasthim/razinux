@@ -74,8 +74,8 @@ The current running Synapse UI and physical keyboard were outside this test.
 ## Import BlackWidow V4 key assignments
 
 Open a BlackWidow V4 `.synapse4` file through **Profiles → Import** and select
-a profile. The preview counts plain key remaps and disabled keys on both
-layers and reports how many entries it skips. Import saves the keyboard
+a profile. The preview counts key remaps, including disabled keys, separately
+from macro assignments across both layers. It also reports skipped assignments. Import saves the keyboard
 as unassigned. Use its exported Razinux profile to inspect the input
 names, HID usages and actions, or prepare the same file with the CLI.
 
@@ -88,9 +88,76 @@ explicit HID keyboard-page rows. It retains modifier usages in their saved
 order and preserves repeat rates from 1 to 20 presses per second. It also
 imports disabled digital keys. Its validation rejects conflicting names and
 usage IDs and duplicate assignments on one layer. An empty mapping list
-imports with zero remaps. Special controls, macro links, combined keyboard
-and mouse actions, settings beyond these assignments and physical
-application remain open.
+imports with zero remaps. Special controls, combined keyboard and mouse
+actions, settings beyond these assignments and physical application remain
+open.
+
+### Import BlackWidow V4 macro links
+
+The product 647 renderer build `2610141026` resolved lazy chunk 8997 to
+`MapMacro.38bdeb99.chunk.js` through its actual webpack registry. The chunk
+SHA-256 is `5efc0b4d19ddc54bfdb1b484b55c517861be0b4c8c54f4cfe08e9a1f81bd40c2`.
+The main renderer hash and middleware build are pinned below. REA 6.7.0
+recorded the renderer and middleware exports in
+`ev_2e648572cf11551ffe5488d8890a7dc499d001c24cf4c06ef46e6286b05b19e8`.
+
+The macro editor's playback choices at `[1584, 2455)`, `changeTimes` at
+`[3992, 4289)`, `getMappingData` at `[4310, 4538)` and `saveMapping` at
+`[4556, 4745)` wrote the macro GUID, mode and count. The repeat control
+at `[10700, 10722)` specifies a range of 1 through 99. The original
+registry `[524, 5584898)` in `main.f4099df8.js` resolved and loaded the
+macro chunk in offline Chromium 159.0.8154.58. Module 27779's layout
+selector `[1162652, 1163154)` returned macro-enabled rows for all 109
+imported digital key names across its 15 regional layouts. This includes
+seven regional inputs absent from the United States layout. The layout
+receipt SHA-256 is `b36b7904048b76a1526fc86f9f17c46ed9bdfeece0b142c87e1d3f4ac1e8dfd3`.
+The original number field
+passed the in-progress text value `"4"`. Its edit produced one Base layer
+and one Fn layer assignment to A, plus Base E and D and Fn C. The table
+below records the resulting profile, including the independent B to Home
+mapping from the keyboard authoring replay.
+
+| Key and layer | Saved action |
+| --- | --- |
+| A · Base | Once |
+| A · Fn | Repeat four times |
+| E · Base | While held |
+| C · Fn | Toggle |
+| D · Base | Queue |
+| B · Base | Home |
+
+The pinned middleware `yc` and `rA` functions ran twice per case with
+identical results. Including the macro wrote one standard input macro
+record for the five links. Excluding the macro kept all six assignments
+and wrote an empty macro list. Chromium executed the original chunk
+registry, mapping and export routines with isolated storage, callbacks and
+a save dialog stub. Physical input delivery and the installed Synapse UI
+remain outside this replay.
+
+The Rust importer preserves each supported link and its mode, sharing one
+local macro for a common source GUID. A missing, conflicting or unreadable
+macro record skips only its references. Standard inputs that cannot be
+converted to a Razinux macro and unsupported playback values also count
+as skipped. **Macros → Assigned to** opens the linked profile key and layer.
+The portable export includes the referenced macro. Importing
+that export remaps its references if the macro ID is already in use.
+Deleting the macro and unassigning its links removes the saved overrides
+from their original layers. These are saved settings. Physical playback,
+phased macros and special controls still need verification.
+
+| Export fixture | SHA-256 |
+| --- | --- |
+| `blackwidow-linked-macros.synapse4` | `ab31f50a4f08e16c54010431f9e14cb43cc9232809da951a54b5ac5628c5163a` |
+| `blackwidow-excluded-macros.synapse4` | `11831f29e160134ab94c2b0a45b4b3e555439b177258537a3067e71618eda5b0` |
+
+A source-built 1280 × 800 X11 trial confirmed the included file saved
+one macro and five links and the excluded file reported five skipped
+assignments and saved B to Home. Selecting the Fn layer link from Macros
+opened the saved A key. Resetting Base A left the Fn link, other keys and
+macro unchanged. Both saves survived a resident restart with devices off.
+The included and excluded desktop receipts have SHA-256 values
+`9d410d5376311e75a03f9dc51afabc49e9a0fe3bde879d2dff3c79d302d47fca` and
+`e7dda53dc261a70de1f13e64e280105cfecfbf75ac97bdcc2a80486c3a7fe451`.
 
 ### Edit a saved BlackWidow profile
 
@@ -99,7 +166,8 @@ page shows a US English layout preview for the unassigned BlackWidow V4.
 Choose **Base layer** or **Fn layer**, select a supported key and choose its
 output under **When tapped**. Existing shortcuts keep their modifiers and
 repeat rate when the primary output changes. **Off** disables the key.
-The reset button removes its override from that layer. **Save to profile**
+Imported macro links show their saved name and playback mode. The reset
+button removes the selected override from that layer. **Save to profile**
 stores the draft in the selected workspace profile. **Discard** restores
 the last saved assignments. This editor leaves the keyboard unassigned.
 

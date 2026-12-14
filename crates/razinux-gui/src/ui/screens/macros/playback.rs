@@ -1,5 +1,7 @@
 use super::*;
-use razinux_core::workspace::{MouseBindingInput, MouseButtonLayer, MouseMacroPlayback};
+use razinux_core::workspace::{
+    MouseBindingInput, MouseButtonLayer, SavedKeyboardAction, SavedKeyboardLayer,
+};
 
 pub(super) fn show(
     ui: &mut Ui,
@@ -149,15 +151,28 @@ pub(super) fn show(
                         label.on_hover_text(detail);
                         continue;
                     };
-                    let available=matches!(route.route,Route::Device(id,_) if devices.iter().any(|d|d.id==id));
-                    let response=w::interaction(ui, Id::unique(("macro-assignment", index)), r, text, available);
-                    if !available {
-                        let reason="Device information is unavailable. This saved assignment is kept.";
-                        w::describe(ui,&response,reason);
+                    let available = match route.route {
+                        Route::Device(id, _) => devices.iter().any(|d| d.id == id),
+                        Route::SavedKeyboardKeys(..) => true,
+                        _ => false,
+                    };
+                    let response = w::interaction(
+                        ui,
+                        Id::unique(("macro-assignment", index)),
+                        r,
+                        text,
+                        available,
+                    );
+                    if let Some(detail) = &route.detail {
+                        w::describe(ui, &response, detail);
+                        response.clone().on_hover_text(detail);
+                    } else if !available {
+                        let reason =
+                            "Device information is unavailable. This saved assignment is kept.";
+                        w::describe(ui, &response, reason);
                         response.clone().on_hover_text(reason);
                     }
-                    if response.clicked()
-                    {
+                    if response.clicked() {
                         actions.push(Action::Link(route.clone()));
                     }
                     w::elided_label(
@@ -166,7 +181,7 @@ pub(super) fn show(
                         Rect::from_min_max(r.min, r.max - Vec2::new(p::SIDE_PAD, s::ZERO)),
                         text,
                         FontRole::Body,
-                        if available{theme::TEXT}else{theme::FAINT},
+                        if available { theme::TEXT } else { theme::FAINT },
                     );
                     Icon::Right.paint(
                         ui,
@@ -205,7 +220,7 @@ fn saved_mouse_assignments(workspace: &Workspace, macro_id: ProfileId) -> Vec<(S
                             .map(|mouse| mouse.model.clone())
                     })
                     .unwrap_or_else(|| device.to_string());
-                let playback = mouse_playback_label(binding.playback);
+                let playback = macro_playback_label(binding.playback);
                 rows.push((
                     format!("{input} · {layer}"),
                     format!(
@@ -244,26 +259,48 @@ fn mouse_input_label(input: MouseBindingInput) -> String {
     .into()
 }
 
-fn mouse_playback_label(playback: MouseMacroPlayback) -> String {
-    use MouseMacroPlayback::*;
-    match playback {
-        Once => "Once",
-        Repeat(count) => return format!("Repeat {count} times"),
-        WhileHeld => "While held",
-        Toggle => "Toggle",
-        Sequence => "Sequence",
-        Queue => "Queue",
-        PhasedMacro => "Phased macro",
-        Phased => "Phased",
-    }
-    .into()
-}
 fn assignments(
     workspace: &Workspace,
     devices: &[Device],
     id: ProfileId,
 ) -> Vec<(String, AssignmentTarget)> {
-    let mut links = vec![];
+    let mut links = Vec::new();
+    for profile in &workspace.profiles {
+        for (device, keyboard) in &profile.imported_keyboards {
+            for row in keyboard.assignments() {
+                let SavedKeyboardAction::Macro { macro_id, playback } = row.action else {
+                    continue;
+                };
+                if macro_id != id {
+                    continue;
+                }
+                let (layer, label) = match row.layer {
+                    SavedKeyboardLayer::Base => (0, "Base layer"),
+                    SavedKeyboardLayer::Second => (1, "Fn layer"),
+                };
+                let input = row
+                    .input_id
+                    .strip_prefix("KEY_")
+                    .unwrap_or(&row.input_id)
+                    .replace('_', " ");
+                links.push((
+                    format!("{input} · {label}"),
+                    AssignmentTarget {
+                        route: Route::SavedKeyboardKeys(profile.id, *device),
+                        layer,
+                        key: Some(row.input_usage.to_string()),
+                        button: None,
+                        detail: Some(format!(
+                            "{} · {} · {}",
+                            profile.name,
+                            keyboard.name(),
+                            macro_playback_label(playback)
+                        )),
+                    },
+                ));
+            }
+        }
+    }
     let Some(profile) = workspace
         .profiles
         .iter()
@@ -298,6 +335,7 @@ fn assignments(
                                     layer,
                                     key: None,
                                     button: Some(index),
+                                    detail: None,
                                 },
                             ));
                         }
@@ -321,6 +359,7 @@ fn assignments(
                                     layer,
                                     key: Some(remap.key.clone()),
                                     button: None,
+                                    detail: None,
                                 },
                             ));
                         }
