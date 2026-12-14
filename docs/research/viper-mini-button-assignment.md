@@ -149,11 +149,12 @@ SHA-256 `1ac5d743bc4038e07bdcf25707b7c5ccec0cbd1665ad6bca8a22c72659e1ee06`.
 ## Saved button assignments in Synapse profiles
 
 Import a Viper Mini `.synapse4` file in **Profiles**, then choose
-**Edit saved settings → Buttons** on the imported profile. When the file
-includes mappings, the editor preserves both layers of the primary and
-secondary buttons, wheel click, wheel up and down, side front and back,
-and sensitivity cycle. Supported rows include clicks, scroll, Disabled,
-keyboard keys and chords, mouse turbo, media, and sensitivity actions.
+**Edit saved settings → Buttons** on the imported profile. Each layer
+includes default actions for inputs with no saved mapping. The editor
+preserves supported saved mappings for the primary and secondary buttons,
+wheel click, wheel up and down, side front and back, and sensitivity cycle.
+Supported rows include clicks, scroll, Disabled, keyboard keys and chords,
+mouse turbo, media, and sensitivity actions.
 A paired Second-layer hold appears on both layers and is read-only.
 Changes to the editable rows go through **Save to profile**.
 
@@ -190,6 +191,21 @@ The Linux desktop imported the edited reference profile, saved Forward on
 Side back in the Second layer, and preserved the other 15 assignments
 across a resident restart. Its isolated X11 receipt has SHA-256
 `5c940781c64d7170f6011d595f0f7b57c818d88075248d666177dd565203f175`.
+
+The same renderer’s Top view layout module 1368 `[105865,109364)`, product
+module 6625 `[4271753,4298385)`, layer filter `[5094878,5096355)`, and
+button update `[5097803,5099201)` define the defaults. REA evidence is
+`ev_06075865eb114c97781a62a4fc34648786b920f1486a7545c679196a3134addd`.
+The pinned Chromium replay gave eight defaults on each layer for an empty
+mapping list. With a Base-layer Side front Disable row, that one row
+changed and the Second layer kept Forward. The replay receipt SHA-256 is
+`a05653e93934074be01b9ff8a03d4c9248cacd10a223c08f3e3f3fceae6e31ab`.
+The Rust importer matched all 16 defaults for the unedited mapping list
+from the reference export in comparison receipt
+`0fcef16525b5469ebff845f4a5f6bd2e8afd7af3f7c84376edc3df822b78f19f`.
+Razinux leaves an explicitly occupied slot without an editable row when
+its saved action is unsupported. If an entry cannot be assigned to an
+input and layer, Razinux only imports the supported explicit rows.
 
 These are saved software settings. The physical button, layer, and output
 checks below remain open. [Viper Mini profile performance](viper-mini-dpi.md#import-saved-viper-mini-performance)

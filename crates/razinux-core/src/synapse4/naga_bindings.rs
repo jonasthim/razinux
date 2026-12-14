@@ -1,4 +1,4 @@
-//! Key, button and layer assignments in Naga Pro profiles.
+//! Key, button and layer assignments in supported Synapse mouse profiles.
 use super::{
     naga::invalid,
     naga_macro_links::{decode_direct_macro, decode_input},
@@ -392,7 +392,64 @@ fn collect_bindings(payload: &Value, layout: Layout) -> io::Result<Bindings> {
             "A mouse macro link overlaps another assignment on the same layer",
         ));
     }
+    if layout == Layout::ViperMini
+        && let Some(rows) = payload["mappings"].as_array()
+    {
+        add_viper_defaults(rows, &mut bindings);
+    }
     Ok(bindings)
+}
+
+fn add_viper_defaults(rows: &[Value], bindings: &mut Bindings) {
+    use MouseBindingInput::*;
+    use MouseButtonAction as Action;
+    use MouseButtonLayer::{Base, Second};
+
+    // Reserve explicitly stored inputs even when their actions are unsupported.
+    let Some(occupied) = rows
+        .iter()
+        .map(|row| {
+            let input = Layout::ViperMini.decode(
+                None,
+                row["inputID"].as_str()?,
+                row["inputType"].as_str()?,
+            )?;
+            Some((input, button_layer(row)?))
+        })
+        .collect::<Option<BTreeSet<_>>>()
+    else {
+        return;
+    };
+    let defaults = [
+        (PrimaryClick, Action::LeftClick),
+        (SecondaryClick, Action::RightClick),
+        (WheelClick, Action::MiddleClick),
+        (WheelUp, Action::Scroll(MouseScrollDirection::Up)),
+        (WheelDown, Action::Scroll(MouseScrollDirection::Down)),
+        (SideBack, Action::Back),
+        (SideFront, Action::Forward),
+        (
+            SensitivityCycle,
+            Action::Sensitivity(MouseSensitivityBinding::naga_default(
+                MouseSensitivityAction::CycleUp,
+            )),
+        ),
+    ];
+    for (input, action) in defaults {
+        for layer in [Base, Second] {
+            if !occupied.contains(&(input, layer)) {
+                bindings.buttons.insert(
+                    (input, layer),
+                    MouseButtonBinding {
+                        input,
+                        layer,
+                        action: action.clone(),
+                        turbo: None,
+                    },
+                );
+            }
+        }
+    }
 }
 
 fn collect_viper_holds<'a>(
