@@ -62,6 +62,15 @@ on all three plates and both layers. The edited profile is available
 with the mouse disconnected.
 [Saved media evidence](research/synapse4-profile-files.md#media-assignments-in-naga-pro-profiles)
 
+## Viper Mini brightness controls
+
+The lab desktop applies and restores stored Logo brightness for the
+simulated wired Viper Mini with firmware 1.3. The native resident
+verified the exact original brightness byte after a fresh read in a
+Linux USB guest. The release desktop offers readback while physical
+brightness changes and restoration await acceptance.
+[Desktop and USB lab results](research/viper-mini-lighting.md#desktop-apply-and-restore-in-the-isolated-lab)
+
 ## Huntsman V3 Pro controls
 
 The development build verifies actuation, Rapid Trigger and single-pair

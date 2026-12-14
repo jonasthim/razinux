@@ -206,7 +206,7 @@ pub fn command(args: &[OsString]) -> ExitCode {
                     let pool = pool.clone();
                     let runtime = dpi_runtime.clone();
                     server = server.with_lighting_applier(move |connection, draft, cancel| {
-                        crate::device_worker::apply_naga_lighting(
+                        crate::device_worker::apply_mouse_lighting(
                             &pool, connection, &runtime, draft, cancel,
                         )
                     });

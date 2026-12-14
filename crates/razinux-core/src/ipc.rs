@@ -150,7 +150,9 @@ pub use onboard_apply::{OnboardApplyDraft, OnboardApplyOutcome};
 #[cfg(feature = "naga-lighting-write-lab")]
 mod lighting_apply;
 #[cfg(feature = "naga-lighting-write-lab")]
-pub use lighting_apply::{BrightnessDraft, LightingApplyDraft, LightingApplyOutcome};
+pub use lighting_apply::{
+    BrightnessDraft, BrightnessTarget, LightingApplyDraft, LightingApplyOutcome,
+};
 #[cfg(feature = "naga-lighting-write-lab")]
 mod lighting_preview;
 #[cfg(feature = "naga-lighting-write-lab")]

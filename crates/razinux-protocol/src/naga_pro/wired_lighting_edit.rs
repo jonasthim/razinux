@@ -74,6 +74,11 @@ impl WiredBrightnessEdit {
         self.target
     }
 
+    #[cfg(feature = "viper-lighting-write-lab")]
+    pub fn baseline(&self) -> &Observation {
+        &self.baseline
+    }
+
     pub fn verifies(&self, observation: &Observation) -> bool {
         &self.expected == observation
     }
