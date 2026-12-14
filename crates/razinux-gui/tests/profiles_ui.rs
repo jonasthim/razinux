@@ -2005,6 +2005,96 @@ fn saved_naga_mouse_and_key_assignments_can_save_media_on_either_layer() {
 }
 
 #[test]
+fn saved_naga_sensitivity_stages_a_profile_action_without_touching_the_device() {
+    use egui::accesskit::{Action, ActionRequest, TreeId};
+    use razinux_core::workspace::{
+        MouseBindingInput, MouseButtonAction, MouseButtonLayer, MouseSensitivityAction,
+        MouseSensitivityBinding, MouseSideplate,
+    };
+
+    let ctx = context();
+    let mut app = app();
+    let source = Path::new(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../razinux/tests/fixtures/naga-button-actions.synapse4"
+    ));
+    load_synapse_file(&ctx, &mut app, source);
+    activate(&ctx, &mut app, Id::unique("profile-confirm"));
+    let profile = app.workspace.profiles.last_mut().unwrap();
+    let profile_id = profile.id;
+    let &device = profile.mouse_buttons.keys().next().unwrap();
+    profile.mouse_keys.get_mut(&device).unwrap().retain(|key| {
+        key.input
+            == MouseBindingInput::Side {
+                plate: MouseSideplate::SixButtons,
+                position: 3,
+            }
+    });
+    let workspace_before = app.workspace.clone();
+    let live_before = app.backend.read(MOUSE_ID).unwrap();
+    app.navigate(Route::SavedMouseButtons(profile_id, device));
+    let stage = |app: &mut DesktopApp| {
+        click_profile_choice(&ctx, app, "Base layer", false);
+        click_profile_choice(&ctx, app, "Assignment for Side 2 · 6-button plate", true);
+        let output = ctx.run_ui(input(vec![]), |ui| app.show(ui));
+        let nodes = output.platform_output.accesskit_update.unwrap().nodes;
+        let (target_node, _) = nodes
+            .iter()
+            .find(|(_, node)| {
+                node.label() == Some("Sensitivity…")
+                    && node.supports_action(Action::Click)
+                    && node.role() != egui::Role::ComboBox
+            })
+            .unwrap_or_else(|| {
+                let labels: Vec<_> = nodes.iter().filter_map(|(_, node)| node.label()).collect();
+                panic!("Missing sensitivity assignment. Labels: {labels:?}");
+            });
+        frame(
+            &ctx,
+            app,
+            vec![Event::AccessKitActionRequest(ActionRequest {
+                action: Action::Click,
+                data: None,
+                target_tree: TreeId::ROOT,
+                target_node: *target_node,
+            })],
+        );
+        click_profile_choice(&ctx, app, "Sensitivity action", true);
+        click_profile_choice(&ctx, app, "Cycle sensitivity stage", false);
+        click_profile_choice(&ctx, app, "Done", false);
+        assert_eq!(app.workspace, workspace_before);
+    };
+    stage(&mut app);
+    activate(&ctx, &mut app, Id::unique(("dock", "Discard")));
+    assert_eq!(app.workspace, workspace_before);
+    stage(&mut app);
+    activate(&ctx, &mut app, Id::unique(("dock", "Save to profile")));
+
+    let exported = app.workspace.export_profile(profile_id).unwrap().profile;
+    let original = workspace_before.export_profile(profile_id).unwrap().profile;
+    let mut expected = original.mouse_buttons[&device].clone();
+    let target = expected
+        .iter_mut()
+        .find(|binding| {
+            binding.layer == MouseButtonLayer::Base
+                && binding.input
+                    == MouseBindingInput::Side {
+                        plate: MouseSideplate::SixButtons,
+                        position: 2,
+                    }
+        })
+        .unwrap();
+    target.action = MouseButtonAction::Sensitivity(MouseSensitivityBinding::naga_default(
+        MouseSensitivityAction::CycleUp,
+    ));
+    target.turbo = None;
+    assert_eq!(exported.mouse_buttons[&device], expected);
+    assert_eq!(exported.mouse_keys, original.mouse_keys);
+    assert_eq!(exported.mouse_macros, original.mouse_macros);
+    assert_eq!(app.backend.read(MOUSE_ID).unwrap(), live_before);
+}
+
+#[test]
 fn unresolvable_macro_links_warn_and_leave_the_performance_preview_available() {
     let ctx = context();
     let mut app = app();

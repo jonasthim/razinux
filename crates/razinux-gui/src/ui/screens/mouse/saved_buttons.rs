@@ -9,7 +9,7 @@ use razinux_core::{
     workspace::{
         Macro, MouseBindingEdit, MouseBindingInput, MouseButtonAction, MouseButtonBinding,
         MouseButtonLayer, MouseButtonTurbo, MouseKeyBinding, MouseKeyModifier, MouseMacroBinding,
-        MouseSideplate,
+        MouseSensitivityAction, MouseSensitivityBinding, MouseSideplate,
     },
 };
 use std::{borrow::Cow, collections::BTreeMap, num::NonZeroU32};
@@ -34,6 +34,20 @@ const MEDIA_KEYS: [MediaKey; 10] = [
     MediaKey::MuteMic,
     MediaKey::MuteAll,
 ];
+const SENSITIVITY_ACTIONS: [(MouseSensitivityAction, &str); 6] = [
+    (MouseSensitivityAction::Clutch, "Hold sensitivity"),
+    (MouseSensitivityAction::StageUp, "Sensitivity up"),
+    (MouseSensitivityAction::StageDown, "Sensitivity down"),
+    (
+        MouseSensitivityAction::OnTheFly,
+        "Adjust sensitivity on the fly",
+    ),
+    (MouseSensitivityAction::CycleUp, "Cycle sensitivity stage"),
+    (
+        MouseSensitivityAction::CycleDown,
+        "Cycle sensitivity stage backwards",
+    ),
+];
 const KEEP_LEFT_CLICK: &str = "Keep a saved left-click assignment on this sideplate and layer.";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -56,6 +70,7 @@ pub(crate) struct Draft {
     edited_buttons: BTreeMap<usize, ButtonEdit>,
     keyboard_editor: Option<(Row, MouseKeyBinding)>,
     turbo_editor: Option<TurboEditor>,
+    sensitivity_editor: Option<SensitivityEditor>,
     layer: MouseButtonLayer,
 }
 
@@ -64,6 +79,7 @@ enum AssignmentChoice {
     Key(u8),
     EditChord,
     EditTurbo,
+    EditSensitivity,
     Hold,
     Button(MouseButtonAction),
     Macro(ProfileId),
@@ -100,6 +116,12 @@ struct TurboEditor {
     original: MouseButtonBinding,
     enabled: bool,
     rate: Option<NonZeroU32>,
+}
+
+struct SensitivityEditor {
+    row: Row,
+    layer: MouseButtonLayer,
+    binding: MouseSensitivityBinding,
 }
 
 impl TurboEditor {
@@ -145,6 +167,7 @@ impl Draft {
             edited_buttons: BTreeMap::new(),
             keyboard_editor: None,
             turbo_editor: None,
+            sensitivity_editor: None,
             layer: if !bindings.holds.is_empty()
                 || bindings
                     .keys
@@ -169,12 +192,15 @@ impl Draft {
     }
 
     pub fn editor_open(&self) -> bool {
-        self.keyboard_editor.is_some() || self.turbo_editor.is_some()
+        self.keyboard_editor.is_some()
+            || self.turbo_editor.is_some()
+            || self.sensitivity_editor.is_some()
     }
 
     pub fn dismiss_editor(&mut self) {
         self.keyboard_editor = None;
         self.turbo_editor = None;
+        self.sensitivity_editor = None;
     }
 
     pub fn sync_clean(&mut self, bindings: Bindings<'_>) {
@@ -370,6 +396,14 @@ impl Draft {
         };
         // Keep the pending click setting if the user switches back before saving.
         self.stage_button(index, MouseButtonBinding { action, ..binding });
+    }
+
+    fn stage_action(&mut self, row: Row, action: MouseButtonAction) {
+        if let Row::Button(index) = row {
+            self.stage_button_action(index, action);
+        } else {
+            self.edited_keys.insert(row, KeyEdit::Button(action));
+        }
     }
 
     fn stage_button(&mut self, index: usize, binding: MouseButtonBinding) {
@@ -622,13 +656,24 @@ pub(crate) fn show(
                         draft.turbo_editor = Some(TurboEditor::new(index, binding));
                     }
                 }
+                AssignmentChoice::EditSensitivity => {
+                    let current = match row {
+                        Row::Button(index) => draft.button_binding(index),
+                        _ => draft.staged_key_button(row),
+                    };
+                    let binding = match current.map(|button| button.action) {
+                        Some(MouseButtonAction::Sensitivity(binding)) => binding,
+                        _ => MouseSensitivityBinding::naga_default(MouseSensitivityAction::Clutch),
+                    };
+                    draft.sensitivity_editor = Some(SensitivityEditor {
+                        row,
+                        layer: draft.layer,
+                        binding,
+                    });
+                }
                 AssignmentChoice::Hold => draft.stage_hold(row),
                 AssignmentChoice::Button(action) => {
-                    if let Row::Button(index) = row {
-                        draft.stage_button_action(index, action);
-                    } else {
-                        draft.edited_keys.insert(row, KeyEdit::Button(action));
-                    }
+                    draft.stage_action(row, action);
                 }
                 AssignmentChoice::Macro(macro_id) => {
                     if let Row::Button(index) = row {
@@ -646,6 +691,7 @@ pub(crate) fn show(
     }
     show_keyboard_editor(ui, id.with("keyboard-key"), draft, interactive);
     show_turbo_editor(ui, id.with("turbo"), draft, interactive);
+    show_sensitivity_editor(ui, id.with("sensitivity"), draft, interactive);
 }
 
 fn assignment_dropdown(
@@ -696,6 +742,15 @@ fn assignment_dropdown(
         choices.push((AssignmentChoice::EditChord, "Keyboard key…".into()));
     }
     if draft.is_saved_naga && can_assign_button {
+        choices.push((AssignmentChoice::EditSensitivity, "Sensitivity…".into()));
+        if let Some(action @ MouseButtonAction::Sensitivity(binding)) =
+            button.map(|button| button.action)
+            && let Some((_, name)) = SENSITIVITY_ACTIONS
+                .iter()
+                .find(|(action, _)| *action == binding.action)
+        {
+            choices.push((AssignmentChoice::Button(action), (*name).into()));
+        }
         choices.extend(
             macro_choices
                 .iter()
@@ -864,6 +919,77 @@ fn show_turbo_editor(ui: &Ui, id: Id, draft: &mut Draft, interactive: bool) {
         draft.stage_button(index, binding);
     } else if modal.inner == Some(KeyboardKeyAction::Cancel) || modal.should_close() {
         draft.turbo_editor = None;
+    }
+}
+
+fn show_sensitivity_editor(ui: &Ui, id: Id, draft: &mut Draft, interactive: bool) {
+    let Some(editor) = &mut draft.sensitivity_editor else {
+        return;
+    };
+    let modal = assignment_dialog(ui.ctx(), id, "Sensitivity", |ui| {
+        let binding = &mut editor.binding;
+        let choices: Vec<_> = SENSITIVITY_ACTIONS
+            .into_iter()
+            .filter(|(action, _)| action.allows_layer(editor.layer))
+            .collect();
+        w::dropdown(
+            ui,
+            id.with("action"),
+            "Sensitivity action",
+            &mut binding.action,
+            &choices,
+            ui.available_width(),
+        );
+        if binding.action == MouseSensitivityAction::Clutch {
+            ui.add_space(m::CARD_GAP);
+            if w::toggle(
+                ui,
+                id.with("independent"),
+                "Separate X and Y",
+                &mut binding.independent,
+            )
+            .changed()
+                && !binding.independent
+            {
+                binding.y = binding.x;
+            }
+            let range = MouseSensitivityBinding::NAGA_EDITOR_RANGE;
+            let width = ui.available_width();
+            let label = if binding.independent {
+                "X sensitivity"
+            } else {
+                "Sensitivity"
+            };
+            ui.add_space(m::CARD_GAP);
+            ui.label(label);
+            if w::number_field(ui, id.with("x"), label, &mut binding.x, range, "DPI", width)
+                .changed()
+                && !binding.independent
+            {
+                binding.y = binding.x;
+            }
+            if binding.independent {
+                ui.add_space(m::CARD_GAP);
+                ui.label("Y sensitivity");
+                w::number_field(
+                    ui,
+                    id.with("y"),
+                    "Y sensitivity",
+                    &mut binding.y,
+                    range,
+                    "DPI",
+                    width,
+                );
+            }
+        }
+        assignment_dialog_actions(ui, id, "Done", interactive)
+    });
+    if modal.inner == Some(KeyboardKeyAction::Choose) {
+        if let Some(editor) = draft.sensitivity_editor.take() {
+            draft.stage_action(editor.row, MouseButtonAction::Sensitivity(editor.binding));
+        }
+    } else if modal.inner == Some(KeyboardKeyAction::Cancel) || modal.should_close() {
+        draft.sensitivity_editor = None;
     }
 }
 

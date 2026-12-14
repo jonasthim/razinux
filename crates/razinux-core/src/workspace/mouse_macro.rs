@@ -1,4 +1,4 @@
-use crate::settings::MediaKey;
+use crate::{device::Range, settings::MediaKey};
 use serde::{Deserialize, Serialize};
 use std::num::NonZeroU32;
 use uuid::Uuid;
@@ -115,6 +115,7 @@ pub enum MouseButtonAction {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         use_turbo: Option<bool>,
     },
+    Sensitivity(MouseSensitivityBinding),
 }
 
 impl MouseButtonAction {
@@ -126,7 +127,53 @@ impl MouseButtonAction {
     }
 
     pub fn allows_click_turbo(self) -> bool {
-        !matches!(self, Self::Disabled | Self::Media { .. })
+        matches!(
+            self,
+            Self::LeftClick | Self::RightClick | Self::MiddleClick | Self::Forward | Self::Back
+        )
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum MouseSensitivityAction {
+    Clutch,
+    StageUp,
+    StageDown,
+    OnTheFly,
+    CycleUp,
+    CycleDown,
+}
+
+impl MouseSensitivityAction {
+    pub fn allows_layer(self, layer: MouseButtonLayer) -> bool {
+        self != Self::OnTheFly || layer == MouseButtonLayer::Base
+    }
+}
+
+/// Sensitivity assignment as stored in a saved profile.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MouseSensitivityBinding {
+    pub action: MouseSensitivityAction,
+    pub x: u16,
+    pub y: u16,
+    pub independent: bool,
+}
+
+impl MouseSensitivityBinding {
+    pub const NAGA_EDITOR_RANGE: Range = Range {
+        min: 100,
+        max: 20_000,
+        step: 50,
+    };
+
+    pub fn naga_default(action: MouseSensitivityAction) -> Self {
+        Self {
+            action,
+            x: 800,
+            y: 800,
+            independent: false,
+        }
     }
 }
 
@@ -143,7 +190,7 @@ impl MouseButtonTurbo {
     pub const NAGA_EDITOR_DEFAULT_RATE: NonZeroU32 = NonZeroU32::new(7).unwrap();
 }
 
-/// A saved click, media or Disabled action. Device application has its own capability checks.
+/// A saved mouse action. Device application has its own capability checks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MouseButtonBinding {
@@ -179,6 +226,10 @@ impl MouseButtonBinding {
         matches!(self.input, MouseBindingInput::Side { .. })
             && self.input.valid_position()
             && (self.action.allows_click_turbo() || self.turbo.is_none())
+            && match self.action {
+                MouseButtonAction::Sensitivity(binding) => binding.action.allows_layer(self.layer),
+                _ => true,
+            }
     }
 }
 
