@@ -8,8 +8,9 @@ use razinux_core::{
     ProfileId,
     workspace::{
         Macro, MouseBindingEdit, MouseBindingInput, MouseButtonAction, MouseButtonBinding,
-        MouseButtonLayer, MouseButtonTurbo, MouseKeyBinding, MouseKeyModifier, MouseMacroBinding,
-        MouseSensitivityAction, MouseSensitivityBinding, MouseSideplate,
+        MouseButtonLayer, MouseButtonTurbo, MouseInterDeviceAction, MouseInterDeviceBinding,
+        MouseKeyBinding, MouseKeyModifier, MouseMacroBinding, MouseSensitivityAction,
+        MouseSensitivityBinding, MouseSideplate,
     },
 };
 use std::{borrow::Cow, collections::BTreeMap, num::NonZeroU32};
@@ -74,7 +75,7 @@ pub(crate) struct Draft {
     layer: MouseButtonLayer,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 enum AssignmentChoice {
     Key(u8),
     EditChord,
@@ -125,10 +126,10 @@ struct SensitivityEditor {
 }
 
 impl TurboEditor {
-    fn new(index: usize, original: MouseButtonBinding) -> Self {
+    fn new(index: usize, original: &MouseButtonBinding) -> Self {
         Self {
             index,
-            original,
+            original: original.clone(),
             enabled: original.turbo.is_some_and(|turbo| turbo.enabled),
             rate: original
                 .turbo
@@ -149,7 +150,7 @@ impl TurboEditor {
         };
         MouseButtonBinding {
             turbo,
-            ..self.original
+            ..self.original.clone()
         }
     }
 }
@@ -240,7 +241,7 @@ impl Draft {
                 }),
                 (Row::Key(index), KeyEdit::Button(action)) => Some(MouseBindingEdit::KeyToButton {
                     original: self.original_keys[index].clone(),
-                    action: *action,
+                    action: action.clone(),
                 }),
                 (Row::Key(index), KeyEdit::Macro(macro_id)) => Some(MouseBindingEdit::KeyToMacro {
                     original: self.original_keys[index].clone(),
@@ -263,10 +264,10 @@ impl Draft {
                     }),
             )
             .chain(self.edited_buttons.iter().map(|(&index, edit)| {
-                let original = self.original_buttons[index];
+                let original = self.original_buttons[index].clone();
                 match edit {
                     ButtonEdit::Action(binding) => {
-                        let binding = binding.with_action(binding.action);
+                        let binding = binding.clone().without_unused_turbo();
                         MouseBindingEdit::Button {
                             original,
                             action: binding.action,
@@ -334,12 +335,11 @@ impl Draft {
         }
     }
 
-    fn button_binding(&self, index: usize) -> Option<MouseButtonBinding> {
-        let original = self.original_buttons[index];
+    fn button_binding(&self, index: usize) -> Option<&MouseButtonBinding> {
         match self.edited_buttons.get(&index) {
-            Some(ButtonEdit::Action(binding)) => Some(binding.with_action(binding.action)),
+            Some(ButtonEdit::Action(binding)) => Some(binding),
             Some(ButtonEdit::Key(_) | ButtonEdit::Macro(_)) => None,
-            None => Some(original),
+            None => Some(&self.original_buttons[index]),
         }
     }
 
@@ -364,12 +364,12 @@ impl Draft {
         Some(MouseButtonBinding {
             input: key.input,
             layer: key.layer,
-            action: *action,
+            action: action.clone(),
             turbo: None,
         })
     }
 
-    fn can_edit_button(&self, row: Row, button: MouseButtonBinding) -> bool {
+    fn can_edit_button(&self, row: Row, button: &MouseButtonBinding) -> bool {
         button.action != MouseButtonAction::LeftClick
             || !self
                 .original_buttons
@@ -390,12 +390,21 @@ impl Draft {
     }
 
     fn stage_button_action(&mut self, index: usize, action: MouseButtonAction) {
+        let original = &self.original_buttons[index];
         let binding = match self.edited_buttons.get(&index) {
-            Some(ButtonEdit::Action(binding)) => *binding,
-            _ => self.original_buttons[index],
+            Some(ButtonEdit::Action(binding)) => binding,
+            _ => original,
         };
         // Keep the pending click setting if the user switches back before saving.
-        self.stage_button(index, MouseButtonBinding { action, ..binding });
+        self.stage_button(
+            index,
+            MouseButtonBinding {
+                input: binding.input,
+                layer: binding.layer,
+                action,
+                turbo: binding.turbo,
+            },
+        );
     }
 
     fn stage_action(&mut self, row: Row, action: MouseButtonAction) {
@@ -657,12 +666,13 @@ pub(crate) fn show(
                     }
                 }
                 AssignmentChoice::EditSensitivity => {
+                    let staged = draft.staged_key_button(row);
                     let current = match row {
                         Row::Button(index) => draft.button_binding(index),
-                        _ => draft.staged_key_button(row),
+                        _ => staged.as_ref(),
                     };
-                    let binding = match current.map(|button| button.action) {
-                        Some(MouseButtonAction::Sensitivity(binding)) => binding,
+                    let binding = match current.map(|button| &button.action) {
+                        Some(MouseButtonAction::Sensitivity(binding)) => *binding,
                         _ => MouseSensitivityBinding::naga_default(MouseSensitivityAction::Clutch),
                     };
                     draft.sensitivity_editor = Some(SensitivityEditor {
@@ -705,14 +715,16 @@ fn assignment_dropdown(
 ) -> Option<AssignmentChoice> {
     let current = draft.key_binding(row);
     let original = draft.original_key(row);
+    let staged = draft.staged_key_button(row);
     let button = match row {
         Row::Button(index) => draft.button_binding(index),
-        _ => draft.staged_key_button(row),
+        _ => staged.as_ref(),
     };
+    let button_action = button.map(|button| &button.action);
     let mut value = if let Some(macro_id) = draft.converted_macro(row) {
         AssignmentChoice::Macro(macro_id)
-    } else if let Some(button) = button {
-        AssignmentChoice::Button(button.action)
+    } else if let Some(action) = button_action {
+        AssignmentChoice::Button(action.clone())
     } else {
         current.map_or(AssignmentChoice::Hold, |key| {
             AssignmentChoice::Key(key.hid_usage)
@@ -734,8 +746,8 @@ fn assignment_dropdown(
     if can_assign_button {
         choices.extend(
             BUTTON_ACTIONS
-                .iter()
-                .map(|&(action, label)| (AssignmentChoice::Button(action), label.into())),
+                .into_iter()
+                .map(|(action, label)| (AssignmentChoice::Button(action), label.into())),
         );
     }
     if button_row && draft.is_saved_naga {
@@ -743,13 +755,18 @@ fn assignment_dropdown(
     }
     if draft.is_saved_naga && can_assign_button {
         choices.push((AssignmentChoice::EditSensitivity, "Sensitivity…".into()));
-        if let Some(action @ MouseButtonAction::Sensitivity(binding)) =
-            button.map(|button| button.action)
+        if let Some(action @ MouseButtonAction::Sensitivity(binding)) = button_action
             && let Some((_, name)) = SENSITIVITY_ACTIONS
                 .iter()
                 .find(|(action, _)| *action == binding.action)
         {
-            choices.push((AssignmentChoice::Button(action), (*name).into()));
+            choices.push((AssignmentChoice::Button(action.clone()), (*name).into()));
+        }
+        if let Some(action @ MouseButtonAction::InterDevice(binding)) = button_action {
+            choices.push((
+                AssignmentChoice::Button(action.clone()),
+                inter_device_label(binding).into(),
+            ));
         }
         choices.extend(
             macro_choices
@@ -758,9 +775,9 @@ fn assignment_dropdown(
         );
         choices.extend(MEDIA_KEYS.into_iter().map(|key| {
             // An imported action can carry an explicit value different from the editor default.
-            let action = match button.map(|button| button.action) {
-                Some(action @ MouseButtonAction::Media { key: current, .. }) if current == key => {
-                    action
+            let action = match button_action {
+                Some(action @ MouseButtonAction::Media { key: current, .. }) if *current == key => {
+                    action.clone()
                 }
                 _ => MouseButtonAction::naga_media(key),
             };
@@ -790,14 +807,14 @@ fn assignment_dropdown(
         && button_row
         && button.is_some_and(|button| button.action.allows_click_turbo());
     if !can_change_action {
-        choices.retain(|(choice, _)| *choice == value);
+        choices.retain(|(choice, _)| choice == &value);
     }
     if can_edit_turbo {
         choices.push((AssignmentChoice::EditTurbo, "Turbo…".into()));
     }
     let choices: Vec<_> = choices
         .iter()
-        .map(|(choice, label)| (*choice, label.as_ref()))
+        .map(|(choice, label)| (choice.clone(), label.as_ref()))
         .collect();
     ui.add_enabled_ui(can_change_action || can_edit_turbo, |ui| {
         let response = w::dropdown(ui, id, label, &mut value, &choices, width);
@@ -809,6 +826,20 @@ fn assignment_dropdown(
         response.changed().then_some(value)
     })
     .inner
+}
+
+fn inter_device_label(binding: &MouseInterDeviceBinding) -> String {
+    let action = match binding.action {
+        MouseInterDeviceAction::Profile(_) => "Switch profile",
+        MouseInterDeviceAction::Keymap(_) => "Switch keymap",
+        MouseInterDeviceAction::Sensitivity(_) => "Adjust sensitivity",
+    };
+    let target: Cow<'_, str> = if binding.target_name.is_empty() {
+        format!("Product {}", binding.product_id).into()
+    } else {
+        binding.target_name.as_str().into()
+    };
+    format!("{action} · {target}")
 }
 
 fn keys() -> impl Iterator<Item = (u8, &'static str)> {
@@ -1053,12 +1084,15 @@ mod tests {
             let mut draft = Draft::new(Bindings {
                 keys: &[],
                 macros: &[],
-                buttons: &[original],
+                buttons: std::slice::from_ref(&original),
                 holds: &[],
                 is_saved_naga: true,
             });
-            let edited = MouseButtonBinding { turbo, ..original };
-            draft.stage_button(0, edited);
+            let edited = MouseButtonBinding {
+                turbo,
+                ..original.clone()
+            };
+            draft.stage_button(0, edited.clone());
             draft.stage_button_action(0, MouseButtonAction::Disabled);
             assert!(matches!(
                 &draft.changes()[..],
@@ -1069,7 +1103,7 @@ mod tests {
                 }]
             ));
             draft.stage_button_action(0, MouseButtonAction::RightClick);
-            assert_eq!(draft.button_binding(0), Some(edited));
+            assert_eq!(draft.button_binding(0), Some(&edited));
             assert_eq!(draft.change_count(), 1);
             assert!(matches!(&draft.changes()[..], [MouseBindingEdit::Button {
                 action: MouseButtonAction::RightClick, turbo: saved, ..

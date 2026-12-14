@@ -428,10 +428,12 @@ pub fn dropdown<T: PartialEq + Clone>(
         .iter()
         .find(|(value, _)| value == current)
         .map_or("—", |(_, label)| *label);
+    let caption = selected.lines().next().unwrap_or(selected);
     let mut changed = false;
     let mut response = egui::ComboBox::from_id_salt(id)
         .width(width)
-        .selected_text(egui::RichText::new(selected).font(FontRole::Body.id()))
+        .truncate()
+        .selected_text(egui::RichText::new(caption).font(FontRole::Body.id()))
         .icon(|ui, rect, _visuals, _open| Icon::Down.paint(ui, rect, theme::MUTED))
         .show_ui(ui, |ui| {
             for (value, text) in choices {
@@ -450,7 +452,7 @@ pub fn dropdown<T: PartialEq + Clone>(
         node.set_value(selected);
     });
     focus(ui, &response, response.rect, theme::RADIUS_CONTROL);
-    response.on_hover_text(label)
+    response.on_hover_text(format!("{label}\n{selected}"))
 }
 
 pub fn hex_field(ui: &mut Ui, id: Id, text: &mut String, width: f32) -> Response {

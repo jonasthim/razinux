@@ -8,7 +8,8 @@ use crate::{
     settings::MediaKey,
     workspace::{
         MouseBindingInput, MouseButtonAction, MouseButtonBinding, MouseButtonLayer,
-        MouseButtonTurbo, MouseKeyBinding, MouseKeyModifier, MouseSensitivityAction,
+        MouseButtonTurbo, MouseInterDeviceAction, MouseInterDeviceBinding, MouseKeyBinding,
+        MouseKeyModifier, MouseKeymapNavigation, MouseProfileNavigation, MouseSensitivityAction,
         MouseSensitivityBinding, SavedProfile,
     },
 };
@@ -96,7 +97,117 @@ struct SensitivityGroup<'a> {
     sensitivity_assignment: &'a str,
     x: u16,
     y: u16,
-    independent: bool,
+    independent: Option<bool>,
+}
+
+impl SensitivityGroup<'_> {
+    fn binding(self, default_independent: Option<bool>) -> Option<MouseSensitivityBinding> {
+        let action = match self.sensitivity_assignment {
+            "DPI_Clutch" => MouseSensitivityAction::Clutch,
+            "DPI_Up" => MouseSensitivityAction::StageUp,
+            "DPI_Down" => MouseSensitivityAction::StageDown,
+            "DPI_OnTheFly" => MouseSensitivityAction::OnTheFly,
+            "DPI_CycleUp" => MouseSensitivityAction::CycleUp,
+            "DPI_CycleDown" => MouseSensitivityAction::CycleDown,
+            _ => return None,
+        };
+        Some(MouseSensitivityBinding {
+            action,
+            x: self.x,
+            y: self.y,
+            independent: self.independent.or(default_independent)?,
+        })
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct InterDeviceGroup<'a> {
+    #[serde(rename = "interPID")]
+    product_id: NonZeroU32,
+    name: String,
+    inter_device_type: &'a str,
+    profile_navigation_group: Option<ProfileNavigationGroup>,
+    #[serde(borrow)]
+    keymap_group: Option<KeymapGroup<'a>>,
+    #[serde(borrow)]
+    sensitivity_group: Option<SensitivityGroup<'a>>,
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "profileNavigationAssignment", deny_unknown_fields)]
+enum ProfileNavigationGroup {
+    NextProfile,
+    PreviousProfile,
+    CycleUp,
+    CycleDown,
+    Specific {
+        guid: String,
+        name: String,
+        #[serde(rename = "lightpacId")]
+        lighting_effect: Option<String>,
+    },
+}
+
+impl From<ProfileNavigationGroup> for MouseProfileNavigation {
+    fn from(group: ProfileNavigationGroup) -> Self {
+        match group {
+            ProfileNavigationGroup::NextProfile => Self::Next,
+            ProfileNavigationGroup::PreviousProfile => Self::Previous,
+            ProfileNavigationGroup::CycleUp => Self::CycleUp,
+            ProfileNavigationGroup::CycleDown => Self::CycleDown,
+            ProfileNavigationGroup::Specific {
+                guid,
+                name,
+                lighting_effect,
+            } => Self::Specific {
+                guid,
+                name,
+                lighting_effect,
+            },
+        }
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct KeymapGroup<'a> {
+    #[serde(rename = "type")]
+    selection: &'a str,
+}
+
+impl InterDeviceGroup<'_> {
+    fn binding(self) -> Option<MouseInterDeviceBinding> {
+        let action = match (
+            self.inter_device_type,
+            self.profile_navigation_group,
+            self.keymap_group,
+            self.sensitivity_group,
+        ) {
+            ("profileNavigationGroup", Some(group), None, None) => {
+                MouseInterDeviceAction::Profile(group.into())
+            }
+            ("keymapGroup", None, Some(group), None) => {
+                MouseInterDeviceAction::Keymap(match group.selection {
+                    "nextKeymap" => MouseKeymapNavigation::Next,
+                    "previousKeymap" => MouseKeymapNavigation::Previous,
+                    "cycleUpKeymap" => MouseKeymapNavigation::CycleUp,
+                    "cycleDownKeymap" => MouseKeymapNavigation::CycleDown,
+                    _ => return None,
+                })
+            }
+            ("sensitivityGroup", None, None, Some(group)) => {
+                // The inter-device editor can omit this flag from a coupled assignment.
+                MouseInterDeviceAction::Sensitivity(group.binding(Some(false))?)
+            }
+            _ => return None,
+        };
+        Some(MouseInterDeviceBinding {
+            product_id: self.product_id,
+            target_name: self.name,
+            action,
+        })
+    }
 }
 
 #[derive(Deserialize)]
@@ -286,36 +397,21 @@ fn button_binding(panel: Option<&str>, row: &Value) -> Option<MouseButtonBinding
         }
         "sensitivityGroup" => {
             let group = SensitivityGroup::deserialize(row.get("sensitivityGroup")?).ok()?;
-            let action = match group.sensitivity_assignment {
-                "DPI_Clutch" => MouseSensitivityAction::Clutch,
-                "DPI_Up" => MouseSensitivityAction::StageUp,
-                "DPI_Down" => MouseSensitivityAction::StageDown,
-                "DPI_OnTheFly" => MouseSensitivityAction::OnTheFly,
-                "DPI_CycleUp" => MouseSensitivityAction::CycleUp,
-                "DPI_CycleDown" => MouseSensitivityAction::CycleDown,
-                _ => return None,
-            };
-            if !action.allows_layer(layer) {
-                return None;
-            }
-            (
-                MouseButtonAction::Sensitivity(MouseSensitivityBinding {
-                    action,
-                    x: group.x,
-                    y: group.y,
-                    independent: group.independent,
-                }),
-                None,
-            )
+            (MouseButtonAction::Sensitivity(group.binding(None)?), None)
+        }
+        "interDeviceGroup" => {
+            let group = InterDeviceGroup::deserialize(row.get("interDeviceGroup")?).ok()?;
+            (MouseButtonAction::InterDevice(group.binding()?), None)
         }
         _ => return None,
     };
-    Some(MouseButtonBinding {
+    let binding = MouseButtonBinding {
         input,
         layer,
         action,
         turbo,
-    })
+    };
+    binding.is_valid().then_some(binding)
 }
 
 fn collect_rows(
@@ -402,7 +498,7 @@ pub(super) fn import_bindings(
             .mouse_buttons
             .entry(device)
             .or_default()
-            .extend(bindings.buttons.values().copied());
+            .extend(bindings.buttons.values().cloned());
     }
     let target = profile.mouse_keys.entry(device).or_default();
     target.retain(|entry| !bindings.contains(entry.input, entry.layer));

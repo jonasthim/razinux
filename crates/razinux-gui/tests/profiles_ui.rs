@@ -1348,10 +1348,10 @@ fn saved_naga_clicks_are_editable_and_keep_the_last_left_click_on_that_plate_and
             .iter_mut()
             .find(|row| row.input == input && row.layer == MouseButtonLayer::Base)
             .unwrap();
-        button.action = action;
         if action == MouseButtonAction::Disabled {
             button.turbo = None;
         }
+        button.action = action;
     }
     assert_eq!(app.workspace, expected);
     assert_eq!(app.backend.read(MOUSE_ID).unwrap(), live_settings);
@@ -1654,12 +1654,13 @@ fn saved_naga_mouse_actions_can_become_a_key_or_chord_on_either_layer() {
     profile.mouse_keys.clear();
     let profile_id = profile.id;
     let &device = profile.mouse_buttons.keys().next().unwrap();
-    let protected = *profile.mouse_buttons[&device]
+    let protected = profile.mouse_buttons[&device]
         .iter()
         .find(|button| {
             button.action == MouseButtonAction::LeftClick && button.layer == MouseButtonLayer::Base
         })
-        .unwrap();
+        .unwrap()
+        .clone();
     let before = app.workspace.clone();
     assert!(
         app.workspace
@@ -1794,10 +1795,11 @@ fn saved_naga_key_and_mouse_rows_can_select_an_existing_macro() {
         .get_mut(&device)
         .unwrap()
         .retain(|key| key.input == side(3));
-    let protected = *profile.mouse_buttons[&device]
+    let protected = profile.mouse_buttons[&device]
         .iter()
         .find(|button| button.input == side(1) && button.layer == MouseButtonLayer::Base)
-        .unwrap();
+        .unwrap()
+        .clone();
     let before = app.workspace.clone();
     assert!(
         app.workspace

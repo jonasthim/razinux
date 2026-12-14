@@ -665,3 +665,26 @@ assignment leave the device settings intact.
 The replay used pinned assets in an isolated renderer. Their exact
 identities on the installed Synapse route, physical application and
 emitted input still need verification.
+
+## Import inter-device assignments
+
+Razinux preserves the inter-device action, target product ID and target
+name in the saved Naga Pro button assignment. It keeps the original
+sideplate and layer. A specific-profile action carries its saved profile
+name, GUID and optional lighting effect. Sensitivity retains both DPI
+axes. The pinned nested editor sometimes omitted the separate-axis flag
+from a coupled sensitivity assignment, so the importer uses coupled axes
+when that flag is absent from an inter-device record.
+
+The saved Buttons page shows the action category and target name. A user
+can replace the imported row with a supported saved action. A missing
+target name shows the product ID. Exporting the profile from Razinux
+preserves the unresolved destination and its action.
+
+The offline renderer and file replay provided 15 reference profiles
+containing 16 inter-device rows. The source-built Rust comparator matched
+the action, sideplate, layer, target product and name for all 16 rows.
+The receipt SHA-256 is
+`d118c5ab316e5a3bb85a5ccd64984898660bec871e2f137e2613e2bb1cd444c7`.
+Physical application requires independent device identity and a paired-device
+trace.

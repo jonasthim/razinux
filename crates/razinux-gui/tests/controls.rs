@@ -258,3 +258,46 @@ fn dropdown_accessibility_identifies_the_field_as_well_as_its_current_value() {
     assert_eq!(node.label(), Some("Polling rate"));
     assert_eq!(node.value(), Some("125 Hz"));
 }
+
+#[test]
+fn dropdown_keeps_one_line_when_the_selected_value_is_long() {
+    let ctx = egui::Context::default();
+    theme::install(&ctx, theme::Accent::Lavender);
+    ctx.enable_accesskit();
+    let labels = [
+        "Left click",
+        "Switch profile · Secondary mouse with a longer name",
+        "Switch profile · Secondary mouse\nother location",
+    ];
+    let mut heights = [0.0; 3];
+    let mut ids = [Id::NULL; 3];
+    let mut output = ctx.run_ui(input(vec![]), |ui| {
+        ui.set_max_width(176.);
+        for (index, label) in labels.into_iter().enumerate() {
+            let mut selected = index;
+            let response = dropdown(
+                ui,
+                Id::unique(("assignment-dropdown", index)),
+                "Assignment",
+                &mut selected,
+                &[(index, label)],
+                176.,
+            );
+            heights[index] = response.rect.height();
+            ids[index] = response.id;
+        }
+    });
+    output.textures_delta.clear();
+    assert!(
+        heights.iter().all(|height| *height == heights[0]),
+        "{heights:?}"
+    );
+    let nodes = output.platform_output.accesskit_update.unwrap().nodes;
+    for (index, label) in labels.into_iter().enumerate() {
+        let (_, node) = nodes
+            .iter()
+            .find(|(node_id, _)| *node_id == ids[index].accesskit_id())
+            .unwrap();
+        assert_eq!(node.value(), Some(label));
+    }
+}
