@@ -461,27 +461,43 @@ fn show_assignments(
             }
             continue;
         }
+        let assignment = assignment(&sample.report);
+        let description = if observation.bank_verified.contains(&sample.button) {
+            assignment
+        } else {
+            format!("{assignment} · Mode {}", sample.report.reported_mode)
+        };
         label(
             ui,
             row_id.with("assignment"),
             Pos2::new(area.left() + ASSIGNMENT_COLUMNS[2].1, label_y),
-            &format!(
-                "{} · Mode {}",
-                assignment(&sample.report),
-                sample.report.reported_mode
-            ),
+            &description,
             FontRole::Body,
         );
     }
-    let repeated = observation
-        .rows(AssignmentLayer::Normal)
-        .iter()
-        .zip(observation.rows(AssignmentLayer::Hypershift))
-        .all(|(base, second)| base.report == second.report);
-    let note = if repeated {
-        " Both layer requests returned the same reports."
+    let checked = observation.bank_verified.len();
+    let note = if checked == 0 {
+        let repeated = observation
+            .rows(AssignmentLayer::Normal)
+            .iter()
+            .zip(observation.rows(AssignmentLayer::Hypershift))
+            .all(|(base, second)| base.report == second.report);
+        let shared = if repeated {
+            " Both layer requests returned the same reports."
+        } else {
+            ""
+        };
+        format!(
+            "Requested mode {}. Each row shows the reported mode.{shared}",
+            requested.selector()
+        )
+    } else if checked == rows.len() {
+        "Assignments checked against both onboard banks.".into()
     } else {
-        ""
+        format!(
+            "{checked} of {} assignments checked against both onboard banks.",
+            rows.len()
+        )
     };
     paragraph(
         ui,
@@ -493,10 +509,7 @@ fn show_assignments(
             ),
             area.max,
         ),
-        &format!(
-            "Requested mode {}. Each row shows the reported mode.{note}",
-            requested.selector()
-        ),
+        &note,
     );
 }
 

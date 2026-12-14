@@ -150,7 +150,7 @@ impl ButtonRead {
             && self
                 .result(id)
                 .and_then(Result::ok)
-                .is_some_and(|observation| observation.side_six_banks_verified)
+                .is_some_and(|observation| observation.verified_shared_side_six_reports().is_some())
     }
 
     fn supports_target(

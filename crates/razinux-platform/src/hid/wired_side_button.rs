@@ -8,10 +8,6 @@ use razinux_protocol::naga_pro::{
 };
 
 impl DiagnosticSession {
-    pub fn is_side_button_lab(&self, parent: &UsbParentObservation) -> bool {
-        self.admit_wired_lab(parent).is_ok()
-    }
-
     /// Apply one staged side-button edit to the original dummy USB generation.
     pub fn apply_wired_side_button_edit(
         &mut self,

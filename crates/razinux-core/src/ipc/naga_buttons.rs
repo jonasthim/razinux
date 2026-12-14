@@ -18,9 +18,8 @@ pub struct ButtonAssignmentSample {
 pub struct NagaButtonObservation {
     pub sideplate_status: u8,
     pub samples: Vec<ButtonAssignmentSample>,
-    /// The isolated worker matched both side-button 6 reports to complete banks.
-    #[cfg(feature = "naga-side-button-write-lab")]
-    pub side_six_banks_verified: bool,
+    /// Buttons whose reported assignments matched both complete onboard banks.
+    pub bank_verified: Vec<NagaButton>,
 }
 
 impl NagaButtonObservation {
@@ -46,15 +45,20 @@ impl NagaButtonObservation {
     }
 
     pub fn is_valid_for(&self, product_id: u16) -> bool {
-        #[cfg(feature = "naga-side-button-write-lab")]
-        if self.side_six_banks_verified
-            && (product_id != NAGA_PRO_WIRED_PID || self.shared_side_six_reports().is_none())
-        {
-            return false;
-        }
         let Some(buttons) = Self::buttons_for_context(product_id, self.sideplate_status) else {
             return false;
         };
+        if !self.bank_verified.is_empty()
+            && (product_id != NAGA_PRO_WIRED_PID
+                || self.sideplate_status != 4
+                || self.bank_verified.len()
+                    != buttons
+                        .iter()
+                        .filter(|button| self.bank_verified.contains(button))
+                        .count())
+        {
+            return false;
+        }
         let count = buttons.len();
         let expected = AssignmentLayer::READBACK_ORDER
             .into_iter()
@@ -73,8 +77,8 @@ impl NagaButtonObservation {
     }
 
     #[cfg(feature = "naga-side-button-write-lab")]
-    pub fn shared_side_six_reports(&self) -> Option<[&ButtonAssignmentReport; 2]> {
-        if self.sideplate_status != 4 {
+    pub fn verified_shared_side_six_reports(&self) -> Option<[&ButtonAssignmentReport; 2]> {
+        if self.sideplate_status != 4 || !self.bank_verified.contains(&NagaButton::Side6) {
             return None;
         }
         let report = |layer| {
@@ -122,8 +126,7 @@ mod tests {
         let data = NagaButtonObservation {
             sideplate_status: 4,
             samples,
-            #[cfg(feature = "naga-side-button-write-lab")]
-            side_six_banks_verified: false,
+            bank_verified: Vec::new(),
         };
         assert!(data.is_valid());
 

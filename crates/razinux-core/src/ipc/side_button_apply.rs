@@ -22,8 +22,9 @@ impl SideButtonApplyDraft {
         if WiredSideButtonEdit::sideplate_for(button)? != observation.sideplate_status {
             return None;
         }
-        if button == NagaButton::Side6 && observation.side_six_banks_verified {
-            let reports = observation.shared_side_six_reports()?;
+        if button == NagaButton::Side6
+            && let Some(reports) = observation.verified_shared_side_six_reports()
+        {
             // Decode the key using the verified bank selector, preserving the raw mode in the readout.
             let mut selected = reports[usize::from(layer.selector())].clone();
             selected.reported_mode = layer.selector();
@@ -136,14 +137,14 @@ mod tests {
         let mut observation = NagaButtonObservation {
             sideplate_status: 4,
             samples,
-            side_six_banks_verified: false,
+            bank_verified: Vec::new(),
         };
         let observed = SideButtonApplyDraft::observed_assignment;
         let base = AssignmentLayer::Normal;
         let second = AssignmentLayer::Hypershift;
         assert_eq!(observed(&observation, NagaButton::Side6, base), None);
 
-        observation.side_six_banks_verified = true;
+        observation.bank_verified.push(NagaButton::Side6);
         assert!(observation.is_valid_for(NAGA_PRO_WIRED_PID));
         assert!(!observation.is_valid_for(NAGA_PRO_RECEIVER_PID));
         assert_eq!(observed(&observation, NagaButton::Side5, base), None);
@@ -192,7 +193,7 @@ mod tests {
             NagaButtonObservation {
                 sideplate_status: 4,
                 samples,
-                side_six_banks_verified: false,
+                bank_verified: Vec::new(),
             }
         };
         let editable_assignment = |backup_layer| {
