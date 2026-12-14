@@ -95,6 +95,7 @@ pub(crate) struct Bindings<'a> {
     pub buttons: &'a [MouseButtonBinding],
     pub holds: &'a [MouseBindingInput],
     pub is_saved_naga: bool,
+    pub is_saved_basilisk_v3: bool,
     pub is_saved_viper_mini: bool,
 }
 
@@ -104,6 +105,7 @@ pub(crate) struct Draft {
     original_buttons: Vec<MouseButtonBinding>,
     original_holds: Vec<MouseBindingInput>,
     is_saved_naga: bool,
+    is_saved_basilisk_v3: bool,
     is_saved_viper_mini: bool,
     edited_keys: BTreeMap<Row, KeyEdit>,
     edited_macros: BTreeMap<usize, ProfileId>,
@@ -221,6 +223,7 @@ impl Draft {
             original_buttons: bindings.buttons.to_vec(),
             original_holds: bindings.holds.to_vec(),
             is_saved_naga: bindings.is_saved_naga,
+            is_saved_basilisk_v3: bindings.is_saved_basilisk_v3,
             is_saved_viper_mini: bindings.is_saved_viper_mini,
             edited_keys: BTreeMap::new(),
             edited_macros: BTreeMap::new(),
@@ -281,6 +284,7 @@ impl Draft {
                 || self.original_buttons != bindings.buttons
                 || self.original_holds != bindings.holds
                 || self.is_saved_naga != bindings.is_saved_naga
+                || self.is_saved_basilisk_v3 != bindings.is_saved_basilisk_v3
                 || self.is_saved_viper_mini != bindings.is_saved_viper_mini)
         {
             *self = Self::new(bindings);
@@ -1013,7 +1017,9 @@ fn assignment_dropdown(
         || (draft.layer == MouseButtonLayer::Base && draft.viper_pair(input).is_some());
     let button_row = matches!(row, Row::Button(_));
     let supported_mouse = draft.is_saved_naga || draft.is_saved_viper_mini;
-    let can_assign_button = button_row || paired_hold || (supported_mouse && original.is_some());
+    let supports_key_conversion = supported_mouse || draft.is_saved_basilisk_v3;
+    let can_assign_button =
+        button_row || paired_hold || (supports_key_conversion && original.is_some());
     let mut choices: Vec<(_, Cow<'_, str>)> = Vec::new();
     if !button_row && binding.is_some() {
         choices.push((AssignmentChoice::EditChord, "Keyboard key…".into()));
@@ -1041,7 +1047,7 @@ fn assignment_dropdown(
                 .map(|(action, label)| (AssignmentChoice::Button(action), label.into())),
         );
     }
-    if (button_row && supported_mouse) || (paired_hold && binding.is_none()) {
+    if (button_row && supports_key_conversion) || (paired_hold && binding.is_none()) {
         choices.push((AssignmentChoice::EditChord, "Keyboard key…".into()));
     }
     if draft.is_saved_naga && can_assign_button {
@@ -1123,6 +1129,34 @@ fn assignment_dropdown(
             choices.push((AssignmentChoice::Button(action.clone()), (*name).into()));
         }
     }
+    if draft.is_saved_basilisk_v3 && can_assign_button {
+        let stock = input.basilisk_v3_default_button(draft.layer);
+        for action in button_action
+            .into_iter()
+            .chain(stock.as_ref().map(|binding| &binding.action))
+        {
+            let label: Cow<'_, str> = match action {
+                MouseButtonAction::ToggleWheelMode => "Toggle wheel mode".into(),
+                MouseButtonAction::Sensitivity(binding) => {
+                    match SENSITIVITY_ACTIONS
+                        .iter()
+                        .find(|(kind, _)| *kind == binding.action)
+                    {
+                        Some((_, name)) => (*name).into(),
+                        None => continue,
+                    }
+                }
+                MouseButtonAction::SwitchProfile(target) => {
+                    profile_switch_label(target, options.profiles)
+                }
+                _ => continue,
+            };
+            let choice = AssignmentChoice::Button(action.clone());
+            if !choices.iter().any(|(existing, _)| *existing == choice) {
+                choices.push((choice, label));
+            }
+        }
+    }
     if supported_mouse && can_assign_button {
         choices.extend(MEDIA_KEYS.into_iter().map(|key| {
             // An imported action can carry an explicit value different from the editor default.
@@ -1137,6 +1171,8 @@ fn assignment_dropdown(
                 format!("Media: {}", key.label()).into(),
             )
         }));
+    }
+    if supports_key_conversion && can_assign_button {
         choices.extend(
             SCROLL_AND_CLICK_ACTIONS
                 .into_iter()
@@ -1542,6 +1578,8 @@ fn input_name(input: MouseBindingInput) -> String {
         MouseBindingInput::SideFront => "Side front",
         MouseBindingInput::SideBack => "Side back",
         MouseBindingInput::SensitivityCycle => "Sensitivity cycle",
+        MouseBindingInput::SensitivityClutch => "Sensitivity clutch",
+        MouseBindingInput::WheelModeToggle => "Wheel mode button",
         MouseBindingInput::Side { plate, position } => {
             let plate = match plate {
                 MouseSideplate::TwoButtons => "2-button plate",
@@ -1580,6 +1618,7 @@ mod tests {
                 buttons: std::slice::from_ref(&original),
                 holds: &[],
                 is_saved_naga: true,
+                is_saved_basilisk_v3: false,
                 is_saved_viper_mini: false,
             });
             let edited = MouseButtonBinding {

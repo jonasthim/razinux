@@ -180,8 +180,9 @@ impl Workspace {
                 let saved = self.profile_mut(profile)?;
                 let mut edited = BTreeSet::new();
                 let mut removed_left_clicks = Vec::new();
-                let supports_button_conversion =
-                    saved.is_saved_naga(device) || saved.is_saved_viper_mini(device);
+                let supports_button_conversion = saved.is_saved_naga(device)
+                    || saved.is_saved_viper_mini(device)
+                    || saved.is_saved_basilisk_v3(device);
                 for change in changes {
                     if !edited.insert(change.input_and_layer()) {
                         return Err(WorkspaceError::Conflict);
