@@ -121,6 +121,7 @@ jobs:
           cargo check --locked -p razinux-platform --features viper-button-write-lab --example viper_button_edit_lab
           cargo test --locked -p razinux --features viper-button-write-lab --bin razinux device_worker
           cargo test --locked -p razinux-service --features viper-button-write-lab --test session_inventory viper_button_apply
+          cargo test --locked -p razinux-gui --features viper-button-write-lab --test native_inventory desktop_viper_button
           cargo test --locked -p razinux-protocol --features viper-polling-write-lab --test viper_polling_edit
           cargo check --locked -p razinux-platform --features viper-polling-write-lab --example viper_polling_lab
           cargo test --locked -p razinux-protocol --features viper-lighting-write-lab --test viper_brightness_edit

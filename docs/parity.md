@@ -153,8 +153,9 @@ requested layer even when the report identified another layer. The
 [Linux capture tool](research/viper-mini-assignment-capture.md) records both
 values separately. The optional [resident edit lab](research/viper-mini-button-assignment.md#resident-edit-and-restore)
 verifies the slot 1 alternate-layer edit and restoration over simulated USB.
-Desktop editing, physical assignment reads, edits and input delivery remain
-open for the Viper Mini.
+The [lab desktop](research/viper-mini-button-assignment.md#buttons-desktop-editor)
+stages that edit and confirms it through session IPC. Physical assignment
+reads, edits and input delivery remain open for the Viper Mini.
 
 Alpha.40 inspects the Synapse 4 profile file envelope, checks its profile
 and macro records, and reports saved Huntsman V3 Pro actuation and release

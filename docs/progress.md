@@ -186,10 +186,14 @@ The isolated USB lab also verifies a resident edit of the alternate-layer
 Back button from Forward to wheel click and restores Forward. It confirms
 normal-layer Back at both checkpoints. The resident reports an
 acknowledgement with unchanged readback as unconfirmed and rejects status
-polls from a different client. Desktop editing, physical assignment
-capture, physical edits and emitted input remain open.
+polls from a different client. The lab desktop now stages that edit and
+its restoration on **Buttons → Second layer** and submits them only after
+**Apply to device**. Discard, uncertain readback, and the aliased-row
+read-only state passed the native desktop run. Physical assignment capture,
+edits and emitted input remain open.
 [Viper Mini capture procedure](research/viper-mini-assignment-capture.md) ·
-[Resident edit and restore evidence](research/viper-mini-button-assignment.md#resident-edit-and-restore)
+[Resident edit and restore evidence](research/viper-mini-button-assignment.md#resident-edit-and-restore) ·
+[Desktop edit evidence](research/viper-mini-button-assignment.md#buttons-desktop-editor)
 
 ## Earlier alpha.33 acceptance
 

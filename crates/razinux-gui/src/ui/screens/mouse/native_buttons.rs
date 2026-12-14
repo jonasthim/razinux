@@ -1,4 +1,4 @@
-//! Assignment readback for the measured Naga Pro controls.
+//! Assignment readback and editing for measured mouse controls.
 use super::*;
 use crate::{native_buttons::ButtonRead, ui::screens::home::HomeAction};
 use razinux_core::{
@@ -11,6 +11,9 @@ use razinux_core::{
     inventory::UsbConnectionId,
     ipc::{NagaButton, SideButtonAssignment, SideButtonKey},
 };
+
+#[cfg(feature = "viper-button-write-lab")]
+use razinux_core::ipc::ViperButtonEdit;
 
 mod diagram;
 
@@ -61,7 +64,7 @@ pub(crate) fn show(
     );
     let result = read.result(connection.handle);
     #[cfg(feature = "viper-button-read-lab")]
-    let viper = read.viper_result(connection.handle);
+    let viper = read.viper.result(connection.handle);
     let status = result.map(|observation| observation.map(|_| ()));
     #[cfg(feature = "viper-button-read-lab")]
     let status = status.or_else(|| viper.map(|observation| observation.map(|_| ())));
@@ -126,6 +129,8 @@ pub(crate) fn show(
     );
     #[cfg(feature = "naga-side-button-write-lab")]
     let mut selected = None;
+    #[cfg(feature = "viper-button-write-lab")]
+    let mut viper_choice = None;
     match status {
         Some(Ok(())) => scope(ui, area, id.with("assignments"), |ui| {
             egui::ScrollArea::vertical()
@@ -133,7 +138,21 @@ pub(crate) fn show(
                 .show(ui, |ui| {
                     #[cfg(feature = "viper-button-read-lab")]
                     if let Some(Ok(observation)) = viper {
-                        show_viper_assignments(ui, id, observation, *selection);
+                        show_viper_assignments(
+                            ui,
+                            id,
+                            observation,
+                            *selection,
+                            #[cfg(feature = "viper-button-write-lab")]
+                            read.viper
+                                .edit_choice(connection.handle)
+                                .filter(|_| can_read && *selection == AssignmentLayer::Hypershift)
+                                .map(|choice| ViperAssignmentEditor {
+                                    choice,
+                                    enabled: !read.viper.applying(),
+                                    picked: &mut viper_choice,
+                                }),
+                        );
                     }
                     if let Some(Ok(observation)) = result {
                         show_assignments(
@@ -163,6 +182,10 @@ pub(crate) fn show(
         None if !read.pending() => hint(ui, id.with("no-read"), area.min, "No reading yet"),
         None => (),
     }
+    #[cfg(feature = "viper-button-read-lab")]
+    let viper_summary = viper
+        .and_then(Result::ok)
+        .map(|observation| viper_assignment_summary(observation, *selection));
     #[cfg(feature = "naga-side-button-write-lab")]
     {
         if let Some((button, assignment)) = selected {
@@ -192,12 +215,12 @@ pub(crate) fn show(
     #[cfg(not(feature = "naga-side-button-write-lab"))]
     let footer_label = "Assignment editing · Not mapped yet";
     #[cfg(feature = "viper-button-read-lab")]
-    let viper_summary = viper
-        .and_then(Result::ok)
-        .map(|observation| viper_assignment_summary(observation, *selection));
-    #[cfg(feature = "viper-button-read-lab")]
     let footer_label = viper_summary.as_deref().unwrap_or(footer_label);
     paragraph(ui, id.with("assignment-status"), footer, footer_label);
+    #[cfg(feature = "viper-button-write-lab")]
+    if let Some(choice) = viper_choice {
+        read.viper.stage(connection.handle, choice);
+    }
     #[cfg(feature = "viper-button-read-lab")]
     if connection.supports_viper_button_lab_read() {
         return clicked.then_some(HomeAction::ReadViperAssignments(connection.handle));
@@ -536,12 +559,20 @@ fn assignment_row(
     label_y
 }
 
+#[cfg(feature = "viper-button-write-lab")]
+struct ViperAssignmentEditor<'a> {
+    choice: ViperButtonEdit,
+    enabled: bool,
+    picked: &'a mut Option<ViperButtonEdit>,
+}
+
 #[cfg(feature = "viper-button-read-lab")]
 fn show_viper_assignments(
     ui: &mut Ui,
     id: Id,
     observation: &razinux_core::ipc::ViperButtonObservation,
     requested: AssignmentLayer,
+    #[cfg(feature = "viper-button-write-lab")] mut editor: Option<ViperAssignmentEditor<'_>>,
 ) {
     let rows = observation.rows(requested);
     let area = assignment_table(ui, id, rows.len(), s::ZERO);
@@ -551,6 +582,42 @@ fn show_viper_assignments(
         let row_id = id.with(("row", sample.selector));
         let button = format!("Button {}", sample.selector);
         let label_y = assignment_row(ui, row_id, area, y, index, sample.selector, &button);
+        #[cfg(feature = "viper-button-write-lab")]
+        if sample.selector == ViperButtonEdit::BUTTON
+            && let Some(editor) = &mut editor
+        {
+            let field = Rect::from_min_max(
+                Pos2::new(
+                    area.left() + ASSIGNMENT_COLUMNS[2].1,
+                    y + (m::TABLE_ROW - theme::CONTROL_HEIGHT) / 2.,
+                ),
+                Pos2::new(
+                    area.right() - m::TABLE_CELL_PAD,
+                    y + (m::TABLE_ROW + theme::CONTROL_HEIGHT) / 2.,
+                ),
+            );
+            let mut choice = editor.choice;
+            scope(ui, field, row_id.with("assignment-editor"), |ui| {
+                ui.add_enabled_ui(editor.enabled, |ui| {
+                    if w::dropdown(
+                        ui,
+                        row_id.with("assignment"),
+                        &format!("Assignment for {button}"),
+                        &mut choice,
+                        &[
+                            (ViperButtonEdit::Restore, "Forward"),
+                            (ViperButtonEdit::Apply, MIDDLE_CLICK),
+                        ],
+                        field.width(),
+                    )
+                    .changed()
+                    {
+                        *editor.picked = Some(choice);
+                    }
+                });
+            });
+            continue;
+        }
         let report = &sample.report;
         let description = match (report.function_id, report.data_size, report.data[0]) {
             (1, 1, 3) => MIDDLE_CLICK.into(),
