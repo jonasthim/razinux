@@ -29,9 +29,11 @@ Windows I/O still need measurement.
 | DeathAdder V3 Pro | `00` | 100–30,000 | 1 · enabled | `00b6` and `00b7` have Dkm USB MI01 and MPos USB MI00 |
 
 All four factories declare 50 DPI increments, separate X/Y axes and polling
-rates 125, 500 and 1,000 Hz. Cobra Pro's on-board polling flag is disabled
-while its factory declares those three rates. DeathAdder V3 Pro declares
-on-board macro persistence disabled. Basilisk V3 shares `rz-middleware`
+rates 125, 500 and 1,000 Hz. Cobra Pro's factory declares its on-board
+polling flag disabled. The middleware enables profile polling during startup
+and checks the live connection before selecting a getter.
+[Cobra Pro control routes](#cobra-pro-performance-control-routes)
+DeathAdder V3 Pro declares on-board macro persistence disabled. Basilisk V3 shares `rz-middleware`
 revision `1464a85119198ae06532cdc6ea662387e79cb99c` with Viper Mini, whose
 [wired Linux capture](viper-mini-dpi.md) used interface 00. Cobra Pro
 and DeathAdder V3 Pro share revision
@@ -79,3 +81,93 @@ results and eight offline renderer runs. Its SHA-256 is
 The renderer receipt SHA-256 is
 `667eaf23fc9c1ca65f481bf9ca0f2b8d6407be553ea9aeb18904eb2b7701d210`.
 No Linux device routes or capabilities are enabled by this study.
+
+## Cobra Pro performance control routes
+
+The product 175 middleware startup callback in the entry script above
+registers `rzDevice25` with dual-link support, overrides the on-board
+polling flag, and enables the high-speed polling feature. The isolated
+Chromium replay executes these registration calls against the original
+injector. It supplies the fixture container and connection state, then
+runs the original constructor selection, HID collection selection and
+report exchange. The Electron bridge supplies inert simulated hardware
+responses. Two runs produced identical receipts and sent zero USB reports.
+
+| Fixture connection | Constructor and claimed interface | Observed polling request for slot 3 |
+| --- | --- | --- |
+| Cabled Cobra Pro, product 175 | `rzDevice25`, interface 00 | Class `00`, command `8e`, two-byte body |
+| Cobra Pro USB receiver, product 176 | `rzDevice25DualLinkMouse`, interface 00 | Class `00`, command `8e`, two-byte body |
+| Cobra Pro routed through a high-speed master fixture, product 241 | `rzDevice25DualLinkMouse`, the master's fixture interface 03 | Class `00`, command `c0`, two-byte body |
+
+The dock's interface number in this table came from the fixture's master
+descriptor. The original constructor propagated that value. In all three
+cases the first data byte was 3, the slot passed to the polling getter.
+The active-DPI and stage-bank reads instead pass a class ID. For the class 3
+fixture their class and command bytes were `04 85` and `04 86`, with request
+sizes 7 and 80. The original middleware decoded the fixture's
+1600 × 800 DPI and its two complete stage rows. Both polling responses
+included a selector and a rate code. The receiver and dock used different
+rate tables.
+
+The supporting functions in the pinned
+`6259.186f1added26d01c782a.js` have the following UTF-16 ranges, with
+exclusive ends. The artifact SHA-256 is
+`f252d0224b8c94ae96631739dc378a401a496423b0e690a7a1af24a2bd9874c3`.
+
+| Function | Module and range |
+| --- | --- |
+| Connection constructor selection `W` | 87887 [2293892, 2297645) |
+| Standard and high-speed polling selector `Ne` | 87887 [2311851, 2312228) |
+| High-speed route predicate `Ze` | 96183 [2260405, 2260967) |
+| Interface and container matching `connectHidDevice` | 9077 [985309, 987958) |
+| Report encoder and sender | 87969 [785490, 785784), [790061, 794591) |
+| Active DPI and stage reads | 87969 [811677, 811769), [811869, 812214) |
+
+REA 6.7.0 parsed the two bounded JavaScript projections. Evidence
+`ev_48a0ed10437d19989fdef4013bf7bda1e7b9de1688ad3a5d6baf1cd4eb8386b6`
+and view
+`ev_4d5a3704c25f7a53ad6a43cd31e80efd78a7b24c83aa89aae8665d2210013669`
+preserve their source and analysis boundaries. The byte-identical
+middleware replay receipt has SHA-256
+`3ac7620a1c6bf87bbbbf8b15eae2e0ba0682b5c89ec25d715af2ac8bef860815`.
+
+### Cobra Pro Windows role selection
+
+The `00af` installer contains the same x64 image for both Dkm and
+MPos. The Dkm INF has SHA-256
+`91dc3d018d88add25288fdc6d499e8455a7efd97710626bf37e00c79d1a381c2`;
+the MPos INF has SHA-256
+`d968513f1474c41a4c83a5a3f25254d1bbcb7871769f4ea70bd336c07f6bef46`.
+The corresponding image hash appears in the driver table above.
+
+| Decompiled function | Address and REA evidence |
+| --- | --- |
+| Driver role initialiser | `0x1400027b0` · `ev_677c91b4eb0903f69c0fe587325288d4e40f706c45e73925786807aacdad0a36` |
+| DWORD registry query | `0x1400072b8` · `ev_13bfdec1d0bab997c7dc596b3360bd4d39d136e3b2e64f0b89b547355b488969` |
+| Control child creation | `0x140004904` · `ev_1a0118bda7c15f26e4c6333308206947210beffbd01ec63a2591d63e48f7c161` |
+
+Two isolated Linux x86-64 runs executed the original role branch
+[0x140002b67, 0x140002cda) and registry helper. The harness supplied
+registry results and dispatched the WDF query to a local fixture. The Dkm
+USB MI01 preset produced mask `0x18`, MPos USB MI00 produced `0x80`,
+and both queried the same eight names. A synthetic ControlDevice registry
+value produced `0x01`. Zero and missing values left the mask clear.
+The native runs stopped before child creation and generated identical
+receipts with SHA-256
+`6fdaf25a8f1312b56fd48f3d41977acc1962fc51a600ecba64fa09051227d7c4`.
+This establishes how the Windows image interprets those registry flags.
+
+### Linux validation boundary
+
+The Rust frame test re-encodes the
+[reference requests](../../crates/razinux-protocol/tests/fixtures/cobra-pro-performance-wire.json)
+and decodes the replay's fixture responses. It verifies all three
+connection traces, request correlation and the class-3 boundary of the
+existing Naga stage-bank decoder. The fixture SHA-256 is
+`0243050937f40b69202590a758d468c8b19acf48219feb9c25bbe0907397c291`.
+
+Only the wired Naga Pro was present on Linux during this work. Physical
+Cobra Pro interfaces, on-device setting readback and Bluetooth routing
+remain open. The first physical USB check should record the complete
+device parent, interface and report descriptors before issuing a
+read-only request on the observed control endpoint.
