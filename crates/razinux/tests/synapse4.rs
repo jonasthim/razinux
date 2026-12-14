@@ -20,6 +20,65 @@ const PERFORMANCE_FIXTURE: &str = "fixtures/naga-performance-export.synapse4";
 const LINKED_MACRO_FIXTURE: &str = "fixtures/naga-linked-macro.synapse4";
 
 #[test]
+fn viper_mini_import_preserves_saved_brightness_and_enable_state() {
+    use razinux_core::workspace::SavedMouseBrightness;
+
+    let mut file =
+        Synapse4File::from_bytes(include_bytes!("fixtures/viper-mini-brightness.synapse4"))
+            .unwrap();
+    let mut workspace = Workspace::default();
+    for (index, (enabled, percent)) in [(true, 100), (true, 25), (false, 25), (false, 0)]
+        .into_iter()
+        .enumerate()
+    {
+        let expected = Some(SavedMouseBrightness { enabled, percent });
+        let draft = file.draft_viper_mini_profile(index).unwrap();
+        let mouse = draft.profile.imported_mice.values().next().unwrap();
+        assert_eq!(mouse.brightness, expected);
+        assert_eq!(mouse.target, None);
+        assert_eq!(
+            decode_profile(&encode_profile(&draft).unwrap()).unwrap(),
+            draft
+        );
+        let selected = workspace
+            .import_profile(draft, ImportConflict::KeepBoth)
+            .unwrap();
+        let reloaded = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+        let saved = reloaded.export_profile(selected).unwrap();
+        assert_eq!(
+            saved
+                .profile
+                .imported_mice
+                .values()
+                .next()
+                .unwrap()
+                .brightness,
+            expected
+        );
+    }
+
+    let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
+        panic!("expected a decoded record");
+    };
+    payload.as_object_mut().unwrap().remove("brightness");
+    let old = file.draft_viper_mini_profile(0).unwrap();
+    assert_eq!(
+        old.profile
+            .imported_mice
+            .values()
+            .next()
+            .unwrap()
+            .brightness,
+        None
+    );
+    let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
+        panic!("expected a decoded record");
+    };
+    payload["brightness"] = serde_json::json!({"isEnabled": true, "value": 101});
+    assert!(file.draft_viper_mini_profile(0).is_err());
+}
+
+#[test]
 fn viper_mini_button_import_keeps_both_layers_and_paired_holds() {
     use MouseBindingInput::{SecondaryClick, SensitivityCycle, SideBack, SideFront, WheelClick};
     use MouseButtonLayer::{Base, Second};

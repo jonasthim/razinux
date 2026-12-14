@@ -2254,6 +2254,7 @@ fn exercise_side_button_edit_with_readback(
                 separate_xy: false,
             },
             polling_hz: 1000,
+            brightness: None,
             target: Some(identity),
         };
         let binding = |plate, position, layer, key: SideButtonKey, modifiers| MouseKeyBinding {
@@ -2276,6 +2277,7 @@ fn exercise_side_button_edit_with_readback(
                     (
                         other_entry,
                         ImportedMouseProfile {
+                            brightness: None,
                             target: Some(NagaIdentityKey([5; 32])),
                             ..mouse
                         },
@@ -3199,6 +3201,7 @@ fn desktop_saved_performance_applies_each_draft_after_explicit_confirmation() {
                         separate_xy: true,
                     },
                     polling_hz: 1000,
+                    brightness: None,
                     target: Some(identity),
                 },
             )]),

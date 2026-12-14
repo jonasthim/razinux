@@ -82,6 +82,7 @@ impl Synapse4File {
             name.into(),
             sensitivity,
             polling_hz,
+            None,
         );
         import_bindings(payload, entry, &mut bundle.profile)?;
         if include_macros {

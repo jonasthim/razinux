@@ -66,7 +66,17 @@ pub struct ImportedMouseProfile {
     pub sensitivity: Sensitivity,
     pub polling_hz: u16,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub brightness: Option<SavedMouseBrightness>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target: Option<NagaIdentityKey>,
+}
+
+/// Software-profile brightness intent, with the percentage retained when disabled.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SavedMouseBrightness {
+    pub enabled: bool,
+    pub percent: u8,
 }
 
 impl ImportedMouseProfile {
@@ -323,6 +333,7 @@ impl ProfileBundle {
         name: String,
         sensitivity: Sensitivity,
         polling_hz: u16,
+        brightness: Option<SavedMouseBrightness>,
     ) -> (Self, DeviceId) {
         let entry = DeviceId::new_v4();
         let bundle = Self {
@@ -338,6 +349,7 @@ impl ProfileBundle {
                         model: model.into(),
                         sensitivity,
                         polling_hz,
+                        brightness,
                         target: None,
                     },
                 )]),

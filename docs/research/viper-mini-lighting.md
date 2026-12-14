@@ -76,6 +76,47 @@ The two runs produced identical receipts with SHA-256
 in private evidence `viper-mini-brightness-setter.cn3qgV1h`.
 [Reference artifact versions](viper-mini-dpi.md#pinned-reference-assets)
 
+## Saved brightness in Synapse profiles
+
+REA 6.7.0 recorded the original Viper Mini brightness control, state reducer,
+middleware storage tasks and export writer/reader under
+`ev_fd0ba99505dab88e8355630d8d4f63b5441733a31d70aedf2014a8ca9d807185`.
+The pinned UI and middleware builds are 2610141009 and 2610140919, with the
+hashes listed in the [Viper Mini artifact inventory](viper-mini-dpi.md#pinned-reference-assets).
+In the original UI [5118145,5118639) and [4592305,4593165), the switch retains
+the percentage and the slider at zero turns brightness off. The middleware
+chunk [1335903,1336140) handles the brightness value event, and
+[1336603,1336849) handles the enable event. The tasks store the profile's
+`brightness` in [1555370,1558170) and [1559080,1562054) respectively.
+The middleware writer [1620392,1622067) serializes the saved profile.
+The profile frontend reader in `6360.49064bb7.chunk.js` [180785,181823),
+SHA-256 `3e37bbe65b293441793ac411e3c16fb68f98e60909e8fd1eeab52d17f28d1dc1`,
+decodes and checks it. The original ranges and hashes are retained in the
+receipt.
+
+Two isolated Chromium runs routed the pinned slider and switch through the
+original reducer and both storage tasks, then used the pinned Synapse writer
+and reader. The exports were byte-identical across runs. They preserved
+100% enabled, 25% enabled, 25% disabled and 0% disabled. The older `ledBrightness`
+properties stayed at 100% enabled in all four records. The recorded software
+state came from the `brightness` property that both tasks updated. The
+experiment used synthetic profile storage and issued no hardware commands.
+The private receipt SHA-256 is
+`099fd04a2f824e8b95dd269af80166d26d8bf05e3d54df0bb3a481d73a3e4656`.
+[Exported regression fixture](../../crates/razinux/tests/fixtures/viper-mini-brightness.synapse4)
+
+**Profiles → Import** shows the saved Viper Mini brightness in the preview.
+It preserves the enabled flag and percentage independently in the local
+profile and portable exports. Files without a brightness record still
+import the supported DPI, polling and button settings. The profile keeps
+brightness as saved intent. Device application remains a separate capability.
+
+A native 1280 × 800 Linux desktop run imported the disabled 25% profile with
+USB access absent. The preview showed the saved percentage and disabled state.
+The profile retained that setting through an unrelated button edit and a
+resident restart. The desktop receipt SHA-256 is
+`4efc49a6f6ef852d93da70e451aea9f44ac4a9a1666f588d7b6dd68535c65320`.
+
 ## Viper Mini brightness in the isolated Linux USB lab
 
 The optional `viper-lighting-write-lab` transaction pins the wired Viper
