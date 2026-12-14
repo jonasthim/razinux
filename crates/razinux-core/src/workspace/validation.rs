@@ -158,6 +158,12 @@ impl Workspace {
                     || mouse
                         .brightness
                         .is_some_and(|brightness| brightness.percent > 100)
+                    || mouse.smart_dimming.is_some_and(|setting| {
+                        !mouse
+                            .model
+                            .eq_ignore_ascii_case(super::SavedMouseModel::CobraPro.name())
+                            || !matches!(setting.percent, 0 | 25 | 50)
+                    })
                     || mouse
                         .performance
                         .as_ref()
@@ -373,15 +379,14 @@ fn valid_saved_performance(
     performance: &super::SavedMousePerformance,
 ) -> bool {
     use super::{
-        DEATHADDER_V3_PRO_DPI, DEATHADDER_V3_PRO_MAX_STAGES, DeathAdderV3ProModel,
-        MOUSE_STANDARD_POLLING_HZ,
+        DUAL_RATE_MOUSE_DPI, DUAL_RATE_MOUSE_MAX_STAGES, MOUSE_STANDARD_POLLING_HZ, SavedMouseModel,
     };
-    let Some(model) = DeathAdderV3ProModel::from_name(&mouse.model) else {
+    let Some(model) = SavedMouseModel::from_name(&mouse.model) else {
         return false;
     };
     model.accepts_wireless_rate(performance.wireless_polling_hz)
         && MOUSE_STANDARD_POLLING_HZ.contains(&mouse.polling_hz)
-        && mouse.sensitivity.stages.len() <= DEATHADDER_V3_PRO_MAX_STAGES
+        && mouse.sensitivity.stages.len() <= DUAL_RATE_MOUSE_MAX_STAGES
         && performance.visible_dpi_stages.len() == mouse.sensitivity.stages.len()
         && (!performance.dpi_stages_enabled
             || performance.visible_dpi_stages.get(mouse.sensitivity.active) == Some(&true))
@@ -389,5 +394,5 @@ fn valid_saved_performance(
             .dpi
             .iter()
             .chain(mouse.sensitivity.stages.iter().flatten())
-            .all(|&value| DEATHADDER_V3_PRO_DPI.contains(value))
+            .all(|&value| DUAL_RATE_MOUSE_DPI.contains(value))
 }

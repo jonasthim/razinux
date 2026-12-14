@@ -130,6 +130,15 @@ pub(super) fn prepare_basilisk_v3(args: &[OsString]) -> ExitCode {
     )
 }
 
+pub(super) fn prepare_cobra_pro(args: &[OsString]) -> ExitCode {
+    prepare_mouse(
+        args,
+        "cobra-pro",
+        "Cobra Pro",
+        Synapse4File::draft_cobra_pro_profile,
+    )
+}
+
 pub(super) fn prepare_deathadder_v3_pro(args: &[OsString]) -> ExitCode {
     prepare_mouse(
         args,

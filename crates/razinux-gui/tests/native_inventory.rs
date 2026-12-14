@@ -2259,6 +2259,7 @@ fn exercise_side_button_edit_with_readback(
             },
             polling_hz: 1000,
             brightness: None,
+            smart_dimming: None,
             performance: None,
             scroll_wheel: None,
             target: Some(identity),
@@ -2284,6 +2285,7 @@ fn exercise_side_button_edit_with_readback(
                         other_entry,
                         ImportedMouseProfile {
                             brightness: None,
+                            smart_dimming: None,
                             performance: None,
                             scroll_wheel: None,
                             target: Some(NagaIdentityKey([5; 32])),
@@ -3210,6 +3212,7 @@ fn desktop_saved_performance_applies_each_draft_after_explicit_confirmation() {
                     },
                     polling_hz: 1000,
                     brightness: None,
+                    smart_dimming: None,
                     performance: None,
                     scroll_wheel: None,
                     target: Some(identity),

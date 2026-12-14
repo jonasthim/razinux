@@ -252,6 +252,14 @@ Buttons** opens both layers. Hardware application is in development.
 [Viper Mini performance import](docs/research/viper-mini-dpi.md#import-saved-viper-mini-performance) ·
 [Saved Viper Mini buttons](docs/research/viper-mini-button-assignment.md#saved-button-assignments-in-synapse-profiles)
 
+## Import a Cobra Pro profile
+
+In development builds with Cobra Pro import, **Profiles → Import** saves
+the DPI stage bank, separate wired and wireless polling rates, brightness
+and dimming from a Synapse 4 export. The profile preview shows the selected
+settings before import. Physical application remains in development.
+[Cobra Pro saved-profile evidence](docs/research/cobra-pro-profile.md)
+
 ## Record one Linux input source
 
 Run the matching ordinary-user service with `razinux service run`, then in a

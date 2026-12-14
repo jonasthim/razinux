@@ -84,7 +84,7 @@ impl Synapse4File {
             name.into(),
             sensitivity,
             polling_hz,
-            profile_brightness(payload)?,
+            profile_brightness(payload, "brightness")?,
         );
         import_bindings(payload, entry, &mut bundle.profile)?;
         if include_macros {
