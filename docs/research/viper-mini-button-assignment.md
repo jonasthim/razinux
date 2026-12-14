@@ -56,6 +56,34 @@ The separate frame verifier receipt has SHA-256
 The renderer sent zero reports to real hardware. The test exercised the
 selected engine methods without opening the installed Synapse UI.
 
+## Alternate-layer edit and restore in the isolated Linux USB lab
+
+The optional `viper-button-write-lab` transaction uses the assignment
+frames retained from the pinned Viper Mini reference replay.
+For onboard slot 1 and physical selector 4, the reproduced write changes
+alternate-layer Forward to wheel click. Restore changes it back to Forward.
+Both operations require normal-layer Back at baseline and after the write.
+
+The platform checks the measured interface 00 descriptor and admits the
+USB generation only under `dummy_hcd.0`. The transaction requires firmware
+1.3, mode 0/0 and active profile 1. It reads Normal, Hypershift and Normal
+again before and after the single SET. The reported layer must match each
+request. The mode and active profile bracket both read batches.
+Razinux rejects an aliased or changed baseline before writing, and a
+successful acknowledgement requires independent matching readback.
+
+Two isolated Linux USB runs each matched 32 frame exchanges and verified
+both the edit and exact restoration. Two runs each rejected an alias
+before SET, treated a successful acknowledgement with unchanged readback
+as unconfirmed, rejected a changed active profile after SET, and rejected
+an altered descriptor before any exchange. The guest uses the directly
+measured HID descriptor and firmware and mode replies. Assignment replies,
+the active profile and writes are fixture behavior. Physical setting
+changes and emitted clicks remain unverified.
+
+Private Linux receipt `viper-mini-button-edit-lab.zVKqxk39/linux-replay/acceptance.json`
+SHA-256 `432d49bdc289c6b46c1150b928a1cfefb4b63e8417855fc588654a6be5e4a960`.
+
 ## Physical acceptance
 
 Earlier Linux captures observed USB `1532:008a` with interfaces 00, 01 and
