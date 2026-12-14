@@ -1,5 +1,4 @@
 use super::*;
-use std::collections::BTreeSet;
 pub(super) fn show(
     ui: &mut Ui,
     width: f32,
@@ -169,33 +168,7 @@ pub(super) fn show(
                 && data.interactive
                 && !data.busy
                 && !data.wired_naga.is_empty();
-            let saved_mice: Vec<_> = profile
-                .mouse_keys
-                .iter()
-                .filter(|(_, bindings)| !bindings.is_empty())
-                .map(|(&device, _)| device)
-                .chain(
-                    profile
-                        .mouse_macros
-                        .iter()
-                        .filter_map(|(&device, bindings)| (!bindings.is_empty()).then_some(device)),
-                )
-                .chain(
-                    profile
-                        .mouse_layer_triggers
-                        .iter()
-                        .filter_map(|(&device, bindings)| (!bindings.is_empty()).then_some(device)),
-                )
-                .chain(
-                    profile
-                        .mouse_buttons
-                        .iter()
-                        .filter_map(|(&device, bindings)| (!bindings.is_empty()).then_some(device)),
-                )
-                .collect::<BTreeSet<_>>()
-                .into_iter()
-                .filter_map(|device| Some((device, profile.saved_mouse_name(device)?)))
-                .collect();
+            let saved_mice = saved_mouse_choices(profile);
             let editable = !saved_mice.is_empty() && data.interactive && !data.busy;
             let keyboard_menu = (assignable || editable)
                 && response.has_focus()
@@ -232,21 +205,13 @@ pub(super) fn show(
                             ui.close();
                         }
                     };
-                    let label = "Edit saved settings";
+                    let label = EDIT_SAVED_SETTINGS;
                     if let [(device, _)] = saved_mice.as_slice() {
                         select(ui, *device, label, keyboard_menu);
                     } else {
                         let submenu = ui.menu_button(label, |ui| {
-                            for (index, &(device, model)) in saved_mice.iter().enumerate() {
-                                let duplicate =
-                                    saved_mice.iter().filter(|(_, name)| *name == model).count()
-                                        > 1;
-                                let label = if duplicate {
-                                    format!("{model} · {}", index + 1)
-                                } else {
-                                    model.to_owned()
-                                };
-                                select(ui, device, &label, false);
+                            for (device, label) in &saved_mice {
+                                select(ui, *device, label, false);
                             }
                         });
                         if keyboard_menu {
