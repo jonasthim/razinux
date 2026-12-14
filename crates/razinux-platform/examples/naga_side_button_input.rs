@@ -95,19 +95,21 @@ fn endpoints(parent: &UsbParentObservation) -> io::Result<Vec<Endpoint>> {
 #[derive(Clone, Copy)]
 enum Mode {
     Inspect,
-    Observe(evdev::KeyCode),
+    Observe { expected: evdev::KeyCode, raw: bool },
     ObserveInterrupt(u8),
 }
 
 fn args() -> Result<Mode, &'static str> {
     match env::args().skip(1).collect::<Vec<_>>().as_slice() {
         [mode] if mode == "--inspect" => Ok(Mode::Inspect),
-        [mode, key] if mode == "--observe" && key == "6" => {
-            Ok(Mode::Observe(evdev::KeyCode::KEY_6))
-        }
-        [mode, key] if mode == "--observe" && key == "7" => {
-            Ok(Mode::Observe(evdev::KeyCode::KEY_7))
-        }
+        [mode, key] if mode == "--observe" || mode == "--correlate-tap" => Ok(Mode::Observe {
+            expected: match key.as_str() {
+                "6" => evdev::KeyCode::KEY_6,
+                "7" => evdev::KeyCode::KEY_7,
+                _ => return Err("Expected key 6 or 7"),
+            },
+            raw: mode == "--correlate-tap",
+        }),
         [mode, report] if mode == "--observe-interrupt" => match report.as_str() {
             "1" => Ok(Mode::ObserveInterrupt(1)),
             "4" => Ok(Mode::ObserveInterrupt(4)),
@@ -115,7 +117,7 @@ fn args() -> Result<Mode, &'static str> {
             _ => Err("Expected report ID 1, 4 or 5"),
         },
         _ => Err(
-            "Usage: naga_side_button_input --inspect | --observe 6|7 | --observe-interrupt 1|4|5",
+            "Usage: naga_side_button_input --inspect | --observe 6|7 | --observe-interrupt 1|4|5 | --correlate-tap 6|7",
         ),
     }
 }
@@ -166,17 +168,22 @@ struct TapReceipt {
     down_us: u64,
     up_us: u64,
     finished_us: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    hidraw: Option<interrupt::Trace>,
 }
 
 fn observe(
     inputs: &mut [(u8, LinuxInput)],
     expected: evdev::KeyCode,
+    raw: Option<&interrupt::Endpoint>,
 ) -> Result<TapReceipt, Box<dyn std::error::Error>> {
     for (_, input) in &*inputs {
         if !input.observe()?.codes.is_empty() {
             return Err("Release all Naga buttons before starting the observation".into());
         }
     }
+    let mut raw = raw.map(interrupt::Endpoint::open).transpose()?;
+    let mut trace = raw.as_ref().map(|_| interrupt::Trace::new());
     let start = monotonic_time_us()?;
     let mut tap = Tap::default();
     eprintln!("Tap the sixth side button once now. The observation closes in eight seconds.");
@@ -188,6 +195,14 @@ fn observe(
             );
         }
         let mut idle = true;
+        if let (Some(raw), Some(trace)) = (&mut raw, &mut trace)
+            && let Some(report) = raw.packet()?
+        {
+            idle = false;
+            if matches!(report[0], 1 | 4 | 5) {
+                trace.record(report)?;
+            }
+        }
         for (interface, input) in &mut *inputs {
             match input.read_frame()? {
                 CaptureRead::Pending { partial_frame } => idle &= !partial_frame,
@@ -214,6 +229,7 @@ fn observe(
                 up_us,
             } = tap
                 && now.saturating_sub(up_us) >= SETTLE_US
+                && trace.as_ref().is_none_or(|trace| trace.settled(now))
             {
                 return Ok(TapReceipt {
                     expected_linux_code: expected.code(),
@@ -222,6 +238,7 @@ fn observe(
                     down_us,
                     up_us,
                     finished_us: now,
+                    hidraw: trace,
                 });
             }
             thread::sleep(Duration::from_millis(5));
@@ -255,12 +272,21 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let sources = endpoints(&parent)?;
     let receipt = match mode {
         Mode::Inspect => None,
-        Mode::Observe(expected) => {
+        Mode::Observe { expected, raw } => {
+            let raw = raw
+                .then(|| interrupt::Endpoint::discover(&parent))
+                .transpose()?;
             let mut input = sources
                 .iter()
                 .map(|endpoint| Ok((endpoint.interface, LinuxInput::open(&endpoint.selection)?)))
                 .collect::<io::Result<Vec<_>>>()?;
-            Some(observe(&mut input, expected)?)
+            let receipt = observe(&mut input, expected, raw.as_ref())?;
+            if let Some(raw) = raw
+                && interrupt::Endpoint::discover(&parent)? != raw
+            {
+                return Err("The Naga HID generation changed during the observation".into());
+            }
+            Some(receipt)
         }
         Mode::ObserveInterrupt(_) => unreachable!(),
     };
