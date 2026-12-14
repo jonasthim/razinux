@@ -186,6 +186,11 @@ impl Workspace {
                     if !edited.insert(change.input_and_layer()) {
                         return Err(WorkspaceError::Conflict);
                     }
+                    if let MouseBindingEdit::ViperLayerHold(edit) = &change
+                        && !edited.insert((edit.input(), MouseButtonLayer::Second))
+                    {
+                        return Err(WorkspaceError::Conflict);
+                    }
                     match change {
                         MouseBindingEdit::Key {
                             original,
@@ -331,7 +336,7 @@ impl Workspace {
                         MouseBindingEdit::LayerTriggerToKey(binding) => {
                             if saved.is_saved_viper_mini(device) {
                                 return Err(WorkspaceError::Invalid(
-                                    "Viper Mini layer holds are read-only".into(),
+                                    "A Viper Mini hold must be changed on both layers".into(),
                                 ));
                             }
                             if binding.layer != MouseButtonLayer::Base {
@@ -339,19 +344,11 @@ impl Workspace {
                                     "A saved layer hold belongs to the Base layer".into(),
                                 ));
                             }
-                            let triggers = saved
-                                .mouse_layer_triggers
-                                .get_mut(&device)
-                                .ok_or(WorkspaceError::Missing)?;
-                            let index = triggers
-                                .iter()
-                                .position(|&input| input == binding.input)
-                                .ok_or(WorkspaceError::Conflict)?;
-                            triggers.remove(index);
-                            if triggers.is_empty() {
-                                saved.mouse_layer_triggers.remove(&device);
-                            }
+                            remove_saved_mouse_trigger(saved, device, binding.input)?;
                             saved.mouse_keys.entry(device).or_default().push(binding);
+                        }
+                        MouseBindingEdit::ViperLayerHold(edit) => {
+                            apply_viper_layer_hold(saved, device, edit, &mut removed_left_clicks)?;
                         }
                     }
                 }
@@ -507,6 +504,91 @@ fn add_saved_mouse_macro(
             macro_id,
             playback: MouseMacroPlayback::Once,
         });
+}
+
+fn remove_saved_mouse_trigger(
+    saved: &mut SavedProfile,
+    device: DeviceId,
+    input: MouseBindingInput,
+) -> Result<(), WorkspaceError> {
+    let triggers = saved
+        .mouse_layer_triggers
+        .get_mut(&device)
+        .ok_or(WorkspaceError::Missing)?;
+    let index = triggers
+        .iter()
+        .position(|&trigger| trigger == input)
+        .ok_or(WorkspaceError::Conflict)?;
+    triggers.remove(index);
+    if triggers.is_empty() {
+        saved.mouse_layer_triggers.remove(&device);
+    }
+    Ok(())
+}
+
+fn apply_viper_layer_hold(
+    saved: &mut SavedProfile,
+    device: DeviceId,
+    edit: ViperLayerHoldEdit,
+    removed_left_clicks: &mut Vec<MouseButtonBinding>,
+) -> Result<(), WorkspaceError> {
+    use MouseButtonLayer::{Base, Second};
+    let input = edit.input();
+    if !saved.is_saved_viper_mini(device) || !input.supports_viper_layer_hold() {
+        return Err(WorkspaceError::Invalid(
+            "A paired layer hold requires a supported Viper Mini button".into(),
+        ));
+    }
+    match edit {
+        ViperLayerHoldEdit::Set { base, second } => {
+            if base.input_and_layer() != (input, Base)
+                || second.input_and_layer() != (input, Second)
+            {
+                return Err(WorkspaceError::Conflict);
+            }
+            for original in [base, second] {
+                match original {
+                    SavedMouseAssignment::Key(binding) => {
+                        remove_saved_mouse_key(saved, device, &binding)?
+                    }
+                    SavedMouseAssignment::Button(binding) => {
+                        remove_saved_mouse_button(saved, device, &binding, removed_left_clicks)?;
+                    }
+                }
+            }
+            saved
+                .mouse_layer_triggers
+                .entry(device)
+                .or_default()
+                .push(input);
+        }
+        ViperLayerHoldEdit::Remove { base, .. } => {
+            let default = |layer| {
+                input.viper_mini_default_button(layer).ok_or_else(|| {
+                    WorkspaceError::Invalid(
+                        "A paired layer hold requires a default for both layers".into(),
+                    )
+                })
+            };
+            let base = match base {
+                Some(binding) => binding,
+                None => SavedMouseAssignment::Button(default(Base)?),
+            };
+            if base.input_and_layer() != (input, Base) {
+                return Err(WorkspaceError::Conflict);
+            }
+            remove_saved_mouse_trigger(saved, device, input)?;
+            let buttons = saved.mouse_buttons.entry(device).or_default();
+            buttons.push(default(Second)?);
+            match base {
+                SavedMouseAssignment::Key(binding) => {
+                    saved.mouse_keys.entry(device).or_default().push(binding)
+                }
+                SavedMouseAssignment::Button(binding) => buttons.push(binding),
+            }
+        }
+    }
+    Ok(())
 }
 
 fn preserve_saved_left_clicks(
