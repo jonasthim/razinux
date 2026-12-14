@@ -31,7 +31,8 @@ still need validation.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
-| [Published alpha.47](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.47) | Right-click a card in **Profiles** and choose **Edit saved settings → Buttons** to assign an existing sideplate key or mouse action to a macro or media control. | The importer preserves supported media actions. Linux packages include AppStream metadata. |
+| [Published alpha.48](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.48) | Open **Edit saved settings → Buttons** from **Ctrl+K** or the profile card. **Turbo…** edits repeat for a saved Naga Pro click, Forward or Back assignment, including with the mouse disconnected. | The wired Naga Pro readout reports the assignment and firmware mode for each requested layer. |
+| [Earlier alpha.47](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.47) | Right-click a card in **Profiles** and choose **Edit saved settings → Buttons** to assign an existing sideplate key or mouse action to a macro or media control. | The importer preserves supported media actions. Linux packages include AppStream metadata. |
 | [Earlier alpha.46](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.46) | Right-click a card in **Profiles** and choose **Edit saved settings → Buttons** to switch saved Naga Pro assignments between mouse actions and keyboard keys or shortcuts. **Save to profile** works with the mouse disconnected. | `razinux prepare-synapse4-naga` imports Forward and Back assignments and preserves supported clicks whose saved turbo rate is numeric text. |
 | [Earlier alpha.45](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.45) | Right-click a card in **Profiles** and choose **Edit saved settings → Buttons** to edit saved Naga Pro click, Disabled and second-layer hold assignments. | `razinux prepare-synapse4-naga` imports supported click, Disabled and turbo settings across all three Naga Pro sideplates. |
 | [Earlier alpha.44](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.44) | Edits the key and sided modifiers in an existing saved assignment or changes which macro it runs. | The Naga Pro Buttons readout shows the left or right modifiers in reported key combinations. |
@@ -127,7 +128,7 @@ sharing output.
 
 ## Downloads and installation
 
-[Alpha.47 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.47)
+[Alpha.48 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.48)
 include x86_64 Debian, Arch and RPM packages, an AppImage and portable archive,
 plus a checksum-pinned `razinux-bin` AUR recipe, complete AppImage runtime
 source/relink materials, release notes and SHA-256 checksums. Every format uses
@@ -148,7 +149,7 @@ resident service run as your ordinary user.
 For the AppImage, grant execute permission with `chmod +x` and launch it.
 Use `--appimage-extract-and-run` when FUSE mounting is unavailable; add
 `--install-access` for its explicit administrator-authenticated access setup.
-[Alpha.47 release notes](docs/releases/v0.1.0-alpha.47.md)
+[Alpha.48 release notes](docs/releases/v0.1.0-alpha.48.md)
 
 To try an extracted archive, run `./bin/razinux-gui` from its root. To install it
 under `~/.local`, run `sh packaging/install.sh` as your ordinary desktop user.

@@ -1,11 +1,11 @@
 # Installer integration
 
-The alpha.47 downloads include x86_64 portable, Debian, Arch, RPM and
+The alpha.48 downloads include x86_64 portable, Debian, Arch, RPM and
 AppImage builds, a checksum-pinned `razinux-bin` recipe, and the AppImage
 runtime source and relink materials. All ten public files match the accepted
 build. The public binary recipe pins the verified Arch package. The AUR
 registry listing is pending.
-[Alpha.47 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.47)
+[Alpha.48 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.48)
 
 On a wired Naga Pro, open **Gear → Configure → Device → Read battery** for
 the reported charge percentage. The CLI also offers battery and power
