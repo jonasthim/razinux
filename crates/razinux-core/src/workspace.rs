@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 pub(crate) const NAGA_PRO_MODEL: &str = "Razer Naga Pro";
+pub(crate) const VIPER_MINI_MODEL: &str = "Razer Viper Mini";
 
 pub(crate) fn is_naga_model(model: &str) -> bool {
     model.eq_ignore_ascii_case(NAGA_PRO_MODEL) || model.eq_ignore_ascii_case("Naga Pro")
@@ -22,14 +23,15 @@ pub struct SavedProfile {
     pub devices: BTreeMap<DeviceId, DeviceSettings>,
     #[serde(deserialize_with = "unique_map::deserialize")]
     pub device_names: BTreeMap<DeviceId, String>,
-    /// Imported Naga Pro settings, with an optional local physical target.
+    /// Imported mouse settings. Only wired Naga Pro entries can have a local physical target.
     #[serde(
         default,
         alias = "unbound_mice",
+        alias = "imported_naga",
         deserialize_with = "unique_map::deserialize",
         skip_serializing_if = "BTreeMap::is_empty"
     )]
-    pub imported_naga: BTreeMap<DeviceId, ImportedNagaProfile>,
+    pub imported_mice: BTreeMap<DeviceId, ImportedMouseProfile>,
     #[serde(
         default,
         deserialize_with = "unique_map::deserialize",
@@ -59,7 +61,7 @@ pub struct SavedProfile {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct ImportedNagaProfile {
+pub struct ImportedMouseProfile {
     pub model: String,
     pub sensitivity: Sensitivity,
     pub polling_hz: u16,
@@ -67,9 +69,15 @@ pub struct ImportedNagaProfile {
     pub target: Option<NagaIdentityKey>,
 }
 
+impl ImportedMouseProfile {
+    pub fn is_naga(&self) -> bool {
+        is_naga_model(&self.model)
+    }
+}
+
 impl SavedProfile {
     pub fn saved_mouse_name(&self, device: DeviceId) -> Option<&str> {
-        if let Some(mouse) = self.imported_naga.get(&device) {
+        if let Some(mouse) = self.imported_mice.get(&device) {
             return Some(&mouse.model);
         }
         matches!(self.devices.get(&device), Some(DeviceSettings::Mouse(_))).then(|| {
@@ -83,8 +91,17 @@ impl SavedProfile {
         self.saved_mouse_name(device).is_some_and(is_naga_model)
     }
 
+    pub fn sole_imported_naga(&self) -> Option<(DeviceId, &ImportedMouseProfile)> {
+        let mut entries = self
+            .imported_mice
+            .iter()
+            .filter(|(_, mouse)| mouse.is_naga());
+        let (&id, mouse) = entries.next()?;
+        entries.next().is_none().then_some((id, mouse))
+    }
+
     pub fn bound_naga_entry(&self, target: NagaIdentityKey) -> Option<DeviceId> {
-        self.imported_naga
+        self.imported_mice
             .iter()
             .find_map(|(&id, mouse)| (mouse.target == Some(target)).then_some(id))
     }
@@ -212,7 +229,7 @@ pub enum WorkspaceEdit {
         description: String,
         devices: BTreeMap<DeviceId, DeviceSettings>,
         device_names: BTreeMap<DeviceId, String>,
-        imported_naga: BTreeMap<DeviceId, ImportedNagaProfile>,
+        imported_mice: BTreeMap<DeviceId, ImportedMouseProfile>,
         mouse_macros: BTreeMap<DeviceId, Vec<MouseMacroBinding>>,
         mouse_keys: BTreeMap<DeviceId, Vec<MouseKeyBinding>>,
         mouse_buttons: BTreeMap<DeviceId, Vec<MouseButtonBinding>>,
@@ -293,6 +310,40 @@ impl std::error::Error for WorkspaceError {}
 pub struct ProfileBundle {
     pub profile: SavedProfile,
     pub macros: Vec<Macro>,
+}
+impl ProfileBundle {
+    pub(crate) fn unbound_mouse(
+        model: &str,
+        name: String,
+        sensitivity: Sensitivity,
+        polling_hz: u16,
+    ) -> (Self, DeviceId) {
+        let entry = DeviceId::new_v4();
+        let bundle = Self {
+            profile: SavedProfile {
+                id: uuid::Uuid::new_v4(),
+                name,
+                description: String::new(),
+                devices: BTreeMap::new(),
+                device_names: BTreeMap::new(),
+                imported_mice: BTreeMap::from([(
+                    entry,
+                    ImportedMouseProfile {
+                        model: model.into(),
+                        sensitivity,
+                        polling_hz,
+                        target: None,
+                    },
+                )]),
+                mouse_macros: BTreeMap::new(),
+                mouse_keys: BTreeMap::new(),
+                mouse_buttons: BTreeMap::new(),
+                mouse_layer_triggers: BTreeMap::new(),
+            },
+            macros: Vec::new(),
+        };
+        (bundle, entry)
+    }
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ImportConflict {

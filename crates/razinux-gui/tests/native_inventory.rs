@@ -2065,7 +2065,7 @@ fn exercise_side_button_edit_with_readback(
         },
         settings::Sensitivity,
         workspace::{
-            ImportedNagaProfile, MouseBindingInput, MouseButtonLayer, MouseKeyBinding,
+            ImportedMouseProfile, MouseBindingInput, MouseButtonLayer, MouseKeyBinding,
             MouseKeyModifier, MouseSideplate, SavedProfile, Workspace,
         },
     };
@@ -2234,7 +2234,7 @@ fn exercise_side_button_edit_with_readback(
         let profile_id = DeviceId::new_v4();
         let entry = DeviceId::new_v4();
         let other_entry = DeviceId::new_v4();
-        let mouse = ImportedNagaProfile {
+        let mouse = ImportedMouseProfile {
             model: "Razer Naga Pro".into(),
             sensitivity: Sensitivity {
                 stages: vec![[800, 800]],
@@ -2259,11 +2259,11 @@ fn exercise_side_button_edit_with_readback(
                 description: String::new(),
                 devices: BTreeMap::new(),
                 device_names: BTreeMap::new(),
-                imported_naga: BTreeMap::from([
+                imported_mice: BTreeMap::from([
                     (entry, mouse.clone()),
                     (
                         other_entry,
-                        ImportedNagaProfile {
+                        ImportedMouseProfile {
                             target: Some(NagaIdentityKey([5; 32])),
                             ..mouse
                         },
@@ -3076,7 +3076,7 @@ fn desktop_saved_performance_applies_each_draft_after_explicit_confirmation() {
             NagaIdentityKey, PollingApplyDraft, PollingApplyOutcome, PollingRate,
         },
         settings::Sensitivity,
-        workspace::{ImportedNagaProfile, SavedProfile},
+        workspace::{ImportedMouseProfile, SavedProfile},
     };
     use razinux_gui::{
         ui::{screens::home::HomeAction, state::Route, theme},
@@ -3177,9 +3177,9 @@ fn desktop_saved_performance_applies_each_draft_after_explicit_confirmation() {
             description: String::new(),
             devices: BTreeMap::new(),
             device_names: BTreeMap::new(),
-            imported_naga: BTreeMap::from([(
+            imported_mice: BTreeMap::from([(
                 DeviceId::new_v4(),
-                ImportedNagaProfile {
+                ImportedMouseProfile {
                     model: "Razer Naga Pro".into(),
                     sensitivity: Sensitivity {
                         stages: vec![[400, 450], [1700, 1750], [3100, 3150]],

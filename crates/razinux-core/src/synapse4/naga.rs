@@ -1,11 +1,12 @@
-use super::{Record, Synapse4File, naga_bindings::import_bindings};
+use super::{
+    Record, Synapse4File, mouse_performance::wired_performance, naga_bindings::import_bindings,
+};
 use crate::{
     device::{DeviceId, Range},
-    settings::{DeviceSettings, Sensitivity},
+    settings::DeviceSettings,
     workspace::{ProfileBundle, SavedProfile, is_naga_model},
 };
-use razinux_protocol::naga_pro::{PollingRate, stages};
-use serde::Deserialize;
+use razinux_protocol::naga_pro::stages;
 use serde_json::Value;
 use std::io;
 
@@ -16,29 +17,6 @@ const DPI_RANGE: Range = Range {
     max: stages::DPI_MAX,
     step: stages::DPI_STEP,
 };
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Performance {
-    dpi_stages: StageBank,
-    polling_rate: u16,
-}
-
-#[derive(Deserialize)]
-struct StageBank {
-    stages: Vec<Stage>,
-    active: usize,
-    enable: bool,
-    count: usize,
-}
-
-#[derive(Deserialize)]
-struct Stage {
-    x: u16,
-    y: u16,
-    independent: bool,
-    visible: bool,
-}
 
 impl Synapse4File {
     /// Resolve a template with one identifiable Naga Pro mouse entry.
@@ -81,7 +59,8 @@ impl Synapse4File {
             ));
         };
 
-        (settings.sensitivity, settings.polling_hz) = wired_performance(payload)?;
+        (settings.sensitivity, settings.polling_hz) =
+            wired_performance(payload, DPI_RANGE, MAX_STAGES, true)?;
         profile.id = uuid::Uuid::new_v4();
         profile.name = name.to_owned();
         import_bindings(payload, device, profile)?;
@@ -97,8 +76,13 @@ impl Synapse4File {
         include_macros: bool,
     ) -> io::Result<ProfileBundle> {
         let (name, payload) = self.naga_profile(index)?;
-        let (sensitivity, polling_hz) = wired_performance(payload)?;
-        let (mut bundle, entry) = ProfileBundle::unbound_naga(name.into(), sensitivity, polling_hz);
+        let (sensitivity, polling_hz) = wired_performance(payload, DPI_RANGE, MAX_STAGES, true)?;
+        let (mut bundle, entry) = ProfileBundle::unbound_mouse(
+            crate::workspace::NAGA_PRO_MODEL,
+            name.into(),
+            sensitivity,
+            polling_hz,
+        );
         import_bindings(payload, entry, &mut bundle.profile)?;
         if include_macros {
             self.import_naga_macro_links(payload, entry, &mut bundle)?;
@@ -115,64 +99,6 @@ impl Synapse4File {
             return Err(invalid("Choose an existing, decoded profile record"));
         };
         Ok((name, payload))
-    }
-}
-
-fn wired_performance(payload: &Value) -> io::Result<(Sensitivity, u16)> {
-    let performance = Performance::deserialize(payload)?;
-    let rate = performance.polling_rate;
-    if ![PollingRate::Hz125, PollingRate::Hz500, PollingRate::Hz1000]
-        .into_iter()
-        .any(|supported| rate == supported.hertz())
-    {
-        return Err(invalid("Unsupported wired polling rate for the Naga Pro"));
-    }
-    Ok((performance.dpi_stages.into_sensitivity()?, rate))
-}
-
-impl StageBank {
-    fn into_sensitivity(self) -> io::Result<Sensitivity> {
-        if !self.enable || self.stages.iter().any(|stage| !stage.visible) {
-            return Err(invalid(
-                "The Synapse profile has a disabled or hidden DPI stage",
-            ));
-        }
-        let Some(first) = self.stages.first() else {
-            return Err(invalid("The Synapse profile has no DPI stages"));
-        };
-        if self.count != self.stages.len() || self.count > MAX_STAGES {
-            return Err(invalid("Unexpected number of Naga Pro DPI stages"));
-        }
-        let Some(active) = self
-            .active
-            .checked_sub(1)
-            .filter(|&index| index < self.count)
-        else {
-            return Err(invalid(
-                "The Synapse profile has an invalid active DPI stage",
-            ));
-        };
-        let separate_xy = first.independent;
-        if self.stages.iter().any(|stage| {
-            stage.independent != separate_xy
-                || !DPI_RANGE.contains(stage.x)
-                || !DPI_RANGE.contains(stage.y)
-                || (!separate_xy && stage.x != stage.y)
-        }) {
-            return Err(invalid(
-                "The Synapse profile has unsupported DPI stage values or axis modes",
-            ));
-        }
-        let stages = self
-            .stages
-            .into_iter()
-            .map(|stage| [stage.x, stage.y])
-            .collect();
-        Ok(Sensitivity {
-            stages,
-            active,
-            separate_xy,
-        })
     }
 }
 

@@ -191,7 +191,7 @@ pub(super) fn show(
             });
             let unbound = bundle
                 .profile
-                .imported_naga
+                .imported_mice
                 .iter()
                 .map(|(id, mouse)| (id, mouse.model.clone(), "Not assigned", false));
             for (id, name, state, connected) in bound.chain(unbound) {

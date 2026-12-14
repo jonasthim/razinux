@@ -29,7 +29,7 @@ impl DesktopApp {
             .iter()
             .find(|profile| self.workspace.active_profile == Some(profile.id))?;
         profile
-            .imported_naga
+            .imported_mice
             .values()
             .any(|mouse| mouse.target.is_some())
             .then_some(profile)

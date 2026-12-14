@@ -254,6 +254,13 @@ impl DesktopApp {
             SynapseRecord::Profile(index) => index,
         };
         let prepared = (|| {
+            if source.file.product_id == razinux_core::synapse4::VIPER_MINI_PROFILE_PRODUCT {
+                return source
+                    .file
+                    .draft_viper_mini_profile(index)
+                    .map(|draft| (draft, None))
+                    .map_err(|error| error.to_string());
+            }
             let template = self
                 .workspace
                 .active_profile
@@ -380,7 +387,7 @@ impl DesktopApp {
             .profiles
             .iter()
             .find(|profile| profile.id == pending.profile)
-            .and_then(|profile| profile.imported_naga.get(&pending.entry))
+            .and_then(|profile| profile.imported_mice.get(&pending.entry))
         else {
             self.workspace_failure(title, "The imported profile entry no longer exists");
             return;

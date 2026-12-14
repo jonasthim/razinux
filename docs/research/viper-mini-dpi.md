@@ -207,6 +207,57 @@ module identity, physical GET and SET behavior, report cadence and restore
 verification remain open.
 
 
+## Import saved Viper Mini performance
+
+**Profiles → Import** accepts Viper Mini Synapse 4 exports with product ID
+138 and category `MOUSE`. It saves the visible coupled DPI bank, active
+stage and wired polling rate in an unassigned mouse entry. The CLI can
+prepare the same portable draft.
+
+```sh
+razinux prepare-synapse4-viper-mini SOURCE PROFILE_NUMBER > viper-mini.json
+```
+
+The importer accepts one to five visible, enabled stages within the
+product's 200–8500 DPI range at 100 DPI steps. It accepts 125, 500 and 1000 Hz.
+The profile holds these performance settings locally. Viper Mini assignment
+import and physical profile application need separate acceptance.
+
+REA 6.7.0 recorded the product 138 writer and storage tasks as
+`ev_fd45dee3358d4b37ac6cf57d44032edb34368ed44ce27dbc0985562c47b80387`.
+The middleware build is `2610140919`. The default `I` in `main.55f51258861ac8e90982.js`
+is at `[159963,160546)`, SHA-256
+`d20f1a4c0afca24d155a5fa8d4a4c08b6cf59fd5dc3bb0cf38e42afaba732931`.
+The DPI task `mt`, polling task `Nt` and writer `nn` are at
+`[1570613,1572522)`, `[1583434,1585510)` and `[1620392,1622067)` of
+`6120.86c7a03e55cb165f0b3e.js`, SHA-256
+`ece242a1ecc05db1e7d12587f8ea44ecc053948df0f5274919dca2b8d4645758`.
+The hash module used the pinned `517.8df6d4018718b7d1fc25.js` at SHA-256
+`7dae9f27efc8563a70ab56bf1a491a90310874ef82b3e513420c8e4d1c6ab53b`.
+The independent Profiles reader is in `6360.49064bb7.chunk.js` at
+`[180785,181823)`, SHA-256
+`3e37bbe65b293441793ac411e3c16fb68f98e60909e8fd1eeab52d17f28d1dc1`.
+
+An isolated Chromium replay loaded the pinned Viper product and hash
+factories, performed ten storage operations, and ran the writer and reader
+on six records. It round-tripped the defaults, the measured wired bank at
+stage 4 and 500 Hz, an authored 1700 DPI edit at 125 Hz, and records with
+hidden, independent or disabled stages. The last three remain inspectable
+in their export. The private replay SHA-256 is
+`6117d48686307cb808e154ea3a1ca8123e4b2a8802c73ac486d1f81f8665785a`.
+The [physical Linux readback](#physical-linux-readback) independently
+establishes the five wired stage values, 3200 DPI active stage and 500 Hz.
+The edited values and profile export came from isolated reference runs.
+
+The Rust importer matched all three supported records and refused the
+three unsupported banks. The native Linux desktop imported the measured
+record in isolated X11, displayed 3200 DPI and 500 Hz in Profiles, and
+reopened the same unassigned entry after the resident restarted. The
+private comparison SHA-256 is
+`8bfe10b21a8e9ab2e89a45ece3c5acf4172677fb819c210bceea21e3f04d239d`.
+The desktop receipt SHA-256 is
+`1125f2762874f010d7b235d9eee557489976131941eda54a9a17860f0653c6a1`.
+
 ## Physical Linux readback
 
 The directly observed Viper Mini (`1532:008a`) had USB descriptor release

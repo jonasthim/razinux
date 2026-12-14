@@ -798,7 +798,7 @@ fn sample_profiles(entries: &[Entry]) -> Vec<SavedProfile> {
                 .map(|e| (e.device.id, e.device.model.clone()))
                 .collect(),
             devices,
-            imported_naga: Default::default(),
+            imported_mice: Default::default(),
             mouse_macros: Default::default(),
             mouse_keys: Default::default(),
             mouse_buttons: Default::default(),

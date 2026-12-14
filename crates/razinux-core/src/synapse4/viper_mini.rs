@@ -1,0 +1,31 @@
+use super::{Record, Synapse4File, mouse_performance::wired_performance, naga::invalid};
+use crate::{
+    device::Range,
+    workspace::{ProfileBundle, VIPER_MINI_MODEL},
+};
+use std::io;
+
+pub const VIPER_MINI_PROFILE_PRODUCT: u32 = 138;
+
+impl Synapse4File {
+    /// Import the measured wired Viper Mini performance fields into an unassigned entry.
+    pub fn draft_viper_mini_profile(&self, index: usize) -> io::Result<ProfileBundle> {
+        if self.product_id != VIPER_MINI_PROFILE_PRODUCT || self.category != "MOUSE" {
+            return Err(invalid("Expected a Viper Mini product 138 profile file"));
+        }
+        let Some(Record::Decoded { name, payload, .. }) = self.profiles.get(index) else {
+            return Err(invalid("Choose an existing, decoded profile record"));
+        };
+        // Product 138 declares one coupled axis with up to five stages.
+        let range = Range {
+            min: 200,
+            max: 8_500,
+            step: 100,
+        };
+        let (sensitivity, polling_hz) = wired_performance(payload, range, 5, false)?;
+        let (bundle, _) =
+            ProfileBundle::unbound_mouse(VIPER_MINI_MODEL, name.clone(), sensitivity, polling_hz);
+        bundle.validate().map_err(invalid)?;
+        Ok(bundle)
+    }
+}

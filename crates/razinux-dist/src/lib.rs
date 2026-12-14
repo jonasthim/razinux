@@ -422,6 +422,7 @@ pub fn build(input: &Build) -> io::Result<Vec<PathBuf>> {
             "KWin window class selection opens a profile rule draft for explicit Save",
             "Focused-application profile selection in the open KDE Wayland desktop",
             "Wired Naga Pro performance import from a Synapse 4 profile",
+            "Unassigned wired Viper Mini performance import from a Synapse 4 profile",
             "Synapse 4 standard keyboard, mouse-button and wheel macro import",
             "Saved Naga Pro macro bindings by sideplate, button and layer",
             "Resident foreground profile selection on X11 and KDE Wayland",

@@ -1,43 +1,10 @@
 use super::{
-    ImportedNagaProfile, MouseBindingInput, MouseButtonAction, MouseButtonBinding,
-    MouseButtonLayer, MouseKeyBinding, MouseSideplate, NAGA_PRO_MODEL, ProfileBundle, SavedProfile,
+    MouseBindingInput, MouseButtonAction, MouseButtonBinding, MouseButtonLayer, MouseKeyBinding,
+    MouseSideplate, NAGA_PRO_MODEL, ProfileBundle,
 };
-use crate::{device::DeviceId, settings::Sensitivity};
-use std::collections::BTreeMap;
+use crate::settings::Sensitivity;
 
 impl ProfileBundle {
-    pub(crate) fn unbound_naga(
-        name: String,
-        sensitivity: Sensitivity,
-        polling_hz: u16,
-    ) -> (Self, DeviceId) {
-        let entry = DeviceId::new_v4();
-        let bundle = Self {
-            profile: SavedProfile {
-                id: uuid::Uuid::new_v4(),
-                name,
-                description: String::new(),
-                devices: BTreeMap::new(),
-                device_names: BTreeMap::new(),
-                imported_naga: BTreeMap::from([(
-                    entry,
-                    ImportedNagaProfile {
-                        model: NAGA_PRO_MODEL.into(),
-                        sensitivity,
-                        polling_hz,
-                        target: None,
-                    },
-                )]),
-                mouse_macros: BTreeMap::new(),
-                mouse_keys: BTreeMap::new(),
-                mouse_buttons: BTreeMap::new(),
-                mouse_layer_triggers: BTreeMap::new(),
-            },
-            macros: Vec::new(),
-        };
-        (bundle, entry)
-    }
-
     /// An editable offline starter for the three Naga Pro sideplates.
     /// Sideplate actions and wired performance defaults are from the pinned
     /// product 143 task and export replay in docs/research/synapse4-profile-files.md.
@@ -47,7 +14,7 @@ impl ProfileBundle {
             active: 2,
             separate_xy: false,
         };
-        let (mut bundle, entry) = Self::unbound_naga(name, sensitivity, 1000);
+        let (mut bundle, entry) = Self::unbound_mouse(NAGA_PRO_MODEL, name, sensitivity, 1000);
         let mut keys = Vec::new();
         let mut buttons = Vec::new();
         // USB Keyboard/Keypad page usages for 1–9, 0, hyphen and equals.

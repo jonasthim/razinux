@@ -398,6 +398,38 @@ fn click_profile_choice(ctx: &egui::Context, app: &mut DesktopApp, title: &str, 
 }
 
 #[test]
+fn synapse_import_keeps_viper_mini_performance_in_an_unassigned_profile() {
+    let ctx = context();
+    let mut app = app();
+    let before = app.workspace.clone();
+    let source = Path::new(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../razinux/tests/fixtures/viper-mini-performance.synapse4"
+    ));
+    load_synapse_file(&ctx, &mut app, source);
+    assert!(
+        warm(&ctx, &mut app)
+            .iter()
+            .any(|label| label == "Razer Viper Mini")
+    );
+    click_profile_choice(&ctx, &mut app, "1. Viper Mini defaults", true);
+    click_profile_choice(&ctx, &mut app, "3. Edited Viper Mini performance", false);
+    assert_eq!(app.workspace, before);
+    activate(&ctx, &mut app, Id::unique("profile-confirm"));
+    let profile = app.workspace.profiles.last().unwrap();
+    assert_eq!(profile.name, "Edited Viper Mini performance");
+    assert!(profile.devices.is_empty());
+    assert!(profile.sole_imported_naga().is_none());
+    let mouse = profile.imported_mice.values().next().unwrap();
+    assert_eq!(mouse.polling_hz, 125);
+    assert_eq!(
+        mouse.sensitivity.stages[mouse.sensitivity.active],
+        [1700; 2]
+    );
+    assert_eq!(mouse.target, None);
+}
+
+#[test]
 fn the_first_synapse_profile_saves_supported_fields_without_a_physical_device_assignment() {
     let ctx = context();
     let mut app = app();
@@ -417,7 +449,7 @@ fn the_first_synapse_profile_saves_supported_fields_without_a_physical_device_as
     assert_eq!(app.workspace.active_profile, Some(profile.id));
     assert!(profile.devices.is_empty());
     let [mouse] = profile
-        .imported_naga
+        .imported_mice
         .values()
         .collect::<Vec<_>>()
         .try_into()
@@ -684,7 +716,7 @@ fn naga_key_assignments_are_previewed_and_saved_only_on_import() {
 
     activate(&ctx, &mut app, Id::unique("profile-confirm"));
     let imported = app.workspace.profiles.last().unwrap();
-    let entry = imported.imported_naga.keys().next().unwrap();
+    let entry = imported.imported_mice.keys().next().unwrap();
     assert_eq!(imported.mouse_keys[entry].len(), 10);
     assert_eq!(
         imported.mouse_keys[entry]
@@ -711,7 +743,7 @@ fn saved_mouse_keys_can_be_edited_on_an_inactive_unassigned_profile() {
     let before = app.workspace.clone();
     let imported = before.profiles.last().unwrap();
     let profile = imported.id;
-    let (&device, mouse) = imported.imported_naga.iter().next().unwrap();
+    let (&device, mouse) = imported.imported_mice.iter().next().unwrap();
     assert!(mouse.target.is_none());
     assert_ne!(before.active_profile, Some(profile));
     let live_settings = app.backend.read(MOUSE_ID).unwrap();
@@ -795,7 +827,7 @@ fn saved_chord_modifier_edits_are_ordered_and_commit_only_to_the_profile() {
     let before = app.workspace.clone();
     let imported = before.profiles.last().unwrap();
     let profile = imported.id;
-    let (&device, item) = imported.imported_naga.iter().next().unwrap();
+    let (&device, item) = imported.imported_mice.iter().next().unwrap();
     assert!(item.target.is_none());
     assert_ne!(before.active_profile, Some(profile));
     let live_settings = app.backend.read(MOUSE_ID).unwrap();
@@ -1138,7 +1170,7 @@ fn saved_generic_mouse_keys_do_not_gain_naga_sideplate_actions() {
         .iter_mut()
         .find(|saved| saved.id == profile)
         .unwrap();
-    assert!(!saved.imported_naga.contains_key(&MOUSE_ID));
+    assert!(!saved.imported_mice.contains_key(&MOUSE_ID));
     saved.mouse_keys.insert(MOUSE_ID, vec![binding.clone()]);
     app.workspace.validate().unwrap();
     app.navigate(Route::SavedMouseButtons(profile, MOUSE_ID));
