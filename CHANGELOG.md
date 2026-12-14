@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.54 — Edit imported Basilisk V3 profiles
+
+- Import Basilisk V3 wheel mode, scroll acceleration, automatic switching, brightness, polling and independent X/Y DPI.
+- Edit saved Basilisk V3 button assignments across both layers, including the 13 stock controls on each layer.
+- Preserve supported Naga Pro stock assignments and saved brightness when opening Synapse 4 exports. Preserve saved Viper Mini brightness.
+
 ## 0.1.0-alpha.53 — Create and edit saved mouse profiles
 
 - Start with Naga Pro or Viper Mini defaults and open the saved Buttons editor immediately.
