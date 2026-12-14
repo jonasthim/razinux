@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::io;
 
+mod basilisk_v3;
 mod huntsman_actuation;
 mod mouse_performance;
 mod naga;
@@ -13,6 +14,7 @@ mod naga_macro_links;
 mod standard_macro;
 mod viper_mini;
 
+pub use basilisk_v3::BASILISK_V3_PROFILE_PRODUCT;
 pub use huntsman_actuation::HuntsmanActuationInspection;
 pub use viper_mini::VIPER_MINI_PROFILE_PRODUCT;
 

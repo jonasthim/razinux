@@ -113,8 +113,31 @@ pub(super) fn prepare_naga(args: &[OsString]) -> ExitCode {
 }
 
 pub(super) fn prepare_viper_mini(args: &[OsString]) -> ExitCode {
+    prepare_mouse(
+        args,
+        "viper-mini",
+        "Viper Mini",
+        Synapse4File::draft_viper_mini_profile,
+    )
+}
+
+pub(super) fn prepare_basilisk_v3(args: &[OsString]) -> ExitCode {
+    prepare_mouse(
+        args,
+        "basilisk-v3",
+        "Basilisk V3",
+        Synapse4File::draft_basilisk_v3_profile,
+    )
+}
+
+fn prepare_mouse(
+    args: &[OsString],
+    command: &str,
+    name: &str,
+    prepare: fn(&Synapse4File, usize) -> io::Result<razinux_core::workspace::ProfileBundle>,
+) -> ExitCode {
     let [source, number] = args else {
-        eprintln!("Usage: razinux prepare-synapse4-viper-mini SOURCE PROFILE_NUMBER");
+        eprintln!("Usage: razinux prepare-synapse4-{command} SOURCE PROFILE_NUMBER");
         return ExitCode::from(2);
     };
     let Some(index) = one_based_index(number) else {
@@ -123,7 +146,7 @@ pub(super) fn prepare_viper_mini(args: &[OsString]) -> ExitCode {
     };
     let result = (|| {
         let file = Synapse4File::from_bytes(&read_file(Path::new(source), MAX_FILE_BYTES)?)?;
-        let draft = file.draft_viper_mini_profile(index)?;
+        let draft = prepare(&file, index)?;
         let bytes = encode_profile(&draft).map_err(io::Error::other)?;
         io::stdout().lock().write_all(&bytes)
     })();
@@ -131,7 +154,7 @@ pub(super) fn prepare_viper_mini(args: &[OsString]) -> ExitCode {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!(
-                "Cannot prepare Viper Mini profile: {}",
+                "Cannot prepare {name} profile: {}",
                 error.to_string().escape_debug()
             );
             ExitCode::FAILURE

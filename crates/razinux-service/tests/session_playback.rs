@@ -119,6 +119,7 @@ impl Fixture {
                     },
                     polling_hz: 500,
                     brightness: None,
+                    scroll_wheel: None,
                     target: None,
                 },
             )]

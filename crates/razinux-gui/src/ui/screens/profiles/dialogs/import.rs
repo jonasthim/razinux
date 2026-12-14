@@ -151,19 +151,34 @@ pub(super) fn show(
         w::key_value(ui, "Profile name", &bundle.profile.name);
     }
     if bundle.profile.imported_mice.len() == 1
-        && let Some(brightness) = bundle
-            .profile
-            .imported_mice
-            .values()
-            .next()
-            .and_then(|mouse| mouse.brightness)
+        && let Some(mouse) = bundle.profile.imported_mice.values().next()
     {
-        let value = if brightness.enabled {
-            format!("{}%", brightness.percent)
-        } else {
-            format!("Off · {}% saved", brightness.percent)
-        };
-        w::key_value(ui, "Brightness", &value);
+        if let Some(brightness) = mouse.brightness {
+            let value = if brightness.enabled {
+                format!("{}%", brightness.percent)
+            } else {
+                format!("Off · {}% saved", brightness.percent)
+            };
+            w::key_value(ui, "Brightness", &value);
+        }
+        if let Some(wheel) = mouse.scroll_wheel {
+            use razinux_core::workspace::MouseScrollMode;
+            let mode = match wheel.mode {
+                MouseScrollMode::Tactile => "Tactile",
+                MouseScrollMode::FreeSpin => "Free-spin",
+            };
+            w::key_value(ui, "Wheel mode", mode);
+            w::key_value(
+                ui,
+                "Scroll acceleration",
+                if wheel.acceleration { "On" } else { "Off" },
+            );
+            w::key_value(
+                ui,
+                "Automatic wheel switching",
+                if wheel.auto_switch { "On" } else { "Off" },
+            );
+        }
     }
     let key_count: usize = bundle.profile.mouse_keys.values().map(Vec::len).sum();
     if key_count > 0 {

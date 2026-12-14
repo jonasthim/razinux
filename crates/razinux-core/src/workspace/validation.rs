@@ -158,6 +158,8 @@ impl Workspace {
                     || mouse
                         .brightness
                         .is_some_and(|brightness| brightness.percent > 100)
+                    || (mouse.scroll_wheel.is_some()
+                        && !mouse.model.eq_ignore_ascii_case(super::BASILISK_V3_MODEL))
                     || (mouse.target.is_some() && !mouse.is_naga())
                 {
                     return Err(bad("Invalid imported mouse settings or identity"));

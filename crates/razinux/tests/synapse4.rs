@@ -2415,3 +2415,96 @@ fn naga_draft_keeps_back_and_forward_assignments_on_each_sideplate() {
         }
     }
 }
+
+#[test]
+fn basilisk_v3_import_keeps_each_wheel_setting_and_independent_axes() {
+    use razinux_core::workspace::{MouseScrollMode, SavedMouseBrightness, SavedMouseScrollWheel};
+
+    let file = Synapse4File::from_bytes(include_bytes!("fixtures/basilisk-v3.synapse4")).unwrap();
+    let mut workspace = Workspace::default();
+    for (index, (mode, acceleration, auto_switch)) in [
+        (MouseScrollMode::Tactile, false, false),
+        (MouseScrollMode::FreeSpin, false, false),
+        (MouseScrollMode::Tactile, true, false),
+        (MouseScrollMode::Tactile, false, true),
+        (MouseScrollMode::FreeSpin, true, true),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let draft = file.draft_basilisk_v3_profile(index).unwrap();
+        let mouse = draft.profile.imported_mice.values().next().unwrap();
+        assert_eq!(mouse.model, "Razer Basilisk V3");
+        assert_eq!(mouse.target, None);
+        assert!(draft.profile.devices.is_empty());
+        assert_eq!(
+            mouse.scroll_wheel,
+            Some(SavedMouseScrollWheel {
+                mode,
+                acceleration,
+                auto_switch
+            })
+        );
+        assert_eq!(
+            mouse.brightness,
+            Some(SavedMouseBrightness {
+                enabled: true,
+                percent: 70
+            })
+        );
+        if index == 4 {
+            assert_eq!(
+                mouse.sensitivity.stages,
+                [
+                    [400, 450],
+                    [800, 850],
+                    [1600, 1650],
+                    [3200, 3250],
+                    [26000, 25950]
+                ]
+            );
+            assert_eq!(mouse.sensitivity.active, 4);
+            assert!(mouse.sensitivity.separate_xy);
+            assert_eq!(mouse.polling_hz, 500);
+        } else {
+            assert_eq!(
+                mouse.sensitivity.stages,
+                [[400; 2], [800; 2], [1600; 2], [3200; 2], [6400; 2]]
+            );
+            assert_eq!(mouse.sensitivity.active, 2);
+            assert!(!mouse.sensitivity.separate_xy);
+            assert_eq!(mouse.polling_hz, 1000);
+        }
+        assert_eq!(
+            decode_profile(&encode_profile(&draft).unwrap()).unwrap(),
+            draft
+        );
+        let id = workspace
+            .import_profile(draft.clone(), ImportConflict::KeepBoth)
+            .unwrap();
+        let reloaded = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+        assert_eq!(reloaded.export_profile(id).unwrap(), draft);
+    }
+}
+
+#[test]
+fn basilisk_v3_import_rejects_malformed_wheel_settings_and_foreign_model() {
+    let mut file =
+        Synapse4File::from_bytes(include_bytes!("fixtures/basilisk-v3.synapse4")).unwrap();
+    let mut draft = file.draft_basilisk_v3_profile(0).unwrap();
+    draft
+        .profile
+        .imported_mice
+        .values_mut()
+        .next()
+        .unwrap()
+        .model = "Razer Viper Mini".into();
+    assert!(draft.validate().is_err());
+
+    let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
+        panic!("expected a decoded record");
+    };
+    payload["scrollWheel"]["scrollMode"] = serde_json::json!("Unknown");
+    assert!(file.draft_basilisk_v3_profile(0).is_err());
+    assert!(file.draft_viper_mini_profile(1).is_err());
+}

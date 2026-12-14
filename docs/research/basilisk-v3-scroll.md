@@ -69,3 +69,43 @@ baseline on the control interface, and a measured edit and restore cycle.
 That cycle should check which on-board slots change and measure actual
 wheel behavior after readback and reconnect. Smart Reel threshold controls
 and other wheel modes remain outside this capture.
+
+## Import a saved Basilisk V3 profile
+
+**Profiles → Import** reads Basilisk V3 Synapse 4 exports as unassigned
+profiles. The import preview shows the saved wheel mode, acceleration and
+automatic switching. Razinux retains these settings independently, along
+with the saved brightness, polling rate and active DPI stage. The command
+`razinux prepare-synapse4-basilisk-v3 SOURCE PROFILE_NUMBER` emits an
+importable Razinux bundle.
+
+REA 6.7.0 analysis
+`ev_1fb5881832a5756937488fd70f029a75dd6c2205d698bf4e48151b6cda17383a`
+binds the pinned product factory and storage functions to this file shape.
+The product factory declares 100–26,000 DPI in steps of 50, independent X/Y,
+and polling choices of 125, 500 and 1,000 Hz. In the 763 chunk pinned above,
+the DPI stage save is at [1565179,1567088), the polling save is at
+[1578000,1580076) and the profile writer is at [1614958,1616633). The
+Profiles reader in `6360.49064bb7.chunk.js` [180785,181823) uses the
+per-record checksum. Its SHA-256 is
+`3e37bbe65b293441793ac411e3c16fb68f98e60909e8fd1eeab52d17f28d1dc1`.
+
+Two isolated Chromium runs used the pinned default profile, original setters
+and original writer to produce five exports. The Profiles reader verified the
+stored defaults, Free-spin by itself, acceleration by itself, automatic
+switching by itself, and all three settings together. The combined profile
+also saved 26,000 × 25,950 DPI in the fifth stage at 500 Hz. Software storage
+and task scheduling were fixture boundaries. The test recorded six queued
+wheel tasks and sent zero USB reports. The byte-identical exports have SHA-256
+`5758762236b1d0c099c73f74baf36370557a4074fd4d7157315719c738b620d6`
+and their runtime receipt has SHA-256
+`08f82c628db78781e31464f31cfb1d961b3541c94dcec92832bdf24f63fbbf85`.
+
+The Rust regression checks each wheel state and both axes through import and
+workspace serialization. The Basilisk V3 was absent from the Linux USB
+inventory during acceptance. Applying these settings and measuring the
+physical wheel behaviour remain separate acceptance tasks.
+
+The native Linux desktop preview showed Free-spin and both wheel toggles on.
+The saved profile reopened unchanged after a resident restart with devices
+disabled. The desktop acceptance receipt SHA-256 is `57e4bc680e4388e5c98005c8841090755571f5e63fdee6018383ef33a4e5ad51`.

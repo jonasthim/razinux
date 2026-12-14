@@ -254,10 +254,14 @@ impl DesktopApp {
             SynapseRecord::Profile(index) => index,
         };
         let prepared = (|| {
-            if source.file.product_id == razinux_core::synapse4::VIPER_MINI_PROFILE_PRODUCT {
-                return source
-                    .file
-                    .draft_viper_mini_profile(index)
+            use razinux_core::synapse4::{BASILISK_V3_PROFILE_PRODUCT, VIPER_MINI_PROFILE_PRODUCT};
+            let unbound = match source.file.product_id {
+                BASILISK_V3_PROFILE_PRODUCT => Some(source.file.draft_basilisk_v3_profile(index)),
+                VIPER_MINI_PROFILE_PRODUCT => Some(source.file.draft_viper_mini_profile(index)),
+                _ => None,
+            };
+            if let Some(result) = unbound {
+                return result
                     .map(|draft| (draft, None))
                     .map_err(|error| error.to_string());
             }
