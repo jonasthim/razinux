@@ -1,8 +1,7 @@
 use razinux_protocol::naga_pro::{
-    AssignmentLayer, ButtonBankPage, ButtonBankRow, NagaButton, Query, Response,
-    lighting::WIRED_SLOT_ONE_CONTEXT,
+    AssignmentLayer, ButtonBankReadError, ButtonBankRow, NagaButton, Query, Response,
+    lighting::WIRED_SLOT_ONE_CONTEXT, read_slot_one_button_banks,
 };
-use std::collections::HashSet;
 
 pub(crate) fn observe_button_banks(
     query_device: impl FnMut(Query) -> Result<Response, String>,
@@ -26,28 +25,13 @@ pub(crate) fn observe_button_banks(
             device(query_button(layers[0]))?,
             device(query_button(layers[1]))?,
         ];
-        let mut banks = [Vec::new(), Vec::new()];
-        for page in ButtonBankPage::ALL {
-            for (layer, bank) in layers.into_iter().zip(&mut banks) {
-                let query = Query::SlotOneButtonBankPage { layer, page };
-                let response = device(query)?;
-                if !query.matches_response(&response) {
-                    return Err("Unexpected button bank page".into());
-                }
-                let Response::SlotOneButtonBankPage { rows, .. } = response else {
-                    return Err("Unexpected button bank response".into());
-                };
-                bank.extend(rows);
+        let banks = read_slot_one_button_banks(&mut *device).map_err(|error| match error {
+            ButtonBankReadError::Query(error) => error,
+            ButtonBankReadError::UnexpectedPage => "Unexpected button bank page".into(),
+            ButtonBankReadError::MismatchedSelectors => {
+                "Button banks do not contain the same unique selectors".into()
             }
-        }
-        let mut selectors = HashSet::with_capacity(banks[0].len());
-        if banks[0].len() != banks[1].len()
-            || banks[0].iter().zip(&banks[1]).any(|(normal, alternate)| {
-                normal.selector != alternate.selector || !selectors.insert(normal.selector)
-            })
-        {
-            return Err("Button banks do not contain the same unique selectors".into());
-        }
+        })?;
 
         for ((layer, bank), before) in layers.into_iter().zip(&banks).zip(before) {
             let query = query_button(layer);
@@ -57,12 +41,10 @@ pub(crate) fn observe_button_banks(
             let Response::SlotOneButtonAssignment { report, .. } = before else {
                 return Err("Unexpected side button 6 response".into());
             };
-            if !bank.iter().any(|row| {
-                row.selector == button.selector()
-                    && row.function_id == report.function_id
-                    && row.data_size == report.data_size
-                    && row.data == report.data
-            }) {
+            if !bank
+                .iter()
+                .any(|row| row.matches_assignment(button.selector(), &report))
+            {
                 return Err("Button bank and individual assignment readback disagree".into());
             }
         }

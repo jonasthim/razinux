@@ -15,6 +15,40 @@ const LEFT_CLICK: [u8; 7] = [1, 1, 1, 0, 0, 0, 0];
 const HOLD_SECOND_LAYER: [u8; 7] = [12, 1, 1, 0, 0, 0, 0];
 const SET_ASSIGNMENT: [u8; 2] = [2, 0x0c];
 
+// Normal slot 1 rows from the physical wired 2.1.0.0 bulk read.
+const MEASURED_BANK: [[u8; 8]; 30] = [
+    [0x01, 0x01, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00],
+    [0x02, 0x01, 0x01, 0x02, 0x00, 0x00, 0x00, 0x00],
+    [0x03, 0x01, 0x01, 0x03, 0x00, 0x00, 0x00, 0x00],
+    [0x34, 0x0e, 0x03, 0x09, 0x00, 0x14, 0x00, 0x00],
+    [0x35, 0x0e, 0x03, 0x0a, 0x00, 0x14, 0x00, 0x00],
+    [0x0e, 0x07, 0x01, 0x04, 0x00, 0x00, 0x00, 0x00],
+    [0x0b, 0x06, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00],
+    [0x0c, 0x06, 0x01, 0x02, 0x00, 0x00, 0x00, 0x00],
+    [0x40, 0x02, 0x02, 0x00, 0x1e, 0x00, 0x00, 0x00],
+    [0x41, 0x02, 0x02, 0x00, 0x1f, 0x00, 0x00, 0x00],
+    [0x42, 0x02, 0x02, 0x00, 0x20, 0x00, 0x00, 0x00],
+    [0x43, 0x02, 0x02, 0x00, 0x21, 0x00, 0x00, 0x00],
+    [0x44, 0x02, 0x02, 0x00, 0x22, 0x00, 0x00, 0x00],
+    [0x45, 0x02, 0x02, 0x00, 0x23, 0x00, 0x00, 0x00],
+    [0x46, 0x02, 0x02, 0x00, 0x24, 0x00, 0x00, 0x00],
+    [0x47, 0x02, 0x02, 0x00, 0x25, 0x00, 0x00, 0x00],
+    [0x48, 0x02, 0x02, 0x00, 0x26, 0x00, 0x00, 0x00],
+    [0x49, 0x02, 0x02, 0x00, 0x27, 0x00, 0x00, 0x00],
+    [0x4a, 0x02, 0x02, 0x00, 0x2d, 0x00, 0x00, 0x00],
+    [0x4b, 0x02, 0x02, 0x00, 0x2e, 0x00, 0x00, 0x00],
+    [0x50, 0x02, 0x02, 0x00, 0x1e, 0x00, 0x00, 0x00],
+    [0x51, 0x02, 0x02, 0x00, 0x1f, 0x00, 0x00, 0x00],
+    [0x52, 0x02, 0x02, 0x00, 0x20, 0x00, 0x00, 0x00],
+    [0x53, 0x02, 0x02, 0x00, 0x21, 0x00, 0x00, 0x00],
+    [0x54, 0x02, 0x02, 0x00, 0x22, 0x00, 0x00, 0x00],
+    [0x55, 0x02, 0x02, 0x00, 0x23, 0x00, 0x00, 0x00],
+    [0x05, 0x01, 0x01, 0x05, 0x00, 0x00, 0x00, 0x00],
+    [0x04, 0x01, 0x01, 0x04, 0x00, 0x00, 0x00, 0x00],
+    [0x09, 0x01, 0x01, 0x09, 0x00, 0x00, 0x00, 0x00],
+    [0x0a, 0x01, 0x01, 0x0a, 0x00, 0x00, 0x00, 0x00],
+];
+
 const fn key(usage: u8) -> [u8; 7] {
     [2, 2, 0, usage, 0, 0, 0]
 }
@@ -26,6 +60,10 @@ struct Device {
     alternate: [u8; 7],
     active: u8,
     alias: bool,
+    button_banks: bool,
+    shared_mode: u8,
+    repeat_bank_selector: bool,
+    corrupt_other_button: bool,
     lose_acknowledgement: bool,
     ignore_edit: bool,
     clobber_other_layer: bool,
@@ -44,6 +82,10 @@ impl Default for Device {
             alternate: KEY_6,
             active: 1,
             alias: false,
+            button_banks: false,
+            shared_mode: 1,
+            repeat_bank_selector: false,
+            corrupt_other_button: false,
             lose_acknowledgement: false,
             ignore_edit: false,
             clobber_other_layer: false,
@@ -57,8 +99,10 @@ impl Default for Device {
 
 impl Device {
     fn exchange(&mut self, frame: &[u8; 90]) -> Result<Vec<u8>, &'static str> {
+        let mut status = 2;
         let payload = match (frame[6], frame[7]) {
             (0, 0x81) => vec![2, 1],
+            (0, 0x87) => vec![2, 1, 0, 0],
             (0, 0x84) => vec![0, 0],
             (5, 0x84) => vec![self.active],
             (0, 0xb9) => vec![self.sideplate],
@@ -67,9 +111,20 @@ impl Device {
                 let selector = frame[9];
                 let requested = frame[10];
                 assert!(requested <= 1);
-                let reported = if self.alias { 1 } else { requested };
+                let reported = if self.button_banks {
+                    self.shared_mode
+                } else if self.alias {
+                    1
+                } else {
+                    requested
+                };
+                let bank = if self.button_banks {
+                    requested
+                } else {
+                    reported
+                };
                 let assignment = if selector == self.selector {
-                    if reported == 0 {
+                    if bank == 0 {
                         self.normal
                     } else {
                         self.alternate
@@ -86,6 +141,11 @@ impl Device {
                 payload.extend(assignment);
                 payload
             }
+            (2, 0x8e) if self.button_banks => self.bank_page(frame),
+            (2, 0x8e) => {
+                status = 5;
+                vec![]
+            }
             (2, 0x0c) => {
                 let layer = frame[10];
                 assert!(layer <= 1);
@@ -98,6 +158,7 @@ impl Device {
                     ) || (layer == 0 && assignment == HOLD_SECOND_LAYER)
                 );
                 self.sets.push(*frame);
+                self.shared_mode = layer;
                 let (selected, other) = if layer == 0 {
                     (&mut self.normal, &mut self.alternate)
                 } else {
@@ -123,13 +184,41 @@ impl Device {
             pair => panic!("unexpected request {pair:?}"),
         };
         let mut reply = vec![0; 90];
-        reply[0] = 2;
+        reply[0] = status;
         reply[1] = frame[1];
         reply[5] = payload.len() as u8;
         reply[6..8].copy_from_slice(&frame[6..8]);
         reply[8..8 + payload.len()].copy_from_slice(&payload);
         reply[88] = reply[2..88].iter().fold(0, |sum, byte| sum ^ byte);
         Ok(reply)
+    }
+
+    fn bank_page(&self, frame: &[u8; 90]) -> Vec<u8> {
+        let bank = frame[9];
+        let offset = usize::from(frame[10]);
+        assert_eq!(frame[5..9], [80, 2, 0x8e, 1]);
+        assert!(bank <= 1 && matches!(offset, 0 | 9 | 18 | 27));
+        let mut payload = vec![0; 80];
+        payload[..3].copy_from_slice(&frame[8..11]);
+        if self.repeat_bank_selector {
+            payload[1] = 1;
+        }
+        for (index, row) in MEASURED_BANK[offset..].iter().take(9).enumerate() {
+            let mut row = *row;
+            if row[0] == self.selector {
+                row[1..].copy_from_slice(if bank == 0 {
+                    &self.normal
+                } else {
+                    &self.alternate
+                });
+            }
+            if self.corrupt_other_button && !self.sets.is_empty() && bank == 1 && row[0] == 3 {
+                row[3] = 4;
+            }
+            let start = 3 + index * 8;
+            payload[start..start + 8].copy_from_slice(&row);
+        }
+        payload
     }
 }
 
@@ -468,7 +557,7 @@ fn removing_left_click_requires_another_confirmed_assignment_on_that_layer() {
 }
 
 #[test]
-fn physical_alias_and_stale_target_layer_fail_before_set() {
+fn uncorroborated_alias_and_stale_target_layer_fail_before_set() {
     for layer in [AssignmentLayer::Normal, AssignmentLayer::Hypershift] {
         let edit = WiredSideButtonEdit::new(
             NagaButton::Side6,
@@ -481,12 +570,10 @@ fn physical_alias_and_stale_target_layer_fail_before_set() {
             alias: true,
             ..Default::default()
         };
-        assert_eq!(
+        assert!(matches!(
             apply(&mut alias, &edit),
-            Err(ApplyError::BeforeWrite(
-                ExchangeError::UnexpectedDeviceState
-            ))
-        );
+            Err(ApplyError::BeforeWrite(_))
+        ));
         assert!(alias.sets.is_empty());
         let mut stale = Device::default();
         match layer {
@@ -495,6 +582,86 @@ fn physical_alias_and_stale_target_layer_fail_before_set() {
         }
         assert_eq!(apply(&mut stale, &edit), Err(ApplyError::BaselineChanged));
         assert!(stale.sets.is_empty());
+    }
+}
+
+#[test]
+fn shared_mode_with_matching_banks_verifies_one_edit_and_restore_per_layer() {
+    for layer in [AssignmentLayer::Normal, AssignmentLayer::Hypershift] {
+        let edit = WiredSideButtonEdit::new(
+            NagaButton::Side6,
+            layer,
+            SideButtonKey::Six,
+            SideButtonKey::Seven,
+        )
+        .unwrap();
+        let mut device = Device {
+            button_banks: true,
+            ..Default::default()
+        };
+        assert_eq!(apply(&mut device, &edit), Ok(()));
+        let expected = if layer == AssignmentLayer::Normal {
+            (KEY_7, KEY_6)
+        } else {
+            (KEY_6, KEY_7)
+        };
+        assert_eq!((device.normal, device.alternate), expected);
+        assert_eq!(apply(&mut device, &edit.restoration()), Ok(()));
+        assert_eq!((device.normal, device.alternate), (KEY_6, KEY_6));
+        assert_eq!(device.sets.len(), 2);
+        assert!(
+            device
+                .sets
+                .iter()
+                .all(|frame| frame[10] == layer.selector())
+        );
+        if layer == AssignmentLayer::Normal {
+            compare_set_frames(
+                &device,
+                include_str!("fixtures/naga-wired-side-button-set-replay.hex"),
+            );
+        }
+    }
+}
+
+#[test]
+fn banked_edit_rejects_repeated_selectors_and_detects_collateral_changes() {
+    let edit = WiredSideButtonEdit::key_six_to_seven();
+    let mut repeated = Device {
+        button_banks: true,
+        repeat_bank_selector: true,
+        ..Default::default()
+    };
+    assert!(matches!(
+        apply(&mut repeated, &edit),
+        Err(ApplyError::BeforeWrite(_))
+    ));
+    assert!(repeated.sets.is_empty());
+
+    for mut device in [
+        Device {
+            button_banks: true,
+            clobber_other_layer: true,
+            ..Default::default()
+        },
+        Device {
+            button_banks: true,
+            corrupt_other_button: true,
+            ..Default::default()
+        },
+        Device {
+            button_banks: true,
+            ignore_edit: true,
+            ..Default::default()
+        },
+    ] {
+        assert_eq!(
+            apply(&mut device, &edit),
+            Err(ApplyError::Unconfirmed(
+                ExchangeError::UnexpectedDeviceState
+            ))
+        );
+        assert_eq!(device.sets.len(), 1);
     }
 }
 

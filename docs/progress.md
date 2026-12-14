@@ -107,6 +107,12 @@ between banks on the measured slot 1 profile. A later reversible edit
 can now compare both complete banks before testing emitted input.
 [Button bank evidence](research/naga-button-banks.md)
 
+The isolated wired Naga Pro lab verifies an edit and restore when both
+individual reports carry the same mode byte. It compares all 60 rows
+before and after the bounded edit and verifies the simulated key separately.
+Physical edit and input acceptance remain open.
+[Shared-mode edit and restore](research/naga-button-banks.md#shared-mode-in-the-isolated-edit-and-restore-trial)
+
 The pinned Synapse replay left refused assignment rows empty and returned
 the profile even when all twelve reads failed. Razinux requires complete
 readback before a button edit can use the assignment as its baseline.

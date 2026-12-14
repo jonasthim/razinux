@@ -113,8 +113,9 @@ The replay executed no SET and measured no physical input.
 The returned layer byte alone cannot explain the alias or confirm which
 layer the hardware uses. Capture the live Synapse profile-to-slot mapping
 and the emitted input in each layer during the physical edit and restore.
-The Linux editor's current eligibility check still requires distinct
-reported layers for the lab transaction.
+The Linux lab can also verify the sixth button's plain-key edit against
+both complete onboard banks when the individual mode bytes agree.
+[Shared-mode lab evidence](naga-button-banks.md#shared-mode-in-the-isolated-edit-and-restore-trial)
 
 - Six-button physical capture SHA-256 `4cacec736198e47d5eb02b1e5455f486e0576c85ba9760011eccbcf6432e0d93`
 - Slot import replay SHA-256 `5d052e35933e4bf8e7c5134c354cf6f00a877fb4c1dcbf64e8bbae61eef86cd5` in `naga-slot-layer-import-current`
