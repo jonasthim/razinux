@@ -556,8 +556,7 @@ fn gear_collapses_the_idle_receiver_and_opens_it_as_a_mouse_when_linked() {
                         })
                         .collect();
                     Ok(NagaButtonObservation {
-                        #[cfg(feature = "naga-side-button-write-lab")]
-                        side_six_banks_verified: false,
+                        bank_verified: Vec::new(),
                         sideplate_status: 3,
                         samples,
                     })
@@ -1291,8 +1290,11 @@ fn buttons_refresh_after_a_sideplate_change_and_preserve_an_unchanged_read() {
                         })
                         .collect();
                     Ok(NagaButtonObservation {
-                        #[cfg(feature = "naga-side-button-write-lab")]
-                        side_six_banks_verified: false,
+                        bank_verified: if status == 4 {
+                            vec![NagaButton::Primary]
+                        } else {
+                            Vec::new()
+                        },
                         sideplate_status: status,
                         samples,
                     })
@@ -1394,6 +1396,8 @@ fn buttons_refresh_after_a_sideplate_change_and_preserve_an_unchanged_read() {
     wait(&mut app, &mut |labels| {
         full_reads.load(Ordering::Acquire) == 3
             && labels.iter().any(|label| label == "11")
+            && labels.iter().any(|label| label == "Left click")
+            && labels.iter().any(|label| label == "Left click · Mode 1")
             && !labels.iter().any(|label| label == "17")
     });
     assert_eq!(probes.try_recv().unwrap(), 4);
@@ -2075,7 +2079,11 @@ fn exercise_side_button_edit_with_readback(
                         })
                         .collect();
                     Ok(NagaButtonObservation {
-                        side_six_banks_verified: shared_banks && !aliases,
+                        bank_verified: if shared_banks && !aliases {
+                            vec![NagaButton::Side6]
+                        } else {
+                            Vec::new()
+                        },
                         sideplate_status: sideplate,
                         samples,
                     })

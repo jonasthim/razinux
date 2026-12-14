@@ -279,8 +279,7 @@ pub(super) fn serve(
                     Ok(Reply::Buttons {
                         sideplate_status: observation.sideplate_status,
                         samples: observation.samples.into_iter().map(Into::into).collect(),
-                        #[cfg(feature = "naga-side-button-write-lab")]
-                        side_six_banks_verified: observation.side_six_banks_verified,
+                        bank_verified: observation.bank_verified,
                     })
                 }
                 #[cfg(feature = "viper-button-read-lab")]

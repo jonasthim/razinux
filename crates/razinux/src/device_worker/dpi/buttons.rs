@@ -7,7 +7,7 @@ use razinux_core::{
     inventory::{NAGA_PRO_RECEIVER_PID, NAGA_PRO_WIRED_PID, UsbConnection},
     ipc::{AssignmentLayer, ButtonAssignmentSample, NagaButton, NagaButtonObservation},
 };
-use razinux_protocol::naga_pro::{Query, Response};
+use razinux_protocol::naga_pro::{ButtonBankRow, Query, Response};
 use razinux_service::isolated_worker::WorkerPool;
 use std::{
     path::Path,
@@ -75,8 +75,7 @@ pub(crate) fn observe_button_assignments(
             Ok(NagaButtonObservation {
                 sideplate_status,
                 samples,
-                #[cfg(feature = "naga-side-button-write-lab")]
-                side_six_banks_verified: false,
+                bank_verified: Vec::new(),
             })
         },
     )
@@ -121,43 +120,42 @@ impl Target {
         &self,
         runtime: &Path,
     ) -> Result<NagaButtonObservation, String> {
-        let (candidate, _parent, mut session) = self.open(runtime)?;
-        #[cfg(feature = "naga-side-button-write-lab")]
-        let in_lab = session.is_side_button_lab(&_parent);
+        let (candidate, _, mut session) = self.open(runtime)?;
         let mut query_device = |query| {
             self.verify(&candidate)?;
             session
                 .query(query)
                 .map_err(|error| format!("Button observation failed: {error:?}"))
         };
-        let observation = observe_button_assignments(self.product_id, None, &mut query_device)?;
-        #[cfg(feature = "naga-side-button-write-lab")]
-        let observation = if in_lab {
-            let mut observation = observation;
-            observation.side_six_banks_verified = verify_side_six_banks(&observation, query_device);
-            observation
-        } else {
-            observation
-        };
+        let mut observation = observe_button_assignments(self.product_id, None, &mut query_device)?;
+        if self.product_id == NAGA_PRO_WIRED_PID
+            && observation.sideplate_status == 4
+            && let Ok(banks) =
+                crate::device_worker::wired_slot_one::observe_button_banks(query_device)
+        {
+            observation.bank_verified = verified_buttons(&observation, &banks);
+        }
         self.verify(&candidate)?;
         Ok(observation)
     }
 }
 
-#[cfg(feature = "naga-side-button-write-lab")]
-fn verify_side_six_banks(
+fn verified_buttons(
     observation: &NagaButtonObservation,
-    query: impl FnMut(Query) -> Result<Response, String>,
-) -> bool {
-    let Some(reports) = observation.shared_side_six_reports() else {
-        return false;
-    };
-    crate::device_worker::wired_slot_one::observe_button_banks(query).is_ok_and(|banks| {
-        banks.iter().zip(reports).all(|(bank, report)| {
-            bank.iter()
-                .any(|row| row.matches_assignment(NagaButton::Side6.selector(), report))
+    banks: &[Vec<ButtonBankRow>; 2],
+) -> Vec<NagaButton> {
+    observation
+        .rows(AssignmentLayer::Normal)
+        .iter()
+        .zip(observation.rows(AssignmentLayer::Hypershift))
+        .filter_map(|(base, second)| {
+            let verified = banks.iter().zip([base, second]).all(|(bank, sample)| {
+                bank.iter()
+                    .any(|row| row.matches_assignment(sample.button.selector(), &sample.report))
+            });
+            (verified && base.button == second.button).then_some(base.button)
         })
-    })
+        .collect()
 }
 
 pub(crate) fn read_naga_buttons(
@@ -190,15 +188,13 @@ pub(crate) fn read_naga_buttons(
     if let Reply::Buttons {
         sideplate_status,
         samples,
-        #[cfg(feature = "naga-side-button-write-lab")]
-        side_six_banks_verified,
+        bank_verified,
     } = reply
     {
         let observation = NagaButtonObservation {
             sideplate_status,
             samples: samples.into_iter().map(Into::into).collect(),
-            #[cfg(feature = "naga-side-button-write-lab")]
-            side_six_banks_verified,
+            bank_verified,
         };
         if observation.is_valid_for(connection.parent.product_id) {
             return Ok(observation);
@@ -243,6 +239,50 @@ pub(crate) fn read_naga_sideplate(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_buttons_matched_in_both_banks_are_verified() {
+        // The wired capture returned clicks 1 and 2 in both banks and a shared mode byte.
+        let buttons = [(NagaButton::Primary, 1), (NagaButton::Secondary, 2)];
+        let observation = NagaButtonObservation {
+            sideplate_status: 4,
+            samples: AssignmentLayer::READBACK_ORDER
+                .into_iter()
+                .flat_map(|requested_layer| {
+                    buttons.map(|(button, action)| ButtonAssignmentSample {
+                        button,
+                        requested_layer,
+                        report: razinux_core::ipc::ButtonAssignmentReport {
+                            reported_mode: 1,
+                            function_id: 1,
+                            data_size: 1,
+                            data: [action, 0, 0, 0, 0],
+                        },
+                    })
+                })
+                .collect(),
+            bank_verified: Vec::new(),
+        };
+        let bank: Vec<_> = buttons
+            .into_iter()
+            .map(|(button, action)| ButtonBankRow {
+                selector: button.selector(),
+                function_id: 1,
+                data_size: 1,
+                data: [action, 0, 0, 0, 0],
+            })
+            .collect();
+        let mut banks = [bank.clone(), bank];
+        assert_eq!(
+            verified_buttons(&observation, &banks),
+            [NagaButton::Primary, NagaButton::Secondary]
+        );
+        banks[1][1].data[0] = 3;
+        assert_eq!(
+            verified_buttons(&observation, &banks),
+            [NagaButton::Primary]
+        );
+    }
 
     #[test]
     fn sideplate_watch_uses_only_guarded_getters_and_rejects_a_changed_link_or_plate() {

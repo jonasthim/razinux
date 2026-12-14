@@ -6,6 +6,25 @@ Pro `1532:008f`. The admitted operating context is firmware `2.1.0.0`,
 device mode `0/0` and the six-button plate. The two bank selectors provide
 a second readback path for a future edit-and-restore trial.
 
+## Wired button banks in the desktop
+
+On the measured firmware `2.1.0.0` and six-button plate, **Read assignments**
+compares the two requested layers for each visible button against the full
+onboard banks. Rows that match appear with their assignment. A row without
+bank corroboration still shows its individually reported mode. The readout
+reports how many buttons were checked. The comparison uses the same scoped
+getter sequence as the CLI and keeps the original response bytes in the
+resident observation.
+
+An ordinary-user Linux capture first compared 33 individual reports with
+both complete banks, using the same wired device generation before and
+after the bank read. All 22 visible layer rows matched. The default resident
+from `daee22f307e5ce75c0397ec66aa6a15b0db57f99` then reproduced the 22 rows through the desktop's read job
+and reported bank verification for all 11 visible buttons in 2.55 seconds.
+The physical read receipt SHA-256 is `f42cb9da9ba0138b05687022387b2ae89ce72cc1c63694a1bf081c2d9164ff7a`. The read job used getters
+only. The shared reported mode byte alone still provides insufficient
+evidence for a physical edit or emitted input.
+
 ## Recovered reference behaviour
 
 Synapse middleware build `2611161215` exposes the bulk getter in chunk
