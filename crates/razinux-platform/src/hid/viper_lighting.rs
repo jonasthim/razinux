@@ -9,6 +9,14 @@ use razinux_protocol::naga_pro::{
 };
 
 impl DiagnosticSession {
+    pub fn apply_pinned_viper_brightness_edit(
+        &mut self,
+        expected_parent: &UsbParentObservation,
+        edit: &WiredBrightnessEdit,
+    ) -> Result<Observation, ApplyError<DiagnosticError>> {
+        self.apply_viper_brightness_edit(expected_parent, &super::VIPER_CONTROL_DESCRIPTOR, edit)
+    }
+
     pub fn apply_viper_brightness_edit(
         &mut self,
         expected_parent: &UsbParentObservation,

@@ -8,10 +8,10 @@ mod protocol;
 mod server;
 mod wired_slot_one;
 pub(super) use client::Session;
+#[cfg(feature = "naga-lighting-write-lab")]
+pub(crate) use dpi::apply_mouse_lighting;
 #[cfg(feature = "naga-dpi-write-lab")]
 pub(crate) use dpi::apply_naga_dpi;
-#[cfg(feature = "naga-lighting-write-lab")]
-pub(crate) use dpi::apply_naga_lighting;
 #[cfg(feature = "naga-onboard-profile-write-lab")]
 pub(crate) use dpi::apply_naga_onboard;
 #[cfg(feature = "naga-polling-write-lab")]

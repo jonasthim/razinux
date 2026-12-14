@@ -1,5 +1,7 @@
 //! OS-reported Razer HID interfaces. These are not verified physical-device,
 //! receiver-child, capability or settings identities.
+#[cfg(feature = "naga-lighting-write-lab")]
+use crate::ipc::BrightnessTarget;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 pub const MAX_ENDPOINTS: usize = 1024;
@@ -161,6 +163,18 @@ impl UsbConnection {
         self.parent.product_id == NAGA_PRO_WIRED_PID
             && self.supports_naga_lighting_read()
             && self.has_dummy_usb_parent()
+    }
+
+    #[cfg(feature = "naga-lighting-write-lab")]
+    pub fn lighting_apply_lab_target(&self) -> Option<BrightnessTarget> {
+        if self.is_naga_lighting_lab_connection() {
+            return Some(BrightnessTarget::NagaPro);
+        }
+        #[cfg(feature = "viper-lighting-write-lab")]
+        if self.supports_viper_mini_read() && self.has_dummy_usb_parent() {
+            return Some(BrightnessTarget::ViperMini);
+        }
+        None
     }
 
     #[cfg(feature = "naga-onboard-profile-write-lab")]

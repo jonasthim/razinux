@@ -116,9 +116,9 @@ impl Target {
                 DiagnosticError::Io(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
                     "Another operation is using this mouse. Try again when it finishes.".to_owned()
                 }
-                DiagnosticError::Io(e) => format!("Cannot open the selected Naga: {e}"),
-                DiagnosticError::Hid(e) => format!("Cannot open the selected Naga: {e}"),
-                other => format!("Cannot open the selected Naga: {other:?}"),
+                DiagnosticError::Io(e) => format!("Cannot open the selected mouse: {e}"),
+                DiagnosticError::Hid(e) => format!("Cannot open the selected mouse: {e}"),
+                other => format!("Cannot open the selected mouse: {other:?}"),
             })?;
         Ok((candidate, parent, session))
     }
@@ -175,7 +175,7 @@ pub(crate) use connection::{read_naga_connections, read_naga_identity};
 pub(crate) use effects::{observe_effects, read_naga_effects};
 pub(crate) use lighting::{observe_lighting, read_mouse_lighting};
 #[cfg(feature = "naga-lighting-write-lab")]
-pub(crate) use lighting_apply::apply_naga_lighting;
+pub(crate) use lighting_apply::apply_mouse_lighting;
 #[cfg(feature = "naga-lighting-write-lab")]
 pub(crate) use lighting_preview::preview_naga_lighting;
 pub(crate) use onboard::{observe_onboard, read_naga_onboard};

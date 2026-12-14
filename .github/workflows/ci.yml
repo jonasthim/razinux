@@ -121,6 +121,8 @@ jobs:
           cargo check --locked -p razinux-platform --features viper-polling-write-lab --example viper_polling_lab
           cargo test --locked -p razinux-protocol --features viper-lighting-write-lab --test viper_brightness_edit
           cargo check --locked -p razinux-platform --features viper-lighting-write-lab --example viper_lighting_lab
+          cargo test --locked -p razinux-service --features viper-lighting-write-lab --test session_inventory lighting_apply
+          cargo check --locked -p razinux -p razinux-gui --features razinux/viper-lighting-write-lab,razinux-gui/viper-lighting-write-lab
       - name: Native desktop storage isolation regression without hardware
         run: cargo test --locked -p razinux-gui --test cli -- --include-ignored
       - name: Native desktop smoke test without hardware
