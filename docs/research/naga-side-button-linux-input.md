@@ -204,3 +204,28 @@ bank data still differs. Record the physical Hold press and release
 separately. The 53 passing checks and positive and rejected CLI replays
 use synthetic timing and input receipts. Their manifest SHA-256 is
 `e7123f9b15c7daa19cef33232b313b2d20fd6e5a5b3b035cf3c6902c5a99bfdc`.
+
+## Isolated guest trial with a temporary Hypershift trigger
+
+The bank-verified lab writer can temporarily change Normal side button 5
+from key 5 to Hold, then restore key 5. The fixture uses the wired Naga
+Pro in slot 1, mode `0/0`, firmware `2.1.0.0`, with the six-button
+plate. Provisioning requires the observed key 5 baseline and a complete
+bank read without another onboard Hold row. Restoration verifies the
+current Hold row before writing key 5. The lab tests compare both outgoing
+frames with the pinned Synapse renderer requests.
+[Trigger mapping evidence](naga-button-assignment.md#where-the-second-layer-trigger-is-assigned)
+
+Source `15a3a2220ad881352712d7cd7dd253ff22e93079` repeated the four-write trial twice through the
+ordinary-user resident and USB worker in an isolated Linux guest. It
+assigned Hold, changed Normal side button 6 to key 7, restored side
+button 6, then restored side button 5. Each run matched all 237 feature
+exchanges. A separate CLI read compared all 60 rows at five checkpoints.
+Only the intended rows changed and the final two banks matched the
+original two banks byte for byte.
+
+The private guest receipt SHA-256 is
+`a326cd2fab7b730caf98e7f759b775c525c744363e7b4ac9f9ab1bc6d249c6a7`.
+The guest used the measured USB descriptor and bank rows. The write
+acknowledgements and changed readbacks were simulated. Physical trigger
+press and release, emitted input and restoration require the live trial.
