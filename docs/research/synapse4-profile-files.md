@@ -21,6 +21,56 @@ shows the original decoded payload, including other mapping entries.
 The command reads the file without applying device settings.
 [Huntsman V3 Pro profile evidence](device-catalog.md#huntsman-v3-pro-actuation-in-exported-profiles)
 
+## Import Huntsman V3 Pro actuation
+
+Open a Huntsman V3 Pro `.synapse4` file in **Profiles → Import** and select
+a profile. The preview shows the profile-level actuation and release values
+and the number of keys with saved thresholds. The saved keyboard remains
+unassigned. Export the Razinux profile to edit its `imported_keyboards`
+JSON and re-import it. The command below can prepare the same file directly,
+using the one-based profile number from `inspect-synapse4`.
+
+```sh
+razinux prepare-synapse4-huntsman-v3-pro SOURCE PROFILE_NUMBER > profile.json
+```
+
+The two saved profile values retain their original JSON number representation.
+The per-key values are raw unsigned 16-bit words. The import preserves the
+key ID, layer and mapping entry order. An entry without a threshold pair
+keeps its position as JSON `null`. The workspace rejects malformed threshold
+pairs and duplicate key/layer identities. It bounds stored rows and entries
+as a Razinux document-validation rule. Physical assignment, on-device
+actuation editing and application remain open.
+
+### Pinned reference and replay
+
+Synapse product 678 renderer build `2610220325` and middleware build
+`2610210956` both identify themselves as `1.0.0`. The current manifest hashes
+are `5938d8622e215c3104b9711749889f01967d54edc7a9c8ca905b6008e2f2d120`
+and `24d2f94e9668daa771fbb11ee0dce1563425e40689d75cef3d71bd1b5702076a`,
+respectively. Ranges below use UTF-16 offsets with an exclusive end.
+
+| Artifact and SHA-256 | Recovered behaviour |
+| --- | --- |
+| Renderer `main.3b17f2db.js` · `67735d39e03eb7a27b187886157ce6e6f45d38912a33447008b5bbe1eedfe0f0` | `[733752, 736427)` compiles the edited analog key mappings and keeps the selected layer. |
+| Middleware `main.1dc89cb3c102102723c4.js` · `894ffd603f853376ca37adfed67f996684990fe5135002a6d84de3d7a213b26f` | `[151219, 151600)` creates the stock profile and its separate profile-level pair. |
+| Middleware `6737.f5d4ab06d453c701b8ee.js` · `7ac99606a955e67846947101936ac8b43491c211cbe1468eeafc0e2dd987e451` | `QA [1589409, 1599922)` stores the analog mapping. `[1595304, 1595503)` sets the release word on each entry in this path. `Tu [1654810, 1656414)` writes the profile envelope. |
+| Middleware `432.9dd0afaa68cca8eab55d.js` · `d8d75b059035d566a876a7a374b9aa3bfe2fdcc280c7008ab2eff4ccc6d6404b` | Checksum dependencies `11936 [36590, 38489)` and `51625 [47672, 48862)` run with the pinned writer. |
+
+REA 6.7.0 recorded the inspected ranges under
+`ev_bb0946acf6feac2f7d6f80a981711795dc47e50f65d56ca690329fa8a74347a3`.
+An isolated Chromium replay ran the pinned renderer compiler, mapping writer
+and export function twice with identical output. The original exporter
+produced `huntsman-saved-actuation.synapse4`, SHA-256
+`90d9c8e6f690c4ecd3459be047dc786adcfb7f73b9641c3b77136397df88fd14`.
+Both profiles exported the profile pair `1.2 / 1.2`. The edited profile
+exported `KEY_A` as `32760 / 31122` and `KEY_B` as `65520 / 63882`,
+each with two identical mapping entries on both Normal and Hypershift.
+The stock profile exported an empty mapping list. The Rust import checks
+the stored profile and key values on a portable file and workspace round
+trip. The Chromium replay exercised the pinned functions in isolation.
+The current running Synapse UI and physical keyboard were outside this test.
+
 ## Recovered file contract
 
 REA 6.7.0 inspected the pinned Naga Pro product 143 middleware build

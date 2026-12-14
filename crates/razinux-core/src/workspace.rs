@@ -78,6 +78,12 @@ pub struct SavedProfile {
         deserialize_with = "unique_map::deserialize",
         skip_serializing_if = "BTreeMap::is_empty"
     )]
+    pub imported_keyboards: BTreeMap<DeviceId, ImportedKeyboardProfile>,
+    #[serde(
+        default,
+        deserialize_with = "unique_map::deserialize",
+        skip_serializing_if = "BTreeMap::is_empty"
+    )]
     pub mouse_macros: BTreeMap<DeviceId, Vec<MouseMacroBinding>>,
     #[serde(
         default,
@@ -423,6 +429,25 @@ pub struct ProfileBundle {
     pub macros: Vec<Macro>,
 }
 impl ProfileBundle {
+    fn empty(name: String) -> Self {
+        Self {
+            profile: SavedProfile {
+                id: uuid::Uuid::new_v4(),
+                name,
+                description: String::new(),
+                devices: BTreeMap::new(),
+                device_names: BTreeMap::new(),
+                imported_mice: BTreeMap::new(),
+                imported_keyboards: BTreeMap::new(),
+                mouse_macros: BTreeMap::new(),
+                mouse_keys: BTreeMap::new(),
+                mouse_buttons: BTreeMap::new(),
+                mouse_layer_triggers: BTreeMap::new(),
+            },
+            macros: Vec::new(),
+        }
+    }
+
     pub(crate) fn unbound_mouse(
         model: &str,
         name: String,
@@ -431,33 +456,20 @@ impl ProfileBundle {
         brightness: Option<SavedMouseBrightness>,
     ) -> (Self, DeviceId) {
         let entry = DeviceId::new_v4();
-        let bundle = Self {
-            profile: SavedProfile {
-                id: uuid::Uuid::new_v4(),
-                name,
-                description: String::new(),
-                devices: BTreeMap::new(),
-                device_names: BTreeMap::new(),
-                imported_mice: BTreeMap::from([(
-                    entry,
-                    ImportedMouseProfile {
-                        model: model.into(),
-                        sensitivity,
-                        polling_hz,
-                        brightness,
-                        smart_dimming: None,
-                        performance: None,
-                        scroll_wheel: None,
-                        target: None,
-                    },
-                )]),
-                mouse_macros: BTreeMap::new(),
-                mouse_keys: BTreeMap::new(),
-                mouse_buttons: BTreeMap::new(),
-                mouse_layer_triggers: BTreeMap::new(),
+        let mut bundle = Self::empty(name);
+        bundle.profile.imported_mice.insert(
+            entry,
+            ImportedMouseProfile {
+                model: model.into(),
+                sensitivity,
+                polling_hz,
+                brightness,
+                smart_dimming: None,
+                performance: None,
+                scroll_wheel: None,
+                target: None,
             },
-            macros: Vec::new(),
-        };
+        );
         (bundle, entry)
     }
 }
@@ -467,6 +479,11 @@ pub enum ImportConflict {
     Replace,
     KeepBoth,
 }
+mod keyboard_profiles;
+pub use keyboard_profiles::{
+    ActuationPair, ImportedKeyboardProfile, KeyboardActuationLayer, SavedKeyActuation,
+    SavedKeyboardActuation, SavedKeyboardModel,
+};
 mod mouse_profiles;
 pub(crate) use mouse_profiles::naga_default_bindings;
 mod transfer;

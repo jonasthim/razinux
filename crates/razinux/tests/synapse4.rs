@@ -822,6 +822,144 @@ fn cli_separates_huntsman_profile_values_from_raw_primary_key_thresholds() {
 }
 
 #[test]
+fn huntsman_import_preserves_saved_pairs_and_all_mapping_entries() {
+    use razinux_core::workspace::{ActuationPair, KeyboardActuationLayer, SavedKeyboardModel};
+
+    let file =
+        Synapse4File::from_bytes(include_bytes!("fixtures/huntsman-saved-actuation.synapse4"))
+            .unwrap();
+    let mut workspace = Workspace::default();
+    for index in 0..2 {
+        let draft = file.draft_huntsman_actuation_profile(index).unwrap();
+        assert_eq!(
+            draft.profile.name,
+            ["Huntsman actuation edits", "Huntsman stock"][index],
+        );
+        assert!(draft.profile.devices.is_empty());
+        assert!(draft.profile.imported_mice.is_empty());
+        let keyboard = draft.profile.imported_keyboards.values().next().unwrap();
+        assert_eq!(keyboard.model, SavedKeyboardModel::HuntsmanV3Pro);
+        let actuation = &keyboard.actuation;
+        assert_eq!(
+            actuation.profile.as_ref().unwrap(),
+            &ActuationPair {
+                actuation: serde_json::Number::from_f64(1.2).unwrap(),
+                release: serde_json::Number::from_f64(1.2).unwrap(),
+            }
+        );
+        assert_eq!(actuation.key_count(), [2, 0][index]);
+        if index == 0 {
+            use KeyboardActuationLayer::{Base, Second};
+            let expected = [
+                ("KEY_A", Base, 32760, 31122),
+                ("KEY_A", Second, 32760, 31122),
+                ("KEY_B", Base, 65520, 63882),
+                ("KEY_B", Second, 65520, 63882),
+            ];
+            assert_eq!(actuation.keys.len(), expected.len());
+            for (input_id, layer, pressed, released) in expected {
+                let key = actuation
+                    .keys
+                    .iter()
+                    .find(|key| key.input_id == input_id && key.layer == layer)
+                    .unwrap();
+                assert_eq!(
+                    key.thresholds,
+                    vec![
+                        Some(ActuationPair {
+                            actuation: pressed,
+                            release: released,
+                        });
+                        2
+                    ]
+                );
+            }
+        } else {
+            assert!(actuation.keys.is_empty());
+        }
+        let portable = decode_profile(&encode_profile(&draft).unwrap()).unwrap();
+        assert_eq!(portable, draft);
+        let id = workspace
+            .import_profile(portable, ImportConflict::KeepBoth)
+            .unwrap();
+        let reloaded = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+        assert_eq!(reloaded.export_profile(id).unwrap(), draft);
+    }
+}
+
+#[test]
+fn huntsman_import_keeps_mapping_positions_and_rejects_bad_thresholds() {
+    let bad =
+        Synapse4File::from_bytes(include_bytes!("fixtures/huntsman-actuation.synapse4")).unwrap();
+    assert!(
+        bad.draft_huntsman_actuation_profile(0)
+            .unwrap_err()
+            .to_string()
+            .contains("Invalid raw keyboard threshold")
+    );
+    assert!(bad.draft_huntsman_actuation_profile(1).is_err());
+
+    let mut file =
+        Synapse4File::from_bytes(include_bytes!("fixtures/huntsman-saved-actuation.synapse4"))
+            .unwrap();
+    let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
+        unreachable!();
+    };
+    payload["mappings"][0]["mapping"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("actuationPoint");
+    let draft = file.draft_huntsman_actuation_profile(0).unwrap();
+    let key = &draft
+        .profile
+        .imported_keyboards
+        .values()
+        .next()
+        .unwrap()
+        .actuation
+        .keys[0];
+    assert!(key.thresholds[0].is_none());
+    assert_eq!(key.thresholds[1].as_ref().unwrap().actuation, 32760);
+
+    let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
+        unreachable!();
+    };
+    let rows = payload["mappings"].as_array_mut().unwrap();
+    rows.push(rows[0].clone());
+    assert!(file.draft_huntsman_actuation_profile(0).is_err());
+}
+
+#[test]
+fn huntsman_prepare_cli_exports_an_editable_saved_profile() {
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures/huntsman-saved-actuation.synapse4");
+    let output = Command::new(env!("CARGO_BIN_EXE_razinux"))
+        .arg("prepare-synapse4-huntsman-v3-pro")
+        .arg(fixture)
+        .arg("1")
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{:?}", output.stderr);
+    let mut draft = decode_profile(&output.stdout).unwrap();
+    let keyboard = draft
+        .profile
+        .imported_keyboards
+        .values_mut()
+        .next()
+        .unwrap();
+    keyboard.actuation.keys[0].thresholds[1]
+        .as_mut()
+        .unwrap()
+        .actuation = 32000;
+    let edited = decode_profile(&encode_profile(&draft).unwrap()).unwrap();
+    let mut workspace = Workspace::default();
+    let id = workspace
+        .import_profile(edited, ImportConflict::Reject)
+        .unwrap();
+    assert_eq!(workspace.export_profile(id).unwrap(), draft);
+}
+
+#[test]
 fn huntsman_inspection_refuses_another_product() {
     let file = Synapse4File::from_bytes(include_bytes!("fixtures/naga-profile-reference.synapse4"))
         .unwrap();

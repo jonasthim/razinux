@@ -113,7 +113,7 @@ pub(super) fn prepare_naga(args: &[OsString]) -> ExitCode {
 }
 
 pub(super) fn prepare_viper_mini(args: &[OsString]) -> ExitCode {
-    prepare_mouse(
+    prepare_profile(
         args,
         "viper-mini",
         "Viper Mini",
@@ -122,7 +122,7 @@ pub(super) fn prepare_viper_mini(args: &[OsString]) -> ExitCode {
 }
 
 pub(super) fn prepare_basilisk_v3(args: &[OsString]) -> ExitCode {
-    prepare_mouse(
+    prepare_profile(
         args,
         "basilisk-v3",
         "Basilisk V3",
@@ -131,7 +131,7 @@ pub(super) fn prepare_basilisk_v3(args: &[OsString]) -> ExitCode {
 }
 
 pub(super) fn prepare_cobra_pro(args: &[OsString]) -> ExitCode {
-    prepare_mouse(
+    prepare_profile(
         args,
         "cobra-pro",
         "Cobra Pro",
@@ -140,7 +140,7 @@ pub(super) fn prepare_cobra_pro(args: &[OsString]) -> ExitCode {
 }
 
 pub(super) fn prepare_deathadder_v3_pro(args: &[OsString]) -> ExitCode {
-    prepare_mouse(
+    prepare_profile(
         args,
         "deathadder-v3-pro",
         "DeathAdder V3 Pro",
@@ -148,7 +148,16 @@ pub(super) fn prepare_deathadder_v3_pro(args: &[OsString]) -> ExitCode {
     )
 }
 
-fn prepare_mouse(
+pub(super) fn prepare_huntsman_v3_pro(args: &[OsString]) -> ExitCode {
+    prepare_profile(
+        args,
+        "huntsman-v3-pro",
+        "Huntsman V3 Pro",
+        Synapse4File::draft_huntsman_actuation_profile,
+    )
+}
+
+fn prepare_profile(
     args: &[OsString],
     command: &str,
     name: &str,

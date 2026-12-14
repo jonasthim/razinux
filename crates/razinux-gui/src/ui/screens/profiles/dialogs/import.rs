@@ -226,6 +226,18 @@ pub(super) fn show(
             w::key_value(ui, "Macro assignments", &count.to_string());
         }
     }
+    if bundle.profile.imported_keyboards.len() == 1
+        && let Some(keyboard) = bundle.profile.imported_keyboards.values().next()
+    {
+        if let Some(pair) = &keyboard.actuation.profile {
+            w::key_value(ui, "Profile actuation", &pair.actuation.to_string());
+            w::key_value(ui, "Profile release", &pair.release.to_string());
+        }
+        let count = keyboard.actuation.key_count();
+        if count > 0 {
+            w::key_value(ui, "Keys with saved thresholds", &count.to_string());
+        }
+    }
     egui::ScrollArea::vertical()
         .id_salt("import-devices")
         .max_height(p::IMPORT_LIST_MAX)
@@ -251,7 +263,14 @@ pub(super) fn show(
                 .imported_mice
                 .iter()
                 .map(|(id, mouse)| (id, mouse.model.clone(), "Not assigned", false));
-            for (id, name, state, connected) in bound.chain(unbound) {
+            let keyboards = bundle
+                .profile
+                .imported_keyboards
+                .iter()
+                .map(|(id, keyboard)| {
+                    (id, keyboard.model.name().to_owned(), "Not assigned", false)
+                });
+            for (id, name, state, connected) in bound.chain(unbound).chain(keyboards) {
                 let (row, _) = ui.allocate_exact_size(
                     Vec2::new(ui.available_width(), p::FORM_ROW),
                     egui::Sense::hover(),
