@@ -79,6 +79,7 @@ pub(crate) fn observe_button_assignments(
                 samples,
                 bank_verified: Vec::new(),
                 wheel_banks: None,
+                profile_button_rows: None,
             })
         },
     )
@@ -138,6 +139,9 @@ impl Target {
         {
             observation.bank_verified = verified_buttons(&observation, &banks);
             observation.wheel_banks = NagaWheelBanks::from_banks(&banks);
+            observation.profile_button_rows =
+                ButtonBankRow::profile_button_pair(&banks[0], &banks[1])
+                    .map(|pair| pair.map(ButtonBankRow::clone));
         }
         self.verify(&candidate)?;
         Ok(observation)
@@ -194,6 +198,7 @@ pub(crate) fn read_naga_buttons(
         samples,
         bank_verified,
         wheel_banks,
+        profile_button_rows,
     } = reply
     {
         let observation = NagaButtonObservation {
@@ -201,6 +206,7 @@ pub(crate) fn read_naga_buttons(
             samples: samples.into_iter().map(Into::into).collect(),
             bank_verified,
             wheel_banks,
+            profile_button_rows,
         };
         if observation.is_valid_for(connection.parent.product_id) {
             return Ok(observation);
@@ -269,6 +275,7 @@ mod tests {
                 .collect(),
             bank_verified: Vec::new(),
             wheel_banks: None,
+            profile_button_rows: None,
         };
         let bank: Vec<_> = buttons
             .into_iter()

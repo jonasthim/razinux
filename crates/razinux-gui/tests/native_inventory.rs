@@ -558,6 +558,7 @@ fn gear_collapses_the_idle_receiver_and_opens_it_as_a_mouse_when_linked() {
                     Ok(NagaButtonObservation {
                         bank_verified: Vec::new(),
                         wheel_banks: None,
+                        profile_button_rows: None,
                         sideplate_status: 3,
                         samples,
                     })
@@ -1318,6 +1319,19 @@ fn buttons_refresh_after_a_sideplate_change_and_preserve_an_unchanged_read() {
                         } else {
                             None
                         },
+                        profile_button_rows: (status == 4).then(|| {
+                            let base = ButtonBankRow {
+                                selector: ButtonBankRow::PROFILE_BUTTON_SELECTOR,
+                                function_id: 7,
+                                data_size: 1,
+                                data: [4, 0, 0, 0, 0],
+                            };
+                            let alternate = ButtonBankRow {
+                                data: [5, 0, 0, 0, 0],
+                                ..base.clone()
+                            };
+                            [base, alternate]
+                        }),
                         sideplate_status: status,
                         samples,
                     })
@@ -1393,6 +1407,7 @@ fn buttons_refresh_after_a_sideplate_change_and_preserve_an_unchanged_read() {
     let third = marker(NagaButton::TwelveSide3).unwrap();
     let twelfth = marker(NagaButton::TwelveSide12).unwrap();
     assert!(marker_by_selector(52).is_none());
+    assert!(marker_by_selector(ButtonBankRow::PROFILE_BUTTON_SELECTOR).is_none());
     assert!(first.x < third.x && third.y < twelfth.y);
     assert!((third.x - twelfth.x).abs() < 1.);
     wait(&mut app, &mut |labels| {
@@ -1437,6 +1452,7 @@ fn buttons_refresh_after_a_sideplate_change_and_preserve_an_unchanged_read() {
     for (selector, _) in ButtonBankRow::WHEEL_INPUTS {
         assert!(marker_by_selector(selector).is_some());
     }
+    assert!(marker_by_selector(ButtonBankRow::PROFILE_BUTTON_SELECTOR).is_some());
     let table_pos = egui::Pos2::new(1150., 480.);
     events.replace(vec![egui::Event::PointerMoved(table_pos)]);
     render(&mut app);
@@ -1453,6 +1469,10 @@ fn buttons_refresh_after_a_sideplate_change_and_preserve_an_unchanged_read() {
             && labels
                 .iter()
                 .any(|label| label == "Scroll up (20 ms repeat)")
+            && labels.iter().any(|label| label == "Profile switch")
+            && labels
+                .iter()
+                .any(|label| label == "Cycle profiles forwards")
     });
     let second = ctx
         .read_response(buttons_id.with("layer").with(1_usize))
@@ -1473,6 +1493,9 @@ fn buttons_refresh_after_a_sideplate_change_and_preserve_an_unchanged_read() {
         labels
             .iter()
             .any(|label| label == "Scroll up (60 ms repeat)")
+            && labels
+                .iter()
+                .any(|label| label == "Cycle profiles backwards")
             && !labels
                 .iter()
                 .any(|label| label == "Scroll up (20 ms repeat)")
@@ -2155,6 +2178,7 @@ fn exercise_side_button_edit_with_readback(
                             Vec::new()
                         },
                         wheel_banks: None,
+                        profile_button_rows: None,
                         sideplate_status: sideplate,
                         samples,
                     })

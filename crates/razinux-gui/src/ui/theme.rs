@@ -585,6 +585,7 @@ pub mod mouse {
     pub const ART_PREVIEW_Y: f32 = 190.;
     pub const ANCHOR_SCALE: f32 = 1000.;
     pub const BUTTON_GRID_PITCH: f32 = 34.;
+    pub const BUTTON_GROUP_OFFSET: f32 = 76.;
     pub const TOP_BUTTON_CALLOUTS: [[[f32; 2]; 2]; 5] = [
         [[240., 271.], [405., 285.]],
         [[760., 271.], [595., 285.]],

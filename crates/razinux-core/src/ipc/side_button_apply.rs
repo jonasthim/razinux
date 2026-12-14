@@ -139,6 +139,7 @@ mod tests {
             samples,
             bank_verified: Vec::new(),
             wheel_banks: None,
+            profile_button_rows: None,
         };
         let observed = SideButtonApplyDraft::observed_assignment;
         let base = AssignmentLayer::Normal;
@@ -196,6 +197,7 @@ mod tests {
                 samples,
                 bank_verified: Vec::new(),
                 wheel_banks: None,
+                profile_button_rows: None,
             }
         };
         let editable_assignment = |backup_layer| {

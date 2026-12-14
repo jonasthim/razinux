@@ -346,9 +346,31 @@ fn report_button_banks(
                 alternate.data,
             )?;
         }
+        write_profile_button(writer, &normal, &alternate)?;
         write_stored_wheel_assignments(writer, &normal, &alternate)
     })();
     print.map_err(|error| error.to_string())
+}
+
+fn write_profile_button(
+    writer: &mut impl Write,
+    normal: &[ButtonBankRow],
+    alternate: &[ButtonBankRow],
+) -> io::Result<()> {
+    let Some([base, second]) = ButtonBankRow::profile_button_pair(normal, alternate) else {
+        return Ok(());
+    };
+    let action = |row: &ButtonBankRow| {
+        row.stored_profile_switch()
+            .map_or_else(|| "Unmapped".to_owned(), |action| action.to_string())
+    };
+    writeln!(
+        writer,
+        "Profile switch (ID {}) · Normal {} · Hypershift {}",
+        base.selector,
+        action(base),
+        action(second),
+    )
 }
 
 fn write_stored_wheel_assignments(
@@ -815,6 +837,38 @@ pub(crate) fn write_status_response(writer: &mut impl Write, value: &Response) -
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn labels_the_profile_button_action_for_each_bank() {
+        use razinux_protocol::naga_pro::ButtonBankRow;
+
+        let captured = ButtonBankRow {
+            selector: 14,
+            function_id: 7,
+            data_size: 1,
+            data: [4, 0, 0, 0, 0],
+        };
+        let changed = ButtonBankRow {
+            data_size: 2,
+            data: [3, 2, 0, 0, 0],
+            ..captured.clone()
+        };
+        let unsupported = ButtonBankRow {
+            data: [4, 0, 1, 0, 0],
+            ..captured.clone()
+        };
+        let mut output = Vec::new();
+        super::write_profile_button(&mut output, std::slice::from_ref(&captured), &[changed])
+            .unwrap();
+        super::write_profile_button(&mut output, &[unsupported], &[captured]).unwrap();
+        assert_eq!(
+            String::from_utf8(output).unwrap(),
+            concat!(
+                "Profile switch (ID 14) · Normal Cycle profiles forwards · Hypershift Stored profile ID 2\n",
+                "Profile switch (ID 14) · Normal Unmapped · Hypershift Cycle profiles forwards\n",
+            )
+        );
+    }
+
     #[test]
     fn labels_stored_wheel_inputs_separately_from_their_outputs() {
         use razinux_protocol::naga_pro::ButtonBankRow;

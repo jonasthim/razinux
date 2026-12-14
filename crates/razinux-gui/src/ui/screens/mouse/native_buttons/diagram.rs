@@ -7,6 +7,7 @@ pub(super) fn show(
     id: Id,
     rows: &[ButtonAssignmentSample],
     wheel: &[ButtonBankRow],
+    profile_button: Option<&ButtonBankRow>,
 ) {
     let side = rows
         .iter()
@@ -20,6 +21,7 @@ pub(super) fn show(
         .iter()
         .map(|(_, _, _, row)| row + 1)
         .max()
+        .or(profile_button.map(|_| 1))
         .map_or(s::ZERO, |rows| {
             rows as f32 * p::BUTTON_GRID_PITCH + m::CARD_PADDING + m::CARD_GAP
         });
@@ -64,8 +66,14 @@ pub(super) fn show(
         }
     }
 
+    let group_offset = if profile_button.is_some() && !side.is_empty() {
+        p::BUTTON_GROUP_OFFSET
+    } else {
+        s::ZERO
+    };
+    let title_y = top.bottom() + m::CARD_GAP / 2.;
     if let Some(columns) = side.iter().map(|(_, _, column, _)| column + 1).max() {
-        let title = Pos2::new(stage.center().x, top.bottom() + m::CARD_GAP / 2.);
+        let title = Pos2::new(stage.center().x - group_offset, title_y);
         w::label_center(
             ui,
             id.with("sideplate"),
@@ -80,6 +88,25 @@ pub(super) fn show(
             let centre = origin + Vec2::new(column as f32, row as f32) * p::BUTTON_GRID_PITCH;
             number(ui, id, centre, index, (button.selector(), button.label()));
         }
+    }
+    if let Some(profile) = profile_button {
+        let title = Pos2::new(stage.center().x + group_offset, title_y);
+        w::label_center(
+            ui,
+            id.with("underside"),
+            title,
+            "Underside",
+            FontRole::SectionHeading,
+            theme::TEXT,
+        );
+        let centre = Pos2::new(title.x, title.y + p::BUTTON_GRID_PITCH);
+        number(
+            ui,
+            id,
+            centre,
+            rows.len() + wheel.len(),
+            (profile.selector, PROFILE_SWITCH),
+        );
     }
 }
 

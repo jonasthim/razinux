@@ -22,6 +22,8 @@ pub struct NagaButtonObservation {
     pub bank_verified: Vec<NagaButton>,
     /// Wheel rows obtained directly from the two validated onboard banks.
     pub wheel_banks: Option<NagaWheelBanks>,
+    /// Profile button in the Normal and Hypershift banks, in that order.
+    pub profile_button_rows: Option<[ButtonBankRow; 2]>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -96,9 +98,20 @@ impl NagaButtonObservation {
         {
             return false;
         }
-        if self.wheel_banks.as_ref().is_some_and(|wheel| {
-            product_id != NAGA_PRO_WIRED_PID || self.sideplate_status != 4 || !wheel.is_valid()
-        }) {
+        if (self.wheel_banks.is_some() || self.profile_button_rows.is_some())
+            && (product_id != NAGA_PRO_WIRED_PID || self.sideplate_status != 4)
+        {
+            return false;
+        }
+        if self
+            .wheel_banks
+            .as_ref()
+            .is_some_and(|wheel| !wheel.is_valid())
+            || self
+                .profile_button_rows
+                .as_ref()
+                .is_some_and(|rows| !rows.iter().all(ButtonBankRow::is_profile_button_row))
+        {
             return false;
         }
         let count = buttons.len();
@@ -147,6 +160,12 @@ impl NagaButtonObservation {
         self.wheel_banks
             .as_ref()
             .map_or(&[], |bank| bank.rows(layer))
+    }
+
+    pub fn profile_button(&self, layer: AssignmentLayer) -> Option<&ButtonBankRow> {
+        self.profile_button_rows
+            .as_ref()
+            .map(|rows| &rows[usize::from(layer.selector())])
     }
 }
 
@@ -202,6 +221,7 @@ mod tests {
             samples,
             bank_verified: Vec::new(),
             wheel_banks: None,
+            profile_button_rows: None,
         };
         assert!(data.is_valid());
 

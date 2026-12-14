@@ -22,6 +22,7 @@ pub(super) const LEFT_CLICK: &str = "Left click";
 pub(super) const RIGHT_CLICK: &str = "Right click";
 pub(super) const MIDDLE_CLICK: &str = "Middle click";
 pub(super) const DISABLED: &str = "Disabled";
+const PROFILE_SWITCH: &str = "Profile switch";
 
 pub(crate) struct LayerSelection<'a> {
     pub layer: &'a mut AssignmentLayer,
@@ -93,15 +94,17 @@ pub(crate) fn show(
     );
     w::stage_at(ui, stage, theme::RADIUS_STAGE, theme::BASE);
     scope(ui, stage, id.with("stage"), |ui| {
-        let (rows, wheel) = result
-            .and_then(Result::ok)
-            .map_or((&[][..], &[][..]), |observation| {
-                (
-                    observation.rows(*selection),
-                    observation.wheel_rows(*selection),
-                )
-            });
-        diagram::show(ui, stage, id.with("stage"), rows, wheel);
+        let (rows, wheel, profile_button) =
+            result
+                .and_then(Result::ok)
+                .map_or((&[][..], &[][..], None), |observation| {
+                    (
+                        observation.rows(*selection),
+                        observation.wheel_rows(*selection),
+                        observation.profile_button(*selection),
+                    )
+                });
+        diagram::show(ui, stage, id.with("stage"), rows, wheel, profile_button);
     });
     let table = Rect::from_min_size(
         Pos2::new(right, top),
@@ -388,7 +391,8 @@ fn show_assignments(
 ) {
     let rows = observation.rows(requested);
     let wheel = observation.wheel_rows(requested);
-    let row_count = rows.len() + wheel.len();
+    let profile_button = observation.profile_button(requested);
+    let row_count = rows.len() + wheel.len() + usize::from(profile_button.is_some());
     #[cfg(feature = "naga-side-button-write-lab")]
     let key_choices: Vec<_> = keyboard_keys()
         .map(|(key, label)| (Some(SideButtonAssignment::Key(key)), label))
@@ -482,18 +486,27 @@ fn show_assignments(
             FontRole::Body,
         );
     }
-    for (offset, row) in wheel.iter().enumerate() {
-        let Some(button) = row.wheel_input_label() else {
-            continue;
-        };
+    let stored_wheel = wheel.iter().filter_map(|row| {
+        let label = row.wheel_input_label()?;
+        Some((
+            row,
+            label,
+            row.stored_scroll().map(|action| action.to_string()),
+        ))
+    });
+    let stored_profile = profile_button.map(|row| {
+        (
+            row,
+            PROFILE_SWITCH,
+            row.stored_profile_switch().map(|action| action.to_string()),
+        )
+    });
+    for (offset, (row, button, description)) in stored_wheel.chain(stored_profile).enumerate() {
         let index = rows.len() + offset;
         let y = row_top + index as f32 * m::TABLE_ROW;
         let row_id = id.with(("row", row.selector));
         let label_y = assignment_row(ui, row_id, area, y, index, row.selector, button);
-        let description = row.stored_scroll().map_or_else(
-            || format!("Function {}", row.function_id),
-            |scroll| scroll.to_string(),
-        );
+        let description = description.unwrap_or_else(|| format!("Function {}", row.function_id));
         label(
             ui,
             row_id.with("assignment"),
@@ -526,8 +539,8 @@ fn show_assignments(
             rows.len()
         )
     };
-    if !wheel.is_empty() {
-        note.push_str(" Wheel assignments are read from the selected onboard bank.");
+    if !wheel.is_empty() || profile_button.is_some() {
+        note.push_str(" Stored assignments are read from the selected onboard bank.");
     }
     paragraph(
         ui,

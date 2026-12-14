@@ -281,6 +281,7 @@ pub(super) fn serve(
                         samples: observation.samples.into_iter().map(Into::into).collect(),
                         bank_verified: observation.bank_verified,
                         wheel_banks: observation.wheel_banks,
+                        profile_button_rows: observation.profile_button_rows,
                     })
                 }
                 #[cfg(feature = "viper-button-read-lab")]
