@@ -2,6 +2,7 @@ use super::{
     Record, Synapse4File,
     mouse_performance::{Performance, polling_rate},
     naga::invalid,
+    naga_bindings::import_bindings,
 };
 use crate::workspace::{
     DEATHADDER_V3_PRO_DPI, DEATHADDER_V3_PRO_MAX_STAGES, DEATHADDER_V3_PRO_MODEL, ProfileBundle,
@@ -26,7 +27,7 @@ struct ProfilePerformance {
 }
 
 impl Synapse4File {
-    /// Import the software profile's DPI stages and both polling rates without binding a mouse.
+    /// Import stored performance and button assignments without binding a mouse.
     pub fn draft_deathadder_v3_pro_profile(&self, index: usize) -> io::Result<ProfileBundle> {
         if self.product_id != DEATHADDER_V3_PRO_PROFILE_PRODUCT || self.category != "MOUSE" {
             return Err(invalid(
@@ -62,6 +63,7 @@ impl Synapse4File {
             .get_mut(&entry)
             .unwrap()
             .performance = Some(performance);
+        import_bindings(payload, entry, &mut bundle.profile)?;
         bundle.validate().map_err(invalid)?;
         Ok(bundle)
     }

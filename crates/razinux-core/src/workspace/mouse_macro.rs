@@ -405,9 +405,9 @@ impl SavedMouseAssignment {
     }
 }
 
-/// A Viper Mini hold occupies the same input on both layers.
+/// A paired hold occupies the same input on both layers.
 #[derive(Debug, Clone)]
-pub enum ViperLayerHoldEdit {
+pub enum PairedLayerHoldEdit {
     Set {
         base: SavedMouseAssignment,
         second: SavedMouseAssignment,
@@ -418,7 +418,7 @@ pub enum ViperLayerHoldEdit {
     },
 }
 
-impl ViperLayerHoldEdit {
+impl PairedLayerHoldEdit {
     pub fn input(&self) -> MouseBindingInput {
         match self {
             Self::Set { base, .. } => base.input_and_layer().0,
@@ -462,7 +462,7 @@ pub enum MouseBindingEdit {
     },
     KeyToLayerTrigger(MouseKeyBinding),
     LayerTriggerToKey(MouseKeyBinding),
-    ViperLayerHold(ViperLayerHoldEdit),
+    PairedLayerHold(PairedLayerHoldEdit),
 }
 
 impl MouseBindingEdit {
@@ -474,7 +474,7 @@ impl MouseBindingEdit {
             | Self::KeyToLayerTrigger(original)
             | Self::LayerTriggerToKey(original) => (original.input, original.layer),
             Self::Macro { original, .. } => (original.input, original.layer),
-            Self::ViperLayerHold(edit) => (edit.input(), MouseButtonLayer::Base),
+            Self::PairedLayerHold(edit) => (edit.input(), MouseButtonLayer::Base),
             Self::Button { original, .. }
             | Self::ButtonToKey { original, .. }
             | Self::ButtonToMacro { original, .. } => (original.input, original.layer),
@@ -500,7 +500,7 @@ impl MouseKeyBinding {
 }
 
 impl MouseBindingInput {
-    pub(crate) const VIPER_MINI_PROFILE_INPUTS: [Self; 8] = [
+    pub(crate) const STANDARD_MOUSE_PROFILE_INPUTS: [Self; 8] = [
         Self::PrimaryClick,
         Self::SecondaryClick,
         Self::WheelClick,
@@ -540,7 +540,7 @@ impl MouseBindingInput {
             }),
             Self::WheelModeToggle => Action::ToggleWheelMode,
             Self::ProfileCycle => Action::SwitchProfile(MouseProfileNavigation::CycleUp),
-            _ => return self.viper_mini_default_button(layer),
+            _ => return self.standard_mouse_default_button(layer),
         };
         Some(MouseButtonBinding {
             input: self,
@@ -550,7 +550,7 @@ impl MouseBindingInput {
         })
     }
 
-    pub fn supports_viper_layer_hold(self) -> bool {
+    pub fn supports_paired_layer_hold(self) -> bool {
         matches!(
             self,
             Self::PrimaryClick
@@ -562,7 +562,10 @@ impl MouseBindingInput {
         )
     }
 
-    pub fn viper_mini_default_button(self, layer: MouseButtonLayer) -> Option<MouseButtonBinding> {
+    pub fn standard_mouse_default_button(
+        self,
+        layer: MouseButtonLayer,
+    ) -> Option<MouseButtonBinding> {
         use MouseButtonAction as Action;
         let action = match self {
             Self::PrimaryClick => Action::LeftClick,

@@ -334,7 +334,7 @@ fn named_usage(name: &str) -> Option<u8> {
 enum Layout {
     BasiliskV3,
     Naga,
-    ViperMini,
+    StandardMouse,
 }
 
 impl Layout {
@@ -351,11 +351,11 @@ impl Layout {
             (Self::BasiliskV3, None, "RepeatScrollRight", "MouseInput") => Some(WheelRight),
             (Self::BasiliskV3, None, _, _) => decode_input(None, id, kind)
                 .filter(|input| MouseBindingInput::BASILISK_V3_PROFILE_INPUTS.contains(input)),
-            (Self::ViperMini, None, "Button5", "MouseInput") => Some(SideFront),
-            (Self::ViperMini, None, "Button4", "MouseInput") => Some(SideBack),
-            (Self::ViperMini, None, "DKM_SB_03", "DKMInput") => Some(SensitivityCycle),
+            (Self::StandardMouse, None, "Button5", "MouseInput") => Some(SideFront),
+            (Self::StandardMouse, None, "Button4", "MouseInput") => Some(SideBack),
+            (Self::StandardMouse, None, "DKM_SB_03", "DKMInput") => Some(SensitivityCycle),
             (
-                Self::ViperMini,
+                Self::StandardMouse,
                 None,
                 "LeftClick" | "RightClick" | "ScrollButton" | "ScrollUp" | "ScrollDown",
                 "MouseInput",
@@ -388,8 +388,8 @@ fn collect_bindings(payload: &Value, layout: Layout, unassigned: bool) -> io::Re
             )?;
         }
     }
-    if layout == Layout::ViperMini {
-        collect_viper_holds(
+    if layout == Layout::StandardMouse {
+        collect_paired_holds(
             payload["mappings"].as_array().into_iter().flatten(),
             &mut bindings,
         )?;
@@ -402,10 +402,10 @@ fn collect_bindings(payload: &Value, layout: Layout, unassigned: bool) -> io::Re
             "A mouse macro link overlaps another assignment on the same layer",
         ));
     }
-    if layout == Layout::ViperMini
+    if layout == Layout::StandardMouse
         && let Some(rows) = payload["mappings"].as_array()
     {
-        add_viper_defaults(rows, &mut bindings);
+        add_standard_mouse_defaults(rows, &mut bindings);
     }
     if layout == Layout::Naga && unassigned {
         add_naga_defaults(payload, &mut bindings);
@@ -495,14 +495,14 @@ fn reserve_overrides(
     }
 }
 
-fn add_viper_defaults(rows: &[Value], bindings: &mut Bindings) {
+fn add_standard_mouse_defaults(rows: &[Value], bindings: &mut Bindings) {
     use MouseButtonLayer::{Base, Second};
 
     // Reserve explicitly stored inputs even when their actions are unsupported.
     let Some(occupied) = rows
         .iter()
         .map(|row| {
-            let input = Layout::ViperMini.decode(
+            let input = Layout::StandardMouse.decode(
                 None,
                 row["inputID"].as_str()?,
                 row["inputType"].as_str()?,
@@ -513,10 +513,10 @@ fn add_viper_defaults(rows: &[Value], bindings: &mut Bindings) {
     else {
         return;
     };
-    for input in MouseBindingInput::VIPER_MINI_PROFILE_INPUTS {
+    for input in MouseBindingInput::STANDARD_MOUSE_PROFILE_INPUTS {
         for layer in [Base, Second] {
             if !occupied.contains(&(input, layer))
-                && let Some(binding) = input.viper_mini_default_button(layer)
+                && let Some(binding) = input.standard_mouse_default_button(layer)
             {
                 bindings.buttons.insert((input, layer), binding);
             }
@@ -524,7 +524,7 @@ fn add_viper_defaults(rows: &[Value], bindings: &mut Bindings) {
     }
 }
 
-fn collect_viper_holds<'a>(
+fn collect_paired_holds<'a>(
     rows: impl Iterator<Item = &'a Value>,
     bindings: &mut Bindings,
 ) -> io::Result<()> {
@@ -533,7 +533,7 @@ fn collect_viper_holds<'a>(
         let Some(input) = row["inputID"]
             .as_str()
             .zip(row["inputType"].as_str())
-            .and_then(|(id, kind)| Layout::ViperMini.decode(None, id, kind))
+            .and_then(|(id, kind)| Layout::StandardMouse.decode(None, id, kind))
         else {
             continue;
         };
@@ -541,9 +541,7 @@ fn collect_viper_holds<'a>(
             continue;
         };
         if !pairs.entry(input).or_default().insert(layer) || bindings.contains(input, layer) {
-            return Err(invalid(
-                "A Viper Mini input has duplicate bindings on one layer",
-            ));
+            return Err(invalid("A mouse input has duplicate bindings on one layer"));
         }
     }
     bindings.layer_triggers.extend(
@@ -590,7 +588,7 @@ fn button_binding(
                 "Click" => MouseButtonAction::LeftClick,
                 "Menu" => MouseButtonAction::RightClick,
                 "ScrollButton" => MouseButtonAction::MiddleClick,
-                "ScrollClick" if matches!(layout, Layout::ViperMini | Layout::BasiliskV3) => {
+                "ScrollClick" if matches!(layout, Layout::StandardMouse | Layout::BasiliskV3) => {
                     MouseButtonAction::MiddleClick
                 }
                 "ScrollModeSwitch" if layout == Layout::BasiliskV3 => {
@@ -706,7 +704,7 @@ fn collect_rows(
             continue;
         }
         if row["outputType"] != "keyboardGroup" {
-            if layout == Layout::ViperMini
+            if layout == Layout::StandardMouse
                 && !matches!(
                     row["outputType"].as_str(),
                     Some("mouseGroup" | "disableGroup" | "sensitivityGroup" | "multimediaGroup")
@@ -758,8 +756,8 @@ pub(super) fn import_bindings(
 ) -> io::Result<()> {
     let layout = if profile.is_saved_basilisk_v3(device) {
         Layout::BasiliskV3
-    } else if profile.is_saved_viper_mini(device) {
-        Layout::ViperMini
+    } else if profile.uses_paired_layer_holds(device) {
+        Layout::StandardMouse
     } else {
         Layout::Naga
     };

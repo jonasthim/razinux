@@ -34,7 +34,7 @@ pub(super) fn saved_mouse_bindings(
             .map_or(&[], Vec::as_slice),
         is_saved_naga: profile.is_saved_naga(device),
         is_saved_basilisk_v3: profile.is_saved_basilisk_v3(device),
-        is_saved_viper_mini: profile.is_saved_viper_mini(device),
+        uses_paired_layer_holds: profile.uses_paired_layer_holds(device),
     };
     (!bindings.keys.is_empty()
         || !bindings.macros.is_empty()

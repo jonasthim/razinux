@@ -181,13 +181,13 @@ impl Workspace {
                 let mut edited = BTreeSet::new();
                 let mut removed_left_clicks = Vec::new();
                 let supports_button_conversion = saved.is_saved_naga(device)
-                    || saved.is_saved_viper_mini(device)
+                    || saved.uses_paired_layer_holds(device)
                     || saved.is_saved_basilisk_v3(device);
                 for change in changes {
                     if !edited.insert(change.input_and_layer()) {
                         return Err(WorkspaceError::Conflict);
                     }
-                    if let MouseBindingEdit::ViperLayerHold(edit) = &change
+                    if let MouseBindingEdit::PairedLayerHold(edit) = &change
                         && !edited.insert((edit.input(), MouseButtonLayer::Second))
                     {
                         return Err(WorkspaceError::Conflict);
@@ -335,9 +335,9 @@ impl Workspace {
                                 .push(original.input);
                         }
                         MouseBindingEdit::LayerTriggerToKey(binding) => {
-                            if saved.is_saved_viper_mini(device) {
+                            if saved.uses_paired_layer_holds(device) {
                                 return Err(WorkspaceError::Invalid(
-                                    "A Viper Mini hold must be changed on both layers".into(),
+                                    "A paired hold must be changed on both layers".into(),
                                 ));
                             }
                             if binding.layer != MouseButtonLayer::Base {
@@ -348,8 +348,8 @@ impl Workspace {
                             remove_saved_mouse_trigger(saved, device, binding.input)?;
                             saved.mouse_keys.entry(device).or_default().push(binding);
                         }
-                        MouseBindingEdit::ViperLayerHold(edit) => {
-                            apply_viper_layer_hold(saved, device, edit, &mut removed_left_clicks)?;
+                        MouseBindingEdit::PairedLayerHold(edit) => {
+                            apply_paired_layer_hold(saved, device, edit, &mut removed_left_clicks)?;
                         }
                     }
                 }
@@ -527,21 +527,21 @@ fn remove_saved_mouse_trigger(
     Ok(())
 }
 
-fn apply_viper_layer_hold(
+fn apply_paired_layer_hold(
     saved: &mut SavedProfile,
     device: DeviceId,
-    edit: ViperLayerHoldEdit,
+    edit: PairedLayerHoldEdit,
     removed_left_clicks: &mut Vec<MouseButtonBinding>,
 ) -> Result<(), WorkspaceError> {
     use MouseButtonLayer::{Base, Second};
     let input = edit.input();
-    if !saved.is_saved_viper_mini(device) || !input.supports_viper_layer_hold() {
+    if !saved.uses_paired_layer_holds(device) || !input.supports_paired_layer_hold() {
         return Err(WorkspaceError::Invalid(
-            "A paired layer hold requires a supported Viper Mini button".into(),
+            "A paired layer hold requires a supported mouse button".into(),
         ));
     }
     match edit {
-        ViperLayerHoldEdit::Set { base, second } => {
+        PairedLayerHoldEdit::Set { base, second } => {
             if base.input_and_layer() != (input, Base)
                 || second.input_and_layer() != (input, Second)
             {
@@ -563,9 +563,9 @@ fn apply_viper_layer_hold(
                 .or_default()
                 .push(input);
         }
-        ViperLayerHoldEdit::Remove { base, .. } => {
+        PairedLayerHoldEdit::Remove { base, .. } => {
             let default = |layer| {
-                input.viper_mini_default_button(layer).ok_or_else(|| {
+                input.standard_mouse_default_button(layer).ok_or_else(|| {
                     WorkspaceError::Invalid(
                         "A paired layer hold requires a default for both layers".into(),
                     )
