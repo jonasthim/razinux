@@ -241,7 +241,15 @@ pub(super) fn show(
                 }
             }
             ImportedKeyboardProfile::BlackWidowV4 { assignments } => {
-                w::key_value(ui, "Key assignments", &assignments.len().to_string());
+                let macros = assignments
+                    .iter()
+                    .filter(|row| row.action.macro_id().is_some())
+                    .count();
+                let keys = assignments.len() - macros;
+                w::key_value(ui, "Key assignments", &keys.to_string());
+                if macros > 0 {
+                    w::key_value(ui, "Macro assignments", &macros.to_string());
+                }
                 if let Some(source) = source.filter(|source| source.skipped_key_assignments > 0) {
                     w::key_value(
                         ui,

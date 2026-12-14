@@ -15,8 +15,8 @@ use razinux_core::{
     settings::{Assignment, DeviceSettings, KeyRemap, KeyboardSettings},
     synapse4::blackwidow_v4_key_name,
     workspace::{
-        ImportedKeyboardProfile, SavedKeyboardAction, SavedKeyboardAssignment, SavedKeyboardLayer,
-        Workspace, WorkspaceEdit,
+        ImportedKeyboardProfile, Macro, SavedKeyboardAction, SavedKeyboardAssignment,
+        SavedKeyboardLayer, Workspace, WorkspaceEdit,
     },
 };
 use std::collections::{BTreeMap, BTreeSet};
@@ -152,14 +152,28 @@ impl Draft {
     }
 }
 
-fn describe(action: &SavedKeyboardAction, names: &BTreeMap<u8, String>) -> String {
-    let SavedKeyboardAction::Key {
-        usage,
-        modifiers,
-        repeat_per_second,
-    } = action
-    else {
-        return "Disabled".into();
+fn describe(
+    action: &SavedKeyboardAction,
+    names: &BTreeMap<u8, String>,
+    macros: &[Macro],
+) -> String {
+    let (usage, modifiers, repeat_per_second) = match action {
+        SavedKeyboardAction::Disabled => return "Disabled".into(),
+        SavedKeyboardAction::Macro { macro_id, playback } => {
+            let name = macros
+                .iter()
+                .find(|item| item.id == *macro_id)
+                .map_or("Unavailable", |item| item.name.as_str());
+            return format!(
+                "Macro: {name} · {}",
+                common::macro_playback_label(*playback)
+            );
+        }
+        SavedKeyboardAction::Key {
+            usage,
+            modifiers,
+            repeat_per_second,
+        } => (usage, modifiers, repeat_per_second),
     };
     let chord = modifiers
         .iter()
@@ -182,6 +196,7 @@ fn describe(action: &SavedKeyboardAction, names: &BTreeMap<u8, String>) -> Strin
 fn preview(
     device: DeviceId,
     saved: &[SavedKeyboardAssignment],
+    macros: &[Macro],
 ) -> (Device, KeyboardSettings, keyboard::SavedKeysOptions) {
     let geometry = keyboard_geometry::geometry(Position::Ansi, |usage| {
         (blackwidow_v4_key_name(usage), None)
@@ -214,10 +229,11 @@ fn preview(
     for row in saved {
         let layer = usize::from(row.layer == SavedKeyboardLayer::Second);
         let code = row.input_usage.to_string();
-        summaries[layer].insert(code.clone(), describe(&row.action, &names));
+        summaries[layer].insert(code.clone(), describe(&row.action, &names, macros));
         let on_tap = match row.action {
             SavedKeyboardAction::Key { usage, .. } => Assignment::Key(usage.to_string()),
             SavedKeyboardAction::Disabled => Assignment::Disabled,
+            SavedKeyboardAction::Macro { macro_id, .. } => Assignment::Macro(macro_id),
         };
         settings.keymap[layer].push(KeyRemap {
             key: code,
@@ -253,6 +269,25 @@ fn preview(
 }
 
 impl DesktopApp {
+    pub(super) fn focus_saved_keyboard_key(
+        &mut self,
+        profile: ProfileId,
+        device: DeviceId,
+        layer: usize,
+        key: Option<String>,
+    ) {
+        let Some(assignments) = saved_assignments(&self.workspace, profile, device) else {
+            return;
+        };
+        let page = &mut self
+            .saved_keyboard_keys
+            .entry((profile, device))
+            .or_insert_with(|| Draft::new(assignments))
+            .page;
+        page.layer = layer;
+        page.selected_key = key;
+    }
+
     pub(super) fn saved_keyboard_side(&mut self, ui: &mut Ui, window: Rect) -> bool {
         let Route::SavedKeyboardKeys(profile, device) = self.route else {
             return false;
@@ -302,13 +337,13 @@ impl DesktopApp {
             draft.base = assignments.to_vec();
             draft.edited = assignments.to_vec();
         }
-        let (display, settings, options) = preview(device, &draft.edited);
+        let (display, settings, options) = preview(device, &draft.edited, &self.workspace.macros);
         let data = common::PageData {
             device: &display,
             settings: &DeviceSettings::Keyboard(settings),
             profile: "",
             interactive,
-            macros: &[],
+            macros: &self.workspace.macros,
         };
         for action in keyboard::show_saved_keys(ui, content, &data, &mut draft.page, &options) {
             if interactive && let common::PageAction::Keyboard(edit) = action {

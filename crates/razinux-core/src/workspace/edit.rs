@@ -448,6 +448,12 @@ impl Workspace {
                             bindings.retain(|binding| binding.macro_id != id);
                             !bindings.is_empty()
                         });
+                        for keyboard in profile.imported_keyboards.values_mut() {
+                            if let ImportedKeyboardProfile::BlackWidowV4 { assignments } = keyboard
+                            {
+                                assignments.retain(|row| row.action.macro_id() != Some(id));
+                            }
+                        }
                     }
                 }
                 self.macros.remove(from);

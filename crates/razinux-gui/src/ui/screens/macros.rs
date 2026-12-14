@@ -374,6 +374,7 @@ pub struct AssignmentTarget {
     pub layer: usize,
     pub key: Option<String>,
     pub button: Option<usize>,
+    pub detail: Option<String>,
 }
 pub enum Action {
     Select(ProfileId),

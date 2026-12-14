@@ -1,4 +1,4 @@
-use super::{ProfileBundle, WorkspaceError, validation::text};
+use super::{MacroBindingPlayback, ProfileBundle, WorkspaceError, validation::text};
 use crate::device::DeviceId;
 use serde::{Deserialize, Serialize};
 use serde_json::Number;
@@ -20,6 +20,13 @@ impl ImportedKeyboardProfile {
         match self {
             Self::HuntsmanV3Pro { .. } => "Razer Huntsman V3 Pro",
             Self::BlackWidowV4 { .. } => "Razer BlackWidow V4",
+        }
+    }
+
+    pub fn assignments(&self) -> &[SavedKeyboardAssignment] {
+        match self {
+            Self::BlackWidowV4 { assignments } => assignments,
+            Self::HuntsmanV3Pro { .. } => &[],
         }
     }
 
@@ -82,17 +89,40 @@ pub enum SavedKeyboardAction {
         repeat_per_second: Option<u8>,
     },
     Disabled,
+    Macro {
+        macro_id: uuid::Uuid,
+        playback: MacroBindingPlayback,
+    },
 }
 
 impl SavedKeyboardAction {
+    pub fn macro_id(&self) -> Option<uuid::Uuid> {
+        match self {
+            Self::Macro { macro_id, .. } => Some(*macro_id),
+            _ => None,
+        }
+    }
+
+    pub(crate) fn supports_macro_playback(playback: MacroBindingPlayback) -> bool {
+        use MacroBindingPlayback::*;
+        match playback {
+            Once | WhileHeld | Toggle | Queue => true,
+            Repeat(count) => count.get() <= 99,
+            Sequence | PhasedMacro | Phased => false,
+        }
+    }
+
     fn is_valid(&self) -> bool {
-        let Self::Key {
-            usage,
-            modifiers,
-            repeat_per_second,
-        } = self
-        else {
-            return true;
+        let (usage, modifiers, repeat_per_second) = match self {
+            Self::Disabled => return true,
+            Self::Macro { macro_id, playback } => {
+                return !macro_id.is_nil() && Self::supports_macro_playback(*playback);
+            }
+            Self::Key {
+                usage,
+                modifiers,
+                repeat_per_second,
+            } => (usage, modifiers, repeat_per_second),
         };
         let mut unique = BTreeSet::new();
         *usage >= FIRST_KEYBOARD_USAGE

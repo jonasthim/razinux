@@ -7,7 +7,11 @@ use crate::ui::{
     widgets as w,
 };
 use eframe::egui::{self, Id, Pos2, Rect, Ui, Vec2};
-use razinux_core::{device::*, settings::*, workspace::Macro};
+use razinux_core::{
+    device::*,
+    settings::*,
+    workspace::{Macro, MacroBindingPlayback},
+};
 #[derive(Default)]
 pub struct DevicePageState {
     pub layer: usize,
@@ -140,4 +144,19 @@ pub(crate) fn support(d: &Device) -> (&'static str, w::BadgeKind) {
         Support::PartlyMapped => ("Partly mapped", w::BadgeKind::Caution),
         Support::RecognisedOnly => ("Recognised only", w::BadgeKind::Muted),
     }
+}
+
+pub(crate) fn macro_playback_label(playback: MacroBindingPlayback) -> String {
+    use MacroBindingPlayback::*;
+    match playback {
+        Once => "Once",
+        Repeat(count) => return format!("Repeat {count} times"),
+        WhileHeld => "While held",
+        Toggle => "Toggle",
+        Sequence => "Sequence",
+        Queue => "Queue",
+        PhasedMacro => "Phased macro",
+        Phased => "Phased",
+    }
+    .into()
 }

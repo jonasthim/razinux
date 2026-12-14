@@ -236,6 +236,10 @@ impl DesktopApp {
             Action::Link(target) => {
                 self.navigate(target.route);
                 if self.route == target.route
+                    && let Route::SavedKeyboardKeys(profile, device) = target.route
+                {
+                    self.focus_saved_keyboard_key(profile, device, target.layer, target.key);
+                } else if self.route == target.route
                     && let Route::Device(device, section) = target.route
                 {
                     let offline = self

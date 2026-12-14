@@ -160,10 +160,7 @@ pub(super) fn prepare_blackwidow_v4(args: &[OsString]) -> ExitCode {
         |file, index| {
             let import = file.draft_blackwidow_v4_profile(index)?;
             if import.skipped_assignments > 0 {
-                eprintln!(
-                    "Skipped {} unsupported key assignments",
-                    import.skipped_assignments
-                );
+                eprintln!("Skipped {} key assignments", import.skipped_assignments);
             }
             Ok(import.bundle)
         },

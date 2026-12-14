@@ -78,6 +78,15 @@ impl Workspace {
         for binding in bundle.profile.mouse_macros.values_mut().flatten() {
             binding.macro_id = macro_ids[&binding.macro_id];
         }
+        for keyboard in bundle.profile.imported_keyboards.values_mut() {
+            if let ImportedKeyboardProfile::BlackWidowV4 { assignments } = keyboard {
+                for row in assignments {
+                    if let SavedKeyboardAction::Macro { macro_id, .. } = &mut row.action {
+                        *macro_id = macro_ids[macro_id];
+                    }
+                }
+            }
+        }
         if let Some(index) = collision.filter(|_| policy == ImportConflict::Replace) {
             bundle.profile.id = next.profiles[index].id;
             next.profiles[index] = bundle.profile.clone();
