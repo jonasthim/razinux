@@ -268,7 +268,7 @@ impl DesktopApp {
             use razinux_core::synapse4::{
                 BASILISK_V3_PROFILE_PRODUCT, COBRA_PRO_PROFILE_PRODUCT,
                 DEATHADDER_V3_PRO_HYPERPOLLING_PROFILE_PRODUCT, DEATHADDER_V3_PRO_PROFILE_PRODUCT,
-                VIPER_MINI_PROFILE_PRODUCT,
+                HUNTSMAN_V3_PRO_PROFILE_PRODUCT, VIPER_MINI_PROFILE_PRODUCT,
             };
             if source.file.product_id == COBRA_PRO_PROFILE_PRODUCT {
                 return prepare_profile_with_links(|with_macros| {
@@ -284,6 +284,9 @@ impl DesktopApp {
                 DEATHADDER_V3_PRO_PROFILE_PRODUCT
                 | DEATHADDER_V3_PRO_HYPERPOLLING_PROFILE_PRODUCT => {
                     Some(source.file.draft_deathadder_v3_pro_profile(index))
+                }
+                HUNTSMAN_V3_PRO_PROFILE_PRODUCT => {
+                    Some(source.file.draft_huntsman_actuation_profile(index))
                 }
                 VIPER_MINI_PROFILE_PRODUCT => Some(source.file.draft_viper_mini_profile(index)),
                 _ => None,

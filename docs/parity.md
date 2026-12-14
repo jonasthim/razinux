@@ -204,6 +204,12 @@ types and physical application remain open.
 [Profile file evidence](research/synapse4-profile-files.md) ·
 [Macro import evidence](research/synapse4-macro-import.md)
 
+Development builds import product 678 Huntsman V3 Pro profiles as unassigned
+keyboard settings. The workspace preserves the separate profile-level values
+and all saved threshold positions per key and layer. Physical actuation
+settings, key remaps and the remaining Huntsman profile fields are still open.
+[Huntsman V3 Pro import evidence](research/synapse4-profile-files.md#import-huntsman-v3-pro-actuation)
+
 Alpha.43 can edit the primary key of an existing saved
 mouse assignment without assigning the profile to hardware. It preserves
 the imported modifier order and changes only the selected profile.
