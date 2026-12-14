@@ -1164,6 +1164,7 @@ fn editing_saved_clicks_validates_the_whole_transaction_for_the_selected_plate_a
     let disable = MouseBindingEdit::Button {
         original: left,
         action: MouseButtonAction::Disabled,
+        turbo: None,
     };
     let edit = |changes| WorkspaceEdit::EditMouseBindings {
         profile,
@@ -1179,7 +1180,8 @@ fn editing_saved_clicks_validates_the_whole_transaction_for_the_selected_plate_a
             disable.clone(),
             MouseBindingEdit::Button {
                 original: second,
-                action: MouseButtonAction::LeftClick
+                action: MouseButtonAction::LeftClick,
+                turbo: second.turbo,
             }
         ])),
         Err(WorkspaceError::Invalid(_))
@@ -1191,6 +1193,7 @@ fn editing_saved_clicks_validates_the_whole_transaction_for_the_selected_plate_a
             MouseBindingEdit::Button {
                 original: right,
                 action: MouseButtonAction::LeftClick,
+                turbo: right.turbo,
             },
         ]))
         .unwrap();
@@ -1258,6 +1261,7 @@ fn saving_a_bound_naga_key_cannot_remove_the_last_saved_left_click() {
             changes: vec![MouseBindingEdit::Button {
                 original: right,
                 action: MouseButtonAction::LeftClick,
+                turbo: right.turbo,
             }],
         })
         .unwrap();

@@ -125,7 +125,7 @@ impl MouseButtonAction {
         }
     }
 
-    fn allows_click_turbo(self) -> bool {
+    pub fn allows_click_turbo(self) -> bool {
         !matches!(self, Self::Disabled | Self::Media { .. })
     }
 }
@@ -136,6 +136,11 @@ pub struct MouseButtonTurbo {
     pub enabled: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub keys_per_second: Option<NonZeroU32>,
+}
+
+impl MouseButtonTurbo {
+    pub const NAGA_EDITOR_RATE_RANGE: std::ops::RangeInclusive<u32> = 1..=20;
+    pub const NAGA_EDITOR_DEFAULT_RATE: NonZeroU32 = NonZeroU32::new(7).unwrap();
 }
 
 /// A saved click, media or Disabled action. Device application has its own capability checks.
@@ -191,6 +196,7 @@ pub enum MouseBindingEdit {
     Button {
         original: MouseButtonBinding,
         action: MouseButtonAction,
+        turbo: Option<MouseButtonTurbo>,
     },
     KeyToButton {
         original: MouseKeyBinding,

@@ -67,6 +67,15 @@ fn keyboard_key_dialog<T>(
     id: Id,
     body: impl FnOnce(&mut Ui) -> T,
 ) -> egui::containers::ModalResponse<T> {
+    assignment_dialog(ctx, id, "Keyboard key", body)
+}
+
+fn assignment_dialog<T>(
+    ctx: &egui::Context,
+    id: Id,
+    title: &str,
+    body: impl FnOnce(&mut Ui) -> T,
+) -> egui::containers::ModalResponse<T> {
     let frame = egui::Frame::new()
         .fill(theme::MODAL)
         .stroke(egui::Stroke::new(m::HAIRLINE, theme::LINE_STRONG))
@@ -78,13 +87,22 @@ fn keyboard_key_dialog<T>(
         .frame(frame)
         .show(ctx, |ui| {
             ui.set_width(p::KEY_DIALOG_WIDTH - m::DIALOG_PADDING * 2.);
-            ui.label(egui::RichText::new("Keyboard key").font(FontRole::DialogTitle.id()));
+            ui.label(egui::RichText::new(title).font(FontRole::DialogTitle.id()));
             ui.add_space(m::CARD_GAP);
             body(ui)
         })
 }
 
 fn keyboard_key_actions(ui: &mut Ui, id: Id, valid: bool) -> Option<KeyboardKeyAction> {
+    assignment_dialog_actions(ui, id, "Choose key", valid)
+}
+
+fn assignment_dialog_actions(
+    ui: &mut Ui,
+    id: Id,
+    confirm: &str,
+    valid: bool,
+) -> Option<KeyboardKeyAction> {
     ui.add_space(m::CARD_GAP);
     let cancel = Rect::from_min_size(
         ui.cursor().min,
@@ -101,13 +119,13 @@ fn keyboard_key_actions(ui: &mut Ui, id: Id, valid: bool) -> Option<KeyboardKeyA
     .clicked();
     let choose = Rect::from_min_size(
         cancel.right_top() + Vec2::new(m::CARD_GAP, s::ZERO),
-        Vec2::new(w::button_width(ui, "Choose key"), theme::CONTROL_HEIGHT),
+        Vec2::new(w::button_width(ui, confirm), theme::CONTROL_HEIGHT),
     );
     let chosen = w::button(
         ui,
         id.with("choose"),
         choose,
-        "Choose key",
+        confirm,
         w::ButtonKind::Primary,
         valid,
     )

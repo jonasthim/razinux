@@ -8,10 +8,11 @@ use razinux_core::{
     ProfileId,
     workspace::{
         Macro, MouseBindingEdit, MouseBindingInput, MouseButtonAction, MouseButtonBinding,
-        MouseButtonLayer, MouseKeyBinding, MouseKeyModifier, MouseMacroBinding, MouseSideplate,
+        MouseButtonLayer, MouseButtonTurbo, MouseKeyBinding, MouseKeyModifier, MouseMacroBinding,
+        MouseSideplate,
     },
 };
-use std::{borrow::Cow, collections::BTreeMap};
+use std::{borrow::Cow, collections::BTreeMap, num::NonZeroU32};
 
 const BUTTON_ACTIONS: [(MouseButtonAction, &str); 6] = [
     (MouseButtonAction::LeftClick, LEFT_CLICK),
@@ -54,6 +55,7 @@ pub(crate) struct Draft {
     edited_macros: BTreeMap<usize, ProfileId>,
     edited_buttons: BTreeMap<usize, ButtonEdit>,
     keyboard_editor: Option<(Row, MouseKeyBinding)>,
+    turbo_editor: Option<TurboEditor>,
     layer: MouseButtonLayer,
 }
 
@@ -61,6 +63,7 @@ pub(crate) struct Draft {
 enum AssignmentChoice {
     Key(u8),
     EditChord,
+    EditTurbo,
     Hold,
     Button(MouseButtonAction),
     Macro(ProfileId),
@@ -87,9 +90,46 @@ enum KeyEdit {
 }
 
 enum ButtonEdit {
-    Action(MouseButtonAction),
+    Action(MouseButtonBinding),
     Key(MouseKeyBinding),
     Macro(ProfileId),
+}
+
+struct TurboEditor {
+    index: usize,
+    original: MouseButtonBinding,
+    enabled: bool,
+    rate: Option<NonZeroU32>,
+}
+
+impl TurboEditor {
+    fn new(index: usize, original: MouseButtonBinding) -> Self {
+        Self {
+            index,
+            original,
+            enabled: original.turbo.is_some_and(|turbo| turbo.enabled),
+            rate: original
+                .turbo
+                .map_or(Some(MouseButtonTurbo::NAGA_EDITOR_DEFAULT_RATE), |turbo| {
+                    turbo.keys_per_second
+                }),
+        }
+    }
+
+    fn binding(&self) -> MouseButtonBinding {
+        let turbo = if self.enabled {
+            Some(MouseButtonTurbo {
+                enabled: true,
+                keys_per_second: self.rate,
+            })
+        } else {
+            self.original.turbo.filter(|turbo| !turbo.enabled)
+        };
+        MouseButtonBinding {
+            turbo,
+            ..self.original
+        }
+    }
 }
 
 impl Draft {
@@ -104,6 +144,7 @@ impl Draft {
             edited_macros: BTreeMap::new(),
             edited_buttons: BTreeMap::new(),
             keyboard_editor: None,
+            turbo_editor: None,
             layer: if !bindings.holds.is_empty()
                 || bindings
                     .keys
@@ -124,15 +165,16 @@ impl Draft {
         self.edited_keys.clear();
         self.edited_macros.clear();
         self.edited_buttons.clear();
-        self.dismiss_keyboard_editor();
+        self.dismiss_editor();
     }
 
-    pub fn keyboard_editor_open(&self) -> bool {
-        self.keyboard_editor.is_some()
+    pub fn editor_open(&self) -> bool {
+        self.keyboard_editor.is_some() || self.turbo_editor.is_some()
     }
 
-    pub fn dismiss_keyboard_editor(&mut self) {
+    pub fn dismiss_editor(&mut self) {
         self.keyboard_editor = None;
+        self.turbo_editor = None;
     }
 
     pub fn sync_clean(&mut self, bindings: Bindings<'_>) {
@@ -197,10 +239,14 @@ impl Draft {
             .chain(self.edited_buttons.iter().map(|(&index, edit)| {
                 let original = self.original_buttons[index];
                 match edit {
-                    ButtonEdit::Action(action) => MouseBindingEdit::Button {
-                        original,
-                        action: *action,
-                    },
+                    ButtonEdit::Action(binding) => {
+                        let binding = binding.with_action(binding.action);
+                        MouseBindingEdit::Button {
+                            original,
+                            action: binding.action,
+                            turbo: binding.turbo,
+                        }
+                    }
                     ButtonEdit::Key(binding) => MouseBindingEdit::ButtonToKey {
                         original,
                         hid_usage: binding.hid_usage,
@@ -265,7 +311,7 @@ impl Draft {
     fn button_binding(&self, index: usize) -> Option<MouseButtonBinding> {
         let original = self.original_buttons[index];
         match self.edited_buttons.get(&index) {
-            Some(ButtonEdit::Action(action)) => Some(original.with_action(*action)),
+            Some(ButtonEdit::Action(binding)) => Some(binding.with_action(binding.action)),
             Some(ButtonEdit::Key(_) | ButtonEdit::Macro(_)) => None,
             None => Some(original),
         }
@@ -317,12 +363,21 @@ impl Draft {
             })
     }
 
-    fn stage_button(&mut self, index: usize, action: MouseButtonAction) {
-        if action == self.original_buttons[index].action {
+    fn stage_button_action(&mut self, index: usize, action: MouseButtonAction) {
+        let binding = match self.edited_buttons.get(&index) {
+            Some(ButtonEdit::Action(binding)) => *binding,
+            _ => self.original_buttons[index],
+        };
+        // Keep the pending click setting if the user switches back before saving.
+        self.stage_button(index, MouseButtonBinding { action, ..binding });
+    }
+
+    fn stage_button(&mut self, index: usize, binding: MouseButtonBinding) {
+        if binding == self.original_buttons[index] {
             self.edited_buttons.remove(&index);
         } else {
             self.edited_buttons
-                .insert(index, ButtonEdit::Action(action));
+                .insert(index, ButtonEdit::Action(binding));
         }
     }
 }
@@ -335,7 +390,7 @@ pub(crate) fn show(
     macros: &[Macro],
     interactive: bool,
 ) {
-    let page_interactive = interactive && !draft.keyboard_editor_open();
+    let page_interactive = interactive && !draft.editor_open();
     let rect = body_rect(content);
     header(
         ui,
@@ -560,10 +615,17 @@ pub(crate) fn show(
                     });
                     draft.keyboard_editor = binding.map(|key| (row, key));
                 }
+                AssignmentChoice::EditTurbo => {
+                    if let Row::Button(index) = row
+                        && let Some(binding) = draft.button_binding(index)
+                    {
+                        draft.turbo_editor = Some(TurboEditor::new(index, binding));
+                    }
+                }
                 AssignmentChoice::Hold => draft.stage_hold(row),
                 AssignmentChoice::Button(action) => {
                     if let Row::Button(index) = row {
-                        draft.stage_button(index, action);
+                        draft.stage_button_action(index, action);
                     } else {
                         draft.edited_keys.insert(row, KeyEdit::Button(action));
                     }
@@ -583,6 +645,7 @@ pub(crate) fn show(
         None => {}
     }
     show_keyboard_editor(ui, id.with("keyboard-key"), draft, interactive);
+    show_turbo_editor(ui, id.with("turbo"), draft, interactive);
 }
 
 fn assignment_dropdown(
@@ -667,19 +730,29 @@ fn assignment_dropdown(
             (AssignmentChoice::Key(usage), name)
         }));
     }
+    let can_change_action = button.is_none_or(|button| draft.can_edit_button(row, button));
+    let can_edit_turbo = draft.is_saved_naga
+        && button_row
+        && button.is_some_and(|button| button.action.allows_click_turbo());
+    if !can_change_action {
+        choices.retain(|(choice, _)| *choice == value);
+    }
+    if can_edit_turbo {
+        choices.push((AssignmentChoice::EditTurbo, "Turbo…".into()));
+    }
     let choices: Vec<_> = choices
         .iter()
         .map(|(choice, label)| (*choice, label.as_ref()))
         .collect();
-    ui.add_enabled_ui(
-        button.is_none_or(|button| draft.can_edit_button(row, button)),
-        |ui| {
-            w::dropdown(ui, id, label, &mut value, &choices, width)
-                .on_disabled_hover_text(KEEP_LEFT_CLICK)
-                .changed()
-                .then_some(value)
-        },
-    )
+    ui.add_enabled_ui(can_change_action || can_edit_turbo, |ui| {
+        let response = w::dropdown(ui, id, label, &mut value, &choices, width);
+        let response = if !can_change_action {
+            response.on_hover_text(KEEP_LEFT_CLICK)
+        } else {
+            response
+        };
+        response.changed().then_some(value)
+    })
     .inner
 }
 
@@ -740,7 +813,57 @@ fn show_keyboard_editor(ui: &Ui, id: Id, draft: &mut Draft, interactive: bool) {
             draft.stage_key(row, binding);
         }
     } else if modal.inner == Some(KeyboardKeyAction::Cancel) || modal.should_close() {
-        draft.dismiss_keyboard_editor();
+        draft.keyboard_editor = None;
+    }
+}
+
+fn show_turbo_editor(ui: &Ui, id: Id, draft: &mut Draft, interactive: bool) {
+    let Some(editor) = &mut draft.turbo_editor else {
+        return;
+    };
+    let modal = assignment_dialog(ui.ctx(), id, "Turbo", |ui| {
+        w::toggle(
+            ui,
+            id.with("enabled"),
+            "Repeat while held",
+            &mut editor.enabled,
+        );
+        if editor.enabled {
+            ui.add_space(m::CARD_GAP);
+            let range = MouseButtonTurbo::NAGA_EDITOR_RATE_RANGE;
+            let mut rates: Vec<_> = range
+                .clone()
+                .map(|rate| (NonZeroU32::new(rate), format!("{rate} per second")))
+                .collect();
+            match editor.rate {
+                None => rates.insert(0, (None, "Unspecified".into())),
+                Some(rate) if !range.contains(&rate.get()) => {
+                    rates.insert(0, (Some(rate), format!("{rate} per second")));
+                }
+                Some(_) => {}
+            }
+            let choices: Vec<_> = rates
+                .iter()
+                .map(|(rate, label)| (*rate, label.as_str()))
+                .collect();
+            w::dropdown(
+                ui,
+                id.with("rate"),
+                "Clicks per second",
+                &mut editor.rate,
+                &choices,
+                ui.available_width(),
+            );
+        }
+        assignment_dialog_actions(ui, id, "Done", interactive)
+    });
+    if modal.inner == Some(KeyboardKeyAction::Choose) {
+        let binding = editor.binding();
+        let index = editor.index;
+        draft.turbo_editor = None;
+        draft.stage_button(index, binding);
+    } else if modal.inner == Some(KeyboardKeyAction::Cancel) || modal.should_close() {
+        draft.turbo_editor = None;
     }
 }
 
@@ -779,4 +902,52 @@ fn input_name(input: MouseBindingInput) -> String {
         }
     }
     .into()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn button_draft_preserves_repeat_when_switching_to_disabled_and_back() {
+        let repeat = |rate| MouseButtonTurbo {
+            enabled: true,
+            keys_per_second: NonZeroU32::new(rate),
+        };
+        let original = MouseButtonBinding {
+            input: MouseBindingInput::Side {
+                plate: MouseSideplate::SixButtons,
+                position: 2,
+            },
+            layer: MouseButtonLayer::Base,
+            action: MouseButtonAction::RightClick,
+            turbo: Some(repeat(9)),
+        };
+        for turbo in [None, Some(repeat(4))] {
+            let mut draft = Draft::new(Bindings {
+                keys: &[],
+                macros: &[],
+                buttons: &[original],
+                holds: &[],
+                is_saved_naga: true,
+            });
+            let edited = MouseButtonBinding { turbo, ..original };
+            draft.stage_button(0, edited);
+            draft.stage_button_action(0, MouseButtonAction::Disabled);
+            assert!(matches!(
+                &draft.changes()[..],
+                [MouseBindingEdit::Button {
+                    action: MouseButtonAction::Disabled,
+                    turbo: None,
+                    ..
+                }]
+            ));
+            draft.stage_button_action(0, MouseButtonAction::RightClick);
+            assert_eq!(draft.button_binding(0), Some(edited));
+            assert_eq!(draft.change_count(), 1);
+            assert!(matches!(&draft.changes()[..], [MouseBindingEdit::Button {
+                action: MouseButtonAction::RightClick, turbo: saved, ..
+            }] if *saved == turbo));
+        }
+    }
 }
