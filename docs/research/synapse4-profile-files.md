@@ -688,7 +688,9 @@ edited Second-layer side button 1 on the six-button plate. Discard left the
 workspace unchanged. Saving changed only that binding, and reopening the
 editor after a resident restart showed the edited text. The desktop receipt
 SHA-256 is `9b801efa2c0ce0392b01de42ec6cf60cb492b9363cb688b00f2e047d3ea56ea7`.
-The clipboard operation and physical activation still require independent validation.
+A [separate native writer replay](naga-text-clipboard.md) verified the clipboard
+text under Wine and in an isolated X11 client. Paste delivery, restoration and
+physical activation still require independent validation.
 
 ## Import from the desktop
 
