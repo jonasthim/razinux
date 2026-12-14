@@ -14,10 +14,9 @@ use std::{
     time::{Duration, Instant},
 };
 
-const RETIRABLE_VERSIONS: [u16; 20] = [
-    8, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29,
-];
-const FIRST_RESIDENT_EQUALIZER_VERSION: u16 = 21;
+// Protocol 21 introduced the workspace-bound idle shutdown exchange. Newer
+// versions use the same Status and ShutdownIdle envelopes during upgrades.
+const FIRST_IDLE_SHUTDOWN_VERSION: u16 = 21;
 
 #[derive(Debug)]
 pub struct OutdatedSession(pub(super) u16);
@@ -32,7 +31,7 @@ impl std::error::Error for OutdatedSession {}
 
 pub(super) fn is_retirable_rejection(reply: &Response) -> bool {
     reply.version < VERSION
-        && RETIRABLE_VERSIONS.contains(&reply.version)
+        && (reply.version == 8 || reply.version >= 11)
         && matches!(
             reply.body,
             ResponseBody::Error {
@@ -97,7 +96,7 @@ fn retire_peer(mut stream: UnixStream, expected: &DirectoryIdentity) -> io::Resu
             return Err(invalid("The outdated resident does not own this workspace"));
         }
         if status.active_connections == 1 {
-            let shutdown = if version >= FIRST_RESIDENT_EQUALIZER_VERSION {
+            let shutdown = if version >= FIRST_IDLE_SHUTDOWN_VERSION {
                 RequestBody::ShutdownIdle {
                     instance: status.instance,
                     workspace: expected.clone(),
@@ -235,7 +234,7 @@ mod tests {
             }
             if let Some(body) = peer.shutdown_reply {
                 let id = 2 + peer.status_requests as u64;
-                let expected_shutdown = if matches!(peer.version, 21..=29) {
+                let expected_shutdown = if peer.version >= FIRST_IDLE_SHUTDOWN_VERSION {
                     RequestBody::ShutdownIdle {
                         instance,
                         workspace: peer.workspace,
@@ -267,7 +266,7 @@ mod tests {
 
     #[test]
     fn acknowledges_graceful_shutdown_only_for_the_idle_expected_workspace() {
-        for version in RETIRABLE_VERSIONS {
+        for version in std::iter::once(8).chain(11..VERSION) {
             exchange_with(Peer {
                 version,
                 ..Peer::default()
@@ -302,7 +301,7 @@ mod tests {
     #[test]
     fn preserves_an_equalizer_route_after_its_client_disconnects() {
         let message = "Stop the equaliser route before restarting the resident";
-        for version in 21..=29 {
+        for version in FIRST_IDLE_SHUTDOWN_VERSION..VERSION {
             let error = exchange_with(Peer {
                 version,
                 shutdown_reply: Some(ResponseBody::Error {
@@ -319,7 +318,16 @@ mod tests {
 
     #[test]
     fn rejects_other_versions_and_unmatched_responses_without_downgrading() {
-        for (version, probe_id) in [(VERSION + 1, 1), (10, 1), (8, 7), (11, 7), (12, 7), (13, 7)] {
+        for (version, probe_id) in [
+            (VERSION + 1, 1),
+            (VERSION, 1),
+            (10, 1),
+            (9, 1),
+            (8, 7),
+            (11, 7),
+            (41, 7),
+            (44, 7),
+        ] {
             let error = exchange_with(Peer {
                 version,
                 probe_id,
