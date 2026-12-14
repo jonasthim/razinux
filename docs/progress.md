@@ -163,8 +163,13 @@ The source-only capture tool records the active profile and both requested
 button layers on the measured Viper Mini USB interface. The offline Synapse
 engine replay reproduced an aliased reply and the Linux guest verified that
 the collector preserves the requested and reported layers independently.
-A physical assignment capture, edit and emitted input remain open.
-[Viper Mini capture procedure](research/viper-mini-assignment-capture.md)
+The isolated Rust USB lab also verifies changing the alternate-layer
+Back button from Forward to wheel click and restoring Forward. It confirms
+normal-layer Back at both checkpoints and rejects an acknowledgement with
+unchanged readback. A physical assignment capture, edit and emitted input
+remain open.
+[Viper Mini capture procedure](research/viper-mini-assignment-capture.md) ·
+[Edit and restore evidence](research/viper-mini-button-assignment.md#alternate-layer-edit-and-restore-in-the-isolated-linux-usb-lab)
 
 ## Earlier alpha.33 acceptance
 
