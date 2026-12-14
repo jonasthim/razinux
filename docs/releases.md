@@ -1414,3 +1414,30 @@ AUR recipe downloaded its pinned Arch package and rebuilt successfully.
 [Release notes](releases/v0.1.0-alpha.49.md) ·
 [Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49204115018) ·
 [Publication](https://github.com/jonasthim/razinux/actions/runs/49206869896)
+
+## Published wired Naga Pro desktop bank readback — 0.1.0-alpha.50
+
+The packaged Arch desktop corroborated the displayed assignments for all
+11 visible buttons in each layer on the wired six-button Naga Pro. The
+physical read observed firmware `2.1.0.0`, mode `0/0`, slot 1 and 30 stored
+rows per bank. The upgrade trial replaced an idle alpha.49 resident and
+preserved the saved workspace. Physical assignment edits still require an
+emitted-input and restoration test.
+[Button bank evidence](research/naga-button-banks.md#wired-button-banks-in-the-desktop)
+
+All ten public downloads matched the accepted build at
+`96bb10c3d3c9385e59e8c0cf565b7c2387ae0f8f`. The portable, Debian, Arch,
+RPM and AppImage builds passed local package and ordinary-user checks.
+The public AUR recipe downloaded its checksum-pinned Arch package and
+rebuilt it with `makepkg`.
+
+- Accepted checksum manifest SHA-256 `87b0c4b10d000d558a930a617c9a12840810687a317a84ce2f008e5ab97222db`
+- Packaged physical desktop receipt SHA-256 `af0acd8e8bc0479927a143aa5c4e74eb7ed27c1b00eadd7baa2ce3e90b6aa4a3`
+- Workspace upgrade receipt SHA-256 `427cb80b2e898b803bf11c44d77e6d91b987282b928de46a95d7e05bb8c08be0`
+- Public asset verification receipt SHA-256 `3e8e5aa84ababdbed4580de2ab7d606045c639cd5440aa833f63f5065b0cb290`
+- Public AUR rebuild manifest SHA-256 `46f55c008817926af67f1c2b156b90d7a6ca5742c8a62cbe6a124793c564bcb5`
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.50) ·
+[Release notes](releases/v0.1.0-alpha.50.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49277522887) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/49286752923)
