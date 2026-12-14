@@ -95,6 +95,40 @@ still holds the selection. The restoration receipt SHA-256 is
 `9ed115909e99b6fe6f8285904cbad543836620215dbc621897f2dc763343be56`.
 [X.Org selection ownership and timestamps](https://xorg.freedesktop.org/releases/current/doc/libX11/libX11/libX11.html)
 
-These experiments leave physical button activation, paste chord delivery,
-incremental and general-format transfers, persistence after owner exit, and
-native Wayland behaviour open.
+The restoration experiment leaves physical button activation, incremental
+and general-format transfers, persistence after owner exit, and native
+Wayland behaviour open.
+
+## Paste into native X11 editors
+
+A private Xvfb experiment extended the ownership probe to a Qt 6.12.1
+`QPlainTextEdit` and a GTK 3.24.52 `GtkTextView`. XTEST sent the four
+Control+V edges in the order recovered from the pinned mapping engine.
+The editors independently recorded the chord count, the insertion count and
+the inserted bytes. The clipboard service used the same saved text, HTML and
+binary formats as the restoration experiment. Each scenario ran three times
+per toolkit, for 24 isolated trials.
+[X.Org XTEST API](https://xorg.freedesktop.org/releases/current/doc/libXtst/xtestlib.html)
+
+Both toolkits requested UTF-8 through a different X11 window from the focused
+editor. X-Resource reported the two windows under the same X client in each
+trial. An independent X client also requested UTF-8. Its conversion was
+excluded from the editor's completion condition, including when it ran
+between the chord and the editor's delayed request.
+[X.Org X-Resource API](https://xorg.freedesktop.org/releases/X11R6.9.0/doc/html/XResQueryClientResources.3.html)
+
+| Scenario | Observation in both editors |
+| --- | --- |
+| Standard toolkit shortcut | The service waited until the editor client deleted its converted UTF-8 property and then restored all three snapshot formats. The editor inserted the exact Unicode text once. |
+| Toolkit paste scheduled 200 ms after the shortcut | The same property-based check waited for the later conversion. The editor again inserted the requested text once and the reader verified all three restored formats. |
+| Restore immediately after the shortcut in the delayed editor | The editor inserted the old clipboard text. The shortcut completing did not establish that the editor had requested the temporary selection. |
+| Focus switched before the chord | The focus check withheld the chord and left the original clipboard owner and formats in place. |
+
+Property deletion establishes the handoff of the tested UTF-8 response. The
+editor's independent receipt establishes insertion for these applications.
+Other toolkits, clients that use a separate X connection, multiple conversions,
+and cancelled or stalled requests need runtime validation before choosing the
+production completion condition. The experiment exercised no peripheral and
+used no live desktop clipboard. Native Wayland and the Rust runtime remain
+open. The lab receipt SHA-256 is
+`5ee172d300f0cb31aafa4e6782021c33e67f004a3b8e06d96f7263f9a38bc9f5`.
