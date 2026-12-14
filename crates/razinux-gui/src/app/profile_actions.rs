@@ -254,9 +254,15 @@ impl DesktopApp {
             SynapseRecord::Profile(index) => index,
         };
         let prepared = (|| {
-            use razinux_core::synapse4::{BASILISK_V3_PROFILE_PRODUCT, VIPER_MINI_PROFILE_PRODUCT};
+            use razinux_core::synapse4::{
+                BASILISK_V3_PROFILE_PRODUCT, DEATHADDER_V3_PRO_PROFILE_PRODUCT,
+                VIPER_MINI_PROFILE_PRODUCT,
+            };
             let unbound = match source.file.product_id {
                 BASILISK_V3_PROFILE_PRODUCT => Some(source.file.draft_basilisk_v3_profile(index)),
+                DEATHADDER_V3_PRO_PROFILE_PRODUCT => {
+                    Some(source.file.draft_deathadder_v3_pro_profile(index))
+                }
                 VIPER_MINI_PROFILE_PRODUCT => Some(source.file.draft_viper_mini_profile(index)),
                 _ => None,
             };

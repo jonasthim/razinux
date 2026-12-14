@@ -6,6 +6,7 @@ use serde_json::Value;
 use std::io;
 
 mod basilisk_v3;
+mod deathadder_v3_pro;
 mod huntsman_actuation;
 mod mouse_performance;
 mod naga;
@@ -15,6 +16,7 @@ mod standard_macro;
 mod viper_mini;
 
 pub use basilisk_v3::BASILISK_V3_PROFILE_PRODUCT;
+pub use deathadder_v3_pro::DEATHADDER_V3_PRO_PROFILE_PRODUCT;
 pub use huntsman_actuation::HuntsmanActuationInspection;
 pub use viper_mini::VIPER_MINI_PROFILE_PRODUCT;
 

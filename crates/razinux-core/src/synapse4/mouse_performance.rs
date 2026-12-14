@@ -1,18 +1,22 @@
 use super::naga::invalid;
-use crate::{device::Range, settings::Sensitivity, workspace::SavedMouseBrightness};
+use crate::{
+    device::Range,
+    settings::Sensitivity,
+    workspace::{MOUSE_STANDARD_POLLING_HZ, SavedMouseBrightness},
+};
 use serde::Deserialize;
 use serde_json::Value;
 use std::io;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct Performance {
-    dpi_stages: StageBank,
-    polling_rate: u16,
+pub(super) struct Performance {
+    pub(super) dpi_stages: StageBank,
+    pub(super) polling_rate: u16,
 }
 
 #[derive(Deserialize)]
-struct StageBank {
+pub(super) struct StageBank {
     stages: Vec<Stage>,
     active: usize,
     enable: bool,
@@ -53,10 +57,7 @@ pub(super) fn wired_performance(
     allow_separate_xy: bool,
 ) -> io::Result<(Sensitivity, u16)> {
     let performance = Performance::deserialize(payload)?;
-    let rate = performance.polling_rate;
-    if ![125, 500, 1000].contains(&rate) {
-        return Err(invalid("Unsupported wired polling rate for this mouse"));
-    }
+    let rate = polling_rate(performance.polling_rate, "wired")?;
     Ok((
         performance
             .dpi_stages
@@ -65,7 +66,34 @@ pub(super) fn wired_performance(
     ))
 }
 
+pub(super) fn polling_rate(rate: u16, transport: &str) -> io::Result<u16> {
+    if MOUSE_STANDARD_POLLING_HZ.contains(&rate) {
+        Ok(rate)
+    } else {
+        Err(invalid(format!(
+            "Unsupported {transport} polling rate for this mouse"
+        )))
+    }
+}
+
 impl StageBank {
+    pub(super) fn visibility(&self) -> io::Result<(bool, Vec<bool>)> {
+        let visible: Vec<_> = self.stages.iter().map(|stage| stage.visible).collect();
+        if self.count != visible.iter().filter(|&&stage| stage).count() {
+            return Err(invalid("Unexpected number of visible DPI stages"));
+        }
+        if self.enable
+            && self
+                .active
+                .checked_sub(1)
+                .and_then(|index| visible.get(index))
+                != Some(&true)
+        {
+            return Err(invalid("The active DPI stage must be visible"));
+        }
+        Ok((self.enable, visible))
+    }
+
     fn into_sensitivity(
         self,
         range: Range,
@@ -77,16 +105,28 @@ impl StageBank {
                 "The Synapse profile has a disabled or hidden DPI stage",
             ));
         }
+        if self.count != self.stages.len() {
+            return Err(invalid("Unexpected number of DPI stages"));
+        }
+        self.sensitivity(range, max_stages, allow_separate_xy)
+    }
+
+    pub(super) fn sensitivity(
+        self,
+        range: Range,
+        max_stages: usize,
+        allow_separate_xy: bool,
+    ) -> io::Result<Sensitivity> {
         let Some(first) = self.stages.first() else {
             return Err(invalid("The Synapse profile has no DPI stages"));
         };
-        if self.count != self.stages.len() || self.count > max_stages {
+        if self.stages.len() > max_stages {
             return Err(invalid("Unexpected number of DPI stages"));
         }
         let Some(active) = self
             .active
             .checked_sub(1)
-            .filter(|&index| index < self.count)
+            .filter(|&index| index < self.stages.len())
         else {
             return Err(invalid(
                 "The Synapse profile has an invalid active DPI stage",

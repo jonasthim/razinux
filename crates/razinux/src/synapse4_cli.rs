@@ -130,6 +130,15 @@ pub(super) fn prepare_basilisk_v3(args: &[OsString]) -> ExitCode {
     )
 }
 
+pub(super) fn prepare_deathadder_v3_pro(args: &[OsString]) -> ExitCode {
+    prepare_mouse(
+        args,
+        "deathadder-v3-pro",
+        "DeathAdder V3 Pro",
+        Synapse4File::draft_deathadder_v3_pro_profile,
+    )
+}
+
 fn prepare_mouse(
     args: &[OsString],
     command: &str,

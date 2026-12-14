@@ -2756,3 +2756,69 @@ fn basilisk_v3_import_preserves_omitted_defaults_and_independent_layer_edits() {
             .all(|row| (row.input, row.layer) != (Input::WheelModeToggle, Base))
     );
 }
+
+#[test]
+fn deathadder_v3_pro_import_keeps_transport_rates_and_full_dpi_stages() {
+    let file =
+        Synapse4File::from_bytes(include_bytes!("fixtures/deathadder-v3-pro.synapse4")).unwrap();
+    let mut workspace = Workspace::default();
+    for index in 0..6 {
+        let draft = file.draft_deathadder_v3_pro_profile(index).unwrap();
+        let mouse = draft.profile.imported_mice.values().next().unwrap();
+        let performance = mouse.performance.as_ref().unwrap();
+        assert_eq!(mouse.model, "Razer DeathAdder V3 Pro");
+        assert!(
+            mouse.target.is_none()
+                && mouse.brightness.is_none()
+                && draft.profile.devices.is_empty()
+        );
+        assert_eq!(mouse.polling_hz, if index == 1 { 500 } else { 1000 });
+        assert_eq!(
+            performance.wireless_polling_hz,
+            if index == 2 { 125 } else { 1000 }
+        );
+        assert_eq!(performance.dpi, [800, 800]);
+        assert_eq!(performance.dpi_stages_enabled, index != 5);
+        assert_eq!(
+            performance.visible_dpi_stages,
+            [true, true, index != 4, true, true]
+        );
+        assert_eq!(mouse.sensitivity.stages.len(), 5);
+        let independent = matches!(index, 3 | 4);
+        assert_eq!(mouse.sensitivity.separate_xy, independent);
+        assert_eq!(mouse.sensitivity.active, if independent { 4 } else { 2 });
+        assert_eq!(
+            mouse.sensitivity.stages[4],
+            if independent {
+                [30_000, 29_950]
+            } else {
+                [6_400, 6_400]
+            }
+        );
+        let profile = workspace
+            .import_profile(draft.clone(), ImportConflict::KeepBoth)
+            .unwrap();
+        let reloaded = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+        assert_eq!(reloaded.export_profile(profile).unwrap(), draft);
+    }
+}
+
+#[test]
+fn deathadder_v3_pro_import_checks_active_stage_visibility_and_transport_scope() {
+    let fixture = include_bytes!("fixtures/deathadder-v3-pro.synapse4");
+    let mut file = Synapse4File::from_bytes(fixture).unwrap();
+    let Record::Decoded { payload, .. } = &mut file.profiles[4] else {
+        panic!("hidden-stage record rejected");
+    };
+    payload["dpiStages"]["active"] = 3.into();
+    assert!(file.draft_deathadder_v3_pro_profile(4).is_err());
+
+    let mut file = Synapse4File::from_bytes(fixture).unwrap();
+    let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
+        panic!("stock record rejected");
+    };
+    payload["pollingRateWireless"] = 8_000.into();
+    assert!(file.draft_deathadder_v3_pro_profile(0).is_err());
+    file.product_id = 194;
+    assert!(file.draft_deathadder_v3_pro_profile(1).is_err());
+}

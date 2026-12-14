@@ -153,6 +153,28 @@ pub(super) fn show(
     if bundle.profile.imported_mice.len() == 1
         && let Some(mouse) = bundle.profile.imported_mice.values().next()
     {
+        if let Some(performance) = &mouse.performance {
+            let sensitivity = if performance.dpi_stages_enabled {
+                mouse.sensitivity.stages[mouse.sensitivity.active]
+            } else {
+                performance.dpi
+            };
+            let dpi = match sensitivity {
+                [x, y] if x == y => format!("{x} DPI"),
+                [x, y] => format!("{x} × {y} DPI"),
+            };
+            w::key_value(ui, "Sensitivity", &dpi);
+            w::key_value(
+                ui,
+                "Wired polling rate",
+                &format!("{} Hz", mouse.polling_hz),
+            );
+            w::key_value(
+                ui,
+                "Wireless polling rate",
+                &format!("{} Hz", performance.wireless_polling_hz),
+            );
+        }
         if let Some(brightness) = mouse.brightness {
             let value = if brightness.enabled {
                 format!("{}%", brightness.percent)
