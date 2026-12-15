@@ -2253,6 +2253,79 @@ fn saved_huntsman_continuous_rapid_trigger_preserves_other_settings() {
 }
 
 #[test]
+fn huntsman_import_preserves_saved_game_mode_and_disabled_shortcuts() {
+    use razinux_core::workspace::{ImportedKeyboardProfile, SavedGameMode, SavedGameModeState::*};
+
+    let mut file =
+        Synapse4File::from_bytes(include_bytes!("fixtures/huntsman-game-mode.synapse4")).unwrap();
+    let mut workspace = Workspace::default();
+    for (index, state, focus_only, super_key, other_shortcuts) in [
+        (0, Off, None, false, false),
+        (1, On, Some(false), true, true),
+        (2, InGame, Some(true), true, true),
+        (3, Off, Some(true), false, true),
+    ] {
+        let bundle = file.draft_huntsman_actuation_profile(index).unwrap();
+        let id = workspace
+            .import_profile(bundle, ImportConflict::Reject)
+            .unwrap();
+        let saved = workspace.export_profile(id).unwrap();
+        assert!(saved.profile.devices.is_empty());
+        let Some(ImportedKeyboardProfile::HuntsmanV3Pro { game_mode, .. }) =
+            saved.profile.imported_keyboards.values().next()
+        else {
+            unreachable!();
+        };
+        assert_eq!(
+            *game_mode,
+            Some(SavedGameMode {
+                state,
+                focus_only,
+                super_key_disabled: Some(super_key),
+                alt_tab_disabled: Some(other_shortcuts),
+                alt_f4_disabled: Some(other_shortcuts),
+            })
+        );
+        assert_eq!(
+            decode_profile(&encode_profile(&saved).unwrap()).unwrap(),
+            saved
+        );
+    }
+
+    let Record::Decoded { payload, .. } = &mut file.profiles[2] else {
+        unreachable!();
+    };
+    let saved = payload.as_object_mut().unwrap();
+    for field in ["actuationPoint", "continuousRapidTrigger", "snapTap"] {
+        saved.remove(field);
+    }
+    let only_game_mode = file.draft_huntsman_actuation_profile(2).unwrap();
+    let Some(ImportedKeyboardProfile::HuntsmanV3Pro {
+        actuation,
+        game_mode,
+        ..
+    }) = only_game_mode.profile.imported_keyboards.values().next()
+    else {
+        unreachable!();
+    };
+    assert!(actuation.profile.is_none());
+    assert_eq!(game_mode.unwrap().state, InGame);
+
+    let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
+        unreachable!();
+    };
+    payload["gamingMode"]["state"] = serde_json::json!(99);
+    let unknown = file.draft_huntsman_actuation_profile(0).unwrap();
+    assert!(matches!(
+        unknown.profile.imported_keyboards.values().next(),
+        Some(ImportedKeyboardProfile::HuntsmanV3Pro {
+            game_mode: None,
+            ..
+        })
+    ));
+}
+
+#[test]
 fn huntsman_stock_preset_matches_reference_without_binding_live_hardware() {
     let source =
         Synapse4File::from_bytes(include_bytes!("fixtures/huntsman-stock-us.synapse4")).unwrap();
@@ -2661,6 +2734,7 @@ fn huntsman_import_keeps_staged_macro_links_when_the_record_is_included() {
         let Some(ImportedKeyboardProfile::HuntsmanV3Pro {
             actuation,
             snap_tap,
+            ..
         }) = bundle.profile.imported_keyboards.values().next()
         else {
             panic!("expected a Huntsman profile");
@@ -2812,6 +2886,7 @@ fn huntsman_import_preserves_actuation_stage_assignments_on_each_layer() {
     let Some(ImportedKeyboardProfile::HuntsmanV3Pro {
         actuation,
         snap_tap,
+        ..
     }) = draft.profile.imported_keyboards.values().next()
     else {
         panic!("expected a Huntsman profile");
@@ -2966,6 +3041,7 @@ fn huntsman_import_preserves_the_saved_snap_tap_pair() {
         let Some(ImportedKeyboardProfile::HuntsmanV3Pro {
             snap_tap: Some(snap_tap),
             actuation,
+            ..
         }) = draft.profile.imported_keyboards.values().next()
         else {
             panic!("expected a Huntsman profile with Snap Tap");
@@ -3005,7 +3081,7 @@ fn huntsman_import_validates_snap_tap_without_requiring_actuation() {
     let draft = file.draft_huntsman_actuation_profile(0).unwrap();
     assert!(matches!(
         draft.profile.imported_keyboards.values().next(),
-        Some(ImportedKeyboardProfile::HuntsmanV3Pro { snap_tap: Some(_), actuation })
+        Some(ImportedKeyboardProfile::HuntsmanV3Pro { snap_tap: Some(_), actuation, .. })
             if actuation.profile.is_none() && actuation.keys.is_empty()
     ));
 

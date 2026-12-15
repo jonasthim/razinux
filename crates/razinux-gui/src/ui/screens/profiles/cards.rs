@@ -125,6 +125,7 @@ pub(super) fn show(
                                     ImportedKeyboardProfile::HuntsmanV3Pro {
                                         actuation,
                                         snap_tap,
+                                        ..
                                     } => match actuation.key_count() {
                                         0 => match snap_tap {
                                             Some(settings) if settings.enabled => {
