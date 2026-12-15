@@ -49,6 +49,10 @@ impl KeyScope<'_> {
         matches!(self, Self::Saved(_))
     }
 
+    fn has_actuation_controls(self) -> bool {
+        matches!(self, Self::Saved(options) if options.analog.is_some())
+    }
+
     fn summary(self, layer: usize, input: &str) -> Option<String> {
         match self {
             Self::Saved(options) => options.summaries[layer].get(input).cloned(),
@@ -215,6 +219,62 @@ fn show_saved_stages(
             caption,
         );
         let pos = Pos2::new(x, bounds.top() + k::KEY_ASSIGN_CONTROL_Y);
+        if let Some(control) = SavedStageEdit::actuation_control(&analog.keys, input, layer, stage)
+        {
+            let top = pos.y + theme::CONTROL_HEIGHT + m::CARD_GAP;
+            hint(
+                ui,
+                id.with(("actuation-label", stage)),
+                Pos2::new(x, top),
+                "Actuation",
+            );
+            let field = Rect::from_min_size(
+                Pos2::new(x, top + k::KEY_ASSIGN_CONTROL_Y - k::KEY_ASSIGN_Y),
+                Vec2::new(width, theme::CONTROL_HEIGHT),
+            );
+            let mut points = (control.min..=control.max).collect::<Vec<_>>();
+            if !points.contains(&control.tenths) {
+                points.push(control.tenths);
+                points.sort_unstable();
+            }
+            let names = points
+                .iter()
+                .map(|&point| {
+                    let value = format!("{}.{} mm", point / 10, point % 10);
+                    if control.clears_deeper_at(point) {
+                        format!("{value} · Clears Stage 2")
+                    } else {
+                        value
+                    }
+                })
+                .collect::<Vec<_>>();
+            let options = points
+                .into_iter()
+                .zip(names.iter().map(String::as_str))
+                .collect::<Vec<_>>();
+            let label = format!("{caption} actuation");
+            let mut selected = control.tenths;
+            let changed = scope(ui, field, id.with(("actuation-scope", stage)), |ui| {
+                ui.add_enabled_ui(data.interactive, |ui| {
+                    w::dropdown(
+                        ui,
+                        id.with(("actuation", stage)),
+                        &label,
+                        &mut selected,
+                        &options,
+                        width,
+                    )
+                })
+                .inner
+                .changed()
+            });
+            if changed
+                && let Some(edit) =
+                    SavedStageEdit::set_actuation(&analog.keys, input, layer, stage, selected)
+            {
+                actions.push(PageAction::SavedKeyboardStage(edit));
+            }
+        }
         let Some(view) = stages.and_then(|slots| slots[stage].as_ref()) else {
             let field = Rect::from_min_size(pos, Vec2::new(width, theme::CONTROL_HEIGHT));
             if stage == 0 && SavedStageEdit::can_assign_first(&analog.keys, input, layer) {
@@ -468,9 +528,14 @@ pub(super) fn show(
         }
     }
     let top = stage.bottom() + theme::GAP;
+    let card_height = if mode.has_actuation_controls() {
+        k::KEY_CARD_HEIGHT + theme::CONTROL_HEIGHT + m::CARD_PADDING
+    } else {
+        k::KEY_CARD_HEIGHT
+    };
     let card = Rect::from_min_size(
         Pos2::new(rect.left(), top),
-        Vec2::new(k::RIGHT_CARD, k::KEY_CARD_HEIGHT),
+        Vec2::new(k::RIGHT_CARD, card_height),
     );
     panel(ui, card);
     let inner = card.shrink(m::CARD_PADDING);
@@ -746,7 +811,7 @@ pub(super) fn show(
     }
     let table = Rect::from_min_size(
         Pos2::new(card.right() + theme::GAP, top),
-        Vec2::new(rect.right() - card.right() - theme::GAP, k::KEY_CARD_HEIGHT),
+        Vec2::new(rect.right() - card.right() - theme::GAP, card_height),
     );
     panel(ui, table);
     let inner = Rect::from_min_max(

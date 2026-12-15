@@ -217,8 +217,7 @@ at the first and deeper actuation points. The editor can replace an existing
 key or macro output with a named keyboard key or disable that stage.
 **Save to profile** keeps the thresholds and other assignments. Razinux
 keeps the modifier order and repeat rate when changing a saved keyboard
-output. Editing actuation thresholds and applying edits to the keyboard
-require separate validation.
+output. Applying edits to the keyboard requires separate validation.
 
 REA 6.7.0 recorded the relevant ranges in renderer build `2610220325`
 and middleware build `2610210956` under
@@ -409,9 +408,53 @@ A separate explicit-slider trial, receipt SHA-256
 `3ec869c246d29127a7d4821d33de63c1d9980cf4ab22ec0325d937091a4e9d3a`,
 changed the deeper make point to 2.4 mm and observed Synapse move the
 first make point back to 1.4 mm before sharing it with the other layer.
-The desktop editor currently creates Stage 2 at the default point. Editing
-its actuation and applying the saved assignments to a keyboard remain
-separate work.
+The desktop editor creates Stage 2 at the default point. The saved
+**Actuation** fields can then change its make point.
+
+### Edit saved actuation points
+
+The **Actuation** fields on the saved Huntsman V3 Pro Keys page set make
+points in 0.1 mm steps. The first point spans 0.1 to 4.0 mm. The deeper
+point spans 1.1 to 4.0 mm while an assigned second stage is available.
+The picker identifies choices that clear an implicit Stage 2 assignment.
+Edits stay in the draft until **Save to profile**.
+
+REA 6.7.0 recorded the renderer build `2610220325` and middleware build
+`2610210956` projections under
+`ev_10febcf8530e337af71ecefc8eb0622ea3bebad38b51b7943824d390d64f695e`.
+The pinned panel `2383.e5d68266.chunk.js` [12116,12193) clamps the minimum
+secondary step. The make slider is at [14368,14735) and the release slider
+is at [14736,15024).
+`TwoTapKeyMapping.1c10a90b.chunk.js` [5196,6757) moves the sibling stage
+when the gap is less than 1.0 mm. The panel [44834,48708) dispatches the
+shared first stage and replaces a redundant default row. Middleware
+`6737.f5d4ab06d453c701b8ee.js` [1595304,1595503) normalises the stored
+release to one step below the make point, bounded by the device minimum.
+The artifact hashes appear in the earlier assignment table.
+
+Paired runtime trials used the original slider callbacks, mapping editor,
+store and exporter. Moving a deeper point to 2.4 mm reduced the shared first
+point to 1.4 mm. A request at the lower end clamped to 1.1 mm and moved the
+first point to 0.1 mm. Moving the first point to 2.9 mm advanced an existing
+second point to 3.9 mm. A later first edit at 3.8 mm capped that second point
+at 4.0 mm. The renderer kept the other layer's existing deeper point.
+The terminal files also preserve named keys, Disabled and linked macros
+while changing their actuation points.
+
+Follow-up runs created threshold-only rows on a stock key and measured the
+implicit reset case. A first point that returns to the stock 1.2 mm without
+an explicit first output or Rapid Trigger removes that layer's redundant
+row, including its deeper output, and shares 1.2 mm with the other layer.
+A first stage above 3.0 mm blocks editing its deeper threshold. The paired
+receipt SHA-256 is `f8a960ed55923edd40a067673dbcc635f069f40dc5b94819c83be269df8771f1`.
+The extended receipt SHA-256 is
+`ad93b1659f080046c5306bf57dec33fbe140e6e92aa808b7ca20da9654d86d6b`.
+The before and after exports have SHA-256
+`2ae3726845923bd81f631ae3eb4335ea31d644754654a2e3d1e4f79730439dca` and
+`cbd5fa78ce8aa6030c4c9a94d18d47f353effe6a1e99b1382561cfd73ab2dc5a`.
+The Rust workspace regression compares the ordered edits with the exporter
+and verifies atomic rejection when the paired row changes. Physical
+actuation and delivery require separate measurements.
 
 ### Pinned reference and replay
 

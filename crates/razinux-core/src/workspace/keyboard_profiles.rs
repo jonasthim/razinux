@@ -273,6 +273,10 @@ pub enum SavedStageChange {
         context: Box<SavedPrimaryContext>,
     },
     RemoveImplicitDeeper(Box<SavedPrimaryContext>),
+    SetActuation {
+        tenths: u16,
+        context: Box<SavedPrimaryContext>,
+    },
 }
 
 pub struct SavedDeeperEffects {
@@ -310,12 +314,134 @@ const HUNTSMAN_DEFAULT_THRESHOLD: ActuationPair<u16> = ActuationPair {
 // editor initialises the actuation at 3.6 mm and saves one step of hysteresis.
 const HUNTSMAN_ACTUATION_STEP: u16 = 1638;
 const HUNTSMAN_MAX_SECONDARY_FIRST_STEP: u32 = 30;
+const HUNTSMAN_MIN_STEP: u16 = 1;
+const HUNTSMAN_MAX_STEP: u16 = 40;
+const HUNTSMAN_STAGE_GAP_STEPS: u16 = 10;
+const HUNTSMAN_MIN_SECONDARY_STEP: u16 = HUNTSMAN_MIN_STEP + HUNTSMAN_STAGE_GAP_STEPS;
 const HUNTSMAN_DEFAULT_DEEPER_THRESHOLD: ActuationPair<u16> = ActuationPair {
     actuation: 36 * HUNTSMAN_ACTUATION_STEP,
     release: 35 * HUNTSMAN_ACTUATION_STEP,
 };
 
+pub struct SavedActuationControl {
+    pub tenths: u16,
+    pub min: u16,
+    pub max: u16,
+    stage: usize,
+    first: u16,
+    deeper: Option<u16>,
+    implicit_primary: bool,
+}
+
+impl SavedActuationControl {
+    fn makes_at(&self, tenths: u16) -> (u16, Option<u16>) {
+        let requested = tenths * HUNTSMAN_ACTUATION_STEP;
+        if self.stage == 0 {
+            let deeper = self.deeper.map(|make| {
+                if huntsman_slider_step(make).saturating_sub(tenths) < HUNTSMAN_STAGE_GAP_STEPS {
+                    (tenths + HUNTSMAN_STAGE_GAP_STEPS).min(HUNTSMAN_MAX_STEP)
+                        * HUNTSMAN_ACTUATION_STEP
+                } else {
+                    make
+                }
+            });
+            (requested, deeper)
+        } else {
+            let first = if tenths.saturating_sub(huntsman_slider_step(self.first))
+                < HUNTSMAN_STAGE_GAP_STEPS
+            {
+                (tenths - HUNTSMAN_STAGE_GAP_STEPS) * HUNTSMAN_ACTUATION_STEP
+            } else {
+                self.first
+            };
+            (first, Some(requested))
+        }
+    }
+
+    fn removes_row_at(&self, first: u16) -> bool {
+        self.implicit_primary && first == HUNTSMAN_DEFAULT_THRESHOLD.actuation
+    }
+
+    pub fn clears_deeper_at(&self, tenths: u16) -> bool {
+        self.deeper.is_some()
+            && (self.min..=self.max).contains(&tenths)
+            && tenths != self.tenths
+            && self.removes_row_at(self.makes_at(tenths).0)
+    }
+}
+
 impl SavedStageEdit {
+    pub fn actuation_control(
+        keys: &[SavedKeyActuation],
+        input: &str,
+        layer: SavedKeyboardLayer,
+        stage: usize,
+    ) -> Option<SavedActuationControl> {
+        let lookup = |layer| huntsman_row_index(keys, input, layer).map(|pos| &keys[pos]);
+        let current = lookup(layer);
+        if crate::synapse4::saved_keyboard_usage(input).is_none()
+            || current.is_some_and(|row| !row.has_two_thresholds())
+            || lookup(layer.other_layer()).is_some_and(|row| !row.has_two_thresholds())
+        {
+            return None;
+        }
+        let first = current
+            .and_then(|row| row.thresholds.first())
+            .and_then(Option::as_ref)
+            .unwrap_or(&HUNTSMAN_DEFAULT_THRESHOLD)
+            .actuation;
+        let deeper = current.and_then(|row| {
+            row.stage_assignments.get(1)?.as_ref()?;
+            Some(row.thresholds[1].as_ref()?.actuation)
+        });
+        let (raw, min) = match stage {
+            0 => (first, HUNTSMAN_MIN_STEP),
+            1 if u32::from(huntsman_slider_step(first)) <= HUNTSMAN_MAX_SECONDARY_FIRST_STEP => {
+                (deeper?, HUNTSMAN_MIN_SECONDARY_STEP)
+            }
+            _ => return None,
+        };
+        Some(SavedActuationControl {
+            tenths: huntsman_slider_step(raw),
+            min,
+            max: HUNTSMAN_MAX_STEP,
+            stage,
+            first,
+            deeper,
+            implicit_primary: current.is_none_or(|row| {
+                row.stage_assignments.first().is_none_or(Option::is_none)
+                    && row.rapid_trigger.is_none()
+            }),
+        })
+    }
+
+    pub fn set_actuation(
+        keys: &[SavedKeyActuation],
+        input: &str,
+        layer: SavedKeyboardLayer,
+        stage: usize,
+        tenths: u16,
+    ) -> Option<Self> {
+        let control = Self::actuation_control(keys, input, layer, stage)?;
+        if !(control.min..=control.max).contains(&tenths) || tenths == control.tenths {
+            return None;
+        }
+        let context = SavedPrimaryContext::capture(keys, input, layer);
+        let expected = context
+            .current
+            .as_ref()
+            .and_then(|row| row.stage_assignments.get(stage))
+            .cloned()
+            .flatten();
+        Some(Self {
+            input_id: input.into(),
+            layer,
+            stage,
+            expected,
+            change: SavedStageChange::SetActuation { tenths, context },
+        })
+    }
+
     pub fn restore_default(
         keys: &[SavedKeyActuation],
         input: &str,
@@ -391,8 +517,7 @@ impl SavedStageEdit {
             .first()
             .is_some_and(Option::is_some);
         let rapid = current.rapid_trigger.is_some();
-        let step = u32::from(HUNTSMAN_ACTUATION_STEP);
-        let first_step = (u32::from(first.actuation) + step / 2) / step;
+        let first_step = u32::from(huntsman_slider_step(first.actuation));
         if crate::synapse4::saved_keyboard_usage(input).is_none()
             || first.actuation < HUNTSMAN_ACTUATION_STEP
             || current
@@ -494,6 +619,9 @@ impl SavedStageEdit {
             SavedStageChange::RemoveImplicitDeeper(context) if self.stage == 1 => {
                 return self.apply_implicit_removal(keys, context);
             }
+            SavedStageChange::SetActuation { tenths, context } => {
+                return self.apply_actuation(keys, *tenths, context);
+            }
             _ => {}
         }
         let key = keys
@@ -524,6 +652,68 @@ impl SavedStageEdit {
             }
             _ => return Err(unsupported()),
         }
+        Ok(())
+    }
+
+    fn apply_actuation(
+        &self,
+        keys: &mut Vec<SavedKeyActuation>,
+        tenths: u16,
+        context: &SavedPrimaryContext,
+    ) -> Result<(), WorkspaceError> {
+        if !context.matches(keys, &self.input_id, self.layer)
+            || context
+                .current
+                .as_ref()
+                .and_then(|row| row.stage_assignments.get(self.stage))
+                .and_then(Option::as_ref)
+                != self.expected.as_ref()
+        {
+            return Err(WorkspaceError::Conflict);
+        }
+        let unsupported = || WorkspaceError::Invalid("Unsupported saved actuation point".into());
+        let control = Self::actuation_control(keys, &self.input_id, self.layer, self.stage)
+            .ok_or_else(unsupported)?;
+        if !(control.min..=control.max).contains(&tenths) || control.tenths == tenths {
+            return Err(unsupported());
+        }
+        let (make, deeper) = control.makes_at(tenths);
+        let first = huntsman_saved_threshold(make);
+        let pos = huntsman_row_index(keys, &self.input_id, self.layer);
+        if control.removes_row_at(make) {
+            if let Some(pos) = pos {
+                keys.remove(pos);
+            }
+        } else {
+            let mut row = default_huntsman_row(&self.input_id, self.layer, &first);
+            if let Some(current) = &context.current {
+                row.stage_assignments.clone_from(&current.stage_assignments);
+                if deeper.is_none() {
+                    row.rapid_trigger.clone_from(&current.rapid_trigger);
+                }
+            }
+            if let Some(deeper) = deeper {
+                row.thresholds[1] = Some(huntsman_saved_threshold(deeper));
+            }
+            let mirror = context.other.is_none() && make != HUNTSMAN_DEFAULT_THRESHOLD.actuation;
+            let paired_deeper = deeper.and_then(|_| row.stage_assignments[1].clone());
+            if let Some(pos) = pos {
+                keys[pos] = row;
+            } else {
+                keys.push(row);
+            }
+            if mirror {
+                let mut other =
+                    default_huntsman_row(&self.input_id, self.layer.other_layer(), &first);
+                if let (Some(deeper), Some(action)) = (deeper, paired_deeper) {
+                    other.thresholds[1] = Some(huntsman_saved_threshold(deeper));
+                    other.stage_assignments = vec![None, Some(action)];
+                }
+                keys.push(other);
+                return Ok(());
+            }
+        }
+        share_huntsman_first_threshold(keys, &self.input_id, self.layer, &first);
         Ok(())
     }
 
@@ -675,14 +865,22 @@ impl SavedStageEdit {
     }
 }
 
-fn normalise_huntsman_release(first: &ActuationPair<u16>) -> ActuationPair<u16> {
+fn huntsman_slider_step(make: u16) -> u16 {
+    let step = u32::from(HUNTSMAN_ACTUATION_STEP);
+    ((u32::from(make) + step / 2) / step) as u16
+}
+
+fn huntsman_saved_threshold(make: u16) -> ActuationPair<u16> {
     ActuationPair {
-        actuation: first.actuation,
-        release: first
-            .actuation
+        actuation: make,
+        release: make
             .saturating_sub(HUNTSMAN_ACTUATION_STEP)
             .max(HUNTSMAN_ACTUATION_STEP),
     }
+}
+
+fn normalise_huntsman_release(first: &ActuationPair<u16>) -> ActuationPair<u16> {
+    huntsman_saved_threshold(first.actuation)
 }
 
 impl SavedKeyboardLayer {

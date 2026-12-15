@@ -104,7 +104,10 @@ existing output or disable it. The editor also opens for profiles that
 only contain saved actuation thresholds. **Stage 2** can add a deeper key
 or Disabled assignment with the standard actuation pair. The picker shows
 when adding it also changes the other layer or clears Rapid Trigger.
-The trash button removes the deeper assignment. **Default** restores the key's standard action
+The **Actuation** fields set the first and deeper press points on saved
+profiles. The picker marks changes that clear an implicit deeper
+assignment. The trash button removes the deeper assignment. **Default**
+restores the key's standard action
 and clears its deeper assignment. **Default (both layers)** appears when
 restoring a disabled Base key also resets its Fn assignment. **Save to
 profile** stores the change.

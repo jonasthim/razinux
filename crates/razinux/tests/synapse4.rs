@@ -2079,6 +2079,77 @@ fn new_saved_huntsman_deeper_stages_match_synapse() {
 }
 
 #[test]
+fn saved_huntsman_actuation_edits_match_synapse() {
+    use SavedKeyboardLayer::{Base, Second};
+    use razinux_core::workspace::{ImportedKeyboardProfile, SavedKeyboardLayer, SavedStageEdit};
+
+    let load = |bytes| {
+        Synapse4File::from_bytes(bytes)
+            .unwrap()
+            .draft_huntsman_actuation_profile(0)
+            .unwrap()
+    };
+    let before = load(include_bytes!(
+        "fixtures/huntsman-before-actuation-edit.synapse4"
+    ));
+    let after = load(include_bytes!(
+        "fixtures/huntsman-edited-actuation-linked.synapse4"
+    ));
+    let mut workspace = Workspace::default();
+    let profile = workspace
+        .import_profile(before, ImportConflict::KeepBoth)
+        .unwrap();
+    let previous = workspace.export_profile(profile).unwrap();
+    let (device, keyboard) = previous.profile.imported_keyboards.iter().next().unwrap();
+    let ImportedKeyboardProfile::HuntsmanV3Pro { actuation, .. } = keyboard else {
+        unreachable!()
+    };
+    assert!(SavedStageEdit::actuation_control(&actuation.keys, "KEY_L", Base, 1).is_none());
+    assert!(SavedStageEdit::set_actuation(&actuation.keys, "KEY_F", Second, 1, 10).is_none());
+    let mut draft = actuation.keys.clone();
+    let changes = [
+        ("KEY_A", Second, 1, 24, false),
+        ("KEY_F", Second, 1, 11, false),
+        ("KEY_P", Second, 1, 28, false),
+        ("KEY_M", Base, 1, 25, false),
+        ("KEY_H", Base, 0, 29, false),
+        ("KEY_H", Base, 0, 38, false),
+        ("KEY_Z", Base, 0, 20, false),
+        ("KEY_U", Base, 0, 15, false),
+        ("KEY_E", Second, 0, 23, false),
+        ("KEY_A", Second, 1, 22, true),
+        ("KEY_P", Second, 0, 12, true),
+    ]
+    .into_iter()
+    .map(|(input, layer, stage, tenths, clears)| {
+        let control = SavedStageEdit::actuation_control(&draft, input, layer, stage).unwrap();
+        assert_eq!(control.clears_deeper_at(tenths), clears);
+        let change = SavedStageEdit::set_actuation(&draft, input, layer, stage, tenths).unwrap();
+        change.apply(&mut draft).unwrap();
+        change
+    })
+    .collect::<Vec<_>>();
+    let edit = |changes| WorkspaceEdit::EditHuntsmanStages {
+        profile,
+        device: *device,
+        changes,
+    };
+    let paired = SavedStageEdit::set_actuation(&actuation.keys, "KEY_A", Base, 0, 19).unwrap();
+    let mut stale = vec![paired];
+    stale.extend(changes.clone());
+    assert_eq!(
+        workspace.edit(edit(stale)).unwrap_err(),
+        WorkspaceError::Conflict
+    );
+    assert_eq!(workspace.export_profile(profile).unwrap(), previous);
+    workspace.edit(edit(changes)).unwrap();
+    let actual = workspace.export_profile(profile).unwrap();
+    assert_huntsman_saved_matches_reference(&actual, &after);
+    let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+    assert_eq!(reopened.export_profile(profile).unwrap(), actual);
+}
+
+#[test]
 fn huntsman_import_keeps_staged_macro_links_when_the_record_is_included() {
     use razinux_core::workspace::{
         ImportedKeyboardProfile, MacroBindingPlayback, SavedKeyboardAction, SavedKeyboardLayer,
