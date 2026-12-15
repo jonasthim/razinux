@@ -11,9 +11,12 @@ use razinux_core::{
     settings::*,
     workspace::{
         COBRA_PRO_DIMMING_LEVELS, SAVED_MOUSE_BRIGHTNESS_RANGE, SavedBrightnessSlider,
-        SavedMouseLighting,
+        SavedMouseBrightness, SavedMouseLighting,
     },
 };
+mod saved_effects;
+pub(crate) use saved_effects::SavedEffectControls;
+
 pub fn show(
     ui: &mut Ui,
     rect: Rect,
@@ -238,6 +241,7 @@ pub(crate) fn show_saved_mouse(
     id: Id,
     slider: SavedBrightnessSlider,
     values: &mut SavedMouseLighting,
+    effects: &mut SavedEffectControls,
 ) {
     let rect = body_rect(content);
     header(ui, rect, id, "Lighting", "", true);
@@ -247,41 +251,98 @@ pub(crate) fn show_saved_mouse(
     );
     panel(ui, card);
     let inner = card.shrink(m::CARD_PADDING);
+    let mut art_colour = theme::FAINT;
+    if let Some(mut effect) = values.quick_effect {
+        scope(ui, inner, id.with("effect-controls"), |ui| {
+            egui::ScrollArea::vertical()
+                .auto_shrink([false, false])
+                .id_salt(id.with("effects-scroll"))
+                .show(ui, |ui| {
+                    let width = ui.available_width();
+                    effects.show(ui, id, &mut effect, values.effect_choices());
+                    if let Some(brightness) = &mut values.brightness {
+                        ui.add_space(theme::GAP);
+                        let (bounds, _) = ui.allocate_exact_size(
+                            Vec2::new(width, saved_brightness_height()),
+                            egui::Sense::hover(),
+                        );
+                        saved_brightness(ui, id, bounds, slider, brightness);
+                    }
+                });
+        });
+        values.quick_effect = Some(effect);
+        if values.brightness.is_none_or(|value| value.enabled)
+            && let Some([r, g, b]) = saved_effects::display_colour(effect)
+        {
+            art_colour = egui::Color32::from_rgb(r, g, b);
+        }
+    } else {
+        saved_levels(ui, id, inner, slider, values);
+    }
+    lighting_stage(
+        ui,
+        rect,
+        card,
+        id,
+        DeviceKind::Mouse,
+        art_colour,
+        "SAVED SETTINGS · PREVIEW UNAVAILABLE",
+    );
+}
+
+fn saved_brightness_height() -> f32 {
+    theme::CONTROL_HEIGHT + theme::GAP + p::FIELD_STEP
+}
+
+fn saved_brightness(
+    ui: &mut Ui,
+    id: Id,
+    bounds: Rect,
+    slider: SavedBrightnessSlider,
+    brightness: &mut SavedMouseBrightness,
+) {
+    let toggle = Rect::from_min_size(bounds.min, Vec2::new(bounds.width(), theme::CONTROL_HEIGHT));
+    scope(ui, toggle, id.with("brightness-switch"), |ui| {
+        w::toggle(
+            ui,
+            id.with("brightness-enabled"),
+            "Enable brightness",
+            &mut brightness.enabled,
+        );
+    });
+    let field = Rect::from_min_max(
+        bounds.min + Vec2::new(s::ZERO, theme::CONTROL_HEIGHT + theme::GAP),
+        bounds.max,
+    );
+    if let Some(value) = super::mouse::field_slider(
+        ui,
+        field,
+        id.with("brightness"),
+        "Brightness",
+        u16::from(brightness.percent),
+        SAVED_MOUSE_BRIGHTNESS_RANGE,
+        "%",
+        p::VALUE_WIDTH,
+    ) {
+        slider.set_level(brightness, value as u8);
+    }
+}
+
+fn saved_levels(
+    ui: &mut Ui,
+    id: Id,
+    inner: Rect,
+    slider: SavedBrightnessSlider,
+    values: &mut SavedMouseLighting,
+) {
     let mut y = inner.top();
     if let Some(brightness) = &mut values.brightness {
-        let bounds = |top, height| {
-            Rect::from_min_size(
-                Pos2::new(inner.left(), top),
-                Vec2::new(inner.width(), height),
-            )
-        };
-        scope(
-            ui,
-            bounds(y, theme::CONTROL_HEIGHT),
-            id.with("brightness-switch"),
-            |ui| {
-                w::toggle(
-                    ui,
-                    id.with("brightness-enabled"),
-                    "Enable brightness",
-                    &mut brightness.enabled,
-                );
-            },
+        let bounds = Rect::from_min_size(
+            inner.min,
+            Vec2::new(inner.width(), saved_brightness_height()),
         );
-        y += theme::CONTROL_HEIGHT + theme::GAP;
-        if let Some(value) = super::mouse::field_slider(
-            ui,
-            bounds(y, p::FIELD_STEP),
-            id.with("brightness"),
-            "Brightness",
-            u16::from(brightness.percent),
-            SAVED_MOUSE_BRIGHTNESS_RANGE,
-            "%",
-            p::VALUE_WIDTH,
-        ) {
-            slider.set_level(brightness, value as u8);
-        }
-        y += p::FIELD_STEP + theme::GAP;
+        saved_brightness(ui, id, bounds, slider, brightness);
+        y += saved_brightness_height() + theme::GAP;
     }
     if let Some(dimming) = &mut values.smart_dimming {
         let bounds = Rect::from_min_size(
@@ -316,15 +377,6 @@ pub(crate) fn show_saved_mouse(
             w::segmented(ui, id.with("dimming"), &mut dimming.percent, &choices);
         });
     }
-    lighting_stage(
-        ui,
-        rect,
-        card,
-        id,
-        DeviceKind::Mouse,
-        theme::FAINT,
-        "SAVED SETTINGS · PREVIEW UNAVAILABLE",
-    );
 }
 
 fn lighting_stage(
@@ -379,7 +431,18 @@ pub(super) fn colour_field(
     selected: Option<Rgb>,
     hex: &mut String,
 ) -> bool {
-    hint(ui, id.with("colour-label"), top, "Colour");
+    labelled_colour_field(ui, id, top, "Colour", selected, hex)
+}
+
+fn labelled_colour_field(
+    ui: &mut Ui,
+    id: Id,
+    top: Pos2,
+    name: &str,
+    selected: Option<Rgb>,
+    hex: &mut String,
+) -> bool {
+    hint(ui, id.with("colour-label"), top, name);
     let gap = p::LIGHTING_EFFECT_GAP;
     let mut changed = false;
     for (i, colour) in theme::LIGHTING_SWATCHES.iter().enumerate() {
@@ -403,6 +466,9 @@ pub(super) fn colour_field(
     );
     let response = scope(ui, r, id.with("hex-scope"), |ui| {
         w::hex_field(ui, id.with("hex-input"), hex, p::HEX_WIDTH)
+    });
+    ui.ctx().accesskit_node_builder(response.id, |node| {
+        node.set_label(format!("{name} hex"));
     });
     if !hex.is_empty() && w::parse_hex_rgb(hex).is_none() {
         hint(

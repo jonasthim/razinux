@@ -1,0 +1,218 @@
+use super::{hint, labelled_colour_field, p, rgb_hex, theme, w};
+use eframe::egui::{self, Id, Ui, Vec2};
+use razinux_core::{
+    settings::Rgb,
+    workspace::{
+        SavedAudioGain, SavedEffectColor, SavedMouseEffect as Effect, SavedMouseEffectKind as Kind,
+        SavedReactiveDuration, SavedTidalDirection,
+    },
+};
+use std::collections::BTreeMap;
+
+#[derive(Default)]
+pub(crate) struct SavedEffectControls {
+    held: BTreeMap<Kind, Effect>,
+    colour: [ColourInput; 2],
+}
+
+impl SavedEffectControls {
+    pub(super) fn show(&mut self, ui: &mut Ui, id: Id, effect: &mut Effect, choices: &[Kind]) {
+        field_label(ui, id, "Effect");
+        let gap = p::LIGHTING_EFFECT_GAP;
+        let width = (ui.available_width() - gap * 2.) / 3.;
+        for row in choices.chunks(3) {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = gap;
+                for &kind in row {
+                    if w::effect_tile(
+                        ui,
+                        id.with(kind),
+                        kind.label(),
+                        effect.kind() == kind,
+                        width,
+                    )
+                    .clicked()
+                        && effect.kind() != kind
+                    {
+                        self.held.insert(effect.kind(), *effect);
+                        *effect = self
+                            .held
+                            .get(&kind)
+                            .copied()
+                            .unwrap_or_else(|| kind.naga_default());
+                        self.colour = Default::default();
+                    }
+                }
+            });
+            ui.add_space(gap);
+        }
+        ui.add_space(theme::GAP);
+        let id = id.with(effect.kind());
+        match effect {
+            Effect::Static { color } => self.colour[0].show_rgb(ui, id, color),
+            Effect::Breathing {
+                first,
+                second,
+                random,
+            } => {
+                w::toggle(ui, id.with("random"), "Random colours", random);
+                ui.add_space(theme::GAP);
+                self.show_pair(ui, id, first, second, *random);
+            }
+            Effect::Spectrum => {}
+            Effect::Reactive { color, duration } => {
+                self.colour[0].show_rgb(ui, id, color);
+                ui.add_space(theme::GAP);
+                field_label(ui, id, "Duration");
+                w::segmented(
+                    ui,
+                    id.with("duration"),
+                    duration,
+                    &[
+                        (SavedReactiveDuration::Short, "Short"),
+                        (SavedReactiveDuration::Medium, "Medium"),
+                        (SavedReactiveDuration::Long, "Long"),
+                    ],
+                );
+            }
+            Effect::Audio { color, gain } => {
+                field_label(ui, id, "Gain");
+                let levels: Vec<_> = SavedAudioGain::choices()
+                    .map(|level| (level, format!("{}×", level.multiplier())))
+                    .collect();
+                let choices: Vec<_> = levels
+                    .iter()
+                    .map(|(level, name)| (*level, name.as_str()))
+                    .collect();
+                if w::dropdown(ui, id.with("gain"), "Gain", gain, &choices, p::HEX_WIDTH).changed()
+                {
+                    *color = None;
+                }
+            }
+            Effect::Tidal {
+                first,
+                second,
+                random,
+                direction,
+            } => {
+                field_label(ui, id, "Direction");
+                w::segmented(
+                    ui,
+                    id.with("direction"),
+                    direction,
+                    &[
+                        (SavedTidalDirection::In, "Inward"),
+                        (SavedTidalDirection::Out, "Outward"),
+                    ],
+                );
+                ui.add_space(theme::GAP);
+                w::toggle(ui, id.with("random"), "Random colours", random);
+                ui.add_space(theme::GAP);
+                self.show_pair(ui, id, first, second, *random);
+            }
+        }
+    }
+
+    fn show_pair(
+        &mut self,
+        ui: &mut Ui,
+        id: Id,
+        first: &mut SavedEffectColor,
+        second: &mut SavedEffectColor,
+        random: bool,
+    ) {
+        ui.add_enabled_ui(!random, |ui| {
+            self.colour[0].show_optional(ui, id.with("first"), "Colour 1", first);
+            ui.add_space(theme::GAP);
+            self.colour[1].show_optional(ui, id.with("second"), "Colour 2", second);
+        });
+    }
+}
+
+#[derive(Default)]
+struct ColourInput {
+    value: Option<Rgb>,
+    hex: String,
+}
+
+impl ColourInput {
+    fn show(&mut self, ui: &mut Ui, id: Id, label: &str, value: Option<Rgb>) -> Option<Rgb> {
+        if self.value != value {
+            self.value = value;
+            self.hex = value.map_or_else(String::new, rgb_hex);
+        }
+        let height = p::LIGHTING_HEX_Y - p::LIGHTING_COLOUR_Y + theme::CONTROL_HEIGHT;
+        let (bounds, _) = ui.allocate_exact_size(
+            Vec2::new(ui.available_width(), height),
+            egui::Sense::hover(),
+        );
+        if labelled_colour_field(ui, id, bounds.min, label, value, &mut self.hex) {
+            let selected = w::parse_hex_rgb(&self.hex)?;
+            self.value = Some(selected);
+            Some(selected)
+        } else {
+            None
+        }
+    }
+
+    fn show_rgb(&mut self, ui: &mut Ui, id: Id, value: &mut Rgb) {
+        if let Some(colour) = self.show(ui, id, "Colour", Some(*value)) {
+            *value = colour;
+        }
+    }
+
+    fn show_optional(&mut self, ui: &mut Ui, id: Id, label: &str, value: &mut SavedEffectColor) {
+        if let Some(colour) = self.show(ui, id, label, rgb(*value)) {
+            *value = SavedEffectColor::Rgb(colour);
+        }
+        ui.add_space(p::LIGHTING_EFFECT_GAP);
+        let (button, _) = ui.allocate_exact_size(
+            Vec2::new(w::button_width(ui, "No colour"), theme::CONTROL_HEIGHT),
+            egui::Sense::hover(),
+        );
+        let response = w::button(
+            ui,
+            id.with("blank"),
+            button,
+            "No colour",
+            w::ButtonKind::Normal,
+            *value != SavedEffectColor::Blank,
+        )
+        .on_hover_text(format!("{label} · No colour"));
+        ui.ctx().accesskit_node_builder(response.id, |node| {
+            node.set_label(format!("{label} · No colour"));
+        });
+        if response.clicked() {
+            *value = SavedEffectColor::Blank;
+        }
+    }
+}
+
+fn field_label(ui: &mut Ui, id: Id, label: &str) {
+    hint(ui, id.with(label), ui.cursor().min, label);
+    ui.add_space(p::CONTROL_LABEL_GAP);
+}
+
+fn rgb(colour: SavedEffectColor) -> Option<Rgb> {
+    match colour {
+        SavedEffectColor::Blank => None,
+        SavedEffectColor::Rgb(value) => Some(value),
+    }
+}
+
+pub(super) fn display_colour(effect: Effect) -> Option<Rgb> {
+    match effect {
+        Effect::Static { color } | Effect::Reactive { color, .. } => Some(color),
+        Effect::Breathing {
+            first,
+            random: false,
+            ..
+        }
+        | Effect::Tidal {
+            first,
+            random: false,
+            ..
+        } => rgb(first),
+        _ => None,
+    }
+}

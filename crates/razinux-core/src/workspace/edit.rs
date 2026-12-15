@@ -277,6 +277,7 @@ impl Workspace {
                 }
                 mouse.brightness = edited.brightness;
                 mouse.smart_dimming = edited.smart_dimming;
+                mouse.quick_effect = edited.quick_effect;
                 result.profile = Some(saved.id);
             }
             WorkspaceEdit::EditMouseBindings {
