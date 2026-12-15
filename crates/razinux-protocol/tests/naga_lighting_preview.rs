@@ -5,8 +5,8 @@ use razinux_protocol::{
     naga_pro::{
         wired_edit::ExchangeError,
         wired_lighting_preview::{
-            PreviewError, PreviewTransport, ReactiveDuration, preview_reactive_pulse,
-            preview_static,
+            BreathingColours, PreviewError, PreviewTransport, ReactiveDuration,
+            preview_breathing_cycle, preview_reactive_pulse, preview_static,
         },
     },
 };
@@ -158,4 +158,36 @@ fn partial_reactive_pulse_stops_streaming_and_restores_the_baseline() {
     );
     assert_eq!(attempt.reset, Ok(()));
     assert_eq!(attempt.restored, Ok(()));
+}
+
+#[test]
+fn breathing_cycles_match_native_colours_and_restore_the_original_mode() {
+    #[derive(serde::Deserialize)]
+    struct Capture {
+        name: String,
+        colours: Vec<[u8; 3]>,
+        frames: Vec<[u8; 3]>,
+    }
+
+    let captures: Vec<Capture> =
+        serde_json::from_str(include_str!("fixtures/naga-wired-breathing-cycles.json")).unwrap();
+    assert_eq!(captures.len(), 2);
+
+    for capture in captures {
+        let (colours, frame_count) = match capture.colours.as_slice() {
+            [first] => (BreathingColours::Single(*first), 175),
+            [first, second] => (BreathingColours::Dual(*first, *second), 350),
+            _ => panic!("expected one or two fixture colours"),
+        };
+        let mut transport = PreviewFixture::default();
+        let attempt =
+            preview_breathing_cycle(&mut Protocol25Encoder::default(), &mut transport, colours)
+                .unwrap();
+        assert_eq!(transport.colours, capture.frames, "{}", capture.name);
+        assert_eq!(transport.holds, frame_count, "{}", capture.name);
+        assert_eq!(transport.mode, 0, "{}", capture.name);
+        assert_eq!(attempt.stream, Ok(()));
+        assert_eq!(attempt.reset, Ok(()));
+        assert_eq!(attempt.restored, Ok(()));
+    }
 }

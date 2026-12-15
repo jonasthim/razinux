@@ -11,8 +11,8 @@ use razinux_protocol::{
         wired_edit::{ApplyError, ExchangeError},
         wired_lighting_edit::{BrightnessTarget, WiredBrightnessEdit},
         wired_lighting_preview::{
-            PreviewAttempt, PreviewError, PreviewTransport, ReactiveDuration,
-            preview_reactive_pulse, preview_static,
+            BreathingColours, FRAME_INTERVAL, PreviewAttempt, PreviewError, PreviewTransport,
+            ReactiveDuration, preview_breathing_cycle, preview_reactive_pulse, preview_static,
         },
     },
 };
@@ -68,6 +68,17 @@ impl DiagnosticSession {
             ReactiveDuration::FRAME_INTERVAL,
             |encoder, transport| preview_reactive_pulse(encoder, transport, colour, duration),
         )
+    }
+
+    /// Play one fixed-colour Breathing cycle in the dummy USB lab.
+    pub fn preview_wired_breathing_cycle(
+        &mut self,
+        expected_parent: &UsbParentObservation,
+        colours: BreathingColours,
+    ) -> Result<PreviewAttempt<DiagnosticError>, PreviewError<DiagnosticError>> {
+        self.preview_wired_lab(expected_parent, FRAME_INTERVAL, |encoder, transport| {
+            preview_breathing_cycle(encoder, transport, colours)
+        })
     }
 
     fn preview_wired_lab(
