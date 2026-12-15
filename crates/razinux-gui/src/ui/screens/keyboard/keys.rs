@@ -4,7 +4,7 @@ use razinux_core::{
     synapse4::{saved_keyboard_name, saved_keyboard_usage},
     workspace::{
         SavedKeyActuation, SavedKeyRapidTriggerEdit, SavedKeyboardAction, SavedKeyboardLayer,
-        SavedStageChange, SavedStageEdit,
+        SavedSnapTap, SavedStageChange, SavedStageEdit,
     },
 };
 use std::collections::BTreeMap;
@@ -24,6 +24,7 @@ pub(crate) struct SavedAnalogOptions {
     pub layers: SavedStageLayers,
     pub keys: Vec<SavedKeyActuation>,
     pub continuous_rapid_trigger: bool,
+    pub snap_tap: Option<SavedSnapTap>,
 }
 
 pub(crate) struct SavedStageView {
@@ -535,16 +536,26 @@ pub(super) fn show(
         Vec2::new(rect.width(), m::KEYBOARD_STAGE_HEIGHT),
     );
     w::stage_at(ui, stage, theme::RADIUS_STAGE, theme::BASE);
-    let analog = match mode {
-        KeyScope::Saved(options) if state.show_rapid_trigger => options.analog.as_ref(),
+    let saved_analog = match mode {
+        KeyScope::Saved(options) => options.analog.as_ref(),
         _ => None,
     };
+    let analog = saved_analog.filter(|_| state.saved_keys_panel == SavedKeysPanel::RapidTrigger);
+    let snap_tap_open = saved_analog.is_some() && state.saved_keys_panel == SavedKeysPanel::SnapTap;
     let layer = if state.layer == 0 {
         SavedKeyboardLayer::Base
     } else {
         SavedKeyboardLayer::Second
     };
     let mut selected: BTreeSet<_> = state.selected_key.iter().cloned().collect();
+    if let Some(analog) = saved_analog.filter(|_| snap_tap_open) {
+        let pair = analog.snap_tap.clone().unwrap_or_default();
+        selected = [&pair.first_key, &pair.second_key]
+            .into_iter()
+            .filter_map(|input| saved_keyboard_usage(input))
+            .map(|usage| usage.to_string())
+            .collect();
+    }
     if analog.is_some() {
         selected.extend(state.rapid_trigger_targets.iter().cloned());
     }
@@ -564,7 +575,7 @@ pub(super) fn show(
         true,
     ) {
         for (key, response) in responses {
-            if response.clicked() {
+            if response.clicked() && !snap_tap_open {
                 if let Some(analog) = analog
                     && ui.input(|input| input.modifiers.command)
                 {
@@ -616,51 +627,39 @@ pub(super) fn show(
             .find(|r| r.key == key.code);
         let tap = remap.map_or_else(|| Assignment::Key(key.code.clone()), |r| r.on_tap.clone());
         let hold = remap.and_then(|r| r.on_hold.clone());
-        label(
-            ui,
-            id.with("selected-key"),
-            inner.min,
-            &key.name,
-            FontRole::SectionHeading,
-        );
+        if !snap_tap_open {
+            label(
+                ui,
+                id.with("selected-key"),
+                inner.min,
+                &key.name,
+                FontRole::SectionHeading,
+            );
+        }
         if let KeyScope::Saved(options) = mode
             && let Some(analog) = &options.analog
         {
-            let caption = if state.show_rapid_trigger {
-                "Assignments"
-            } else {
-                "Rapid Trigger"
-            };
-            let width = w::button_width(ui, caption);
-            if w::button(
-                ui,
-                id.with("rapid-trigger-panel"),
-                Rect::from_min_size(
-                    Pos2::new(inner.right() - width, inner.top()),
-                    Vec2::new(width, theme::CONTROL_HEIGHT),
-                ),
-                caption,
-                w::ButtonKind::Normal,
-                data.interactive,
-            )
-            .clicked()
-            {
-                state.show_rapid_trigger = !state.show_rapid_trigger;
+            let choices = [
+                (SavedKeysPanel::Assignments, "Assignments"),
+                (SavedKeysPanel::RapidTrigger, "Rapid Trigger"),
+                (SavedKeysPanel::SnapTap, "Key priority"),
+            ];
+            let width = w::segmented_width(ui, &choices.map(|(_, label)| label));
+            let bounds = Rect::from_min_size(
+                Pos2::new(inner.right() - width, inner.top()),
+                Vec2::new(width, theme::CONTROL_HEIGHT),
+            );
+            if scope(ui, bounds, id.with("saved-key-panels"), |ui| {
+                ui.add_enabled_ui(data.interactive, |ui| {
+                    w::segmented(ui, id.with("panels"), &mut state.saved_keys_panel, &choices)
+                })
+                .inner
+                .changed()
+            }) {
                 state.rapid_trigger_targets.clear();
             }
-            if state.show_rapid_trigger {
-                let input = key.code.parse::<u8>().ok().and_then(saved_keyboard_name);
-                actions.extend(super::rapid_trigger::show(
-                    ui,
-                    inner,
-                    id,
-                    input,
-                    state,
-                    analog,
-                    data.interactive,
-                ));
-            } else {
-                actions.extend(show_saved_stages(
+            match state.saved_keys_panel {
+                SavedKeysPanel::Assignments => actions.extend(show_saved_stages(
                     ui,
                     inner,
                     id,
@@ -668,7 +667,27 @@ pub(super) fn show(
                     data,
                     state.layer,
                     analog,
-                ));
+                )),
+                SavedKeysPanel::RapidTrigger => {
+                    let input = key.code.parse::<u8>().ok().and_then(saved_keyboard_name);
+                    actions.extend(super::rapid_trigger::show(
+                        ui,
+                        inner,
+                        id,
+                        input,
+                        state,
+                        analog,
+                        data.interactive,
+                    ));
+                }
+                SavedKeysPanel::SnapTap => actions.extend(super::snap_tap::show(
+                    ui,
+                    inner,
+                    id,
+                    analog.snap_tap.as_ref(),
+                    &d.limits.keys,
+                    data.interactive,
+                )),
             }
         } else {
             let badge_width = w::galley(ui, "Selected key", FontRole::Badge, theme::TEXT)

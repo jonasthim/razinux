@@ -9,11 +9,20 @@ use crate::ui::{
 use eframe::egui::{self, Id, Pos2, Rect, Ui, Vec2};
 use razinux_core::{device::*, settings::*};
 use std::collections::BTreeSet;
+
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) enum SavedKeysPanel {
+    #[default]
+    Assignments,
+    RapidTrigger,
+    SnapTap,
+}
+
 #[derive(Default)]
 pub struct PageState {
     pub layer: usize,
     pub selected_key: Option<String>,
-    pub show_rapid_trigger: bool,
+    pub(crate) saved_keys_panel: SavedKeysPanel,
     pub rapid_trigger_targets: Vec<String>,
     pub selected_layer: Option<LayerId>,
     pub select_newest: bool,
@@ -92,6 +101,7 @@ pub(crate) fn show_saved_keys(
 pub(crate) use keys::{SavedAnalogOptions, SavedKeysOptions, SavedStageView};
 
 mod rapid_trigger;
+mod snap_tap;
 
 #[cfg(feature = "keyboard-onboard-key-write-lab")]
 pub(crate) use keys::TapOptions;
