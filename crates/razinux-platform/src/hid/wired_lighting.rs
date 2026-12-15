@@ -13,8 +13,8 @@ use razinux_protocol::{
         wired_lighting_edit::{BrightnessTarget, WiredBrightnessEdit},
         wired_lighting_preview::{
             BreathingColours, FRAME_INTERVAL, PreviewAttempt, PreviewError, PreviewTransport,
-            ReactiveDuration, preview_breathing_cycles, preview_reactive_pulse,
-            preview_spectrum_cycles, preview_static,
+            ReactiveDuration, TidalDirection, preview_breathing_cycles, preview_reactive_pulse,
+            preview_spectrum_cycles, preview_static, preview_tidal_cycles,
         },
     },
 };
@@ -120,6 +120,20 @@ impl DiagnosticSession {
     ) -> Result<PreviewAttempt<DiagnosticError>, PreviewError<DiagnosticError>> {
         self.preview_wired_lab(expected_parent, FRAME_INTERVAL, |encoder, transport| {
             preview_spectrum_cycles(encoder, transport, count)
+        })
+    }
+
+    /// Play complete fixed-colour Tidal cycles in the dummy USB lab.
+    pub fn preview_wired_tidal_cycles(
+        &mut self,
+        expected_parent: &UsbParentObservation,
+        colours: [[u8; 3]; 2],
+        direction: TidalDirection,
+        count: NonZeroU8,
+    ) -> Result<PreviewAttempt<DiagnosticError>, PreviewError<DiagnosticError>> {
+        let [first, second] = colours;
+        self.preview_wired_lab(expected_parent, FRAME_INTERVAL, |encoder, transport| {
+            preview_tidal_cycles(encoder, transport, first, second, direction, count)
         })
     }
 

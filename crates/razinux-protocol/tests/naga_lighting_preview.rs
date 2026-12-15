@@ -5,9 +5,9 @@ use razinux_protocol::{
     naga_pro::{
         wired_edit::ExchangeError,
         wired_lighting_preview::{
-            BreathingColours, PreviewError, PreviewTransport, ReactiveDuration,
+            BreathingColours, PreviewError, PreviewTransport, ReactiveDuration, TidalDirection,
             preview_breathing_cycle, preview_breathing_cycles, preview_reactive_pulse,
-            preview_spectrum_cycles, preview_static,
+            preview_spectrum_cycles, preview_static, preview_tidal_cycles,
         },
     },
 };
@@ -17,6 +17,7 @@ struct PreviewFixture {
     mode: u8,
     writes: Vec<[u8; 3]>,
     colours: Vec<[u8; 3]>,
+    spatial_rows: Option<Vec<[u8; 9]>>,
     holds: usize,
     reject_at: Option<usize>,
 }
@@ -60,14 +61,67 @@ impl PreviewTransport for PreviewFixture {
         if self.reject_at == Some(self.colours.len()) {
             return Err("short frame write");
         }
+        assert_eq!(&request[5..13], &[14, 15, 3, 0, 0, 0, 0, 2]);
         let colour = request[13..16].try_into().unwrap();
-        assert_eq!(&request[13..22], [colour; 3].as_flattened());
+        match &mut self.spatial_rows {
+            Some(rows) => rows.push(request[13..22].try_into().unwrap()),
+            None => assert_eq!(&request[13..22], [colour; 3].as_flattened()),
+        }
         self.colours.push(colour);
         Ok(())
     }
 
     fn hold_frame(&mut self) {
         self.holds += 1;
+    }
+}
+
+#[test]
+fn tidal_cycles_match_native_spatial_frames_for_both_directions_and_restore() {
+    #[derive(serde::Deserialize)]
+    struct Capture {
+        name: String,
+        direction: String,
+        colours: [[u8; 3]; 2],
+        frames: Vec<[u8; 9]>,
+    }
+
+    let captures: Vec<Capture> =
+        serde_json::from_str(include_str!("fixtures/naga-wired-tidal.json")).unwrap();
+    assert_eq!(captures.len(), 3);
+    for capture in captures {
+        let direction = match capture.direction.as_str() {
+            "inward" => TidalDirection::Inward,
+            "outward" => TidalDirection::Outward,
+            _ => panic!("unexpected fixture direction"),
+        };
+        let [first, second] = capture.colours;
+        let mut transport = PreviewFixture {
+            spatial_rows: Some(Vec::new()),
+            ..Default::default()
+        };
+        let attempt = preview_tidal_cycles(
+            &mut Protocol25Encoder::default(),
+            &mut transport,
+            first,
+            second,
+            direction,
+            std::num::NonZeroU8::new(3).unwrap(),
+        )
+        .unwrap();
+        let rows = transport.spatial_rows.unwrap();
+        assert_eq!(rows.len(), 376, "{}", capture.name);
+        assert_eq!(
+            &rows[..capture.frames.len()],
+            &capture.frames,
+            "{}",
+            capture.name
+        );
+        assert_eq!(rows[126..251], rows[251..376], "{}", capture.name);
+        assert_eq!(transport.holds, rows.len(), "{}", capture.name);
+        assert_eq!(attempt.stream, Ok(()));
+        assert_eq!(attempt.reset, Ok(()));
+        assert_eq!(attempt.restored, Ok(()));
     }
 }
 
