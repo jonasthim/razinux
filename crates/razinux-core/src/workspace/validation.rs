@@ -171,7 +171,8 @@ impl Workspace {
                         .is_some_and(|performance| !valid_saved_performance(mouse, performance))
                     || (mouse.scroll_wheel.is_some()
                         && !mouse.model.eq_ignore_ascii_case(super::BASILISK_V3_MODEL))
-                    || (mouse.target.is_some() && !mouse.is_naga())
+                    || ((mouse.target.is_some() || mouse.quick_effect.is_some())
+                        && !mouse.is_naga())
                 {
                     return Err(bad("Invalid imported mouse settings or identity"));
                 }

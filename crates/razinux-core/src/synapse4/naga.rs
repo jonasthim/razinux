@@ -2,6 +2,7 @@ use super::{
     Record, Synapse4File,
     mouse_performance::{profile_brightness, wired_performance},
     naga_bindings::import_bindings,
+    naga_effect::profile_effect,
 };
 use crate::{
     device::DeviceId,
@@ -75,6 +76,7 @@ impl Synapse4File {
         let limits = NAGA_WIRED_PROFILE_LIMITS;
         let (sensitivity, polling_hz) =
             wired_performance(payload, limits.dpi, limits.max_stages, limits.separate_xy)?;
+        let quick_effect = profile_effect(payload);
         let (mut bundle, entry) = ProfileBundle::unbound_mouse(
             crate::workspace::NAGA_PRO_MODEL,
             name.into(),
@@ -82,6 +84,12 @@ impl Synapse4File {
             polling_hz,
             profile_brightness(payload, "brightness")?,
         );
+        bundle
+            .profile
+            .imported_mice
+            .get_mut(&entry)
+            .expect("unbound mouse has just been inserted")
+            .quick_effect = quick_effect;
         import_bindings(payload, entry, &mut bundle.profile)?;
         if include_macros {
             self.import_mouse_macro_links(
