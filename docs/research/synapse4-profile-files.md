@@ -334,6 +334,33 @@ profile thresholds and key pair were retained. No keyboard or operating
 system shortcut suppression was observed. Replay receipt SHA-256
 `4fffef04f5fecc5e1cfc190a025ae7933dc286d45fe786bdee3db0225d41f96b`.
 
+### Edit saved Huntsman V3 Pro Game mode
+
+Open **Edit saved settings** for a Huntsman V3 Pro profile with mapped
+Game mode settings, then choose **Overview**. The **Game mode** switch
+controls the saved mode. While enabled, **Only in games**, **Disable Alt+Tab**
+and **Disable Alt+F4** adjust the saved choices. The existing dock saves
+or discards these edits from either Overview or Keys. Re-enabling Game mode
+restores the saved game-focus and shortcut choices. The Super key preference
+follows the mode switch.
+
+REA 6.7.0 recorded the same pinned product 678 controller, reducer,
+middleware task and writer under
+`ev_fec7a815c9b98914b3d08152ca87f0cf90f5264d97040041eb86dbf9b29c9f95`.
+Two identical Chromium runs extended the earlier isolated
+[import replay](#import-saved-huntsman-v3-pro-game-mode) through
+disable, re-enable and return to always on. Re-enabling a disabled profile
+with the game-focus preference kept state 2, restored Super key suppression
+and retained both shortcut flags. Clearing **Only in games** then switched
+to state 1 with the same shortcut flags. The six records passed the vendor
+checksum function. Replay receipt SHA-256 `01f02a583d843ade73402f6b1cc92c31a3b2bbf816245831fe55fd57c2115e7b`.
+
+The Rust transaction checks the original saved setting and replays the
+draft changes in order before committing. Separate checks cover shortcut
+choices while the draft is off, stale saves, discard, and persistence across
+a resident restart. Applying these settings to a connected keyboard and
+Linux game detection remain unverified.
+
 ### Import saved key assignments by actuation stage
 
 The Huntsman V3 Pro import preview counts saved keyboard and Disabled

@@ -179,12 +179,13 @@ impl Workspace {
                 changes,
                 continuous_rapid_trigger,
                 snap_tap,
+                game_mode,
             } => {
                 let profile = self.profile_mut(profile)?;
                 let Some(ImportedKeyboardProfile::HuntsmanV3Pro {
                     actuation,
                     snap_tap: saved,
-                    ..
+                    game_mode: saved_game_mode,
                 }) = profile.imported_keyboards.get_mut(&device)
                 else {
                     return Err(WorkspaceError::Missing);
@@ -200,6 +201,9 @@ impl Workspace {
                 }
                 if let Some(edit) = snap_tap {
                     edit.apply(saved)?;
+                }
+                if let Some(edit) = game_mode {
+                    edit.apply(saved_game_mode)?;
                 }
                 result.profile = Some(profile.id);
             }

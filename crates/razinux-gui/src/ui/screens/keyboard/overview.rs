@@ -1,10 +1,31 @@
 use super::*;
 use crate::ui::icons::Icon;
+use razinux_core::workspace::{SavedGameMode, SavedGameModeSetting, SavedGameModeState};
 pub(super) fn show(
     ui: &mut Ui,
     rect: Rect,
     data: &PageData<'_>,
     settings: &KeyboardSettings,
+) -> Vec<PageAction> {
+    show_page(ui, rect, data, settings, None)
+}
+
+pub(super) fn show_saved(
+    ui: &mut Ui,
+    rect: Rect,
+    data: &PageData<'_>,
+    settings: &KeyboardSettings,
+    game_mode: SavedGameMode,
+) -> Vec<PageAction> {
+    show_page(ui, rect, data, settings, Some(game_mode))
+}
+
+fn show_page(
+    ui: &mut Ui,
+    rect: Rect,
+    data: &PageData<'_>,
+    settings: &KeyboardSettings,
+    saved: Option<SavedGameMode>,
 ) -> Vec<PageAction> {
     let d = data.device;
     let id = Id::unique(("keyboard-overview", d.id));
@@ -14,22 +35,26 @@ pub(super) fn show(
         rect,
         id,
         &d.model,
-        if d.connection == Connection::Usb {
+        if saved.is_some() {
+            "Editing saved settings · device not connected"
+        } else if d.connection == Connection::Usb {
             "Connected over USB."
         } else {
             connection(d)
         },
         !d.connected,
     );
-    let (status, kind) = support(d);
-    let bw = w::galley(ui, status, FontRole::Badge, theme::TEXT).size().x + m::BADGE_PAD_X * 2.;
-    w::badge_at(
-        ui,
-        id.with("support"),
-        Pos2::new(rect.right() - bw, rect.top() + m::CARD_PADDING),
-        status,
-        kind,
-    );
+    if saved.is_none() {
+        let (status, kind) = support(d);
+        let bw = w::galley(ui, status, FontRole::Badge, theme::TEXT).size().x + m::BADGE_PAD_X * 2.;
+        w::badge_at(
+            ui,
+            id.with("support"),
+            Pos2::new(rect.right() - bw, rect.top() + m::CARD_PADDING),
+            status,
+            kind,
+        );
+    }
     let top = rect.top() + p::HEADER_HEIGHT;
     let right = rect.right() - p::OVERVIEW_RIGHT;
     let stage = Rect::from_min_size(
@@ -38,12 +63,14 @@ pub(super) fn show(
     );
     w::stage_at(ui, stage, theme::RADIUS_STAGE, theme::BASE);
     let empty = BTreeSet::new();
+    let mut art = Vec2::from(k::OVERVIEW_ART);
+    if saved.is_some() {
+        let available_width = stage.width() - m::CARD_PADDING * 2.;
+        art *= (available_width / art.x).clamp(s::ZERO, 1.);
+    }
     keyboard_at(
         ui,
-        Rect::from_center_size(
-            stage.center() - Vec2::new(s::ZERO, m::CARD_GAP),
-            k::OVERVIEW_ART.into(),
-        ),
+        Rect::from_center_size(stage.center() - Vec2::new(s::ZERO, m::CARD_GAP), art),
         id.with("diagram"),
         data,
         settings,
@@ -115,6 +142,16 @@ pub(super) fn show(
         }
         y += p::OVERVIEW_CARD + m::CARD_GAP;
     }
+    if let Some(game_mode) = saved {
+        actions.extend(saved_game_mode(
+            ui,
+            Pos2::new(right, y),
+            id.with("game"),
+            game_mode,
+            data.interactive,
+        ));
+        return actions;
+    }
     if d.level(Capability::GameMode) != CapLevel::Absent {
         let r = Rect::from_min_size(
             Pos2::new(right, y),
@@ -179,6 +216,95 @@ pub(super) fn show(
     }
     actions
 }
+fn saved_game_mode(
+    ui: &mut Ui,
+    origin: Pos2,
+    id: Id,
+    mode: SavedGameMode,
+    interactive: bool,
+) -> Vec<PageAction> {
+    let state = match mode.state {
+        SavedGameModeState::Off => "Off",
+        SavedGameModeState::On => "On",
+        SavedGameModeState::InGame => "Only in games",
+    };
+    let options = [
+        (
+            "Only in games",
+            mode.focus_only(),
+            SavedGameModeSetting::FocusOnly as fn(bool) -> SavedGameModeSetting,
+        ),
+        (
+            "Disable Alt+Tab",
+            mode.alt_tab_disabled.unwrap_or_default(),
+            SavedGameModeSetting::AltTab,
+        ),
+        (
+            "Disable Alt+F4",
+            mode.alt_f4_disabled.unwrap_or_default(),
+            SavedGameModeSetting::AltF4,
+        ),
+    ];
+    let row_height = theme::CONTROL_HEIGHT + m::CARD_GAP;
+    let r = Rect::from_min_size(
+        origin,
+        Vec2::new(
+            p::OVERVIEW_RIGHT,
+            k::GAME_CARD_HEIGHT + options.len() as f32 * row_height,
+        ),
+    );
+    card(
+        ui,
+        r,
+        id,
+        "Game mode",
+        state,
+        "Super key blocking follows the saved mode.",
+    );
+    let toggle = Rect::from_min_size(
+        Pos2::new(
+            r.right() - m::CARD_PADDING - m::TOGGLE_WIDTH,
+            r.top() + m::CARD_GAP,
+        ),
+        Vec2::new(m::TOGGLE_WIDTH, theme::CONTROL_HEIGHT),
+    );
+    let mut enabled = mode.enabled();
+    let mut actions = Vec::new();
+    if scope(ui, toggle, id.with("toggle-scope"), |ui| {
+        ui.add_enabled_ui(interactive, |ui| {
+            w::compact_toggle(ui, id.with("enabled"), "Game mode", &mut enabled)
+        })
+        .inner
+    })
+    .changed()
+    {
+        actions.push(PageAction::SavedGameMode(SavedGameModeSetting::Enabled(
+            enabled,
+        )));
+    }
+
+    let x = r.left() + m::CARD_PADDING;
+    let mut y = r.top() + k::GAME_CARD_HEIGHT;
+    for (label, mut checked, setting) in options {
+        let bounds = Rect::from_min_size(
+            Pos2::new(x, y),
+            Vec2::new(r.width() - m::CARD_PADDING * 2., theme::CONTROL_HEIGHT),
+        );
+        let changed = scope(ui, bounds, id.with((label, "scope")), |ui| {
+            ui.add_enabled_ui(interactive && mode.enabled(), |ui| {
+                w::toggle(ui, id.with(label), label, &mut checked)
+            })
+            .inner
+        })
+        .changed();
+        if changed {
+            actions.push(PageAction::SavedGameMode(setting(checked)));
+        }
+        y += row_height;
+    }
+    actions
+}
+
 fn card(ui: &Ui, r: Rect, id: Id, title: &str, value: &str, sub: &str) {
     panel(ui, r);
     let pos = r.min + Vec2::new(m::CARD_PADDING, p::CARD_PAD_Y);
