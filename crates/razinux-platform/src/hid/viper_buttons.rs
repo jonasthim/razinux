@@ -62,7 +62,7 @@ impl DiagnosticSession {
     ) -> Result<Observation, String> {
         super::validate_dummy_usb_parent(&self.control, expected_parent)
             .map_err(|error| format!("{error:?}"))?;
-        self.capture_viper_buttons(expected_parent, &super::VIPER_CONTROL_DESCRIPTOR)
+        self.capture_viper_buttons(expected_parent, &super::MOUSE_CONTROL_DESCRIPTOR)
             .map_err(|error| format!("{error:?}"))?
             .outcome
     }
@@ -73,7 +73,7 @@ impl DiagnosticSession {
         expected_parent: &UsbParentObservation,
         edit: ViperButtonEdit,
     ) -> Result<ButtonAssignmentReport, ApplyError<DiagnosticError>> {
-        self.apply_viper_button_edit(expected_parent, &super::VIPER_CONTROL_DESCRIPTOR, edit)
+        self.apply_viper_button_edit(expected_parent, &super::MOUSE_CONTROL_DESCRIPTOR, edit)
     }
 
     #[cfg(feature = "viper-button-write-lab")]

@@ -170,6 +170,9 @@ impl UsbConnection {
         if self.is_naga_lighting_lab_connection() {
             return Some(BrightnessTarget::NagaPro);
         }
+        if self.supports_naga_receiver_link_read() && self.has_dummy_usb_parent() {
+            return Some(BrightnessTarget::NagaProReceiver);
+        }
         #[cfg(feature = "viper-lighting-write-lab")]
         if self.supports_viper_mini_read() && self.has_dummy_usb_parent() {
             return Some(BrightnessTarget::ViperMini);

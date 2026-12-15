@@ -112,13 +112,15 @@ fn is_naga_control(identity: Identity) -> bool {
     identity.is_usb_control() && matches!(identity.product, WIRED_PRODUCT_ID | RECEIVER_PRODUCT_ID)
 }
 
-// Measured wired interface 00. See docs/research/viper-mini-assignment-capture.md.
+// The Viper Mini and Naga Pro receiver both report this interface 00 descriptor.
+// See docs/research/viper-mini-assignment-capture.md and docs/research/naga-lighting.md.
 // SHA-256 7617239978ffd0d1a82b5d22ee7038ccc51881e019af72cb4d78185db54ad9b4.
 #[cfg(any(
+    feature = "naga-lighting-write-lab",
     feature = "viper-button-research",
     feature = "viper-lighting-write-lab"
 ))]
-const VIPER_CONTROL_DESCRIPTOR: [u8; 94] = [
+const MOUSE_CONTROL_DESCRIPTOR: [u8; 94] = [
     0x05, 0x01, 0x09, 0x02, 0xa1, 0x01, 0x09, 0x01, 0xa1, 0x00, 0x05, 0x09, 0x19, 0x01, 0x29, 0x05,
     0x15, 0x00, 0x25, 0x01, 0x75, 0x01, 0x95, 0x05, 0x81, 0x02, 0x75, 0x01, 0x95, 0x03, 0x81, 0x03,
     0x06, 0x00, 0xff, 0x09, 0x40, 0x75, 0x08, 0x95, 0x02, 0x15, 0x81, 0x25, 0x7f, 0x81, 0x02, 0x05,

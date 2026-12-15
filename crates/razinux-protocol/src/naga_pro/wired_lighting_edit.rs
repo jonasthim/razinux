@@ -21,6 +21,7 @@ pub enum PlanError {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BrightnessTarget {
     NagaPro,
+    NagaProReceiver,
     ViperMini,
 }
 
@@ -38,6 +39,19 @@ impl WiredBrightnessEdit {
     pub fn new(baseline: &Observation, region: NonZeroU8, percent: u8) -> Result<Self, PlanError> {
         Self::with_raw(
             BrightnessTarget::NagaPro,
+            baseline,
+            region,
+            percent_to_raw(percent)?,
+        )
+    }
+
+    pub fn new_receiver(
+        baseline: &Observation,
+        region: NonZeroU8,
+        percent: u8,
+    ) -> Result<Self, PlanError> {
+        Self::with_raw(
+            BrightnessTarget::NagaProReceiver,
             baseline,
             region,
             percent_to_raw(percent)?,
@@ -133,10 +147,13 @@ impl WiredBrightnessEdit {
         encoder: &mut Protocol25Encoder,
         mut exchange: impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
     ) -> Result<Observation, ApplyError<E>> {
+        if self.target == BrightnessTarget::NagaProReceiver {
+            require_receiver_link(encoder, &mut exchange).map_err(ApplyError::BeforeWrite)?;
+        }
         let firmware = query(Query::FirmwareVersion {}, encoder, &mut exchange)
             .map_err(ApplyError::BeforeWrite)?;
         let [major, minor] = match self.target {
-            BrightnessTarget::NagaPro => [2, 1],
+            BrightnessTarget::NagaPro | BrightnessTarget::NagaProReceiver => [2, 1],
             BrightnessTarget::ViperMini => [1, 3],
         };
         if firmware != (Response::Firmware { major, minor }) {
@@ -151,7 +168,7 @@ impl WiredBrightnessEdit {
         }
 
         let selector = match self.target {
-            BrightnessTarget::NagaPro => self.region.get(),
+            BrightnessTarget::NagaPro | BrightnessTarget::NagaProReceiver => self.region.get(),
             BrightnessTarget::ViperMini => 0,
         };
         let sent = encoder
@@ -189,8 +206,13 @@ fn read_in_context<E>(
     encoder: &mut Protocol25Encoder,
     exchange: &mut impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
 ) -> Result<Observation, ExchangeError<E>> {
+    let receiver = target == BrightnessTarget::NagaProReceiver;
+    if receiver {
+        require_receiver_link(encoder, exchange)?;
+    }
     let check = match target {
         BrightnessTarget::NagaPro => require_context,
+        BrightnessTarget::NagaProReceiver => require_receiver_context,
         BrightnessTarget::ViperMini => require_mode,
     };
     check(encoder, exchange)?;
@@ -202,6 +224,9 @@ fn read_in_context<E>(
             },
         )?;
     check(encoder, exchange)?;
+    if receiver {
+        require_receiver_link(encoder, exchange)?;
+    }
     Ok(data)
 }
 
@@ -209,7 +234,41 @@ pub(super) fn require_context<E>(
     encoder: &mut Protocol25Encoder,
     exchange: &mut impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
 ) -> Result<(), ExchangeError<E>> {
-    for (request, expected) in WIRED_SLOT_ONE_CONTEXT {
+    require_naga_context(encoder, exchange, WIRED_SLOT_ONE_CONTEXT)
+}
+
+fn require_receiver_context<E>(
+    encoder: &mut Protocol25Encoder,
+    exchange: &mut impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
+) -> Result<(), ExchangeError<E>> {
+    let [mode, profile, (sideplate, _)] = WIRED_SLOT_ONE_CONTEXT;
+    require_naga_context(
+        encoder,
+        exchange,
+        [
+            mode,
+            profile,
+            (sideplate, Response::Sideplate { status: 3 }),
+        ],
+    )
+}
+
+fn require_receiver_link<E>(
+    encoder: &mut Protocol25Encoder,
+    exchange: &mut impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
+) -> Result<(), ExchangeError<E>> {
+    if query(Query::ReceiverLink {}, encoder, exchange)? != (Response::ReceiverLink { raw: 1 }) {
+        return Err(ExchangeError::UnexpectedDeviceState);
+    }
+    Ok(())
+}
+
+fn require_naga_context<E>(
+    encoder: &mut Protocol25Encoder,
+    exchange: &mut impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
+    context: [(Query, Response); 3],
+) -> Result<(), ExchangeError<E>> {
+    for (request, expected) in context {
         if query(request, encoder, exchange)? != expected {
             return Err(ExchangeError::UnexpectedDeviceState);
         }
@@ -221,6 +280,40 @@ pub(super) fn require_context<E>(
 mod tests {
     use super::*;
     use crate::naga_pro::lighting::{BrightnessSample, Region, brightness_percent};
+
+    #[test]
+    fn receiver_without_a_link_stops_before_querying_the_child_or_writing() {
+        let wheel = NonZeroU8::new(1).unwrap();
+        let baseline = Observation {
+            samples: vec![BrightnessSample {
+                region: Region {
+                    id: wheel,
+                    update_rate: 25,
+                    data_type: 3,
+                    array_x: 2,
+                    array_y: 2,
+                },
+                raw: 191,
+            }],
+        };
+        let edit = WiredBrightnessEdit::new_receiver(&baseline, wheel, 25).unwrap();
+        let mut queries = 0;
+        let outcome = edit.apply_with_transport(&mut Protocol25Encoder::default(), |request| {
+            queries += 1;
+            assert_eq!(request[5..8], [1, 0, 0xb8]);
+            // Correlated success carrying the measured inactive link value.
+            let mut reply = *request;
+            reply[0] = 2;
+            Ok::<_, ()>(reply.to_vec())
+        });
+        assert_eq!(queries, 1);
+        assert_eq!(
+            outcome,
+            Err(ApplyError::BeforeWrite(
+                ExchangeError::UnexpectedDeviceState
+            ))
+        );
+    }
 
     #[test]
     fn restoration_keeps_the_exact_original_byte_and_rejects_other_zone_drift() {

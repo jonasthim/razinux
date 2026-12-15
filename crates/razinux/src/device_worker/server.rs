@@ -181,7 +181,7 @@ pub(super) trait Driver {
         }
     }
     #[cfg(feature = "naga-lighting-write-lab")]
-    fn apply_wired_lighting(
+    fn apply_lighting(
         &mut self,
         _: &super::dpi::Target,
         _: &Path,
@@ -479,7 +479,7 @@ pub(super) fn serve(
                     })
                 }
                 #[cfg(feature = "naga-lighting-write-lab")]
-                Operation::ApplyWiredLighting {
+                Operation::ApplyLighting {
                     target,
                     runtime,
                     draft,
@@ -489,7 +489,7 @@ pub(super) fn serve(
                     }
                     finished_one_shot = true;
                     Ok(Reply::LightingApplied {
-                        outcome: driver.apply_wired_lighting(&target, &runtime, &draft),
+                        outcome: driver.apply_lighting(&target, &runtime, &draft),
                     })
                 }
                 #[cfg(feature = "naga-lighting-write-lab")]
