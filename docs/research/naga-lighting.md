@@ -349,3 +349,76 @@ The ordinary-user Linux desktop imported the disabled 25% record, saved
 after restarting the resident with devices disabled. The other profile
 fields matched. Desktop receipt SHA-256 `ea588d8e7ab224c17ab01a7f25635d2b0ce2f551181e1388517c55ef9214e014`.
 Physical lighting application remains open.
+
+## What the brightness switch sends
+
+The published alpha.60 editor saves the switch and percentage to the Razinux
+profile. The connected-device Lighting page reads firmware settings. Turning
+on the saved switch in alpha.60 leaves the device settings as they were.
+
+### Reference code and replay
+
+REA 6.7.0 analysed a projection of the product 143 middleware build
+2611161215. Evidence ID
+`ev_1560765ad14f82290594d91cdb2efb5e89b122b2e425c87fa312ad4a45c04539`.
+The original UTF-16 ranges below are end-exclusive. The pinned inputs were
+`main.bee4eb8d6801f212d751.js`, SHA-256
+`e83245a2ab46bc3f12461510d872de8523661af09f55e8910438071e8561e04b`, and
+`7846.f61ac09d901526264e32.js`, SHA-256
+`e7b6477504d0e44b3b4bb3e7fb21c89217c8e754d31edb0c8f3ccff655fd34b1`.
+
+| Input and range | Recovered behaviour |
+| --- | --- |
+| Loader [261474, 261539) | Configures `rzDevice25` with `isDualLinkDevice` enabled. |
+| Chunk 7846 `lt` [560228, 563199) | Retains the saved percentage on toggle. With device application enabled, enqueues the saved percentage on enable and zero on disable. |
+| Chunk 7846 `Ve` [1511205, 1513886) | In the normal Naga branch, reads brightness for slot 1 and the all-regions selector. When the getter returns a different region ID, it writes to the original selector. |
+| Chunk 7846 `Mt` [1558235, 1558748) | Checks additional onboard slots associated with the active vendor profile and sets their brightness when it differs. |
+| Chunk 7846 `getBrightness` [2072611, 2072884), `setBrightness` [2072884, 2073007) and encoding [1159454, 1159825) | Resolves an all-regions getter through the first reported region. The setter passes region zero through to the report. |
+
+Two byte-identical sandboxed Chromium 159.0.8154.58 runs executed the
+original switch task, brightness runner, device methods and report encoder.
+The region list came from the earlier physical getter capture. The transport
+provided synthetic brightness replies and SET acknowledgements. In all
+hardware-enabled cases the getter resolved through region 1 before issuing a
+region-0 SET.
+
+| Toggle at a saved 25% | Brightness SET `0f:04` payload in hex |
+| --- | --- |
+| On, no additional associated onboard slots | `01 00 3f` |
+| Off, no additional associated onboard slots | `01 00 00` |
+| On, with a synthetic association to slot 2 | `01 00 3f`, then `02 00 3f` |
+| On, device application disabled | No report |
+
+The replay generated no effect report. Its task could report success from a
+SET acknowledgement alone, before any fresh same-slot read. Razinux will
+need independent per-zone reads and visible output to establish how region
+zero affects this firmware. A current Windows capture must also confirm the
+loaded artifacts and dispatch path.
+
+### Connected wired mouse on alpha.60
+
+On 2026-12-15 the installed alpha.60 CLI read firmware 2.1.0.0, onboard slot 1
+and mode 0/0 on the wired `1532:008f` connection. The USB generation matched
+before and after the brightness and effect getters. The separately attached
+`1532:0090` receiver reported an inactive radio link. No setting was changed.
+
+| Zone | Stored brightness | Effect reply for both selectors |
+| --- | --- | --- |
+| Scroll wheel (1) | 75%, raw 191 | Off |
+| Logo (4) | 75%, raw 191 | Off |
+| Backlight (5) | 0%, raw 0 | Spectrum |
+
+These are firmware values. The test did not observe physical light. A
+reversible device test needs to capture both brightness and effect state,
+then verify light output separately. The baseline has different brightness
+values by zone, so a second global SET cannot restore it exactly. Restoration
+must preserve each original raw value and confirm the effect state.
+
+Private evidence `naga-lighting-toggle.wEd61i0a` contains the repeatable
+replay, REA session and Linux getter output.
+
+| Receipt | SHA-256 |
+| --- | --- |
+| Chromium replay | `ae39f75e1f5fe21625ac01e2cf7ad695fa20c64c2d696a996492f07587a03f25` |
+| Installed alpha.60 readback | `8daa142129d8220a23c097e872d9f05ed2488627b38cd29c754b4676ffb1faaf` |
+| REA projection result | `85471fb7bcfe446c34a65f2a04b05abff78425d5dd56eb2147bcaee6e6797b03` |
