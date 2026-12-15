@@ -88,3 +88,62 @@ Private evidence in `naga-wired-lighting-frame-current` includes the renderer
 receipt, SHA-256 `c0ac8cd1db53be065940aba07d84d54d67c2c139dac53229437699998010be73`,
 and the source-bound USB acceptance receipt, SHA-256
 `4249c84342ca2a94d8d3dd06d7bb876dc8685e05586a4264af6a2ac9a8ddee76`.
+
+## Native renderer to Linux USB
+
+A Wine 11.23 reference probe loaded the pinned unmodified
+`RzLightingEngineApi_v4.0.55.0.dll`, SHA-256
+`cd9fc2a61ff920b9b73e1f5e27632020e2f8586f443e426a875ad3b042b714fa`.
+It ran in a private Linux namespace with network access and real HID nodes
+absent. It registered the wired manifest's virtual device through action 1,
+created a Basic engine at the Quick Effects path's 25 fps, added the device,
+created the effect with the recorded settings and enabled the engine
+globally. Action 49 used device handle zero, as the pinned Quick Effects
+wrapper does. Enabling only the device returned success in the initial
+probe while the frame query still failed. The working probe polled the
+DLL's event queue and also queried the final frame with action 52.
+
+The bridge signatures, Basic engine creation, device attachment and engine
+enable are in the pinned Engine chunk at [297058,297590), [1418030,1418650),
+[1421740,1422675) and [1419594,1419929). REA 6.7.0 and Ghidra 12.1.4
+recovered the DLL counterparts.
+
+| Action | Native address | REA evidence |
+| --- | --- | --- |
+| Register device (1) | `0x180020300` | `ev_6ae4a96a7a59c4b3676211657146f916eaa19b1b44a442c452c66478f88618c1` |
+| Create engine (3) | `0x180020e10` | `ev_e4b92a64e30f6d70f0183ba9531290b9a26c3ae0938fee5fe81f6dd8615c2590` |
+| Enable engine (49) | `0x180024cd0` | `ev_6f2494bf137de93a250f10a8124ce159c721456c33bff76b7178e1d124a92ce6` |
+| Query current frame (52) | `0x180024f80` | `ev_26cbdf0916563bfebcb1fe2c5e324594022631361d31c5e02bcfc08bc6dfee9c` |
+
+Both runs reported a 7-row by 5-column engine layout and 1-row by
+3-column RGB frame events for the wired virtual device. Tidal received
+centre column 2 and row 3, derived from the native dimension replies
+using the pinned product's make-effect rule.
+
+| Selection | Observed frames per run | Result |
+| --- | ---: | --- |
+| Static | 120 | All three pixels rose to RGB `24 68 AC` after about 2.93–2.97 seconds from engine enable, then held that exact value. Timestamps record polling, with a requested 40 ms interval. |
+| Breathing | 720 | Brightness and colour varied while all three pixels matched within each frame. |
+| Spectrum | 1,000 | The RGB values cycled together across all three pixels. |
+| Reactive | 100 | Idle output stayed black. The probe supplied no input event. |
+| Tidal | 180 | The colours varied across the three pixel positions in both runs. |
+| Audio | — | The DLL faulted under Wine during effect creation in the no-audio test environment. There is no captured Audio rendering result. |
+
+Chromium then passed 40 captured native frames through the pinned
+JavaScript event dispatcher and row sender. The inert USB bridge observed
+identical batched and unbatched report bodies. The reports retained pixel
+order and advanced the transaction counter from 30 to 0 at the recovered
+wrap point. The Rust fixture is
+`crates/razinux-protocol/tests/fixtures/naga-wired-native-render-rows.json`,
+SHA-256 `83df58b3180bb642474c7e5b7e5b993bfb36e2787c6378805e85af86d58242fb`.
+The frame test compares all 40 full reports through one Rust encoder and
+runs in CI with the lighting lab feature.
+
+Two disposable Linux 6.18.67 QEMU guests repeated the same batch of 40
+writes through hidapi, `usbhid`, `dummy_hcd` and USB Raw Gadget as UID
+1000. Their isolated gadgets matched the expected reports byte for byte
+and removed their HID nodes at shutdown. The scoped evidence receipt in
+`naga-native-renderer.d1s7D2nf` is SHA-256
+`314ecf6b3f9a6a4c755a34c77dbd201a222a0c14e4a0ddbbf8e046bf23552a40`.
+Physical colour, Reactive response to input, Audio rendering, and the
+native driver's real Windows dispatch and timing remain open.

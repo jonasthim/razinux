@@ -30,12 +30,43 @@ fn lighting_rows_match_complete_vendor_renderer_reports() {
         .unwrap();
         assert_eq!(packets.len(), capture.packets.len(), "{}", capture.name);
         for (packet, expected) in packets.iter().zip(capture.packets) {
-            let expected: Vec<_> = (0..expected.len())
-                .step_by(2)
-                .map(|index| u8::from_str_radix(&expected[index..index + 2], 16).unwrap())
-                .collect();
+            let expected = packet_bytes(&expected);
             assert_eq!(packet.as_slice(), expected, "{}", capture.name);
         }
+    }
+}
+
+fn packet_bytes(hex: &str) -> Vec<u8> {
+    (0..hex.len())
+        .step_by(2)
+        .map(|index| u8::from_str_radix(&hex[index..index + 2], 16).unwrap())
+        .collect()
+}
+
+#[test]
+fn continuous_native_frames_match_vendor_rows_across_counter_wrap() {
+    #[derive(Deserialize)]
+    struct NativeFrame {
+        name: String,
+        pixels: [[u8; 3]; 3],
+        packet: String,
+    }
+
+    let frames: Vec<NativeFrame> =
+        serde_json::from_str(include_str!("fixtures/naga-wired-native-render-rows.json")).unwrap();
+    assert_eq!(frames.len(), 40);
+    let mut encoder = Protocol25Encoder::default();
+    for frame in frames {
+        let packets = encode_render_frame(&mut encoder, 0, 3, &frame.pixels).unwrap();
+        let [packet] = packets.as_slice() else {
+            panic!("expected one aggregate row for {}", frame.name);
+        };
+        assert_eq!(
+            packet.as_slice(),
+            packet_bytes(&frame.packet),
+            "{}",
+            frame.name
+        );
     }
 }
 
