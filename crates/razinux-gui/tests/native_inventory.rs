@@ -3618,11 +3618,7 @@ fn desktop_viper_button_edit_waits_for_apply_and_revalidates_the_second_layer() 
     };
     let mut baseline = viper_assignment_fixture();
     baseline.active_profile = NonZeroU8::new(1).unwrap();
-    for sample in baseline
-        .samples
-        .iter_mut()
-        .filter(|sample| sample.selector == Edit::BUTTON)
-    {
+    for sample in &mut baseline.samples {
         sample.report = match sample.requested_layer {
             AssignmentLayer::Normal => report(0, 4),
             AssignmentLayer::Hypershift => report(1, 5),
@@ -3644,7 +3640,7 @@ fn desktop_viper_button_edit_waits_for_apply_and_revalidates_the_second_layer() 
                             .samples
                             .iter_mut()
                             .find(|row| {
-                                row.selector == Edit::BUTTON
+                                row.selector == 5
                                     && row.requested_layer == AssignmentLayer::Hypershift
                             })
                             .unwrap();
