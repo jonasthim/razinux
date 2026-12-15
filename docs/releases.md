@@ -1598,3 +1598,26 @@ portable, Debian, Arch, RPM and AppImage builds. The downloadable
 [Release notes](releases/v0.1.0-alpha.56.md) ·
 [Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49433379554) ·
 [Publication](https://github.com/jonasthim/razinux/actions/runs/49442299784)
+
+## Published saved Huntsman V3 Pro actuation editing — 0.1.0-alpha.57
+
+The packaged desktop added a first-stage output to a stock key, edited
+or removed deeper assignments on both layers, and verified the paired
+actuation adjustments, discard and persistence after a resident restart.
+Those checks used unassigned profiles with devices disabled. The packaged
+upgrade also replaced idle alpha.53 and alpha.56 residents while preserving
+their workspace generations and documents.
+
+All ten public downloads matched the accepted build at
+`7c4a09a3b61dfc034ed9f1ea67bcd2bdab842d17`. Package acceptance covered portable, Debian,
+Arch, RPM and AppImage builds. The downloadable `razinux-bin` recipe
+rebuilt from its checksum-pinned Arch package.
+
+- Accepted checksum manifest SHA-256 `bff9675c6e85477db9dbabdc412ca2e6725863fba45dd9df6bb50815fe9fec0f`
+- Public asset verification receipt SHA-256 `bad5755399a370d060c8fd694835150685a587704f60a002422ebed26b2aa48b`
+- Public recipe rebuild manifest SHA-256 `a25849f7a36037b35faea17f6665be872bda1126b98ce4b28f3aed0e9e6934a0`
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.57) ·
+[Release notes](releases/v0.1.0-alpha.57.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49452846142) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/49462670768)
