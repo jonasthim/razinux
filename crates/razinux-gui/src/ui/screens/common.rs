@@ -38,6 +38,7 @@ pub enum PageAction {
     SavedKeyRapidTrigger(razinux_core::workspace::SavedKeyRapidTriggerEdit),
     SavedRapidTriggerSync(Box<razinux_core::workspace::SavedRapidTriggerSyncEdit>),
     SavedSnapTap(razinux_core::workspace::SavedSnapTapSetting),
+    SavedGameMode(razinux_core::workspace::SavedGameModeSetting),
     SavedContinuousRapidTrigger(bool),
     Layer(LayerEdit),
     Light(Vec<String>, LightingEdit),

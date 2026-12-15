@@ -5,7 +5,7 @@ use crate::{
         chrome,
         overlays::{self, DockAction},
         screens::{common, keyboard, keyboard_edit::KeyboardEdit},
-        state::{DockState, Route},
+        state::{DeviceSection, DockState, Route},
     },
 };
 use eframe::egui::{Id, Rect, Ui};
@@ -15,9 +15,10 @@ use razinux_core::{
     settings::{Assignment, DeviceSettings, KeyRemap, KeyboardSettings},
     synapse4::{blackwidow_v4_key_name, saved_keyboard_usage},
     workspace::{
-        ImportedKeyboardProfile, Macro, SavedContinuousRapidTriggerEdit, SavedHuntsmanKeyEdit,
-        SavedKeyboardAction, SavedKeyboardAssignment, SavedKeyboardLayer, SavedSnapTapEdit,
-        SavedSnapTapSetting, SavedStageEdit, Workspace, WorkspaceEdit,
+        ImportedKeyboardProfile, Macro, SavedContinuousRapidTriggerEdit, SavedGameModeEdit,
+        SavedGameModeSetting, SavedHuntsmanKeyEdit, SavedKeyboardAction, SavedKeyboardAssignment,
+        SavedKeyboardLayer, SavedSnapTapEdit, SavedSnapTapSetting, SavedStageEdit, Workspace,
+        WorkspaceEdit,
     },
 };
 use std::collections::{BTreeMap, BTreeSet};
@@ -38,6 +39,7 @@ pub(super) struct Draft {
     base: ImportedKeyboardProfile,
     edited: ImportedKeyboardProfile,
     key_edits: Vec<SavedHuntsmanKeyEdit>,
+    game_mode_edits: Vec<SavedGameModeSetting>,
     page: keyboard::PageState,
 }
 
@@ -47,6 +49,7 @@ impl Draft {
             base: base.clone(),
             edited: base.clone(),
             key_edits: Vec::new(),
+            game_mode_edits: Vec::new(),
             page: keyboard::PageState::default(),
         }
     }
@@ -58,6 +61,7 @@ impl Draft {
     pub(super) fn mark_saved(&mut self) {
         self.base.clone_from(&self.edited);
         self.key_edits.clear();
+        self.game_mode_edits.clear();
     }
 
     fn changes(&self) -> usize {
@@ -72,12 +76,12 @@ impl Draft {
                 ImportedKeyboardProfile::HuntsmanV3Pro {
                     actuation: base,
                     snap_tap: base_snap_tap,
-                    ..
+                    game_mode: base_game_mode,
                 },
                 ImportedKeyboardProfile::HuntsmanV3Pro {
                     actuation: edited,
                     snap_tap: edited_snap_tap,
-                    ..
+                    game_mode: edited_game_mode,
                 },
             ) = (&self.base, &self.edited)
             {
@@ -93,6 +97,7 @@ impl Draft {
                     .collect();
                 return count_changes(&saved, &edits)
                     + usize::from(base_snap_tap != edited_snap_tap)
+                    + usize::from(base_game_mode != edited_game_mode)
                     + usize::from(
                         base.continuous_rapid_trigger != edited.continuous_rapid_trigger,
                     );
@@ -222,6 +227,24 @@ impl Draft {
             };
         }
     }
+    fn edit_game_mode(&mut self, change: SavedGameModeSetting) {
+        if let (
+            ImportedKeyboardProfile::HuntsmanV3Pro {
+                game_mode: base, ..
+            },
+            ImportedKeyboardProfile::HuntsmanV3Pro { game_mode, .. },
+        ) = (&self.base, &mut self.edited)
+            && let Some(updated) = game_mode.and_then(|settings| settings.with_setting(change))
+        {
+            *game_mode = Some(updated);
+            if game_mode == base {
+                self.game_mode_edits.clear();
+            } else {
+                self.game_mode_edits.push(change);
+            }
+        }
+    }
+
     fn edit_snap_tap(&mut self, change: SavedSnapTapSetting) {
         if let ImportedKeyboardProfile::HuntsmanV3Pro { snap_tap, .. } = &mut self.edited
             && let Some(next) = snap_tap.clone().unwrap_or_default().with_setting(change)
@@ -454,8 +477,12 @@ impl DesktopApp {
     }
 
     pub(super) fn saved_keyboard_side(&mut self, ui: &mut Ui, window: Rect) -> bool {
-        let Route::SavedKeyboardKeys(profile, device) = self.route else {
-            return false;
+        let (profile, device, section) = match self.route {
+            Route::SavedKeyboardKeys(profile, device) => (profile, device, DeviceSection::Keys),
+            Route::SavedKeyboardOverview(profile, device) => {
+                (profile, device, DeviceSection::Overview)
+            }
+            _ => return false,
         };
         let Some(profile) = self
             .workspace
@@ -468,14 +495,28 @@ impl DesktopApp {
         let Some(keyboard) = profile.imported_keyboards.get(&device) else {
             return false;
         };
-        let model = keyboard.name();
-        if let Some(route) = chrome::saved_keyboard_side(ui, window, profile, device, model) {
+        let overview_available = matches!(
+            keyboard,
+            ImportedKeyboardProfile::HuntsmanV3Pro {
+                game_mode: Some(_),
+                ..
+            }
+        );
+        if let Some(route) = chrome::saved_keyboard_side(
+            ui,
+            window,
+            profile,
+            device,
+            keyboard.name(),
+            section,
+            overview_available,
+        ) {
             self.navigate(route);
         }
         true
     }
 
-    pub(super) fn show_saved_keyboard_keys(
+    pub(super) fn show_saved_keyboard(
         &mut self,
         ui: &mut Ui,
         content: Rect,
@@ -504,11 +545,27 @@ impl DesktopApp {
         let data = common::PageData {
             device: &display,
             settings: &DeviceSettings::Keyboard(settings),
-            profile: "",
+            profile: self
+                .workspace
+                .profiles
+                .iter()
+                .find(|saved| saved.id == profile)
+                .map_or("", |saved| saved.name.as_str()),
             interactive,
             macros: &self.workspace.macros,
         };
-        for action in keyboard::show_saved_keys(ui, content, &data, &mut draft.page, &options) {
+        let actions = if matches!(self.route, Route::SavedKeyboardOverview(..))
+            && let ImportedKeyboardProfile::HuntsmanV3Pro {
+                game_mode: Some(game_mode),
+                ..
+            } = draft.edited
+        {
+            keyboard::show_saved_overview(ui, content, &data, game_mode)
+        } else {
+            keyboard::show_saved_keys(ui, content, &data, &mut draft.page, &options)
+        };
+        let mut next_route = None;
+        for action in actions {
             if interactive {
                 match action {
                     common::PageAction::Keyboard(edit) => draft.edit(edit),
@@ -525,9 +582,16 @@ impl DesktopApp {
                         draft.edit_continuous_rapid_trigger(enabled);
                     }
                     common::PageAction::SavedSnapTap(change) => draft.edit_snap_tap(change),
+                    common::PageAction::SavedGameMode(change) => draft.edit_game_mode(change),
+                    common::PageAction::Open(DeviceSection::Keys) => {
+                        next_route = Some(Route::SavedKeyboardKeys(profile, device));
+                    }
                     _ => {}
                 }
             }
+        }
+        if let Some(route) = next_route {
+            self.navigate(route);
         }
     }
 
@@ -560,6 +624,7 @@ impl DesktopApp {
             Some(DockAction::Discard) => {
                 draft.edited.clone_from(&draft.base);
                 draft.key_edits.clear();
+                draft.game_mode_edits.clear();
             }
             Some(DockAction::Save) => {
                 let edit = match (&draft.base, &draft.edited) {
@@ -578,17 +643,23 @@ impl DesktopApp {
                         ImportedKeyboardProfile::HuntsmanV3Pro {
                             actuation: base,
                             snap_tap: base_snap_tap,
-                            ..
+                            game_mode: base_game_mode,
                         },
                         ImportedKeyboardProfile::HuntsmanV3Pro {
                             actuation: edited,
                             snap_tap: edited_snap_tap,
-                            ..
+                            game_mode: edited_game_mode,
                         },
                     ) => WorkspaceEdit::EditHuntsmanSettings {
                         profile,
                         device,
                         changes: draft.key_edits.clone(),
+                        game_mode: base_game_mode
+                            .filter(|_| base_game_mode != edited_game_mode)
+                            .map(|expected| SavedGameModeEdit {
+                                expected,
+                                changes: draft.game_mode_edits.clone(),
+                            }),
                         snap_tap: edited_snap_tap.as_ref().and_then(|setting| {
                             (edited_snap_tap != base_snap_tap).then(|| SavedSnapTapEdit {
                                 expected: base_snap_tap.clone(),

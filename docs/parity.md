@@ -245,8 +245,10 @@ Rapid Trigger and the ordered A/D key pair. Other editions and physical key
 behaviour remain open.
 [Huntsman V3 Pro default profile evidence](research/synapse4-profile-files.md#start-from-huntsman-v3-pro-defaults)
 The import retains the three saved Game mode states and shortcut choices.
-On-device application and Linux shortcut enforcement still need verification.
-[Game mode import evidence](research/synapse4-profile-files.md#import-saved-huntsman-v3-pro-game-mode)
+The saved Overview edits these settings and restores the focus preference and
+shortcut choices when Game mode is re-enabled. On-device application and
+Linux shortcut enforcement still need verification.
+[Saved Game mode evidence](research/synapse4-profile-files.md#edit-saved-huntsman-v3-pro-game-mode)
 Physical actuation, Rapid Trigger, Snap Tap, remap and macro delivery
 remain open.
 [Huntsman V3 Pro import evidence](research/synapse4-profile-files.md#import-huntsman-v3-pro-actuation) · [Saved Snap Tap evidence](research/synapse4-profile-files.md#edit-a-saved-snap-tap-pair) · [Saved stage editing](research/synapse4-profile-files.md#edit-saved-assignments-by-actuation-stage) · [Rapid Trigger sync](research/synapse4-profile-files.md#sync-saved-rapid-trigger)
@@ -312,6 +314,6 @@ assignment before and after that query.
 | Account/cloud/content/SDKs | In full scope | Recover contracts and perform authorized end-to-end conformance checks |
 | Pairing, firmware and onboard persistence | In full scope | Recover transactions, image validation/model checks, failure/recovery and controlled hardware tests |
 | Capture and diagnostics | Bounded local session, marks, finite authored demonstration reports, explicit local JSON export, retained failure/cleanup ownership and normal-close protection; native page and isolated-bus chooser tests | Actual USB/bus traffic observation, transport timing/identity, capture filtering, native chooser acceptance, forced-exit recovery and real-device acceptance |
-| Packaging and source release | Public MIT source, verified alpha.56 portable/Debian/Arch/RPM/AppImage packages, pinned AUR recipe, runtime source/relink materials, installer policy and exact-source CI. All ten alpha.56 public files match the accepted build. The public AUR recipe rebuilt against its pinned Arch package. Upgrades from alpha.53 and alpha.55 replaced their idle residents and preserved the saved workspace. AppStream metadata validates in the extracted package trees. Installer maintenance archives two known historical policies and preserves unknown administrator overrides. | Remaining target-desktop authentication and inactive-seat ACL acceptance, remaining distribution coverage, AUR registry publication |
+| Packaging and source release | Public MIT source, verified alpha.57 portable/Debian/Arch/RPM/AppImage packages, pinned AUR recipe, runtime source/relink materials, installer policy and exact-source CI. All ten alpha.57 public files match the accepted build. The public AUR recipe rebuilt against its pinned Arch package. Upgrades from alpha.53 and alpha.56 replaced their idle residents and preserved the saved workspace. AppStream metadata validates in the extracted package trees. Installer maintenance archives two known historical policies and preserves unknown administrator overrides. | Remaining target-desktop authentication and inactive-seat ACL acceptance, remaining distribution coverage, AUR registry publication |
 
 No device setting has been written by the Rust application. Static packet classification and enumeration do not establish device feature support.

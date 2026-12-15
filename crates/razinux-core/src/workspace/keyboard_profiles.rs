@@ -239,6 +239,79 @@ pub struct SavedGameMode {
     pub alt_f4_disabled: Option<bool>,
 }
 
+impl SavedGameMode {
+    pub fn enabled(self) -> bool {
+        self.state != SavedGameModeState::Off
+    }
+
+    pub fn focus_only(self) -> bool {
+        self.focus_only
+            .unwrap_or(self.state == SavedGameModeState::InGame)
+    }
+
+    pub fn with_setting(self, setting: SavedGameModeSetting) -> Option<Self> {
+        use SavedGameModeState::{InGame, Off, On};
+
+        let mut next = self;
+        match setting {
+            SavedGameModeSetting::Enabled(enabled) if enabled != self.enabled() => {
+                let focus_only = self.focus_only();
+                next.state = match (enabled, focus_only) {
+                    (false, _) => Off,
+                    (true, false) => On,
+                    (true, true) => InGame,
+                };
+                next.focus_only = Some(focus_only);
+                next.super_key_disabled = Some(enabled);
+            }
+            SavedGameModeSetting::FocusOnly(enabled) if self.enabled() => {
+                next.state = if enabled { InGame } else { On };
+                next.focus_only = Some(enabled);
+                next.super_key_disabled = Some(true);
+            }
+            SavedGameModeSetting::AltTab(disabled) if self.enabled() => {
+                next.alt_tab_disabled = Some(disabled);
+            }
+            SavedGameModeSetting::AltF4(disabled) if self.enabled() => {
+                next.alt_f4_disabled = Some(disabled);
+            }
+            _ => return None,
+        }
+        (next != self).then_some(next)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SavedGameModeSetting {
+    Enabled(bool),
+    FocusOnly(bool),
+    AltTab(bool),
+    AltF4(bool),
+}
+
+#[derive(Debug, Clone)]
+pub struct SavedGameModeEdit {
+    pub expected: SavedGameMode,
+    pub changes: Vec<SavedGameModeSetting>,
+}
+
+impl SavedGameModeEdit {
+    pub(super) fn apply(self, saved: &mut Option<SavedGameMode>) -> Result<(), WorkspaceError> {
+        if *saved != Some(self.expected) {
+            return Err(WorkspaceError::Conflict);
+        }
+        let updated = self
+            .changes
+            .into_iter()
+            .try_fold(self.expected, |mode, setting| {
+                mode.with_setting(setting)
+                    .ok_or_else(|| WorkspaceError::Invalid("Invalid saved Game mode edit".into()))
+            })?;
+        *saved = Some(updated);
+        Ok(())
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SavedSnapTap {

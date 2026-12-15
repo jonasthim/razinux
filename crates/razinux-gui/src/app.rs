@@ -982,6 +982,7 @@ impl DesktopApp {
             Route::Device(_, section) => section.label(),
             Route::SavedMouseButtons(..) => "Buttons",
             Route::SavedKeyboardKeys(..) => "Keys",
+            Route::SavedKeyboardOverview(..) => "Overview",
             Route::NativePerformance(_) => "Performance",
             Route::NativeButtons(_) => "Buttons",
             Route::NativeLighting(_) => "Lighting",
@@ -1121,8 +1122,9 @@ impl DesktopApp {
                 self.show_saved_mouse_buttons(ui, content, profile, device);
                 None
             }
-            Route::SavedKeyboardKeys(profile, device) => {
-                self.show_saved_keyboard_keys(ui, content, profile, device);
+            Route::SavedKeyboardKeys(profile, device)
+            | Route::SavedKeyboardOverview(profile, device) => {
+                self.show_saved_keyboard(ui, content, profile, device);
                 None
             }
             Route::NativePerformance(handle) => {
@@ -1304,7 +1306,8 @@ impl DesktopApp {
                 Route::SavedMouseButtons(profile, device) => {
                     self.saved_mouse_dock(ui, bounds, profile, device)
                 }
-                Route::SavedKeyboardKeys(profile, device) => {
+                Route::SavedKeyboardKeys(profile, device)
+                | Route::SavedKeyboardOverview(profile, device) => {
                     self.saved_keyboard_dock(ui, bounds, profile, device)
                 }
                 _ => {}
@@ -1401,6 +1404,7 @@ impl DesktopApp {
                     | PageAction::SavedKeyRapidTrigger(_)
                     | PageAction::SavedRapidTriggerSync(_)
                     | PageAction::SavedSnapTap(_)
+                    | PageAction::SavedGameMode(_)
                     | PageAction::SavedContinuousRapidTrigger(_) => Ok(false),
                     PageAction::Layer(edit) => self.layer_edit(device.id, edit),
                     PageAction::Light(targets, edit) => {

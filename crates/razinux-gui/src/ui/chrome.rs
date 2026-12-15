@@ -248,7 +248,9 @@ pub fn rail(ui: &Ui, window: Rect, route: Route) -> Option<Route> {
     );
     let active = match route {
         Route::Page(p) => p,
-        Route::SavedMouseButtons(..) | Route::SavedKeyboardKeys(..) => RailPage::Profiles,
+        Route::SavedMouseButtons(..)
+        | Route::SavedKeyboardKeys(..)
+        | Route::SavedKeyboardOverview(..) => RailPage::Profiles,
         Route::Device(..)
         | Route::NativePerformance(_)
         | Route::NativeButtons(_)
@@ -455,15 +457,14 @@ pub(crate) fn saved_mouse_side(
     id: DeviceId,
     model: &str,
 ) -> Option<Route> {
-    saved_device_side(
+    device_side(
         ui,
         window,
-        profile,
-        id,
-        model,
-        DeviceKind::Mouse,
+        saved_side_device(profile, id, model, DeviceKind::Mouse),
         DeviceSection::Buttons,
-        Route::SavedMouseButtons(profile.id, id),
+        None,
+        &[DeviceSection::Buttons],
+        |_| Route::SavedMouseButtons(profile.id, id),
     )
 }
 
@@ -473,48 +474,44 @@ pub(crate) fn saved_keyboard_side(
     profile: &SavedProfile,
     id: DeviceId,
     model: &str,
+    active: DeviceSection,
+    overview_available: bool,
 ) -> Option<Route> {
-    saved_device_side(
-        ui,
-        window,
-        profile,
-        id,
-        model,
-        DeviceKind::Keyboard,
-        DeviceSection::Keys,
-        Route::SavedKeyboardKeys(profile.id, id),
-    )
-}
-
-#[allow(clippy::too_many_arguments)] // A saved entry needs its own route and a single available page.
-fn saved_device_side(
-    ui: &mut Ui,
-    window: Rect,
-    profile: &SavedProfile,
-    id: DeviceId,
-    model: &str,
-    kind: DeviceKind,
-    section: DeviceSection,
-    route: Route,
-) -> Option<Route> {
+    let sections = if overview_available {
+        &[DeviceSection::Overview, DeviceSection::Keys][..]
+    } else {
+        &[DeviceSection::Keys][..]
+    };
     device_side(
         ui,
         window,
-        SideDevice {
-            id,
-            model,
-            kind,
-            connected: false,
-            status: format!("Saved to {}", profile.name),
-            footer: kind_label(kind).into(),
-            support: None,
-            back: RailPage::Profiles,
-        },
-        section,
+        saved_side_device(profile, id, model, DeviceKind::Keyboard),
+        active,
         None,
-        &[section],
-        |_| route,
+        sections,
+        |section| match section {
+            DeviceSection::Overview => Route::SavedKeyboardOverview(profile.id, id),
+            _ => Route::SavedKeyboardKeys(profile.id, id),
+        },
     )
+}
+
+fn saved_side_device<'a>(
+    profile: &SavedProfile,
+    id: DeviceId,
+    model: &'a str,
+    kind: DeviceKind,
+) -> SideDevice<'a> {
+    SideDevice {
+        id,
+        model,
+        kind,
+        connected: false,
+        status: format!("Saved to {}", profile.name),
+        footer: kind_label(kind).into(),
+        support: None,
+        back: RailPage::Profiles,
+    }
 }
 
 fn device_side(

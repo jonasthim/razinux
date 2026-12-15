@@ -423,6 +423,7 @@ pub enum WorkspaceEdit {
         changes: Vec<SavedHuntsmanKeyEdit>,
         continuous_rapid_trigger: Option<SavedContinuousRapidTriggerEdit>,
         snap_tap: Option<SavedSnapTapEdit>,
+        game_mode: Option<SavedGameModeEdit>,
     },
     EditBlackWidowAssignments {
         profile: uuid::Uuid,
@@ -528,10 +529,11 @@ pub enum ImportConflict {
 mod keyboard_profiles;
 pub use keyboard_profiles::{
     ActuationPair, ImportedKeyboardProfile, SavedContinuousRapidTriggerEdit, SavedGameMode,
-    SavedGameModeState, SavedHuntsmanKeyEdit, SavedKeyActuation, SavedKeyRapidTriggerEdit,
-    SavedKeyboardAction, SavedKeyboardActuation, SavedKeyboardAssignment, SavedKeyboardLayer,
-    SavedRapidTrigger, SavedRapidTriggerSetting, SavedRapidTriggerSyncEdit, SavedSnapTap,
-    SavedSnapTapEdit, SavedSnapTapMode, SavedSnapTapSetting, SavedStageChange, SavedStageEdit,
+    SavedGameModeEdit, SavedGameModeSetting, SavedGameModeState, SavedHuntsmanKeyEdit,
+    SavedKeyActuation, SavedKeyRapidTriggerEdit, SavedKeyboardAction, SavedKeyboardActuation,
+    SavedKeyboardAssignment, SavedKeyboardLayer, SavedRapidTrigger, SavedRapidTriggerSetting,
+    SavedRapidTriggerSyncEdit, SavedSnapTap, SavedSnapTapEdit, SavedSnapTapMode,
+    SavedSnapTapSetting, SavedStageChange, SavedStageEdit,
 };
 pub(crate) use keyboard_profiles::{
     FIRST_KEYBOARD_USAGE, KEYBOARD_MODIFIER_USAGES, MAX_KEYBOARD_REPEAT_RATE, MAX_KEYBOARD_ROWS,

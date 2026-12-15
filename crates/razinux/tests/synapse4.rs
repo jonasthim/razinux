@@ -1660,6 +1660,7 @@ fn saved_huntsman_stage_edits_match_synapse_and_preserve_other_settings() {
     })
     .collect::<Vec<_>>();
     let edit = |changes: Vec<_>| WorkspaceEdit::EditHuntsmanSettings {
+        game_mode: None,
         snap_tap: None,
         profile,
         device: *device,
@@ -1786,6 +1787,7 @@ fn removing_saved_huntsman_deeper_stages_matches_synapse() {
         })
         .collect::<Vec<_>>();
     let edit = |changes: Vec<_>| WorkspaceEdit::EditHuntsmanSettings {
+        game_mode: None,
         snap_tap: None,
         profile,
         device: *device,
@@ -1894,6 +1896,7 @@ fn saved_huntsman_primary_defaults_match_synapse() {
             changes.push(reset);
         }
         let edit = |changes: Vec<_>| WorkspaceEdit::EditHuntsmanSettings {
+            game_mode: None,
             snap_tap: None,
             profile,
             device: *device,
@@ -1968,6 +1971,7 @@ fn first_saved_huntsman_assignments_match_synapse() {
         })
         .collect::<Vec<_>>();
     let edit = |changes: Vec<_>| WorkspaceEdit::EditHuntsmanSettings {
+        game_mode: None,
         snap_tap: None,
         profile,
         device: *device,
@@ -2069,6 +2073,7 @@ fn new_saved_huntsman_deeper_stages_match_synapse() {
     assert!(SavedStageEdit::assign_deeper(&draft, "KEY_Z", Base, key(27)).is_none());
     assert!(SavedStageEdit::assign_deeper(&draft, "KEY_J", Base, key(14)).is_none());
     let edit = |changes: Vec<_>| WorkspaceEdit::EditHuntsmanSettings {
+        game_mode: None,
         snap_tap: None,
         profile,
         device: *device,
@@ -2155,6 +2160,7 @@ fn saved_huntsman_actuation_edits_match_synapse() {
     })
     .collect::<Vec<_>>();
     let edit = |changes: Vec<_>| WorkspaceEdit::EditHuntsmanSettings {
+        game_mode: None,
         snap_tap: None,
         profile,
         device: *device,
@@ -2207,6 +2213,7 @@ fn saved_huntsman_continuous_rapid_trigger_preserves_other_settings() {
         SavedStageEdit::set_actuation(&actuation.keys, "KEY_A", SavedKeyboardLayer::Base, 0, 19)
             .unwrap();
     let edit = |expected, enabled, changes: Vec<_>| WorkspaceEdit::EditHuntsmanSettings {
+        game_mode: None,
         snap_tap: None,
         profile,
         device,
@@ -2326,6 +2333,107 @@ fn huntsman_import_preserves_saved_game_mode_and_disabled_shortcuts() {
 }
 
 #[test]
+fn saved_huntsman_game_mode_edits_match_synapse_after_reenabling() {
+    use razinux_core::workspace::{
+        ImportedKeyboardProfile, SavedGameModeEdit,
+        SavedGameModeSetting::{AltF4, AltTab, Enabled, FocusOnly},
+    };
+
+    let file =
+        Synapse4File::from_bytes(include_bytes!("fixtures/huntsman-game-mode.synapse4")).unwrap();
+    let reference = Synapse4File::from_bytes(include_bytes!(
+        "fixtures/huntsman-game-mode-reenabled.synapse4"
+    ))
+    .unwrap();
+    let mut workspace = Workspace::default();
+    let profile = workspace
+        .import_profile(
+            file.draft_huntsman_actuation_profile(0).unwrap(),
+            ImportConflict::Reject,
+        )
+        .unwrap();
+    let original = workspace.export_profile(profile).unwrap();
+    let (&device, keyboard) = original
+        .profile
+        .imported_keyboards
+        .first_key_value()
+        .unwrap();
+    let ImportedKeyboardProfile::HuntsmanV3Pro {
+        game_mode: Some(stock),
+        ..
+    } = keyboard
+    else {
+        unreachable!()
+    };
+    let edit = |expected, changes| WorkspaceEdit::EditHuntsmanSettings {
+        profile,
+        device,
+        changes: Vec::new(),
+        continuous_rapid_trigger: None,
+        snap_tap: None,
+        game_mode: Some(SavedGameModeEdit { expected, changes }),
+    };
+    assert!(matches!(
+        workspace.edit(edit(*stock, vec![AltTab(true)])),
+        Err(WorkspaceError::Invalid(_))
+    ));
+    assert_eq!(workspace.export_profile(profile).unwrap(), original);
+    let steps = vec![
+        Enabled(true),
+        AltTab(true),
+        AltF4(true),
+        FocusOnly(true),
+        Enabled(false),
+    ];
+    workspace.edit(edit(*stock, steps)).unwrap();
+
+    let off = workspace.export_profile(profile).unwrap();
+    let off_reference = file.draft_huntsman_actuation_profile(3).unwrap();
+    assert_huntsman_saved_matches_reference(&off, &off_reference);
+    assert_eq!(
+        workspace.edit(edit(*stock, vec![Enabled(true)])),
+        Err(WorkspaceError::Conflict)
+    );
+    let ImportedKeyboardProfile::HuntsmanV3Pro {
+        game_mode: Some(saved_off),
+        ..
+    } = &off.profile.imported_keyboards[&device]
+    else {
+        unreachable!()
+    };
+    workspace
+        .edit(edit(*saved_off, vec![Enabled(true)]))
+        .unwrap();
+    let enabled = workspace.export_profile(profile).unwrap();
+    assert_huntsman_saved_matches_reference(
+        &enabled,
+        &reference.draft_huntsman_actuation_profile(0).unwrap(),
+    );
+    let ImportedKeyboardProfile::HuntsmanV3Pro {
+        game_mode: Some(saved_on),
+        ..
+    } = &enabled.profile.imported_keyboards[&device]
+    else {
+        unreachable!()
+    };
+    workspace
+        .edit(edit(*saved_on, vec![FocusOnly(false)]))
+        .unwrap();
+    let actual = workspace.export_profile(profile).unwrap();
+    assert_huntsman_saved_matches_reference(
+        &actual,
+        &reference.draft_huntsman_actuation_profile(1).unwrap(),
+    );
+    assert_eq!(
+        decode_workspace(&encode_workspace(&workspace).unwrap())
+            .unwrap()
+            .export_profile(profile)
+            .unwrap(),
+        actual
+    );
+}
+
+#[test]
 fn huntsman_stock_preset_matches_reference_without_binding_live_hardware() {
     let source =
         Synapse4File::from_bytes(include_bytes!("fixtures/huntsman-stock-us.synapse4")).unwrap();
@@ -2419,6 +2527,7 @@ fn saved_huntsman_snap_tap_edits_match_synapse_and_preserve_profile() {
             .unwrap();
         let before_edit = workspace.export_profile(profile).unwrap();
         let edit = |expected: Option<SavedSnapTap>, setting| WorkspaceEdit::EditHuntsmanSettings {
+            game_mode: None,
             profile,
             device,
             changes: Vec::new(),
@@ -2492,6 +2601,7 @@ fn saved_huntsman_per_key_rapid_trigger_preserves_unrelated_assignments() {
     };
     let mut keys = actuation.keys.clone();
     let edit = |changes| WorkspaceEdit::EditHuntsmanSettings {
+        game_mode: None,
         snap_tap: None,
         profile,
         device,
@@ -2661,6 +2771,7 @@ fn saved_huntsman_rapid_trigger_sync_matches_selected_and_full_us_exports() {
             .import_profile(before.clone(), ImportConflict::KeepBoth)
             .unwrap();
         let edit = |change| WorkspaceEdit::EditHuntsmanSettings {
+            game_mode: None,
             snap_tap: None,
             profile,
             device,
