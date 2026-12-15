@@ -14,6 +14,14 @@ still require hardware verification.
 
 ## Editing saved mouse profiles
 
+In the development build, **Gear → Configure → Buttons** and
+**Gear → Configure → Lighting** offer **Edit saved settings** when the active
+profile has a single compatible mouse entry with settings for that page.
+**Save to profile** keeps the draft in that profile. Use **Device assignments**
+or **Device brightness** to return to the mouse's reported values.
+Physical button remapping and lighting changes still require hardware
+verification.
+
 The desktop opens **Edit saved settings** from a profile
 card's menu when it contains supported saved mouse assignments. The Buttons
 page edits the primary key of an existing assignment and preserves its

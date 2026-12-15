@@ -42,6 +42,7 @@ pub struct DesktopApp {
     #[cfg(feature = "keyboard-onboard-key-write-lab")]
     native_keyboard: crate::native_keyboard::SlotPage,
     native_buttons: crate::native_buttons::ButtonRead,
+    gear_saved_mouse: Option<(razinux_core::ProfileId, DeviceId)>,
     saved_keyboard_keys:
         BTreeMap<(razinux_core::ProfileId, DeviceId), saved_keyboard_actions::Draft>,
     saved_mouse_performance:
@@ -129,6 +130,7 @@ impl DesktopApp {
             #[cfg(feature = "keyboard-onboard-key-write-lab")]
             native_keyboard: Default::default(),
             native_buttons: Default::default(),
+            gear_saved_mouse: None,
             saved_mouse_lighting: BTreeMap::new(),
             saved_mouse_buttons: BTreeMap::new(),
             saved_mouse_performance: BTreeMap::new(),
@@ -541,11 +543,12 @@ impl DesktopApp {
             _ => false,
         };
         if self.route != route {
-            if let Route::SavedMouseButtons(profile, device) = self.route
-                && let Some(draft) = self.saved_mouse_buttons.get_mut(&(profile, device))
+            if let Some(key) = self.current_saved_mouse_buttons()
+                && let Some(draft) = self.saved_mouse_buttons.get_mut(&key)
             {
                 draft.dismiss_editor();
             }
+            self.gear_saved_mouse = None;
             if route == Route::Page(RailPage::Settings) {
                 self.login_startup.refresh();
             }
@@ -809,6 +812,12 @@ impl DesktopApp {
         let current = native_connection
             .as_ref()
             .map(|connection| connection.handle);
+        let gear_saved_target = native_page.and_then(|(_, section)| {
+            self.gear_saved_mouse_target(native_connection.as_ref()?, section)
+        });
+        if self.gear_saved_mouse != gear_saved_target {
+            self.close_gear_saved_mouse();
+        }
         #[cfg(feature = "keyboard-onboard-key-write-lab")]
         let native_keyboard = self.poll_native_keyboard(ui.ctx());
         if native_page.is_some() {
@@ -1166,33 +1175,45 @@ impl DesktopApp {
                 )
             }
             Route::NativeButtons(_) => {
-                #[cfg(feature = "naga-side-button-write-lab")]
-                let saved = self.saved_button_profile().and_then(|profile| {
-                    let connection = native_connection.as_ref()?;
-                    self.native_buttons.saved_key(connection.handle, profile)
-                });
-                native_buttons::show(
-                    ui,
-                    content,
-                    native_connection.as_ref(),
-                    inventory_phase,
-                    &mut self.native_buttons,
-                    self.native_service.is_some(),
-                    native_buttons::LayerSelection {
-                        layer: &mut self.native_button_layer,
-                        #[cfg(feature = "naga-side-button-write-lab")]
-                        saved,
-                    },
-                )
+                if let Some((profile, device)) = self.gear_saved_mouse {
+                    self.show_saved_mouse_buttons(ui, content, profile, device);
+                    None
+                } else {
+                    #[cfg(feature = "naga-side-button-write-lab")]
+                    let saved = self.saved_button_profile().and_then(|profile| {
+                        let connection = native_connection.as_ref()?;
+                        self.native_buttons.saved_key(connection.handle, profile)
+                    });
+                    native_buttons::show(
+                        ui,
+                        content,
+                        native_connection.as_ref(),
+                        inventory_phase,
+                        &mut self.native_buttons,
+                        self.native_service.is_some(),
+                        native_buttons::LayerSelection {
+                            layer: &mut self.native_button_layer,
+                            #[cfg(feature = "naga-side-button-write-lab")]
+                            saved,
+                        },
+                    )
+                }
             }
-            Route::NativeLighting(_) => native_lighting::show(
-                ui,
-                content,
-                native_connection.as_ref(),
-                inventory_phase,
-                &mut self.native_lighting,
-                self.native_service.is_some(),
-            ),
+            Route::NativeLighting(_) => {
+                if let Some((profile, device)) = self.gear_saved_mouse {
+                    self.show_saved_mouse_lighting(ui, content, profile, device);
+                    None
+                } else {
+                    native_lighting::show(
+                        ui,
+                        content,
+                        native_connection.as_ref(),
+                        inventory_phase,
+                        &mut self.native_lighting,
+                        self.native_service.is_some(),
+                    )
+                }
+            }
             Route::NativeDevice(_) => native_mouse.as_ref().and_then(|device| {
                 native_device::show(
                     ui,
@@ -1314,10 +1335,16 @@ impl DesktopApp {
             self.settings_action(action, ui.ctx());
         }
         if !self.search_open {
+            if let Some(target) = gear_saved_target {
+                self.show_gear_saved_mouse_switch(ui, content, target);
+            }
             let bounds = Rect::from_min_max(
                 Pos2::new(window.left() + theme::RAIL, content.top()),
                 window.max,
             );
+            if let Some((profile, device)) = self.gear_saved_mouse {
+                self.saved_mouse_dock(ui, bounds, profile, device);
+            }
             match self.route {
                 Route::SavedMouseButtons(profile, device)
                 | Route::SavedMousePerformance(profile, device)
@@ -1382,6 +1409,7 @@ impl DesktopApp {
         if let Some(handle) = buttons_connection
             && self.route == Route::NativeButtons(handle)
             && !self.search_open
+            && self.gear_saved_mouse.is_none()
         {
             let bounds = Rect::from_min_max(
                 Pos2::new(window.left() + theme::RAIL, content.top()),
@@ -1396,6 +1424,7 @@ impl DesktopApp {
         if let Some(connection) = &native_connection
             && self.route == Route::NativeLighting(connection.handle)
             && !self.search_open
+            && self.gear_saved_mouse.is_none()
         {
             self.native_lighting_dock(
                 ui,

@@ -170,16 +170,16 @@ pub(crate) fn show(
         ui,
         id.with("unmapped"),
         Rect::from_min_max(footer, inner.max),
-        if effects_supported && !editing {
-            "Effect and brightness editing · Not mapped yet"
+        if !editing && !preview {
+            "On-device lighting changes are unavailable in this build."
+        } else if effects_supported && !editing {
+            "Stored effects and brightness are read-only."
         } else if effects_supported {
             "Effect editing · Not mapped yet"
         } else if preview {
             "Stored effects · Not mapped yet"
-        } else if editing {
-            "Effects · Not mapped yet"
         } else {
-            "Effects and brightness editing · Not mapped yet"
+            "Effects · Not mapped yet"
         },
     );
 

@@ -244,7 +244,14 @@ pub(crate) fn show_saved_mouse(
     effects: &mut SavedEffectControls,
 ) {
     let rect = body_rect(content);
-    header(ui, rect, id, "Lighting", "", true);
+    header(
+        ui,
+        rect,
+        id,
+        "Lighting",
+        "Editing saved profile lighting.",
+        false,
+    );
     let card = Rect::from_min_size(
         Pos2::new(rect.left(), rect.top() + p::HEADER_HEIGHT),
         Vec2::new(p::LIGHTING_LEFT, m::DEVICE_STAGE_HEIGHT),
