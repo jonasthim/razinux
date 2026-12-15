@@ -242,6 +242,7 @@ pub(crate) fn show_saved_mouse(
     slider: SavedBrightnessSlider,
     values: &mut SavedMouseLighting,
     effects: &mut SavedEffectControls,
+    preview_caption: &'static str,
 ) {
     let rect = body_rect(content);
     header(
@@ -293,7 +294,7 @@ pub(crate) fn show_saved_mouse(
         id,
         DeviceKind::Mouse,
         art_colour,
-        "SAVED SETTINGS · PREVIEW UNAVAILABLE",
+        preview_caption,
     );
 }
 

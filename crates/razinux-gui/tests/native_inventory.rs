@@ -484,16 +484,77 @@ fn naga_control(product_id: u16, port: u8) -> HidEndpoint {
     }
 }
 
+struct GearTestUi(eframe::egui::Context);
+
+impl GearTestUi {
+    fn new() -> Self {
+        let context = eframe::egui::Context::default();
+        DesktopApp::configure(&context);
+        context.enable_accesskit();
+        Self(context)
+    }
+
+    fn frame(
+        &self,
+        app: &mut DesktopApp,
+        events: Vec<eframe::egui::Event>,
+    ) -> Vec<(
+        eframe::egui::accesskit::NodeId,
+        eframe::egui::accesskit::Node,
+    )> {
+        use eframe::egui::{self, Pos2};
+        use razinux_gui::ui::theme;
+        let mut output = self.0.run_ui(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    Pos2::ZERO,
+                    theme::WINDOW_SIZE.into(),
+                )),
+                events,
+                ..Default::default()
+            },
+            |ui| app.show(ui),
+        );
+        output.textures_delta.clear();
+        output.platform_output.accesskit_update.unwrap().nodes
+    }
+
+    fn click(&self, app: &mut DesktopApp, label: &str) {
+        use eframe::egui::{
+            Event,
+            accesskit::{Action, ActionRequest, TreeId},
+        };
+        self.frame(app, vec![]);
+        let nodes = self.frame(app, vec![]);
+        let (target_node, _) = nodes
+            .iter()
+            .find(|(_, node)| node.label() == Some(label) && !node.is_disabled())
+            .unwrap_or_else(|| panic!("Missing enabled control {label}"));
+        self.frame(
+            app,
+            vec![Event::AccessKitActionRequest(ActionRequest {
+                action: Action::Click,
+                data: None,
+                target_node: *target_node,
+                target_tree: TreeId::ROOT,
+            })],
+        );
+    }
+
+    fn has_label(&self, app: &mut DesktopApp, label: &str) -> bool {
+        self.frame(app, vec![])
+            .iter()
+            .any(|(_, node)| node.label() == Some(label) || node.value() == Some(label))
+    }
+}
+
 #[test]
 fn gear_edits_the_active_mouse_profile_without_leaving_buttons_or_lighting() {
-    use eframe::egui::{
-        self, Event, Pos2,
-        accesskit::{Action, ActionRequest, TreeId},
-    };
+    use eframe::egui;
     use razinux_core::workspace::{
         MouseBindingInput, MouseButtonAction, MouseButtonLayer, ProfileBundle,
     };
-    use razinux_gui::ui::{state::Route, theme};
+    use razinux_gui::ui::state::Route;
 
     let fixture = Fixture::new(|_| Ok(vec![naga_control(NAGA_PRO_WIRED_PID, 1)]));
     let mut backend = NativeBackend::connect(fixture.config()).unwrap();
@@ -509,67 +570,27 @@ fn gear_edits_the_active_mouse_profile_without_leaving_buttons_or_lighting() {
     let viper = ProfileBundle::viper_mini_default_profile("Other mouse".into()).profile;
     app.workspace.profiles = vec![naga, viper];
     app.workspace.fallback_profile = Some(app.workspace.profiles[0].id);
-
-    let ctx = egui::Context::default();
-    DesktopApp::configure(&ctx);
-    ctx.enable_accesskit();
-    let frame = |app: &mut DesktopApp, events| {
-        let mut output = ctx.run_ui(
-            egui::RawInput {
-                screen_rect: Some(egui::Rect::from_min_size(
-                    Pos2::ZERO,
-                    theme::WINDOW_SIZE.into(),
-                )),
-                events,
-                ..Default::default()
-            },
-            |ui| app.show(ui),
-        );
-        output.textures_delta.clear();
-        output.platform_output.accesskit_update.unwrap().nodes
-    };
-    let click = |app: &mut DesktopApp, label| {
-        frame(app, vec![]);
-        let nodes = frame(app, vec![]);
-        let (target_node, _) = nodes
-            .iter()
-            .find(|(_, node)| node.label() == Some(label) && !node.is_disabled())
-            .unwrap_or_else(|| panic!("Missing enabled control {label}"));
-        frame(
-            app,
-            vec![Event::AccessKitActionRequest(ActionRequest {
-                action: Action::Click,
-                data: None,
-                target_node: *target_node,
-                target_tree: TreeId::ROOT,
-            })],
-        );
-    };
-    let has_label = |app: &mut DesktopApp, label| {
-        frame(app, vec![])
-            .iter()
-            .any(|(_, node)| node.label() == Some(label))
-    };
+    let ui = GearTestUi::new();
 
     let buttons = Route::NativeButtons(handle);
     app.navigate(buttons);
     app.workspace.active_profile = Some(app.workspace.profiles[1].id);
-    assert!(!has_label(&mut app, "Edit saved settings"));
+    assert!(!ui.has_label(&mut app, "Edit saved settings"));
     app.workspace.active_profile = Some(app.workspace.profiles[0].id);
     let mut expected = app.workspace.clone();
-    click(&mut app, "Edit saved settings");
+    ui.click(&mut app, "Edit saved settings");
     assert_eq!(app.route, buttons);
-    assert!(frame(&mut app, vec![]).iter().any(|(_, node)| {
+    assert!(ui.frame(&mut app, vec![]).iter().any(|(_, node)| {
         node.role() == egui::Role::ComboBox
             && node
                 .label()
                 .is_some_and(|label| label.starts_with("Assignment for "))
             && !node.is_disabled()
     }));
-    click(&mut app, "Assignment for Secondary click");
-    click(&mut app, "Middle click");
+    ui.click(&mut app, "Assignment for Secondary click");
+    ui.click(&mut app, "Middle click");
     assert_eq!(app.workspace, expected);
-    click(&mut app, "Save to profile");
+    ui.click(&mut app, "Save to profile");
     assert!(
         app.notices
             .items
@@ -594,19 +615,19 @@ fn gear_edits_the_active_mouse_profile_without_leaving_buttons_or_lighting() {
     assignment.action = MouseButtonAction::MiddleClick;
     assert_eq!(app.workspace, expected);
     assert_eq!(app.route, buttons);
-    click(&mut app, "Device assignments");
-    assert!(has_label(&mut app, "Read assignments"));
+    ui.click(&mut app, "Device assignments");
+    assert!(ui.has_label(&mut app, "Read assignments"));
 
     let lighting = Route::NativeLighting(handle);
     app.navigate(lighting);
-    click(&mut app, "Edit saved settings");
-    click(&mut app, "Enable brightness");
+    ui.click(&mut app, "Edit saved settings");
+    ui.click(&mut app, "Enable brightness");
     assert_eq!(app.workspace, expected);
-    assert!(has_label(&mut app, "Save to profile"));
-    click(&mut app, "Discard");
-    assert!(!has_label(&mut app, "Save to profile"));
-    click(&mut app, "Enable brightness");
-    click(&mut app, "Save to profile");
+    assert!(ui.has_label(&mut app, "Save to profile"));
+    ui.click(&mut app, "Discard");
+    assert!(!ui.has_label(&mut app, "Save to profile"));
+    ui.click(&mut app, "Enable brightness");
+    ui.click(&mut app, "Save to profile");
     assert_eq!(app.route, lighting);
     let brightness = expected.profiles[0]
         .imported_mice
@@ -619,8 +640,147 @@ fn gear_edits_the_active_mouse_profile_without_leaving_buttons_or_lighting() {
     assert_eq!(app.workspace, expected);
 
     app.workspace.active_profile = Some(app.workspace.profiles[1].id);
-    assert!(has_label(&mut app, "Read brightness"));
-    assert!(!has_label(&mut app, "Save to profile"));
+    assert!(ui.has_label(&mut app, "Read brightness"));
+    assert!(!ui.has_label(&mut app, "Save to profile"));
+}
+
+#[cfg(feature = "naga-lighting-write-lab")]
+#[test]
+fn gear_previews_saved_lighting_edits_and_discards_queued_effects() {
+    use razinux_core::{
+        ipc::{
+            LightingPreviewBreathing, LightingPreviewEffect, LightingPreviewOutcome,
+            LightingPreviewTidal, NagaLightingObservation, PreviewStep,
+        },
+        workspace::{ProfileBundle, SavedTidalDirection},
+    };
+    use razinux_gui::ui::state::Route;
+    use std::sync::atomic::AtomicBool;
+
+    let physical = naga_control(NAGA_PRO_WIRED_PID, 1);
+    let mut simulated = naga_control(NAGA_PRO_WIRED_PID, 2);
+    let HidAssociation::Usb { parent, .. } = &mut simulated.association else {
+        unreachable!()
+    };
+    parent.generation.sysfs_path = b"/sys/devices/platform/dummy_hcd.0/usb1/1-1".to_vec();
+    let release = Arc::new(AtomicUsize::new(0));
+    let released = release.clone();
+    let qualify = Arc::new(AtomicBool::new(false));
+    let qualified = qualify.clone();
+    let (observed, previews) = std::sync::mpsc::channel();
+    let fixture = Fixture::with_server(
+        move |_| Ok(vec![physical.clone(), simulated.clone()]),
+        |server| {
+            let requests = AtomicUsize::new(0);
+            server
+                .with_naga_lighting_reader(move |_, _| {
+                    let end = Instant::now() + Duration::from_secs(8);
+                    while !qualified.load(Ordering::Acquire) {
+                        assert!(Instant::now() < end, "Preview fixture did not qualify");
+                        thread::sleep(Duration::from_millis(5));
+                    }
+                    Ok(NagaLightingObservation { samples: vec![] })
+                })
+                .with_lighting_previewer(move |target, effect, _| {
+                    assert!(target.is_naga_lighting_lab_connection());
+                    let request = requests.fetch_add(1, Ordering::AcqRel) + 1;
+                    observed.send(effect).unwrap();
+                    let end = Instant::now() + Duration::from_secs(8);
+                    while released.load(Ordering::Acquire) < request {
+                        assert!(Instant::now() < end, "Preview fixture did not release");
+                        thread::sleep(Duration::from_millis(5));
+                    }
+                    LightingPreviewOutcome::Attempted {
+                        stream: PreviewStep::Completed {},
+                        reset: PreviewStep::Completed {},
+                        restored: PreviewStep::Completed {},
+                    }
+                })
+        },
+    );
+    let mut backend = NativeBackend::connect(fixture.config()).unwrap();
+    wait(&mut backend, |view| {
+        view.status.phase == InventoryPhase::Ready
+    });
+    let groups = backend.inventory().unwrap().usb_connections().unwrap();
+    let simulated = groups
+        .iter()
+        .find(|c| c.is_naga_lighting_lab_connection())
+        .unwrap()
+        .handle;
+    let physical = groups
+        .iter()
+        .find(|c| c.handle != simulated)
+        .unwrap()
+        .handle;
+    let mut app = DesktopApp::native(Box::new(backend));
+    app.configure_native_service(fixture.config());
+    let profile = ProfileBundle::naga_default_profile("Game".into()).profile;
+    app.workspace.active_profile = Some(profile.id);
+    app.workspace.fallback_profile = Some(profile.id);
+    app.workspace.profiles.push(profile);
+    let before = app.workspace.clone();
+    let ui = GearTestUi::new();
+
+    let wait_for_label = |app: &mut DesktopApp, label| {
+        let end = Instant::now() + Duration::from_secs(5);
+        while !ui.has_label(app, label) {
+            assert!(Instant::now() < end, "Missing label {label}");
+            thread::sleep(Duration::from_millis(5));
+        }
+    };
+    let next_preview = |app: &mut DesktopApp| {
+        let end = Instant::now() + Duration::from_secs(5);
+        loop {
+            ui.frame(app, vec![]);
+            if let Ok(effect) = previews.try_recv() {
+                return effect;
+            }
+            assert!(Instant::now() < end, "No preview reached the resident");
+            thread::sleep(Duration::from_millis(5));
+        }
+    };
+
+    app.navigate(Route::NativeLighting(simulated));
+    ui.click(&mut app, "Edit saved settings");
+    wait_for_label(&mut app, "Checking device preview…");
+    assert!(previews.try_recv().is_err());
+    ui.click(&mut app, "Breathing");
+    assert!(previews.try_recv().is_err());
+    qualify.store(true, Ordering::Release);
+    assert_eq!(
+        next_preview(&mut app),
+        LightingPreviewEffect::Breathing {
+            colours: LightingPreviewBreathing::Single {
+                colour: [0, 255, 0]
+            },
+        },
+    );
+    ui.click(&mut app, "Spectrum");
+    ui.click(&mut app, "Tidal");
+    ui.click(&mut app, "Random colours");
+    release.store(1, Ordering::Release);
+    assert_eq!(
+        next_preview(&mut app),
+        LightingPreviewEffect::Tidal {
+            colours: LightingPreviewTidal::Random {},
+            direction: SavedTidalDirection::Out,
+        },
+    );
+    ui.click(&mut app, "Static");
+    ui.click(&mut app, "Discard");
+    release.store(2, Ordering::Release);
+    wait_for_label(&mut app, "Preview complete · Original settings restored");
+    assert!(previews.try_recv().is_err());
+    assert_eq!(app.route, Route::NativeLighting(simulated));
+    assert_eq!(app.workspace, before);
+
+    app.navigate(Route::NativeLighting(physical));
+    ui.click(&mut app, "Edit saved settings");
+    ui.click(&mut app, "Breathing");
+    assert!(ui.has_label(&mut app, "SAVED SETTINGS · PREVIEW UNAVAILABLE"));
+    assert!(previews.try_recv().is_err());
+    assert_eq!(app.workspace, before);
 }
 
 #[test]

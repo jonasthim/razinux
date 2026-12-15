@@ -41,6 +41,11 @@ impl<T, Target: Copy + Eq> ConnectionRead<T, Target> {
         self.job.is_some()
     }
 
+    #[cfg(feature = "naga-lighting-write-lab")]
+    pub fn pending_for(&self, handle: Target) -> bool {
+        self.selected == Some(handle) && self.pending()
+    }
+
     pub fn result(&self, handle: Target) -> Option<Result<&T, &str>> {
         (self.selected == Some(handle))
             .then_some(self.result.as_ref())

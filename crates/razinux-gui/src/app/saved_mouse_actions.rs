@@ -10,6 +10,8 @@ use crate::ui::{
     state::{DeviceSection, DockState, Route},
 };
 use eframe::egui::{Id, Pos2, Rect, Ui, Vec2};
+#[cfg(feature = "naga-lighting-write-lab")]
+use razinux_core::inventory::UsbConnectionId;
 use razinux_core::{
     ProfileId,
     device::DeviceId,
@@ -200,6 +202,10 @@ impl DesktopApp {
     }
 
     pub(super) fn close_gear_saved_mouse(&mut self) {
+        #[cfg(feature = "naga-lighting-write-lab")]
+        if self.gear_saved_mouse.is_some() && matches!(self.route, Route::NativeLighting(_)) {
+            self.native_lighting.discard_queued_preview();
+        }
         if let Some(key) = self.gear_saved_mouse.take()
             && let Some(draft) = self.saved_mouse_buttons.get_mut(&key)
         {
@@ -212,6 +218,7 @@ impl DesktopApp {
         ui: &Ui,
         content: Rect,
         target: (ProfileId, DeviceId),
+        #[cfg(feature = "naga-lighting-write-lab")] connection: Option<&UsbConnection>,
     ) {
         use crate::ui::{theme, widgets as w};
         let editing = self.gear_saved_mouse.is_some();
@@ -230,7 +237,7 @@ impl DesktopApp {
                 } else {
                     w::button_width(ui, "Read brightness")
                 },
-                self.native_lighting.pending(),
+                !editing && self.native_lighting.pending(),
             ),
             _ => return,
         };
@@ -259,6 +266,14 @@ impl DesktopApp {
                 self.close_gear_saved_mouse();
             } else {
                 self.gear_saved_mouse = Some(target);
+                #[cfg(feature = "naga-lighting-write-lab")]
+                if self.route == Route::NativeLighting(handle)
+                    && connection.is_some_and(UsbConnection::is_naga_lighting_lab_connection)
+                    && self.native_lighting.result(handle).is_none()
+                    && let Some(config) = self.native_service.as_ref()
+                {
+                    self.native_lighting.start(handle, config);
+                }
             }
             ui.ctx().request_repaint();
         }
@@ -411,6 +426,7 @@ impl DesktopApp {
         content: Rect,
         profile: ProfileId,
         device: DeviceId,
+        #[cfg(feature = "naga-lighting-write-lab")] preview: Option<UsbConnectionId>,
     ) {
         let id = Id::unique(("saved-mouse-lighting", profile, device));
         let Some((slider, saved)) = saved_mouse_lighting(&self.workspace, profile, device) else {
@@ -430,12 +446,31 @@ impl DesktopApp {
         if draft.change_count() == 0 && draft.baseline != saved {
             *draft = LightingDraft::new(saved);
         }
-        let mut edited = draft.edited;
+        let previous = draft.edited;
+        let mut edited = previous;
+        let caption = "SAVED SETTINGS · PREVIEW UNAVAILABLE";
+        #[cfg(feature = "naga-lighting-write-lab")]
+        let caption = preview.map_or(caption, |handle| {
+            self.native_lighting.saved_preview_caption(handle, previous)
+        });
         ui.add_enabled_ui(interactive, |ui| {
-            lighting::show_saved_mouse(ui, content, id, slider, &mut edited, &mut draft.effects);
+            lighting::show_saved_mouse(
+                ui,
+                content,
+                id,
+                slider,
+                &mut edited,
+                &mut draft.effects,
+                caption,
+            );
         });
         if interactive && draft.baseline.permits_edit(edited) {
             draft.edited = edited;
+            #[cfg(feature = "naga-lighting-write-lab")]
+            if let Some(handle) = preview {
+                self.native_lighting
+                    .queue_saved_preview(handle, previous, edited);
+            }
         }
     }
 
@@ -462,7 +497,7 @@ impl DesktopApp {
         if changes == 0 {
             return;
         }
-        match overlays::dock(
+        let action = overlays::dock(
             ui,
             content,
             DockState::Unsaved {
@@ -470,7 +505,15 @@ impl DesktopApp {
                 can_apply: false,
             },
             "",
-        ) {
+        );
+        #[cfg(feature = "naga-lighting-write-lab")]
+        if matches!(action, Some(DockAction::Discard | DockAction::Save))
+            && self.gear_saved_mouse == Some(key)
+            && matches!(self.route, Route::NativeLighting(_))
+        {
+            self.native_lighting.discard_queued_preview();
+        }
+        match action {
             Some(DockAction::Discard) => {
                 if let Some(draft) = self.saved_mouse_buttons.get_mut(&key) {
                     draft.discard();

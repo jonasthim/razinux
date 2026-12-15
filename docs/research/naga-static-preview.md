@@ -165,7 +165,27 @@ result long enough to poll it and does not retry an uncertain write.
 
 The guests ran the normal resident and device worker as an ordinary
 user against Linux USB Raw Gadget under `dummy_hcd`. The table compares
-report bytes against the replayed Synapse rows. Applied lighting on
-physical hardware, physical frame timing and a desktop effect picker
-still need separate acceptance. The private USB receipt has SHA-256
+report bytes against the replayed Synapse rows. Physical light output
+and timing still need separate acceptance. The private USB receipt has SHA-256
 `70b8503a260064b1027700b6ece276b0bcae5a5a9072cf128c857078779de9bf`.
+
+## Saved effect previews in Gear
+
+Opening **Gear → Lighting → Edit saved settings** checks the readback and
+preview capability of a simulated wired Naga Pro. Edits can then preview
+Static, Breathing, Spectrum and Tidal using the saved effect parameters.
+The saved brightness switch determines whether the editor queues a preview.
+The brightness slider edits the profile's level. Reactive and Audio still
+need an input source for live preview.
+
+The editor keeps only the latest pending effect while a preview runs.
+Discard, Save and leaving the editor clear that queue. An admitted cycle
+restores the original device observations before reporting success.
+
+The 1280 × 800 Gear UI and production resident ran together on Linux USB
+Raw Gadget, through the ordinary-user device worker. Selecting Spectrum
+sent all 944 measured rows. A Breathing edit queued during Spectrum was
+discarded without a second preview. The resident confirmed restoration
+and successfully shut down, with the saved profile unchanged. The
+desktop USB receipt has SHA-256
+`71799a28acacba82e5aa4cac43d1163846e443eb0c00c6ebfde81baa0db5e6a8`.
