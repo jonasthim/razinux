@@ -14,8 +14,8 @@ use razinux_core::{
     ProfileId,
     device::DeviceId,
     workspace::{
-        SavedMouseLighting, SavedMousePerformanceLimits, SavedMousePerformanceSettings,
-        SavedMouseScrollWheel, Workspace, WorkspaceEdit,
+        SavedBrightnessSlider, SavedMouseLighting, SavedMousePerformanceLimits,
+        SavedMousePerformanceSettings, SavedMouseScrollWheel, Workspace, WorkspaceEdit,
     },
 };
 
@@ -69,7 +69,7 @@ pub(super) fn saved_mouse_lighting(
     workspace: &Workspace,
     profile: ProfileId,
     device: DeviceId,
-) -> Option<SavedMouseLighting> {
+) -> Option<(SavedBrightnessSlider, SavedMouseLighting)> {
     workspace
         .profiles
         .iter()
@@ -305,7 +305,7 @@ impl DesktopApp {
         device: DeviceId,
     ) {
         let id = Id::unique(("saved-mouse-lighting", profile, device));
-        let Some(saved) = saved_mouse_lighting(&self.workspace, profile, device) else {
+        let Some((slider, saved)) = saved_mouse_lighting(&self.workspace, profile, device) else {
             common::not_mapped_card(
                 ui,
                 common::body_rect(content),
@@ -324,7 +324,7 @@ impl DesktopApp {
         }
         let mut edited = draft.edited;
         ui.add_enabled_ui(interactive, |ui| {
-            lighting::show_saved_mouse(ui, content, id, &mut edited);
+            lighting::show_saved_mouse(ui, content, id, slider, &mut edited);
         });
         if interactive && draft.baseline.permits_edit(edited) {
             draft.edited = edited;

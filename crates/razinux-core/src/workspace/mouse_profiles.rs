@@ -223,5 +223,19 @@ fn mouse_profile_defaults(model: &str, name: String) -> (ProfileBundle, DeviceId
         active: 2,
         separate_xy: false,
     };
-    ProfileBundle::unbound_mouse(model, name, sensitivity, 1000, None)
+    let brightness = match model {
+        NAGA_PRO_MODEL => Some(33),
+        VIPER_MINI_MODEL => Some(100),
+        _ => None,
+    };
+    ProfileBundle::unbound_mouse(
+        model,
+        name,
+        sensitivity,
+        1000,
+        brightness.map(|percent| SavedMouseBrightness {
+            enabled: true,
+            percent,
+        }),
+    )
 }

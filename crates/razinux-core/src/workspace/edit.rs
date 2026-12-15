@@ -264,7 +264,7 @@ impl Workspace {
                     .imported_mice
                     .get_mut(&device)
                     .ok_or(WorkspaceError::Missing)?;
-                let current = mouse.editable_lighting().ok_or_else(|| {
+                let (_, current) = mouse.editable_lighting().ok_or_else(|| {
                     WorkspaceError::Invalid("Saved lighting is unavailable".into())
                 })?;
                 if current != expected {

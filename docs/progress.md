@@ -106,6 +106,15 @@ when switched off. **Save to profile** persists both settings alongside
 the existing profile. Physical lighting still needs device verification.
 [Saved lighting evidence](research/cobra-pro-profile.md#editing-saved-lighting)
 
+## Naga Pro and Viper Mini saved brightness
+
+**Edit saved settings → Lighting** edits the saved switch and percentage on
+supported Naga Pro and Viper Mini profiles. Their stock presets include the
+reference brightness value. Linux desktop tests saved a nonzero enabled level
+and then zero disabled, with all other profile fields preserved after restart.
+[Saved Naga Pro evidence](research/naga-lighting.md#edit-saved-brightness) ·
+[Saved Viper Mini evidence](research/viper-mini-lighting.md#edit-saved-brightness)
+
 ## Viper Mini brightness controls
 
 The lab desktop applies and restores stored Logo brightness for the

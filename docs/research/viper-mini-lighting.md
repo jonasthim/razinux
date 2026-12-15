@@ -117,6 +117,25 @@ The profile retained that setting through an unrelated button edit and a
 resident restart. The desktop receipt SHA-256 is
 `4efc49a6f6ef852d93da70e451aea9f44ac4a9a1666f588d7b6dd68535c65320`.
 
+## Edit saved brightness
+
+Open **Profiles → ⋯ → Edit saved settings → Lighting** for a Viper Mini profile
+with a saved brightness value. The switch keeps the percentage. Setting a
+nonzero percentage turns brightness on and setting zero turns it off.
+**Save to profile** keeps the draft. The stock preset supplies the lighting
+value from the pinned export. Imported files with a missing brightness
+field omit these controls.
+
+Two offline replays of the original toggle and slider handlers produced
+the same transitions. The Viper Mini source range and build are recorded
+above. The shared replay receipt SHA-256 is `195f5d333a18043b5735470a03b66ac20713582548b3a828deefb3ab77ed76a4`.
+
+The ordinary-user Linux desktop imported the disabled 25% record, saved
+61% enabled and then saved 0% disabled. It reopened the saved workspace
+after restarting the resident with devices disabled. The other profile
+fields matched. Desktop receipt SHA-256 `200eb3345324160a570b288a9bb601be4894838871fc46c98c1f72df7f658ee9`.
+Physical lighting application remains open.
+
 ## Viper Mini brightness in the isolated Linux USB lab
 
 The optional `viper-lighting-write-lab` transaction pins the wired Viper
