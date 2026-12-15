@@ -1,7 +1,8 @@
 use super::{
-    MouseBindingInput, MouseButtonAction, MouseButtonBinding, MouseButtonLayer, MouseButtonTurbo,
-    MouseKeyBinding, MouseProfileNavigation, MouseScrollDirection, MouseSensitivityAction,
-    MouseSensitivityBinding, MouseSideplate, NAGA_PRO_MODEL, ProfileBundle, VIPER_MINI_MODEL,
+    BASILISK_V3_MODEL, MouseBindingInput, MouseButtonAction, MouseButtonBinding, MouseButtonLayer,
+    MouseButtonTurbo, MouseKeyBinding, MouseProfileNavigation, MouseScrollDirection,
+    MouseScrollMode, MouseSensitivityAction, MouseSensitivityBinding, MouseSideplate,
+    NAGA_PRO_MODEL, ProfileBundle, SavedMouseBrightness, SavedMouseScrollWheel, VIPER_MINI_MODEL,
 };
 use crate::{device::DeviceId, settings::Sensitivity};
 use std::num::NonZeroU32;
@@ -34,6 +35,32 @@ impl ProfileBundle {
                     .filter_map(move |input| input.standard_mouse_default_button(layer))
             })
             .collect();
+        bundle.profile.mouse_buttons.insert(entry, buttons);
+        bundle
+    }
+
+    /// The supported fields of the pinned Basilisk V3 software stock profile.
+    pub fn basilisk_v3_default_profile(name: String) -> Self {
+        let (mut bundle, entry) = mouse_profile_defaults(BASILISK_V3_MODEL, name);
+        let mouse = bundle.profile.imported_mice.get_mut(&entry).unwrap();
+        mouse.brightness = Some(SavedMouseBrightness {
+            enabled: true,
+            percent: 70,
+        });
+        mouse.scroll_wheel = Some(SavedMouseScrollWheel {
+            mode: MouseScrollMode::Tactile,
+            acceleration: false,
+            auto_switch: false,
+        });
+        let mut buttons: Vec<_> = [MouseButtonLayer::Base, MouseButtonLayer::Second]
+            .into_iter()
+            .flat_map(|layer| {
+                MouseBindingInput::BASILISK_V3_PROFILE_INPUTS
+                    .into_iter()
+                    .filter_map(move |input| input.basilisk_v3_default_button(layer))
+            })
+            .collect();
+        buttons.sort_unstable_by_key(|binding| (binding.input, binding.layer));
         bundle.profile.mouse_buttons.insert(entry, buttons);
         bundle
     }
@@ -134,7 +161,7 @@ fn naga_sideplate_bindings() -> (Vec<MouseKeyBinding>, Vec<MouseButtonBinding>) 
     (keys, buttons)
 }
 
-// Both pinned exports select the third stage at 1,000 Hz.
+// The pinned stock exports for these models select the third stage at 1,000 Hz.
 fn mouse_profile_defaults(model: &str, name: String) -> (ProfileBundle, DeviceId) {
     let sensitivity = Sensitivity {
         stages: [400, 800, 1600, 3200, 6400].map(|dpi| [dpi; 2]).to_vec(),
