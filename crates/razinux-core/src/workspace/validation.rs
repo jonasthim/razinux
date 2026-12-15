@@ -156,14 +156,14 @@ impl Workspace {
                     || !text(&mouse.model, 256, false)
                     || !mouse.sensitivity.valid_stored()
                     || mouse.polling_hz == 0
-                    || mouse
-                        .brightness
-                        .is_some_and(|brightness| brightness.percent > 100)
+                    || mouse.brightness.is_some_and(|brightness| {
+                        !super::SAVED_MOUSE_BRIGHTNESS_RANGE.contains(u16::from(brightness.percent))
+                    })
                     || mouse.smart_dimming.is_some_and(|setting| {
                         !mouse
                             .model
                             .eq_ignore_ascii_case(super::SavedMouseModel::CobraPro.name())
-                            || !matches!(setting.percent, 0 | 25 | 50)
+                            || !super::COBRA_PRO_DIMMING_LEVELS.contains(&setting.percent)
                     })
                     || mouse
                         .performance

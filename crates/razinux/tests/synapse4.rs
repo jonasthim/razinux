@@ -6109,6 +6109,61 @@ fn saved_dual_rate_edits_preserve_hidden_rows_and_disabled_banks() {
 }
 
 #[test]
+fn saved_cobra_lighting_matches_the_reference_and_preserves_the_rest_of_the_profile() {
+    let file = Synapse4File::from_bytes(include_bytes!("fixtures/cobra-pro.synapse4")).unwrap();
+    let stock = file.draft_cobra_pro_profile(0).unwrap();
+    let disabled = file.draft_cobra_pro_profile(2).unwrap();
+    let (&device, mouse) = stock.profile.imported_mice.first_key_value().unwrap();
+    let expected = mouse.editable_lighting().unwrap();
+    let edited = disabled
+        .profile
+        .imported_mice
+        .values()
+        .next()
+        .unwrap()
+        .editable_lighting()
+        .unwrap();
+    let mut workspace = Workspace::default();
+    let profile = workspace
+        .import_profile(stock, ImportConflict::KeepBoth)
+        .unwrap();
+    let before = workspace.clone();
+    let edit = |edited| WorkspaceEdit::EditSavedMouseLighting {
+        profile,
+        device,
+        expected,
+        edited,
+    };
+    let mut invalid = edited;
+    invalid.smart_dimming.as_mut().unwrap().percent = 51;
+    assert!(matches!(
+        workspace.edit(edit(invalid)),
+        Err(WorkspaceError::Invalid(_))
+    ));
+    assert!(matches!(
+        workspace.edit(edit(razinux_core::workspace::SavedMouseLighting {
+            brightness: None,
+            ..edited
+        })),
+        Err(WorkspaceError::Invalid(_))
+    ));
+    assert_eq!(workspace, before);
+    workspace.edit(edit(edited)).unwrap();
+    let mut wanted = before;
+    let mouse = wanted.profiles[0].imported_mice.get_mut(&device).unwrap();
+    mouse.brightness = edited.brightness;
+    mouse.smart_dimming = edited.smart_dimming;
+    assert_eq!(
+        decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap(),
+        wanted
+    );
+    assert!(matches!(
+        workspace.edit(edit(edited)),
+        Err(WorkspaceError::Conflict)
+    ));
+}
+
+#[test]
 fn cobra_pro_import_preserves_measured_performance_and_light_levels() {
     use razinux_core::workspace::SavedMouseBrightness;
     use razinux_service::workspace_repository::{decode_workspace, encode_workspace};

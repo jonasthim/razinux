@@ -155,6 +155,45 @@ pub struct SavedMouseBrightness {
     pub percent: u8,
 }
 
+pub const SAVED_MOUSE_BRIGHTNESS_RANGE: Range = Range {
+    min: 0,
+    max: 100,
+    step: 1,
+};
+pub const COBRA_PRO_DIMMING_LEVELS: [u8; 3] = [0, 25, 50];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SavedMouseLighting {
+    pub brightness: Option<SavedMouseBrightness>,
+    pub smart_dimming: Option<SavedMouseBrightness>,
+}
+
+impl SavedMouseLighting {
+    pub fn permits_edit(self, edited: Self) -> bool {
+        self.brightness.is_some() == edited.brightness.is_some()
+            && self.smart_dimming.is_some() == edited.smart_dimming.is_some()
+            && edited
+                .brightness
+                .is_none_or(|value| SAVED_MOUSE_BRIGHTNESS_RANGE.contains(u16::from(value.percent)))
+            && edited
+                .smart_dimming
+                .is_none_or(|value| COBRA_PRO_DIMMING_LEVELS.contains(&value.percent))
+    }
+}
+
+impl ImportedMouseProfile {
+    pub fn editable_lighting(&self) -> Option<SavedMouseLighting> {
+        (self
+            .model
+            .eq_ignore_ascii_case(SavedMouseModel::CobraPro.name())
+            && (self.brightness.is_some() || self.smart_dimming.is_some()))
+        .then_some(SavedMouseLighting {
+            brightness: self.brightness,
+            smart_dimming: self.smart_dimming,
+        })
+    }
+}
+
 /// Wheel settings saved in a software profile, with independent toggles.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -430,6 +469,12 @@ pub enum WorkspaceEdit {
         device: DeviceId,
         expected: SavedMousePerformanceSettings,
         edited: SavedMousePerformanceSettings,
+    },
+    EditSavedMouseLighting {
+        profile: uuid::Uuid,
+        device: DeviceId,
+        expected: SavedMouseLighting,
+        edited: SavedMouseLighting,
     },
     EditMouseBindings {
         profile: uuid::Uuid,

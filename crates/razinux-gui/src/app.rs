@@ -46,6 +46,8 @@ pub struct DesktopApp {
         BTreeMap<(razinux_core::ProfileId, DeviceId), saved_keyboard_actions::Draft>,
     saved_mouse_performance:
         BTreeMap<(razinux_core::ProfileId, DeviceId), saved_mouse_actions::PerformanceDraft>,
+    saved_mouse_lighting:
+        BTreeMap<(razinux_core::ProfileId, DeviceId), saved_mouse_actions::LightingDraft>,
     saved_mouse_buttons: BTreeMap<
         (razinux_core::ProfileId, DeviceId),
         crate::ui::screens::mouse::saved_buttons::Draft,
@@ -127,6 +129,7 @@ impl DesktopApp {
             #[cfg(feature = "keyboard-onboard-key-write-lab")]
             native_keyboard: Default::default(),
             native_buttons: Default::default(),
+            saved_mouse_lighting: BTreeMap::new(),
             saved_mouse_buttons: BTreeMap::new(),
             saved_mouse_performance: BTreeMap::new(),
             saved_keyboard_keys: BTreeMap::new(),
@@ -985,6 +988,7 @@ impl DesktopApp {
             Route::Device(_, section) => section.label(),
             Route::SavedMouseButtons(..) => "Buttons",
             Route::SavedMousePerformance(..) => "Performance",
+            Route::SavedMouseLighting(..) => "Lighting",
             Route::SavedKeyboardKeys(..) => "Keys",
             Route::SavedKeyboardOverview(..) => "Overview",
             Route::NativePerformance(_) => "Performance",
@@ -1128,6 +1132,10 @@ impl DesktopApp {
             }
             Route::SavedMousePerformance(profile, device) => {
                 self.show_saved_mouse_performance(ui, content, profile, device);
+                None
+            }
+            Route::SavedMouseLighting(profile, device) => {
+                self.show_saved_mouse_lighting(ui, content, profile, device);
                 None
             }
             Route::SavedKeyboardKeys(profile, device)
@@ -1312,7 +1320,8 @@ impl DesktopApp {
             );
             match self.route {
                 Route::SavedMouseButtons(profile, device)
-                | Route::SavedMousePerformance(profile, device) => {
+                | Route::SavedMousePerformance(profile, device)
+                | Route::SavedMouseLighting(profile, device) => {
                     self.saved_mouse_dock(ui, bounds, profile, device)
                 }
                 Route::SavedKeyboardKeys(profile, device)

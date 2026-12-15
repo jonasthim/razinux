@@ -6,7 +6,11 @@ use crate::ui::{
     widgets as w,
 };
 use eframe::egui::{self, Id, Pos2, Rect, Ui, Vec2};
-use razinux_core::{device::*, settings::*};
+use razinux_core::{
+    device::*,
+    settings::*,
+    workspace::{COBRA_PRO_DIMMING_LEVELS, SAVED_MOUSE_BRIGHTNESS_RANGE, SavedMouseLighting},
+};
 pub fn show(
     ui: &mut Ui,
     rect: Rect,
@@ -209,8 +213,127 @@ pub fn show(
             ))
         }
     }
+    lighting_stage(
+        ui,
+        rect,
+        card,
+        id,
+        d.kind,
+        super::common::zone_colour(zone),
+        if d.connected {
+            "LIVE PREVIEW · DEMONSTRATION BACKEND"
+        } else {
+            "SAVED SETTINGS · PREVIEW UNAVAILABLE"
+        },
+    );
+    actions
+}
+
+pub(crate) fn show_saved_mouse(
+    ui: &mut Ui,
+    content: Rect,
+    id: Id,
+    values: &mut SavedMouseLighting,
+) {
+    let rect = body_rect(content);
+    header(ui, rect, id, "Lighting", "", true);
+    let card = Rect::from_min_size(
+        Pos2::new(rect.left(), rect.top() + p::HEADER_HEIGHT),
+        Vec2::new(p::LIGHTING_LEFT, m::DEVICE_STAGE_HEIGHT),
+    );
+    panel(ui, card);
+    let inner = card.shrink(m::CARD_PADDING);
+    let mut y = inner.top();
+    if let Some(brightness) = &mut values.brightness {
+        let bounds = |top, height| {
+            Rect::from_min_size(
+                Pos2::new(inner.left(), top),
+                Vec2::new(inner.width(), height),
+            )
+        };
+        scope(
+            ui,
+            bounds(y, theme::CONTROL_HEIGHT),
+            id.with("brightness-switch"),
+            |ui| {
+                w::toggle(
+                    ui,
+                    id.with("brightness-enabled"),
+                    "Enable brightness",
+                    &mut brightness.enabled,
+                );
+            },
+        );
+        y += theme::CONTROL_HEIGHT + theme::GAP;
+        if let Some(value) = super::mouse::field_slider(
+            ui,
+            bounds(y, p::FIELD_STEP),
+            id.with("brightness"),
+            "Brightness",
+            u16::from(brightness.percent),
+            SAVED_MOUSE_BRIGHTNESS_RANGE,
+            "%",
+            p::VALUE_WIDTH,
+        ) {
+            brightness.percent = value as u8;
+        }
+        y += p::FIELD_STEP + theme::GAP;
+    }
+    if let Some(dimming) = &mut values.smart_dimming {
+        let bounds = Rect::from_min_size(
+            Pos2::new(inner.left(), y),
+            Vec2::new(inner.width(), theme::CONTROL_HEIGHT),
+        );
+        scope(ui, bounds, id.with("dimming-switch"), |ui| {
+            w::toggle(
+                ui,
+                id.with("dimming-enabled"),
+                "Smart dimming",
+                &mut dimming.enabled,
+            );
+        });
+        y += theme::CONTROL_HEIGHT + theme::GAP;
+        hint(
+            ui,
+            id.with("dimming-label"),
+            Pos2::new(inner.left(), y),
+            "Dimming level",
+        );
+        let labels = COBRA_PRO_DIMMING_LEVELS.map(|level| format!("{level}%"));
+        let choices: Vec<_> = COBRA_PRO_DIMMING_LEVELS
+            .into_iter()
+            .zip(labels.iter().map(String::as_str))
+            .collect();
+        let bounds = Rect::from_min_size(
+            Pos2::new(inner.left(), y + p::CONTROL_LABEL_GAP),
+            Vec2::new(inner.width(), theme::CONTROL_HEIGHT),
+        );
+        scope(ui, bounds, id.with("dimming-scope"), |ui| {
+            w::segmented(ui, id.with("dimming"), &mut dimming.percent, &choices);
+        });
+    }
+    lighting_stage(
+        ui,
+        rect,
+        card,
+        id,
+        DeviceKind::Mouse,
+        theme::FAINT,
+        "SAVED SETTINGS · PREVIEW UNAVAILABLE",
+    );
+}
+
+fn lighting_stage(
+    ui: &mut Ui,
+    rect: Rect,
+    card: Rect,
+    id: Id,
+    kind: DeviceKind,
+    colour: egui::Color32,
+    preview: &str,
+) {
     let stage = Rect::from_min_size(
-        Pos2::new(card.right() + theme::GAP, top),
+        Pos2::new(card.right() + theme::GAP, card.top()),
         Vec2::new(
             rect.right() - card.right() - theme::GAP,
             m::DEVICE_STAGE_HEIGHT,
@@ -222,28 +345,23 @@ pub fn show(
         id.with("art"),
         Rect::from_center_size(
             stage.center() - Vec2::new(s::ZERO, p::LIGHTING_ART_OFFSET),
-            if d.kind == DeviceKind::Headset {
+            if kind == DeviceKind::Headset {
                 theme::headset::ART_LIGHTING.into()
             } else {
                 p::ART_LIGHTING.into()
             },
         ),
-        d.kind,
-        super::common::zone_colour(zone),
+        kind,
+        colour,
     );
     w::label_center(
         ui,
         id.with("preview-label"),
         stage.center() + Vec2::new(s::ZERO, p::ART_PREVIEW_Y),
-        if d.connected {
-            "LIVE PREVIEW · DEMONSTRATION BACKEND"
-        } else {
-            "SAVED SETTINGS · PREVIEW UNAVAILABLE"
-        },
+        preview,
         FontRole::Caps,
         theme::FAINT,
     );
-    actions
 }
 
 fn rgb_hex([red, green, blue]: Rgb) -> String {

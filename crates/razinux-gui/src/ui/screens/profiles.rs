@@ -34,8 +34,14 @@ pub(crate) fn saved_mouse_route(profile: &SavedProfile, device: DeviceId) -> Rou
             .is_some_and(|rows| !rows.is_empty());
     if has_buttons {
         Route::SavedMouseButtons(profile.id, device)
-    } else {
+    } else if profile
+        .imported_mice
+        .get(&device)
+        .is_some_and(|mouse| mouse.editable_performance().is_some())
+    {
         Route::SavedMousePerformance(profile.id, device)
+    } else {
+        Route::SavedMouseLighting(profile.id, device)
     }
 }
 
@@ -62,12 +68,10 @@ pub(crate) fn saved_mouse_choices(profile: &SavedProfile) -> Vec<(DeviceId, Stri
                 .iter()
                 .filter_map(|(&device, bindings)| (!bindings.is_empty()).then_some(device)),
         )
-        .chain(
-            profile
-                .imported_mice
-                .iter()
-                .filter_map(|(&device, mouse)| mouse.editable_performance().map(|_| device)),
-        )
+        .chain(profile.imported_mice.iter().filter_map(|(&device, mouse)| {
+            (mouse.editable_performance().is_some() || mouse.editable_lighting().is_some())
+                .then_some(device)
+        }))
         .collect::<BTreeSet<_>>()
         .into_iter()
         .filter_map(|device| Some((device, profile.saved_mouse_name(device)?)))
