@@ -2,7 +2,9 @@ use super::*;
 use crate::ui::icons::Icon;
 use razinux_core::{
     synapse4::{saved_keyboard_name, saved_keyboard_usage},
-    workspace::{SavedKeyboardAction, SavedKeyboardLayer, SavedStageEdit},
+    workspace::{
+        ActuationPair, SavedKeyboardAction, SavedKeyboardLayer, SavedStageChange, SavedStageEdit,
+    },
 };
 use std::collections::BTreeMap;
 
@@ -20,6 +22,7 @@ pub(crate) struct SavedKeysOptions {
 pub(crate) struct SavedStageView {
     pub action: SavedKeyboardAction,
     pub summary: String,
+    pub removable_threshold: Option<ActuationPair<u16>>,
 }
 
 #[derive(Clone, Copy)]
@@ -46,17 +49,41 @@ impl KeyScope<'_> {
         }
     }
 
-    fn can_reset(self, layer: usize, input: &str) -> bool {
+    fn reset(self, layer: usize, input: &str, label: &str) -> Option<(String, PageAction)> {
         match self {
-            Self::Saved(options) if options.analog.is_some() => false,
-            #[cfg(feature = "keyboard-onboard-key-write-lab")]
-            Self::Observed(options) => options[layer]
-                .get(input)
-                .is_some_and(|choices| choices.contains(&Assignment::Key(input.to_owned()))),
-            _ => {
-                let _ = (layer, input);
-                true
+            Self::Saved(options) if options.analog.is_some() => {
+                let view = options.analog.as_ref()?.get(layer)?.get(input)?[1].as_ref()?;
+                let threshold = view.removable_threshold.clone()?;
+                let key = saved_keyboard_name(input.parse().ok()?)?;
+                let layer = [SavedKeyboardLayer::Base, SavedKeyboardLayer::Second][layer];
+                Some((
+                    format!("Remove Stage 2 assignment for {label}"),
+                    PageAction::SavedKeyboardStage(SavedStageEdit {
+                        input_id: key.into(),
+                        layer,
+                        stage: 1,
+                        expected: view.action.clone(),
+                        change: SavedStageChange::RemoveDeeper {
+                            expected: threshold,
+                        },
+                    }),
+                ))
             }
+            #[cfg(feature = "keyboard-onboard-key-write-lab")]
+            Self::Observed(options)
+                if !options[layer].get(input).is_some_and(|choices| {
+                    choices.contains(&Assignment::Key(input.to_owned()))
+                }) =>
+            {
+                None
+            }
+            _ => Some((
+                format!("Reset {label}"),
+                PageAction::Keyboard(KeyboardEdit::Reset {
+                    layer,
+                    key: input.into(),
+                }),
+            )),
         }
     }
 }
@@ -177,7 +204,7 @@ fn show_saved_stages(
                 layer,
                 stage,
                 expected: view.action.clone(),
-                action,
+                change: SavedStageChange::Assign(action),
             })
         };
         if stage == 0 {
@@ -704,8 +731,8 @@ pub(super) fn show(
                         mode.summary(state.layer, &remap.key)
                             .unwrap_or_else(|| name(&remap.on_tap, data))
                     };
-                    let can_reset = mode.can_reset(state.layer, &remap.key);
-                    let right_padding = if can_reset {
+                    let reset = mode.reset(state.layer, &remap.key, key_label);
+                    let right_padding = if reset.is_some() {
                         k::REMAP_RESET_COLUMN
                     } else {
                         m::TABLE_CELL_PAD
@@ -726,22 +753,19 @@ pub(super) fn show(
                         Pos2::new(row.right() - k::REMAP_RESET_COLUMN / 2., row.center().y),
                         Vec2::splat(m::ICON_BUTTON),
                     );
-                    if can_reset
+                    if let Some((label, action)) = reset
                         && (!mode.is_saved() || data.interactive)
                         && w::icon_button(
                             ui,
                             Id::unique(("reset-key", d.id, remap.key.as_str())),
                             button,
-                            &format!("Reset {key_label}"),
+                            &label,
                             Icon::Trash,
                             m::BUTTON_PAD_X,
                         )
                         .clicked()
                     {
-                        actions.push(PageAction::Keyboard(KeyboardEdit::Reset {
-                            layer: state.layer,
-                            key: remap.key.clone(),
-                        }));
+                        actions.push(action);
                     }
                 }
             });

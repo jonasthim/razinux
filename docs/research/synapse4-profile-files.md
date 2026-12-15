@@ -217,8 +217,8 @@ at the first and deeper actuation points. The editor can replace an existing
 key or macro output with a named keyboard key or disable that stage.
 **Save to profile** keeps the thresholds and other assignments. Razinux
 keeps the modifier order and repeat rate when changing a saved keyboard
-output. Creating or resetting stages and applying edits to the keyboard
-require separate validation.
+output. Creating stages, resetting the first stage and applying edits to
+the keyboard require separate validation.
 
 REA 6.7.0 recorded the relevant ranges in renderer build `2610220325`
 and middleware build `2610210956` under
@@ -242,6 +242,41 @@ The linked export SHA-256 is
 `b94c7b9132214af3762691c82cd3c22d8eac5d8756b272970f9f96f517b44470`.
 The Rust regression test compares edited workspace settings against that
 export. The Chromium replay and Rust comparison both use saved files.
+
+### Remove a saved deeper assignment
+
+The trash button in **Remapped keys** removes Stage 2 from a row with
+both saved actions and thresholds. The saved first stage, its threshold
+and the other layer stay as they were. The removed stage keeps its slot
+with the default threshold pair, so its behaviour differs from a stage
+explicitly assigned **Disabled**. **Discard** cancels the draft and
+**Save to profile** stores it.
+
+REA 6.7.0 recorded the renderer build `2610220325` and middleware
+build `2610210956` projections under
+`ev_eff4282376a8922ed0a5e9fdefe8ce30bfc76a297d2702f666770389a7cc7238`.
+The pinned panel chunk `2383.e5d68266.chunk.js` [54711,55246) closes the
+secondary editor and [49001,52117) saves through the two-stage compiler.
+`TwoTapKeyMapping.1c10a90b.chunk.js` [3435,3518) closes the draft secondary
+editor. Its ranges [3653,5064) and [5065,5195) emit a `defaultGroup` row
+when the second stage is closed. Artifact hashes appear in the stage
+assignment table above. The profile storage and writer pins appear below.
+
+Two identical isolated Chromium runs removed a saved macro from Base A,
+a keyboard action from Base B and a keyboard action from Second A. The
+Second A starting fixture paired the existing first action with a deeper
+output from the earlier renderer exercise and passed through the original
+store and exporter. In all three rows pressing the remove control staged
+the change. Saving retained the first action and first threshold and
+restored the deeper raw pair `19656 / 18018`. Other assignments, Snap Tap
+and Continuous Rapid Trigger survived the scenario. The replay receipt
+SHA-256 is `4752531f9323c26a73b614229741f8c1e229b0a235713d9a176afa5387454674`.
+The before and after exports have SHA-256
+`7163ba0eee1619ef88cb7c1359844e045599d97cec3aa2bdde9be1eedeb5d5a7` and
+`6f321df1a75141e9e76240a5100ca8becf2ab5b530a0a5747fc8b260074fcb09`.
+The Rust workspace regression compares the edited profile against the
+vendor export and checks that a stale deeper threshold cancels the batch.
+The replay and the Rust comparison operate on saved files.
 
 ### Pinned reference and replay
 
