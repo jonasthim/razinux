@@ -1398,6 +1398,7 @@ impl DesktopApp {
                     PageAction::Edit(edit) => self.mouse_edit(device.id, edit),
                     PageAction::Keyboard(edit) => self.keyboard_edit(device.id, edit),
                     PageAction::SavedKeyboardStage(_)
+                    | PageAction::SavedKeyRapidTrigger(_)
                     | PageAction::SavedContinuousRapidTrigger(_) => Ok(false),
                     PageAction::Layer(edit) => self.layer_edit(device.id, edit),
                     PageAction::Light(targets, edit) => {

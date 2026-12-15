@@ -255,6 +255,181 @@ pub struct SavedKeyActuation {
 }
 
 #[derive(Debug, Clone)]
+pub enum SavedHuntsmanKeyEdit {
+    Stage(SavedStageEdit),
+    RapidTrigger(SavedKeyRapidTriggerEdit),
+}
+
+impl SavedHuntsmanKeyEdit {
+    pub fn apply(&self, keys: &mut Vec<SavedKeyActuation>) -> Result<(), WorkspaceError> {
+        match self {
+            Self::Stage(edit) => edit.apply(keys),
+            Self::RapidTrigger(edit) => edit.apply(keys),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub enum SavedRapidTriggerSetting {
+    Enabled(bool),
+    Press(u8),
+    Release(u8),
+    SeparateRelease(bool),
+}
+
+#[derive(Debug, Clone)]
+pub struct SavedKeyRapidTriggerEdit {
+    input: String,
+    layer: SavedKeyboardLayer,
+    expected: Box<SavedPrimaryContext>,
+    setting: Option<SavedRapidTrigger>,
+}
+
+impl SavedKeyRapidTriggerEdit {
+    pub const SENSITIVITY_TENTHS: std::ops::RangeInclusive<u8> = 1..=10;
+
+    pub fn settings<'a>(
+        keys: &'a [SavedKeyActuation],
+        input: &str,
+        layer: SavedKeyboardLayer,
+    ) -> Option<&'a SavedRapidTrigger> {
+        let setting = |layer| {
+            huntsman_row_index(keys, input, layer).and_then(|row| keys[row].rapid_trigger.as_ref())
+        };
+        setting(layer).or_else(|| setting(layer.other_layer()))
+    }
+
+    pub fn can_edit(keys: &[SavedKeyActuation], input: &str, layer: SavedKeyboardLayer) -> bool {
+        // Product 678 reserves the preset keys and excludes these controls from the selector.
+        if crate::synapse4::saved_keyboard_usage(input).is_none()
+            || matches!(
+                input,
+                "KEY_WINDOWS"
+                    | "KEY_FN"
+                    | "LEFT_FN"
+                    | "RIGHT_FN"
+                    | "DKM_KB_XBOX"
+                    | "DKM_KB_LEFTKNOB"
+                    | "DKM_SB_65"
+                    | "DKM_SB_66"
+                    | "DKM_SB_67"
+                    | "KEY_INSERT"
+                    | "KEY_DELETE"
+                    | "KEY_PAGE_UP"
+                    | "KEY_HOME"
+                    | "KEY_END"
+                    | "KEY_PAGE_DOWN"
+            )
+            || (layer == SavedKeyboardLayer::Second && input == "KEY_APPLICATION")
+        {
+            return false;
+        }
+        let mut rows = keys.iter().filter(|row| row.input_id == input);
+        rows.next().is_none_or(|first| {
+            first.has_two_thresholds()
+                && !matches!(
+                    first.stage_assignments.first(),
+                    Some(Some(SavedKeyboardAction::Disabled))
+                )
+                && !matches!(
+                    first.stage_assignments.get(1),
+                    Some(Some(
+                        SavedKeyboardAction::Key { .. } | SavedKeyboardAction::Macro { .. }
+                    ))
+                )
+                && rows.all(SavedKeyActuation::has_two_thresholds)
+        })
+    }
+
+    pub fn new(
+        keys: &[SavedKeyActuation],
+        input: &str,
+        layer: SavedKeyboardLayer,
+        change: SavedRapidTriggerSetting,
+    ) -> Option<Self> {
+        if !Self::can_edit(keys, input, layer) {
+            return None;
+        }
+        let current = Self::settings(keys, input, layer);
+        let setting = if matches!(change, SavedRapidTriggerSetting::Enabled(false)) {
+            current?;
+            None
+        } else {
+            let mut setting = match change {
+                SavedRapidTriggerSetting::Enabled(true) => SavedRapidTrigger {
+                    make_sensitivity: Number::from(10),
+                    break_sensitivity: Number::from(10),
+                    separate_release: Some(false),
+                    continuous: None,
+                },
+                _ => current?.clone(),
+            };
+            match change {
+                SavedRapidTriggerSetting::Press(tenths)
+                    if Self::SENSITIVITY_TENTHS.contains(&tenths) =>
+                {
+                    setting.make_sensitivity = Number::from(tenths);
+                }
+                SavedRapidTriggerSetting::Release(tenths)
+                    if setting.separate_release == Some(true)
+                        && Self::SENSITIVITY_TENTHS.contains(&tenths) =>
+                {
+                    setting.break_sensitivity = Number::from(tenths);
+                }
+                SavedRapidTriggerSetting::SeparateRelease(enabled) => {
+                    setting.separate_release = Some(enabled);
+                }
+                SavedRapidTriggerSetting::Enabled(true) => {}
+                _ => return None,
+            }
+            if setting.separate_release != Some(true) {
+                setting
+                    .break_sensitivity
+                    .clone_from(&setting.make_sensitivity);
+            }
+            setting.continuous = None;
+            Some(setting)
+        };
+        let expected = SavedPrimaryContext::capture(keys, input, layer);
+        Some(Self {
+            input: input.into(),
+            layer,
+            expected,
+            setting,
+        })
+    }
+
+    fn apply(&self, keys: &mut Vec<SavedKeyActuation>) -> Result<(), WorkspaceError> {
+        if !self.expected.matches(keys, &self.input, self.layer)
+            || !Self::can_edit(keys, &self.input, self.layer)
+        {
+            return Err(WorkspaceError::Conflict);
+        }
+        if self.expected.current.is_none() && self.expected.other.is_none() {
+            for layer in [SavedKeyboardLayer::Base, SavedKeyboardLayer::Second] {
+                let mut row = default_huntsman_row(&self.input, layer, &HUNTSMAN_DEFAULT_THRESHOLD);
+                row.rapid_trigger.clone_from(&self.setting);
+                keys.push(row);
+            }
+        } else {
+            keys.retain_mut(|row| {
+                if row.input_id != self.input || row.rapid_trigger == self.setting {
+                    return true;
+                }
+                row.rapid_trigger.clone_from(&self.setting);
+                row.rapid_trigger.is_some()
+                    || row.stage_assignments.iter().any(Option::is_some)
+                    || row
+                        .thresholds
+                        .iter()
+                        .any(|pair| pair.as_ref() != Some(&HUNTSMAN_DEFAULT_THRESHOLD))
+            });
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone)]
 pub struct SavedStageEdit {
     pub input_id: String,
     pub layer: SavedKeyboardLayer,

@@ -232,10 +232,13 @@ mirror the assignment when the reference creates the other layer. The
 saved Keys page edits first and deeper actuation, shares the first point
 across layers and warns when an implicit deeper output will clear.
 It also edits the profile's Continuous Rapid Trigger switch while preserving
-per-key sensitivity and mappings.
+per-key sensitivity and mappings. The selected key's Rapid Trigger panel can
+enable the setting and adjust press and split release sensitivity. The edit
+updates that key's saved layers together. Bulk sync and physical key behaviour
+remain open.
 Physical actuation, Rapid Trigger, Snap Tap, remap and macro delivery
 remain open.
-[Huntsman V3 Pro import evidence](research/synapse4-profile-files.md#import-huntsman-v3-pro-actuation) · [Snap Tap import evidence](research/synapse4-profile-files.md#import-saved-snap-tap) · [Saved stage editing](research/synapse4-profile-files.md#edit-saved-assignments-by-actuation-stage) · [Continuous Rapid Trigger editing](research/synapse4-profile-files.md#edit-saved-continuous-rapid-trigger)
+[Huntsman V3 Pro import evidence](research/synapse4-profile-files.md#import-huntsman-v3-pro-actuation) · [Snap Tap import evidence](research/synapse4-profile-files.md#import-saved-snap-tap) · [Saved stage editing](research/synapse4-profile-files.md#edit-saved-assignments-by-actuation-stage) · [Per-key Rapid Trigger editing](research/synapse4-profile-files.md#edit-saved-rapid-trigger-for-a-key)
 
 For BlackWidow V4 product 647, development builds preserve digital key
 remaps, supported modifier chords, repeat rates, disabled keys and standard

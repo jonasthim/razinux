@@ -15,8 +15,9 @@ use razinux_core::{
     settings::{Assignment, DeviceSettings, KeyRemap, KeyboardSettings},
     synapse4::{blackwidow_v4_key_name, saved_keyboard_usage},
     workspace::{
-        ImportedKeyboardProfile, Macro, SavedContinuousRapidTriggerEdit, SavedKeyboardAction,
-        SavedKeyboardAssignment, SavedKeyboardLayer, SavedStageEdit, Workspace, WorkspaceEdit,
+        ImportedKeyboardProfile, Macro, SavedContinuousRapidTriggerEdit, SavedHuntsmanKeyEdit,
+        SavedKeyboardAction, SavedKeyboardAssignment, SavedKeyboardLayer, SavedStageEdit,
+        Workspace, WorkspaceEdit,
     },
 };
 use std::collections::{BTreeMap, BTreeSet};
@@ -36,7 +37,7 @@ pub(super) fn saved_assignments(
 pub(super) struct Draft {
     base: ImportedKeyboardProfile,
     edited: ImportedKeyboardProfile,
-    stage_edits: Vec<SavedStageEdit>,
+    key_edits: Vec<SavedHuntsmanKeyEdit>,
     page: keyboard::PageState,
 }
 
@@ -45,7 +46,7 @@ impl Draft {
         Self {
             base: base.clone(),
             edited: base.clone(),
-            stage_edits: Vec::new(),
+            key_edits: Vec::new(),
             page: keyboard::PageState::default(),
         }
     }
@@ -56,7 +57,7 @@ impl Draft {
 
     pub(super) fn mark_saved(&mut self) {
         self.base.clone_from(&self.edited);
-        self.stage_edits.clear();
+        self.key_edits.clear();
     }
 
     fn changes(&self) -> usize {
@@ -183,7 +184,7 @@ impl Draft {
         }
     }
 
-    fn edit_stage(&mut self, edit: SavedStageEdit) {
+    fn edit_huntsman_key(&mut self, edit: SavedHuntsmanKeyEdit) {
         if let (
             ImportedKeyboardProfile::HuntsmanV3Pro {
                 actuation: base, ..
@@ -193,9 +194,9 @@ impl Draft {
             && edit.apply(&mut actuation.keys).is_ok()
         {
             if actuation.keys != base.keys {
-                self.stage_edits.push(edit);
+                self.key_edits.push(edit);
             } else {
-                self.stage_edits.clear();
+                self.key_edits.clear();
             }
         }
     }
@@ -492,7 +493,12 @@ impl DesktopApp {
             if interactive {
                 match action {
                     common::PageAction::Keyboard(edit) => draft.edit(edit),
-                    common::PageAction::SavedKeyboardStage(edit) => draft.edit_stage(edit),
+                    common::PageAction::SavedKeyboardStage(edit) => {
+                        draft.edit_huntsman_key(SavedHuntsmanKeyEdit::Stage(edit));
+                    }
+                    common::PageAction::SavedKeyRapidTrigger(edit) => {
+                        draft.edit_huntsman_key(SavedHuntsmanKeyEdit::RapidTrigger(edit));
+                    }
                     common::PageAction::SavedContinuousRapidTrigger(enabled) => {
                         draft.edit_continuous_rapid_trigger(enabled);
                     }
@@ -530,7 +536,7 @@ impl DesktopApp {
         ) {
             Some(DockAction::Discard) => {
                 draft.edited.clone_from(&draft.base);
-                draft.stage_edits.clear();
+                draft.key_edits.clear();
             }
             Some(DockAction::Save) => {
                 let edit = match (&draft.base, &draft.edited) {
@@ -555,7 +561,7 @@ impl DesktopApp {
                     ) => WorkspaceEdit::EditHuntsmanSettings {
                         profile,
                         device,
-                        changes: draft.stage_edits.clone(),
+                        changes: draft.key_edits.clone(),
                         continuous_rapid_trigger: edited.continuous_rapid_trigger.and_then(
                             |enabled| {
                                 (Some(enabled) != base.continuous_rapid_trigger).then_some(

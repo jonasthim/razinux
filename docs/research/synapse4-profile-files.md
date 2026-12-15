@@ -116,6 +116,51 @@ SHA-256 is `2f0f3fafe4f1bbb5b4c61b6e77d6840b267945fbf557e6300212fb5ecf7dcbb8`.
 Keyboard firmware application and physical key delivery still require
 separate validation.
 
+### Edit saved Rapid Trigger for a key
+
+Select a key in the saved Huntsman V3 Pro **Keys** editor and open its
+**Rapid Trigger** panel. **Press sensitivity** and **Release sensitivity**
+use 0.1 to 1.0 mm in 0.1 mm steps. Turning **Separate release** off copies
+the press value to the release value. Select **Save to profile** to keep
+these edits with the rest of the draft.
+
+REA recorded the product 678 renderer build `2610220325` and middleware
+build `2610210956` in
+`ev_dad116312b0c4c073991be82e70210469302cfff5ad955876ce0091dd9b4511c`.
+The renderer selection guard is at [5919252,5920344) and [736690,737345).
+The switch and sensitivity callbacks are at [5892531,5892733) and
+[5892861,5894420). The reducer uses the shared compiler at
+[733752,736427) before middleware `QA` and `Tu` save and export the rows.
+The artifact hashes appear in the pinned reference table below.
+
+Two isolated Chromium replays produced identical receipts with SHA-256
+`fcda163575d07305ac7b464b79330eb3cd58bcf9661ac3235a10c9ec8060d2bc`.
+Editing a key with existing mappings updated those rows only. Enabling a
+stock key created a row in both layers, and disabling it removed the two
+stock overrides. The first stored row determines selection eligibility.
+A disabled primary or a mapped deeper key or macro blocked selection in
+the tested cases. The loaded hardware configuration excludes preset keys
+such as Insert and Page Up. Razinux also limits editing to rows with the
+two threshold positions it can preserve.
+
+The reference could remove an unrelated Fn-layer deeper assignment during
+an edit. Razinux preserves unrelated rows and retains any stored assignment
+when removing a key's Rapid Trigger override. The editor also shows an
+existing Fn-only override when there is no Base value. Synapse displayed it
+as off when reopening the editor in the replay recorded by
+`ev_e6b84ba2de6109a0ea2391e49de5c6f344d3082d92bfc19958794ecdc6b1de47`.
+
+The reference's **Sync selected** wrote Base overrides and **Sync all**
+updated eligible existing rows or created both layers. The sampled sync
+replay is recorded by
+`ev_5139134a8eca13ef2ef2d8a9666751b143abf55832c58096edecdd6ccf5d32cf`.
+An isolated 1280 × 800 Linux desktop run discarded a stock-key edit, saved
+0.4 mm press and 0.2 mm release for a paired key, checked a blocked selection,
+and reopened the same values after a resident restart. The unrelated deeper
+assignment survived. The desktop receipt SHA-256 is
+`0942130f9cbebc2f0cf0dddebc5a291ea941a82a3db958c309597a7ec601547b`.
+Bulk sync, preset profile defaults and physical application remain open.
+
 ### Import saved Snap Tap
 
 The product 678 import preview shows Snap Tap and its two keys. Razinux
