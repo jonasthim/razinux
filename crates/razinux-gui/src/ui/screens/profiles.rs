@@ -72,6 +72,7 @@ pub enum ProfileSource {
     CurrentSettings,
     NagaDefaults,
     ViperMiniDefaults,
+    HuntsmanV3ProDefaults,
 }
 
 #[derive(Debug, Clone)]

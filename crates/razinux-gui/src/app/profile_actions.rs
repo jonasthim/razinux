@@ -499,10 +499,16 @@ impl DesktopApp {
                     ProfileSource::CurrentSettings => {
                         self.save_current_as_profile(name, description)
                     }
-                    ProfileSource::NagaDefaults => self
-                        .save_mouse_preset(ProfileBundle::naga_default_profile(name), description),
-                    ProfileSource::ViperMiniDefaults => self.save_mouse_preset(
+                    ProfileSource::NagaDefaults => self.save_profile_preset(
+                        ProfileBundle::naga_default_profile(name),
+                        description,
+                    ),
+                    ProfileSource::ViperMiniDefaults => self.save_profile_preset(
                         ProfileBundle::viper_mini_default_profile(name),
+                        description,
+                    ),
+                    ProfileSource::HuntsmanV3ProDefaults => self.save_profile_preset(
+                        ProfileBundle::huntsman_v3_pro_default_profile(name),
                         description,
                     ),
                 },

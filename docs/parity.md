@@ -239,8 +239,11 @@ enable the setting and adjust press and split release sensitivity. The edit
 updates that key's saved layers together. **Sync selected** copies to the
 chosen keys' Base layer. **Sync all** uses the measured US input catalogue
 and updates eligible keys on their existing layers or creates both layers.
-Other saved layouts, preset profile defaults and physical key behaviour remain
-open.
+**New profile → Start from → Huntsman V3 Pro defaults** creates the measured
+US-layout preset with the profile-level actuation points, disabled Continuous
+Rapid Trigger and the ordered A/D key pair. Other editions and physical key
+behaviour remain open.
+[Huntsman V3 Pro default profile evidence](research/synapse4-profile-files.md#start-from-huntsman-v3-pro-defaults)
 Physical actuation, Rapid Trigger, Snap Tap, remap and macro delivery
 remain open.
 [Huntsman V3 Pro import evidence](research/synapse4-profile-files.md#import-huntsman-v3-pro-actuation) · [Saved Snap Tap evidence](research/synapse4-profile-files.md#edit-a-saved-snap-tap-pair) · [Saved stage editing](research/synapse4-profile-files.md#edit-saved-assignments-by-actuation-stage) · [Rapid Trigger sync](research/synapse4-profile-files.md#sync-saved-rapid-trigger)

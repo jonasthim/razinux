@@ -59,6 +59,10 @@ fn body(
                     (ProfileSource::CurrentSettings, "Current settings"),
                     (ProfileSource::NagaDefaults, "Naga Pro defaults"),
                     (ProfileSource::ViperMiniDefaults, "Viper Mini defaults"),
+                    (
+                        ProfileSource::HuntsmanV3ProDefaults,
+                        "Huntsman V3 Pro defaults",
+                    ),
                 ],
                 ui.available_width(),
             )
