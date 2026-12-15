@@ -240,27 +240,70 @@ pub fn preview_tidal_cycles<T: PreviewTransport>(
     direction: TidalDirection,
     count: NonZeroU8,
 ) -> Result<PreviewAttempt<T::Error>, PreviewError<T::Error>> {
-    const CYCLE_FRAMES: usize = 5_000 / FRAME_INTERVAL.as_millis() as usize;
-    const OFF: [u8; 3] = [0; 3];
+    preview_tidal(
+        encoder,
+        transport,
+        TidalColours::Fixed([first, second]),
+        direction,
+        count,
+    )
+}
+
+/// Render the wired Quick Effects Tidal wave with native random colours.
+pub fn preview_random_tidal_cycles<T: PreviewTransport>(
+    encoder: &mut Protocol25Encoder,
+    transport: &mut T,
+    direction: TidalDirection,
+    count: NonZeroU8,
+) -> Result<PreviewAttempt<T::Error>, PreviewError<T::Error>> {
+    preview_tidal(encoder, transport, TidalColours::Random, direction, count)
+}
+
+const TIDAL_CYCLE_FRAMES: i32 = 5_000 / FRAME_INTERVAL.as_millis() as i32;
+
+#[derive(Clone, Copy)]
+enum TidalColours {
+    Fixed([[u8; 3]; 2]),
+    Random,
+}
+
+impl TidalColours {
+    fn palette(self, state: &mut u32) -> Vec<[u8; 3]> {
+        const OFF: [u8; 3] = [0; 3];
+        let (first, second, stops) = match self {
+            Self::Fixed([first, second]) => (first, second, [10, 25, 60, 75]),
+            Self::Random => (draw_colour(state), draw_colour(state), [15, 30, 65, 70]),
+        };
+        colour_gradient(
+            TIDAL_CYCLE_FRAMES as usize,
+            &[
+                (0, OFF),
+                (stops[0], OFF),
+                (stops[1], first),
+                (40, OFF),
+                (stops[2], OFF),
+                (stops[3], second),
+                (90, OFF),
+                (100, OFF),
+            ],
+        )
+    }
+}
+
+fn preview_tidal<T: PreviewTransport>(
+    encoder: &mut Protocol25Encoder,
+    transport: &mut T,
+    colours: TidalColours,
+    direction: TidalDirection,
+    count: NonZeroU8,
+) -> Result<PreviewAttempt<T::Error>, PreviewError<T::Error>> {
     // Locations in the measured 7-by-5 render matrix, in USB column order.
     const PIXELS: [(f64, f64); 3] = [(0.0, 2.0), (6.0, 2.0), (3.0, 0.0)];
-    let palette = colour_gradient(
-        CYCLE_FRAMES,
-        &[
-            (0, OFF),
-            (10, OFF),
-            (25, first),
-            (40, OFF),
-            (60, OFF),
-            (75, second),
-            (90, OFF),
-            (100, OFF),
-        ],
-    );
+    let cycle = TIDAL_CYCLE_FRAMES;
     let angle = 160.0_f64.to_radians() as f32;
-    let horizontal = f64::from(angle.cos() * CYCLE_FRAMES as f32);
-    let vertical = f64::from(angle.sin() * CYCLE_FRAMES as f32);
-    let width = CYCLE_FRAMES as f64;
+    let horizontal = f64::from(angle.cos() * cycle as f32);
+    let vertical = f64::from(angle.sin() * cycle as f32);
+    let width = f64::from(cycle);
     let offsets = PIXELS.map(|(row, col)| {
         let projected = ((col - 2.0) / 5.0 * horizontal + (row - 3.0) / 7.0 * vertical).abs();
         match direction {
@@ -268,19 +311,38 @@ pub fn preview_tidal_cycles<T: PreviewTransport>(
             TidalDirection::Outward => projected,
         }
     });
-    let rows = (1..=usize::from(count.get()) * CYCLE_FRAMES).map(|tick| {
-        offsets.map(|offset| {
-            let age = tick as f64 - offset;
-            if age <= 0.0 {
-                return OFF;
+    // The effect starts with three phases one width apart. When recycling a
+    // phase, the engine uses the positions already advanced on this tick and
+    // the positions still waiting for their turn.
+    let mut positions = [0, -cycle, -2 * cycle];
+    let mut state = 0;
+    let mut palettes = std::array::from_fn::<_, 3, _>(|_| colours.palette(&mut state));
+    let rows = (0..i32::from(count.get()) * cycle).map(|_| {
+        for wave in 0..positions.len() {
+            positions[wave] += 1;
+            if positions[wave] > 2 * cycle {
+                positions[wave] = positions.into_iter().min().unwrap() - cycle;
+                if matches!(colours, TidalColours::Random) {
+                    palettes[wave] = colours.palette(&mut state);
+                }
             }
-            // The ending edge still belongs to the previous wave at its full age.
-            let age = age - ((age / width).ceil() - 1.0) * width;
-            let index = match direction {
-                TidalDirection::Inward => width - age,
-                TidalDirection::Outward => age - 1.0,
-            };
-            palette[index as usize]
+        }
+        offsets.map(|offset| {
+            positions
+                .iter()
+                .zip(&palettes)
+                .find_map(|(&position, palette)| {
+                    let age = f64::from(position) - offset;
+                    if age <= 0.0 || age > width {
+                        return None;
+                    }
+                    let index = match direction {
+                        TidalDirection::Inward => width - age,
+                        TidalDirection::Outward => age - 1.0,
+                    };
+                    Some(palette[index as usize])
+                })
+                .unwrap_or([0; 3])
         })
     });
     preview_started_rows(encoder, transport, rows)
