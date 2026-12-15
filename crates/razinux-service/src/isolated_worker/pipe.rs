@@ -17,6 +17,7 @@ pub(super) struct DeadlinePipe<'a, T> {
     pipe: &'a mut T,
     until: Instant,
     cancel: &'a AtomicBool,
+    cancel_signal: Option<&'a mut dyn FnMut()>,
 }
 impl<'a, T: AsFd> DeadlinePipe<'a, T> {
     pub fn new(pipe: &'a mut T, until: Instant, cancel: &'a AtomicBool) -> Self {
@@ -24,16 +25,26 @@ impl<'a, T: AsFd> DeadlinePipe<'a, T> {
             pipe,
             until,
             cancel,
+            cancel_signal: None,
         }
     }
-    fn remaining(&self) -> io::Result<Duration> {
+    pub fn with_cancel_signal(mut self, signal: Option<&'a mut dyn FnMut()>) -> Self {
+        self.cancel_signal = signal;
+        self
+    }
+
+    fn remaining(&mut self) -> io::Result<Duration> {
         if self.cancel.load(Ordering::Acquire) {
-            // Read/Write::read_exact/write_all retry Interrupted automatically.
-            // Cancellation must escape those loops rather than spinning forever.
-            return Err(io::Error::new(
-                io::ErrorKind::ConnectionAborted,
-                "Worker operation cancelled; outcome uncertain",
-            ));
+            match self.cancel_signal.as_mut() {
+                Some(signal) => signal(),
+                // read_exact and write_all retry Interrupted automatically.
+                None => {
+                    return Err(io::Error::new(
+                        io::ErrorKind::ConnectionAborted,
+                        "Worker operation cancelled; outcome uncertain",
+                    ));
+                }
+            }
         }
         self.until
             .checked_duration_since(Instant::now())
@@ -45,7 +56,7 @@ impl<'a, T: AsFd> DeadlinePipe<'a, T> {
                 )
             })
     }
-    fn wait(&self, flags: PollFlags) -> io::Result<()> {
+    fn wait(&mut self, flags: PollFlags) -> io::Result<()> {
         let remaining = self.remaining()?.min(Duration::from_millis(20));
         let timeout = PollTimeout::try_from(remaining).map_err(io::Error::other)?;
         match poll(&mut [PollFd::new(self.pipe.as_fd(), flags)], timeout) {

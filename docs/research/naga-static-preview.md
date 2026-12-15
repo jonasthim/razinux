@@ -154,6 +154,8 @@ full cycle and for setup and restoration reads. The ordinary worker
 exchange limit remains 30 seconds. The resident retains the preview
 result long enough to poll it and does not retry an uncertain write.
 
+The original resident USB acceptance exercised these cases.
+
 | Linux USB guest | Matching RGB reports | Result |
 | --- | ---: | --- |
 | Static | 1 | Original settings restored |
@@ -189,3 +191,21 @@ discarded without a second preview. The resident confirmed restoration
 and successfully shut down, with the saved profile unchanged. The
 desktop USB receipt has SHA-256
 `71799a28acacba82e5aa4cac43d1163846e443eb0c00c6ebfde81baa0db5e6a8`.
+
+## Stopping an in-flight preview
+
+When the requesting connection closes, the resident signals the worker to stop
+after its current frame. The worker keeps the device lock while it leaves
+software mode and reads the original brightness and effects again. The
+resident keeps the worker slot until the terminal reply and exit are checked
+under the original deadline. A stop detected before software mode starts
+returns without sending a setting report.
+
+The Linux USB guest closed the request during Spectrum after 20 frames. The
+worker sent the matching 20-frame prefix, reset mode once and checked the full
+baseline. A competing request was rejected while cleanup held the lock, and
+a fresh client read the baseline in 1.72 seconds from disconnection. Completed
+Static and Spectrum requests still matched all 1 and 944 reference frames,
+respectively, in separate guest runs without host USB passthrough. The
+private receipt SHA-256 is
+`0a7e665e64c7c8e8381bad545217904f6c9fb40ba9409023a2ac044deb6a9255`.

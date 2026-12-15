@@ -20,6 +20,7 @@ struct PreviewFixture {
     spatial_rows: Option<Vec<[u8; 9]>>,
     holds: usize,
     reject_at: Option<usize>,
+    cancel_after_holds: Option<usize>,
 }
 
 impl PreviewTransport for PreviewFixture {
@@ -74,6 +75,37 @@ impl PreviewTransport for PreviewFixture {
     fn hold_frame(&mut self) {
         self.holds += 1;
     }
+
+    fn cancelled(&self) -> bool {
+        self.cancel_after_holds == Some(self.holds)
+    }
+}
+
+#[test]
+fn cancelling_before_or_during_a_preview_preserves_the_original_device_state() {
+    let mut transport = PreviewFixture {
+        cancel_after_holds: Some(0),
+        ..Default::default()
+    };
+    let cycles = std::num::NonZeroU8::MIN;
+    assert_eq!(
+        preview_spectrum_cycles(&mut Protocol25Encoder::default(), &mut transport, cycles),
+        Err(PreviewError::Cancelled)
+    );
+    assert!(transport.writes.is_empty());
+
+    transport.cancel_after_holds = Some(2);
+    let attempt =
+        preview_spectrum_cycles(&mut Protocol25Encoder::default(), &mut transport, cycles).unwrap();
+    assert_eq!(attempt.stream, Err(PreviewError::Cancelled));
+    assert_eq!(attempt.reset, Ok(()));
+    assert_eq!(attempt.restored, Ok(()));
+    assert_eq!(transport.holds, 2);
+    assert_eq!(transport.mode, 0);
+    assert_eq!(
+        transport.writes,
+        [[0, 4, 3], [15, 2, 0], [15, 3, 0], [15, 3, 0], [0, 4, 0]]
+    );
 }
 
 #[test]

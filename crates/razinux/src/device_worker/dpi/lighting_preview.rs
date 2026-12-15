@@ -11,9 +11,14 @@ use razinux_core::{
     },
     workspace::SavedTidalDirection,
 };
-use razinux_protocol::naga_pro::wired_lighting_preview::{BreathingColours, TidalDirection};
+use razinux_protocol::naga_pro::wired_lighting_preview::{
+    BreathingColours, FRAME_INTERVAL, PreviewError, TidalDirection, preview_breathing_cycle,
+    preview_random_tidal_cycles, preview_spectrum_cycles, preview_static, preview_tidal_cycles,
+};
 use razinux_service::isolated_worker::WorkerPool;
+use rustix::event::{PollFd, PollFlags, Timespec, poll};
 use std::{
+    io,
     num::NonZeroU8,
     path::Path,
     sync::atomic::{AtomicBool, Ordering},
@@ -32,11 +37,20 @@ impl Target {
             Ok(open) => open,
             Err(message) => return before_write(message),
         };
+        let stdin = io::stdin();
+        let cancelled = || {
+            let mut input = [PollFd::new(&stdin, PollFlags::HUP)];
+            poll(&mut input, Some(&Timespec::default()))
+                .is_ok_and(|ready| ready > 0 && input[0].revents().contains(PollFlags::HUP))
+        };
         let cycle = NonZeroU8::MIN;
         let result = match effect {
-            LightingPreviewEffect::Static { colour } => {
-                session.preview_wired_static(&parent, colour, PREVIEW_HOLD)
-            }
+            LightingPreviewEffect::Static { colour } => session.preview_wired_lab(
+                &parent,
+                PREVIEW_HOLD,
+                &cancelled,
+                |encoder, transport| preview_static(encoder, transport, colour),
+            ),
             LightingPreviewEffect::Breathing { colours } => {
                 let colours = match colours {
                     LightingPreviewBreathing::Single { colour } => BreathingColours::Single(colour),
@@ -50,23 +64,37 @@ impl Target {
                         BreathingColours::random_at(epoch.as_secs())
                     }
                 };
-                session.preview_wired_breathing_cycle(&parent, colours)
+                session.preview_wired_lab(
+                    &parent,
+                    FRAME_INTERVAL,
+                    &cancelled,
+                    |encoder, transport| preview_breathing_cycle(encoder, transport, colours),
+                )
             }
-            LightingPreviewEffect::Spectrum {} => {
-                session.preview_wired_spectrum_cycles(&parent, cycle)
-            }
+            LightingPreviewEffect::Spectrum {} => session.preview_wired_lab(
+                &parent,
+                FRAME_INTERVAL,
+                &cancelled,
+                |encoder, transport| preview_spectrum_cycles(encoder, transport, cycle),
+            ),
             LightingPreviewEffect::Tidal { colours, direction } => {
                 let direction = match direction {
                     SavedTidalDirection::In => TidalDirection::Inward,
                     SavedTidalDirection::Out => TidalDirection::Outward,
                 };
-                match colours {
-                    LightingPreviewTidal::Fixed { first, second } => session
-                        .preview_wired_tidal_cycles(&parent, [first, second], direction, cycle),
-                    LightingPreviewTidal::Random {} => {
-                        session.preview_wired_random_tidal_cycles(&parent, direction, cycle)
-                    }
-                }
+                session.preview_wired_lab(
+                    &parent,
+                    FRAME_INTERVAL,
+                    &cancelled,
+                    |encoder, transport| match colours {
+                        LightingPreviewTidal::Fixed { first, second } => preview_tidal_cycles(
+                            encoder, transport, first, second, direction, cycle,
+                        ),
+                        LightingPreviewTidal::Random {} => {
+                            preview_random_tidal_cycles(encoder, transport, direction, cycle)
+                        }
+                    },
+                )
             }
         };
         match result {
@@ -75,6 +103,9 @@ impl Target {
                 reset: step(attempt.reset),
                 restored: step(attempt.restored),
             },
+            Err(PreviewError::Cancelled) => {
+                before_write("Lighting preview cancelled before writing")
+            }
             Err(error) => before_write(format!("{error:?}")),
         }
     }
@@ -105,9 +136,8 @@ pub(crate) fn preview_naga_lighting(
     if cancel.load(Ordering::Acquire) || Instant::now() >= deadline {
         return before_write("Lighting preview cancelled or expired before dispatch");
     }
-    // The pair of worker and device locks stays owned through cleanup after
-    // dispatch, even if the request socket closes or its result expires.
-    let wait_through_cleanup = AtomicBool::new(false);
+    // Cancellation after dispatch closes the worker's input. The read and
+    // the generation permit stay active until cleanup finishes.
     match exchange_one_shot_until(
         worker,
         &Operation::PreviewWiredLighting {
@@ -116,7 +146,7 @@ pub(crate) fn preview_naga_lighting(
             effect,
         },
         deadline,
-        &wait_through_cleanup,
+        cancel,
     ) {
         Ok(Reply::LightingPreviewed { outcome }) if outcome.is_valid() => outcome,
         Ok(_) => unconfirmed("Invalid lighting preview reply from worker"),

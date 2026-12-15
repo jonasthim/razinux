@@ -73,9 +73,12 @@ impl DiagnosticSession {
         colour: [u8; 3],
         duration: Duration,
     ) -> Result<PreviewAttempt<DiagnosticError>, PreviewError<DiagnosticError>> {
-        self.preview_wired_lab(expected_parent, duration, |encoder, transport| {
-            preview_static(encoder, transport, colour)
-        })
+        self.preview_wired_lab(
+            expected_parent,
+            duration,
+            &|| false,
+            |encoder, transport| preview_static(encoder, transport, colour),
+        )
     }
 
     /// Replay one already-triggered Reactive pulse in the dummy USB lab.
@@ -88,6 +91,7 @@ impl DiagnosticSession {
         self.preview_wired_lab(
             expected_parent,
             ReactiveDuration::FRAME_INTERVAL,
+            &|| false,
             |encoder, transport| preview_reactive_pulse(encoder, transport, colour, duration),
         )
     }
@@ -108,9 +112,12 @@ impl DiagnosticSession {
         colours: BreathingColours,
         count: NonZeroU8,
     ) -> Result<PreviewAttempt<DiagnosticError>, PreviewError<DiagnosticError>> {
-        self.preview_wired_lab(expected_parent, FRAME_INTERVAL, |encoder, transport| {
-            preview_breathing_cycles(encoder, transport, colours, count)
-        })
+        self.preview_wired_lab(
+            expected_parent,
+            FRAME_INTERVAL,
+            &|| false,
+            |encoder, transport| preview_breathing_cycles(encoder, transport, colours, count),
+        )
     }
 
     /// Play complete Spectrum cycles in the dummy USB lab.
@@ -119,9 +126,12 @@ impl DiagnosticSession {
         expected_parent: &UsbParentObservation,
         count: NonZeroU8,
     ) -> Result<PreviewAttempt<DiagnosticError>, PreviewError<DiagnosticError>> {
-        self.preview_wired_lab(expected_parent, FRAME_INTERVAL, |encoder, transport| {
-            preview_spectrum_cycles(encoder, transport, count)
-        })
+        self.preview_wired_lab(
+            expected_parent,
+            FRAME_INTERVAL,
+            &|| false,
+            |encoder, transport| preview_spectrum_cycles(encoder, transport, count),
+        )
     }
 
     /// Play complete fixed-colour Tidal cycles in the dummy USB lab.
@@ -133,9 +143,14 @@ impl DiagnosticSession {
         count: NonZeroU8,
     ) -> Result<PreviewAttempt<DiagnosticError>, PreviewError<DiagnosticError>> {
         let [first, second] = colours;
-        self.preview_wired_lab(expected_parent, FRAME_INTERVAL, |encoder, transport| {
-            preview_tidal_cycles(encoder, transport, first, second, direction, count)
-        })
+        self.preview_wired_lab(
+            expected_parent,
+            FRAME_INTERVAL,
+            &|| false,
+            |encoder, transport| {
+                preview_tidal_cycles(encoder, transport, first, second, direction, count)
+            },
+        )
     }
 
     /// Play random-colour Tidal cycles in the dummy USB lab.
@@ -145,15 +160,22 @@ impl DiagnosticSession {
         direction: TidalDirection,
         count: NonZeroU8,
     ) -> Result<PreviewAttempt<DiagnosticError>, PreviewError<DiagnosticError>> {
-        self.preview_wired_lab(expected_parent, FRAME_INTERVAL, |encoder, transport| {
-            preview_random_tidal_cycles(encoder, transport, direction, count)
-        })
+        self.preview_wired_lab(
+            expected_parent,
+            FRAME_INTERVAL,
+            &|| false,
+            |encoder, transport| preview_random_tidal_cycles(encoder, transport, direction, count),
+        )
     }
 
-    fn preview_wired_lab(
+    /// Run a wired preview while holding the device lock through restoration.
+    /// The stop signal is observed between frames. Cleanup still uses the
+    /// pinned connection and verifies the baseline after a stop.
+    pub fn preview_wired_lab(
         &mut self,
         expected_parent: &UsbParentObservation,
         duration: Duration,
+        cancelled: &dyn Fn() -> bool,
         preview: impl FnOnce(
             &mut Protocol25Encoder,
             &mut LabPreview<'_>,
@@ -167,6 +189,7 @@ impl DiagnosticSession {
             parent: expected_parent,
             device: &mut self.device,
             duration,
+            cancelled,
         };
         let result = preview(&mut self.encoder, &mut transport);
         self.usable = result.as_ref().is_ok_and(|attempt| {
@@ -176,11 +199,13 @@ impl DiagnosticSession {
     }
 }
 
-struct LabPreview<'a> {
+/// Owns the transport for a single preview on the simulated wired mouse.
+pub struct LabPreview<'a> {
     control: &'a ControlDevice,
     parent: &'a UsbParentObservation,
     device: &'a mut HidHandle,
     duration: Duration,
+    cancelled: &'a dyn Fn() -> bool,
 }
 
 impl PreviewTransport for LabPreview<'_> {
@@ -205,5 +230,9 @@ impl PreviewTransport for LabPreview<'_> {
 
     fn hold_frame(&mut self) {
         std::thread::sleep(self.duration);
+    }
+
+    fn cancelled(&self) -> bool {
+        (self.cancelled)()
     }
 }
