@@ -248,6 +248,36 @@ pub struct SavedKeyActuation {
     pub rapid_trigger: Option<SavedRapidTrigger>,
 }
 
+#[derive(Debug, Clone)]
+pub struct SavedStageEdit {
+    pub input_id: String,
+    pub layer: SavedKeyboardLayer,
+    pub stage: usize,
+    pub expected: SavedKeyboardAction,
+    pub action: SavedKeyboardAction,
+}
+
+impl SavedStageEdit {
+    pub fn apply(&self, keys: &mut [SavedKeyActuation]) -> Result<(), WorkspaceError> {
+        if self.stage > 1 || matches!(self.action, SavedKeyboardAction::Macro { .. }) {
+            return Err(WorkspaceError::Invalid(
+                "Unsupported saved stage edit".into(),
+            ));
+        }
+        let action = keys
+            .iter_mut()
+            .find(|key| key.input_id == self.input_id && key.layer == self.layer)
+            .and_then(|key| key.stage_assignments.get_mut(self.stage))
+            .and_then(Option::as_mut)
+            .ok_or(WorkspaceError::Missing)?;
+        if *action != self.expected {
+            return Err(WorkspaceError::Conflict);
+        }
+        *action = self.action.clone();
+        Ok(())
+    }
+}
+
 impl SavedKeyActuation {
     fn has_settings(&self) -> bool {
         self.rapid_trigger.is_some()

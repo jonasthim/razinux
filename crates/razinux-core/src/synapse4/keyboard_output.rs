@@ -13,6 +13,14 @@ use std::{collections::BTreeMap, io};
 
 pub(super) mod key_names;
 
+pub fn saved_keyboard_name(usage: u8) -> Option<&'static str> {
+    key_names::name(usage)
+}
+
+pub fn saved_keyboard_usage(input_id: &str) -> Option<u8> {
+    key_names::usage(input_id)
+}
+
 impl Synapse4File {
     pub(super) fn link_keyboard_macros(
         &self,

@@ -1,13 +1,25 @@
 use super::*;
 use crate::ui::icons::Icon;
+use razinux_core::{
+    synapse4::{saved_keyboard_name, saved_keyboard_usage},
+    workspace::{SavedKeyboardAction, SavedKeyboardLayer, SavedStageEdit},
+};
 use std::collections::BTreeMap;
 
 #[cfg(feature = "keyboard-onboard-key-write-lab")]
 pub(crate) type TapOptions = [BTreeMap<String, Vec<Assignment>>; 2];
 
+type SavedStageLayers = [BTreeMap<String, [Option<SavedStageView>; 2]>; 2];
+
 pub(crate) struct SavedKeysOptions {
     pub inputs: BTreeSet<String>,
     pub summaries: [BTreeMap<String, String>; 2],
+    pub analog: Option<SavedStageLayers>,
+}
+
+pub(crate) struct SavedStageView {
+    pub action: SavedKeyboardAction,
+    pub summary: String,
 }
 
 #[derive(Clone, Copy)]
@@ -36,6 +48,7 @@ impl KeyScope<'_> {
 
     fn can_reset(self, layer: usize, input: &str) -> bool {
         match self {
+            Self::Saved(options) if options.analog.is_some() => false,
             #[cfg(feature = "keyboard-onboard-key-write-lab")]
             Self::Observed(options) => options[layer]
                 .get(input)
@@ -109,6 +122,135 @@ fn media_choices() -> Vec<Assignment> {
     .map(Assignment::Media)
     .into()
 }
+fn show_saved_stages(
+    ui: &mut Ui,
+    bounds: Rect,
+    id: Id,
+    key: &razinux_core::device::KeyDefinition,
+    data: &PageData<'_>,
+    layer: usize,
+    stages: Option<&[Option<SavedStageView>; 2]>,
+) -> Vec<PageAction> {
+    let mut actions = Vec::new();
+    let layer = [SavedKeyboardLayer::Base, SavedKeyboardLayer::Second][layer];
+    let Some(input) = key.code.parse::<u8>().ok().and_then(saved_keyboard_name) else {
+        return actions;
+    };
+    let layout = ["Stage 1", "Stage 2"];
+    let width = (bounds.width() - m::CARD_GAP) / 2.;
+    for (stage, caption) in layout.into_iter().enumerate() {
+        let x = bounds.left() + stage as f32 * (width + m::CARD_GAP);
+        hint(
+            ui,
+            id.with(("stage-label", stage)),
+            Pos2::new(x, bounds.top() + k::KEY_ASSIGN_Y),
+            caption,
+        );
+        let pos = Pos2::new(x, bounds.top() + k::KEY_ASSIGN_CONTROL_Y);
+        let Some(view) = stages.and_then(|slots| slots[stage].as_ref()) else {
+            hint(
+                ui,
+                id.with(("unavailable-stage", stage)),
+                pos,
+                "Not mapped yet",
+            );
+            continue;
+        };
+        let key_output = |usage| {
+            let (modifiers, repeat_per_second) = match &view.action {
+                SavedKeyboardAction::Key {
+                    modifiers,
+                    repeat_per_second,
+                    ..
+                } => (modifiers.clone(), *repeat_per_second),
+                _ => (Vec::new(), None),
+            };
+            SavedKeyboardAction::Key {
+                usage,
+                modifiers,
+                repeat_per_second,
+            }
+        };
+        let edit = |action| {
+            PageAction::SavedKeyboardStage(SavedStageEdit {
+                input_id: input.into(),
+                layer,
+                stage,
+                expected: view.action.clone(),
+                action,
+            })
+        };
+        if stage == 0 {
+            let mut types = vec![(Kind::Key, "Key"), (Kind::Off, "Off")];
+            let mut selected = match view.action {
+                SavedKeyboardAction::Key { .. } => Kind::Key,
+                SavedKeyboardAction::Disabled => Kind::Off,
+                SavedKeyboardAction::Macro { .. } => {
+                    types.insert(1, (Kind::Macro, "Macro"));
+                    Kind::Macro
+                }
+            };
+            hint(
+                ui,
+                id.with("stage-type-label"),
+                bounds.min + Vec2::new(s::ZERO, k::KEY_TYPE_Y),
+                "Type",
+            );
+            let type_rect = Rect::from_min_size(
+                bounds.min + Vec2::new(s::ZERO, k::KEY_TYPE_CONTROL_Y),
+                Vec2::new(bounds.width(), theme::CONTROL_HEIGHT),
+            );
+            if scope(ui, type_rect, id.with("stage-type-scope"), |ui| {
+                ui.add_enabled_ui(data.interactive, |ui| {
+                    w::segmented(ui, id.with("stage-type"), &mut selected, &types)
+                })
+                .inner
+            })
+            .changed()
+            {
+                let selected = match selected {
+                    Kind::Key => saved_keyboard_usage(input).map(key_output),
+                    Kind::Off => Some(SavedKeyboardAction::Disabled),
+                    _ => None,
+                };
+                if let Some(action) = selected {
+                    actions.push(edit(action));
+                }
+            }
+        }
+        let mut choices = vec![(view.action.clone(), view.summary.as_str())];
+        choices.extend(data.device.limits.keys.iter().filter_map(|choice| {
+            let usage = choice.code.parse::<u8>().ok()?;
+            saved_keyboard_name(usage)?;
+            let output = key_output(usage);
+            (output != view.action).then_some((output, choice.name.as_str()))
+        }));
+        if view.action != SavedKeyboardAction::Disabled {
+            choices.push((SavedKeyboardAction::Disabled, "Disabled"));
+        }
+        let mut value = view.action.clone();
+        let field = Rect::from_min_size(pos, Vec2::new(width, theme::CONTROL_HEIGHT));
+        if scope(ui, field, id.with(("stage-scope", stage)), |ui| {
+            ui.add_enabled_ui(data.interactive, |ui| {
+                w::dropdown(
+                    ui,
+                    id.with(("stage-output", stage)),
+                    caption,
+                    &mut value,
+                    &choices,
+                    width,
+                )
+            })
+            .inner
+        })
+        .changed()
+        {
+            actions.push(edit(value));
+        }
+    }
+    actions
+}
+
 pub(super) fn show(
     ui: &mut Ui,
     rect: Rect,
@@ -234,228 +376,244 @@ pub(super) fn show(
             "Selected key",
             w::BadgeKind::Accent,
         );
-        hint(
-            ui,
-            id.with("type-label"),
-            inner.min + Vec2::new(s::ZERO, k::KEY_TYPE_Y),
-            "Type",
-        );
-        let editable = match mode {
-            KeyScope::Device => true,
-            #[cfg(feature = "keyboard-onboard-key-write-lab")]
-            KeyScope::Observed(options) => options[state.layer].contains_key(&key.code),
-            KeyScope::Saved(options) => options.inputs.contains(&key.code),
-        };
-        let mut types = vec![(Kind::Key, "Key")];
-        if mode.is_device() {
-            if mapped(d, Capability::Macros) && !data.macros.is_empty() {
+        if let KeyScope::Saved(options) = mode
+            && let Some(layers) = &options.analog
+        {
+            actions.extend(show_saved_stages(
+                ui,
+                inner,
+                id,
+                key,
+                data,
+                state.layer,
+                layers[state.layer].get(&key.code),
+            ));
+        } else {
+            hint(
+                ui,
+                id.with("type-label"),
+                inner.min + Vec2::new(s::ZERO, k::KEY_TYPE_Y),
+                "Type",
+            );
+            let editable = match mode {
+                KeyScope::Device => true,
+                #[cfg(feature = "keyboard-onboard-key-write-lab")]
+                KeyScope::Observed(options) => options[state.layer].contains_key(&key.code),
+                KeyScope::Saved(options) => options.inputs.contains(&key.code),
+            };
+            let mut types = vec![(Kind::Key, "Key")];
+            if mode.is_device() {
+                if mapped(d, Capability::Macros) && !data.macros.is_empty() {
+                    types.push((Kind::Macro, "Macro"));
+                }
+                types.push((Kind::Media, "Media"));
+                if mapped(d, Capability::FnLayer) {
+                    types.push((Kind::Layer, "Layer"));
+                }
+            }
+            if mode.is_saved() && matches!(tap, Assignment::Macro(_)) {
                 types.push((Kind::Macro, "Macro"));
             }
-            types.push((Kind::Media, "Media"));
-            if mapped(d, Capability::FnLayer) {
-                types.push((Kind::Layer, "Layer"));
+            if mode.is_device() || mode.is_saved() {
+                types.push((Kind::Off, "Off"));
             }
-        }
-        if mode.is_saved() && matches!(tap, Assignment::Macro(_)) {
-            types.push((Kind::Macro, "Macro"));
-        }
-        if mode.is_device() || mode.is_saved() {
-            types.push((Kind::Off, "Off"));
-        }
-        let mut selected = kind(&tap);
-        let r = Rect::from_min_size(
-            inner.min + Vec2::new(s::ZERO, k::KEY_TYPE_CONTROL_Y),
-            Vec2::new(inner.width(), theme::CONTROL_HEIGHT),
-        );
-        let type_changed = if editable {
-            scope(ui, r, id.with("type-scope"), |ui| {
-                ui.add_enabled_ui(
-                    mode.is_device() || mode.is_saved() && data.interactive,
-                    |ui| w::segmented(ui, Id::unique(("key-type", d.id)), &mut selected, &types),
-                )
-                .inner
-                .changed()
-            })
-        } else {
-            hint(ui, id.with("unmapped-key"), r.min, "Not mapped yet");
-            false
-        };
-        if type_changed {
-            let value = match selected {
-                Kind::Key => Assignment::Key(key.code.clone()),
-                Kind::Macro if mode.is_device() => Assignment::Macro(data.macros[0].id),
-                Kind::Macro => tap.clone(),
-                Kind::Media => Assignment::Media(MediaKey::PlayPause),
-                Kind::Layer => Assignment::HoldLayer,
-                Kind::Off => Assignment::Disabled,
-                Kind::Other => tap.clone(),
+            let mut selected = kind(&tap);
+            let r = Rect::from_min_size(
+                inner.min + Vec2::new(s::ZERO, k::KEY_TYPE_CONTROL_Y),
+                Vec2::new(inner.width(), theme::CONTROL_HEIGHT),
+            );
+            let type_changed = if editable {
+                scope(ui, r, id.with("type-scope"), |ui| {
+                    ui.add_enabled_ui(
+                        mode.is_device() || mode.is_saved() && data.interactive,
+                        |ui| {
+                            w::segmented(ui, Id::unique(("key-type", d.id)), &mut selected, &types)
+                        },
+                    )
+                    .inner
+                    .changed()
+                })
+            } else {
+                hint(ui, id.with("unmapped-key"), r.min, "Not mapped yet");
+                false
             };
-            actions.push(PageAction::Keyboard(KeyboardEdit::Remap {
-                layer: state.layer,
-                key: key.code.clone(),
-                tap: value,
-                hold: if selected == Kind::Off {
-                    None
-                } else {
-                    hold.clone()
-                },
-            }));
-        }
-        let width = (inner.width() - m::CARD_GAP) / 2.;
-        let tap_r = Rect::from_min_size(
-            inner.min + Vec2::new(s::ZERO, k::KEY_ASSIGN_CONTROL_Y),
-            Vec2::new(width, theme::CONTROL_HEIGHT),
-        );
-        let hold_r = tap_r.translate(Vec2::new(width + m::CARD_GAP, s::ZERO));
-        hint(
-            ui,
-            id.with("tap-label"),
-            inner.min + Vec2::new(s::ZERO, k::KEY_ASSIGN_Y),
-            "When tapped",
-        );
-        hint(
-            ui,
-            id.with("hold-label"),
-            Pos2::new(hold_r.left(), inner.top() + k::KEY_ASSIGN_Y),
-            "When held",
-        );
-        let mut available = match mode {
-            #[cfg(feature = "keyboard-onboard-key-write-lab")]
-            KeyScope::Observed(options) => options[state.layer]
-                .get(&key.code)
-                .cloned()
-                .unwrap_or_default(),
-            KeyScope::Saved(options) => match kind(&tap) {
-                Kind::Key => d
-                    .limits
-                    .keys
-                    .iter()
-                    .filter(|key| options.inputs.contains(&key.code))
-                    .map(|key| Assignment::Key(key.code.clone()))
-                    .collect(),
-                Kind::Off => vec![Assignment::Disabled],
-                _ => vec![],
-            },
-            KeyScope::Device => match kind(&tap) {
-                Kind::Key => key_choices(data),
-                Kind::Macro => {
-                    if mapped(d, Capability::Macros) {
-                        data.macros
-                            .iter()
-                            .map(|m| Assignment::Macro(m.id))
-                            .collect()
+            if type_changed {
+                let value = match selected {
+                    Kind::Key => Assignment::Key(key.code.clone()),
+                    Kind::Macro if mode.is_device() => Assignment::Macro(data.macros[0].id),
+                    Kind::Macro => tap.clone(),
+                    Kind::Media => Assignment::Media(MediaKey::PlayPause),
+                    Kind::Layer => Assignment::HoldLayer,
+                    Kind::Off => Assignment::Disabled,
+                    Kind::Other => tap.clone(),
+                };
+                actions.push(PageAction::Keyboard(KeyboardEdit::Remap {
+                    layer: state.layer,
+                    key: key.code.clone(),
+                    tap: value,
+                    hold: if selected == Kind::Off {
+                        None
                     } else {
-                        vec![]
-                    }
-                }
-                Kind::Media => media_choices(),
-                Kind::Layer => vec![Assignment::HoldLayer],
-                Kind::Off => vec![Assignment::Disabled],
-                Kind::Other => vec![],
-            },
-        };
-        if !available.contains(&tap) {
-            available.insert(0, tap.clone());
-        }
-        let names: Vec<_> = available
-            .iter()
-            .map(|v| {
-                if editable {
-                    if v == &tap {
-                        mode.summary(state.layer, &key.code)
-                            .unwrap_or_else(|| name(v, data))
-                    } else {
-                        name(v, data)
-                    }
-                } else {
-                    "Not mapped yet".into()
-                }
-            })
-            .collect();
-        let choices: Vec<_> = available
-            .iter()
-            .cloned()
-            .zip(names.iter().map(String::as_str))
-            .collect();
-        let mut value = tap.clone();
-        if scope(ui, tap_r, id.with("tap-scope"), |ui| {
-            ui.add_enabled_ui(editable && (mode.is_device() || data.interactive), |ui| {
-                w::dropdown(
-                    ui,
-                    id.with("tap"),
-                    "When tapped",
-                    &mut value,
-                    &choices,
-                    width,
-                )
-            })
-            .inner
-        })
-        .changed()
-        {
-            actions.push(PageAction::Keyboard(KeyboardEdit::Remap {
-                layer: state.layer,
-                key: key.code.clone(),
-                tap: value,
-                hold: hold.clone(),
-            }));
-        }
-        let mut available = vec![None];
-        if mode.is_device() {
-            available.extend(key_choices(data).into_iter().map(Some));
-            available.extend(media_choices().into_iter().map(Some));
-            if mapped(d, Capability::FnLayer) {
-                available.push(Some(Assignment::HoldLayer));
-            }
-            if mapped(d, Capability::Macros) {
-                available.extend(data.macros.iter().map(|m| Some(Assignment::Macro(m.id))))
-            }
-        }
-        if !available.contains(&hold) {
-            available.insert(0, hold.clone());
-        }
-        let names: Vec<_> = available
-            .iter()
-            .map(|v| {
-                v.as_ref().map_or_else(
-                    || {
-                        if !mode.is_device() {
-                            "Not mapped yet".into()
-                        } else {
-                            "Nothing".into()
-                        }
+                        hold.clone()
                     },
-                    |v| name(v, data),
-                )
+                }));
+            }
+            let width = (inner.width() - m::CARD_GAP) / 2.;
+            let tap_r = Rect::from_min_size(
+                inner.min + Vec2::new(s::ZERO, k::KEY_ASSIGN_CONTROL_Y),
+                Vec2::new(width, theme::CONTROL_HEIGHT),
+            );
+            let hold_r = tap_r.translate(Vec2::new(width + m::CARD_GAP, s::ZERO));
+            hint(
+                ui,
+                id.with("tap-label"),
+                inner.min + Vec2::new(s::ZERO, k::KEY_ASSIGN_Y),
+                "When tapped",
+            );
+            hint(
+                ui,
+                id.with("hold-label"),
+                Pos2::new(hold_r.left(), inner.top() + k::KEY_ASSIGN_Y),
+                "When held",
+            );
+            let mut available = match mode {
+                #[cfg(feature = "keyboard-onboard-key-write-lab")]
+                KeyScope::Observed(options) => options[state.layer]
+                    .get(&key.code)
+                    .cloned()
+                    .unwrap_or_default(),
+                KeyScope::Saved(options) => match kind(&tap) {
+                    Kind::Key => d
+                        .limits
+                        .keys
+                        .iter()
+                        .filter(|key| options.inputs.contains(&key.code))
+                        .map(|key| Assignment::Key(key.code.clone()))
+                        .collect(),
+                    Kind::Off => vec![Assignment::Disabled],
+                    _ => vec![],
+                },
+                KeyScope::Device => match kind(&tap) {
+                    Kind::Key => key_choices(data),
+                    Kind::Macro => {
+                        if mapped(d, Capability::Macros) {
+                            data.macros
+                                .iter()
+                                .map(|m| Assignment::Macro(m.id))
+                                .collect()
+                        } else {
+                            vec![]
+                        }
+                    }
+                    Kind::Media => media_choices(),
+                    Kind::Layer => vec![Assignment::HoldLayer],
+                    Kind::Off => vec![Assignment::Disabled],
+                    Kind::Other => vec![],
+                },
+            };
+            if !available.contains(&tap) {
+                available.insert(0, tap.clone());
+            }
+            let names: Vec<_> = available
+                .iter()
+                .map(|v| {
+                    if editable {
+                        if v == &tap {
+                            mode.summary(state.layer, &key.code)
+                                .unwrap_or_else(|| name(v, data))
+                        } else {
+                            name(v, data)
+                        }
+                    } else {
+                        "Not mapped yet".into()
+                    }
+                })
+                .collect();
+            let choices: Vec<_> = available
+                .iter()
+                .cloned()
+                .zip(names.iter().map(String::as_str))
+                .collect();
+            let mut value = tap.clone();
+            if scope(ui, tap_r, id.with("tap-scope"), |ui| {
+                ui.add_enabled_ui(editable && (mode.is_device() || data.interactive), |ui| {
+                    w::dropdown(
+                        ui,
+                        id.with("tap"),
+                        "When tapped",
+                        &mut value,
+                        &choices,
+                        width,
+                    )
+                })
+                .inner
             })
-            .collect();
-        let choices: Vec<_> = available
-            .iter()
-            .cloned()
-            .zip(names.iter().map(String::as_str))
-            .collect();
-        let mut value = hold.clone();
-        if scope(ui, hold_r, id.with("hold-scope"), |ui| {
-            ui.add_enabled_ui(mode.is_device(), |ui| {
-                w::dropdown(
-                    ui,
-                    id.with("hold"),
-                    "When held",
-                    &mut value,
-                    &choices,
-                    width,
-                )
+            .changed()
+            {
+                actions.push(PageAction::Keyboard(KeyboardEdit::Remap {
+                    layer: state.layer,
+                    key: key.code.clone(),
+                    tap: value,
+                    hold: hold.clone(),
+                }));
+            }
+            let mut available = vec![None];
+            if mode.is_device() {
+                available.extend(key_choices(data).into_iter().map(Some));
+                available.extend(media_choices().into_iter().map(Some));
+                if mapped(d, Capability::FnLayer) {
+                    available.push(Some(Assignment::HoldLayer));
+                }
+                if mapped(d, Capability::Macros) {
+                    available.extend(data.macros.iter().map(|m| Some(Assignment::Macro(m.id))))
+                }
+            }
+            if !available.contains(&hold) {
+                available.insert(0, hold.clone());
+            }
+            let names: Vec<_> = available
+                .iter()
+                .map(|v| {
+                    v.as_ref().map_or_else(
+                        || {
+                            if !mode.is_device() {
+                                "Not mapped yet".into()
+                            } else {
+                                "Nothing".into()
+                            }
+                        },
+                        |v| name(v, data),
+                    )
+                })
+                .collect();
+            let choices: Vec<_> = available
+                .iter()
+                .cloned()
+                .zip(names.iter().map(String::as_str))
+                .collect();
+            let mut value = hold.clone();
+            if scope(ui, hold_r, id.with("hold-scope"), |ui| {
+                ui.add_enabled_ui(mode.is_device(), |ui| {
+                    w::dropdown(
+                        ui,
+                        id.with("hold"),
+                        "When held",
+                        &mut value,
+                        &choices,
+                        width,
+                    )
+                })
+                .inner
             })
-            .inner
-        })
-        .changed()
-        {
-            actions.push(PageAction::Keyboard(KeyboardEdit::Remap {
-                layer: state.layer,
-                key: key.code.clone(),
-                tap: tap.clone(),
-                hold: value,
-            }));
+            .changed()
+            {
+                actions.push(PageAction::Keyboard(KeyboardEdit::Remap {
+                    layer: state.layer,
+                    key: key.code.clone(),
+                    tap: tap.clone(),
+                    hold: value,
+                }));
+            }
         }
     } else {
         hint(ui, id.with("no-key"), inner.min, "No key layout reported.");
@@ -546,28 +704,29 @@ pub(super) fn show(
                         mode.summary(state.layer, &remap.key)
                             .unwrap_or_else(|| name(&remap.on_tap, data))
                     };
+                    let can_reset = mode.can_reset(state.layer, &remap.key);
+                    let right_padding = if can_reset {
+                        k::REMAP_RESET_COLUMN
+                    } else {
+                        m::TABLE_CELL_PAD
+                    };
                     let text = Rect::from_min_max(
-                        row.min
-                            + Vec2::new(
-                                k::REMAP_KEY_COLUMN + m::TABLE_CELL_PAD,
-                                (m::TABLE_ROW - FontRole::Body.size()) / 2.,
-                            ),
-                        row.max - Vec2::new(k::REMAP_RESET_COLUMN, s::ZERO),
+                        row.min + Vec2::new(k::REMAP_KEY_COLUMN + m::TABLE_CELL_PAD, s::ZERO),
+                        row.max - Vec2::new(right_padding, s::ZERO),
                     );
-                    scope(ui, text, id.with(("description", &remap.key)), |ui| {
-                        label(
-                            ui,
-                            id.with(("does", &remap.key)),
-                            text.min,
-                            &description,
-                            FontRole::Body,
-                        );
-                    });
+                    w::elided_label(
+                        ui,
+                        id.with(("does", &remap.key)),
+                        text,
+                        &description,
+                        FontRole::Body,
+                        theme::TEXT,
+                    );
                     let button = Rect::from_center_size(
                         Pos2::new(row.right() - k::REMAP_RESET_COLUMN / 2., row.center().y),
                         Vec2::splat(m::ICON_BUTTON),
                     );
-                    if mode.can_reset(state.layer, &remap.key)
+                    if can_reset
                         && (!mode.is_saved() || data.interactive)
                         && w::icon_button(
                             ui,

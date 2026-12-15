@@ -10,7 +10,7 @@ use eframe::egui::{self, Id, Pos2, Rect, Ui, Vec2};
 use razinux_core::{
     device::*,
     settings::*,
-    workspace::{Macro, MacroBindingPlayback},
+    workspace::{Macro, MacroBindingPlayback, SavedStageEdit},
 };
 #[derive(Default)]
 pub struct DevicePageState {
@@ -34,6 +34,7 @@ pub enum PageAction {
     Open(DeviceSection),
     Edit(MouseEdit),
     Keyboard(KeyboardEdit),
+    SavedKeyboardStage(SavedStageEdit),
     Layer(LayerEdit),
     Light(Vec<String>, LightingEdit),
     EditSaved,

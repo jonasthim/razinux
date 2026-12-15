@@ -30,6 +30,7 @@ pub use deathadder_v3_pro::{
 pub use huntsman_actuation::{
     HUNTSMAN_V3_PRO_PROFILE_PRODUCT, HuntsmanActuationInspection, HuntsmanProfileImport,
 };
+pub use keyboard_output::{saved_keyboard_name, saved_keyboard_usage};
 pub use mouse_macro_links::MouseProfileImport;
 pub use viper_mini::VIPER_MINI_PROFILE_PRODUCT;
 

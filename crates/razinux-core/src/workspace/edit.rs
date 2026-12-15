@@ -173,6 +173,26 @@ impl Workspace {
                 }
                 result.profile = Some(profile);
             }
+            WorkspaceEdit::EditHuntsmanStages {
+                profile,
+                device,
+                changes,
+            } => {
+                let profile = self.profile_mut(profile)?;
+                let Some(ImportedKeyboardProfile::HuntsmanV3Pro { actuation, .. }) =
+                    profile.imported_keyboards.get_mut(&device)
+                else {
+                    return Err(WorkspaceError::Missing);
+                };
+                let mut stages = BTreeSet::new();
+                for change in &changes {
+                    if !stages.insert((&change.input_id, change.layer, change.stage)) {
+                        return Err(WorkspaceError::Conflict);
+                    }
+                    change.apply(&mut actuation.keys)?;
+                }
+                result.profile = Some(profile.id);
+            }
             WorkspaceEdit::EditBlackWidowAssignments {
                 profile,
                 device,

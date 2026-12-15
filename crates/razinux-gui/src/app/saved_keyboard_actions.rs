@@ -13,10 +13,10 @@ use razinux_core::{
     ProfileId,
     device::{CapLevel, Capability, Connection, Device, DeviceId, DeviceKind, Limits},
     settings::{Assignment, DeviceSettings, KeyRemap, KeyboardSettings},
-    synapse4::blackwidow_v4_key_name,
+    synapse4::{blackwidow_v4_key_name, saved_keyboard_usage},
     workspace::{
         ImportedKeyboardProfile, Macro, SavedKeyboardAction, SavedKeyboardAssignment,
-        SavedKeyboardLayer, Workspace, WorkspaceEdit,
+        SavedKeyboardLayer, SavedStageEdit, Workspace, WorkspaceEdit,
     },
 };
 use std::collections::{BTreeMap, BTreeSet};
@@ -25,28 +25,25 @@ pub(super) fn saved_assignments(
     workspace: &Workspace,
     profile: ProfileId,
     device: DeviceId,
-) -> Option<&[SavedKeyboardAssignment]> {
+) -> Option<&ImportedKeyboardProfile> {
     let saved = workspace
         .profiles
         .iter()
         .find(|saved| saved.id == profile)?;
-    match saved.imported_keyboards.get(&device)? {
-        ImportedKeyboardProfile::BlackWidowV4 { assignments } => Some(assignments),
-        _ => None,
-    }
+    saved.imported_keyboards.get(&device)
 }
 
 pub(super) struct Draft {
-    base: Vec<SavedKeyboardAssignment>,
-    edited: Vec<SavedKeyboardAssignment>,
+    base: ImportedKeyboardProfile,
+    edited: ImportedKeyboardProfile,
     page: keyboard::PageState,
 }
 
 impl Draft {
-    fn new(base: &[SavedKeyboardAssignment]) -> Self {
+    fn new(base: &ImportedKeyboardProfile) -> Self {
         Self {
-            base: base.to_vec(),
-            edited: base.to_vec(),
+            base: base.clone(),
+            edited: base.clone(),
             page: keyboard::PageState::default(),
         }
     }
@@ -59,14 +56,57 @@ impl Draft {
         self.base.clone_from(&self.edited);
     }
 
+    fn stage_edits(&self) -> Vec<SavedStageEdit> {
+        let (
+            ImportedKeyboardProfile::HuntsmanV3Pro {
+                actuation: base, ..
+            },
+            ImportedKeyboardProfile::HuntsmanV3Pro {
+                actuation: edited, ..
+            },
+        ) = (&self.base, &self.edited)
+        else {
+            return Vec::new();
+        };
+        let mut changes = Vec::new();
+        for (old, new) in base.keys.iter().zip(&edited.keys) {
+            for (stage, (before, after)) in old
+                .stage_assignments
+                .iter()
+                .zip(&new.stage_assignments)
+                .enumerate()
+            {
+                if let (Some(expected), Some(action)) = (before, after)
+                    && expected != action
+                {
+                    changes.push(SavedStageEdit {
+                        input_id: old.input_id.clone(),
+                        layer: old.layer,
+                        stage,
+                        expected: expected.clone(),
+                        action: action.clone(),
+                    });
+                }
+            }
+        }
+        changes
+    }
+
     fn changes(&self) -> usize {
-        let saved: BTreeMap<_, _> = self
-            .base
+        let (
+            ImportedKeyboardProfile::BlackWidowV4 { assignments: base },
+            ImportedKeyboardProfile::BlackWidowV4 {
+                assignments: edited,
+            },
+        ) = (&self.base, &self.edited)
+        else {
+            return self.stage_edits().len();
+        };
+        let saved: BTreeMap<_, _> = base
             .iter()
             .map(|row| ((row.layer, row.input_usage), row))
             .collect();
-        let edits: BTreeMap<_, _> = self
-            .edited
+        let edits: BTreeMap<_, _> = edited
             .iter()
             .map(|row| ((row.layer, row.input_usage), row))
             .collect();
@@ -78,6 +118,12 @@ impl Draft {
     }
 
     fn edit(&mut self, edit: KeyboardEdit) {
+        let ImportedKeyboardProfile::BlackWidowV4 {
+            assignments: edited,
+        } = &mut self.edited
+        else {
+            return;
+        };
         let (layer, code, tap) = match edit {
             KeyboardEdit::Reset { layer, key } => (layer, key, None),
             KeyboardEdit::Remap {
@@ -95,13 +141,12 @@ impl Draft {
         else {
             return;
         };
-        let row = self
-            .edited
+        let row = edited
             .iter()
             .position(|row| row.layer == layer && row.input_usage == input);
         let Some(tap) = tap else {
             if let Some(row) = row {
-                self.edited.remove(row);
+                edited.remove(row);
             }
             return;
         };
@@ -116,7 +161,7 @@ impl Draft {
                 if blackwidow_v4_key_name(usage).is_none() {
                     return;
                 }
-                let (modifiers, repeat_per_second) = match row.map(|row| &self.edited[row].action) {
+                let (modifiers, repeat_per_second) = match row.map(|row| &edited[row].action) {
                     Some(SavedKeyboardAction::Key {
                         modifiers,
                         repeat_per_second,
@@ -126,7 +171,7 @@ impl Draft {
                 };
                 if usage == input && modifiers.is_empty() && repeat_per_second.is_none() {
                     if let Some(row) = row {
-                        self.edited.remove(row);
+                        edited.remove(row);
                     }
                     return;
                 }
@@ -140,14 +185,20 @@ impl Draft {
             _ => return,
         };
         if let Some(row) = row {
-            self.edited[row].action = action;
+            edited[row].action = action;
         } else {
-            self.edited.push(SavedKeyboardAssignment {
+            edited.push(SavedKeyboardAssignment {
                 input_id: input_id.to_owned(),
                 input_usage: input,
                 layer,
                 action,
             });
+        }
+    }
+
+    fn edit_stage(&mut self, edit: &SavedStageEdit) {
+        if let ImportedKeyboardProfile::HuntsmanV3Pro { actuation, .. } = &mut self.edited {
+            let _ = edit.apply(&mut actuation.keys);
         }
     }
 }
@@ -195,7 +246,7 @@ fn describe(
 
 fn preview(
     device: DeviceId,
-    saved: &[SavedKeyboardAssignment],
+    saved: &ImportedKeyboardProfile,
     macros: &[Macro],
 ) -> (Device, KeyboardSettings, keyboard::SavedKeysOptions) {
     let geometry = keyboard_geometry::geometry(Position::Ansi, |usage| {
@@ -226,24 +277,61 @@ fn preview(
         layout: String::new(),
     };
     let mut summaries = [BTreeMap::new(), BTreeMap::new()];
-    for row in saved {
-        let layer = usize::from(row.layer == SavedKeyboardLayer::Second);
-        let code = row.input_usage.to_string();
-        summaries[layer].insert(code.clone(), describe(&row.action, &names, macros));
-        let on_tap = match row.action {
-            SavedKeyboardAction::Key { usage, .. } => Assignment::Key(usage.to_string()),
-            SavedKeyboardAction::Disabled => Assignment::Disabled,
-            SavedKeyboardAction::Macro { macro_id, .. } => Assignment::Macro(macro_id),
-        };
-        settings.keymap[layer].push(KeyRemap {
-            key: code,
-            on_tap,
-            on_hold: None,
-        });
+    let mut analog = None;
+    match saved {
+        ImportedKeyboardProfile::BlackWidowV4 { assignments } => {
+            for row in assignments {
+                let layer = usize::from(row.layer == SavedKeyboardLayer::Second);
+                let code = row.input_usage.to_string();
+                summaries[layer].insert(code.clone(), describe(&row.action, &names, macros));
+                settings.keymap[layer].push(KeyRemap {
+                    key: code,
+                    on_tap: display_assignment(&row.action),
+                    on_hold: None,
+                });
+            }
+        }
+        ImportedKeyboardProfile::HuntsmanV3Pro { actuation, .. } => {
+            let mut layers = [BTreeMap::new(), BTreeMap::new()];
+            for row in &actuation.keys {
+                let Some(usage) = saved_keyboard_usage(&row.input_id) else {
+                    continue;
+                };
+                let stage_views = [0, 1].map(|stage| {
+                    let action = row.stage_assignments.get(stage)?.as_ref()?;
+                    Some(keyboard::SavedStageView {
+                        action: action.clone(),
+                        summary: describe(action, &names, macros),
+                    })
+                });
+                let Some(first) = stage_views.iter().flatten().next() else {
+                    continue;
+                };
+                let layer = usize::from(row.layer == SavedKeyboardLayer::Second);
+                let code = usage.to_string();
+                let summary = stage_views
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(stage, item)| {
+                        item.as_ref()
+                            .map(|item| format!("Stage {} · {}", stage + 1, item.summary))
+                    })
+                    .collect::<Vec<_>>()
+                    .join(" / ");
+                summaries[layer].insert(code.clone(), summary);
+                settings.keymap[layer].push(KeyRemap {
+                    key: code.clone(),
+                    on_tap: display_assignment(&first.action),
+                    on_hold: None,
+                });
+                layers[layer].insert(code, stage_views);
+            }
+            analog = Some(layers);
+        }
     }
     let display = Device {
         id: device,
-        model: "Razer BlackWidow V4".into(),
+        model: saved.name().into(),
         kind: DeviceKind::Keyboard,
         connection: Connection::Usb,
         connected: false,
@@ -264,8 +352,20 @@ fn preview(
     (
         display,
         settings,
-        keyboard::SavedKeysOptions { inputs, summaries },
+        keyboard::SavedKeysOptions {
+            inputs,
+            summaries,
+            analog,
+        },
     )
+}
+
+fn display_assignment(action: &SavedKeyboardAction) -> Assignment {
+    match action {
+        SavedKeyboardAction::Key { usage, .. } => Assignment::Key(usage.to_string()),
+        SavedKeyboardAction::Disabled => Assignment::Disabled,
+        SavedKeyboardAction::Macro { macro_id, .. } => Assignment::Macro(*macro_id),
+    }
 }
 
 impl DesktopApp {
@@ -300,9 +400,7 @@ impl DesktopApp {
         else {
             return false;
         };
-        let Some(keyboard @ ImportedKeyboardProfile::BlackWidowV4 { .. }) =
-            profile.imported_keyboards.get(&device)
-        else {
+        let Some(keyboard) = profile.imported_keyboards.get(&device) else {
             return false;
         };
         let model = keyboard.name();
@@ -333,9 +431,9 @@ impl DesktopApp {
             .saved_keyboard_keys
             .entry((profile, device))
             .or_insert_with(|| Draft::new(assignments));
-        if !draft.dirty() && draft.base != assignments {
-            draft.base = assignments.to_vec();
-            draft.edited = assignments.to_vec();
+        if !draft.dirty() && &draft.base != assignments {
+            draft.base.clone_from(assignments);
+            draft.edited.clone_from(assignments);
         }
         let (display, settings, options) = preview(device, &draft.edited, &self.workspace.macros);
         let data = common::PageData {
@@ -346,8 +444,12 @@ impl DesktopApp {
             macros: &self.workspace.macros,
         };
         for action in keyboard::show_saved_keys(ui, content, &data, &mut draft.page, &options) {
-            if interactive && let common::PageAction::Keyboard(edit) = action {
-                draft.edit(edit);
+            if interactive {
+                match action {
+                    common::PageAction::Keyboard(edit) => draft.edit(edit),
+                    common::PageAction::SavedKeyboardStage(edit) => draft.edit_stage(&edit),
+                    _ => {}
+                }
             }
         }
     }
@@ -380,22 +482,32 @@ impl DesktopApp {
         ) {
             Some(DockAction::Discard) => draft.edited.clone_from(&draft.base),
             Some(DockAction::Save) => {
-                let mut next = self.workspace.clone();
-                let result = next
-                    .edit(WorkspaceEdit::EditBlackWidowAssignments {
+                let edit = match (&draft.base, &draft.edited) {
+                    (
+                        ImportedKeyboardProfile::BlackWidowV4 { assignments: base },
+                        ImportedKeyboardProfile::BlackWidowV4 {
+                            assignments: edited,
+                        },
+                    ) => WorkspaceEdit::EditBlackWidowAssignments {
                         profile,
                         device,
-                        expected: draft.base.clone(),
-                        assignments: draft.edited.clone(),
-                    })
-                    .map_err(Into::into)
-                    .and_then(|result| {
-                        self.begin_commit(
-                            next,
-                            AfterCommit::SavedKeyboardAssignments(profile, device),
-                            result,
-                        )
-                    });
+                        expected: base.clone(),
+                        assignments: edited.clone(),
+                    },
+                    _ => WorkspaceEdit::EditHuntsmanStages {
+                        profile,
+                        device,
+                        changes: draft.stage_edits(),
+                    },
+                };
+                let mut next = self.workspace.clone();
+                let result = next.edit(edit).map_err(Into::into).and_then(|result| {
+                    self.begin_commit(
+                        next,
+                        AfterCommit::SavedKeyboardAssignments(profile, device),
+                        result,
+                    )
+                });
                 if let Err(error) = result {
                     self.workspace_failure("Could not save assignments", &error.to_string());
                 }

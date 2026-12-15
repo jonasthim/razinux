@@ -166,8 +166,8 @@ The replay receipt SHA-256 is
 `76a31be6b77955c79c589ef6fc3862bc948d53096de5e24d3e182f4d62be4ac9`.
 
 The importer supports standard keyboard outputs and Disabled. The profile
-remains unassigned. Combined keyboard and mouse actions, saved editing and
-physical delivery still need separate coverage.
+remains unassigned. Combined keyboard and mouse actions and physical
+delivery still need separate coverage.
 
 ### Import saved macros by actuation stage
 
@@ -208,6 +208,40 @@ Razinux supports the five measured standard modes in saved profiles.
 Workspace import remaps conflicting macro IDs, and deleting a used macro
 requires unassigning its links. Phased macros, sequences and physical
 playback from this keyboard require separate coverage.
+
+### Edit saved assignments by actuation stage
+
+Open **Profiles → Edit saved settings → Keys**, choose a layer and select a
+key with a saved assignment. **Stage 1** and **Stage 2** control the outputs
+at the first and deeper actuation points. The editor can replace an existing
+key or macro output with a named keyboard key or disable that stage.
+**Save to profile** keeps the thresholds and other assignments. Razinux
+keeps the modifier order and repeat rate when changing a saved keyboard
+output. Creating or resetting stages and applying edits to the keyboard
+require separate validation.
+
+REA 6.7.0 recorded the relevant ranges in renderer build `2610220325`
+and middleware build `2610210956` under
+`ev_0434ac7f1bd6a64795c2c6c075c369b6455252a0e2da1b6d79332343df7cacb1`.
+The pinned panel chunk `2383.e5d68266.chunk.js` uses [20926,21847) to
+read the existing actions and [44834,48708) to merge the edited stages.
+`TwoTapKeyMapping.1c10a90b.chunk.js` [3653,5064) assembles the mapping.
+`MapKeyboard.28b4105b.chunk.js` [15564,16257) builds the key action,
+and `MapDisable.edc29ea4.chunk.js` [732,905) builds Disabled. The artifact
+hashes appear in the stage assignment table above and the reference table
+below.
+
+Two identical isolated Chromium runs resolved those chunks and ran the
+original save and export paths against fixture storage. The replay changed
+Base A's first stage from a Once macro to C while its deeper stage kept
+its Repeat 4 macro. It then changed the deeper output to D and disabled
+Second A's first stage. Both Base thresholds, the other keys, Continuous
+Rapid Trigger and Snap Tap matched the starting profile. The replay receipt
+SHA-256 is `4622edf489c8d9c2ce5690d7f027acc7973a10074d46d65e580a1050497634f5`.
+The linked export SHA-256 is
+`b94c7b9132214af3762691c82cd3c22d8eac5d8756b272970f9f96f517b44470`.
+The Rust regression test compares edited workspace settings against that
+export. The Chromium replay and Rust comparison both use saved files.
 
 ### Pinned reference and replay
 
