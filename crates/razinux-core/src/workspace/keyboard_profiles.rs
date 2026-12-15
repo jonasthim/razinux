@@ -129,6 +129,8 @@ impl SavedKeyboardAction {
 pub struct SavedKeyboardActuation {
     /// The profile values have a different representation from the per-key raw words.
     pub profile: Option<ActuationPair<Number>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub continuous_rapid_trigger: Option<bool>,
     pub keys: Vec<SavedKeyActuation>,
 }
 
@@ -153,12 +155,48 @@ pub struct SavedKeyActuation {
     pub layer: SavedKeyboardLayer,
     /// Preserve the source mapping indices, including entries without thresholds.
     pub thresholds: Vec<Option<ActuationPair<u16>>>,
+    /// Synapse stores this setting in the first mapping entry.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rapid_trigger: Option<SavedRapidTrigger>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SavedRapidTrigger {
+    /// Sensitivities are stored in tenths of a millimetre in product 678 files.
+    pub make_sensitivity: Number,
+    pub break_sensitivity: Number,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub separate_release: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub continuous: Option<bool>,
+}
+
+impl SavedRapidTrigger {
+    pub(crate) fn is_valid(&self) -> bool {
+        [&self.make_sensitivity, &self.break_sensitivity]
+            .into_iter()
+            .all(|sensitivity| {
+                sensitivity
+                    .as_f64()
+                    .is_some_and(|value| (1.0..=10.0).contains(&value))
+            })
+    }
 }
 
 impl SavedKeyboardActuation {
     pub fn key_count(&self) -> usize {
+        self.count_keys(|key| key.thresholds.iter().any(Option::is_some))
+    }
+
+    pub fn rapid_trigger_key_count(&self) -> usize {
+        self.count_keys(|key| key.rapid_trigger.is_some())
+    }
+
+    fn count_keys(&self, includes: impl Fn(&SavedKeyActuation) -> bool) -> usize {
         self.keys
             .iter()
+            .filter(|key| includes(key))
             .map(|key| key.input_id.as_str())
             .collect::<BTreeSet<_>>()
             .len()
@@ -171,15 +209,21 @@ impl SavedKeyboardActuation {
             return Err(WorkspaceError::Limit);
         }
         let mut inputs = BTreeSet::new();
-        if (self.profile.is_none() && self.keys.is_empty())
+        if (self.profile.is_none()
+            && self.continuous_rapid_trigger.is_none()
+            && self.keys.is_empty())
             || self.keys.iter().any(|key| {
                 !text(&key.input_id, 128, false)
                     || !inputs.insert((key.input_id.as_str(), key.layer))
-                    || key.thresholds.iter().all(Option::is_none)
+                    || (key.rapid_trigger.is_none() && key.thresholds.iter().all(Option::is_none))
+                    || key
+                        .rapid_trigger
+                        .as_ref()
+                        .is_some_and(|rapid| !rapid.is_valid())
             })
         {
             return Err(WorkspaceError::Invalid(
-                "Invalid saved keyboard actuation settings".into(),
+                "Invalid saved keyboard actuation or Rapid Trigger settings".into(),
             ));
         }
         Ok(())

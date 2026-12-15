@@ -42,6 +42,49 @@ pairs and duplicate key/layer identities. It bounds stored rows and entries
 as a Razinux document-validation rule. Physical assignment, on-device
 actuation editing and application remain open.
 
+### Import saved Rapid Trigger
+
+Product 678 imports the profile's Continuous Rapid Trigger switch and the
+per-key press and release sensitivity values on both layers. The preview
+shows the switch and the number of affected keys. The saved profile keeps
+each layer's mapping and the existing actuation thresholds. Its sensitivity
+values use the original tenths-of-a-millimetre representation. The same
+`prepare-synapse4-huntsman-v3-pro` command preserves the values in portable
+JSON.
+
+The current renderer and middleware manifests match the pinned builds
+and digests below. The official HTML points to `main.3b17f2db.js`. An
+offline Chromium replay loaded its webpack registry [524,5141307) and
+read the product's 1.0 mm slider endpoint from module 9937. The UI step
+converter [5891861,5891913) and `setValues` [5892861,5893850) produced
+the per-key sensitivity data. The separate continuous switch handler
+[5925435,5925641) passed its Boolean to the middleware.
+[Renderer manifest](https://apps.razer.com/synapse/products/678/ui/manifest.json) · [Middleware manifest](https://apps.razer.com/synapse/products/678/mw/manifest.json)
+
+REA 6.7.0 recorded the renderer, `QA` mapper, `Zd` continuous-setting
+store [1765875,1766572), and `Tu` writer in
+`ev_231e48b3f83cc4b643bcb8ab70a3a3b63d5a6dd077d4a0c798fdc43677266`.
+The original middleware wrote Continuous Rapid Trigger on, recorded
+split press/release sensitivity on A, and kept matching press and release
+sensitivity on B. Disabling Rapid Trigger on C removed the override.
+All four remaining rows stored Rapid Trigger in their first mapping entry.
+The stock profile exported the switch off. The two replays produced
+byte-identical data with the original profile checksums.
+
+The edited export SHA-256 is
+`8aac92535e85d6f5ce2773190cf367c4d7cb74fd2bb21dc902bfb3ee413017d7`.
+The replay receipt SHA-256 is
+`6f94e4d582fb8489dea7736fe429c1573320186ceb2d458d067191b217912f3e`.
+Razinux validates the sensitivities against the measured slider range
+and preserves any supplied per-key switch fields. The isolated Linux
+desktop preview showed Continuous Rapid Trigger and two affected keys.
+The four layer rows and eight threshold pairs survived a resident
+restart. Desktop receipt SHA-256
+`cb29572b927be40d301c3c1a748af1d5f7a7670814e7c0d767bf968af0487514`.
+
+Device application, installed Synapse behaviour and physical key delivery
+remain open.
+
 ### Pinned reference and replay
 
 Synapse product 678 renderer build `2610220325` and middleware build

@@ -91,6 +91,10 @@ profile pair and each key's saved mapping thresholds on both layers in an
 unassigned Razinux profile. Physical keyboard application remains in development.
 [Huntsman V3 Pro import](docs/research/synapse4-profile-files.md#import-huntsman-v3-pro-actuation)
 
+Development builds also keep the Continuous Rapid Trigger switch and
+per-key press and release sensitivity values in Huntsman V3 Pro imports.
+[Saved Rapid Trigger](docs/research/synapse4-profile-files.md#import-saved-rapid-trigger)
+
 Development builds also import BlackWidow V4 key remaps and disabled
 keys on both layers through **Profiles → Import**. Supported shortcuts
 preserve modifier order and repeat rate. Macro assignments keep their

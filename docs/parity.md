@@ -207,8 +207,10 @@ types and physical application remain open.
 
 Development builds import product 678 Huntsman V3 Pro profiles as unassigned
 keyboard settings. The workspace preserves the separate profile-level values
-and all saved threshold positions per key and layer. Physical actuation
-settings, key remaps and the remaining Huntsman profile fields are still open.
+and all saved threshold positions per key and layer. It also keeps the
+Continuous Rapid Trigger switch and the measured per-key sensitivity fields.
+Physical actuation, Rapid Trigger key delivery, key remaps and remaining
+profile settings are still open.
 [Huntsman V3 Pro import evidence](research/synapse4-profile-files.md#import-huntsman-v3-pro-actuation)
 
 For BlackWidow V4 product 647, development builds preserve digital key

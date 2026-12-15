@@ -1335,6 +1335,128 @@ fn huntsman_import_preserves_saved_pairs_and_all_mapping_entries() {
 }
 
 #[test]
+fn huntsman_import_keeps_rapid_trigger_and_thresholds_on_both_layers() {
+    use razinux_core::workspace::{ImportedKeyboardProfile, SavedKeyboardLayer};
+
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures/huntsman-saved-rapid-trigger.synapse4");
+    let file = Synapse4File::from_bytes(&fs::read(&fixture).unwrap()).unwrap();
+    let mut workspace = Workspace::default();
+    for index in 0..2 {
+        let draft = file.draft_huntsman_actuation_profile(index).unwrap();
+        assert!(draft.profile.devices.is_empty());
+        let Some(ImportedKeyboardProfile::HuntsmanV3Pro { actuation }) =
+            draft.profile.imported_keyboards.values().next()
+        else {
+            panic!("expected Huntsman V3 Pro profile");
+        };
+        assert_eq!(actuation.continuous_rapid_trigger, Some(index == 0));
+        assert_eq!(actuation.rapid_trigger_key_count(), [2, 0][index]);
+        if index == 0 {
+            use SavedKeyboardLayer::{Base, Second};
+            assert_eq!(actuation.key_count(), 2);
+            let expected = [
+                ("KEY_A", Base, 6, 4, true, 32760),
+                ("KEY_A", Second, 6, 4, true, 32760),
+                ("KEY_B", Base, 3, 3, false, 65520),
+                ("KEY_B", Second, 3, 3, false, 65520),
+            ];
+            assert_eq!(actuation.keys.len(), expected.len());
+            for (id, layer, press, release, split, threshold) in expected {
+                let key = actuation
+                    .keys
+                    .iter()
+                    .find(|key| key.input_id == id && key.layer == layer)
+                    .unwrap();
+                let rapid = key.rapid_trigger.as_ref().unwrap();
+                assert_eq!(rapid.make_sensitivity.as_u64(), Some(press));
+                assert_eq!(rapid.break_sensitivity.as_u64(), Some(release));
+                assert_eq!(rapid.separate_release, Some(split));
+                assert_eq!(rapid.continuous, None);
+                assert_eq!(key.thresholds.len(), 2);
+                assert!(key.thresholds.iter().all(|pair| {
+                    pair.as_ref()
+                        .is_some_and(|pair| pair.actuation == threshold)
+                }));
+            }
+        }
+        let output = Command::new(env!("CARGO_BIN_EXE_razinux"))
+            .arg("prepare-synapse4-huntsman-v3-pro")
+            .arg(&fixture)
+            .arg((index + 1).to_string())
+            .output()
+            .unwrap();
+        assert!(output.status.success());
+        let portable = decode_profile(&output.stdout).unwrap();
+        assert_eq!(
+            portable.profile.imported_keyboards.values().next(),
+            draft.profile.imported_keyboards.values().next()
+        );
+        let id = workspace
+            .import_profile(portable.clone(), ImportConflict::KeepBoth)
+            .unwrap();
+        let reloaded = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+        assert_eq!(reloaded.export_profile(id).unwrap(), portable);
+    }
+}
+
+#[test]
+fn huntsman_import_checks_rapid_trigger_settings_and_accepts_absent_fields() {
+    let source = include_bytes!("fixtures/huntsman-saved-rapid-trigger.synapse4");
+    let mut file = Synapse4File::from_bytes(source).unwrap();
+    let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
+        unreachable!()
+    };
+    payload
+        .as_object_mut()
+        .unwrap()
+        .remove("continuousRapidTrigger");
+    for row in payload["mappings"].as_array_mut().unwrap() {
+        row["mapping"][0]
+            .as_object_mut()
+            .unwrap()
+            .remove("rapidTrigger");
+    }
+    let previous = file.draft_huntsman_actuation_profile(0).unwrap();
+    let Some(razinux_core::workspace::ImportedKeyboardProfile::HuntsmanV3Pro { actuation }) =
+        previous.profile.imported_keyboards.values().next()
+    else {
+        unreachable!()
+    };
+    assert_eq!(actuation.continuous_rapid_trigger, None);
+    assert_eq!(actuation.key_count(), 2);
+    assert_eq!(actuation.rapid_trigger_key_count(), 0);
+
+    for invalid in [
+        serde_json::json!(0),
+        serde_json::json!(11),
+        serde_json::json!("6"),
+    ] {
+        let mut file = Synapse4File::from_bytes(source).unwrap();
+        let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
+            unreachable!()
+        };
+        payload["mappings"][0]["mapping"][0]["rapidTrigger"]["makeSensitivity"] = invalid;
+        assert!(
+            file.draft_huntsman_actuation_profile(0)
+                .unwrap_err()
+                .to_string()
+                .contains("Keyboard mapping row 1")
+        );
+    }
+    let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
+        unreachable!()
+    };
+    payload["continuousRapidTrigger"] = "true".into();
+    assert!(
+        file.draft_huntsman_actuation_profile(0)
+            .unwrap_err()
+            .to_string()
+            .contains("Continuous Rapid Trigger")
+    );
+}
+
+#[test]
 fn huntsman_import_keeps_mapping_positions_and_rejects_bad_thresholds() {
     let bad =
         Synapse4File::from_bytes(include_bytes!("fixtures/huntsman-actuation.synapse4")).unwrap();
