@@ -6,6 +6,8 @@ use crate::{
 use serde::{Deserialize, Serialize};
 use std::num::NonZeroU8;
 
+#[cfg(feature = "naga-lighting-write-lab")]
+pub mod audio_meter;
 mod button_bank;
 pub use button_bank::{
     ButtonBankPage, ButtonBankReadError, ButtonBankRow, ScrollDirection, StoredProfileSwitch,
