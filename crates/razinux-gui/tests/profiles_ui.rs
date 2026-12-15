@@ -83,6 +83,47 @@ fn app() -> DesktopApp {
     app
 }
 #[test]
+fn active_profile_switcher_keeps_long_names_within_the_title_bar() {
+    let name = "Basilisk V3 brightness off at 25";
+    for size in [theme::WINDOW_SIZE, theme::WINDOW_MIN_SIZE] {
+        let ctx = context();
+        let mut app = app();
+        let id = app.workspace.active_profile.unwrap();
+        app.workspace
+            .profiles
+            .iter_mut()
+            .find(|row| row.id == id)
+            .unwrap()
+            .name = name.into();
+        let mut frame = input(vec![]);
+        frame.screen_rect = Some(egui::Rect::from_min_size(Pos2::ZERO, size.into()));
+        let mut output = ctx.run_ui(frame, |ui| app.show(ui));
+        output.textures_delta.clear();
+        let label = output
+            .shapes
+            .iter()
+            .find_map(|clipped| match &clipped.shape {
+                egui::Shape::Text(text)
+                    if text.pos.y < theme::TITLE_BAR && text.galley.text() == name =>
+                {
+                    Some(text)
+                }
+                _ => None,
+            })
+            .expect("active profile title");
+        assert_eq!(label.galley.rows.len(), 1);
+        assert!(label.galley.elided);
+        assert!(label.pos.y + label.galley.rect.bottom() <= theme::TITLE_BAR);
+        let tree = output.platform_output.accesskit_update.as_ref().unwrap();
+        assert!(tree.nodes.iter().any(|(_, node)| {
+            node.role() == egui::accesskit::Role::ComboBox
+                && node.label() == Some("Active profile")
+                && node.value() == Some(name)
+        }));
+    }
+}
+
+#[test]
 fn first_profile_copy_is_centred_in_the_page_with_matching_accessibility_bounds() {
     let ctx = context();
     let mut app = app();
