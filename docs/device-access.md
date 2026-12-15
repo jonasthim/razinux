@@ -139,7 +139,8 @@ still advertise a host after the panel has disappeared. [Plasma host](https://gi
 
 ### Recover an outdated resident
 
-Quit Razinux before upgrading, including from the tray if it is parked there.
+Quit the app before upgrading. If it is parked in the tray, choose
+**Quit Razinux** from the tray menu.
 When reopened, alpha.58 replaces an idle alpha.56 or alpha.57 resident and
 reopens the existing workspace. Let a busy resident finish its operation before
 reopening the desktop. If Gear still reports an outdated resident, stop it

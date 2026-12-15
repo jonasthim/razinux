@@ -212,7 +212,7 @@ the same tested Rust binaries, built on Ubuntu 24.04 with Rust 1.95 and requirin
 glibc 2.39 or newer and desktop graphics libraries.
 
 Quit Razinux before upgrading. If it is running in the system tray, use
-**Quit** from its tray menu. When you reopen the app, alpha.58 replaces an idle
+**Quit Razinux** from its tray menu. When you reopen the app, alpha.58 replaces an idle
 alpha.56 or alpha.57 background service and reopens the existing workspace.
 If the previous service is busy, finish its operation and reopen Razinux.
 
