@@ -5,12 +5,12 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
-Alpha.61 adds **Edit saved settings** directly to the Gear Buttons and
-Lighting pages for compatible active mouse profiles. The packaged upgrade
-replaced idle alpha.59 and alpha.60 residents and reopened the same
-workspaces. Physical lighting and live button remapping still require
-hardware verification.
-[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.61) · [Alpha.61 release notes](releases/v0.1.0-alpha.61.md)
+Alpha.62 shows stored repeat intervals for supported Naga Pro click
+assignments. The packaged upgrade replaced idle alpha.60 and alpha.61
+residents and reopened their workspaces. The wired USB lab exercised
+all-zone brightness, Turbo editing and preview restoration. Physical writes,
+visible light output and click timing still require hardware verification.
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.62) · [Alpha.62 release notes](releases/v0.1.0-alpha.62.md)
 
 ## Editing saved mouse profiles
 
