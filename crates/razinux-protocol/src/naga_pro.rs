@@ -19,6 +19,8 @@ mod read_state;
 pub mod stages;
 #[cfg(feature = "viper-polling-write-lab")]
 pub mod viper_polling_edit;
+#[cfg(feature = "viper-dpi-write-lab")]
+pub mod viper_stage_edit;
 pub mod wired_edit;
 #[cfg(any(
     feature = "naga-lighting-write-lab",

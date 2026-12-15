@@ -82,41 +82,57 @@ impl WiredStageEdit {
     pub fn apply_with_transport<E>(
         &self,
         encoder: &mut Protocol25Encoder,
-        mut exchange: impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
+        exchange: impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
     ) -> Result<stages::Observation, ApplyError<E>> {
-        let firmware = query(Query::FirmwareVersion {}, encoder, &mut exchange)
-            .map_err(ApplyError::BeforeWrite)?;
-        if firmware != (Response::Firmware { major: 2, minor: 1 }) {
-            return Err(ApplyError::BeforeWrite(
-                ExchangeError::UnexpectedDeviceState,
-            ));
-        }
-        require_mode(encoder, &mut exchange).map_err(ApplyError::BeforeWrite)?;
-        let current = read_bank(encoder, &mut exchange).map_err(ApplyError::BeforeWrite)?;
-        if self.baseline.verify_readback(&current).is_err() {
-            return Err(ApplyError::BaselineChanged);
-        }
-        require_mode(encoder, &mut exchange).map_err(ApplyError::BeforeWrite)?;
-
-        let set = self
-            .edited
-            .encode(encoder)
-            .map_err(|error| ApplyError::BeforeWrite(ExchangeError::StageBank(error)))?;
-        let answered = exchange(&set)
-            .map_err(|error| ApplyError::Unconfirmed(ExchangeError::Transport(error)))?;
-        let reply = decode_reply(&answered, &set)
-            .map_err(|error| ApplyError::Unconfirmed(ExchangeError::Reply(error)))?;
-        if reply.status != CommandStatus::Success {
-            return Err(ApplyError::Unconfirmed(ExchangeError::Rejected(
-                reply.status,
-            )));
-        }
-        let readback = read_bank(encoder, &mut exchange).map_err(ApplyError::Unconfirmed)?;
-        require_mode(encoder, &mut exchange).map_err(ApplyError::Unconfirmed)?;
-        self.verify_readback(&readback)
-            .map_err(|error| ApplyError::Unconfirmed(ExchangeError::StageBank(error)))?;
-        Ok(readback)
+        apply_normal_stages(
+            [2, 1],
+            |current| self.baseline.verify_readback(current).is_ok(),
+            &self.edited,
+            encoder,
+            exchange,
+        )
     }
+}
+
+pub(super) fn apply_normal_stages<E>(
+    [major, minor]: [u8; 2],
+    baseline_matches: impl FnOnce(&stages::Observation) -> bool,
+    edited: &stages::StageWrite,
+    encoder: &mut Protocol25Encoder,
+    mut exchange: impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
+) -> Result<stages::Observation, ApplyError<E>> {
+    let firmware = query(Query::FirmwareVersion {}, encoder, &mut exchange)
+        .map_err(ApplyError::BeforeWrite)?;
+    if firmware != (Response::Firmware { major, minor }) {
+        return Err(ApplyError::BeforeWrite(
+            ExchangeError::UnexpectedDeviceState,
+        ));
+    }
+    require_mode(encoder, &mut exchange).map_err(ApplyError::BeforeWrite)?;
+    let current = read_bank(encoder, &mut exchange).map_err(ApplyError::BeforeWrite)?;
+    if !baseline_matches(&current) {
+        return Err(ApplyError::BaselineChanged);
+    }
+    require_mode(encoder, &mut exchange).map_err(ApplyError::BeforeWrite)?;
+
+    let set = edited
+        .encode(encoder)
+        .map_err(|error| ApplyError::BeforeWrite(ExchangeError::StageBank(error)))?;
+    let answered =
+        exchange(&set).map_err(|error| ApplyError::Unconfirmed(ExchangeError::Transport(error)))?;
+    let reply = decode_reply(&answered, &set)
+        .map_err(|error| ApplyError::Unconfirmed(ExchangeError::Reply(error)))?;
+    if reply.status != CommandStatus::Success {
+        return Err(ApplyError::Unconfirmed(ExchangeError::Rejected(
+            reply.status,
+        )));
+    }
+    let readback = read_bank(encoder, &mut exchange).map_err(ApplyError::Unconfirmed)?;
+    require_mode(encoder, &mut exchange).map_err(ApplyError::Unconfirmed)?;
+    edited
+        .verify_readback(&readback)
+        .map_err(|error| ApplyError::Unconfirmed(ExchangeError::StageBank(error)))?;
+    Ok(readback)
 }
 
 fn writable_observation(bank: &stages::Observation) -> Result<stages::StageWrite, PlanError> {
