@@ -13,8 +13,15 @@ use std::{
 
 pub(super) fn observe() -> io::Result<PlaybackObservation> {
     let graph = read_graph()?;
-    let graph_cookie = graph_cookie(&graph)?;
-    let sinks = observe_playback(&graph, Path::new("/sys"))
+    observe_graph(&graph, Path::new("/sys"))
+}
+
+pub(super) fn observe_graph(
+    graph: &[serde_json::Value],
+    sysfs: &Path,
+) -> io::Result<PlaybackObservation> {
+    let graph_cookie = graph_cookie(graph)?;
+    let sinks = observe_playback(graph, sysfs)
         .into_iter()
         .map(|sink| PlaybackSink {
             serial: sink.serial,

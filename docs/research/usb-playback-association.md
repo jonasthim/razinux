@@ -133,3 +133,24 @@ The resident checks them again when it receives Start. A session test with
 software providers reproduced a PipeWire graph change between those two
 requests and confirmed no route started. It then submitted current data and
 observed the requested serial entering the EQ provider.
+
+### Checking the same USB device in the worker
+
+The resident carries the selected USB parent into worker preparation in
+the sealed launch data. The worker repeats the association check against
+the graph on its pinned PipeWire socket before reserving or loading the
+filter. It checks the graph cookie, stereo sink, ALSA path, USB IDs and USB
+generation. A regression kept the PipeWire graph fixed and replaced the
+kernel parent under the same path. The earlier selection was rejected and
+a fresh selection of the replacement was accepted. This check uses the
+measured Linux association rules above.
+
+In an isolated PipeWire session with an active stereo sink and USB hidden,
+the native worker refused an unavailable USB scope while the two playback
+streams kept their existing links. The manual sink route still matched
+3,584 aligned Windows reference frames per channel. Stop and sink removal
+retired the filter, and the unrelated stream kept its sink. Physical
+BlackShark playback remains open.
+
+- Native rejection receipt SHA-256 `4134eadbec5bf13598613ffd33164bb214d6a253fd6105ec344a4044eba51882`
+- Isolated graph and sample receipt SHA-256 `a5c5ca914be3d91ac7f623c6619cca26147cfce6a129e4cb0be60a23451fba56`

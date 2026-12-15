@@ -349,7 +349,7 @@ fn blackshark_usb_eq_cli_uses_the_selected_parent_and_rechecks_the_graph() {
             usb: Some(UsbPlaybackParent {
                 alsa_card: 4,
                 pipewire_device_serial: 39,
-                parent: device,
+                parent: device.clone(),
             }),
         }],
     };
@@ -367,8 +367,8 @@ fn blackshark_usb_eq_cli_uses_the_selected_parent_and_rechecks_the_graph() {
             }
             Ok(observed)
         })
-        .with_equalizer_route(move |request, _, ready| {
-            started.send(request).unwrap();
+        .with_equalizer_route(move |request, usb, _, ready| {
+            started.send((request, usb)).unwrap();
             ready();
             Ok(())
         });
@@ -424,8 +424,9 @@ fn blackshark_usb_eq_cli_uses_the_selected_parent_and_rechecks_the_graph() {
     );
     let status: EqualizerRouteStatus = serde_json::from_slice(&result.stdout).unwrap();
     assert_eq!(status.phase, EqualizerRoutePhase::Starting);
-    let applied = calls.recv_timeout(Duration::from_secs(2)).unwrap();
+    let (applied, scope) = calls.recv_timeout(Duration::from_secs(2)).unwrap();
     assert_eq!((applied.graph_cookie, applied.target_serial), (8, 25));
+    assert_eq!(scope, Some(device));
     stop.stop().unwrap();
     resident.join().unwrap().unwrap();
 }

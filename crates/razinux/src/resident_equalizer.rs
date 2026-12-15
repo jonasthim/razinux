@@ -1,5 +1,8 @@
 use crate::blackshark_eq_cli::snapshot;
-use razinux_core::ipc::EqualizerRouteRequest;
+use razinux_core::{
+    inventory::UsbParent,
+    ipc::{EqualizerGains, EqualizerRouteRequest},
+};
 use rustix::fs::{MemfdFlags, OFlags, fcntl_getfl, fcntl_setfl};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -14,6 +17,13 @@ use std::{
 
 const STARTUP_TIMEOUT: Duration = Duration::from_secs(12);
 const POLL_INTERVAL: Duration = Duration::from_millis(50);
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Preparation {
+    pub gains: EqualizerGains,
+    pub usb: Option<UsbParent>,
+}
 
 #[derive(Deserialize, Serialize)]
 pub(crate) enum Announcement {
@@ -54,15 +64,19 @@ impl Drop for RouteChild {
 
 pub(crate) fn run(
     request: EqualizerRouteRequest,
+    usb: Option<UsbParent>,
     cancel: &AtomicBool,
     filter_loaded: &dyn Fn(),
 ) -> io::Result<()> {
     if cancel.load(Ordering::Acquire) {
         return Ok(());
     }
-    let gains = snapshot(
-        "razinux-resident-eq-gains",
-        &serde_json::to_vec(&request.gains)?,
+    let preparation = snapshot(
+        "razinux-resident-eq-preparation",
+        &serde_json::to_vec(&Preparation {
+            gains: request.gains,
+            usb,
+        })?,
         MemfdFlags::CLOEXEC,
     )?;
     let mut child = RouteChild(
@@ -78,7 +92,7 @@ pub(crate) fn run(
             .arg("--gains")
             .arg("/proc/self/fd/0")
             .arg("--consent")
-            .stdin(Stdio::from(gains))
+            .stdin(Stdio::from(preparation))
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .spawn()?,

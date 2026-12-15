@@ -16,8 +16,10 @@ use std::{
     thread::{self, JoinHandle},
 };
 
-type Provider =
-    dyn Fn(EqualizerRouteRequest, &AtomicBool, &dyn Fn()) -> io::Result<()> + Send + Sync + 'static;
+type Provider = dyn Fn(EqualizerRouteRequest, Option<UsbParent>, &AtomicBool, &dyn Fn()) -> io::Result<()>
+    + Send
+    + Sync
+    + 'static;
 
 #[derive(Clone, Default)]
 pub(super) struct Access {
@@ -27,7 +29,12 @@ pub(super) struct Access {
 
 impl Access {
     pub fn with_provider(
-        provider: impl Fn(EqualizerRouteRequest, &AtomicBool, &dyn Fn()) -> io::Result<()>
+        provider: impl Fn(
+            EqualizerRouteRequest,
+            Option<UsbParent>,
+            &AtomicBool,
+            &dyn Fn(),
+        ) -> io::Result<()>
         + Send
         + Sync
         + 'static,
@@ -49,6 +56,14 @@ impl Access {
                 "Provide valid EQ inputs and explicit consent",
             );
         }
+        self.start_validated(request, None)
+    }
+
+    fn start_validated(
+        &self,
+        request: EqualizerRouteRequest,
+        usb: Option<UsbParent>,
+    ) -> ResponseBody {
         let Some(provider) = &self.provider else {
             return unavailable();
         };
@@ -65,7 +80,7 @@ impl Access {
             target_serial: request.target_serial,
             phase: Phase::Starting,
         };
-        match Route::start(request, starting.clone(), provider.clone()) {
+        match Route::start(request, usb, starting.clone(), provider.clone()) {
             Ok(route) => {
                 *current = Some(route);
                 ResponseBody::EqualizerRouteStarted { status: starting }
@@ -91,7 +106,7 @@ impl Access {
             return unavailable();
         }
         match audio.check_equalizer_target(device, request.graph_cookie, request.target_serial) {
-            Ok(()) => self.start(request, consent),
+            Ok(()) => self.start_validated(request, Some(device.clone())),
             Err((code, message)) => error(code, message),
         }
     }
@@ -133,6 +148,7 @@ struct Route {
 impl Route {
     fn start(
         request: EqualizerRouteRequest,
+        usb: Option<UsbParent>,
         initial: EqualizerRouteStatus,
         provider: Arc<Provider>,
     ) -> io::Result<Self> {
@@ -150,7 +166,7 @@ impl Route {
                         status.phase = Phase::FilterLoaded;
                     }
                 };
-                let result = provider(request, &cancelled, &ready);
+                let result = provider(request, usb, &cancelled, &ready);
                 lock(&shared).phase = match result {
                     Ok(()) => Phase::Stopped,
                     Err(error) => {

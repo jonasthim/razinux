@@ -1,6 +1,6 @@
-use crate::resident_equalizer::Announcement;
+use crate::resident_equalizer::{Announcement, Preparation};
 use razinux_audio::{BlackSharkEqConfig, GAINS, SAMPLE_RATE};
-use razinux_core::{ProfileId, ipc::EqualizerRouteRequest};
+use razinux_core::{ProfileId, inventory::UsbParent, ipc::EqualizerRouteRequest};
 use razinux_platform::playback_endpoints::{
     graph_cookie, has_stereo_input_ports, is_playback_target, read_graph_from,
 };
@@ -46,6 +46,7 @@ context.modules = [
 "#;
 const PLUGIN: &str = "librazinux_audio.so";
 const GAINS_FILE_LIMIT: u64 = 4096;
+const PREPARATION_LIMIT: u64 = 32 * 1024;
 
 struct Options<'a> {
     serial: u64,
@@ -68,7 +69,7 @@ pub fn command(args: &[OsString]) -> ExitCode {
         eprintln!("{USAGE}");
         return ExitCode::from(2);
     };
-    let Err(error) = run(options, false);
+    let Err(error) = run(options, None);
     eprintln!("BlackShark playback EQ: {error}");
     ExitCode::FAILURE
 }
@@ -163,7 +164,12 @@ pub fn prepare_resident(parent: &OsStr, args: &[OsString]) -> ExitCode {
             .and_then(|value| value.parse::<u32>().ok())
             .ok_or("invalid equaliser worker parent")?;
         razinux_platform::worker_parent::guard(expected)?;
-        run(parse(args).ok_or(RESIDENT_USAGE)?, true)
+        let options = parse(args).ok_or(RESIDENT_USAGE)?;
+        let preparation = serde_json::from_slice::<Preparation>(&local_content(
+            options.gains,
+            PREPARATION_LIMIT,
+        )?)?;
+        run(options, Some(preparation))
     })();
     let Err(failure) = result;
     let _ = Announcement::rejected(failure).write();
@@ -307,6 +313,26 @@ fn route_target(graph: &[Value], serial: u64, group: &str) -> io::Result<String>
         .ok_or_else(|| io::Error::other("the selected sink has no name"))
 }
 
+fn check_usb_scope(
+    graph: &[Value],
+    sysfs: &Path,
+    device: &UsbParent,
+    graph_cookie: u32,
+    serial: u64,
+) -> io::Result<()> {
+    if crate::audio_sinks_cli::observe_graph(graph, sysfs)?.contains_usb_equalizer_target(
+        device,
+        graph_cookie,
+        serial,
+    ) {
+        Ok(())
+    } else {
+        Err(io::Error::other(
+            "The selected stereo sink or USB connection changed before the equaliser loaded",
+        ))
+    }
+}
+
 fn supported_policy(version: &str) -> bool {
     let parts: Vec<_> = version.split('.').map(str::parse::<u32>).collect();
     matches!(parts.as_slice(), [Ok(major), Ok(minor), Ok(patch), ..] if (*major, *minor, *patch) >= (0, 5, 18))
@@ -429,9 +455,10 @@ fn pinned_socket(runtime: &Path) -> io::Result<File> {
 
 fn run(
     options: Options<'_>,
-    resident: bool,
+    preparation: Option<Preparation>,
 ) -> Result<std::convert::Infallible, Box<dyn std::error::Error>> {
     let runtime = runtime_directory()?;
+    let resident = preparation.is_some();
     if !resident {
         bind_to_appimage_extraction_launcher()?;
     }
@@ -440,7 +467,10 @@ fn run(
         .to_str()
         .ok_or_else(|| io::Error::other("the EQ plug-in path is not UTF-8"))?;
     let reference = local_content(options.reference, 1024 * 1024)?;
-    let gains = local_content(options.gains, GAINS_FILE_LIMIT)?;
+    let gains = match &preparation {
+        Some(preparation) => serde_json::to_vec(&preparation.gains)?,
+        None => local_content(options.gains, GAINS_FILE_LIMIT)?,
+    };
     let table = BlackSharkEqConfig::from_reference_json(&reference)?;
     let curve: [f32; GAINS] = serde_json::from_slice(&gains)?;
     table.prepare(curve, SAMPLE_RATE)?;
@@ -454,6 +484,18 @@ fn run(
         )
         .into());
     }
+    if let Some(device) = preparation
+        .as_ref()
+        .and_then(|request| request.usb.as_ref())
+    {
+        check_usb_scope(
+            &graph,
+            Path::new("/sys"),
+            device,
+            options.cookie,
+            options.serial,
+        )?;
+    }
     let metadata = socket.metadata()?;
     let mut hash = DefaultHasher::new();
     (metadata.dev(), metadata.ino()).hash(&mut hash);
@@ -463,8 +505,8 @@ fn run(
         options.serial
     );
     let group = format!("razinux.blackshark.eq.{}", options.serial);
-    let mut file = route_configuration(&runtime.join(&name))?;
     let target = route_target(&graph, options.serial, &group)?;
+    let mut file = route_configuration(&runtime.join(&name))?;
 
     let reference = snapshot("razinux-eq-reference", &reference, MemfdFlags::empty())?;
     let gains = snapshot("razinux-eq-gains", &gains, MemfdFlags::empty())?;
@@ -523,9 +565,11 @@ fn run(
 
 #[cfg(test)]
 mod tests {
+    use std::{fs, os::unix::fs::symlink, path::PathBuf};
+
     use serde_json::json;
 
-    use super::{parse, route_target};
+    use super::{ProfileId, check_usb_scope, parse, route_target};
 
     fn observed_shape() -> Vec<serde_json::Value> {
         vec![
@@ -574,6 +618,72 @@ mod tests {
         graph.pop();
         graph[0]["info"]["props"]["application.version"] = json!("0.5.17");
         assert!(route_target(&graph, 72, "eq").is_err());
+    }
+
+    #[test]
+    fn usb_scope_rejects_a_replaced_parent_even_if_the_graph_sink_is_unchanged() {
+        struct Directory(PathBuf);
+        impl Drop for Directory {
+            fn drop(&mut self) {
+                let _ = fs::remove_dir_all(&self.0);
+            }
+        }
+
+        let sysfs =
+            Directory(std::env::temp_dir().join(format!("rz-eq-usb-{}", ProfileId::new_v4())));
+        let usb = sysfs.0.join("devices/pci0000:00/0000:02:00.0/usb3/3-2");
+        let card = usb.join("3-2:1.0/sound/card4");
+        let make_usb = || {
+            fs::create_dir_all(&card).unwrap();
+            fs::write(usb.join("uevent"), "DEVTYPE=usb_device\n").unwrap();
+            fs::write(usb.join("idVendor"), "1532\n").unwrap();
+            fs::write(usb.join("idProduct"), "0555\n").unwrap();
+        };
+        make_usb();
+        let class = sysfs.0.join("class/sound");
+        fs::create_dir_all(&class).unwrap();
+        symlink(&card, class.join("card4")).unwrap();
+
+        let mut graph = observed_shape();
+        graph[1]["info"]["props"]["device.id"] = json!(53);
+        graph[1]["info"]["props"]["api.alsa.pcm.card"] = json!(4);
+        graph[1]["info"]["props"]["client.id"] = json!(71);
+        graph.extend([
+            json!({"type":"PipeWire:Interface:Core","id":0,"info":{"cookie":8}}),
+            json!({"type":"PipeWire:Interface:Device","id":53,"info":{"props":{
+                "api.alsa.card":4,"device.api":"alsa","device.bus":"usb",
+                "device.vendor.id":"0x1532","device.product.id":"0x0555",
+                "device.sysfs.path":format!("/{}", card.strip_prefix(&sysfs.0).unwrap().display()),
+                "object.serial":41,"client.id":81
+            }}}),
+            json!({"type":"PipeWire:Interface:Client","id":71,"info":{"props":{
+                "pipewire.sec.pid":31,"pipewire.sec.uid":1000
+            }}}),
+            json!({"type":"PipeWire:Interface:Client","id":81,"info":{"props":{
+                "pipewire.sec.pid":31,"pipewire.sec.uid":1000
+            }}}),
+        ]);
+        let selected = || {
+            crate::audio_sinks_cli::observe_graph(&graph, &sysfs.0)
+                .unwrap()
+                .sinks
+                .into_iter()
+                .find(|sink| sink.serial == 72)
+                .unwrap()
+                .usb
+                .unwrap()
+                .parent
+        };
+        let original = selected();
+        assert!(check_usb_scope(&graph, &sysfs.0, &original, 8, 72).is_ok());
+
+        fs::rename(&usb, usb.with_file_name("previous-3-2")).unwrap();
+        assert!(check_usb_scope(&graph, &sysfs.0, &original, 8, 72).is_err());
+        make_usb();
+        let replacement = selected();
+        assert_ne!(replacement.generation, original.generation);
+        assert!(check_usb_scope(&graph, &sysfs.0, &original, 8, 72).is_err());
+        assert!(check_usb_scope(&graph, &sysfs.0, &replacement, 8, 72).is_ok());
     }
 
     #[test]
