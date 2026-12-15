@@ -4,7 +4,7 @@ use crate::device_worker::{
     protocol::{Operation, Reply},
 };
 use razinux_core::{
-    inventory::{NAGA_PRO_WIRED_PID, UsbConnection},
+    inventory::{NAGA_PRO_RECEIVER_PID, NAGA_PRO_WIRED_PID, UsbConnection},
     ipc::{BrightnessTarget, LightingApplyDraft, LightingApplyOutcome},
 };
 use razinux_protocol::naga_pro::wired_edit::ApplyError;
@@ -16,16 +16,17 @@ use std::{
 };
 
 impl Target {
-    pub(in crate::device_worker) fn apply_wired_lighting(
+    pub(in crate::device_worker) fn apply_lighting(
         &self,
         runtime: &Path,
         draft: &LightingApplyDraft,
     ) -> LightingApplyOutcome {
         let model = match self.product_id {
             NAGA_PRO_WIRED_PID => BrightnessTarget::NagaPro,
+            NAGA_PRO_RECEIVER_PID => BrightnessTarget::NagaProReceiver,
             #[cfg(feature = "viper-lighting-write-lab")]
             razinux_core::inventory::VIPER_MINI_PID => BrightnessTarget::ViperMini,
-            _ => return before_write("Brightness Apply requires a supported wired mouse"),
+            _ => return before_write("Brightness Apply requires a supported mouse"),
         };
         let edit = match draft.plan(model) {
             Ok(edit) => edit,
@@ -36,7 +37,9 @@ impl Target {
             Err(message) => return before_write(message),
         };
         let outcome = match model {
-            BrightnessTarget::NagaPro => session.apply_wired_brightness_edit(&parent, &edit),
+            BrightnessTarget::NagaPro | BrightnessTarget::NagaProReceiver => {
+                session.apply_naga_brightness_edit(&parent, &edit)
+            }
             #[cfg(feature = "viper-lighting-write-lab")]
             BrightnessTarget::ViperMini => {
                 session.apply_pinned_viper_brightness_edit(&parent, &edit)
@@ -64,7 +67,7 @@ pub(crate) fn apply_mouse_lighting(
 ) -> LightingApplyOutcome {
     let deadline = Instant::now() + Duration::from_secs(8);
     let Some(model) = connection.lighting_apply_lab_target() else {
-        return before_write("Brightness Apply requires a supported simulated wired mouse");
+        return before_write("Brightness Apply requires a supported simulated mouse");
     };
     let target = match Target::bind(connection) {
         Ok(target) => target,
@@ -82,7 +85,7 @@ pub(crate) fn apply_mouse_lighting(
     }
     match exchange_until(
         &mut worker,
-        &Operation::ApplyWiredLighting {
+        &Operation::ApplyLighting {
             target,
             runtime: runtime.into(),
             draft: draft.clone(),

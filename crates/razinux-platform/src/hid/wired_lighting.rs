@@ -1,12 +1,13 @@
 //! Candidate lighting writes use only synthetic USB devices on dummy_hcd.
 use super::{
-    ControlDevice, DiagnosticError, DiagnosticSession, HidHandle, UsbParentObservation,
-    pinned_exchange, validate_parent,
+    ControlDevice, DiagnosticError, DiagnosticSession, HidHandle, MOUSE_CONTROL_DESCRIPTOR,
+    UsbParentObservation, pinned_exchange, validate_dummy_usb_parent, validate_parent,
 };
 use crate::transport25::FeatureReports;
 use razinux_protocol::{
     frame25::Protocol25Encoder,
     naga_pro::{
+        RECEIVER_PRODUCT_ID,
         lighting::Observation,
         wired_edit::{ApplyError, ExchangeError},
         wired_lighting_edit::{BrightnessTarget, WiredBrightnessEdit},
@@ -21,17 +22,36 @@ use std::time::Duration;
 impl DiagnosticSession {
     /// Apply one candidate brightness change while holding the existing device
     /// lock. An error after admission retires the session for further work.
-    pub fn apply_wired_brightness_edit(
+    pub fn apply_naga_brightness_edit(
         &mut self,
         expected_parent: &UsbParentObservation,
         edit: &WiredBrightnessEdit,
     ) -> Result<Observation, ApplyError<DiagnosticError>> {
         let before_write = |error| ApplyError::BeforeWrite(ExchangeError::Transport(error));
-        if edit.target() != BrightnessTarget::NagaPro {
-            return Err(before_write(DiagnosticError::UnsupportedTransport));
+        match edit.target() {
+            BrightnessTarget::NagaPro => self
+                .admit_wired_lab(expected_parent)
+                .map_err(before_write)?,
+            BrightnessTarget::NagaProReceiver => {
+                if !self.usable {
+                    return Err(before_write(DiagnosticError::Unusable));
+                }
+                if !self.control.identity.is_usb_control()
+                    || self.control.product_id() != RECEIVER_PRODUCT_ID
+                {
+                    return Err(before_write(DiagnosticError::UnsupportedTransport));
+                }
+                validate_dummy_usb_parent(&self.control, expected_parent).map_err(before_write)?;
+                if self.device.report_descriptor().map_err(before_write)?
+                    != MOUSE_CONTROL_DESCRIPTOR
+                {
+                    return Err(before_write(DiagnosticError::IdentityChanged));
+                }
+            }
+            BrightnessTarget::ViperMini => {
+                return Err(before_write(DiagnosticError::UnsupportedTransport));
+            }
         }
-        self.admit_wired_lab(expected_parent)
-            .map_err(before_write)?;
 
         let result = edit.apply_with_transport(&mut self.encoder, |request| {
             validate_parent(&self.control, expected_parent)?;

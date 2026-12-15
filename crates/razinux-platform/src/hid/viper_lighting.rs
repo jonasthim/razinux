@@ -14,7 +14,7 @@ impl DiagnosticSession {
         expected_parent: &UsbParentObservation,
         edit: &WiredBrightnessEdit,
     ) -> Result<Observation, ApplyError<DiagnosticError>> {
-        self.apply_viper_brightness_edit(expected_parent, &super::VIPER_CONTROL_DESCRIPTOR, edit)
+        self.apply_viper_brightness_edit(expected_parent, &super::MOUSE_CONTROL_DESCRIPTOR, edit)
     }
 
     pub fn apply_viper_brightness_edit(

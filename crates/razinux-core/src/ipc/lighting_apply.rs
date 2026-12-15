@@ -24,6 +24,9 @@ impl BrightnessDraft {
             BrightnessTarget::NagaPro => {
                 WiredBrightnessEdit::new(&self.baseline, self.region, self.percent)
             }
+            BrightnessTarget::NagaProReceiver => {
+                WiredBrightnessEdit::new_receiver(&self.baseline, self.region, self.percent)
+            }
             #[cfg(feature = "viper-lighting-write-lab")]
             BrightnessTarget::ViperMini => {
                 let [sample] = self.baseline.samples.as_slice() else {

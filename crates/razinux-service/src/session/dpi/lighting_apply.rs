@@ -49,11 +49,11 @@ impl Session {
         let Some(model) = target.lighting_apply_lab_target() else {
             return error(
                 ErrorCode::Unavailable,
-                "Brightness Apply requires a supported simulated wired mouse",
+                "Brightness Apply requires a supported simulated mouse",
             );
         };
         if draft.plan(model).is_err() {
-            return error(ErrorCode::InvalidRequest, "Invalid wired brightness draft");
+            return error(ErrorCode::InvalidRequest, "Invalid brightness draft");
         }
         match Job::launch(
             "razinux-lighting-apply",

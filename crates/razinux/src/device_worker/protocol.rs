@@ -112,7 +112,7 @@ pub(super) enum Operation {
         draft: razinux_core::ipc::PowerApplyDraft,
     },
     #[cfg(feature = "naga-lighting-write-lab")]
-    ApplyWiredLighting {
+    ApplyLighting {
         target: super::dpi::Target,
         runtime: PathBuf,
         draft: razinux_core::ipc::LightingApplyDraft,

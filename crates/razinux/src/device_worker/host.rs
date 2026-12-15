@@ -171,13 +171,13 @@ impl Driver for Hardware {
         target.apply_wired_power(runtime, draft)
     }
     #[cfg(feature = "naga-lighting-write-lab")]
-    fn apply_wired_lighting(
+    fn apply_lighting(
         &mut self,
         target: &super::dpi::Target,
         runtime: &Path,
         draft: &razinux_core::ipc::LightingApplyDraft,
     ) -> razinux_core::ipc::LightingApplyOutcome {
-        target.apply_wired_lighting(runtime, draft)
+        target.apply_lighting(runtime, draft)
     }
     #[cfg(feature = "naga-lighting-write-lab")]
     fn preview_wired_lighting(

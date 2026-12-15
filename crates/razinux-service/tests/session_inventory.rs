@@ -674,20 +674,38 @@ fn lighting_observation_is_explicit_and_stays_with_its_peer() {
 #[test]
 fn lighting_apply_keeps_physical_connections_closed_and_checks_provider_readback() {
     use razinux_core::{
-        inventory::HidAssociation,
-        ipc::{
-            BrightnessDraft, BrightnessTarget, LightingApplyDraft, LightingApplyOutcome,
-            NagaLightingObservation,
-        },
+        inventory::{NAGA_PRO_RECEIVER_PID, NAGA_PRO_WIRED_PID},
+        ipc::BrightnessTarget,
+    };
+
+    for (pid, model) in [
+        (NAGA_PRO_WIRED_PID, BrightnessTarget::NagaPro),
+        (NAGA_PRO_RECEIVER_PID, BrightnessTarget::NagaProReceiver),
+    ] {
+        check_naga_lighting_apply(pid, model);
+    }
+}
+
+#[cfg(feature = "naga-lighting-write-lab")]
+fn check_naga_lighting_apply(pid: u16, model: razinux_core::ipc::BrightnessTarget) {
+    use razinux_core::{
+        inventory::{HidAssociation, UsbConnectionId},
+        ipc::{BrightnessDraft, LightingApplyDraft, LightingApplyOutcome, NagaLightingObservation},
     };
     use std::{io::ErrorKind, num::NonZeroU8};
 
-    let physical = wired_control();
-    let mut simulated = wired_control();
-    simulated.path = b"/dev/hidraw11".to_vec();
-    let HidAssociation::Usb { parent, .. } = &mut simulated.association else {
+    let mut physical = wired_control();
+    physical.product_id = pid;
+    let HidAssociation::Usb { parent, .. } = &mut physical.association else {
         unreachable!("fixture USB association");
     };
+    parent.product_id = pid;
+    let mut simulated = physical.clone();
+    simulated.path = b"/dev/hidraw11".to_vec();
+    let HidAssociation::Usb { handle, parent } = &mut simulated.association else {
+        unreachable!("fixture USB association");
+    };
+    *handle = UsbConnectionId::new_v4();
     parent.generation.sysfs_path = b"/sys/devices/platform/dummy_hcd.0/usb1/1-1".to_vec();
     let monitor = Monitor::start(
         move |_| Ok(vec![physical.clone(), simulated.clone()]),
@@ -722,7 +740,7 @@ fn lighting_apply_keeps_physical_connections_closed_and_checks_provider_readback
     let connections = client.load_inventory().unwrap().usb_connections().unwrap();
     let simulated = connections
         .iter()
-        .find(|c| c.is_naga_lighting_lab_connection())
+        .find(|c| c.lighting_apply_lab_target() == Some(model))
         .unwrap()
         .handle;
     let physical = connections
@@ -753,7 +771,7 @@ fn lighting_apply_keeps_physical_connections_closed_and_checks_provider_readback
     let deadline = Instant::now() + Duration::from_secs(2);
     loop {
         if let Some(outcome) = client
-            .poll_lighting_apply(simulated, job, &draft, BrightnessTarget::NagaPro)
+            .poll_lighting_apply(simulated, job, &draft, model)
             .unwrap()
         {
             assert_eq!(

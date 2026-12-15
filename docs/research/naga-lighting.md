@@ -227,14 +227,67 @@ On a later physical receiver reading, the source-built Rust CLI and a
 backlight. The backlight value differed from the first capture. Each run
 read the live stored values with no settings changes.
 
-This scope covers stored mouse brightness with the twelve-button plate.
-Wireless brightness editing, colour, effects, preview and visible light
-output remain open.
+These physical reads cover stored mouse brightness with the twelve-button
+plate. Hardware brightness editing, colour, effects, preview and visible
+light output through the receiver still need physical validation.
 
 - Physical capture SHA-256 `60d7a3fb0d0423b03af09b7f7c7590d2cd7bebd785857f19b9389ac24175b871`
 - Pinned Synapse replay SHA-256 `5de874cbfbced5818dca836cc88751d872e64c8ee53310f6e8fcd698a77e19f1`
 - Physical Rust diagnostic SHA-256 `a2c63ca981d07f6d575d20cdb3fd4bbd0f59544b0f70606db1fcb8a61fbde181`
 - Physical desktop receipt SHA-256 `38e1cf117edaa8652bd6a3138e7dbadec4ae55362a9502724d92a59ff2f05d0b`
+
+### Receiver brightness Apply in the USB lab
+
+A lab build offers the existing brightness editor after a successful read
+from the simulated `1532:0090` receiver. The transaction uses control
+interface 00 and the measured twelve-button sideplate, firmware 2.1, mode
+0/0 and on-board slot 1. It checks the receiver link before querying the
+mouse, at the beginning and end of both brightness reads, and immediately
+before the SET through the final baseline check.
+
+REA 6.7.0 recorded the product declaration, slider task, regional setter
+and report builder for build `2611161215` in
+`ev_009a0dcb42ef939098fc94c4fdb056664486b2f6c12bb4e49c938383b93b2e7d`.
+The pinned main `main.bee4eb8d6801f212d751.js`, SHA-256
+`e83245a2ab46bc3f12461510d872de8523661af09f55e8910438071e8561e04b`,
+declares `dongleId:144` and control interface 00. Chunk 7846 uses the
+setter wrapper [2072884,2073007), regional encoding [1159454,1159825)
+and profile brightness task [556518,559318). The offsets are UTF-16 code
+units with exclusive ends. The report builder and exact chunk hash are
+recorded [above](#recovered-reference-path).
+
+Two identical isolated Chromium runs used product 144 and interface 00.
+For the wheel, the three-byte setter `0f:04` addressed slot 1, region 1.
+A request for 25% encoded raw 63, and 75% encoded raw 191. One fixture
+acknowledged raw 63 while a fresh getter still returned raw 191. The
+acknowledgements and changed state came from the fixture.
+
+The Rust worker checks the USB parent and interface generation, and
+compares the receiver's interface 00 report descriptor with the measured
+94-byte descriptor, SHA-256
+`7617239978ffd0d1a82b5d22ee7038ccc51881e019af72cb4d78185db54ad9b4`.
+A fresh getter-only check on the connected receiver reproduced that
+hash and reported link inactive. The earlier linked capture supplies
+brightness, context and link-reply bytes for the guest fixture.
+
+Twelve disposable Linux guests exercised the ordinary-user resident and
+isolated USB worker through `dummy_hcd.0`. Both round trips matched 86
+feature-report pairs and verified 75% → 25% → raw 191, including an
+independent read after restoration. Ten further runs covered an inactive
+link, a lost link after the write, an unchanged brightness after the
+acknowledgement, a changed second zone and an altered HID descriptor.
+The inactive link and alternate descriptor refused the edit before sending
+a setter. The three post-write failures returned an unconfirmed outcome
+after exactly one setter.
+
+| Private receipt | SHA-256 |
+| --- | --- |
+| Receiver setter replay | `e9a7263380bbc328a274d01f1df0fa292dc71fa8aefd6c6a1f7ab946f8253f87` |
+| Linux USB guest acceptance | `4827718c95b752946f0b30919ea5c93d66842e296ee8271e2459f1dbc14e6968` |
+
+The lab path establishes reaction to fixture link state, brightness and
+acknowledgements. A physical acceptance trial needs emitted light and
+restoration measurements with the same linked mouse.
 
 ## Brightness in saved Synapse profiles
 
