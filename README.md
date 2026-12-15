@@ -98,7 +98,9 @@ On the saved **Keys** page, flip **Continuous Rapid Trigger** and select
 and assignments intact.
 Select a key and open **Rapid Trigger** in its settings card to enable it and
 adjust press and release sensitivity in 0.1 mm steps.
-[Saved Rapid Trigger](docs/research/synapse4-profile-files.md#edit-saved-rapid-trigger-for-a-key)
+Ctrl+click to add keys to **Sync selected**, or use **Sync all** to copy
+the current key's setting to the eligible keys in the saved US layout.
+[Saved Rapid Trigger](docs/research/synapse4-profile-files.md#sync-saved-rapid-trigger)
 The development build also previews and preserves the saved Snap Tap pair.
 [Saved Snap Tap](docs/research/synapse4-profile-files.md#import-saved-snap-tap)
 Huntsman V3 Pro imports also retain supported key and macro assignments by

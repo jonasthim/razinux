@@ -258,6 +258,7 @@ pub struct SavedKeyActuation {
 pub enum SavedHuntsmanKeyEdit {
     Stage(SavedStageEdit),
     RapidTrigger(SavedKeyRapidTriggerEdit),
+    SyncRapidTrigger(Box<SavedRapidTriggerSyncEdit>),
 }
 
 impl SavedHuntsmanKeyEdit {
@@ -265,9 +266,14 @@ impl SavedHuntsmanKeyEdit {
         match self {
             Self::Stage(edit) => edit.apply(keys),
             Self::RapidTrigger(edit) => edit.apply(keys),
+            Self::SyncRapidTrigger(edit) => edit.apply(keys),
         }
     }
 }
+
+mod rapid_sync;
+mod rapid_sync_inputs;
+pub use rapid_sync::SavedRapidTriggerSyncEdit;
 
 #[derive(Debug, Clone, Copy)]
 pub enum SavedRapidTriggerSetting {

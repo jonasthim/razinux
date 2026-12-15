@@ -14,6 +14,7 @@ pub struct PageState {
     pub layer: usize,
     pub selected_key: Option<String>,
     pub show_rapid_trigger: bool,
+    pub rapid_trigger_targets: Vec<String>,
     pub selected_layer: Option<LayerId>,
     pub select_newest: bool,
     pub edit_saved: bool,

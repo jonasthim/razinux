@@ -159,7 +159,42 @@ An isolated 1280 × 800 Linux desktop run discarded a stock-key edit, saved
 and reopened the same values after a resident restart. The unrelated deeper
 assignment survived. The desktop receipt SHA-256 is
 `0942130f9cbebc2f0cf0dddebc5a291ea941a82a3db958c309597a7ec601547b`.
-Bulk sync, preset profile defaults and physical application remain open.
+See [saved Rapid Trigger sync](#sync-saved-rapid-trigger) for copying these settings.
+
+### Sync saved Rapid Trigger
+
+Open **Rapid Trigger** for a key with saved sensitivity settings. Ctrl+click
+other keys to add or remove targets. **Sync selected** copies to the selected
+keys' Base layer, creating a Base row if needed. **Sync all** copies to eligible
+keys in the saved US layout. It updates existing layers and creates both
+layers for a stock key. Use **Save to profile** to keep the draft.
+
+The product 678 renderer build `2610220325` loads the US group list at
+[604301,674683) through the layout selector at [491828,492230). Its sync
+control [5894421,5895351) reaches different paths for selected keys and all
+keys at [5235801,5237433). REA 6.7.0 recorded the renderer, product layout
+and middleware `2610210956` in
+`ev_3292245ef1bf1bf1dcb6d75a512dd50cc2e0e8258e3d2a1551b73c2a7a70cb11`.
+The pinned artifact hashes appear in the reference table below.
+
+Two isolated Chromium runs loaded all 114 controls from US edition 1.
+The original sync filter admitted 96 stock keys and 88 keys in the edited
+profile. **Sync selected** wrote Base overrides, including for a stock key.
+**Sync all** updated an existing Fn-only row and both existing rows of a
+paired key, and created both rows for a stock key. Both exports and their
+linked macro records passed the vendor checksum. The paired receipts have
+SHA-256 `c182e906523f06504a1b1e461ec046822501c247c6804bef9ca0b37600ee905a`.
+
+Razinux preserves the unrelated Fn-layer assignment dropped by the
+reference's Sync all row filter. The sync is atomic if the source, a target,
+or the eligible key set changes during the draft. The isolated Linux desktop
+verified Ctrl+click selection, Save to profile, Discard and restart at
+1280 × 800 and at the 1056 × 726 minimum window size. The desktop receipt
+SHA-256 values are
+`e3265bc27e8345314edfdad7040fc3e52893ddf95401439fe39bc52c1e08a443` and
+`96793ff9c2c67683921cbd20b95d5be977eac299f6bbf6dc59de0055d860c7fe`.
+Saved layouts other than the US layout, preset profile defaults and physical
+application require separate validation.
 
 ### Import saved Snap Tap
 

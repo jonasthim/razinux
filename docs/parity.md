@@ -234,11 +234,14 @@ across layers and warns when an implicit deeper output will clear.
 It also edits the profile's Continuous Rapid Trigger switch while preserving
 per-key sensitivity and mappings. The selected key's Rapid Trigger panel can
 enable the setting and adjust press and split release sensitivity. The edit
-updates that key's saved layers together. Bulk sync and physical key behaviour
-remain open.
+updates that key's saved layers together. **Sync selected** copies to the
+chosen keys' Base layer. **Sync all** uses the measured US input catalogue
+and updates eligible keys on their existing layers or creates both layers.
+Other saved layouts, preset profile defaults and physical key behaviour remain
+open.
 Physical actuation, Rapid Trigger, Snap Tap, remap and macro delivery
 remain open.
-[Huntsman V3 Pro import evidence](research/synapse4-profile-files.md#import-huntsman-v3-pro-actuation) · [Snap Tap import evidence](research/synapse4-profile-files.md#import-saved-snap-tap) · [Saved stage editing](research/synapse4-profile-files.md#edit-saved-assignments-by-actuation-stage) · [Per-key Rapid Trigger editing](research/synapse4-profile-files.md#edit-saved-rapid-trigger-for-a-key)
+[Huntsman V3 Pro import evidence](research/synapse4-profile-files.md#import-huntsman-v3-pro-actuation) · [Snap Tap import evidence](research/synapse4-profile-files.md#import-saved-snap-tap) · [Saved stage editing](research/synapse4-profile-files.md#edit-saved-assignments-by-actuation-stage) · [Rapid Trigger sync](research/synapse4-profile-files.md#sync-saved-rapid-trigger)
 
 For BlackWidow V4 product 647, development builds preserve digital key
 remaps, supported modifier chords, repeat rates, disabled keys and standard
