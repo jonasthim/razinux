@@ -9,6 +9,8 @@ use std::collections::{BTreeMap, BTreeSet};
 pub enum ImportedKeyboardProfile {
     HuntsmanV3Pro {
         actuation: SavedKeyboardActuation,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        snap_tap: Option<SavedSnapTap>,
     },
     BlackWidowV4 {
         assignments: Vec<SavedKeyboardAssignment>,
@@ -32,7 +34,20 @@ impl ImportedKeyboardProfile {
 
     pub(super) fn validate(&self) -> Result<(), WorkspaceError> {
         let assignments = match self {
-            Self::HuntsmanV3Pro { actuation } => return actuation.validate(),
+            Self::HuntsmanV3Pro {
+                actuation,
+                snap_tap,
+            } => {
+                if snap_tap
+                    .as_ref()
+                    .is_some_and(|settings| !settings.is_valid())
+                {
+                    return Err(WorkspaceError::Invalid(
+                        "Invalid saved Snap Tap pair".into(),
+                    ));
+                }
+                return actuation.validate(snap_tap.is_some());
+            }
             Self::BlackWidowV4 { assignments } => assignments,
         };
         if assignments.len() > MAX_KEYBOARD_ROWS {
@@ -126,6 +141,32 @@ impl SavedKeyboardAction {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct SavedSnapTap {
+    pub enabled: bool,
+    pub first_key: String,
+    pub second_key: String,
+    pub id: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mode: Option<SavedSnapTapMode>,
+}
+
+impl SavedSnapTap {
+    fn is_valid(&self) -> bool {
+        self.id > 0
+            && text(&self.first_key, 128, false)
+            && text(&self.second_key, 128, false)
+            && self.first_key != self.second_key
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SavedSnapTapMode {
+    LastInput,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct SavedKeyboardActuation {
     /// The profile values have a different representation from the per-key raw words.
     pub profile: Option<ActuationPair<Number>>,
@@ -202,14 +243,15 @@ impl SavedKeyboardActuation {
             .len()
     }
 
-    pub(super) fn validate(&self) -> Result<(), WorkspaceError> {
+    fn validate(&self, has_snap_tap: bool) -> Result<(), WorkspaceError> {
         if self.keys.len() > MAX_KEYBOARD_ROWS
             || self.keys.iter().any(|key| key.thresholds.len() > 16)
         {
             return Err(WorkspaceError::Limit);
         }
         let mut inputs = BTreeSet::new();
-        if (self.profile.is_none()
+        if (!has_snap_tap
+            && self.profile.is_none()
             && self.continuous_rapid_trigger.is_none()
             && self.keys.is_empty())
             || self.keys.iter().any(|key| {

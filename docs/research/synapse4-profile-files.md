@@ -85,6 +85,46 @@ restart. Desktop receipt SHA-256
 Device application, installed Synapse behaviour and physical key delivery
 remain open.
 
+### Import saved Snap Tap
+
+The product 678 import preview shows Snap Tap and its two keys. Razinux
+stores the switch, ordered key IDs, pair ID and explicit priority in the
+unassigned keyboard profile. The stock record omits the priority, and
+Razinux preserves that omission in portable exports. Files that omit the
+entire setting also import through the usual actuation and Rapid Trigger
+path. The same data is available through
+`prepare-synapse4-huntsman-v3-pro`.
+
+The current manifests match the pinned renderer build `2610220325` and
+middleware build `2610210956` described below. REA 6.7.0 recorded the
+reducer, pair capture handlers, middleware dispatch, save and writer in
+`ev_fd9d761afb3f3cab77d86ff2dc2abf877adf4a662d95ba85d27d5ea2c9c10607`.
+The static projection has unresolved dynamic calls and property targets.
+
+| Pinned artifact | UTF-16 ranges, exclusive end |
+| --- | --- |
+| Renderer `main.3b17f2db.js` | [5238660,5238753) declares the UI default, [5245266,5246990) dispatches the changes, and [5715625,5715697), [5718882,5719203), [5926951,5927238) handle capture and toggle. |
+| Middleware `main.1dc89cb3c102102723c4.js` | [151219,151600) defines the stock profile with an ordered A/D pair and no explicit priority. |
+| Middleware `6737.f5d4ab06d453c701b8ee.js` | [1132427,1132663) selects the saved fields, [1587200,1587763) stores them, and [1654810,1656414) writes the export. |
+
+Two identical isolated Chromium runs loaded the pinned module registry,
+exercised the original action creators, reducer and handlers, and ran the
+middleware store and writer against fixture storage. The UI rejected a
+repeated key and left GUI key during capture. Enabling the feature and
+replacing the pair with C/B retained `LAST_INPUT`. Turning the edited
+setting off kept the pair. The stock export retained disabled A/D with no
+priority field. The exports passed the pinned checksum function. The
+export SHA-256 is `bf599945196763c8cb2d0efc8c87669fb57cae3945579cfd87d7ae673a7a9850`.
+The replay receipt SHA-256 is
+`3b684fc8c1e1747969975e964e215f78958af93464c71ef1b7f8815cf1779ad7`.
+
+The supported saved record contains one distinct pair with a positive ID
+and either the observed `LAST_INPUT` priority or no priority field. These
+checks scope the Razinux importer to the observed product configuration.
+Separate physical checks are needed for simultaneous key behaviour,
+application and on-device persistence.
+[Physical and lab coverage](device-catalog.md#huntsman-v3-pro-single-pair-snap-tap-in-the-rust-lab)
+
 ### Pinned reference and replay
 
 Synapse product 678 renderer build `2610220325` and middleware build
