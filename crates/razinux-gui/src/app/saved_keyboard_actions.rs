@@ -66,9 +66,12 @@ impl Draft {
 
     fn changes(&self) -> usize {
         let (
-            ImportedKeyboardProfile::BlackWidowV4 { assignments: base },
+            ImportedKeyboardProfile::BlackWidowV4 {
+                assignments: base, ..
+            },
             ImportedKeyboardProfile::BlackWidowV4 {
                 assignments: edited,
+                ..
             },
         ) = (&self.base, &self.edited)
         else {
@@ -113,11 +116,13 @@ impl Draft {
             .map(|row| ((row.layer, row.input_usage), row))
             .collect();
         count_changes(&saved, &edits)
+            + usize::from(self.base.game_mode() != self.edited.game_mode())
     }
 
     fn edit(&mut self, edit: KeyboardEdit) {
         let ImportedKeyboardProfile::BlackWidowV4 {
             assignments: edited,
+            ..
         } = &mut self.edited
         else {
             return;
@@ -228,21 +233,22 @@ impl Draft {
         }
     }
     fn edit_game_mode(&mut self, change: SavedGameModeSetting) {
-        if let (
-            ImportedKeyboardProfile::HuntsmanV3Pro {
-                game_mode: base, ..
-            },
-            ImportedKeyboardProfile::HuntsmanV3Pro { game_mode, .. },
-        ) = (&self.base, &mut self.edited)
-            && let Some(updated) = game_mode.and_then(|settings| settings.with_setting(change))
-        {
-            *game_mode = Some(updated);
-            if game_mode == base {
-                self.game_mode_edits.clear();
-            } else {
-                self.game_mode_edits.push(change);
-            }
+        if !self.edited.edit_game_mode(change) {
+            return;
         }
+        if self.edited.game_mode() == self.base.game_mode() {
+            self.game_mode_edits.clear();
+        } else {
+            self.game_mode_edits.push(change);
+        }
+    }
+
+    fn pending_game_mode(&self) -> Option<SavedGameModeEdit> {
+        let expected = self.base.game_mode()?;
+        (self.edited.game_mode() != Some(expected)).then(|| SavedGameModeEdit {
+            expected,
+            changes: self.game_mode_edits.clone(),
+        })
     }
 
     fn edit_snap_tap(&mut self, change: SavedSnapTapSetting) {
@@ -338,7 +344,7 @@ fn preview(
     let mut summaries = [BTreeMap::new(), BTreeMap::new()];
     let mut analog = None;
     match saved {
-        ImportedKeyboardProfile::BlackWidowV4 { assignments } => {
+        ImportedKeyboardProfile::BlackWidowV4 { assignments, .. } => {
             for row in assignments {
                 let layer = usize::from(row.layer == SavedKeyboardLayer::Second);
                 let code = row.input_usage.to_string();
@@ -495,13 +501,7 @@ impl DesktopApp {
         let Some(keyboard) = profile.imported_keyboards.get(&device) else {
             return false;
         };
-        let overview_available = matches!(
-            keyboard,
-            ImportedKeyboardProfile::HuntsmanV3Pro {
-                game_mode: Some(_),
-                ..
-            }
-        );
+        let overview_available = keyboard.game_mode().is_some();
         if let Some(route) = chrome::saved_keyboard_side(
             ui,
             window,
@@ -555,10 +555,7 @@ impl DesktopApp {
             macros: &self.workspace.macros,
         };
         let actions = if matches!(self.route, Route::SavedKeyboardOverview(..))
-            && let ImportedKeyboardProfile::HuntsmanV3Pro {
-                game_mode: Some(game_mode),
-                ..
-            } = draft.edited
+            && let Some(game_mode) = draft.edited.game_mode()
         {
             keyboard::show_saved_overview(ui, content, &data, game_mode)
         } else {
@@ -629,37 +626,36 @@ impl DesktopApp {
             Some(DockAction::Save) => {
                 let edit = match (&draft.base, &draft.edited) {
                     (
-                        ImportedKeyboardProfile::BlackWidowV4 { assignments: base },
+                        ImportedKeyboardProfile::BlackWidowV4 {
+                            assignments: base, ..
+                        },
                         ImportedKeyboardProfile::BlackWidowV4 {
                             assignments: edited,
+                            ..
                         },
-                    ) => WorkspaceEdit::EditBlackWidowAssignments {
+                    ) => WorkspaceEdit::EditBlackWidowSettings {
                         profile,
                         device,
                         expected: base.clone(),
                         assignments: edited.clone(),
+                        game_mode: draft.pending_game_mode(),
                     },
                     (
                         ImportedKeyboardProfile::HuntsmanV3Pro {
                             actuation: base,
                             snap_tap: base_snap_tap,
-                            game_mode: base_game_mode,
+                            ..
                         },
                         ImportedKeyboardProfile::HuntsmanV3Pro {
                             actuation: edited,
                             snap_tap: edited_snap_tap,
-                            game_mode: edited_game_mode,
+                            ..
                         },
                     ) => WorkspaceEdit::EditHuntsmanSettings {
                         profile,
                         device,
                         changes: draft.key_edits.clone(),
-                        game_mode: base_game_mode
-                            .filter(|_| base_game_mode != edited_game_mode)
-                            .map(|expected| SavedGameModeEdit {
-                                expected,
-                                changes: draft.game_mode_edits.clone(),
-                            }),
+                        game_mode: draft.pending_game_mode(),
                         snap_tap: edited_snap_tap.as_ref().and_then(|setting| {
                             (edited_snap_tap != base_snap_tap).then(|| SavedSnapTapEdit {
                                 expected: base_snap_tap.clone(),

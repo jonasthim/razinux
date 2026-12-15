@@ -821,6 +821,43 @@ button removes the selected override from that layer. **Save to profile**
 stores the draft in the selected workspace profile. **Discard** restores
 the last saved assignments. This editor leaves the keyboard unassigned.
 
+### Edit saved BlackWidow V4 Game mode
+
+Importing a mapped BlackWidow V4 profile retains its Game mode and shortcut
+choices. Open **Edit saved settings**, then **Overview** to edit **Game mode**,
+**Only in games**, **Disable Alt+Tab** and **Disable Alt+F4**. Save or discard
+the draft from Overview or Keys. Turning the mode off retains the game-focus
+and shortcut preferences for the next time it is enabled. Razinux preserves
+an absent preference in the stock profile and leaves the keyboard unassigned.
+
+REA 6.7.0 recorded the product 647 controls, reducer, persistence task and
+writer under `ev_15cbd53651c85f70352c4b3b0324ae1f56631e17aa3a1b3c7453a7fcd4deb17e`.
+Renderer build `2610141026`, SHA-256
+`23973e389472cbdeec3565053ce1a76cd4f958b342a2a75403c46a671f24f3d6`,
+contains controls `Ln` at [5774113,5778892) and the reducer at
+[5667402,5669294). Middleware build `2609301522` chunk
+`2592.58a9838daca0b5a78f88.js`, SHA-256
+`99bdfcd2b40c068a7440dc4b79a92029a64ea0c4b8cccd312e43b4546a835b88`,
+saves the settings in `MA` at [1720792,1724356) and exports them in
+`rA` at [1673119,1674762). Middleware main, SHA-256
+`5d92f0afc43445c2d90c0d37d1a6dba1692be953ed8814c38490cb6a859765c5`,
+defines the three stored modes at [61951,61988) and the stock state at
+[151469,151833).
+
+Two identical isolated Chromium runs exercised those functions through stock
+Off, On, Only in games, Off, re-enable to Only in games, and back to On.
+Re-enabling restored both selected shortcut flags and set the Super flag.
+The middleware emitted six checksummed profiles. Replay receipt SHA-256
+`ea9421f4ec176ba311647880c9ec08673a5c1a2cff6961a212bd7371cc142ff4`.
+The Rust regression checks import, ordered edits, workspace persistence and
+stale-save rejection against the corresponding records. The native desktop
+test imported the stock record, discarded a draft from Keys, saved from
+both pages and restored the selections after a resident restart. It ran at
+1280 × 800 with devices disabled. Desktop receipt SHA-256
+`51e7a4e156a0da844a6cdbe07e136c129a150215e3248fe9054c6e3147fbc89b`.
+Shortcut delivery, game detection and connected keyboard application require
+independent acceptance on Linux.
+
 ### Current BlackWidow keyboard editor
 
 The current renderer routes the Keyboard Function panel through
