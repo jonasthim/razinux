@@ -30,17 +30,17 @@ impl Session {
         let Some(provider) = provider.cloned() else {
             return error(ErrorCode::Unavailable, "Polling-rate editing is disabled");
         };
-        if draft.plan().is_none() {
+        if !draft.is_change() {
             return error(ErrorCode::InvalidRequest, "The polling rate is unchanged");
         }
         let inventory = inventory.freeze();
         let revision = inventory.status.revision;
         let target = match inventory.resolve_connection(connection) {
-            Ok(target) if target.is_naga_polling_lab_connection() => target,
+            Ok(target) if target.is_mouse_polling_lab_connection() => target,
             _ => {
                 return error(
                     ErrorCode::Unavailable,
-                    "Polling Apply requires the simulated wired Naga Pro connection",
+                    "Polling Apply requires a supported simulated USB connection",
                 );
             }
         };

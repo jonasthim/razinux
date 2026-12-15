@@ -210,7 +210,10 @@ impl DpiRead {
     }
 
     pub fn can_edit_sensitivity(&self) -> bool {
-        #[cfg(feature = "naga-polling-write-lab")]
+        #[cfg(any(
+            feature = "naga-polling-write-lab",
+            feature = "viper-polling-write-lab"
+        ))]
         if self.polling_edit().is_some() {
             return false;
         }

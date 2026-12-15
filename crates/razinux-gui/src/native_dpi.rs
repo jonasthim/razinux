@@ -21,13 +21,19 @@ struct Readout {
     wired_identity: Option<NagaIdentityKey>,
     #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
     range: Option<razinux_core::device::Range>,
-    #[cfg(feature = "naga-polling-write-lab")]
+    #[cfg(any(
+        feature = "naga-polling-write-lab",
+        feature = "viper-polling-write-lab"
+    ))]
     polling_rates: Option<[razinux_core::ipc::PollingRate; 3]>,
 }
 
 #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
 mod apply;
-#[cfg(feature = "naga-polling-write-lab")]
+#[cfg(any(
+    feature = "naga-polling-write-lab",
+    feature = "viper-polling-write-lab"
+))]
 mod polling;
 
 struct Job {
@@ -43,7 +49,10 @@ pub(crate) struct DpiRead {
     result: Option<Reading>,
     #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
     editor: apply::Editor,
-    #[cfg(feature = "naga-polling-write-lab")]
+    #[cfg(any(
+        feature = "naga-polling-write-lab",
+        feature = "viper-polling-write-lab"
+    ))]
     polling: polling::Editor,
 }
 
@@ -53,7 +62,10 @@ impl DpiRead {
         if self.applying() {
             return true;
         }
-        #[cfg(feature = "naga-polling-write-lab")]
+        #[cfg(any(
+            feature = "naga-polling-write-lab",
+            feature = "viper-polling-write-lab"
+        ))]
         if self.polling_applying() {
             return true;
         }
@@ -66,7 +78,10 @@ impl DpiRead {
         if self.sensitivity_draft_active() {
             return true;
         }
-        #[cfg(feature = "naga-polling-write-lab")]
+        #[cfg(any(
+            feature = "naga-polling-write-lab",
+            feature = "viper-polling-write-lab"
+        ))]
         if self.polling_edit().is_some() {
             return true;
         }
@@ -100,7 +115,10 @@ impl DpiRead {
         self.result = None;
         #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
         self.discard_edit();
-        #[cfg(feature = "naga-polling-write-lab")]
+        #[cfg(any(
+            feature = "naga-polling-write-lab",
+            feature = "viper-polling-write-lab"
+        ))]
         self.polling.clear();
     }
 
@@ -113,7 +131,10 @@ impl DpiRead {
         if self.pending() {
             return;
         }
-        #[cfg(feature = "naga-polling-write-lab")]
+        #[cfg(any(
+            feature = "naga-polling-write-lab",
+            feature = "viper-polling-write-lab"
+        ))]
         if self.selected == Some(handle) && self.polling_edit().is_some() {
             return;
         }
@@ -144,7 +165,10 @@ impl DpiRead {
                                 feature = "viper-dpi-write-lab"
                             ))]
                             range: client.dpi_apply_range(handle).ok().flatten(),
-                            #[cfg(feature = "naga-polling-write-lab")]
+                            #[cfg(any(
+                                feature = "naga-polling-write-lab",
+                                feature = "viper-polling-write-lab"
+                            ))]
                             polling_rates: client.polling_apply_rates(handle).ok().flatten(),
                             wired_identity: verify_identity
                                 .then(|| {
@@ -255,11 +279,17 @@ mod tests {
                 },
                 range: Some(DpiApplyDraft::LAB_RANGE),
                 wired_identity: Some(key),
-                #[cfg(feature = "naga-polling-write-lab")]
+                #[cfg(any(
+                    feature = "naga-polling-write-lab",
+                    feature = "viper-polling-write-lab"
+                ))]
                 polling_rates: None,
             })),
             editor: Default::default(),
-            #[cfg(feature = "naga-polling-write-lab")]
+            #[cfg(any(
+                feature = "naga-polling-write-lab",
+                feature = "viper-polling-write-lab"
+            ))]
             polling: Default::default(),
         };
         let mut saved = Sensitivity {
@@ -297,7 +327,10 @@ mod tests {
         assert_eq!(read.saved_sensitivity_edit(&saved), None);
     }
 
-    #[cfg(feature = "naga-polling-write-lab")]
+    #[cfg(any(
+        feature = "naga-polling-write-lab",
+        feature = "viper-polling-write-lab"
+    ))]
     #[test]
     fn polling_selection_requires_the_current_read_and_capability() {
         use razinux_core::ipc::{
@@ -395,7 +428,10 @@ mod tests {
             }),
             #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
             editor: Default::default(),
-            #[cfg(feature = "naga-polling-write-lab")]
+            #[cfg(any(
+                feature = "naga-polling-write-lab",
+                feature = "viper-polling-write-lab"
+            ))]
             polling: Default::default(),
         };
         read.poll(|id| id == other);

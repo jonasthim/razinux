@@ -385,7 +385,10 @@ impl Server {
         self.dpi.onboard_applier = Some(Arc::new(apply));
         self
     }
-    #[cfg(feature = "naga-polling-write-lab")]
+    #[cfg(any(
+        feature = "naga-polling-write-lab",
+        feature = "viper-polling-write-lab"
+    ))]
     pub fn with_polling_applier(
         mut self,
         apply: impl Fn(
@@ -901,7 +904,10 @@ fn serve(
                 RequestBody::OnboardApplyPoll { connection, job } => {
                     dpi.poll_onboard_apply(connection, job, &inventory.reader)
                 }
-                #[cfg(feature = "naga-polling-write-lab")]
+                #[cfg(any(
+                    feature = "naga-polling-write-lab",
+                    feature = "viper-polling-write-lab"
+                ))]
                 RequestBody::PollingApplyCapability { connection } => {
                     ResponseBody::PollingApplyCapability {
                         connection,
@@ -910,18 +916,24 @@ fn serve(
                                 .reader
                                 .freeze()
                                 .resolve_connection(connection)
-                                .is_ok_and(|target| target.is_naga_polling_lab_connection()))
+                                .is_ok_and(|target| target.is_mouse_polling_lab_connection()))
                         .then_some(razinux_core::ipc::PollingApplyDraft::LAB_RATES),
                     }
                 }
-                #[cfg(feature = "naga-polling-write-lab")]
+                #[cfg(any(
+                    feature = "naga-polling-write-lab",
+                    feature = "viper-polling-write-lab"
+                ))]
                 RequestBody::PollingApplyStart { connection, draft } => dpi.start_polling_apply(
                     connection,
                     draft,
                     &inventory.reader,
                     dpi_access.polling_applier.as_ref(),
                 ),
-                #[cfg(feature = "naga-polling-write-lab")]
+                #[cfg(any(
+                    feature = "naga-polling-write-lab",
+                    feature = "viper-polling-write-lab"
+                ))]
                 RequestBody::PollingApplyPoll { connection, job } => {
                     dpi.poll_polling_apply(connection, job, &inventory.reader)
                 }
