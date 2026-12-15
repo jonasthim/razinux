@@ -172,3 +172,67 @@ wired and 8,000 Hz wireless. It imported an unassigned HyperPolling
 profile and kept both rates, the hidden stage and the paired hold after
 restarting the resident with devices disabled. The native receipt
 SHA-256 is `dc97ef7c5a2577c067c751926243f3338e70c3130dd85a39d5c743c61363a48a`.
+
+## Import saved macro assignments
+
+Both product editions accept direct macro assignments on the eight saved
+controls in each layer. The import preview reports skipped assignments
+when the source omits the linked macro or the playback mode falls outside
+the measured scope. **Edit saved settings → Buttons** shows playback modes
+and can assign an existing workspace macro. The adjacent paired hold and
+the saved performance settings are preserved.
+
+The official product 182 renderer and middleware manifests matched the
+retained builds `2610141458` and `2611250617`. Their SHA-256 digests are
+`906dca9f691e571ee8cca5f5ebe44176014cf635ac1eb9be78fa4c75d1be2fd2` and
+`ef3b852499825863dc37a9afa33273e914ad36bf45667e36f98abf48ae3de40b`.
+Product 194 matched the renderer build `2610141041` and middleware build
+`2611250617` pinned above. Both original webpack runtimes resolved and
+loaded macro editor chunk 8997 in isolated Chromium. REA 6.7.0 recorded the
+author and writer projections for product 182 in
+`ev_b03b61174476016f23c2886db6227e472345d7ecb37e9bc0cfbcc00477072909`
+and product 194 in
+`ev_0f7f6228f45ce3accab96da02b1395e370f48ee7f0bb822f6528c6ccb7d413e9`.
+
+| Product | Macro editor artifact and SHA-256 | Function and UTF-16 range |
+| --- | --- | --- |
+| 182 | `MapMacro.048c7869.chunk.js` · `7d9c8754177920287abbc621e99f305e10fd9b9e3eb93d25da176d99a0653610` | `getPlayBackSet` [1544,2435), `changeTimes` [3955,4269), `saveMapping` [4519,4725) |
+| 194 | `MapMacro.2f6fc6e2.chunk.js` · `e3e7ab6530a1e3933cb11bc839db214f7dde9a51cae608992115fc12c177b072` | `getPlayBackSet` [1592,2483), `changeTimes` [4003,4317), `saveMapping` [4567,4773) |
+
+The product 182 middleware `6259.ec5b9efcd6f165af8d73.js`
+(`f302e48d2bdcac2ee12b95f799992da231c19b8192bef86c84a80c9cc9dec0a6`)
+used its assignment save `xt` [594924,599255) and profile writer `nn`
+[622373,624045). Product 194 used the `Ht` and `nn` ranges of the pinned
+`6120.c0a0640966519641706e.js` above.
+
+Both renderers offered Once, Repeat and Queue for Wheel up and Wheel down.
+Click and side buttons also offered While held and Toggle. The sensitivity
+button on product 182 offered Toggle alongside Once, Repeat and Queue.
+Product 194 also offered While held on that button. The renderer replays
+wrote the corresponding sensitivity assignment and a repeat count stored
+as the string `"4"`. The repeat control specifies 1–99.
+
+With parent storage and save-dialog stubs, the original middleware writer
+and Profiles reader preserved five authored links and both rows of the
+Side front hold. Excluding the macro kept all seven explicit assignment
+rows and omitted the macro record. Both trials repeated byte for byte
+for each edition. The four reference exports are kept in the CLI test
+fixtures.
+
+| Product | Export with macro SHA-256 | Export with macro omitted SHA-256 |
+| --- | --- | --- |
+| 182 | `524f62bb17cdc8327c2a59a48067d9f94d7789ee265f662a37600806e2aafa5f` | `1e15fd4cc614790ca0ee1c4cf15df0715e2aba83de52475364a84fdfa5abb816` |
+| 194 | `0757e9730ca58740213e000184cf9447bfb2fff59fd9010619b98aee5037eb81` | `cd1d51802ee5435e3b9ea1c676ddf97eef18d0dc629fefe6559feaf5845715c9` |
+
+The isolated Linux desktop kept the hold on both layers, displayed the
+imported repeat and queue modes, and saved an existing macro on Wheel up.
+Both editions preserved the edit after a resident restart. The excluded
+profiles displayed five skipped assignments and preserved the hold.
+Desktop receipt SHA-256 values for linked and excluded exports are
+`e4598485670fdf1e4544b24630ed227d362fbe60d829b5c24d24281c803b5a26` and
+`c8c56f02cc74b7dac4d236a0af9e8fcca2a8470a3bf12055a7c7e66ab57bc846` for product 182, and
+`e0e49a428be293ce8fd9b11aad73e0417bb69ff44e706fe80d9b851462de704d` and
+`836996fae469697bbb3b8bf6dcfe4d4c42e677e48f787cae55d99efb3318d917` for product 194.
+
+Installed Synapse playback, physical assignment writes and emitted input
+remain open.

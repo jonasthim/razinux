@@ -12,7 +12,7 @@ use razinux_core::{
         MouseInterDeviceBinding, MouseKeyBinding, MouseKeyModifier, MouseMacroBinding,
         MouseProfileNavigation, MouseScrollDirection, MouseSensitivityAction,
         MouseSensitivityBinding, MouseSideplate, MouseWindowsShortcut, PairedLayerHoldEdit,
-        PairedLayerHoldLayout, SavedMouseAssignment,
+        PairedLayerHoldLayout, SavedMouseAssignment, StandardMouseMacroLayout,
     },
 };
 use std::{borrow::Cow, collections::BTreeMap, num::NonZeroU32};
@@ -97,7 +97,7 @@ pub(crate) struct Bindings<'a> {
     pub holds: &'a [MouseBindingInput],
     pub is_saved_naga: bool,
     pub is_saved_basilisk_v3: bool,
-    pub is_saved_viper_mini: bool,
+    pub standard_macro_layout: Option<StandardMouseMacroLayout>,
     pub paired_layer_hold_layout: Option<PairedLayerHoldLayout>,
 }
 
@@ -108,7 +108,7 @@ pub(crate) struct Draft {
     original_holds: Vec<MouseBindingInput>,
     is_saved_naga: bool,
     is_saved_basilisk_v3: bool,
-    is_saved_viper_mini: bool,
+    standard_macro_layout: Option<StandardMouseMacroLayout>,
     paired_layer_hold_layout: Option<PairedLayerHoldLayout>,
     edited_keys: BTreeMap<Row, KeyEdit>,
     edited_macros: BTreeMap<usize, ProfileId>,
@@ -227,7 +227,7 @@ impl Draft {
             original_holds: bindings.holds.to_vec(),
             is_saved_naga: bindings.is_saved_naga,
             is_saved_basilisk_v3: bindings.is_saved_basilisk_v3,
-            is_saved_viper_mini: bindings.is_saved_viper_mini,
+            standard_macro_layout: bindings.standard_macro_layout,
             paired_layer_hold_layout: bindings.paired_layer_hold_layout,
             edited_keys: BTreeMap::new(),
             edited_macros: BTreeMap::new(),
@@ -289,7 +289,7 @@ impl Draft {
                 || self.original_holds != bindings.holds
                 || self.is_saved_naga != bindings.is_saved_naga
                 || self.is_saved_basilisk_v3 != bindings.is_saved_basilisk_v3
-                || self.is_saved_viper_mini != bindings.is_saved_viper_mini
+                || self.standard_macro_layout != bindings.standard_macro_layout
                 || self.paired_layer_hold_layout != bindings.paired_layer_hold_layout)
         {
             *self = Self::new(bindings);
@@ -516,6 +516,16 @@ impl Draft {
             self.edited_macros.remove(&index);
         } else {
             self.edited_macros.insert(index, macro_id);
+        }
+    }
+
+    fn stage_macro_assignment(&mut self, row: Row, macro_id: ProfileId) {
+        self.paired_holds.remove(&self.row_input(row));
+        if let Row::Button(index) = row {
+            self.edited_buttons
+                .insert(index, ButtonEdit::Macro(macro_id));
+        } else {
+            self.edited_keys.insert(row, KeyEdit::Macro(macro_id));
         }
     }
 
@@ -830,7 +840,7 @@ pub(crate) fn show(
                                 let decorated;
                                 let selected_label;
                                 let choices = if draft.is_saved_basilisk_v3
-                                    || draft.is_saved_viper_mini
+                                    || draft.standard_macro_layout.is_some()
                                 {
                                     let playback =
                                         macro_playback_label(draft.original_macros[index].playback);
@@ -973,15 +983,7 @@ pub(crate) fn show(
                 AssignmentChoice::Button(action) => {
                     draft.stage_action(row, action);
                 }
-                AssignmentChoice::Macro(macro_id) => {
-                    if let Row::Button(index) = row {
-                        draft
-                            .edited_buttons
-                            .insert(index, ButtonEdit::Macro(macro_id));
-                    } else {
-                        draft.edited_keys.insert(row, KeyEdit::Macro(macro_id));
-                    }
-                }
+                AssignmentChoice::Macro(macro_id) => draft.stage_macro_assignment(row, macro_id),
             }
         }
         Some(RowEdit::Macro(index, macro_id)) => draft.stage_macro(index, macro_id),
@@ -1130,8 +1132,8 @@ fn assignment_dropdown(
         || (draft.is_saved_basilisk_v3
             && input.supports_basilisk_v3_macro(MacroBindingPlayback::Once))
         || (!matches!(row, Row::Hold(_))
-            && if draft.is_saved_viper_mini {
-                input.supports_viper_mini_macro(MacroBindingPlayback::Once)
+            && if let Some(layout) = draft.standard_macro_layout {
+                layout.supports(input, MacroBindingPlayback::Once)
             } else {
                 draft
                     .paired_layer_hold_layout
@@ -1662,6 +1664,51 @@ mod tests {
     use super::*;
 
     #[test]
+    fn viper_mini_macro_replaces_a_pending_paired_hold() {
+        let input = MouseBindingInput::SideFront;
+        let layout = PairedLayerHoldLayout::StandardMouse;
+        let buttons = [MouseButtonLayer::Base, MouseButtonLayer::Second]
+            .map(|layer| layout.default_button(input, layer).unwrap());
+        let mut draft = Draft::new(Bindings {
+            keys: &[],
+            macros: &[],
+            buttons: &buttons,
+            holds: &[],
+            is_saved_naga: false,
+            is_saved_basilisk_v3: false,
+            is_saved_viper_mini: true,
+            paired_layer_hold_layout: Some(layout),
+        });
+        let row = Row::Button(0);
+        let macro_id = ProfileId::new_v4();
+        draft.stage_hold(row, input);
+        assert!(matches!(
+            &draft.changes()[..],
+            [MouseBindingEdit::PairedLayerHold(
+                PairedLayerHoldEdit::Set { .. }
+            )]
+        ));
+
+        draft.stage_macro_assignment(row, macro_id);
+        assert_eq!(draft.change_count(), 1);
+        assert!(matches!(
+            &draft.changes()[..],
+            [MouseBindingEdit::ButtonToMacro { original, macro_id: staged }]
+                if original == &buttons[0] && *staged == macro_id
+        ));
+        assert_eq!(draft.button_binding(1), Some(&buttons[1]));
+
+        draft.stage_hold(row, input);
+        assert_eq!(draft.change_count(), 1);
+        assert!(matches!(
+            &draft.changes()[..],
+            [MouseBindingEdit::PairedLayerHold(
+                PairedLayerHoldEdit::Set { .. }
+            )]
+        ));
+    }
+
+    #[test]
     fn button_draft_preserves_repeat_when_switching_to_disabled_and_back() {
         let repeat = |rate| MouseButtonTurbo {
             enabled: true,
@@ -1684,7 +1731,7 @@ mod tests {
                 holds: &[],
                 is_saved_naga: true,
                 is_saved_basilisk_v3: false,
-                is_saved_viper_mini: false,
+                standard_macro_layout: None,
                 paired_layer_hold_layout: None,
             });
             let edited = MouseButtonBinding {

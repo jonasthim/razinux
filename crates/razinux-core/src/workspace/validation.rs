@@ -199,6 +199,7 @@ impl Workspace {
                 if !is_saved_mouse(device) {
                     return Err(bad("Mouse macro bindings require a saved mouse"));
                 }
+                let standard_macro_layout = profile.standard_mouse_macro_layout(*device);
                 for binding in bindings {
                     if !binding.input.valid_position() {
                         return Err(bad("Invalid mouse sideplate button position"));
@@ -208,10 +209,12 @@ impl Workspace {
                     {
                         return Err(bad("Unsupported saved Basilisk V3 macro assignment"));
                     }
-                    if profile.is_saved_viper_mini(*device)
-                        && !binding.input.supports_viper_mini_macro(binding.playback)
+                    if standard_macro_layout
+                        .is_some_and(|layout| !layout.supports(binding.input, binding.playback))
                     {
-                        return Err(bad("Unsupported saved Viper Mini macro assignment"));
+                        return Err(bad(
+                            "Unsupported macro assignment for this saved mouse model",
+                        ));
                     }
                     if !inputs.insert((*device, binding.input, binding.layer)) {
                         return Err(bad("A mouse input has duplicate bindings on one layer"));
