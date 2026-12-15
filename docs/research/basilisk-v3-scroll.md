@@ -110,6 +110,22 @@ The native Linux desktop preview showed Free-spin and both wheel toggles on.
 The saved profile reopened unchanged after a resident restart with devices
 disabled. The desktop acceptance receipt SHA-256 is `57e4bc680e4388e5c98005c8841090755571f5e63fdee6018383ef33a4e5ad51`.
 
+## Start from Basilisk V3 defaults
+
+In **Profiles → New profile**, choose **Basilisk V3 defaults** under **Start from**.
+The saved Buttons page opens after creating the profile. Both layers start with
+the 13 stock controls. The preset keeps the five saved DPI stages and the third
+stage selection, 1,000 Hz polling, 70% enabled brightness, and the Tactile wheel
+with acceleration and automatic switching off.
+
+The settings match the first export from the pinned factory and writer replay
+above. The preset uses the same stock assignment definitions as the importer.
+A Rust regression compares the preset to the actual imported reference record.
+An ordinary-user Linux desktop test created the preset at 1280 × 800 with
+device access disabled, opened both button layers and reopened the same profile
+after a resident restart. Desktop receipt SHA-256
+`e12af53e10be437b3105560b9d8d4a974855ca0f4323b7e639cae5744cdc5a56`. Firmware defaults and live Apply still require device verification.
+
 ## Edit saved button assignments
 
 **Profiles → ⋯ → Edit saved settings → Buttons** opens an imported
