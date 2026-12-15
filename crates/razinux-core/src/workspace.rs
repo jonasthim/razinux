@@ -168,12 +168,22 @@ pub const COBRA_PRO_DIMMING_LEVELS: [u8; 3] = [0, 25, 50];
 pub struct SavedMouseLighting {
     pub brightness: Option<SavedMouseBrightness>,
     pub smart_dimming: Option<SavedMouseBrightness>,
+    pub quick_effect: Option<SavedMouseEffect>,
 }
 
 impl SavedMouseLighting {
+    pub fn effect_choices(self) -> &'static [SavedMouseEffectKind] {
+        if self.quick_effect.is_some() {
+            &SavedMouseEffectKind::NAGA_PRO
+        } else {
+            &[]
+        }
+    }
+
     pub fn permits_edit(self, edited: Self) -> bool {
         self.brightness.is_some() == edited.brightness.is_some()
             && self.smart_dimming.is_some() == edited.smart_dimming.is_some()
+            && self.quick_effect.is_some() == edited.quick_effect.is_some()
             && edited
                 .brightness
                 .is_none_or(|value| SAVED_MOUSE_BRIGHTNESS_RANGE.contains(u16::from(value.percent)))
@@ -213,13 +223,16 @@ impl ImportedMouseProfile {
         } else {
             return None;
         };
-        (self.brightness.is_some() || self.smart_dimming.is_some()).then_some((
-            slider,
-            SavedMouseLighting {
-                brightness: self.brightness,
-                smart_dimming: self.smart_dimming,
-            },
-        ))
+        let quick_effect = self.quick_effect.filter(|_| self.is_naga());
+        (self.brightness.is_some() || self.smart_dimming.is_some() || quick_effect.is_some())
+            .then_some((
+                slider,
+                SavedMouseLighting {
+                    brightness: self.brightness,
+                    smart_dimming: self.smart_dimming,
+                    quick_effect,
+                },
+            ))
     }
 }
 
@@ -633,7 +646,8 @@ pub enum ImportConflict {
 }
 mod saved_mouse_effect;
 pub use saved_mouse_effect::{
-    SavedAudioGain, SavedEffectColor, SavedMouseEffect, SavedReactiveDuration, SavedTidalDirection,
+    SavedAudioGain, SavedEffectColor, SavedMouseEffect, SavedMouseEffectKind,
+    SavedReactiveDuration, SavedTidalDirection,
 };
 
 mod keyboard_profiles;

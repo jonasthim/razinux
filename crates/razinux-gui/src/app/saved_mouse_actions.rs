@@ -82,6 +82,7 @@ pub(super) fn saved_mouse_lighting(
 pub(super) struct LightingDraft {
     baseline: SavedMouseLighting,
     edited: SavedMouseLighting,
+    effects: lighting::SavedEffectControls,
 }
 
 impl LightingDraft {
@@ -89,12 +90,14 @@ impl LightingDraft {
         Self {
             baseline: saved,
             edited: saved,
+            effects: lighting::SavedEffectControls::default(),
         }
     }
 
     pub(super) fn change_count(&self) -> usize {
         usize::from(self.edited.brightness != self.baseline.brightness)
             + usize::from(self.edited.smart_dimming != self.baseline.smart_dimming)
+            + usize::from(self.edited.quick_effect != self.baseline.quick_effect)
     }
 }
 
@@ -324,7 +327,7 @@ impl DesktopApp {
         }
         let mut edited = draft.edited;
         ui.add_enabled_ui(interactive, |ui| {
-            lighting::show_saved_mouse(ui, content, id, slider, &mut edited);
+            lighting::show_saved_mouse(ui, content, id, slider, &mut edited, &mut draft.effects);
         });
         if interactive && draft.baseline.permits_edit(edited) {
             draft.edited = edited;
@@ -371,7 +374,7 @@ impl DesktopApp {
                     draft.edited.clone_from(&draft.baseline);
                 }
                 if let Some(draft) = self.saved_mouse_lighting.get_mut(&key) {
-                    draft.edited = draft.baseline;
+                    *draft = LightingDraft::new(draft.baseline);
                 }
             }
             Some(DockAction::Save) => {

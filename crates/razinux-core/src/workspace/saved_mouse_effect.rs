@@ -31,6 +31,78 @@ pub enum SavedMouseEffect {
     },
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum SavedMouseEffectKind {
+    Static,
+    Breathing,
+    Spectrum,
+    Reactive,
+    Audio,
+    Tidal,
+}
+
+impl SavedMouseEffectKind {
+    pub const NAGA_PRO: [Self; 6] = [
+        Self::Static,
+        Self::Breathing,
+        Self::Spectrum,
+        Self::Reactive,
+        Self::Audio,
+        Self::Tidal,
+    ];
+
+    pub const fn naga_default(self) -> SavedMouseEffect {
+        const GREEN: Rgb = [0, 255, 0];
+        match self {
+            Self::Static => SavedMouseEffect::Static { color: GREEN },
+            Self::Breathing => SavedMouseEffect::Breathing {
+                first: SavedEffectColor::Rgb(GREEN),
+                second: SavedEffectColor::Blank,
+                random: false,
+            },
+            Self::Spectrum => SavedMouseEffect::Spectrum,
+            Self::Reactive => SavedMouseEffect::Reactive {
+                color: GREEN,
+                duration: SavedReactiveDuration::Medium,
+            },
+            Self::Audio => SavedMouseEffect::Audio {
+                color: Some(GREEN),
+                gain: SavedAudioGain(4),
+            },
+            Self::Tidal => SavedMouseEffect::Tidal {
+                first: SavedEffectColor::Rgb(GREEN),
+                second: SavedEffectColor::Rgb([0, 0, 255]),
+                random: false,
+                direction: SavedTidalDirection::Out,
+            },
+        }
+    }
+
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Static => "Static",
+            Self::Breathing => "Breathing",
+            Self::Spectrum => "Spectrum",
+            Self::Reactive => "Reactive",
+            Self::Audio => "Audio",
+            Self::Tidal => "Tidal",
+        }
+    }
+}
+
+impl SavedMouseEffect {
+    pub const fn kind(self) -> SavedMouseEffectKind {
+        match self {
+            Self::Static { .. } => SavedMouseEffectKind::Static,
+            Self::Breathing { .. } => SavedMouseEffectKind::Breathing,
+            Self::Spectrum => SavedMouseEffectKind::Spectrum,
+            Self::Reactive { .. } => SavedMouseEffectKind::Reactive,
+            Self::Audio { .. } => SavedMouseEffectKind::Audio,
+            Self::Tidal { .. } => SavedMouseEffectKind::Tidal,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum SavedEffectColor {
     Blank,
@@ -53,6 +125,16 @@ pub enum SavedTidalDirection {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(try_from = "u8", into = "u8")]
 pub struct SavedAudioGain(u8);
+
+impl SavedAudioGain {
+    pub fn choices() -> impl Iterator<Item = Self> {
+        (1..=16).map(Self)
+    }
+
+    pub fn multiplier(self) -> f32 {
+        f32::from(self.0) / 4.0
+    }
+}
 
 impl TryFrom<u8> for SavedAudioGain {
     type Error = &'static str;

@@ -145,8 +145,8 @@ parameters and unsupported scopes leave the independent settings import intact.
 A nested `effectId` is checked against the outer selection when present. The
 import maps the observed region-zero scope and absent or false global flag.
 Those checks define the import scope. The saved effect stays separate from
-firmware lighting registers and the existing device application path. Editing,
-live output and rendering equivalence remain open.
+firmware lighting registers and the existing device application path. Live
+output and rendering equivalence remain open.
 
 The replay fixture is
 `crates/razinux/tests/fixtures/naga-quick-effects.synapse4`, SHA-256
@@ -154,6 +154,44 @@ The replay fixture is
 Private evidence in `naga-saved-quick-effects.tZ77xqTl` includes the REA
 provider audit, closed session and expanded replay receipt SHA-256
 `af3745eb67f43a0743c237e8c2a29e8dd731a0391a310cc07f7d5ffb21091fdc`.
+
+## Edit the saved software effect
+
+From **Profiles → Edit saved settings → Lighting**, a Naga Pro profile with
+a mapped effect can select Static, Breathing, Spectrum, Reactive, Audio
+or Tidal. The chooser uses the pinned product's selections and defaults.
+New Naga Pro presets start with Spectrum, as in the untouched export.
+Colour fields preserve blank as a distinct choice where the vendor allows
+it. Reactive uses the three ordinal durations, Tidal has an inward and
+outward direction, and changing Audio gain clears the optional saved
+colour as observed in the product writer.
+
+The same original `XS` selector and selected-effect reducer were replayed
+with a Static → Spectrum → Static sequence. The first Static selection
+used the factory default, and returning to Static restored the changed
+colour from the renderer's effect cache. Both repeated runs produced
+receipt SHA-256
+`85033257cd93404e01376bd403fc7150a541e32bd5a3d9c2b20c40accfb225fb`.
+Razinux keeps this scratch state while the profile has a draft. Saving
+commits only the selected effect with the other edited settings. Discard
+restores the saved fields. The workspace checks the original saved values
+before it accepts the edit.
+
+The saved editor reuses the handoff's effect tiles, swatches, hex field
+and brightness controls. It adds labelled controls for mapped settings
+specific to the selected effect and scrolls inside the card when needed.
+The stage shows a representative colour for applicable selections.
+Live preview, physical rendering and device application remain open.
+
+The native Linux desktop ran with devices disabled and no hidraw nodes.
+It imported a Static selection, verified that a draft colour survived
+switching effects, and verified that Discard restored the saved colour.
+It saved each of the six selections through the dock, including a changed
+Reactive duration, Audio gain, and Tidal colours and direction. The
+workspace generation stayed unchanged until Save to profile. A fresh
+resident reopened the exact final workspace. Desktop receipt SHA-256
+`c578d668c366647cf5a24baeac4382e3511550a06bff611e8deb760036545484`.
+
 
 ## Physical validation boundary
 

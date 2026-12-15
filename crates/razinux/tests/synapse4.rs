@@ -203,6 +203,80 @@ fn naga_quick_effects_survive_profile_and_workspace_round_trips() {
 }
 
 #[test]
+fn edit_saved_naga_effect_checks_profile_scope_and_stale_baseline() {
+    use razinux_core::workspace::{SavedMouseEffect, SavedMouseEffectKind};
+
+    let mut file =
+        Synapse4File::from_bytes(include_bytes!("fixtures/naga-quick-effects.synapse4")).unwrap();
+    let Record::Decoded { payload, .. } = &mut file.profiles[5] else {
+        panic!("expected a decoded record");
+    };
+    payload.as_object_mut().unwrap().remove("brightness");
+    let draft = file.draft_unbound_naga_wired_profile(5, false).unwrap();
+    let (&device, mouse) = draft.profile.imported_mice.first_key_value().unwrap();
+    let (_, mut baseline) = mouse.editable_lighting().unwrap();
+    assert_eq!(baseline.brightness, None);
+    assert_eq!(baseline.effect_choices(), &SavedMouseEffectKind::NAGA_PRO);
+    assert!(matches!(
+        baseline.quick_effect,
+        Some(SavedMouseEffect::Static { .. })
+    ));
+
+    let mut workspace = Workspace::default();
+    let profile = workspace
+        .import_profile(draft, ImportConflict::KeepBoth)
+        .unwrap();
+    let before = workspace.clone();
+    let remove = WorkspaceEdit::EditSavedMouseLighting {
+        profile,
+        device,
+        expected: baseline,
+        edited: razinux_core::workspace::SavedMouseLighting {
+            quick_effect: None,
+            ..baseline
+        },
+    };
+    assert!(matches!(
+        workspace.edit(remove),
+        Err(WorkspaceError::Invalid(_))
+    ));
+    assert_eq!(workspace, before);
+
+    let mut wanted = baseline;
+    let effect = SavedMouseEffectKind::Tidal.naga_default();
+    wanted.quick_effect = Some(effect);
+    let change = || WorkspaceEdit::EditSavedMouseLighting {
+        profile,
+        device,
+        expected: baseline,
+        edited: wanted,
+    };
+    workspace.edit(change()).unwrap();
+    assert!(matches!(
+        workspace.edit(change()),
+        Err(WorkspaceError::Conflict)
+    ));
+    let reloaded = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+    let exported = reloaded.export_profile(profile).unwrap();
+    let saved = exported.profile.imported_mice.get(&device).unwrap();
+    assert_eq!(saved.quick_effect, Some(effect));
+    assert_eq!(saved.target, None);
+    assert!(exported.profile.devices.is_empty());
+
+    baseline.quick_effect = None;
+    let mut foreign_profile = file.draft_unbound_naga_wired_profile(0, false).unwrap();
+    let mouse = foreign_profile
+        .profile
+        .imported_mice
+        .values_mut()
+        .next()
+        .unwrap();
+    mouse.model = "Razer Viper Mini".into();
+    assert!(foreign_profile.validate().is_err());
+    assert!(baseline.effect_choices().is_empty());
+}
+
+#[test]
 fn unsupported_naga_quick_effect_leaves_other_imported_settings_intact() {
     let mut file =
         Synapse4File::from_bytes(include_bytes!("fixtures/naga-quick-effects.synapse4")).unwrap();

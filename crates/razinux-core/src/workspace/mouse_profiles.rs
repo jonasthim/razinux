@@ -2,8 +2,8 @@ use super::{
     BASILISK_V3_MODEL, MouseBindingInput, MouseButtonAction, MouseButtonBinding, MouseButtonLayer,
     MouseButtonTurbo, MouseKeyBinding, MouseProfileNavigation, MouseScrollDirection,
     MouseScrollMode, MouseSensitivityAction, MouseSensitivityBinding, MouseSideplate,
-    NAGA_PRO_MODEL, PairedLayerHoldLayout, ProfileBundle, SavedMouseBrightness, SavedMouseModel,
-    SavedMousePerformance, SavedMouseScrollWheel, VIPER_MINI_MODEL,
+    NAGA_PRO_MODEL, PairedLayerHoldLayout, ProfileBundle, SavedMouseBrightness, SavedMouseEffect,
+    SavedMouseModel, SavedMousePerformance, SavedMouseScrollWheel, VIPER_MINI_MODEL,
 };
 use crate::{device::DeviceId, settings::Sensitivity};
 use std::num::NonZeroU32;
@@ -228,7 +228,7 @@ fn mouse_profile_defaults(model: &str, name: String) -> (ProfileBundle, DeviceId
         VIPER_MINI_MODEL => Some(100),
         _ => None,
     };
-    ProfileBundle::unbound_mouse(
+    let (mut bundle, entry) = ProfileBundle::unbound_mouse(
         model,
         name,
         sensitivity,
@@ -237,5 +237,14 @@ fn mouse_profile_defaults(model: &str, name: String) -> (ProfileBundle, DeviceId
             enabled: true,
             percent,
         }),
-    )
+    );
+    if model == NAGA_PRO_MODEL {
+        bundle
+            .profile
+            .imported_mice
+            .get_mut(&entry)
+            .expect("unbound mouse has just been inserted")
+            .quick_effect = Some(SavedMouseEffect::Spectrum);
+    }
+    (bundle, entry)
 }
