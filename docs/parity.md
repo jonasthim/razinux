@@ -198,6 +198,10 @@ on both layers and preserve independent paired holds. The preview reports
 missing or unsupported links. The saved Buttons editor allows workspace
 macro assignments. Physical playback remains open.
 
+The two DeathAdder V3 Pro editions retain [saved macro assignments](research/deathadder-v3-pro-performance.md#import-saved-macro-assignments)
+and paired holds. The importer enforces the measured edition-specific
+playback modes. Live input and device assignment writes remain open.
+
 Alpha.40 inspects the Synapse 4 profile file envelope, checks its profile
 and macro records, and reports saved Huntsman V3 Pro actuation and release
 thresholds with `--huntsman-actuation`. It can also prepare an importable
