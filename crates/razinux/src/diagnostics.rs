@@ -6,7 +6,6 @@ use razinux_protocol::naga_pro::{
     WIRED_PRODUCT_ID, battery_percent, effects, lighting::brightness_percent,
 };
 use std::{
-    env,
     ffi::OsStr,
     io::{self, Write},
     os::unix::ffi::OsStrExt,
@@ -515,14 +514,7 @@ fn write_effect_report(
 
 /// Keep device locks common to CLI diagnostics and all private session sockets.
 pub(crate) fn device_lock_directory() -> PathBuf {
-    env::var_os("XDG_RUNTIME_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| {
-            PathBuf::from(format!(
-                "/run/user/{}",
-                razinux_platform::hid::current_user_id()
-            ))
-        })
+    razinux_platform::session_lock::device_runtime_directory()
 }
 
 /// The production getter sequence, shared by the CLI and inert pipe fixtures.
