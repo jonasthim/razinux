@@ -497,7 +497,7 @@ fn saved_basilisk_wheel_controls_stage_three_independent_changes_until_save() {
 }
 
 #[test]
-fn saved_naga_and_viper_brightness_sliders_change_the_switch_at_zero() {
+fn saved_mouse_brightness_sliders_change_the_switch_at_zero() {
     use razinux_core::{
         synapse4::Synapse4File,
         workspace::{ImportConflict, SavedMouseBrightness},
@@ -510,9 +510,14 @@ fn saved_naga_and_viper_brightness_sliders_change_the_switch_at_zero() {
         "../../razinux/tests/fixtures/viper-mini-brightness.synapse4"
     ))
     .unwrap();
+    let basilisk = Synapse4File::from_bytes(include_bytes!(
+        "../../razinux/tests/fixtures/basilisk-v3-brightness.synapse4"
+    ))
+    .unwrap();
     for bundle in [
         naga.draft_unbound_naga_wired_profile(2, true).unwrap(),
         viper.draft_viper_mini_profile(2).unwrap(),
+        basilisk.draft_basilisk_v3_profile(2).unwrap(),
     ] {
         let device = *bundle.profile.imported_mice.keys().next().unwrap();
         let ctx = context();

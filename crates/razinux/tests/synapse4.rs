@@ -5167,6 +5167,91 @@ fn naga_draft_keeps_back_and_forward_assignments_on_each_sideplate() {
 }
 
 #[test]
+fn saved_basilisk_brightness_matches_reference_switch_and_slider_states() {
+    use razinux_core::workspace::SavedBrightnessSlider;
+
+    let mut file =
+        Synapse4File::from_bytes(include_bytes!("fixtures/basilisk-v3-brightness.synapse4"))
+            .unwrap();
+    let stock = file.draft_basilisk_v3_profile(0).unwrap();
+    let (&device, mouse) = stock.profile.imported_mice.first_key_value().unwrap();
+    let (slider, expected) = mouse.editable_lighting().unwrap();
+    assert_eq!(slider, SavedBrightnessSlider::SetSwitchFromLevel);
+    assert_eq!(expected.smart_dimming, None);
+    let preset = ProfileBundle::basilisk_v3_default_profile("Basilisk V3 defaults".into());
+    assert_eq!(
+        preset
+            .profile
+            .imported_mice
+            .values()
+            .next()
+            .unwrap()
+            .editable_lighting(),
+        Some((slider, expected)),
+    );
+    let mut workspace = Workspace::default();
+    let profile = workspace
+        .import_profile(stock, ImportConflict::KeepBoth)
+        .unwrap();
+    let before = workspace.clone();
+    let mut current = expected;
+    for index in 1..5 {
+        let reference = file.draft_basilisk_v3_profile(index).unwrap();
+        let wanted = reference
+            .profile
+            .imported_mice
+            .values()
+            .next()
+            .unwrap()
+            .brightness
+            .unwrap();
+        let mut edited = current;
+        let level = edited.brightness.as_mut().unwrap();
+        if index == 2 {
+            level.enabled = false;
+        } else {
+            slider.set_level(level, wanted.percent);
+        }
+        assert_eq!(*level, wanted);
+        workspace
+            .edit(WorkspaceEdit::EditSavedMouseLighting {
+                profile,
+                device,
+                expected: current,
+                edited,
+            })
+            .unwrap();
+        let mut expected_workspace = before.clone();
+        expected_workspace.profiles[0]
+            .imported_mice
+            .get_mut(&device)
+            .unwrap()
+            .brightness = Some(wanted);
+        assert_eq!(
+            decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap(),
+            expected_workspace
+        );
+        current = edited;
+    }
+
+    let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
+        panic!("expected a decoded Basilisk record");
+    };
+    payload.as_object_mut().unwrap().remove("brightness");
+    let older = file.draft_basilisk_v3_profile(0).unwrap();
+    assert!(
+        older
+            .profile
+            .imported_mice
+            .values()
+            .next()
+            .unwrap()
+            .editable_lighting()
+            .is_none()
+    );
+}
+
+#[test]
 fn saved_basilisk_wheel_edits_match_each_reference_record_and_only_change_the_wheel() {
     let source = Synapse4File::from_bytes(include_bytes!("fixtures/basilisk-v3.synapse4")).unwrap();
     let stock = source.draft_basilisk_v3_profile(0).unwrap();
