@@ -1,4 +1,4 @@
-//! One static preview in the USB lab, with independent checks after cleanup.
+//! Bounded lighting previews in the USB lab, with independent checks after cleanup.
 use super::{
     Error as CommandError, Query, Response, effects, lighting,
     wired_edit::{ExchangeError, query},
@@ -9,6 +9,26 @@ use crate::{
     frame25::{Protocol25Encoder, decode_reply},
     protocol25::CommandStatus,
 };
+use std::time::Duration;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReactiveDuration {
+    Short,
+    Medium,
+    Long,
+}
+
+impl ReactiveDuration {
+    pub const FRAME_INTERVAL: Duration = Duration::from_millis(40);
+
+    fn fade_steps(self) -> u16 {
+        match self {
+            Self::Short => 11,
+            Self::Medium => 36,
+            Self::Long => 49,
+        }
+    }
+}
 
 /// One pinned connection. The transport must retain ownership until the
 /// cleanup observation has finished.
@@ -31,7 +51,7 @@ pub enum PreviewError<E> {
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct PreviewAttempt<E> {
-    /// Software mode was observed, custom-frame setup acknowledged and one row sent.
+    /// Software mode was observed, custom-frame setup acknowledged and the requested rows sent.
     pub stream: Result<(), PreviewError<E>>,
     pub reset: Result<(), PreviewError<E>>,
     /// Mode and lighting settings matched the initial independent observations.
@@ -52,8 +72,31 @@ pub fn preview_static<T: PreviewTransport>(
     transport: &mut T,
     colour: [u8; 3],
 ) -> Result<PreviewAttempt<T::Error>, PreviewError<T::Error>> {
+    preview_colours(encoder, transport, [colour])
+}
+
+/// Replay one already-triggered pulse. The lab transport holds every row for
+/// `ReactiveDuration::FRAME_INTERVAL`. The last frame is black.
+pub fn preview_reactive_pulse<T: PreviewTransport>(
+    encoder: &mut Protocol25Encoder,
+    transport: &mut T,
+    colour: [u8; 3],
+    duration: ReactiveDuration,
+) -> Result<PreviewAttempt<T::Error>, PreviewError<T::Error>> {
+    let steps = duration.fade_steps();
+    let colours = (0..=steps)
+        .rev()
+        .map(|remaining| colour.map(|channel| (u16::from(channel) * remaining / steps) as u8));
+    preview_colours(encoder, transport, colours)
+}
+
+fn preview_colours<T: PreviewTransport>(
+    encoder: &mut Protocol25Encoder,
+    transport: &mut T,
+    colours: impl IntoIterator<Item = [u8; 3]>,
+) -> Result<PreviewAttempt<T::Error>, PreviewError<T::Error>> {
     let baseline = observe(encoder, transport)?;
-    let stream = stream_static(encoder, transport, colour);
+    let stream = stream_colours(encoder, transport, colours);
     let reset = set(encoder, transport, [2, 0, 0x04], &[0, 0]);
     let restored = observe(encoder, transport).and_then(|current| {
         (current == baseline)
@@ -67,10 +110,10 @@ pub fn preview_static<T: PreviewTransport>(
     })
 }
 
-fn stream_static<T: PreviewTransport>(
+fn stream_colours<T: PreviewTransport>(
     encoder: &mut Protocol25Encoder,
     transport: &mut T,
-    colour: [u8; 3],
+    colours: impl IntoIterator<Item = [u8; 3]>,
 ) -> Result<(), PreviewError<T::Error>> {
     set(encoder, transport, [2, 0, 0x04], &[3, 0])?;
     let require_software_mode = |encoder: &mut Protocol25Encoder, transport: &mut T| {
@@ -87,13 +130,16 @@ fn stream_static<T: PreviewTransport>(
     require_software_mode(encoder, transport)?;
     set(encoder, transport, [6, 0x0f, 0x02], &[0, 0, 8, 0, 0, 0])?;
     require_software_mode(encoder, transport)?;
-    let frames = encode_render_frame(encoder, 0, 3, &[colour; 3]).map_err(PreviewError::Frame)?;
-    for frame in frames {
-        transport
-            .send_frame(&frame)
-            .map_err(|error| PreviewError::Exchange(ExchangeError::Transport(error)))?;
+    for colour in colours {
+        let frames =
+            encode_render_frame(encoder, 0, 3, &[colour; 3]).map_err(PreviewError::Frame)?;
+        for frame in frames {
+            transport
+                .send_frame(&frame)
+                .map_err(|error| PreviewError::Exchange(ExchangeError::Transport(error)))?;
+        }
+        transport.hold_frame();
     }
-    transport.hold_frame();
     require_software_mode(encoder, transport)
 }
 

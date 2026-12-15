@@ -4,11 +4,17 @@ use super::{
     pinned_exchange, validate_parent,
 };
 use crate::transport25::FeatureReports;
-use razinux_protocol::naga_pro::{
-    lighting::Observation,
-    wired_edit::{ApplyError, ExchangeError},
-    wired_lighting_edit::{BrightnessTarget, WiredBrightnessEdit},
-    wired_lighting_preview::{PreviewAttempt, PreviewError, PreviewTransport, preview_static},
+use razinux_protocol::{
+    frame25::Protocol25Encoder,
+    naga_pro::{
+        lighting::Observation,
+        wired_edit::{ApplyError, ExchangeError},
+        wired_lighting_edit::{BrightnessTarget, WiredBrightnessEdit},
+        wired_lighting_preview::{
+            PreviewAttempt, PreviewError, PreviewTransport, ReactiveDuration,
+            preview_reactive_pulse, preview_static,
+        },
+    },
 };
 use std::time::Duration;
 
@@ -45,6 +51,35 @@ impl DiagnosticSession {
         colour: [u8; 3],
         duration: Duration,
     ) -> Result<PreviewAttempt<DiagnosticError>, PreviewError<DiagnosticError>> {
+        self.preview_wired_lab(expected_parent, duration, |encoder, transport| {
+            preview_static(encoder, transport, colour)
+        })
+    }
+
+    /// Replay one already-triggered Reactive pulse in the dummy USB lab.
+    pub fn preview_wired_reactive_pulse(
+        &mut self,
+        expected_parent: &UsbParentObservation,
+        colour: [u8; 3],
+        duration: ReactiveDuration,
+    ) -> Result<PreviewAttempt<DiagnosticError>, PreviewError<DiagnosticError>> {
+        self.preview_wired_lab(
+            expected_parent,
+            ReactiveDuration::FRAME_INTERVAL,
+            |encoder, transport| preview_reactive_pulse(encoder, transport, colour, duration),
+        )
+    }
+
+    fn preview_wired_lab(
+        &mut self,
+        expected_parent: &UsbParentObservation,
+        duration: Duration,
+        preview: impl FnOnce(
+            &mut Protocol25Encoder,
+            &mut LabPreview<'_>,
+        )
+            -> Result<PreviewAttempt<DiagnosticError>, PreviewError<DiagnosticError>>,
+    ) -> Result<PreviewAttempt<DiagnosticError>, PreviewError<DiagnosticError>> {
         self.admit_wired_lab(expected_parent)
             .map_err(|error| PreviewError::Exchange(ExchangeError::Transport(error)))?;
         let mut transport = LabPreview {
@@ -53,7 +88,7 @@ impl DiagnosticSession {
             device: &mut self.device,
             duration,
         };
-        let result = preview_static(&mut self.encoder, &mut transport, colour);
+        let result = preview(&mut self.encoder, &mut transport);
         self.usable = result.as_ref().is_ok_and(|attempt| {
             attempt.stream.is_ok() && attempt.reset.is_ok() && attempt.restored.is_ok()
         });
