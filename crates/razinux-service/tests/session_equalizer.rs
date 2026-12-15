@@ -145,3 +145,166 @@ fn the_resident_owns_the_filter_after_client_disconnect_and_until_stop_or_shutdo
     worker.join().unwrap().unwrap();
     assert_eq!(stops.load(Ordering::Acquire), 2);
 }
+
+#[test]
+fn usb_equalizer_requires_the_selected_blackshark_in_a_fresh_graph() {
+    use razinux_core::{
+        audio_inventory::{PlaybackObservation, PlaybackSink, UsbPlaybackParent},
+        inventory::{UsbGeneration, UsbParent},
+    };
+    use std::sync::Mutex;
+
+    let runtime = PrivateDirectory::new();
+    let state = PrivateDirectory::new();
+    // Synthetic BlackShark products use the USB/ALSA relationship measured on
+    // Linux and the IDs recovered from the pinned INFs. No hardware is opened.
+    let selected = UsbParent {
+        generation: UsbGeneration {
+            sysfs_path: b"/sys/devices/testing/usb6/6-6".to_vec(),
+            device: 23,
+            inode: 420,
+            changed: 100,
+            changed_ns: 7,
+        },
+        vendor_id: 0x1532,
+        product_id: 0x0528,
+        product: Some("BlackShark V2 Pro".into()),
+    };
+    let mut other = selected.clone();
+    other.generation.inode += 1;
+    let mut next_model = selected.clone();
+    next_model.product_id = 0x0555;
+    next_model.generation.inode += 2;
+    let usb_sink = |serial, parent, stereo| PlaybackSink {
+        serial,
+        node_name: format!("fixture-sink-{serial}"),
+        stereo,
+        usb: Some(UsbPlaybackParent {
+            alsa_card: 4,
+            pipewire_device_serial: 39,
+            parent,
+        }),
+    };
+    let inventory = Arc::new(Mutex::new(PlaybackObservation {
+        graph_cookie: 8,
+        sinks: vec![
+            usb_sink(24, selected.clone(), true),
+            usb_sink(25, selected.clone(), true),
+            usb_sink(26, other, true),
+            usb_sink(27, selected.clone(), false),
+            usb_sink(28, next_model.clone(), true),
+            PlaybackSink {
+                serial: 29,
+                node_name: "unknown-usb".into(),
+                stereo: true,
+                usb: None,
+            },
+        ],
+    }));
+    let reads = Arc::new(AtomicUsize::new(0));
+    let observed = Arc::clone(&inventory);
+    let queried = Arc::clone(&reads);
+    let (started, calls) = std::sync::mpsc::channel();
+    let server = Server::bind_state(&runtime.0, &state.0)
+        .unwrap()
+        .with_audio_playback_reader(move || {
+            queried.fetch_add(1, Ordering::AcqRel);
+            Ok(observed.lock().unwrap().clone())
+        })
+        .with_equalizer_route(move |request, cancel, ready| {
+            started.send(request).unwrap();
+            ready();
+            while !cancel.load(Ordering::Acquire) {
+                thread::park_timeout(Duration::from_millis(10));
+            }
+            Ok(())
+        });
+    let shutdown = server.shutdown_handle();
+    let resident = thread::spawn(move || server.run());
+    let connect = || Client::connect(&runtime.0).unwrap();
+    let request = EqualizerRouteRequest {
+        target_serial: 25,
+        graph_cookie: 8,
+        reference: b"/fixture-reference.json".to_vec(),
+        gains: EqualizerGains::try_from([0.0; EQUALIZER_BANDS]).unwrap(),
+    };
+    let mut unknown_model = selected.clone();
+    unknown_model.product_id = 0xffff;
+    for (device, consent) in [(selected.clone(), false), (unknown_model, true)] {
+        assert_eq!(
+            connect()
+                .start_usb_equalizer(device, request.clone(), consent)
+                .unwrap_err()
+                .kind(),
+            io::ErrorKind::InvalidData
+        );
+    }
+    assert_eq!(reads.load(Ordering::Acquire), 0);
+    for serial in [26, 27, 29, 99] {
+        let wrong_sink = EqualizerRouteRequest {
+            target_serial: serial,
+            ..request.clone()
+        };
+        assert_eq!(
+            connect()
+                .start_usb_equalizer(selected.clone(), wrong_sink, true)
+                .unwrap_err()
+                .kind(),
+            io::ErrorKind::Unsupported
+        );
+    }
+    let mut previous = selected.clone();
+    previous.generation.changed_ns -= 1;
+    assert_eq!(
+        connect()
+            .start_usb_equalizer(previous, request.clone(), true)
+            .unwrap_err()
+            .kind(),
+        io::ErrorKind::Unsupported
+    );
+    inventory.lock().unwrap().graph_cookie = 9;
+    assert_eq!(
+        connect()
+            .start_usb_equalizer(selected.clone(), request.clone(), true)
+            .unwrap_err()
+            .kind(),
+        io::ErrorKind::Unsupported
+    );
+    assert!(calls.try_recv().is_err());
+    assert!(connect().observe_equalizer().unwrap().is_none());
+
+    let new_request = EqualizerRouteRequest {
+        graph_cookie: 9,
+        ..request
+    };
+    let mut renamed = selected;
+    renamed.product = Some("A different display label".into());
+    let initial = connect()
+        .start_usb_equalizer(renamed, new_request.clone(), true)
+        .unwrap();
+    assert_eq!(initial.phase, Phase::Starting);
+    assert_eq!(
+        calls.recv_timeout(Duration::from_secs(2)).unwrap(),
+        new_request
+    );
+    connect().stop_equalizer(initial.job).unwrap();
+    let deadline = Instant::now() + Duration::from_secs(2);
+    while connect().observe_equalizer().unwrap().unwrap().phase != Phase::Stopped {
+        assert!(Instant::now() < deadline);
+        thread::sleep(Duration::from_millis(5));
+    }
+    let newer_model = EqualizerRouteRequest {
+        target_serial: 28,
+        ..new_request
+    };
+    let initial = connect()
+        .start_usb_equalizer(next_model, newer_model.clone(), true)
+        .unwrap();
+    assert_eq!(initial.target_serial, 28);
+    assert_eq!(
+        calls.recv_timeout(Duration::from_secs(2)).unwrap(),
+        newer_model
+    );
+    shutdown.stop().unwrap();
+    resident.join().unwrap().unwrap();
+}

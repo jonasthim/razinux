@@ -1,6 +1,7 @@
 use super::{Client, FRAME_TIMEOUT, workspace::error};
 use razinux_core::{
     ProfileId,
+    inventory::UsbParent,
     ipc::{
         EqualizerRoutePhase as Phase, EqualizerRouteRequest, EqualizerRouteStatus, ErrorCode,
         RequestBody, ResponseBody,
@@ -70,6 +71,28 @@ impl Access {
                 ResponseBody::EqualizerRouteStarted { status: starting }
             }
             Err(failure) => error(ErrorCode::Unavailable, failure),
+        }
+    }
+
+    pub fn start_for_usb(
+        &self,
+        audio: &super::audio_inventory::Access,
+        device: &UsbParent,
+        request: EqualizerRouteRequest,
+        consent: bool,
+    ) -> ResponseBody {
+        if !request.is_valid() || !consent {
+            return error(
+                ErrorCode::InvalidRequest,
+                "Provide valid EQ inputs and explicit consent",
+            );
+        }
+        if self.provider.is_none() {
+            return unavailable();
+        }
+        match audio.check_equalizer_target(device, request.graph_cookie, request.target_serial) {
+            Ok(()) => self.start(request, consent),
+            Err((code, message)) => error(code, message),
         }
     }
 
@@ -218,10 +241,38 @@ impl Client {
         consent: bool,
     ) -> io::Result<EqualizerRouteStatus> {
         let target = (request.target_serial, request.graph_cookie);
-        match self.request_with_budget(
+        self.start_equalizer_request(
             RequestBody::EqualizerRouteStart { request, consent },
+            target,
             FRAME_TIMEOUT,
-        )? {
+        )
+    }
+
+    pub fn start_usb_equalizer(
+        &mut self,
+        device: UsbParent,
+        request: EqualizerRouteRequest,
+        consent: bool,
+    ) -> io::Result<EqualizerRouteStatus> {
+        let target = (request.target_serial, request.graph_cookie);
+        self.start_equalizer_request(
+            RequestBody::UsbEqualizerRouteStart {
+                device,
+                request,
+                consent,
+            },
+            target,
+            super::audio_inventory::OBSERVE_TIMEOUT,
+        )
+    }
+
+    fn start_equalizer_request(
+        &mut self,
+        body: RequestBody,
+        target: (u64, u32),
+        budget: std::time::Duration,
+    ) -> io::Result<EqualizerRouteStatus> {
+        match self.request_with_budget(body, budget)? {
             ResponseBody::EqualizerRouteStarted { status }
                 if status.is_valid()
                     && status.phase == Phase::Starting
