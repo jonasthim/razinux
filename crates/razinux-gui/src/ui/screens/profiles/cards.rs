@@ -122,13 +122,20 @@ pub(super) fn show(
                         let keyboards =
                             profile.imported_keyboards.iter().map(|(device, keyboard)| {
                                 let summary = match keyboard {
-                                    ImportedKeyboardProfile::HuntsmanV3Pro { actuation } => {
-                                        match actuation.key_count() {
-                                            0 => "Saved actuation".into(),
-                                            1 => "1 key".into(),
-                                            count => format!("{count} keys"),
-                                        }
-                                    }
+                                    ImportedKeyboardProfile::HuntsmanV3Pro {
+                                        actuation,
+                                        snap_tap,
+                                    } => match actuation.key_count() {
+                                        0 => match snap_tap {
+                                            Some(settings) if settings.enabled => {
+                                                "Snap Tap on".into()
+                                            }
+                                            Some(_) => "Snap Tap off".into(),
+                                            None => "Saved actuation".into(),
+                                        },
+                                        1 => "1 key".into(),
+                                        count => format!("{count} keys"),
+                                    },
                                     ImportedKeyboardProfile::BlackWidowV4 { assignments } => {
                                         match assignments.len() {
                                             1 => "1 remap".into(),

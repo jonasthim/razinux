@@ -237,10 +237,17 @@ pub(super) fn show(
         && let Some(keyboard) = bundle.profile.imported_keyboards.values().next()
     {
         match keyboard {
-            ImportedKeyboardProfile::HuntsmanV3Pro { actuation } => {
+            ImportedKeyboardProfile::HuntsmanV3Pro {
+                actuation,
+                snap_tap,
+            } => {
                 if let Some(pair) = &actuation.profile {
                     w::key_value(ui, "Profile actuation", &pair.actuation.to_string());
                     w::key_value(ui, "Profile release", &pair.release.to_string());
+                }
+                let count = actuation.assignment_count();
+                if count > 0 {
+                    w::key_value(ui, "Key assignments", &count.to_string());
                 }
                 let count = actuation.key_count();
                 if count > 0 {
@@ -256,6 +263,18 @@ pub(super) fn show(
                 let count = actuation.rapid_trigger_key_count();
                 if count > 0 {
                     w::key_value(ui, "Keys with Rapid Trigger", &count.to_string());
+                }
+                if let Some(settings) = snap_tap {
+                    let state = if settings.enabled { "On" } else { "Off" };
+                    let first = settings
+                        .first_key
+                        .strip_prefix("KEY_")
+                        .unwrap_or(&settings.first_key);
+                    let second = settings
+                        .second_key
+                        .strip_prefix("KEY_")
+                        .unwrap_or(&settings.second_key);
+                    w::key_value(ui, "Snap Tap", &format!("{state} · {first} + {second}"));
                 }
             }
             ImportedKeyboardProfile::BlackWidowV4 { assignments } => {

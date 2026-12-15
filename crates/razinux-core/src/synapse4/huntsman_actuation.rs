@@ -1,7 +1,7 @@
-use super::{Record, Rejection, Synapse4File, naga::invalid};
+use super::{Record, Rejection, Synapse4File, keyboard_output::decode_key_output, naga::invalid};
 use crate::workspace::{
-    ActuationPair, ImportedKeyboardProfile, ProfileBundle, SavedKeyActuation,
-    SavedKeyboardActuation, SavedKeyboardLayer, SavedRapidTrigger,
+    ActuationPair, ImportedKeyboardProfile, ProfileBundle, SavedKeyActuation, SavedKeyboardAction,
+    SavedKeyboardActuation, SavedKeyboardLayer, SavedRapidTrigger, SavedSnapTap, SavedSnapTapMode,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -73,7 +73,7 @@ impl Synapse4File {
         })
     }
 
-    /// Keep saved actuation and Rapid Trigger settings without assigning a physical keyboard.
+    /// Keep saved keyboard settings without assigning a physical keyboard.
     pub fn draft_huntsman_actuation_profile(&self, index: usize) -> io::Result<ProfileBundle> {
         self.require_huntsman_v3_pro()?;
         let Some(Record::Decoded { name, payload, .. }) = self.profiles.get(index) else {
@@ -99,6 +99,11 @@ impl Synapse4File {
                     .ok_or_else(|| invalid("Invalid saved Continuous Rapid Trigger value"))
             })
             .transpose()?;
+        let snap_tap = payload
+            .get("snapTap")
+            .filter(|value| !value.is_null())
+            .map(saved_snap_tap)
+            .transpose()?;
         let mappings = payload
             .get("mappings")
             .and_then(Value::as_array)
@@ -122,6 +127,7 @@ impl Synapse4File {
                     continuous_rapid_trigger,
                     keys,
                 },
+                snap_tap,
             },
         );
         bundle.validate().map_err(invalid)?;
@@ -137,6 +143,41 @@ impl Synapse4File {
         }
         Ok(())
     }
+}
+
+fn saved_snap_tap(value: &Value) -> io::Result<SavedSnapTap> {
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Settings {
+        is_enabled: bool,
+        key_list: [Pair; 1],
+    }
+
+    #[derive(Deserialize)]
+    struct Pair {
+        key1: String,
+        key2: String,
+        id: u32,
+        mode: Option<String>,
+    }
+
+    let Settings {
+        is_enabled,
+        key_list: [pair],
+    } = Settings::deserialize(value)
+        .map_err(|error| invalid(format!("Invalid saved Snap Tap settings: {error}")))?;
+    let mode = match pair.mode.as_deref() {
+        None => None,
+        Some("LAST_INPUT") => Some(SavedSnapTapMode::LastInput),
+        Some(_) => return Err(invalid("Unsupported saved Snap Tap priority")),
+    };
+    Ok(SavedSnapTap {
+        enabled: is_enabled,
+        first_key: pair.key1,
+        second_key: pair.key2,
+        id: pair.id,
+        mode,
+    })
 }
 
 fn saved_key(row: &Value) -> io::Result<Option<SavedKeyActuation>> {
@@ -166,7 +207,17 @@ fn saved_key(row: &Value) -> io::Result<Option<SavedKeyActuation>> {
         .filter(|value| !value.is_null())
         .map(saved_rapid_trigger)
         .transpose()?;
-    if rapid_trigger.is_none() && thresholds.iter().all(Option::is_none) {
+    let mut stage_assignments = entries
+        .iter()
+        .map(saved_stage_assignment)
+        .collect::<io::Result<Vec<_>>>()?;
+    if stage_assignments.iter().all(Option::is_none) {
+        stage_assignments.clear();
+    }
+    if rapid_trigger.is_none()
+        && thresholds.iter().all(Option::is_none)
+        && stage_assignments.is_empty()
+    {
         return Ok(None);
     }
     let (input_id, layer) =
@@ -178,8 +229,25 @@ fn saved_key(row: &Value) -> io::Result<Option<SavedKeyActuation>> {
             Layer::Hypershift => SavedKeyboardLayer::Second,
         },
         thresholds,
+        stage_assignments,
         rapid_trigger,
     }))
+}
+
+fn saved_stage_assignment(entry: &Value) -> io::Result<Option<SavedKeyboardAction>> {
+    match entry.get("outputType").and_then(Value::as_str) {
+        Some("disableGroup") => Ok(Some(SavedKeyboardAction::Disabled)),
+        Some("keyboardGroup") => {
+            let group = entry
+                .get("keyboardGroup")
+                .ok_or_else(|| invalid("Missing saved keyboard output"))?;
+            if group.as_object().is_some_and(serde_json::Map::is_empty) {
+                return Ok(None);
+            }
+            decode_key_output(group)
+        }
+        _ => Ok(None),
+    }
 }
 
 #[derive(Deserialize)]
