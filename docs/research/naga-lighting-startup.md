@@ -43,8 +43,9 @@ through an inert USB bridge. Rust reproduced the full preview in the
 Linux USB lab and restored the original mode, brightness and effects.
 The guest verified the consecutive transaction bytes and reference report
 contents. Its receiver and wrong-parent cases sent no reports.
-Native random-colour equivalence, host scheduling and physical output
-still need validation.
+The same startup transition was verified with random Breathing.
+Host scheduling and physical output still need validation.
+[Random-colour evidence](naga-random-breathing.md)
 
 [Breathing palette evidence](naga-breathing-lighting.md) ·
 [Wired frame transport](naga-lighting-frames.md)
