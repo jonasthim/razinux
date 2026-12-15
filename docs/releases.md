@@ -6,7 +6,23 @@ A release version describes a tested artifact, not completeness. Alpha notes mus
 
 Release destination: github.com/jonasthim/razinux. Packaging and CI are developed alongside the handoff tasks; published binaries must exclude private .analysis artifacts and all vendor source/binaries/assets. Bundled fonts retain their OFL notices.
 
-CI is defined in .github/workflows/ci.yml, with pinned action commits and a Rust 1.95.0 job for formatting, strict Clippy, workspace tests, build and an ordinary-user Xvfb native smoke test. These are source checks, not a released hardware-control product. Current source also builds release executables, portable/Debian/Arch/RPM artifacts and a pinned binary AUR recipe, verifies checksums, extracts packages and performs an ordinary-user native smoke run. RPM installation/removal is checked in a disposable Fedora container. Tagged prereleases reuse successful main CI artifacts for the exact commit; publication still requires review and actual artifact acceptance.
+The Rust 1.95.0 workspace and device lab checks run in parallel with Linux
+package assembly and validation. The workspace job runs formatting, strict
+Clippy, the full test suite, the build and an ordinary-user Xvfb smoke test.
+The package job builds the portable, Debian, Arch, RPM and AppImage candidates
+and the binary AUR recipe. It checks extraction, installs and removes the RPM
+in a Fedora container, and checks the portable and AppImage installers in
+Ubuntu. Both jobs use the pinned toolchain and Ubuntu dependencies.
+[CI workflow](../.github/workflows/ci.yml)
+
+The `linux` job waits for both jobs. It fetches the validated package artifact
+by ID, verifies the complete asset set against the workspace version, commit
+and checksums, then retains it as `razinux-linux-x86_64-<attempt>`. When only the
+workspace job is rerun, GitHub retains the successful package job's artifact
+ID and reruns the final job. The accepted bundle is then available under the
+new attempt number. Tagged prereleases continue to reuse artifacts from a
+successful main CI run for the exact commit.
+[GitHub job reruns](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs)
 
 ## Current release workflow
 

@@ -5,57 +5,20 @@ on:
   pull_request:
 permissions:
   contents: read
+env:
+  CARGO_BUILD_JOBS: 2
+  CARGO_TERM_COLOR: always
 jobs:
-  linux:
+  checks:
+    name: Workspace and device lab checks
     runs-on: ubuntu-24.04
     timeout-minutes: 45
-    env:
-      CARGO_BUILD_JOBS: 2
-      CARGO_TERM_COLOR: always
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc
-        with:
-          toolchain: '1.95.0'
-          components: rustfmt, clippy
-      - name: Native build and display dependencies
-        run: |
-          # Build dependencies come from the runner's signed Ubuntu archives.
-          ubuntu_sources=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-)
-          sudo apt-get "${ubuntu_sources[@]}" update
-          sudo apt-get "${ubuntu_sources[@]}" install -y pkg-config libudev-dev libx11-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libgl1-mesa-dev xvfb xauth dbus-daemon binutils zstd libarchive-tools pacman-package-manager makepkg fakeroot rpm cpio librsvg2-bin curl appstream
-      - name: Fingerprint compiler cache compatibility
-        id: cache-compatibility
-        run: |
-          set -euo pipefail
-          fingerprint="$RUNNER_TEMP/razinux-compiler-compatibility"
-          {
-            rustc -vV
-            cargo -vV
-            cc --version
-            ld --version
-            dpkg-query -W -f='${binary:Package}=${Version}\n' | LC_ALL=C sort
-            python3 - <<'PY'
-          import json, os
-          keys = {'ImageOS', 'ImageVersion', 'RUSTC', 'RUSTC_WRAPPER', 'RUSTC_WORKSPACE_WRAPPER', 'RUSTC_BOOTSTRAP', 'RUSTFLAGS', 'RUSTDOCFLAGS', 'CARGO_ENCODED_RUSTFLAGS', 'CARGO_INCREMENTAL', 'CARGO_BUILD_TARGET', 'CARGO_BUILD_RUSTFLAGS', 'CC', 'CXX', 'CFLAGS', 'CXXFLAGS', 'CPPFLAGS', 'LDFLAGS', 'AR', 'LD', 'PKG_CONFIG_PATH', 'PKG_CONFIG_LIBDIR', 'PKG_CONFIG_SYSROOT_DIR', 'LIBRARY_PATH', 'LD_LIBRARY_PATH'}
-          prefixes = ('CARGO_PROFILE_', 'CARGO_TARGET_', 'CC_', 'CXX_', 'CFLAGS_', 'CXXFLAGS_', 'CPPFLAGS_', 'LDFLAGS_', 'AR_')
-          print(json.dumps({k: v for k, v in os.environ.items() if k in keys or k.startswith(prefixes)}, sort_keys=True))
-          PY
-            printf 'release-remap=%s=. %s=/cargo\n' "$GITHUB_WORKSPACE" "${CARGO_HOME:-$HOME/.cargo}"
-          } > "$fingerprint"
-          compiler=$(sha256sum "$fingerprint" | cut -d ' ' -f 1)
-          printf 'compiler=%s\n' "$compiler" >> "$GITHUB_OUTPUT"
-      - name: Restore Cargo source cache
-        id: cache-cargo
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry/index
-            ~/.cargo/registry/cache
-          key: razinux-cargo-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', '**/Cargo.toml') }}
-          restore-keys: razinux-cargo-v1-${{ runner.os }}-${{ runner.arch }}-
+      - uses: ./.github/actions/setup-linux-build
+        id: prepare
       - name: Restore compiler cache
         id: cache-compiler
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -67,15 +30,8 @@ jobs:
             target/debug/deps/*.d
             target/debug/build
             target/debug/.fingerprint
-            target/x86_64-unknown-linux-gnu/release/deps/*.rlib
-            target/x86_64-unknown-linux-gnu/release/deps/*.rmeta
-            target/x86_64-unknown-linux-gnu/release/deps/*.so
-            target/x86_64-unknown-linux-gnu/release/deps/*.d
-            target/x86_64-unknown-linux-gnu/release/build
-            target/x86_64-unknown-linux-gnu/release/.fingerprint
-          key: razinux-compiler-v1-${{ runner.os }}-${{ runner.arch }}-ubuntu24.04-x86_64-unknown-linux-gnu-${{ steps.cache-compatibility.outputs.compiler }}-${{ hashFiles('.github/workflows/ci.yml', '.cargo/config', '.cargo/config.toml', 'rust-toolchain', 'rust-toolchain.toml') }}-${{ hashFiles('Cargo.lock', '**/Cargo.toml') }}
-          restore-keys: razinux-compiler-v1-${{ runner.os }}-${{ runner.arch }}-ubuntu24.04-x86_64-unknown-linux-gnu-${{ steps.cache-compatibility.outputs.compiler }}-${{ hashFiles('.github/workflows/ci.yml', '.cargo/config', '.cargo/config.toml', 'rust-toolchain', 'rust-toolchain.toml') }}-
-      - run: cargo fetch --locked --target x86_64-unknown-linux-gnu
+          key: razinux-compiler-v2-checks-${{ runner.os }}-${{ runner.arch }}-${{ steps.prepare.outputs.compiler }}-${{ hashFiles('.github/workflows/ci.yml', '.github/actions/setup-linux-build/action.yml', '.cargo/config', '.cargo/config.toml', 'rust-toolchain', 'rust-toolchain.toml') }}-${{ hashFiles('Cargo.lock', '**/Cargo.toml') }}
+          restore-keys: razinux-compiler-v2-checks-${{ runner.os }}-${{ runner.arch }}-${{ steps.prepare.outputs.compiler }}-${{ hashFiles('.github/workflows/ci.yml', '.github/actions/setup-linux-build/action.yml', '.cargo/config', '.cargo/config.toml', 'rust-toolchain', 'rust-toolchain.toml') }}-
       - run: cargo fmt --all -- --check
       - run: cargo clippy --locked --workspace --all-targets -- -D warnings
       - run: cargo test --locked --workspace
@@ -143,6 +99,53 @@ jobs:
         run: cargo test --locked -p razinux-gui --test cli -- --include-ignored
       - name: Native desktop smoke test without hardware
         run: xvfb-run -a -s '-screen 0 1600x1000x24' ./target/debug/razinux-gui --smoke-test
+      - name: Save Cargo source cache after successful main push
+        if: ${{ success() && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.prepare.outputs.cargo-cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+          key: ${{ steps.prepare.outputs.cargo-cache-key }}
+      - name: Save compiler cache after successful main push
+        if: ${{ success() && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.cache-compiler.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            target/debug/deps/*.rlib
+            target/debug/deps/*.rmeta
+            target/debug/deps/*.so
+            target/debug/deps/*.d
+            target/debug/build
+            target/debug/.fingerprint
+          key: ${{ steps.cache-compiler.outputs.cache-primary-key }}
+
+  packages:
+    name: Build and validate Linux packages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    outputs:
+      artifact-id: ${{ steps.candidate.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-linux-build
+        id: prepare
+      - name: Restore compiler cache
+        id: cache-compiler
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            target/x86_64-unknown-linux-gnu/release/deps/*.rlib
+            target/x86_64-unknown-linux-gnu/release/deps/*.rmeta
+            target/x86_64-unknown-linux-gnu/release/deps/*.so
+            target/x86_64-unknown-linux-gnu/release/deps/*.d
+            target/x86_64-unknown-linux-gnu/release/build
+            target/x86_64-unknown-linux-gnu/release/.fingerprint
+          key: razinux-compiler-v2-packages-${{ runner.os }}-${{ runner.arch }}-${{ steps.prepare.outputs.compiler }}-${{ hashFiles('.github/workflows/ci.yml', '.github/actions/setup-linux-build/action.yml', '.cargo/config', '.cargo/config.toml', 'rust-toolchain', 'rust-toolchain.toml') }}-${{ hashFiles('Cargo.lock', '**/Cargo.toml') }}
+          restore-keys: razinux-compiler-v2-packages-${{ runner.os }}-${{ runner.arch }}-${{ steps.prepare.outputs.compiler }}-${{ hashFiles('.github/workflows/ci.yml', '.github/actions/setup-linux-build/action.yml', '.cargo/config', '.cargo/config.toml', 'rust-toolchain', 'rust-toolchain.toml') }}-
+      - run: cargo build --locked -p razinux-dist
       - name: Build and assemble exact-source candidates without installation
         run: |
           docker pull ubuntu:24.04
@@ -218,32 +221,19 @@ jobs:
           cc -O2 -Wall -Wextra -Werror -I target/container-fixtures scripts/fixtures/appimage-authenticator.c -o target/container-fixtures/appimage-authenticator
       - name: Validate portable and AppImage administrator and resident boundaries on clean Ubuntu
         run: bash scripts/validate-appimage-container.sh dist target/container-fixtures
-      - name: Retain verified candidate artifacts
+      - name: Stage verified candidate artifacts
+        id: candidate
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: razinux-linux-x86_64-${{ github.run_attempt }}
+          name: razinux-validated-${{ github.run_attempt }}
           path: dist/*
           if-no-files-found: error
           retention-days: 14
-      - name: Save Cargo source cache after successful main push
-        if: ${{ success() && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.cache-cargo.outputs.cache-hit != 'true' }}
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry/index
-            ~/.cargo/registry/cache
-          key: ${{ steps.cache-cargo.outputs.cache-primary-key }}
       - name: Save compiler cache after successful main push
         if: ${{ success() && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.cache-compiler.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
-            target/debug/deps/*.rlib
-            target/debug/deps/*.rmeta
-            target/debug/deps/*.so
-            target/debug/deps/*.d
-            target/debug/build
-            target/debug/.fingerprint
             target/x86_64-unknown-linux-gnu/release/deps/*.rlib
             target/x86_64-unknown-linux-gnu/release/deps/*.rmeta
             target/x86_64-unknown-linux-gnu/release/deps/*.so
@@ -251,3 +241,34 @@ jobs:
             target/x86_64-unknown-linux-gnu/release/build
             target/x86_64-unknown-linux-gnu/release/.fingerprint
           key: ${{ steps.cache-compiler.outputs.cache-primary-key }}
+
+  linux:
+    needs: [checks, packages]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Require the verified package artifact ID
+        env:
+          CANDIDATE_ID: ${{ needs.packages.outputs.artifact-id }}
+        run: '[[ "$CANDIDATE_ID" =~ ^[1-9][0-9]*$ ]]'
+      # An unchanged dependency job retains its artifact ID on a partial rerun.
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          artifact-ids: ${{ needs.packages.outputs.artifact-id }}
+          path: dist
+          merge-multiple: true
+      - name: Bind the complete candidate to this source revision
+        run: |
+          set -euo pipefail
+          version=$(python3 -I -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["workspace"]["package"]["version"])')
+          python3 -I scripts/validate-release-assets.py dist "$version" "$GITHUB_SHA"
+      - name: Retain verified candidate artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: razinux-linux-x86_64-${{ github.run_attempt }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 14
