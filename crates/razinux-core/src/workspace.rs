@@ -209,6 +209,17 @@ pub enum MouseScrollMode {
     FreeSpin,
 }
 
+impl MouseScrollMode {
+    pub const CHOICES: [Self; 2] = [Self::Tactile, Self::FreeSpin];
+
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Tactile => "Tactile",
+            Self::FreeSpin => "Free-spin",
+        }
+    }
+}
+
 impl ImportedMouseProfile {
     pub fn is_naga(&self) -> bool {
         is_naga_model(&self.model)

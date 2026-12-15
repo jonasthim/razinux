@@ -3824,14 +3824,10 @@ fn saved_wired_performance_edit_matches_reference_and_preserves_other_settings()
         let (&device, original) = before.profile.imported_mice.first_key_value().unwrap();
         let (_, baseline) = original.editable_performance().unwrap();
         let baseline_mouse = original.clone();
-        let (_, edited) = reference
-            .profile
-            .imported_mice
-            .values()
-            .next()
-            .unwrap()
-            .editable_performance()
-            .unwrap();
+        let reference_mouse = reference.profile.imported_mice.values().next().unwrap();
+        let mut edited = baseline.clone();
+        edited.sensitivity = reference_mouse.sensitivity.clone();
+        edited.polling_hz = reference_mouse.polling_hz;
         let mut workspace = Workspace::default();
         let profile = workspace
             .import_profile(before, ImportConflict::KeepBoth)
@@ -5152,6 +5148,60 @@ fn naga_draft_keeps_back_and_forward_assignments_on_each_sideplate() {
             );
         }
     }
+}
+
+#[test]
+fn saved_basilisk_wheel_edits_match_each_reference_record_and_only_change_the_wheel() {
+    let source = Synapse4File::from_bytes(include_bytes!("fixtures/basilisk-v3.synapse4")).unwrap();
+    let stock = source.draft_basilisk_v3_profile(0).unwrap();
+    let (&device, original) = stock.profile.imported_mice.first_key_value().unwrap();
+    let (_, expected) = original.editable_performance().unwrap();
+    let mut before = Workspace::default();
+    let profile = before
+        .import_profile(stock, ImportConflict::KeepBoth)
+        .unwrap();
+    let edit = |edited| WorkspaceEdit::EditSavedMousePerformance {
+        profile,
+        device,
+        expected: expected.clone(),
+        edited,
+    };
+    for index in 1..5 {
+        let reference = source.draft_basilisk_v3_profile(index).unwrap();
+        let scroll_wheel = reference
+            .profile
+            .imported_mice
+            .values()
+            .next()
+            .unwrap()
+            .scroll_wheel;
+        let mut edited = expected.clone();
+        edited.scroll_wheel = scroll_wheel;
+        let mut workspace = before.clone();
+        workspace.edit(edit(edited.clone())).unwrap();
+        let mut wanted = before.clone();
+        wanted.profiles[0]
+            .imported_mice
+            .get_mut(&device)
+            .unwrap()
+            .scroll_wheel = scroll_wheel;
+        assert_eq!(
+            decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap(),
+            wanted
+        );
+        assert!(matches!(
+            workspace.edit(edit(edited)),
+            Err(WorkspaceError::Conflict)
+        ));
+    }
+    let mut workspace = before.clone();
+    let mut invalid = expected.clone();
+    invalid.scroll_wheel = None;
+    assert!(matches!(
+        workspace.edit(edit(invalid)),
+        Err(WorkspaceError::Invalid(_))
+    ));
+    assert_eq!(workspace, before);
 }
 
 #[test]

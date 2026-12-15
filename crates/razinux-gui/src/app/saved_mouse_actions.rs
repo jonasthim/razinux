@@ -14,8 +14,8 @@ use razinux_core::{
     ProfileId,
     device::DeviceId,
     workspace::{
-        SavedMouseLighting, SavedMousePerformanceLimits, SavedMousePerformanceSettings, Workspace,
-        WorkspaceEdit,
+        SavedMouseLighting, SavedMousePerformanceLimits, SavedMousePerformanceSettings,
+        SavedMouseScrollWheel, Workspace, WorkspaceEdit,
     },
 };
 
@@ -115,6 +115,7 @@ impl PerformanceDraft {
         usize::from(self.edited.sensitivity != self.baseline.sensitivity)
             + usize::from(self.edited.polling_hz != self.baseline.polling_hz)
             + usize::from(self.edited.dual_rate != self.baseline.dual_rate)
+            + usize::from(self.edited.scroll_wheel != self.baseline.scroll_wheel)
     }
 
     fn stage(&mut self, limits: SavedMousePerformanceLimits, edit: MouseEdit) {
@@ -127,6 +128,17 @@ impl PerformanceDraft {
                 }
             }
         }
+        if self.baseline.permits_edit(&next, limits) {
+            self.edited = next;
+        }
+    }
+    fn stage_scroll_wheel(
+        &mut self,
+        limits: SavedMousePerformanceLimits,
+        wheel: SavedMouseScrollWheel,
+    ) {
+        let mut next = self.edited.clone();
+        next.scroll_wheel = Some(wheel);
         if self.baseline.permits_edit(&next, limits) {
             self.edited = next;
         }
@@ -267,17 +279,20 @@ impl DesktopApp {
         if draft.change_count() == 0 && draft.baseline != saved {
             *draft = PerformanceDraft::new(saved);
         }
-        let (edits, wireless) = ui
+        let edits = ui
             .add_enabled_ui(interactive, |ui| {
                 saved_performance(ui, content, id, device, limits, &draft.edited)
             })
             .inner;
         if interactive {
-            for edit in edits {
+            for edit in edits.mouse {
                 draft.stage(limits, edit);
             }
-            if let Some(rate) = wireless {
+            if let Some(rate) = edits.wireless_polling {
                 draft.stage_wireless(limits, rate);
+            }
+            if let Some(wheel) = edits.scroll_wheel {
+                draft.stage_scroll_wheel(limits, wheel);
             }
         }
     }

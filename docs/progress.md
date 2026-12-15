@@ -90,6 +90,14 @@ DPI. Saving keeps hidden stages and their values intact.
 [Cobra Pro saved performance](research/cobra-pro-profile.md#editing-saved-cobra-pro-performance) ·
 [DeathAdder V3 Pro saved performance](research/deathadder-v3-pro-performance.md#edit-saved-dpi-and-polling-rates)
 
+## Basilisk V3 saved wheel
+
+**Edit saved settings → Performance** edits Tactile or Free-spin mode,
+scroll acceleration and automatic switching on saved Basilisk V3 profiles
+that contain wheel settings. A desktop save and restart preserved all
+three fields. Physical application and wheel behaviour remain open.
+[Wheel editor evidence](research/basilisk-v3-scroll.md#edit-saved-wheel-settings)
+
 ## Cobra Pro saved lighting
 
 **Edit saved settings → Lighting** edits brightness and smart dimming

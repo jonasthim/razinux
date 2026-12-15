@@ -1,5 +1,8 @@
 use super::*;
-use razinux_core::workspace::{SavedMousePerformanceLimits, SavedMousePerformanceSettings};
+use razinux_core::workspace::{
+    MouseScrollMode, SavedMousePerformanceLimits, SavedMousePerformanceSettings,
+    SavedMouseScrollWheel,
+};
 #[allow(clippy::too_many_arguments)] // A labelled slider plus its advertised range and unit.
 pub(crate) fn field_slider(
     ui: &mut Ui,
@@ -463,6 +466,12 @@ fn polling_panel(
     changed.then_some(rate)
 }
 
+pub(crate) struct SavedPerformanceEdits {
+    pub mouse: Vec<MouseEdit>,
+    pub wireless_polling: Option<u16>,
+    pub scroll_wheel: Option<SavedMouseScrollWheel>,
+}
+
 pub(crate) fn saved_performance(
     ui: &mut Ui,
     content: Rect,
@@ -470,7 +479,7 @@ pub(crate) fn saved_performance(
     device: DeviceId,
     limits: SavedMousePerformanceLimits,
     draft: &SavedMousePerformanceSettings,
-) -> (Vec<MouseEdit>, Option<u16>) {
+) -> SavedPerformanceEdits {
     let rect = body_rect(content);
     header(
         ui,
@@ -546,15 +555,63 @@ pub(crate) fn saved_performance(
         )
         .map(MouseEdit::Polling),
     );
-    let wireless = stored.and_then(|settings| {
+    let right = polling.translate(Vec2::new(polling.width() + theme::GAP, s::ZERO));
+    let wireless_polling = stored.and_then(|settings| {
         polling_panel(
             ui,
-            polling.translate(Vec2::new(polling.width() + theme::GAP, s::ZERO)),
+            right,
             id.with("wireless"),
             "Wireless polling rate",
             settings.wireless_polling_hz,
             limits.wireless_polling_hz,
         )
     });
-    (edits, wireless)
+    let scroll_wheel = draft
+        .scroll_wheel
+        .and_then(|wheel| saved_scroll_wheel(ui, right, id.with("scroll-wheel"), wheel));
+    SavedPerformanceEdits {
+        mouse: edits,
+        wireless_polling,
+        scroll_wheel,
+    }
+}
+
+fn saved_scroll_wheel(
+    ui: &mut Ui,
+    rect: Rect,
+    id: Id,
+    wheel: SavedMouseScrollWheel,
+) -> Option<SavedMouseScrollWheel> {
+    panel(ui, rect);
+    let inner = rect.shrink(m::CARD_PADDING);
+    label(
+        ui,
+        id.with("title"),
+        inner.min,
+        "Wheel mode",
+        FontRole::SectionHeading,
+    );
+    let controls = Rect::from_min_max(
+        inner.min + Vec2::new(s::ZERO, p::CONTROL_LABEL_GAP),
+        inner.max,
+    );
+    let mut next = wheel;
+    scope(ui, controls, id.with("controls"), |ui| {
+        let modes = MouseScrollMode::CHOICES.map(|mode| (mode, mode.label()));
+        w::segmented(ui, id.with("mode"), &mut next.mode, &modes);
+        ui.add_space(s::PROFILE_LABEL_GAP);
+        w::toggle(
+            ui,
+            id.with("acceleration"),
+            "Scroll acceleration",
+            &mut next.acceleration,
+        );
+        w::toggle(
+            ui,
+            id.with("switching"),
+            "Automatic wheel switching",
+            &mut next.auto_switch,
+        );
+    });
+    (next != wheel).then_some(next)
 }
