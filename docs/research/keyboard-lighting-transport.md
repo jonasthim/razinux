@@ -104,3 +104,25 @@ which bytes the two classes send for those arguments. The installed
 Chroma caller, real per-key mapping, Linux HID endpoints, firmware
 behaviour, preview cancellation and physical light output still require
 observation.
+
+### Shared Rust row encoding
+
+The shared Rust lighting codec encodes command `03` as a profile, region,
+row, first column and inclusive last column followed by RGB triples. The
+caller supplies the row address. A non-empty row can carry at most 25 RGB
+triples in the 80-byte payload. The codec rejects an overflowing last
+column before assigning a transaction number. These bounds are Razinux
+validation policy.
+
+The Rust test uses both pinned browser replays and compares the complete
+reports for a two-colour row starting at column 4 and a full row starting
+at column 0. It also checks the correlated fixture acknowledgements.
+Both offline loader runs reproduced the original browser receipt byte for
+byte. REA 6.7.0 recorded the repeated projection under
+`ev_27d373ff75398290a5d25735c7e32aba934e62e5fd492e7125e272c73e2facfb`.
+The [matrix fixture](../../crates/razinux-protocol/tests/fixtures/keyboard-chroma-matrix.json)
+has SHA-256 `f485da302fa79cdcab1720d5a0c7cd2fa1a3f9e8078d189d6179f39f1768a9d7`.
+The existing Naga lighting renderer uses the same encoder for its
+previously measured volatile rows. Keyboard key coordinates and native
+preview require evidence from the keyboard's Chroma caller and Linux
+interfaces.

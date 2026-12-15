@@ -1,6 +1,6 @@
 use razinux_protocol::{
     frame25::{Protocol25Encoder, Reply, decode_reply},
-    lighting25::{BrightnessReadError, StoredBrightness},
+    lighting25::{BrightnessReadError, MatrixRow, MatrixRowError, StoredBrightness},
     naga_pro::{Command, Query, Response, lighting::brightness_percent},
     protocol25::CommandStatus,
 };
@@ -112,5 +112,92 @@ fn returns_no_brightness_for_a_different_profile_region_or_failed_reply() {
             payload: &[4, 3, 128]
         }),
         Err(BrightnessReadError::DeviceStatus(CommandStatus::Failed))
+    );
+}
+
+#[test]
+fn shared_matrix_encoder_matches_both_keyboard_middleware_captures() {
+    #[derive(Deserialize)]
+    struct MatrixCapture {
+        product_id: u16,
+        samples: Vec<Exchange>,
+    }
+
+    let captures: Vec<MatrixCapture> =
+        serde_json::from_str(include_str!("fixtures/keyboard-chroma-matrix.json")).unwrap();
+    assert_eq!(
+        captures
+            .iter()
+            .map(|capture| capture.product_id)
+            .collect::<Vec<_>>(),
+        [647, 678]
+    );
+    let full_row: [[u8; 3]; 25] = std::array::from_fn(|i| {
+        let first = (i * 3) as u8;
+        [first, first + 1, first + 2]
+    });
+    for capture in captures {
+        let mut encoder = Protocol25Encoder::default();
+        let rows = [
+            MatrixRow {
+                profile: 0,
+                region: 2,
+                row: 1,
+                first_column: 4,
+                colours: &[[1, 2, 3], [200, 210, 220]],
+            },
+            MatrixRow {
+                profile: 0,
+                region: 2,
+                row: 2,
+                first_column: 0,
+                colours: &full_row,
+            },
+        ];
+        assert_eq!(capture.samples.len(), rows.len());
+        for (row, sample) in rows.into_iter().zip(capture.samples) {
+            let encoded = row.encode(&mut encoder).unwrap();
+            assert_eq!(encoded, frame(&sample.request));
+            let response = frame(&sample.reply);
+            assert_eq!(
+                decode_reply(&response, &encoded).unwrap(),
+                Reply {
+                    status: CommandStatus::Success,
+                    payload: &[],
+                }
+            );
+        }
+    }
+}
+
+#[test]
+fn invalid_matrix_rows_do_not_advance_the_transaction() {
+    let row = MatrixRow {
+        profile: 0,
+        region: 2,
+        row: 1,
+        first_column: u8::MAX,
+        colours: &[[1, 2, 3]],
+    };
+    let mut encoder = Protocol25Encoder::default();
+    for colours in [&[][..], &[[0; 3]; 26]] {
+        assert_eq!(
+            MatrixRow { colours, ..row }.encode(&mut encoder),
+            Err(MatrixRowError::ColumnCount)
+        );
+    }
+    assert_eq!(
+        MatrixRow {
+            colours: &[[1, 2, 3]; 2],
+            ..row
+        }
+        .encode(&mut encoder),
+        Err(MatrixRowError::ColumnRange)
+    );
+    let encoded = row.encode(&mut encoder).unwrap();
+    assert_eq!(encoded[1], 0);
+    assert_eq!(
+        &encoded[5..16],
+        &[8, 0x0f, 0x03, 0, 2, 1, 255, 255, 1, 2, 3]
     );
 }
