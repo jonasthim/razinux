@@ -248,7 +248,7 @@ package removal. A separate private
 ## Build and run the current source
 
 Use Rust 1.95 or newer, a C compiler and Linux desktop development libraries.
-The [CI workflow](.github/workflows/ci.yml) lists the Ubuntu build dependencies.
+The CI setup lists the Ubuntu build dependencies. [Linux build setup](.github/actions/setup-linux-build/action.yml)
 Build the whole workspace so the desktop can launch the sibling `razinux`
 helper when needed.
 
