@@ -228,9 +228,11 @@ the standard action. A first assignment shares its actuation threshold
 with the other layer as in the reference. The editor labels the both-layer
 reset for a disabled Base key. It can add a deeper key or Disabled output
 at the standard saved threshold, clear Rapid Trigger on that layer and
-mirror the assignment when the reference creates the other layer.
-Editing thresholds and physical actuation, Rapid Trigger, Snap Tap, remap
-and macro delivery remain open.
+mirror the assignment when the reference creates the other layer. The
+saved Keys page edits first and deeper actuation, shares the first point
+across layers and warns when an implicit deeper output will clear.
+Physical actuation, Rapid Trigger, Snap Tap, remap and macro delivery
+remain open.
 [Huntsman V3 Pro import evidence](research/synapse4-profile-files.md#import-huntsman-v3-pro-actuation) · [Snap Tap import evidence](research/synapse4-profile-files.md#import-saved-snap-tap) · [Saved stage editing](research/synapse4-profile-files.md#edit-saved-assignments-by-actuation-stage)
 
 For BlackWidow V4 product 647, development builds preserve digital key
