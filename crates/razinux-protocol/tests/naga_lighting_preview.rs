@@ -6,8 +6,8 @@ use razinux_protocol::{
         wired_edit::ExchangeError,
         wired_lighting_preview::{
             BreathingColours, PreviewError, PreviewTransport, ReactiveDuration, TidalDirection,
-            preview_breathing_cycle, preview_breathing_cycles, preview_reactive_pulse,
-            preview_spectrum_cycles, preview_static, preview_tidal_cycles,
+            preview_breathing_cycle, preview_breathing_cycles, preview_random_tidal_cycles,
+            preview_reactive_pulse, preview_spectrum_cycles, preview_static, preview_tidal_cycles,
         },
     },
 };
@@ -82,42 +82,43 @@ fn tidal_cycles_match_native_spatial_frames_for_both_directions_and_restore() {
     struct Capture {
         name: String,
         direction: String,
-        colours: [[u8; 3]; 2],
+        colours: Option<[[u8; 3]; 2]>,
         frames: Vec<[u8; 9]>,
     }
 
     let captures: Vec<Capture> =
         serde_json::from_str(include_str!("fixtures/naga-wired-tidal.json")).unwrap();
-    assert_eq!(captures.len(), 3);
+    assert_eq!(captures.len(), 5);
     for capture in captures {
         let direction = match capture.direction.as_str() {
             "inward" => TidalDirection::Inward,
             "outward" => TidalDirection::Outward,
             _ => panic!("unexpected fixture direction"),
         };
-        let [first, second] = capture.colours;
         let mut transport = PreviewFixture {
             spatial_rows: Some(Vec::new()),
             ..Default::default()
         };
-        let attempt = preview_tidal_cycles(
-            &mut Protocol25Encoder::default(),
-            &mut transport,
-            first,
-            second,
-            direction,
-            std::num::NonZeroU8::new(3).unwrap(),
-        )
+        let mut encoder = Protocol25Encoder::default();
+        let cycles = std::num::NonZeroU8::new(4).unwrap();
+        let attempt = match capture.colours {
+            Some([first, second]) => preview_tidal_cycles(
+                &mut encoder,
+                &mut transport,
+                first,
+                second,
+                direction,
+                cycles,
+            ),
+            None => preview_random_tidal_cycles(&mut encoder, &mut transport, direction, cycles),
+        }
         .unwrap();
         let rows = transport.spatial_rows.unwrap();
-        assert_eq!(rows.len(), 376, "{}", capture.name);
-        assert_eq!(
-            &rows[..capture.frames.len()],
-            &capture.frames,
-            "{}",
-            capture.name
-        );
-        assert_eq!(rows[126..251], rows[251..376], "{}", capture.name);
+        assert_eq!(rows.len(), 501, "{}", capture.name);
+        assert_eq!(capture.frames.len(), rows.len(), "{}", capture.name);
+        for (frame, (actual, expected)) in rows.iter().zip(&capture.frames).enumerate() {
+            assert_eq!(actual, expected, "{} frame {frame}", capture.name);
+        }
         assert_eq!(transport.holds, rows.len(), "{}", capture.name);
         assert_eq!(attempt.stream, Ok(()));
         assert_eq!(attempt.reset, Ok(()));

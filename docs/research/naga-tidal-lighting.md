@@ -56,5 +56,51 @@ JavaScript replay SHA-256
 `ecd1bf33bb863093ea8577bb94a32fce9071d4a978d346e082cb32e34d4a9c83`.
 USB acceptance SHA-256
 `92bebc5686ce2a6ff3f61656c77b28031de8bab7ac54b7c020d3b42aac16b46a`.
-Random-colour Tidal, physical light output and device timing still need
-validation.
+
+## Random colours and wave recycling
+
+The pinned Lighting Engine `main.501f0f6f.js` from build 2610290805,
+SHA-256 `e9fa1f45b7507c6c0de9db72253e80d17f97c92f909a1b557ad6c47249965522`,
+passed native effect 19, mode 3 in both directions. Its effect creation
+routine [1423317,1425927) supplied stops at 0, 15, 30, 40, 65, 70, 90
+and 100%. The stops at 30 and 70% carried the nonzero values used to
+request colours from the native generator. The isolated renderer replay
+executed that routine with the pinned product's random-colour setting
+and an inert USB bridge.
+
+REA inspected the same native DLL pinned above. The base constructor
+`0x180069140` clears the generator state at offset 0x178. The common
+initialiser at `0x1800691a0` preserves it when Tidal starts. The colour
+draw at `0x180069600` supplies both nonzero stops for each wave. The
+frame update at `0x1800680f0` advances the three waves in order. A wave
+that passes two widths restarts one width behind the smallest position
+at that point in the update. That position includes waves already
+advanced on the current tick. Fixed and random colours now use the same
+wave timing in Rust.
+
+| Native boundary | REA evidence |
+| --- | --- |
+| Initial generator state | `ev_da2ed85b0b4daf337620d1cde3a2ab74aaf97cf7bb9ed4c7399e68dd48202746` |
+| Common effect initialiser | `ev_f33ac67361f169f9b151d6c8da27c911a4350ad2ee1c5c65364e1f1fa7103e89` |
+| Colour draw | `ev_6d467e4af509e82249fe5e84a3354319c1c4a2112995718c810d1b765c88f97e` |
+
+Four fresh USB-free DLL captures, two per direction, agreed for all 501
+frames of the corresponding random-colour sequence. The five earlier
+fixed-colour traces also matched when extended to 501 frames. The frame
+fixture covers the startup black frame, four cycles and the first wave
+recycling. The Rust protocol test compares all 2,505 RGB rows. The
+pinned sender produced identical bytes in its batched and unbatched paths.
+[Frame fixture](../../crates/razinux-protocol/tests/fixtures/naga-wired-tidal.json)
+
+The ordinary-user Linux USB client sent all 501 matching rows in three
+guests, one fixed and both random directions. Each guest verified mode,
+brightness and effect restoration, then removed the simulated HID node.
+The wireless receiver and mismatched USB parent received zero feature
+requests. Physical output and timing on a mouse still need validation.
+
+| Private receipt | SHA-256 |
+| --- | --- |
+| Random setting replay | `9103b6c17828b1464a98cefc3fd08a5d434ade138db41b6cbed0407bae177847` |
+| Captured frame alignment | `bbae15b4b36db646fd2c71ef368abde05b22439ee8a02bf4c86fd591fb2ef50d` |
+| JavaScript row replay | `21abbc7db5811e4b6c593cf5fce75cac94d23c6f67e7dacce9d2d284b230f0d3` |
+| Linux USB acceptance | `9231c4e569bdc965976078ec95491fcafe3effb4c1a5c010bbadd5013337cc54` |
