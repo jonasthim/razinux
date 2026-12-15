@@ -300,6 +300,40 @@ The Rust preset matches the supported fields of both vendor records. Lighting,
 Game mode, other layout editions and application to a keyboard require
 separate coverage.
 
+### Import saved Huntsman V3 Pro Game mode
+
+The import preview shows **Game mode** and the saved shortcuts it disables
+while active. Razinux keeps Off, On and Only in games, the game-focus
+preference, and the Super, Alt+Tab and Alt+F4 choices in the unassigned
+workspace profile. Turning the reference feature off keeps the Alt+Tab
+and Alt+F4 choices for later. The stock record omits the game-focus
+preference. Razinux retains that absence. Other Game mode fields,
+game detection and enforcement on Linux require separate validation.
+
+REA 6.7.0 recorded the product 678 controller, reducer, middleware task
+and profile writer in
+`ev_d5a8783ac993ce0a760f99d0d4e0f5d36920fb4def8c6124c5933910fc21d042`.
+Renderer build `2610220325`, SHA-256
+`67735d39e03eb7a27b187886157ce6e6f45d38912a33447008b5bbe1eedfe0f0`,
+handles the toggle and shortcut controls at [5728287,5733076) and
+the state transitions at [5242435,5244341). Middleware build
+`2610210956` chunk `6737.f5d4ab06d453c701b8ee.js`, SHA-256
+`7ac99606a955e67846947101936ac8b43491c211cbe1468eeafc0e2dd987e451`,
+persists settings in `Xu` at [1701880,1705705) and exports them in
+`Tu` at [1654810,1656414). The product enumeration in middleware
+`main.1dc89cb3c102102723c4.js`, SHA-256
+`894ffd603f853376ca37adfed67f996684990fe5135002a6d84de3d7a213b26f`,
+uses [59241,59278) for the three saved states.
+
+Two identical isolated Chromium runs used the pinned control callbacks,
+reducer, persistence task and writer. The harness supplied the device
+context, scheduled work, storage and report sink. It produced checksummed
+exports for stock Off, On with both shortcut options enabled, Only in games
+with those options, and Off after switching from Only in games. The original
+profile thresholds and key pair were retained. No keyboard or operating
+system shortcut suppression was observed. Replay receipt SHA-256
+`4fffef04f5fecc5e1cfc190a025ae7933dc286d45fe786bdee3db0225d41f96b`.
+
 ### Import saved key assignments by actuation stage
 
 The Huntsman V3 Pro import preview counts saved keyboard and Disabled

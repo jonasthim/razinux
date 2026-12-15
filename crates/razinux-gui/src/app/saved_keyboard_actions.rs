@@ -72,10 +72,12 @@ impl Draft {
                 ImportedKeyboardProfile::HuntsmanV3Pro {
                     actuation: base,
                     snap_tap: base_snap_tap,
+                    ..
                 },
                 ImportedKeyboardProfile::HuntsmanV3Pro {
                     actuation: edited,
                     snap_tap: edited_snap_tap,
+                    ..
                 },
             ) = (&self.base, &self.edited)
             {
@@ -328,6 +330,7 @@ fn preview(
         ImportedKeyboardProfile::HuntsmanV3Pro {
             actuation,
             snap_tap,
+            ..
         } => {
             let mut layers = [BTreeMap::new(), BTreeMap::new()];
             for row in &actuation.keys {
@@ -575,10 +578,12 @@ impl DesktopApp {
                         ImportedKeyboardProfile::HuntsmanV3Pro {
                             actuation: base,
                             snap_tap: base_snap_tap,
+                            ..
                         },
                         ImportedKeyboardProfile::HuntsmanV3Pro {
                             actuation: edited,
                             snap_tap: edited_snap_tap,
+                            ..
                         },
                     ) => WorkspaceEdit::EditHuntsmanSettings {
                         profile,

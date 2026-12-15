@@ -1,4 +1,5 @@
 use super::*;
+use razinux_core::workspace::SavedGameModeState;
 #[allow(clippy::too_many_arguments)] // The form edits an isolated import preview, not workspace state.
 pub(super) fn show(
     ui: &mut Ui,
@@ -240,6 +241,7 @@ pub(super) fn show(
             ImportedKeyboardProfile::HuntsmanV3Pro {
                 actuation,
                 snap_tap,
+                game_mode,
             } => {
                 if let Some(pair) = &actuation.profile {
                     w::key_value(ui, "Profile actuation", &pair.actuation.to_string());
@@ -267,6 +269,28 @@ pub(super) fn show(
                 let count = actuation.rapid_trigger_key_count();
                 if count > 0 {
                     w::key_value(ui, "Keys with Rapid Trigger", &count.to_string());
+                }
+                if let Some(settings) = game_mode {
+                    let state = match settings.state {
+                        SavedGameModeState::Off => "Off",
+                        SavedGameModeState::On => "On",
+                        SavedGameModeState::InGame => "Only in games",
+                    };
+                    let disabled = [
+                        (settings.super_key_disabled, "Super"),
+                        (settings.alt_tab_disabled, "Alt+Tab"),
+                        (settings.alt_f4_disabled, "Alt+F4"),
+                    ]
+                    .into_iter()
+                    .filter_map(|(flag, label)| (flag == Some(true)).then_some(label))
+                    .collect::<Vec<_>>();
+                    let value = if settings.state == SavedGameModeState::Off || disabled.is_empty()
+                    {
+                        state.to_owned()
+                    } else {
+                        format!("{state} · {}", disabled.join(", "))
+                    };
+                    w::key_value(ui, "Game mode", &value);
                 }
                 if let Some(settings) = snap_tap {
                     let state = if settings.enabled { "On" } else { "Off" };

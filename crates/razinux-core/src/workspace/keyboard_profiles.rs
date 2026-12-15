@@ -23,6 +23,13 @@ impl ProfileBundle {
                     mode: None,
                     ..SavedSnapTap::default()
                 }),
+                game_mode: Some(SavedGameMode {
+                    state: SavedGameModeState::Off,
+                    focus_only: None,
+                    super_key_disabled: Some(false),
+                    alt_tab_disabled: Some(false),
+                    alt_f4_disabled: Some(false),
+                }),
             },
         )
     }
@@ -35,6 +42,8 @@ pub enum ImportedKeyboardProfile {
         actuation: SavedKeyboardActuation,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         snap_tap: Option<SavedSnapTap>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        game_mode: Option<SavedGameMode>,
     },
     BlackWidowV4 {
         assignments: Vec<SavedKeyboardAssignment>,
@@ -105,6 +114,7 @@ impl ImportedKeyboardProfile {
             Self::HuntsmanV3Pro {
                 actuation,
                 snap_tap,
+                game_mode,
             } => {
                 if snap_tap
                     .as_ref()
@@ -114,7 +124,7 @@ impl ImportedKeyboardProfile {
                         "Invalid saved Snap Tap pair".into(),
                     ));
                 }
-                return actuation.validate(snap_tap.is_some());
+                return actuation.validate(snap_tap.is_some() || game_mode.is_some());
             }
             Self::BlackWidowV4 { assignments } => assignments,
         };
@@ -205,6 +215,28 @@ impl SavedKeyboardAction {
             })
             && repeat_per_second.is_none_or(|rate| (1..=MAX_KEYBOARD_REPEAT_RATE).contains(&rate))
     }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SavedGameModeState {
+    Off,
+    On,
+    InGame,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SavedGameMode {
+    pub state: SavedGameModeState,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub focus_only: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub super_key_disabled: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub alt_tab_disabled: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub alt_f4_disabled: Option<bool>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -1280,7 +1312,7 @@ impl SavedKeyboardActuation {
             .len()
     }
 
-    fn validate(&self, has_snap_tap: bool) -> Result<(), WorkspaceError> {
+    fn validate(&self, has_other_settings: bool) -> Result<(), WorkspaceError> {
         if self.keys.len() > MAX_KEYBOARD_ROWS
             || self
                 .keys
@@ -1290,7 +1322,7 @@ impl SavedKeyboardActuation {
             return Err(WorkspaceError::Limit);
         }
         let mut inputs = BTreeSet::new();
-        if (!has_snap_tap
+        if (!has_other_settings
             && self.profile.is_none()
             && self.continuous_rapid_trigger.is_none()
             && self.keys.is_empty())

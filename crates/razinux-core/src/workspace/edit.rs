@@ -184,6 +184,7 @@ impl Workspace {
                 let Some(ImportedKeyboardProfile::HuntsmanV3Pro {
                     actuation,
                     snap_tap: saved,
+                    ..
                 }) = profile.imported_keyboards.get_mut(&device)
                 else {
                     return Err(WorkspaceError::Missing);
