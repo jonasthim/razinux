@@ -11,7 +11,7 @@ use crate::{
         MouseButtonTurbo, MouseInterDeviceAction, MouseInterDeviceBinding, MouseKeyBinding,
         MouseKeyModifier, MouseKeymapNavigation, MouseProfileNavigation, MouseScrollDirection,
         MouseSensitivityAction, MouseSensitivityBinding, MouseWindowsShortcut,
-        PairedLayerHoldLayout, SavedProfile,
+        PairedLayerHoldLayout, SavedProfile, StandardMouseMacroLayout,
     },
 };
 use serde::{Deserialize, Deserializer, de::Error};
@@ -336,20 +336,20 @@ pub(super) enum Layout {
     BasiliskV3,
     Naga,
     PairedMouse(PairedLayerHoldLayout),
-    ViperMini,
+    StandardMacroMouse(StandardMouseMacroLayout),
 }
 
 impl Layout {
     fn paired_layout(self) -> Option<PairedLayerHoldLayout> {
         match self {
             Self::PairedMouse(layout) => Some(layout),
-            Self::ViperMini => Some(PairedLayerHoldLayout::StandardMouse),
+            Self::StandardMacroMouse(_) => Some(PairedLayerHoldLayout::StandardMouse),
             _ => None,
         }
     }
 
     pub(super) fn allows_partial_macro_import(self) -> bool {
-        matches!(self, Self::BasiliskV3 | Self::ViperMini)
+        matches!(self, Self::BasiliskV3 | Self::StandardMacroMouse(_))
     }
 
     pub(super) fn decode(
@@ -361,7 +361,7 @@ impl Layout {
         use MouseBindingInput::*;
         match (self, panel, id, kind) {
             (Self::Naga, _, _, _) => decode_input(panel, id, kind),
-            (Self::ViperMini, _, _, _) => {
+            (Self::StandardMacroMouse(_), _, _, _) => {
                 Self::PairedMouse(PairedLayerHoldLayout::StandardMouse).decode(panel, id, kind)
             }
             (Self::BasiliskV3, None, "Button5", "MouseInput") => Some(SideFront),
@@ -812,8 +812,8 @@ pub(super) fn import_bindings(
 ) -> io::Result<()> {
     let layout = if profile.is_saved_basilisk_v3(device) {
         Layout::BasiliskV3
-    } else if profile.is_saved_viper_mini(device) {
-        Layout::ViperMini
+    } else if let Some(layout) = profile.standard_mouse_macro_layout(device) {
+        Layout::StandardMacroMouse(layout)
     } else if let Some(hold_layout) = profile.paired_layer_hold_layout(device) {
         Layout::PairedMouse(hold_layout)
     } else {

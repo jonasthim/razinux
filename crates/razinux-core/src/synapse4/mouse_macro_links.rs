@@ -213,7 +213,7 @@ fn decode_macro_playback(
     let link = decode_group(group, numeric_or_decimal_count)?;
     let supported = match layout {
         Layout::BasiliskV3 => input.supports_basilisk_v3_macro(link.1),
-        Layout::ViperMini => input.supports_viper_mini_macro(link.1),
+        Layout::StandardMacroMouse(layout) => layout.supports(input, link.1),
         _ => false,
     };
     if !supported {

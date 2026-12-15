@@ -3824,6 +3824,167 @@ fn basilisk_v3_import_preserves_omitted_defaults_and_independent_layer_edits() {
 }
 
 #[test]
+fn deathadder_macro_import_keeps_variant_playback_and_paired_holds() {
+    use MouseBindingInput as Input;
+    use MouseButtonLayer::{Base, Second};
+    use MouseMacroPlayback as Playback;
+    use razinux_core::workspace::MouseBindingEdit;
+
+    for (bytes, top_mode) in [
+        (
+            include_bytes!("fixtures/deathadder-182-linked-macros.synapse4").as_slice(),
+            Playback::Toggle,
+        ),
+        (
+            include_bytes!("fixtures/deathadder-194-linked-macros.synapse4").as_slice(),
+            Playback::WhileHeld,
+        ),
+    ] {
+        let source = Synapse4File::from_bytes(bytes).unwrap();
+        let stock_report = source.draft_deathadder_v3_pro_profile_report(0).unwrap();
+        let report = source.draft_deathadder_v3_pro_profile_report(1).unwrap();
+        assert_eq!(report.skipped_macro_assignments, 0);
+        let bundle = report.bundle;
+        let (&device, mouse) = bundle.profile.imported_mice.first_key_value().unwrap();
+        assert_eq!(
+            Some(mouse),
+            stock_report.bundle.profile.imported_mice.values().next()
+        );
+        assert!(mouse.target.is_none() && bundle.profile.devices.is_empty());
+        assert_eq!(
+            bundle.profile.mouse_layer_triggers[&device],
+            [Input::SideFront]
+        );
+        let [item] = bundle.macros.as_slice() else {
+            panic!("expected one saved macro");
+        };
+        let buttons = &bundle.profile.mouse_buttons[&device];
+        let links = &bundle.profile.mouse_macros[&device];
+        let expected = [
+            (Input::SecondaryClick, Base, Playback::Once),
+            (
+                Input::SecondaryClick,
+                Second,
+                Playback::Repeat(std::num::NonZeroU32::new(4).unwrap()),
+            ),
+            (Input::SideBack, Base, Playback::WhileHeld),
+            (Input::SensitivityCycle, Second, top_mode),
+            (Input::WheelDown, Base, Playback::Queue),
+        ];
+        assert_eq!(links.len(), expected.len());
+        assert_eq!(buttons.len(), 9);
+        for (input, layer, playback) in expected {
+            assert!(links.iter().any(|row| row.input == input
+                && row.layer == layer
+                && row.playback == playback
+                && row.macro_id == item.id));
+            assert!(
+                !buttons
+                    .iter()
+                    .any(|row| row.input == input && row.layer == layer)
+            );
+        }
+        let mut workspace = Workspace::default();
+        let profile = workspace
+            .import_profile(bundle.clone(), ImportConflict::Reject)
+            .unwrap();
+        let assign = |input| WorkspaceEdit::EditMouseBindings {
+            profile,
+            device,
+            changes: vec![MouseBindingEdit::ButtonToMacro {
+                original: buttons
+                    .iter()
+                    .find(|row| row.input == input && row.layer == Base)
+                    .unwrap()
+                    .clone(),
+                macro_id: item.id,
+            }],
+        };
+        assert!(matches!(
+            workspace.edit(assign(Input::PrimaryClick)),
+            Err(WorkspaceError::Invalid(_))
+        ));
+        assert_eq!(workspace.export_profile(profile).unwrap(), bundle);
+        workspace.edit(assign(Input::WheelUp)).unwrap();
+        let restored = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+        let saved = restored.export_profile(profile).unwrap();
+        assert_eq!(
+            saved.profile.mouse_layer_triggers,
+            bundle.profile.mouse_layer_triggers
+        );
+        assert!(
+            saved.profile.mouse_macros[&device]
+                .iter()
+                .any(|row| row.input == Input::WheelUp
+                    && row.layer == Base
+                    && row.macro_id == item.id
+                    && row.playback == Playback::Once)
+        );
+        assert!(
+            links
+                .iter()
+                .all(|row| saved.profile.mouse_macros[&device].contains(row))
+        );
+    }
+}
+
+#[test]
+fn deathadder_macro_import_reports_missing_assignments_in_the_cli() {
+    for product in [182, 194] {
+        let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!(
+            "tests/fixtures/deathadder-{product}-excluded-macros.synapse4"
+        ));
+        let output = Command::new(env!("CARGO_BIN_EXE_razinux"))
+            .arg("prepare-synapse4-deathadder-v3-pro")
+            .arg(fixture)
+            .arg("2")
+            .output()
+            .unwrap();
+        assert!(output.status.success());
+        assert_eq!(output.stderr, b"Skipped 5 macro assignments\n");
+        let draft = decode_profile(&output.stdout).unwrap();
+        assert!(draft.macros.is_empty() && draft.profile.mouse_macros.is_empty());
+        let (&device, rows) = draft.profile.mouse_buttons.first_key_value().unwrap();
+        assert_eq!(rows.len(), 9);
+        assert!(
+            !rows
+                .iter()
+                .any(|row| row.input == MouseBindingInput::SecondaryClick)
+        );
+        assert_eq!(
+            draft.profile.mouse_layer_triggers[&device],
+            [MouseBindingInput::SideFront]
+        );
+    }
+}
+
+#[test]
+fn deathadder_standard_macro_import_refuses_held_sensitivity_playback() {
+    let mut source = Synapse4File::from_bytes(include_bytes!(
+        "fixtures/deathadder-182-linked-macros.synapse4"
+    ))
+    .unwrap();
+    let Record::Decoded { payload, .. } = &mut source.profiles[1] else {
+        panic!("expected decoded macro profile");
+    };
+    payload["mappings"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|row| row["inputID"] == "DKM_SB_03")
+        .unwrap()["macroGroup"]["macroPlaybackOption"] = "ContinuousHeld".into();
+    let report = source.draft_deathadder_v3_pro_profile_report(1).unwrap();
+    assert_eq!(report.skipped_macro_assignments, 1);
+    let links = report.bundle.profile.mouse_macros.values().next().unwrap();
+    assert_eq!(links.len(), 4);
+    assert!(
+        !links
+            .iter()
+            .any(|row| row.input == MouseBindingInput::SensitivityCycle)
+    );
+}
+
+#[test]
 fn deathadder_v3_pro_import_keeps_transport_rates_and_full_dpi_stages() {
     let file =
         Synapse4File::from_bytes(include_bytes!("fixtures/deathadder-v3-pro.synapse4")).unwrap();

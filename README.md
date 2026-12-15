@@ -115,6 +115,11 @@ import preview reports missing macro assignments. Use **Edit saved settings
 → Buttons** to assign an existing workspace macro.
 [Viper Mini macro assignments](docs/research/viper-mini-button-assignment.md#import-and-edit-saved-macro-assignments)
 
+Development builds also preserve saved macro assignments on both
+DeathAdder V3 Pro editions, including the HyperPolling sensitivity
+button's While held playback.
+[DeathAdder V3 Pro macro assignments](docs/research/deathadder-v3-pro-performance.md#import-saved-macro-assignments)
+
 Alpha.33 adds USB playback discovery, checks the selected PipeWire graph
 when applying BlackShark EQ and reports Naga Pro receiver and cable
 identity observations. [Alpha.33 release notes](docs/releases/v0.1.0-alpha.33.md)
