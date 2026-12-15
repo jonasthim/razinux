@@ -432,6 +432,8 @@ impl DesktopApp {
             .page;
         page.layer = layer;
         page.selected_key = key;
+        page.show_rapid_trigger = false;
+        page.rapid_trigger_targets.clear();
     }
 
     pub(super) fn saved_keyboard_side(&mut self, ui: &mut Ui, window: Rect) -> bool {
@@ -498,6 +500,9 @@ impl DesktopApp {
                     }
                     common::PageAction::SavedKeyRapidTrigger(edit) => {
                         draft.edit_huntsman_key(SavedHuntsmanKeyEdit::RapidTrigger(edit));
+                    }
+                    common::PageAction::SavedRapidTriggerSync(edit) => {
+                        draft.edit_huntsman_key(SavedHuntsmanKeyEdit::SyncRapidTrigger(edit));
                     }
                     common::PageAction::SavedContinuousRapidTrigger(enabled) => {
                         draft.edit_continuous_rapid_trigger(enabled);

@@ -3,8 +3,8 @@ use crate::ui::icons::Icon;
 use razinux_core::{
     synapse4::{saved_keyboard_name, saved_keyboard_usage},
     workspace::{
-        SavedKeyActuation, SavedKeyboardAction, SavedKeyboardLayer, SavedStageChange,
-        SavedStageEdit,
+        SavedKeyActuation, SavedKeyRapidTriggerEdit, SavedKeyboardAction, SavedKeyboardLayer,
+        SavedStageChange, SavedStageEdit,
     },
 };
 use std::collections::BTreeMap;
@@ -485,14 +485,18 @@ pub(super) fn show(
             actions.push(PageAction::SavedContinuousRapidTrigger(enabled));
         }
     }
-    scope(ui, tab, id.with("tabs"), |ui| {
+    let layer_changed = scope(ui, tab, id.with("tabs"), |ui| {
         w::segmented(
             ui,
             Id::unique(("key-layer", d.id)),
             &mut state.layer,
             &choices,
         )
-    });
+    })
+    .changed();
+    if layer_changed {
+        state.rapid_trigger_targets.clear();
+    }
     let cap = if state.layer == 1 {
         Capability::FnLayer
     } else {
@@ -531,7 +535,19 @@ pub(super) fn show(
         Vec2::new(rect.width(), m::KEYBOARD_STAGE_HEIGHT),
     );
     w::stage_at(ui, stage, theme::RADIUS_STAGE, theme::BASE);
-    let selected: BTreeSet<_> = state.selected_key.iter().cloned().collect();
+    let analog = match mode {
+        KeyScope::Saved(options) if state.show_rapid_trigger => options.analog.as_ref(),
+        _ => None,
+    };
+    let layer = if state.layer == 0 {
+        SavedKeyboardLayer::Base
+    } else {
+        SavedKeyboardLayer::Second
+    };
+    let mut selected: BTreeSet<_> = state.selected_key.iter().cloned().collect();
+    if analog.is_some() {
+        selected.extend(state.rapid_trigger_targets.iter().cloned());
+    }
     let remapped = settings.keymap[state.layer]
         .iter()
         .map(|r| r.key.clone())
@@ -549,7 +565,32 @@ pub(super) fn show(
     ) {
         for (key, response) in responses {
             if response.clicked() {
-                state.selected_key = Some(key);
+                if let Some(analog) = analog
+                    && ui.input(|input| input.modifiers.command)
+                {
+                    if state.selected_key.as_deref() != Some(key.as_str())
+                        && key
+                            .parse::<u8>()
+                            .ok()
+                            .and_then(saved_keyboard_name)
+                            .is_some_and(|input| {
+                                SavedKeyRapidTriggerEdit::can_edit(&analog.keys, input, layer)
+                            })
+                    {
+                        if let Some(at) = state
+                            .rapid_trigger_targets
+                            .iter()
+                            .position(|target| target == &key)
+                        {
+                            state.rapid_trigger_targets.remove(at);
+                        } else {
+                            state.rapid_trigger_targets.push(key);
+                        }
+                    }
+                } else {
+                    state.selected_key = Some(key);
+                    state.rapid_trigger_targets.clear();
+                }
             }
         }
     }
@@ -605,20 +646,16 @@ pub(super) fn show(
             .clicked()
             {
                 state.show_rapid_trigger = !state.show_rapid_trigger;
+                state.rapid_trigger_targets.clear();
             }
             if state.show_rapid_trigger {
                 let input = key.code.parse::<u8>().ok().and_then(saved_keyboard_name);
-                let layer = if state.layer == 0 {
-                    SavedKeyboardLayer::Base
-                } else {
-                    SavedKeyboardLayer::Second
-                };
                 actions.extend(super::rapid_trigger::show(
                     ui,
                     inner,
                     id,
                     input,
-                    layer,
+                    state,
                     analog,
                     data.interactive,
                 ));

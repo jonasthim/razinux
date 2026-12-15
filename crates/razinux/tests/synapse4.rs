@@ -2372,6 +2372,129 @@ fn saved_huntsman_per_key_rapid_trigger_preserves_unrelated_assignments() {
 }
 
 #[test]
+fn saved_huntsman_rapid_trigger_sync_matches_selected_and_full_us_exports() {
+    use razinux_core::workspace::{
+        ImportedKeyboardProfile, SavedHuntsmanKeyEdit, SavedKeyRapidTriggerEdit,
+        SavedKeyboardLayer::{Base, Second},
+        SavedRapidTriggerSetting, SavedRapidTriggerSyncEdit,
+    };
+
+    let load = |bytes| {
+        Synapse4File::from_bytes(bytes)
+            .unwrap()
+            .draft_huntsman_actuation_profile(0)
+            .unwrap()
+    };
+    let mut before = load(include_bytes!(
+        "fixtures/huntsman-before-actuation-edit.synapse4"
+    ));
+    let selected_reference = load(include_bytes!(
+        "fixtures/huntsman-rapid-sync-selected.synapse4"
+    ));
+    let mut all_reference = load(include_bytes!("fixtures/huntsman-rapid-sync-all.synapse4"));
+    let (_, reference_keyboard) = selected_reference
+        .profile
+        .imported_keyboards
+        .iter()
+        .next()
+        .unwrap();
+    let ImportedKeyboardProfile::HuntsmanV3Pro {
+        actuation: selected,
+        ..
+    } = reference_keyboard
+    else {
+        unreachable!()
+    };
+    let (&device, keyboard) = before.profile.imported_keyboards.iter_mut().next().unwrap();
+    let ImportedKeyboardProfile::HuntsmanV3Pro { actuation, .. } = keyboard else {
+        unreachable!()
+    };
+    let source = SavedKeyRapidTriggerEdit::settings(&selected.keys, "KEY_A", Base)
+        .unwrap()
+        .clone();
+    assert_eq!(source.continuous, Some(false));
+    actuation
+        .keys
+        .iter_mut()
+        .find(|row| row.input_id == "KEY_A" && row.layer == Base)
+        .unwrap()
+        .rapid_trigger = Some(source);
+    let independent_index = actuation
+        .keys
+        .iter()
+        .position(|row| row.input_id == "KEY_N")
+        .unwrap();
+    let ImportedKeyboardProfile::HuntsmanV3Pro { actuation: all, .. } = all_reference
+        .profile
+        .imported_keyboards
+        .values_mut()
+        .next()
+        .unwrap()
+    else {
+        unreachable!()
+    };
+    assert!(all.keys.iter().all(|row| row.input_id != "KEY_N"));
+    all.keys
+        .insert(independent_index, actuation.keys[independent_index].clone());
+    let initial_keys = actuation.keys.clone();
+
+    let run = |sync: Box<SavedRapidTriggerSyncEdit>, reference: &ProfileBundle| {
+        let mut workspace = Workspace::default();
+        let profile = workspace
+            .import_profile(before.clone(), ImportConflict::KeepBoth)
+            .unwrap();
+        let edit = |change| WorkspaceEdit::EditHuntsmanSettings {
+            profile,
+            device,
+            changes: vec![change],
+            continuous_rapid_trigger: None,
+        };
+        let mut changed_source = workspace.clone();
+        let revision = SavedKeyRapidTriggerEdit::new(
+            &initial_keys,
+            "KEY_A",
+            Base,
+            SavedRapidTriggerSetting::Press(7),
+        )
+        .unwrap();
+        changed_source
+            .edit(edit(SavedHuntsmanKeyEdit::RapidTrigger(revision)))
+            .unwrap();
+        let changed = changed_source.export_profile(profile).unwrap();
+        assert_eq!(
+            changed_source.edit(edit(SavedHuntsmanKeyEdit::SyncRapidTrigger(sync.clone()))),
+            Err(WorkspaceError::Conflict)
+        );
+        assert_eq!(changed_source.export_profile(profile).unwrap(), changed);
+
+        workspace
+            .edit(edit(SavedHuntsmanKeyEdit::SyncRapidTrigger(sync)))
+            .unwrap();
+        let actual = workspace.export_profile(profile).unwrap();
+        assert_huntsman_saved_matches_reference(&actual, reference);
+        let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+        assert_eq!(reopened.export_profile(profile).unwrap(), actual);
+    };
+    assert!(SavedRapidTriggerSyncEdit::selected(&initial_keys, "KEY_A", Base, ["KEY_B"]).is_none());
+    assert!(SavedRapidTriggerSyncEdit::selected(&initial_keys, "KEY_A", Base, ["KEY_A"]).is_none());
+    assert!(SavedRapidTriggerSyncEdit::all_us_layout(&initial_keys, "KEY_C", Base).is_none());
+    run(
+        SavedRapidTriggerSyncEdit::selected(
+            &initial_keys,
+            "KEY_A",
+            Second,
+            ["KEY_A", "KEY_C", "KEY_C"],
+        )
+        .unwrap(),
+        &selected_reference,
+    );
+    run(
+        SavedRapidTriggerSyncEdit::all_us_layout(&initial_keys, "KEY_A", Base).unwrap(),
+        &all_reference,
+    );
+}
+
+#[test]
 fn huntsman_import_keeps_staged_macro_links_when_the_record_is_included() {
     use razinux_core::workspace::{
         ImportedKeyboardProfile, MacroBindingPlayback, SavedKeyboardAction, SavedKeyboardLayer,
