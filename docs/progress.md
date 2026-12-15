@@ -120,6 +120,14 @@ reader replay confirmed the 70% stock setting and the transitions between
 enabled and disabled values. Physical lighting still needs device verification.
 [Saved Basilisk V3 lighting evidence](research/basilisk-v3-scroll.md#edit-saved-brightness)
 
+## Naga Pro Audio Meter
+
+The Rust lab matches 412 uniform colour frames from the Synapse native
+renderer with synthetic endpoint peaks, and 24 complete wired USB report
+bodies. Development profiles preserve saved Audio Meter settings. Live audio
+routing, startup blending and physical lighting still need validation.
+[Renderer and USB evidence](research/naga-audio-meter.md)
+
 ## Viper Mini brightness controls
 
 The lab desktop applies and restores stored Logo brightness for the
