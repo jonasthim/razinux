@@ -83,6 +83,13 @@ application still requires physical verification.
 [Viper Mini export evidence](research/viper-mini-dpi.md#import-saved-viper-mini-performance) ·
 [Basilisk V3 export evidence](research/basilisk-v3-scroll.md#import-a-saved-basilisk-v3-profile)
 
+Cobra Pro and both DeathAdder V3 Pro editions also expose independent wired
+and wireless polling rates in saved Performance settings. Enabled banks show
+their visible stages for editing. Disabled banks show the stored standalone
+DPI. Saving keeps hidden stages and their values intact.
+[Cobra Pro saved performance](research/cobra-pro-profile.md#editing-saved-cobra-pro-performance) ·
+[DeathAdder V3 Pro saved performance](research/deathadder-v3-pro-performance.md#edit-saved-dpi-and-polling-rates)
+
 ## Viper Mini brightness controls
 
 The lab desktop applies and restores stored Logo brightness for the

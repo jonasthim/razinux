@@ -1,5 +1,5 @@
 use super::*;
-use razinux_core::workspace::{SavedWiredMouseLimits, SavedWiredMousePerformance};
+use razinux_core::workspace::{SavedMousePerformanceLimits, SavedMousePerformanceSettings};
 #[allow(clippy::too_many_arguments)] // A labelled slider plus its advertised range and unit.
 pub(crate) fn field_slider(
     ui: &mut Ui,
@@ -78,6 +78,7 @@ pub(super) fn performance(
                     sensitivity_range,
                     max_stages: d.limits.max_stages,
                     allow_separate_xy: true,
+                    visible: None,
                     cycle_button: settings.buttons[0]
                         .iter()
                         .position(|a| *a == Assignment::CycleStage),
@@ -99,8 +100,15 @@ pub(super) fn performance(
     );
     if mapped(d, Capability::PollingRate) {
         actions.extend(
-            polling_panel(ui, polling, id, settings.polling_hz, &d.limits.polling_hz)
-                .map(PageAction::Edit),
+            polling_panel(
+                ui,
+                polling,
+                id,
+                "Polling rate",
+                settings.polling_hz,
+                &d.limits.polling_hz,
+            )
+            .map(|rate| PageAction::Edit(MouseEdit::Polling(rate))),
         );
     } else {
         not_mapped_card(ui, polling, id.with("poll-not"), "Polling rate")
@@ -235,6 +243,7 @@ struct SensitivityPanel<'a> {
     sensitivity_range: Range,
     max_stages: usize,
     allow_separate_xy: bool,
+    visible: Option<&'a [bool]>,
     cycle_button: Option<usize>,
 }
 
@@ -246,6 +255,7 @@ fn sensitivity_panel(ui: &mut Ui, card: Rect, data: SensitivityPanel<'_>) -> Vec
         sensitivity_range,
         max_stages,
         allow_separate_xy,
+        visible,
         cycle_button,
     } = data;
     let mut edits = Vec::new();
@@ -262,19 +272,21 @@ fn sensitivity_panel(ui: &mut Ui, card: Rect, data: SensitivityPanel<'_>) -> Vec
         Pos2::new(inside.right() - m::ICON_BUTTON, inside.top()),
         Vec2::splat(m::ICON_BUTTON),
     );
-    let response = w::button(
-        ui,
-        Id::unique(("add-stage", device)),
-        add,
-        "+",
-        w::ButtonKind::Normal,
-        sensitivity.stages.len() < max_stages,
-    );
-    response.widget_info(|| {
-        egui::WidgetInfo::labeled(egui::Role::Button, response.enabled(), "Add stage")
-    });
-    if response.on_hover_text("Add stage").clicked() {
-        edits.push(MouseEdit::AddStage)
+    if visible.is_none() {
+        let response = w::button(
+            ui,
+            Id::unique(("add-stage", device)),
+            add,
+            "+",
+            w::ButtonKind::Normal,
+            sensitivity.stages.len() < max_stages,
+        );
+        response.widget_info(|| {
+            egui::WidgetInfo::labeled(egui::Role::Button, response.enabled(), "Add stage")
+        });
+        if response.on_hover_text("Add stage").clicked() {
+            edits.push(MouseEdit::AddStage)
+        }
     }
     if let Some(button) = cycle_button {
         hint(
@@ -287,13 +299,19 @@ fn sensitivity_panel(ui: &mut Ui, card: Rect, data: SensitivityPanel<'_>) -> Vec
             &format!("Cycle with button {}", button + 1),
         );
     }
-    let count = sensitivity.stages.len();
+    let stages: Vec<_> = sensitivity
+        .stages
+        .iter()
+        .enumerate()
+        .filter(|(index, _)| visible.is_none_or(|rows| rows.get(*index) == Some(&true)))
+        .collect();
+    let count = stages.len();
     let width =
         (inside.width() - p::STAGE_GAP * count.saturating_sub(1) as f32) / count.max(1) as f32;
-    for (i, value) in sensitivity.stages.iter().enumerate() {
+    for (position, (i, value)) in stages.into_iter().enumerate() {
         let r = Rect::from_min_size(
             Pos2::new(
-                inside.left() + i as f32 * (width + p::STAGE_GAP),
+                inside.left() + position as f32 * (width + p::STAGE_GAP),
                 card.top() + p::SENSITIVITY_STAGES_Y,
             ),
             Vec2::new(width, m::SENSITIVITY_STAGE_HEIGHT),
@@ -315,7 +333,7 @@ fn sensitivity_panel(ui: &mut Ui, card: Rect, data: SensitivityPanel<'_>) -> Vec
         {
             edits.push(MouseEdit::SelectStage(i))
         }
-        if count > 1 {
+        if visible.is_none() && count > 1 {
             let remove = Rect::from_min_size(
                 Pos2::new(r.right() - p::STAGE_REMOVE, r.bottom() - p::STAGE_REMOVE),
                 Vec2::splat(p::STAGE_REMOVE),
@@ -405,16 +423,17 @@ fn polling_panel(
     ui: &mut Ui,
     polling: Rect,
     id: Id,
+    title: &str,
     current: u16,
     rates: &[u16],
-) -> Option<MouseEdit> {
+) -> Option<u16> {
     panel(ui, polling);
     let inner = polling.shrink(m::CARD_PADDING);
     label(
         ui,
         id.with("poll-title"),
         inner.min,
-        "Polling rate",
+        title,
         FontRole::SectionHeading,
     );
     let names: Vec<_> = rates.iter().map(u16::to_string).collect();
@@ -441,7 +460,7 @@ fn polling_panel(
         ),
         "Hertz. Higher rates use more battery.",
     );
-    changed.then_some(MouseEdit::Polling(rate))
+    changed.then_some(rate)
 }
 
 pub(crate) fn saved_performance(
@@ -449,9 +468,9 @@ pub(crate) fn saved_performance(
     content: Rect,
     id: Id,
     device: DeviceId,
-    limits: SavedWiredMouseLimits,
-    draft: &SavedWiredMousePerformance,
-) -> Vec<MouseEdit> {
+    limits: SavedMousePerformanceLimits,
+    draft: &SavedMousePerformanceSettings,
+) -> (Vec<MouseEdit>, Option<u16>) {
     let rect = body_rect(content);
     header(
         ui,
@@ -465,29 +484,77 @@ pub(crate) fn saved_performance(
         rect.min + Vec2::new(s::ZERO, p::HEADER_HEIGHT),
         Vec2::new(rect.width(), p::SENSITIVITY_HEIGHT),
     );
-    let mut edits = sensitivity_panel(
-        ui,
-        card,
-        SensitivityPanel {
-            id,
-            device,
-            sensitivity: &draft.sensitivity,
-            sensitivity_range: limits.dpi,
-            max_stages: limits.max_stages,
-            allow_separate_xy: limits.separate_xy,
-            cycle_button: None,
-        },
-    );
+    let stored = draft.dual_rate.as_ref();
+    let visible = stored.map(|settings| settings.visible_dpi_stages.as_slice());
+    let mut edits = if let Some(settings) = stored.filter(|settings| !settings.dpi_stages_enabled) {
+        panel(ui, card);
+        let inside = card.shrink(m::CARD_PADDING);
+        label(
+            ui,
+            id.with("stages-off"),
+            inside.min,
+            "Sensitivity stages disabled",
+            FontRole::SectionHeading,
+        );
+        hint(
+            ui,
+            id.with("fixed-dpi-title"),
+            inside.min + Vec2::new(s::ZERO, p::SENSITIVITY_STAGES_Y),
+            "Saved DPI",
+        );
+        label(
+            ui,
+            id.with("fixed-dpi"),
+            inside.min + Vec2::new(s::ZERO, p::SENSITIVITY_STAGES_Y + p::CONTROL_LABEL_GAP),
+            &format!("{} × {} DPI", settings.dpi[0], settings.dpi[1]),
+            FontRole::StageNumber,
+        );
+        Vec::new()
+    } else {
+        sensitivity_panel(
+            ui,
+            card,
+            SensitivityPanel {
+                id,
+                device,
+                sensitivity: &draft.sensitivity,
+                sensitivity_range: limits.dpi,
+                max_stages: limits.max_stages,
+                allow_separate_xy: limits.separate_xy
+                    && visible.is_none_or(|rows| rows.iter().all(|&row| row)),
+                visible,
+                cycle_button: None,
+            },
+        )
+    };
     let polling = Rect::from_min_size(
         Pos2::new(rect.left(), card.bottom() + theme::GAP),
         Vec2::new((rect.width() - theme::GAP) / 2., p::PERFORMANCE_ROW_HEIGHT),
     );
-    edits.extend(polling_panel(
-        ui,
-        polling,
-        id,
-        draft.polling_hz,
-        limits.polling_hz,
-    ));
-    edits
+    edits.extend(
+        polling_panel(
+            ui,
+            polling,
+            id,
+            if stored.is_some() {
+                "Wired polling rate"
+            } else {
+                "Polling rate"
+            },
+            draft.polling_hz,
+            limits.polling_hz,
+        )
+        .map(MouseEdit::Polling),
+    );
+    let wireless = stored.and_then(|settings| {
+        polling_panel(
+            ui,
+            polling.translate(Vec2::new(polling.width() + theme::GAP, s::ZERO)),
+            id.with("wireless"),
+            "Wireless polling rate",
+            settings.wireless_polling_hz,
+            limits.wireless_polling_hz,
+        )
+    });
+    (edits, wireless)
 }

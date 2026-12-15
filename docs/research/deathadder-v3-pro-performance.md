@@ -167,6 +167,19 @@ settings readback and attached DualLink routing remain open.
 | Middleware save, writer and reader replay | `87f61b38ca5bca3a68990286584d493342fc920a72ddb882d8af426e1b1ce799` |
 | Synapse 4 profile fixture | `8e99afadab03d1b6dbba0415df51e193412ee5d3988387f7e357c8bcdf85bf8b` |
 
+### Edit saved DPI and polling rates
+
+**Edit saved settings → Performance** shows both transport rates. Standard
+DeathAdder V3 Pro profiles offer 125, 500 and 1,000 Hz for each transport.
+The HyperPolling edition adds the verified 2,000, 4,000 and 8,000 Hz values
+for saved wireless settings. An enabled stage bank allows edits to its
+visible stages. Saving preserves hidden slots, bank enable state and the
+standalone DPI reported for a disabled bank.
+
+Rust tests compare the edited rates to each edition's original exported
+records. Physical device application and receiver-dependent polling cadence
+still require separate verification.
+
 The native Linux desktop preview showed 30,000 × 29,950 DPI, 1,000 Hz
 wired and 8,000 Hz wireless. It imported an unassigned HyperPolling
 profile and kept both rates, the hidden stage and the paired hold after

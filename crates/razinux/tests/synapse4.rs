@@ -3822,7 +3822,7 @@ fn saved_wired_performance_edit_matches_reference_and_preserves_other_settings()
         ),
     ] {
         let (&device, original) = before.profile.imported_mice.first_key_value().unwrap();
-        let (_, baseline) = original.editable_wired_performance().unwrap();
+        let (_, baseline) = original.editable_performance().unwrap();
         let baseline_mouse = original.clone();
         let (_, edited) = reference
             .profile
@@ -3830,14 +3830,14 @@ fn saved_wired_performance_edit_matches_reference_and_preserves_other_settings()
             .values()
             .next()
             .unwrap()
-            .editable_wired_performance()
+            .editable_performance()
             .unwrap();
         let mut workspace = Workspace::default();
         let profile = workspace
             .import_profile(before, ImportConflict::KeepBoth)
             .unwrap();
         let original_workspace = workspace.clone();
-        let change = |edited| WorkspaceEdit::EditSavedWiredMousePerformance {
+        let change = |edited| WorkspaceEdit::EditSavedMousePerformance {
             profile,
             device,
             expected: baseline.clone(),
@@ -5984,6 +5984,127 @@ fn deathadder_hyperpolling_import_rejects_high_wired_and_unknown_wireless_rates(
         };
         payload[field] = invalid_rate.into();
         assert!(file.draft_deathadder_v3_pro_profile(3).is_err());
+    }
+}
+
+#[test]
+fn saved_dual_rate_polling_edits_use_each_models_exported_rates() {
+    let cobra = Synapse4File::from_bytes(include_bytes!("fixtures/cobra-pro.synapse4")).unwrap();
+    let deathadder =
+        Synapse4File::from_bytes(include_bytes!("fixtures/deathadder-v3-pro.synapse4")).unwrap();
+    let hyperpolling =
+        Synapse4File::from_bytes(include_bytes!("fixtures/deathadder-hyperpolling.synapse4"))
+            .unwrap();
+    for (stock, reference) in [
+        (
+            cobra.draft_cobra_pro_profile(0).unwrap(),
+            cobra.draft_cobra_pro_profile(1).unwrap(),
+        ),
+        (
+            deathadder.draft_deathadder_v3_pro_profile(0).unwrap(),
+            deathadder.draft_deathadder_v3_pro_profile(2).unwrap(),
+        ),
+        (
+            hyperpolling.draft_deathadder_v3_pro_profile(0).unwrap(),
+            hyperpolling.draft_deathadder_v3_pro_profile(2).unwrap(),
+        ),
+    ] {
+        let (&device, mouse) = stock.profile.imported_mice.first_key_value().unwrap();
+        let (limits, expected) = mouse.editable_performance().unwrap();
+        let (_, edited) = reference
+            .profile
+            .imported_mice
+            .values()
+            .next()
+            .unwrap()
+            .editable_performance()
+            .unwrap();
+        let original_mouse = mouse.clone();
+        let mut workspace = Workspace::default();
+        let profile = workspace
+            .import_profile(stock, ImportConflict::KeepBoth)
+            .unwrap();
+        let mut wanted = workspace.clone();
+        let create_edit = |edited| WorkspaceEdit::EditSavedMousePerformance {
+            profile,
+            device,
+            expected: expected.clone(),
+            edited,
+        };
+        let mut unsupported = edited.clone();
+        unsupported.dual_rate.as_mut().unwrap().wireless_polling_hz = 8000;
+        if !limits.wireless_polling_hz.contains(&8000) {
+            assert!(matches!(
+                workspace.edit(create_edit(unsupported)),
+                Err(WorkspaceError::Invalid(_))
+            ));
+            assert_eq!(workspace, wanted);
+        }
+        workspace.edit(create_edit(edited.clone())).unwrap();
+        wanted.profiles[0].imported_mice.insert(
+            device,
+            razinux_core::workspace::ImportedMouseProfile {
+                sensitivity: edited.sensitivity,
+                polling_hz: edited.polling_hz,
+                performance: edited.dual_rate,
+                ..original_mouse
+            },
+        );
+        assert_eq!(
+            decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap(),
+            wanted
+        );
+    }
+}
+
+#[test]
+fn saved_dual_rate_edits_preserve_hidden_rows_and_disabled_banks() {
+    let file = Synapse4File::from_bytes(include_bytes!("fixtures/cobra-pro.synapse4")).unwrap();
+    for index in [3, 4] {
+        let stock = file.draft_cobra_pro_profile(index).unwrap();
+        let (&device, mouse) = stock.profile.imported_mice.first_key_value().unwrap();
+        let (_, expected) = mouse.editable_performance().unwrap();
+        let mut workspace = Workspace::default();
+        let profile = workspace
+            .import_profile(stock, ImportConflict::KeepBoth)
+            .unwrap();
+        let before = workspace.clone();
+        let create_edit = |edited| WorkspaceEdit::EditSavedMousePerformance {
+            profile,
+            device,
+            expected: expected.clone(),
+            edited,
+        };
+        let mut unsupported = expected.clone();
+        unsupported.sensitivity.stages[2] = [1700; 2];
+        assert!(matches!(
+            workspace.edit(create_edit(unsupported)),
+            Err(WorkspaceError::Invalid(_))
+        ));
+        assert_eq!(workspace, before);
+        let mut unsupported = expected.clone();
+        unsupported.dual_rate.as_mut().unwrap().dpi = [850; 2];
+        assert!(matches!(
+            workspace.edit(create_edit(unsupported)),
+            Err(WorkspaceError::Invalid(_))
+        ));
+        if index == 3 {
+            let mut hidden = expected.clone();
+            hidden.sensitivity.active = 2;
+            assert!(matches!(
+                workspace.edit(create_edit(hidden)),
+                Err(WorkspaceError::Invalid(_))
+            ));
+        }
+        let mut edited = expected.clone();
+        edited.dual_rate.as_mut().unwrap().wireless_polling_hz = 4000;
+        if index == 3 {
+            edited.sensitivity.stages[4][1] = 29900;
+        }
+        workspace.edit(create_edit(edited.clone())).unwrap();
+        let saved = &workspace.profiles[0].imported_mice[&device];
+        assert_eq!(saved.editable_performance().unwrap().1, edited);
+        assert_eq!(saved.sensitivity.stages[2], expected.sensitivity.stages[2]);
     }
 }
 

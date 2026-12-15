@@ -386,6 +386,51 @@ fn saved_mouse_performance_draft_stays_with_its_profile_across_mouse_pages() {
 }
 
 #[test]
+fn saved_dual_rate_profile_edits_wireless_and_wired_choices_independently() {
+    use razinux_core::{synapse4::Synapse4File, workspace::ImportConflict};
+
+    let file = Synapse4File::from_bytes(include_bytes!(
+        "../../razinux/tests/fixtures/cobra-pro.synapse4"
+    ))
+    .unwrap();
+    let bundle = file.draft_cobra_pro_profile(3).unwrap();
+    let device = *bundle.profile.imported_mice.keys().next().unwrap();
+    let ctx = context();
+    let mut app = app();
+    let profile = app
+        .workspace
+        .import_profile(bundle, ImportConflict::KeepBoth)
+        .unwrap();
+    let before = app.workspace.clone();
+    app.navigate(Route::SavedMousePerformance(profile, device));
+    let labels = warm(&ctx, &mut app);
+    assert!(labels.iter().any(|label| label == "Wired polling rate"));
+    assert!(labels.iter().any(|label| label == "Wireless polling rate"));
+    assert!(!labels.iter().any(|label| label.starts_with("Stage 3")));
+    let page = Id::unique(("saved-mouse-performance", profile, device));
+    activate(
+        &ctx,
+        &mut app,
+        page.with("wireless").with("polling").with(4_usize),
+    );
+    activate(&ctx, &mut app, page.with("polling").with(1_usize));
+    assert_eq!(app.workspace, before);
+    activate(&ctx, &mut app, Id::unique(("dock", "Save to profile")));
+    let mut wanted = before;
+    let mouse = wanted
+        .profiles
+        .iter_mut()
+        .find(|saved| saved.id == profile)
+        .unwrap()
+        .imported_mice
+        .get_mut(&device)
+        .unwrap();
+    mouse.polling_hz = 500;
+    mouse.performance.as_mut().unwrap().wireless_polling_hz = 4000;
+    assert_eq!(app.workspace, wanted);
+}
+
+#[test]
 fn import_preview_keeps_disconnected_devices_and_keep_both_is_a_real_action() {
     use razinux_core::workspace::ImportConflict;
     let ctx = context();

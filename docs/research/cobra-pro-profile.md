@@ -58,6 +58,22 @@ produced byte-identical receipts and fixture files. The retained writer
 fixture is [cobra-pro.synapse4](../../crates/razinux/tests/fixtures/cobra-pro.synapse4),
 SHA-256 `e7e5907f95b22108e9acbe9d7320490b4a4f479c99465ffdf2b39a6789a00219`.
 
+## Editing saved Cobra Pro performance
+
+**Edit saved settings → Performance** edits the wired and wireless polling
+rates independently. When stages are enabled, the editor shows the visible
+stages and keeps the hidden slots in the saved bank. A disabled bank shows
+its standalone DPI. Saving preserves stage visibility, the enable flag and
+standalone DPI alongside the separate settings for brightness and dimming.
+The saved wireless choices match the exported profile range. Physical rates
+still depend on the receiver, dock and firmware.
+
+The isolated Linux desktop selected 500 Hz wired and 4,000 Hz wireless on the
+exported hidden-stage profile, saved it and reopened it after restarting the
+resident with devices disabled. The hidden stage and standalone DPI matched
+the imported record. Desktop receipt SHA-256
+`40eb924b3f4c6c84729728f6de9b0de00f3b171f57b3afd6ddade70a4bc1ab70`.
+
 ## Razinux validation and scope
 
 The importer checks the product and category, the recovered 100–30,000 DPI

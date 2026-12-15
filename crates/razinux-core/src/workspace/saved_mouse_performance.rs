@@ -1,0 +1,149 @@
+use super::{
+    BASILISK_V3_MODEL, DUAL_RATE_MOUSE_DPI, DUAL_RATE_MOUSE_MAX_STAGES, ImportedMouseProfile,
+    MOUSE_STANDARD_POLLING_HZ, SavedMouseModel, SavedMousePerformance, VIPER_MINI_MODEL,
+};
+use crate::{device::Range, settings::Sensitivity};
+use razinux_protocol::naga_pro::stages;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SavedMousePerformanceLimits {
+    pub dpi: Range,
+    pub max_stages: usize,
+    pub separate_xy: bool,
+    pub polling_hz: &'static [u16],
+    pub wireless_polling_hz: &'static [u16],
+}
+
+pub(crate) const NAGA_WIRED_PROFILE_LIMITS: SavedMousePerformanceLimits =
+    SavedMousePerformanceLimits {
+        dpi: Range {
+            min: stages::DPI_MIN,
+            max: stages::DPI_MAX,
+            step: stages::DPI_STEP,
+        },
+        max_stages: 5,
+        separate_xy: true,
+        polling_hz: &MOUSE_STANDARD_POLLING_HZ,
+        wireless_polling_hz: &[],
+    };
+pub(crate) const VIPER_MINI_WIRED_PROFILE_LIMITS: SavedMousePerformanceLimits =
+    SavedMousePerformanceLimits {
+        dpi: Range {
+            min: 200,
+            max: 8_500,
+            step: 100,
+        },
+        separate_xy: false,
+        ..NAGA_WIRED_PROFILE_LIMITS
+    };
+pub(crate) const BASILISK_V3_WIRED_PROFILE_LIMITS: SavedMousePerformanceLimits =
+    SavedMousePerformanceLimits {
+        dpi: Range {
+            min: 100,
+            max: 26_000,
+            step: 50,
+        },
+        ..NAGA_WIRED_PROFILE_LIMITS
+    };
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SavedMousePerformanceSettings {
+    pub sensitivity: Sensitivity,
+    pub polling_hz: u16,
+    pub dual_rate: Option<SavedMousePerformance>,
+}
+
+impl SavedMousePerformanceSettings {
+    pub fn valid_for(&self, limits: SavedMousePerformanceLimits) -> bool {
+        self.sensitivity.valid_stored()
+            && self.sensitivity.stages.len() <= limits.max_stages
+            && (limits.separate_xy || !self.sensitivity.separate_xy)
+            && self
+                .sensitivity
+                .stages
+                .iter()
+                .flatten()
+                .all(|&dpi| limits.dpi.contains(dpi))
+            && limits.polling_hz.contains(&self.polling_hz)
+            && match &self.dual_rate {
+                None => limits.wireless_polling_hz.is_empty(),
+                Some(settings) => {
+                    limits
+                        .wireless_polling_hz
+                        .contains(&settings.wireless_polling_hz)
+                        && settings.valid_dpi_bank(&self.sensitivity)
+                }
+            }
+    }
+
+    /// Keep the recorded stage topology and standalone DPI of dual-rate profiles.
+    pub fn permits_edit(&self, edited: &Self, limits: SavedMousePerformanceLimits) -> bool {
+        if !edited.valid_for(limits) {
+            return false;
+        }
+        match (&self.dual_rate, &edited.dual_rate) {
+            (None, None) => true,
+            (Some(saved), Some(next)) => {
+                saved.dpi == next.dpi
+                    && saved.dpi_stages_enabled == next.dpi_stages_enabled
+                    && saved.visible_dpi_stages == next.visible_dpi_stages
+                    && if saved.dpi_stages_enabled {
+                        saved
+                            .visible_dpi_stages
+                            .iter()
+                            .enumerate()
+                            .all(|(index, visible)| {
+                                *visible
+                                    || self.sensitivity.stages.get(index)
+                                        == edited.sensitivity.stages.get(index)
+                            })
+                    } else {
+                        self.sensitivity == edited.sensitivity
+                    }
+            }
+            _ => false,
+        }
+    }
+}
+
+impl SavedMousePerformance {
+    pub(super) fn valid_dpi_bank(&self, sensitivity: &Sensitivity) -> bool {
+        self.visible_dpi_stages.len() == sensitivity.stages.len()
+            && (!self.dpi_stages_enabled
+                || self.visible_dpi_stages.get(sensitivity.active) == Some(&true))
+            && self
+                .dpi
+                .iter()
+                .all(|&value| DUAL_RATE_MOUSE_DPI.contains(value))
+    }
+}
+
+impl ImportedMouseProfile {
+    pub fn editable_performance(
+        &self,
+    ) -> Option<(SavedMousePerformanceLimits, SavedMousePerformanceSettings)> {
+        let limits = if self.performance.is_some() {
+            let model = SavedMouseModel::from_name(&self.model)?;
+            SavedMousePerformanceLimits {
+                dpi: DUAL_RATE_MOUSE_DPI,
+                max_stages: DUAL_RATE_MOUSE_MAX_STAGES,
+                wireless_polling_hz: model.wireless_profile_rates(),
+                ..NAGA_WIRED_PROFILE_LIMITS
+            }
+        } else if self.is_naga() {
+            NAGA_WIRED_PROFILE_LIMITS
+        } else if self.model.eq_ignore_ascii_case(VIPER_MINI_MODEL) {
+            VIPER_MINI_WIRED_PROFILE_LIMITS
+        } else if self.model.eq_ignore_ascii_case(BASILISK_V3_MODEL) {
+            BASILISK_V3_WIRED_PROFILE_LIMITS
+        } else {
+            return None;
+        };
+        let saved = SavedMousePerformanceSettings {
+            sensitivity: self.sensitivity.clone(),
+            polling_hz: self.polling_hz,
+            dual_rate: self.performance.clone(),
+        };
+        saved.valid_for(limits).then_some((limits, saved))
+    }
+}

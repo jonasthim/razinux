@@ -66,7 +66,7 @@ pub(crate) fn saved_mouse_choices(profile: &SavedProfile) -> Vec<(DeviceId, Stri
             profile
                 .imported_mice
                 .iter()
-                .filter_map(|(&device, mouse)| mouse.editable_wired_performance().map(|_| device)),
+                .filter_map(|(&device, mouse)| mouse.editable_performance().map(|_| device)),
         )
         .collect::<BTreeSet<_>>()
         .into_iter()
