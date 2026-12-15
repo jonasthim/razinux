@@ -163,7 +163,10 @@ pub(super) fn prepare_deathadder_v3_pro(args: &[OsString]) -> ExitCode {
         args,
         "deathadder-v3-pro",
         "DeathAdder V3 Pro",
-        Synapse4File::draft_deathadder_v3_pro_profile,
+        |file, index| {
+            file.draft_deathadder_v3_pro_profile_report(index)
+                .map(report_mouse_import)
+        },
         None,
     )
 }

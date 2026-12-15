@@ -6,7 +6,7 @@ use super::{
 };
 use crate::{
     device::Range,
-    workspace::{ProfileBundle, VIPER_MINI_MODEL},
+    workspace::{ProfileBundle, StandardMouseMacroLayout, VIPER_MINI_MODEL},
 };
 use std::io;
 
@@ -41,8 +41,12 @@ impl Synapse4File {
             profile_brightness(payload, "brightness")?,
         );
         import_bindings(payload, entry, &mut bundle.profile)?;
-        let skipped_macro_assignments =
-            self.import_mouse_macro_links(payload, entry, &mut bundle, Layout::ViperMini)?;
+        let skipped_macro_assignments = self.import_mouse_macro_links(
+            payload,
+            entry,
+            &mut bundle,
+            Layout::StandardMacroMouse(StandardMouseMacroLayout::ViperMini),
+        )?;
         bundle.validate().map_err(invalid)?;
         Ok(MouseProfileImport {
             bundle,

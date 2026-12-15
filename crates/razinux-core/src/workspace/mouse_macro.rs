@@ -557,11 +557,6 @@ impl MouseBindingInput {
             && self.supports_standard_macro_playback(playback)
     }
 
-    pub fn supports_viper_mini_macro(self, playback: MacroBindingPlayback) -> bool {
-        Self::STANDARD_MOUSE_PROFILE_INPUTS.contains(&self)
-            && self.supports_standard_macro_playback(playback)
-    }
-
     fn supports_standard_macro_playback(self, playback: MacroBindingPlayback) -> bool {
         playback.is_standard_synapse4()
             && !(matches!(self, Self::WheelUp | Self::WheelDown)
@@ -625,6 +620,24 @@ impl MouseBindingInput {
             Self::Side { plate, position } => (1..=plate.button_count()).contains(&position),
             _ => true,
         }
+    }
+}
+
+/// Models that share eight saved mouse inputs with model-specific macro playback.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StandardMouseMacroLayout {
+    ViperMini,
+    DeathAdderV3Pro,
+    DeathAdderV3ProHyperPolling,
+}
+
+impl StandardMouseMacroLayout {
+    pub fn supports(self, input: MouseBindingInput, playback: MacroBindingPlayback) -> bool {
+        MouseBindingInput::STANDARD_MOUSE_PROFILE_INPUTS.contains(&input)
+            && input.supports_standard_macro_playback(playback)
+            && !(self == Self::DeathAdderV3Pro
+                && input == MouseBindingInput::SensitivityCycle
+                && playback == MacroBindingPlayback::WhileHeld)
     }
 }
 

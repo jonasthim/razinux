@@ -198,13 +198,30 @@ impl SavedProfile {
         }
     }
 
+    pub fn standard_mouse_macro_layout(
+        &self,
+        device: DeviceId,
+    ) -> Option<StandardMouseMacroLayout> {
+        if self.is_saved_viper_mini(device) {
+            return Some(StandardMouseMacroLayout::ViperMini);
+        }
+        let mouse = self.imported_mice.get(&device)?;
+        match SavedMouseModel::from_name(&mouse.model)? {
+            SavedMouseModel::DeathAdderV3Pro => Some(StandardMouseMacroLayout::DeathAdderV3Pro),
+            SavedMouseModel::DeathAdderV3ProHyperPolling => {
+                Some(StandardMouseMacroLayout::DeathAdderV3ProHyperPolling)
+            }
+            SavedMouseModel::CobraPro => None,
+        }
+    }
+
     pub(crate) fn supports_saved_macro_assignment(
         &self,
         device: DeviceId,
         input: MouseBindingInput,
     ) -> bool {
-        if self.is_saved_viper_mini(device) {
-            return input.supports_viper_mini_macro(MacroBindingPlayback::Once);
+        if let Some(layout) = self.standard_mouse_macro_layout(device) {
+            return layout.supports(input, MacroBindingPlayback::Once);
         }
         self.is_saved_naga(device)
             || (self.is_saved_basilisk_v3(device)
@@ -246,7 +263,7 @@ pub use mouse_macro::{
     MouseInterDeviceBinding, MouseKeyBinding, MouseKeyModifier, MouseKeymapNavigation,
     MouseMacroBinding, MouseMacroPlayback, MouseProfileNavigation, MouseScrollDirection,
     MouseSensitivityAction, MouseSensitivityBinding, MouseSideplate, MouseWindowsShortcut,
-    PairedLayerHoldEdit, PairedLayerHoldLayout, SavedMouseAssignment,
+    PairedLayerHoldEdit, PairedLayerHoldLayout, SavedMouseAssignment, StandardMouseMacroLayout,
 };
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
