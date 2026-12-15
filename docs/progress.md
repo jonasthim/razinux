@@ -5,16 +5,13 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
-Alpha.56 imports supported macro assignments and their playback modes for
-BlackWidow V4, Basilisk V3 and Viper Mini. The preview reports skipped links
-when the file leaves out a referenced macro. **Edit saved settings** opens
-Keys for BlackWidow V4 and Buttons for the two mice. Viper Mini imports
-keep the paired second-layer hold with its macro assignments. The packaged
-upgrade replaced idle alpha.53 and alpha.55 residents and reopened their
-saved workspaces. Live button editing still needs a physical remap, input
-and restore check.
-[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.56) ·
-[Alpha.56 release notes](releases/v0.1.0-alpha.56.md)
+Alpha.58 adds saved Huntsman V3 Pro Game mode, Key priority and Rapid Trigger
+editing, including per-key sensitivity and bulk sync for the mapped US
+layout. Start from **Huntsman V3 Pro defaults** or import a Synapse 4 profile.
+The packaged upgrade replaced idle alpha.56 and alpha.57 services and reopened
+their saved workspaces. Applying the keyboard settings to hardware and live
+mouse button editing still need physical validation.
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.58) · [Alpha.58 release notes](releases/v0.1.0-alpha.58.md)
 
 ## Editing saved mouse profiles
 
