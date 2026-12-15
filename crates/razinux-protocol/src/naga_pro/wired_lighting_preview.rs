@@ -148,13 +148,25 @@ pub fn preview_reactive_pulse<T: PreviewTransport>(
     preview_colours(encoder, transport, colours)
 }
 
-/// Preview one steady-state fixed-colour cycle before restoring the device.
+/// Preview the first fixed-colour cycle and restore the original state.
 pub fn preview_breathing_cycle<T: PreviewTransport>(
     encoder: &mut Protocol25Encoder,
     transport: &mut T,
     colours: BreathingColours,
 ) -> Result<PreviewAttempt<T::Error>, PreviewError<T::Error>> {
-    preview_colours(encoder, transport, colours.cycle())
+    const STARTUP_TICKS: usize = 75;
+    let mut frames = colours.cycle();
+    let mut opacity = 0.0_f32;
+    // The Basic engine sends a black frame before the first effect tick.
+    // It advances opacity before each subsequent render and snaps to full
+    // opacity on the last startup tick.
+    for colour in frames.iter_mut().take(STARTUP_TICKS - 2) {
+        opacity += 1.0 / STARTUP_TICKS as f32;
+        // Match the native percentage scale before truncating the channels.
+        let alpha = (100.0 * opacity) / 100.0;
+        *colour = colour.map(|channel| (f32::from(channel) * alpha) as u8);
+    }
+    preview_colours(encoder, transport, std::iter::once([0; 3]).chain(frames))
 }
 
 fn preview_colours<T: PreviewTransport>(

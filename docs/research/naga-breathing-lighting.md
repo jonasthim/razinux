@@ -59,9 +59,10 @@ simulated wired HID device. The guest checks transaction ordering,
 cleanup, and baseline restoration. Its receiver and wrong-parent
 controls exercise admission without sending a report.
 
-Startup blending, native random-colour equivalence, production scheduling
-and physical output still need validation. The saved-profile editor is
-available on the development branch.
+The startup compositor was subsequently verified from the initial black
+frame through the complete fixed-colour cycles. Native random-colour
+equivalence, production scheduling and physical output still need
+validation. [Startup evidence](naga-lighting-startup.md)
 
 [Fixed-colour regression](../../crates/razinux-protocol/tests/fixtures/naga-wired-breathing-cycles.json) ·
 [Wired frame transport](naga-lighting-frames.md)
