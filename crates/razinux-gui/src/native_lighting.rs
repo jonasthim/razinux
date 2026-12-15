@@ -109,7 +109,9 @@ impl LightingRead {
         #[cfg(feature = "naga-lighting-write-lab")]
         {
             self.recheck_editor(current);
-            if current.is_none_or(|handle| !self.preview_enabled(handle)) {
+            if current.is_none_or(|handle| {
+                !self.preview_enabled(handle) && !self.read.pending_for(handle)
+            }) {
                 self.preview.clear();
             }
         }

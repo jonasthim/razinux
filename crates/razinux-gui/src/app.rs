@@ -868,12 +868,8 @@ impl DesktopApp {
         #[cfg(feature = "naga-power-write-lab")]
         self.poll_native_power_apply(power_connection);
         #[cfg(feature = "naga-lighting-write-lab")]
-        {
-            self.poll_native_lighting_apply(ui.ctx());
-            self.poll_native_lighting_preview(lighting_connection);
-        }
-        if self.native_lighting.pending()
-            || self.native_onboard.pending()
+        self.poll_native_lighting_apply(ui.ctx());
+        if self.native_onboard.pending()
             || self.native_battery.pending()
             || self.native_power.pending()
             || self.native_sensor.pending()
@@ -1144,7 +1140,14 @@ impl DesktopApp {
                 None
             }
             Route::SavedMouseLighting(profile, device) => {
-                self.show_saved_mouse_lighting(ui, content, profile, device);
+                self.show_saved_mouse_lighting(
+                    ui,
+                    content,
+                    profile,
+                    device,
+                    #[cfg(feature = "naga-lighting-write-lab")]
+                    None,
+                );
                 None
             }
             Route::SavedKeyboardKeys(profile, device)
@@ -1201,7 +1204,18 @@ impl DesktopApp {
             }
             Route::NativeLighting(_) => {
                 if let Some((profile, device)) = self.gear_saved_mouse {
-                    self.show_saved_mouse_lighting(ui, content, profile, device);
+                    self.show_saved_mouse_lighting(
+                        ui,
+                        content,
+                        profile,
+                        device,
+                        #[cfg(feature = "naga-lighting-write-lab")]
+                        lighting_connection.filter(|_| {
+                            native_connection.as_ref().is_some_and(
+                            razinux_core::inventory::UsbConnection::is_naga_lighting_lab_connection,
+                        )
+                        }),
+                    );
                     None
                 } else {
                     native_lighting::show(
@@ -1336,7 +1350,13 @@ impl DesktopApp {
         }
         if !self.search_open {
             if let Some(target) = gear_saved_target {
-                self.show_gear_saved_mouse_switch(ui, content, target);
+                self.show_gear_saved_mouse_switch(
+                    ui,
+                    content,
+                    target,
+                    #[cfg(feature = "naga-lighting-write-lab")]
+                    native_connection.as_ref(),
+                );
             }
             let bounds = Rect::from_min_max(
                 Pos2::new(window.left() + theme::RAIL, content.top()),
@@ -1370,6 +1390,14 @@ impl DesktopApp {
             && !self.search_open
         {
             self.home_action(action);
+        }
+        #[cfg(feature = "naga-lighting-write-lab")]
+        self.poll_native_lighting_preview(
+            lighting_connection.filter(|handle| self.route == Route::NativeLighting(*handle)),
+        );
+        if self.native_lighting.pending() {
+            ui.ctx()
+                .request_repaint_after(std::time::Duration::from_millis(100));
         }
         #[cfg(any(
             feature = "naga-dpi-write-lab",
