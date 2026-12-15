@@ -48,6 +48,7 @@ impl HidHandle {
         feature = "naga-lighting-write-lab",
         feature = "viper-button-research",
         feature = "viper-lighting-write-lab",
+        feature = "viper-dpi-write-lab",
         feature = "viper-polling-write-lab"
     ))]
     pub(super) fn report_descriptor(&self) -> Result<Vec<u8>, DiagnosticError> {
