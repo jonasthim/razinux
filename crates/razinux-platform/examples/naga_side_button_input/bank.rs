@@ -6,12 +6,15 @@ use razinux_platform::{
     session_lock::device_runtime_directory,
 };
 use razinux_protocol::naga_pro::{ButtonBankRow, NagaButton};
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::{
     fs::File,
     io::BufReader,
     path::{Path, PathBuf},
 };
+
+#[path = "trigger.rs"]
+pub(super) mod trigger;
 
 type Banks = [Vec<ButtonBankRow>; 2];
 type TrialError = Box<dyn std::error::Error>;
@@ -46,7 +49,7 @@ impl TrialKey {
     }
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Clone, Deserialize, Serialize)]
 pub(super) struct Snapshot {
     observed_us: u64,
     normal: Vec<ButtonBankRow>,
@@ -64,6 +67,28 @@ impl Snapshot {
 
     fn same_assignments(&self, other: &Self) -> bool {
         self.normal == other.normal && self.hypershift == other.hypershift
+    }
+
+    fn validate_layout(&self) -> Result<(), TrialError> {
+        let mut selectors = [false; 256];
+        if self.normal.len() != 30
+            || self.hypershift.len() != 30
+            || self
+                .normal
+                .iter()
+                .zip(&self.hypershift)
+                .any(|(normal, hypershift)| {
+                    let seen = &mut selectors[usize::from(normal.selector)];
+                    normal.selector == 0
+                        || normal.selector != hypershift.selector
+                        || normal.data_size > 5
+                        || hypershift.data_size > 5
+                        || std::mem::replace(seen, true)
+                })
+        {
+            return Err("Expected two complete, aligned button banks".into());
+        }
+        Ok(())
     }
 
     fn check(&self, key: TrialKey) -> Result<(), TrialError> {
@@ -102,7 +127,7 @@ pub(super) struct CycleReview {
     observed_interfaces: [u8; 3],
 }
 
-fn read_receipt(path: &Path) -> Result<GenerationReceipt<Checkpoint>, TrialError> {
+fn read_receipt<T: DeserializeOwned>(path: &Path) -> Result<GenerationReceipt<T>, TrialError> {
     let read = || -> Result<_, TrialError> {
         Ok(serde_json::from_reader(BufReader::new(File::open(path)?))?)
     };
@@ -150,21 +175,12 @@ fn review_cycle(
         {
             return Err(format!("{name} assignments changed during the tap").into());
         }
-        let tap = &checkpoint.input;
-        if !(checkpoint.bank_before.observed_us <= tap.started_us
-            && tap.started_us <= tap.down_us
-            && tap.down_us <= tap.up_us
-            && tap.up_us <= tap.finished_us
-            && tap.finished_us <= checkpoint.bank_after.observed_us
-            && tap.finished_us - tap.started_us < WINDOW_US
-            && tap.finished_us - tap.up_us >= SETTLE_US
-            && KEY_INTERFACES.contains(&tap.interface)
-            && tap.expected_linux_code == key.linux_code().code()
-            && tap
-                .hidraw
-                .as_ref()
-                .is_some_and(|trace| trace.matches_window(tap.started_us, tap.finished_us)))
-        {
+        if !valid_tap(
+            &checkpoint.input,
+            key,
+            checkpoint.bank_before.observed_us,
+            checkpoint.bank_after.observed_us,
+        ) {
             return Err(format!("{name} has invalid or unexpected input evidence").into());
         }
     }
@@ -176,24 +192,7 @@ fn review_cycle(
     let baseline_banks = &baseline.observation.bank_before;
     let edited_banks = &edited.observation.bank_before;
     let restored_banks = &restored.observation.bank_before;
-    let mut selectors = [false; 256];
-    if baseline_banks.normal.len() != 30
-        || baseline_banks.hypershift.len() != 30
-        || baseline_banks
-            .normal
-            .iter()
-            .zip(&baseline_banks.hypershift)
-            .any(|(normal, hypershift)| {
-                let seen = &mut selectors[usize::from(normal.selector)];
-                normal.selector == 0
-                    || normal.selector != hypershift.selector
-                    || normal.data_size > 5
-                    || hypershift.data_size > 5
-                    || std::mem::replace(seen, true)
-            })
-    {
-        return Err("Baseline must contain two complete, aligned button banks".into());
-    }
+    baseline_banks.validate_layout()?;
     let edit_selector = NagaButton::Side6.selector();
     let mut expected = baseline_banks.normal.clone();
     expected
@@ -218,6 +217,22 @@ fn review_cycle(
         boot_id: baseline.boot_id,
         control_generation: baseline.control_generation,
     })
+}
+
+fn valid_tap(tap: &TapReceipt, key: TrialKey, before_us: u64, after_us: u64) -> bool {
+    before_us <= tap.started_us
+        && tap.started_us <= tap.down_us
+        && tap.down_us <= tap.up_us
+        && tap.up_us <= tap.finished_us
+        && tap.finished_us <= after_us
+        && tap.finished_us - tap.started_us < WINDOW_US
+        && tap.finished_us - tap.up_us >= SETTLE_US
+        && KEY_INTERFACES.contains(&tap.interface)
+        && tap.expected_linux_code == key.linux_code().code()
+        && tap
+            .hidraw
+            .as_ref()
+            .is_some_and(|trace| trace.matches_window(tap.started_us, tap.finished_us))
 }
 
 pub(super) fn open(device: &ControlDevice) -> Result<DiagnosticSession, TrialError> {

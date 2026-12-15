@@ -342,3 +342,66 @@ The private guest receipt SHA-256 is
 The guest used the measured USB descriptor and bank rows. The write
 acknowledgements and changed readbacks were simulated. Physical trigger
 press and release, emitted input and restoration require the live trial.
+
+## Capture and review both layers in one Linux trial
+
+The read-only `--check-trigger-baseline` command checks both complete banks
+before provisioning Hold and after restoring it. It requires key 5 on Normal
+side button 5, key 6 on side button 6 in both banks and no stored Hold action.
+It records the Linux boot ID, wired control generation, bank rows and
+monotonic observation time.
+
+At each authorised checkpoint with Hold already assigned, use
+`--verify-layer-pair`. This requires one Hold on Normal side button 5 and
+keys 6 and 6 on side button 6 before the edit, 7 and 6 while the Normal edit
+is applied, and 6 and 6 after that edit is restored. The command keeps one
+device lock over both input windows and both bank reads. Follow the first
+prompt with side button 5 released. At the second prompt, hold side button
+5, tap side button 6, then release side button 5. The operator confirms the
+physical trigger press and release. The receipt observes the key output in
+those two ordered windows.
+
+```sh
+cargo run --locked -p razinux-platform --example naga_side_button_input -- \
+  --check-trigger-baseline > initial.json
+# After authorised Hold provisioning
+cargo run --locked -p razinux-platform --example naga_side_button_input -- \
+  --verify-layer-pair 6 > baseline.json
+# After the authorised Normal side button 6 edit
+cargo run --locked -p razinux-platform --example naga_side_button_input -- \
+  --verify-layer-pair 7 > edited.json
+# After restoring Normal side button 6
+cargo run --locked -p razinux-platform --example naga_side_button_input -- \
+  --verify-layer-pair 6 > restored.json
+# After restoring Normal side button 5
+cargo run --locked -p razinux-platform --example naga_side_button_input -- \
+  --check-trigger-baseline > final.json
+cargo run --locked -p razinux-platform --example naga_side_button_input -- \
+  --review-trigger-cycle initial.json baseline.json edited.json restored.json final.json
+```
+
+The offline review requires all five checkpoints from the same Linux boot
+and wired generation. It compares all 60 rows at every checkpoint, including
+the Hold row and the isolated Normal-side edit, then requires exact equality
+between the initial and final banks. During the edited capture the expected
+Normal output is key 7 and the Hypershift output is key 6. The review also
+checks that the six taps occurred in order and that each pair is bracketed
+by equal bank reads. The [separate Synapse reference capture](#correlate-the-reference-trace-with-focused-input)
+records vendor writes. The Linux reviewer checks readback and input.
+
+The Hold row and slot limits use the [pinned REA and renderer evidence
+above](#checking-temporary-hypershift-provisioning). Two fresh getter-only
+checks on the connected wired Naga Pro confirmed the required starting
+assignments and equal banks on one generation. They captured no input and
+made no changes to the mouse.
+
+The disposable Linux USB guest used the previously measured descriptors and
+bank seed. Two full cycles each matched 168 getter exchanges, captured six
+synthetic taps and accepted restoration of all 60 rows. Two runs refused
+stale Hypershift output. Two more refused an unrelated bank change after
+both inputs arrived. The guest simulated Hold and the edit in its getter
+replies. The physical change, layer activation, input and restoration still
+require the authorised trial.
+
+Private guest receipt SHA-256 `f10ca192845c78ff877bb69a5ac951e873961732f1bb02fcebdd3056eab8c9c2`.
+Private physical preflight receipt SHA-256 `58a7ca2184ad55ae27d296ab32b2788fca4d6c37635b2222ec87f7359c33a9ec`.
