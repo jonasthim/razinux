@@ -166,6 +166,7 @@ fn breathing_cycles_match_native_colours_and_restore_the_original_mode() {
     struct Capture {
         name: String,
         colours: Vec<[u8; 3]>,
+        startup: Vec<[u8; 3]>,
         frames: Vec<[u8; 3]>,
     }
 
@@ -183,8 +184,21 @@ fn breathing_cycles_match_native_colours_and_restore_the_original_mode() {
         let attempt =
             preview_breathing_cycle(&mut Protocol25Encoder::default(), &mut transport, colours)
                 .unwrap();
-        assert_eq!(transport.colours, capture.frames, "{}", capture.name);
-        assert_eq!(transport.holds, frame_count, "{}", capture.name);
+        assert_eq!(capture.startup.len(), 75);
+        assert_eq!(capture.frames.len(), frame_count);
+        assert_eq!(
+            &transport.colours[..capture.startup.len()],
+            &capture.startup,
+            "{} startup",
+            capture.name,
+        );
+        assert_eq!(
+            &transport.colours[capture.startup.len()..],
+            &capture.frames[capture.startup.len() - 1..],
+            "{} steady playback",
+            capture.name,
+        );
+        assert_eq!(transport.holds, frame_count + 1, "{}", capture.name);
         assert_eq!(transport.mode, 0, "{}", capture.name);
         assert_eq!(attempt.stream, Ok(()));
         assert_eq!(attempt.reset, Ok(()));

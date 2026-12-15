@@ -70,7 +70,7 @@ impl DiagnosticSession {
         )
     }
 
-    /// Play one fixed-colour Breathing cycle in the dummy USB lab.
+    /// Play the first fixed-colour Breathing cycle in the dummy USB lab.
     pub fn preview_wired_breathing_cycle(
         &mut self,
         expected_parent: &UsbParentObservation,
