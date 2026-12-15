@@ -10,7 +10,7 @@ pub use razinux_protocol::naga_pro::stages::{
     Observation as DpiStageBank, StageRecord as DpiStage,
 };
 use serde::{Deserialize, Serialize};
-pub const VERSION: u16 = 63;
+pub const VERSION: u16 = 64;
 
 mod equalizer;
 pub use equalizer::{
@@ -104,9 +104,9 @@ impl DpiObservation {
     }
 }
 
-#[cfg(feature = "naga-dpi-write-lab")]
+#[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
 mod dpi_apply;
-#[cfg(feature = "naga-dpi-write-lab")]
+#[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
 pub use dpi_apply::{DpiApplyChange, DpiApplyDraft, DpiApplyOutcome};
 #[cfg(feature = "naga-polling-write-lab")]
 mod polling_apply;
@@ -443,16 +443,16 @@ pub enum RequestBody {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
     },
-    #[cfg(feature = "naga-dpi-write-lab")]
+    #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
     DpiApplyCapability {
         connection: crate::inventory::UsbConnectionId,
     },
-    #[cfg(feature = "naga-dpi-write-lab")]
+    #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
     DpiApplyStart {
         connection: crate::inventory::UsbConnectionId,
         draft: DpiApplyDraft,
     },
-    #[cfg(feature = "naga-dpi-write-lab")]
+    #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
     DpiApplyPoll {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
@@ -867,17 +867,17 @@ pub enum ResponseBody {
         job: ProfileId,
         outcome: Option<LightingPreviewOutcome>,
     },
-    #[cfg(feature = "naga-dpi-write-lab")]
+    #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
     DpiApplyCapability {
         connection: crate::inventory::UsbConnectionId,
         range: Option<crate::device::Range>,
     },
-    #[cfg(feature = "naga-dpi-write-lab")]
+    #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
     DpiApplyStarted {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
     },
-    #[cfg(feature = "naga-dpi-write-lab")]
+    #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
     DpiApplyStatus {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,

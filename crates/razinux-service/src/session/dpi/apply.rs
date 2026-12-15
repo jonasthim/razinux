@@ -1,7 +1,8 @@
 use super::{Client, FRAME_TIMEOUT, Job, ReadFailure, Reader, Session, error, poll_write_job};
 use razinux_core::{
     ProfileId,
-    inventory::{NAGA_PRO_WIRED_PID, UsbConnection, UsbConnectionId},
+    device::Range,
+    inventory::{UsbConnection, UsbConnectionId},
     ipc::{DpiApplyDraft, DpiApplyOutcome, ErrorCode, RequestBody, ResponseBody},
 };
 use std::{
@@ -12,6 +13,30 @@ use std::{
 pub(super) type ResultData = DpiApplyOutcome;
 pub(in crate::session) type Provider =
     Arc<dyn Fn(&UsbConnection, &DpiApplyDraft, &AtomicBool) -> DpiApplyOutcome + Send + Sync>;
+
+pub(in crate::session) fn lab_range(target: &UsbConnection) -> Option<Range> {
+    #[cfg(feature = "naga-dpi-write-lab")]
+    if target.is_naga_dpi_lab_connection() {
+        return Some(DpiApplyDraft::LAB_RANGE);
+    }
+    #[cfg(feature = "viper-dpi-write-lab")]
+    if target.is_viper_dpi_lab_connection() {
+        return Some(DpiApplyDraft::VIPER_RANGE);
+    }
+    None
+}
+
+fn validates_target(draft: &DpiApplyDraft, target: &UsbConnection) -> bool {
+    #[cfg(feature = "viper-dpi-write-lab")]
+    if target.is_viper_dpi_lab_connection() {
+        return draft.viper_plan().is_ok();
+    }
+    #[cfg(feature = "naga-dpi-write-lab")]
+    if target.supports_naga_wired_identity_read() {
+        return draft.plan().is_ok();
+    }
+    false
+}
 
 impl Session {
     pub(in crate::session) fn start_apply(
@@ -31,22 +56,17 @@ impl Session {
         let Some(provider) = provider.cloned() else {
             return error(ErrorCode::Unavailable, "Native DPI Apply is disabled");
         };
-        if draft.plan().is_err() {
-            return error(ErrorCode::InvalidRequest, "Invalid wired DPI draft");
+        if draft.validate().is_err() {
+            return error(ErrorCode::InvalidRequest, "Invalid DPI draft");
         }
         let snapshot = inventory.freeze();
         let revision = snapshot.status.revision;
         let target = match snapshot.resolve_connection(connection) {
-            Ok(target)
-                if target.parent.product_id == NAGA_PRO_WIRED_PID
-                    && target.supports_naga_dpi_read() =>
-            {
-                target
-            }
+            Ok(target) if validates_target(&draft, &target) => target,
             _ => {
                 return error(
                     ErrorCode::Unavailable,
-                    "DPI Apply requires the wired Naga Pro connection",
+                    "DPI Apply is unavailable for this draft and connection",
                 );
             }
         };
@@ -103,11 +123,7 @@ impl Client {
             ResponseBody::DpiApplyCapability {
                 connection: returned,
                 range,
-            } if returned == connection
-                && range.is_none_or(|value| value == DpiApplyDraft::LAB_RANGE) =>
-            {
-                Ok(range)
-            }
+            } if returned == connection && range.is_none_or(known_lab_range) => Ok(range),
             _ => self.reject("Invalid DPI Apply capability"),
         }
     }
@@ -156,6 +172,14 @@ impl Client {
             _ => self.reject("Invalid DPI Apply response"),
         }
     }
+}
+
+fn known_lab_range(range: Range) -> bool {
+    #[cfg(feature = "viper-dpi-write-lab")]
+    if range == DpiApplyDraft::VIPER_RANGE {
+        return true;
+    }
+    cfg!(feature = "naga-dpi-write-lab") && range == DpiApplyDraft::LAB_RANGE
 }
 
 fn unconfirmed(message: &str) -> DpiApplyOutcome {

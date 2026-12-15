@@ -242,12 +242,12 @@ pub fn command(args: &[OsString]) -> ExitCode {
                         )
                     });
                 }
-                #[cfg(feature = "naga-dpi-write-lab")]
+                #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
                 {
                     let pool = pool.clone();
                     let runtime = dpi_runtime.clone();
                     server = server.with_dpi_applier(move |connection, draft, cancel| {
-                        crate::device_worker::apply_naga_dpi(
+                        crate::device_worker::apply_mouse_dpi(
                             &pool, connection, &runtime, draft, cancel,
                         )
                     });

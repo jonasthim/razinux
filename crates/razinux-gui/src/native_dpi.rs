@@ -19,13 +19,13 @@ type Reading = Result<Readout, String>;
 struct Readout {
     observation: DpiObservation,
     wired_identity: Option<NagaIdentityKey>,
-    #[cfg(feature = "naga-dpi-write-lab")]
+    #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
     range: Option<razinux_core::device::Range>,
     #[cfg(feature = "naga-polling-write-lab")]
     polling_rates: Option<[razinux_core::ipc::PollingRate; 3]>,
 }
 
-#[cfg(feature = "naga-dpi-write-lab")]
+#[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
 mod apply;
 #[cfg(feature = "naga-polling-write-lab")]
 mod polling;
@@ -41,7 +41,7 @@ pub(crate) struct DpiRead {
     selected: Option<UsbConnectionId>,
     job: Option<Job>,
     result: Option<Reading>,
-    #[cfg(feature = "naga-dpi-write-lab")]
+    #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
     editor: apply::Editor,
     #[cfg(feature = "naga-polling-write-lab")]
     polling: polling::Editor,
@@ -49,7 +49,7 @@ pub(crate) struct DpiRead {
 
 impl DpiRead {
     pub fn pending(&self) -> bool {
-        #[cfg(feature = "naga-dpi-write-lab")]
+        #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
         if self.applying() {
             return true;
         }
@@ -62,7 +62,7 @@ impl DpiRead {
 
     #[cfg(feature = "naga-power-write-lab")]
     pub(crate) fn draft_active(&self) -> bool {
-        #[cfg(feature = "naga-dpi-write-lab")]
+        #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
         if self.sensitivity_draft_active() {
             return true;
         }
@@ -98,7 +98,7 @@ impl DpiRead {
         }
         self.selected = None;
         self.result = None;
-        #[cfg(feature = "naga-dpi-write-lab")]
+        #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
         self.discard_edit();
         #[cfg(feature = "naga-polling-write-lab")]
         self.polling.clear();
@@ -139,7 +139,10 @@ impl DpiRead {
                         .map_err(|e| e.to_string())?
                     {
                         return Ok(Readout {
-                            #[cfg(feature = "naga-dpi-write-lab")]
+                            #[cfg(any(
+                                feature = "naga-dpi-write-lab",
+                                feature = "viper-dpi-write-lab"
+                            ))]
                             range: client.dpi_apply_range(handle).ok().flatten(),
                             #[cfg(feature = "naga-polling-write-lab")]
                             polling_rates: client.polling_apply_rates(handle).ok().flatten(),
@@ -214,7 +217,7 @@ impl Drop for DpiRead {
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[cfg(feature = "naga-dpi-write-lab")]
+    #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
     #[test]
     fn a_saved_bank_can_stage_new_rows_and_axes_without_overwriting_a_manual_draft() {
         use razinux_core::{
@@ -323,12 +326,12 @@ mod tests {
                     profile_one_polling_rate: Some(Hz500),
                     device_polling_rate: None,
                 },
-                #[cfg(feature = "naga-dpi-write-lab")]
+                #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
                 range: None,
                 polling_rates: Some([Hz125, Hz500, Hz1000]),
                 wired_identity: None,
             })),
-            #[cfg(feature = "naga-dpi-write-lab")]
+            #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
             editor: Default::default(),
             polling: Default::default(),
         };
@@ -390,7 +393,7 @@ mod tests {
                     Err("Old connection error".into())
                 }),
             }),
-            #[cfg(feature = "naga-dpi-write-lab")]
+            #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
             editor: Default::default(),
             #[cfg(feature = "naga-polling-write-lab")]
             polling: Default::default(),

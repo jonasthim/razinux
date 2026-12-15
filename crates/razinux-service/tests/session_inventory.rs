@@ -956,7 +956,8 @@ fn lighting_preview_stop_requires_the_original_peer_and_returns_cleanup() {
 
 #[cfg(any(
     feature = "viper-button-write-lab",
-    feature = "viper-lighting-write-lab"
+    feature = "viper-lighting-write-lab",
+    feature = "viper-dpi-write-lab"
 ))]
 fn viper_connections() -> Monitor {
     use razinux_core::inventory::{HidAssociation, UsbConnectionId, VIPER_MINI_PID};
@@ -2313,6 +2314,96 @@ fn viper_button_apply_validates_admission_ownership_and_the_returned_layer() {
                 assert!(matches!(outcome, Outcome::Verified { report } if edit.verifies(&report)))
             }
             Edit::Restore => assert!(matches!(outcome, Outcome::Unconfirmed { .. })),
+        }
+    }
+}
+
+#[cfg(feature = "viper-dpi-write-lab")]
+#[test]
+fn viper_stage_apply_checks_transport_and_verifies_every_row() {
+    use razinux_core::ipc::{DpiApplyChange, DpiApplyDraft, DpiApplyOutcome};
+    use std::io::ErrorKind;
+
+    let mut baseline = dpi_fixture().bank;
+    baseline.active_stage = 4;
+    for row in &mut baseline.stages {
+        row.z = row.x;
+    }
+    let mut confirmed = baseline.clone();
+    confirmed.stages[2].x = 1700;
+    confirmed.stages[2].y = 1700;
+    for row in &mut confirmed.stages {
+        row.z = 0;
+    }
+    let mut wrong_rank = confirmed.clone();
+    wrong_rank.active_stage = 2;
+    let draft = DpiApplyDraft {
+        baseline,
+        change: DpiApplyChange::ViperStageBank {
+            levels: [400, 800, 1700, 3200, 6400],
+        },
+    };
+    let (sent, received) = std::sync::mpsc::channel();
+    let asked = draft.clone();
+    let corrected = confirmed.clone();
+    let resident = Running::configured(Some(viper_connections()), |server| {
+        let mut replies = [wrong_rank, corrected].into_iter();
+        let answers = std::sync::Mutex::new(move || replies.next().unwrap());
+        server.with_dpi_applier(move |target, draft, _| {
+            assert!(target.is_viper_dpi_lab_connection());
+            assert_eq!(draft, &asked);
+            sent.send(target.handle).unwrap();
+            DpiApplyOutcome::Verified {
+                bank: answers.lock().unwrap()(),
+            }
+        })
+    });
+    ready(&resident);
+    let mut client = resident.client();
+    let connections = client.load_inventory().unwrap().usb_connections().unwrap();
+    let handle_at = |path: &[u8]| {
+        connections
+            .iter()
+            .find(|c| c.endpoints.iter().any(|e| e.path == path))
+            .unwrap()
+            .handle
+    };
+    let physical = handle_at(b"/dev/hidraw10");
+    let simulated = handle_at(b"/dev/hidraw11");
+    assert_eq!(client.dpi_apply_range(physical).unwrap(), None);
+    assert_eq!(
+        client.dpi_apply_range(simulated).unwrap(),
+        Some(DpiApplyDraft::VIPER_RANGE)
+    );
+    assert_eq!(
+        client.start_dpi_apply(physical, &draft).unwrap_err().kind(),
+        ErrorKind::Unsupported
+    );
+    assert!(received.try_recv().is_err());
+    let mut client = resident.client();
+    for expect_verified in [false, true] {
+        let job = client.start_dpi_apply(simulated, &draft).unwrap();
+        assert_eq!(
+            received.recv_timeout(Duration::from_secs(2)).unwrap(),
+            simulated
+        );
+        let until = Instant::now() + Duration::from_secs(2);
+        loop {
+            if let Some(result) = client.poll_dpi_apply(simulated, job, &draft).unwrap() {
+                if expect_verified {
+                    assert_eq!(
+                        result,
+                        DpiApplyOutcome::Verified {
+                            bank: confirmed.clone()
+                        }
+                    );
+                } else {
+                    assert!(matches!(result, DpiApplyOutcome::Unconfirmed { .. }));
+                }
+                break;
+            }
+            assert!(Instant::now() < until);
+            thread::sleep(Duration::from_millis(5));
         }
     }
 }

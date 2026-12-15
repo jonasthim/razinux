@@ -4,7 +4,7 @@ use crate::device_worker::{
     protocol::{Operation, Reply},
 };
 use razinux_core::{
-    inventory::{NAGA_PRO_WIRED_PID, UsbConnection},
+    inventory::UsbConnection,
     ipc::{DpiApplyDraft, DpiApplyOutcome},
 };
 use razinux_protocol::naga_pro::wired_edit::ApplyError;
@@ -21,27 +21,66 @@ impl Target {
         runtime: &Path,
         draft: &DpiApplyDraft,
     ) -> DpiApplyOutcome {
-        if self.product_id != NAGA_PRO_WIRED_PID {
-            return before_write("DPI Apply requires the wired Naga Pro connection");
+        #[cfg(feature = "viper-dpi-write-lab")]
+        if self.product_id == razinux_core::inventory::VIPER_MINI_PID {
+            let edit = match draft.viper_plan() {
+                Ok(edit) => edit,
+                Err(error) => {
+                    return before_write(format!("Invalid Viper Mini DPI draft: {error:?}"));
+                }
+            };
+            let (candidate, parent, mut session) = match self.open(runtime) {
+                Ok(open) => open,
+                Err(error) => return before_write(error),
+            };
+            return match session.apply_pinned_viper_stage_edit(&parent, &edit) {
+                Ok(bank) => match self.verify(&candidate) {
+                    Ok(_) => DpiApplyOutcome::Verified { bank },
+                    Err(error) => unconfirmed(error),
+                },
+                Err(error) => apply_error(error),
+            };
         }
-        let edit = match draft.plan() {
-            Ok(edit) => edit,
-            Err(error) => return before_write(format!("Invalid DPI draft: {error:?}")),
-        };
-        let (_, parent, mut session) = match self.open(runtime) {
-            Ok(open) => open,
-            Err(message) => return before_write(message),
-        };
-        match session.apply_wired_stage_edit(&parent, &edit) {
-            Ok(bank) => DpiApplyOutcome::Verified { bank },
-            Err(ApplyError::BeforeWrite(error)) => before_write(format!("{error:?}")),
-            Err(ApplyError::BaselineChanged) => DpiApplyOutcome::BaselineChanged {},
-            Err(ApplyError::Unconfirmed(error)) => unconfirmed(format!("{error:?}")),
+        #[cfg(feature = "naga-dpi-write-lab")]
+        if self.product_id == razinux_core::inventory::NAGA_PRO_WIRED_PID {
+            let edit = match draft.plan() {
+                Ok(edit) => edit,
+                Err(error) => return before_write(format!("Invalid DPI draft: {error:?}")),
+            };
+            let (_, parent, mut session) = match self.open(runtime) {
+                Ok(open) => open,
+                Err(message) => return before_write(message),
+            };
+            return match session.apply_wired_stage_edit(&parent, &edit) {
+                Ok(bank) => DpiApplyOutcome::Verified { bank },
+                Err(error) => apply_error(error),
+            };
         }
+        before_write("DPI Apply is unavailable for this connection")
     }
 }
 
-pub(crate) fn apply_naga_dpi(
+fn apply_error(error: ApplyError<razinux_platform::hid::DiagnosticError>) -> DpiApplyOutcome {
+    match error {
+        ApplyError::BeforeWrite(error) => before_write(format!("{error:?}")),
+        ApplyError::BaselineChanged => DpiApplyOutcome::BaselineChanged {},
+        ApplyError::Unconfirmed(error) => unconfirmed(format!("{error:?}")),
+    }
+}
+
+fn is_dpi_lab_connection(connection: &UsbConnection) -> bool {
+    #[cfg(feature = "naga-dpi-write-lab")]
+    if connection.is_naga_dpi_lab_connection() {
+        return true;
+    }
+    #[cfg(feature = "viper-dpi-write-lab")]
+    if connection.is_viper_dpi_lab_connection() {
+        return true;
+    }
+    false
+}
+
+pub(crate) fn apply_mouse_dpi(
     pool: &WorkerPool,
     connection: &UsbConnection,
     runtime: &Path,
@@ -49,12 +88,12 @@ pub(crate) fn apply_naga_dpi(
     cancel: &AtomicBool,
 ) -> DpiApplyOutcome {
     let deadline = Instant::now() + Duration::from_secs(8);
-    if !connection.is_naga_dpi_lab_connection() {
+    if !is_dpi_lab_connection(connection) {
         return before_write("This lab build accepts only the simulated USB controller");
     }
-    let target = match Target::from_connection(connection) {
-        Ok(target) if target.product_id == NAGA_PRO_WIRED_PID => target,
-        _ => return before_write("DPI Apply requires the wired Naga Pro connection"),
+    let target = match Target::bind(connection) {
+        Ok(target) => target,
+        Err(error) => return before_write(error),
     };
     if cancel.load(Ordering::Acquire) {
         return before_write("DPI Apply cancelled before dispatch");
@@ -76,7 +115,15 @@ pub(crate) fn apply_naga_dpi(
         deadline,
         cancel,
     ) {
-        Ok(Reply::DpiApplied { outcome }) if draft.accepts_outcome(&outcome) => outcome,
+        Ok(Reply::DpiApplied { outcome }) if draft.accepts_outcome(&outcome) => {
+            #[cfg(feature = "viper-dpi-write-lab")]
+            if connection.parent.product_id == razinux_core::inventory::VIPER_MINI_PID
+                && let Err(error) = worker.finish_one_shot(deadline, cancel)
+            {
+                return unconfirmed(error.to_string());
+            }
+            outcome
+        }
         Ok(_) => unconfirmed("Invalid DPI Apply reply from worker"),
         Err(message) => unconfirmed(message),
     }

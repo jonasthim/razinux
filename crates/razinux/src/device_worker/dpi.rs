@@ -141,10 +141,10 @@ impl Target {
     }
 }
 
-#[cfg(feature = "naga-dpi-write-lab")]
+#[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
 mod apply;
-#[cfg(feature = "naga-dpi-write-lab")]
-pub(crate) use apply::apply_naga_dpi;
+#[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
+pub(crate) use apply::apply_mouse_dpi;
 mod battery;
 mod buttons;
 #[cfg(feature = "viper-button-write-lab")]
@@ -325,7 +325,12 @@ pub(crate) fn read_mouse_dpi(
         return Err("DPI observation cancelled or expired".into());
     }
     match reply {
-        Reply::Dpi { observation } if observation.is_valid_for(connection) => Ok(observation),
+        Reply::Dpi { observation } if observation.is_valid_for(connection) => {
+            worker
+                .finish_one_shot(deadline, cancel)
+                .map_err(|error| error.to_string())?;
+            Ok(observation)
+        }
         _ => Err("Invalid DPI observation from worker".into()),
     }
 }

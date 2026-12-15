@@ -3782,7 +3782,7 @@ fn desktop_saved_performance_applies_each_draft_after_explicit_confirmation() {
     assert_eq!(saved.workspace, workspace);
 }
 
-#[cfg(feature = "viper-button-read-lab")]
+#[cfg(any(feature = "viper-button-read-lab", feature = "viper-dpi-write-lab"))]
 fn viper_lab_endpoint(port: u8, simulated: bool) -> HidEndpoint {
     let mut endpoint = naga_control(VIPER_MINI_PID, port);
     let HidAssociation::Usb { parent, .. } = &mut endpoint.association else {
@@ -4178,4 +4178,138 @@ fn desktop_viper_button_edit_waits_for_apply_and_revalidates_the_second_layer() 
     });
     assert!(find(&frame(&mut app, vec![]), &is_editor).is_none());
     assert!(edits.try_recv().is_err());
+}
+
+#[cfg(feature = "viper-dpi-write-lab")]
+#[test]
+fn desktop_viper_stage_edit_waits_for_apply() {
+    use eframe::egui::{
+        Event,
+        accesskit::{Action, ActionRequest, TreeId},
+    };
+    use razinux_core::ipc::{
+        DpiApplyChange, DpiApplyOutcome, DpiObservation, DpiStage, DpiStageBank, PollingRate,
+    };
+    use razinux_gui::ui::{screens::home::HomeAction, state::Route};
+
+    let candidates = [viper_lab_endpoint(1, true), viper_lab_endpoint(2, false)];
+    let levels = [400, 800, 1600, 3200, 6400];
+    let bank = DpiStageBank {
+        class_id: 1,
+        active_stage: 4,
+        stages: levels
+            .into_iter()
+            .zip(1..)
+            .map(|(dpi, id)| DpiStage {
+                id,
+                x: dpi,
+                y: dpi,
+                z: dpi,
+            })
+            .collect(),
+        padding_bytes: 42,
+    };
+    let baseline = bank.clone();
+    let (sent, received) = std::sync::mpsc::channel();
+    let fixture = Fixture::with_server(
+        move |_| Ok(candidates.to_vec()),
+        |server| {
+            server
+                .with_dpi_reader(move |_, _| {
+                    Ok(DpiObservation {
+                        firmware: [1, 3],
+                        mode: [0, 0],
+                        bank: baseline.clone(),
+                        profile_one_polling_rate: None,
+                        device_polling_rate: Some(PollingRate::Hz500),
+                    })
+                })
+                .with_dpi_applier(move |target, draft, _| {
+                    assert!(target.is_viper_dpi_lab_connection());
+                    let DpiApplyChange::ViperStageBank { levels } = draft.change else {
+                        panic!("expected a Viper Mini bank");
+                    };
+                    sent.send(draft.clone()).unwrap();
+                    let mut bank = draft.baseline.clone();
+                    for (row, dpi) in bank.stages.iter_mut().zip(levels) {
+                        row.x = dpi;
+                        row.y = dpi;
+                        row.z = 0;
+                    }
+                    DpiApplyOutcome::Verified { bank }
+                })
+        },
+    );
+    let config = fixture.config();
+    let mut backend = NativeBackend::connect(config.clone()).unwrap();
+    wait(&mut backend, |v| v.status.phase == InventoryPhase::Ready);
+    let connections = backend.inventory().unwrap().usb_connections().unwrap();
+    let handle = |simulated| {
+        connections
+            .iter()
+            .find(|c| c.is_viper_dpi_lab_connection() == simulated)
+            .unwrap()
+            .handle
+    };
+    let physical = handle(false);
+    let simulated = handle(true);
+    let mut app = DesktopApp::native(Box::new(backend));
+    app.configure_native_service(config);
+    let ui = GearTestUi::new();
+    let slider = "Stage 4 sensitivity";
+    let apply = "Apply to device";
+    let read = |app: &mut DesktopApp, handle| {
+        app.navigate(Route::NativePerformance(handle));
+        app.home_action(HomeAction::ReadSensitivity(handle));
+        let until = Instant::now() + Duration::from_secs(5);
+        while !ui.has_label(app, "Reads back from device") {
+            assert!(Instant::now() < until);
+            thread::sleep(Duration::from_millis(5));
+        }
+    };
+    read(&mut app, physical);
+    assert!(!ui.has_label(&mut app, slider));
+    assert!(!ui.has_label(&mut app, apply));
+    assert!(received.try_recv().is_err());
+
+    read(&mut app, simulated);
+    let step = |app: &mut DesktopApp| {
+        let nodes = ui.frame(app, vec![]);
+        let (target_node, control) = nodes
+            .iter()
+            .find(|(_, node)| node.label() == Some(slider))
+            .unwrap();
+        assert!(!control.is_disabled());
+        ui.frame(
+            app,
+            vec![Event::AccessKitActionRequest(ActionRequest {
+                action: Action::Increment,
+                data: None,
+                target_node: *target_node,
+                target_tree: TreeId::ROOT,
+            })],
+        );
+    };
+    step(&mut app);
+    assert!(ui.has_label(&mut app, apply));
+    assert!(received.try_recv().is_err());
+    ui.click(&mut app, "Discard");
+    assert!(!ui.has_label(&mut app, apply));
+    assert!(received.try_recv().is_err());
+    step(&mut app);
+    ui.click(&mut app, apply);
+    let draft = received.recv_timeout(Duration::from_secs(2)).unwrap();
+    assert_eq!(draft.baseline, bank);
+    assert_eq!(
+        draft.change,
+        DpiApplyChange::ViperStageBank {
+            levels: [400, 800, 1600, 3300, 6400]
+        }
+    );
+    let until = Instant::now() + Duration::from_secs(5);
+    while ui.has_label(&mut app, apply) {
+        assert!(Instant::now() < until);
+        thread::sleep(Duration::from_millis(5));
+    }
+    assert!(received.try_recv().is_err());
 }
