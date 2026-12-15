@@ -252,6 +252,32 @@ impl Workspace {
                 mouse.performance = edited.dual_rate;
                 result.profile = Some(saved.id);
             }
+            WorkspaceEdit::EditSavedMouseLighting {
+                profile,
+                device,
+                expected,
+                edited,
+            } => {
+                let saved = self.profile_mut(profile)?;
+                let mouse = saved
+                    .imported_mice
+                    .get_mut(&device)
+                    .ok_or(WorkspaceError::Missing)?;
+                let current = mouse.editable_lighting().ok_or_else(|| {
+                    WorkspaceError::Invalid("Saved lighting is unavailable".into())
+                })?;
+                if current != expected {
+                    return Err(WorkspaceError::Conflict);
+                }
+                if !current.permits_edit(edited) {
+                    return Err(WorkspaceError::Invalid(
+                        "Saved lighting is outside the profile limits".into(),
+                    ));
+                }
+                mouse.brightness = edited.brightness;
+                mouse.smart_dimming = edited.smart_dimming;
+                result.profile = Some(saved.id);
+            }
             WorkspaceEdit::EditMouseBindings {
                 profile,
                 device,

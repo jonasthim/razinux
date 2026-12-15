@@ -250,6 +250,7 @@ pub fn rail(ui: &Ui, window: Rect, route: Route) -> Option<Route> {
         Route::Page(p) => p,
         Route::SavedMouseButtons(..)
         | Route::SavedMousePerformance(..)
+        | Route::SavedMouseLighting(..)
         | Route::SavedKeyboardKeys(..)
         | Route::SavedKeyboardOverview(..) => RailPage::Profiles,
         Route::Device(..)
@@ -469,6 +470,7 @@ pub(crate) fn saved_mouse_side(
         sections,
         |section| match section {
             DeviceSection::Performance => Route::SavedMousePerformance(profile.id, id),
+            DeviceSection::Lighting => Route::SavedMouseLighting(profile.id, id),
             _ => Route::SavedMouseButtons(profile.id, id),
         },
     )

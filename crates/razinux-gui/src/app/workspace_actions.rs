@@ -60,7 +60,7 @@ pub(super) enum AfterCommit {
     SavedMouseSettings {
         profile: razinux_core::ProfileId,
         device: DeviceId,
-        performance: bool,
+        settings_changed: bool,
     },
     SavedKeyboardSettings(razinux_core::ProfileId, DeviceId),
     OpenPreset(Route),
@@ -454,7 +454,21 @@ impl DesktopApp {
         &self,
         next: &Workspace,
     ) -> Result<(), WorkspaceActionError> {
-        use super::saved_mouse_actions::{saved_mouse_bindings, saved_mouse_performance};
+        use super::saved_mouse_actions::{
+            saved_mouse_bindings, saved_mouse_lighting, saved_mouse_performance,
+        };
+
+        if self
+            .saved_mouse_lighting
+            .iter()
+            .any(|(&(profile, device), draft)| {
+                draft.change_count() > 0
+                    && saved_mouse_lighting(next, profile, device)
+                        != saved_mouse_lighting(&self.workspace, profile, device)
+            })
+        {
+            return Err(WorkspaceActionError::UnsavedChanges);
+        }
 
         if self
             .saved_mouse_performance
@@ -518,6 +532,10 @@ impl DesktopApp {
                 .any(|draft| draft.change_count() > 0)
             || self
                 .saved_mouse_performance
+                .values()
+                .any(|draft| draft.change_count() > 0)
+            || self
+                .saved_mouse_lighting
                 .values()
                 .any(|draft| draft.change_count() > 0)
             || self.saved_keyboard_keys.values().any(|draft| draft.dirty())
@@ -623,11 +641,12 @@ impl DesktopApp {
             AfterCommit::SavedMouseSettings {
                 profile,
                 device,
-                performance,
+                settings_changed,
             } => {
                 self.saved_mouse_buttons.remove(&(profile, device));
                 self.saved_mouse_performance.remove(&(profile, device));
-                let (title, detail) = if performance {
+                self.saved_mouse_lighting.remove(&(profile, device));
+                let (title, detail) = if settings_changed {
                     (
                         "Mouse settings saved to profile",
                         "The saved mouse settings were updated.",

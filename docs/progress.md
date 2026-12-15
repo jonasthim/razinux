@@ -90,6 +90,14 @@ DPI. Saving keeps hidden stages and their values intact.
 [Cobra Pro saved performance](research/cobra-pro-profile.md#editing-saved-cobra-pro-performance) ·
 [DeathAdder V3 Pro saved performance](research/deathadder-v3-pro-performance.md#edit-saved-dpi-and-polling-rates)
 
+## Cobra Pro saved lighting
+
+**Edit saved settings → Lighting** edits brightness and smart dimming
+in a saved Cobra Pro profile. Each switch keeps its saved percentage
+when switched off. **Save to profile** persists both settings alongside
+the existing profile. Physical lighting still needs device verification.
+[Saved lighting evidence](research/cobra-pro-profile.md#editing-saved-lighting)
+
 ## Viper Mini brightness controls
 
 The lab desktop applies and restores stored Logo brightness for the

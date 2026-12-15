@@ -155,6 +155,27 @@ the resident restarted. The other fourteen assignments and remaining two
 holds were preserved. Applying assignments to a Cobra Pro, the emitted
 input and firmware behaviour remain open.
 
+## Editing saved lighting
+
+Open **Profiles → ⋯ → Edit saved settings → Lighting** to change the saved
+brightness and smart dimming independently. The dimming level offers 0%,
+25% and 50%. Both controls retain their percentage when switched off. The
+editor shows whichever light fields are present in the profile and uses
+**Save to profile** to commit the changes. Physical lighting and effects
+remain open.
+
+The pinned brightness saver, switch and dimming saver in the artifact table
+above supply the record fields. The original exporter in the Chromium
+replay kept 61% brightness and 50% dimming when both settings were off.
+Rust tests compare those values to the original export and check that saving
+leaves the remaining profile intact. The GUI test opens the saved Lighting
+page and confirms that edits stay in the draft until Save.
+
+The 1280 × 800 Linux desktop test changed brightness to 61% and dimming to
+50%, switched both off, and saved. The values and the rest of the profile
+matched after restarting the resident with devices disabled. Desktop receipt
+SHA-256 `a369974eadf1e1731aeedd072464a5436e5966b048ab0dd410bea8e617e2e49c`.
+
 ## Linked macros
 
 **Profiles → Import** saves direct Cobra Pro button-to-macro assignments

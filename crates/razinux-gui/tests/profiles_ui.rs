@@ -444,6 +444,51 @@ fn saved_dual_rate_profile_edits_wireless_and_wired_choices_independently() {
 }
 
 #[test]
+fn saved_cobra_lighting_edits_stay_in_the_profile_until_save() {
+    use razinux_core::{synapse4::Synapse4File, workspace::ImportConflict};
+    let file = Synapse4File::from_bytes(include_bytes!(
+        "../../razinux/tests/fixtures/cobra-pro.synapse4"
+    ))
+    .unwrap();
+    let bundle = file.draft_cobra_pro_profile(2).unwrap();
+    let device = *bundle.profile.imported_mice.keys().next().unwrap();
+    let ctx = context();
+    let mut app = app();
+    let profile = app
+        .workspace
+        .import_profile(bundle, ImportConflict::KeepBoth)
+        .unwrap();
+    let before = app.workspace.clone();
+    app.navigate(Route::SavedMouseButtons(profile, device));
+    let nav_labels = warm(&ctx, &mut app);
+    assert!(nav_labels.iter().any(|label| label == "Lighting"));
+    activate(
+        &ctx,
+        &mut app,
+        Id::unique(("device-section", device, 2_usize)),
+    );
+    assert_eq!(app.route, Route::SavedMouseLighting(profile, device));
+    let labels = warm(&ctx, &mut app);
+    assert!(labels.iter().any(|label| label == "Smart dimming"));
+    let page = Id::unique(("saved-mouse-lighting", profile, device));
+    activate(&ctx, &mut app, page.with("brightness-enabled"));
+    activate(&ctx, &mut app, page.with("dimming").with(1_usize));
+    assert_eq!(app.workspace, before);
+    activate(&ctx, &mut app, Id::unique(("dock", "Save to profile")));
+    let mut wanted = before;
+    let row = wanted
+        .profiles
+        .iter_mut()
+        .find(|row| row.id == profile)
+        .unwrap();
+    let values = row.imported_mice.get_mut(&device).unwrap();
+    values.brightness.as_mut().unwrap().enabled = true;
+    values.smart_dimming.as_mut().unwrap().percent = 25;
+    assert_eq!(app.workspace, wanted);
+    assert!(app.profile_application.is_none());
+}
+
+#[test]
 fn import_preview_keeps_disconnected_devices_and_keep_both_is_a_real_action() {
     use razinux_core::workspace::ImportConflict;
     let ctx = context();
