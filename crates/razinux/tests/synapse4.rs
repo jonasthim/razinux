@@ -57,20 +57,32 @@ fn viper_mini_import_preserves_saved_brightness_and_enable_state() {
         );
     }
 
+    let stock = file.draft_viper_mini_profile(0).unwrap();
+    let preset = ProfileBundle::viper_mini_default_profile("Viper Mini defaults".into());
+    assert_eq!(
+        preset
+            .profile
+            .imported_mice
+            .values()
+            .next()
+            .unwrap()
+            .editable_lighting(),
+        stock
+            .profile
+            .imported_mice
+            .values()
+            .next()
+            .unwrap()
+            .editable_lighting()
+    );
     let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
         panic!("expected a decoded record");
     };
     payload.as_object_mut().unwrap().remove("brightness");
     let old = file.draft_viper_mini_profile(0).unwrap();
-    assert_eq!(
-        old.profile
-            .imported_mice
-            .values()
-            .next()
-            .unwrap()
-            .brightness,
-        None
-    );
+    let old_mouse = old.profile.imported_mice.values().next().unwrap();
+    assert_eq!(old_mouse.brightness, None);
+    assert!(old_mouse.editable_lighting().is_none());
     let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
         panic!("expected a decoded record");
     };
@@ -115,9 +127,13 @@ fn naga_stock_import_shows_both_layers_and_reserves_explicit_assignments() {
     let mut file =
         Synapse4File::from_bytes(include_bytes!("fixtures/naga-brightness.synapse4")).unwrap();
     let stock = file.draft_unbound_naga_wired_profile(0, true).unwrap();
-    let (entry, _) = stock.profile.sole_imported_naga().unwrap();
+    let (entry, imported_mouse) = stock.profile.sole_imported_naga().unwrap();
     let preset = ProfileBundle::naga_default_profile("Stock".into());
-    let (preset_entry, _) = preset.profile.sole_imported_naga().unwrap();
+    let (preset_entry, preset_mouse) = preset.profile.sole_imported_naga().unwrap();
+    assert_eq!(
+        preset_mouse.editable_lighting(),
+        imported_mouse.editable_lighting()
+    );
     let mut keys = preset.profile.mouse_keys[&preset_entry].clone();
     keys.sort_by_key(|row| (row.input, row.layer));
     let mut buttons = preset.profile.mouse_buttons[&preset_entry].clone();
@@ -6204,8 +6220,8 @@ fn saved_cobra_lighting_matches_the_reference_and_preserves_the_rest_of_the_prof
     let stock = file.draft_cobra_pro_profile(0).unwrap();
     let disabled = file.draft_cobra_pro_profile(2).unwrap();
     let (&device, mouse) = stock.profile.imported_mice.first_key_value().unwrap();
-    let expected = mouse.editable_lighting().unwrap();
-    let edited = disabled
+    let (_, expected) = mouse.editable_lighting().unwrap();
+    let (_, edited) = disabled
         .profile
         .imported_mice
         .values()

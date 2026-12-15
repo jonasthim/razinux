@@ -9,7 +9,10 @@ use eframe::egui::{self, Id, Pos2, Rect, Ui, Vec2};
 use razinux_core::{
     device::*,
     settings::*,
-    workspace::{COBRA_PRO_DIMMING_LEVELS, SAVED_MOUSE_BRIGHTNESS_RANGE, SavedMouseLighting},
+    workspace::{
+        COBRA_PRO_DIMMING_LEVELS, SAVED_MOUSE_BRIGHTNESS_RANGE, SavedBrightnessSlider,
+        SavedMouseLighting,
+    },
 };
 pub fn show(
     ui: &mut Ui,
@@ -233,6 +236,7 @@ pub(crate) fn show_saved_mouse(
     ui: &mut Ui,
     content: Rect,
     id: Id,
+    slider: SavedBrightnessSlider,
     values: &mut SavedMouseLighting,
 ) {
     let rect = body_rect(content);
@@ -275,7 +279,7 @@ pub(crate) fn show_saved_mouse(
             "%",
             p::VALUE_WIDTH,
         ) {
-            brightness.percent = value as u8;
+            slider.set_level(brightness, value as u8);
         }
         y += p::FIELD_STEP + theme::GAP;
     }

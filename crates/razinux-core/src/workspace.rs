@@ -181,16 +181,40 @@ impl SavedMouseLighting {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SavedBrightnessSlider {
+    KeepSwitch,
+    SetSwitchFromLevel,
+}
+
+impl SavedBrightnessSlider {
+    pub fn set_level(self, brightness: &mut SavedMouseBrightness, percent: u8) {
+        brightness.percent = percent;
+        if self == Self::SetSwitchFromLevel {
+            brightness.enabled = percent > 0;
+        }
+    }
+}
+
 impl ImportedMouseProfile {
-    pub fn editable_lighting(&self) -> Option<SavedMouseLighting> {
-        (self
+    pub fn editable_lighting(&self) -> Option<(SavedBrightnessSlider, SavedMouseLighting)> {
+        let slider = if self
             .model
             .eq_ignore_ascii_case(SavedMouseModel::CobraPro.name())
-            && (self.brightness.is_some() || self.smart_dimming.is_some()))
-        .then_some(SavedMouseLighting {
-            brightness: self.brightness,
-            smart_dimming: self.smart_dimming,
-        })
+        {
+            SavedBrightnessSlider::KeepSwitch
+        } else if self.is_naga() || self.model.eq_ignore_ascii_case(VIPER_MINI_MODEL) {
+            SavedBrightnessSlider::SetSwitchFromLevel
+        } else {
+            return None;
+        };
+        (self.brightness.is_some() || self.smart_dimming.is_some()).then_some((
+            slider,
+            SavedMouseLighting {
+                brightness: self.brightness,
+                smart_dimming: self.smart_dimming,
+            },
+        ))
     }
 }
 

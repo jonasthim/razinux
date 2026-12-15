@@ -277,3 +277,22 @@ The ordinary-user Linux desktop showed **Off · 25% saved**, imported the
 profile and reopened the same workspace after restarting the resident. The
 isolated run used `--devices off`. Its acceptance receipt SHA-256 is
 `e1b5285116cb0451c3051cdef0022e82e63c48afd5923fd2fabc61ff321d37d1`.
+
+## Edit saved brightness
+
+Open **Profiles → ⋯ → Edit saved settings → Lighting** for a Naga Pro profile
+with a saved brightness value. The switch keeps the percentage. Setting a
+nonzero percentage turns brightness on and setting zero turns it off.
+**Save to profile** keeps the draft. The stock preset supplies the lighting
+value from the pinned export. Imported files with a missing brightness
+field omit these controls.
+
+Two offline replays of the original toggle and slider handlers produced
+the same transitions. The Naga Pro source range and build are recorded
+above. The shared replay receipt SHA-256 is `195f5d333a18043b5735470a03b66ac20713582548b3a828deefb3ab77ed76a4`.
+
+The ordinary-user Linux desktop imported the disabled 25% record, saved
+61% enabled and then saved 0% disabled. It reopened the saved workspace
+after restarting the resident with devices disabled. The other profile
+fields matched. Desktop receipt SHA-256 `ea588d8e7ab224c17ab01a7f25635d2b0ce2f551181e1388517c55ef9214e014`.
+Physical lighting application remains open.
