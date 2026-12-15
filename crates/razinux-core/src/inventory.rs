@@ -192,6 +192,22 @@ impl UsbConnection {
             && self.has_dummy_usb_parent()
     }
 
+    #[cfg(any(
+        feature = "naga-polling-write-lab",
+        feature = "viper-polling-write-lab"
+    ))]
+    pub fn is_mouse_polling_lab_connection(&self) -> bool {
+        #[cfg(feature = "naga-polling-write-lab")]
+        if self.is_naga_polling_lab_connection() {
+            return true;
+        }
+        #[cfg(feature = "viper-polling-write-lab")]
+        if self.supports_viper_mini_read() && self.has_dummy_usb_parent() {
+            return true;
+        }
+        false
+    }
+
     #[cfg(feature = "naga-polling-write-lab")]
     pub fn is_naga_polling_lab_connection(&self) -> bool {
         self.parent.product_id == NAGA_PRO_WIRED_PID
@@ -220,6 +236,7 @@ impl UsbConnection {
         feature = "naga-lighting-write-lab",
         feature = "naga-onboard-profile-write-lab",
         feature = "naga-polling-write-lab",
+        feature = "viper-polling-write-lab",
         feature = "naga-power-write-lab",
         feature = "naga-side-button-write-lab",
         feature = "viper-button-read-lab"

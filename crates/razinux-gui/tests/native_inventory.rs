@@ -3782,7 +3782,11 @@ fn desktop_saved_performance_applies_each_draft_after_explicit_confirmation() {
     assert_eq!(saved.workspace, workspace);
 }
 
-#[cfg(any(feature = "viper-button-read-lab", feature = "viper-dpi-write-lab"))]
+#[cfg(any(
+    feature = "viper-button-read-lab",
+    feature = "viper-dpi-write-lab",
+    feature = "viper-polling-write-lab"
+))]
 fn viper_lab_endpoint(port: u8, simulated: bool) -> HidEndpoint {
     let mut endpoint = naga_control(VIPER_MINI_PID, port);
     let HidAssociation::Usb { parent, .. } = &mut endpoint.association else {
@@ -4311,5 +4315,104 @@ fn desktop_viper_stage_edit_waits_for_apply() {
         assert!(Instant::now() < until);
         thread::sleep(Duration::from_millis(5));
     }
+    assert!(received.try_recv().is_err());
+}
+
+#[cfg(feature = "viper-polling-write-lab")]
+#[test]
+fn desktop_viper_polling_edits_the_device_wide_rate_after_apply() {
+    use razinux_core::ipc::{
+        DpiObservation, DpiStage, DpiStageBank, PollingApplyDraft, PollingApplyOutcome,
+        PollingRate::{Hz500, Hz1000},
+    };
+    use razinux_gui::ui::{screens::home::HomeAction, state::Route};
+
+    let candidates = [viper_lab_endpoint(1, true), viper_lab_endpoint(2, false)];
+    let (sent, received) = std::sync::mpsc::channel();
+    let fixture = Fixture::with_server(
+        move |_| Ok(candidates.to_vec()),
+        |server| {
+            server
+                .with_dpi_reader(move |_, _| {
+                    Ok(DpiObservation {
+                        firmware: [1, 3],
+                        mode: [0, 0],
+                        bank: DpiStageBank {
+                            class_id: 1,
+                            active_stage: 4,
+                            stages: [400, 800, 1600, 3200, 6400]
+                                .into_iter()
+                                .zip(1..)
+                                .map(|(dpi, id)| DpiStage {
+                                    id,
+                                    x: dpi,
+                                    y: dpi,
+                                    z: dpi,
+                                })
+                                .collect(),
+                            padding_bytes: 42,
+                        },
+                        profile_one_polling_rate: None,
+                        device_polling_rate: Some(Hz500),
+                    })
+                })
+                .with_polling_applier(move |target, draft, _| {
+                    assert!(target.is_mouse_polling_lab_connection());
+                    sent.send(*draft).unwrap();
+                    PollingApplyOutcome::Verified { rate: draft.target }
+                })
+        },
+    );
+    let config = fixture.config();
+    let mut backend = NativeBackend::connect(config.clone()).unwrap();
+    wait(&mut backend, |v| v.status.phase == InventoryPhase::Ready);
+    let connections = backend.inventory().unwrap().usb_connections().unwrap();
+    let handle = |simulated| {
+        connections
+            .iter()
+            .find(|c| c.is_mouse_polling_lab_connection() == simulated)
+            .unwrap()
+            .handle
+    };
+    let physical = handle(false);
+    let simulated = handle(true);
+    let mut app = DesktopApp::native(Box::new(backend));
+    app.configure_native_service(config);
+    let ui = GearTestUi::new();
+    let read = |app: &mut DesktopApp, handle| {
+        app.navigate(Route::NativePerformance(handle));
+        app.home_action(HomeAction::ReadSensitivity(handle));
+        let until = Instant::now() + Duration::from_secs(5);
+        while !ui.has_label(app, "500 Hz") {
+            assert!(Instant::now() < until);
+            thread::sleep(Duration::from_millis(5));
+        }
+    };
+    read(&mut app, physical);
+    assert!(!ui.has_label(&mut app, "1000"));
+    assert!(received.try_recv().is_err());
+
+    read(&mut app, simulated);
+    ui.click(&mut app, "1000");
+    assert!(ui.has_label(&mut app, "Apply to device"));
+    assert!(received.try_recv().is_err());
+    ui.click(&mut app, "Discard");
+    assert!(!ui.has_label(&mut app, "Apply to device"));
+    assert!(received.try_recv().is_err());
+    ui.click(&mut app, "1000");
+    ui.click(&mut app, "Apply to device");
+    assert_eq!(
+        received.recv_timeout(Duration::from_secs(2)).unwrap(),
+        PollingApplyDraft {
+            baseline: Hz500,
+            target: Hz1000,
+        }
+    );
+    let until = Instant::now() + Duration::from_secs(5);
+    while !ui.has_label(&mut app, "1000 Hz") {
+        assert!(Instant::now() < until);
+        thread::sleep(Duration::from_millis(5));
+    }
+    assert!(!ui.has_label(&mut app, "1000 Hz · Profile 1"));
     assert!(received.try_recv().is_err());
 }

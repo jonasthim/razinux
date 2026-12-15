@@ -117,14 +117,18 @@ pub(crate) fn show(
     );
     let mut button = inside;
     button.min.x = button.right() - p::PERF_XY_WIDTH;
-    #[cfg(feature = "naga-polling-write-lab")]
+    #[cfg(any(
+        feature = "naga-polling-write-lab",
+        feature = "viper-polling-write-lab"
+    ))]
     let can_read = can_read && read.polling_edit().is_none();
     #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
     let can_read = can_read && !read.sensitivity_draft_active();
     #[cfg(any(
         feature = "naga-dpi-write-lab",
         feature = "viper-dpi-write-lab",
-        feature = "naga-polling-write-lab"
+        feature = "naga-polling-write-lab",
+        feature = "viper-polling-write-lab"
     ))]
     let can_stage = !power_read.pending() && !power_read.edit_active() && !sensor_read.pending();
     let clicked = scope(ui, button, id.with("read"), |ui| {
@@ -287,7 +291,10 @@ pub(crate) fn show(
         Vec2::new(lower_width, p::PERFORMANCE_ROW_HEIGHT),
     );
     let lift = polling.translate(Vec2::new(lower_width + theme::GAP, s::ZERO));
-    #[cfg(feature = "naga-polling-write-lab")]
+    #[cfg(any(
+        feature = "naga-polling-write-lab",
+        feature = "viper-polling-write-lab"
+    ))]
     let mut next_rate = None;
     if connection.supports_naga_polling_read() || connection.supports_viper_mini_read() {
         panel(ui, polling);
@@ -305,7 +312,10 @@ pub(crate) fn show(
             _ => "No reading yet".to_owned(),
         };
         let rate_label = inner.min + Vec2::new(s::ZERO, p::CONTROL_LABEL_GAP);
-        #[cfg(feature = "naga-polling-write-lab")]
+        #[cfg(any(
+            feature = "naga-polling-write-lab",
+            feature = "viper-polling-write-lab"
+        ))]
         let rate_label = if let Some((rates, mut rate)) = read.polling_options()
             && read.selected() == Some(connection.handle)
         {
@@ -344,7 +354,10 @@ pub(crate) fn show(
             let text = format!("Saved · {} Hz", saved.polling_hz);
             let y = inner.bottom() - theme::CONTROL_HEIGHT;
             let right = inner.right();
-            #[cfg(feature = "naga-polling-write-lab")]
+            #[cfg(any(
+                feature = "naga-polling-write-lab",
+                feature = "viper-polling-write-lab"
+            ))]
             let right = if let Some(target) = read.saved_polling_edit(saved.polling_hz) {
                 let caption = "Stage saved rate";
                 let size = Vec2::new(w::button_width(ui, caption), theme::CONTROL_HEIGHT);
@@ -403,7 +416,10 @@ pub(crate) fn show(
     if let Some(value) = next {
         read.set_edit(value);
     }
-    #[cfg(feature = "naga-polling-write-lab")]
+    #[cfg(any(
+        feature = "naga-polling-write-lab",
+        feature = "viper-polling-write-lab"
+    ))]
     if let Some(rate) = next_rate {
         read.set_polling_edit(rate);
     }

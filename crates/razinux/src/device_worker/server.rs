@@ -147,7 +147,10 @@ pub(super) trait Driver {
             message: "On-board profile selection unavailable".into(),
         }
     }
-    #[cfg(feature = "naga-polling-write-lab")]
+    #[cfg(any(
+        feature = "naga-polling-write-lab",
+        feature = "viper-polling-write-lab"
+    ))]
     fn apply_wired_polling(
         &mut self,
         _: &super::dpi::Target,
@@ -436,7 +439,10 @@ pub(super) fn serve(
                         outcome: driver.apply_wired_onboard(&target, &runtime, &draft),
                     })
                 }
-                #[cfg(feature = "naga-polling-write-lab")]
+                #[cfg(any(
+                    feature = "naga-polling-write-lab",
+                    feature = "viper-polling-write-lab"
+                ))]
                 Operation::ApplyWiredPolling {
                     target,
                     runtime,

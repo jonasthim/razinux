@@ -16,7 +16,10 @@ mod lighting_preview;
 mod onboard;
 #[cfg(feature = "naga-onboard-profile-write-lab")]
 mod onboard_apply;
-#[cfg(feature = "naga-polling-write-lab")]
+#[cfg(any(
+    feature = "naga-polling-write-lab",
+    feature = "viper-polling-write-lab"
+))]
 mod polling_apply;
 mod power;
 #[cfg(feature = "naga-power-write-lab")]
@@ -81,7 +84,10 @@ pub(super) struct Access {
     pub lighting_previewer: Option<lighting_preview::Provider>,
     #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
     pub applier: Option<apply::Provider>,
-    #[cfg(feature = "naga-polling-write-lab")]
+    #[cfg(any(
+        feature = "naga-polling-write-lab",
+        feature = "viper-polling-write-lab"
+    ))]
     pub polling_applier: Option<polling_apply::Provider>,
     #[cfg(feature = "naga-side-button-write-lab")]
     pub side_button_applier: Option<side_button_apply::Provider>,
@@ -117,7 +123,10 @@ pub(super) struct Session {
     lighting_preview_job: Option<Job<razinux_core::ipc::LightingPreviewOutcome>>,
     #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
     apply_job: Option<Job<apply::ResultData>>,
-    #[cfg(feature = "naga-polling-write-lab")]
+    #[cfg(any(
+        feature = "naga-polling-write-lab",
+        feature = "viper-polling-write-lab"
+    ))]
     polling_apply_job: Option<Job<razinux_core::ipc::PollingApplyOutcome>>,
     #[cfg(feature = "naga-side-button-write-lab")]
     side_button_apply_job: Option<Job<razinux_core::ipc::SideButtonApplyOutcome>>,
@@ -344,6 +353,7 @@ fn poll_wired_read<T: Send + 'static>(
     feature = "naga-lighting-write-lab",
     feature = "naga-onboard-profile-write-lab",
     feature = "naga-polling-write-lab",
+    feature = "viper-polling-write-lab",
     feature = "naga-power-write-lab",
     feature = "naga-side-button-write-lab",
     feature = "viper-button-write-lab"
@@ -371,6 +381,7 @@ fn active_write_job<T>(
     feature = "naga-lighting-write-lab",
     feature = "naga-onboard-profile-write-lab",
     feature = "naga-polling-write-lab",
+    feature = "viper-polling-write-lab",
     feature = "naga-power-write-lab",
     feature = "naga-side-button-write-lab",
     feature = "viper-button-write-lab"

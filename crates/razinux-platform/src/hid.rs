@@ -121,7 +121,8 @@ fn is_naga_control(identity: Identity) -> bool {
     feature = "naga-lighting-write-lab",
     feature = "viper-button-research",
     feature = "viper-lighting-write-lab",
-    feature = "viper-dpi-write-lab"
+    feature = "viper-dpi-write-lab",
+    feature = "viper-polling-write-lab"
 ))]
 const MOUSE_CONTROL_DESCRIPTOR: [u8; 94] = [
     0x05, 0x01, 0x09, 0x02, 0xa1, 0x01, 0x09, 0x01, 0xa1, 0x00, 0x05, 0x09, 0x19, 0x01, 0x29, 0x05,

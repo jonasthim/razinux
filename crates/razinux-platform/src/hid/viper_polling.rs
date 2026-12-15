@@ -9,6 +9,14 @@ use razinux_protocol::naga_pro::{
 };
 
 impl DiagnosticSession {
+    pub fn apply_pinned_viper_polling_edit(
+        &mut self,
+        expected_parent: &UsbParentObservation,
+        edit: &ViperPollingEdit,
+    ) -> Result<PollingRate, ApplyError<DiagnosticError>> {
+        self.apply_viper_polling_edit(expected_parent, &super::MOUSE_CONTROL_DESCRIPTOR, edit)
+    }
+
     pub fn apply_viper_polling_edit(
         &mut self,
         expected_parent: &UsbParentObservation,

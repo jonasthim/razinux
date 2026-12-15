@@ -1,5 +1,5 @@
 use super::{DpiRead, ServiceConfig, UsbConnectionId, check_cancel};
-use razinux_core::ipc::{PollingApplyDraft, PollingApplyOutcome, PollingRate};
+use razinux_core::ipc::{DpiObservation, PollingApplyDraft, PollingApplyOutcome, PollingRate};
 use std::{
     sync::{
         Arc,
@@ -34,7 +34,7 @@ impl DpiRead {
     pub fn polling_options(&self) -> Option<([PollingRate; 3], PollingRate)> {
         let result = self.result.as_ref()?.as_ref().ok()?;
         let rates = result.polling_rates?;
-        let observed = result.observation.profile_one_polling_rate?;
+        let observed = observed_rate(&result.observation)?;
         rates
             .contains(&observed)
             .then_some((rates, self.polling.target.unwrap_or(observed)))
@@ -65,8 +65,7 @@ impl DpiRead {
             return;
         }
         if let Some(Ok(observation)) = self.result() {
-            self.polling.target =
-                (Some(rate) != observation.profile_one_polling_rate).then_some(rate);
+            self.polling.target = (Some(rate) != observed_rate(observation)).then_some(rate);
         }
     }
 
@@ -108,15 +107,11 @@ impl DpiRead {
         let Some(target) = self.polling.target else {
             return Err("There is no polling-rate change to apply.".into());
         };
-        let Some(baseline) = self
-            .result()
-            .and_then(Result::ok)
-            .and_then(|observation| observation.profile_one_polling_rate)
-        else {
+        let Some(baseline) = self.result().and_then(Result::ok).and_then(observed_rate) else {
             return Err("Read the current polling rate before applying an edit.".into());
         };
         let draft = PollingApplyDraft { baseline, target };
-        if draft.plan().is_none() {
+        if !draft.is_change() {
             return Err("The polling rate is unchanged.".into());
         }
         let cancel = Arc::new(AtomicBool::new(false));
@@ -177,7 +172,11 @@ impl DpiRead {
         match &outcome {
             PollingApplyOutcome::Verified { rate } => {
                 if let Some(Ok(result)) = self.result.as_mut() {
-                    result.observation.profile_one_polling_rate = Some(*rate);
+                    if result.observation.device_polling_rate.is_some() {
+                        result.observation.device_polling_rate = Some(*rate);
+                    } else {
+                        result.observation.profile_one_polling_rate = Some(*rate);
+                    }
                 }
                 self.discard_polling_edit();
             }
@@ -188,6 +187,12 @@ impl DpiRead {
         }
         Some(outcome)
     }
+}
+
+fn observed_rate(observation: &DpiObservation) -> Option<PollingRate> {
+    observation
+        .device_polling_rate
+        .or(observation.profile_one_polling_rate)
 }
 
 fn uncertain(message: impl Into<String>) -> PollingApplyOutcome {

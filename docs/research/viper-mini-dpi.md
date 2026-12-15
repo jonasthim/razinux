@@ -391,3 +391,25 @@ simulated. Physical Apply and delivered polling cadence remain open.
 | REA export | `e5fbe6eaaec40e6fd8046d8d461670e91c5330a78d5b561d42aed6c61bf1970e` |
 | Pinned browser replay | `3e201612c9b300070374aaeb3e379fe7eb5e01ead62c671cd2d5df381047a4bf` |
 | Isolated Linux acceptance | `a7a203ee2505c11608eb3fcb8f8e827780de808f9ae808663f00cb07a2493362` |
+
+### Editing device-wide polling from Performance in the USB lab
+
+A `viper-polling-write-lab` build exposes the supported rates after **Read
+sensitivity stages** for the measured Viper Mini on the dummy USB
+controller. The selector stages a device-wide rate. **Discard** clears the
+change, and **Apply to device** sends it through the device worker. The
+current Viper rate is displayed without an onboard profile number. A
+physical-shaped Viper Mini exposes the observed rate through the same page.
+
+The native resident exercised the 500 → 1000 → 500 Hz sequence through
+Linux `hidraw`, using the pinned [device-wide polling
+runner](#device-wide-polling-rate-edit-in-the-offline-middleware), measured
+interface descriptor and simulated replies. The guest matched 45
+request/reply pairs in three cases. It confirmed the edit and restoration
+through fresh reads, returned an unconfirmed outcome after an unchanged
+readback, and rejected a stale baseline with zero setting writes. The
+worker exits before reporting a confirmed rate, so the interface is
+available for an immediate read or restoration. Hardware Apply and report
+cadence are still unverified.
+
+- Resident USB acceptance receipt SHA-256 `1766c9680c22ce582df37e34099cc1076a89f5d1dbd2a9eff8e2e1c431621fb5`
