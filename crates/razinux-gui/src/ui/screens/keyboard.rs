@@ -87,7 +87,7 @@ pub(crate) fn show_saved_keys(
     )
 }
 
-pub(crate) use keys::{SavedKeysOptions, SavedStageView};
+pub(crate) use keys::{SavedAnalogOptions, SavedKeysOptions, SavedStageView};
 
 #[cfg(feature = "keyboard-onboard-key-write-lab")]
 pub(crate) use keys::TapOptions;

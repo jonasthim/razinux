@@ -253,21 +253,34 @@ pub struct SavedStageEdit {
     pub input_id: String,
     pub layer: SavedKeyboardLayer,
     pub stage: usize,
-    pub expected: SavedKeyboardAction,
+    pub expected: Option<SavedKeyboardAction>,
     pub change: SavedStageChange,
 }
 
 #[derive(Debug, Clone)]
 pub enum SavedStageChange {
     Assign(SavedKeyboardAction),
-    RemoveDeeper { expected: ActuationPair<u16> },
-    RestoreDefault(Box<SavedDefaultContext>),
+    RemoveDeeper {
+        expected: ActuationPair<u16>,
+    },
+    RestoreDefault(Box<SavedPrimaryContext>),
+    AssignFirst {
+        action: SavedKeyboardAction,
+        context: Box<SavedPrimaryContext>,
+    },
 }
 
 #[derive(Debug, Clone)]
-pub struct SavedDefaultContext {
-    current: SavedKeyActuation,
+pub struct SavedPrimaryContext {
+    current: Option<SavedKeyActuation>,
     other: Option<SavedKeyActuation>,
+}
+
+impl SavedPrimaryContext {
+    fn matches(&self, keys: &[SavedKeyActuation], input: &str, layer: SavedKeyboardLayer) -> bool {
+        let lookup = |layer| huntsman_row_index(keys, input, layer).map(|pos| &keys[pos]);
+        lookup(layer) == self.current.as_ref() && lookup(layer.other_layer()) == self.other.as_ref()
+    }
 }
 
 // The default raw actuation and release values from the product 678 renderer.
@@ -292,18 +305,58 @@ impl SavedStageEdit {
             input_id: input.into(),
             layer,
             stage: 0,
-            expected,
-            change: SavedStageChange::RestoreDefault(Box::new(SavedDefaultContext {
-                current: current.clone(),
+            expected: Some(expected),
+            change: SavedStageChange::RestoreDefault(Box::new(SavedPrimaryContext {
+                current: Some(current.clone()),
                 other: other.cloned(),
             })),
+        })
+    }
+
+    pub fn can_assign_first(
+        keys: &[SavedKeyActuation],
+        input: &str,
+        layer: SavedKeyboardLayer,
+    ) -> bool {
+        let lookup = |layer| huntsman_row_index(keys, input, layer).map(|pos| &keys[pos]);
+        crate::synapse4::saved_keyboard_usage(input).is_some()
+            && lookup(layer).is_none_or(|row| {
+                row.has_two_thresholds() && row.stage_assignments.iter().all(Option::is_none)
+            })
+            && lookup(layer.other_layer()).is_none_or(SavedKeyActuation::has_two_thresholds)
+    }
+
+    pub fn assign_first(
+        keys: &[SavedKeyActuation],
+        input: &str,
+        layer: SavedKeyboardLayer,
+        action: SavedKeyboardAction,
+    ) -> Option<Self> {
+        if matches!(action, SavedKeyboardAction::Macro { .. })
+            || !Self::can_assign_first(keys, input, layer)
+        {
+            return None;
+        }
+        let lookup = |layer| huntsman_row_index(keys, input, layer).map(|pos| keys[pos].clone());
+        Some(Self {
+            input_id: input.into(),
+            layer,
+            stage: 0,
+            expected: None,
+            change: SavedStageChange::AssignFirst {
+                action,
+                context: Box::new(SavedPrimaryContext {
+                    current: lookup(layer),
+                    other: lookup(layer.other_layer()),
+                }),
+            },
         })
     }
 
     pub fn resets_both_layers(&self) -> bool {
         matches!(self.change, SavedStageChange::RestoreDefault(_))
             && self.layer == SavedKeyboardLayer::Base
-            && self.expected == SavedKeyboardAction::Disabled
+            && self.expected == Some(SavedKeyboardAction::Disabled)
     }
 
     pub fn apply(&self, keys: &mut Vec<SavedKeyActuation>) -> Result<(), WorkspaceError> {
@@ -311,11 +364,18 @@ impl SavedStageEdit {
         if self.stage > 1 {
             return Err(unsupported());
         }
-        if let SavedStageChange::RestoreDefault(context) = &self.change {
-            if self.stage != 0 {
-                return Err(unsupported());
+        match &self.change {
+            SavedStageChange::RestoreDefault(context) if self.stage == 0 => {
+                return self.apply_default(keys, context);
             }
-            return self.apply_default(keys, context);
+            SavedStageChange::AssignFirst { action, context }
+                if self.stage == 0
+                    && self.expected.is_none()
+                    && !matches!(action, SavedKeyboardAction::Macro { .. }) =>
+            {
+                return self.apply_first_assignment(keys, action, context);
+            }
+            _ => {}
         }
         let key = keys
             .iter_mut()
@@ -326,7 +386,7 @@ impl SavedStageEdit {
             .get(self.stage)
             .and_then(Option::as_ref)
             .ok_or(WorkspaceError::Missing)?;
-        if *action != self.expected {
+        if Some(action) != self.expected.as_ref() {
             return Err(WorkspaceError::Conflict);
         }
         match &self.change {
@@ -351,35 +411,28 @@ impl SavedStageEdit {
     fn apply_default(
         &self,
         keys: &mut Vec<SavedKeyActuation>,
-        context: &SavedDefaultContext,
+        context: &SavedPrimaryContext,
     ) -> Result<(), WorkspaceError> {
-        let lookup = |layer| huntsman_row_index(keys, &self.input_id, layer).map(|pos| &keys[pos]);
-        if lookup(self.layer) != Some(&context.current)
-            || lookup(self.layer.other_layer()) != context.other.as_ref()
-            || context
-                .current
-                .stage_assignments
-                .first()
-                .and_then(Option::as_ref)
-                != Some(&self.expected)
+        let current = context.current.as_ref().ok_or(WorkspaceError::Missing)?;
+        if !context.matches(keys, &self.input_id, self.layer)
+            || current.stage_assignments.first().and_then(Option::as_ref) != self.expected.as_ref()
         {
             return Err(WorkspaceError::Conflict);
         }
-        let [Some(first), Some(_)] = context.current.thresholds.as_slice() else {
+        let [Some(first), Some(_)] = current.thresholds.as_slice() else {
             return Err(WorkspaceError::Invalid(
                 "Unsupported saved default reset".into(),
             ));
         };
         let share_custom_actuation = first.actuation != HUNTSMAN_DEFAULT_THRESHOLD.actuation;
-        let retain_row = share_custom_actuation || context.current.rapid_trigger.is_some();
+        let retain_row = share_custom_actuation || current.rapid_trigger.is_some();
         let layers = [self.layer, self.layer.other_layer()];
         let layer_count = if self.resets_both_layers() { 2 } else { 1 };
         for &layer in &layers[..layer_count] {
             let pos = huntsman_row_index(keys, &self.input_id, layer);
             if retain_row {
                 let mut row = default_huntsman_row(&self.input_id, layer, first);
-                row.rapid_trigger = context
-                    .current
+                row.rapid_trigger = current
                     .rapid_trigger
                     .clone()
                     .or_else(|| pos.and_then(|pos| keys[pos].rapid_trigger.clone()));
@@ -391,13 +444,43 @@ impl SavedStageEdit {
             } else if let Some(pos) = pos {
                 keys.remove(pos);
             }
-            let other = layer.other_layer();
-            if let Some(pos) = huntsman_row_index(keys, &self.input_id, other) {
-                keys[pos].thresholds[0] = Some(first.clone());
-            } else if share_custom_actuation {
-                keys.push(default_huntsman_row(&self.input_id, other, first));
-            }
+            share_huntsman_first_threshold(keys, &self.input_id, layer, first);
         }
+        Ok(())
+    }
+
+    fn apply_first_assignment(
+        &self,
+        keys: &mut Vec<SavedKeyActuation>,
+        action: &SavedKeyboardAction,
+        context: &SavedPrimaryContext,
+    ) -> Result<(), WorkspaceError> {
+        if !context.matches(keys, &self.input_id, self.layer) {
+            return Err(WorkspaceError::Conflict);
+        }
+        if !Self::can_assign_first(keys, &self.input_id, self.layer) {
+            return Err(WorkspaceError::Invalid(
+                "Unsupported first saved assignment".into(),
+            ));
+        }
+        let first = context
+            .current
+            .as_ref()
+            .and_then(|row| row.thresholds.first())
+            .and_then(Option::as_ref)
+            .unwrap_or(&HUNTSMAN_DEFAULT_THRESHOLD);
+        let mut row = default_huntsman_row(&self.input_id, self.layer, first);
+        row.stage_assignments = vec![Some(action.clone()), None];
+        row.rapid_trigger = context
+            .current
+            .as_ref()
+            .and_then(|row| row.rapid_trigger.clone());
+        if let Some(pos) = huntsman_row_index(keys, &self.input_id, self.layer) {
+            keys[pos] = row;
+        } else {
+            keys.push(row);
+        }
+        share_huntsman_first_threshold(keys, &self.input_id, self.layer, first);
         Ok(())
     }
 }
@@ -418,6 +501,20 @@ fn huntsman_row_index(
 ) -> Option<usize> {
     keys.iter()
         .position(|row| row.input_id == input && row.layer == layer)
+}
+
+fn share_huntsman_first_threshold(
+    keys: &mut Vec<SavedKeyActuation>,
+    input: &str,
+    layer: SavedKeyboardLayer,
+    first: &ActuationPair<u16>,
+) {
+    let other = layer.other_layer();
+    if let Some(pos) = huntsman_row_index(keys, input, other) {
+        keys[pos].thresholds[0] = Some(first.clone());
+    } else if first.actuation != HUNTSMAN_DEFAULT_THRESHOLD.actuation {
+        keys.push(default_huntsman_row(input, other, first));
+    }
 }
 
 fn default_huntsman_row(

@@ -1654,7 +1654,7 @@ fn saved_huntsman_stage_edits_match_synapse_and_preserve_other_settings() {
             input_id: row.input_id.clone(),
             layer,
             stage,
-            expected: row.stage_assignments[stage].clone().unwrap(),
+            expected: row.stage_assignments[stage].clone(),
             change: SavedStageChange::Assign(action),
         }
     })
@@ -1665,7 +1665,7 @@ fn saved_huntsman_stage_edits_match_synapse_and_preserve_other_settings() {
         changes,
     };
     let mut stale = edits[..2].to_vec();
-    stale[1].expected = Disabled;
+    stale[1].expected = Some(Disabled);
     assert_eq!(
         workspace.edit(edit(stale)).unwrap_err(),
         WorkspaceError::Conflict
@@ -1773,7 +1773,7 @@ fn removing_saved_huntsman_deeper_stages_matches_synapse() {
                 input_id: input.into(),
                 layer,
                 stage: 1,
-                expected: row.stage_assignments[1].clone().unwrap(),
+                expected: row.stage_assignments[1].clone(),
                 change: SavedStageChange::RemoveDeeper {
                     expected: row.deeper_removal_threshold().unwrap().clone(),
                 },
@@ -1900,6 +1900,96 @@ fn saved_huntsman_primary_defaults_match_synapse() {
         let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
         assert_eq!(reopened.export_profile(profile).unwrap(), actual);
     }
+}
+
+#[test]
+fn first_saved_huntsman_assignments_match_synapse() {
+    use SavedKeyboardLayer::{Base, Second};
+    use razinux_core::workspace::{
+        ImportedKeyboardProfile, SavedKeyboardAction, SavedKeyboardLayer, SavedStageChange,
+        SavedStageEdit,
+    };
+
+    let load = |bytes| {
+        Synapse4File::from_bytes(bytes)
+            .unwrap()
+            .draft_huntsman_actuation_profile(0)
+            .unwrap()
+    };
+    let before = load(include_bytes!(
+        "fixtures/huntsman-before-first-assignment.synapse4"
+    ));
+    let after = load(include_bytes!(
+        "fixtures/huntsman-first-assignment-linked.synapse4"
+    ));
+    let mut workspace = Workspace::default();
+    let profile = workspace
+        .import_profile(before, ImportConflict::KeepBoth)
+        .unwrap();
+    let previous = workspace.export_profile(profile).unwrap();
+    let (device, keyboard) = previous.profile.imported_keyboards.iter().next().unwrap();
+    let ImportedKeyboardProfile::HuntsmanV3Pro { actuation, .. } = keyboard else {
+        unreachable!()
+    };
+    let key = |usage| SavedKeyboardAction::Key {
+        usage,
+        modifiers: Vec::new(),
+        repeat_per_second: None,
+    };
+    let targets = [
+        ("KEY_H", Base, key(13)),
+        ("KEY_F", Second, key(10)),
+        ("KEY_A", Base, key(14)),
+        ("KEY_D", Second, key(27)),
+        ("KEY_E", Second, SavedKeyboardAction::Disabled),
+    ];
+    let mut draft = actuation.keys.clone();
+    let edits = targets
+        .into_iter()
+        .map(|(input, layer, action)| {
+            let edit = SavedStageEdit::assign_first(&draft, input, layer, action).unwrap();
+            edit.apply(&mut draft).unwrap();
+            edit
+        })
+        .collect::<Vec<_>>();
+    let edit = |changes| WorkspaceEdit::EditHuntsmanStages {
+        profile,
+        device: *device,
+        changes,
+    };
+    assert!(SavedStageEdit::assign_first(&actuation.keys, "KEY_D", Base, key(27)).is_none());
+
+    // A changed paired row invalidates creation, including earlier changes in the same save.
+    let change_base = SavedStageEdit {
+        input_id: "KEY_D".into(),
+        layer: Base,
+        stage: 0,
+        expected: actuation
+            .keys
+            .iter()
+            .find(|row| row.input_id == "KEY_D" && row.layer == Base)
+            .unwrap()
+            .stage_assignments[0]
+            .clone(),
+        change: SavedStageChange::Assign(key(5)),
+    };
+    let mut stale = vec![change_base];
+    stale.extend(edits.clone());
+    assert_eq!(
+        workspace.edit(edit(stale)).unwrap_err(),
+        WorkspaceError::Conflict
+    );
+    assert_eq!(workspace.export_profile(profile).unwrap(), previous);
+
+    workspace.edit(edit(edits.clone())).unwrap();
+    let actual = workspace.export_profile(profile).unwrap();
+    assert_huntsman_saved_matches_reference(&actual, &after);
+    assert_eq!(
+        workspace.edit(edit(edits)).unwrap_err(),
+        WorkspaceError::Conflict
+    );
+    let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+    assert_eq!(reopened.export_profile(profile).unwrap(), actual);
 }
 
 #[test]

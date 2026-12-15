@@ -336,7 +336,10 @@ fn preview(
                 });
                 layers[layer].insert(code, stage_views);
             }
-            analog = Some(layers);
+            analog = Some(keyboard::SavedAnalogOptions {
+                layers,
+                keys: actuation.keys.clone(),
+            });
         }
     }
     let display = Device {
