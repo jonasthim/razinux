@@ -345,6 +345,34 @@ press and release, emitted input and restoration require the live trial.
 
 ## Capture and review both layers in one Linux trial
 
+Run the combined preflight before arranging the tap. It checks access to
+the two digit-capable evdev interfaces and the measured interrupt hidraw
+descriptor on the same cabled mouse. It checks that both evdev interfaces
+report all keys released and reads the original button banks while those
+nodes are open. It reads no input events and sends only getter requests.
+
+```sh
+cargo run --locked -p razinux-platform --example naga_side_button_input -- \
+  --check-trial-ready > readiness.json
+```
+
+The receipt identifies the Linux boot and USB generation and includes the
+60-row baseline. A permissions error or a changed device indicates that the
+tap capture cannot start on that observed connection.
+
+Two combined checks ran as the desktop user on the same physical wired
+Naga Pro generation. Both opened evdev interfaces 01 and 02 and interrupt
+hidraw interface 01. Both checks and a separate getter run agreed on all
+60 original assignment rows. This establishes access and the baseline for
+the tap trial. Private receipt manifest SHA-256
+`4f9a3b55682a2f991cd5566d44f89c964fd5200b23b304675045e783cc4c1164`.
+
+The isolated Linux USB guest repeated the successful check twice and
+matched 21 getter exchanges each time. The same guest refused access when
+either interrupt hidraw or evdev interface 02 was restricted. Both
+refusals occurred before any feature request. Private guest receipt
+SHA-256 `9fe8d52111209d346ebf74dbbfc39c86901cce059d3ce8db1c8d6de67d3f67cb`.
+
 The read-only `--check-trigger-baseline` command checks both complete banks
 before provisioning Hold and after restoring it. It requires key 5 on Normal
 side button 5, key 6 on side button 6 in both banks and no stored Hold action.
