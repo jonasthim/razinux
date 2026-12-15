@@ -125,7 +125,7 @@ pub(super) trait Driver {
     ) -> Result<razinux_core::ipc::keyboard_slot::Outcome, String> {
         Err("Keyboard slot lab unavailable".into())
     }
-    #[cfg(feature = "naga-dpi-write-lab")]
+    #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
     fn apply_wired_dpi(
         &mut self,
         _: &super::dpi::Target,
@@ -406,7 +406,7 @@ pub(super) fn serve(
                         outcome: driver.keyboard_slot_lab(&expected, &runtime, &request)?,
                     })
                 }
-                #[cfg(feature = "naga-dpi-write-lab")]
+                #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
                 Operation::ApplyWiredDpi {
                     target,
                     runtime,

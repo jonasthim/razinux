@@ -75,7 +75,7 @@ fn lab_applier_rejects_a_usb_parent_outside_the_guest_controller() {
         change: razinux_core::ipc::DpiApplyChange::ActiveStage { dpi: 1650 },
     };
     assert!(matches!(
-        apply_naga_dpi(
+        apply_mouse_dpi(
             &pool,
             &wired_connection(),
             Path::new("/unused-test-runtime"),

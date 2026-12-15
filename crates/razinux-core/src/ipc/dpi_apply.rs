@@ -1,6 +1,8 @@
 use super::DpiStageBank;
 use crate::device::Range;
 use razinux_protocol::naga_pro::stages;
+#[cfg(feature = "viper-dpi-write-lab")]
+use razinux_protocol::naga_pro::viper_stage_edit::{self, ViperStageEdit};
 use razinux_protocol::naga_pro::wired_edit::{PlanError, WiredStageEdit};
 use serde::{Deserialize, Serialize};
 
@@ -21,6 +23,10 @@ pub enum DpiApplyChange {
         active: usize,
         stages: Vec<[u16; 2]>,
     },
+    #[cfg(feature = "viper-dpi-write-lab")]
+    ViperStageBank {
+        levels: [u16; 5],
+    },
 }
 
 impl DpiApplyDraft {
@@ -29,6 +35,18 @@ impl DpiApplyDraft {
         max: stages::DPI_MAX,
         step: stages::DPI_STEP,
     };
+
+    #[cfg(feature = "viper-dpi-write-lab")]
+    pub const VIPER_RANGE: Range = Range {
+        min: viper_stage_edit::DPI_MIN,
+        max: viper_stage_edit::DPI_MAX,
+        step: viper_stage_edit::DPI_STEP,
+    };
+
+    #[cfg(feature = "viper-dpi-write-lab")]
+    pub fn supports_viper_baseline(bank: &DpiStageBank) -> bool {
+        ViperStageEdit::supports_baseline(bank)
+    }
 
     pub fn supports_baseline(bank: &DpiStageBank) -> bool {
         WiredStageEdit::supports_baseline(bank)
@@ -40,14 +58,41 @@ impl DpiApplyDraft {
             DpiApplyChange::StageBank { active, stages } => {
                 WiredStageEdit::replace_bank(&self.baseline, *active, stages)
             }
+            #[cfg(feature = "viper-dpi-write-lab")]
+            DpiApplyChange::ViperStageBank { .. } => Err(PlanError::UnsupportedBank),
         }
+    }
+
+    #[cfg(feature = "viper-dpi-write-lab")]
+    pub fn viper_plan(&self) -> Result<ViperStageEdit, PlanError> {
+        match self.change {
+            DpiApplyChange::ViperStageBank { levels } => {
+                ViperStageEdit::new(self.baseline.clone(), levels)
+            }
+            _ => Err(PlanError::UnsupportedBank),
+        }
+    }
+
+    pub fn validate(&self) -> Result<(), PlanError> {
+        #[cfg(feature = "viper-dpi-write-lab")]
+        if matches!(self.change, DpiApplyChange::ViperStageBank { .. }) {
+            return self.viper_plan().map(|_| ());
+        }
+        self.plan().map(|_| ())
     }
 
     pub fn accepts_outcome(&self, outcome: &DpiApplyOutcome) -> bool {
         match outcome {
-            DpiApplyOutcome::Verified { bank } => self
-                .plan()
-                .is_ok_and(|plan| plan.verify_readback(bank).is_ok()),
+            DpiApplyOutcome::Verified { bank } => {
+                #[cfg(feature = "viper-dpi-write-lab")]
+                if matches!(self.change, DpiApplyChange::ViperStageBank { .. }) {
+                    return self
+                        .viper_plan()
+                        .is_ok_and(|plan| plan.verify_readback(bank).is_ok());
+                }
+                self.plan()
+                    .is_ok_and(|plan| plan.verify_readback(bank).is_ok())
+            }
             DpiApplyOutcome::BeforeWrite { message } | DpiApplyOutcome::Unconfirmed { message } => {
                 !message.is_empty() && message.chars().count() <= 256
             }

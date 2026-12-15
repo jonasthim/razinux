@@ -158,6 +158,11 @@ impl UsbConnection {
             && self.has_dummy_usb_parent()
     }
 
+    #[cfg(feature = "viper-dpi-write-lab")]
+    pub fn is_viper_dpi_lab_connection(&self) -> bool {
+        self.supports_viper_mini_read() && self.has_dummy_usb_parent()
+    }
+
     #[cfg(feature = "naga-lighting-write-lab")]
     pub fn is_naga_lighting_lab_connection(&self) -> bool {
         self.parent.product_id == NAGA_PRO_WIRED_PID
@@ -211,6 +216,7 @@ impl UsbConnection {
     #[cfg(any(
         feature = "keyboard-onboard-key-write-lab",
         feature = "naga-dpi-write-lab",
+        feature = "viper-dpi-write-lab",
         feature = "naga-lighting-write-lab",
         feature = "naga-onboard-profile-write-lab",
         feature = "naga-polling-write-lab",

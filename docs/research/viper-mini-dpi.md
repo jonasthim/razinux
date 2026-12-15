@@ -335,6 +335,32 @@ Performance page continues to show the device-reported bank.
 - Linux guest acceptance receipt SHA-256 `d7f19d94d6b104449c9e40171bc09b20467d7f1da5cdc88117473c508e2d85be`
 - Linux scenario manifest SHA-256 `54c0c1b8cd39bc7e7c66866dc2bcb971a054eb298b82cdb38b6b3b5631c95009`
 
+### Resident service and Performance page in the USB lab
+
+The `viper-dpi-write-lab` Performance page offers the sensitivity slider
+for the active stage after **Read sensitivity stages**. The resident only
+advertises the edit capability for the dummy-controller Viper Mini. Moving
+the slider stages a coupled X/Y bank, keeps the active rank and opens the
+existing **Apply to device** dock. **Discard** clears the staged change.
+A desktop test at the handoff window size verifies
+that a physical-shaped connection stays read-only and that only Apply sends
+the staged bank to the provider.
+
+The stock resident and worker in an isolated Linux guest matched 44
+request/reply pairs across three scenarios. The ordinary-user client read
+firmware 1.3, the measured stage bank, and 500 Hz. It edited and restored
+stage 3 while stage 4 stayed selected, and independently confirmed the
+zero-Z readback after restoration. The other cases rejected a wrong active
+rank after one SET and refused a stale Z baseline before any SET. The worker
+now exits and releases its USB generation before the resident returns a
+sensitivity read, so an immediate Apply can acquire the same interface.
+
+The guest used the previously pinned [stage transaction](#normal-stage-bank-edit-in-the-isolated-linux-lab),
+USB descriptor and simulated replies. Physical DPI output and full raw-bank
+restoration remain open.
+
+- Resident input and outcome receipt SHA-256 `392769122804f0eb0c2626834e0c343a4899131615db90809ee1d0e5c7d2c042`
+
 ## Device-wide polling edit in the isolated Linux lab
 
 REA 6.7.0 recorded the same pinned polling functions and codecs in

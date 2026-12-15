@@ -355,7 +355,7 @@ impl Server {
         self.dpi.sensor = Some(Arc::new(reader));
         self
     }
-    #[cfg(feature = "naga-dpi-write-lab")]
+    #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
     pub fn with_dpi_applier(
         mut self,
         apply: impl Fn(
@@ -848,27 +848,28 @@ fn serve(
                 RequestBody::NagaSensorReadPoll { connection, job } => {
                     dpi.poll_sensor(connection, job, &inventory.reader)
                 }
-                #[cfg(feature = "naga-dpi-write-lab")]
+                #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
                 RequestBody::DpiApplyCapability { connection } => {
                     ResponseBody::DpiApplyCapability {
                         connection,
-                        range: (dpi_access.applier.is_some()
-                            && inventory
+                        range: dpi_access.applier.as_ref().and_then(|_| {
+                            inventory
                                 .reader
                                 .freeze()
                                 .resolve_connection(connection)
-                                .is_ok_and(|target| target.is_naga_dpi_lab_connection()))
-                        .then_some(razinux_core::ipc::DpiApplyDraft::LAB_RANGE),
+                                .ok()
+                                .and_then(|target| super::dpi::apply::lab_range(&target))
+                        }),
                     }
                 }
-                #[cfg(feature = "naga-dpi-write-lab")]
+                #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
                 RequestBody::DpiApplyStart { connection, draft } => dpi.start_apply(
                     connection,
                     draft,
                     &inventory.reader,
                     dpi_access.applier.as_ref(),
                 ),
-                #[cfg(feature = "naga-dpi-write-lab")]
+                #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
                 RequestBody::DpiApplyPoll { connection, job } => {
                     dpi.poll_apply(connection, job, &inventory.reader)
                 }

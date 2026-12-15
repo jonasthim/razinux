@@ -693,7 +693,7 @@ impl DesktopApp {
     }
     pub fn show(&mut self, ui: &mut eframe::egui::Ui) {
         self.backend.poll();
-        #[cfg(feature = "naga-dpi-write-lab")]
+        #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
         self.poll_native_dpi_apply(ui.ctx());
         if self.backend.inventory().is_some() {
             ui.ctx()
@@ -1401,6 +1401,7 @@ impl DesktopApp {
         }
         #[cfg(any(
             feature = "naga-dpi-write-lab",
+            feature = "viper-dpi-write-lab",
             feature = "naga-polling-write-lab",
             feature = "naga-power-write-lab",
         ))]
@@ -1412,7 +1413,7 @@ impl DesktopApp {
                 Pos2::new(window.left() + theme::RAIL, content.top()),
                 window.max,
             );
-            #[cfg(feature = "naga-dpi-write-lab")]
+            #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
             self.native_dpi_dock(ui, bounds, connection.handle);
             #[cfg(feature = "naga-polling-write-lab")]
             self.native_polling_dock(ui, bounds, connection.handle);
@@ -1723,7 +1724,7 @@ impl eframe::App for DesktopApp {
 }
 
 mod device_actions;
-#[cfg(feature = "naga-dpi-write-lab")]
+#[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
 mod native_dpi_actions;
 #[cfg(feature = "keyboard-onboard-key-write-lab")]
 mod native_keyboard_actions;

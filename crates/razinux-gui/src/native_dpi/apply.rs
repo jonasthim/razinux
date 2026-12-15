@@ -1,4 +1,4 @@
-use super::{DpiRead, ServiceConfig, UsbConnectionId, check_cancel};
+use super::{DpiRead, Readout, ServiceConfig, UsbConnectionId, check_cancel};
 use razinux_core::{
     device::Range,
     ipc::{DpiApplyChange, DpiApplyDraft, DpiApplyOutcome, DpiStage, DpiStageBank},
@@ -33,22 +33,64 @@ impl Drop for Editor {
     }
 }
 
+impl Readout {
+    fn dpi_apply_range(&self) -> Option<Range> {
+        let range = self.range?;
+        let bank = &self.observation.bank;
+        #[cfg(feature = "viper-dpi-write-lab")]
+        if self.observation.firmware == [1, 3] && range == DpiApplyDraft::VIPER_RANGE {
+            return DpiApplyDraft::supports_viper_baseline(bank).then_some(range);
+        }
+        (self.observation.firmware == [2, 1]
+            && range == DpiApplyDraft::LAB_RANGE
+            && DpiApplyDraft::supports_baseline(bank))
+        .then_some(range)
+    }
+
+    fn dpi_apply_draft(&self, change: DpiApplyChange) -> Option<DpiApplyDraft> {
+        self.dpi_apply_range()?;
+        let baseline = self.observation.bank.clone();
+        #[cfg(feature = "viper-dpi-write-lab")]
+        let change = if self.range == Some(DpiApplyDraft::VIPER_RANGE) {
+            let active_stage = usize::from(baseline.active_stage - 1);
+            let levels = match change {
+                DpiApplyChange::ActiveStage { dpi } => {
+                    let mut levels = std::array::from_fn(|index| baseline.stages[index].x);
+                    levels[active_stage] = dpi;
+                    levels
+                }
+                DpiApplyChange::StageBank { active, stages } => {
+                    let stages: [[u16; 2]; 5] = stages.try_into().ok()?;
+                    if active != active_stage || stages.iter().any(|[x, y]| x != y) {
+                        return None;
+                    }
+                    stages.map(|[x, _]| x)
+                }
+                DpiApplyChange::ViperStageBank { levels } => levels,
+            };
+            DpiApplyChange::ViperStageBank { levels }
+        } else {
+            change
+        };
+        let draft = DpiApplyDraft { baseline, change };
+        draft.validate().ok()?;
+        Some(draft)
+    }
+}
+
 impl DpiRead {
     pub fn applying(&self) -> bool {
         self.editor.job.is_some()
     }
 
     pub fn editor_range(&self) -> Option<Range> {
-        let result = self.result.as_ref()?.as_ref().ok()?;
-        result
-            .range
-            .filter(|_| DpiApplyDraft::supports_baseline(&result.observation.bank))
+        self.result.as_ref()?.as_ref().ok()?.dpi_apply_range()
     }
 
     pub fn edit_value(&self) -> Option<u16> {
         match self.editor.change.as_ref()? {
             DpiApplyChange::ActiveStage { dpi } => Some(*dpi),
-            DpiApplyChange::StageBank { .. } => None,
+            _ => None,
         }
     }
 
@@ -97,12 +139,8 @@ impl DpiRead {
             active: sensitivity.active,
             stages: sensitivity.stages.clone(),
         };
-        let draft = DpiApplyDraft {
-            baseline: result.observation.bank.clone(),
-            change,
-        };
-        draft.plan().ok()?;
-        Some(draft.change)
+        result.dpi_apply_draft(change.clone())?;
+        Some(change)
     }
 
     pub fn stage_saved_sensitivity(&mut self, sensitivity: &Sensitivity) {
@@ -123,19 +161,15 @@ impl DpiRead {
         if self.pending() || self.selected != Some(handle) {
             return Err("Read sensitivity stages before applying an edit.".into());
         }
-        let Some(Ok(observation)) = self.result() else {
+        let Some(Ok(result)) = self.result.as_ref() else {
             return Err("Read sensitivity stages before applying an edit.".into());
         };
         let Some(change) = self.editor.change.clone() else {
             return Err("There is no sensitivity change to apply.".into());
         };
-        let draft = DpiApplyDraft {
-            baseline: observation.bank.clone(),
-            change,
-        };
-        draft
-            .plan()
-            .map_err(|error| format!("Invalid sensitivity draft. {error:?}"))?;
+        let draft = result
+            .dpi_apply_draft(change)
+            .ok_or("Invalid sensitivity draft.")?;
 
         let stop = Arc::new(AtomicBool::new(false));
         let cancelled = stop.clone();

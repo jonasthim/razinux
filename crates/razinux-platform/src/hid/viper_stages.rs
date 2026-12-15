@@ -9,6 +9,14 @@ use razinux_protocol::naga_pro::{
 };
 
 impl DiagnosticSession {
+    pub fn apply_pinned_viper_stage_edit(
+        &mut self,
+        expected_parent: &UsbParentObservation,
+        edit: &ViperStageEdit,
+    ) -> Result<Observation, ApplyError<DiagnosticError>> {
+        self.apply_viper_stage_edit(expected_parent, &super::MOUSE_CONTROL_DESCRIPTOR, edit)
+    }
+
     pub fn apply_viper_stage_edit(
         &mut self,
         expected_parent: &UsbParentObservation,
