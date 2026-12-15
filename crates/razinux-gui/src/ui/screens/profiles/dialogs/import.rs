@@ -190,12 +190,7 @@ pub(super) fn show(
             }
         }
         if let Some(wheel) = mouse.scroll_wheel {
-            use razinux_core::workspace::MouseScrollMode;
-            let mode = match wheel.mode {
-                MouseScrollMode::Tactile => "Tactile",
-                MouseScrollMode::FreeSpin => "Free-spin",
-            };
-            w::key_value(ui, "Wheel mode", mode);
+            w::key_value(ui, "Wheel mode", wheel.mode.label());
             w::key_value(
                 ui,
                 "Scroll acceleration",

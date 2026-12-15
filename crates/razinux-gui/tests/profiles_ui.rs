@@ -431,6 +431,59 @@ fn saved_dual_rate_profile_edits_wireless_and_wired_choices_independently() {
 }
 
 #[test]
+fn saved_basilisk_wheel_controls_stage_three_independent_changes_until_save() {
+    use razinux_core::{
+        synapse4::Synapse4File,
+        workspace::{ImportConflict, MouseScrollMode, SavedMouseScrollWheel},
+    };
+    let source = Synapse4File::from_bytes(include_bytes!(
+        "../../razinux/tests/fixtures/basilisk-v3.synapse4"
+    ))
+    .unwrap();
+    let stock = source.draft_basilisk_v3_profile(0).unwrap();
+    let device = *stock.profile.imported_mice.keys().next().unwrap();
+    let ctx = context();
+    let mut app = app();
+    let profile = app
+        .workspace
+        .import_profile(stock, ImportConflict::KeepBoth)
+        .unwrap();
+    let before = app.workspace.clone();
+    app.navigate(Route::SavedMousePerformance(profile, device));
+    let labels = warm(&ctx, &mut app);
+    for expected in [
+        "Wheel mode",
+        "Free-spin",
+        "Scroll acceleration",
+        "Automatic wheel switching",
+    ] {
+        assert!(labels.iter().any(|label| label == expected), "{expected}");
+    }
+    let wheel = Id::unique(("saved-mouse-performance", profile, device)).with("scroll-wheel");
+    activate(&ctx, &mut app, wheel.with("mode").with(1_usize));
+    activate(&ctx, &mut app, wheel.with("switching"));
+    activate(&ctx, &mut app, wheel.with("acceleration"));
+    assert_eq!(app.workspace, before);
+    activate(&ctx, &mut app, Id::unique(("dock", "Save to profile")));
+    let mut wanted = before;
+    wanted
+        .profiles
+        .iter_mut()
+        .find(|row| row.id == profile)
+        .unwrap()
+        .imported_mice
+        .get_mut(&device)
+        .unwrap()
+        .scroll_wheel = Some(SavedMouseScrollWheel {
+        mode: MouseScrollMode::FreeSpin,
+        acceleration: true,
+        auto_switch: true,
+    });
+    assert_eq!(app.workspace, wanted);
+    assert!(app.profile_application.is_none());
+}
+
+#[test]
 fn saved_cobra_lighting_edits_stay_in_the_profile_until_save() {
     use razinux_core::{synapse4::Synapse4File, workspace::ImportConflict};
     let file = Synapse4File::from_bytes(include_bytes!(

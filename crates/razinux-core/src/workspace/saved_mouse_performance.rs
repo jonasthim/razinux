@@ -1,6 +1,7 @@
 use super::{
     BASILISK_V3_MODEL, DUAL_RATE_MOUSE_DPI, DUAL_RATE_MOUSE_MAX_STAGES, ImportedMouseProfile,
-    MOUSE_STANDARD_POLLING_HZ, SavedMouseModel, SavedMousePerformance, VIPER_MINI_MODEL,
+    MOUSE_STANDARD_POLLING_HZ, SavedMouseModel, SavedMousePerformance, SavedMouseScrollWheel,
+    VIPER_MINI_MODEL,
 };
 use crate::{device::Range, settings::Sensitivity};
 use razinux_protocol::naga_pro::stages;
@@ -12,6 +13,7 @@ pub struct SavedMousePerformanceLimits {
     pub separate_xy: bool,
     pub polling_hz: &'static [u16],
     pub wireless_polling_hz: &'static [u16],
+    pub scroll_wheel: bool,
 }
 
 pub(crate) const NAGA_WIRED_PROFILE_LIMITS: SavedMousePerformanceLimits =
@@ -25,6 +27,7 @@ pub(crate) const NAGA_WIRED_PROFILE_LIMITS: SavedMousePerformanceLimits =
         separate_xy: true,
         polling_hz: &MOUSE_STANDARD_POLLING_HZ,
         wireless_polling_hz: &[],
+        scroll_wheel: false,
     };
 pub(crate) const VIPER_MINI_WIRED_PROFILE_LIMITS: SavedMousePerformanceLimits =
     SavedMousePerformanceLimits {
@@ -43,6 +46,7 @@ pub(crate) const BASILISK_V3_WIRED_PROFILE_LIMITS: SavedMousePerformanceLimits =
             max: 26_000,
             step: 50,
         },
+        scroll_wheel: true,
         ..NAGA_WIRED_PROFILE_LIMITS
     };
 
@@ -51,6 +55,7 @@ pub struct SavedMousePerformanceSettings {
     pub sensitivity: Sensitivity,
     pub polling_hz: u16,
     pub dual_rate: Option<SavedMousePerformance>,
+    pub scroll_wheel: Option<SavedMouseScrollWheel>,
 }
 
 impl SavedMousePerformanceSettings {
@@ -65,6 +70,7 @@ impl SavedMousePerformanceSettings {
                 .flatten()
                 .all(|&dpi| limits.dpi.contains(dpi))
             && limits.polling_hz.contains(&self.polling_hz)
+            && (limits.scroll_wheel || self.scroll_wheel.is_none())
             && match &self.dual_rate {
                 None => limits.wireless_polling_hz.is_empty(),
                 Some(settings) => {
@@ -78,7 +84,8 @@ impl SavedMousePerformanceSettings {
 
     /// Keep the recorded stage topology and standalone DPI of dual-rate profiles.
     pub fn permits_edit(&self, edited: &Self, limits: SavedMousePerformanceLimits) -> bool {
-        if !edited.valid_for(limits) {
+        if !edited.valid_for(limits) || self.scroll_wheel.is_some() != edited.scroll_wheel.is_some()
+        {
             return false;
         }
         match (&self.dual_rate, &edited.dual_rate) {
@@ -143,6 +150,7 @@ impl ImportedMouseProfile {
             sensitivity: self.sensitivity.clone(),
             polling_hz: self.polling_hz,
             dual_rate: self.performance.clone(),
+            scroll_wheel: self.scroll_wheel,
         };
         saved.valid_for(limits).then_some((limits, saved))
     }

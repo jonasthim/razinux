@@ -110,6 +110,25 @@ The native Linux desktop preview showed Free-spin and both wheel toggles on.
 The saved profile reopened unchanged after a resident restart with devices
 disabled. The desktop acceptance receipt SHA-256 is `57e4bc680e4388e5c98005c8841090755571f5e63fdee6018383ef33a4e5ad51`.
 
+## Edit saved wheel settings
+
+Open **Profiles → ⋯ → Edit saved settings → Performance** to select Tactile
+or Free-spin and toggle scroll acceleration and automatic wheel switching
+independently. The controls appear when the saved profile contains the wheel
+settings. **Save to profile** keeps existing sensitivity, polling, lighting
+and button assignments.
+
+The original profile writer and reader replay above created all three
+adjustments individually and together. The Rust regression compares the
+wheel fields with each of those exports. An isolated 1280 × 800 Linux
+desktop imported the stock record, set Free-spin and enabled both switches.
+The profile only changed on Save. After restarting the resident with devices
+disabled, all three wheel settings and the remaining profile values matched.
+Desktop receipt SHA-256 `97fd0ff2d18816bc0d0d53deb99684c5675a9b2c0bc4af87e2fd6e821e19461c`.
+
+Physical wheel behaviour, slot readback and restoration still need a device
+test.
+
 ## Start from Basilisk V3 defaults
 
 In **Profiles → New profile**, choose **Basilisk V3 defaults** under **Start from**.

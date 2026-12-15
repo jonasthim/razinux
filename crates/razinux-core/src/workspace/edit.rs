@@ -250,6 +250,7 @@ impl Workspace {
                 mouse.sensitivity = edited.sensitivity;
                 mouse.polling_hz = edited.polling_hz;
                 mouse.performance = edited.dual_rate;
+                mouse.scroll_wheel = edited.scroll_wheel;
                 result.profile = Some(saved.id);
             }
             WorkspaceEdit::EditSavedMouseLighting {
