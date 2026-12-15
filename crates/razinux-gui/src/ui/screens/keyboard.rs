@@ -13,6 +13,7 @@ use std::collections::BTreeSet;
 pub struct PageState {
     pub layer: usize,
     pub selected_key: Option<String>,
+    pub show_rapid_trigger: bool,
     pub selected_layer: Option<LayerId>,
     pub select_newest: bool,
     pub edit_saved: bool,
@@ -88,6 +89,8 @@ pub(crate) fn show_saved_keys(
 }
 
 pub(crate) use keys::{SavedAnalogOptions, SavedKeysOptions, SavedStageView};
+
+mod rapid_trigger;
 
 #[cfg(feature = "keyboard-onboard-key-write-lab")]
 pub(crate) use keys::TapOptions;

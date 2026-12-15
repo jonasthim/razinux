@@ -97,7 +97,9 @@ per-key press and release sensitivity values in Huntsman V3 Pro imports.
 On the saved **Keys** page, flip **Continuous Rapid Trigger** and select
 **Save to profile** to keep the setting. The switch leaves per-key sensitivity
 and assignments intact.
-[Saved Rapid Trigger](docs/research/synapse4-profile-files.md#edit-saved-continuous-rapid-trigger)
+Select a key and open **Rapid Trigger** in its settings card to enable it and
+adjust press and release sensitivity in 0.1 mm steps.
+[Saved Rapid Trigger](docs/research/synapse4-profile-files.md#edit-saved-rapid-trigger-for-a-key)
 The development build also previews and preserves the saved Snap Tap pair.
 [Saved Snap Tap](docs/research/synapse4-profile-files.md#import-saved-snap-tap)
 Huntsman V3 Pro imports also retain supported key and macro assignments by

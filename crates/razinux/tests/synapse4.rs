@@ -1659,10 +1659,13 @@ fn saved_huntsman_stage_edits_match_synapse_and_preserve_other_settings() {
         }
     })
     .collect::<Vec<_>>();
-    let edit = |changes| WorkspaceEdit::EditHuntsmanSettings {
+    let edit = |changes: Vec<_>| WorkspaceEdit::EditHuntsmanSettings {
         profile,
         device: *device,
-        changes,
+        changes: changes
+            .into_iter()
+            .map(razinux_core::workspace::SavedHuntsmanKeyEdit::Stage)
+            .collect(),
         continuous_rapid_trigger: None,
     };
     let mut stale = edits[..2].to_vec();
@@ -1781,10 +1784,13 @@ fn removing_saved_huntsman_deeper_stages_matches_synapse() {
             }
         })
         .collect::<Vec<_>>();
-    let edit = |changes| WorkspaceEdit::EditHuntsmanSettings {
+    let edit = |changes: Vec<_>| WorkspaceEdit::EditHuntsmanSettings {
         profile,
         device: *device,
-        changes,
+        changes: changes
+            .into_iter()
+            .map(razinux_core::workspace::SavedHuntsmanKeyEdit::Stage)
+            .collect(),
         continuous_rapid_trigger: None,
     };
 
@@ -1885,10 +1891,13 @@ fn saved_huntsman_primary_defaults_match_synapse() {
             reset.apply(&mut draft).unwrap();
             changes.push(reset);
         }
-        let edit = |changes| WorkspaceEdit::EditHuntsmanSettings {
+        let edit = |changes: Vec<_>| WorkspaceEdit::EditHuntsmanSettings {
             profile,
             device: *device,
-            changes,
+            changes: changes
+                .into_iter()
+                .map(razinux_core::workspace::SavedHuntsmanKeyEdit::Stage)
+                .collect(),
             continuous_rapid_trigger: None,
         };
         let stale = vec![changes[0].clone(), changes[0].clone()];
@@ -1955,10 +1964,13 @@ fn first_saved_huntsman_assignments_match_synapse() {
             edit
         })
         .collect::<Vec<_>>();
-    let edit = |changes| WorkspaceEdit::EditHuntsmanSettings {
+    let edit = |changes: Vec<_>| WorkspaceEdit::EditHuntsmanSettings {
         profile,
         device: *device,
-        changes,
+        changes: changes
+            .into_iter()
+            .map(razinux_core::workspace::SavedHuntsmanKeyEdit::Stage)
+            .collect(),
         continuous_rapid_trigger: None,
     };
     assert!(SavedStageEdit::assign_first(&actuation.keys, "KEY_D", Base, key(27)).is_none());
@@ -2052,10 +2064,13 @@ fn new_saved_huntsman_deeper_stages_match_synapse() {
     }
     assert!(SavedStageEdit::assign_deeper(&draft, "KEY_Z", Base, key(27)).is_none());
     assert!(SavedStageEdit::assign_deeper(&draft, "KEY_J", Base, key(14)).is_none());
-    let edit = |changes| WorkspaceEdit::EditHuntsmanSettings {
+    let edit = |changes: Vec<_>| WorkspaceEdit::EditHuntsmanSettings {
         profile,
         device: *device,
-        changes,
+        changes: changes
+            .into_iter()
+            .map(razinux_core::workspace::SavedHuntsmanKeyEdit::Stage)
+            .collect(),
         continuous_rapid_trigger: None,
     };
     let paired = SavedStageEdit::assign_first(&actuation.keys, "KEY_P", Second, key(5)).unwrap();
@@ -2134,10 +2149,13 @@ fn saved_huntsman_actuation_edits_match_synapse() {
         change
     })
     .collect::<Vec<_>>();
-    let edit = |changes| WorkspaceEdit::EditHuntsmanSettings {
+    let edit = |changes: Vec<_>| WorkspaceEdit::EditHuntsmanSettings {
         profile,
         device: *device,
-        changes,
+        changes: changes
+            .into_iter()
+            .map(razinux_core::workspace::SavedHuntsmanKeyEdit::Stage)
+            .collect(),
         continuous_rapid_trigger: None,
     };
     let paired = SavedStageEdit::set_actuation(&actuation.keys, "KEY_A", Base, 0, 19).unwrap();
@@ -2182,10 +2200,13 @@ fn saved_huntsman_continuous_rapid_trigger_preserves_other_settings() {
     let stage =
         SavedStageEdit::set_actuation(&actuation.keys, "KEY_A", SavedKeyboardLayer::Base, 0, 19)
             .unwrap();
-    let edit = |expected, enabled, changes| WorkspaceEdit::EditHuntsmanSettings {
+    let edit = |expected, enabled, changes: Vec<_>| WorkspaceEdit::EditHuntsmanSettings {
         profile,
         device,
-        changes,
+        changes: changes
+            .into_iter()
+            .map(razinux_core::workspace::SavedHuntsmanKeyEdit::Stage)
+            .collect(),
         continuous_rapid_trigger: Some(SavedContinuousRapidTriggerEdit { expected, enabled }),
     };
     assert_eq!(
@@ -2222,6 +2243,132 @@ fn saved_huntsman_continuous_rapid_trigger_preserves_other_settings() {
     };
     stage.apply(&mut actuation.keys).unwrap();
     assert_eq!(workspace.export_profile(profile).unwrap(), both_edits);
+}
+
+#[test]
+fn saved_huntsman_per_key_rapid_trigger_preserves_unrelated_assignments() {
+    use razinux_core::workspace::{
+        ImportedKeyboardProfile, SavedHuntsmanKeyEdit, SavedKeyRapidTriggerEdit,
+        SavedKeyboardLayer::{Base, Second},
+        SavedRapidTriggerSetting::{Enabled, Press, Release, SeparateRelease},
+    };
+
+    let load = |bytes| {
+        Synapse4File::from_bytes(bytes)
+            .unwrap()
+            .draft_huntsman_actuation_profile(0)
+            .unwrap()
+    };
+    let before = load(include_bytes!(
+        "fixtures/huntsman-before-actuation-edit.synapse4"
+    ));
+    let mut reference = load(include_bytes!(
+        "fixtures/huntsman-per-key-rapid-edited.synapse4"
+    ));
+    let mut workspace = Workspace::default();
+    let profile = workspace
+        .import_profile(before, ImportConflict::KeepBoth)
+        .unwrap();
+    let original = workspace.export_profile(profile).unwrap();
+    let (&device, keyboard) = original.profile.imported_keyboards.iter().next().unwrap();
+    let ImportedKeyboardProfile::HuntsmanV3Pro { actuation, .. } = keyboard else {
+        unreachable!()
+    };
+    let mut keys = actuation.keys.clone();
+    let edit = |changes| WorkspaceEdit::EditHuntsmanSettings {
+        profile,
+        device,
+        changes,
+        continuous_rapid_trigger: None,
+    };
+
+    for input in [
+        "KEY_B",
+        "KEY_D",
+        "KEY_E",
+        "KEY_M",
+        "KEY_N",
+        "KEY_P",
+        "KEY_INSERT",
+    ] {
+        assert!(
+            SavedKeyRapidTriggerEdit::new(&keys, input, Base, Enabled(true)).is_none(),
+            "{input}"
+        );
+    }
+    let mut reversed = keys.clone();
+    reversed.reverse();
+    assert!(SavedKeyRapidTriggerEdit::new(&reversed, "KEY_A", Base, Enabled(true)).is_none());
+
+    let mut edits = Vec::new();
+    let mut stage = |keys: &mut Vec<_>, input, layer, change| {
+        let action = SavedHuntsmanKeyEdit::RapidTrigger(
+            SavedKeyRapidTriggerEdit::new(keys, input, layer, change).unwrap(),
+        );
+        action.apply(keys).unwrap();
+        edits.push(action);
+    };
+    stage(&mut keys, "KEY_C", Base, Enabled(true));
+    assert_eq!(keys.iter().filter(|row| row.input_id == "KEY_C").count(), 2);
+    stage(&mut keys, "KEY_C", Second, Press(1));
+    stage(&mut keys, "KEY_C", Second, SeparateRelease(true));
+    stage(&mut keys, "KEY_C", Second, Release(10));
+    let split = SavedKeyRapidTriggerEdit::settings(&keys, "KEY_C", Second).unwrap();
+    assert_eq!(split.make_sensitivity.as_u64(), Some(1));
+    assert_eq!(split.break_sensitivity.as_u64(), Some(10));
+    stage(&mut keys, "KEY_C", Base, SeparateRelease(false));
+    let joined = SavedKeyRapidTriggerEdit::settings(&keys, "KEY_C", Base).unwrap();
+    assert_eq!(joined.make_sensitivity, joined.break_sensitivity);
+    stage(&mut keys, "KEY_C", Base, Enabled(false));
+    assert_eq!(keys, actuation.keys);
+
+    stage(&mut keys, "KEY_Z", Base, Enabled(true));
+    assert_eq!(keys.iter().filter(|row| row.input_id == "KEY_Z").count(), 1);
+    stage(&mut keys, "KEY_Z", Base, Enabled(false));
+    stage(&mut keys, "KEY_F", Second, Enabled(true));
+    assert!(SavedKeyRapidTriggerEdit::settings(&keys, "KEY_F", Base).is_some());
+    assert_eq!(keys.iter().filter(|row| row.input_id == "KEY_F").count(), 1);
+    stage(&mut keys, "KEY_F", Second, Enabled(false));
+    assert_eq!(keys, actuation.keys);
+
+    stage(&mut keys, "KEY_A", Second, Enabled(true));
+    stage(&mut keys, "KEY_A", Second, SeparateRelease(true));
+    stage(&mut keys, "KEY_A", Second, Release(4));
+    stage(&mut keys, "KEY_A", Base, Press(4));
+    let mut conflicting = edits.clone();
+    conflicting.push(edits[edits.len() - 2].clone());
+    assert_eq!(
+        workspace.edit(edit(conflicting)),
+        Err(WorkspaceError::Conflict)
+    );
+    assert_eq!(workspace.export_profile(profile).unwrap(), original);
+
+    workspace.edit(edit(edits)).unwrap();
+    let saved = workspace.export_profile(profile).unwrap();
+    let reference_keyboard = reference
+        .profile
+        .imported_keyboards
+        .values_mut()
+        .next()
+        .unwrap();
+    let ImportedKeyboardProfile::HuntsmanV3Pro {
+        actuation: expected,
+        ..
+    } = reference_keyboard
+    else {
+        unreachable!()
+    };
+    // Synapse drops this Fn-only deeper mapping during its global row filter.
+    let index = actuation
+        .keys
+        .iter()
+        .position(|row| row.input_id == "KEY_N")
+        .unwrap();
+    assert!(!expected.keys.iter().any(|row| row.input_id == "KEY_N"));
+    expected.keys.insert(index, actuation.keys[index].clone());
+    assert_huntsman_saved_matches_reference(&saved, &reference);
+    let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+    assert_eq!(reopened.export_profile(profile).unwrap(), saved);
 }
 
 #[test]

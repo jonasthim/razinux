@@ -582,30 +582,69 @@ pub(super) fn show(
             &key.name,
             FontRole::SectionHeading,
         );
-        let badge_width = w::galley(ui, "Selected key", FontRole::Badge, theme::TEXT)
-            .size()
-            .x
-            + m::BADGE_PAD_X * 2.;
-        w::badge_at(
-            ui,
-            id.with("selected"),
-            Pos2::new(inner.right() - badge_width, inner.top()),
-            "Selected key",
-            w::BadgeKind::Accent,
-        );
         if let KeyScope::Saved(options) = mode
             && let Some(analog) = &options.analog
         {
-            actions.extend(show_saved_stages(
+            let caption = if state.show_rapid_trigger {
+                "Assignments"
+            } else {
+                "Rapid Trigger"
+            };
+            let width = w::button_width(ui, caption);
+            if w::button(
                 ui,
-                inner,
-                id,
-                key,
-                data,
-                state.layer,
-                analog,
-            ));
+                id.with("rapid-trigger-panel"),
+                Rect::from_min_size(
+                    Pos2::new(inner.right() - width, inner.top()),
+                    Vec2::new(width, theme::CONTROL_HEIGHT),
+                ),
+                caption,
+                w::ButtonKind::Normal,
+                data.interactive,
+            )
+            .clicked()
+            {
+                state.show_rapid_trigger = !state.show_rapid_trigger;
+            }
+            if state.show_rapid_trigger {
+                let input = key.code.parse::<u8>().ok().and_then(saved_keyboard_name);
+                let layer = if state.layer == 0 {
+                    SavedKeyboardLayer::Base
+                } else {
+                    SavedKeyboardLayer::Second
+                };
+                actions.extend(super::rapid_trigger::show(
+                    ui,
+                    inner,
+                    id,
+                    input,
+                    layer,
+                    analog,
+                    data.interactive,
+                ));
+            } else {
+                actions.extend(show_saved_stages(
+                    ui,
+                    inner,
+                    id,
+                    key,
+                    data,
+                    state.layer,
+                    analog,
+                ));
+            }
         } else {
+            let badge_width = w::galley(ui, "Selected key", FontRole::Badge, theme::TEXT)
+                .size()
+                .x
+                + m::BADGE_PAD_X * 2.;
+            w::badge_at(
+                ui,
+                id.with("selected"),
+                Pos2::new(inner.right() - badge_width, inner.top()),
+                "Selected key",
+                w::BadgeKind::Accent,
+            );
             hint(
                 ui,
                 id.with("type-label"),
