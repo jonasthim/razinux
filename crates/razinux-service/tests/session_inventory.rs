@@ -878,6 +878,81 @@ fn lighting_preview_dispatches_autonomous_effects_only_to_the_simulated_wired_mo
     }
 }
 
+#[cfg(feature = "naga-lighting-write-lab")]
+#[test]
+fn lighting_preview_stop_requires_the_original_peer_and_returns_cleanup() {
+    use razinux_core::{
+        inventory::NAGA_PRO_WIRED_PID,
+        ipc::{LightingPreviewEffect, LightingPreviewOutcome, PreviewStep},
+    };
+
+    let seen_stop = Arc::new(AtomicBool::new(false));
+    let release = Arc::new(AtomicBool::new(false));
+    let observed = seen_stop.clone();
+    let released = release.clone();
+    let running = Running::configured(Some(naga_lighting_connections(NAGA_PRO_WIRED_PID)), |s| {
+        s.with_lighting_previewer(move |_, _, stop| {
+            let until = Instant::now() + Duration::from_secs(5);
+            while !released.load(Ordering::Acquire) {
+                if stop.load(Ordering::Acquire) {
+                    observed.store(true, Ordering::Release);
+                }
+                assert!(Instant::now() < until, "Fixture cleanup was never released");
+                thread::sleep(Duration::from_millis(2));
+            }
+            assert!(stop.load(Ordering::Acquire));
+            LightingPreviewOutcome::Attempted {
+                stream: PreviewStep::Stopped {},
+                reset: PreviewStep::Completed {},
+                restored: PreviewStep::Completed {},
+            }
+        })
+    });
+    ready(&running);
+    let mut client = running.client();
+    let connection = client
+        .load_inventory()
+        .unwrap()
+        .usb_connections()
+        .unwrap()
+        .into_iter()
+        .find(|c| c.is_naga_lighting_lab_connection())
+        .unwrap()
+        .handle;
+    let effect = LightingPreviewEffect::Spectrum {};
+    let job = client
+        .start_lighting_effect_preview(connection, effect)
+        .unwrap();
+    let mut other = running.client();
+    assert!(other.stop_lighting_preview(connection, job).is_err());
+    assert_eq!(client.poll_lighting_preview(connection, job).unwrap(), None);
+    assert!(!seen_stop.load(Ordering::Acquire));
+
+    assert_eq!(client.stop_lighting_preview(connection, job).unwrap(), None);
+    let until = Instant::now() + Duration::from_secs(2);
+    while !seen_stop.load(Ordering::Acquire) {
+        assert!(Instant::now() < until);
+        thread::sleep(Duration::from_millis(2));
+    }
+    assert_eq!(client.poll_lighting_preview(connection, job).unwrap(), None);
+    release.store(true, Ordering::Release);
+    let outcome = loop {
+        if let Some(outcome) = client.poll_lighting_preview(connection, job).unwrap() {
+            break outcome;
+        }
+        assert!(Instant::now() < until);
+        thread::sleep(Duration::from_millis(2));
+    };
+    assert_eq!(
+        outcome,
+        LightingPreviewOutcome::Attempted {
+            stream: PreviewStep::Stopped {},
+            reset: PreviewStep::Completed {},
+            restored: PreviewStep::Completed {},
+        }
+    );
+}
+
 #[cfg(any(
     feature = "viper-button-write-lab",
     feature = "viper-lighting-write-lab"

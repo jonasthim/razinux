@@ -607,6 +607,11 @@ The Spectrum test sent 20 matching frames, then reset mode and verified the
 original settings before serving another read. Physical output still needs
 acceptance. [Cancellation evidence](research/naga-static-preview.md#stopping-an-in-flight-preview)
 
+Discard in the Gear Lighting editor now stops the USB-lab preview while the
+page stays open. The desktop confirmed the original settings in 1.34 seconds,
+and the workspace was identical after the draft was discarded.
+[Desktop acceptance](research/naga-static-preview.md#saved-effect-previews-in-gear)
+
 The wired lighting lab renders fixed single- and two-colour Breathing
 from the engine's first black frame through a full preview cycle.
 All 527 RGB frames matched the pinned Synapse renderer, and cleanup

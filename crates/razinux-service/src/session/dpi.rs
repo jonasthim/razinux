@@ -131,6 +131,9 @@ struct Job<T> {
     second_target: Option<UsbConnection>,
     inventory_revision: u64,
     expires: Instant,
+    // A cooperative stop can still return a receipt. Invalidation latches a
+    // lost target so later inventory snapshots cannot revive that receipt.
+    invalidated: bool,
     cancel: Arc<AtomicBool>,
     worker: Option<JoinHandle<T>>,
 }
@@ -165,6 +168,7 @@ impl<T: Send + 'static> Job<T> {
             second_target: None,
             inventory_revision,
             expires,
+            invalidated: false,
             cancel,
             worker: Some(worker),
         })
@@ -186,8 +190,8 @@ impl<T: Send + 'static> Job<T> {
     }
 
     fn blocks_new(&self) -> bool {
-        self.cancel_if_expired(Instant::now());
-        !self.cancel.load(Ordering::Acquire) || !self.is_finished()
+        let expired = self.cancel_if_expired(Instant::now());
+        !(expired || self.invalidated) || !self.is_finished()
     }
 
     fn target_is_current(&mut self, inventory: &Reader) -> bool {
@@ -218,7 +222,8 @@ impl<T: Send + 'static> Job<T> {
             return Err(ErrorCode::Expired);
         }
         let finished = self.is_finished();
-        if self.cancel.load(Ordering::Acquire) || !self.target_is_current(inventory) {
+        if self.invalidated || !self.target_is_current(inventory) {
+            self.invalidated = true;
             self.cancel.store(true, Ordering::Release);
             return Err(ErrorCode::Unavailable);
         }
@@ -342,13 +347,11 @@ fn poll_wired_read<T: Send + 'static>(
     feature = "naga-side-button-write-lab",
     feature = "viper-button-write-lab"
 ))]
-fn poll_write_job<T: Send + 'static>(
+fn active_write_job<T>(
     slot: &mut Option<Job<T>>,
     connection: UsbConnectionId,
     id: ProfileId,
-    inventory: &Reader,
-    unconfirmed: impl Fn(&str) -> T,
-) -> Result<Option<T>, ReadFailure> {
+) -> Result<&mut Job<T>, ReadFailure> {
     let job = slot
         .as_mut()
         .ok_or_else(|| read_failure(ErrorCode::InvalidRequest, "No active device write"))?;
@@ -358,7 +361,26 @@ fn poll_write_job<T: Send + 'static>(
             "Device write identity does not match",
         ));
     }
-    let outcome = match job.read_finished(inventory) {
+    Ok(job)
+}
+
+#[cfg(any(
+    feature = "naga-dpi-write-lab",
+    feature = "naga-lighting-write-lab",
+    feature = "naga-onboard-profile-write-lab",
+    feature = "naga-polling-write-lab",
+    feature = "naga-power-write-lab",
+    feature = "naga-side-button-write-lab",
+    feature = "viper-button-write-lab"
+))]
+fn poll_write_job<T: Send + 'static>(
+    slot: &mut Option<Job<T>>,
+    connection: UsbConnectionId,
+    id: ProfileId,
+    inventory: &Reader,
+    unconfirmed: impl Fn(&str) -> T,
+) -> Result<Option<T>, ReadFailure> {
+    let outcome = match active_write_job(slot, connection, id)?.read_finished(inventory) {
         Ok(false) => None,
         Ok(true) => {
             let job = slot.take().expect("active device write");
@@ -551,6 +573,7 @@ mod tests {
                 second_target: None,
                 inventory_revision: 0,
                 expires: Instant::now(),
+                invalidated: false,
                 cancel: cancel.clone(),
                 worker: Some(worker),
             }),

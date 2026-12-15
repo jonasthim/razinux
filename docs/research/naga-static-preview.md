@@ -181,16 +181,26 @@ The brightness slider edits the profile's level. Reactive and Audio still
 need an input source for live preview.
 
 The editor keeps only the latest pending effect while a preview runs.
-Discard, Save and leaving the editor clear that queue. An admitted cycle
-restores the original device observations before reporting success.
+Discard and Save clear that queue and request a stop on the active preview.
+The screen waits for the resident's cleanup result. Leaving the editor
+clears the queue and signals a stop by closing the preview connection.
 
-The 1280 × 800 Gear UI and production resident ran together on Linux USB
-Raw Gadget, through the ordinary-user device worker. Selecting Spectrum
+In the original fixture, the 1280 × 800 Gear UI and production resident ran
+together on Linux USB Raw Gadget through the ordinary-user device worker. Selecting Spectrum
 sent all 944 measured rows. A Breathing edit queued during Spectrum was
 discarded without a second preview. The resident confirmed restoration
 and successfully shut down, with the saved profile unchanged. The
 desktop USB receipt has SHA-256
 `71799a28acacba82e5aa4cac43d1163846e443eb0c00c6ebfde81baa0db5e6a8`.
+
+The same desktop path later stopped a running Spectrum preview through
+Discard. Its client kept the original job connection open until the worker
+reset mode and read brightness and effects again. The USB trace matched 23
+Spectrum frames before the reset. The queued Breathing effect sent no
+frames, the saved profile stayed identical and Gear confirmed restoration in
+1.34 seconds from Discard. The USB guest used the production resident and
+worker with a simulated wired Naga Pro. Desktop receipt SHA-256
+`9b61c3fdeadbed3f253a4c44de0aeb705472d56a60396bc83b5842a514e8f938`.
 
 ## Stopping an in-flight preview
 

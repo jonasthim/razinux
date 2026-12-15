@@ -204,7 +204,7 @@ impl DesktopApp {
     pub(super) fn close_gear_saved_mouse(&mut self) {
         #[cfg(feature = "naga-lighting-write-lab")]
         if self.gear_saved_mouse.is_some() && matches!(self.route, Route::NativeLighting(_)) {
-            self.native_lighting.discard_queued_preview();
+            self.native_lighting.stop_preview();
         }
         if let Some(key) = self.gear_saved_mouse.take()
             && let Some(draft) = self.saved_mouse_buttons.get_mut(&key)
@@ -511,7 +511,7 @@ impl DesktopApp {
             && self.gear_saved_mouse == Some(key)
             && matches!(self.route, Route::NativeLighting(_))
         {
-            self.native_lighting.discard_queued_preview();
+            self.native_lighting.stop_preview();
         }
         match action {
             Some(DockAction::Discard) => {

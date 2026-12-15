@@ -436,6 +436,11 @@ pub enum RequestBody {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
     },
+    #[cfg(feature = "naga-lighting-write-lab")]
+    LightingPreviewStop {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+    },
     #[cfg(feature = "naga-dpi-write-lab")]
     DpiApplyCapability {
         connection: crate::inventory::UsbConnectionId,

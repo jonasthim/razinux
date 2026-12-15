@@ -9,7 +9,10 @@ use razinux_core::{
     workspace::{SavedEffectColor, SavedMouseEffect, SavedMouseLighting},
 };
 use std::{
-    sync::atomic::Ordering,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
     thread,
     time::{Duration, Instant},
 };
@@ -20,7 +23,8 @@ pub(super) struct Preview {
     hex: String,
     queued: Option<LightingPreviewEffect>,
     active: Option<LightingPreviewEffect>,
-    restored: bool,
+    stop_request: Option<Arc<AtomicBool>>,
+    completion: Option<&'static str>,
 }
 
 impl Preview {
@@ -29,11 +33,18 @@ impl Preview {
         self.hex.clear();
         self.queued = None;
         self.active = None;
-        self.restored = false;
+        self.stop_request = None;
+        self.completion = None;
     }
 
     pub(super) fn pending(&self) -> bool {
         self.request.pending() || self.queued.is_some()
+    }
+
+    fn stopping(&self) -> bool {
+        self.stop_request
+            .as_ref()
+            .is_some_and(|request| request.load(Ordering::Acquire))
     }
 }
 
@@ -64,13 +75,17 @@ impl LightingRead {
         effect: Option<LightingPreviewEffect>,
     ) {
         if (self.preview_enabled(handle) || self.read.pending_for(handle)) && !self.applying() {
-            self.preview.queued = effect.filter(|effect| Some(*effect) != self.preview.active);
-            self.preview.restored = false;
+            self.preview.queued = effect
+                .filter(|effect| self.preview.stopping() || Some(*effect) != self.preview.active);
+            self.preview.completion = None;
         }
     }
 
-    pub fn discard_queued_preview(&mut self) {
+    pub fn stop_preview(&mut self) {
         self.preview.queued = None;
+        if let Some(request) = &self.preview.stop_request {
+            request.store(true, Ordering::Release);
+        }
     }
 
     pub fn queue_saved_preview(
@@ -81,7 +96,11 @@ impl LightingRead {
     ) {
         let effect = saved_effect_preview(edited);
         if effect != saved_effect_preview(previous) {
-            self.queue_effect_preview(handle, effect);
+            if effect.is_some() {
+                self.queue_effect_preview(handle, effect);
+            } else {
+                self.stop_preview();
+            }
         }
     }
 
@@ -93,6 +112,7 @@ impl LightingRead {
         if self.read.pending_for(handle) {
             "Checking device preview…"
         } else if self.preview.pending()
+            || self.preview.completion.is_some()
             || (self.preview_enabled(handle) && saved_effect_preview(edited).is_some())
         {
             self.preview_caption()
@@ -102,12 +122,14 @@ impl LightingRead {
     }
 
     pub fn preview_caption(&self) -> &'static str {
-        if self.preview.pending() {
+        if self.preview.stopping() {
+            "Stopping lighting preview…"
+        } else if self.preview.pending() {
             "Previewing lighting…"
-        } else if self.preview.restored {
-            "Preview complete · Original settings restored"
         } else {
-            "Live preview · Sent to the device as you edit"
+            self.preview
+                .completion
+                .unwrap_or("Live preview · Sent to the device as you edit")
         }
     }
 
@@ -120,6 +142,7 @@ impl LightingRead {
         let handle = current?;
         let outcome = self.preview.request.take_result(handle).map(|result| {
             self.preview.active = None;
+            self.preview.stop_request = None;
             result.unwrap_or_else(unconfirmed)
         });
         match &outcome {
@@ -128,7 +151,16 @@ impl LightingRead {
                 reset: PreviewStep::Completed {},
                 restored: PreviewStep::Completed {},
             }) => {
-                self.preview.restored = matches!(stream, PreviewStep::Completed {});
+                self.preview.completion = match stream {
+                    PreviewStep::Completed {} => {
+                        Some("Preview complete · Original settings restored")
+                    }
+                    PreviewStep::Stopped {} => Some("Preview stopped · Original settings restored"),
+                    PreviewStep::Failed { .. } => None,
+                };
+            }
+            Some(LightingPreviewOutcome::StoppedBeforeWrite {}) => {
+                self.preview.completion = Some("Preview stopped");
             }
             Some(
                 LightingPreviewOutcome::Attempted { .. }
@@ -147,19 +179,31 @@ impl LightingRead {
             && let Some(effect) = self.preview.queued.take()
         {
             self.preview.active = Some(effect);
-            self.preview.restored = false;
+            self.preview.completion = None;
+            let stop_request = Arc::new(AtomicBool::new(false));
+            self.preview.stop_request = Some(stop_request.clone());
             self.preview.request.start_with(
                 handle,
                 config,
                 "lighting-preview",
-                move |client, stop| {
+                move |client, disconnected| {
                     let deadline = Instant::now() + effect.result_lifetime();
+                    if stop_request.load(Ordering::Acquire) {
+                        return Ok(LightingPreviewOutcome::StoppedBeforeWrite {});
+                    }
                     let job = match client.start_lighting_effect_preview(handle, effect) {
                         Ok(job) => job,
                         Err(error) => return Ok(unconfirmed(error.to_string())),
                     };
-                    while Instant::now() < deadline && !stop.load(Ordering::Acquire) {
-                        match client.poll_lighting_preview(handle, job) {
+                    let mut stop_sent = false;
+                    while Instant::now() < deadline && !disconnected.load(Ordering::Acquire) {
+                        let status = if !stop_sent && stop_request.load(Ordering::Acquire) {
+                            stop_sent = true;
+                            client.stop_lighting_preview(handle, job)
+                        } else {
+                            client.poll_lighting_preview(handle, job)
+                        };
+                        match status {
                             Ok(Some(outcome)) => return Ok(outcome),
                             Ok(None) => thread::sleep(Duration::from_millis(100)),
                             Err(error) => return Ok(unconfirmed(error.to_string())),
