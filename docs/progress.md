@@ -184,6 +184,13 @@ withheld edit eligibility, and a simulated edit affecting both banks
 returned an unconfirmed outcome after one write.
 [Resident and USB worker evidence](research/naga-button-banks.md#shared-mode-resident-and-usb-worker-replay)
 
+The isolated X11 desktop also exercised **Apply to device** through the
+actual resident and USB worker. Side button 6 showed Key 7 on the Base
+layer, stayed at Key 6 on the Second layer and returned to Key 6 after
+restoration. Staging and discarding produced zero writes. Stale readback
+left the assignment read-only in two separate runs.
+[Desktop round trip](research/naga-button-banks.md#wired-rebind-through-the-linux-desktop-and-usb-worker)
+
 The measured banks contain no onboard Hold for second layer assignment.
 The offline trial verifier can now check temporary Hold provisioning and
 restoration around the two-layer input trial. Its synthetic replay accepts

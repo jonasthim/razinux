@@ -246,3 +246,42 @@ The cross-layer fault receipt SHA-256 is
 The guest validates resident messages and simulated USB exchanges. The
 physical mouse still needs separate edit, restoration and emitted-input
 verification.
+
+## Wired rebind through the Linux desktop and USB worker
+
+The 1280 × 800 X11 desktop built from `298ee88` used its actual resident
+and USB worker as an ordinary user in an isolated Linux guest. The fixture
+used the measured wired interface descriptor and the two 30-row banks for
+firmware `2.1.0.0`, mode `0/0`, slot 1 and the six-button plate. The guest
+had no physical USB passthrough. Write acknowledgements and subsequent
+assignment reports were simulated.
+
+REA 6.7.0 rechecked the pinned `2611161215` middleware projections in
+`ev_1811c4ee2c865f2ff180bf267a52882153eba1286ae12f0b52cc2b0e118874a8`.
+The selector table and `setSingleButtonAssignment`,
+`getSingleButtonAssignment` and `getButtonAssignment` in chunk `7846`
+were projected from the pinned asset. The guest reused the measured Linux
+bank replies and the retained setter replay for the changed rows.
+[Setter and selector ranges](naga-button-assignment.md#keyboard-assignments-for-both-wired-sideplates-in-the-lab)
+
+Opening Buttons sent no assignment requests before **Read assignments**.
+The Base layer showed Key 6 for Side button 6. Selecting Key 7 staged an
+edit, and **Discard** returned the row to Key 6 without a write. Selecting
+Key 7 again and clicking **Apply to device** changed the Base layer to
+Key 7. The Second layer still displayed Key 6. Applying Key 6 on the Base
+layer restored the original bytes in both complete banks. Each of the two
+runs matched 249 replay pairs, with exactly two assignment SET frames.
+The verifier counted the desktop's separate periodic sideplate reads as
+getter-only exchanges.
+
+Two further runs gave the desktop an initial Key 7 individual reply while
+the bank still held Key 6. The read remained visible, but Side button 6
+had no editor or Apply dock. Each run matched 61 getter pairs and sent zero
+assignment writes. The private receipt includes the serial and screenshot
+hashes for all four runs. Its SHA-256 is
+`3b7e2d4a45bc957b32169182f48a184ba8bf0c34035b79e56bb2f957c9ade2d1`.
+
+This completes the simulated desktop-to-USB round trip for this exact
+wired configuration. Live button editing stays disabled in public builds
+pending the physical edit, emitted-key and restore trial.
+[Physical trial procedure](naga-side-button-linux-input.md#capture-and-review-both-layers-in-one-linux-trial)
