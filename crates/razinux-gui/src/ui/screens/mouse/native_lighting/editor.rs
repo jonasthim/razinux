@@ -1,5 +1,5 @@
 use super::*;
-use razinux_core::{inventory::UsbConnectionId, ipc::BrightnessDraft};
+use razinux_core::ipc::{BrightnessDraft, BrightnessSelection};
 
 pub(super) fn show(
     ui: &mut Ui,
@@ -7,8 +7,9 @@ pub(super) fn show(
     card: Rect,
     inner: Rect,
     read: &mut LightingRead,
-    handle: UsbConnectionId,
+    connection: &UsbConnection,
 ) -> Rect {
+    let handle = connection.handle;
     let table = Rect::from_min_max(
         Pos2::new(
             inner.left(),
@@ -28,12 +29,20 @@ pub(super) fn show(
     let zones: Vec<_> = observation
         .samples
         .iter()
-        .map(|sample| (sample.region.id, zone_name(sample)))
+        .map(|sample| {
+            (
+                BrightnessSelection::Zone(sample.region.id),
+                zone_name(sample),
+            )
+        })
         .collect();
-    let choices: Vec<_> = zones
+    let mut choices: Vec<_> = zones
         .iter()
         .map(|(zone, label)| (*zone, label.as_str()))
         .collect();
+    if connection.is_naga_lighting_lab_connection() && zones.len() > 1 {
+        choices.insert(0, (BrightnessSelection::AllZones, "All zones"));
+    }
     hint(ui, id.with("zone-label"), inner.min, "Zone");
     let selector = Rect::from_min_size(
         inner.min + Vec2::new(s::ZERO, p::CONTROL_LABEL_GAP),
@@ -52,7 +61,7 @@ pub(super) fn show(
     let Some(stored) = observation
         .samples
         .iter()
-        .find(|sample| sample.region.id == region)
+        .find(|sample| region.includes(sample.region.id))
     else {
         return table;
     };

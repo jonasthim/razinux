@@ -422,3 +422,38 @@ replay, REA session and Linux getter output.
 | Chromium replay | `ae39f75e1f5fe21625ac01e2cf7ad695fa20c64c2d696a996492f07587a03f25` |
 | Installed alpha.60 readback | `8daa142129d8220a23c097e872d9f05ed2488627b38cd29c754b4676ffb1faaf` |
 | REA projection result | `85471fb7bcfe446c34a65f2a04b05abff78425d5dd56eb2147bcaee6e6797b03` |
+
+### All-zone edit and restoration in the Linux lab
+
+With the wired Naga Pro lab connection selected, open **Lighting → Read
+brightness** and select **All zones**. The brightness field starts at the
+first reported zone, as in the pinned Synapse getter. **Apply to device**
+writes the draft to onboard slot 1 with region zero. **Discard** clears the
+draft before any setting is sent.
+
+The isolated worker checks firmware 2.1, mode, slot, sideplate and the
+complete brightness baseline before the SET. It reads all region values
+and both reported effect selectors before and after each write. An
+acknowledgement with missing or different readback leaves the transaction
+unconfirmed. **Restore brightness** writes only the zones that differ from
+the original baseline, using the exact original bytes. It checks each write
+before continuing, and stops on a mismatch. The same lock and pinned USB
+generation cover the complete transaction.
+
+The region-zero payload comes from the REA projection and offline replay
+above. The region descriptors, mixed brightness values and effect replies
+come from physical Linux getters. Application, effect preservation and
+recovery in the simulated device exercise Rust and Linux behaviour. Physical
+firmware application and visible light remain open.
+
+The 1280 × 800 desktop ran with the production resident and worker in a
+disposable QEMU USB Raw Gadget guest as UID 1000. Discard produced zero SETs.
+The desktop applied 0% and 25% in separate cycles. Fresh reads confirmed
+raw 0 and 63 respectively across all three zones. Both Restore actions
+returned raw values 191, 191 and 0, and the workspace matched its starting
+state. Across 337 feature requests, the trace contained seven brightness
+SETs. Both region-zero reports matched the pinned Synapse replay after
+aligning the transaction counter. Each write was followed by three
+brightness getters and six effect getters. The guest receipt is
+`naga-global-brightness.m6g3ETRY/desktop-usb-acceptance.json`, SHA-256
+`7cb2d25ceb01db82ef10a3346476d79c0a3d8d08aad10e97a515445a50184247`.

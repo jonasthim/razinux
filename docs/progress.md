@@ -568,6 +568,11 @@ write and an unconfirmed outcome required a fresh read. The release build
 offers readback. Physical brightness writes still need validation.
 [Desktop acceptance](research/naga-lighting.md#desktop-brightness-editor-in-the-lab)
 
+The wired lab editor also accepts **All zones**. It verifies independently
+that every reported zone has the requested brightness and checks the effect
+state. Restore verifies each original brightness byte.
+[All-zone edit and restoration](research/naga-lighting.md#all-zone-edit-and-restoration-in-the-linux-lab)
+
 REA recovered the wired Naga effect-list and effect-read queries. Linux
 measurements returned six effect IDs per zone and identical effect payloads
 for profile selectors 0 and 1. The source-built `naga-effects-status` CLI
