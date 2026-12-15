@@ -1,7 +1,7 @@
 use razinux_core::{
     device::DeviceId,
-    synapse4::{MAX_FILE_BYTES, Synapse4File},
-    workspace::{Macro, Workspace, WorkspaceEdit},
+    synapse4::{MAX_FILE_BYTES, MouseProfileImport, Synapse4File},
+    workspace::{Macro, ProfileBundle, Workspace, WorkspaceEdit},
 };
 use razinux_service::{
     session::Client,
@@ -117,7 +117,10 @@ pub(super) fn prepare_viper_mini(args: &[OsString]) -> ExitCode {
         args,
         "viper-mini",
         "Viper Mini",
-        Synapse4File::draft_viper_mini_profile,
+        |file, index| {
+            file.draft_viper_mini_profile_report(index)
+                .map(report_mouse_import)
+        },
         None,
     )
 }
@@ -128,17 +131,21 @@ pub(super) fn prepare_basilisk_v3(args: &[OsString]) -> ExitCode {
         "basilisk-v3",
         "Basilisk V3",
         |file, index| {
-            let import = file.draft_basilisk_v3_profile_report(index)?;
-            if import.skipped_macro_assignments > 0 {
-                eprintln!(
-                    "Skipped {} macro assignments",
-                    import.skipped_macro_assignments
-                );
-            }
-            Ok(import.bundle)
+            file.draft_basilisk_v3_profile_report(index)
+                .map(report_mouse_import)
         },
         None,
     )
+}
+
+fn report_mouse_import(import: MouseProfileImport) -> ProfileBundle {
+    if import.skipped_macro_assignments > 0 {
+        eprintln!(
+            "Skipped {} macro assignments",
+            import.skipped_macro_assignments
+        );
+    }
+    import.bundle
 }
 
 pub(super) fn prepare_cobra_pro(args: &[OsString]) -> ExitCode {

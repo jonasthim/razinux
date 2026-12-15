@@ -554,7 +554,16 @@ impl MouseBindingInput {
 
     pub fn supports_basilisk_v3_macro(self, playback: MacroBindingPlayback) -> bool {
         Self::BASILISK_V3_PROFILE_INPUTS.contains(&self)
-            && playback.is_standard_synapse4()
+            && self.supports_standard_macro_playback(playback)
+    }
+
+    pub fn supports_viper_mini_macro(self, playback: MacroBindingPlayback) -> bool {
+        Self::STANDARD_MOUSE_PROFILE_INPUTS.contains(&self)
+            && self.supports_standard_macro_playback(playback)
+    }
+
+    fn supports_standard_macro_playback(self, playback: MacroBindingPlayback) -> bool {
+        playback.is_standard_synapse4()
             && !(matches!(self, Self::WheelUp | Self::WheelDown)
                 && matches!(
                     playback,
