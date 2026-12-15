@@ -74,6 +74,12 @@ Naga Pro click, Forward and Back rows. It can stage and save a repeat
 rate while preserving the original sideplate and layer.
 [Click repeat evidence](research/synapse4-profile-files.md#editing-saved-click-repeat)
 
+The wired Naga Pro lab also offers **Turbo…** directly in **Gear →
+Configure → Buttons**. Set a repeat rate, then **Apply to device**. After
+readback confirms the assignment, **Discard** restores the original
+button mapping.
+[Wired repeat-while-held verification](research/naga-button-assignment.md#repeat-while-held-clicks-in-the-wired-lab)
+
 ## Editing saved mouse performance
 
 For Naga Pro, Viper Mini and Basilisk V3, use **Profiles → Edit saved settings →

@@ -1246,6 +1246,45 @@ physical setting still require validation. Private replay
 `naga-turbo-click.DCXypnHL/wire-replay.json` has SHA-256
 `313f938622a657df32586525a7b34cf49dac1b1e5cdb5aa09802a6389f15a10c`.
 
+### Repeat-while-held clicks in the wired lab
+
+On a simulated wired Naga Pro, **Buttons → Read assignments** exposes
+**Turbo…** on the editable side-button rows. Choose the click to repeat and
+a rate from 1 to 20 clicks per second. **Done** creates a draft and **Apply
+to device** writes it. After verification, **Discard** restores the original
+assignment and independently checks the selected and other layer. Gear
+shows the stored interval on read-only replies even when editing is unavailable.
+
+The Rust writer uses the pinned function 14 encoder described above. Two
+identical offline renderer runs expanded the earlier replay to all 18
+selectors, both layers, the omitted rate and each of the 20 explicit
+rates. For each of the three clicks, the replay compared the SET and both
+individual reads and restored the original key. The 4,536 SETs and restores
+are available as the [captured request fixture](../../crates/razinux-protocol/tests/fixtures/naga-wired-repeat-click-set-replay.hex).
+The projected metadata, simulated replies and exact requests are retained
+in `naga-connected-turbo.DpP8kwRQ/replay.json` with SHA-256 `06ff741fadad67f7b5920f8e3ffb5f3b01c063f15611c2114801a1031a7c4368`.
+The request fixture SHA-256 is `30fa566638f12979c2c891b5fe6dad684abeaa9fbd87d08facc7ff091dfb8265`.
+
+On the measured shared-mode six-button layout, the isolated worker admits
+the repeat edit for side button 6 only after matching the two complete
+banks. Replacing a repeating Left click requires a separate plain Left
+click in the same layer, checked against the selected sideplate's inputs.
+The worker validates both complete banks after writing. The shared-mode
+tests exercise exact restore, a change to the wrong bank, and refusal
+when the repeat is the last Left click. The wired desktop with distinct
+layer replies uses its existing scoped assignment transaction. Physical
+click timing, application and restoration remain open.
+
+The 1280 × 800 desktop test staged a nine-clicks-per-second Right
+click on the shared-mode Second layer, discarded it without Apply,
+then applied and restored it through the Buttons dock. It verified that
+the Base layer kept its original key. A separate disposable Linux guest
+ran the production resident and worker as UID 1000 on the measured
+descriptor through `dummy_hcd.0`. It changed Base side button 6 to the same
+repeating Right click and restored key 6. The alternate bank stayed at
+key 6. Both runs matched the same 249 USB exchanges, including exactly two
+assignment SETs. Resident receipt SHA-256 `cfec74d52df2439e731d1b03762dd7bd5065c04e6658a4cbdb6973f806407291`.
+
 ### Keyboard chords in the wired lab
 
 The lab Buttons editor offers **Keyboard key…** on the mapped side

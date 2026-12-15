@@ -2357,12 +2357,28 @@ fn desktop_side_button_saves_before_apply_and_handles_independent_failures() {
 
 #[cfg(feature = "naga-side-button-write-lab")]
 #[test]
-fn desktop_side_button_with_shared_modes_only_offers_verified_plain_keys() {
+fn desktop_side_button_with_shared_modes_requires_verified_bank_readback() {
     use razinux_core::ipc::{AssignmentLayer, SideButtonKey};
     exercise_side_button_edit_with_readback(
         AssignmentLayer::Normal,
         SideButtonKey::Seven.into(),
         "Key 7",
+        ButtonProfileExercise::None,
+        true,
+    );
+}
+
+#[cfg(feature = "naga-side-button-write-lab")]
+#[test]
+fn desktop_side_button_repeat_applies_and_restores_with_shared_mode() {
+    use razinux_core::ipc::{AssignmentLayer, SideButtonAssignment, SideButtonClick};
+    exercise_side_button_edit_with_readback(
+        AssignmentLayer::Hypershift,
+        SideButtonAssignment::RepeatClick {
+            click: SideButtonClick::Right,
+            per_second: std::num::NonZeroU8::new(9).unwrap(),
+        },
+        "Right click · 9/s",
         ButtonProfileExercise::None,
         true,
     );
@@ -2388,7 +2404,7 @@ fn exercise_side_button_edit_with_readback(
 ) {
     use eframe::egui::{
         self, Event, Pos2,
-        accesskit::{Action, ActionRequest, Node, TreeId},
+        accesskit::{Action, ActionData, ActionRequest, Node, TreeId},
     };
     use razinux_core::{
         device::{DeviceId, NagaIdentityKey},
@@ -2513,6 +2529,11 @@ fn exercise_side_button_edit_with_readback(
                                         SideButtonAssignment::RightClick => (1, 1, [2, 0, 0, 0, 0]),
                                         SideButtonAssignment::MiddleClick => {
                                             (1, 1, [3, 0, 0, 0, 0])
+                                        }
+                                        SideButtonAssignment::RepeatClick { click, per_second } => {
+                                            let [high, low] =
+                                                (1000 / u16::from(per_second.get())).to_be_bytes();
+                                            (14, 3, [click as u8, high, low, 0, 0])
                                         }
                                         SideButtonAssignment::Disabled => (0, 0, [0; 5]),
                                     }
@@ -2782,13 +2803,17 @@ fn exercise_side_button_edit_with_readback(
         }
         let selecting_chord =
             new == target_label && matches!(target, SideButtonAssignment::Chord { .. });
+        let selecting_repeat =
+            new == target_label && matches!(target, SideButtonAssignment::RepeatClick { .. });
         let selecting_saved = profile_action == ButtonProfileExercise::Stage && new == target_label;
         let selecting_profile_edit = new == target_label
             && !matches!(
                 profile_action,
                 ButtonProfileExercise::None | ButtonProfileExercise::Stage
             );
-        let choice = if selecting_chord || selecting_saved || selecting_profile_edit {
+        let choice = if selecting_repeat {
+            "Turbo…"
+        } else if selecting_chord || selecting_saved || selecting_profile_edit {
             "Keyboard key…"
         } else {
             new
@@ -2798,7 +2823,7 @@ fn exercise_side_button_edit_with_readback(
                 && node.label().or(node.value()) == Some(choice)
                 && node.supports_action(Action::Click)
         });
-        if shared_banks {
+        if shared_banks && !selecting_repeat {
             click(app, option);
             frame(
                 app,
@@ -2813,7 +2838,23 @@ fn exercise_side_button_edit_with_readback(
         } else {
             pointer_click(app, option);
         }
-        if selecting_profile_edit {
+        if selecting_repeat {
+            let rate = wait_node(app, "Clicks per second", &|node| {
+                node.role() == egui::Role::Slider && node.label() == Some("Clicks per second")
+            });
+            frame(
+                app,
+                vec![Event::AccessKitActionRequest(ActionRequest {
+                    action: Action::SetValue,
+                    data: Some(ActionData::NumericValue(9.0)),
+                    target_node: rate,
+                    target_tree: TreeId::ROOT,
+                })],
+            );
+            assert!(edits.try_recv().is_err());
+            let accept = button(app, "Done");
+            click(app, accept);
+        } else if selecting_profile_edit {
             let accept = button(app, "Choose key");
             click(app, accept);
         } else if selecting_saved {
@@ -3058,8 +3099,18 @@ fn exercise_side_button_edit_with_readback(
             && node.value() == Some("Key 6")
     });
     choose_layer(&mut app, active_tab);
-    choose(&mut app, target_label, baseline_label);
-    let apply = button(&mut app, "Apply to device");
+    let apply = if matches!(target, SideButtonAssignment::RepeatClick { .. }) {
+        let discard = button(&mut app, "Discard");
+        assert!(
+            frame(&mut app, vec![])
+                .iter()
+                .any(|(_, node)| { node.label().or(node.value()) == Some("Assignment verified") })
+        );
+        discard
+    } else {
+        choose(&mut app, target_label, baseline_label);
+        button(&mut app, "Apply to device")
+    };
     assert!(edits.try_recv().is_err());
     click(&mut app, apply);
     assert_eq!(edits.recv_timeout(Duration::from_secs(2)).unwrap(), restore,);

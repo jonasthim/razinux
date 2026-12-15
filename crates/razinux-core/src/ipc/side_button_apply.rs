@@ -1,6 +1,8 @@
 use super::{AssignmentLayer, NagaButton, NagaButtonObservation};
 use razinux_protocol::naga_pro::wired_side_button_edit::WiredSideButtonEdit;
-pub use razinux_protocol::naga_pro::wired_side_button_edit::{SideButtonAssignment, SideButtonKey};
+pub use razinux_protocol::naga_pro::wired_side_button_edit::{
+    SideButtonAssignment, SideButtonClick, SideButtonKey,
+};
 use serde::{Deserialize, Serialize};
 
 /// One side-button assignment on the simulated wired mouse.
@@ -25,11 +27,24 @@ impl SideButtonApplyDraft {
         if button == NagaButton::Side6
             && let Some(reports) = observation.verified_shared_side_six_reports()
         {
-            // Decode the key using the verified bank selector, preserving the raw mode in the readout.
+            // Decode with the verified bank selector while retaining the raw mode in the readout.
             let mut selected = reports[usize::from(layer.selector())].clone();
             selected.reported_mode = layer.selector();
-            return SideButtonAssignment::from_report(&selected, layer)
-                .filter(|assignment| matches!(assignment, SideButtonAssignment::Key(_)));
+            let assignment = SideButtonAssignment::from_report(&selected, layer)?;
+            if assignment.click() == Some(SideButtonClick::Left)
+                && !observation.rows(layer).iter().any(|sample| {
+                    sample.button != button
+                        && observation.bank_verified.contains(&sample.button)
+                        && sample.report.function_id == 1
+                        && sample.report.data_size == 1
+                        && sample.report.data == [1, 0, 0, 0, 0]
+                })
+            {
+                return None;
+            }
+            return (matches!(assignment, SideButtonAssignment::Key(_))
+                || assignment.click().is_some())
+            .then_some(assignment);
         }
         let report = |layer| {
             observation
@@ -52,7 +67,7 @@ impl SideButtonApplyDraft {
             AssignmentLayer::Hypershift => alternate,
         };
         let assignment = SideButtonAssignment::from_report(selected, layer)?;
-        if assignment == SideButtonAssignment::LeftClick
+        if assignment.click() == Some(SideButtonClick::Left)
             && !observation.rows(layer).iter().any(|sample| {
                 sample.button != button
                     && sample.requested_layer == layer

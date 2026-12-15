@@ -9,7 +9,7 @@ use razinux_core::{
 #[cfg(feature = "naga-side-button-write-lab")]
 use razinux_core::{
     inventory::UsbConnectionId,
-    ipc::{NagaButton, SideButtonAssignment, SideButtonKey},
+    ipc::{NagaButton, SideButtonAssignment, SideButtonClick, SideButtonKey},
 };
 
 #[cfg(feature = "viper-button-write-lab")]
@@ -196,14 +196,21 @@ pub(crate) fn show(
         .map(|observation| viper_assignment_summary(observation, *selection));
     #[cfg(feature = "naga-side-button-write-lab")]
     {
-        if let Some((button, assignment)) = selected {
-            if let Some(assignment) = assignment {
-                read.set_assignment(connection.handle, button, *selection, assignment);
-            } else {
-                read.open_keyboard_editor(connection.handle, button, *selection);
+        if let Some((button, choice)) = selected {
+            match choice {
+                AssignmentChoice::Assign(assignment) => {
+                    read.set_assignment(connection.handle, button, *selection, assignment);
+                }
+                AssignmentChoice::Keyboard => {
+                    read.open_keyboard_editor(connection.handle, button, *selection)
+                }
+                AssignmentChoice::Repeat => {
+                    read.open_repeat_click_editor(connection.handle, button, *selection)
+                }
             }
         }
         show_keyboard_editor(ui, id.with("keyboard-edit"), connection.handle, read, saved);
+        show_repeat_click_editor(ui, id.with("repeat-edit"), connection.handle, read);
     }
     let footer = Rect::from_min_max(Pos2::new(inside.left(), footer_top), inside.max);
     #[cfg(feature = "naga-side-button-write-lab")]
@@ -237,10 +244,18 @@ pub(crate) fn show(
 }
 
 #[cfg(feature = "naga-side-button-write-lab")]
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum AssignmentChoice {
+    Assign(SideButtonAssignment),
+    Keyboard,
+    Repeat,
+}
+
+#[cfg(feature = "naga-side-button-write-lab")]
 struct AssignmentEditor<'a> {
     read: &'a ButtonRead,
     connection: UsbConnectionId,
-    selected: &'a mut Option<(NagaButton, Option<SideButtonAssignment>)>,
+    selected: &'a mut Option<(NagaButton, AssignmentChoice)>,
 }
 
 pub(super) fn key_label(usage: u8) -> Option<&'static str> {
@@ -369,10 +384,61 @@ fn show_keyboard_editor(
 }
 
 #[cfg(feature = "naga-side-button-write-lab")]
+fn show_repeat_click_editor(ui: &Ui, id: Id, connection: UsbConnectionId, read: &mut ButtonRead) {
+    let valid = !read.pending() && !read.checking_plate();
+    let Some(edit) = read.repeat_click_editor(connection) else {
+        return;
+    };
+    let modal = assignment_dialog(ui.ctx(), id, "Turbo", |ui| {
+        let clicks = [
+            (SideButtonClick::Left, LEFT_CLICK),
+            (SideButtonClick::Right, RIGHT_CLICK),
+            (SideButtonClick::Middle, MIDDLE_CLICK),
+        ];
+        w::dropdown(
+            ui,
+            id.with("click"),
+            "Repeat while held",
+            &mut edit.click,
+            &clicks,
+            ui.available_width(),
+        );
+        ui.add_space(m::CARD_GAP);
+        let mut rate = u16::from(edit.per_second.get());
+        let range = razinux_core::device::Range {
+            min: u16::from(*SideButtonAssignment::REPEAT_RATES.start()),
+            max: u16::from(*SideButtonAssignment::REPEAT_RATES.end()),
+            step: 1,
+        };
+        w::slider_number(
+            ui,
+            id.with("rate"),
+            "Clicks per second",
+            &mut rate,
+            range,
+            "/s",
+            w::SliderNumberWidth {
+                total: ui.available_width(),
+                number: p::VALUE_WIDTH,
+            },
+        );
+        if let Some(rate) = u8::try_from(rate).ok().and_then(std::num::NonZeroU8::new) {
+            edit.per_second = rate;
+        }
+        assignment_dialog_actions(ui, id, "Done", valid)
+    });
+    if modal.inner.is_some() || modal.should_close() {
+        read.finish_repeat_click_editor(connection, modal.inner == Some(KeyboardKeyAction::Choose));
+    }
+}
+
+#[cfg(feature = "naga-side-button-write-lab")]
 fn choice_label(choice: SideButtonAssignment) -> Option<&'static str> {
     let label = match choice {
         SideButtonAssignment::Key(key) => return key_label(key as u8),
-        SideButtonAssignment::Chord { .. } => return None,
+        SideButtonAssignment::Chord { .. } | SideButtonAssignment::RepeatClick { .. } => {
+            return None;
+        }
         SideButtonAssignment::HoldSecondLayer => HOLD_SECOND_LAYER,
         SideButtonAssignment::LeftClick => LEFT_CLICK,
         SideButtonAssignment::RightClick => RIGHT_CLICK,
@@ -395,17 +461,12 @@ fn show_assignments(
     let row_count = rows.len() + wheel.len() + usize::from(profile_button.is_some());
     #[cfg(feature = "naga-side-button-write-lab")]
     let key_choices: Vec<_> = keyboard_keys()
-        .map(|(key, label)| (Some(SideButtonAssignment::Key(key)), label))
-        .collect();
-    #[cfg(feature = "naga-side-button-write-lab")]
-    let choices: Vec<_> = std::iter::once((None, "Keyboard key…"))
-        .chain(
-            SideButtonAssignment::ACTIONS
-                .into_iter()
-                .filter(|choice| choice.supports_layer(requested))
-                .filter_map(|choice| choice_label(choice).map(|label| (Some(choice), label))),
-        )
-        .chain(key_choices.iter().copied())
+        .map(|(key, label)| {
+            (
+                AssignmentChoice::Assign(SideButtonAssignment::Key(key)),
+                label,
+            )
+        })
         .collect();
     let area = assignment_table(ui, id, row_count, m::CARD_GAP + p::MAINTENANCE_ROW);
     let row_top = area.top() + m::TABLE_HEADER;
@@ -433,23 +494,52 @@ fn show_assignments(
                 Pos2::new(left, top),
                 Vec2::new(width, theme::CONTROL_HEIGHT),
             );
-            let mut selected = Some(current);
-            let expanded;
-            let chord_label;
-            let available = if editor
+            let mut selected = AssignmentChoice::Assign(current);
+            let mut available = Vec::new();
+            if !editor
                 .read
-                .assignment_is_key_only(editor.connection, sample.button)
+                .uses_shared_button_banks(editor.connection, sample.button)
             {
-                key_choices.as_slice()
-            } else if let SideButtonAssignment::Chord { key, modifiers } = current {
-                chord_label = keyboard_label(key as u8, modifiers.get()).unwrap_or_default();
-                expanded = std::iter::once((Some(current), chord_label.as_str()))
-                    .chain(choices.iter().copied())
-                    .collect::<Vec<_>>();
-                expanded.as_slice()
-            } else {
-                choices.as_slice()
-            };
+                available.push((AssignmentChoice::Keyboard, "Keyboard key…"));
+            }
+            available.extend(
+                SideButtonAssignment::ACTIONS
+                    .into_iter()
+                    .filter(|choice| {
+                        editor.read.supports_target(
+                            editor.connection,
+                            sample.button,
+                            requested,
+                            *choice,
+                        )
+                    })
+                    .filter_map(|choice| {
+                        choice_label(choice).map(|label| (AssignmentChoice::Assign(choice), label))
+                    }),
+            );
+            available.push((AssignmentChoice::Repeat, "Turbo…"));
+            available.extend(key_choices.iter().copied().filter(|(choice, _)| {
+                let AssignmentChoice::Assign(key) = choice else {
+                    return false;
+                };
+                editor
+                    .read
+                    .supports_target(editor.connection, sample.button, requested, *key)
+            }));
+            let current_label;
+            if !available.iter().any(|(choice, _)| *choice == selected) {
+                current_label = match current {
+                    SideButtonAssignment::Chord { key, modifiers } => {
+                        keyboard_label(key as u8, modifiers.get()).unwrap_or_default()
+                    }
+                    SideButtonAssignment::RepeatClick { click, per_second } => {
+                        let label = choice_label(click.assignment()).unwrap_or_default();
+                        format!("{label} · {per_second}/s")
+                    }
+                    _ => assignment(&sample.report),
+                };
+                available.insert(0, (selected, current_label.as_str()));
+            }
             scope(ui, field, row_id.with("assignment-editor"), |ui| {
                 ui.add_enabled_ui(
                     editor
@@ -461,13 +551,13 @@ fn show_assignments(
                             row_id.with("assignment"),
                             &format!("Assignment for {}", sample.button.label()),
                             &mut selected,
-                            available,
+                            &available,
                             width,
                         );
                     },
                 );
             });
-            if selected != Some(current) {
+            if selected != AssignmentChoice::Assign(current) {
                 *editor.selected = Some((sample.button, selected));
             }
             continue;
@@ -732,6 +822,15 @@ fn assignment(report: &ButtonAssignmentReport) -> String {
         (6, [1]) => "Sensitivity up".into(),
         (6, [2]) => "Sensitivity down".into(),
         (12, [1]) => HOLD_SECOND_LAYER.into(),
+        (14, [selector @ 1..=3, high, low]) if [*high, *low] != [0, 0] => {
+            let click = match selector {
+                1 => LEFT_CLICK,
+                2 => RIGHT_CLICK,
+                _ => MIDDLE_CLICK,
+            };
+            let interval = u16::from_be_bytes([*high, *low]);
+            format!("{click} · {interval} ms repeat")
+        }
         (function, _) => format!("Function {function}"),
     }
 }

@@ -149,7 +149,7 @@ impl DesktopApp {
             ))
         });
         let action = match dock {
-            ButtonDock::Trial(profile) => {
+            ButtonDock::Trial(Some(profile)) => {
                 let name = self
                     .workspace
                     .profiles
@@ -164,6 +164,7 @@ impl DesktopApp {
                     save.is_some(),
                 )
             }
+            ButtonDock::Trial(None) => overlays::assignment_restore_dock(ui, content),
             ButtonDock::Draft if save.is_some() => overlays::dock(
                 ui,
                 content,

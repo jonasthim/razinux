@@ -5,13 +5,16 @@ use razinux_core::{
     device::NagaIdentityKey,
     ipc::{
         AssignmentLayer, NagaButton, SideButtonApplyDraft, SideButtonApplyOutcome,
-        SideButtonAssignment, SideButtonKey,
+        SideButtonAssignment, SideButtonClick, SideButtonKey,
     },
     workspace::{
         MouseBindingInput, MouseButtonLayer, MouseKeyBinding, MouseSideplate, SavedProfile,
     },
 };
-use std::time::{Duration, Instant};
+use std::{
+    num::NonZeroU8,
+    time::{Duration, Instant},
+};
 
 #[derive(Default)]
 pub(super) struct Editor {
@@ -20,6 +23,7 @@ pub(super) struct Editor {
     attempt: Option<(ApplyOrigin, SideButtonApplyDraft)>,
     trial: Option<TrialKey>,
     pub(super) keyboard: Option<KeyboardEdit>,
+    pub(super) repeat_click: Option<RepeatClickEdit>,
 }
 
 #[derive(Clone, Copy)]
@@ -33,13 +37,13 @@ pub(crate) enum ApplyOrigin {
 pub(crate) enum ButtonDock {
     Draft,
     Applying,
-    Trial(ProfileId),
+    Trial(Option<ProfileId>),
 }
 
 #[derive(Clone, Copy)]
 struct TrialKey {
     connection: UsbConnectionId,
-    profile: ProfileId,
+    profile: Option<ProfileId>,
     draft: SideButtonApplyDraft,
 }
 
@@ -51,6 +55,14 @@ pub(crate) struct KeyboardEdit {
     pub(crate) modifier_mask: u8,
 }
 
+pub(crate) struct RepeatClickEdit {
+    connection: UsbConnectionId,
+    button: NagaButton,
+    layer: AssignmentLayer,
+    pub(crate) click: SideButtonClick,
+    pub(crate) per_second: NonZeroU8,
+}
+
 impl Editor {
     pub(super) fn clear(&mut self) {
         self.draft = None;
@@ -58,6 +70,7 @@ impl Editor {
         self.attempt = None;
         self.trial = None;
         self.keyboard = None;
+        self.repeat_click = None;
     }
 }
 
@@ -145,7 +158,7 @@ impl ButtonRead {
         )
     }
 
-    pub(crate) fn assignment_is_key_only(&self, id: UsbConnectionId, button: NagaButton) -> bool {
+    pub(crate) fn uses_shared_button_banks(&self, id: UsbConnectionId, button: NagaButton) -> bool {
         button == NagaButton::Side6
             && self
                 .result(id)
@@ -153,13 +166,28 @@ impl ButtonRead {
                 .is_some_and(|observation| observation.verified_shared_side_six_reports().is_some())
     }
 
-    fn supports_target(
+    pub(crate) fn supports_target(
         &self,
         id: UsbConnectionId,
         button: NagaButton,
+        layer: AssignmentLayer,
         target: SideButtonAssignment,
     ) -> bool {
-        !self.assignment_is_key_only(id, button) || matches!(target, SideButtonAssignment::Key(_))
+        let Some(baseline) = self.baseline_assignment(id, button, layer) else {
+            return false;
+        };
+        if baseline == target {
+            return true;
+        }
+        let draft = SideButtonApplyDraft {
+            button,
+            layer,
+            baseline,
+            target,
+        };
+        draft.plan().is_some_and(|plan| {
+            !self.uses_shared_button_banks(id, button) || plan.supports_shared_bank_transition()
+        })
     }
 
     pub(crate) fn can_edit_button(
@@ -180,6 +208,7 @@ impl ButtonRead {
             && !self.checking_plate()
             && !self.editor.apply.pending()
             && self.editor.keyboard.is_none()
+            && self.editor.repeat_click.is_none()
     }
 
     pub(crate) fn pending_key_identity(&self, id: UsbConnectionId) -> bool {
@@ -195,7 +224,7 @@ impl ButtonRead {
         button: NagaButton,
         layer: AssignmentLayer,
     ) {
-        if !self.can_edit_button(id, button, layer) || self.assignment_is_key_only(id, button) {
+        if !self.can_edit_button(id, button, layer) || self.uses_shared_button_banks(id, button) {
             return;
         }
         let Some(current) = self.edit_value(id, button, layer) else {
@@ -236,6 +265,66 @@ impl ButtonRead {
         }
     }
 
+    pub(crate) fn open_repeat_click_editor(
+        &mut self,
+        id: UsbConnectionId,
+        button: NagaButton,
+        layer: AssignmentLayer,
+    ) {
+        if !self.can_edit_button(id, button, layer) {
+            return;
+        }
+        let Some(current) = self.edit_value(id, button, layer) else {
+            return;
+        };
+        let click = current.click().unwrap_or(SideButtonClick::Right);
+        let per_second = match current {
+            SideButtonAssignment::RepeatClick { per_second, .. } => per_second,
+            _ => SideButtonAssignment::DEFAULT_REPEAT_RATE,
+        };
+        if self.supports_target(
+            id,
+            button,
+            layer,
+            SideButtonAssignment::RepeatClick { click, per_second },
+        ) {
+            self.editor.repeat_click = Some(RepeatClickEdit {
+                connection: id,
+                button,
+                layer,
+                click,
+                per_second,
+            });
+        }
+    }
+
+    pub(crate) fn repeat_click_editor(
+        &mut self,
+        id: UsbConnectionId,
+    ) -> Option<&mut RepeatClickEdit> {
+        self.editor
+            .repeat_click
+            .as_mut()
+            .filter(|edit| edit.connection == id)
+    }
+
+    pub(crate) fn finish_repeat_click_editor(&mut self, id: UsbConnectionId, accepted: bool) {
+        if let Some(edit) = self.editor.repeat_click.take()
+            && edit.connection == id
+            && accepted
+        {
+            self.set_assignment(
+                id,
+                edit.button,
+                edit.layer,
+                SideButtonAssignment::RepeatClick {
+                    click: edit.click,
+                    per_second: edit.per_second,
+                },
+            );
+        }
+    }
+
     pub(crate) fn set_assignment(
         &mut self,
         id: UsbConnectionId,
@@ -244,7 +333,7 @@ impl ButtonRead {
         target: SideButtonAssignment,
     ) {
         if self.can_edit_button(id, button, layer)
-            && self.supports_target(id, button, target)
+            && self.supports_target(id, button, layer, target)
             && let Some(baseline) = self.baseline_assignment(id, button, layer)
         {
             let draft = SideButtonApplyDraft {
@@ -276,7 +365,7 @@ impl ButtonRead {
     fn current_draft(&self, id: UsbConnectionId) -> Option<SideButtonApplyDraft> {
         let (connection, draft) = self.editor.draft?;
         (connection == id
-            && self.supports_target(id, draft.button, draft.target)
+            && self.supports_target(id, draft.button, draft.layer, draft.target)
             && self.baseline_assignment(id, draft.button, draft.layer)? == draft.baseline)
             .then_some(draft)
     }
@@ -284,7 +373,12 @@ impl ButtonRead {
     fn current_trial(&self, id: UsbConnectionId) -> Option<TrialKey> {
         let trial = self.editor.trial?;
         (trial.connection == id
-            && self.supports_target(id, trial.draft.button, trial.draft.baseline)
+            && self.supports_target(
+                id,
+                trial.draft.button,
+                trial.draft.layer,
+                trial.draft.baseline,
+            )
             && self.baseline_assignment(id, trial.draft.button, trial.draft.layer)?
                 == trial.draft.target)
             .then_some(trial)
@@ -315,7 +409,7 @@ impl ButtonRead {
     ) -> Option<(NagaIdentityKey, MouseKeyBinding, SideButtonApplyDraft)> {
         let draft = self.current_draft(id).or_else(|| {
             self.current_trial(id)
-                .filter(|trial| trial.profile == profile.id)
+                .filter(|trial| trial.profile == Some(profile.id))
                 .map(|trial| trial.draft)
         })?;
         let SideButtonAssignment::Key(key) = draft.target else {
@@ -399,11 +493,17 @@ impl ButtonRead {
         let verified = matches!(outcome, SideButtonApplyOutcome::Verified { .. });
         if verified {
             self.editor.trial = match origin {
-                ApplyOrigin::Trial(Some(profile)) => Some(TrialKey {
-                    connection: id,
-                    profile,
-                    draft,
-                }),
+                ApplyOrigin::Trial(profile)
+                    if profile.is_some()
+                        || matches!(draft.baseline, SideButtonAssignment::RepeatClick { .. })
+                        || matches!(draft.target, SideButtonAssignment::RepeatClick { .. }) =>
+                {
+                    Some(TrialKey {
+                        connection: id,
+                        profile,
+                        draft,
+                    })
+                }
                 _ => None,
             };
         }

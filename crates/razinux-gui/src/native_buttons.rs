@@ -243,7 +243,8 @@ impl ButtonRead {
         #[cfg(feature = "naga-side-button-write-lab")]
         return self.editor.draft.is_some()
             || self.editor.apply.pending()
-            || self.editor.keyboard.is_some();
+            || self.editor.keyboard.is_some()
+            || self.editor.repeat_click.is_some();
 
         #[cfg(not(feature = "naga-side-button-write-lab"))]
         false

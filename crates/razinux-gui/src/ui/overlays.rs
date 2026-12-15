@@ -102,6 +102,16 @@ pub fn device_apply_dock(ui: &Ui, content: Rect, applying: bool) -> Option<DockA
         ],
     )
 }
+#[cfg(feature = "naga-side-button-write-lab")]
+pub fn assignment_restore_dock(ui: &Ui, content: Rect) -> Option<DockAction> {
+    dock_buttons(
+        ui,
+        content,
+        "Assignment verified",
+        vec![("Discard", DockAction::Discard, ButtonKind::Ghost, true)],
+    )
+}
+
 #[cfg(feature = "naga-lighting-write-lab")]
 pub fn lighting_restore_dock(ui: &Ui, content: Rect, restoring: bool) -> Option<DockAction> {
     let label = if restoring {
