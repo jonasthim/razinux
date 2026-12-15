@@ -6,11 +6,11 @@ use crate::{
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-mod wired_mouse_profiles;
-pub(crate) use wired_mouse_profiles::{
+mod saved_mouse_performance;
+pub(crate) use saved_mouse_performance::{
     BASILISK_V3_WIRED_PROFILE_LIMITS, NAGA_WIRED_PROFILE_LIMITS, VIPER_MINI_WIRED_PROFILE_LIMITS,
 };
-pub use wired_mouse_profiles::{SavedWiredMouseLimits, SavedWiredMousePerformance};
+pub use saved_mouse_performance::{SavedMousePerformanceLimits, SavedMousePerformanceSettings};
 
 pub(crate) const BASILISK_V3_MODEL: &str = "Razer Basilisk V3";
 pub(crate) const DUAL_RATE_MOUSE_DPI: Range = Range {
@@ -49,10 +49,17 @@ impl SavedMouseModel {
         }
     }
 
+    pub(crate) fn wireless_profile_rates(self) -> &'static [u16] {
+        match self {
+            Self::DeathAdderV3Pro => &MOUSE_STANDARD_POLLING_HZ,
+            Self::DeathAdderV3ProHyperPolling | Self::CobraPro => {
+                &[125, 500, 1000, 2000, 4000, 8000]
+            }
+        }
+    }
+
     pub(crate) fn accepts_wireless_rate(self, hertz: u16) -> bool {
-        MOUSE_STANDARD_POLLING_HZ.contains(&hertz)
-            || (matches!(self, Self::DeathAdderV3ProHyperPolling | Self::CobraPro)
-                && matches!(hertz, 2000 | 4000 | 8000))
+        self.wireless_profile_rates().contains(&hertz)
     }
 }
 
@@ -418,11 +425,11 @@ pub enum WorkspaceEdit {
         target: NagaIdentityKey,
         binding: MouseKeyBinding,
     },
-    EditSavedWiredMousePerformance {
+    EditSavedMousePerformance {
         profile: uuid::Uuid,
         device: DeviceId,
-        expected: SavedWiredMousePerformance,
-        edited: SavedWiredMousePerformance,
+        expected: SavedMousePerformanceSettings,
+        edited: SavedMousePerformanceSettings,
     },
     EditMouseBindings {
         profile: uuid::Uuid,

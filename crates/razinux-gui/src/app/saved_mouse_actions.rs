@@ -13,7 +13,9 @@ use eframe::egui::{Id, Rect, Ui};
 use razinux_core::{
     ProfileId,
     device::DeviceId,
-    workspace::{SavedWiredMouseLimits, SavedWiredMousePerformance, Workspace, WorkspaceEdit},
+    workspace::{
+        SavedMousePerformanceLimits, SavedMousePerformanceSettings, Workspace, WorkspaceEdit,
+    },
 };
 
 pub(super) fn saved_mouse_bindings(
@@ -52,23 +54,23 @@ pub(super) fn saved_mouse_performance(
     workspace: &Workspace,
     profile: ProfileId,
     device: DeviceId,
-) -> Option<(SavedWiredMouseLimits, SavedWiredMousePerformance)> {
+) -> Option<(SavedMousePerformanceLimits, SavedMousePerformanceSettings)> {
     workspace
         .profiles
         .iter()
         .find(|saved| saved.id == profile)?
         .imported_mice
         .get(&device)?
-        .editable_wired_performance()
+        .editable_performance()
 }
 
 pub(super) struct PerformanceDraft {
-    baseline: SavedWiredMousePerformance,
-    edited: SavedWiredMousePerformance,
+    baseline: SavedMousePerformanceSettings,
+    edited: SavedMousePerformanceSettings,
 }
 
 impl PerformanceDraft {
-    fn new(saved: SavedWiredMousePerformance) -> Self {
+    fn new(saved: SavedMousePerformanceSettings) -> Self {
         Self {
             baseline: saved.clone(),
             edited: saved,
@@ -78,9 +80,10 @@ impl PerformanceDraft {
     pub(super) fn change_count(&self) -> usize {
         usize::from(self.edited.sensitivity != self.baseline.sensitivity)
             + usize::from(self.edited.polling_hz != self.baseline.polling_hz)
+            + usize::from(self.edited.dual_rate != self.baseline.dual_rate)
     }
 
-    fn stage(&mut self, limits: SavedWiredMouseLimits, edit: MouseEdit) {
+    fn stage(&mut self, limits: SavedMousePerformanceLimits, edit: MouseEdit) {
         let mut next = self.edited.clone();
         match edit {
             MouseEdit::Polling(rate) => next.polling_hz = rate,
@@ -90,7 +93,17 @@ impl PerformanceDraft {
                 }
             }
         }
-        if next.valid_for(limits) {
+        if self.baseline.permits_edit(&next, limits) {
+            self.edited = next;
+        }
+    }
+    fn stage_wireless(&mut self, limits: SavedMousePerformanceLimits, rate: u16) {
+        let mut next = self.edited.clone();
+        let Some(settings) = next.dual_rate.as_mut() else {
+            return;
+        };
+        settings.wireless_polling_hz = rate;
+        if self.baseline.permits_edit(&next, limits) {
             self.edited = next;
         }
     }
@@ -208,7 +221,7 @@ impl DesktopApp {
         if draft.change_count() == 0 && draft.baseline != saved {
             *draft = PerformanceDraft::new(saved);
         }
-        let edits = ui
+        let (edits, wireless) = ui
             .add_enabled_ui(interactive, |ui| {
                 saved_performance(ui, content, id, device, limits, &draft.edited)
             })
@@ -216,6 +229,9 @@ impl DesktopApp {
         if interactive {
             for edit in edits {
                 draft.stage(limits, edit);
+            }
+            if let Some(rate) = wireless {
+                draft.stage_wireless(limits, rate);
             }
         }
     }
@@ -269,7 +285,7 @@ impl DesktopApp {
                 let performance_edit =
                     performance
                         .filter(|draft| draft.change_count() > 0)
-                        .map(|draft| WorkspaceEdit::EditSavedWiredMousePerformance {
+                        .map(|draft| WorkspaceEdit::EditSavedMousePerformance {
                             profile,
                             device,
                             expected: draft.baseline.clone(),

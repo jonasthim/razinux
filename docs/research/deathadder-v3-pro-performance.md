@@ -182,6 +182,19 @@ after a resident restart. At 1056 × 726, hovering over the HyperPolling name
 showed the full model label. Desktop receipt SHA-256
 `e471bfb7d2f41a86ca773f890138b5518a6f023e09e54d5b7de80860daaacb66`.
 
+### Edit saved DPI and polling rates
+
+**Edit saved settings → Performance** shows both transport rates. Standard
+DeathAdder V3 Pro profiles offer 125, 500 and 1,000 Hz for each transport.
+The HyperPolling edition adds the verified 2,000, 4,000 and 8,000 Hz values
+for saved wireless settings. An enabled stage bank allows edits to its
+visible stages. Saving preserves hidden slots, bank enable state and the
+standalone DPI reported for a disabled bank.
+
+Rust tests compare the edited rates to each edition's original exported
+records. Physical device application and receiver-dependent polling cadence
+still require separate verification.
+
 The native Linux desktop preview showed 30,000 × 29,950 DPI, 1,000 Hz
 wired and 8,000 Hz wireless. It imported an unassigned HyperPolling
 profile and kept both rates, the hidden stage and the paired hold after

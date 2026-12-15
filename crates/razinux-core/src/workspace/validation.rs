@@ -421,12 +421,11 @@ fn valid_saved_performance(
     model.accepts_wireless_rate(performance.wireless_polling_hz)
         && MOUSE_STANDARD_POLLING_HZ.contains(&mouse.polling_hz)
         && mouse.sensitivity.stages.len() <= DUAL_RATE_MOUSE_MAX_STAGES
-        && performance.visible_dpi_stages.len() == mouse.sensitivity.stages.len()
-        && (!performance.dpi_stages_enabled
-            || performance.visible_dpi_stages.get(mouse.sensitivity.active) == Some(&true))
-        && performance
-            .dpi
+        && performance.valid_dpi_bank(&mouse.sensitivity)
+        && mouse
+            .sensitivity
+            .stages
             .iter()
-            .chain(mouse.sensitivity.stages.iter().flatten())
+            .flatten()
             .all(|&value| DUAL_RATE_MOUSE_DPI.contains(value))
 }
