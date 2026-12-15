@@ -11,6 +11,64 @@ use crate::{
 };
 use std::time::Duration;
 
+/// The render interval measured for the wired Basic engine at 25 frames per second.
+pub const FRAME_INTERVAL: Duration = Duration::from_millis(40);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BreathingColours {
+    Single([u8; 3]),
+    Dual([u8; 3], [u8; 3]),
+}
+
+impl BreathingColours {
+    fn cycle(self) -> Vec<[u8; 3]> {
+        const OFF: [u8; 3] = [0; 3];
+        match self {
+            Self::Single(first) => breathing_gradient(
+                175,
+                &[(0, OFF), (25, OFF), (50, first), (75, first), (100, OFF)],
+            ),
+            Self::Dual(first, second) => breathing_gradient(
+                350,
+                &[
+                    (0, OFF),
+                    (12, OFF),
+                    (25, first),
+                    (38, first),
+                    (50, OFF),
+                    (62, OFF),
+                    (75, second),
+                    (88, second),
+                    (100, OFF),
+                ],
+            ),
+        }
+    }
+}
+
+fn breathing_gradient(frame_count: usize, stops: &[(usize, [u8; 3])]) -> Vec<[u8; 3]> {
+    let mut frames = vec![[0; 3]; frame_count];
+    for (&(start, from), &(end, to)) in stops.iter().zip(stops.iter().skip(1)) {
+        let start = start * frame_count / 100;
+        let end = end * frame_count / 100 - 1;
+        frames[start] = from;
+        frames[end] = to;
+
+        let mut current = from.map(f32::from);
+        let width = (end - start) as f32;
+        let slopes: [f32; 3] =
+            std::array::from_fn(|channel| (f32::from(to[channel]) - current[channel]) / width);
+        // Accumulate at the observed precision before truncating to an RGB byte.
+        for pixel in &mut frames[start + 1..end] {
+            for ((value, slope), channel) in current.iter_mut().zip(slopes).zip(pixel) {
+                *value += slope;
+                *channel = *value as u8;
+            }
+        }
+    }
+    frames
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ReactiveDuration {
     Short,
@@ -19,7 +77,7 @@ pub enum ReactiveDuration {
 }
 
 impl ReactiveDuration {
-    pub const FRAME_INTERVAL: Duration = Duration::from_millis(40);
+    pub const FRAME_INTERVAL: Duration = FRAME_INTERVAL;
 
     fn fade_steps(self) -> u16 {
         match self {
@@ -88,6 +146,15 @@ pub fn preview_reactive_pulse<T: PreviewTransport>(
         .rev()
         .map(|remaining| colour.map(|channel| (u16::from(channel) * remaining / steps) as u8));
     preview_colours(encoder, transport, colours)
+}
+
+/// Preview one steady-state fixed-colour cycle before restoring the device.
+pub fn preview_breathing_cycle<T: PreviewTransport>(
+    encoder: &mut Protocol25Encoder,
+    transport: &mut T,
+    colours: BreathingColours,
+) -> Result<PreviewAttempt<T::Error>, PreviewError<T::Error>> {
+    preview_colours(encoder, transport, colours.cycle())
 }
 
 fn preview_colours<T: PreviewTransport>(
