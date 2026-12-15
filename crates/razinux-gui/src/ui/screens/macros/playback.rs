@@ -1,6 +1,7 @@
 use super::*;
 use razinux_core::workspace::{
-    MouseBindingInput, MouseButtonLayer, SavedKeyboardAction, SavedKeyboardLayer,
+    ImportedKeyboardProfile, MouseBindingInput, MouseButtonLayer, SavedKeyboardAction,
+    SavedKeyboardLayer,
 };
 
 pub(super) fn show(
@@ -117,7 +118,7 @@ pub(super) fn show(
         theme::FAINT,
     );
     let active = assignments(workspace, devices, draft.edited.id);
-    let saved = saved_mouse_assignments(workspace, draft.edited.id);
+    let saved = saved_assignment_rows(workspace, draft.edited.id);
     let count = active.len() + saved.len();
     let area = Rect::from_min_max(Pos2::new(inner.left(), top + p::HEADER_HEIGHT), inner.max);
     scope(ui, area, Id::unique("macro-links"), |ui| {
@@ -196,7 +197,7 @@ pub(super) fn show(
     });
 }
 
-fn saved_mouse_assignments(workspace: &Workspace, macro_id: ProfileId) -> Vec<(String, String)> {
+fn saved_assignment_rows(workspace: &Workspace, macro_id: ProfileId) -> Vec<(String, String)> {
     let mut rows = vec![];
     for profile in &workspace.profiles {
         for (device, bindings) in &profile.mouse_macros {
@@ -228,6 +229,37 @@ fn saved_mouse_assignments(workspace: &Workspace, macro_id: ProfileId) -> Vec<(S
                         profile.name,
                     ),
                 ));
+            }
+        }
+        for keyboard in profile.imported_keyboards.values() {
+            let ImportedKeyboardProfile::HuntsmanV3Pro { actuation, .. } = keyboard else {
+                continue;
+            };
+            for key in &actuation.keys {
+                let input = key
+                    .input_id
+                    .strip_prefix("KEY_")
+                    .unwrap_or(&key.input_id)
+                    .replace('_', " ");
+                let layer = match key.layer {
+                    SavedKeyboardLayer::Base => "Base layer",
+                    SavedKeyboardLayer::Second => "Second layer",
+                };
+                for (index, action) in key.stage_assignments.iter().enumerate() {
+                    if let Some(SavedKeyboardAction::Macro {
+                        macro_id: id,
+                        playback,
+                    }) = action
+                        && *id == macro_id
+                    {
+                        let stage = index + 1;
+                        let playback = macro_playback_label(*playback);
+                        rows.push((
+                            format!("{input} · {layer} · Stage {stage}"),
+                            format!("{} · {} · {playback}", profile.name, keyboard.name()),
+                        ));
+                    }
+                }
             }
         }
     }

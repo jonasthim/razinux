@@ -219,9 +219,10 @@ keyboard settings. The workspace preserves the separate profile-level values
 and all saved threshold positions per key and layer. It also keeps the
 Continuous Rapid Trigger switch and the measured per-key sensitivity fields.
 The import retains the Snap Tap switch, pair order and explicit priority.
-It preserves standard keyboard and Disabled assignments by action stage
-and layer, including saved modifiers and repeat. Saved editing and physical
-actuation, Rapid Trigger, Snap Tap and remap delivery remain open.
+It preserves standard keyboard, Disabled and linked macro assignments by
+actuation stage and layer. The macro view identifies each saved stage.
+Saved editing and physical actuation, Rapid Trigger, Snap Tap, remap and
+macro delivery remain open.
 [Huntsman V3 Pro import evidence](research/synapse4-profile-files.md#import-huntsman-v3-pro-actuation) · [Snap Tap import evidence](research/synapse4-profile-files.md#import-saved-snap-tap)
 
 For BlackWidow V4 product 647, development builds preserve digital key

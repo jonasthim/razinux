@@ -449,10 +449,8 @@ impl Workspace {
                             !bindings.is_empty()
                         });
                         for keyboard in profile.imported_keyboards.values_mut() {
-                            if let ImportedKeyboardProfile::BlackWidowV4 { assignments } = keyboard
-                            {
-                                assignments.retain(|row| row.action.macro_id() != Some(id));
-                            }
+                            keyboard
+                                .rewrite_macro_ids(|assigned| (assigned != id).then_some(assigned));
                         }
                     }
                 }

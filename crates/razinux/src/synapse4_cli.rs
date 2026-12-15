@@ -192,7 +192,16 @@ pub(super) fn prepare_huntsman_v3_pro(args: &[OsString]) -> ExitCode {
         args,
         "huntsman-v3-pro",
         "Huntsman V3 Pro",
-        Synapse4File::draft_huntsman_actuation_profile,
+        |file, index| {
+            let import = file.draft_huntsman_profile_report(index)?;
+            if import.skipped_macro_assignments > 0 {
+                eprintln!(
+                    "Skipped {} macro assignments",
+                    import.skipped_macro_assignments
+                );
+            }
+            Ok(import.bundle)
+        },
         None,
     )
 }

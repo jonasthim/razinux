@@ -1595,6 +1595,165 @@ fn huntsman_import_keeps_rapid_trigger_and_thresholds_on_both_layers() {
 }
 
 #[test]
+fn huntsman_import_keeps_staged_macro_links_when_the_record_is_included() {
+    use razinux_core::workspace::{
+        ImportedKeyboardProfile, MacroBindingPlayback, SavedKeyboardAction, SavedKeyboardLayer,
+    };
+
+    let all = [
+        include_bytes!("fixtures/huntsman-staged-linked-macros.synapse4").as_slice(),
+        include_bytes!("fixtures/huntsman-staged-partial-macros.synapse4").as_slice(),
+        include_bytes!("fixtures/huntsman-staged-excluded-macros.synapse4").as_slice(),
+    ];
+    let mut before = None;
+    for (index, bytes) in all.into_iter().enumerate() {
+        let file = Synapse4File::from_bytes(bytes).unwrap();
+        let import = file.draft_huntsman_profile_report(0).unwrap();
+        let bundle = import.bundle;
+        assert_eq!(bundle.macros.len(), [2, 1, 0][index]);
+        assert_eq!(import.skipped_macro_assignments, [0, 2, 5][index]);
+        assert!(bundle.profile.devices.is_empty());
+        let Some(ImportedKeyboardProfile::HuntsmanV3Pro {
+            actuation,
+            snap_tap,
+        }) = bundle.profile.imported_keyboards.values().next()
+        else {
+            panic!("expected a Huntsman profile");
+        };
+        let thresholds: Vec<_> = actuation
+            .keys
+            .iter()
+            .map(|key| {
+                (
+                    key.input_id.clone(),
+                    key.layer,
+                    key.thresholds.clone(),
+                    key.rapid_trigger.clone(),
+                )
+            })
+            .collect();
+        let expected = before.get_or_insert(thresholds.clone());
+        assert_eq!(expected, &thresholds);
+        assert!(!snap_tap.as_ref().unwrap().enabled);
+        assert_eq!(actuation.continuous_rapid_trigger, Some(true));
+        assert_eq!(
+            actuation.keys[2].stage_assignments.iter().flatten().count(),
+            2
+        );
+
+        let mut linked = Vec::new();
+        for key in &actuation.keys {
+            for (stage, action) in key.stage_assignments.iter().enumerate() {
+                if let Some(SavedKeyboardAction::Macro { macro_id, playback }) = action {
+                    let item = bundle
+                        .macros
+                        .iter()
+                        .find(|item| item.id == *macro_id)
+                        .unwrap();
+                    linked.push((
+                        key.input_id.as_str(),
+                        key.layer,
+                        stage,
+                        item.name.as_str(),
+                        *playback,
+                    ));
+                }
+            }
+        }
+        use MacroBindingPlayback::{Once, Queue, Repeat, Toggle, WhileHeld};
+        use SavedKeyboardLayer::{Base, Second};
+        let expected = [
+            ("KEY_A", Base, 0, "Recorded keys", Once),
+            (
+                "KEY_A",
+                Base,
+                1,
+                "Recorded keys",
+                Repeat(std::num::NonZeroU32::new(4).unwrap()),
+            ),
+            ("KEY_A", Second, 0, "Recorded keys", Queue),
+            ("KEY_B", Second, 0, "Deep key macro", WhileHeld),
+            ("KEY_C", Base, 0, "Deep key macro", Toggle),
+        ];
+        assert_eq!(linked, expected[..[5, 3, 0][index]]);
+        assert_eq!(
+            decode_profile(&encode_profile(&bundle).unwrap()).unwrap(),
+            bundle
+        );
+    }
+}
+
+#[test]
+fn huntsman_staged_macro_ids_follow_workspace_import_and_delete() {
+    use razinux_core::workspace::{ImportedKeyboardProfile, WorkspaceEdit, WorkspaceError};
+
+    let source = include_bytes!("fixtures/huntsman-staged-linked-macros.synapse4");
+    let bundle = Synapse4File::from_bytes(source)
+        .unwrap()
+        .draft_huntsman_actuation_profile(0)
+        .unwrap();
+    let mut unrelated = bundle
+        .macros
+        .iter()
+        .find(|item| item.name == "Recorded keys")
+        .unwrap()
+        .clone();
+    unrelated.name = "Existing macro".into();
+    let original = unrelated.id;
+    let mut workspace = Workspace::default();
+    workspace
+        .edit(WorkspaceEdit::PutMacro(unrelated.clone()))
+        .unwrap();
+    let profile = workspace
+        .import_profile(bundle, ImportConflict::KeepBoth)
+        .unwrap();
+    let exported = workspace.export_profile(profile).unwrap();
+    assert!(workspace.macros.contains(&unrelated));
+    let remapped = exported
+        .macros
+        .iter()
+        .find(|item| item.name == "Recorded keys")
+        .unwrap()
+        .id;
+    assert_ne!(original, remapped);
+    let keyboard = exported.profile.imported_keyboards.values().next().unwrap();
+    assert_eq!(keyboard.macro_ids().filter(|id| *id == remapped).count(), 3);
+    assert_eq!(keyboard.macro_ids().count(), 5);
+    assert_eq!(
+        workspace
+            .edit(WorkspaceEdit::DeleteMacro {
+                id: remapped,
+                unassign: false
+            })
+            .unwrap_err(),
+        WorkspaceError::InUse
+    );
+    workspace
+        .edit(WorkspaceEdit::DeleteMacro {
+            id: remapped,
+            unassign: true,
+        })
+        .unwrap();
+    let restored = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+    let exported = restored.export_profile(profile).unwrap();
+    assert_eq!(exported.macros.len(), 1);
+    assert_eq!(exported.macros[0].name, "Deep key macro");
+    let Some(ImportedKeyboardProfile::HuntsmanV3Pro { actuation, .. }) =
+        exported.profile.imported_keyboards.values().next()
+    else {
+        panic!("expected a Huntsman profile");
+    };
+    assert_eq!(actuation.keys.len(), 5);
+    assert!(actuation.keys[0].stage_assignments.is_empty());
+    assert!(actuation.keys[1].stage_assignments.is_empty());
+    assert_eq!(actuation.keys[0].thresholds.len(), 2);
+    assert_eq!(
+        actuation.keys[2].stage_assignments.iter().flatten().count(),
+        2
+    );
+}
+
+#[test]
 fn huntsman_import_preserves_actuation_stage_assignments_on_each_layer() {
     use razinux_core::workspace::{
         ImportedKeyboardProfile, SavedKeyboardAction, SavedKeyboardLayer,

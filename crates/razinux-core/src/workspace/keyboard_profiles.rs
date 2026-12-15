@@ -32,6 +32,50 @@ impl ImportedKeyboardProfile {
         }
     }
 
+    pub fn macro_ids(&self) -> impl Iterator<Item = uuid::Uuid> + '_ {
+        let analog = match self {
+            Self::HuntsmanV3Pro { actuation, .. } => actuation.keys.as_slice(),
+            Self::BlackWidowV4 { .. } => &[],
+        };
+        self.assignments()
+            .iter()
+            .map(|row| &row.action)
+            .chain(
+                analog
+                    .iter()
+                    .flat_map(|key| key.stage_assignments.iter().flatten()),
+            )
+            .filter_map(SavedKeyboardAction::macro_id)
+    }
+
+    pub(crate) fn rewrite_macro_ids(&mut self, remap: impl Fn(uuid::Uuid) -> Option<uuid::Uuid>) {
+        let rewrite = |action: &mut SavedKeyboardAction| {
+            if let SavedKeyboardAction::Macro { macro_id, .. } = action {
+                let Some(id) = remap(*macro_id) else {
+                    return false;
+                };
+                *macro_id = id;
+            }
+            true
+        };
+        match self {
+            Self::BlackWidowV4 { assignments } => {
+                assignments.retain_mut(|row| rewrite(&mut row.action))
+            }
+            Self::HuntsmanV3Pro { actuation, .. } => actuation.keys.retain_mut(|key| {
+                for slot in &mut key.stage_assignments {
+                    if slot.as_mut().is_some_and(|action| !rewrite(action)) {
+                        *slot = None;
+                    }
+                }
+                if key.stage_assignments.iter().all(Option::is_none) {
+                    key.stage_assignments.clear();
+                }
+                key.has_settings()
+            }),
+        }
+    }
+
     pub(super) fn validate(&self) -> Result<(), WorkspaceError> {
         let assignments = match self {
             Self::HuntsmanV3Pro {
@@ -204,6 +248,14 @@ pub struct SavedKeyActuation {
     pub rapid_trigger: Option<SavedRapidTrigger>,
 }
 
+impl SavedKeyActuation {
+    fn has_settings(&self) -> bool {
+        self.rapid_trigger.is_some()
+            || self.thresholds.iter().any(Option::is_some)
+            || self.stage_assignments.iter().any(Option::is_some)
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SavedRapidTrigger {
@@ -270,16 +322,15 @@ impl SavedKeyboardActuation {
             || self.keys.iter().any(|key| {
                 !text(&key.input_id, 128, false)
                     || !inputs.insert((key.input_id.as_str(), key.layer))
-                    || (key.rapid_trigger.is_none()
-                        && key.thresholds.iter().all(Option::is_none)
-                        && key.stage_assignments.is_empty())
+                    || !key.has_settings()
                     || (!key.stage_assignments.is_empty()
                         && (key.stage_assignments.len() != key.thresholds.len()
                             || key.stage_assignments.iter().all(Option::is_none)
-                            || key.stage_assignments.iter().flatten().any(|action| {
-                                matches!(action, SavedKeyboardAction::Macro { .. })
-                                    || !action.is_valid()
-                            })))
+                            || key
+                                .stage_assignments
+                                .iter()
+                                .flatten()
+                                .any(|action| !action.is_valid())))
                     || key
                         .rapid_trigger
                         .as_ref()

@@ -166,8 +166,48 @@ The replay receipt SHA-256 is
 `76a31be6b77955c79c589ef6fc3862bc948d53096de5e24d3e182f4d62be4ac9`.
 
 The importer supports standard keyboard outputs and Disabled. The profile
-remains unassigned. Combined keyboard and mouse actions, macro outputs,
-saved editing and physical delivery still need separate coverage.
+remains unassigned. Combined keyboard and mouse actions, saved editing and
+physical delivery still need separate coverage.
+
+### Import saved macros by actuation stage
+
+The Huntsman V3 Pro import preview counts included and missing macro
+assignments. Each link keeps its input, layer, actuation stage and playback
+mode. The saved macros panel lists the input, layer and stage under
+**Assigned to**. Profiles retain the other actions and thresholds when a
+linked macro is missing. The same import is available through
+`prepare-synapse4-huntsman-v3-pro`.
+
+Product 678 renderer build `2610220325` resolves macro chunk 8997 to
+`MapMacro.eee1c9e3.chunk.js`, SHA-256
+`fcbfcdafd89324d2570e465765ba50ef0a8d6f9f3aa136e84348519f1651d3b4`.
+The pinned panel chunk `2383.e5d68266.chunk.js` selects module 2508 for
+that action. REA 6.7.0 recorded the renderer and middleware projections
+under `ev_860d33fcfd094b1030dfe81465cb9662ded44c9b2dad1909e17fe8a5ec8ef096`.
+The projection leaves dynamic property and call targets unresolved.
+
+| Pinned artifact | UTF-16 ranges, exclusive end |
+| --- | --- |
+| Macro editor `MapMacro.eee1c9e3.chunk.js` | [1550,2441) contains the playback selection, [3961,4275) records the repeat count, [4276,4731) builds the macro output and [10600,10796) contains the repeat control. |
+| `2383.e5d68266.chunk.js` and `TwoTapKeyMapping.1c10a90b.chunk.js`, pinned above | [21322,21363) selects the editor. [44834,48708) merges the stage rows. [3653,5064) in the two-stage editor assembles the mapping. |
+| Middleware `6737.f5d4ab06d453c701b8ee.js`, pinned below | `QA` [1589409,1599922) stores the mapping and `Tu` [1654810,1656414) exports the selected macro records independently of the profile. |
+
+Two identical isolated Chromium runs resolved the macro editor through the
+pinned registry and ran the original save functions with fixture storage.
+They saved two separate macro outputs on Base A, Queue on Second A,
+While held on Second B and Toggle on Base C. The deeper Base A action kept
+Repeat 4. Base B retained both keyboard actions and their thresholds.
+The original writer produced the same profile with two, one or zero
+included macro records. Each record passed the pinned checksum function.
+The private replay SHA-256 is
+`d93a17ffcf2dbeb4f236ddc4073070faf87656cc7c98366b1d731c1c96d1767f`.
+The linked export SHA-256 is
+`33bd146a1eaaa6f2a7f20d7a6c0066bafc4c2f2ffc8c99b9afc0c1f9e8aeca65`.
+
+Razinux supports the five measured standard modes in saved profiles.
+Workspace import remaps conflicting macro IDs, and deleting a used macro
+requires unassigning its links. Phased macros, sequences and physical
+playback from this keyboard require separate coverage.
 
 ### Pinned reference and replay
 

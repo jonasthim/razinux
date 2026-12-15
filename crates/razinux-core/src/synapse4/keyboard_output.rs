@@ -1,12 +1,46 @@
-use super::naga::invalid;
+use super::{
+    Synapse4File,
+    macro_links::{decode_group, numeric_or_decimal_count},
+    naga::invalid,
+};
 use crate::workspace::{
-    FIRST_KEYBOARD_USAGE, KEYBOARD_MODIFIER_USAGES, MAX_KEYBOARD_REPEAT_RATE, SavedKeyboardAction,
+    FIRST_KEYBOARD_USAGE, ImportedKeyboardProfile, KEYBOARD_MODIFIER_USAGES,
+    MAX_KEYBOARD_REPEAT_RATE, Macro, SavedKeyboardAction, unique_name,
 };
 use serde::Deserialize;
 use serde_json::Value;
-use std::io;
+use std::{collections::BTreeMap, io};
 
 pub(super) mod key_names;
+
+impl Synapse4File {
+    pub(super) fn link_keyboard_macros(
+        &self,
+        keyboard: &mut ImportedKeyboardProfile,
+    ) -> io::Result<Vec<Macro>> {
+        let records = self.linked_macro_records(keyboard.macro_ids());
+        let mut macros: Vec<Macro> = Vec::new();
+        let mut imported = BTreeMap::new();
+        for (guid, record) in records {
+            let Ok(mut item) = record.and_then(|index| self.draft_standard_macro(index)) else {
+                continue;
+            };
+            item.name =
+                unique_name(&item.name, macros.iter().map(|m| m.name.as_str())).map_err(invalid)?;
+            imported.insert(guid, item.id);
+            macros.push(item);
+        }
+        keyboard.rewrite_macro_ids(|guid| imported.get(&guid).copied());
+        Ok(macros)
+    }
+}
+
+pub(super) fn decode_macro_output(group: &Value) -> Option<SavedKeyboardAction> {
+    let (macro_id, playback) = decode_group(group, numeric_or_decimal_count).ok()?;
+    playback
+        .is_standard_synapse4()
+        .then_some(SavedKeyboardAction::Macro { macro_id, playback })
+}
 
 #[derive(Deserialize)]
 pub(super) struct Usage<'a> {

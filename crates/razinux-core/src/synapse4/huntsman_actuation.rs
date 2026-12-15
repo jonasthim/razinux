@@ -1,4 +1,8 @@
-use super::{Record, Rejection, Synapse4File, keyboard_output::decode_key_output, naga::invalid};
+use super::{
+    Record, Rejection, Synapse4File,
+    keyboard_output::{decode_key_output, decode_macro_output},
+    naga::invalid,
+};
 use crate::workspace::{
     ActuationPair, ImportedKeyboardProfile, ProfileBundle, SavedKeyActuation, SavedKeyboardAction,
     SavedKeyboardActuation, SavedKeyboardLayer, SavedRapidTrigger, SavedSnapTap, SavedSnapTapMode,
@@ -8,6 +12,11 @@ use serde_json::Value;
 use std::io;
 
 pub const HUNTSMAN_V3_PRO_PROFILE_PRODUCT: u32 = 678;
+
+pub struct HuntsmanProfileImport {
+    pub bundle: ProfileBundle,
+    pub skipped_macro_assignments: usize,
+}
 
 #[derive(Debug, Serialize)]
 pub struct HuntsmanActuationInspection<'a> {
@@ -75,6 +84,10 @@ impl Synapse4File {
 
     /// Keep saved keyboard settings without assigning a physical keyboard.
     pub fn draft_huntsman_actuation_profile(&self, index: usize) -> io::Result<ProfileBundle> {
+        Ok(self.draft_huntsman_profile_report(index)?.bundle)
+    }
+
+    pub fn draft_huntsman_profile_report(&self, index: usize) -> io::Result<HuntsmanProfileImport> {
         self.require_huntsman_v3_pro()?;
         let Some(Record::Decoded { name, payload, .. }) = self.profiles.get(index) else {
             return Err(invalid("Choose an existing, decoded profile record"));
@@ -119,19 +132,24 @@ impl Synapse4File {
                 keys.push(key);
             }
         }
-        let bundle = ProfileBundle::unbound_keyboard(
-            name.clone(),
-            ImportedKeyboardProfile::HuntsmanV3Pro {
-                actuation: SavedKeyboardActuation {
-                    profile,
-                    continuous_rapid_trigger,
-                    keys,
-                },
-                snap_tap,
+        let mut keyboard = ImportedKeyboardProfile::HuntsmanV3Pro {
+            actuation: SavedKeyboardActuation {
+                profile,
+                continuous_rapid_trigger,
+                keys,
             },
-        );
+            snap_tap,
+        };
+        let macro_assignments = keyboard.macro_ids().count();
+        let macros = self.link_keyboard_macros(&mut keyboard)?;
+        let skipped_macro_assignments = macro_assignments - keyboard.macro_ids().count();
+        let mut bundle = ProfileBundle::unbound_keyboard(name.clone(), keyboard);
+        bundle.macros = macros;
         bundle.validate().map_err(invalid)?;
-        Ok(bundle)
+        Ok(HuntsmanProfileImport {
+            bundle,
+            skipped_macro_assignments,
+        })
     }
 
     fn require_huntsman_v3_pro(&self) -> io::Result<()> {
@@ -237,6 +255,7 @@ fn saved_key(row: &Value) -> io::Result<Option<SavedKeyActuation>> {
 fn saved_stage_assignment(entry: &Value) -> io::Result<Option<SavedKeyboardAction>> {
     match entry.get("outputType").and_then(Value::as_str) {
         Some("disableGroup") => Ok(Some(SavedKeyboardAction::Disabled)),
+        Some("macroGroup") => Ok(decode_macro_output(&entry["macroGroup"])),
         Some("keyboardGroup") => {
             let group = entry
                 .get("keyboardGroup")
