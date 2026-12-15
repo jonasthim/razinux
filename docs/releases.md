@@ -1724,3 +1724,24 @@ package.
 [Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.61) · [Release notes](releases/v0.1.0-alpha.61.md) ·
 [Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49540085418) ·
 [Publication](https://github.com/jonasthim/razinux/actions/runs/49645963203)
+
+## Published Naga Pro repeat readout — 0.1.0-alpha.62
+
+The release shows the stored repeat interval when a Naga Pro reports a
+repeating left, right or middle click. The wired Naga Pro USB lab ran
+all-zone brightness, Turbo and lighting preview restoration checks.
+Physical application and restoration still need hardware verification.
+
+The packaged desktop verified the saved effects editor and reopened populated
+workspaces while replacing the previous two idle releases. All ten public
+assets matched the accepted CI build at `65b900682a523ec57c24b9677e0465be054327b6`. The binary
+AUR recipe rebuilt from the released Arch package.
+
+- Accepted checksum manifest SHA-256 `9e19e6b5f7679c783c9852f0ac1780de9f80ee08f227835592fd0fde10924dbc`
+- Saved effects desktop receipt SHA-256 `5a8a937a9f1a3b3c4ed22518eeafc00a3959d0b55e389dcde7d7b5de5d7cdb89`
+- Public asset verification receipt SHA-256 `b227aafa4fb838bf9a925ecf227ae3f414fae4921a7be0925be6af831be378a5`
+- Public recipe rebuild manifest SHA-256 `1ccec906a23df1fb5edd2ba63cc6feed68d502c2f53e488f9b5d5ec1f5f85a99`
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.62) · [Release notes](releases/v0.1.0-alpha.62.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49660573204) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/49664966122)
