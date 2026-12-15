@@ -4,6 +4,30 @@ use serde::{Deserialize, Serialize};
 use serde_json::Number;
 use std::collections::{BTreeMap, BTreeSet};
 
+impl ProfileBundle {
+    /// Start with the supported settings from the product 678 US default profile.
+    pub fn huntsman_v3_pro_default_profile(name: String) -> Self {
+        let point = Number::from_f64(1.2).expect("finite default actuation point");
+        Self::unbound_keyboard(
+            name,
+            ImportedKeyboardProfile::HuntsmanV3Pro {
+                actuation: SavedKeyboardActuation {
+                    profile: Some(ActuationPair {
+                        actuation: point.clone(),
+                        release: point,
+                    }),
+                    continuous_rapid_trigger: Some(false),
+                    keys: Vec::new(),
+                },
+                snap_tap: Some(SavedSnapTap {
+                    mode: None,
+                    ..SavedSnapTap::default()
+                }),
+            },
+        )
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "model", rename_all = "snake_case", deny_unknown_fields)]
 pub enum ImportedKeyboardProfile {

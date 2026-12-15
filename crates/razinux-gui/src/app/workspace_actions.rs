@@ -59,7 +59,7 @@ pub(super) enum AfterCommit {
     Created(Vec<(DeviceId, razinux_core::ProfileId, DeviceSettings)>),
     SavedMouseBindings(razinux_core::ProfileId, DeviceId),
     SavedKeyboardSettings(razinux_core::ProfileId, DeviceId),
-    OpenMousePreset(razinux_core::ProfileId, DeviceId),
+    OpenPreset(Route),
     #[cfg(feature = "naga-side-button-write-lab")]
     SideButtonSave(super::native_side_button_actions::SavedKeyCommit),
     Edit,
@@ -338,37 +338,46 @@ impl DesktopApp {
         bundle: ProfileBundle,
         policy: ImportConflict,
     ) -> Result<CommitStatus, WorkspaceActionError> {
-        self.commit_profile_bundle(bundle, policy, None)
+        self.commit_profile_bundle(bundle, policy, false)
     }
-    pub(super) fn save_mouse_preset(
+    pub(super) fn save_profile_preset(
         &mut self,
         mut bundle: ProfileBundle,
         description: String,
     ) -> Result<CommitStatus, WorkspaceActionError> {
-        let entry = *bundle
-            .profile
-            .imported_mice
-            .first_key_value()
-            .ok_or(WorkspaceError::Missing)?
-            .0;
         bundle.profile.description = description;
-        self.commit_profile_bundle(bundle, ImportConflict::Reject, Some(entry))
+        self.commit_profile_bundle(bundle, ImportConflict::Reject, true)
     }
     fn commit_profile_bundle(
         &mut self,
         bundle: ProfileBundle,
         policy: ImportConflict,
-        open_entry: Option<DeviceId>,
+        open_preset: bool,
     ) -> Result<CommitStatus, WorkspaceActionError> {
         self.ensure_store_ready()?;
         let mut next = self.workspace.clone();
         let profile = next.import_profile(bundle, policy)?;
         self.guard_replaced_drafts(&next)?;
+        let after = if open_preset {
+            let saved = next
+                .profiles
+                .iter()
+                .find(|saved| saved.id == profile)
+                .ok_or(WorkspaceError::Missing)?;
+            let route = if let Some((&entry, _)) = saved.imported_mice.first_key_value() {
+                Route::SavedMouseButtons(profile, entry)
+            } else if let Some((&entry, _)) = saved.imported_keyboards.first_key_value() {
+                Route::SavedKeyboardKeys(profile, entry)
+            } else {
+                return Err(WorkspaceError::Missing.into());
+            };
+            AfterCommit::OpenPreset(route)
+        } else {
+            AfterCommit::Edit
+        };
         self.begin_commit(
             next,
-            open_entry.map_or(AfterCommit::Edit, |entry| {
-                AfterCommit::OpenMousePreset(profile, entry)
-            }),
+            after,
             EditResult {
                 profile: Some(profile),
                 macro_id: None,
@@ -575,9 +584,9 @@ impl DesktopApp {
                 }
             }
             AfterCommit::Edit => self.refresh_idle_drafts(),
-            AfterCommit::OpenMousePreset(profile, entry) => {
+            AfterCommit::OpenPreset(route) => {
                 if self.route == Route::Page(RailPage::Profiles) {
-                    self.navigate(Route::SavedMouseButtons(profile, entry));
+                    self.navigate(route);
                 }
             }
             AfterCommit::SavedKeyboardSettings(profile, device) => {

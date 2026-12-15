@@ -269,6 +269,37 @@ Replay receipt SHA-256
 Saving to the workspace has separate Rust coverage. Physical key delivery,
 device application and additional saved layouts remain open.
 
+### Start from Huntsman V3 Pro defaults
+
+In **Profiles → New profile**, choose **Huntsman V3 Pro defaults** under
+**Start from** and provide a profile name. The saved Keys page opens once
+the profile is committed. The US-layout preset starts with profile actuation
+and release at 1.2 mm, Continuous Rapid Trigger off and the disabled A/D
+key pair with no explicit priority. The reference profile has an empty
+mapping list. Razinux creates a separate, unassigned workspace entry for
+each preset. An existing active profile stays selected.
+
+REA 6.7.0 recorded the original product 678 initial-cache function and
+stock constructor in `ev_eefcabd269b785e2a6593db544409a4c4258e2040b4eaae334f1fcb47bdbc293`.
+The pinned middleware is build `2610210956`. In
+`main.1dc89cb3c102102723c4.js`, SHA-256
+`894ffd603f853376ca37adfed67f996684990fe5135002a6d84de3d7a213b26f`,
+[144524,144596) creates the initial cache, [151219,151600) defines the
+stock fields and [151601,152083) selects and copies the edition template
+before giving it a name and a GUID. The [profile writer](#import-saved-snap-tap)
+at [1654810,1656414) in chunk `6737.f5d4ab06d453c701b8ee.js` exported
+both records.
+
+Two identical isolated Chromium runs supplied edition 0, the product name,
+distinct GUIDs and fixture storage to the pinned functions. Both stock records
+had identical settings and independent GUIDs. Editing a third profile's
+threshold and pair left a newly created fourth profile at the defaults.
+Both exported records passed the vendor checksum function. The replay receipt
+SHA-256 is `fd12142a11226a7ccb34909c1321c7c0d651bec9e8e449e7414fdc4b74aedc43`.
+The Rust preset matches the supported fields of both vendor records. Lighting,
+Game mode, other layout editions and application to a keyboard require
+separate coverage.
+
 ### Import saved key assignments by actuation stage
 
 The Huntsman V3 Pro import preview counts saved keyboard and Disabled

@@ -2253,6 +2253,42 @@ fn saved_huntsman_continuous_rapid_trigger_preserves_other_settings() {
 }
 
 #[test]
+fn huntsman_stock_preset_matches_reference_without_binding_live_hardware() {
+    let source =
+        Synapse4File::from_bytes(include_bytes!("fixtures/huntsman-stock-us.synapse4")).unwrap();
+    let mut workspace = Workspace::default();
+    let mut entries = Vec::new();
+    for (index, name) in ["First Huntsman preset", "Second Huntsman preset"]
+        .into_iter()
+        .enumerate()
+    {
+        let expected = source.draft_huntsman_actuation_profile(index).unwrap();
+        let preset = ProfileBundle::huntsman_v3_pro_default_profile(name.into());
+        assert_eq!(preset.profile.name, name);
+        assert!(preset.profile.devices.is_empty());
+        assert!(preset.macros.is_empty());
+        let (&entry, actual) = preset.profile.imported_keyboards.first_key_value().unwrap();
+        let reference = expected.profile.imported_keyboards.values().next().unwrap();
+        assert_eq!(actual, reference);
+        let id = workspace
+            .import_profile(preset, ImportConflict::Reject)
+            .unwrap();
+        assert_eq!(
+            workspace
+                .export_profile(id)
+                .unwrap()
+                .profile
+                .imported_keyboards[&entry],
+            *reference
+        );
+        entries.push((id, entry));
+    }
+    assert_ne!(entries[0].0, entries[1].0);
+    assert_ne!(entries[0].1, entries[1].1);
+    assert_eq!(workspace.active_profile, Some(entries[0].0));
+}
+
+#[test]
 fn saved_huntsman_snap_tap_edits_match_synapse_and_preserve_profile() {
     use razinux_core::workspace::{
         ImportedKeyboardProfile, SavedSnapTap, SavedSnapTapEdit,

@@ -105,6 +105,10 @@ the current key's setting to the eligible keys in the saved US layout.
 Open **Key priority** on the saved **Keys** page to turn Snap Tap on or off
 and change the ordered key pair. **Save to profile** keeps these changes in the workspace.
 [Saved Snap Tap](docs/research/synapse4-profile-files.md#edit-a-saved-snap-tap-pair)
+
+**Profiles → New profile → Start from → Huntsman V3 Pro defaults** creates
+an editable saved US-layout profile without a Synapse export. It opens the
+saved **Keys** page. [Stock profile evidence](docs/research/synapse4-profile-files.md#start-from-huntsman-v3-pro-defaults)
 Huntsman V3 Pro imports also retain supported key and macro assignments by
 actuation stage and layer. In development builds, open **Profiles → Edit
 saved settings → Keys** to assign an unmapped first stage, change an
