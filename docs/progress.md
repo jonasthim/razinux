@@ -5,14 +5,22 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
-Alpha.59 adds saved mouse Performance and Lighting editors, Basilisk V3
-wheel settings and the long-profile-name title-bar fix. The packaged desktop
-verified the saved settings and reopened existing workspaces after replacing
-idle alpha.57 and alpha.58 residents. Physical settings and live button
-rebinding still require hardware verification.
-[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.59) · [Alpha.59 release notes](releases/v0.1.0-alpha.59.md)
+Alpha.60 imports and edits six saved Naga Pro lighting effects. The packaged
+editor verified discard, saving and persistence after a resident restart.
+The packaged upgrade replaced idle alpha.58 and alpha.59 residents and
+reopened the same workspaces. Physical lighting and live button rebinding
+still require hardware verification.
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.60) · [Alpha.60 release notes](releases/v0.1.0-alpha.60.md)
 
 ## Editing saved mouse profiles
+
+In the development build, **Gear → Configure → Buttons** and
+**Gear → Configure → Lighting** offer **Edit saved settings** when the active
+profile has a single compatible mouse entry with settings for that page.
+**Save to profile** keeps the draft in that profile. Use **Device assignments**
+or **Device brightness** to return to the mouse's reported values.
+Physical button remapping and lighting changes still require hardware
+verification.
 
 The desktop opens **Edit saved settings** from a profile
 card's menu when it contains supported saved mouse assignments. The Buttons

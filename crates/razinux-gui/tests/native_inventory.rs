@@ -485,6 +485,145 @@ fn naga_control(product_id: u16, port: u8) -> HidEndpoint {
 }
 
 #[test]
+fn gear_edits_the_active_mouse_profile_without_leaving_buttons_or_lighting() {
+    use eframe::egui::{
+        self, Event, Pos2,
+        accesskit::{Action, ActionRequest, TreeId},
+    };
+    use razinux_core::workspace::{
+        MouseBindingInput, MouseButtonAction, MouseButtonLayer, ProfileBundle,
+    };
+    use razinux_gui::ui::{state::Route, theme};
+
+    let fixture = Fixture::new(|_| Ok(vec![naga_control(NAGA_PRO_WIRED_PID, 1)]));
+    let mut backend = NativeBackend::connect(fixture.config()).unwrap();
+    wait(&mut backend, |view| {
+        view.status.phase == InventoryPhase::Ready
+    });
+    let handle = backend.inventory().unwrap().usb_connections().unwrap()[0].handle;
+    let mut app = DesktopApp::native(Box::new(backend));
+    app.configure_native_service(fixture.config());
+    let mut naga = ProfileBundle::naga_default_profile("Game".into()).profile;
+    let device = *naga.imported_mice.keys().next().unwrap();
+    naga.imported_mice.get_mut(&device).unwrap().quick_effect = None;
+    let viper = ProfileBundle::viper_mini_default_profile("Other mouse".into()).profile;
+    app.workspace.profiles = vec![naga, viper];
+    app.workspace.fallback_profile = Some(app.workspace.profiles[0].id);
+
+    let ctx = egui::Context::default();
+    DesktopApp::configure(&ctx);
+    ctx.enable_accesskit();
+    let frame = |app: &mut DesktopApp, events| {
+        let mut output = ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    Pos2::ZERO,
+                    theme::WINDOW_SIZE.into(),
+                )),
+                events,
+                ..Default::default()
+            },
+            |ui| app.show(ui),
+        );
+        output.textures_delta.clear();
+        output.platform_output.accesskit_update.unwrap().nodes
+    };
+    let click = |app: &mut DesktopApp, label| {
+        frame(app, vec![]);
+        let nodes = frame(app, vec![]);
+        let (target_node, _) = nodes
+            .iter()
+            .find(|(_, node)| node.label() == Some(label) && !node.is_disabled())
+            .unwrap_or_else(|| panic!("Missing enabled control {label}"));
+        frame(
+            app,
+            vec![Event::AccessKitActionRequest(ActionRequest {
+                action: Action::Click,
+                data: None,
+                target_node: *target_node,
+                target_tree: TreeId::ROOT,
+            })],
+        );
+    };
+    let has_label = |app: &mut DesktopApp, label| {
+        frame(app, vec![])
+            .iter()
+            .any(|(_, node)| node.label() == Some(label))
+    };
+
+    let buttons = Route::NativeButtons(handle);
+    app.navigate(buttons);
+    app.workspace.active_profile = Some(app.workspace.profiles[1].id);
+    assert!(!has_label(&mut app, "Edit saved settings"));
+    app.workspace.active_profile = Some(app.workspace.profiles[0].id);
+    let mut expected = app.workspace.clone();
+    click(&mut app, "Edit saved settings");
+    assert_eq!(app.route, buttons);
+    assert!(frame(&mut app, vec![]).iter().any(|(_, node)| {
+        node.role() == egui::Role::ComboBox
+            && node
+                .label()
+                .is_some_and(|label| label.starts_with("Assignment for "))
+            && !node.is_disabled()
+    }));
+    click(&mut app, "Assignment for Secondary click");
+    click(&mut app, "Middle click");
+    assert_eq!(app.workspace, expected);
+    click(&mut app, "Save to profile");
+    assert!(
+        app.notices
+            .items
+            .iter()
+            .any(|notice| notice.title == "Assignments saved to profile"),
+        "Save result: {:?}",
+        app.notices
+            .items
+            .iter()
+            .map(|notice| (&notice.title, &notice.message))
+            .collect::<Vec<_>>(),
+    );
+    let assignment = expected.profiles[0]
+        .mouse_buttons
+        .get_mut(&device)
+        .unwrap()
+        .iter_mut()
+        .find(|row| {
+            row.input == MouseBindingInput::SecondaryClick && row.layer == MouseButtonLayer::Base
+        })
+        .unwrap();
+    assignment.action = MouseButtonAction::MiddleClick;
+    assert_eq!(app.workspace, expected);
+    assert_eq!(app.route, buttons);
+    click(&mut app, "Device assignments");
+    assert!(has_label(&mut app, "Read assignments"));
+
+    let lighting = Route::NativeLighting(handle);
+    app.navigate(lighting);
+    click(&mut app, "Edit saved settings");
+    click(&mut app, "Enable brightness");
+    assert_eq!(app.workspace, expected);
+    assert!(has_label(&mut app, "Save to profile"));
+    click(&mut app, "Discard");
+    assert!(!has_label(&mut app, "Save to profile"));
+    click(&mut app, "Enable brightness");
+    click(&mut app, "Save to profile");
+    assert_eq!(app.route, lighting);
+    let brightness = expected.profiles[0]
+        .imported_mice
+        .get_mut(&device)
+        .unwrap()
+        .brightness
+        .as_mut()
+        .unwrap();
+    brightness.enabled = !brightness.enabled;
+    assert_eq!(app.workspace, expected);
+
+    app.workspace.active_profile = Some(app.workspace.profiles[1].id);
+    assert!(has_label(&mut app, "Read brightness"));
+    assert!(!has_label(&mut app, "Save to profile"));
+}
+
+#[test]
 fn gear_collapses_the_idle_receiver_and_opens_it_as_a_mouse_when_linked() {
     use eframe::egui;
     use razinux_core::ipc::{

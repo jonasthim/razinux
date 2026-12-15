@@ -9,10 +9,11 @@ use crate::ui::{
     },
     state::{DeviceSection, DockState, Route},
 };
-use eframe::egui::{Id, Rect, Ui};
+use eframe::egui::{Id, Pos2, Rect, Ui, Vec2};
 use razinux_core::{
     ProfileId,
     device::DeviceId,
+    inventory::UsbConnection,
     workspace::{
         SavedBrightnessSlider, SavedMouseLighting, SavedMousePerformanceLimits,
         SavedMousePerformanceSettings, SavedMouseScrollWheel, Workspace, WorkspaceEdit,
@@ -159,12 +160,116 @@ impl PerformanceDraft {
 }
 
 impl DesktopApp {
+    pub(super) fn gear_saved_mouse_target(
+        &self,
+        connection: &UsbConnection,
+        section: DeviceSection,
+    ) -> Option<(ProfileId, DeviceId)> {
+        let profile_id = self.workspace.active_profile?;
+        let profile = self
+            .workspace
+            .profiles
+            .iter()
+            .find(|p| p.id == profile_id)?;
+        let mut matches = profile.imported_mice.keys().copied().filter(|device| {
+            (connection.supports_naga_dpi_read() && profile.is_saved_naga(*device))
+                || (connection.supports_viper_mini_read() && profile.is_saved_viper_mini(*device))
+        });
+        let device = matches.next()?;
+        if matches.next().is_some() {
+            return None;
+        }
+        let available = match section {
+            DeviceSection::Buttons => {
+                saved_mouse_bindings(&self.workspace, profile_id, device).is_some()
+            }
+            DeviceSection::Lighting => {
+                saved_mouse_lighting(&self.workspace, profile_id, device).is_some()
+            }
+            _ => false,
+        };
+        available.then_some((profile_id, device))
+    }
+
+    pub(super) fn current_saved_mouse_buttons(&self) -> Option<(ProfileId, DeviceId)> {
+        match self.route {
+            Route::SavedMouseButtons(profile, device) => Some((profile, device)),
+            Route::NativeButtons(_) => self.gear_saved_mouse,
+            _ => None,
+        }
+    }
+
+    pub(super) fn close_gear_saved_mouse(&mut self) {
+        if let Some(key) = self.gear_saved_mouse.take()
+            && let Some(draft) = self.saved_mouse_buttons.get_mut(&key)
+        {
+            draft.dismiss_editor();
+        }
+    }
+
+    pub(super) fn show_gear_saved_mouse_switch(
+        &mut self,
+        ui: &Ui,
+        content: Rect,
+        target: (ProfileId, DeviceId),
+    ) {
+        use crate::ui::{theme, widgets as w};
+        let editing = self.gear_saved_mouse.is_some();
+        let (handle, back, reserved, waiting) = match self.route {
+            Route::NativeButtons(handle) => (
+                handle,
+                "Device assignments",
+                w::segmented_width(ui, &["Base layer", "Second layer"]),
+                self.native_buttons.pending() || self.native_buttons.edit_active(),
+            ),
+            Route::NativeLighting(handle) => (
+                handle,
+                "Device brightness",
+                if editing {
+                    0.0
+                } else {
+                    w::button_width(ui, "Read brightness")
+                },
+                self.native_lighting.pending(),
+            ),
+            _ => return,
+        };
+        let caption = if editing { back } else { "Edit saved settings" };
+        let body = common::body_rect(content);
+        let width = w::button_width(ui, caption);
+        let gap = if reserved > 0.0 { theme::GAP } else { 0.0 };
+        let rect = Rect::from_min_size(
+            Pos2::new(
+                body.right() - reserved - gap - width,
+                body.top() + theme::metrics::CARD_PADDING,
+            ),
+            Vec2::new(width, theme::CONTROL_HEIGHT),
+        );
+        if w::button(
+            ui,
+            Id::unique(("gear-saved-mouse-toggle", handle, back)),
+            rect,
+            caption,
+            w::ButtonKind::Normal,
+            !waiting && !self.workspace_busy() && !self.saved_mouse_assignment_editor_open(),
+        )
+        .clicked()
+        {
+            if editing {
+                self.close_gear_saved_mouse();
+            } else {
+                self.gear_saved_mouse = Some(target);
+            }
+            ui.ctx().request_repaint();
+        }
+    }
+
     pub(super) fn saved_mouse_assignment_editor_open(&self) -> bool {
-        let Route::SavedMouseButtons(profile, device) = self.route else {
+        let Some(key) = self.current_saved_mouse_buttons() else {
             return false;
         };
         self.saved_mouse_buttons
-            .get(&(profile, device))
+            .get(&key)
             .is_some_and(saved_buttons::Draft::editor_open)
     }
 
