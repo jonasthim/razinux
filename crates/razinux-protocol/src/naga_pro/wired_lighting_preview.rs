@@ -9,7 +9,7 @@ use crate::{
     frame25::{Protocol25Encoder, decode_reply},
     protocol25::CommandStatus,
 };
-use std::time::Duration;
+use std::{num::NonZeroU8, time::Duration};
 
 /// The render interval measured for the wired Basic engine at 25 frames per second.
 pub const FRAME_INTERVAL: Duration = Duration::from_millis(40);
@@ -18,30 +18,60 @@ pub const FRAME_INTERVAL: Duration = Duration::from_millis(40);
 pub enum BreathingColours {
     Single([u8; 3]),
     Dual([u8; 3], [u8; 3]),
+    Random { state: u32 },
 }
 
 impl BreathingColours {
-    fn cycle(self) -> Vec<[u8; 3]> {
+    /// Seed the native colour sequence from the effect's creation time.
+    pub const fn random_at(unix_seconds: u64) -> Self {
+        const SEED_INTERVAL_SECS: u64 = 1_800_000;
+        let interval_start = unix_seconds / SEED_INTERVAL_SECS * SEED_INTERVAL_SECS;
+        Self::Random {
+            state: interval_start as u32 | 31,
+        }
+    }
+
+    fn cycle(&mut self) -> Vec<[u8; 3]> {
         const OFF: [u8; 3] = [0; 3];
-        match self {
-            Self::Single(first) => breathing_gradient(
-                175,
-                &[(0, OFF), (25, OFF), (50, first), (75, first), (100, OFF)],
-            ),
-            Self::Dual(first, second) => breathing_gradient(
-                350,
-                &[
-                    (0, OFF),
-                    (12, OFF),
-                    (25, first),
-                    (38, first),
-                    (50, OFF),
-                    (62, OFF),
-                    (75, second),
-                    (88, second),
-                    (100, OFF),
-                ],
-            ),
+        let first = match self {
+            Self::Single(first) => *first,
+            Self::Random { state } => draw_colour(state),
+            Self::Dual(first, second) => {
+                return breathing_gradient(
+                    350,
+                    &[
+                        (0, OFF),
+                        (12, OFF),
+                        (25, *first),
+                        (38, *first),
+                        (50, OFF),
+                        (62, OFF),
+                        (75, *second),
+                        (88, *second),
+                        (100, OFF),
+                    ],
+                );
+            }
+        };
+        breathing_gradient(
+            175,
+            &[(0, OFF), (25, OFF), (50, first), (75, first), (100, OFF)],
+        )
+    }
+}
+
+fn draw_colour(state: &mut u32) -> [u8; 3] {
+    loop {
+        let colour = std::array::from_fn(|_| {
+            *state = state.wrapping_mul(214_013).wrapping_add(2_531_011);
+            match ((*state >> 16) ^ *state) % 255 {
+                0..=85 => 0,
+                86..=170 => 128,
+                _ => 255,
+            }
+        });
+        if colour[0] != colour[1] || colour[1] != colour[2] {
+            return colour;
         }
     }
 }
@@ -148,11 +178,22 @@ pub fn preview_reactive_pulse<T: PreviewTransport>(
     preview_colours(encoder, transport, colours)
 }
 
-/// Preview the first fixed-colour cycle and restore the original state.
+/// Preview the first Breathing cycle and restore the original state.
 pub fn preview_breathing_cycle<T: PreviewTransport>(
     encoder: &mut Protocol25Encoder,
     transport: &mut T,
     colours: BreathingColours,
+) -> Result<PreviewAttempt<T::Error>, PreviewError<T::Error>> {
+    preview_breathing_cycles(encoder, transport, colours, NonZeroU8::MIN)
+}
+
+/// Render consecutive cycles in one preview, retaining the colour generator
+/// state and applying the startup blend only once.
+pub fn preview_breathing_cycles<T: PreviewTransport>(
+    encoder: &mut Protocol25Encoder,
+    transport: &mut T,
+    mut colours: BreathingColours,
+    count: NonZeroU8,
 ) -> Result<PreviewAttempt<T::Error>, PreviewError<T::Error>> {
     const STARTUP_TICKS: usize = 75;
     let mut frames = colours.cycle();
@@ -166,7 +207,12 @@ pub fn preview_breathing_cycle<T: PreviewTransport>(
         let alpha = (100.0 * opacity) / 100.0;
         *colour = colour.map(|channel| (f32::from(channel) * alpha) as u8);
     }
-    preview_colours(encoder, transport, std::iter::once([0; 3]).chain(frames))
+    let rest = (1..count.get()).flat_map(|_| colours.cycle());
+    preview_colours(
+        encoder,
+        transport,
+        std::iter::once([0; 3]).chain(frames).chain(rest),
+    )
 }
 
 fn preview_colours<T: PreviewTransport>(
@@ -283,4 +329,45 @@ fn set<T: PreviewTransport>(
         )));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{BreathingColours, draw_colour};
+    use serde::Deserialize;
+
+    #[test]
+    fn reseeds_at_unix_time_bucket_boundaries() {
+        assert_eq!(
+            BreathingColours::random_at(1_799_999),
+            BreathingColours::Random { state: 31 },
+        );
+        assert_eq!(
+            BreathingColours::random_at(1_800_000),
+            BreathingColours::Random { state: 1_800_031 },
+        );
+    }
+
+    #[test]
+    fn seeded_draws_match_the_native_colour_generator() {
+        #[derive(Deserialize)]
+        struct Vector {
+            seed: u32,
+            draws: Vec<([u8; 3], u32)>,
+        }
+
+        let vectors: Vec<Vector> = serde_json::from_str(include_str!(
+            "../../tests/fixtures/naga-random-colour-seeds.json"
+        ))
+        .unwrap();
+        assert_eq!(vectors.len(), 5);
+        for vector in vectors {
+            let mut state = vector.seed;
+            assert_eq!(vector.draws.len(), 24);
+            for (colour, next_state) in vector.draws {
+                assert_eq!(draw_colour(&mut state), colour, "seed {}", vector.seed);
+                assert_eq!(state, next_state, "seed {}", vector.seed);
+            }
+        }
+    }
 }

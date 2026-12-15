@@ -6,7 +6,8 @@ use razinux_protocol::{
         wired_edit::ExchangeError,
         wired_lighting_preview::{
             BreathingColours, PreviewError, PreviewTransport, ReactiveDuration,
-            preview_breathing_cycle, preview_reactive_pulse, preview_static,
+            preview_breathing_cycle, preview_breathing_cycles, preview_reactive_pulse,
+            preview_static,
         },
     },
 };
@@ -204,4 +205,46 @@ fn breathing_cycles_match_native_colours_and_restore_the_original_mode() {
         assert_eq!(attempt.reset, Ok(()));
         assert_eq!(attempt.restored, Ok(()));
     }
+}
+
+#[test]
+fn random_breathing_keeps_its_colour_sequence_through_one_preview() {
+    #[derive(serde::Deserialize)]
+    struct Capture {
+        unix_seconds: u64,
+        colours: Vec<[u8; 3]>,
+        frames: Vec<[u8; 3]>,
+    }
+
+    let capture: Capture =
+        serde_json::from_str(include_str!("fixtures/naga-wired-random-breathing.json")).unwrap();
+    let mut transport = PreviewFixture::default();
+    let cycles = u8::try_from(capture.colours.len()).unwrap();
+    let count = std::num::NonZeroU8::new(cycles).unwrap();
+    let attempt = preview_breathing_cycles(
+        &mut Protocol25Encoder::default(),
+        &mut transport,
+        BreathingColours::random_at(capture.unix_seconds),
+        count,
+    )
+    .unwrap();
+
+    assert_eq!(transport.colours, capture.frames);
+    let peaks = (0..usize::from(cycles))
+        .map(|cycle| transport.colours[1 + 175 * cycle + 90])
+        .collect::<Vec<_>>();
+    assert_eq!(peaks, capture.colours);
+    assert_eq!(transport.holds, 701);
+    assert_eq!(transport.mode, 0);
+    assert_eq!(attempt.stream, Ok(()));
+    assert_eq!(attempt.reset, Ok(()));
+    assert_eq!(attempt.restored, Ok(()));
+    assert_eq!(
+        transport
+            .writes
+            .iter()
+            .filter(|row| row[..2] == [0, 4])
+            .count(),
+        2,
+    );
 }

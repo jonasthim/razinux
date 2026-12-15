@@ -590,9 +590,11 @@ read. Physical light output and restoration remain open.
 The wired lighting lab renders fixed single- and two-colour Breathing
 from the engine's first black frame through a full preview cycle.
 All 527 RGB frames matched the pinned Synapse renderer, and cleanup
-verified the original lighting state. Random-colour equivalence and
-physical lighting remain open.
-[Renderer and USB evidence](research/naga-lighting-startup.md)
+verified the original lighting state. One random-colour preview also matched
+701 reports across four cycles while retaining the native colour sequence.
+Physical lighting still needs validation.
+[Startup evidence](research/naga-lighting-startup.md) ·
+[Random-colour evidence](research/naga-random-breathing.md)
 
 On KDE Wayland, the open desktop app shows the profile selected by saved
 application rules and the fallback. Private KWin tests covered native Wayland

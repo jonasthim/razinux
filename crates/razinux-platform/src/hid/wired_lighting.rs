@@ -12,11 +12,11 @@ use razinux_protocol::{
         wired_lighting_edit::{BrightnessTarget, WiredBrightnessEdit},
         wired_lighting_preview::{
             BreathingColours, FRAME_INTERVAL, PreviewAttempt, PreviewError, PreviewTransport,
-            ReactiveDuration, preview_breathing_cycle, preview_reactive_pulse, preview_static,
+            ReactiveDuration, preview_breathing_cycles, preview_reactive_pulse, preview_static,
         },
     },
 };
-use std::time::Duration;
+use std::{num::NonZeroU8, time::Duration};
 
 impl DiagnosticSession {
     /// Apply one candidate brightness change while holding the existing device
@@ -70,14 +70,24 @@ impl DiagnosticSession {
         )
     }
 
-    /// Play the first fixed-colour Breathing cycle in the dummy USB lab.
+    /// Play the first Breathing cycle in the dummy USB lab.
     pub fn preview_wired_breathing_cycle(
         &mut self,
         expected_parent: &UsbParentObservation,
         colours: BreathingColours,
     ) -> Result<PreviewAttempt<DiagnosticError>, PreviewError<DiagnosticError>> {
+        self.preview_wired_breathing_cycles(expected_parent, colours, NonZeroU8::MIN)
+    }
+
+    /// Keep a single preview open across consecutive Breathing cycles.
+    pub fn preview_wired_breathing_cycles(
+        &mut self,
+        expected_parent: &UsbParentObservation,
+        colours: BreathingColours,
+        count: NonZeroU8,
+    ) -> Result<PreviewAttempt<DiagnosticError>, PreviewError<DiagnosticError>> {
         self.preview_wired_lab(expected_parent, FRAME_INTERVAL, |encoder, transport| {
-            preview_breathing_cycle(encoder, transport, colours)
+            preview_breathing_cycles(encoder, transport, colours, count)
         })
     }
 
