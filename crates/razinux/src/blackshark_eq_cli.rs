@@ -30,7 +30,7 @@ use std::{
 };
 
 const USAGE: &str = "Usage: razinux blackshark-eq --target-serial ID --target-cookie COOKIE --reference PATH --gains PATH --consent";
-const RESIDENT_USAGE: &str = "Usage: razinux blackshark-eq resident status | stop JOB | start --target-serial ID --target-cookie COOKIE --reference PATH --gains PATH --consent";
+const RESIDENT_USAGE: &str = "Usage:\n  razinux blackshark-eq resident status\n  razinux blackshark-eq resident stop JOB\n  razinux blackshark-eq resident start --target-serial ID --target-cookie COOKIE --reference PATH --gains PATH --consent\n  razinux blackshark-eq resident start-usb USB_SYSFS_PATH --target-serial ID --target-cookie COOKIE --reference PATH --gains PATH --consent";
 const GRAPH: &str = include_str!("blackshark_eq_route.conf");
 const CONTEXT: &str = r#"
 context.properties = { core.daemon = false }
@@ -81,20 +81,9 @@ fn resident_command(args: &[OsString]) -> ExitCode {
     let result = (|| -> Result<(), Box<dyn std::error::Error>> {
         let runtime = runtime_directory()?;
         match args {
-            [mode, flags @ ..] if mode == "start" => {
-                let options = parse(flags).ok_or(RESIDENT_USAGE)?;
-                let cwd = env::current_dir()?;
-                let request = EqualizerRouteRequest {
-                    target_serial: options.serial,
-                    graph_cookie: options.cookie,
-                    reference: cwd.join(options.reference).as_os_str().as_bytes().to_vec(),
-                    gains: serde_json::from_slice(&local_content(
-                        options.gains,
-                        GAINS_FILE_LIMIT,
-                    )?)?,
-                };
-                let state = Client::connect(&runtime)?.start_equalizer(request, true)?;
-                println!("{}", serde_json::to_string_pretty(&state)?);
+            [mode, flags @ ..] if mode == "start" => start_resident(&runtime, flags, None)?,
+            [mode, device, flags @ ..] if mode == "start-usb" => {
+                start_resident(&runtime, flags, Some(Path::new(device)))?;
             }
             [mode] if mode == "status" => {
                 let state = Client::connect(&runtime)?.observe_equalizer()?;
@@ -119,6 +108,52 @@ fn resident_command(args: &[OsString]) -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+fn start_resident(
+    runtime: &Path,
+    flags: &[OsString],
+    usb_path: Option<&Path>,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let options = parse(flags).ok_or(RESIDENT_USAGE)?;
+    if usb_path.is_some_and(|path| !path.is_absolute()) {
+        return Err("Select the absolute USB sysfs path from the playback observation".into());
+    }
+    let request = EqualizerRouteRequest {
+        target_serial: options.serial,
+        graph_cookie: options.cookie,
+        reference: env::current_dir()?
+            .join(options.reference)
+            .as_os_str()
+            .as_bytes()
+            .to_vec(),
+        gains: serde_json::from_slice(&local_content(options.gains, GAINS_FILE_LIMIT)?)?,
+    };
+    let mut client = Client::connect(runtime)?;
+    let status = if let Some(path) = usb_path {
+        let observed = client.observe_audio_playback()?;
+        let usb = observed
+            .sinks
+            .iter()
+            .find(|sink| sink.serial == request.target_serial)
+            .and_then(|sink| sink.usb.as_ref())
+            .filter(|usb| usb.parent.generation.sysfs_path == path.as_os_str().as_bytes())
+            .filter(|usb| {
+                observed.contains_usb_equalizer_target(
+                    &usb.parent,
+                    request.graph_cookie,
+                    request.target_serial,
+                )
+            })
+            .ok_or(
+                "Select a current stereo sink and USB parent from razinux service audio-sinks",
+            )?;
+        client.start_usb_equalizer(usb.parent.clone(), request, true)?
+    } else {
+        client.start_equalizer(request, true)?
+    };
+    println!("{}", serde_json::to_string_pretty(&status)?);
+    Ok(())
 }
 
 pub fn prepare_resident(parent: &OsStr, args: &[OsString]) -> ExitCode {

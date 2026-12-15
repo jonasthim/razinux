@@ -114,3 +114,22 @@ EQ route lifecycle and playback discovery tests continue to exercise their
 original entry points. A fresh read-only host observation confirmed four USB
 sinks and no BlackShark. Headset Audio controls and playback on physical
 BlackShark hardware remain open.
+
+In a source build with the device-scoped EQ command, get a current graph
+cookie, sink serial, and its USB parent path from `razinux service audio-sinks`.
+The ordinary `razinux audio-sinks` diagnostic also prints the USB parent
+path in its text output. Start EQ from the same user session as the resident.
+
+```sh
+razinux blackshark-eq resident start-usb "$USB_SYSFS_PATH" \
+  --target-serial "$SINK_SERIAL" --target-cookie "$GRAPH_COOKIE" \
+  --reference /path/to/thx_spatial.conf.json --gains /path/to/gains.json --consent
+```
+
+The command returns the resident job ID. Use `resident status` to check
+whether the filter has loaded and `resident stop JOB_ID` to stop it. The CLI
+first resolves the explicit USB path and sink in a resident observation.
+The resident checks them again when it receives Start. A session test with
+software providers reproduced a PipeWire graph change between those two
+requests and confirmed no route started. It then submitted current data and
+observed the requested serial entering the EQ provider.
