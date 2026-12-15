@@ -217,8 +217,8 @@ at the first and deeper actuation points. The editor can replace an existing
 key or macro output with a named keyboard key or disable that stage.
 **Save to profile** keeps the thresholds and other assignments. Razinux
 keeps the modifier order and repeat rate when changing a saved keyboard
-output. Creating stages, resetting the first stage and applying edits to
-the keyboard require separate validation.
+output. Creating stages and applying edits to the keyboard require
+separate validation.
 
 REA 6.7.0 recorded the relevant ranges in renderer build `2610220325`
 and middleware build `2610210956` under
@@ -277,6 +277,47 @@ The before and after exports have SHA-256
 The Rust workspace regression compares the edited profile against the
 vendor export and checks that a stale deeper threshold cancels the batch.
 The replay and the Rust comparison operate on saved files.
+
+### Restore a saved key's standard action
+
+Choose **Default** under **Type** to restore the stock output for a saved
+Huntsman V3 Pro key. It clears the deeper action on the reset layer.
+For a disabled Base key, **Default (both layers)** also restores the Fn
+assignment. The draft stays editable until **Save to profile**.
+
+REA 6.7.0 recorded the renderer build `2610220325` and middleware build
+`2610210956` projections under
+`ev_2b1b95af6d56e8b40d0208091900f55da0ff1ff1ec8558895aba38ae0a0fc6ac`.
+Renderer `MapDefault.0c82c40b.chunk.js`, SHA-256
+`034e6a2a0ab9d3a36c7937bf8b85d0bc862d4e50ca0a922e61bcc582f040c0e0`,
+creates the default assignment in [5298,5732). The pinned panel
+`2383.e5d68266.chunk.js` [57636,58844) changes type and closes the secondary
+editor. Its ranges [44834,48708) and [49001,52117) select the layer rows,
+share the first threshold and dispatch the save. The pinned TwoTap compiler
+[3653,5195) keeps an empty keyboard output when custom first actuation or
+Rapid Trigger still needs a row. Its stock deeper slot uses `19656 / 18018`.
+The artifact hashes appear in the earlier stage table and below.
+
+The original selection, save and export paths ran twice per scenario in
+isolated Chromium and produced identical receipts. The first scenario reset
+A on both layers, Fn B, and stock-threshold Base C. It retained the custom
+first thresholds and saved Rapid Trigger, cleared deeper actions, and
+removed the redundant stock C row. The second started with a disabled
+Base B, a custom D with no Fn row, and an E pair with differing first
+thresholds. Resetting Base B also reset Fn B and kept its Rapid Trigger.
+Resetting D created the matching threshold-only Fn row. Resetting Base E
+updated Fn E's shared first threshold and kept its previous output and
+Rapid Trigger. The added D and E rows were fixture inputs to the original
+store. The tests used saved files and exercised no device input.
+
+The first and second receipts have SHA-256
+`9ce9a28c2842a8504a71bcbb7d7f7eef0b58a7a178a49999cdf248d616a9ebbb` and
+`b78530810f4973b27b8bb97c69831418dd40915e5817287ad27ae3173750c6cd`.
+The corresponding final exports have SHA-256
+`b540a9e8c687915c6b2be121c3c64761fdd9078349c642383b2a34bfb73cfe4f` and
+`e04dd06ad3e4cfcd4097ee82181ee9fabe9c030391bbe651eac53b7dc8dc717a`.
+Rust compares both results with the vendor exports and keeps a stale
+reset from committing any part of its batch.
 
 ### Pinned reference and replay
 

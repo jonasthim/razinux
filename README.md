@@ -100,8 +100,10 @@ Huntsman V3 Pro imports also retain supported key and macro assignments by
 actuation stage and layer. In development builds, open **Profiles → Edit
 saved settings → Keys** to change an existing stage to a different key or
 disable its output. The trash button removes the deeper assignment from a
-mapped two-stage row. **Save to profile** keeps the first threshold and
-restores the default deeper threshold for a removed assignment.
+mapped two-stage row. **Default** restores the key's standard action
+and clears its deeper assignment. **Default (both layers)** appears when
+restoring a disabled Base key also resets its Fn assignment. **Save to
+profile** stores the change.
 [Saved stage editing](docs/research/synapse4-profile-files.md#edit-saved-assignments-by-actuation-stage) · [Saved macros](docs/research/synapse4-profile-files.md#import-saved-macros-by-actuation-stage)
 
 Development builds also import BlackWidow V4 key remaps and disabled

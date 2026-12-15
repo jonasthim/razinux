@@ -16,7 +16,7 @@ use razinux_core::{
     synapse4::{blackwidow_v4_key_name, saved_keyboard_usage},
     workspace::{
         ImportedKeyboardProfile, Macro, SavedKeyboardAction, SavedKeyboardAssignment,
-        SavedKeyboardLayer, SavedStageChange, SavedStageEdit, Workspace, WorkspaceEdit,
+        SavedKeyboardLayer, SavedStageEdit, Workspace, WorkspaceEdit,
     },
 };
 use std::collections::{BTreeMap, BTreeSet};
@@ -36,6 +36,7 @@ pub(super) fn saved_assignments(
 pub(super) struct Draft {
     base: ImportedKeyboardProfile,
     edited: ImportedKeyboardProfile,
+    stage_edits: Vec<SavedStageEdit>,
     page: keyboard::PageState,
 }
 
@@ -44,6 +45,7 @@ impl Draft {
         Self {
             base: base.clone(),
             edited: base.clone(),
+            stage_edits: Vec::new(),
             page: keyboard::PageState::default(),
         }
     }
@@ -54,51 +56,7 @@ impl Draft {
 
     pub(super) fn mark_saved(&mut self) {
         self.base.clone_from(&self.edited);
-    }
-
-    fn stage_edits(&self) -> Vec<SavedStageEdit> {
-        let (
-            ImportedKeyboardProfile::HuntsmanV3Pro {
-                actuation: base, ..
-            },
-            ImportedKeyboardProfile::HuntsmanV3Pro {
-                actuation: edited, ..
-            },
-        ) = (&self.base, &self.edited)
-        else {
-            return Vec::new();
-        };
-        let mut changes = Vec::new();
-        for (old, new) in base.keys.iter().zip(&edited.keys) {
-            for (stage, (before, after)) in old
-                .stage_assignments
-                .iter()
-                .zip(&new.stage_assignments)
-                .enumerate()
-            {
-                let Some(expected) = before else { continue };
-                let change = match after {
-                    Some(action) if expected != action => SavedStageChange::Assign(action.clone()),
-                    None if stage == 1 => {
-                        let Some(threshold) = old.deeper_removal_threshold() else {
-                            continue;
-                        };
-                        SavedStageChange::RemoveDeeper {
-                            expected: threshold.clone(),
-                        }
-                    }
-                    _ => continue,
-                };
-                changes.push(SavedStageEdit {
-                    input_id: old.input_id.clone(),
-                    layer: old.layer,
-                    stage,
-                    expected: expected.clone(),
-                    change,
-                });
-            }
-        }
-        changes
+        self.stage_edits.clear();
     }
 
     fn changes(&self) -> usize {
@@ -109,7 +67,28 @@ impl Draft {
             },
         ) = (&self.base, &self.edited)
         else {
-            return self.stage_edits().len();
+            if let (
+                ImportedKeyboardProfile::HuntsmanV3Pro {
+                    actuation: base, ..
+                },
+                ImportedKeyboardProfile::HuntsmanV3Pro {
+                    actuation: edited, ..
+                },
+            ) = (&self.base, &self.edited)
+            {
+                let saved: BTreeMap<_, _> = base
+                    .keys
+                    .iter()
+                    .map(|row| ((&row.input_id, row.layer), row))
+                    .collect();
+                let edits: BTreeMap<_, _> = edited
+                    .keys
+                    .iter()
+                    .map(|row| ((&row.input_id, row.layer), row))
+                    .collect();
+                return count_changes(&saved, &edits);
+            }
+            return 0;
         };
         let saved: BTreeMap<_, _> = base
             .iter()
@@ -119,11 +98,7 @@ impl Draft {
             .iter()
             .map(|row| ((row.layer, row.input_usage), row))
             .collect();
-        edits
-            .iter()
-            .filter(|(id, row)| saved.get(id) != Some(row))
-            .count()
-            + saved.keys().filter(|id| !edits.contains_key(id)).count()
+        count_changes(&saved, &edits)
     }
 
     fn edit(&mut self, edit: KeyboardEdit) {
@@ -205,11 +180,25 @@ impl Draft {
         }
     }
 
-    fn edit_stage(&mut self, edit: &SavedStageEdit) {
-        if let ImportedKeyboardProfile::HuntsmanV3Pro { actuation, .. } = &mut self.edited {
-            let _ = edit.apply(&mut actuation.keys);
+    fn edit_stage(&mut self, edit: SavedStageEdit) {
+        if let ImportedKeyboardProfile::HuntsmanV3Pro { actuation, .. } = &mut self.edited
+            && edit.apply(&mut actuation.keys).is_ok()
+        {
+            if self.dirty() {
+                self.stage_edits.push(edit);
+            } else {
+                self.stage_edits.clear();
+            }
         }
     }
+}
+
+fn count_changes<K: Ord, V: Eq>(saved: &BTreeMap<K, V>, edits: &BTreeMap<K, V>) -> usize {
+    edits
+        .iter()
+        .filter(|(id, row)| saved.get(id) != Some(row))
+        .count()
+        + saved.keys().filter(|id| !edits.contains_key(id)).count()
 }
 
 fn describe(
@@ -313,6 +302,15 @@ fn preview(
                         summary: describe(action, &names, macros),
                         removable_threshold: (stage == 1)
                             .then(|| row.deeper_removal_threshold().cloned())
+                            .flatten(),
+                        restore_default: (stage == 0)
+                            .then(|| {
+                                SavedStageEdit::restore_default(
+                                    &actuation.keys,
+                                    &row.input_id,
+                                    row.layer,
+                                )
+                            })
                             .flatten(),
                     })
                 });
@@ -459,7 +457,7 @@ impl DesktopApp {
             if interactive {
                 match action {
                     common::PageAction::Keyboard(edit) => draft.edit(edit),
-                    common::PageAction::SavedKeyboardStage(edit) => draft.edit_stage(&edit),
+                    common::PageAction::SavedKeyboardStage(edit) => draft.edit_stage(edit),
                     _ => {}
                 }
             }
@@ -492,7 +490,10 @@ impl DesktopApp {
             },
             "",
         ) {
-            Some(DockAction::Discard) => draft.edited.clone_from(&draft.base),
+            Some(DockAction::Discard) => {
+                draft.edited.clone_from(&draft.base);
+                draft.stage_edits.clear();
+            }
             Some(DockAction::Save) => {
                 let edit = match (&draft.base, &draft.edited) {
                     (
@@ -509,7 +510,7 @@ impl DesktopApp {
                     _ => WorkspaceEdit::EditHuntsmanStages {
                         profile,
                         device,
-                        changes: draft.stage_edits(),
+                        changes: draft.stage_edits.clone(),
                     },
                 };
                 let mut next = self.workspace.clone();

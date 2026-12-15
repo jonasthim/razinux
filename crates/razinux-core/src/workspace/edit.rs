@@ -184,11 +184,7 @@ impl Workspace {
                 else {
                     return Err(WorkspaceError::Missing);
                 };
-                let mut stages = BTreeSet::new();
                 for change in &changes {
-                    if !stages.insert((&change.input_id, change.layer, change.stage)) {
-                        return Err(WorkspaceError::Conflict);
-                    }
                     change.apply(&mut actuation.keys)?;
                 }
                 result.profile = Some(profile.id);
