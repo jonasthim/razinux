@@ -16,6 +16,7 @@ use razinux_core::{
     ProfileId,
     device::DeviceId,
     inventory::UsbConnection,
+    settings::Sensor,
     workspace::{
         SavedBrightnessSlider, SavedMouseLighting, SavedMousePerformanceLimits,
         SavedMousePerformanceSettings, SavedMouseScrollWheel, Workspace, WorkspaceEdit,
@@ -122,6 +123,7 @@ impl PerformanceDraft {
             + usize::from(self.edited.polling_hz != self.baseline.polling_hz)
             + usize::from(self.edited.dual_rate != self.baseline.dual_rate)
             + usize::from(self.edited.scroll_wheel != self.baseline.scroll_wheel)
+            + usize::from(self.edited.sensor != self.baseline.sensor)
     }
 
     fn stage(&mut self, limits: SavedMousePerformanceLimits, edit: MouseEdit) {
@@ -149,6 +151,15 @@ impl PerformanceDraft {
             self.edited = next;
         }
     }
+
+    fn stage_sensor(&mut self, limits: SavedMousePerformanceLimits, sensor: Sensor) {
+        let mut next = self.edited.clone();
+        next.sensor = Some(sensor);
+        if self.baseline.permits_edit(&next, limits) {
+            self.edited = next;
+        }
+    }
+
     fn stage_wireless(&mut self, limits: SavedMousePerformanceLimits, rate: u16) {
         let mut next = self.edited.clone();
         let Some(settings) = next.dual_rate.as_mut() else {
@@ -416,6 +427,9 @@ impl DesktopApp {
             }
             if let Some(wheel) = edits.scroll_wheel {
                 draft.stage_scroll_wheel(limits, wheel);
+            }
+            if let Some(sensor) = edits.sensor {
+                draft.stage_sensor(limits, sensor);
             }
         }
     }

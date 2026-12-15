@@ -3,7 +3,10 @@ use super::{
     MOUSE_STANDARD_POLLING_HZ, SavedMouseModel, SavedMousePerformance, SavedMouseScrollWheel,
     VIPER_MINI_MODEL,
 };
-use crate::{device::Range, settings::Sensitivity};
+use crate::{
+    device::Range,
+    settings::{LiftOff, Sensitivity, Sensor},
+};
 use razinux_protocol::naga_pro::stages;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -14,6 +17,7 @@ pub struct SavedMousePerformanceLimits {
     pub polling_hz: &'static [u16],
     pub wireless_polling_hz: &'static [u16],
     pub scroll_wheel: bool,
+    pub lift_off: &'static [LiftOff],
 }
 
 pub(crate) const NAGA_WIRED_PROFILE_LIMITS: SavedMousePerformanceLimits =
@@ -28,6 +32,7 @@ pub(crate) const NAGA_WIRED_PROFILE_LIMITS: SavedMousePerformanceLimits =
         polling_hz: &MOUSE_STANDARD_POLLING_HZ,
         wireless_polling_hz: &[],
         scroll_wheel: false,
+        lift_off: &[LiftOff::Low, LiftOff::Medium, LiftOff::High],
     };
 pub(crate) const VIPER_MINI_WIRED_PROFILE_LIMITS: SavedMousePerformanceLimits =
     SavedMousePerformanceLimits {
@@ -37,6 +42,7 @@ pub(crate) const VIPER_MINI_WIRED_PROFILE_LIMITS: SavedMousePerformanceLimits =
             step: 100,
         },
         separate_xy: false,
+        lift_off: &[],
         ..NAGA_WIRED_PROFILE_LIMITS
     };
 pub(crate) const BASILISK_V3_WIRED_PROFILE_LIMITS: SavedMousePerformanceLimits =
@@ -47,6 +53,7 @@ pub(crate) const BASILISK_V3_WIRED_PROFILE_LIMITS: SavedMousePerformanceLimits =
             step: 50,
         },
         scroll_wheel: true,
+        lift_off: &[],
         ..NAGA_WIRED_PROFILE_LIMITS
     };
 
@@ -56,6 +63,7 @@ pub struct SavedMousePerformanceSettings {
     pub polling_hz: u16,
     pub dual_rate: Option<SavedMousePerformance>,
     pub scroll_wheel: Option<SavedMouseScrollWheel>,
+    pub sensor: Option<Sensor>,
 }
 
 impl SavedMousePerformanceSettings {
@@ -71,6 +79,10 @@ impl SavedMousePerformanceSettings {
                 .all(|&dpi| limits.dpi.contains(dpi))
             && limits.polling_hz.contains(&self.polling_hz)
             && (limits.scroll_wheel || self.scroll_wheel.is_none())
+            && self
+                .sensor
+                .as_ref()
+                .is_none_or(|sensor| limits.lift_off.contains(&sensor.lift_off))
             && match &self.dual_rate {
                 None => limits.wireless_polling_hz.is_empty(),
                 Some(settings) => {
@@ -135,6 +147,7 @@ impl ImportedMouseProfile {
                 dpi: DUAL_RATE_MOUSE_DPI,
                 max_stages: DUAL_RATE_MOUSE_MAX_STAGES,
                 wireless_polling_hz: model.wireless_profile_rates(),
+                lift_off: &[],
                 ..NAGA_WIRED_PROFILE_LIMITS
             }
         } else if self.is_naga() {
@@ -151,6 +164,7 @@ impl ImportedMouseProfile {
             polling_hz: self.polling_hz,
             dual_rate: self.performance.clone(),
             scroll_wheel: self.scroll_wheel,
+            sensor: self.sensor.clone(),
         };
         saved.valid_for(limits).then_some((limits, saved))
     }

@@ -1,7 +1,7 @@
 //! Multi-device workspace intent. Pre-1.0 data shapes are not compatibility guarantees.
 use crate::{
     device::{DeviceId, NagaIdentityKey, Range},
-    settings::{DeviceSettings, MouseAction, Sensitivity},
+    settings::{DeviceSettings, MouseAction, Sensitivity, Sensor},
 };
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -135,6 +135,8 @@ pub struct ImportedMouseProfile {
     pub performance: Option<SavedMousePerformance>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scroll_wheel: Option<SavedMouseScrollWheel>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sensor: Option<Sensor>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target: Option<NagaIdentityKey>,
 }
@@ -632,6 +634,7 @@ impl ProfileBundle {
                 quick_effect: None,
                 performance: None,
                 scroll_wheel: None,
+                sensor: None,
                 target: None,
             },
         );

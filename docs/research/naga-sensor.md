@@ -173,3 +173,25 @@ Razinux can expose a physical Smart Tracking editor.
 | --- | --- |
 | Getter-only Linux capture | `718be58f6d9da70c6b361923e9322ddf1e9452037c0b0394c5b82d0bd647b0b1` |
 | Pinned getter and profile storage replay | `fd4504c07b93802bbe8b8824c4abd82fac872362be0265c5b20a842fff27087d` |
+
+## Saved lift-off choices
+
+The pinned product 143 middleware build 2611161215, chunk 7846,
+SHA-256 `e7b6477504d0e44b3b4bb3e7fb21c89217c8e754d31edb0c8f3ccff655fd34b1`,
+stores the Smart Tracking payload through `it` [258553,259150).
+The export task `nn` [621503,623175) reads the profile list separately
+from the device-local calibration settings. REA 6.7.0 recorded the projected
+ranges as
+`ev_c5d4770d4d5719fbf0a5eef5d356d329c8cc568ff631cf3b5ae6973779837dbd`.
+An isolated Chromium replay of
+these source ranges stored all six choices in the device-local calibration
+record and reread four exports through the pinned Profiles reader. Those
+exports carried no device-local calibration value. The replay's receipt
+has SHA-256 `8474ba0df7d99443915812cb3f663ab324f96102ecdd7e3f73f974302bb5965d`.
+
+Razinux's saved Performance page lets a Naga Pro profile hold one of three
+lift-off choices with symmetric or asymmetric cut-off. The choices use the
+order of the middleware cases above. This is a Razinux workspace preference
+that starts unset. Saving it does not issue a device command. The connected
+Performance page retains the raw sensor reads while effective tracking
+and restoration still require physical validation.
