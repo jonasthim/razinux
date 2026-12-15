@@ -97,8 +97,10 @@ per-key press and release sensitivity values in Huntsman V3 Pro imports.
 The development build also previews and preserves the saved Snap Tap pair.
 [Saved Snap Tap](docs/research/synapse4-profile-files.md#import-saved-snap-tap)
 Huntsman V3 Pro imports also retain supported key and macro assignments by
-actuation stage and layer.
-[Saved key assignments](docs/research/synapse4-profile-files.md#import-saved-key-assignments-by-actuation-stage) · [Saved macros](docs/research/synapse4-profile-files.md#import-saved-macros-by-actuation-stage)
+actuation stage and layer. In development builds, open **Profiles → Edit
+saved settings → Keys** to change an existing stage to a different key or
+disable its output. **Save to profile** keeps the saved actuation thresholds.
+[Saved stage editing](docs/research/synapse4-profile-files.md#edit-saved-assignments-by-actuation-stage) · [Saved macros](docs/research/synapse4-profile-files.md#import-saved-macros-by-actuation-stage)
 
 Development builds also import BlackWidow V4 key remaps and disabled
 keys on both layers through **Profiles → Import**. Supported shortcuts
