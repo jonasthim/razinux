@@ -219,6 +219,8 @@ keyboard settings. The workspace preserves the separate profile-level values
 and all saved threshold positions per key and layer. It also keeps the
 Continuous Rapid Trigger switch and the measured per-key sensitivity fields.
 The import retains the Snap Tap switch, pair order and explicit priority.
+The saved Keys page edits the ordered pair and toggles the setting while
+preserving the pair ID and priority.
 It preserves standard keyboard, Disabled and linked macro assignments by
 actuation stage and layer. The macro view identifies each saved stage.
 The saved Keys page can create a first key or Disabled assignment on
@@ -241,7 +243,7 @@ Other saved layouts, preset profile defaults and physical key behaviour remain
 open.
 Physical actuation, Rapid Trigger, Snap Tap, remap and macro delivery
 remain open.
-[Huntsman V3 Pro import evidence](research/synapse4-profile-files.md#import-huntsman-v3-pro-actuation) · [Snap Tap import evidence](research/synapse4-profile-files.md#import-saved-snap-tap) · [Saved stage editing](research/synapse4-profile-files.md#edit-saved-assignments-by-actuation-stage) · [Rapid Trigger sync](research/synapse4-profile-files.md#sync-saved-rapid-trigger)
+[Huntsman V3 Pro import evidence](research/synapse4-profile-files.md#import-huntsman-v3-pro-actuation) · [Saved Snap Tap evidence](research/synapse4-profile-files.md#edit-a-saved-snap-tap-pair) · [Saved stage editing](research/synapse4-profile-files.md#edit-saved-assignments-by-actuation-stage) · [Rapid Trigger sync](research/synapse4-profile-files.md#sync-saved-rapid-trigger)
 
 For BlackWidow V4 product 647, development builds preserve digital key
 remaps, supported modifier chords, repeat rates, disabled keys and standard

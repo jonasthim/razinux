@@ -194,12 +194,81 @@ pub struct SavedSnapTap {
     pub mode: Option<SavedSnapTapMode>,
 }
 
+impl Default for SavedSnapTap {
+    fn default() -> Self {
+        // The product 678 renderer supplies this pair when an export omits Snap Tap.
+        Self {
+            enabled: false,
+            first_key: "KEY_A".into(),
+            second_key: "KEY_D".into(),
+            id: 1,
+            mode: Some(SavedSnapTapMode::LastInput),
+        }
+    }
+}
+
 impl SavedSnapTap {
     fn is_valid(&self) -> bool {
         self.id > 0
             && text(&self.first_key, 128, false)
             && text(&self.second_key, 128, false)
             && self.first_key != self.second_key
+    }
+
+    pub fn can_choose(input: &str) -> bool {
+        crate::synapse4::saved_keyboard_usage(input).is_some()
+            && !matches!(input, "KEY_APPLICATION" | "KEY_LEFT_GUI")
+    }
+
+    pub fn with_setting(&self, change: SavedSnapTapSetting) -> Option<Self> {
+        let mut next = self.clone();
+        match change {
+            SavedSnapTapSetting::Enabled(enabled) => next.enabled = enabled,
+            SavedSnapTapSetting::FirstKey(input) if self.enabled && Self::can_choose(&input) => {
+                next.first_key = input;
+            }
+            SavedSnapTapSetting::SecondKey(input) if self.enabled && Self::can_choose(&input) => {
+                next.second_key = input;
+            }
+            _ => return None,
+        }
+        (next != *self && next.is_valid()).then_some(next)
+    }
+}
+
+#[derive(Debug, Clone)]
+pub enum SavedSnapTapSetting {
+    Enabled(bool),
+    FirstKey(String),
+    SecondKey(String),
+}
+
+#[derive(Debug, Clone)]
+pub struct SavedSnapTapEdit {
+    pub expected: Option<SavedSnapTap>,
+    pub setting: SavedSnapTap,
+}
+
+impl SavedSnapTapEdit {
+    pub(super) fn apply(self, saved: &mut Option<SavedSnapTap>) -> Result<(), WorkspaceError> {
+        if *saved != self.expected {
+            return Err(WorkspaceError::Conflict);
+        }
+        let previous = self.expected.unwrap_or_default();
+        let next = self.setting;
+        if !next.is_valid()
+            || next.id != previous.id
+            || next.mode != previous.mode
+            || (next.first_key != previous.first_key && !SavedSnapTap::can_choose(&next.first_key))
+            || (next.second_key != previous.second_key
+                && !SavedSnapTap::can_choose(&next.second_key))
+        {
+            return Err(WorkspaceError::Invalid(
+                "Invalid saved Snap Tap edit".into(),
+            ));
+        }
+        *saved = Some(next);
+        Ok(())
     }
 }
 

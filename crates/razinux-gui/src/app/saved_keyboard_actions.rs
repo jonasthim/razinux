@@ -16,8 +16,8 @@ use razinux_core::{
     synapse4::{blackwidow_v4_key_name, saved_keyboard_usage},
     workspace::{
         ImportedKeyboardProfile, Macro, SavedContinuousRapidTriggerEdit, SavedHuntsmanKeyEdit,
-        SavedKeyboardAction, SavedKeyboardAssignment, SavedKeyboardLayer, SavedStageEdit,
-        Workspace, WorkspaceEdit,
+        SavedKeyboardAction, SavedKeyboardAssignment, SavedKeyboardLayer, SavedSnapTapEdit,
+        SavedSnapTapSetting, SavedStageEdit, Workspace, WorkspaceEdit,
     },
 };
 use std::collections::{BTreeMap, BTreeSet};
@@ -70,10 +70,12 @@ impl Draft {
         else {
             if let (
                 ImportedKeyboardProfile::HuntsmanV3Pro {
-                    actuation: base, ..
+                    actuation: base,
+                    snap_tap: base_snap_tap,
                 },
                 ImportedKeyboardProfile::HuntsmanV3Pro {
-                    actuation: edited, ..
+                    actuation: edited,
+                    snap_tap: edited_snap_tap,
                 },
             ) = (&self.base, &self.edited)
             {
@@ -88,6 +90,7 @@ impl Draft {
                     .map(|row| ((&row.input_id, row.layer), row))
                     .collect();
                 return count_changes(&saved, &edits)
+                    + usize::from(base_snap_tap != edited_snap_tap)
                     + usize::from(
                         base.continuous_rapid_trigger != edited.continuous_rapid_trigger,
                     );
@@ -217,6 +220,13 @@ impl Draft {
             };
         }
     }
+    fn edit_snap_tap(&mut self, change: SavedSnapTapSetting) {
+        if let ImportedKeyboardProfile::HuntsmanV3Pro { snap_tap, .. } = &mut self.edited
+            && let Some(next) = snap_tap.clone().unwrap_or_default().with_setting(change)
+        {
+            *snap_tap = Some(next);
+        }
+    }
 }
 
 fn count_changes<K: Ord, V: Eq>(saved: &BTreeMap<K, V>, edits: &BTreeMap<K, V>) -> usize {
@@ -315,7 +325,10 @@ fn preview(
                 });
             }
         }
-        ImportedKeyboardProfile::HuntsmanV3Pro { actuation, .. } => {
+        ImportedKeyboardProfile::HuntsmanV3Pro {
+            actuation,
+            snap_tap,
+        } => {
             let mut layers = [BTreeMap::new(), BTreeMap::new()];
             for row in &actuation.keys {
                 let Some(usage) = saved_keyboard_usage(&row.input_id) else {
@@ -371,6 +384,7 @@ fn preview(
             analog = Some(keyboard::SavedAnalogOptions {
                 layers,
                 keys: actuation.keys.clone(),
+                snap_tap: snap_tap.clone(),
                 continuous_rapid_trigger: actuation.continuous_rapid_trigger.unwrap_or_default(),
             });
         }
@@ -432,7 +446,7 @@ impl DesktopApp {
             .page;
         page.layer = layer;
         page.selected_key = key;
-        page.show_rapid_trigger = false;
+        page.saved_keys_panel = keyboard::SavedKeysPanel::Assignments;
         page.rapid_trigger_targets.clear();
     }
 
@@ -507,6 +521,7 @@ impl DesktopApp {
                     common::PageAction::SavedContinuousRapidTrigger(enabled) => {
                         draft.edit_continuous_rapid_trigger(enabled);
                     }
+                    common::PageAction::SavedSnapTap(change) => draft.edit_snap_tap(change),
                     _ => {}
                 }
             }
@@ -558,15 +573,23 @@ impl DesktopApp {
                     },
                     (
                         ImportedKeyboardProfile::HuntsmanV3Pro {
-                            actuation: base, ..
+                            actuation: base,
+                            snap_tap: base_snap_tap,
                         },
                         ImportedKeyboardProfile::HuntsmanV3Pro {
-                            actuation: edited, ..
+                            actuation: edited,
+                            snap_tap: edited_snap_tap,
                         },
                     ) => WorkspaceEdit::EditHuntsmanSettings {
                         profile,
                         device,
                         changes: draft.key_edits.clone(),
+                        snap_tap: edited_snap_tap.as_ref().and_then(|setting| {
+                            (edited_snap_tap != base_snap_tap).then(|| SavedSnapTapEdit {
+                                expected: base_snap_tap.clone(),
+                                setting: setting.clone(),
+                            })
+                        }),
                         continuous_rapid_trigger: edited.continuous_rapid_trigger.and_then(
                             |enabled| {
                                 (Some(enabled) != base.continuous_rapid_trigger).then_some(

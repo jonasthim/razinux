@@ -101,8 +101,9 @@ adjust press and release sensitivity in 0.1 mm steps.
 Ctrl+click to add keys to **Sync selected**, or use **Sync all** to copy
 the current key's setting to the eligible keys in the saved US layout.
 [Saved Rapid Trigger](docs/research/synapse4-profile-files.md#sync-saved-rapid-trigger)
-The development build also previews and preserves the saved Snap Tap pair.
-[Saved Snap Tap](docs/research/synapse4-profile-files.md#import-saved-snap-tap)
+Open **Key priority** on the saved **Keys** page to turn Snap Tap on or off
+and change the ordered key pair. **Save to profile** keeps these changes in the workspace.
+[Saved Snap Tap](docs/research/synapse4-profile-files.md#edit-a-saved-snap-tap-pair)
 Huntsman V3 Pro imports also retain supported key and macro assignments by
 actuation stage and layer. In development builds, open **Profiles → Edit
 saved settings → Keys** to assign an unmapped first stage, change an

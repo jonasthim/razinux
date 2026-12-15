@@ -236,6 +236,39 @@ Separate physical checks are needed for simultaneous key behaviour,
 application and on-device persistence.
 [Physical and lab coverage](device-catalog.md#huntsman-v3-pro-single-pair-snap-tap-in-the-rust-lab)
 
+### Edit a saved Snap Tap pair
+
+Open **Edit saved settings → Keys → Key priority** on an imported Huntsman V3
+Pro profile. Enable key priority to choose the first and second keys, then use
+**Save to profile**. Disabling Snap Tap preserves the pair. Razinux uses
+key pickers for the saved US layout. The reference captures two key presses.
+The editor preserves the pair ID and explicit priority, including an omitted
+priority. A profile that omits Snap Tap starts with the reference renderer's
+disabled A/D pair. Enabling it saves the explicit Last input wins priority.
+
+REA 6.7.0 recorded the same pinned renderer and middleware listed above
+under `ev_4c694915ca648260c9eb20c690e167eadcd7ac0a41409e17bcc1a0b7db740bfb`.
+Renderer `main.3b17f2db.js` SHA-256
+`67735d39e03eb7a27b187886157ce6e6f45d38912a33447008b5bbe1eedfe0f0`
+uses [5719373,5719542) to start capture only when enabled. The reserved
+key set at [5715471,5715508) and predicate at [5715625,5715697)
+exclude Left Windows, Application and a duplicate member. Middleware
+`6737.f5d4ab06d453c701b8ee.js` SHA-256
+`7ac99606a955e67846947101936ac8b43491c211cbe1468eeafc0e2dd987e451`
+stores the setting at [1587200,1587763).
+
+Two identical isolated Chromium runs exercised those reducers, capture
+handlers and the original export writer. Starting with a saved disabled
+A/D pair and an omitted priority, enabling and editing to C/B kept the
+priority omitted. Disabling, reopening and re-enabling kept C/B.
+Starting with no Snap Tap setting produced A/D with explicit
+`LAST_INPUT`. Both variants preserved the other profile fields and
+two linked macro records. All exports passed the pinned checksums.
+Replay receipt SHA-256
+`a7d037ded5265a9b51221d5ea6cadf7514733eab9618b1705a5d558e47c4e8ed`.
+Saving to the workspace has separate Rust coverage. Physical key delivery,
+device application and additional saved layouts remain open.
+
 ### Import saved key assignments by actuation stage
 
 The Huntsman V3 Pro import preview counts saved keyboard and Disabled

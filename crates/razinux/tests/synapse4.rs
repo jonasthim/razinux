@@ -1660,6 +1660,7 @@ fn saved_huntsman_stage_edits_match_synapse_and_preserve_other_settings() {
     })
     .collect::<Vec<_>>();
     let edit = |changes: Vec<_>| WorkspaceEdit::EditHuntsmanSettings {
+        snap_tap: None,
         profile,
         device: *device,
         changes: changes
@@ -1785,6 +1786,7 @@ fn removing_saved_huntsman_deeper_stages_matches_synapse() {
         })
         .collect::<Vec<_>>();
     let edit = |changes: Vec<_>| WorkspaceEdit::EditHuntsmanSettings {
+        snap_tap: None,
         profile,
         device: *device,
         changes: changes
@@ -1892,6 +1894,7 @@ fn saved_huntsman_primary_defaults_match_synapse() {
             changes.push(reset);
         }
         let edit = |changes: Vec<_>| WorkspaceEdit::EditHuntsmanSettings {
+            snap_tap: None,
             profile,
             device: *device,
             changes: changes
@@ -1965,6 +1968,7 @@ fn first_saved_huntsman_assignments_match_synapse() {
         })
         .collect::<Vec<_>>();
     let edit = |changes: Vec<_>| WorkspaceEdit::EditHuntsmanSettings {
+        snap_tap: None,
         profile,
         device: *device,
         changes: changes
@@ -2065,6 +2069,7 @@ fn new_saved_huntsman_deeper_stages_match_synapse() {
     assert!(SavedStageEdit::assign_deeper(&draft, "KEY_Z", Base, key(27)).is_none());
     assert!(SavedStageEdit::assign_deeper(&draft, "KEY_J", Base, key(14)).is_none());
     let edit = |changes: Vec<_>| WorkspaceEdit::EditHuntsmanSettings {
+        snap_tap: None,
         profile,
         device: *device,
         changes: changes
@@ -2150,6 +2155,7 @@ fn saved_huntsman_actuation_edits_match_synapse() {
     })
     .collect::<Vec<_>>();
     let edit = |changes: Vec<_>| WorkspaceEdit::EditHuntsmanSettings {
+        snap_tap: None,
         profile,
         device: *device,
         changes: changes
@@ -2201,6 +2207,7 @@ fn saved_huntsman_continuous_rapid_trigger_preserves_other_settings() {
         SavedStageEdit::set_actuation(&actuation.keys, "KEY_A", SavedKeyboardLayer::Base, 0, 19)
             .unwrap();
     let edit = |expected, enabled, changes: Vec<_>| WorkspaceEdit::EditHuntsmanSettings {
+        snap_tap: None,
         profile,
         device,
         changes: changes
@@ -2246,6 +2253,106 @@ fn saved_huntsman_continuous_rapid_trigger_preserves_other_settings() {
 }
 
 #[test]
+fn saved_huntsman_snap_tap_edits_match_synapse_and_preserve_profile() {
+    use razinux_core::workspace::{
+        ImportedKeyboardProfile, SavedSnapTap, SavedSnapTapEdit,
+        SavedSnapTapSetting::{Enabled, FirstKey, SecondKey},
+    };
+
+    let load = |bytes| {
+        Synapse4File::from_bytes(bytes)
+            .unwrap()
+            .draft_huntsman_actuation_profile(0)
+            .unwrap()
+    };
+    let before = load(include_bytes!(
+        "fixtures/huntsman-before-actuation-edit.synapse4"
+    ));
+    let edited = load(include_bytes!("fixtures/huntsman-snap-tap-edited.synapse4"));
+    let default_enabled = load(include_bytes!(
+        "fixtures/huntsman-snap-tap-default-enabled.synapse4"
+    ));
+    for (has_saved_pair, reference) in [(true, edited), (false, default_enabled)] {
+        let mut input = before.clone();
+        let (&device, keyboard) = input.profile.imported_keyboards.iter_mut().next().unwrap();
+        let ImportedKeyboardProfile::HuntsmanV3Pro { snap_tap, .. } = keyboard else {
+            unreachable!()
+        };
+        if !has_saved_pair {
+            *snap_tap = None;
+        }
+        let expected = snap_tap.clone();
+        let pair = expected.clone().unwrap_or_default();
+        assert!(!pair.enabled);
+        assert!(pair.with_setting(FirstKey("KEY_C".into())).is_none());
+
+        let mut next = pair.with_setting(Enabled(true)).unwrap();
+        assert!(
+            next.with_setting(FirstKey(next.second_key.clone()))
+                .is_none()
+        );
+        assert!(next.with_setting(FirstKey("KEY_LEFT_GUI".into())).is_none());
+        assert!(
+            next.with_setting(SecondKey("KEY_APPLICATION".into()))
+                .is_none()
+        );
+        if has_saved_pair {
+            next = next
+                .with_setting(FirstKey("KEY_C".into()))
+                .unwrap()
+                .with_setting(SecondKey("KEY_B".into()))
+                .unwrap();
+        }
+
+        let mut workspace = Workspace::default();
+        let profile = workspace
+            .import_profile(input, ImportConflict::KeepBoth)
+            .unwrap();
+        let before_edit = workspace.export_profile(profile).unwrap();
+        let edit = |expected: Option<SavedSnapTap>, setting| WorkspaceEdit::EditHuntsmanSettings {
+            profile,
+            device,
+            changes: Vec::new(),
+            continuous_rapid_trigger: None,
+            snap_tap: Some(SavedSnapTapEdit { expected, setting }),
+        };
+        let mut invalid = next.clone();
+        invalid.second_key = "KEY_APPLICATION".into();
+        assert!(matches!(
+            workspace.edit(edit(expected.clone(), invalid)),
+            Err(WorkspaceError::Invalid(_))
+        ));
+        assert_eq!(workspace.export_profile(profile).unwrap(), before_edit);
+
+        workspace
+            .edit(edit(expected.clone(), next.clone()))
+            .unwrap();
+        let actual = workspace.export_profile(profile).unwrap();
+        assert_huntsman_saved_matches_reference(&actual, &reference);
+        assert_eq!(
+            workspace.edit(edit(expected, next.clone())),
+            Err(WorkspaceError::Conflict)
+        );
+        assert_eq!(workspace.export_profile(profile).unwrap(), actual);
+
+        let disabled = next.with_setting(Enabled(false)).unwrap();
+        workspace.edit(edit(Some(next), disabled.clone())).unwrap();
+        let mut expected = actual;
+        let ImportedKeyboardProfile::HuntsmanV3Pro { snap_tap, .. } = expected
+            .profile
+            .imported_keyboards
+            .get_mut(&device)
+            .unwrap()
+        else {
+            unreachable!()
+        };
+        *snap_tap = Some(disabled);
+        let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+        assert_eq!(reopened.export_profile(profile).unwrap(), expected);
+    }
+}
+
+#[test]
 fn saved_huntsman_per_key_rapid_trigger_preserves_unrelated_assignments() {
     use razinux_core::workspace::{
         ImportedKeyboardProfile, SavedHuntsmanKeyEdit, SavedKeyRapidTriggerEdit,
@@ -2276,6 +2383,7 @@ fn saved_huntsman_per_key_rapid_trigger_preserves_unrelated_assignments() {
     };
     let mut keys = actuation.keys.clone();
     let edit = |changes| WorkspaceEdit::EditHuntsmanSettings {
+        snap_tap: None,
         profile,
         device,
         changes,
@@ -2444,6 +2552,7 @@ fn saved_huntsman_rapid_trigger_sync_matches_selected_and_full_us_exports() {
             .import_profile(before.clone(), ImportConflict::KeepBoth)
             .unwrap();
         let edit = |change| WorkspaceEdit::EditHuntsmanSettings {
+            snap_tap: None,
             profile,
             device,
             changes: vec![change],
