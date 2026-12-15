@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.55 — Cobra Pro profiles and Huntsman V3 Pro actuation
+
+- Import Cobra Pro DPI stages, wired and wireless polling rates, lighting levels, supported assignments and included linked macros.
+- Edit saved Cobra Pro button assignments and macro links.
+- Import Huntsman V3 Pro actuation and release thresholds for the profile and each saved key and mapping on both layers.
+
 ## 0.1.0-alpha.54 — Edit imported Basilisk V3 profiles
 
 - Import Basilisk V3 wheel mode, scroll acceleration, automatic switching, brightness, polling and independent X/Y DPI.

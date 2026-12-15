@@ -5,14 +5,15 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
-Alpha.54 imports Basilisk V3 performance, lighting and button assignments
-from Synapse 4 exports. **Profiles → ⋯ → Edit saved settings → Buttons**
-saves edits on both layers. The desktop can replace an idle alpha.52 or
-alpha.53 background service after an upgrade and reopen the same workspace.
-Live button editing still requires a physical remap, keypress and restore
-check.
-[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.54) ·
-[Alpha.54 release notes](releases/v0.1.0-alpha.54.md)
+Alpha.55 imports Cobra Pro settings and linked macros through **Profiles →
+Import**. The saved Buttons editor changes its assignments and macro links.
+Huntsman V3 Pro import retains the profile and per-key actuation and release
+thresholds on both layers. These settings are saved in unassigned profiles.
+The packaged upgrade replaced idle alpha.53 and alpha.54 residents and
+reopened their saved workspaces. Live button editing still needs a physical
+remap, input and restore check.
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.55) ·
+[Alpha.55 release notes](releases/v0.1.0-alpha.55.md)
 
 ## Editing saved mouse profiles
 

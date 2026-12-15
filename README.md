@@ -31,7 +31,8 @@ still need validation.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
-| [Published alpha.54](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.54) | **Profiles → Import** brings over Basilisk V3 performance, lighting and button assignments. **Edit saved settings → Buttons** saves edits on both layers. The desktop replaces an idle alpha.52 or alpha.53 background service after an upgrade. | The packaged upgrade test reopened the same workspace after replacing the older service. |
+| [Published alpha.55](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.55) | **Profiles → Import** saves Cobra Pro settings and linked macros, and Huntsman V3 Pro actuation settings on both layers. **Edit saved settings → Buttons** changes saved Cobra Pro assignments. | The packaged upgrade replaces an idle alpha.53 or alpha.54 resident and reopens the existing workspace. |
+| [Earlier alpha.54](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.54) | **Profiles → Import** brings over Basilisk V3 performance, lighting and button assignments. **Edit saved settings → Buttons** saves edits on both layers. The desktop replaces an idle alpha.52 or alpha.53 background service after an upgrade. | The packaged upgrade test reopened the same workspace after replacing the older service. |
 | [Earlier alpha.53](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.53) | **Profiles → New profile → Start from** opens the saved Buttons editor from Naga Pro or Viper Mini defaults. A supported profile card also opens it through **⋯ → Edit saved settings → Buttons**. | The idle Naga Pro receiver shows its measured firmware version. Live remapping still requires a physical edit and restore test. |
 | [Earlier alpha.52](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.52) | **Profiles → Edit saved settings → Buttons** saves Naga Pro Text Function assignments, including Unicode and multiline text. **Device → Read on-board slots** shows the full firmware version on the measured wired Naga Pro. | The CLI firmware read matched the desktop's `2.1.0.0` and both on-board button banks were unchanged. |
 | [Earlier alpha.51](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.51) | **Profiles → Edit saved settings → Buttons** saves sensitivity, wheel, double-click, Windows shortcut and profile-switch actions for existing Naga Pro assignments. **Gear → Configure → Buttons → Read assignments** includes stored wheel and underside profile switch assignments on both layer tabs for the wired six-button Naga Pro. Applying remaps to the physical mouse still needs an edit and restore test. | `razinux naga-onboard-watch` samples the active onboard profile ID on the measured wired mouse. |
@@ -85,10 +86,9 @@ Alpha.40 also shows saved Huntsman V3 Pro actuation and release thresholds
 with `razinux inspect-synapse4 PATH --huntsman-actuation`.
 [Huntsman V3 Pro inspection](docs/research/synapse4-profile-files.md#inspect-huntsman-v3-pro-actuation)
 
-Development builds can import those settings through **Profiles → Import**,
-preserving the profile pair and each key's saved mapping thresholds on both
-layers in an unassigned Razinux profile. Physical keyboard application
-remains in development.
+Alpha.55 imports those settings through **Profiles → Import**, preserving the
+profile pair and each key's saved mapping thresholds on both layers in an
+unassigned Razinux profile. Physical keyboard application remains in development.
 [Huntsman V3 Pro import](docs/research/synapse4-profile-files.md#import-huntsman-v3-pro-actuation)
 
 Development builds also import BlackWidow V4 key remaps and disabled
@@ -160,7 +160,7 @@ sharing output.
 
 ## Downloads and installation
 
-[Alpha.54 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.54)
+[Alpha.55 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.55)
 include x86_64 Debian, Arch and RPM packages, an AppImage and portable archive,
 plus a checksum-pinned `razinux-bin` AUR recipe, complete AppImage runtime
 source/relink materials, release notes and SHA-256 checksums. Every format uses
@@ -168,15 +168,15 @@ the same tested Rust binaries, built on Ubuntu 24.04 with Rust 1.95 and requirin
 glibc 2.39 or newer and desktop graphics libraries.
 
 Before upgrading, close the app and run `razinux service stop` with your previous
-version installed. Then install alpha.54 and reopen the app. If an idle
-alpha.52 or alpha.53 service is still running, the new desktop can replace
-it and reopen the workspace.
+version installed. Then install alpha.55 and reopen the app. The packaged
+upgrade also reopened the workspace after replacing an idle alpha.53 or
+alpha.54 service.
 
-The downloadable AUR recipe can be extracted in a clean directory and installed
-on Arch with `makepkg -si`. No AUR registry entry is published yet, so installation
-by package name through `yay` or `paru` is unavailable. Prereleases ship recipe
-downloads; optional registry publication follows accepted stable releases, as in
-Logilux. [Packaging and installation details](packaging/README.md)
+Extract the downloadable `razinux-bin` recipe in a clean directory on Arch,
+then run `makepkg -si`. The recipe verifies the Arch package checksum as part
+of the build. Optional publication to the AUR registry follows stable release
+acceptance. [Alpha.55 binary recipe](https://github.com/jonasthim/razinux/releases/download/v0.1.0-alpha.55/razinux-bin-0.1.0-alpha.55-aur.tar.gz) ·
+[Packaging and installation details](packaging/README.md)
 
 Install the Debian, Arch or RPM package through your system package manager, then
 open **Razinux** from the app launcher. The package installs and refreshes the
@@ -186,7 +186,7 @@ resident service run as your ordinary user.
 For the AppImage, grant execute permission with `chmod +x` and launch it.
 Use `--appimage-extract-and-run` when FUSE mounting is unavailable; add
 `--install-access` for its explicit administrator-authenticated access setup.
-[Alpha.54 release notes](docs/releases/v0.1.0-alpha.54.md)
+[Alpha.55 release notes](docs/releases/v0.1.0-alpha.55.md)
 
 To try an extracted archive, run `./bin/razinux-gui` from its root. To install it
 under `~/.local`, run `sh packaging/install.sh` as your ordinary desktop user.
