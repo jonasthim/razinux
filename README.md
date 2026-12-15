@@ -96,6 +96,9 @@ per-key press and release sensitivity values in Huntsman V3 Pro imports.
 [Saved Rapid Trigger](docs/research/synapse4-profile-files.md#import-saved-rapid-trigger)
 The development build also previews and preserves the saved Snap Tap pair.
 [Saved Snap Tap](docs/research/synapse4-profile-files.md#import-saved-snap-tap)
+Huntsman V3 Pro imports also retain supported key assignments by actuation
+stage and layer.
+[Saved key assignments](docs/research/synapse4-profile-files.md#import-saved-key-assignments-by-actuation-stage)
 
 Development builds also import BlackWidow V4 key remaps and disabled
 keys on both layers through **Profiles → Import**. Supported shortcuts
