@@ -149,3 +149,5 @@ Physical colour, Reactive response to input, Audio rendering, and the
 native driver's real Windows dispatch and timing remain open.
 The [Spectrum follow-up](naga-spectrum-lighting.md) verifies the complete
 palette cycle, its wrap and the Rust USB preview in isolation.
+The [Tidal follow-up](naga-tidal-lighting.md) verifies the fixed-colour wave
+in both directions and the Rust USB preview.

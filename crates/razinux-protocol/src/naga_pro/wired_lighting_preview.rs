@@ -14,6 +14,8 @@ use std::{num::NonZeroU8, time::Duration};
 /// The render interval measured for the wired Basic engine at 25 frames per second.
 pub const FRAME_INTERVAL: Duration = Duration::from_millis(40);
 
+type WiredRow = [[u8; 3]; 3];
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BreathingColours {
     Single([u8; 3]),
@@ -223,27 +225,100 @@ pub fn preview_spectrum_cycles<T: PreviewTransport>(
     preview_started_colours(encoder, transport, frames)
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TidalDirection {
+    Inward,
+    Outward,
+}
+
+/// Render the wired Quick Effects Tidal wave with two fixed colours.
+pub fn preview_tidal_cycles<T: PreviewTransport>(
+    encoder: &mut Protocol25Encoder,
+    transport: &mut T,
+    first: [u8; 3],
+    second: [u8; 3],
+    direction: TidalDirection,
+    count: NonZeroU8,
+) -> Result<PreviewAttempt<T::Error>, PreviewError<T::Error>> {
+    const CYCLE_FRAMES: usize = 5_000 / FRAME_INTERVAL.as_millis() as usize;
+    const OFF: [u8; 3] = [0; 3];
+    // Locations in the measured 7-by-5 render matrix, in USB column order.
+    const PIXELS: [(f64, f64); 3] = [(0.0, 2.0), (6.0, 2.0), (3.0, 0.0)];
+    let palette = colour_gradient(
+        CYCLE_FRAMES,
+        &[
+            (0, OFF),
+            (10, OFF),
+            (25, first),
+            (40, OFF),
+            (60, OFF),
+            (75, second),
+            (90, OFF),
+            (100, OFF),
+        ],
+    );
+    let angle = 160.0_f64.to_radians() as f32;
+    let horizontal = f64::from(angle.cos() * CYCLE_FRAMES as f32);
+    let vertical = f64::from(angle.sin() * CYCLE_FRAMES as f32);
+    let width = CYCLE_FRAMES as f64;
+    let offsets = PIXELS.map(|(row, col)| {
+        let projected = ((col - 2.0) / 5.0 * horizontal + (row - 3.0) / 7.0 * vertical).abs();
+        match direction {
+            TidalDirection::Inward => width - projected,
+            TidalDirection::Outward => projected,
+        }
+    });
+    let rows = (1..=usize::from(count.get()) * CYCLE_FRAMES).map(|tick| {
+        offsets.map(|offset| {
+            let age = tick as f64 - offset;
+            if age <= 0.0 {
+                return OFF;
+            }
+            // The ending edge still belongs to the previous wave at its full age.
+            let age = age - ((age / width).ceil() - 1.0) * width;
+            let index = match direction {
+                TidalDirection::Inward => width - age,
+                TidalDirection::Outward => age - 1.0,
+            };
+            palette[index as usize]
+        })
+    });
+    preview_started_rows(encoder, transport, rows)
+}
+
 fn preview_started_colours<T: PreviewTransport>(
     encoder: &mut Protocol25Encoder,
     transport: &mut T,
     colours: impl Iterator<Item = [u8; 3]>,
+) -> Result<PreviewAttempt<T::Error>, PreviewError<T::Error>> {
+    preview_started_rows(encoder, transport, colours.map(|colour| [colour; 3]))
+}
+
+fn preview_started_rows<T: PreviewTransport>(
+    encoder: &mut Protocol25Encoder,
+    transport: &mut T,
+    rows: impl Iterator<Item = WiredRow>,
 ) -> Result<PreviewAttempt<T::Error>, PreviewError<T::Error>> {
     const STARTUP_TICKS: usize = 75;
     let mut opacity = 0.0_f32;
     // The Basic engine sends a black frame before the first effect tick.
     // It advances opacity before each subsequent render and snaps to full
     // opacity on the last startup tick.
-    let frames = colours.enumerate().map(|(index, colour)| {
+    let frames = rows.enumerate().map(|(index, row)| {
         if index < STARTUP_TICKS - 2 {
             opacity += 1.0 / STARTUP_TICKS as f32;
             // Match the native percentage scale before truncating the channels.
             let alpha = (100.0 * opacity) / 100.0;
-            colour.map(|channel| (f32::from(channel) * alpha) as u8)
+            row.map(|colour| colour.map(|channel| (f32::from(channel) * alpha) as u8))
         } else {
-            colour
+            row
         }
     });
-    preview_colours(encoder, transport, std::iter::once([0; 3]).chain(frames))
+    preview_rows(
+        encoder,
+        transport,
+        std::iter::once([[0; 3]; 3]).chain(frames),
+    )
 }
 
 fn preview_colours<T: PreviewTransport>(
@@ -251,8 +326,20 @@ fn preview_colours<T: PreviewTransport>(
     transport: &mut T,
     colours: impl IntoIterator<Item = [u8; 3]>,
 ) -> Result<PreviewAttempt<T::Error>, PreviewError<T::Error>> {
+    preview_rows(
+        encoder,
+        transport,
+        colours.into_iter().map(|colour| [colour; 3]),
+    )
+}
+
+fn preview_rows<T: PreviewTransport>(
+    encoder: &mut Protocol25Encoder,
+    transport: &mut T,
+    rows: impl IntoIterator<Item = WiredRow>,
+) -> Result<PreviewAttempt<T::Error>, PreviewError<T::Error>> {
     let baseline = observe(encoder, transport)?;
-    let stream = stream_colours(encoder, transport, colours);
+    let stream = stream_rows(encoder, transport, rows);
     let reset = set(encoder, transport, [2, 0, 0x04], &[0, 0]);
     let restored = observe(encoder, transport).and_then(|current| {
         (current == baseline)
@@ -266,10 +353,10 @@ fn preview_colours<T: PreviewTransport>(
     })
 }
 
-fn stream_colours<T: PreviewTransport>(
+fn stream_rows<T: PreviewTransport>(
     encoder: &mut Protocol25Encoder,
     transport: &mut T,
-    colours: impl IntoIterator<Item = [u8; 3]>,
+    rows: impl IntoIterator<Item = WiredRow>,
 ) -> Result<(), PreviewError<T::Error>> {
     set(encoder, transport, [2, 0, 0x04], &[3, 0])?;
     let require_software_mode = |encoder: &mut Protocol25Encoder, transport: &mut T| {
@@ -286,9 +373,8 @@ fn stream_colours<T: PreviewTransport>(
     require_software_mode(encoder, transport)?;
     set(encoder, transport, [6, 0x0f, 0x02], &[0, 0, 8, 0, 0, 0])?;
     require_software_mode(encoder, transport)?;
-    for colour in colours {
-        let frames =
-            encode_render_frame(encoder, 0, 3, &[colour; 3]).map_err(PreviewError::Frame)?;
+    for row in rows {
+        let frames = encode_render_frame(encoder, 0, 3, &row).map_err(PreviewError::Frame)?;
         for frame in frames {
             transport
                 .send_frame(&frame)
