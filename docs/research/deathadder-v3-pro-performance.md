@@ -167,6 +167,21 @@ settings readback and attached DualLink routing remain open.
 | Middleware save, writer and reader replay | `87f61b38ca5bca3a68990286584d493342fc920a72ddb882d8af426e1b1ce799` |
 | Synapse 4 profile fixture | `8e99afadab03d1b6dbba0415df51e193412ee5d3988387f7e357c8bcdf85bf8b` |
 
+### Start from DeathAdder V3 Pro defaults
+
+**Profiles → New profile → Start from** offers distinct presets for the standard
+and HyperPolling editions. Each starts unassigned and opens the saved Buttons
+page with eight stock assignments on each layer. Both retain the complete five
+DPI stages, independent 1,000 Hz polling fields and the separately saved DPI.
+The HyperPolling preset uses the middleware's exported 1,000 Hz wireless value.
+A Rust regression compares both presets to the first stock export for their
+product. Live settings and measured polling cadence still require hardware.
+
+The isolated Linux desktop created both presets and reopened their settings
+after a resident restart. At 1056 × 726, hovering over the HyperPolling name
+showed the full model label. Desktop receipt SHA-256
+`e471bfb7d2f41a86ca773f890138b5518a6f023e09e54d5b7de80860daaacb66`.
+
 ### Edit saved DPI and polling rates
 
 **Edit saved settings → Performance** shows both transport rates. Standard
