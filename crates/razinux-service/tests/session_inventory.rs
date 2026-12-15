@@ -687,13 +687,8 @@ fn lighting_apply_keeps_physical_connections_closed_and_checks_provider_readback
 }
 
 #[cfg(feature = "naga-lighting-write-lab")]
-fn check_naga_lighting_apply(pid: u16, model: razinux_core::ipc::BrightnessTarget) {
-    use razinux_core::{
-        inventory::{HidAssociation, UsbConnectionId},
-        ipc::{BrightnessDraft, LightingApplyDraft, LightingApplyOutcome, NagaLightingObservation},
-    };
-    use std::{io::ErrorKind, num::NonZeroU8};
-
+fn naga_lighting_connections(pid: u16) -> Monitor {
+    use razinux_core::inventory::{HidAssociation, UsbConnectionId};
     let mut physical = wired_control();
     physical.product_id = pid;
     let HidAssociation::Usb { parent, .. } = &mut physical.association else {
@@ -707,11 +702,21 @@ fn check_naga_lighting_apply(pid: u16, model: razinux_core::ipc::BrightnessTarge
     };
     *handle = UsbConnectionId::new_v4();
     parent.generation.sysfs_path = b"/sys/devices/platform/dummy_hcd.0/usb1/1-1".to_vec();
-    let monitor = Monitor::start(
+    Monitor::start(
         move |_| Ok(vec![physical.clone(), simulated.clone()]),
         Duration::from_secs(60),
     )
-    .unwrap();
+    .unwrap()
+}
+
+#[cfg(feature = "naga-lighting-write-lab")]
+fn check_naga_lighting_apply(pid: u16, model: razinux_core::ipc::BrightnessTarget) {
+    use razinux_core::ipc::{
+        BrightnessDraft, LightingApplyDraft, LightingApplyOutcome, NagaLightingObservation,
+    };
+    use std::{io::ErrorKind, num::NonZeroU8};
+
+    let monitor = naga_lighting_connections(pid);
     let (observed, targets) = std::sync::mpsc::channel();
     let baseline: NagaLightingObservation = serde_json::from_value(serde_json::json!({
         "samples": [{
@@ -784,6 +789,92 @@ fn check_naga_lighting_apply(pid: u16, model: razinux_core::ipc::BrightnessTarge
         }
         assert!(Instant::now() < deadline);
         thread::sleep(Duration::from_millis(2));
+    }
+}
+
+#[cfg(feature = "naga-lighting-write-lab")]
+#[test]
+fn lighting_preview_dispatches_autonomous_effects_only_to_the_simulated_wired_mouse() {
+    use razinux_core::{
+        inventory::NAGA_PRO_WIRED_PID,
+        ipc::{
+            LightingPreviewBreathing, LightingPreviewEffect, LightingPreviewOutcome,
+            LightingPreviewTidal, PreviewStep,
+        },
+        workspace::SavedTidalDirection,
+    };
+
+    let (observed, targets) = std::sync::mpsc::channel();
+    let complete = LightingPreviewOutcome::Attempted {
+        stream: PreviewStep::Completed {},
+        reset: PreviewStep::Completed {},
+        restored: PreviewStep::Completed {},
+    };
+    let outcome = complete.clone();
+    let running = Running::configured(Some(naga_lighting_connections(NAGA_PRO_WIRED_PID)), |s| {
+        s.with_lighting_previewer(move |target, effect, _| {
+            observed.send((target.handle, effect)).unwrap();
+            outcome.clone()
+        })
+    });
+    ready(&running);
+    let mut client = running.client();
+    let connections = client.load_inventory().unwrap().usb_connections().unwrap();
+    let simulated = connections
+        .iter()
+        .find(|c| c.is_naga_lighting_lab_connection())
+        .unwrap()
+        .handle;
+    let physical = connections
+        .iter()
+        .find(|c| c.handle != simulated)
+        .unwrap()
+        .handle;
+    assert!(!client.lighting_preview_enabled(physical).unwrap());
+    assert!(client.lighting_preview_enabled(simulated).unwrap());
+    let spectrum = LightingPreviewEffect::Spectrum {};
+    assert_eq!(
+        client
+            .start_lighting_effect_preview(physical, spectrum)
+            .unwrap_err()
+            .kind(),
+        ErrorKind::Unsupported
+    );
+    assert!(targets.try_recv().is_err());
+
+    let mut client = running.client();
+    for effect in [
+        LightingPreviewEffect::Static {
+            colour: [1, 25, 100],
+        },
+        LightingPreviewEffect::Breathing {
+            colours: LightingPreviewBreathing::Dual {
+                first: [1, 2, 3],
+                second: [4, 5, 6],
+            },
+        },
+        spectrum,
+        LightingPreviewEffect::Tidal {
+            colours: LightingPreviewTidal::Random {},
+            direction: SavedTidalDirection::In,
+        },
+    ] {
+        let job = client
+            .start_lighting_effect_preview(simulated, effect)
+            .unwrap();
+        assert_eq!(
+            targets.recv_timeout(Duration::from_secs(2)).unwrap(),
+            (simulated, effect)
+        );
+        let deadline = Instant::now() + Duration::from_secs(2);
+        loop {
+            if let Some(outcome) = client.poll_lighting_preview(simulated, job).unwrap() {
+                assert_eq!(outcome, complete);
+                break;
+            }
+            assert!(Instant::now() < deadline);
+            thread::sleep(Duration::from_millis(2));
+        }
     }
 }
 

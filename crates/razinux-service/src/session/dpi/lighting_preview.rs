@@ -2,21 +2,24 @@ use super::{Client, FRAME_TIMEOUT, Job, ReadFailure, Reader, Session, error, pol
 use razinux_core::{
     ProfileId,
     inventory::{UsbConnection, UsbConnectionId},
-    ipc::{ErrorCode, LightingPreviewOutcome, RequestBody, ResponseBody},
+    ipc::{ErrorCode, LightingPreviewEffect, LightingPreviewOutcome, RequestBody, ResponseBody},
 };
 use std::{
     io,
     sync::{Arc, atomic::AtomicBool},
 };
 
-pub(in crate::session) type Provider =
-    Arc<dyn Fn(&UsbConnection, [u8; 3], &AtomicBool) -> LightingPreviewOutcome + Send + Sync>;
+pub(in crate::session) type Provider = Arc<
+    dyn Fn(&UsbConnection, LightingPreviewEffect, &AtomicBool) -> LightingPreviewOutcome
+        + Send
+        + Sync,
+>;
 
 impl Session {
     pub(in crate::session) fn start_lighting_preview(
         &mut self,
         connection: UsbConnectionId,
-        colour: [u8; 3],
+        effect: LightingPreviewEffect,
         inventory: &Reader,
         provider: Option<&Provider>,
     ) -> ResponseBody {
@@ -42,12 +45,13 @@ impl Session {
                 "Lighting preview requires the simulated wired Naga Pro",
             );
         }
-        match Job::launch(
+        match Job::launch_for(
             "razinux-lighting-preview",
             target,
             revision,
+            effect.result_lifetime(),
             move |target, stop| {
-                let outcome = provider(target, colour, stop);
+                let outcome = provider(target, effect, stop);
                 if outcome.is_valid() {
                     outcome
                 } else {
@@ -108,8 +112,16 @@ impl Client {
         connection: UsbConnectionId,
         colour: [u8; 3],
     ) -> io::Result<ProfileId> {
+        self.start_lighting_effect_preview(connection, LightingPreviewEffect::Static { colour })
+    }
+
+    pub fn start_lighting_effect_preview(
+        &mut self,
+        connection: UsbConnectionId,
+        effect: LightingPreviewEffect,
+    ) -> io::Result<ProfileId> {
         match self.request_with_budget(
-            RequestBody::LightingPreviewStart { connection, colour },
+            RequestBody::LightingPreviewStart { connection, effect },
             FRAME_TIMEOUT,
         )? {
             ResponseBody::LightingPreviewStarted {

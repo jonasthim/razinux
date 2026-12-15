@@ -196,7 +196,7 @@ pub(super) trait Driver {
         &mut self,
         _: &super::dpi::Target,
         _: &Path,
-        _: [u8; 3],
+        _: razinux_core::ipc::LightingPreviewEffect,
     ) -> razinux_core::ipc::LightingPreviewOutcome {
         razinux_core::ipc::LightingPreviewOutcome::BeforeWrite {
             message: "Lighting preview unavailable".into(),
@@ -496,7 +496,7 @@ pub(super) fn serve(
                 Operation::PreviewWiredLighting {
                     target,
                     runtime,
-                    colour,
+                    effect,
                 } => {
                     if opened || inventory_used || !runtime.is_absolute() {
                         return Err(
@@ -505,7 +505,7 @@ pub(super) fn serve(
                     }
                     finished_one_shot = true;
                     Ok(Reply::LightingPreviewed {
-                        outcome: driver.preview_wired_lighting(&target, &runtime, colour),
+                        outcome: driver.preview_wired_lighting(&target, &runtime, effect),
                     })
                 }
                 Operation::InventoryBegin {} => {

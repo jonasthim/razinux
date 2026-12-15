@@ -93,7 +93,25 @@ pub(super) fn exchange_until(
     let reply = worker
         .exchange_until(&bytes, deadline, cancel)
         .map_err(|e| format!("Worker operation was not confirmed: {e}"))?;
-    match serde_json::from_slice(&reply)
+    decode_reply(&reply)
+}
+
+#[cfg(feature = "naga-lighting-write-lab")]
+pub(super) fn exchange_one_shot_until(
+    worker: ProcessWorker,
+    request: &Operation,
+    deadline: Instant,
+    cancel: &AtomicBool,
+) -> Result<Reply, String> {
+    let bytes = serde_json::to_vec(request).map_err(|e| e.to_string())?;
+    let reply = worker
+        .exchange_one_shot_until(&bytes, deadline, cancel)
+        .map_err(|e| format!("Worker operation was not confirmed: {e}"))?;
+    decode_reply(&reply)
+}
+
+fn decode_reply(reply: &[u8]) -> Result<Reply, String> {
+    match serde_json::from_slice(reply)
         .map_err(|e| format!("Invalid typed worker response: {e}"))?
     {
         Reply::Failed { message } => Err(message),

@@ -22,6 +22,7 @@ use pipe::{DeadlinePipe, nonblocking};
 
 pub const MAX_BODY: usize = 4096;
 pub const VERSION: u16 = 1;
+const MAX_EXCHANGE: Duration = Duration::from_secs(30);
 
 /// Internal transport envelope. Device workers must additionally validate their
 /// typed operation; these opaque bytes are never raw HID reports by themselves.
@@ -247,7 +248,7 @@ impl ProcessWorker {
         timeout: Duration,
         cancel: &AtomicBool,
     ) -> io::Result<Vec<u8>> {
-        if bytes.len() > MAX_BODY || timeout.is_zero() || timeout > Duration::from_secs(30) {
+        if bytes.len() > MAX_BODY || timeout.is_zero() || timeout > MAX_EXCHANGE {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
                 "Invalid worker body or deadline",
@@ -264,10 +265,35 @@ impl ProcessWorker {
         until: Instant,
         cancel: &AtomicBool,
     ) -> io::Result<Vec<u8>> {
+        self.exchange_bounded(bytes, until, cancel, MAX_EXCHANGE)
+    }
+
+    /// Run one bounded final exchange and confirm the worker exits within the
+    /// same deadline. A complete Spectrum cycle needs more than 30 seconds.
+    #[cfg(feature = "naga-lighting-write-lab")]
+    pub fn exchange_one_shot_until(
+        mut self,
+        bytes: &[u8],
+        until: Instant,
+        cancel: &AtomicBool,
+    ) -> io::Result<Vec<u8>> {
+        const MAX_ONE_SHOT: Duration = Duration::from_secs(60);
+        let response = self.exchange_bounded(bytes, until, cancel, MAX_ONE_SHOT)?;
+        self.finish_one_shot(until, cancel)?;
+        Ok(response)
+    }
+
+    fn exchange_bounded(
+        &mut self,
+        bytes: &[u8],
+        until: Instant,
+        cancel: &AtomicBool,
+        maximum: Duration,
+    ) -> io::Result<Vec<u8>> {
         if bytes.len() > MAX_BODY
             || until
                 .checked_duration_since(Instant::now())
-                .is_some_and(|remaining| remaining > Duration::from_secs(30))
+                .is_some_and(|remaining| remaining > maximum)
         {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
@@ -363,6 +389,46 @@ mod tests {
         }
         assert_eq!(pool.active_count(), 0);
     }
+
+    #[cfg(feature = "naga-lighting-write-lab")]
+    #[test]
+    fn lighting_preview_one_shot_has_a_separate_bounded_deadline_and_reaps_the_worker() {
+        let pool = WorkerPool::new(1).unwrap();
+        let echo_once = "import struct,sys\nh=sys.stdin.buffer.read(4)\nb=sys.stdin.buffer.read(struct.unpack('<I',h)[0])\nsys.stdout.buffer.write(h+b)";
+        let mut worker = pool.spawn("preview", python(echo_once)).unwrap();
+        let cancel = AtomicBool::new(false);
+        let spectrum = razinux_core::ipc::LightingPreviewEffect::Spectrum {};
+        let until = Instant::now() + spectrum.worker_budget();
+        assert_eq!(
+            worker
+                .exchange_until(b"preview", until, &cancel)
+                .unwrap_err()
+                .kind(),
+            io::ErrorKind::InvalidInput
+        );
+        assert_eq!(
+            worker
+                .exchange_one_shot_until(b"preview", until, &cancel)
+                .unwrap(),
+            b"preview"
+        );
+        assert_eq!(pool.active_count(), 0);
+
+        let worker = pool.spawn("preview", python(echo_once)).unwrap();
+        assert_eq!(
+            worker
+                .exchange_one_shot_until(
+                    b"too long",
+                    Instant::now() + Duration::from_secs(61),
+                    &cancel,
+                )
+                .unwrap_err()
+                .kind(),
+            io::ErrorKind::InvalidInput
+        );
+        await_empty(&pool);
+    }
+
     #[test]
     fn a_full_worker_input_pipe_obeys_the_same_absolute_deadline() {
         use nix::fcntl::{FcntlArg, fcntl};
