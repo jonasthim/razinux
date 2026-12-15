@@ -5,15 +5,16 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
-Alpha.55 imports Cobra Pro settings and linked macros through **Profiles →
-Import**. The saved Buttons editor changes its assignments and macro links.
-Huntsman V3 Pro import retains the profile and per-key actuation and release
-thresholds on both layers. These settings are saved in unassigned profiles.
-The packaged upgrade replaced idle alpha.53 and alpha.54 residents and
-reopened their saved workspaces. Live button editing still needs a physical
-remap, input and restore check.
-[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.55) ·
-[Alpha.55 release notes](releases/v0.1.0-alpha.55.md)
+Alpha.56 imports supported macro assignments and their playback modes for
+BlackWidow V4, Basilisk V3 and Viper Mini. The preview reports skipped links
+when the file leaves out a referenced macro. **Edit saved settings** opens
+Keys for BlackWidow V4 and Buttons for the two mice. Viper Mini imports
+keep the paired second-layer hold with its macro assignments. The packaged
+upgrade replaced idle alpha.53 and alpha.55 residents and reopened their
+saved workspaces. Live button editing still needs a physical remap, input
+and restore check.
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.56) ·
+[Alpha.56 release notes](releases/v0.1.0-alpha.56.md)
 
 ## Editing saved mouse profiles
 
