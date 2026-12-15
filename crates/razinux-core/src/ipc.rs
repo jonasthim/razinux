@@ -10,7 +10,7 @@ pub use razinux_protocol::naga_pro::stages::{
     Observation as DpiStageBank, StageRecord as DpiStage,
 };
 use serde::{Deserialize, Serialize};
-pub const VERSION: u16 = 64;
+pub const VERSION: u16 = 65;
 
 mod equalizer;
 pub use equalizer::{
@@ -262,6 +262,11 @@ pub struct Request {
 pub enum RequestBody {
     AudioPlaybackObserve,
     EqualizerRouteStart {
+        request: EqualizerRouteRequest,
+        consent: bool,
+    },
+    UsbEqualizerRouteStart {
+        device: crate::inventory::UsbParent,
         request: EqualizerRouteRequest,
         consent: bool,
     },

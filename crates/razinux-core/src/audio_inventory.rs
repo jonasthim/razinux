@@ -27,7 +27,37 @@ pub struct UsbPlaybackParent {
     pub parent: UsbParent,
 }
 
+/// USB interface products covered by the pinned BlackShark playback EQ drivers.
+/// See `docs/research/blackshark-v2-pro-audio.md`.
+pub fn supports_usb_playback_equalizer(parent: &UsbParent) -> bool {
+    matches!(
+        (parent.vendor_id, parent.product_id),
+        (0x1532, 0x0528 | 0x0555)
+    ) && parent.is_valid()
+}
+
 impl PlaybackObservation {
+    /// A graph-local stereo sink must still belong to the selected USB generation.
+    /// Product labels are display metadata and do not identify a USB connection.
+    pub fn contains_usb_equalizer_target(
+        &self,
+        parent: &UsbParent,
+        graph_cookie: u32,
+        serial: u64,
+    ) -> bool {
+        self.graph_cookie == graph_cookie
+            && supports_usb_playback_equalizer(parent)
+            && self.sinks.iter().any(|sink| {
+                sink.serial == serial
+                    && sink.stereo
+                    && sink.usb.as_ref().is_some_and(|usb| {
+                        usb.parent.vendor_id == parent.vendor_id
+                            && usb.parent.product_id == parent.product_id
+                            && usb.parent.generation == parent.generation
+                    })
+            })
+    }
+
     pub fn is_valid(&self) -> bool {
         let mut serials = BTreeSet::new();
         self.sinks.iter().all(|sink| {

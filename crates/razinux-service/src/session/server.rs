@@ -705,6 +705,11 @@ fn serve(
                 RequestBody::EqualizerRouteStart { request, consent } => {
                     equalizer.start(request, consent)
                 }
+                RequestBody::UsbEqualizerRouteStart {
+                    device,
+                    request,
+                    consent,
+                } => equalizer.start_for_usb(&audio_inventory, &device, request, consent),
                 RequestBody::EqualizerRouteObserve => equalizer.observe(),
                 RequestBody::EqualizerRouteStop { job } => equalizer.stop(job),
                 RequestBody::ForegroundProfileObserve { generation } => {

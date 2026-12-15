@@ -86,3 +86,31 @@ reports. The headset Audio page remains unmapped.
 | --- | --- |
 | Live resident observation | `b4af3baae1613805046911dce3318ebc9c9ec59e62ba6f4f5b8fa5588e74fdd1` |
 | Restart through the same resident | `8ecf92980b537440e9eaa4b7d5e2bac3df91ea0c1a9e19570cfa24308525df99` |
+
+## Selecting a BlackShark sink for device-scoped EQ
+
+The resident can start the existing playback equaliser for a selected USB
+parent and a specific stereo sink in the current PipeWire graph. The model
+check uses USB `1532:0528` and `1532:0555`, which are the products in the
+pinned [2020 and 2023 playback driver evidence](blackshark-v2-pro-audio.md).
+The selected USB generation comes from the playback observation, so it can
+represent an ALSA endpoint independently of HID enumeration.
+
+The caller supplies the graph cookie, sink serial, USB parent, local
+reference path, gain curve and explicit consent. The resident reads fresh
+PipeWire and sysfs metadata before starting the EQ worker. It compares the
+selected USB vendor, product and generation to the sink's corroborated ALSA
+parent. A product label can change without changing this identity. If the
+graph cookie, sink, layout, or parent no longer matches, the route is refused.
+The caller selects the serial explicitly when several sinks share a parent.
+The existing worker also checks graph cookie and serial before creating the
+filter.
+
+The same session test exercises both recovered BlackShark IDs with synthetic
+USB parents. It refused a stale generation, a serial reassigned to a
+different unit of the same model, a reused serial on a restarted graph,
+missing USB metadata, a non-stereo sink, and missing consent. The existing
+EQ route lifecycle and playback discovery tests continue to exercise their
+original entry points. A fresh read-only host observation confirmed four USB
+sinks and no BlackShark. Headset Audio controls and playback on physical
+BlackShark hardware remain open.
