@@ -23,6 +23,7 @@ pub(crate) struct SavedStageView {
     pub action: SavedKeyboardAction,
     pub summary: String,
     pub removable_threshold: Option<ActuationPair<u16>>,
+    pub restore_default: Option<SavedStageEdit>,
 }
 
 #[derive(Clone, Copy)]
@@ -208,15 +209,23 @@ fn show_saved_stages(
             })
         };
         if stage == 0 {
-            let mut types = vec![(Kind::Key, "Key"), (Kind::Off, "Off")];
-            let mut selected = match view.action {
+            let mut types = vec![(Some(Kind::Key), "Key"), (Some(Kind::Off), "Off")];
+            if let Some(reset) = &view.restore_default {
+                let label = if reset.resets_both_layers() {
+                    "Default (both layers)"
+                } else {
+                    "Default"
+                };
+                types.push((None, label));
+            }
+            let mut selected = Some(match view.action {
                 SavedKeyboardAction::Key { .. } => Kind::Key,
                 SavedKeyboardAction::Disabled => Kind::Off,
                 SavedKeyboardAction::Macro { .. } => {
-                    types.insert(1, (Kind::Macro, "Macro"));
+                    types.insert(1, (Some(Kind::Macro), "Macro"));
                     Kind::Macro
                 }
-            };
+            });
             hint(
                 ui,
                 id.with("stage-type-label"),
@@ -236,8 +245,16 @@ fn show_saved_stages(
             .changed()
             {
                 let selected = match selected {
-                    Kind::Key => saved_keyboard_usage(input).map(key_output),
-                    Kind::Off => Some(SavedKeyboardAction::Disabled),
+                    Some(Kind::Key) => saved_keyboard_usage(input).map(key_output),
+                    Some(Kind::Off) => Some(SavedKeyboardAction::Disabled),
+                    None => {
+                        actions.extend(
+                            view.restore_default
+                                .clone()
+                                .map(PageAction::SavedKeyboardStage),
+                        );
+                        None
+                    }
                     _ => None,
                 };
                 if let Some(action) = selected {

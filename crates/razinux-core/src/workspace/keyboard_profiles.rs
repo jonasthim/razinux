@@ -261,19 +261,61 @@ pub struct SavedStageEdit {
 pub enum SavedStageChange {
     Assign(SavedKeyboardAction),
     RemoveDeeper { expected: ActuationPair<u16> },
+    RestoreDefault(Box<SavedDefaultContext>),
 }
 
-// The product 678 renderer's defaultGroup entry for a removed deeper stage.
-const HUNTSMAN_DEFAULT_DEEPER_THRESHOLD: ActuationPair<u16> = ActuationPair {
+#[derive(Debug, Clone)]
+pub struct SavedDefaultContext {
+    current: SavedKeyActuation,
+    other: Option<SavedKeyActuation>,
+}
+
+// The default raw actuation and release values from the product 678 renderer.
+const HUNTSMAN_DEFAULT_THRESHOLD: ActuationPair<u16> = ActuationPair {
     actuation: 19656,
     release: 18018,
 };
 
 impl SavedStageEdit {
-    pub fn apply(&self, keys: &mut [SavedKeyActuation]) -> Result<(), WorkspaceError> {
+    pub fn restore_default(
+        keys: &[SavedKeyActuation],
+        input: &str,
+        layer: SavedKeyboardLayer,
+    ) -> Option<Self> {
+        let current = &keys[huntsman_row_index(keys, input, layer)?];
+        let expected = current.stage_assignments.first()?.clone()?;
+        let other = huntsman_row_index(keys, input, layer.other_layer()).map(|pos| &keys[pos]);
+        if !current.has_two_thresholds() || other.is_some_and(|row| !row.has_two_thresholds()) {
+            return None;
+        }
+        Some(Self {
+            input_id: input.into(),
+            layer,
+            stage: 0,
+            expected,
+            change: SavedStageChange::RestoreDefault(Box::new(SavedDefaultContext {
+                current: current.clone(),
+                other: other.cloned(),
+            })),
+        })
+    }
+
+    pub fn resets_both_layers(&self) -> bool {
+        matches!(self.change, SavedStageChange::RestoreDefault(_))
+            && self.layer == SavedKeyboardLayer::Base
+            && self.expected == SavedKeyboardAction::Disabled
+    }
+
+    pub fn apply(&self, keys: &mut Vec<SavedKeyActuation>) -> Result<(), WorkspaceError> {
         let unsupported = || WorkspaceError::Invalid("Unsupported saved stage edit".into());
         if self.stage > 1 {
             return Err(unsupported());
+        }
+        if let SavedStageChange::RestoreDefault(context) = &self.change {
+            if self.stage != 0 {
+                return Err(unsupported());
+            }
+            return self.apply_default(keys, context);
         }
         let key = keys
             .iter_mut()
@@ -299,15 +341,104 @@ impl SavedStageEdit {
                     return Err(WorkspaceError::Conflict);
                 }
                 key.stage_assignments[1] = None;
-                key.thresholds[1] = Some(HUNTSMAN_DEFAULT_DEEPER_THRESHOLD);
+                key.thresholds[1] = Some(HUNTSMAN_DEFAULT_THRESHOLD);
             }
             _ => return Err(unsupported()),
         }
         Ok(())
     }
+
+    fn apply_default(
+        &self,
+        keys: &mut Vec<SavedKeyActuation>,
+        context: &SavedDefaultContext,
+    ) -> Result<(), WorkspaceError> {
+        let lookup = |layer| huntsman_row_index(keys, &self.input_id, layer).map(|pos| &keys[pos]);
+        if lookup(self.layer) != Some(&context.current)
+            || lookup(self.layer.other_layer()) != context.other.as_ref()
+            || context
+                .current
+                .stage_assignments
+                .first()
+                .and_then(Option::as_ref)
+                != Some(&self.expected)
+        {
+            return Err(WorkspaceError::Conflict);
+        }
+        let [Some(first), Some(_)] = context.current.thresholds.as_slice() else {
+            return Err(WorkspaceError::Invalid(
+                "Unsupported saved default reset".into(),
+            ));
+        };
+        let share_custom_actuation = first.actuation != HUNTSMAN_DEFAULT_THRESHOLD.actuation;
+        let retain_row = share_custom_actuation || context.current.rapid_trigger.is_some();
+        let layers = [self.layer, self.layer.other_layer()];
+        let layer_count = if self.resets_both_layers() { 2 } else { 1 };
+        for &layer in &layers[..layer_count] {
+            let pos = huntsman_row_index(keys, &self.input_id, layer);
+            if retain_row {
+                let mut row = default_huntsman_row(&self.input_id, layer, first);
+                row.rapid_trigger = context
+                    .current
+                    .rapid_trigger
+                    .clone()
+                    .or_else(|| pos.and_then(|pos| keys[pos].rapid_trigger.clone()));
+                if let Some(pos) = pos {
+                    keys[pos] = row;
+                } else {
+                    keys.push(row);
+                }
+            } else if let Some(pos) = pos {
+                keys.remove(pos);
+            }
+            let other = layer.other_layer();
+            if let Some(pos) = huntsman_row_index(keys, &self.input_id, other) {
+                keys[pos].thresholds[0] = Some(first.clone());
+            } else if share_custom_actuation {
+                keys.push(default_huntsman_row(&self.input_id, other, first));
+            }
+        }
+        Ok(())
+    }
+}
+
+impl SavedKeyboardLayer {
+    fn other_layer(self) -> Self {
+        match self {
+            Self::Base => Self::Second,
+            Self::Second => Self::Base,
+        }
+    }
+}
+
+fn huntsman_row_index(
+    keys: &[SavedKeyActuation],
+    input: &str,
+    layer: SavedKeyboardLayer,
+) -> Option<usize> {
+    keys.iter()
+        .position(|row| row.input_id == input && row.layer == layer)
+}
+
+fn default_huntsman_row(
+    input: &str,
+    layer: SavedKeyboardLayer,
+    first: &ActuationPair<u16>,
+) -> SavedKeyActuation {
+    SavedKeyActuation {
+        input_id: input.into(),
+        layer,
+        thresholds: vec![Some(first.clone()), Some(HUNTSMAN_DEFAULT_THRESHOLD)],
+        stage_assignments: Vec::new(),
+        rapid_trigger: None,
+    }
 }
 
 impl SavedKeyActuation {
+    fn has_two_thresholds(&self) -> bool {
+        matches!(self.thresholds.as_slice(), [Some(_), Some(_)])
+    }
+
     pub fn deeper_removal_threshold(&self) -> Option<&ActuationPair<u16>> {
         let [Some(_), Some(_)] = self.stage_assignments.as_slice() else {
             return None;
