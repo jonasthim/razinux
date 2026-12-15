@@ -97,6 +97,7 @@ pub(crate) struct Bindings<'a> {
     pub holds: &'a [MouseBindingInput],
     pub is_saved_naga: bool,
     pub is_saved_basilisk_v3: bool,
+    pub is_saved_viper_mini: bool,
     pub paired_layer_hold_layout: Option<PairedLayerHoldLayout>,
 }
 
@@ -107,6 +108,7 @@ pub(crate) struct Draft {
     original_holds: Vec<MouseBindingInput>,
     is_saved_naga: bool,
     is_saved_basilisk_v3: bool,
+    is_saved_viper_mini: bool,
     paired_layer_hold_layout: Option<PairedLayerHoldLayout>,
     edited_keys: BTreeMap<Row, KeyEdit>,
     edited_macros: BTreeMap<usize, ProfileId>,
@@ -225,6 +227,7 @@ impl Draft {
             original_holds: bindings.holds.to_vec(),
             is_saved_naga: bindings.is_saved_naga,
             is_saved_basilisk_v3: bindings.is_saved_basilisk_v3,
+            is_saved_viper_mini: bindings.is_saved_viper_mini,
             paired_layer_hold_layout: bindings.paired_layer_hold_layout,
             edited_keys: BTreeMap::new(),
             edited_macros: BTreeMap::new(),
@@ -286,6 +289,7 @@ impl Draft {
                 || self.original_holds != bindings.holds
                 || self.is_saved_naga != bindings.is_saved_naga
                 || self.is_saved_basilisk_v3 != bindings.is_saved_basilisk_v3
+                || self.is_saved_viper_mini != bindings.is_saved_viper_mini
                 || self.paired_layer_hold_layout != bindings.paired_layer_hold_layout)
         {
             *self = Self::new(bindings);
@@ -825,7 +829,9 @@ pub(crate) fn show(
                                     .unwrap_or(draft.original_macros[index].macro_id);
                                 let decorated;
                                 let selected_label;
-                                let choices = if draft.is_saved_basilisk_v3 {
+                                let choices = if draft.is_saved_basilisk_v3
+                                    || draft.is_saved_viper_mini
+                                {
                                     let playback =
                                         macro_playback_label(draft.original_macros[index].playback);
                                     selected_label = macro_choices
@@ -1124,9 +1130,13 @@ fn assignment_dropdown(
         || (draft.is_saved_basilisk_v3
             && input.supports_basilisk_v3_macro(MacroBindingPlayback::Once))
         || (!matches!(row, Row::Hold(_))
-            && draft
-                .paired_layer_hold_layout
-                .is_some_and(|layout| layout.supports_macro_assignment(input)));
+            && if draft.is_saved_viper_mini {
+                input.supports_viper_mini_macro(MacroBindingPlayback::Once)
+            } else {
+                draft
+                    .paired_layer_hold_layout
+                    .is_some_and(|layout| layout.supports_macro_assignment(input))
+            });
     if can_assign_button && supports_macro_assignment {
         choices.extend(
             options
@@ -1674,6 +1684,7 @@ mod tests {
                 holds: &[],
                 is_saved_naga: true,
                 is_saved_basilisk_v3: false,
+                is_saved_viper_mini: false,
                 paired_layer_hold_layout: None,
             });
             let edited = MouseButtonBinding {

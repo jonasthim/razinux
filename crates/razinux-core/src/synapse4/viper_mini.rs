@@ -1,8 +1,8 @@
 use super::{
-    Record, Synapse4File,
+    MouseProfileImport, Record, Synapse4File,
     mouse_performance::{profile_brightness, wired_performance},
     naga::invalid,
-    naga_bindings::import_bindings,
+    naga_bindings::{Layout, import_bindings},
 };
 use crate::{
     device::Range,
@@ -15,6 +15,11 @@ pub const VIPER_MINI_PROFILE_PRODUCT: u32 = 138;
 impl Synapse4File {
     /// Import measured Viper Mini settings and button defaults into an unassigned entry.
     pub fn draft_viper_mini_profile(&self, index: usize) -> io::Result<ProfileBundle> {
+        self.draft_viper_mini_profile_report(index)
+            .map(|report| report.bundle)
+    }
+
+    pub fn draft_viper_mini_profile_report(&self, index: usize) -> io::Result<MouseProfileImport> {
         if self.product_id != VIPER_MINI_PROFILE_PRODUCT || self.category != "MOUSE" {
             return Err(invalid("Expected a Viper Mini product 138 profile file"));
         }
@@ -36,7 +41,12 @@ impl Synapse4File {
             profile_brightness(payload, "brightness")?,
         );
         import_bindings(payload, entry, &mut bundle.profile)?;
+        let skipped_macro_assignments =
+            self.import_mouse_macro_links(payload, entry, &mut bundle, Layout::ViperMini)?;
         bundle.validate().map_err(invalid)?;
-        Ok(bundle)
+        Ok(MouseProfileImport {
+            bundle,
+            skipped_macro_assignments,
+        })
     }
 }

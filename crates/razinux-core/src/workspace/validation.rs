@@ -208,6 +208,11 @@ impl Workspace {
                     {
                         return Err(bad("Unsupported saved Basilisk V3 macro assignment"));
                     }
+                    if profile.is_saved_viper_mini(*device)
+                        && !binding.input.supports_viper_mini_macro(binding.playback)
+                    {
+                        return Err(bad("Unsupported saved Viper Mini macro assignment"));
+                    }
                     if !inputs.insert((*device, binding.input, binding.layer)) {
                         return Err(bad("A mouse input has duplicate bindings on one layer"));
                     }

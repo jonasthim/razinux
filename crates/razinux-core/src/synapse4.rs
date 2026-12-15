@@ -18,7 +18,7 @@ mod naga_bindings;
 mod standard_macro;
 mod viper_mini;
 
-pub use basilisk_v3::{BASILISK_V3_PROFILE_PRODUCT, BasiliskProfileImport};
+pub use basilisk_v3::BASILISK_V3_PROFILE_PRODUCT;
 pub use blackwidow_v4::{
     BLACKWIDOW_V4_PROFILE_PRODUCT, BlackWidowProfileImport, blackwidow_v4_key_name,
 };
@@ -27,6 +27,7 @@ pub use deathadder_v3_pro::{
     DEATHADDER_V3_PRO_HYPERPOLLING_PROFILE_PRODUCT, DEATHADDER_V3_PRO_PROFILE_PRODUCT,
 };
 pub use huntsman_actuation::{HUNTSMAN_V3_PRO_PROFILE_PRODUCT, HuntsmanActuationInspection};
+pub use mouse_macro_links::MouseProfileImport;
 pub use viper_mini::VIPER_MINI_PROFILE_PRODUCT;
 
 pub const MAX_FILE_BYTES: usize = 16 * 1024 * 1024;

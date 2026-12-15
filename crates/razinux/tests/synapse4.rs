@@ -285,6 +285,200 @@ fn viper_mini_button_import_keeps_both_layers_and_paired_holds() {
 }
 
 #[test]
+fn viper_mini_import_keeps_macros_and_paired_holds_on_their_own_slots() {
+    use MouseBindingInput as Input;
+    use MouseButtonLayer::{Base, Second};
+    use MouseMacroPlayback as Playback;
+    use razinux_core::workspace::MouseBindingEdit;
+
+    for (bytes, index, paired) in [
+        (
+            include_bytes!("fixtures/viper-mini-linked-macros.synapse4").as_slice(),
+            1,
+            false,
+        ),
+        (
+            include_bytes!("fixtures/viper-mini-paired-hold-linked-macros.synapse4").as_slice(),
+            2,
+            true,
+        ),
+    ] {
+        let source = Synapse4File::from_bytes(bytes).unwrap();
+        assert_eq!(source.macros.len(), if paired { 2 } else { 1 });
+        let report = source.draft_viper_mini_profile_report(index).unwrap();
+        assert_eq!(report.skipped_macro_assignments, 0);
+        let bundle = report.bundle;
+        let (&device, mouse) = bundle.profile.imported_mice.first_key_value().unwrap();
+        assert!(mouse.target.is_none() && bundle.profile.devices.is_empty());
+        let [item] = bundle.macros.as_slice() else {
+            panic!("expected one referenced macro");
+        };
+        let buttons = &bundle.profile.mouse_buttons[&device];
+        let links = &bundle.profile.mouse_macros[&device];
+        let mut expected = vec![
+            (Input::SecondaryClick, Base, Playback::Once),
+            (
+                Input::SecondaryClick,
+                Second,
+                Playback::Repeat(std::num::NonZeroU32::new(4).unwrap()),
+            ),
+            (Input::SideFront, Base, Playback::WhileHeld),
+            (Input::WheelDown, Base, Playback::Queue),
+        ];
+        if paired {
+            assert_eq!(
+                bundle.profile.mouse_layer_triggers[&device],
+                [Input::SideBack]
+            );
+        } else {
+            assert!(bundle.profile.mouse_layer_triggers.is_empty());
+            expected.push((Input::SideBack, Second, Playback::Toggle));
+        }
+        assert_eq!(links.len(), expected.len());
+        assert_eq!(buttons.len(), if paired { 10 } else { 11 });
+        for (input, layer, playback) in expected {
+            assert!(links.iter().any(|row| row.input == input
+                && row.layer == layer
+                && row.playback == playback
+                && row.macro_id == item.id));
+            assert!(
+                !buttons
+                    .iter()
+                    .any(|row| row.input == input && row.layer == layer)
+            );
+        }
+        assert_eq!(
+            decode_profile(&encode_profile(&bundle).unwrap()).unwrap(),
+            bundle
+        );
+
+        let mut workspace = Workspace::default();
+        let profile = workspace
+            .import_profile(bundle.clone(), ImportConflict::Reject)
+            .unwrap();
+        let assign = |input| WorkspaceEdit::EditMouseBindings {
+            profile,
+            device,
+            changes: vec![MouseBindingEdit::ButtonToMacro {
+                original: buttons
+                    .iter()
+                    .find(|row| row.input == input && row.layer == Base)
+                    .unwrap()
+                    .clone(),
+                macro_id: item.id,
+            }],
+        };
+        assert!(matches!(
+            workspace.edit(assign(Input::PrimaryClick)),
+            Err(WorkspaceError::Invalid(_))
+        ));
+        assert_eq!(workspace.export_profile(profile).unwrap(), bundle);
+        workspace.edit(assign(Input::WheelUp)).unwrap();
+        let restored = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+        let saved = restored.export_profile(profile).unwrap();
+        assert_eq!(
+            saved.profile.mouse_layer_triggers,
+            bundle.profile.mouse_layer_triggers
+        );
+        assert!(saved.profile.mouse_macros[&device].iter().any(|row| {
+            row.input == Input::WheelUp
+                && row.layer == Base
+                && row.playback == Playback::Once
+                && row.macro_id == item.id
+        }));
+        assert!(
+            links
+                .iter()
+                .all(|row| saved.profile.mouse_macros[&device].contains(row))
+        );
+    }
+}
+
+#[test]
+fn viper_mini_import_reports_omitted_macro_records_without_restoring_defaults() {
+    use MouseBindingInput as Input;
+
+    for (filename, index, missing, button_count) in [
+        ("viper-mini-excluded-macros.synapse4", 1, 5, 11),
+        ("viper-mini-paired-hold-excluded-macros.synapse4", 2, 4, 10),
+    ] {
+        let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures")
+            .join(filename);
+        let source = Synapse4File::from_bytes(&fs::read(&fixture).unwrap()).unwrap();
+        let report = source.draft_viper_mini_profile_report(index).unwrap();
+        assert_eq!(report.skipped_macro_assignments, missing);
+        let bundle = report.bundle;
+        assert!(bundle.macros.is_empty() && bundle.profile.mouse_macros.is_empty());
+        let buttons = bundle.profile.mouse_buttons.values().next().unwrap();
+        assert_eq!(buttons.len(), button_count);
+        assert!(!buttons.iter().any(|row| row.input == Input::SecondaryClick));
+        if index == 2 {
+            assert_eq!(
+                bundle.profile.mouse_layer_triggers.values().next().unwrap(),
+                &[Input::SideBack]
+            );
+        }
+        let output = Command::new(env!("CARGO_BIN_EXE_razinux"))
+            .arg("prepare-synapse4-viper-mini")
+            .arg(fixture)
+            .arg((index + 1).to_string())
+            .output()
+            .unwrap();
+        assert!(output.status.success());
+        assert_eq!(
+            String::from_utf8_lossy(&output.stderr),
+            format!("Skipped {missing} macro assignments\n")
+        );
+        let profile = decode_profile(&output.stdout).unwrap().profile;
+        assert_eq!(profile.mouse_buttons.values().next(), Some(buttons));
+        assert_eq!(
+            profile.mouse_layer_triggers.values().next(),
+            bundle.profile.mouse_layer_triggers.values().next()
+        );
+    }
+}
+
+#[test]
+fn viper_mini_import_skips_unsupported_wheel_playback_and_rejects_hold_conflicts() {
+    let mut source = Synapse4File::from_bytes(include_bytes!(
+        "fixtures/viper-mini-paired-hold-linked-macros.synapse4"
+    ))
+    .unwrap();
+    let Record::Decoded { payload, .. } = &mut source.profiles[2] else {
+        panic!("expected a profile with paired hold and macro links");
+    };
+    payload["mappings"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|row| row["inputID"] == "ScrollDown" && row["outputType"] == "macroGroup")
+        .unwrap()["macroGroup"]["macroPlaybackOption"] = "ContinuousHeld".into();
+
+    let report = source.draft_viper_mini_profile_report(2).unwrap();
+    assert_eq!(report.skipped_macro_assignments, 1);
+    let links = report.bundle.profile.mouse_macros.values().next().unwrap();
+    assert_eq!(links.len(), 3);
+    assert!(
+        !links
+            .iter()
+            .any(|row| row.input == MouseBindingInput::WheelDown)
+    );
+
+    let Record::Decoded { payload, .. } = &mut source.profiles[2] else {
+        unreachable!();
+    };
+    payload["mappings"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|row| row["inputID"] == "Button5" && row["outputType"] == "macroGroup")
+        .unwrap()["inputID"] = "Button4".into();
+    let error = source.draft_viper_mini_profile_report(2).err().unwrap();
+    assert!(error.to_string().contains("overlaps another assignment"));
+}
+
+#[test]
 fn viper_mini_layer_hold_edits_commit_both_layers_or_neither() {
     use MouseBindingInput::{PrimaryClick, SideBack, WheelClick, WheelUp};
     use MouseButtonLayer::{Base, Second};
