@@ -219,6 +219,12 @@ pub struct SavedKeyboardActuation {
     pub keys: Vec<SavedKeyActuation>,
 }
 
+#[derive(Debug, Clone, Copy)]
+pub struct SavedContinuousRapidTriggerEdit {
+    pub expected: Option<bool>,
+    pub enabled: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ActuationPair<T> {

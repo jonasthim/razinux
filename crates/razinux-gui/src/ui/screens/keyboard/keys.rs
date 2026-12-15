@@ -23,6 +23,7 @@ pub(crate) struct SavedKeysOptions {
 pub(crate) struct SavedAnalogOptions {
     pub layers: SavedStageLayers,
     pub keys: Vec<SavedKeyActuation>,
+    pub continuous_rapid_trigger: bool,
 }
 
 pub(crate) struct SavedStageView {
@@ -459,6 +460,31 @@ pub(super) fn show(
         Pos2::new(rect.right() - width, rect.top() + m::CARD_PADDING),
         Vec2::new(width, theme::CONTROL_HEIGHT),
     );
+    if let KeyScope::Saved(options) = mode
+        && let Some(analog) = &options.analog
+    {
+        let label = "Continuous Rapid Trigger";
+        let width = m::TOGGLE_WIDTH
+            + s::BRAND_GAP
+            + w::galley(ui, label, FontRole::BodyStrong, theme::TEXT)
+                .size()
+                .x;
+        let field = Rect::from_min_size(
+            Pos2::new(tab.left() - theme::GAP - width, tab.top()),
+            Vec2::new(width, theme::CONTROL_HEIGHT),
+        );
+        let mut enabled = analog.continuous_rapid_trigger;
+        let changed = scope(ui, field, id.with("continuous-rapid-trigger"), |ui| {
+            ui.add_enabled_ui(data.interactive, |ui| {
+                w::toggle(ui, id.with("rapid-trigger-switch"), label, &mut enabled)
+            })
+            .inner
+            .changed()
+        });
+        if changed {
+            actions.push(PageAction::SavedContinuousRapidTrigger(enabled));
+        }
+    }
     scope(ui, tab, id.with("tabs"), |ui| {
         w::segmented(
             ui,

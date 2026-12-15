@@ -93,7 +93,10 @@ unassigned Razinux profile. Physical keyboard application remains in development
 
 Development builds also keep the Continuous Rapid Trigger switch and
 per-key press and release sensitivity values in Huntsman V3 Pro imports.
-[Saved Rapid Trigger](docs/research/synapse4-profile-files.md#import-saved-rapid-trigger)
+On the saved **Keys** page, flip **Continuous Rapid Trigger** and select
+**Save to profile** to keep the setting. The switch leaves per-key sensitivity
+and assignments intact.
+[Saved Rapid Trigger](docs/research/synapse4-profile-files.md#edit-saved-continuous-rapid-trigger)
 The development build also previews and preserves the saved Snap Tap pair.
 [Saved Snap Tap](docs/research/synapse4-profile-files.md#import-saved-snap-tap)
 Huntsman V3 Pro imports also retain supported key and macro assignments by

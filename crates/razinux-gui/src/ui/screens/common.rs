@@ -35,6 +35,7 @@ pub enum PageAction {
     Edit(MouseEdit),
     Keyboard(KeyboardEdit),
     SavedKeyboardStage(SavedStageEdit),
+    SavedContinuousRapidTrigger(bool),
     Layer(LayerEdit),
     Light(Vec<String>, LightingEdit),
     EditSaved,
