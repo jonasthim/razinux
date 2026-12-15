@@ -1,5 +1,5 @@
-// USB page 7 facts from the pinned BlackWidow V4 renderer's key table.
-// See the BlackWidow V4 shortcut import evidence.
+// These USB page 7 names and usages agree across the pinned BlackWidow V4
+// and Huntsman V3 Pro renderer tables.
 const KEYS: &[(&str, u8)] = &[
     ("KEY_0", 39),
     ("KEY_1", 30),
@@ -112,12 +112,12 @@ const KEYS: &[(&str, u8)] = &[
     ("KEY_Z", 29),
 ];
 
-pub(super) fn usage(name: &str) -> Option<u8> {
+pub(in crate::synapse4) fn usage(name: &str) -> Option<u8> {
     let index = KEYS.binary_search_by_key(&name, |&(id, _)| id).ok()?;
     Some(KEYS[index].1)
 }
 
-pub(super) fn name(usage: u8) -> Option<&'static str> {
+pub(in crate::synapse4) fn name(usage: u8) -> Option<&'static str> {
     KEYS.iter()
         .find_map(|&(id, code)| (code == usage).then_some(id))
 }

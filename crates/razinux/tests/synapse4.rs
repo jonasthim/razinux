@@ -1595,6 +1595,150 @@ fn huntsman_import_keeps_rapid_trigger_and_thresholds_on_both_layers() {
 }
 
 #[test]
+fn huntsman_import_preserves_actuation_stage_assignments_on_each_layer() {
+    use razinux_core::workspace::{
+        ImportedKeyboardProfile, SavedKeyboardAction, SavedKeyboardLayer,
+    };
+
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures/huntsman-saved-key-assignments.synapse4");
+    let file = Synapse4File::from_bytes(&fs::read(&fixture).unwrap()).unwrap();
+    let draft = file.draft_huntsman_actuation_profile(0).unwrap();
+    assert!(draft.profile.devices.is_empty());
+    let Some(ImportedKeyboardProfile::HuntsmanV3Pro {
+        actuation,
+        snap_tap,
+    }) = draft.profile.imported_keyboards.values().next()
+    else {
+        panic!("expected a Huntsman profile");
+    };
+    use SavedKeyboardLayer::{Base, Second};
+    let stages = |key, layer| {
+        actuation
+            .keys
+            .iter()
+            .find(|row| row.input_id == key && row.layer == layer)
+            .unwrap()
+    };
+    let output = |usage, modifiers, repeat_per_second| {
+        Some(SavedKeyboardAction::Key {
+            usage,
+            modifiers,
+            repeat_per_second,
+        })
+    };
+    let base_a = stages("KEY_A", Base);
+    let second_a = stages("KEY_A", Second);
+    let base_b = stages("KEY_B", Base);
+    let second_b = stages("KEY_B", Second);
+    assert_eq!(
+        base_a.stage_assignments,
+        [output(5, vec![228, 225], Some(13)), None]
+    );
+    assert_eq!(
+        second_a.stage_assignments,
+        [Some(SavedKeyboardAction::Disabled), None]
+    );
+    assert_eq!(
+        base_b.stage_assignments,
+        [output(74, vec![], None), output(58, vec![230], None)]
+    );
+    assert!(second_b.stage_assignments.is_empty());
+    let thresholds = |key: &razinux_core::workspace::SavedKeyActuation| {
+        key.thresholds
+            .iter()
+            .map(|value| {
+                let pair = value.as_ref().unwrap();
+                (pair.actuation, pair.release)
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(thresholds(base_a), [(32760, 31122), (19656, 18018)]);
+    assert_eq!(thresholds(second_a), thresholds(base_a));
+    assert_eq!(thresholds(base_b), [(32760, 31122), (49140, 47502)]);
+    assert_eq!(thresholds(second_b), [(32760, 31122), (65520, 63882)]);
+    assert_eq!(
+        base_a
+            .rapid_trigger
+            .as_ref()
+            .unwrap()
+            .make_sensitivity
+            .as_u64(),
+        Some(6)
+    );
+    assert!(base_b.rapid_trigger.is_none());
+    assert_eq!(
+        second_b
+            .rapid_trigger
+            .as_ref()
+            .unwrap()
+            .make_sensitivity
+            .as_u64(),
+        Some(3)
+    );
+    assert_eq!(actuation.continuous_rapid_trigger, Some(true));
+    assert_eq!(actuation.assignment_count(), 4);
+    assert!(!snap_tap.as_ref().unwrap().enabled);
+
+    let cli = Command::new(env!("CARGO_BIN_EXE_razinux"))
+        .arg("prepare-synapse4-huntsman-v3-pro")
+        .arg(&fixture)
+        .arg("1")
+        .output()
+        .unwrap();
+    assert!(cli.status.success());
+    let portable = decode_profile(&cli.stdout).unwrap();
+    assert_eq!(
+        portable.profile.imported_keyboards.values().next(),
+        draft.profile.imported_keyboards.values().next()
+    );
+    let mut workspace = Workspace::default();
+    let id = workspace
+        .import_profile(portable.clone(), ImportConflict::KeepBoth)
+        .unwrap();
+    let restored = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+    assert_eq!(restored.export_profile(id).unwrap(), portable);
+}
+
+#[test]
+fn huntsman_stage_assignment_slots_allow_an_unmapped_primary_but_reject_invalid_actions() {
+    use razinux_core::workspace::{ImportedKeyboardProfile, SavedKeyboardAction};
+    use serde_json::json;
+
+    let data = include_bytes!("fixtures/huntsman-saved-key-assignments.synapse4");
+    let mut file = Synapse4File::from_bytes(data).unwrap();
+    let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
+        unreachable!()
+    };
+    payload["mappings"][2]["mapping"][0]["outputType"] = json!("unsupportedFixtureAction");
+    let mut draft = file.draft_huntsman_actuation_profile(0).unwrap();
+    let Some(ImportedKeyboardProfile::HuntsmanV3Pro { actuation, .. }) =
+        draft.profile.imported_keyboards.values_mut().next()
+    else {
+        unreachable!()
+    };
+    let key = &mut actuation.keys[2];
+    assert!(matches!(
+        key.stage_assignments.as_slice(),
+        [None, Some(SavedKeyboardAction::Key { usage: 58, .. })]
+    ));
+    key.stage_assignments.pop();
+    assert!(draft.validate().is_err());
+
+    let mut file = Synapse4File::from_bytes(data).unwrap();
+    let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
+        unreachable!()
+    };
+    payload["mappings"][0]["mapping"][0]["keyboardGroup"]["turboMode"]["keysPerSecond"] = json!(21);
+    assert!(
+        file.draft_huntsman_actuation_profile(0)
+            .unwrap_err()
+            .to_string()
+            .contains("Invalid saved key repeat rate")
+    );
+}
+
+#[test]
 fn huntsman_import_preserves_the_saved_snap_tap_pair() {
     use razinux_core::workspace::{ImportedKeyboardProfile, SavedSnapTapMode};
 

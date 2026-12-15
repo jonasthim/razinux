@@ -196,6 +196,9 @@ pub struct SavedKeyActuation {
     pub layer: SavedKeyboardLayer,
     /// Preserve the source mapping indices, including entries without thresholds.
     pub thresholds: Vec<Option<ActuationPair<u16>>>,
+    /// Output at each actuation stage, in the same order as the thresholds.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub stage_assignments: Vec<Option<SavedKeyboardAction>>,
     /// Synapse stores this setting in the first mapping entry.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rapid_trigger: Option<SavedRapidTrigger>,
@@ -234,6 +237,13 @@ impl SavedKeyboardActuation {
         self.count_keys(|key| key.rapid_trigger.is_some())
     }
 
+    pub fn assignment_count(&self) -> usize {
+        self.keys
+            .iter()
+            .flat_map(|key| key.stage_assignments.iter().flatten())
+            .count()
+    }
+
     fn count_keys(&self, includes: impl Fn(&SavedKeyActuation) -> bool) -> usize {
         self.keys
             .iter()
@@ -245,7 +255,10 @@ impl SavedKeyboardActuation {
 
     fn validate(&self, has_snap_tap: bool) -> Result<(), WorkspaceError> {
         if self.keys.len() > MAX_KEYBOARD_ROWS
-            || self.keys.iter().any(|key| key.thresholds.len() > 16)
+            || self
+                .keys
+                .iter()
+                .any(|key| key.thresholds.len() > 16 || key.stage_assignments.len() > 16)
         {
             return Err(WorkspaceError::Limit);
         }
@@ -257,7 +270,16 @@ impl SavedKeyboardActuation {
             || self.keys.iter().any(|key| {
                 !text(&key.input_id, 128, false)
                     || !inputs.insert((key.input_id.as_str(), key.layer))
-                    || (key.rapid_trigger.is_none() && key.thresholds.iter().all(Option::is_none))
+                    || (key.rapid_trigger.is_none()
+                        && key.thresholds.iter().all(Option::is_none)
+                        && key.stage_assignments.is_empty())
+                    || (!key.stage_assignments.is_empty()
+                        && (key.stage_assignments.len() != key.thresholds.len()
+                            || key.stage_assignments.iter().all(Option::is_none)
+                            || key.stage_assignments.iter().flatten().any(|action| {
+                                matches!(action, SavedKeyboardAction::Macro { .. })
+                                    || !action.is_valid()
+                            })))
                     || key
                         .rapid_trigger
                         .as_ref()

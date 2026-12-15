@@ -10,6 +10,7 @@ mod blackwidow_v4;
 mod cobra_pro;
 mod deathadder_v3_pro;
 mod huntsman_actuation;
+mod keyboard_output;
 mod macro_links;
 mod mouse_macro_links;
 mod mouse_performance;

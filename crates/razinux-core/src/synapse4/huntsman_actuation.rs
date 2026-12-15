@@ -1,6 +1,6 @@
-use super::{Record, Rejection, Synapse4File, naga::invalid};
+use super::{Record, Rejection, Synapse4File, keyboard_output::decode_key_output, naga::invalid};
 use crate::workspace::{
-    ActuationPair, ImportedKeyboardProfile, ProfileBundle, SavedKeyActuation,
+    ActuationPair, ImportedKeyboardProfile, ProfileBundle, SavedKeyActuation, SavedKeyboardAction,
     SavedKeyboardActuation, SavedKeyboardLayer, SavedRapidTrigger, SavedSnapTap, SavedSnapTapMode,
 };
 use serde::{Deserialize, Serialize};
@@ -207,7 +207,17 @@ fn saved_key(row: &Value) -> io::Result<Option<SavedKeyActuation>> {
         .filter(|value| !value.is_null())
         .map(saved_rapid_trigger)
         .transpose()?;
-    if rapid_trigger.is_none() && thresholds.iter().all(Option::is_none) {
+    let mut stage_assignments = entries
+        .iter()
+        .map(saved_stage_assignment)
+        .collect::<io::Result<Vec<_>>>()?;
+    if stage_assignments.iter().all(Option::is_none) {
+        stage_assignments.clear();
+    }
+    if rapid_trigger.is_none()
+        && thresholds.iter().all(Option::is_none)
+        && stage_assignments.is_empty()
+    {
         return Ok(None);
     }
     let (input_id, layer) =
@@ -219,8 +229,25 @@ fn saved_key(row: &Value) -> io::Result<Option<SavedKeyActuation>> {
             Layer::Hypershift => SavedKeyboardLayer::Second,
         },
         thresholds,
+        stage_assignments,
         rapid_trigger,
     }))
+}
+
+fn saved_stage_assignment(entry: &Value) -> io::Result<Option<SavedKeyboardAction>> {
+    match entry.get("outputType").and_then(Value::as_str) {
+        Some("disableGroup") => Ok(Some(SavedKeyboardAction::Disabled)),
+        Some("keyboardGroup") => {
+            let group = entry
+                .get("keyboardGroup")
+                .ok_or_else(|| invalid("Missing saved keyboard output"))?;
+            if group.as_object().is_some_and(serde_json::Map::is_empty) {
+                return Ok(None);
+            }
+            decode_key_output(group)
+        }
+        _ => Ok(None),
+    }
 }
 
 #[derive(Deserialize)]

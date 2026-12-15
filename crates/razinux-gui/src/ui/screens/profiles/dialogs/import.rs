@@ -245,6 +245,10 @@ pub(super) fn show(
                     w::key_value(ui, "Profile actuation", &pair.actuation.to_string());
                     w::key_value(ui, "Profile release", &pair.release.to_string());
                 }
+                let count = actuation.assignment_count();
+                if count > 0 {
+                    w::key_value(ui, "Key assignments", &count.to_string());
+                }
                 let count = actuation.key_count();
                 if count > 0 {
                     w::key_value(ui, "Keys with saved thresholds", &count.to_string());

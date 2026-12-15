@@ -125,6 +125,50 @@ Separate physical checks are needed for simultaneous key behaviour,
 application and on-device persistence.
 [Physical and lab coverage](device-catalog.md#huntsman-v3-pro-single-pair-snap-tap-in-the-rust-lab)
 
+### Import saved key assignments by actuation stage
+
+The Huntsman V3 Pro import preview counts saved keyboard and Disabled
+outputs across both layers. An analog key can carry a primary action and
+an action at a deeper actuation stage on the same layer. Razinux keeps
+these positions alongside the raw threshold pairs and any stored Rapid
+Trigger settings. Each output preserves its keyboard usage, the order
+and side of modifiers, and the saved repeat rate. The same fields are
+available in portable exports and through
+`prepare-synapse4-huntsman-v3-pro`.
+
+The pinned product 678 renderer build `2610220325` loads the two-stage
+editor for an analog input. REA 6.7.0 recorded the renderer, loader,
+assignment editors and middleware store/writer projection in
+`ev_17948caea263ab8bb8444beed93bcc0b269b0f8a331c2846d4b4b254c3f80b19`.
+The static projection has unresolved dynamic calls and property targets.
+
+| Pinned artifact and SHA-256 | UTF-16 ranges, exclusive end |
+| --- | --- |
+| Renderer `main.3b17f2db.js`, hash in the table below | [5863966,5864210) selects the analog editor and its lazy chunks. |
+| `2383.e5d68266.chunk.js` · `45c71a71ed83e62394a82a35c7120c4fcd20620d400d5266d04e5b64f4b75d45` | [20926,21847) loads the selected actions. [44834,48708) merges the stage rows and propagates the shared first threshold across layers. |
+| `TwoTapKeyMapping.1c10a90b.chunk.js` · `2151597f15674c589e9a169dae2f877c364b5a1fe1f27349b4a7f1be1d4f39e1` | [3653,5064) assembles the ordered stage entries. [5196,6757) changes their actuation thresholds. |
+| `MapKeyboard.28b4105b.chunk.js` · `bb9caa2be6842d0811b40a049085c35332e5322876e0aa9815df9844e9533c18` | [14480,15380) selects the output key, ordered modifiers and optional repeat. [15564,16257) builds the assignment and [24919,25140) specifies 1–20 presses per second. |
+| `MapDisable.edc29ea4.chunk.js` · `859d5a69170fe64a5a018ca85f6573a725803c26535eba2582a1d1b66d1c7ee2` | [732,905) creates the Disabled assignment. |
+| Shared middleware `6737.f5d4ab06d453c701b8ee.js`, hash below | `QA` [1589409,1599922) stores the layer-specific mapping and `Tu` [1654810,1656414) exports it. |
+
+Two isolated Chromium runs resolved the chunks through the pinned webpack
+registry and executed the original save handlers against fixture storage.
+On Base, A exported Right Control + Left Shift + B with repeat at 13 per
+second. On Second, A exported Disabled. Base B exported Home followed by
+Right Alt + F1 at a deeper threshold. The middleware kept the distinct
+threshold pairs and stored Rapid Trigger where the reference retained it.
+The empty keyboard group on Second B carried threshold and Rapid Trigger
+metadata. It contributed no explicit assignment. The product 678 renderer
+agreed with all 109 named page 7 usages used by the shared output decoder.
+The original checksum function verified the exported records. The export
+SHA-256 is `e3975800ab10d21b12dadeda259cf5fb80e01e9be65d0831862e6782c74e65ec`.
+The replay receipt SHA-256 is
+`76a31be6b77955c79c589ef6fc3862bc948d53096de5e24d3e182f4d62be4ac9`.
+
+The importer supports standard keyboard outputs and Disabled. The profile
+remains unassigned. Combined keyboard and mouse actions, macro outputs,
+saved editing and physical delivery still need separate coverage.
+
 ### Pinned reference and replay
 
 Synapse product 678 renderer build `2610220325` and middleware build
