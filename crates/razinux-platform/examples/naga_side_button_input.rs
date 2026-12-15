@@ -4,7 +4,7 @@ use razinux_platform::{
     input_capture::{CaptureRead, KeyValue, LinuxInput, SampleKind, monotonic_time_us},
     input_sources::{InputSelection, discover_input_sources},
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::{
     env, fs, io,
     os::unix::ffi::OsStrExt,
@@ -94,13 +94,13 @@ fn endpoints(parent: &UsbParentObservation) -> io::Result<Vec<Endpoint>> {
     Ok(matched)
 }
 
-#[derive(Clone, Copy)]
 enum Mode {
     Inspect,
     Observe { key: bank::TrialKey, raw: bool },
     ObserveInterrupt(u8),
     CheckNormalBank(bank::TrialKey),
     VerifyNormalTap(bank::TrialKey),
+    ReviewNormalCycle([PathBuf; 3]),
 }
 
 fn args() -> Result<Mode, &'static str> {
@@ -116,6 +116,9 @@ fn args() -> Result<Mode, &'static str> {
         [mode, key] if mode == "--verify-normal-tap" => {
             Ok(Mode::VerifyNormalTap(bank::TrialKey::parse(key)?))
         }
+        [mode, baseline, edited, restored] if mode == "--review-normal-cycle" => Ok(
+            Mode::ReviewNormalCycle([baseline, edited, restored].map(PathBuf::from)),
+        ),
         [mode, report] if mode == "--observe-interrupt" => match report.as_str() {
             "1" => Ok(Mode::ObserveInterrupt(1)),
             "4" => Ok(Mode::ObserveInterrupt(4)),
@@ -123,7 +126,7 @@ fn args() -> Result<Mode, &'static str> {
             _ => Err("Expected report ID 1, 4 or 5"),
         },
         _ => Err(
-            "Usage: naga_side_button_input --inspect | --observe 6|7 | --observe-interrupt 1|4|5 | --correlate-tap 6|7 | --check-normal-bank 6|7 | --verify-normal-tap 6|7",
+            "Usage: naga_side_button_input --inspect | --observe 6|7 | --observe-interrupt 1|4|5 | --correlate-tap 6|7 | --check-normal-bank 6|7 | --verify-normal-tap 6|7 | --review-normal-cycle BASELINE EDITED RESTORED",
         ),
     }
 }
@@ -166,7 +169,7 @@ impl Tap {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Deserialize, Serialize)]
 struct TapReceipt {
     expected_linux_code: u16,
     interface: u8,
@@ -254,6 +257,11 @@ fn observe(
 
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mode = args()?;
+    if let Mode::ReviewNormalCycle(paths) = mode {
+        let verification = bank::review(&paths)?;
+        println!("{}", serde_json::to_string_pretty(&verification)?);
+        return Ok(());
+    }
     if current_user_id() == 0 {
         return Err("Run the observation as the desktop user".into());
     }
@@ -332,23 +340,28 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             revalidate()?;
             print_checkpoint(device, &receipt)?;
         }
-        Mode::ObserveInterrupt(_) | Mode::CheckNormalBank(_) => unreachable!(),
+        Mode::ObserveInterrupt(_) | Mode::CheckNormalBank(_) | Mode::ReviewNormalCycle(_) => {
+            unreachable!()
+        }
     }
     Ok(())
 }
 
-#[derive(Serialize)]
-struct GenerationReceipt<'a, T> {
+#[derive(Deserialize, Serialize)]
+struct GenerationReceipt<T> {
+    boot_id: String,
     control_generation: String,
     #[serde(flatten)]
-    observation: &'a T,
+    observation: T,
 }
 
 fn print_checkpoint(
     device: &razinux_platform::hid::ControlDevice,
     observation: &impl Serialize,
 ) -> Result<(), Box<dyn std::error::Error>> {
+    let boot_id = fs::read_to_string("/proc/sys/kernel/random/boot_id")?;
     let receipt = GenerationReceipt {
+        boot_id: boot_id.trim().into(),
         control_generation: device.token().generation_key(),
         observation,
     };

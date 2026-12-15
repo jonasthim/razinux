@@ -4,7 +4,7 @@ use razinux_platform::{
     hid::{HidBus, UsbParentObservation, discover_razer_hid},
     input_capture::monotonic_time_us,
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
     fs::{self, File, Metadata, OpenOptions},
@@ -52,16 +52,16 @@ impl NodeIdentity {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Deserialize, Serialize)]
 struct Sample {
     observed_us: u64,
     bytes: [u8; REPORT_LEN],
 }
 
-#[derive(Serialize)]
+#[derive(Deserialize, Serialize)]
 pub(super) struct Trace {
     interface: i32,
-    descriptor_sha256: &'static str,
+    descriptor_sha256: String,
     samples: Vec<Sample>,
 }
 
@@ -69,7 +69,7 @@ impl Trace {
     pub(super) fn new() -> Self {
         Self {
             interface: INTERFACE,
-            descriptor_sha256: DESCRIPTOR_SHA256,
+            descriptor_sha256: DESCRIPTOR_SHA256.to_owned(),
             samples: Vec::new(),
         }
     }
@@ -88,6 +88,21 @@ impl Trace {
             bytes,
         });
         Ok(())
+    }
+
+    pub(super) fn matches_window(&self, started_us: u64, finished_us: u64) -> bool {
+        self.interface == INTERFACE
+            && self.descriptor_sha256 == DESCRIPTOR_SHA256
+            && self.samples.len() <= MAX_SAMPLES
+            && self.samples.iter().all(|sample| {
+                (started_us..=finished_us).contains(&sample.observed_us)
+                    && matches!(sample.bytes[0], 1 | 4 | 5)
+            })
+            && self
+                .samples
+                .windows(2)
+                .all(|pair| pair[0].observed_us <= pair[1].observed_us)
+            && self.settled(finished_us)
     }
 
     pub(super) fn settled(&self, now: u64) -> bool {
