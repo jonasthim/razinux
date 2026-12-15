@@ -19,18 +19,22 @@ fn main() -> ExitCode {
 
 fn apply() -> Result<Observation, Box<dyn std::error::Error>> {
     let args: Vec<_> = env::args_os().skip(1).collect();
-    let [node, descriptor, baseline, targets] = args.as_slice() else {
-        return Err(
-            "Usage: viper_stage_lab NODE DESCRIPTOR.bin BASELINE.json '[400,800,1700,3200,6400]'"
-                .into(),
-        );
+    let [node, descriptor, baseline, action @ ..] = args.as_slice() else {
+        return Err(usage().into());
     };
     if current_user_id() == 0 {
         return Err("Run the USB lab example as an ordinary user.".into());
     }
     let baseline = serde_json::from_slice(&read_bounded(baseline, 4096)?)?;
-    let targets = serde_json::from_slice(targets.as_bytes())?;
-    let edit = ViperStageEdit::new(baseline, targets).map_err(|error| format!("{error:?}"))?;
+    let edit = match action {
+        [targets] => ViperStageEdit::new(baseline, serde_json::from_slice(targets.as_bytes())?),
+        [restore, original] if restore == "--restore" => {
+            let original = serde_json::from_slice(&read_bounded(original, 4096)?)?;
+            ViperStageEdit::restore(baseline, &original)
+        }
+        _ => return Err(usage().into()),
+    }
+    .map_err(|error| format!("{error:?}"))?;
     let devices = discover_viper_mini_controls()?;
     let device = devices
         .iter()
@@ -46,6 +50,10 @@ fn apply() -> Result<Observation, Box<dyn std::error::Error>> {
     session
         .apply_viper_stage_edit(&parent, &reference, &edit)
         .map_err(|error| format!("{error:?}").into())
+}
+
+fn usage() -> &'static str {
+    "Usage: viper_stage_lab NODE DESCRIPTOR.bin BASELINE.json {LEVELS_JSON | --restore ORIGINAL.json}"
 }
 
 fn read_bounded(path: &OsStr, limit: usize) -> Result<Vec<u8>, Box<dyn std::error::Error>> {

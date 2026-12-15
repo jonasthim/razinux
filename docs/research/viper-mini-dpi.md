@@ -361,6 +361,37 @@ restoration remain open.
 
 - Resident input and outcome receipt SHA-256 `392769122804f0eb0c2626834e0c343a4899131615db90809ee1d0e5c7d2c042`
 
+### Restoring the captured raw stage bank
+
+The pinned product 138 middleware exposes two distinct operations. Its
+normal task calls `xe` at UTF-16 `[1758448,1758850)`, which supplies zero for Z.
+The device method `setDPIStages` at `[846295,847030)` packs all three axis
+words supplied by its caller. The adjacent getter at `[845950,846295)` and
+its result decoder retain those raw axes. These are functions from the
+pinned chunk 6120 in the [artifact table](#pinned-reference-assets). REA 6.7.0
+recorded the projected functions in `ev_6c49ac09c0daad9c7687b7a81018122fb337fd8e6aeab52ee387ff4744b5255c`.
+
+Two isolated Chromium replays called that original device method directly
+with the captured five-row bank. The outgoing `04:06` report preserved each
+captured Z, the zero-based write IDs and active rank 4. The independent
+readback comparison accepted the supplied original reply and rejected
+zeroed Z, a different rank, a missing final row and a changed ID. This is a
+simulated reference probe. The normal Synapse task still sent zero Z and
+rejected the same original reply in the replay.
+
+The Rust USB lab example supports `--restore ORIGINAL.json` with a separate
+current bank. It checks firmware 1.3, the pinned interface, mode 0/0 and all
+current rows before one SET. It confirms the original rank and every raw
+axis through a separate GET. In an isolated Linux guest the example
+matched 45 exchanges over seven scenarios. One cycle verified the normal
+edit and the full raw-bank restore against simulated replies. Wrong rank,
+count, ID and zero-Z readbacks returned unconfirmed. A stale bank or changed
+report descriptor produced zero setting writes. Physical firmware acceptance,
+restore persistence and delivered DPI still require a hardware run.
+
+- Identical Chromium replay results SHA-256 `ebd0cff85fb702c4f2f384a88eb4d8f0eef410f98c9dd08d9c555e639c4e2112`
+- Linux raw-bank restore acceptance SHA-256 `0a16b1573eff32615c8fe6c685b660babfb8acfa064c52bc281b677a58a3411a`
+
 ## Device-wide polling edit in the isolated Linux lab
 
 REA 6.7.0 recorded the same pinned polling functions and codecs in

@@ -37,6 +37,22 @@ impl ViperStageEdit {
         })
     }
 
+    /// Restore a complete bank retained before the edit, including the reported Z
+    /// values and active rank. The caller pins the same device generation as the
+    /// original read. Only simulated restoration has been verified.
+    pub fn restore(bank: Observation, original: &Observation) -> Result<Self, PlanError> {
+        if !Self::supports_baseline(&bank) || !Self::supports_baseline(original) {
+            return Err(PlanError::UnsupportedBank);
+        }
+        if same_bank(&bank, original) {
+            return Err(PlanError::Unchanged);
+        }
+        Ok(Self {
+            baseline: bank,
+            edited: StageWrite::restoring(original),
+        })
+    }
+
     pub fn supports_baseline(bank: &Observation) -> bool {
         bank.is_structurally_valid()
             && bank.stages.len() == STAGE_COUNT
@@ -52,9 +68,8 @@ impl ViperStageEdit {
         self.edited.verify_readback(bank)
     }
 
-    /// In the lab, compare all original IDs and axes before attempting one SET.
-    /// A successful result confirms the edited zero-Z bank. It does not show
-    /// that firmware can restore the nonzero-Z values observed on hardware.
+    /// Compare all current IDs and axes before attempting one SET in the lab.
+    /// Require a fresh read of every requested row and axis before confirming it.
     pub fn apply_with_transport<E>(
         &self,
         encoder: &mut Protocol25Encoder,
@@ -62,15 +77,16 @@ impl ViperStageEdit {
     ) -> Result<Observation, ApplyError<E>> {
         apply_normal_stages(
             [1, 3],
-            |current| {
-                current.active_stage == self.baseline.active_stage
-                    && current.stages == self.baseline.stages
-            },
+            |current| same_bank(current, &self.baseline),
             &self.edited,
             encoder,
             exchange,
         )
     }
+}
+
+fn same_bank(left: &Observation, right: &Observation) -> bool {
+    left.active_stage == right.active_stage && left.stages == right.stages
 }
 
 fn valid_dpi(value: u16) -> bool {

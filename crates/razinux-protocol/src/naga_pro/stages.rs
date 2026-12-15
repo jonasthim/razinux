@@ -70,7 +70,7 @@ impl Observation {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StageWrite {
     active: usize,
-    levels: Vec<[u16; 2]>,
+    levels: Vec<[u16; 3]>,
 }
 
 impl StageWrite {
@@ -88,8 +88,21 @@ impl StageWrite {
         }
         Ok(Self {
             active,
-            levels: levels.to_vec(),
+            levels: levels.iter().map(|&[x, y]| [x, y, 0]).collect(),
         })
+    }
+
+    /// The caller has validated the captured bank for its product and firmware.
+    #[cfg(feature = "viper-dpi-write-lab")]
+    pub(super) fn restoring(bank: &Observation) -> Self {
+        Self {
+            active: usize::from(bank.active_stage) - 1,
+            levels: bank
+                .stages
+                .iter()
+                .map(|row| [row.x, row.y, row.z])
+                .collect(),
+        }
     }
 
     /// Encode intent only. A successful transfer/acknowledgement is not readback.
@@ -101,12 +114,12 @@ impl StageWrite {
             (self.active + 1) as u8,
             self.levels.len() as u8,
         ]);
-        for (index, [x, y]) in self.levels.iter().enumerate() {
+        for (index, [x, y, z]) in self.levels.iter().enumerate() {
             let start = HEADER_BYTES + ROW_BYTES * index;
             payload[start] = index as u8;
             payload[start + 1..start + 3].copy_from_slice(&x.to_be_bytes());
             payload[start + 3..start + 5].copy_from_slice(&y.to_be_bytes());
-            // Z remains zero, as supplied by the normal stage conversion.
+            payload[start + 5..start + 7].copy_from_slice(&z.to_be_bytes());
         }
         encoder
             .encode([80, 4, 6], &payload, Some(size as u8))
@@ -124,8 +137,8 @@ impl StageWrite {
             || usize::from(observation.active_stage) != self.active + 1
             || observation.stages.len() != self.levels.len()
             || observation.stages.iter().zip(&self.levels).enumerate().any(
-                |(index, (row, [x, y]))| {
-                    usize::from(row.id) != index + 1 || row.x != *x || row.y != *y || row.z != 0
+                |(index, (row, [x, y, z]))| {
+                    usize::from(row.id) != index + 1 || row.x != *x || row.y != *y || row.z != *z
                 },
             )
         {
