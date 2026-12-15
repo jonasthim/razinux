@@ -5,16 +5,16 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
-Alpha.60 imports and edits six saved Naga Pro lighting effects. The packaged
-editor verified discard, saving and persistence after a resident restart.
-The packaged upgrade replaced idle alpha.58 and alpha.59 residents and
-reopened the same workspaces. Physical lighting and live button rebinding
-still require hardware verification.
-[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.60) · [Alpha.60 release notes](releases/v0.1.0-alpha.60.md)
+Alpha.61 adds **Edit saved settings** directly to the Gear Buttons and
+Lighting pages for compatible active mouse profiles. The packaged upgrade
+replaced idle alpha.59 and alpha.60 residents and reopened the same
+workspaces. Physical lighting and live button remapping still require
+hardware verification.
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.61) · [Alpha.61 release notes](releases/v0.1.0-alpha.61.md)
 
 ## Editing saved mouse profiles
 
-In the development build, **Gear → Configure → Buttons** and
+In alpha.61, **Gear → Configure → Buttons** and
 **Gear → Configure → Lighting** offer **Edit saved settings** when the active
 profile has a single compatible mouse entry with settings for that page.
 **Save to profile** keeps the draft in that profile. Use **Device assignments**

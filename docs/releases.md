@@ -1701,3 +1701,26 @@ package.
 [Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.60) · [Release notes](releases/v0.1.0-alpha.60.md) ·
 [Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49519332167) ·
 [Publication](https://github.com/jonasthim/razinux/actions/runs/49526790876)
+
+## Published saved mouse editors in Gear — 0.1.0-alpha.61
+
+The release adds the saved button and lighting editors to Gear. The
+source desktop test exercised saving a reassignment and saving or discarding
+a lighting draft from Gear. The packaged desktop verified the existing
+saved Naga Pro effects flow and persistence after restarting the resident. Private upgrade tests replaced idle alpha.59 and
+alpha.60 residents and reopened their workspaces. Devices were disabled
+for these desktop checks.
+
+All ten public downloads matched the accepted CI build at `734909a5b6b8b8b297b0e4dd257f2a51424bf51f`.
+Package acceptance covered portable, Debian, Arch, RPM, AppImage and the
+checksum-pinned binary AUR recipe, which rebuilt from the released Arch
+package.
+
+- Accepted checksum manifest SHA-256 `b2d84f731ab152d3a88aebaed54ea303a98b88674e4b6e30dcf1ac8a443c1abe`
+- Saved effects desktop receipt SHA-256 `9ac35400eabdf88abbeb3407ffb592bc43f94fba31ee9d037891a738b20fb81f`
+- Public asset verification receipt SHA-256 `4185aeb41a94b0e724febeb5f44f9bf20a7d16656ccf2fff02d6264b7d8f5258`
+- Public recipe rebuild manifest SHA-256 `b8b39f4f591a6b77f9bd68c541205c3f2b5c9ff9cd65db9dc85f9ef7dcfafce6`
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.61) · [Release notes](releases/v0.1.0-alpha.61.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49540085418) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/49645963203)
