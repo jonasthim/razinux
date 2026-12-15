@@ -265,11 +265,13 @@ impl ProcessWorker {
         until: Instant,
         cancel: &AtomicBool,
     ) -> io::Result<Vec<u8>> {
-        self.exchange_bounded(bytes, until, cancel, MAX_EXCHANGE)
+        self.exchange_bounded(bytes, until, cancel, MAX_EXCHANGE, false)
     }
 
     /// Run one bounded final exchange and confirm the worker exits within the
     /// same deadline. A complete Spectrum cycle needs more than 30 seconds.
+    /// Once the request has been sent, closing stdin signals the worker to
+    /// stop sending frames and finish restoring the device.
     #[cfg(feature = "naga-lighting-write-lab")]
     pub fn exchange_one_shot_until(
         mut self,
@@ -278,8 +280,8 @@ impl ProcessWorker {
         cancel: &AtomicBool,
     ) -> io::Result<Vec<u8>> {
         const MAX_ONE_SHOT: Duration = Duration::from_secs(60);
-        let response = self.exchange_bounded(bytes, until, cancel, MAX_ONE_SHOT)?;
-        self.finish_one_shot(until, cancel)?;
+        let response = self.exchange_bounded(bytes, until, cancel, MAX_ONE_SHOT, true)?;
+        self.finish_one_shot(until, &AtomicBool::new(false))?;
         Ok(response)
     }
 
@@ -289,6 +291,7 @@ impl ProcessWorker {
         until: Instant,
         cancel: &AtomicBool,
         maximum: Duration,
+        finish_after_cancel: bool,
     ) -> io::Result<Vec<u8>> {
         if bytes.len() > MAX_BODY
             || until
@@ -320,8 +323,11 @@ impl ProcessWorker {
             let mut input =
                 DeadlinePipe::new(self.stdin.as_mut().expect("usable input"), until, cancel);
             write_message(&mut input, &request).map_err(wire_error)?;
+            let input = &mut self.stdin;
+            let mut close_input = || drop(input.take());
             let mut output =
-                DeadlinePipe::new(self.stdout.as_mut().expect("usable output"), until, cancel);
+                DeadlinePipe::new(self.stdout.as_mut().expect("usable output"), until, cancel)
+                    .with_cancel_signal(finish_after_cancel.then_some(&mut close_input));
             let response: Message =
                 read_message(&mut output)
                     .map_err(wire_error)?
@@ -340,7 +346,7 @@ impl ProcessWorker {
                     "Invalid worker response identity or size",
                 ));
             }
-            if cancel.load(Ordering::Acquire) {
+            if !finish_after_cancel && cancel.load(Ordering::Acquire) {
                 return Err(io::Error::new(
                     io::ErrorKind::ConnectionAborted,
                     "Worker operation cancelled; outcome uncertain",
@@ -427,6 +433,50 @@ mod tests {
             io::ErrorKind::InvalidInput
         );
         await_empty(&pool);
+    }
+
+    #[cfg(feature = "naga-lighting-write-lab")]
+    #[test]
+    fn lighting_preview_one_shot_signals_stop_and_keeps_the_final_reply() {
+        use std::os::{
+            linux::net::SocketAddrExt,
+            unix::net::{SocketAddr, UnixDatagram},
+        };
+
+        let name = format!("razinux-preview-{}", razinux_core::ProfileId::new_v4());
+        let address = SocketAddr::from_abstract_name(&name).unwrap();
+        let ready = UnixDatagram::bind_addr(&address).unwrap();
+        ready
+            .set_read_timeout(Some(Duration::from_secs(3)))
+            .unwrap();
+        let mut command = python(
+            r#"import socket,struct,sys
+header = sys.stdin.buffer.read(4)
+body = sys.stdin.buffer.read(struct.unpack('<I', header)[0])
+socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM).sendto(b'!', '\0' + sys.argv[1])
+assert sys.stdin.buffer.read(1) == b''
+sys.stdout.buffer.write(header + body)"#,
+        );
+        command.arg(name);
+        let pool = WorkerPool::new(1).unwrap();
+        let worker = pool.spawn("preview", command).unwrap();
+        let cancel = AtomicBool::new(false);
+        thread::scope(|scope| {
+            scope.spawn(|| {
+                let mut marker = [0];
+                assert_eq!(ready.recv(&mut marker).unwrap(), 1);
+                assert_eq!(marker, *b"!");
+                cancel.store(true, Ordering::Release);
+            });
+            let until = Instant::now() + Duration::from_secs(3);
+            assert_eq!(
+                worker
+                    .exchange_one_shot_until(b"restored", until, &cancel)
+                    .unwrap(),
+                b"restored"
+            );
+        });
+        assert_eq!(pool.active_count(), 0);
     }
 
     #[test]

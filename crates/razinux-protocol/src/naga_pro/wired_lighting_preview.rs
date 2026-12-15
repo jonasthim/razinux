@@ -128,6 +128,9 @@ pub trait PreviewTransport {
     fn exchange(&mut self, request: &[u8; 90]) -> Result<Vec<u8>, Self::Error>;
     fn send_frame(&mut self, frame: &[u8; 90]) -> Result<(), Self::Error>;
     fn hold_frame(&mut self);
+    fn cancelled(&self) -> bool {
+        false
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -137,6 +140,7 @@ pub enum PreviewError<E> {
     Effects(effects::ReadError<ExchangeError<E>>),
     Frame(FrameError),
     LightingObservationChanged,
+    Cancelled,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -401,6 +405,9 @@ fn preview_rows<T: PreviewTransport>(
     rows: impl IntoIterator<Item = WiredRow>,
 ) -> Result<PreviewAttempt<T::Error>, PreviewError<T::Error>> {
     let baseline = observe(encoder, transport)?;
+    if transport.cancelled() {
+        return Err(PreviewError::Cancelled);
+    }
     let stream = stream_rows(encoder, transport, rows);
     let reset = set(encoder, transport, [2, 0, 0x04], &[0, 0]);
     let restored = observe(encoder, transport).and_then(|current| {
@@ -433,9 +440,15 @@ fn stream_rows<T: PreviewTransport>(
         )
     };
     require_software_mode(encoder, transport)?;
+    if transport.cancelled() {
+        return Err(PreviewError::Cancelled);
+    }
     set(encoder, transport, [6, 0x0f, 0x02], &[0, 0, 8, 0, 0, 0])?;
     require_software_mode(encoder, transport)?;
     for row in rows {
+        if transport.cancelled() {
+            return Err(PreviewError::Cancelled);
+        }
         let frames = encode_render_frame(encoder, 0, 3, &row).map_err(PreviewError::Frame)?;
         for frame in frames {
             transport
@@ -443,6 +456,9 @@ fn stream_rows<T: PreviewTransport>(
                 .map_err(|error| PreviewError::Exchange(ExchangeError::Transport(error)))?;
         }
         transport.hold_frame();
+    }
+    if transport.cancelled() {
+        return Err(PreviewError::Cancelled);
     }
     require_software_mode(encoder, transport)
 }
