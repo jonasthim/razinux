@@ -104,6 +104,34 @@ impl SideButtonKey {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+#[repr(u8)]
+pub enum SideButtonClick {
+    Left = 1,
+    Right = 2,
+    Middle = 3,
+}
+
+impl SideButtonClick {
+    pub fn assignment(self) -> SideButtonAssignment {
+        match self {
+            Self::Left => SideButtonAssignment::LeftClick,
+            Self::Right => SideButtonAssignment::RightClick,
+            Self::Middle => SideButtonAssignment::MiddleClick,
+        }
+    }
+
+    fn from_selector(selector: u8) -> Option<Self> {
+        match selector {
+            1 => Some(Self::Left),
+            2 => Some(Self::Right),
+            3 => Some(Self::Middle),
+            _ => None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum SideButtonAssignment {
     Key(SideButtonKey),
     Chord {
@@ -114,6 +142,10 @@ pub enum SideButtonAssignment {
     LeftClick,
     RightClick,
     MiddleClick,
+    RepeatClick {
+        click: SideButtonClick,
+        per_second: NonZeroU8,
+    },
     Disabled,
 }
 
@@ -133,7 +165,24 @@ impl SideButtonAssignment {
     ];
 
     pub fn supports_layer(self, layer: AssignmentLayer) -> bool {
-        self != Self::HoldSecondLayer || layer == AssignmentLayer::Normal
+        match self {
+            Self::HoldSecondLayer => layer == AssignmentLayer::Normal,
+            Self::RepeatClick { per_second, .. } => Self::REPEAT_RATES.contains(&per_second.get()),
+            _ => true,
+        }
+    }
+
+    pub const REPEAT_RATES: std::ops::RangeInclusive<u8> = 1..=20;
+    pub const DEFAULT_REPEAT_RATE: NonZeroU8 = NonZeroU8::new(7).unwrap();
+
+    pub fn click(self) -> Option<SideButtonClick> {
+        match self {
+            Self::LeftClick => Some(SideButtonClick::Left),
+            Self::RightClick => Some(SideButtonClick::Right),
+            Self::MiddleClick => Some(SideButtonClick::Middle),
+            Self::RepeatClick { click, .. } => Some(click),
+            _ => None,
+        }
     }
 
     pub fn keyboard(key: SideButtonKey, modifier_mask: u8) -> Self {
@@ -155,6 +204,17 @@ impl SideButtonAssignment {
                 .find(|key| *key as u8 == usage)
                 .map(|key| Self::keyboard(key, modifiers));
         }
+        if let (14, 3, [selector, high, low, 0, 0]) =
+            (report.function_id, report.data_size, report.data)
+        {
+            let click = SideButtonClick::from_selector(selector)?;
+            let interval = u16::from_be_bytes([high, low]);
+            let mut rates = Self::REPEAT_RATES;
+            let per_second = rates
+                .find(|rate| 1000 / u16::from(*rate) == interval)
+                .and_then(NonZeroU8::new)?;
+            return Some(Self::RepeatClick { click, per_second });
+        }
         Self::ACTIONS.into_iter().find(|assignment| {
             assignment.supports_layer(layer) && *report == assignment.report(layer)
         })
@@ -168,6 +228,10 @@ impl SideButtonAssignment {
             Self::LeftClick => (1, 1, [1, 0, 0, 0, 0]),
             Self::RightClick => (1, 1, [2, 0, 0, 0, 0]),
             Self::MiddleClick => (1, 1, [3, 0, 0, 0, 0]),
+            Self::RepeatClick { click, per_second } => {
+                let [high, low] = (1000 / u16::from(per_second.get())).to_be_bytes();
+                (14, 3, [click as u8, high, low, 0, 0])
+            }
             Self::Disabled => (0, 0, [0; 5]),
         };
         ButtonAssignmentReport {
@@ -218,6 +282,29 @@ impl WiredSideButtonEdit {
             })
     }
 
+    pub fn supports_shared_bank_transition(&self) -> bool {
+        use SideButtonAssignment::{HoldSecondLayer, Key, RepeatClick};
+
+        let trial_key = Key(SideButtonKey::Five);
+        if self.button == NagaButton::Side5 && self.layer == AssignmentLayer::Normal {
+            return (self.baseline == trial_key && self.target == HoldSecondLayer)
+                || (self.baseline == HoldSecondLayer && self.target == trial_key);
+        }
+        let editable = |assignment: SideButtonAssignment| {
+            matches!(assignment, Key(_)) || assignment.click().is_some()
+        };
+        self.button == NagaButton::Side6
+            && (matches!((self.baseline, self.target), (Key(_), Key(_)))
+                || (editable(self.baseline)
+                    && editable(self.target)
+                    && (matches!(self.baseline, RepeatClick { .. })
+                        || matches!(self.target, RepeatClick { .. }))))
+    }
+
+    fn needs_backup_left_click(&self) -> bool {
+        self.baseline.click() == Some(SideButtonClick::Left)
+    }
+
     /// The original wired six-button replay's edit.
     pub fn key_six_to_seven() -> Self {
         Self {
@@ -264,7 +351,7 @@ impl WiredSideButtonEdit {
         if expected_readback[layer_index] != self.baseline.report(self.layer) {
             return Err(ApplyError::BaselineChanged);
         }
-        let backup_left_click = if self.baseline == SideButtonAssignment::LeftClick {
+        let backup_left_click = if self.needs_backup_left_click() {
             Some(
                 self.other_left_click(encoder, &mut exchange)
                     .map_err(ApplyError::BeforeWrite)?,
@@ -306,17 +393,8 @@ impl WiredSideButtonEdit {
         encoder: &mut Protocol25Encoder,
         exchange: &mut impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
     ) -> Result<(), ApplyError<E>> {
-        use SideButtonAssignment::{HoldSecondLayer, Key};
-
         let selector = self.button.selector();
-        let is_plain_key_edit = self.button == NagaButton::Side6
-            && matches!((self.baseline, self.target), (Key(_), Key(_)));
-        let trial_key = Key(SideButtonKey::Five);
-        let is_trial_trigger_edit = self.button == NagaButton::Side5
-            && self.layer == AssignmentLayer::Normal
-            && (self.baseline == trial_key && self.target == HoldSecondLayer
-                || self.baseline == HoldSecondLayer && self.target == trial_key);
-        if !(is_plain_key_edit || is_trial_trigger_edit)
+        if !self.supports_shared_bank_transition()
             || individual_before[0].reported_mode > 1
             || individual_before[0].reported_mode != individual_before[1].reported_mode
         {
@@ -329,17 +407,36 @@ impl WiredSideButtonEdit {
         let mut expected = read_checked_banks(selector, individual_before, encoder, exchange)
             .map_err(ApplyError::BeforeWrite)?;
         let target = self.target.report(self.layer);
-        let previous_trigger = self.target == HoldSecondLayer
+        let previous_trigger = self.target == SideButtonAssignment::HoldSecondLayer
             && expected
                 .iter()
                 .flatten()
                 .any(|row| row.function_id == target.function_id);
-        let selected = expected[usize::from(self.layer.selector())]
-            .iter_mut()
-            .find(|row| row.selector == selector)
-            .ok_or(ApplyError::BeforeWrite(
+        let bank = &mut expected[usize::from(self.layer.selector())];
+        if self.needs_backup_left_click()
+            && !self
+                .active_buttons()
+                .filter(|button| *button != self.button)
+                .any(|button| {
+                    let selector = button.selector();
+                    bank.iter().any(|row| {
+                        row.matches_assignment(
+                            selector,
+                            &SideButtonAssignment::LeftClick.report(self.layer),
+                        )
+                    })
+                })
+        {
+            return Err(ApplyError::BeforeWrite(
                 ExchangeError::UnexpectedDeviceState,
-            ))?;
+            ));
+        }
+        let selected =
+            bank.iter_mut()
+                .find(|row| row.selector == selector)
+                .ok_or(ApplyError::BeforeWrite(
+                    ExchangeError::UnexpectedDeviceState,
+                ))?;
         if !selected.matches_assignment(selector, &self.baseline.report(self.layer)) {
             return Err(ApplyError::BaselineChanged);
         }
@@ -423,20 +520,23 @@ impl WiredSideButtonEdit {
         Ok(())
     }
 
-    fn other_left_click<E>(
-        &self,
-        encoder: &mut Protocol25Encoder,
-        exchange: &mut impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
-    ) -> Result<NagaButton, ExchangeError<E>> {
+    fn active_buttons(&self) -> impl Iterator<Item = NagaButton> {
         let side_buttons = if self.sideplate_status == 4 {
             NagaButton::SIX_KEY_SIDE.as_slice()
         } else {
             NagaButton::TWELVE_KEY_SIDE.as_slice()
         };
-        for button in NagaButton::TOP
+        NagaButton::TOP
             .into_iter()
             .chain(side_buttons.iter().copied())
-        {
+    }
+
+    fn other_left_click<E>(
+        &self,
+        encoder: &mut Protocol25Encoder,
+        exchange: &mut impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
+    ) -> Result<NagaButton, ExchangeError<E>> {
+        for button in self.active_buttons() {
             if button != self.button && self.read_left_click(button, encoder, exchange)? {
                 return Ok(button);
             }

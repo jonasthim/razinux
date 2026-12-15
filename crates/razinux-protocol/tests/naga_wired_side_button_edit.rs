@@ -5,9 +5,13 @@ use razinux_protocol::{
     naga_pro::{
         AssignmentLayer, NagaButton,
         wired_edit::{ApplyError, ExchangeError},
-        wired_side_button_edit::{SideButtonAssignment, SideButtonKey, WiredSideButtonEdit},
+        wired_side_button_edit::{
+            SideButtonAssignment, SideButtonClick, SideButtonKey, WiredSideButtonEdit,
+        },
     },
 };
+
+use std::num::NonZeroU8;
 
 const KEY_5: [u8; 7] = key(0x22);
 const KEY_6: [u8; 7] = key(0x23);
@@ -157,7 +161,10 @@ impl Device {
                 assert!(
                     matches!(
                         assignment,
-                        [0, 0, 0, 0, 0, 0, 0] | [1, 1, 1..=3, 0, 0, 0, 0] | [2, 2, _, _, 0, 0, 0]
+                        [0, 0, 0, 0, 0, 0, 0]
+                            | [1, 1, 1..=3, 0, 0, 0, 0]
+                            | [2, 2, _, _, 0, 0, 0]
+                            | [14, 3, 1..=3, _, _, 0, 0]
                     ) || (layer == 0 && assignment == HOLD_SECOND_LAYER)
                 );
                 self.sets.push(*frame);
@@ -214,6 +221,9 @@ impl Device {
                 } else {
                     &self.alternate
                 });
+            }
+            if row[0] == NagaButton::Primary.selector() && self.backup_left_click.is_none() {
+                row[1..].copy_from_slice(&KEY_6);
             }
             if self.corrupt_other_button && !self.sets.is_empty() && bank == 1 && row[0] == 3 {
                 row[3] = 4;
@@ -519,6 +529,110 @@ fn keyboard_chords_and_restores_match_the_reference_for_both_layers() {
     }
 
     assert!(frames.next().is_none());
+}
+
+#[test]
+fn repeating_clicks_and_restores_match_the_reference_for_both_plates_and_layers() {
+    let buttons = NagaButton::SIX_KEY_SIDE
+        .into_iter()
+        .zip(SideButtonKey::ALL)
+        .chain(
+            NagaButton::TWELVE_KEY_SIDE
+                .into_iter()
+                .zip(SideButtonKey::ALL),
+        );
+    let mut frames = include_str!("fixtures/naga-wired-repeat-click-set-replay.hex").lines();
+    for (button, key) in buttons {
+        let baseline = self::key(key as u8);
+        for layer in [AssignmentLayer::Normal, AssignmentLayer::Hypershift] {
+            for click in [
+                SideButtonClick::Left,
+                SideButtonClick::Right,
+                SideButtonClick::Middle,
+            ] {
+                for rate in std::iter::once(SideButtonAssignment::DEFAULT_REPEAT_RATE)
+                    .chain(SideButtonAssignment::REPEAT_RATES.filter_map(NonZeroU8::new))
+                {
+                    let mut device = Device {
+                        selector: button.selector(),
+                        sideplate: WiredSideButtonEdit::sideplate_for(button).unwrap(),
+                        normal: baseline,
+                        alternate: baseline,
+                        ..Default::default()
+                    };
+                    let target = SideButtonAssignment::RepeatClick {
+                        click,
+                        per_second: rate,
+                    };
+                    let edit = WiredSideButtonEdit::new(button, layer, key, target).unwrap();
+                    assert_eq!(apply(&mut device, &edit), Ok(()));
+                    let [high, low] = (1000 / u16::from(rate.get())).to_be_bytes();
+                    let expected = [14, 3, click as u8, high, low, 0, 0];
+                    let (changed, retained) = if layer == AssignmentLayer::Normal {
+                        (device.normal, device.alternate)
+                    } else {
+                        (device.alternate, device.normal)
+                    };
+                    assert_eq!((changed, retained), (expected, baseline));
+                    assert_eq!(apply(&mut device, &edit.restoration()), Ok(()));
+                    assert_eq!((device.normal, device.alternate), (baseline, baseline));
+                    let reference = [frames.next().unwrap(), frames.next().unwrap()];
+                    compare_set_frames(&device, &reference.join("\n"));
+                }
+            }
+        }
+    }
+    assert!(frames.next().is_none());
+}
+
+#[test]
+fn shared_mode_repeating_click_checks_both_banks_and_keeps_a_plain_left_click() {
+    let repeat = SideButtonAssignment::RepeatClick {
+        click: SideButtonClick::Left,
+        per_second: NonZeroU8::new(9).unwrap(),
+    };
+    let edit = WiredSideButtonEdit::new(
+        NagaButton::Side6,
+        AssignmentLayer::Normal,
+        SideButtonKey::Six,
+        repeat,
+    )
+    .unwrap();
+    let mut device = Device {
+        button_banks: true,
+        ..Default::default()
+    };
+    assert_eq!(apply(&mut device, &edit), Ok(()));
+    assert_eq!(device.normal, [14, 3, 1, 0, 111, 0, 0]);
+    assert_eq!(device.alternate, KEY_6);
+    assert_eq!(apply(&mut device, &edit.restoration()), Ok(()));
+    assert_eq!((device.normal, device.alternate), (KEY_6, KEY_6));
+
+    let mut cross_layer = Device {
+        button_banks: true,
+        clobber_other_layer: true,
+        ..Default::default()
+    };
+    assert_eq!(
+        apply(&mut cross_layer, &edit),
+        Err(ApplyError::Unconfirmed(
+            ExchangeError::UnexpectedDeviceState
+        ))
+    );
+    assert_eq!(cross_layer.sets.len(), 1);
+    let mut last_left_click = Device {
+        normal: [14, 3, 1, 0, 111, 0, 0],
+        button_banks: true,
+        backup_left_click: None,
+        ..Default::default()
+    };
+    assert_eq!(
+        apply(&mut last_left_click, &edit.restoration()),
+        Err(ApplyError::BeforeWrite(
+            ExchangeError::UnexpectedDeviceState
+        ))
+    );
+    assert!(last_left_click.sets.is_empty());
 }
 
 #[test]

@@ -10,7 +10,7 @@ pub use razinux_protocol::naga_pro::stages::{
     Observation as DpiStageBank, StageRecord as DpiStage,
 };
 use serde::{Deserialize, Serialize};
-pub const VERSION: u16 = 62;
+pub const VERSION: u16 = 63;
 
 mod equalizer;
 pub use equalizer::{
@@ -116,7 +116,8 @@ pub use polling_apply::{PollingApplyDraft, PollingApplyOutcome};
 mod side_button_apply;
 #[cfg(feature = "naga-side-button-write-lab")]
 pub use side_button_apply::{
-    SideButtonApplyDraft, SideButtonApplyOutcome, SideButtonAssignment, SideButtonKey,
+    SideButtonApplyDraft, SideButtonApplyOutcome, SideButtonAssignment, SideButtonClick,
+    SideButtonKey,
 };
 #[cfg(feature = "keyboard-onboard-key-write-lab")]
 pub mod keyboard_slot;
