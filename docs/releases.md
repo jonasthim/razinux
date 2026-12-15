@@ -1495,3 +1495,81 @@ The downloadable AUR recipe rebuilt from its checksum-pinned Arch package.
 [Release notes](releases/v0.1.0-alpha.52.md) ·
 [Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49347151134) ·
 [Publication](https://github.com/jonasthim/razinux/actions/runs/49362046245)
+
+## Published mouse profile presets and idle receiver firmware — 0.1.0-alpha.53
+
+The packaged desktop started unassigned profiles from Naga Pro and Viper
+Mini defaults and reopened their saved button changes. The release includes
+Viper Mini profile import and paired second-layer holds, and reports the
+observed firmware version of an idle Naga Pro receiver. Physical remapping
+remains in development.
+
+All ten public downloads matched the accepted build at
+`46c0014359cdf1289d0880242b7fb9a4eb931b19`. Package acceptance covered portable, Debian,
+Arch, RPM and AppImage builds. The downloadable AUR recipe rebuilt from
+its checksum-pinned Arch package.
+
+- Accepted checksum manifest SHA-256 `99ea3e745fdd46997bc14fc3f2088a36ccc7d91c013a64ce662f42c8ee493141`
+- Saved mouse profiles SHA-256 `8dc082ef8428f999ec33f9c606353fd06a98afea41afaa15b9920f222ff6e5fc`
+- Workspace upgrade SHA-256 `0b6d48549828817aed692b42345dc2aad6b2a4145c556b7e0b806a2a29492d58`
+- Public asset verification receipt SHA-256 `eab25e1cb7596723fb751c8c60711cbc7bbe28fee8dd9ff36ebfd59008547f1e`
+- Public AUR rebuild manifest SHA-256 `e9e68e3b65c76ec7e77b3130e8812c9a6642690d94377f17fd67222d8ed0d764`
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.53) ·
+[Release notes](releases/v0.1.0-alpha.53.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49369551607) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/49380856568)
+
+## Published Basilisk V3 saved profiles and resident upgrade recovery — 0.1.0-alpha.54
+
+The packaged desktop imported Basilisk V3 performance, lighting and
+wheel settings and reopened edits to the saved button assignments. The
+private upgrade tests replaced idle alpha.52 and alpha.53 residents and
+retained the same saved workspace. Applying assignments to a physical
+mouse remains in development.
+
+All ten public downloads matched the accepted build at
+`3413f356100ab250b33fe15b93a34d5dff9a603a`. Package acceptance covered portable, Debian,
+Arch, RPM and AppImage builds. The downloadable AUR recipe rebuilt from
+its checksum-pinned Arch package.
+
+- Accepted checksum manifest SHA-256 `fc322b912c6f93f00630c887d9c9d559d4a1c35641670259c38b4e90f4b9751c`
+- Basilisk V3 desktop SHA-256 `34791d42e31cc6ab2715397b43b0e068b94991a92e1657392bda0aced9fe9d74`
+- Upgrade from alpha.52 SHA-256 `e35eda63851b15fa5b78ef43da14555d20a0392054d1d43956626ca5fe37182d`
+- Upgrade from alpha.53 SHA-256 `57a5f6ba35cdf6732fd1538db926984621cfb1bee0b58c21b15bd86e17bc34c7`
+- Public asset verification receipt SHA-256 `6688230626808209dfdcc50826bda0fe983aad270fb5d76c1f5bd419292707b9`
+- Public AUR rebuild manifest SHA-256 `830d64b22f00f797e0247806db9e039fd11b8f01bd193c54ff0867d83f4bbca0`
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.54) ·
+[Release notes](releases/v0.1.0-alpha.54.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49393494740) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/49403304503)
+
+## Published Cobra Pro macro links and Huntsman V3 Pro actuation profiles — 0.1.0-alpha.55
+
+The packaged desktop imported Cobra Pro settings, preserved an included
+macro and reported a skipped link in the export without its macro record.
+The Huntsman V3 Pro profile preserved eight threshold pairs across four
+mapping rows. These private desktop checks used unassigned profiles with
+devices disabled and reopened the same settings after a resident restart.
+The packaged upgrade also replaced idle alpha.53 and alpha.54 residents
+while preserving their workspace generations and document hashes.
+
+All ten public downloads matched the accepted build at
+`af66e37d6f0819cd154df01b8ba1d8da1b569617`. Package acceptance covered portable, Debian,
+Arch, RPM and AppImage builds. The downloadable AUR recipe rebuilt from
+its checksum-pinned Arch package.
+
+- Accepted checksum manifest SHA-256 `268aeadb3d9a45b7667b93182dafbe951e3a293f8584662183c4e590f36ce80f`
+- Cobra Pro with macro SHA-256 `0dcaf99a5343b773cc4c9673c4710359b3dfe3d7feed97b652857363ed7cc654`
+- Cobra Pro with macro excluded SHA-256 `7e6fd3005651f15b3108eff7696f1b76777dc4984aecf9842fd76792339f6d86`
+- Huntsman V3 Pro desktop SHA-256 `dd5421ed947ff5b5ced6b90b365133df59e58e237773c0d1f8db89beb2df5398`
+- Upgrade from alpha.53 SHA-256 `8ac59ff9eafe6ada0245b7feadde4ee7033b5617a371f6adbcc8d432f3390d4a`
+- Upgrade from alpha.54 SHA-256 `3e20f35730b4c7c0b9e6b6dfd0d23f58a2ec68296f6810f23c52cfaf60bd7c0d`
+- Public asset verification receipt SHA-256 `61292e3f8e6e58db443c5a1e2db189c2e23cea6e4238927fb5e39a84ce3ba68e`
+- Public AUR rebuild manifest SHA-256 `3a5550f3c85dc8b19edd249acd2ddf8c632fdbbf7238ab1ddcbd50a479f6aaa3`
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.55) ·
+[Release notes](releases/v0.1.0-alpha.55.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49411140586) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/49420050520)

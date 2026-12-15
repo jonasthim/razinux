@@ -143,7 +143,7 @@ Close every Razinux window and stop the old resident using its matching
 previous-version binary before upgrading all components. If Gear reports an
 outdated resident, stop that resident and choose **Rescan** to retry the initial
 workspace load. Rescan protects drafts, recordings and pending operations.
-[Current upgrade instructions](releases/v0.1.0-alpha.54.md)
+[Current upgrade instructions](releases/v0.1.0-alpha.55.md)
 
 Alpha.54 recognises current prerelease versions in the initial shutdown
 exchange. It confirms the old resident owns the same workspace and is idle
