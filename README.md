@@ -110,8 +110,9 @@ and change the ordered key pair. **Save to profile** keeps these changes in the 
 **Profiles → New profile → Start from → Huntsman V3 Pro defaults** creates
 an editable saved US-layout profile without a Synapse export. It opens the
 saved **Keys** page. [Stock profile evidence](docs/research/synapse4-profile-files.md#start-from-huntsman-v3-pro-defaults)
-Huntsman V3 Pro imports also retain the saved Game mode and shortcut
-choices. [Game mode evidence](docs/research/synapse4-profile-files.md#import-saved-huntsman-v3-pro-game-mode)
+Huntsman V3 Pro imports retain the saved Game mode and shortcut choices.
+In **Edit saved settings → Overview**, edit the mode and choose **Save to profile**.
+[Game mode evidence](docs/research/synapse4-profile-files.md#edit-saved-huntsman-v3-pro-game-mode)
 Huntsman V3 Pro imports also retain supported key and macro assignments by
 actuation stage and layer. In development builds, open **Profiles → Edit
 saved settings → Keys** to assign an unmapped first stage, change an

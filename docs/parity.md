@@ -245,8 +245,10 @@ Rapid Trigger and the ordered A/D key pair. Other editions and physical key
 behaviour remain open.
 [Huntsman V3 Pro default profile evidence](research/synapse4-profile-files.md#start-from-huntsman-v3-pro-defaults)
 The import retains the three saved Game mode states and shortcut choices.
-On-device application and Linux shortcut enforcement still need verification.
-[Game mode import evidence](research/synapse4-profile-files.md#import-saved-huntsman-v3-pro-game-mode)
+The saved Overview edits these settings and restores the focus preference and
+shortcut choices when Game mode is re-enabled. On-device application and
+Linux shortcut enforcement still need verification.
+[Saved Game mode evidence](research/synapse4-profile-files.md#edit-saved-huntsman-v3-pro-game-mode)
 Physical actuation, Rapid Trigger, Snap Tap, remap and macro delivery
 remain open.
 [Huntsman V3 Pro import evidence](research/synapse4-profile-files.md#import-huntsman-v3-pro-actuation) · [Saved Snap Tap evidence](research/synapse4-profile-files.md#edit-a-saved-snap-tap-pair) · [Saved stage editing](research/synapse4-profile-files.md#edit-saved-assignments-by-actuation-stage) · [Rapid Trigger sync](research/synapse4-profile-files.md#sync-saved-rapid-trigger)

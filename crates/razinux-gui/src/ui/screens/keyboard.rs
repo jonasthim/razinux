@@ -98,6 +98,18 @@ pub(crate) fn show_saved_keys(
     )
 }
 
+pub(crate) fn show_saved_overview(
+    ui: &mut Ui,
+    content: Rect,
+    data: &PageData<'_>,
+    game_mode: razinux_core::workspace::SavedGameMode,
+) -> Vec<PageAction> {
+    let DeviceSettings::Keyboard(settings) = data.settings else {
+        return vec![];
+    };
+    overview::show_saved(ui, body_rect(content), data, settings, game_mode)
+}
+
 pub(crate) use keys::{SavedAnalogOptions, SavedKeysOptions, SavedStageView};
 
 mod rapid_trigger;
