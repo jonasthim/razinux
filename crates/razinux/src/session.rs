@@ -236,9 +236,9 @@ pub fn command(args: &[OsString]) -> ExitCode {
                 {
                     let pool = pool.clone();
                     let runtime = dpi_runtime.clone();
-                    server = server.with_lighting_previewer(move |connection, colour, cancel| {
+                    server = server.with_lighting_previewer(move |connection, effect, cancel| {
                         crate::device_worker::preview_naga_lighting(
-                            &pool, connection, &runtime, colour, cancel,
+                            &pool, connection, &runtime, effect, cancel,
                         )
                     });
                 }

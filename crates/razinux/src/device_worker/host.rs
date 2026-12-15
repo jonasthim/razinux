@@ -184,9 +184,9 @@ impl Driver for Hardware {
         &mut self,
         target: &super::dpi::Target,
         runtime: &Path,
-        colour: [u8; 3],
+        effect: razinux_core::ipc::LightingPreviewEffect,
     ) -> razinux_core::ipc::LightingPreviewOutcome {
-        target.preview_wired_lighting(runtime, colour)
+        target.preview_wired_lighting(runtime, effect)
     }
 
     fn inventory(&mut self) -> Result<Vec<razinux_core::inventory::HidEndpoint>, String> {

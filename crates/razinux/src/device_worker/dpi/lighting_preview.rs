@@ -1,35 +1,75 @@
 use super::{Target, start_worker};
 use crate::device_worker::{
-    client::exchange_until,
+    client::exchange_one_shot_until,
     protocol::{Operation, Reply},
 };
 use razinux_core::{
     inventory::UsbConnection,
-    ipc::{LightingPreviewOutcome, PreviewStep},
+    ipc::{
+        LightingPreviewBreathing, LightingPreviewEffect, LightingPreviewOutcome,
+        LightingPreviewTidal, PreviewStep,
+    },
+    workspace::SavedTidalDirection,
 };
+use razinux_protocol::naga_pro::wired_lighting_preview::{BreathingColours, TidalDirection};
 use razinux_service::isolated_worker::WorkerPool;
 use std::{
+    num::NonZeroU8,
     path::Path,
     sync::atomic::{AtomicBool, Ordering},
-    time::{Duration, Instant},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
 const PREVIEW_HOLD: Duration = Duration::from_millis(100);
-// The worker can use a full batch of bounded feature-report readbacks before
-// and after the frame. The peer expiry is not a hardware cleanup deadline.
-const WORKER_BUDGET: Duration = Duration::from_secs(20);
 
 impl Target {
     pub(in crate::device_worker) fn preview_wired_lighting(
         &self,
         runtime: &Path,
-        colour: [u8; 3],
+        effect: LightingPreviewEffect,
     ) -> LightingPreviewOutcome {
         let (_, parent, mut session) = match self.open(runtime) {
             Ok(open) => open,
             Err(message) => return before_write(message),
         };
-        match session.preview_wired_static(&parent, colour, PREVIEW_HOLD) {
+        let cycle = NonZeroU8::MIN;
+        let result = match effect {
+            LightingPreviewEffect::Static { colour } => {
+                session.preview_wired_static(&parent, colour, PREVIEW_HOLD)
+            }
+            LightingPreviewEffect::Breathing { colours } => {
+                let colours = match colours {
+                    LightingPreviewBreathing::Single { colour } => BreathingColours::Single(colour),
+                    LightingPreviewBreathing::Dual { first, second } => {
+                        BreathingColours::Dual(first, second)
+                    }
+                    LightingPreviewBreathing::Random {} => {
+                        let Ok(epoch) = SystemTime::now().duration_since(UNIX_EPOCH) else {
+                            return before_write("Could not read the Breathing creation time");
+                        };
+                        BreathingColours::random_at(epoch.as_secs())
+                    }
+                };
+                session.preview_wired_breathing_cycle(&parent, colours)
+            }
+            LightingPreviewEffect::Spectrum {} => {
+                session.preview_wired_spectrum_cycles(&parent, cycle)
+            }
+            LightingPreviewEffect::Tidal { colours, direction } => {
+                let direction = match direction {
+                    SavedTidalDirection::In => TidalDirection::Inward,
+                    SavedTidalDirection::Out => TidalDirection::Outward,
+                };
+                match colours {
+                    LightingPreviewTidal::Fixed { first, second } => session
+                        .preview_wired_tidal_cycles(&parent, [first, second], direction, cycle),
+                    LightingPreviewTidal::Random {} => {
+                        session.preview_wired_random_tidal_cycles(&parent, direction, cycle)
+                    }
+                }
+            }
+        };
+        match result {
             Ok(attempt) => LightingPreviewOutcome::Attempted {
                 stream: step(attempt.stream),
                 reset: step(attempt.reset),
@@ -44,7 +84,7 @@ pub(crate) fn preview_naga_lighting(
     pool: &WorkerPool,
     connection: &UsbConnection,
     runtime: &Path,
-    colour: [u8; 3],
+    effect: LightingPreviewEffect,
     cancel: &AtomicBool,
 ) -> LightingPreviewOutcome {
     if !connection.is_naga_lighting_lab_connection() {
@@ -57,8 +97,8 @@ pub(crate) fn preview_naga_lighting(
         Ok(target) => target,
         Err(message) => return before_write(message),
     };
-    let deadline = Instant::now() + WORKER_BUDGET;
-    let mut worker = match start_worker(pool, connection, deadline, cancel) {
+    let deadline = Instant::now() + effect.worker_budget();
+    let worker = match start_worker(pool, connection, deadline, cancel) {
         Ok(worker) => worker,
         Err(message) => return before_write(message),
     };
@@ -68,12 +108,12 @@ pub(crate) fn preview_naga_lighting(
     // The pair of worker and device locks stays owned through cleanup after
     // dispatch, even if the request socket closes or its result expires.
     let wait_through_cleanup = AtomicBool::new(false);
-    match exchange_until(
-        &mut worker,
+    match exchange_one_shot_until(
+        worker,
         &Operation::PreviewWiredLighting {
             target,
             runtime: runtime.into(),
-            colour,
+            effect,
         },
         deadline,
         &wait_through_cleanup,

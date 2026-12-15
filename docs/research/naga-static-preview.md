@@ -137,3 +137,35 @@ on shutdown. The private desktop and guest receipt in
 
 The same preview transaction also supports an
 [already-triggered Reactive pulse in the USB lab](naga-reactive-lighting.md).
+
+## Animated effects through the resident
+
+The simulated wired Naga Pro can now run one bounded cycle of Breathing,
+Spectrum or Tidal through the same resident socket as Static. Clients
+send a typed effect selection. The worker renders the rows, keeps its
+device lock through restoration and exits before the resident confirms
+the result. The request accepts fixed or random colours where the
+verified renderer supports those modes.
+[Breathing](naga-breathing-lighting.md) · [Spectrum](naga-spectrum-lighting.md) · [Tidal](naga-tidal-lighting.md)
+
+The Spectrum cycle lasts 37,740 ms in the pinned Synapse reference. A
+dedicated final worker exchange gives the longer previews time for the
+full cycle and for setup and restoration reads. The ordinary worker
+exchange limit remains 30 seconds. The resident retains the preview
+result long enough to poll it and does not retry an uncertain write.
+
+| Linux USB guest | Matching RGB reports | Result |
+| --- | ---: | --- |
+| Static | 1 | Original settings restored |
+| Two-colour Breathing | 351 | Original settings restored |
+| Spectrum | 944 | Original settings restored. The complete request took 45.7 seconds, including USB I/O and cleanup. |
+| Random inward Tidal | 126 | Original settings restored |
+| Tidal with the requesting peer closed | 126 | The resident rejected competing access while the worker restored the baseline. A fresh client read it back. |
+| USB receiver | 0 | Preview refused before feature I/O |
+
+The guests ran the normal resident and device worker as an ordinary
+user against Linux USB Raw Gadget under `dummy_hcd`. The table compares
+report bytes against the replayed Synapse rows. Applied lighting on
+physical hardware, physical frame timing and a desktop effect picker
+still need separate acceptance. The private USB receipt has SHA-256
+`70b8503a260064b1027700b6ece276b0bcae5a5a9072cf128c857078779de9bf`.

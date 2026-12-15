@@ -202,7 +202,10 @@ pub use lighting_apply::{
 #[cfg(feature = "naga-lighting-write-lab")]
 mod lighting_preview;
 #[cfg(feature = "naga-lighting-write-lab")]
-pub use lighting_preview::{LightingPreviewOutcome, PreviewStep};
+pub use lighting_preview::{
+    LightingPreviewBreathing, LightingPreviewEffect, LightingPreviewOutcome, LightingPreviewTidal,
+    PreviewStep,
+};
 
 /// Raw values from a guarded Naga Pro battery read. The charging code remains available
 /// even when its meaning has not been measured.
@@ -426,7 +429,7 @@ pub enum RequestBody {
     #[cfg(feature = "naga-lighting-write-lab")]
     LightingPreviewStart {
         connection: crate::inventory::UsbConnectionId,
-        colour: [u8; 3],
+        effect: LightingPreviewEffect,
     },
     #[cfg(feature = "naga-lighting-write-lab")]
     LightingPreviewPoll {

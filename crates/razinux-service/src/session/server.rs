@@ -468,7 +468,7 @@ impl Server {
         mut self,
         preview: impl Fn(
             &razinux_core::inventory::UsbConnection,
-            [u8; 3],
+            razinux_core::ipc::LightingPreviewEffect,
             &AtomicBool,
         ) -> razinux_core::ipc::LightingPreviewOutcome
         + Send
@@ -1028,10 +1028,10 @@ fn serve(
                     }
                 }
                 #[cfg(feature = "naga-lighting-write-lab")]
-                RequestBody::LightingPreviewStart { connection, colour } => dpi
+                RequestBody::LightingPreviewStart { connection, effect } => dpi
                     .start_lighting_preview(
                         connection,
-                        colour,
+                        effect,
                         &inventory.reader,
                         dpi_access.lighting_previewer.as_ref(),
                     ),

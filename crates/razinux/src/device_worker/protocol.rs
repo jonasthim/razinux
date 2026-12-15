@@ -121,7 +121,7 @@ pub(super) enum Operation {
     PreviewWiredLighting {
         target: super::dpi::Target,
         runtime: PathBuf,
-        colour: [u8; 3],
+        effect: razinux_core::ipc::LightingPreviewEffect,
     },
     InventoryBegin {},
     InventoryRead {
