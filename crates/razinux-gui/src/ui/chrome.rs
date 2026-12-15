@@ -79,6 +79,7 @@ pub fn title(
         egui::ComboBox::from_id_salt("active-profile")
             .icon(|ui, rect, _visuals, _open| Icon::Down.paint(ui, rect, theme::MUTED))
             .width(m::PROFILE_SWITCHER_WIDTH)
+            .truncate()
             .selected_text(egui::RichText::new(name).font(FontRole::Body.id()))
             .show_ui(ui, |ui| {
                 for profile in profiles {
@@ -91,7 +92,8 @@ pub fn title(
                 }
             })
             .response
-            .on_hover_text("Active profile");
+            .accessible_name("Active profile")
+            .on_hover_text(name);
     });
     let mut x = rect.right() - s::TITLE_RIGHT - s::WINDOW_BUTTON_WIDTH * 3.;
     for (i, (icon, label, size)) in [
