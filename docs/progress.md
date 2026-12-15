@@ -5,13 +5,12 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
-Alpha.58 adds saved Huntsman V3 Pro Game mode, Key priority and Rapid Trigger
-editing, including per-key sensitivity and bulk sync for the mapped US
-layout. Start from **Huntsman V3 Pro defaults** or import a Synapse 4 profile.
-The packaged upgrade replaced idle alpha.56 and alpha.57 services and reopened
-their saved workspaces. Applying the keyboard settings to hardware and live
-mouse button editing still need physical validation.
-[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.58) · [Alpha.58 release notes](releases/v0.1.0-alpha.58.md)
+Alpha.59 adds saved mouse Performance and Lighting editors, Basilisk V3
+wheel settings and the long-profile-name title-bar fix. The packaged desktop
+verified the saved settings and reopened existing workspaces after replacing
+idle alpha.57 and alpha.58 residents. Physical settings and live button
+rebinding still require hardware verification.
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.59) · [Alpha.59 release notes](releases/v0.1.0-alpha.59.md)
 
 ## Editing saved mouse profiles
 

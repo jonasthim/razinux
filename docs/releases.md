@@ -1642,3 +1642,24 @@ checksum-pinned binary AUR recipe, which rebuilt from the public Arch asset.
 [Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.58) · [Release notes](releases/v0.1.0-alpha.58.md) ·
 [Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49468666389) ·
 [Publication](https://github.com/jonasthim/razinux/actions/runs/49476935041)
+
+## Published saved mouse Performance and Lighting — 0.1.0-alpha.59
+
+The packaged desktop verified the saved dual-rate Performance editor, Cobra
+Pro lighting and smart dimming, Basilisk V3 wheel and brightness, Naga Pro
+and Viper Mini brightness, and the long-profile-name title bar. It reopened
+the earlier workspaces after replacing idle alpha.57 and alpha.58 residents.
+The device settings tests used private storage with devices disabled.
+
+All ten public downloads matched the accepted CI build at `6f1dd1025adcaf7eeed741af8a8d35f71ad50ab8`. Package
+checks covered portable, Debian, Arch, RPM, AppImage and the checksum-pinned
+binary AUR recipe, which rebuilt from the released Arch package.
+
+- Accepted checksum manifest SHA-256 `ce85f416ecc85d5e5b9ef673a7828e898d10d3ede40e0f8febb6d1d225598b95`
+- Saved-mouse and title-bar receipt SHA-256 `bac8a17cf3cb2d6fa21c4416015e0732b9661e76e80d2283c2c3baf90e3e5205`
+- Public asset verification receipt SHA-256 `8be1e31b12b8f6f39aad7c2111c9f23798b3d3376cce2e2b1ddab5ad5838ba99`
+- Public recipe rebuild manifest SHA-256 `69bb3d6d506f749e103ee7f4a32dddfc98caacb4d2119eec5e18a4a543cb44b0`
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.59) · [Release notes](releases/v0.1.0-alpha.59.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49487433169) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/49500841221)
