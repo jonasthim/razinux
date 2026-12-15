@@ -98,9 +98,10 @@ The development build also previews and preserves the saved Snap Tap pair.
 [Saved Snap Tap](docs/research/synapse4-profile-files.md#import-saved-snap-tap)
 Huntsman V3 Pro imports also retain supported key and macro assignments by
 actuation stage and layer. In development builds, open **Profiles → Edit
-saved settings → Keys** to change an existing stage to a different key or
-disable its output. The trash button removes the deeper assignment from a
-mapped two-stage row. **Default** restores the key's standard action
+saved settings → Keys** to assign an unmapped first stage, change an
+existing output or disable it. The editor also opens for profiles that
+only contain saved actuation thresholds. The trash button removes the
+deeper assignment from a mapped two-stage row. **Default** restores the key's standard action
 and clears its deeper assignment. **Default (both layers)** appears when
 restoring a disabled Base key also resets its Fn assignment. **Save to
 profile** stores the change.

@@ -3,7 +3,8 @@ use crate::ui::icons::Icon;
 use razinux_core::{
     synapse4::{saved_keyboard_name, saved_keyboard_usage},
     workspace::{
-        ActuationPair, SavedKeyboardAction, SavedKeyboardLayer, SavedStageChange, SavedStageEdit,
+        ActuationPair, SavedKeyActuation, SavedKeyboardAction, SavedKeyboardLayer,
+        SavedStageChange, SavedStageEdit,
     },
 };
 use std::collections::BTreeMap;
@@ -16,7 +17,12 @@ type SavedStageLayers = [BTreeMap<String, [Option<SavedStageView>; 2]>; 2];
 pub(crate) struct SavedKeysOptions {
     pub inputs: BTreeSet<String>,
     pub summaries: [BTreeMap<String, String>; 2],
-    pub analog: Option<SavedStageLayers>,
+    pub analog: Option<SavedAnalogOptions>,
+}
+
+pub(crate) struct SavedAnalogOptions {
+    pub layers: SavedStageLayers,
+    pub keys: Vec<SavedKeyActuation>,
 }
 
 pub(crate) struct SavedStageView {
@@ -53,7 +59,7 @@ impl KeyScope<'_> {
     fn reset(self, layer: usize, input: &str, label: &str) -> Option<(String, PageAction)> {
         match self {
             Self::Saved(options) if options.analog.is_some() => {
-                let view = options.analog.as_ref()?.get(layer)?.get(input)?[1].as_ref()?;
+                let view = options.analog.as_ref()?.layers.get(layer)?.get(input)?[1].as_ref()?;
                 let threshold = view.removable_threshold.clone()?;
                 let key = saved_keyboard_name(input.parse().ok()?)?;
                 let layer = [SavedKeyboardLayer::Base, SavedKeyboardLayer::Second][layer];
@@ -63,7 +69,7 @@ impl KeyScope<'_> {
                         input_id: key.into(),
                         layer,
                         stage: 1,
-                        expected: view.action.clone(),
+                        expected: Some(view.action.clone()),
                         change: SavedStageChange::RemoveDeeper {
                             expected: threshold,
                         },
@@ -150,6 +156,42 @@ fn media_choices() -> Vec<Assignment> {
     .map(Assignment::Media)
     .into()
 }
+fn choose_first_stage_output(
+    ui: &mut Ui,
+    bounds: Rect,
+    id: Id,
+    data: &PageData<'_>,
+) -> Option<SavedKeyboardAction> {
+    let mut choices = vec![
+        (None, "Default"),
+        (Some(SavedKeyboardAction::Disabled), "Disabled"),
+    ];
+    choices.extend(data.device.limits.keys.iter().filter_map(|key| {
+        let usage = key.code.parse().ok()?;
+        saved_keyboard_name(usage)?;
+        let action = SavedKeyboardAction::Key {
+            usage,
+            modifiers: Vec::new(),
+            repeat_per_second: None,
+        };
+        Some((Some(action), key.name.as_str()))
+    }));
+    let mut output = None;
+    scope(ui, bounds, id, |ui| {
+        ui.add_enabled_ui(data.interactive, |ui| {
+            w::dropdown(
+                ui,
+                id.with("choice"),
+                "Stage 1",
+                &mut output,
+                &choices,
+                bounds.width(),
+            )
+        });
+    });
+    output
+}
+
 fn show_saved_stages(
     ui: &mut Ui,
     bounds: Rect,
@@ -157,9 +199,10 @@ fn show_saved_stages(
     key: &razinux_core::device::KeyDefinition,
     data: &PageData<'_>,
     layer: usize,
-    stages: Option<&[Option<SavedStageView>; 2]>,
+    analog: &SavedAnalogOptions,
 ) -> Vec<PageAction> {
     let mut actions = Vec::new();
+    let stages = analog.layers[layer].get(&key.code);
     let layer = [SavedKeyboardLayer::Base, SavedKeyboardLayer::Second][layer];
     let Some(input) = key.code.parse::<u8>().ok().and_then(saved_keyboard_name) else {
         return actions;
@@ -176,12 +219,23 @@ fn show_saved_stages(
         );
         let pos = Pos2::new(x, bounds.top() + k::KEY_ASSIGN_CONTROL_Y);
         let Some(view) = stages.and_then(|slots| slots[stage].as_ref()) else {
-            hint(
-                ui,
-                id.with(("unavailable-stage", stage)),
-                pos,
-                "Not mapped yet",
-            );
+            if stage == 0 && SavedStageEdit::can_assign_first(&analog.keys, input, layer) {
+                let field = Rect::from_min_size(pos, Vec2::new(width, theme::CONTROL_HEIGHT));
+                if let Some(output) =
+                    choose_first_stage_output(ui, field, id.with("first-stage"), data)
+                    && let Some(edit) =
+                        SavedStageEdit::assign_first(&analog.keys, input, layer, output)
+                {
+                    actions.push(PageAction::SavedKeyboardStage(edit));
+                }
+            } else {
+                hint(
+                    ui,
+                    id.with(("unavailable-stage", stage)),
+                    pos,
+                    "Not mapped yet",
+                );
+            }
             continue;
         };
         let key_output = |usage| {
@@ -204,7 +258,7 @@ fn show_saved_stages(
                 input_id: input.into(),
                 layer,
                 stage,
-                expected: view.action.clone(),
+                expected: Some(view.action.clone()),
                 change: SavedStageChange::Assign(action),
             })
         };
@@ -421,7 +475,7 @@ pub(super) fn show(
             w::BadgeKind::Accent,
         );
         if let KeyScope::Saved(options) = mode
-            && let Some(layers) = &options.analog
+            && let Some(analog) = &options.analog
         {
             actions.extend(show_saved_stages(
                 ui,
@@ -430,7 +484,7 @@ pub(super) fn show(
                 key,
                 data,
                 state.layer,
-                layers[state.layer].get(&key.code),
+                analog,
             ));
         } else {
             hint(

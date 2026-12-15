@@ -217,7 +217,7 @@ at the first and deeper actuation points. The editor can replace an existing
 key or macro output with a named keyboard key or disable that stage.
 **Save to profile** keeps the thresholds and other assignments. Razinux
 keeps the modifier order and repeat rate when changing a saved keyboard
-output. Creating stages and applying edits to the keyboard require
+output. Creating deeper stages and applying edits to the keyboard require
 separate validation.
 
 REA 6.7.0 recorded the relevant ranges in renderer build `2610220325`
@@ -318,6 +318,46 @@ The corresponding final exports have SHA-256
 `e04dd06ad3e4cfcd4097ee82181ee9fabe9c030391bbe651eac53b7dc8dc717a`.
 Rust compares both results with the vendor exports and keeps a stale
 reset from committing any part of its batch.
+
+### Create a first saved assignment
+
+Open **Edit saved settings → Keys** on an imported Huntsman V3 Pro profile.
+Select an unassigned key on Base or Fn and choose a key or **Disabled** in
+**Stage 1**. The editor uses the saved first threshold when one exists and
+the stock pair otherwise. The first threshold is shared with the other
+layer. **Save to profile** commits the draft. This also works for an
+imported profile that only contains saved actuation settings.
+
+REA 6.7.0 recorded the renderer build `2610220325` and middleware build
+`2610210956` projections under
+`ev_040107eafaa12330aea3c89f53af68a3f54cb8562bd3a9becf5615d73170849b`.
+The pinned `TwoTapKeyMapping.1c10a90b.chunk.js` [818,1319) loads a layer's
+own saved row or initialises an empty mapping. The compiler [3653,5195)
+uses the stock pair when that layer has no saved first threshold.
+`2383.e5d68266.chunk.js` [42781,43224) gates saving on explicit key
+selection and [44834,48708) shares the first threshold with the other layer.
+`MapKeyboard.28b4105b.chunk.js` [15564,16257) constructs the key output,
+and `MapDisable.edc29ea4.chunk.js` [732,905) constructs Disabled. Their
+hashes appear in the earlier assignment table.
+
+Two identical isolated Chromium runs assigned stock Base H to J and
+stock Fn F to G. They assigned threshold-only Base A to K and retained
+its custom first pair. Assigning Fn D to X created its first row and
+shared the stock first pair with Base D. Base D's existing actions and
+deeper threshold survived that update. Fn E gained a Disabled output.
+The fixture seeded Base D from an earlier vendor export and ran it
+through the original store. Trying to save the key output before an
+explicit selection left the stored mappings unchanged. The replay and
+Rust comparison used saved files.
+
+The replay receipt SHA-256 is
+`435e3d6e0926f9ab1681e0b6544a4bc07d5f67d43a378920069ac9f72e5353a7`.
+The before and after exports have SHA-256
+`a76fe7df641051fa4864c938a69a31c61275d273c6261e9bcb294918d5608aeb` and
+`5b9e318d2e6b114e4604c3ee7b8bcc54cf9615da1e5543be5ed69032b01c3f53`.
+The Rust regression compares the created assignments and thresholds with
+the export. It also checks that a changed paired row rejects the entire
+save batch.
 
 ### Pinned reference and replay
 

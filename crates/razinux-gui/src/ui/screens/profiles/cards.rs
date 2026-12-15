@@ -204,12 +204,6 @@ pub(super) fn show(
                 profile
                     .imported_keyboards
                     .iter()
-                    .filter(|(_, keyboard)| match keyboard {
-                        ImportedKeyboardProfile::BlackWidowV4 { .. } => true,
-                        ImportedKeyboardProfile::HuntsmanV3Pro { actuation, .. } => {
-                            actuation.assignment_count() > 0
-                        }
-                    })
                     .map(|(&device, keyboard)| {
                         (keyboard.name().to_owned(), device, DeviceKind::Keyboard)
                     }),
