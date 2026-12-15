@@ -2,7 +2,8 @@ use super::{
     BASILISK_V3_MODEL, MouseBindingInput, MouseButtonAction, MouseButtonBinding, MouseButtonLayer,
     MouseButtonTurbo, MouseKeyBinding, MouseProfileNavigation, MouseScrollDirection,
     MouseScrollMode, MouseSensitivityAction, MouseSensitivityBinding, MouseSideplate,
-    NAGA_PRO_MODEL, ProfileBundle, SavedMouseBrightness, SavedMouseScrollWheel, VIPER_MINI_MODEL,
+    NAGA_PRO_MODEL, PairedLayerHoldLayout, ProfileBundle, SavedMouseBrightness, SavedMouseModel,
+    SavedMousePerformance, SavedMouseScrollWheel, VIPER_MINI_MODEL,
 };
 use crate::{device::DeviceId, settings::Sensitivity};
 use std::num::NonZeroU32;
@@ -63,6 +64,21 @@ impl ProfileBundle {
         buttons.sort_unstable_by_key(|binding| (binding.input, binding.layer));
         bundle.profile.mouse_buttons.insert(entry, buttons);
         bundle
+    }
+
+    /// The supported fields of the pinned Cobra Pro software stock profile.
+    pub fn cobra_pro_default_profile(name: String) -> Self {
+        dual_rate_mouse_default_profile(SavedMouseModel::CobraPro, name)
+    }
+
+    /// The supported fields of the pinned DeathAdder V3 Pro software stock profile.
+    pub fn deathadder_v3_pro_default_profile(name: String) -> Self {
+        dual_rate_mouse_default_profile(SavedMouseModel::DeathAdderV3Pro, name)
+    }
+
+    /// The HyperPolling edition's exported stock profile, including its stored wireless rate.
+    pub fn deathadder_v3_pro_hyperpolling_default_profile(name: String) -> Self {
+        dual_rate_mouse_default_profile(SavedMouseModel::DeathAdderV3ProHyperPolling, name)
     }
 
     fn naga_sideplate_profile_entry(name: String) -> (Self, DeviceId) {
@@ -159,6 +175,45 @@ fn naga_sideplate_bindings() -> (Vec<MouseKeyBinding>, Vec<MouseButtonBinding>) 
         }
     }
     (keys, buttons)
+}
+
+fn dual_rate_mouse_default_profile(model: SavedMouseModel, name: String) -> ProfileBundle {
+    let (mut bundle, entry) = mouse_profile_defaults(model.name(), name);
+    let mouse = bundle.profile.imported_mice.get_mut(&entry).unwrap();
+    mouse.performance = Some(SavedMousePerformance {
+        wireless_polling_hz: 1000,
+        dpi: [800; 2],
+        dpi_stages_enabled: true,
+        visible_dpi_stages: vec![true; mouse.sensitivity.stages.len()],
+    });
+    let layout = match model {
+        SavedMouseModel::CobraPro => {
+            mouse.brightness = Some(SavedMouseBrightness {
+                enabled: true,
+                percent: 33,
+            });
+            mouse.smart_dimming = Some(SavedMouseBrightness {
+                enabled: true,
+                percent: 25,
+            });
+            PairedLayerHoldLayout::CobraPro
+        }
+        SavedMouseModel::DeathAdderV3Pro | SavedMouseModel::DeathAdderV3ProHyperPolling => {
+            PairedLayerHoldLayout::StandardMouse
+        }
+    };
+    let mut buttons: Vec<_> = layout
+        .inputs()
+        .iter()
+        .flat_map(|&input| {
+            [MouseButtonLayer::Base, MouseButtonLayer::Second]
+                .into_iter()
+                .filter_map(move |layer| layout.default_button(input, layer))
+        })
+        .collect();
+    buttons.sort_unstable_by_key(|binding| (binding.input, binding.layer));
+    bundle.profile.mouse_buttons.insert(entry, buttons);
+    bundle
 }
 
 // The pinned stock exports for these models select the third stage at 1,000 Hz.

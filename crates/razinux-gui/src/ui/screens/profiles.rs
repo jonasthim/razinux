@@ -104,6 +104,9 @@ pub enum ProfileSource {
     NagaDefaults,
     ViperMiniDefaults,
     BasiliskV3Defaults,
+    CobraProDefaults,
+    DeathAdderV3ProDefaults,
+    DeathAdderV3ProHyperPollingDefaults,
     HuntsmanV3ProDefaults,
 }
 
