@@ -112,6 +112,14 @@ and then zero disabled, with all other profile fields preserved after restart.
 [Saved Naga Pro evidence](research/naga-lighting.md#edit-saved-brightness) ·
 [Saved Viper Mini evidence](research/viper-mini-lighting.md#edit-saved-brightness)
 
+## Basilisk V3 saved brightness
+
+**Edit saved settings → Lighting** edits the saved switch and percentage on
+Basilisk V3 profiles containing brightness. The original Synapse writer and
+reader replay confirmed the 70% stock setting and the transitions between
+enabled and disabled values. Physical lighting still needs device verification.
+[Saved Basilisk V3 lighting evidence](research/basilisk-v3-scroll.md#edit-saved-brightness)
+
 ## Viper Mini brightness controls
 
 The lab desktop applies and restores stored Logo brightness for the

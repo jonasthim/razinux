@@ -203,7 +203,10 @@ impl ImportedMouseProfile {
             .eq_ignore_ascii_case(SavedMouseModel::CobraPro.name())
         {
             SavedBrightnessSlider::KeepSwitch
-        } else if self.is_naga() || self.model.eq_ignore_ascii_case(VIPER_MINI_MODEL) {
+        } else if self.is_naga()
+            || self.model.eq_ignore_ascii_case(VIPER_MINI_MODEL)
+            || self.model.eq_ignore_ascii_case(BASILISK_V3_MODEL)
+        {
             SavedBrightnessSlider::SetSwitchFromLevel
         } else {
             return None;
