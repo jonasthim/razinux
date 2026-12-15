@@ -591,9 +591,10 @@ fn device_side(
         }
     });
     y = art.bottom() + s::SIDE_MODEL_GAP;
-    w::text(
+    w::elided_label(
         ui,
-        Pos2::new(x, y),
+        Id::unique(("device-side-model", device.id)),
+        Rect::from_min_size(Pos2::new(x, y), Vec2::new(width, s::SIDE_MODEL_HEIGHT)),
         device.model,
         FontRole::OverviewValue,
         theme::TEXT,

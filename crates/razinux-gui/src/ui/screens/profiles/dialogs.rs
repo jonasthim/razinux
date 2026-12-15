@@ -60,6 +60,15 @@ fn body(
                     (ProfileSource::NagaDefaults, "Naga Pro defaults"),
                     (ProfileSource::ViperMiniDefaults, "Viper Mini defaults"),
                     (ProfileSource::BasiliskV3Defaults, "Basilisk V3 defaults"),
+                    (ProfileSource::CobraProDefaults, "Cobra Pro defaults"),
+                    (
+                        ProfileSource::DeathAdderV3ProDefaults,
+                        "DeathAdder V3 Pro defaults",
+                    ),
+                    (
+                        ProfileSource::DeathAdderV3ProHyperPollingDefaults,
+                        "DeathAdder V3 Pro HyperPolling defaults",
+                    ),
                     (
                         ProfileSource::HuntsmanV3ProDefaults,
                         "Huntsman V3 Pro defaults",
