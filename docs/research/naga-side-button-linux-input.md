@@ -111,6 +111,41 @@ neither a physical button identity nor an assignment-layer observation.
 Private receipt SHA-256
 `01cebe331f811e4c42ed6c2d59f2df1f469ebead223e40b27f209ba7b29ddab4`.
 
+### Check both banks and the Normal tap together
+
+Use `--check-normal-bank 6` for preflight. It checks that side button 6
+has key 6 in both banks and returns all 60 stored rows for comparison.
+It opens no input stream. Use `--verify-normal-tap 6`
+at an authorised baseline or restoration checkpoint. For an authorised
+Normal-layer edit to key 7, pass `7`; the Hypershift bank must still store
+key 6. These commands use the [measured slot-one bank reader](naga-button-banks.md#physical-linux-observation)
+on the wired Naga Pro, firmware `2.1.0.0`, mode `0/0` and the six-button plate.
+
+```sh
+cargo run --locked -p razinux-platform --example naga_side_button_input -- --check-normal-bank 6
+cargo run --locked -p razinux-platform --example naga_side_button_input -- --verify-normal-tap 6
+```
+
+The tap command holds the same device lock across the initial bank read,
+bounded evdev and hidraw capture, and final bank read. It checks all rows
+for equality around the tap and confirms that the USB and input generation
+is unchanged. The receipt includes the bank rows, the generation key for
+this Linux connection, and the monotonic timestamps around the tap. Compare
+the generation key and full bank rows across baseline, edited and restored
+checkpoints. The operator identifies the physical button and confirms the
+layer state independently.
+
+Two isolated Linux runs per case accepted the correlated key with equal
+banks, rejected the wrong key, rejected a change to an unrelated bank row
+and refused to arm when the initial assignment differed. These trials
+compared every feature exchange with the retained measured bytes and
+provided synthetic interrupt input. The private receipt SHA-256 is
+`d2d35ea7b12ed232846b77a39db5ce4d46c2b558de7321c8bcae4fca8e2383d4`.
+On the connected mouse, the getter-only preflight reproduced the previous
+60 rows and refused an expected key of 7. Physical preflight receipt
+SHA-256 `43d6caa95f8952372f00b451c01c936aefdabd26cd18a380444bc1b896a749e5`.
+The physical tap and edit/restore checkpoints remain open.
+
 ## Isolated Linux verification
 
 A disposable Linux 6.18.67 QEMU guest used the measured USB report descriptors
