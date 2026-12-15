@@ -1573,3 +1573,51 @@ its checksum-pinned Arch package.
 [Release notes](releases/v0.1.0-alpha.55.md) ·
 [Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49411140586) ·
 [Publication](https://github.com/jonasthim/razinux/actions/runs/49420050520)
+
+## Published saved profile macro editing — 0.1.0-alpha.56
+
+The packaged Arch desktop imported profiles with included and omitted macro
+records for BlackWidow V4, Basilisk V3 and Viper Mini. It saved the edited
+macro assignments, kept the Viper Mini's separate second-layer hold, and
+reopened the saved changes after restarting its resident. These checks ran
+with devices disabled. The packaged upgrade also replaced idle alpha.53
+and alpha.55 residents and reopened their workspace generations.
+
+All ten public downloads matched the accepted build at
+`5cf774ac81ec4604320deea7aa5c4fc42b14c02e`. Package acceptance covered
+portable, Debian, Arch, RPM and AppImage builds. The downloadable
+`razinux-bin` recipe rebuilt from its checksum-pinned Arch package.
+
+- Accepted checksum manifest SHA-256 `16951d5d315684865b5a256c287183ad88140162c5cdf58c08ba3682f7e66ec2`
+- Public asset verification receipt SHA-256 `b89e6555bd0af2cb88d5bba8d5456a56bb7182035b74fd78aebf6b506a72ae23`
+- Public recipe rebuild manifest SHA-256 `d542dcbb7d31538ee98d522431bf5b448495fb2fae651530ce209f2b418ad1d7`
+- Workspace upgrade from alpha.53 SHA-256 `16c146954ad156a0b1c237ce2d3168e901b3501fef8e589526f3751d14c18f4e`
+- Workspace upgrade from alpha.55 SHA-256 `309ab8a82ca2dbe29b55228769ba7c209240ae4244722e7b4e2cacec73444773`
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.56) ·
+[Release notes](releases/v0.1.0-alpha.56.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49433379554) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/49442299784)
+
+## Published saved Huntsman V3 Pro actuation editing — 0.1.0-alpha.57
+
+The packaged desktop added a first-stage output to a stock key, edited
+or removed deeper assignments on both layers, and verified the paired
+actuation adjustments, discard and persistence after a resident restart.
+Those checks used unassigned profiles with devices disabled. The packaged
+upgrade also replaced idle alpha.53 and alpha.56 residents while preserving
+their workspace generations and documents.
+
+All ten public downloads matched the accepted build at
+`7c4a09a3b61dfc034ed9f1ea67bcd2bdab842d17`. Package acceptance covered portable, Debian,
+Arch, RPM and AppImage builds. The downloadable `razinux-bin` recipe
+rebuilt from its checksum-pinned Arch package.
+
+- Accepted checksum manifest SHA-256 `bff9675c6e85477db9dbabdc412ca2e6725863fba45dd9df6bb50815fe9fec0f`
+- Public asset verification receipt SHA-256 `bad5755399a370d060c8fd694835150685a587704f60a002422ebed26b2aa48b`
+- Public recipe rebuild manifest SHA-256 `a25849f7a36037b35faea17f6665be872bda1126b98ce4b28f3aed0e9e6934a0`
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.57) ·
+[Release notes](releases/v0.1.0-alpha.57.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49452846142) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/49462670768)
