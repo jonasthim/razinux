@@ -121,54 +121,21 @@ pub(super) fn performance(
         Vec2::new(width, p::PERFORMANCE_ROW_HEIGHT),
     );
     if mapped(d, Capability::LiftOff) {
-        panel(ui, lift);
-        let inner = lift.shrink(m::CARD_PADDING);
-        label(
+        if let Some(next) = lift_off_panel(
             ui,
-            id.with("lift-title"),
-            inner.min,
-            "Lift-off distance",
-            FontRole::SectionHeading,
-        );
-        let choices: Vec<_> = d
-            .limits
-            .lift_off
-            .iter()
-            .map(|v| {
-                (
-                    *v,
-                    match v {
-                        LiftOff::Low => "Low",
-                        LiftOff::Medium => "Medium",
-                        LiftOff::High => "High",
-                    },
-                )
-            })
-            .collect();
-        let mut value = settings.sensor.lift_off;
-        let r = Rect::from_min_max(
-            inner.min + Vec2::new(s::ZERO, p::CONTROL_LABEL_GAP + m::CARD_GAP),
-            inner.max,
-        );
-        if scope(ui, r, id.with("lift-scope"), |ui| {
-            w::segmented(ui, id.with("lift"), &mut value, &choices)
-        })
-        .changed()
-        {
-            actions.push(PageAction::Edit(MouseEdit::LiftOff(value)))
-        }
-        if d.limits.asymmetric_cutoff {
-            let mut asym = settings.sensor.asymmetric_cutoff;
-            let r = Rect::from_min_max(
-                inner.min + Vec2::new(s::ZERO, p::FIELD_STEP + p::CONTROL_LABEL_GAP),
-                inner.max,
-            );
-            if scope(ui, r, id.with("asym-scope"), |ui| {
-                w::toggle(ui, id.with("asym"), "Asymmetric cut-off", &mut asym)
-            })
-            .changed()
-            {
-                actions.push(PageAction::Edit(MouseEdit::Asymmetric(asym)))
+            lift,
+            id.with("lift"),
+            Some(&settings.sensor),
+            &d.limits.lift_off,
+            d.limits.asymmetric_cutoff,
+        ) {
+            if next.lift_off != settings.sensor.lift_off {
+                actions.push(PageAction::Edit(MouseEdit::LiftOff(next.lift_off)));
+            }
+            if next.asymmetric_cutoff != settings.sensor.asymmetric_cutoff {
+                actions.push(PageAction::Edit(MouseEdit::Asymmetric(
+                    next.asymmetric_cutoff,
+                )));
             }
         }
     } else {
@@ -237,6 +204,66 @@ pub(super) fn performance(
         }
     }
     actions
+}
+
+fn lift_off_panel(
+    ui: &mut Ui,
+    rect: Rect,
+    id: Id,
+    current: Option<&Sensor>,
+    distances: &[LiftOff],
+    allow_asymmetric: bool,
+) -> Option<Sensor> {
+    panel(ui, rect);
+    let inner = rect.shrink(m::CARD_PADDING);
+    label(
+        ui,
+        id.with("title"),
+        inner.min,
+        "Lift-off distance",
+        FontRole::SectionHeading,
+    );
+    let choices: Vec<_> = distances
+        .iter()
+        .map(|distance| {
+            let label = match distance {
+                LiftOff::Low => "Low",
+                LiftOff::Medium => "Medium",
+                LiftOff::High => "High",
+            };
+            (Some(*distance), label)
+        })
+        .collect();
+    let mut distance = current.map(|sensor| sensor.lift_off);
+    let mut asymmetric_cutoff = current.is_some_and(|sensor| sensor.asymmetric_cutoff);
+    let r = Rect::from_min_max(
+        inner.min + Vec2::new(s::ZERO, p::CONTROL_LABEL_GAP + m::CARD_GAP),
+        inner.max,
+    );
+    scope(ui, r, id.with("distance-scope"), |ui| {
+        w::segmented(ui, id.with("distance"), &mut distance, &choices);
+    });
+    if allow_asymmetric {
+        let r = Rect::from_min_max(
+            inner.min + Vec2::new(s::ZERO, p::FIELD_STEP + p::CONTROL_LABEL_GAP),
+            inner.max,
+        );
+        scope(ui, r, id.with("asym-scope"), |ui| {
+            ui.add_enabled_ui(distance.is_some(), |ui| {
+                w::toggle(
+                    ui,
+                    id.with("asym"),
+                    "Asymmetric cut-off",
+                    &mut asymmetric_cutoff,
+                );
+            });
+        });
+    }
+    let next = Sensor {
+        lift_off: distance?,
+        asymmetric_cutoff,
+    };
+    (current != Some(&next)).then_some(next)
 }
 
 struct SensitivityPanel<'a> {
@@ -470,6 +497,7 @@ pub(crate) struct SavedPerformanceEdits {
     pub mouse: Vec<MouseEdit>,
     pub wireless_polling: Option<u16>,
     pub scroll_wheel: Option<SavedMouseScrollWheel>,
+    pub sensor: Option<Sensor>,
 }
 
 pub(crate) fn saved_performance(
@@ -569,10 +597,23 @@ pub(crate) fn saved_performance(
     let scroll_wheel = draft
         .scroll_wheel
         .and_then(|wheel| saved_scroll_wheel(ui, right, id.with("scroll-wheel"), wheel));
+    let sensor = if limits.lift_off.is_empty() {
+        None
+    } else {
+        lift_off_panel(
+            ui,
+            right,
+            id.with("lift"),
+            draft.sensor.as_ref(),
+            limits.lift_off,
+            true,
+        )
+    };
     SavedPerformanceEdits {
         mouse: edits,
         wireless_polling,
         scroll_wheel,
+        sensor,
     }
 }
 
