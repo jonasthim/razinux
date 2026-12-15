@@ -306,3 +306,126 @@ fn actual_storage_only_service_reports_disabled_inventory_and_does_not_fake_a_sc
             .success()
     );
 }
+
+#[test]
+fn blackshark_usb_eq_cli_uses_the_selected_parent_and_rechecks_the_graph() {
+    use razinux_core::{
+        ProfileId,
+        audio_inventory::{PlaybackObservation, PlaybackSink, UsbPlaybackParent},
+        inventory::{UsbGeneration, UsbParent},
+        ipc::{EqualizerRoutePhase, EqualizerRouteStatus},
+    };
+    use razinux_service::session::Server;
+    use std::sync::{
+        Arc,
+        atomic::{AtomicU8, Ordering},
+    };
+
+    if fs::metadata("/proc/self").unwrap().uid() == 0 {
+        return;
+    }
+    let root = std::env::temp_dir().join(format!("rz-cli-usb-eq-{}", ProfileId::new_v4()));
+    fs::DirBuilder::new().mode(0o700).create(&root).unwrap();
+    let run = Run { root, child: None };
+    let device_path = "/sys/devices/testing/usb6/6-6";
+    let device = UsbParent {
+        generation: UsbGeneration {
+            sysfs_path: device_path.as_bytes().to_vec(),
+            device: 23,
+            inode: 420,
+            changed: 100,
+            changed_ns: 7,
+        },
+        vendor_id: 0x1532,
+        product_id: 0x0555,
+        product: Some("BlackShark V2 Pro".into()),
+    };
+    let observation = PlaybackObservation {
+        graph_cookie: 8,
+        sinks: vec![PlaybackSink {
+            serial: 25,
+            node_name: "fixture-sink-25".into(),
+            stereo: true,
+            usb: Some(UsbPlaybackParent {
+                alsa_card: 4,
+                pipewire_device_serial: 39,
+                parent: device,
+            }),
+        }],
+    };
+    let graph = Arc::new(AtomicU8::new(0));
+    let read = Arc::clone(&graph);
+    let (started, calls) = std::sync::mpsc::channel();
+    let server = Server::bind_state(&run.root, &run.root.join("state"))
+        .unwrap()
+        .with_audio_playback_reader(move || {
+            let mut observed = observation.clone();
+            match read.load(Ordering::Acquire) {
+                1 => read.store(2, Ordering::Release),
+                2 => observed.graph_cookie += 1,
+                _ => {}
+            }
+            Ok(observed)
+        })
+        .with_equalizer_route(move |request, _, ready| {
+            started.send(request).unwrap();
+            ready();
+            Ok(())
+        });
+    let stop = server.shutdown_handle();
+    let resident = thread::spawn(move || server.run());
+    let gains = run.root.join("gains.json");
+    fs::write(&gains, serde_json::to_vec(&[0.0; 31]).unwrap()).unwrap();
+    let reference = run.root.join("fixture-reference.json");
+    let invoke = |path: &str, consent| {
+        let mut process = command();
+        process
+            .env("XDG_RUNTIME_DIR", &run.root)
+            .args([
+                "blackshark-eq",
+                "resident",
+                "start-usb",
+                path,
+                "--target-serial",
+                "25",
+                "--target-cookie",
+                "8",
+                "--reference",
+            ])
+            .arg(&reference)
+            .arg("--gains")
+            .arg(&gains);
+        if consent {
+            process.arg("--consent");
+        }
+        process.output().unwrap()
+    };
+    assert!(!invoke(device_path, false).status.success());
+    assert!(
+        !invoke("/sys/devices/testing/usb6/6-7", true)
+            .status
+            .success()
+    );
+    graph.store(1, Ordering::Release);
+    let stale = invoke(device_path, true);
+    assert!(!stale.status.success());
+    assert!(
+        String::from_utf8_lossy(&stale.stderr)
+            .contains("The selected stereo sink or USB connection changed")
+    );
+    assert!(calls.try_recv().is_err());
+
+    graph.store(0, Ordering::Release);
+    let result = invoke(device_path, true);
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    let status: EqualizerRouteStatus = serde_json::from_slice(&result.stdout).unwrap();
+    assert_eq!(status.phase, EqualizerRoutePhase::Starting);
+    let applied = calls.recv_timeout(Duration::from_secs(2)).unwrap();
+    assert_eq!((applied.graph_cookie, applied.target_serial), (8, 25));
+    stop.stop().unwrap();
+    resident.join().unwrap().unwrap();
+}
