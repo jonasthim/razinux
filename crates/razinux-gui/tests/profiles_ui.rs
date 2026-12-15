@@ -270,6 +270,12 @@ fn mouse_presets_open_saved_buttons_and_keep_existing_profile_active() {
     for (source, model, button_count, key_count) in [
         (ProfileSource::NagaDefaults, "Razer Naga Pro", 24, 36),
         (ProfileSource::ViperMiniDefaults, "Razer Viper Mini", 16, 0),
+        (
+            ProfileSource::BasiliskV3Defaults,
+            "Razer Basilisk V3",
+            26,
+            0,
+        ),
     ] {
         app.navigate(Route::Page(RailPage::Profiles));
         activate(&ctx, &mut app, Id::unique("profiles").with("new"));

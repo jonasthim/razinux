@@ -507,6 +507,10 @@ impl DesktopApp {
                         ProfileBundle::viper_mini_default_profile(name),
                         description,
                     ),
+                    ProfileSource::BasiliskV3Defaults => self.save_profile_preset(
+                        ProfileBundle::basilisk_v3_default_profile(name),
+                        description,
+                    ),
                     ProfileSource::HuntsmanV3ProDefaults => self.save_profile_preset(
                         ProfileBundle::huntsman_v3_pro_default_profile(name),
                         description,

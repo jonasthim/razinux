@@ -72,6 +72,7 @@ pub enum ProfileSource {
     CurrentSettings,
     NagaDefaults,
     ViperMiniDefaults,
+    BasiliskV3Defaults,
     HuntsmanV3ProDefaults,
 }
 

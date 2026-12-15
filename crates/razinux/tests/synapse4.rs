@@ -4972,6 +4972,18 @@ fn basilisk_v3_import_keeps_each_wheel_setting_and_independent_axes() {
     use razinux_core::workspace::{MouseScrollMode, SavedMouseBrightness, SavedMouseScrollWheel};
 
     let file = Synapse4File::from_bytes(include_bytes!("fixtures/basilisk-v3.synapse4")).unwrap();
+    let stock = file.draft_basilisk_v3_profile(0).unwrap();
+    let preset = ProfileBundle::basilisk_v3_default_profile("New Basilisk".into());
+    let (stock_entry, stock_mouse) = stock.profile.imported_mice.first_key_value().unwrap();
+    let (preset_entry, preset_mouse) = preset.profile.imported_mice.first_key_value().unwrap();
+    assert_ne!(preset_entry, stock_entry);
+    assert_eq!(preset_mouse, stock_mouse);
+    assert_eq!(
+        preset.profile.mouse_buttons[preset_entry],
+        stock.profile.mouse_buttons[stock_entry]
+    );
+    assert_eq!(preset.profile.name, "New Basilisk");
+    assert!(preset.profile.devices.is_empty());
     let mut workspace = Workspace::default();
     for (index, (mode, acceleration, auto_switch)) in [
         (MouseScrollMode::Tactile, false, false),
