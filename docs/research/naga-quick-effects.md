@@ -107,6 +107,54 @@ Spectrum in profile 1, region 0. The fallback came from the manifest.
 The replay generated reports in memory. Firmware acknowledgements and
 actual restoration remain unverified.
 
+## Import the saved software effect
+
+REA 6.7.0 analysed a pinned projection of the product UI selectors, widget
+handlers, middleware persistence and export, and profile reader. The projection
+evidence ID is
+`ev_05c181d156a4ad613d3abf0c2b8b82eb86ae67315647b221400cc87678caad82`.
+The original source spans below use end-exclusive UTF-16 offsets.
+
+| Behaviour | Pinned source |
+| --- | --- |
+| Effect defaults and selection | Product UI `si` [47284,47850) and `XS` selector [5120258,5120937) |
+| Editable settings | Product UI `JA` Static [5098962,5099490), `MA` Breathing [5091656,5092826), `qA` Reactive [5097287,5098950), `GS` Audio [5113252,5114674), and `wS` Tidal [5117580,5119211) |
+| Export | Product middleware task `nn` [621503,623175) |
+| Read | Profiles UI `6360.49064bb7.chunk.js` instance `Ra` [180785,181823), SHA-256 `3e37bbe65b293441793ac411e3c16fb68f98e60909e8fd1eeab52d17f28d1dc1` |
+
+Chromium 158.0.8127.107 ran the original selectors, control handlers, reducer,
+middleware event and writer, export task and profile reader. The replay used
+synthetic profiles and storage, with no network requests or physical devices.
+All twelve records produced identical Quick Effects in stored state, decoded
+export and the profile reader. The untouched record started and ended with
+`selectedEffectId: 3` alone. Two runs produced byte-identical receipts and
+exports.
+
+| Selection | What the profile round trip established |
+| --- | --- |
+| Static (1) | One RGB colour survived. |
+| Breathing (2) | Both colour entries and the random flag survived. The vendor saved a blank second colour as `no-color`, distinct from an RGB colour. |
+| Spectrum (3) | An untouched default omitted the settings object. Selecting the effect wrote an empty settings object. |
+| Reactive (5) | RGB and duration choices survived. The control exposes 1–3. The export held 1 and 3, and the storage receipt also held the default 2. |
+| Audio (12) | The default saved colour and gain. Choosing gain 1.75 saved gain alone. The quarter-step range 0.25–4 comes from the control, and Razinux stores gain as an integer number of quarter steps. |
+| Tidal (19) | Both colours, random flag and direction survived. The direction control uses 0 for inward and 1 for outward. |
+
+The Naga Pro unbound-profile importer keeps the selected software effect with
+the portable profile and the saved workspace. Unsupported selections, unknown
+parameters and unsupported scopes leave the independent settings import intact.
+A nested `effectId` is checked against the outer selection when present. The
+import maps the observed region-zero scope and absent or false global flag.
+Those checks define the import scope. The saved effect stays separate from
+firmware lighting registers and the existing device application path. Editing,
+live output and rendering equivalence remain open.
+
+The replay fixture is
+`crates/razinux/tests/fixtures/naga-quick-effects.synapse4`, SHA-256
+`502ac43cf17128893eb79bfb965c8400af2e845ea07d9996b11b3308015061e9`.
+Private evidence in `naga-saved-quick-effects.tZ77xqTl` includes the REA
+provider audit, closed session and expanded replay receipt SHA-256
+`af3745eb67f43a0743c237e8c2a29e8dd731a0391a310cc07f7d5ffb21091fdc`.
+
 ## Physical validation boundary
 
 A wired reference capture needs the loaded UI, product middleware, Lighting

@@ -118,6 +118,120 @@ fn naga_import_preserves_saved_brightness_without_assigning_the_mouse() {
 }
 
 #[test]
+fn naga_quick_effects_survive_profile_and_workspace_round_trips() {
+    use razinux_core::workspace::{
+        SavedAudioGain, SavedEffectColor, SavedMouseEffect as Effect, SavedReactiveDuration,
+        SavedTidalDirection,
+    };
+
+    let file =
+        Synapse4File::from_bytes(include_bytes!("fixtures/naga-quick-effects.synapse4")).unwrap();
+    let green = SavedEffectColor::Rgb([0, 255, 0]);
+    let cases = [
+        Effect::Spectrum,
+        Effect::Audio {
+            color: None,
+            gain: SavedAudioGain::try_from(7).unwrap(),
+        },
+        Effect::Breathing {
+            first: green,
+            second: SavedEffectColor::Rgb([0x13, 0x57, 0x9b]),
+            random: false,
+        },
+        Effect::Reactive {
+            color: [0xfe, 0xdc, 0xba],
+            duration: SavedReactiveDuration::Long,
+        },
+        Effect::Spectrum,
+        Effect::Static {
+            color: [0x24, 0x68, 0xac],
+        },
+        Effect::Tidal {
+            first: SavedEffectColor::Rgb([0x11, 0x22, 0x33]),
+            second: SavedEffectColor::Rgb([0xaa, 0xbb, 0xcc]),
+            random: false,
+            direction: SavedTidalDirection::In,
+        },
+        Effect::Audio {
+            color: Some([0, 255, 0]),
+            gain: SavedAudioGain::try_from(4).unwrap(),
+        },
+        Effect::Breathing {
+            first: green,
+            second: SavedEffectColor::Blank,
+            random: false,
+        },
+        Effect::Breathing {
+            first: green,
+            second: SavedEffectColor::Blank,
+            random: true,
+        },
+        Effect::Reactive {
+            color: [0, 255, 0],
+            duration: SavedReactiveDuration::Short,
+        },
+        Effect::Tidal {
+            first: green,
+            second: SavedEffectColor::Rgb([0, 0, 255]),
+            random: false,
+            direction: SavedTidalDirection::Out,
+        },
+    ];
+    assert_eq!(file.profiles.len(), cases.len());
+    let mut workspace = Workspace::default();
+    let mut imported = Vec::new();
+    for (index, expected) in cases.into_iter().enumerate() {
+        let draft = file
+            .draft_unbound_naga_wired_profile(index, index % 2 == 0)
+            .unwrap();
+        let exported = decode_profile(&encode_profile(&draft).unwrap()).unwrap();
+        let mouse = exported.profile.imported_mice.values().next().unwrap();
+        assert_eq!(mouse.quick_effect, Some(expected));
+        assert_eq!(mouse.target, None);
+        assert!(exported.profile.devices.is_empty());
+        let id = workspace
+            .import_profile(exported, ImportConflict::KeepBoth)
+            .unwrap();
+        imported.push((id, expected));
+    }
+    let reloaded = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+    for (id, expected) in imported {
+        let bundle = reloaded.export_profile(id).unwrap();
+        let mouse = bundle.profile.imported_mice.values().next().unwrap();
+        assert_eq!(mouse.quick_effect, Some(expected));
+    }
+}
+
+#[test]
+fn unsupported_naga_quick_effect_leaves_other_imported_settings_intact() {
+    let mut file =
+        Synapse4File::from_bytes(include_bytes!("fixtures/naga-quick-effects.synapse4")).unwrap();
+    let expected = file.draft_unbound_naga_wired_profile(5, false).unwrap();
+    let baseline = expected.profile.imported_mice.values().next().unwrap();
+    for setting in [
+        serde_json::Value::Null,
+        serde_json::json!({"selectedEffectId":99}),
+        serde_json::json!({"selectedEffectId":3,"regionId":17}),
+        serde_json::json!({"selectedEffectId":3,"isGlobalQuickEffect":true}),
+        serde_json::json!({"selectedEffectId":3,"selectedEffectSetting":{"effectId":2}}),
+        serde_json::json!({"selectedEffectId":3,"selectedEffectSetting":{"color1":"#123456"}}),
+        serde_json::json!({"selectedEffectId":1,"selectedEffectSetting":{"color1":"#1234é"}}),
+        serde_json::json!({"selectedEffectId":12,"selectedEffectSetting":{"colorBoost":1.1}}),
+        serde_json::json!({"selectedEffectId":12,"selectedEffectSetting":{"colorBoost":4.25}}),
+    ] {
+        let Record::Decoded { payload, .. } = &mut file.profiles[5] else {
+            panic!("expected a decoded record");
+        };
+        payload["quickEffects"] = setting;
+        let draft = file.draft_unbound_naga_wired_profile(5, false).unwrap();
+        let mouse = draft.profile.imported_mice.values().next().unwrap();
+        assert_eq!(mouse.quick_effect, None);
+        assert_eq!(mouse.brightness, baseline.brightness);
+        assert_eq!(mouse.sensitivity, baseline.sensitivity);
+    }
+}
+
+#[test]
 fn naga_stock_import_shows_both_layers_and_reserves_explicit_assignments() {
     use MouseBindingInput::{PrimaryClick, SecondaryClick, Side};
     use MouseButtonLayer::{Base, Second};

@@ -130,6 +130,8 @@ pub struct ImportedMouseProfile {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub smart_dimming: Option<SavedMouseBrightness>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quick_effect: Option<SavedMouseEffect>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub performance: Option<SavedMousePerformance>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scroll_wheel: Option<SavedMouseScrollWheel>,
@@ -614,6 +616,7 @@ impl ProfileBundle {
                 polling_hz,
                 brightness,
                 smart_dimming: None,
+                quick_effect: None,
                 performance: None,
                 scroll_wheel: None,
                 target: None,
@@ -628,6 +631,11 @@ pub enum ImportConflict {
     Replace,
     KeepBoth,
 }
+mod saved_mouse_effect;
+pub use saved_mouse_effect::{
+    SavedAudioGain, SavedEffectColor, SavedMouseEffect, SavedReactiveDuration, SavedTidalDirection,
+};
+
 mod keyboard_profiles;
 pub use keyboard_profiles::{
     ActuationPair, ImportedKeyboardProfile, SavedContinuousRapidTriggerEdit, SavedGameMode,
