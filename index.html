@@ -1,17 +1,268 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-GB">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Razinux</title>
-  <meta name="description" content="Razinux is an open-source Linux desktop app for Razer peripherals.">
+  <meta name="description" content="Razinux is an open-source Linux app for importing and editing Razer profiles and reading settings from supported devices.">
+  <meta name="theme-color" content="#09090c">
+  <link rel="canonical" href="https://razinux.thim.dev/">
+  <link rel="stylesheet" href="site.css">
+  <script src="install.js" defer></script>
+  <title>Razinux — Razer peripherals on Linux</title>
 </head>
 <body>
-  <main>
-    <h1>Razinux</h1>
-    <p>An open-source Linux desktop app for Razer peripherals.</p>
-    <p><a href="https://github.com/jonasthim/razinux/releases">Download a development preview</a></p>
-    <p><a href="https://github.com/jonasthim/razinux">Source code and device support</a></p>
+  <a class="skip" href="#top">Skip to content</a>
+  <header class="site-header">
+    <div class="frame header-row">
+      <a class="brand" href="#top"><span class="mark" aria-hidden="true">R</span> Razinux</a>
+      <nav aria-label="Primary">
+        <a href="#today">What works</a>
+        <a href="#devices">Devices</a>
+        <a href="#install">Install</a>
+      </nav>
+      <a class="button secondary github" href="https://github.com/jonasthim/razinux">GitHub</a>
+    </div>
+  </header>
+
+  <main id="top" tabindex="-1">
+    <section class="frame hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="platform"><span class="tag pending">Alpha</span> Linux x86_64</p>
+        <h1 id="hero-title">Razer peripherals on Linux</h1>
+        <p class="intro">Razinux is an independent, open-source desktop app written in Rust. Import and edit saved profiles, and read settings from supported mice. Applying settings to physical devices is in development.</p>
+        <div class="actions">
+          <a class="button primary" href="https://github.com/jonasthim/razinux/releases">Download alpha</a>
+          <a class="button secondary" href="https://github.com/jonasthim/razinux">View source on GitHub</a>
+        </div>
+        <p class="detail">Debian, RPM, Arch, AppImage and portable builds require glibc 2.39 or newer.</p>
+      </div>
+      <figure class="hero-preview">
+        <img src="img/wired-naga-buttons.png" width="1280" height="800" fetchpriority="high" alt="Razinux Buttons page showing assignments read from a wired Naga Pro">
+        <figcaption><span class="mono">Gear → Configure → Buttons → Read assignments</span> on a wired Naga Pro with firmware 2.1.</figcaption>
+      </figure>
+    </section>
+
+    <aside class="frame" aria-label="Feature status">
+      <div class="legend">
+        <span><span class="status saved"></span><strong>Saved</strong> Stored in a local profile</span>
+        <span><span class="status measured"></span><strong>Readback</strong> Reported by device firmware</span>
+        <span><span class="status pending"></span><strong>In development</strong> Hardware or integration work ongoing</span>
+      </div>
+    </aside>
+
+    <section class="frame section" id="today" aria-labelledby="today-title">
+      <h2 id="today-title">What the alpha does today</h2>
+      <div class="feature-grid">
+        <article class="card">
+          <p class="tag saved">Saved profile controls</p>
+          <h3>Import and edit profiles offline</h3>
+          <ul>
+            <li>Import supported Synapse 4 exports with a preview of the settings and assignments Razinux can keep.</li>
+            <li>Edit saved DPI stages, polling, lighting effects, button assignments and macro links.</li>
+            <li>Edit Huntsman V3 Pro actuation, Rapid Trigger, Snap Tap key priority and Game mode in saved profiles.</li>
+          </ul>
+        </article>
+        <article class="card">
+          <p class="tag measured">Firmware readbacks</p>
+          <h3>See what the mouse reports</h3>
+          <ul>
+            <li>Read sensitivity, stored polling, button assignments and lighting state on the measured wired Naga Pro.</li>
+            <li>Read supported sensitivity, button, brightness and battery data through a linked Naga Pro receiver. Coverage depends on the sideplate.</li>
+            <li>Read sensitivity, polling and logo brightness on the wired Viper Mini.</li>
+          </ul>
+        </article>
+        <article class="card planned">
+          <p class="tag pending">In development</p>
+          <h3>Apply settings to hardware</h3>
+          <ul>
+            <li>Apply DPI, button and lighting changes to physical hardware.</li>
+            <li>Apply device settings automatically when the focused app changes.</li>
+            <li>Expand audio controls, pairing, firmware updates and onboard memory support.</li>
+          </ul>
+        </article>
+      </div>
+      <div class="tool-strip">
+        <div><h3>Macros</h3><p>Record from one Linux input source and test a saved macro on X11 or KDE Wayland.</p></div>
+        <div><h3>App switching</h3><p>Choose a workspace profile based on the focused app on X11 or KDE Wayland.</p></div>
+        <div><h3>Headset EQ</h3><p><code>razinux blackshark-eq</code> applies a 31-band EQ to a selected PipeWire sink.</p></div>
+        <div><h3>Device access</h3><p>The app and background service run under your desktop account.</p></div>
+      </div>
+      <div class="screenshots" aria-label="Desktop previews">
+        <figure>
+          <img src="img/wired-naga-sensitivity.png" width="1280" height="800" loading="lazy" alt="Gear page listing five sensitivity stages from a wired Naga Pro, from 400 to 6400 DPI">
+          <figcaption><span class="read-label">Readback</span> Five sensitivity stages on Naga Pro firmware 2.1.</figcaption>
+        </figure>
+        <figure>
+          <img src="img/wired-naga-lighting.png" width="1280" height="800" loading="lazy" alt="Lighting page showing stored brightness for each zone of a wired Naga Pro">
+          <figcaption><span class="read-label">Readback</span> Stored per-zone brightness in onboard slot 1.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="frame section" id="devices" aria-labelledby="devices-title">
+      <div class="section-head">
+        <div>
+          <h2 id="devices-title">Device support</h2>
+          <p>Capabilities depend on the model, connection and firmware. Explore the tested features and saved-profile support for each device.</p>
+        </div>
+        <a class="text-link" href="https://github.com/jonasthim/razinux/blob/main/docs/parity.md">Full compatibility ledger</a>
+      </div>
+      <ul class="device-grid">
+        <li><a href="https://github.com/jonasthim/razinux/blob/main/docs/research/naga-read-state.md">
+          <span class="device-title"><strong>Naga Pro</strong><small>USB + receiver</small></span>
+          <span class="device-tags"><span class="tag measured">Readback · DPI · buttons · brightness</span><span class="tag saved">Saved · Buttons · lighting · performance</span></span>
+          <span class="detail">Six- and twelve-button sideplates measured on firmware 2.1.</span>
+        </a></li>
+        <li><a href="https://github.com/jonasthim/razinux/blob/main/docs/research/viper-mini-dpi.md">
+          <span class="device-title"><strong>Viper Mini</strong><small>USB</small></span>
+          <span class="device-tags"><span class="tag measured">Readback · DPI · polling · brightness</span><span class="tag saved">Saved · Performance · buttons · macros</span></span>
+          <span class="detail">Device readback measured on firmware 1.3.</span>
+        </a></li>
+        <li><a href="https://github.com/jonasthim/razinux/blob/main/docs/research/basilisk-v3-scroll.md">
+          <span class="device-title"><strong>Basilisk V3</strong><small>Mouse</small></span>
+          <span class="device-tags"><span class="tag saved">Saved · Performance · lighting · buttons · wheel</span></span>
+          <span class="detail">Import and edit supported settings from Synapse 4 profiles.</span>
+        </a></li>
+        <li><a href="https://github.com/jonasthim/razinux/blob/main/docs/research/cobra-pro-profile.md">
+          <span class="device-title"><strong>Cobra Pro</strong><small>Mouse</small></span>
+          <span class="device-tags"><span class="tag saved">Saved · DPI · polling · brightness · buttons</span></span>
+          <span class="detail">Saved wired and wireless polling rates are tracked independently.</span>
+        </a></li>
+        <li><a href="https://github.com/jonasthim/razinux/blob/main/docs/research/deathadder-v3-pro-performance.md">
+          <span class="device-title"><strong>DeathAdder V3 Pro</strong><small>Mouse</small></span>
+          <span class="device-tags"><span class="tag saved">Saved · Macro assignments</span><span class="tag pending">Development builds</span></span>
+          <span class="detail">Macro import work covers the standard and HyperPolling editions.</span>
+        </a></li>
+        <li><a href="https://github.com/jonasthim/razinux/blob/main/docs/research/synapse4-profile-files.md">
+          <span class="device-title"><strong>Huntsman V3 Pro</strong><small>Keyboard</small></span>
+          <span class="device-tags"><span class="tag saved">Saved · Actuation · Rapid Trigger · Snap Tap</span></span>
+          <span class="detail">Edit supported US-layout profiles on both layers.</span>
+        </a></li>
+        <li><a href="https://github.com/jonasthim/razinux/blob/main/docs/research/synapse4-profile-files.md#import-blackwidow-v4-key-assignments">
+          <span class="device-title"><strong>BlackWidow V4</strong><small>Keyboard</small></span>
+          <span class="device-tags"><span class="tag saved">Saved · Key remaps · macros</span></span>
+          <span class="detail">Import and edit supported key and macro assignments.</span>
+        </a></li>
+        <li><a href="https://github.com/jonasthim/razinux/blob/main/docs/research/blackshark-v2-pro-audio.md">
+          <span class="device-title"><strong>BlackShark V2 Pro</strong><small>Headset</small></span>
+          <span class="device-tags"><span class="tag measured">Readback · PipeWire EQ (CLI)</span></span>
+          <span class="detail">The 2020 model’s playback EQ matched the measured Windows output at 48 kHz on isolated Linux graphs.</span>
+        </a></li>
+      </ul>
+    </section>
+
+    <section class="frame section install-section" id="install" aria-labelledby="install-title">
+      <h2 id="install-title">Install the alpha</h2>
+      <p class="section-intro">Download the package for your system and its <code>SHA256SUMS</code> file from GitHub Releases. Save them in a clean directory and verify the download before installing.</p>
+      <div class="installer">
+        <div class="package-tabs" hidden aria-label="Package format"></div>
+        <!-- The installation instructions stay readable with JavaScript disabled. -->
+        <section class="package-panel" id="package-deb" data-package="Debian / Ubuntu" aria-labelledby="package-deb-title">
+          <div class="package-info">
+            <h3 id="package-deb-title">Debian package</h3>
+            <p>The package configures device access for the active desktop user. Open Razinux from your app launcher.</p>
+            <p class="detail">Release file <code>razinux_*_amd64.deb</code></p>
+            <a class="button primary" href="https://github.com/jonasthim/razinux/releases">Get it from Releases</a>
+          </div>
+          <div class="package-commands">
+            <pre><code># Verify first
+sha256sum -c SHA256SUMS --ignore-missing</code></pre>
+            <pre><code>sudo apt install ./razinux_*_amd64.deb</code></pre>
+          </div>
+        </section>
+        <section class="package-panel" id="package-rpm" data-package="Fedora (RPM)" aria-labelledby="package-rpm-title">
+          <div class="package-info">
+            <h3 id="package-rpm-title">RPM package</h3>
+            <p>Install the package with DNF, then open Razinux from your app launcher.</p>
+            <p class="detail">Release file <code>razinux-*.x86_64.rpm</code></p>
+            <a class="button primary" href="https://github.com/jonasthim/razinux/releases">Get it from Releases</a>
+          </div>
+          <div class="package-commands">
+            <pre><code># Verify first
+sha256sum -c SHA256SUMS --ignore-missing</code></pre>
+            <pre><code>sudo dnf install ./razinux-*.x86_64.rpm</code></pre>
+          </div>
+        </section>
+        <section class="package-panel" id="package-arch" data-package="Arch" aria-labelledby="package-arch-title">
+          <div class="package-info">
+            <h3 id="package-arch-title">Arch package</h3>
+            <p>The native Arch package configures device access during installation.</p>
+            <p class="detail">Release file <code>razinux-*-x86_64.pkg.tar.zst</code></p>
+            <a class="button primary" href="https://github.com/jonasthim/razinux/releases">Get it from Releases</a>
+          </div>
+          <div class="package-commands">
+            <pre><code># Verify first
+sha256sum -c SHA256SUMS --ignore-missing</code></pre>
+            <pre><code>sudo pacman -U ./razinux-*-x86_64.pkg.tar.zst</code></pre>
+          </div>
+        </section>
+        <section class="package-panel" id="package-aur" data-package="AUR recipe" aria-labelledby="package-aur-title">
+          <div class="package-info">
+            <h3 id="package-aur-title">razinux-bin recipe</h3>
+            <p>Download the recipe from Releases and extract it in a clean directory. The recipe verifies the Arch package checksum.</p>
+            <p class="detail">Release file <code>razinux-bin-*-aur.tar.gz</code></p>
+            <a class="button primary" href="https://github.com/jonasthim/razinux/releases">Get it from Releases</a>
+          </div>
+          <div class="package-commands">
+            <pre><code># Verify first
+sha256sum -c SHA256SUMS --ignore-missing</code></pre>
+            <pre><code>tar xf razinux-bin-*-aur.tar.gz
+makepkg -si</code></pre>
+          </div>
+        </section>
+        <section class="package-panel" id="package-appimage" data-package="AppImage" aria-labelledby="package-appimage-title">
+          <div class="package-info">
+            <h3 id="package-appimage-title">AppImage</h3>
+            <p>Use --install-access to set up device access with administrator approval. Add --appimage-extract-and-run if FUSE is unavailable.</p>
+            <p class="detail">Release file <code>Razinux-*-x86_64.AppImage</code></p>
+            <a class="button primary" href="https://github.com/jonasthim/razinux/releases">Get it from Releases</a>
+          </div>
+          <div class="package-commands">
+            <pre><code># Verify first
+sha256sum -c SHA256SUMS --ignore-missing</code></pre>
+            <pre><code>chmod +x Razinux-*-x86_64.AppImage
+./Razinux-*-x86_64.AppImage --install-access</code></pre>
+          </div>
+        </section>
+        <section class="package-panel" id="package-portable" data-package="Portable" aria-labelledby="package-portable-title">
+          <div class="package-info">
+            <h3 id="package-portable-title">Portable archive</h3>
+            <p>Run from the extracted archive or install under ~/.local as your desktop user. The installer configures device access.</p>
+            <p class="detail">Release file <code>razinux-*-x86_64-unknown-linux-gnu.tar.gz</code></p>
+            <a class="button primary" href="https://github.com/jonasthim/razinux/releases">Get it from Releases</a>
+          </div>
+          <div class="package-commands">
+            <pre><code># Verify first
+sha256sum -c SHA256SUMS --ignore-missing</code></pre>
+            <pre><code>tar xf razinux-*-x86_64-unknown-linux-gnu.tar.gz
+# From the extracted folder
+./bin/razinux-gui
+# Or install under ~/.local
+sh packaging/install.sh</code></pre>
+          </div>
+        </section>
+      </div>
+      <aside class="install-notes">
+        <p>Quit Razinux before upgrading. If it’s in the system tray, choose <strong>Quit Razinux</strong> from the tray menu.</p>
+        <a class="text-link" href="https://github.com/jonasthim/razinux/blob/main/packaging/README.md">Packaging details</a>
+        <a class="text-link" href="https://github.com/jonasthim/razinux#build-and-run-the-current-source">Build from source</a>
+      </aside>
+    </section>
   </main>
+
+  <footer class="site-footer">
+    <div class="frame footer-row">
+      <div>
+        <p class="footer-title">Razinux · MIT licence</p>
+        <p>Independent project. Razer is a trademark of Razer Inc.</p>
+      </div>
+      <nav aria-label="Project">
+        <a href="https://github.com/jonasthim/razinux">Source</a>
+        <a href="https://github.com/jonasthim/razinux/releases">Releases</a>
+        <a href="https://github.com/jonasthim/razinux/blob/main/docs/releases.md">Release history</a>
+        <a href="https://github.com/jonasthim/razinux/issues">Issues</a>
+      </nav>
+    </div>
+  </footer>
 </body>
 </html>
