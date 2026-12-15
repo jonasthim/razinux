@@ -4,6 +4,7 @@ use razinux_platform::{
     input_capture::{CaptureRead, KeyValue, LinuxInput, SampleKind, monotonic_time_us},
     input_sources::{InputSelection, discover_input_sources},
 };
+use razinux_protocol::naga_pro::AssignmentLayer;
 use serde::{Deserialize, Serialize};
 use std::{
     env, fs, io,
@@ -20,6 +21,8 @@ const NAGA_WIRED: u16 = razinux_protocol::naga_pro::WIRED_PRODUCT_ID;
 const INPUT_SYSFS: &str = "/sys/class/input";
 const INPUT_DEV: &str = "/dev/input";
 const KEY_INTERFACES: [u8; 2] = [1, 2];
+const TAP_PROMPT: &str =
+    "Tap the sixth side button once now. The observation closes in eight seconds.";
 
 #[path = "naga_side_button_input/bank.rs"]
 mod bank;
@@ -101,6 +104,9 @@ enum Mode {
     CheckNormalBank(bank::TrialKey),
     VerifyNormalTap(bank::TrialKey),
     ReviewNormalCycle([PathBuf; 3]),
+    CheckTriggerBaseline,
+    VerifyLayerPair(bank::TrialKey),
+    ReviewTriggerCycle([PathBuf; 5]),
 }
 
 fn args() -> Result<Mode, &'static str> {
@@ -119,6 +125,17 @@ fn args() -> Result<Mode, &'static str> {
         [mode, baseline, edited, restored] if mode == "--review-normal-cycle" => Ok(
             Mode::ReviewNormalCycle([baseline, edited, restored].map(PathBuf::from)),
         ),
+        [mode] if mode == "--check-trigger-baseline" => Ok(Mode::CheckTriggerBaseline),
+        [mode, key] if mode == "--verify-layer-pair" => {
+            Ok(Mode::VerifyLayerPair(bank::TrialKey::parse(key)?))
+        }
+        [mode, initial, baseline, edited, restored, final_bank]
+            if mode == "--review-trigger-cycle" =>
+        {
+            Ok(Mode::ReviewTriggerCycle(
+                [initial, baseline, edited, restored, final_bank].map(PathBuf::from),
+            ))
+        }
         [mode, report] if mode == "--observe-interrupt" => match report.as_str() {
             "1" => Ok(Mode::ObserveInterrupt(1)),
             "4" => Ok(Mode::ObserveInterrupt(4)),
@@ -126,7 +143,7 @@ fn args() -> Result<Mode, &'static str> {
             _ => Err("Expected report ID 1, 4 or 5"),
         },
         _ => Err(
-            "Usage: naga_side_button_input --inspect | --observe 6|7 | --observe-interrupt 1|4|5 | --correlate-tap 6|7 | --check-normal-bank 6|7 | --verify-normal-tap 6|7 | --review-normal-cycle BASELINE EDITED RESTORED",
+            "Usage: naga_side_button_input --inspect | --observe 6|7 | --observe-interrupt 1|4|5 | --correlate-tap 6|7 | --check-normal-bank 6|7 | --verify-normal-tap 6|7 | --review-normal-cycle BASELINE EDITED RESTORED | --check-trigger-baseline | --verify-layer-pair 6|7 | --review-trigger-cycle INITIAL BASELINE EDITED RESTORED FINAL",
         ),
     }
 }
@@ -185,6 +202,7 @@ fn observe(
     inputs: &mut [(u8, LinuxInput)],
     expected: evdev::KeyCode,
     raw: Option<&interrupt::Endpoint>,
+    prompt: &str,
 ) -> Result<TapReceipt, Box<dyn std::error::Error>> {
     for (_, input) in &*inputs {
         if !input.observe()?.codes.is_empty() {
@@ -195,7 +213,7 @@ fn observe(
     let mut trace = raw.as_ref().map(|_| interrupt::Trace::new());
     let start = monotonic_time_us()?;
     let mut tap = Tap::default();
-    eprintln!("Tap the sixth side button once now. The observation closes in eight seconds.");
+    eprintln!("{prompt}");
     loop {
         let now = monotonic_time_us()?;
         if now - start >= WINDOW_US {
@@ -262,6 +280,11 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         println!("{}", serde_json::to_string_pretty(&verification)?);
         return Ok(());
     }
+    if let Mode::ReviewTriggerCycle(paths) = mode {
+        let verification = bank::trigger::review(&paths)?;
+        println!("{}", serde_json::to_string_pretty(&verification)?);
+        return Ok(());
+    }
     if current_user_id() == 0 {
         return Err("Run the observation as the desktop user".into());
     }
@@ -292,20 +315,25 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         return print_checkpoint(device, &checkpoint);
     }
 
+    if matches!(mode, Mode::CheckTriggerBaseline) {
+        let mut session = bank::open(device)?;
+        let snapshot = bank::trigger::inspect(|| bank::read(&mut session))?;
+        if device.usb_parent()? != parent {
+            return Err("The Naga USB generation changed during bank inspection".into());
+        }
+        return print_checkpoint(device, &snapshot);
+    }
+
     let sources = endpoints(&parent)?;
-    let capture = |key: bank::TrialKey, include_raw| {
-        let raw = if include_raw {
-            Some(interrupt::Endpoint::discover(&parent)?)
-        } else {
-            None
-        };
+    let input_endpoint = || interrupt::Endpoint::discover(&parent);
+    let capture = |key: bank::TrialKey, raw: Option<&interrupt::Endpoint>, prompt: &str| {
         let mut input = sources
             .iter()
             .map(|endpoint| Ok((endpoint.interface, LinuxInput::open(&endpoint.selection)?)))
             .collect::<io::Result<Vec<_>>>()?;
-        let receipt = observe(&mut input, key.linux_code(), raw.as_ref())?;
+        let receipt = observe(&mut input, key.linux_code(), raw, prompt)?;
         if let Some(raw) = raw
-            && interrupt::Endpoint::discover(&parent)? != raw
+            && input_endpoint()? != *raw
         {
             return Err("The Naga HID generation changed during the observation".into());
         }
@@ -330,17 +358,49 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             }
         }
         Mode::Observe { key, raw } => {
-            let receipt = capture(key, raw)?;
+            let raw = raw.then(input_endpoint).transpose()?;
+            let receipt = capture(key, raw.as_ref(), TAP_PROMPT)?;
             revalidate()?;
             println!("{}", serde_json::to_string_pretty(&receipt)?);
         }
         Mode::VerifyNormalTap(key) => {
             let mut session = bank::open(device)?;
-            let receipt = bank::verify(|| bank::read(&mut session), key, || capture(key, true))?;
+            let raw = input_endpoint()?;
+            let receipt = bank::verify(
+                || bank::read(&mut session),
+                key,
+                || capture(key, Some(&raw), TAP_PROMPT),
+            )?;
             revalidate()?;
             print_checkpoint(device, &receipt)?;
         }
-        Mode::ObserveInterrupt(_) | Mode::CheckNormalBank(_) | Mode::ReviewNormalCycle(_) => {
+        Mode::VerifyLayerPair(key) => {
+            let mut session = bank::open(device)?;
+            let raw = input_endpoint()?;
+            let receipt = bank::trigger::verify(
+                || bank::read(&mut session),
+                key,
+                |layer, key| {
+                    revalidate()?;
+                    let prompt = match layer {
+                        AssignmentLayer::Normal => {
+                            "Normal layer. Leave side button 5 released and tap side button 6 once now. The observation closes in eight seconds."
+                        }
+                        AssignmentLayer::Hypershift => {
+                            "Hypershift. Hold side button 5 now, tap side button 6 once, then release side button 5. The observation closes in eight seconds."
+                        }
+                    };
+                    capture(key, Some(&raw), prompt)
+                },
+            )?;
+            revalidate()?;
+            print_checkpoint(device, &receipt)?;
+        }
+        Mode::ObserveInterrupt(_)
+        | Mode::CheckNormalBank(_)
+        | Mode::ReviewNormalCycle(_)
+        | Mode::CheckTriggerBaseline
+        | Mode::ReviewTriggerCycle(_) => {
             unreachable!()
         }
     }
