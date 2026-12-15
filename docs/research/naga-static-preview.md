@@ -134,3 +134,6 @@ effect replies matching the baseline. The resident and HID node were removed
 on shutdown. The private desktop and guest receipt in
 `naga-wired-lighting-desktop-preview-current` has SHA-256
 `40414f09deb1e8102602553a2df29288812f887ed56ca154e39649394cde8d0d`.
+
+The same preview transaction also supports an
+[already-triggered Reactive pulse in the USB lab](naga-reactive-lighting.md).

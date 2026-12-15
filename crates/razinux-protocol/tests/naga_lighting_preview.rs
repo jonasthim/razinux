@@ -4,17 +4,23 @@ use razinux_protocol::{
     frame25::Protocol25Encoder,
     naga_pro::{
         wired_edit::ExchangeError,
-        wired_lighting_preview::{PreviewError, PreviewTransport, preview_static},
+        wired_lighting_preview::{
+            PreviewError, PreviewTransport, ReactiveDuration, preview_reactive_pulse,
+            preview_static,
+        },
     },
 };
 
 #[derive(Default)]
-struct ShortFrameWrite {
+struct PreviewFixture {
     mode: u8,
     writes: Vec<[u8; 3]>,
+    colours: Vec<[u8; 3]>,
+    holds: usize,
+    reject_at: Option<usize>,
 }
 
-impl PreviewTransport for ShortFrameWrite {
+impl PreviewTransport for PreviewFixture {
     type Error = &'static str;
 
     fn exchange(&mut self, request: &[u8; 90]) -> Result<Vec<u8>, Self::Error> {
@@ -50,17 +56,26 @@ impl PreviewTransport for ShortFrameWrite {
     fn send_frame(&mut self, request: &[u8; 90]) -> Result<(), Self::Error> {
         assert_eq!(self.mode, 3);
         self.writes.push([request[6], request[7], request[8]]);
-        Err("short frame write")
+        if self.reject_at == Some(self.colours.len()) {
+            return Err("short frame write");
+        }
+        let colour = request[13..16].try_into().unwrap();
+        assert_eq!(&request[13..22], [colour; 3].as_flattened());
+        self.colours.push(colour);
+        Ok(())
     }
 
     fn hold_frame(&mut self) {
-        panic!("no frame to hold after a short write");
+        self.holds += 1;
     }
 }
 
 #[test]
 fn rejected_frame_cleans_up_while_the_same_connection_remains_available() {
-    let mut transport = ShortFrameWrite::default();
+    let mut transport = PreviewFixture {
+        reject_at: Some(0),
+        ..Default::default()
+    };
     let attempt = preview_static(
         &mut Protocol25Encoder::default(),
         &mut transport,
@@ -76,8 +91,71 @@ fn rejected_frame_cleans_up_while_the_same_connection_remains_available() {
     );
     assert_eq!(attempt.reset, Ok(()));
     assert_eq!(attempt.restored, Ok(()));
+    assert_eq!(transport.holds, 0);
     assert_eq!(
         transport.writes,
         [[0, 4, 3], [15, 2, 0], [15, 3, 0], [0, 4, 0]]
     );
+}
+
+#[test]
+fn reactive_pulse_matches_native_fades_and_restores_the_original_mode() {
+    #[derive(serde::Deserialize)]
+    struct Capture {
+        name: String,
+        duration: String,
+        colour: [u8; 3],
+        frames: Vec<[u8; 3]>,
+    }
+
+    let captures: Vec<Capture> =
+        serde_json::from_str(include_str!("fixtures/naga-wired-reactive-pulses.json")).unwrap();
+    assert_eq!(captures.len(), 6);
+    for capture in captures {
+        let duration = match capture.duration.as_str() {
+            "short" => ReactiveDuration::Short,
+            "medium" => ReactiveDuration::Medium,
+            "long" => ReactiveDuration::Long,
+            _ => panic!("unexpected fixture duration"),
+        };
+        let mut transport = PreviewFixture::default();
+        let attempt = preview_reactive_pulse(
+            &mut Protocol25Encoder::default(),
+            &mut transport,
+            capture.colour,
+            duration,
+        )
+        .unwrap();
+        assert_eq!(transport.colours, capture.frames, "{}", capture.name);
+        assert_eq!(transport.holds, transport.colours.len(), "{}", capture.name);
+        assert_eq!(transport.mode, 0, "{}", capture.name);
+        assert_eq!(attempt.stream, Ok(()));
+        assert_eq!(attempt.reset, Ok(()));
+        assert_eq!(attempt.restored, Ok(()));
+    }
+}
+
+#[test]
+fn partial_reactive_pulse_stops_streaming_and_restores_the_baseline() {
+    let mut transport = PreviewFixture {
+        reject_at: Some(5),
+        ..Default::default()
+    };
+    let attempt = preview_reactive_pulse(
+        &mut Protocol25Encoder::default(),
+        &mut transport,
+        [0x24, 0x68, 0xac],
+        ReactiveDuration::Long,
+    )
+    .unwrap();
+    assert_eq!(transport.holds, 5);
+    assert_eq!(transport.writes.last(), Some(&[0, 4, 0]));
+    assert_eq!(
+        attempt.stream,
+        Err(PreviewError::Exchange(ExchangeError::Transport(
+            "short frame write"
+        )))
+    );
+    assert_eq!(attempt.reset, Ok(()));
+    assert_eq!(attempt.restored, Ok(()));
 }
