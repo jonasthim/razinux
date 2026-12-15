@@ -1679,3 +1679,25 @@ binary AUR recipe, which rebuilt from the released Arch package.
 [Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.59) · [Release notes](releases/v0.1.0-alpha.59.md) ·
 [Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49487433169) ·
 [Publication](https://github.com/jonasthim/razinux/actions/runs/49500841221)
+
+## Published saved Naga Pro lighting effects — 0.1.0-alpha.60
+
+The packaged desktop imported a Naga Pro profile, edited all six mapped
+saved effects, discarded a draft and reopened the same saved settings after
+restarting the resident. Private upgrade tests replaced idle alpha.58 and
+alpha.59 residents and reopened their workspaces. Devices were disabled
+for these desktop checks.
+
+All ten public downloads matched the accepted CI build at `0376fde0fef3ff2b322a059abb3171bde7b7403f`.
+Package acceptance covered portable, Debian, Arch, RPM, AppImage and the
+checksum-pinned binary AUR recipe, which rebuilt from the released Arch
+package.
+
+- Accepted checksum manifest SHA-256 `e10c9c569869094c0adbcb104c565f551de13463ce1027c3e090ea6a4e221eb6`
+- Saved effects desktop receipt SHA-256 `581e43d18b16964c4169164f524a221bb436c1053e3b3ee6224b946879f8a846`
+- Public asset verification receipt SHA-256 `2fe0d9cee622f4f1b0966cacb0aa5830cc2a82dddbc857d4023fe6da0816e230`
+- Public recipe rebuild manifest SHA-256 `2108f343b38b845ac42ea9195bcce9456f33d00c99b7e8c23814d800203b7aad`
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.60) · [Release notes](releases/v0.1.0-alpha.60.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49519332167) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/49526790876)
