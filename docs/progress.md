@@ -70,6 +70,19 @@ Naga Pro click, Forward and Back rows. It can stage and save a repeat
 rate while preserving the original sideplate and layer.
 [Click repeat evidence](research/synapse4-profile-files.md#editing-saved-click-repeat)
 
+## Editing saved mouse performance
+
+For Naga Pro, Viper Mini and Basilisk V3, use **Profiles → Edit saved settings →
+Performance** to select a DPI stage, edit its values and change the wired
+polling rate. The saved editor uses each model's verified profile limits.
+Viper Mini keeps its axes coupled. The same draft dock is available on
+Performance and Buttons, so **Save to profile** keeps both sets of changes
+in one workspace update. **Discard** restores the saved values. Live device
+application still requires physical verification.
+[Naga Pro export evidence](research/synapse4-profile-files.md#prepare-a-wired-naga-pro-draft) ·
+[Viper Mini export evidence](research/viper-mini-dpi.md#import-saved-viper-mini-performance) ·
+[Basilisk V3 export evidence](research/basilisk-v3-scroll.md#import-a-saved-basilisk-v3-profile)
+
 ## Viper Mini brightness controls
 
 The lab desktop applies and restores stored Logo brightness for the

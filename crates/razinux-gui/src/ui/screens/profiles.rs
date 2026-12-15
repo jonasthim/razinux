@@ -4,6 +4,7 @@ use crate::{
     app::ProfileApplication,
     ui::{
         icons::Icon,
+        state::Route,
         theme::{self, FontRole, home as h, metrics as m, profiles as p, shell as s},
         widgets as w,
     },
@@ -13,6 +14,30 @@ use razinux_core::{device::*, settings::*, workspace::*};
 use std::collections::BTreeSet;
 
 pub(crate) const EDIT_SAVED_SETTINGS: &str = "Edit saved settings";
+
+pub(crate) fn saved_mouse_route(profile: &SavedProfile, device: DeviceId) -> Route {
+    let has_buttons = profile
+        .mouse_keys
+        .get(&device)
+        .is_some_and(|rows| !rows.is_empty())
+        || profile
+            .mouse_buttons
+            .get(&device)
+            .is_some_and(|rows| !rows.is_empty())
+        || profile
+            .mouse_macros
+            .get(&device)
+            .is_some_and(|rows| !rows.is_empty())
+        || profile
+            .mouse_layer_triggers
+            .get(&device)
+            .is_some_and(|rows| !rows.is_empty());
+    if has_buttons {
+        Route::SavedMouseButtons(profile.id, device)
+    } else {
+        Route::SavedMousePerformance(profile.id, device)
+    }
+}
 
 pub(crate) fn saved_mouse_choices(profile: &SavedProfile) -> Vec<(DeviceId, String)> {
     let candidates: Vec<_> = profile
@@ -36,6 +61,12 @@ pub(crate) fn saved_mouse_choices(profile: &SavedProfile) -> Vec<(DeviceId, Stri
                 .mouse_buttons
                 .iter()
                 .filter_map(|(&device, bindings)| (!bindings.is_empty()).then_some(device)),
+        )
+        .chain(
+            profile
+                .imported_mice
+                .iter()
+                .filter_map(|(&device, mouse)| mouse.editable_wired_performance().map(|_| device)),
         )
         .collect::<BTreeSet<_>>()
         .into_iter()

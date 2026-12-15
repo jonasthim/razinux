@@ -478,7 +478,16 @@ impl DesktopApp {
             let result = match action {
                 Action::Activate(id) => self.activate_profile(id),
                 Action::EditSavedMouse(profile, device) => {
-                    self.navigate(Route::SavedMouseButtons(profile, device));
+                    if let Some(saved) = self
+                        .workspace
+                        .profiles
+                        .iter()
+                        .find(|saved| saved.id == profile)
+                    {
+                        self.navigate(crate::ui::screens::profiles::saved_mouse_route(
+                            saved, device,
+                        ));
+                    }
                     break;
                 }
                 Action::EditSavedKeyboard(profile, device) => {

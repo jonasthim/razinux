@@ -4,21 +4,14 @@ use super::{
     naga_bindings::import_bindings,
 };
 use crate::{
-    device::{DeviceId, Range},
+    device::DeviceId,
     settings::DeviceSettings,
-    workspace::{ProfileBundle, SavedProfile, is_naga_model},
+    workspace::{NAGA_WIRED_PROFILE_LIMITS, ProfileBundle, SavedProfile, is_naga_model},
 };
-use razinux_protocol::naga_pro::stages;
 use serde_json::Value;
 use std::io;
 
 const NAGA_PRO_PRODUCT: u32 = 143;
-const MAX_STAGES: usize = 5;
-const DPI_RANGE: Range = Range {
-    min: stages::DPI_MIN,
-    max: stages::DPI_MAX,
-    step: stages::DPI_STEP,
-};
 
 impl Synapse4File {
     /// Resolve a template with one identifiable Naga Pro mouse entry.
@@ -45,6 +38,7 @@ impl Synapse4File {
         mut template: ProfileBundle,
     ) -> io::Result<ProfileBundle> {
         let (name, payload) = self.naga_profile(index)?;
+        let limits = NAGA_WIRED_PROFILE_LIMITS;
         let profile = &mut template.profile;
         if !profile
             .device_names
@@ -62,7 +56,7 @@ impl Synapse4File {
         };
 
         (settings.sensitivity, settings.polling_hz) =
-            wired_performance(payload, DPI_RANGE, MAX_STAGES, true)?;
+            wired_performance(payload, limits.dpi, limits.max_stages, limits.separate_xy)?;
         profile.id = uuid::Uuid::new_v4();
         profile.name = name.to_owned();
         import_bindings(payload, device, profile)?;
@@ -78,7 +72,9 @@ impl Synapse4File {
         include_macros: bool,
     ) -> io::Result<ProfileBundle> {
         let (name, payload) = self.naga_profile(index)?;
-        let (sensitivity, polling_hz) = wired_performance(payload, DPI_RANGE, MAX_STAGES, true)?;
+        let limits = NAGA_WIRED_PROFILE_LIMITS;
+        let (sensitivity, polling_hz) =
+            wired_performance(payload, limits.dpi, limits.max_stages, limits.separate_xy)?;
         let (mut bundle, entry) = ProfileBundle::unbound_mouse(
             crate::workspace::NAGA_PRO_MODEL,
             name.into(),

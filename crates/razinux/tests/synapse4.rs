@@ -3797,6 +3797,82 @@ fn offline_naga_sideplate_starter_imports_and_edits_each_plate() {
 }
 
 #[test]
+fn saved_wired_performance_edit_matches_reference_and_preserves_other_settings() {
+    use razinux_core::workspace::ImportedMouseProfile;
+    let naga =
+        Synapse4File::from_bytes(include_bytes!("fixtures/naga-performance-export.synapse4"))
+            .unwrap();
+    let viper =
+        Synapse4File::from_bytes(include_bytes!("fixtures/viper-mini-performance.synapse4"))
+            .unwrap();
+    let basilisk =
+        Synapse4File::from_bytes(include_bytes!("fixtures/basilisk-v3.synapse4")).unwrap();
+    for (before, reference) in [
+        (
+            naga.draft_unbound_naga_wired_profile(0, false).unwrap(),
+            naga.draft_unbound_naga_wired_profile(1, false).unwrap(),
+        ),
+        (
+            viper.draft_viper_mini_profile(0).unwrap(),
+            viper.draft_viper_mini_profile(2).unwrap(),
+        ),
+        (
+            basilisk.draft_basilisk_v3_profile(0).unwrap(),
+            basilisk.draft_basilisk_v3_profile(4).unwrap(),
+        ),
+    ] {
+        let (&device, original) = before.profile.imported_mice.first_key_value().unwrap();
+        let (_, baseline) = original.editable_wired_performance().unwrap();
+        let baseline_mouse = original.clone();
+        let (_, edited) = reference
+            .profile
+            .imported_mice
+            .values()
+            .next()
+            .unwrap()
+            .editable_wired_performance()
+            .unwrap();
+        let mut workspace = Workspace::default();
+        let profile = workspace
+            .import_profile(before, ImportConflict::KeepBoth)
+            .unwrap();
+        let original_workspace = workspace.clone();
+        let change = |edited| WorkspaceEdit::EditSavedWiredMousePerformance {
+            profile,
+            device,
+            expected: baseline.clone(),
+            edited,
+        };
+        let mut invalid = edited.clone();
+        invalid.polling_hz = 2000;
+        assert!(matches!(
+            workspace.edit(change(invalid)),
+            Err(WorkspaceError::Invalid(_))
+        ));
+        assert_eq!(workspace, original_workspace);
+        workspace.edit(change(edited.clone())).unwrap();
+        let mut wanted = original_workspace;
+        wanted.profiles[0].imported_mice.insert(
+            device,
+            ImportedMouseProfile {
+                sensitivity: edited.sensitivity,
+                polling_hz: edited.polling_hz,
+                ..baseline_mouse
+            },
+        );
+        assert_eq!(workspace, wanted);
+        assert!(matches!(
+            workspace.edit(change(baseline.clone())),
+            Err(WorkspaceError::Conflict)
+        ));
+        assert_eq!(
+            decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap(),
+            wanted
+        );
+    }
+}
+
+#[test]
 fn a_hidden_or_disabled_bank_never_becomes_a_different_draft() {
     let bytes = include_bytes!("fixtures/naga-performance-export.synapse4");
     let source = Synapse4File::from_bytes(bytes).unwrap();

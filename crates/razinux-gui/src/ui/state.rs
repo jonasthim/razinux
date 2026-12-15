@@ -61,6 +61,7 @@ pub enum Route {
     Page(RailPage),
     Device(DeviceId, DeviceSection),
     SavedMouseButtons(razinux_core::ProfileId, DeviceId),
+    SavedMousePerformance(razinux_core::ProfileId, DeviceId),
     SavedKeyboardKeys(razinux_core::ProfileId, DeviceId),
     SavedKeyboardOverview(razinux_core::ProfileId, DeviceId),
     NativePerformance(razinux_core::inventory::UsbConnectionId),

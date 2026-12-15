@@ -141,7 +141,7 @@ pub fn entries(devices: &[Device], workspace: &Workspace) -> Vec<Entry> {
         ));
         for (device, model) in saved_mouse_choices(p) {
             entries.push(Entry::new(
-                Command::Go(Route::SavedMouseButtons(p.id, device)),
+                Command::Go(crate::ui::screens::profiles::saved_mouse_route(p, device)),
                 format!("{EDIT_SAVED_SETTINGS} · {}", p.name),
                 model,
                 "buttons assignments remap hypershift profile",

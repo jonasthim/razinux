@@ -326,6 +326,66 @@ fn mouse_presets_open_saved_buttons_and_keep_existing_profile_active() {
 }
 
 #[test]
+fn saved_mouse_performance_draft_stays_with_its_profile_across_mouse_pages() {
+    use razinux_core::workspace::{ImportConflict, ProfileBundle};
+
+    let ctx = context();
+    let mut app = app();
+    let bundle = ProfileBundle::viper_mini_default_profile("Wired Viper".into());
+    let device = *bundle.profile.imported_mice.keys().next().unwrap();
+    let profile = app
+        .workspace
+        .import_profile(bundle, ImportConflict::KeepBoth)
+        .unwrap();
+    let before = app.workspace.clone();
+    app.navigate(Route::SavedMouseButtons(profile, device));
+    activate(
+        &ctx,
+        &mut app,
+        Id::unique(("device-section", device, 0_usize)),
+    );
+    assert_eq!(app.route, Route::SavedMousePerformance(profile, device));
+    let labels = warm(&ctx, &mut app);
+    assert!(labels.iter().any(|label| label == "Sensitivity stages"));
+    assert!(!labels.iter().any(|label| label == "Separate X and Y"));
+    let rate = Id::unique(("saved-mouse-performance", profile, device)).with("polling");
+    activate(&ctx, &mut app, rate.with(0_usize));
+    assert_eq!(app.workspace, before);
+    activate(
+        &ctx,
+        &mut app,
+        Id::unique(("device-section", device, 1_usize)),
+    );
+    assert_eq!(app.route, Route::SavedMouseButtons(profile, device));
+    activate(&ctx, &mut app, Id::unique(("dock", "Discard")));
+    assert_eq!(app.workspace, before);
+    activate(
+        &ctx,
+        &mut app,
+        Id::unique(("device-section", device, 0_usize)),
+    );
+    activate(&ctx, &mut app, rate.with(1_usize));
+    activate(
+        &ctx,
+        &mut app,
+        Id::unique(("device-section", device, 1_usize)),
+    );
+    activate(&ctx, &mut app, Id::unique(("dock", "Save to profile")));
+    let mut wanted = before;
+    wanted
+        .profiles
+        .iter_mut()
+        .find(|saved| saved.id == profile)
+        .unwrap()
+        .imported_mice
+        .get_mut(&device)
+        .unwrap()
+        .polling_hz = 500;
+    assert_eq!(app.workspace, wanted);
+    assert!(app.profile_application.is_none());
+}
+
+#[test]
 fn import_preview_keeps_disconnected_devices_and_keep_both_is_a_real_action() {
     use razinux_core::workspace::ImportConflict;
     let ctx = context();

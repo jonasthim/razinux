@@ -4,9 +4,8 @@ use super::{
     naga::invalid,
     naga_bindings::{Layout, import_bindings},
 };
-use crate::{
-    device::Range,
-    workspace::{ProfileBundle, StandardMouseMacroLayout, VIPER_MINI_MODEL},
+use crate::workspace::{
+    ProfileBundle, StandardMouseMacroLayout, VIPER_MINI_MODEL, VIPER_MINI_WIRED_PROFILE_LIMITS,
 };
 use std::io;
 
@@ -27,12 +26,9 @@ impl Synapse4File {
             return Err(invalid("Choose an existing, decoded profile record"));
         };
         // Product 138 declares one coupled axis with up to five stages.
-        let range = Range {
-            min: 200,
-            max: 8_500,
-            step: 100,
-        };
-        let (sensitivity, polling_hz) = wired_performance(payload, range, 5, false)?;
+        let limits = VIPER_MINI_WIRED_PROFILE_LIMITS;
+        let (sensitivity, polling_hz) =
+            wired_performance(payload, limits.dpi, limits.max_stages, limits.separate_xy)?;
         let (mut bundle, entry) = ProfileBundle::unbound_mouse(
             VIPER_MINI_MODEL,
             name.clone(),

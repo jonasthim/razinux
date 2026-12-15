@@ -225,6 +225,32 @@ impl Workspace {
                 *saved = assignments;
                 result.profile = Some(profile.id);
             }
+            WorkspaceEdit::EditSavedWiredMousePerformance {
+                profile,
+                device,
+                expected,
+                edited,
+            } => {
+                let saved = self.profile_mut(profile)?;
+                let mouse = saved
+                    .imported_mice
+                    .get_mut(&device)
+                    .ok_or(WorkspaceError::Missing)?;
+                let (limits, current) = mouse.editable_wired_performance().ok_or_else(|| {
+                    WorkspaceError::Invalid("Saved wired performance is unavailable".into())
+                })?;
+                if current != expected {
+                    return Err(WorkspaceError::Conflict);
+                }
+                if !edited.valid_for(limits) {
+                    return Err(WorkspaceError::Invalid(
+                        "Saved performance is outside the profile limits".into(),
+                    ));
+                }
+                mouse.sensitivity = edited.sensitivity;
+                mouse.polling_hz = edited.polling_hz;
+                result.profile = Some(saved.id);
+            }
             WorkspaceEdit::EditMouseBindings {
                 profile,
                 device,

@@ -4,9 +4,9 @@ use super::{
     naga::invalid,
     naga_bindings::{Layout, import_bindings},
 };
-use crate::{
-    device::Range,
-    workspace::{BASILISK_V3_MODEL, MouseScrollMode, ProfileBundle, SavedMouseScrollWheel},
+use crate::workspace::{
+    BASILISK_V3_MODEL, BASILISK_V3_WIRED_PROFILE_LIMITS, MouseScrollMode, ProfileBundle,
+    SavedMouseScrollWheel,
 };
 use serde::Deserialize;
 use std::io;
@@ -35,12 +35,9 @@ impl Synapse4File {
         let Some(Record::Decoded { name, payload, .. }) = self.profiles.get(index) else {
             return Err(invalid("Choose an existing, decoded profile record"));
         };
-        let range = Range {
-            min: 100,
-            max: 26_000,
-            step: 50,
-        };
-        let (sensitivity, polling_hz) = wired_performance(payload, range, 5, true)?;
+        let limits = BASILISK_V3_WIRED_PROFILE_LIMITS;
+        let (sensitivity, polling_hz) =
+            wired_performance(payload, limits.dpi, limits.max_stages, limits.separate_xy)?;
         let scroll_wheel = payload
             .get("scrollWheel")
             .map(ProfileScrollWheel::deserialize)

@@ -249,6 +249,7 @@ pub fn rail(ui: &Ui, window: Rect, route: Route) -> Option<Route> {
     let active = match route {
         Route::Page(p) => p,
         Route::SavedMouseButtons(..)
+        | Route::SavedMousePerformance(..)
         | Route::SavedKeyboardKeys(..)
         | Route::SavedKeyboardOverview(..) => RailPage::Profiles,
         Route::Device(..)
@@ -456,15 +457,20 @@ pub(crate) fn saved_mouse_side(
     profile: &SavedProfile,
     id: DeviceId,
     model: &str,
+    active: DeviceSection,
+    sections: &[DeviceSection],
 ) -> Option<Route> {
     device_side(
         ui,
         window,
         saved_side_device(profile, id, model, DeviceKind::Mouse),
-        DeviceSection::Buttons,
+        active,
         None,
-        &[DeviceSection::Buttons],
-        |_| Route::SavedMouseButtons(profile.id, id),
+        sections,
+        |section| match section {
+            DeviceSection::Performance => Route::SavedMousePerformance(profile.id, id),
+            _ => Route::SavedMouseButtons(profile.id, id),
+        },
     )
 }
 

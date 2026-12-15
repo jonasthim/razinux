@@ -44,6 +44,8 @@ pub struct DesktopApp {
     native_buttons: crate::native_buttons::ButtonRead,
     saved_keyboard_keys:
         BTreeMap<(razinux_core::ProfileId, DeviceId), saved_keyboard_actions::Draft>,
+    saved_mouse_performance:
+        BTreeMap<(razinux_core::ProfileId, DeviceId), saved_mouse_actions::PerformanceDraft>,
     saved_mouse_buttons: BTreeMap<
         (razinux_core::ProfileId, DeviceId),
         crate::ui::screens::mouse::saved_buttons::Draft,
@@ -126,6 +128,7 @@ impl DesktopApp {
             native_keyboard: Default::default(),
             native_buttons: Default::default(),
             saved_mouse_buttons: BTreeMap::new(),
+            saved_mouse_performance: BTreeMap::new(),
             saved_keyboard_keys: BTreeMap::new(),
             #[cfg(feature = "naga-side-button-write-lab")]
             saved_side_button_commit: None,
@@ -981,6 +984,7 @@ impl DesktopApp {
             },
             Route::Device(_, section) => section.label(),
             Route::SavedMouseButtons(..) => "Buttons",
+            Route::SavedMousePerformance(..) => "Performance",
             Route::SavedKeyboardKeys(..) => "Keys",
             Route::SavedKeyboardOverview(..) => "Overview",
             Route::NativePerformance(_) => "Performance",
@@ -1120,6 +1124,10 @@ impl DesktopApp {
             Route::Setup => crate::ui::screens::setup::show(ui, content, self.home.setup.as_ref()),
             Route::SavedMouseButtons(profile, device) => {
                 self.show_saved_mouse_buttons(ui, content, profile, device);
+                None
+            }
+            Route::SavedMousePerformance(profile, device) => {
+                self.show_saved_mouse_performance(ui, content, profile, device);
                 None
             }
             Route::SavedKeyboardKeys(profile, device)
@@ -1303,7 +1311,8 @@ impl DesktopApp {
                 window.max,
             );
             match self.route {
-                Route::SavedMouseButtons(profile, device) => {
+                Route::SavedMouseButtons(profile, device)
+                | Route::SavedMousePerformance(profile, device) => {
                     self.saved_mouse_dock(ui, bounds, profile, device)
                 }
                 Route::SavedKeyboardKeys(profile, device)
