@@ -101,8 +101,10 @@ Huntsman V3 Pro imports also retain supported key and macro assignments by
 actuation stage and layer. In development builds, open **Profiles → Edit
 saved settings → Keys** to assign an unmapped first stage, change an
 existing output or disable it. The editor also opens for profiles that
-only contain saved actuation thresholds. The trash button removes the
-deeper assignment from a mapped two-stage row. **Default** restores the key's standard action
+only contain saved actuation thresholds. **Stage 2** can add a deeper key
+or Disabled assignment with the standard actuation pair. The picker shows
+when adding it also changes the other layer or clears Rapid Trigger.
+The trash button removes the deeper assignment. **Default** restores the key's standard action
 and clears its deeper assignment. **Default (both layers)** appears when
 restoring a disabled Base key also resets its Fn assignment. **Save to
 profile** stores the change.

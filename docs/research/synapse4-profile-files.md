@@ -217,8 +217,8 @@ at the first and deeper actuation points. The editor can replace an existing
 key or macro output with a named keyboard key or disable that stage.
 **Save to profile** keeps the thresholds and other assignments. Razinux
 keeps the modifier order and repeat rate when changing a saved keyboard
-output. Creating deeper stages and applying edits to the keyboard require
-separate validation.
+output. Editing actuation thresholds and applying edits to the keyboard
+require separate validation.
 
 REA 6.7.0 recorded the relevant ranges in renderer build `2610220325`
 and middleware build `2610210956` under
@@ -245,12 +245,13 @@ export. The Chromium replay and Rust comparison both use saved files.
 
 ### Remove a saved deeper assignment
 
-The trash button in **Remapped keys** removes Stage 2 from a row with
-both saved actions and thresholds. The saved first stage, its threshold
-and the other layer stay as they were. The removed stage keeps its slot
-with the default threshold pair, so its behaviour differs from a stage
-explicitly assigned **Disabled**. **Discard** cancels the draft and
-**Save to profile** stores it.
+The trash button in **Remapped keys** removes Stage 2 from a supported
+saved row. When Stage 1 has an explicit output, the editor keeps that
+action and threshold and restores the default deeper slot. An implicit
+first stage with a custom actuation threshold keeps a threshold-only row.
+With stock actuation and no Rapid Trigger, the reset removes that row.
+**Disabled** is still an explicit deeper assignment. **Discard** cancels
+the draft and **Save to profile** stores it.
 
 REA 6.7.0 recorded the renderer build `2610220325` and middleware
 build `2610210956` projections under
@@ -358,6 +359,59 @@ The before and after exports have SHA-256
 The Rust regression compares the created assignments and thresholds with
 the export. It also checks that a changed paired row rejects the entire
 save batch.
+
+### Add a saved deeper assignment
+
+Choose a key or **Disabled** in **Stage 2** to add a deeper output. This
+uses the standard Huntsman V3 Pro actuation slider default and stores the
+edit in the profile. The picker is available for a saved first assignment
+or a saved first stage with custom actuation or Rapid Trigger. The standard
+reference disables it when the first threshold is above 3.0 mm. Adding a
+deeper assignment clears Rapid Trigger on that layer. With custom first
+actuation and a missing other layer, it also creates the same Stage 2
+assignment on the other layer.
+
+REA 6.7.0 recorded the renderer build `2610220325` and middleware build
+`2610210956` projections under
+`ev_dabe4192bd48dfd588daf643b518553c0f1d7d72edcd1f9a19e8cf7977d9fed3`.
+The pinned panel `2383.e5d68266.chunk.js` [12194,13270) initialises the
+standard secondary slider, [54011,54186) checks whether it is available,
+and [64775,65185) switches the secondary output. The pinned TwoTap chunk
+[3228,3434) opens the editor and [3653,5064) assembles the mapping. The
+panel [44834,48708) merges the stage rows and shares the first threshold.
+The pinned middleware `6737.f5d4ab06d453c701b8ee.js` [1595304,1595503)
+normalises the stored release to one step below the make point, bounded
+by the minimum. Artifact hashes appear in the earlier assignment table.
+
+Two identical isolated Chromium runs added deeper keyboard and Disabled
+outputs over existing key, macro, Disabled and implicit first actions.
+The first actuation stayed fixed in the default-add cases. The editor
+sent the new deeper pair `58968 / 19656` and the exporter stored
+`58968 / 57330`. A custom-threshold macro with a missing Fn row produced
+an Fn row carrying the same deeper action and no explicit first action.
+A stock first stage with Rapid Trigger also retained its displayed stock
+output when its deeper action was added and Rapid Trigger cleared. A
+3.1 mm first threshold disabled the secondary editor. The original save
+path discarded a deeper-only edit on a stock, unassigned key.
+
+Removal trials retained a custom threshold-only row, dropped a redundant
+stock row, and kept the Base deeper output when removing its Fn copy.
+The replay receipt SHA-256 is
+`c814b0564167f6d7fc8ec3c4d97a9de4fd744e8181af08e1081588c7510213a2`.
+The before, added, and removed exports have SHA-256
+`482161ac39fd9d8d33fc3aef5dd1cb09d5ae41dd43d2585bc33b82deb812359a`,
+`5650f738699fdbe5e66db5692c565b94d9ac8ae336f524214293bf1bff37b130`,
+and `9a5cb7cebb08b50574d521441fac9baf57b587ce9f29715411dde1d48292660a`.
+The Rust workspace regression compares both edit sequences with the
+vendor exports and checks that stale paired rows cancel the batch.
+
+A separate explicit-slider trial, receipt SHA-256
+`3ec869c246d29127a7d4821d33de63c1d9980cf4ab22ec0325d937091a4e9d3a`,
+changed the deeper make point to 2.4 mm and observed Synapse move the
+first make point back to 1.4 mm before sharing it with the other layer.
+The desktop editor currently creates Stage 2 at the default point. Editing
+its actuation and applying the saved assignments to a keyboard remain
+separate work.
 
 ### Pinned reference and replay
 
