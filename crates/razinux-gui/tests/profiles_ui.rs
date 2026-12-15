@@ -538,6 +538,78 @@ fn saved_basilisk_wheel_controls_stage_three_independent_changes_until_save() {
 }
 
 #[test]
+fn saved_mouse_brightness_sliders_change_the_switch_at_zero() {
+    use razinux_core::{
+        synapse4::Synapse4File,
+        workspace::{ImportConflict, SavedMouseBrightness},
+    };
+    let naga = Synapse4File::from_bytes(include_bytes!(
+        "../../razinux/tests/fixtures/naga-brightness.synapse4"
+    ))
+    .unwrap();
+    let viper = Synapse4File::from_bytes(include_bytes!(
+        "../../razinux/tests/fixtures/viper-mini-brightness.synapse4"
+    ))
+    .unwrap();
+    let basilisk = Synapse4File::from_bytes(include_bytes!(
+        "../../razinux/tests/fixtures/basilisk-v3-brightness.synapse4"
+    ))
+    .unwrap();
+    for bundle in [
+        naga.draft_unbound_naga_wired_profile(2, true).unwrap(),
+        viper.draft_viper_mini_profile(2).unwrap(),
+        basilisk.draft_basilisk_v3_profile(2).unwrap(),
+    ] {
+        let device = *bundle.profile.imported_mice.keys().next().unwrap();
+        let ctx = context();
+        let mut app = app();
+        let profile = app
+            .workspace
+            .import_profile(bundle, ImportConflict::KeepBoth)
+            .unwrap();
+        let mut wanted = app.workspace.clone();
+        app.navigate(Route::SavedMouseButtons(profile, device));
+        activate(
+            &ctx,
+            &mut app,
+            Id::unique(("device-section", device, 2_usize)),
+        );
+        assert_eq!(app.route, Route::SavedMouseLighting(profile, device));
+        let labels = warm(&ctx, &mut app);
+        assert!(labels.iter().any(|label| label == "Enable brightness"));
+        assert!(!labels.iter().any(|label| label == "Smart dimming"));
+        let slider = Id::unique(("saved-mouse-lighting", profile, device))
+            .with("brightness")
+            .with("slider");
+        for (key, enabled, percent) in [(Key::End, true, 100), (Key::Home, false, 0)] {
+            ctx.memory_mut(|memory| memory.request_focus(slider));
+            frame(
+                &ctx,
+                &mut app,
+                vec![Event::Key {
+                    key,
+                    physical_key: Some(key),
+                    pressed: true,
+                    repeat: false,
+                    modifiers: Modifiers::NONE,
+                }],
+            );
+            assert_eq!(app.workspace, wanted);
+            activate(&ctx, &mut app, Id::unique(("dock", "Save to profile")));
+            let row = wanted
+                .profiles
+                .iter_mut()
+                .find(|row| row.id == profile)
+                .unwrap();
+            row.imported_mice.get_mut(&device).unwrap().brightness =
+                Some(SavedMouseBrightness { enabled, percent });
+            assert_eq!(app.workspace, wanted);
+        }
+        assert!(app.profile_application.is_none());
+    }
+}
+
+#[test]
 fn saved_cobra_lighting_edits_stay_in_the_profile_until_save() {
     use razinux_core::{synapse4::Synapse4File, workspace::ImportConflict};
     let file = Synapse4File::from_bytes(include_bytes!(

@@ -121,6 +121,7 @@ impl Fixture {
                     polling_hz: 500,
                     brightness: None,
                     smart_dimming: None,
+                    quick_effect: None,
                     performance: None,
                     scroll_wheel: None,
                     target: None,

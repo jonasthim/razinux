@@ -57,20 +57,32 @@ fn viper_mini_import_preserves_saved_brightness_and_enable_state() {
         );
     }
 
+    let stock = file.draft_viper_mini_profile(0).unwrap();
+    let preset = ProfileBundle::viper_mini_default_profile("Viper Mini defaults".into());
+    assert_eq!(
+        preset
+            .profile
+            .imported_mice
+            .values()
+            .next()
+            .unwrap()
+            .editable_lighting(),
+        stock
+            .profile
+            .imported_mice
+            .values()
+            .next()
+            .unwrap()
+            .editable_lighting()
+    );
     let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
         panic!("expected a decoded record");
     };
     payload.as_object_mut().unwrap().remove("brightness");
     let old = file.draft_viper_mini_profile(0).unwrap();
-    assert_eq!(
-        old.profile
-            .imported_mice
-            .values()
-            .next()
-            .unwrap()
-            .brightness,
-        None
-    );
+    let old_mouse = old.profile.imported_mice.values().next().unwrap();
+    assert_eq!(old_mouse.brightness, None);
+    assert!(old_mouse.editable_lighting().is_none());
     let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
         panic!("expected a decoded record");
     };
@@ -106,6 +118,120 @@ fn naga_import_preserves_saved_brightness_without_assigning_the_mouse() {
 }
 
 #[test]
+fn naga_quick_effects_survive_profile_and_workspace_round_trips() {
+    use razinux_core::workspace::{
+        SavedAudioGain, SavedEffectColor, SavedMouseEffect as Effect, SavedReactiveDuration,
+        SavedTidalDirection,
+    };
+
+    let file =
+        Synapse4File::from_bytes(include_bytes!("fixtures/naga-quick-effects.synapse4")).unwrap();
+    let green = SavedEffectColor::Rgb([0, 255, 0]);
+    let cases = [
+        Effect::Spectrum,
+        Effect::Audio {
+            color: None,
+            gain: SavedAudioGain::try_from(7).unwrap(),
+        },
+        Effect::Breathing {
+            first: green,
+            second: SavedEffectColor::Rgb([0x13, 0x57, 0x9b]),
+            random: false,
+        },
+        Effect::Reactive {
+            color: [0xfe, 0xdc, 0xba],
+            duration: SavedReactiveDuration::Long,
+        },
+        Effect::Spectrum,
+        Effect::Static {
+            color: [0x24, 0x68, 0xac],
+        },
+        Effect::Tidal {
+            first: SavedEffectColor::Rgb([0x11, 0x22, 0x33]),
+            second: SavedEffectColor::Rgb([0xaa, 0xbb, 0xcc]),
+            random: false,
+            direction: SavedTidalDirection::In,
+        },
+        Effect::Audio {
+            color: Some([0, 255, 0]),
+            gain: SavedAudioGain::try_from(4).unwrap(),
+        },
+        Effect::Breathing {
+            first: green,
+            second: SavedEffectColor::Blank,
+            random: false,
+        },
+        Effect::Breathing {
+            first: green,
+            second: SavedEffectColor::Blank,
+            random: true,
+        },
+        Effect::Reactive {
+            color: [0, 255, 0],
+            duration: SavedReactiveDuration::Short,
+        },
+        Effect::Tidal {
+            first: green,
+            second: SavedEffectColor::Rgb([0, 0, 255]),
+            random: false,
+            direction: SavedTidalDirection::Out,
+        },
+    ];
+    assert_eq!(file.profiles.len(), cases.len());
+    let mut workspace = Workspace::default();
+    let mut imported = Vec::new();
+    for (index, expected) in cases.into_iter().enumerate() {
+        let draft = file
+            .draft_unbound_naga_wired_profile(index, index % 2 == 0)
+            .unwrap();
+        let exported = decode_profile(&encode_profile(&draft).unwrap()).unwrap();
+        let mouse = exported.profile.imported_mice.values().next().unwrap();
+        assert_eq!(mouse.quick_effect, Some(expected));
+        assert_eq!(mouse.target, None);
+        assert!(exported.profile.devices.is_empty());
+        let id = workspace
+            .import_profile(exported, ImportConflict::KeepBoth)
+            .unwrap();
+        imported.push((id, expected));
+    }
+    let reloaded = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+    for (id, expected) in imported {
+        let bundle = reloaded.export_profile(id).unwrap();
+        let mouse = bundle.profile.imported_mice.values().next().unwrap();
+        assert_eq!(mouse.quick_effect, Some(expected));
+    }
+}
+
+#[test]
+fn unsupported_naga_quick_effect_leaves_other_imported_settings_intact() {
+    let mut file =
+        Synapse4File::from_bytes(include_bytes!("fixtures/naga-quick-effects.synapse4")).unwrap();
+    let expected = file.draft_unbound_naga_wired_profile(5, false).unwrap();
+    let baseline = expected.profile.imported_mice.values().next().unwrap();
+    for setting in [
+        serde_json::Value::Null,
+        serde_json::json!({"selectedEffectId":99}),
+        serde_json::json!({"selectedEffectId":3,"regionId":17}),
+        serde_json::json!({"selectedEffectId":3,"isGlobalQuickEffect":true}),
+        serde_json::json!({"selectedEffectId":3,"selectedEffectSetting":{"effectId":2}}),
+        serde_json::json!({"selectedEffectId":3,"selectedEffectSetting":{"color1":"#123456"}}),
+        serde_json::json!({"selectedEffectId":1,"selectedEffectSetting":{"color1":"#1234é"}}),
+        serde_json::json!({"selectedEffectId":12,"selectedEffectSetting":{"colorBoost":1.1}}),
+        serde_json::json!({"selectedEffectId":12,"selectedEffectSetting":{"colorBoost":4.25}}),
+    ] {
+        let Record::Decoded { payload, .. } = &mut file.profiles[5] else {
+            panic!("expected a decoded record");
+        };
+        payload["quickEffects"] = setting;
+        let draft = file.draft_unbound_naga_wired_profile(5, false).unwrap();
+        let mouse = draft.profile.imported_mice.values().next().unwrap();
+        assert_eq!(mouse.quick_effect, None);
+        assert_eq!(mouse.brightness, baseline.brightness);
+        assert_eq!(mouse.sensitivity, baseline.sensitivity);
+    }
+}
+
+#[test]
 fn naga_stock_import_shows_both_layers_and_reserves_explicit_assignments() {
     use MouseBindingInput::{PrimaryClick, SecondaryClick, Side};
     use MouseButtonLayer::{Base, Second};
@@ -115,9 +241,13 @@ fn naga_stock_import_shows_both_layers_and_reserves_explicit_assignments() {
     let mut file =
         Synapse4File::from_bytes(include_bytes!("fixtures/naga-brightness.synapse4")).unwrap();
     let stock = file.draft_unbound_naga_wired_profile(0, true).unwrap();
-    let (entry, _) = stock.profile.sole_imported_naga().unwrap();
+    let (entry, imported_mouse) = stock.profile.sole_imported_naga().unwrap();
     let preset = ProfileBundle::naga_default_profile("Stock".into());
-    let (preset_entry, _) = preset.profile.sole_imported_naga().unwrap();
+    let (preset_entry, preset_mouse) = preset.profile.sole_imported_naga().unwrap();
+    assert_eq!(
+        preset_mouse.editable_lighting(),
+        imported_mouse.editable_lighting()
+    );
     let mut keys = preset.profile.mouse_keys[&preset_entry].clone();
     keys.sort_by_key(|row| (row.input, row.layer));
     let mut buttons = preset.profile.mouse_buttons[&preset_entry].clone();
@@ -5151,6 +5281,91 @@ fn naga_draft_keeps_back_and_forward_assignments_on_each_sideplate() {
 }
 
 #[test]
+fn saved_basilisk_brightness_matches_reference_switch_and_slider_states() {
+    use razinux_core::workspace::SavedBrightnessSlider;
+
+    let mut file =
+        Synapse4File::from_bytes(include_bytes!("fixtures/basilisk-v3-brightness.synapse4"))
+            .unwrap();
+    let stock = file.draft_basilisk_v3_profile(0).unwrap();
+    let (&device, mouse) = stock.profile.imported_mice.first_key_value().unwrap();
+    let (slider, expected) = mouse.editable_lighting().unwrap();
+    assert_eq!(slider, SavedBrightnessSlider::SetSwitchFromLevel);
+    assert_eq!(expected.smart_dimming, None);
+    let preset = ProfileBundle::basilisk_v3_default_profile("Basilisk V3 defaults".into());
+    assert_eq!(
+        preset
+            .profile
+            .imported_mice
+            .values()
+            .next()
+            .unwrap()
+            .editable_lighting(),
+        Some((slider, expected)),
+    );
+    let mut workspace = Workspace::default();
+    let profile = workspace
+        .import_profile(stock, ImportConflict::KeepBoth)
+        .unwrap();
+    let before = workspace.clone();
+    let mut current = expected;
+    for index in 1..5 {
+        let reference = file.draft_basilisk_v3_profile(index).unwrap();
+        let wanted = reference
+            .profile
+            .imported_mice
+            .values()
+            .next()
+            .unwrap()
+            .brightness
+            .unwrap();
+        let mut edited = current;
+        let level = edited.brightness.as_mut().unwrap();
+        if index == 2 {
+            level.enabled = false;
+        } else {
+            slider.set_level(level, wanted.percent);
+        }
+        assert_eq!(*level, wanted);
+        workspace
+            .edit(WorkspaceEdit::EditSavedMouseLighting {
+                profile,
+                device,
+                expected: current,
+                edited,
+            })
+            .unwrap();
+        let mut expected_workspace = before.clone();
+        expected_workspace.profiles[0]
+            .imported_mice
+            .get_mut(&device)
+            .unwrap()
+            .brightness = Some(wanted);
+        assert_eq!(
+            decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap(),
+            expected_workspace
+        );
+        current = edited;
+    }
+
+    let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
+        panic!("expected a decoded Basilisk record");
+    };
+    payload.as_object_mut().unwrap().remove("brightness");
+    let older = file.draft_basilisk_v3_profile(0).unwrap();
+    assert!(
+        older
+            .profile
+            .imported_mice
+            .values()
+            .next()
+            .unwrap()
+            .editable_lighting()
+            .is_none()
+    );
+}
+
+#[test]
 fn saved_basilisk_wheel_edits_match_each_reference_record_and_only_change_the_wheel() {
     let source = Synapse4File::from_bytes(include_bytes!("fixtures/basilisk-v3.synapse4")).unwrap();
     let stock = source.draft_basilisk_v3_profile(0).unwrap();
@@ -6204,8 +6419,8 @@ fn saved_cobra_lighting_matches_the_reference_and_preserves_the_rest_of_the_prof
     let stock = file.draft_cobra_pro_profile(0).unwrap();
     let disabled = file.draft_cobra_pro_profile(2).unwrap();
     let (&device, mouse) = stock.profile.imported_mice.first_key_value().unwrap();
-    let expected = mouse.editable_lighting().unwrap();
-    let edited = disabled
+    let (_, expected) = mouse.editable_lighting().unwrap();
+    let (_, edited) = disabled
         .profile
         .imported_mice
         .values()

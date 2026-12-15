@@ -129,6 +129,41 @@ Desktop receipt SHA-256 `97fd0ff2d18816bc0d0d53deb99684c5675a9b2c0bc4af87e2fd6e8
 Physical wheel behaviour, slot readback and restoration still need a device
 test.
 
+## Edit saved brightness
+
+Open **Profiles → ⋯ → Edit saved settings → Lighting** to edit the saved
+Basilisk V3 brightness. Its stock preset starts at 70% with brightness on.
+The switch keeps the selected percentage. Moving the slider to a nonzero
+value turns brightness on and setting zero turns brightness off. The
+Lighting page is available on imported profiles containing the brightness
+field. **Save to profile** keeps the brightness alongside the other settings.
+
+REA 6.7.0 analysed the pinned renderer and middleware function projections.
+The static evidence IDs are `ev_a3b405fad53e5c8d143540376861f3e9df25c9c5bdfecf9831bd658749a7358b`
+and `ev_75eb5d5468179ec8367c6c0836b32a110e07cbdc462de875e5802d71d0fdb602`.
+In the product renderer `main.25544445.js` pinned below, the toggle and
+slider are at [4912610,4913104) and the reducer is at [4585551,4586411).
+In the 763 middleware chunk pinned above, the value task `at` is at
+[1549936,1552736) and the enable task `ct` at [1553646,1556620). The
+original writer and Profiles reader use the ranges in the import section.
+
+Two offline Chromium runs executed the original control handlers, reducer,
+profile tasks, writer and reader against a fixture profile store. They
+produced identical records with 70% enabled, 25% enabled, 25% disabled,
+0% disabled, and 61% enabled after moving the slider from off. The original
+polling rate, DPI bank and wheel settings matched during both replays.
+The runtime receipt SHA-256 is `4491173ee70340b21497251057efa3aee5b9d34c1f137beff297f5b93d52b9c4`.
+The [exported regression fixture](../../crates/razinux/tests/fixtures/basilisk-v3-brightness.synapse4)
+has SHA-256 `385624744b2f1341b7cedf66098f45891a1dc006cd080cf5221215003a1e971c`.
+
+The 1280 × 800 Linux desktop imported the disabled 25% record, saved 61%
+enabled, and then saved 0% disabled. The workspace reopened after restarting
+the resident with devices disabled. The other profile fields matched.
+Desktop receipt SHA-256 `a1e237993f8eb73ac586c161f89de4eeae4a06467b82ac8495b21ae871e9c144`.
+
+Physical lighting, zone output and write/restore behaviour still require
+device validation.
+
 ## Start from Basilisk V3 defaults
 
 In **Profiles → New profile**, choose **Basilisk V3 defaults** under **Start from**.
