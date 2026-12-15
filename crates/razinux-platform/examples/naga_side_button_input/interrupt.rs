@@ -18,7 +18,7 @@ use std::{
     time::Duration,
 };
 
-const INTERFACE: i32 = 1;
+pub(super) const INTERFACE: i32 = 1;
 const DESCRIPTOR_SHA256: &str = "1a8ded231a2df9765104bf1d0de3449f35676de229dab0300892fda05735c40a";
 const REPORT_LEN: usize = 16;
 const MAX_SAMPLES: usize = 16;
@@ -187,7 +187,7 @@ impl Endpoint {
         })
     }
 
-    pub(super) fn open(&self) -> io::Result<Stream> {
+    pub(super) fn open_handle(&self) -> io::Result<File> {
         let file = OpenOptions::new()
             .read(true)
             .custom_flags(libc::O_NONBLOCK | libc::O_NOFOLLOW)
@@ -195,8 +195,12 @@ impl Endpoint {
         if NodeIdentity::from_metadata(file.metadata()?)? != self.node {
             return Err(io::Error::other("The hidraw node changed before it opened"));
         }
+        Ok(file)
+    }
+
+    pub(super) fn open(&self) -> io::Result<Stream> {
         let mut stream = Stream {
-            file,
+            file: self.open_handle()?,
             buffer: [0; 64],
         };
         for _ in 0..MAX_QUEUED {

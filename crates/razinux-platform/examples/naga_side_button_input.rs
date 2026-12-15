@@ -105,6 +105,7 @@ enum Mode {
     VerifyNormalTap(bank::TrialKey),
     ReviewNormalCycle([PathBuf; 3]),
     CheckTriggerBaseline,
+    CheckTrialReady,
     VerifyLayerPair(bank::TrialKey),
     ReviewTriggerCycle([PathBuf; 5]),
 }
@@ -126,6 +127,7 @@ fn args() -> Result<Mode, &'static str> {
             Mode::ReviewNormalCycle([baseline, edited, restored].map(PathBuf::from)),
         ),
         [mode] if mode == "--check-trigger-baseline" => Ok(Mode::CheckTriggerBaseline),
+        [mode] if mode == "--check-trial-ready" => Ok(Mode::CheckTrialReady),
         [mode, key] if mode == "--verify-layer-pair" => {
             Ok(Mode::VerifyLayerPair(bank::TrialKey::parse(key)?))
         }
@@ -143,7 +145,7 @@ fn args() -> Result<Mode, &'static str> {
             _ => Err("Expected report ID 1, 4 or 5"),
         },
         _ => Err(
-            "Usage: naga_side_button_input --inspect | --observe 6|7 | --observe-interrupt 1|4|5 | --correlate-tap 6|7 | --check-normal-bank 6|7 | --verify-normal-tap 6|7 | --review-normal-cycle BASELINE EDITED RESTORED | --check-trigger-baseline | --verify-layer-pair 6|7 | --review-trigger-cycle INITIAL BASELINE EDITED RESTORED FINAL",
+            "Usage: naga_side_button_input --inspect | --observe 6|7 | --observe-interrupt 1|4|5 | --correlate-tap 6|7 | --check-normal-bank 6|7 | --verify-normal-tap 6|7 | --review-normal-cycle BASELINE EDITED RESTORED | --check-trigger-baseline | --check-trial-ready | --verify-layer-pair 6|7 | --review-trigger-cycle INITIAL BASELINE EDITED RESTORED FINAL",
         ),
     }
 }
@@ -198,17 +200,43 @@ struct TapReceipt {
     hidraw: Option<interrupt::Trace>,
 }
 
+fn open_input(sources: &[Endpoint]) -> io::Result<Vec<(u8, LinuxInput)>> {
+    sources
+        .iter()
+        .map(|endpoint| {
+            LinuxInput::open(&endpoint.selection)
+                .map(|input| (endpoint.interface, input))
+                .map_err(|error| {
+                    io::Error::new(
+                        error.kind(),
+                        format!(
+                            "Open Naga evdev interface {:02x}: {error}",
+                            endpoint.interface
+                        ),
+                    )
+                })
+        })
+        .collect()
+}
+
+fn require_released(inputs: &[(u8, LinuxInput)]) -> io::Result<()> {
+    for (interface, input) in inputs {
+        if !input.observe()?.codes.is_empty() {
+            return Err(io::Error::other(format!(
+                "Release all Naga buttons on interface {interface:02x} before starting the observation"
+            )));
+        }
+    }
+    Ok(())
+}
+
 fn observe(
     inputs: &mut [(u8, LinuxInput)],
     expected: evdev::KeyCode,
     raw: Option<&interrupt::Endpoint>,
     prompt: &str,
 ) -> Result<TapReceipt, Box<dyn std::error::Error>> {
-    for (_, input) in &*inputs {
-        if !input.observe()?.codes.is_empty() {
-            return Err("Release all Naga buttons before starting the observation".into());
-        }
-    }
+    require_released(inputs)?;
     let mut raw = raw.map(interrupt::Endpoint::open).transpose()?;
     let mut trace = raw.as_ref().map(|_| interrupt::Trace::new());
     let start = monotonic_time_us()?;
@@ -327,10 +355,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let sources = endpoints(&parent)?;
     let input_endpoint = || interrupt::Endpoint::discover(&parent);
     let capture = |key: bank::TrialKey, raw: Option<&interrupt::Endpoint>, prompt: &str| {
-        let mut input = sources
-            .iter()
-            .map(|endpoint| Ok((endpoint.interface, LinuxInput::open(&endpoint.selection)?)))
-            .collect::<io::Result<Vec<_>>>()?;
+        let mut input = open_input(&sources)?;
         let receipt = observe(&mut input, key.linux_code(), raw, prompt)?;
         if let Some(raw) = raw
             && input_endpoint()? != *raw
@@ -362,6 +387,26 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             let receipt = capture(key, raw.as_ref(), TAP_PROMPT)?;
             revalidate()?;
             println!("{}", serde_json::to_string_pretty(&receipt)?);
+        }
+        Mode::CheckTrialReady => {
+            let mut session = bank::open(device)?;
+            let raw = input_endpoint()?;
+            let _raw_handle = raw.open_handle()?;
+            let inputs = open_input(&sources)?;
+            let baseline = bank::trigger::inspect(|| bank::read(&mut session))?;
+            require_released(&inputs)?;
+            if input_endpoint()? != raw {
+                return Err("The Naga HID generation changed during the preflight".into());
+            }
+            revalidate()?;
+            print_checkpoint(
+                device,
+                &TrialReadiness {
+                    baseline,
+                    evdev_interfaces: KEY_INTERFACES,
+                    interrupt_interface: interrupt::INTERFACE,
+                },
+            )?;
         }
         Mode::VerifyNormalTap(key) => {
             let mut session = bank::open(device)?;
@@ -405,6 +450,13 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     Ok(())
+}
+
+#[derive(Serialize)]
+struct TrialReadiness {
+    baseline: bank::Snapshot,
+    evdev_interfaces: [u8; 2],
+    interrupt_interface: i32,
 }
 
 #[derive(Deserialize, Serialize)]
