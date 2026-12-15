@@ -31,7 +31,8 @@ still need validation.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
-| [Published alpha.57](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.57) | **Profiles → Edit saved settings → Keys** edits first- and second-stage outputs and paired actuation points on both layers of saved Huntsman V3 Pro profiles. | The packaged upgrade replaces an idle alpha.53 or alpha.56 resident and reopens its saved workspace. |
+| [Published alpha.58](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.58) | **Profiles → Edit saved settings** opens the Huntsman V3 Pro **Keys** editor for saved Rapid Trigger and Key priority settings, and **Overview** for saved Game mode. | The packaged upgrade replaces an idle alpha.56 or alpha.57 resident and preserves the existing workspace. |
+| [Earlier alpha.57](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.57) | **Profiles → Edit saved settings → Keys** edits first- and second-stage outputs and paired actuation points on both layers of saved Huntsman V3 Pro profiles. | The packaged upgrade replaces an idle alpha.53 or alpha.56 resident and reopens its saved workspace. |
 | [Earlier alpha.56](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.56) | **Profiles → Import** saves supported BlackWidow V4, Basilisk V3 and Viper Mini macro assignments. **Edit saved settings** opens their saved Keys or Buttons editor. | The packaged upgrade replaces an idle alpha.53 or alpha.55 resident and reopens its saved workspace. |
 | [Earlier alpha.55](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.55) | **Profiles → Import** saves Cobra Pro settings and linked macros, and Huntsman V3 Pro actuation settings on both layers. **Edit saved settings → Buttons** changes saved Cobra Pro assignments. | The packaged upgrade replaces an idle alpha.53 or alpha.54 resident and reopens the existing workspace. |
 | [Earlier alpha.54](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.54) | **Profiles → Import** brings over Basilisk V3 performance, lighting and button assignments. **Edit saved settings → Buttons** saves edits on both layers. The desktop replaces an idle alpha.52 or alpha.53 background service after an upgrade. | The packaged upgrade test reopened the same workspace after replacing the older service. |
@@ -203,22 +204,22 @@ sharing output.
 
 ## Downloads and installation
 
-[Alpha.57 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.57)
+[Alpha.58 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.58)
 include x86_64 Debian, Arch and RPM packages, an AppImage and portable archive,
 plus a checksum-pinned `razinux-bin` AUR recipe, complete AppImage runtime
 source/relink materials, release notes and SHA-256 checksums. Every format uses
 the same tested Rust binaries, built on Ubuntu 24.04 with Rust 1.95 and requiring
 glibc 2.39 or newer and desktop graphics libraries.
 
-Before upgrading, close the app and run `razinux service stop` with your previous
-version installed. Then install alpha.57 and reopen the app. The packaged
-upgrade also reopened the workspace after replacing an idle alpha.53 or
-alpha.56 service.
+Quit Razinux before upgrading. If it is running in the system tray, use
+**Quit** from its tray menu. When you reopen the app, alpha.58 replaces an idle
+alpha.56 or alpha.57 background service and reopens the existing workspace.
+If the previous service is busy, finish its operation and reopen Razinux.
 
 Extract the downloadable `razinux-bin` recipe in a clean directory on Arch,
 then run `makepkg -si`. The recipe verifies the Arch package checksum as part
 of the build. Optional publication to the AUR registry follows stable release
-acceptance. [Alpha.57 binary recipe](https://github.com/jonasthim/razinux/releases/download/v0.1.0-alpha.57/razinux-bin-0.1.0-alpha.57-aur.tar.gz) ·
+acceptance. [Alpha.58 binary recipe](https://github.com/jonasthim/razinux/releases/download/v0.1.0-alpha.58/razinux-bin-0.1.0-alpha.58-aur.tar.gz) ·
 [Packaging and installation details](packaging/README.md)
 
 Install the Debian, Arch or RPM package through your system package manager, then
@@ -229,7 +230,7 @@ resident service run as your ordinary user.
 For the AppImage, grant execute permission with `chmod +x` and launch it.
 Use `--appimage-extract-and-run` when FUSE mounting is unavailable; add
 `--install-access` for its explicit administrator-authenticated access setup.
-[Alpha.57 release notes](docs/releases/v0.1.0-alpha.57.md)
+[Alpha.58 release notes](docs/releases/v0.1.0-alpha.58.md)
 
 To try an extracted archive, run `./bin/razinux-gui` from its root. To install it
 under `~/.local`, run `sh packaging/install.sh` as your ordinary desktop user.

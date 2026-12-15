@@ -1621,3 +1621,24 @@ rebuilt from its checksum-pinned Arch package.
 [Release notes](releases/v0.1.0-alpha.57.md) ·
 [Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49452846142) ·
 [Publication](https://github.com/jonasthim/razinux/actions/runs/49462670768)
+
+## Published saved Huntsman V3 Pro Game mode and Rapid Trigger — 0.1.0-alpha.58
+
+The packaged Arch desktop edited and restored saved Game mode preferences,
+changed and disabled an ordered Key priority pair, and saved Continuous
+Rapid Trigger and bulk updates on the mapped US layout. The trials exercised
+discard and reopening after restart with device access disabled. The
+packaged upgrade replaced idle alpha.56 and alpha.57 residents and reopened
+the same workspace generations and documents.
+
+All ten public downloads matched the accepted CI build at `6187b1ce1f2f76415eaa714b0bdb0ba60d055737`.
+The package checks covered portable, Debian, Arch, RPM, AppImage and the
+checksum-pinned binary AUR recipe, which rebuilt from the public Arch asset.
+
+- Accepted checksum manifest SHA-256 `5d22c198015181975510747e232737bd234c35d5f317af13efc1c201fe43a3b7`
+- Public asset verification receipt SHA-256 `4c25e977c5035628b4bead1b4e38ef2c24396b07e8d41f96fd4a52da55459eba`
+- Public recipe rebuild manifest SHA-256 `3c1c8cd108c88803191bdbb5866ae983cd953bc17cac40447d01ecbd4e1e7345`
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.58) · [Release notes](releases/v0.1.0-alpha.58.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49468666389) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/49476935041)
