@@ -147,3 +147,5 @@ and removed their HID nodes at shutdown. The scoped evidence receipt in
 `314ecf6b3f9a6a4c755a34c77dbd201a222a0c14e4a0ddbbf8e046bf23552a40`.
 Physical colour, Reactive response to input, Audio rendering, and the
 native driver's real Windows dispatch and timing remain open.
+The [Spectrum follow-up](naga-spectrum-lighting.md) verifies the complete
+palette cycle, its wrap and the Rust USB preview in isolation.

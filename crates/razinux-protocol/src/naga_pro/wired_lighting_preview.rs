@@ -37,7 +37,7 @@ impl BreathingColours {
             Self::Single(first) => *first,
             Self::Random { state } => draw_colour(state),
             Self::Dual(first, second) => {
-                return breathing_gradient(
+                return colour_gradient(
                     350,
                     &[
                         (0, OFF),
@@ -53,7 +53,7 @@ impl BreathingColours {
                 );
             }
         };
-        breathing_gradient(
+        colour_gradient(
             175,
             &[(0, OFF), (25, OFF), (50, first), (75, first), (100, OFF)],
         )
@@ -76,7 +76,7 @@ fn draw_colour(state: &mut u32) -> [u8; 3] {
     }
 }
 
-fn breathing_gradient(frame_count: usize, stops: &[(usize, [u8; 3])]) -> Vec<[u8; 3]> {
+fn colour_gradient(frame_count: usize, stops: &[(usize, [u8; 3])]) -> Vec<[u8; 3]> {
     let mut frames = vec![[0; 3]; frame_count];
     for (&(start, from), &(end, to)) in stops.iter().zip(stops.iter().skip(1)) {
         let start = start * frame_count / 100;
@@ -195,24 +195,55 @@ pub fn preview_breathing_cycles<T: PreviewTransport>(
     mut colours: BreathingColours,
     count: NonZeroU8,
 ) -> Result<PreviewAttempt<T::Error>, PreviewError<T::Error>> {
+    let frames = (0..count.get()).flat_map(|_| colours.cycle());
+    preview_started_colours(encoder, transport, frames)
+}
+
+/// Preview complete Spectrum cycles with the wired Quick Effects palette.
+pub fn preview_spectrum_cycles<T: PreviewTransport>(
+    encoder: &mut Protocol25Encoder,
+    transport: &mut T,
+    count: NonZeroU8,
+) -> Result<PreviewAttempt<T::Error>, PreviewError<T::Error>> {
+    const CYCLE_FRAMES: usize = 37_740 / FRAME_INTERVAL.as_millis() as usize;
+    const STOPS: [(usize, [u8; 3]); 10] = [
+        (0, [255, 24, 255]),
+        (18, [255, 16, 16]),
+        (28, [255, 128, 0]),
+        (35, [239, 255, 0]),
+        (42, [223, 255, 0]),
+        (49, [0, 255, 0]),
+        (52, [0, 255, 255]),
+        (64, [24, 88, 255]),
+        (77, [24, 88, 255]),
+        (100, [255, 24, 255]),
+    ];
+    let palette = colour_gradient(CYCLE_FRAMES, &STOPS);
+    let frames = (0..count.get()).flat_map(|_| palette.iter().copied());
+    preview_started_colours(encoder, transport, frames)
+}
+
+fn preview_started_colours<T: PreviewTransport>(
+    encoder: &mut Protocol25Encoder,
+    transport: &mut T,
+    colours: impl Iterator<Item = [u8; 3]>,
+) -> Result<PreviewAttempt<T::Error>, PreviewError<T::Error>> {
     const STARTUP_TICKS: usize = 75;
-    let mut frames = colours.cycle();
     let mut opacity = 0.0_f32;
     // The Basic engine sends a black frame before the first effect tick.
     // It advances opacity before each subsequent render and snaps to full
     // opacity on the last startup tick.
-    for colour in frames.iter_mut().take(STARTUP_TICKS - 2) {
-        opacity += 1.0 / STARTUP_TICKS as f32;
-        // Match the native percentage scale before truncating the channels.
-        let alpha = (100.0 * opacity) / 100.0;
-        *colour = colour.map(|channel| (f32::from(channel) * alpha) as u8);
-    }
-    let rest = (1..count.get()).flat_map(|_| colours.cycle());
-    preview_colours(
-        encoder,
-        transport,
-        std::iter::once([0; 3]).chain(frames).chain(rest),
-    )
+    let frames = colours.enumerate().map(|(index, colour)| {
+        if index < STARTUP_TICKS - 2 {
+            opacity += 1.0 / STARTUP_TICKS as f32;
+            // Match the native percentage scale before truncating the channels.
+            let alpha = (100.0 * opacity) / 100.0;
+            colour.map(|channel| (f32::from(channel) * alpha) as u8)
+        } else {
+            colour
+        }
+    });
+    preview_colours(encoder, transport, std::iter::once([0; 3]).chain(frames))
 }
 
 fn preview_colours<T: PreviewTransport>(
