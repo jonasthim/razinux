@@ -183,15 +183,14 @@ The export task `nn` [621503,623175) reads the profile list separately
 from the device-local calibration settings. REA 6.7.0 recorded the projected
 ranges as
 `ev_c5d4770d4d5719fbf0a5eef5d356d329c8cc568ff631cf3b5ae6973779837dbd`.
-An isolated Chromium replay of
-these source ranges stored all six choices in the device-local calibration
-record and reread four exports through the pinned Profiles reader. Those
-exports carried no device-local calibration value. The replay's receipt
+An isolated Chromium replay stored all six choices in device-local
+calibration. The pinned writer exported four profile records and the pinned
+Profiles reader decoded them while calibration stayed in the device store. The replay's receipt
 has SHA-256 `8474ba0df7d99443915812cb3f663ab324f96102ecdd7e3f73f974302bb5965d`.
 
 Razinux's saved Performance page lets a Naga Pro profile hold one of three
 lift-off choices with symmetric or asymmetric cut-off. The choices use the
-order of the middleware cases above. This is a Razinux workspace preference
-that starts unset. Saving it does not issue a device command. The connected
-Performance page retains the raw sensor reads while effective tracking
+order of the middleware cases above. The preference starts unset, and
+**Save to profile** commits the selection to the Razinux workspace. The
+connected Performance page reads raw sensor values. Effective tracking
 and restoration still require physical validation.
