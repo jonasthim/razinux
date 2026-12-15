@@ -94,6 +94,8 @@ unassigned Razinux profile. Physical keyboard application remains in development
 Development builds also keep the Continuous Rapid Trigger switch and
 per-key press and release sensitivity values in Huntsman V3 Pro imports.
 [Saved Rapid Trigger](docs/research/synapse4-profile-files.md#import-saved-rapid-trigger)
+The development build also previews and preserves the saved Snap Tap pair.
+[Saved Snap Tap](docs/research/synapse4-profile-files.md#import-saved-snap-tap)
 
 Development builds also import BlackWidow V4 key remaps and disabled
 keys on both layers through **Profiles → Import**. Supported shortcuts

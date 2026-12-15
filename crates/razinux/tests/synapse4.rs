@@ -1476,7 +1476,7 @@ fn huntsman_import_preserves_saved_pairs_and_all_mapping_entries() {
         );
         assert!(draft.profile.devices.is_empty());
         assert!(draft.profile.imported_mice.is_empty());
-        let Some(ImportedKeyboardProfile::HuntsmanV3Pro { actuation }) =
+        let Some(ImportedKeyboardProfile::HuntsmanV3Pro { actuation, .. }) =
             draft.profile.imported_keyboards.values().next()
         else {
             panic!("expected an unassigned Huntsman V3 Pro");
@@ -1539,7 +1539,7 @@ fn huntsman_import_keeps_rapid_trigger_and_thresholds_on_both_layers() {
     for index in 0..2 {
         let draft = file.draft_huntsman_actuation_profile(index).unwrap();
         assert!(draft.profile.devices.is_empty());
-        let Some(ImportedKeyboardProfile::HuntsmanV3Pro { actuation }) =
+        let Some(ImportedKeyboardProfile::HuntsmanV3Pro { actuation, .. }) =
             draft.profile.imported_keyboards.values().next()
         else {
             panic!("expected Huntsman V3 Pro profile");
@@ -1595,6 +1595,112 @@ fn huntsman_import_keeps_rapid_trigger_and_thresholds_on_both_layers() {
 }
 
 #[test]
+fn huntsman_import_preserves_the_saved_snap_tap_pair() {
+    use razinux_core::workspace::{ImportedKeyboardProfile, SavedSnapTapMode};
+
+    let file =
+        Synapse4File::from_bytes(include_bytes!("fixtures/huntsman-saved-snap-tap.synapse4"))
+            .unwrap();
+    let mut workspace = Workspace::default();
+    for (index, enabled, first, second, mode) in [
+        (0, true, "KEY_C", "KEY_B", Some(SavedSnapTapMode::LastInput)),
+        (
+            1,
+            false,
+            "KEY_C",
+            "KEY_B",
+            Some(SavedSnapTapMode::LastInput),
+        ),
+        (2, false, "KEY_A", "KEY_D", None),
+    ] {
+        let draft = file.draft_huntsman_actuation_profile(index).unwrap();
+        assert!(draft.profile.devices.is_empty());
+        let Some(ImportedKeyboardProfile::HuntsmanV3Pro {
+            snap_tap: Some(snap_tap),
+            actuation,
+        }) = draft.profile.imported_keyboards.values().next()
+        else {
+            panic!("expected a Huntsman profile with Snap Tap");
+        };
+        assert_eq!(snap_tap.enabled, enabled);
+        assert_eq!(snap_tap.first_key, first);
+        assert_eq!(snap_tap.second_key, second);
+        assert_eq!(snap_tap.id, 1);
+        assert_eq!(snap_tap.mode, mode);
+        assert_eq!(actuation.continuous_rapid_trigger, Some(false));
+        assert!(actuation.profile.is_some());
+
+        let portable = decode_profile(&encode_profile(&draft).unwrap()).unwrap();
+        assert_eq!(portable, draft);
+        let id = workspace
+            .import_profile(portable, ImportConflict::KeepBoth)
+            .unwrap();
+        let reloaded = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+        assert_eq!(reloaded.export_profile(id).unwrap(), draft);
+    }
+}
+
+#[test]
+fn huntsman_import_validates_snap_tap_without_requiring_actuation() {
+    use razinux_core::workspace::ImportedKeyboardProfile;
+    use serde_json::json;
+
+    let source = include_bytes!("fixtures/huntsman-saved-snap-tap.synapse4");
+    let mut file = Synapse4File::from_bytes(source).unwrap();
+    let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
+        unreachable!()
+    };
+    let snap_tap = payload["snapTap"].clone();
+    let base = payload.as_object_mut().unwrap();
+    base.remove("actuationPoint");
+    base.remove("continuousRapidTrigger");
+    let draft = file.draft_huntsman_actuation_profile(0).unwrap();
+    assert!(matches!(
+        draft.profile.imported_keyboards.values().next(),
+        Some(ImportedKeyboardProfile::HuntsmanV3Pro { snap_tap: Some(_), actuation })
+            if actuation.profile.is_none() && actuation.keys.is_empty()
+    ));
+
+    for (field, invalid) in [
+        ("isEnabled", json!("true")),
+        ("keyList", json!([])),
+        (
+            "keyList",
+            json!([snap_tap["keyList"][0], snap_tap["keyList"][0]]),
+        ),
+        ("keyList", json!([{"key1":"KEY_C","key2":"KEY_C","id":1}])),
+        ("keyList", json!([{"key1":"KEY_C","key2":"KEY_B","id":0}])),
+        (
+            "keyList",
+            json!([{"key1":"KEY_C","key2":"KEY_B","id":1,"mode":"UNKNOWN"}]),
+        ),
+    ] {
+        let mut file = Synapse4File::from_bytes(source).unwrap();
+        let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
+            unreachable!()
+        };
+        payload["snapTap"][field] = invalid;
+        assert!(
+            file.draft_huntsman_actuation_profile(0)
+                .unwrap_err()
+                .to_string()
+                .contains("Snap Tap")
+        );
+    }
+
+    let mut file = Synapse4File::from_bytes(source).unwrap();
+    let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
+        unreachable!()
+    };
+    payload.as_object_mut().unwrap().remove("snapTap");
+    let draft = file.draft_huntsman_actuation_profile(0).unwrap();
+    assert!(matches!(
+        draft.profile.imported_keyboards.values().next(),
+        Some(ImportedKeyboardProfile::HuntsmanV3Pro { snap_tap: None, .. })
+    ));
+}
+
+#[test]
 fn huntsman_import_checks_rapid_trigger_settings_and_accepts_absent_fields() {
     let source = include_bytes!("fixtures/huntsman-saved-rapid-trigger.synapse4");
     let mut file = Synapse4File::from_bytes(source).unwrap();
@@ -1612,7 +1718,7 @@ fn huntsman_import_checks_rapid_trigger_settings_and_accepts_absent_fields() {
             .remove("rapidTrigger");
     }
     let previous = file.draft_huntsman_actuation_profile(0).unwrap();
-    let Some(razinux_core::workspace::ImportedKeyboardProfile::HuntsmanV3Pro { actuation }) =
+    let Some(razinux_core::workspace::ImportedKeyboardProfile::HuntsmanV3Pro { actuation, .. }) =
         previous.profile.imported_keyboards.values().next()
     else {
         unreachable!()
@@ -1673,7 +1779,7 @@ fn huntsman_import_keeps_mapping_positions_and_rejects_bad_thresholds() {
         .unwrap()
         .remove("actuationPoint");
     let draft = file.draft_huntsman_actuation_profile(0).unwrap();
-    let Some(razinux_core::workspace::ImportedKeyboardProfile::HuntsmanV3Pro { actuation }) =
+    let Some(razinux_core::workspace::ImportedKeyboardProfile::HuntsmanV3Pro { actuation, .. }) =
         draft.profile.imported_keyboards.values().next()
     else {
         panic!("expected an unassigned Huntsman V3 Pro");
@@ -1702,7 +1808,7 @@ fn huntsman_prepare_cli_exports_an_editable_saved_profile() {
         .unwrap();
     assert!(output.status.success(), "{:?}", output.stderr);
     let mut draft = decode_profile(&output.stdout).unwrap();
-    let Some(razinux_core::workspace::ImportedKeyboardProfile::HuntsmanV3Pro { actuation }) =
+    let Some(razinux_core::workspace::ImportedKeyboardProfile::HuntsmanV3Pro { actuation, .. }) =
         draft.profile.imported_keyboards.values_mut().next()
     else {
         panic!("expected an unassigned Huntsman V3 Pro");
