@@ -2602,6 +2602,7 @@ fn exercise_side_button_edit_with_readback(
             quick_effect: None,
             performance: None,
             scroll_wheel: None,
+            sensor: None,
             target: Some(identity),
         };
         let binding = |plate, position, layer, key: SideButtonKey, modifiers| MouseKeyBinding {
@@ -2629,6 +2630,7 @@ fn exercise_side_button_edit_with_readback(
                             smart_dimming: None,
                             performance: None,
                             scroll_wheel: None,
+                            sensor: None,
                             target: Some(NagaIdentityKey([5; 32])),
                             ..mouse
                         },
@@ -3458,6 +3460,151 @@ fn desktop_onboard_selection_requires_apply_and_reads_back_the_selected_slot() {
     );
 }
 
+#[test]
+fn desktop_saves_naga_lift_off_without_a_connected_mouse() {
+    use eframe::egui::{
+        self,
+        accesskit::{Action, ActionRequest, Node, NodeId, Toggled, TreeId},
+    };
+    use razinux_core::{
+        settings::{LiftOff, Sensor},
+        workspace::{ImportConflict, ProfileBundle},
+    };
+    use razinux_gui::{
+        ui::{state::Route, theme},
+        workspace_io::Worker,
+    };
+    use razinux_service::session::Client;
+
+    let fixture = Fixture::new(|_| Ok(Vec::new()));
+    let config = fixture.config();
+    let mut baseline = Workspace::default();
+    let bundle = ProfileBundle::naga_default_profile("Lift-off test".into());
+    let device = *bundle.profile.imported_mice.first_key_value().unwrap().0;
+    let profile = baseline
+        .import_profile(bundle, ImportConflict::KeepBoth)
+        .unwrap();
+    let viper = ProfileBundle::viper_mini_default_profile("Viper control".into());
+    let viper_device = *viper.profile.imported_mice.first_key_value().unwrap().0;
+    let viper_profile = baseline
+        .import_profile(viper, ImportConflict::KeepBoth)
+        .unwrap();
+
+    let mut client = Client::connect(&config.runtime).unwrap();
+    let generation = client.save_workspace(None, &baseline).unwrap();
+    let make_app = || {
+        let mut app = DesktopApp::native(Box::new(NativeBackend::connect(config.clone()).unwrap()));
+        app.attach_workspace_store(Box::new(
+            Worker::open(config.clone(), Workspace::default()).unwrap(),
+        ));
+        app
+    };
+    let mut app = make_app();
+    let ctx = egui::Context::default();
+    DesktopApp::configure(&ctx);
+    ctx.enable_accesskit();
+    let frame = |app: &mut DesktopApp, events| {
+        let mut output = ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    theme::WINDOW_SIZE.into(),
+                )),
+                events,
+                ..Default::default()
+            },
+            |ui| app.show(ui),
+        );
+        output.textures_delta.clear();
+        output.platform_output.accesskit_update.unwrap().nodes
+    };
+    fn labelled<'a>(nodes: &'a [(NodeId, Node)], name: &str) -> Option<&'a (NodeId, Node)> {
+        nodes.iter().find(|(_, node)| node.label() == Some(name))
+    }
+    let click = |app: &mut DesktopApp, name: &str| {
+        let nodes = frame(app, Vec::new());
+        let (target_node, control) =
+            labelled(&nodes, name).unwrap_or_else(|| panic!("Missing {name}"));
+        assert!(!control.is_disabled(), "{name} is disabled");
+        frame(
+            app,
+            vec![egui::Event::AccessKitActionRequest(ActionRequest {
+                action: Action::Click,
+                data: None,
+                target_node: *target_node,
+                target_tree: TreeId::ROOT,
+            })],
+        );
+    };
+    let settle = |app: &mut DesktopApp| {
+        let until = Instant::now() + Duration::from_secs(5);
+        while app.workspace_busy() {
+            frame(app, Vec::new());
+            assert!(Instant::now() < until, "Workspace operation timed out");
+            thread::sleep(Duration::from_millis(5));
+        }
+    };
+    settle(&mut app);
+    app.navigate(Route::SavedMousePerformance(viper_profile, viper_device));
+    assert!(labelled(&frame(&mut app, Vec::new()), "Asymmetric cut-off").is_none());
+    app.navigate(Route::SavedMousePerformance(profile, device));
+    let nodes = frame(&mut app, Vec::new());
+    assert!(
+        labelled(&nodes, "Asymmetric cut-off")
+            .unwrap()
+            .1
+            .is_disabled()
+    );
+
+    click(&mut app, "High");
+    click(&mut app, "Asymmetric cut-off");
+    let nodes = frame(&mut app, Vec::new());
+    assert!(labelled(&nodes, "Apply to device").unwrap().1.is_disabled());
+    assert_eq!(
+        client.load_workspace().unwrap().unwrap().generation,
+        generation
+    );
+    click(&mut app, "Discard");
+    assert!(
+        labelled(&frame(&mut app, Vec::new()), "Asymmetric cut-off")
+            .unwrap()
+            .1
+            .is_disabled()
+    );
+
+    click(&mut app, "Medium");
+    click(&mut app, "Asymmetric cut-off");
+    click(&mut app, "Save to profile");
+    settle(&mut app);
+    let snapshot = client.load_workspace().unwrap().unwrap();
+    let saved = Sensor {
+        lift_off: LiftOff::Medium,
+        asymmetric_cutoff: true,
+    };
+    let mut expected = baseline;
+    let saved_mouse = expected
+        .profiles
+        .iter_mut()
+        .find(|entry| entry.id == profile)
+        .unwrap();
+    saved_mouse.imported_mice.get_mut(&device).unwrap().sensor = Some(saved);
+    assert!(snapshot.generation > generation);
+    assert_eq!(snapshot.workspace, expected);
+
+    let mut reopened = make_app();
+    settle(&mut reopened);
+    reopened.navigate(Route::SavedMousePerformance(profile, device));
+    let nodes = frame(&mut reopened, Vec::new());
+    assert_eq!(
+        labelled(&nodes, "Medium").unwrap().1.toggled(),
+        Some(Toggled::True)
+    );
+    assert_eq!(
+        labelled(&nodes, "Asymmetric cut-off").unwrap().1.toggled(),
+        Some(Toggled::True)
+    );
+}
+
 #[cfg(all(feature = "naga-dpi-write-lab", feature = "naga-polling-write-lab"))]
 #[test]
 fn desktop_saved_performance_applies_each_draft_after_explicit_confirmation() {
@@ -3588,6 +3735,7 @@ fn desktop_saved_performance_applies_each_draft_after_explicit_confirmation() {
                     quick_effect: None,
                     performance: None,
                     scroll_wheel: None,
+                    sensor: None,
                     target: Some(identity),
                 },
             )]),
