@@ -1,6 +1,6 @@
 //! Candidate slot 1 brightness change. Only the USB lab platform admits writes.
 use super::{
-    Error as CommandError, Query, Response,
+    Error as CommandError, Query, Response, effects,
     lighting::{Observation, ReadError, WIRED_SLOT_ONE_CONTEXT, read_slot_one},
     wired_edit::{ApplyError, ExchangeError, query, require_mode},
 };
@@ -8,6 +8,7 @@ use crate::{
     frame25::{Protocol25Encoder, decode_reply},
     protocol25::CommandStatus,
 };
+use serde::{Deserialize, Serialize};
 use std::num::NonZeroU8;
 
 #[derive(Debug, PartialEq, Eq)]
@@ -25,13 +26,57 @@ pub enum BrightnessTarget {
     ViperMini,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BrightnessSelection {
+    Zone(NonZeroU8),
+    AllZones,
+}
+
+impl BrightnessSelection {
+    pub fn includes(self, region: NonZeroU8) -> bool {
+        match self {
+            Self::Zone(selected) => selected == region,
+            Self::AllZones => true,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct BrightnessWrite {
+    selection: BrightnessSelection,
+    raw: u8,
+}
+
+impl BrightnessWrite {
+    fn apply(self, observation: &mut Observation) -> Result<(), PlanError> {
+        let mut matched = false;
+        for sample in &mut observation.samples {
+            if self.selection.includes(sample.region.id) {
+                sample.raw = self.raw;
+                matched = true;
+            }
+        }
+        if matched {
+            Ok(())
+        } else {
+            Err(PlanError::UnknownRegion)
+        }
+    }
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub struct WiredBrightnessEdit {
     target: BrightnessTarget,
-    region: NonZeroU8,
-    raw: u8,
+    writes: Vec<BrightnessWrite>,
+    verify_effects: bool,
     baseline: Observation,
     expected: Observation,
+}
+
+struct Readback {
+    brightness: Observation,
+    effects: Option<Vec<effects::RegionEffects>>,
 }
 
 impl WiredBrightnessEdit {
@@ -40,7 +85,16 @@ impl WiredBrightnessEdit {
         Self::with_raw(
             BrightnessTarget::NagaPro,
             baseline,
-            region,
+            BrightnessSelection::Zone(region),
+            percent_to_raw(percent)?,
+        )
+    }
+
+    pub fn new_all_zones(baseline: &Observation, percent: u8) -> Result<Self, PlanError> {
+        Self::with_raw(
+            BrightnessTarget::NagaPro,
+            baseline,
+            BrightnessSelection::AllZones,
             percent_to_raw(percent)?,
         )
     }
@@ -53,7 +107,7 @@ impl WiredBrightnessEdit {
         Self::with_raw(
             BrightnessTarget::NagaProReceiver,
             baseline,
-            region,
+            BrightnessSelection::Zone(region),
             percent_to_raw(percent)?,
         )
     }
@@ -79,7 +133,7 @@ impl WiredBrightnessEdit {
         Self::with_raw(
             BrightnessTarget::ViperMini,
             &baseline,
-            logo,
+            BrightnessSelection::Zone(logo),
             percent_to_raw(percent)?,
         )
     }
@@ -103,45 +157,52 @@ impl WiredBrightnessEdit {
         if !self.verifies(applied) {
             return Err(PlanError::InvalidObservation);
         }
-        let previous = self
+        let writes = self
             .baseline
             .samples
             .iter()
-            .find(|sample| sample.region.id == self.region)
-            .expect("validated region");
-        Self::with_raw(self.target, applied, self.region, previous.raw)
+            .zip(&applied.samples)
+            .filter(|(previous, current)| previous.raw != current.raw)
+            .map(|(previous, _)| BrightnessWrite {
+                selection: BrightnessSelection::Zone(previous.region.id),
+                raw: previous.raw,
+            })
+            .collect();
+        Ok(Self {
+            target: self.target,
+            writes,
+            verify_effects: self.verify_effects,
+            baseline: applied.clone(),
+            expected: self.baseline.clone(),
+        })
     }
 
     fn with_raw(
         target: BrightnessTarget,
         baseline: &Observation,
-        region: NonZeroU8,
+        selection: BrightnessSelection,
         raw: u8,
     ) -> Result<Self, PlanError> {
-        if !baseline.is_valid() {
+        if !baseline.is_valid() || baseline.samples.is_empty() {
             return Err(PlanError::InvalidObservation);
         }
+        let write = BrightnessWrite { selection, raw };
         let mut expected = baseline.clone();
-        let sample = expected
-            .samples
-            .iter_mut()
-            .find(|sample| sample.region.id == region)
-            .ok_or(PlanError::UnknownRegion)?;
-        if sample.raw == raw {
+        write.apply(&mut expected)?;
+        if expected == *baseline {
             return Err(PlanError::Unchanged);
         }
-        sample.raw = raw;
         Ok(Self {
             target,
-            region,
-            raw,
+            writes: vec![write],
+            verify_effects: selection == BrightnessSelection::AllZones,
             baseline: baseline.clone(),
             expected,
         })
     }
 
-    /// Check the full baseline before sending at most one SET and require an
-    /// independent full readback before reporting success.
+    /// Check the full baseline before writing. Confirm each step independently
+    /// before continuing with a multi-zone restoration.
     pub fn apply_with_transport<E>(
         &self,
         encoder: &mut Protocol25Encoder,
@@ -161,34 +222,48 @@ impl WiredBrightnessEdit {
                 ExchangeError::UnexpectedDeviceState,
             ));
         }
-        let current = read_in_context(self.target, encoder, &mut exchange)
+        let current = read_in_context(self.target, self.verify_effects, encoder, &mut exchange)
             .map_err(ApplyError::BeforeWrite)?;
-        if current != self.baseline {
+        if current.brightness != self.baseline {
             return Err(ApplyError::BaselineChanged);
         }
 
-        let selector = match self.target {
-            BrightnessTarget::NagaPro | BrightnessTarget::NagaProReceiver => self.region.get(),
-            BrightnessTarget::ViperMini => 0,
-        };
-        let sent = encoder
-            .encode([3, 0x0f, 0x04], &[1, selector, self.raw], None)
-            .map_err(|error| {
-                ApplyError::BeforeWrite(ExchangeError::Command(CommandError::Frame(error)))
-            })?;
-        let answered = exchange(&sent)
-            .map_err(|error| ApplyError::Unconfirmed(ExchangeError::Transport(error)))?;
-        let ack = decode_reply(&answered, &sent)
-            .map_err(|error| ApplyError::Unconfirmed(ExchangeError::Reply(error)))?;
-        if ack.status != CommandStatus::Success {
-            return Err(ApplyError::Unconfirmed(ExchangeError::Rejected(ack.status)));
-        }
-        let readback = read_in_context(self.target, encoder, &mut exchange)
-            .map_err(ApplyError::Unconfirmed)?;
-        if !self.verifies(&readback) {
-            return Err(ApplyError::Unconfirmed(
-                ExchangeError::UnexpectedDeviceState,
-            ));
+        let mut expected = current.brightness;
+        let mut readback = expected.clone();
+        for (index, &write) in self.writes.iter().enumerate() {
+            write
+                .apply(&mut expected)
+                .expect("validated brightness plan");
+            let selector = match (self.target, write.selection) {
+                (BrightnessTarget::ViperMini, _) | (_, BrightnessSelection::AllZones) => 0,
+                (_, BrightnessSelection::Zone(region)) => region.get(),
+            };
+            let sent = encoder
+                .encode([3, 0x0f, 0x04], &[1, selector, write.raw], None)
+                .map_err(|error| {
+                    let failure = ExchangeError::Command(CommandError::Frame(error));
+                    if index == 0 {
+                        ApplyError::BeforeWrite(failure)
+                    } else {
+                        ApplyError::Unconfirmed(failure)
+                    }
+                })?;
+            let reply = exchange(&sent)
+                .map_err(|error| ApplyError::Unconfirmed(ExchangeError::Transport(error)))?;
+            let ack = decode_reply(&reply, &sent)
+                .map_err(|error| ApplyError::Unconfirmed(ExchangeError::Reply(error)))?;
+            if ack.status != CommandStatus::Success {
+                return Err(ApplyError::Unconfirmed(ExchangeError::Rejected(ack.status)));
+            }
+            let observed =
+                read_in_context(self.target, self.verify_effects, encoder, &mut exchange)
+                    .map_err(ApplyError::Unconfirmed)?;
+            if observed.brightness != expected || observed.effects != current.effects {
+                return Err(ApplyError::Unconfirmed(
+                    ExchangeError::UnexpectedDeviceState,
+                ));
+            }
+            readback = observed.brightness;
         }
         Ok(readback)
     }
@@ -203,9 +278,10 @@ fn percent_to_raw(percent: u8) -> Result<u8, PlanError> {
 
 fn read_in_context<E>(
     target: BrightnessTarget,
+    verify_effects: bool,
     encoder: &mut Protocol25Encoder,
     exchange: &mut impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
-) -> Result<Observation, ExchangeError<E>> {
+) -> Result<Readback, ExchangeError<E>> {
     let receiver = target == BrightnessTarget::NagaProReceiver;
     if receiver {
         require_receiver_link(encoder, exchange)?;
@@ -223,11 +299,29 @@ fn read_in_context<E>(
                 _ => ExchangeError::UnexpectedDeviceState,
             },
         )?;
+    let effects = if verify_effects {
+        let observed = effects::read(|request| query(request, encoder, exchange)).map_err(
+            |error| match error {
+                effects::ReadError::Query(error) => error,
+                _ => ExchangeError::UnexpectedDeviceState,
+            },
+        )?;
+        let read_regions = data.samples.iter().map(|sample| sample.region);
+        if !read_regions.eq(observed.iter().map(|sample| sample.region)) {
+            return Err(ExchangeError::UnexpectedDeviceState);
+        }
+        Some(observed)
+    } else {
+        None
+    };
     check(encoder, exchange)?;
     if receiver {
         require_receiver_link(encoder, exchange)?;
     }
-    Ok(data)
+    Ok(Readback {
+        brightness: data,
+        effects,
+    })
 }
 
 pub(super) fn require_context<E>(
@@ -280,6 +374,172 @@ fn require_naga_context<E>(
 mod tests {
     use super::*;
     use crate::naga_pro::lighting::{BrightnessSample, Region, brightness_percent};
+
+    // Geometry, starting brightness and effects from the wired firmware 2.1
+    // getter receipts in docs/research/naga-lighting.md. SET behaviour is synthetic.
+    const REGIONS: [u8; 15] = [1, 25, 3, 2, 2, 4, 25, 3, 11, 11, 5, 25, 3, 11, 11];
+    const ORIGINAL: [u8; 3] = [191, 191, 0];
+
+    struct SimulatedLighting {
+        brightness: [u8; 3],
+        effect_ids: [u8; 3],
+        writes: Vec<[u8; 3]>,
+    }
+
+    impl SimulatedLighting {
+        fn new(brightness: [u8; 3]) -> Self {
+            Self {
+                brightness,
+                effect_ids: [0, 0, 3],
+                writes: Vec::new(),
+            }
+        }
+
+        fn observe(&self) -> Observation {
+            let regions = crate::naga_pro::lighting::decode_regions(&REGIONS).unwrap();
+            Observation {
+                samples: regions
+                    .into_iter()
+                    .zip(self.brightness)
+                    .map(|(region, raw)| BrightnessSample { region, raw })
+                    .collect(),
+            }
+        }
+
+        fn exchange(&mut self, request: &[u8; 90]) -> Result<Vec<u8>, ()> {
+            let region_index = |region| [1, 4, 5].into_iter().position(|id| id == region).unwrap();
+            let payload = match (request[6], request[7]) {
+                (0, 0x81) => vec![2, 1],
+                (0, 0x84) => vec![0, 0],
+                (0, 0xb9) => vec![4],
+                (5, 0x84) => vec![1],
+                (0x0f, 0x80) => REGIONS.to_vec(),
+                (0x0f, 0x81) => vec![request[8], 0, 1, 2, 3, 5, 8],
+                (0x0f, 0x82) => {
+                    let region = request[9];
+                    vec![
+                        0,
+                        region,
+                        self.effect_ids[region_index(region)],
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                    ]
+                }
+                (0x0f, 0x84) => {
+                    let region = request[9];
+                    vec![1, region, self.brightness[region_index(region)]]
+                }
+                (0x0f, 0x04) => {
+                    let [slot, selector, raw] = request[8..11].try_into().unwrap();
+                    assert_eq!(slot, 1);
+                    self.writes.push([slot, selector, raw]);
+                    if selector == 0 {
+                        self.brightness.fill(raw);
+                    } else {
+                        self.brightness[region_index(selector)] = raw;
+                    }
+                    vec![slot, selector, raw]
+                }
+                _ => panic!("unexpected lighting report {:02x?}", &request[5..11]),
+            };
+            let mut reply = *request;
+            reply[0] = 2;
+            reply[5] = payload.len().try_into().unwrap();
+            reply[8..88].fill(0);
+            reply[8..8 + payload.len()].copy_from_slice(&payload);
+            reply[88] = reply[2..88].iter().fold(0, |sum, byte| sum ^ byte);
+            Ok(reply.to_vec())
+        }
+    }
+
+    #[test]
+    fn all_zones_uses_one_reference_set_and_restores_each_changed_zone() {
+        for (percent, expected_raw, expected_restore) in [
+            (0, 0, vec![[1, 1, 191], [1, 4, 191]]),
+            (25, 63, vec![[1, 1, 191], [1, 4, 191], [1, 5, 0]]),
+        ] {
+            let mut device = SimulatedLighting::new(ORIGINAL);
+            let mut encoder = Protocol25Encoder::default();
+            let baseline = device.observe();
+            let edit = WiredBrightnessEdit::new_all_zones(&baseline, percent).unwrap();
+            let applied = edit
+                .apply_with_transport(&mut encoder, |request| device.exchange(request))
+                .unwrap();
+            assert_eq!(device.writes, [[1, 0, expected_raw]]);
+            assert_eq!(device.brightness, [expected_raw; 3]);
+
+            device.writes.clear();
+            let restore = edit.restoration(&applied).unwrap();
+            let restored = restore
+                .apply_with_transport(&mut encoder, |request| device.exchange(request))
+                .unwrap();
+            assert_eq!(device.writes, expected_restore);
+            assert_eq!(restored, baseline);
+            assert_eq!(device.effect_ids, [0, 0, 3]);
+        }
+    }
+
+    #[test]
+    fn all_zone_edit_rejects_stale_raw_baseline_and_partial_state() {
+        let mut device = SimulatedLighting::new(ORIGINAL);
+        let mut encoder = Protocol25Encoder::default();
+        let edit = WiredBrightnessEdit::new_all_zones(&device.observe(), 25).unwrap();
+        device.brightness[1] = 190;
+        assert_eq!(
+            edit.apply_with_transport(&mut encoder, |request| device.exchange(request)),
+            Err(ApplyError::BaselineChanged)
+        );
+        assert!(device.writes.is_empty());
+
+        device.brightness = ORIGINAL;
+        let result = edit.apply_with_transport(&mut encoder, |request| {
+            let reply = device.exchange(request);
+            if request[6..8] == [0x0f, 0x04] {
+                device.brightness[2] = 0;
+            }
+            reply
+        });
+        assert_eq!(
+            result,
+            Err(ApplyError::Unconfirmed(
+                ExchangeError::UnexpectedDeviceState
+            ))
+        );
+        assert_eq!(device.writes, [[1, 0, 63]]);
+    }
+
+    #[test]
+    fn all_zone_restore_stops_after_first_unconfirmed_change() {
+        let mut device = SimulatedLighting::new([63; 3]);
+        let mut encoder = Protocol25Encoder::default();
+        let baseline = SimulatedLighting::new(ORIGINAL).observe();
+        let restore = WiredBrightnessEdit::new_all_zones(&baseline, 25)
+            .unwrap()
+            .restoration(&device.observe())
+            .unwrap();
+        let result = restore.apply_with_transport(&mut encoder, |request| {
+            let reply = device.exchange(request);
+            if request[6..8] == [0x0f, 0x04] {
+                device.effect_ids[2] = 0;
+            }
+            reply
+        });
+        assert_eq!(
+            result,
+            Err(ApplyError::Unconfirmed(
+                ExchangeError::UnexpectedDeviceState
+            ))
+        );
+        assert_eq!(device.writes, [[1, 1, 191]]);
+        assert_eq!(device.brightness, [191, 63, 63]);
+    }
 
     #[test]
     fn receiver_without_a_link_stops_before_querying_the_child_or_writing() {
@@ -334,11 +594,11 @@ mod tests {
                 .into(),
         };
         let edit = WiredBrightnessEdit::new(&baseline, wheel, 25).unwrap();
-        assert_eq!(edit.raw, 63);
-        assert_eq!(brightness_percent(edit.raw), 25);
+        assert_eq!(edit.writes[0].raw, 63);
+        assert_eq!(brightness_percent(edit.writes[0].raw), 25);
 
         let restore = edit.restoration(&edit.expected).unwrap();
-        assert_eq!(restore.raw, 1);
+        assert_eq!(restore.writes[0].raw, 1);
         assert_eq!(restore.expected, baseline);
         let mut changed = edit.expected.clone();
         changed.samples[1].raw = 5;

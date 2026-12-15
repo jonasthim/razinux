@@ -10,7 +10,7 @@ pub use razinux_protocol::naga_pro::stages::{
     Observation as DpiStageBank, StageRecord as DpiStage,
 };
 use serde::{Deserialize, Serialize};
-pub const VERSION: u16 = 61;
+pub const VERSION: u16 = 62;
 
 mod equalizer;
 pub use equalizer::{
@@ -197,7 +197,8 @@ pub use onboard_apply::{OnboardApplyDraft, OnboardApplyOutcome};
 mod lighting_apply;
 #[cfg(feature = "naga-lighting-write-lab")]
 pub use lighting_apply::{
-    BrightnessDraft, BrightnessTarget, LightingApplyDraft, LightingApplyOutcome,
+    BrightnessDraft, BrightnessSelection, BrightnessTarget, LightingApplyDraft,
+    LightingApplyOutcome,
 };
 #[cfg(feature = "naga-lighting-write-lab")]
 mod lighting_preview;

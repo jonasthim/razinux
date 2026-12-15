@@ -1,11 +1,10 @@
 use super::{LightingRead, ServiceConfig, UsbConnectionId};
 use crate::workspace_connection::check_cancel;
 use razinux_core::ipc::{
-    BrightnessDraft, BrightnessTarget, LightingApplyDraft, LightingApplyOutcome,
-    NagaLightingObservation, brightness_percent,
+    BrightnessDraft, BrightnessSelection, BrightnessTarget, LightingApplyDraft,
+    LightingApplyOutcome, NagaLightingObservation, brightness_percent,
 };
 use std::{
-    num::NonZeroU8,
     sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
@@ -29,8 +28,8 @@ struct Undo {
 
 #[derive(Default)]
 pub(super) struct Editor {
-    selected: Option<(UsbConnectionId, NonZeroU8)>,
-    change: Option<(UsbConnectionId, NonZeroU8, u8)>,
+    selected: Option<(UsbConnectionId, BrightnessSelection)>,
+    change: Option<(UsbConnectionId, BrightnessSelection, u8)>,
     undo: Option<Undo>,
     job: Option<ApplyJob>,
 }
@@ -73,25 +72,39 @@ impl LightingRead {
         matches!(self.read.result(handle), Some(Ok(read)) if read.lab_enabled && !read.observation.samples.is_empty())
     }
 
-    pub fn selected_zone(&self, handle: UsbConnectionId) -> Option<NonZeroU8> {
+    pub fn selected_zone(&self, handle: UsbConnectionId) -> Option<BrightnessSelection> {
         let observation = self.result(handle)?.ok()?;
         self.editor
             .selected
-            .filter(|(id, region)| {
-                *id == handle && observation.samples.iter().any(|s| s.region.id == *region)
+            .filter(|(id, selection)| {
+                *id == handle
+                    && observation
+                        .samples
+                        .iter()
+                        .any(|sample| selection.includes(sample.region.id))
             })
-            .map(|(_, region)| region)
-            .or_else(|| observation.samples.first().map(|sample| sample.region.id))
+            .map(|(_, selection)| selection)
+            .or_else(|| {
+                observation
+                    .samples
+                    .first()
+                    .map(|sample| BrightnessSelection::Zone(sample.region.id))
+            })
     }
 
-    pub fn select_zone(&mut self, handle: UsbConnectionId, region: NonZeroU8) {
+    pub fn select_zone(&mut self, handle: UsbConnectionId, selection: BrightnessSelection) {
         if self.pending() || self.editor.change.is_some() || !self.editing_enabled(handle) {
             return;
         }
         if self.result(handle).is_some_and(|result| {
-            result.is_ok_and(|value| value.samples.iter().any(|s| s.region.id == region))
+            result.is_ok_and(|value| {
+                value
+                    .samples
+                    .iter()
+                    .any(|sample| selection.includes(sample.region.id))
+            })
         }) {
-            self.editor.selected = Some((handle, region));
+            self.editor.selected = Some((handle, selection));
         }
     }
 
@@ -102,22 +115,24 @@ impl LightingRead {
             .map(|(_, _, value)| value)
     }
 
-    pub fn set_brightness(&mut self, handle: UsbConnectionId, region: NonZeroU8, value: u8) {
+    pub fn set_brightness(
+        &mut self,
+        handle: UsbConnectionId,
+        selection: BrightnessSelection,
+        value: u8,
+    ) {
         if self.pending()
             || !self.editing_enabled(handle)
-            || self.selected_zone(handle) != Some(region)
+            || self.selected_zone(handle) != Some(selection)
             || !BrightnessDraft::LAB_RANGE.contains(u16::from(value))
         {
             return;
         }
-        if let Some(Ok(read)) = self.result(handle)
-            && let Some(sample) = read
-                .samples
-                .iter()
-                .find(|sample| sample.region.id == region)
-        {
-            self.editor.change =
-                (brightness_percent(sample.raw) != value).then_some((handle, region, value));
+        if let Some(Ok(read)) = self.result(handle) {
+            let changed = read.samples.iter().any(|sample| {
+                selection.includes(sample.region.id) && brightness_percent(sample.raw) != value
+            });
+            self.editor.change = changed.then_some((handle, selection, value));
         }
     }
 
@@ -178,7 +193,7 @@ impl LightingRead {
         };
         let draft = match phase {
             LightingDock::Draft => {
-                let Some((id, region, percent)) = self.editor.change else {
+                let Some((id, selection, percent)) = self.editor.change else {
                     return Err("There is no brightness change to apply.".into());
                 };
                 if id != handle {
@@ -187,7 +202,7 @@ impl LightingRead {
                 LightingApplyDraft::Set {
                     edit: BrightnessDraft {
                         baseline: observation.clone(),
-                        region,
+                        selection,
                         percent,
                     },
                 }

@@ -81,7 +81,7 @@ pub(crate) fn show(
     );
     #[cfg(feature = "naga-lighting-write-lab")]
     let list = if editing {
-        editor::show(ui, id, card, inner, read, connection.handle)
+        editor::show(ui, id, card, inner, read, connection)
     } else {
         list
     };

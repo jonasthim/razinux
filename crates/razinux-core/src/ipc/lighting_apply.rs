@@ -1,14 +1,13 @@
 use super::NagaLightingObservation;
-pub use razinux_protocol::naga_pro::wired_lighting_edit::BrightnessTarget;
+pub use razinux_protocol::naga_pro::wired_lighting_edit::{BrightnessSelection, BrightnessTarget};
 use razinux_protocol::naga_pro::wired_lighting_edit::{PlanError, WiredBrightnessEdit};
 use serde::{Deserialize, Serialize};
-use std::num::NonZeroU8;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct BrightnessDraft {
     pub baseline: NagaLightingObservation,
-    pub region: NonZeroU8,
+    pub selection: BrightnessSelection,
     pub percent: u8,
 }
 
@@ -20,19 +19,22 @@ impl BrightnessDraft {
     };
 
     fn plan(&self, target: BrightnessTarget) -> Result<WiredBrightnessEdit, PlanError> {
-        match target {
-            BrightnessTarget::NagaPro => {
-                WiredBrightnessEdit::new(&self.baseline, self.region, self.percent)
+        match (target, self.selection) {
+            (BrightnessTarget::NagaPro, BrightnessSelection::AllZones) => {
+                WiredBrightnessEdit::new_all_zones(&self.baseline, self.percent)
             }
-            BrightnessTarget::NagaProReceiver => {
-                WiredBrightnessEdit::new_receiver(&self.baseline, self.region, self.percent)
+            (BrightnessTarget::NagaPro, BrightnessSelection::Zone(region)) => {
+                WiredBrightnessEdit::new(&self.baseline, region, self.percent)
+            }
+            (BrightnessTarget::NagaProReceiver, BrightnessSelection::Zone(region)) => {
+                WiredBrightnessEdit::new_receiver(&self.baseline, region, self.percent)
             }
             #[cfg(feature = "viper-lighting-write-lab")]
-            BrightnessTarget::ViperMini => {
+            (BrightnessTarget::ViperMini, BrightnessSelection::Zone(region)) => {
                 let [sample] = self.baseline.samples.as_slice() else {
                     return Err(PlanError::InvalidObservation);
                 };
-                if sample.region.id != self.region {
+                if sample.region.id != region {
                     return Err(PlanError::UnknownRegion);
                 }
                 let plan = WiredBrightnessEdit::new_viper_mini(sample.raw, self.percent)?;
@@ -41,8 +43,7 @@ impl BrightnessDraft {
                 }
                 Ok(plan)
             }
-            #[cfg(not(feature = "viper-lighting-write-lab"))]
-            BrightnessTarget::ViperMini => Err(PlanError::InvalidObservation),
+            _ => Err(PlanError::InvalidObservation),
         }
     }
 }

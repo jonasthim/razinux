@@ -712,7 +712,8 @@ fn naga_lighting_connections(pid: u16) -> Monitor {
 #[cfg(feature = "naga-lighting-write-lab")]
 fn check_naga_lighting_apply(pid: u16, model: razinux_core::ipc::BrightnessTarget) {
     use razinux_core::ipc::{
-        BrightnessDraft, LightingApplyDraft, LightingApplyOutcome, NagaLightingObservation,
+        BrightnessDraft, BrightnessSelection, LightingApplyDraft, LightingApplyOutcome,
+        NagaLightingObservation,
     };
     use std::{io::ErrorKind, num::NonZeroU8};
 
@@ -728,7 +729,7 @@ fn check_naga_lighting_apply(pid: u16, model: razinux_core::ipc::BrightnessTarge
     let draft = LightingApplyDraft::Set {
         edit: BrightnessDraft {
             baseline: baseline.clone(),
-            region: NonZeroU8::new(1).unwrap(),
+            selection: BrightnessSelection::Zone(NonZeroU8::new(1).unwrap()),
             percent: 25,
         },
     };
@@ -986,8 +987,8 @@ fn viper_connections() -> Monitor {
 #[test]
 fn viper_lighting_apply_requires_a_simulated_viper_with_its_measured_region() {
     use razinux_core::ipc::{
-        BrightnessDraft, BrightnessTarget, LightingApplyDraft, LightingApplyOutcome,
-        NagaLightingObservation,
+        BrightnessDraft, BrightnessSelection, BrightnessTarget, LightingApplyDraft,
+        LightingApplyOutcome, NagaLightingObservation,
     };
     use std::{io::ErrorKind, num::NonZeroU8};
 
@@ -1005,7 +1006,7 @@ fn viper_lighting_apply_requires_a_simulated_viper_with_its_measured_region() {
     let applied = logo_observation(127);
     let edit = BrightnessDraft {
         baseline: baseline.clone(),
-        region: NonZeroU8::new(4).unwrap(),
+        selection: BrightnessSelection::Zone(NonZeroU8::new(4).unwrap()),
         percent: 50,
     };
     let set = LightingApplyDraft::Set { edit: edit.clone() };
