@@ -5988,6 +5988,46 @@ fn deathadder_hyperpolling_import_rejects_high_wired_and_unknown_wireless_rates(
 }
 
 #[test]
+fn dual_rate_mouse_presets_match_their_reference_stock_exports() {
+    let cobra = Synapse4File::from_bytes(include_bytes!("fixtures/cobra-pro.synapse4")).unwrap();
+    let deathadder =
+        Synapse4File::from_bytes(include_bytes!("fixtures/deathadder-v3-pro.synapse4")).unwrap();
+    let hyperpolling =
+        Synapse4File::from_bytes(include_bytes!("fixtures/deathadder-hyperpolling.synapse4"))
+            .unwrap();
+    for (stock, preset) in [
+        (
+            cobra.draft_cobra_pro_profile(0).unwrap(),
+            ProfileBundle::cobra_pro_default_profile("Cobra preset".into()),
+        ),
+        (
+            deathadder.draft_deathadder_v3_pro_profile(0).unwrap(),
+            ProfileBundle::deathadder_v3_pro_default_profile("DeathAdder preset".into()),
+        ),
+        (
+            hyperpolling.draft_deathadder_v3_pro_profile(0).unwrap(),
+            ProfileBundle::deathadder_v3_pro_hyperpolling_default_profile(
+                "HyperPolling preset".into(),
+            ),
+        ),
+    ] {
+        let (stock_entry, stock_mouse) = stock.profile.imported_mice.first_key_value().unwrap();
+        let (preset_entry, preset_mouse) = preset.profile.imported_mice.first_key_value().unwrap();
+        assert_ne!(preset_entry, stock_entry);
+        assert_eq!(preset_mouse, stock_mouse);
+        assert_eq!(
+            preset.profile.mouse_buttons[preset_entry],
+            stock.profile.mouse_buttons[stock_entry]
+        );
+        assert!(preset.profile.devices.is_empty());
+        assert_eq!(
+            decode_profile(&encode_profile(&preset).unwrap()).unwrap(),
+            preset
+        );
+    }
+}
+
+#[test]
 fn saved_dual_rate_polling_edits_use_each_models_exported_rates() {
     let cobra = Synapse4File::from_bytes(include_bytes!("fixtures/cobra-pro.synapse4")).unwrap();
     let deathadder =
