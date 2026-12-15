@@ -1,19 +1,14 @@
 //! Slot 1 Viper Mini click edit from the isolated Synapse replay.
-use super::{Observation, ReadError, assignment, context, read_assignment, request};
+use super::{Observation, ReadError, assignment, observe, request};
 use crate::{
     frame25::Protocol25Encoder,
-    naga_pro::{AssignmentLayer, ButtonAssignmentReport, Command, Response},
+    naga_pro::{AssignmentLayer, ButtonAssignmentReport},
 };
 
 use serde::{Deserialize, Serialize};
 
 const SLOT: u8 = 1;
 const BACK_BUTTON: u8 = 4;
-const MODE: Response = Response::DeviceMode {
-    mode: 0,
-    parameter: 0,
-};
-const PROFILE: Response = Response::ActiveProfile { profile_id: SLOT };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -34,7 +29,10 @@ impl ViperButtonEdit {
 
     /// Which edit the complete, current readback supports in slot 1.
     pub fn from_observation(observation: &Observation) -> Option<Self> {
-        if observation.active_profile.get() != SLOT || !observation.is_valid() {
+        if observation.active_profile.get() != SLOT
+            || !observation.is_valid()
+            || !layers_match_requests(observation)
+        {
             return None;
         }
         let base = observation
@@ -59,7 +57,15 @@ impl ViperButtonEdit {
         observation: &mut Observation,
         report: &ButtonAssignmentReport,
     ) -> bool {
-        if !self.verifies(report) || Self::from_observation(observation) != Some(self) {
+        self.verifies(report) && self.replace_assignment(observation, report)
+    }
+
+    fn replace_assignment(
+        self,
+        observation: &mut Observation,
+        report: &ButtonAssignmentReport,
+    ) -> bool {
+        if Self::from_observation(observation) != Some(self) {
             return false;
         }
         let Some(sample) = observation.samples.iter_mut().find(|sample| {
@@ -89,28 +95,23 @@ impl ViperButtonEdit {
         encoder: &mut Protocol25Encoder,
         mut exchange: impl FnMut(&[u8; 90]) -> Result<[u8; 91], E>,
     ) -> Result<ButtonAssignmentReport, ApplyError<E>> {
-        let firmware = context(encoder, &mut exchange, Command::FirmwareVersion)
-            .map_err(ApplyError::BeforeWrite)?;
-        if firmware != (Response::Firmware { major: 1, minor: 3 }) {
-            return Err(ApplyError::BeforeWrite(ReadError::UnsupportedContext));
-        }
-        let (baseline, target) = self.selectors();
-        let normal = click(AssignmentLayer::Normal, 4);
-        let before = read_both_layers(encoder, &mut exchange).map_err(ApplyError::BeforeWrite)?;
-        if before != [normal.clone(), click(AssignmentLayer::Hypershift, baseline)] {
+        let mut expected =
+            observe_for_edit(encoder, &mut exchange).map_err(ApplyError::BeforeWrite)?;
+        let target = self.selectors().1;
+        let changed = click(AssignmentLayer::Hypershift, target);
+        if !self.replace_assignment(&mut expected, &changed) {
             return Err(ApplyError::BaselineChanged);
         }
 
-        let expected = click(AssignmentLayer::Hypershift, target);
         let frame = encoder
             .encode(
                 [10, 2, 0x0c],
                 &[
                     SLOT,
                     BACK_BUTTON,
-                    expected.reported_mode,
-                    expected.function_id,
-                    expected.data_size,
+                    changed.reported_mode,
+                    changed.function_id,
+                    changed.data_size,
                     target,
                 ],
                 None,
@@ -120,20 +121,19 @@ impl ViperButtonEdit {
             assignment(reply, SLOT, BACK_BUTTON)
         })
         .map_err(ApplyError::Unconfirmed)?;
-        if acknowledged != expected {
+        if acknowledged != changed {
             return Err(ApplyError::Unconfirmed(
                 ReadError::UnexpectedAssignmentReply,
             ));
         }
 
-        let [base, alternate] =
-            read_both_layers(encoder, &mut exchange).map_err(ApplyError::Unconfirmed)?;
-        if base != normal || alternate != expected {
+        let after = observe_for_edit(encoder, &mut exchange).map_err(ApplyError::Unconfirmed)?;
+        if after != expected {
             return Err(ApplyError::Unconfirmed(
                 ReadError::UnexpectedAssignmentReply,
             ));
         }
-        Ok(alternate)
+        Ok(changed)
     }
 }
 
@@ -146,52 +146,23 @@ fn click(layer: AssignmentLayer, selector: u8) -> ButtonAssignmentReport {
     }
 }
 
-fn require_slot_one<E>(
-    encoder: &mut Protocol25Encoder,
-    exchange: &mut impl FnMut(&[u8; 90]) -> Result<[u8; 91], E>,
-) -> Result<(), ReadError<E>> {
-    if context(encoder, exchange, Command::DeviceMode)? != MODE
-        || context(encoder, exchange, Command::ActiveProfile)? != PROFILE
-    {
-        return Err(ReadError::ContextChanged);
-    }
-    Ok(())
+fn layers_match_requests(observation: &Observation) -> bool {
+    observation
+        .samples
+        .iter()
+        .all(|sample| sample.report.reported_mode == sample.requested_layer.selector())
 }
 
-fn read_both_layers<E>(
+fn observe_for_edit<E>(
     encoder: &mut Protocol25Encoder,
     exchange: &mut impl FnMut(&[u8; 90]) -> Result<[u8; 91], E>,
-) -> Result<[ButtonAssignmentReport; 2], ReadError<E>> {
-    require_slot_one(encoder, exchange)?;
-    let normal = read_assignment(
-        encoder,
-        exchange,
-        SLOT,
-        BACK_BUTTON,
-        AssignmentLayer::Normal,
-    )?;
-    let alternate = read_assignment(
-        encoder,
-        exchange,
-        SLOT,
-        BACK_BUTTON,
-        AssignmentLayer::Hypershift,
-    )?;
-    let normal_again = read_assignment(
-        encoder,
-        exchange,
-        SLOT,
-        BACK_BUTTON,
-        AssignmentLayer::Normal,
-    )?;
-    require_slot_one(encoder, exchange)?;
-    if normal != normal_again {
-        return Err(ReadError::BaseLayerChanged);
+) -> Result<Observation, ReadError<E>> {
+    let observation = observe(encoder, exchange)?;
+    if observation.active_profile.get() != SLOT {
+        return Err(ReadError::ContextChanged);
     }
-    if normal.reported_mode != AssignmentLayer::Normal.selector()
-        || alternate.reported_mode != AssignmentLayer::Hypershift.selector()
-    {
+    if !layers_match_requests(&observation) {
         return Err(ReadError::AssignmentLayerMismatch);
     }
-    Ok([normal, alternate])
+    Ok(observation)
 }

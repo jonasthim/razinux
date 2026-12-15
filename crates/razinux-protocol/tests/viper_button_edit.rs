@@ -12,6 +12,10 @@ use std::convert::Infallible;
 
 type Pair = ([u8; 90], [u8; 90]);
 
+const SWEEP_REPORTS: usize = 29;
+const SET_REPORT: usize = SWEEP_REPORTS;
+const AFTER: usize = SET_REPORT + 1;
+
 fn parse_pairs(source: &str) -> Vec<Pair> {
     fn bytes(text: &str) -> [u8; 90] {
         assert_eq!(text.len(), 180);
@@ -33,17 +37,43 @@ fn transaction(edit: ViperButtonEdit) -> Vec<Pair> {
     let reads = parse_pairs(include_str!(
         "fixtures/viper-mini-assignment-read-replay.hex"
     ));
-    let (firmware, mode, mut profile) = (reads[0], reads[1], reads[2]);
-    profile.1[8] = 1;
     let (before, setter, after) = match edit {
         ViperButtonEdit::Apply => (edits[1], edits[2], edits[3]),
         ViperButtonEdit::Restore => (edits[5], edits[6], edits[7]),
     };
-    let normal = edits[0];
-    vec![
-        firmware, mode, profile, normal, before, normal, mode, profile, setter, mode, profile,
-        normal, after, normal, mode, profile,
-    ]
+    [sweep(&reads, before), vec![setter], sweep(&reads, after)].concat()
+}
+
+fn sweep(reads: &[Pair], target: Pair) -> Vec<Pair> {
+    assert_eq!(reads.len(), SWEEP_REPORTS);
+    reads
+        .iter()
+        .copied()
+        .map(|(mut request, mut response)| {
+            match request[6..8] {
+                [5, 0x84] => response[8] = 1,
+                [2, 0x8c] => {
+                    request[8] = 1;
+                    response[8] = 1;
+                    // The collector fixture exercises aliases. Use the distinct
+                    // reply policy from the same reference replay as our baseline.
+                    response[10] = request[10];
+                    response[13] = if request[10] == 0 { 4 } else { 5 };
+                    request[88] = checksum(&request);
+                    if request[9..11] == [ViperButtonEdit::BUTTON, 1] {
+                        assert_eq!(request[2..], target.0[2..]);
+                        return target;
+                    }
+                }
+                _ => {}
+            }
+            (request, response)
+        })
+        .collect()
+}
+
+fn checksum(frame: &[u8; 90]) -> u8 {
+    frame[2..88].iter().fold(0, |sum, byte| sum ^ byte)
 }
 
 fn run(
@@ -55,7 +85,7 @@ fn run(
         expected[1] = frame[1];
         assert_eq!(*frame, expected);
         response[1] = frame[1];
-        response[88] = response[2..88].iter().fold(0, |sum, byte| sum ^ byte);
+        response[88] = checksum(&response);
         let mut prefixed = [0; 91];
         prefixed[1..].copy_from_slice(&response);
         Ok(prefixed)
@@ -63,7 +93,7 @@ fn run(
 }
 
 #[test]
-fn edit_and_restore_match_the_reference_setters_and_verify_both_layers() {
+fn edit_and_restore_match_the_reference_setters_and_verify_every_row() {
     for (edit, expected) in [(ViperButtonEdit::Apply, 3), (ViperButtonEdit::Restore, 5)] {
         let mut replay = transaction(edit).into_iter();
         let reply = run(edit, &mut replay).unwrap();
@@ -79,8 +109,7 @@ fn edit_and_restore_match_the_reference_setters_and_verify_both_layers() {
 fn an_aliased_reply_and_a_stale_baseline_stop_before_set() {
     let edit = ViperButtonEdit::Apply;
     let mut alias = transaction(edit);
-    alias[4].1[10] = 0;
-    alias[4].1[13] = 4;
+    sample(&mut alias[..SET_REPORT], 5, 1).1[10] = 0;
     let mut alias = alias.into_iter();
     assert_eq!(
         run(edit, &mut alias),
@@ -88,7 +117,7 @@ fn an_aliased_reply_and_a_stale_baseline_stop_before_set() {
     );
     assert_eq!(alias.next().unwrap().0[7], 0x0c);
     let mut stale = transaction(edit);
-    stale[4].1[13] = 6;
+    sample(&mut stale[..SET_REPORT], 4, 1).1[13] = 6;
     let mut stale = stale.into_iter();
     assert_eq!(run(edit, &mut stale), Err(ApplyError::BaselineChanged));
     assert_eq!(stale.next().unwrap().0[7], 0x0c);
@@ -98,30 +127,44 @@ fn an_aliased_reply_and_a_stale_baseline_stop_before_set() {
 fn changed_profile_false_ack_and_other_layer_drift_remain_unconfirmed() {
     let edit = ViperButtonEdit::Apply;
     let mut profile = transaction(edit);
-    profile[15].1[8] = 7;
+    profile.last_mut().unwrap().1[8] = 7;
     assert_eq!(
         run(edit, &mut profile.into_iter()),
         Err(ApplyError::Unconfirmed(ReadError::ContextChanged))
     );
     let mut ack_only = transaction(edit);
-    ack_only[12].1[13] = 5;
+    sample(&mut ack_only[AFTER..], 4, 1).1[13] = 5;
     assert_eq!(
         run(edit, &mut ack_only.into_iter()),
         Err(ApplyError::Unconfirmed(
             ReadError::UnexpectedAssignmentReply
         )),
     );
-    let mut collateral = transaction(edit);
-    collateral[11].1[13] = 5;
-    collateral[13].1[13] = 5;
+    for (selector, layer) in [(4, 0), (5, 1), (96, 0)] {
+        let mut collateral = transaction(edit);
+        let mut changed = 0;
+        for (request, reply) in &mut collateral[AFTER..] {
+            if is_sample(request, selector, layer) {
+                reply[13] = 6;
+                changed += 1;
+            }
+        }
+        assert_eq!(changed, if layer == 0 { 2 } else { 1 });
+        assert_eq!(
+            run(edit, &mut collateral.into_iter()),
+            Err(ApplyError::Unconfirmed(
+                ReadError::UnexpectedAssignmentReply
+            )),
+        );
+    }
+    let mut alias = transaction(edit);
+    sample(&mut alias[AFTER..], 96, 1).1[10] = 0;
     assert_eq!(
-        run(edit, &mut collateral.into_iter()),
-        Err(ApplyError::Unconfirmed(
-            ReadError::UnexpectedAssignmentReply
-        )),
+        run(edit, &mut alias.into_iter()),
+        Err(ApplyError::Unconfirmed(ReadError::AssignmentLayerMismatch)),
     );
     let mut refused = transaction(edit);
-    refused[8].1[0] = 4;
+    refused[SET_REPORT].1[0] = 4;
     let mut refused = refused.into_iter();
     assert_eq!(
         run(edit, &mut refused),
@@ -129,5 +172,15 @@ fn changed_profile_false_ack_and_other_layer_drift_remain_unconfirmed() {
             CommandStatus::Timeout,
         ))),
     );
-    assert_eq!(refused.next().unwrap().0[7], 0x84);
+    assert_eq!(refused.next().unwrap().0[7], 0x81);
+}
+
+fn is_sample(request: &[u8; 90], selector: u8, layer: u8) -> bool {
+    request[6..11] == [2, 0x8c, 1, selector, layer]
+}
+
+fn sample(rows: &mut [Pair], selector: u8, layer: u8) -> &mut Pair {
+    rows.iter_mut()
+        .find(|(request, _)| is_sample(request, selector, layer))
+        .unwrap()
 }

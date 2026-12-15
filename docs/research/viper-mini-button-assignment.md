@@ -66,14 +66,12 @@ Both operations require normal-layer Back at baseline and after the write.
 
 The platform checks the measured interface 00 descriptor and admits the
 USB generation only under `dummy_hcd.0`. The transaction requires firmware
-1.3, mode 0/0 and active profile 1. It reads Normal, Hypershift and Normal
-again before and after the single SET. The reported layer must match each
-request. The mode and active profile bracket both read batches.
-Razinux rejects an aliased or changed baseline before writing, and a
-successful acknowledgement requires independent matching readback.
+1.3, mode 0/0 and active profile 1. It uses independent readback before
+and after the single SET. A changed baseline or an aliased reply prevents
+the write. A successful acknowledgement still requires matching readback.
 
-Two isolated Linux USB runs each matched 32 frame exchanges and verified
-both the edit and exact restoration. Two runs each rejected an alias
+The earlier selector-only Linux replay matched 32 frame exchanges in
+each of two edit and restore runs. Two runs each rejected an alias
 before SET, treated a successful acknowledgement with unchanged readback
 as unconfirmed, rejected a changed active profile after SET, and rejected
 an altered descriptor before any exchange. The guest uses the directly
@@ -84,6 +82,35 @@ changes and emitted clicks remain unverified.
 Private Linux receipt `viper-mini-button-edit-lab.zVKqxk39/linux-replay/acceptance.json`
 SHA-256 `432d49bdc289c6b46c1150b928a1cfefb4b63e8417855fc588654a6be5e4a960`.
 
+### Verify every assignment in the lab
+
+The edit and restore each read all eight selectors in Normal, Hypershift
+and Normal order before and after the write. They use the full getter sweep
+from the [assignment capture](viper-mini-assignment-capture.md#reference-evidence),
+including profile, firmware and mode checks. Every reported mode must
+match its request. The second Normal pass checks that the first pass has
+stayed consistent. Razinux compares the complete post-write snapshot with
+the baseline plus the one intended change. A change to another assignment
+or an ambiguous layer makes the outcome unconfirmed. This full comparison
+is a Razinux verification rule.
+
+Fresh isolated Chromium runs of the pinned build `2610140919` reproduced
+both the 58 getter pairs and the edit/restore request bytes documented
+above. A separate disposable Linux guest ran the Rust USB example as UID
+1000 through `dummy_hcd.0` and matched all 118 report pairs in each of two
+round trips. The suite also ran twice with an alias on another button,
+an acknowledged but unapplied write, a changed active profile, a changed
+assignment on the unrelated selector 96, and an altered HID descriptor.
+The alias and altered descriptor produced no writes. The other failures
+were unconfirmed after the single requested write. Both assignment layers
+and the active profile in the guest were simulated.
+
+Private Linux receipt `viper-button-all-rows.abj7KLcu/linux-replay/acceptance.json`
+SHA-256 `b2b165745b3de69c4826857101a8c3907c4f7d24ed667f372a7035d1d099eb3c`.
+The receipt includes the two pinned Chromium replay hashes, the measured
+HID descriptor hash and the Rust example binary hash. Physical firmware
+assignment replies and emitted clicks still require a hardware run.
+
 ## Resident edit and restore
 
 The same feature enables the native resident to submit the bounded edit
@@ -93,7 +120,7 @@ the job can poll it. The resident and client verify that the reported
 layer and assignment match the requested operation. The platform checks the
 pinned descriptor and simulated parent before sending the first report.
 
-In a disposable Linux 6.18.67 guest, the native resident and its client ran
+In the earlier selector-only replay in a disposable Linux 6.18.67 guest, the native resident and its client ran
 as UID 1000 against the recorded USB interface through `dummy_hcd.0`.
 Each of these cases ran twice. The replay matched the complete HID trace.
 
