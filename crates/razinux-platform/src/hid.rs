@@ -71,6 +71,8 @@ pub use viper_buttons::ViperButtonCapture;
 mod viper_lighting;
 #[cfg(feature = "viper-polling-write-lab")]
 mod viper_polling;
+#[cfg(feature = "viper-dpi-write-lab")]
+mod viper_stages;
 #[cfg(feature = "naga-dpi-write-lab")]
 mod wired_dpi;
 #[cfg(feature = "naga-lighting-write-lab")]
@@ -381,7 +383,8 @@ impl DiagnosticSession {
     #[cfg(any(
         feature = "viper-button-write-lab",
         feature = "viper-lighting-write-lab",
-        feature = "viper-polling-write-lab"
+        feature = "viper-polling-write-lab",
+        feature = "viper-dpi-write-lab"
     ))]
     fn admit_viper_lab(
         &mut self,
@@ -412,6 +415,7 @@ impl DiagnosticSession {
     feature = "naga-side-button-write-lab",
     feature = "viper-button-write-lab",
     feature = "viper-polling-write-lab",
+    feature = "viper-dpi-write-lab",
     feature = "viper-lighting-write-lab",
     feature = "viper-button-research"
 ))]
@@ -451,7 +455,8 @@ fn pinned_exchange(
     feature = "naga-side-button-write-lab",
     feature = "viper-button-research",
     feature = "viper-lighting-write-lab",
-    feature = "viper-polling-write-lab"
+    feature = "viper-polling-write-lab",
+    feature = "viper-dpi-write-lab"
 ))]
 fn validate_parent(
     control: &ControlDevice,

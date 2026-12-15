@@ -304,6 +304,37 @@ reports were sent just by opening the page. The desktop replay SHA-256 is
 `5b6bbd746ed4be6c9446f75ca615368a3ecfddfa65ee2b90fb7eb5eafe99950f`.
 The packaged release, other firmware and physical Apply remain open.
 
+## Normal stage-bank edit in the isolated Linux lab
+
+The `viper-dpi-write-lab` feature reuses the class-1 stage encoder used for
+wired Naga Pro. The Viper path checks firmware 1.3, mode 0/0, all five
+baseline rows, and their active rank and raw axes before issuing one `04:06`
+SET. The fresh `04:86` readback must confirm every row and the unchanged
+rank in mode 0/0. The draft uses coupled axes and the recovered 200–8500 DPI
+range in increments of 100. These checks are Razinux validation policy based
+on the measured baseline and pinned reference declarations. See the [product
+138 artifact and REA ranges](#recovered-normal-stage-path) and the [pinned
+readback replay](#checking-all-axes-and-the-active-stage).
+
+An ordinary-user Rust example ran through `hidraw`, `dummy_hcd.0` and
+`raw_gadget` in a Linux guest with no host USB attached. The guest used the
+measured interface 0 descriptor, the physical firmware and mode replies,
+and the captured stage bank. The simulated 1600 → 1700 → 1600 DPI cycle at
+stage 3 matched both complete reference SET frames in 14 exchanges.
+Stage 4 remained selected. The last read confirmed the original X/Y values
+with zero Z, while the original physical getter had returned Z equal to X/Y.
+
+Three additional cases each sent one SET and refused to confirm it when the
+readback returned the physical nonzero Z values, the wrong active rank or a
+shortened bank. A changed baseline Z value and a mismatched report descriptor
+were refused before any setting SET. Across all six runs the guest matched
+38 request and reply pairs. The edited replies were simulated. Full raw-bank
+restoration and physical DPI application remain unverified. The Viper Mini
+Performance page continues to show the device-reported bank.
+
+- Linux guest acceptance receipt SHA-256 `d7f19d94d6b104449c9e40171bc09b20467d7f1da5cdc88117473c508e2d85be`
+- Linux scenario manifest SHA-256 `54c0c1b8cd39bc7e7c66866dc2bcb971a054eb298b82cdb38b6b3b5631c95009`
+
 ## Device-wide polling edit in the isolated Linux lab
 
 REA 6.7.0 recorded the same pinned polling functions and codecs in
