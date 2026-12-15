@@ -7,7 +7,7 @@ use razinux_protocol::{
         wired_lighting_preview::{
             BreathingColours, PreviewError, PreviewTransport, ReactiveDuration,
             preview_breathing_cycle, preview_breathing_cycles, preview_reactive_pulse,
-            preview_static,
+            preview_spectrum_cycles, preview_static,
         },
     },
 };
@@ -247,4 +247,35 @@ fn random_breathing_keeps_its_colour_sequence_through_one_preview() {
             .count(),
         2,
     );
+}
+
+#[test]
+fn spectrum_matches_native_startup_cycle_wrap_and_restores_mode() {
+    #[derive(serde::Deserialize)]
+    struct Capture {
+        cycle_frames: usize,
+        frames: Vec<[u8; 3]>,
+    }
+    let reference: Capture =
+        serde_json::from_str(include_str!("fixtures/naga-wired-spectrum.json")).unwrap();
+    let mut transport = PreviewFixture::default();
+    let attempt = preview_spectrum_cycles(
+        &mut Protocol25Encoder::default(),
+        &mut transport,
+        std::num::NonZeroU8::new(2).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(attempt.stream, Ok(()));
+    assert_eq!(attempt.reset, Ok(()));
+    assert_eq!(attempt.restored, Ok(()));
+    assert_eq!(transport.holds, 1 + 2 * reference.cycle_frames);
+    assert_eq!(
+        transport.colours[..reference.frames.len()],
+        reference.frames
+    );
+    assert_eq!(
+        transport.colours[75..=reference.cycle_frames],
+        transport.colours[reference.cycle_frames + 75..]
+    );
+    assert_eq!(transport.mode, 0);
 }
