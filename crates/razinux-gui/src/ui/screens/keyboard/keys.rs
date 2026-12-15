@@ -3,8 +3,8 @@ use crate::ui::icons::Icon;
 use razinux_core::{
     synapse4::{saved_keyboard_name, saved_keyboard_usage},
     workspace::{
-        ActuationPair, SavedKeyActuation, SavedKeyboardAction, SavedKeyboardLayer,
-        SavedStageChange, SavedStageEdit,
+        SavedKeyActuation, SavedKeyboardAction, SavedKeyboardLayer, SavedStageChange,
+        SavedStageEdit,
     },
 };
 use std::collections::BTreeMap;
@@ -28,7 +28,7 @@ pub(crate) struct SavedAnalogOptions {
 pub(crate) struct SavedStageView {
     pub action: SavedKeyboardAction,
     pub summary: String,
-    pub removable_threshold: Option<ActuationPair<u16>>,
+    pub remove_deeper: Option<SavedStageEdit>,
     pub restore_default: Option<SavedStageEdit>,
 }
 
@@ -60,20 +60,10 @@ impl KeyScope<'_> {
         match self {
             Self::Saved(options) if options.analog.is_some() => {
                 let view = options.analog.as_ref()?.layers.get(layer)?.get(input)?[1].as_ref()?;
-                let threshold = view.removable_threshold.clone()?;
-                let key = saved_keyboard_name(input.parse().ok()?)?;
-                let layer = [SavedKeyboardLayer::Base, SavedKeyboardLayer::Second][layer];
+                let edit = view.remove_deeper.clone()?;
                 Some((
                     format!("Remove Stage 2 assignment for {label}"),
-                    PageAction::SavedKeyboardStage(SavedStageEdit {
-                        input_id: key.into(),
-                        layer,
-                        stage: 1,
-                        expected: Some(view.action.clone()),
-                        change: SavedStageChange::RemoveDeeper {
-                            expected: threshold,
-                        },
-                    }),
+                    PageAction::SavedKeyboardStage(edit),
                 ))
             }
             #[cfg(feature = "keyboard-onboard-key-write-lab")]
@@ -156,14 +146,17 @@ fn media_choices() -> Vec<Assignment> {
     .map(Assignment::Media)
     .into()
 }
-fn choose_first_stage_output(
+fn choose_unassigned_stage_output(
     ui: &mut Ui,
     bounds: Rect,
     id: Id,
     data: &PageData<'_>,
+    caption: &str,
+    resting: &str,
+    details: Option<&str>,
 ) -> Option<SavedKeyboardAction> {
     let mut choices = vec![
-        (None, "Default"),
+        (None, resting),
         (Some(SavedKeyboardAction::Disabled), "Disabled"),
     ];
     choices.extend(data.device.limits.keys.iter().filter_map(|key| {
@@ -179,14 +172,18 @@ fn choose_first_stage_output(
     let mut output = None;
     scope(ui, bounds, id, |ui| {
         ui.add_enabled_ui(data.interactive, |ui| {
-            w::dropdown(
+            let response = w::dropdown(
                 ui,
                 id.with("choice"),
-                "Stage 1",
+                caption,
                 &mut output,
                 &choices,
                 bounds.width(),
-            )
+            );
+            if let Some(details) = details {
+                w::describe(ui, &response, details);
+                response.on_hover_text(details);
+            }
         });
     });
     output
@@ -219,12 +216,43 @@ fn show_saved_stages(
         );
         let pos = Pos2::new(x, bounds.top() + k::KEY_ASSIGN_CONTROL_Y);
         let Some(view) = stages.and_then(|slots| slots[stage].as_ref()) else {
+            let field = Rect::from_min_size(pos, Vec2::new(width, theme::CONTROL_HEIGHT));
             if stage == 0 && SavedStageEdit::can_assign_first(&analog.keys, input, layer) {
-                let field = Rect::from_min_size(pos, Vec2::new(width, theme::CONTROL_HEIGHT));
-                if let Some(output) =
-                    choose_first_stage_output(ui, field, id.with("first-stage"), data)
-                    && let Some(edit) =
-                        SavedStageEdit::assign_first(&analog.keys, input, layer, output)
+                if let Some(output) = choose_unassigned_stage_output(
+                    ui,
+                    field,
+                    id.with("first-stage"),
+                    data,
+                    caption,
+                    "Default",
+                    None,
+                ) && let Some(edit) =
+                    SavedStageEdit::assign_first(&analog.keys, input, layer, output)
+                {
+                    actions.push(PageAction::SavedKeyboardStage(edit));
+                }
+            } else if stage == 1
+                && let Some(effects) =
+                    SavedStageEdit::deeper_assignment_effects(&analog.keys, input, layer)
+            {
+                let details = match (effects.clears_rapid_trigger, effects.adds_other_layer) {
+                    (true, true) => {
+                        Some("Adds Stage 2 to both layers and clears Rapid Trigger on this layer.")
+                    }
+                    (true, false) => Some("Clears Rapid Trigger on this layer."),
+                    (false, true) => Some("Adds Stage 2 to both layers."),
+                    (false, false) => None,
+                };
+                if let Some(output) = choose_unassigned_stage_output(
+                    ui,
+                    field,
+                    id.with("deeper-stage"),
+                    data,
+                    caption,
+                    "Nothing",
+                    details,
+                ) && let Some(edit) =
+                    SavedStageEdit::assign_deeper(&analog.keys, input, layer, output)
                 {
                     actions.push(PageAction::SavedKeyboardStage(edit));
                 }

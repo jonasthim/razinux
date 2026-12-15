@@ -268,6 +268,16 @@ pub enum SavedStageChange {
         action: SavedKeyboardAction,
         context: Box<SavedPrimaryContext>,
     },
+    AssignDeeper {
+        action: SavedKeyboardAction,
+        context: Box<SavedPrimaryContext>,
+    },
+    RemoveImplicitDeeper(Box<SavedPrimaryContext>),
+}
+
+pub struct SavedDeeperEffects {
+    pub clears_rapid_trigger: bool,
+    pub adds_other_layer: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -277,6 +287,14 @@ pub struct SavedPrimaryContext {
 }
 
 impl SavedPrimaryContext {
+    fn capture(keys: &[SavedKeyActuation], input: &str, layer: SavedKeyboardLayer) -> Box<Self> {
+        let lookup = |layer| huntsman_row_index(keys, input, layer).map(|pos| keys[pos].clone());
+        Box::new(Self {
+            current: lookup(layer),
+            other: lookup(layer.other_layer()),
+        })
+    }
+
     fn matches(&self, keys: &[SavedKeyActuation], input: &str, layer: SavedKeyboardLayer) -> bool {
         let lookup = |layer| huntsman_row_index(keys, input, layer).map(|pos| &keys[pos]);
         lookup(layer) == self.current.as_ref() && lookup(layer.other_layer()) == self.other.as_ref()
@@ -287,6 +305,14 @@ impl SavedPrimaryContext {
 const HUNTSMAN_DEFAULT_THRESHOLD: ActuationPair<u16> = ActuationPair {
     actuation: 19656,
     release: 18018,
+};
+// Product 678 uses one raw step per 0.1 mm. Its standard secondary
+// editor initialises the actuation at 3.6 mm and saves one step of hysteresis.
+const HUNTSMAN_ACTUATION_STEP: u16 = 1638;
+const HUNTSMAN_MAX_SECONDARY_FIRST_STEP: u32 = 30;
+const HUNTSMAN_DEFAULT_DEEPER_THRESHOLD: ActuationPair<u16> = ActuationPair {
+    actuation: 36 * HUNTSMAN_ACTUATION_STEP,
+    release: 35 * HUNTSMAN_ACTUATION_STEP,
 };
 
 impl SavedStageEdit {
@@ -337,7 +363,6 @@ impl SavedStageEdit {
         {
             return None;
         }
-        let lookup = |layer| huntsman_row_index(keys, input, layer).map(|pos| keys[pos].clone());
         Some(Self {
             input_id: input.into(),
             layer,
@@ -345,11 +370,95 @@ impl SavedStageEdit {
             expected: None,
             change: SavedStageChange::AssignFirst {
                 action,
-                context: Box::new(SavedPrimaryContext {
-                    current: lookup(layer),
-                    other: lookup(layer.other_layer()),
-                }),
+                context: SavedPrimaryContext::capture(keys, input, layer),
             },
+        })
+    }
+
+    pub fn deeper_assignment_effects(
+        keys: &[SavedKeyActuation],
+        input: &str,
+        layer: SavedKeyboardLayer,
+    ) -> Option<SavedDeeperEffects> {
+        let current = &keys[huntsman_row_index(keys, input, layer)?];
+        let other = huntsman_row_index(keys, input, layer.other_layer()).map(|pos| &keys[pos]);
+        let [Some(first), Some(_)] = current.thresholds.as_slice() else {
+            return None;
+        };
+        let custom = first.actuation != HUNTSMAN_DEFAULT_THRESHOLD.actuation;
+        let explicit = current
+            .stage_assignments
+            .first()
+            .is_some_and(Option::is_some);
+        let rapid = current.rapid_trigger.is_some();
+        let step = u32::from(HUNTSMAN_ACTUATION_STEP);
+        let first_step = (u32::from(first.actuation) + step / 2) / step;
+        if crate::synapse4::saved_keyboard_usage(input).is_none()
+            || first.actuation < HUNTSMAN_ACTUATION_STEP
+            || current
+                .stage_assignments
+                .get(1)
+                .is_some_and(Option::is_some)
+            || !(explicit || custom || rapid)
+            || first_step > HUNTSMAN_MAX_SECONDARY_FIRST_STEP
+            || other.is_some_and(|row| !row.has_two_thresholds())
+        {
+            return None;
+        }
+        Some(SavedDeeperEffects {
+            clears_rapid_trigger: rapid,
+            adds_other_layer: custom && other.is_none(),
+        })
+    }
+
+    pub fn assign_deeper(
+        keys: &[SavedKeyActuation],
+        input: &str,
+        layer: SavedKeyboardLayer,
+        action: SavedKeyboardAction,
+    ) -> Option<Self> {
+        if matches!(action, SavedKeyboardAction::Macro { .. }) {
+            return None;
+        }
+        Self::deeper_assignment_effects(keys, input, layer)?;
+        Some(Self {
+            input_id: input.into(),
+            layer,
+            stage: 1,
+            expected: None,
+            change: SavedStageChange::AssignDeeper {
+                action,
+                context: SavedPrimaryContext::capture(keys, input, layer),
+            },
+        })
+    }
+
+    pub fn remove_deeper(
+        keys: &[SavedKeyActuation],
+        input: &str,
+        layer: SavedKeyboardLayer,
+    ) -> Option<Self> {
+        let current = &keys[huntsman_row_index(keys, input, layer)?];
+        let [_, Some(deeper)] = current.stage_assignments.as_slice() else {
+            return None;
+        };
+        let change = if let Some(expected) = current.deeper_removal_threshold() {
+            SavedStageChange::RemoveDeeper {
+                expected: expected.clone(),
+            }
+        } else {
+            let other = huntsman_row_index(keys, input, layer.other_layer()).map(|pos| &keys[pos]);
+            if !current.has_two_thresholds() || other.is_some_and(|row| !row.has_two_thresholds()) {
+                return None;
+            }
+            SavedStageChange::RemoveImplicitDeeper(SavedPrimaryContext::capture(keys, input, layer))
+        };
+        Some(Self {
+            input_id: input.into(),
+            layer,
+            stage: 1,
+            expected: Some(deeper.clone()),
+            change,
         })
     }
 
@@ -374,6 +483,16 @@ impl SavedStageEdit {
                     && !matches!(action, SavedKeyboardAction::Macro { .. }) =>
             {
                 return self.apply_first_assignment(keys, action, context);
+            }
+            SavedStageChange::AssignDeeper { action, context }
+                if self.stage == 1
+                    && self.expected.is_none()
+                    && !matches!(action, SavedKeyboardAction::Macro { .. }) =>
+            {
+                return self.apply_deeper_assignment(keys, action, context);
+            }
+            SavedStageChange::RemoveImplicitDeeper(context) if self.stage == 1 => {
+                return self.apply_implicit_removal(keys, context);
             }
             _ => {}
         }
@@ -482,6 +601,87 @@ impl SavedStageEdit {
         }
         share_huntsman_first_threshold(keys, &self.input_id, self.layer, first);
         Ok(())
+    }
+
+    fn apply_deeper_assignment(
+        &self,
+        keys: &mut Vec<SavedKeyActuation>,
+        action: &SavedKeyboardAction,
+        context: &SavedPrimaryContext,
+    ) -> Result<(), WorkspaceError> {
+        if !context.matches(keys, &self.input_id, self.layer) {
+            return Err(WorkspaceError::Conflict);
+        }
+        let effects = Self::deeper_assignment_effects(keys, &self.input_id, self.layer)
+            .ok_or_else(|| WorkspaceError::Invalid("Unsupported deeper saved assignment".into()))?;
+        let pos =
+            huntsman_row_index(keys, &self.input_id, self.layer).ok_or(WorkspaceError::Missing)?;
+        let [Some(saved_first), Some(_)] = keys[pos].thresholds.as_slice() else {
+            return Err(WorkspaceError::Invalid(
+                "Unsupported deeper saved assignment".into(),
+            ));
+        };
+        let first = normalise_huntsman_release(saved_first);
+        let row = &mut keys[pos];
+        row.thresholds = vec![Some(first.clone()), Some(HUNTSMAN_DEFAULT_DEEPER_THRESHOLD)];
+        row.stage_assignments.resize(2, None);
+        row.stage_assignments[1] = Some(action.clone());
+        row.rapid_trigger = None;
+        if effects.adds_other_layer {
+            let mut other = row.clone();
+            other.layer = self.layer.other_layer();
+            other.stage_assignments[0] = None;
+            keys.push(other);
+        } else {
+            share_huntsman_first_threshold(keys, &self.input_id, self.layer, &first);
+        }
+        Ok(())
+    }
+
+    fn apply_implicit_removal(
+        &self,
+        keys: &mut Vec<SavedKeyActuation>,
+        context: &SavedPrimaryContext,
+    ) -> Result<(), WorkspaceError> {
+        if !context.matches(keys, &self.input_id, self.layer) {
+            return Err(WorkspaceError::Conflict);
+        }
+        let pos =
+            huntsman_row_index(keys, &self.input_id, self.layer).ok_or(WorkspaceError::Missing)?;
+        let row = &keys[pos];
+        let [None, Some(action)] = row.stage_assignments.as_slice() else {
+            return Err(WorkspaceError::Invalid(
+                "Unsupported saved stage removal".into(),
+            ));
+        };
+        let [Some(saved_first), Some(_)] = row.thresholds.as_slice() else {
+            return Err(WorkspaceError::Invalid(
+                "Unsupported saved stage removal".into(),
+            ));
+        };
+        if Some(action) != self.expected.as_ref() {
+            return Err(WorkspaceError::Conflict);
+        }
+        let first = normalise_huntsman_release(saved_first);
+        if first.actuation == HUNTSMAN_DEFAULT_THRESHOLD.actuation && row.rapid_trigger.is_none() {
+            keys.remove(pos);
+        } else {
+            let row = &mut keys[pos];
+            row.thresholds = vec![Some(first.clone()), Some(HUNTSMAN_DEFAULT_THRESHOLD)];
+            row.stage_assignments.clear();
+        }
+        share_huntsman_first_threshold(keys, &self.input_id, self.layer, &first);
+        Ok(())
+    }
+}
+
+fn normalise_huntsman_release(first: &ActuationPair<u16>) -> ActuationPair<u16> {
+    ActuationPair {
+        actuation: first.actuation,
+        release: first
+            .actuation
+            .saturating_sub(HUNTSMAN_ACTUATION_STEP)
+            .max(HUNTSMAN_ACTUATION_STEP),
     }
 }
 

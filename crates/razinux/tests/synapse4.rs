@@ -1993,6 +1993,92 @@ fn first_saved_huntsman_assignments_match_synapse() {
 }
 
 #[test]
+fn new_saved_huntsman_deeper_stages_match_synapse() {
+    use SavedKeyboardLayer::{Base, Second};
+    use razinux_core::workspace::{
+        ImportedKeyboardProfile, SavedKeyboardAction, SavedKeyboardLayer, SavedStageEdit,
+    };
+
+    let load = |bytes| {
+        Synapse4File::from_bytes(bytes)
+            .unwrap()
+            .draft_huntsman_actuation_profile(0)
+            .unwrap()
+    };
+    let before = load(include_bytes!(
+        "fixtures/huntsman-before-deeper-assignment.synapse4"
+    ));
+    let after_add = load(include_bytes!(
+        "fixtures/huntsman-new-deeper-linked.synapse4"
+    ));
+    let after_remove = load(include_bytes!(
+        "fixtures/huntsman-after-implicit-deeper-removal.synapse4"
+    ));
+    let mut workspace = Workspace::default();
+    let profile = workspace
+        .import_profile(before, ImportConflict::KeepBoth)
+        .unwrap();
+    let previous = workspace.export_profile(profile).unwrap();
+    let (device, keyboard) = previous.profile.imported_keyboards.iter().next().unwrap();
+    let ImportedKeyboardProfile::HuntsmanV3Pro { actuation, .. } = keyboard else {
+        unreachable!()
+    };
+    let key = |usage| SavedKeyboardAction::Key {
+        usage,
+        modifiers: Vec::new(),
+        repeat_per_second: None,
+    };
+    let targets = [
+        ("KEY_H", Base, key(13), false, false),
+        ("KEY_F", Second, SavedKeyboardAction::Disabled, false, false),
+        ("KEY_A", Second, key(10), true, false),
+        ("KEY_P", Base, key(12), false, true),
+        ("KEY_E", Second, key(26), false, false),
+        ("KEY_N", Second, key(10), true, false),
+    ];
+    let mut draft = actuation.keys.clone();
+    let mut adds = Vec::new();
+    for (input, layer, action, clears_rapid, both_layers) in targets {
+        let effects = SavedStageEdit::deeper_assignment_effects(&draft, input, layer).unwrap();
+        assert_eq!(effects.clears_rapid_trigger, clears_rapid);
+        assert_eq!(effects.adds_other_layer, both_layers);
+        let update = SavedStageEdit::assign_deeper(&draft, input, layer, action).unwrap();
+        update.apply(&mut draft).unwrap();
+        adds.push(update);
+    }
+    assert!(SavedStageEdit::assign_deeper(&draft, "KEY_Z", Base, key(27)).is_none());
+    assert!(SavedStageEdit::assign_deeper(&draft, "KEY_J", Base, key(14)).is_none());
+    let edit = |changes| WorkspaceEdit::EditHuntsmanStages {
+        profile,
+        device: *device,
+        changes,
+    };
+    let paired = SavedStageEdit::assign_first(&actuation.keys, "KEY_P", Second, key(5)).unwrap();
+    let mut stale = vec![paired];
+    stale.extend(adds.clone());
+    assert_eq!(
+        workspace.edit(edit(stale)).unwrap_err(),
+        WorkspaceError::Conflict
+    );
+    assert_eq!(workspace.export_profile(profile).unwrap(), previous);
+    workspace.edit(edit(adds)).unwrap();
+    let actual = workspace.export_profile(profile).unwrap();
+    assert_huntsman_saved_matches_reference(&actual, &after_add);
+
+    let mut removals = Vec::new();
+    for input in ["KEY_A", "KEY_N", "KEY_P"] {
+        let update = SavedStageEdit::remove_deeper(&draft, input, Second).unwrap();
+        update.apply(&mut draft).unwrap();
+        removals.push(update);
+    }
+    workspace.edit(edit(removals)).unwrap();
+    let actual = workspace.export_profile(profile).unwrap();
+    assert_huntsman_saved_matches_reference(&actual, &after_remove);
+    let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+    assert_eq!(reopened.export_profile(profile).unwrap(), actual);
+}
+
+#[test]
 fn huntsman_import_keeps_staged_macro_links_when_the_record_is_included() {
     use razinux_core::workspace::{
         ImportedKeyboardProfile, MacroBindingPlayback, SavedKeyboardAction, SavedKeyboardLayer,

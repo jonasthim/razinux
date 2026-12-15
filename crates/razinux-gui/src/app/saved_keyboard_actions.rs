@@ -300,8 +300,14 @@ fn preview(
                     Some(keyboard::SavedStageView {
                         action: action.clone(),
                         summary: describe(action, &names, macros),
-                        removable_threshold: (stage == 1)
-                            .then(|| row.deeper_removal_threshold().cloned())
+                        remove_deeper: (stage == 1)
+                            .then(|| {
+                                SavedStageEdit::remove_deeper(
+                                    &actuation.keys,
+                                    &row.input_id,
+                                    row.layer,
+                                )
+                            })
                             .flatten(),
                         restore_default: (stage == 0)
                             .then(|| {
