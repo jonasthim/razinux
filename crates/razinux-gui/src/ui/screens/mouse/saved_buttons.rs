@@ -1676,7 +1676,7 @@ mod tests {
             holds: &[],
             is_saved_naga: false,
             is_saved_basilisk_v3: false,
-            is_saved_viper_mini: true,
+            standard_macro_layout: Some(StandardMouseMacroLayout::ViperMini),
             paired_layer_hold_layout: Some(layout),
         });
         let row = Row::Button(0);
