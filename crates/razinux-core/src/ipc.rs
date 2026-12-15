@@ -108,9 +108,15 @@ impl DpiObservation {
 mod dpi_apply;
 #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
 pub use dpi_apply::{DpiApplyChange, DpiApplyDraft, DpiApplyOutcome};
-#[cfg(feature = "naga-polling-write-lab")]
+#[cfg(any(
+    feature = "naga-polling-write-lab",
+    feature = "viper-polling-write-lab"
+))]
 mod polling_apply;
-#[cfg(feature = "naga-polling-write-lab")]
+#[cfg(any(
+    feature = "naga-polling-write-lab",
+    feature = "viper-polling-write-lab"
+))]
 pub use polling_apply::{PollingApplyDraft, PollingApplyOutcome};
 #[cfg(feature = "naga-side-button-write-lab")]
 mod side_button_apply;
@@ -457,16 +463,25 @@ pub enum RequestBody {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
     },
-    #[cfg(feature = "naga-polling-write-lab")]
+    #[cfg(any(
+        feature = "naga-polling-write-lab",
+        feature = "viper-polling-write-lab"
+    ))]
     PollingApplyCapability {
         connection: crate::inventory::UsbConnectionId,
     },
-    #[cfg(feature = "naga-polling-write-lab")]
+    #[cfg(any(
+        feature = "naga-polling-write-lab",
+        feature = "viper-polling-write-lab"
+    ))]
     PollingApplyStart {
         connection: crate::inventory::UsbConnectionId,
         draft: PollingApplyDraft,
     },
-    #[cfg(feature = "naga-polling-write-lab")]
+    #[cfg(any(
+        feature = "naga-polling-write-lab",
+        feature = "viper-polling-write-lab"
+    ))]
     PollingApplyPoll {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
@@ -620,17 +635,26 @@ pub enum ResponseBody {
         job: ProfileId,
         phase: MacroPlaybackPhase,
     },
-    #[cfg(feature = "naga-polling-write-lab")]
+    #[cfg(any(
+        feature = "naga-polling-write-lab",
+        feature = "viper-polling-write-lab"
+    ))]
     PollingApplyCapability {
         connection: crate::inventory::UsbConnectionId,
         rates: Option<[PollingRate; 3]>,
     },
-    #[cfg(feature = "naga-polling-write-lab")]
+    #[cfg(any(
+        feature = "naga-polling-write-lab",
+        feature = "viper-polling-write-lab"
+    ))]
     PollingApplyStarted {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
     },
-    #[cfg(feature = "naga-polling-write-lab")]
+    #[cfg(any(
+        feature = "naga-polling-write-lab",
+        feature = "viper-polling-write-lab"
+    ))]
     PollingApplyStatus {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,

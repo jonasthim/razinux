@@ -205,7 +205,10 @@ fn default_worker_treats_the_lab_apply_operation_as_unknown() {
     assert!(calls.queries.is_empty());
 }
 
-#[cfg(not(feature = "naga-polling-write-lab"))]
+#[cfg(not(any(
+    feature = "naga-polling-write-lab",
+    feature = "viper-polling-write-lab"
+)))]
 #[test]
 fn default_worker_rejects_polling_apply_before_opening_a_device() {
     let request = Message {

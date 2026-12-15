@@ -143,7 +143,10 @@ impl Driver for Hardware {
     ) -> razinux_core::ipc::OnboardApplyOutcome {
         target.apply_wired_onboard(runtime, draft)
     }
-    #[cfg(feature = "naga-polling-write-lab")]
+    #[cfg(any(
+        feature = "naga-polling-write-lab",
+        feature = "viper-polling-write-lab"
+    ))]
     fn apply_wired_polling(
         &mut self,
         target: &super::dpi::Target,

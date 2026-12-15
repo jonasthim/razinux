@@ -262,12 +262,15 @@ pub fn command(args: &[OsString]) -> ExitCode {
                         )
                     });
                 }
-                #[cfg(feature = "naga-polling-write-lab")]
+                #[cfg(any(
+                    feature = "naga-polling-write-lab",
+                    feature = "viper-polling-write-lab"
+                ))]
                 {
                     let pool = pool.clone();
                     let runtime = dpi_runtime.clone();
                     server = server.with_polling_applier(move |connection, draft, cancel| {
-                        crate::device_worker::apply_naga_polling(
+                        crate::device_worker::apply_mouse_polling(
                             &pool, connection, &runtime, draft, cancel,
                         )
                     });

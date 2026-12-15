@@ -93,7 +93,10 @@ pub(super) enum Operation {
         runtime: PathBuf,
         draft: razinux_core::ipc::OnboardApplyDraft,
     },
-    #[cfg(feature = "naga-polling-write-lab")]
+    #[cfg(any(
+        feature = "naga-polling-write-lab",
+        feature = "viper-polling-write-lab"
+    ))]
     ApplyWiredPolling {
         target: super::dpi::Target,
         runtime: PathBuf,
@@ -200,7 +203,10 @@ pub(super) enum Reply {
     OnboardApplied {
         outcome: razinux_core::ipc::OnboardApplyOutcome,
     },
-    #[cfg(feature = "naga-polling-write-lab")]
+    #[cfg(any(
+        feature = "naga-polling-write-lab",
+        feature = "viper-polling-write-lab"
+    ))]
     PollingApplied {
         outcome: razinux_core::ipc::PollingApplyOutcome,
     },

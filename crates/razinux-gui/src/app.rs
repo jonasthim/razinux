@@ -552,7 +552,10 @@ impl DesktopApp {
             if route == Route::Page(RailPage::Settings) {
                 self.login_startup.refresh();
             }
-            #[cfg(feature = "naga-polling-write-lab")]
+            #[cfg(any(
+                feature = "naga-polling-write-lab",
+                feature = "viper-polling-write-lab"
+            ))]
             if matches!(self.route, Route::NativePerformance(_)) {
                 self.native_dpi.leave_polling_page();
             }
@@ -823,7 +826,10 @@ impl DesktopApp {
         if native_page.is_some() {
             self.native_dpi.poll(|handle| current == Some(handle));
         }
-        #[cfg(feature = "naga-polling-write-lab")]
+        #[cfg(any(
+            feature = "naga-polling-write-lab",
+            feature = "viper-polling-write-lab"
+        ))]
         self.poll_native_polling_apply(ui.ctx());
         let buttons_connection =
             current.filter(|handle| self.route == Route::NativeButtons(*handle));
@@ -1403,6 +1409,7 @@ impl DesktopApp {
             feature = "naga-dpi-write-lab",
             feature = "viper-dpi-write-lab",
             feature = "naga-polling-write-lab",
+            feature = "viper-polling-write-lab",
             feature = "naga-power-write-lab",
         ))]
         if let Some(connection) = &native_connection
@@ -1415,7 +1422,10 @@ impl DesktopApp {
             );
             #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
             self.native_dpi_dock(ui, bounds, connection.handle);
-            #[cfg(feature = "naga-polling-write-lab")]
+            #[cfg(any(
+                feature = "naga-polling-write-lab",
+                feature = "viper-polling-write-lab"
+            ))]
             self.native_polling_dock(ui, bounds, connection.handle);
             #[cfg(feature = "naga-power-write-lab")]
             self.native_power_dock(ui, bounds, connection.handle);
@@ -1732,7 +1742,10 @@ mod native_keyboard_actions;
 mod native_lighting_actions;
 #[cfg(feature = "naga-onboard-profile-write-lab")]
 mod native_onboard_actions;
-#[cfg(feature = "naga-polling-write-lab")]
+#[cfg(any(
+    feature = "naga-polling-write-lab",
+    feature = "viper-polling-write-lab"
+))]
 mod native_polling_actions;
 #[cfg(feature = "naga-power-write-lab")]
 mod native_power_actions;
