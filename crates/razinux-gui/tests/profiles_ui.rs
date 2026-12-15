@@ -276,6 +276,19 @@ fn mouse_presets_open_saved_buttons_and_keep_existing_profile_active() {
             26,
             0,
         ),
+        (ProfileSource::CobraProDefaults, "Razer Cobra Pro", 20, 0),
+        (
+            ProfileSource::DeathAdderV3ProDefaults,
+            "Razer DeathAdder V3 Pro",
+            16,
+            0,
+        ),
+        (
+            ProfileSource::DeathAdderV3ProHyperPollingDefaults,
+            "Razer DeathAdder V3 Pro Hyperpolling Technology",
+            16,
+            0,
+        ),
     ] {
         app.navigate(Route::Page(RailPage::Profiles));
         activate(&ctx, &mut app, Id::unique("profiles").with("new"));

@@ -511,6 +511,18 @@ impl DesktopApp {
                         ProfileBundle::basilisk_v3_default_profile(name),
                         description,
                     ),
+                    ProfileSource::CobraProDefaults => self.save_profile_preset(
+                        ProfileBundle::cobra_pro_default_profile(name),
+                        description,
+                    ),
+                    ProfileSource::DeathAdderV3ProDefaults => self.save_profile_preset(
+                        ProfileBundle::deathadder_v3_pro_default_profile(name),
+                        description,
+                    ),
+                    ProfileSource::DeathAdderV3ProHyperPollingDefaults => self.save_profile_preset(
+                        ProfileBundle::deathadder_v3_pro_hyperpolling_default_profile(name),
+                        description,
+                    ),
                     ProfileSource::HuntsmanV3ProDefaults => self.save_profile_preset(
                         ProfileBundle::huntsman_v3_pro_default_profile(name),
                         description,

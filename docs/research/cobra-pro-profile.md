@@ -58,6 +58,20 @@ produced byte-identical receipts and fixture files. The retained writer
 fixture is [cobra-pro.synapse4](../../crates/razinux/tests/fixtures/cobra-pro.synapse4),
 SHA-256 `e7e5907f95b22108e9acbe9d7320490b4a4f479c99465ffdf2b39a6789a00219`.
 
+## Start from Cobra Pro defaults
+
+In **Profiles → New profile**, choose **Cobra Pro defaults** under **Start from**.
+The saved Buttons page opens with ten stock assignments on each layer. The
+unassigned preset preserves both 1,000 Hz polling fields, the saved DPI bank
+and separate DPI value, 33% enabled brightness and 25% enabled dimming.
+The Rust regression compares the preset to the first export from the pinned
+factory and writer above. Physical settings and dock behaviour still require
+device verification.
+
+The isolated Linux desktop created the preset at 1280 × 800 and reopened
+its saved settings after a resident restart with devices disabled. Desktop receipt SHA-256
+`e471bfb7d2f41a86ca773f890138b5518a6f023e09e54d5b7de80860daaacb66`.
+
 ## Razinux validation and scope
 
 The importer checks the product and category, the recovered 100–30,000 DPI
