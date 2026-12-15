@@ -207,3 +207,59 @@ fn edit_enforces_viper_ranges_and_baseline_shape() {
         Err(PlanError::UnsupportedBank)
     );
 }
+
+#[test]
+fn raw_restore_sends_and_verifies_original_rank_ids_and_axes() {
+    let capture = Capture::new();
+    let original = capture.bank("physical_reply");
+    let edited = capture.bank("edited-xy-zero-z_readback");
+    let restore = ViperStageEdit::restore(edited, &original).unwrap();
+    assert_eq!(
+        replay(
+            &restore,
+            capture.transaction("edited-xy-zero-z_readback", "physical_reply"),
+            Some(capture.report("raw_restore_set")),
+        ),
+        Ok(original)
+    );
+    for result in [
+        "direct-restore-zero-reply_readback",
+        "direct-restore-wrong-rank_readback",
+        "direct-restore-missing-row_readback",
+        "direct-restore-wrong-id_readback",
+    ] {
+        assert_eq!(
+            replay(
+                &restore,
+                capture.transaction("edited-xy-zero-z_readback", result),
+                Some(capture.report("raw_restore_set")),
+            ),
+            Err(ApplyError::Unconfirmed(ExchangeError::StageBank(
+                StageError::ReadbackMismatch
+            ))),
+            "{result}"
+        );
+    }
+    assert_eq!(
+        replay(&restore, capture.preflight("physical_reply"), None),
+        Err(ApplyError::BaselineChanged)
+    );
+}
+
+#[test]
+fn raw_restore_refuses_unmeasured_axes_and_an_unchanged_bank() {
+    let capture = Capture::new();
+    let original = capture.bank("physical_reply");
+    let mut invalid = original.clone();
+    invalid.stages[0].z = 17;
+    assert_eq!(
+        ViperStageEdit::restore(capture.bank("edited-xy-zero-z_readback"), &invalid),
+        Err(PlanError::UnsupportedBank)
+    );
+    let mut same = original.clone();
+    same.padding_bytes = 0;
+    assert_eq!(
+        ViperStageEdit::restore(same, &original),
+        Err(PlanError::Unchanged)
+    );
+}
