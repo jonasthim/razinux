@@ -232,6 +232,75 @@ reopened the same workspace after restarting the resident. The other 25
 assignments and the unassigned mouse entry were unchanged. The native
 receipt SHA-256 is `e8ab3ebaccaf8b9e5b98c56b8638f890c1b82a99fa1fd0ce5dccaaf075caf026`.
 
+## On-board assignment route
+
+The pinned product 153 middleware starts the mouse on-board engine in module
+27116. The middleware build is `2610140936`. REA 6.7.0 recorded the ranges
+below in `ev_a10768bb79e53f84b036e276da066b042422ff16329ef0d32540eff38f2c900a`.
+The on-board chunk has SHA-256
+`56c86fdf67fd6940e7c0f78dcdd35c1a70232c245ab4566fa7c5dd296fc68b3b`.
+The middleware bundle hash is listed above. [On-board engine chunk](https://apps.razer.com/synapse/products/153/mw/7116.6df70dada5663425e06d.js)
+
+| Original artifact | Function and UTF-16 range, exclusive end |
+| --- | --- |
+| On-board engine `7116.6df70dada5663425e06d.js` | Derive button selectors [4881,5563), read both layers [11236,13320), encode and write one mapping [14750,18237) |
+| Middleware `763.a34404889c2c905e8256.js` | Start the mouse engine [1430283,1430979), save profile mappings [1587486,1591817), resolve slots `qe` [1544159,1544321), schedule `tt` [1545110,1546308), execute `ht` [1783596,1784555) |
+| Same middleware | Single assignment request methods [882311,883519), reply field decoder [787594,787890), profile mapping filter [2210966,2214609) |
+
+Two identical offline Chromium replays ran the original scheduler, slot
+writer, on-board engine and device transport through an inert bridge. The
+engine derived selectors `1, 2, 3, 4, 5, 9, 10, 14, 15, 52, 53, 96, 106`
+from the product configuration. Each complete slot read queried those
+selectors on Normal, then Hypershift. USB interface 03 used class `02`
+with getter `8c` and setter `0c`. Both on-board operations passed a size
+override of 10. An independent direct getter with its default arguments
+sent the full 80-byte payload.
+
+The fixture used Button 4 on Hypershift, starting at Forward. The edit
+changed it to Middle click. A profile linked to slot 3 scheduled a write
+for slot 3 and then slot 1. When slots 3 and 1 already shared the edited
+profile, the scheduler wrote to slot 1 twice, in order `3, 1, 1`. An
+unrelated slot 4 retained its assignments. The complete readbacks showed
+that only the intended entries in slots 3 and 1 changed, and that both
+restored to the original values.
+
+An acknowledged but unapplied setter left the previous assignment in the
+next independent read. In the alias case the fixture answered a Hypershift
+request for Button 4 with the Normal mode and its Back assignment. The
+engine placed Back in the Hypershift cache row. The independent reply
+still reported Normal. A readback used to confirm an edit must retain and
+check the reported mode. Successful acknowledgements, slot scheduling and
+cache updates are separate observations.
+
+The Rust protocol encoder and reply decoder matched four connection
+probes and all 970 report pairs, including the zero report-ID prefix. A
+workspace regression preserves the 13 selectors on both layers, the
+repeated slot 1 writes, the alias and the default 80-byte getter.
+
+| Evidence | SHA-256 |
+| --- | --- |
+| Private Chromium replay `basilisk-v3-onboard-buttons.az0PGFS2/replay-scheduled.json` | `e639f250a82d79f3c0d45e71ea9df16dc0fd5d0044c1650f27034295c0c9ba39` |
+| Private independent readback comparison `verified-replay.json` | `0eadf4588aafdd016fb9b8a06a7e4d7f9922f4407d1f02dfb007c9951d7f2848` |
+| Independent Rust wire comparison | `0380b7a9e0a8c5b47e807f855b0cf46344c0f68797e55764d7b9d7475b2378ef` |
+| [Rust report fixture](../../crates/razinux-protocol/tests/fixtures/basilisk-v3-assignment-replay.hex) | `285d0bb681ccba4b890773f88cc5f057078e192b65a61935b11f986e5711ba92` |
+
+The replay used simulated profiles, replies and assignment state. The first
+physical Linux capture needs the real `1532:0099` USB parent, HID interfaces,
+report descriptors and firmware. Use the measured control interface for
+getter-only reads of the active slot and both assignment layers. A later
+edit and restore trial should compare the linked slot and slot 1, retain an
+unrelated slot as a control, and capture the mouse input before, after and
+following restoration.
+
+REA 6.7.0 and Ghidra 12.1.4 independently reproduced the control-child
+procedure `0x140004134` in `RzDev_0099.sys`, SHA-256
+`88749670a107bb61860020aa428eed6fd0ac8081d8316eee05332f430c7a24d2`.
+The pseudocode in
+`ev_c3f298078ae8fe29a9f21b3cbde2e781157442ce1453328a47e97ed0ef2aac1a`
+matched the retained control-role analysis byte for byte. The INF and the procedure record the Windows control-child setup.
+The middleware replay supplies the separate assignment frames.
+[Windows driver role evidence](basilisk-v3-driver-roles.md#native-role-selection)
+
 ## Import and edit saved macro assignments
 
 Development builds import standard macro assignments through **Profiles → Import**.
