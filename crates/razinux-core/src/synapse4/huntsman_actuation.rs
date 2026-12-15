@@ -1,9 +1,9 @@
 use super::{Record, Rejection, Synapse4File, naga::invalid};
 use crate::workspace::{
     ActuationPair, ImportedKeyboardProfile, ProfileBundle, SavedKeyActuation,
-    SavedKeyboardActuation, SavedKeyboardLayer,
+    SavedKeyboardActuation, SavedKeyboardLayer, SavedRapidTrigger,
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::io;
 
@@ -73,7 +73,7 @@ impl Synapse4File {
         })
     }
 
-    /// Keep the saved threshold values without assigning a physical keyboard.
+    /// Keep saved actuation and Rapid Trigger settings without assigning a physical keyboard.
     pub fn draft_huntsman_actuation_profile(&self, index: usize) -> io::Result<ProfileBundle> {
         self.require_huntsman_v3_pro()?;
         let Some(Record::Decoded { name, payload, .. }) = self.profiles.get(index) else {
@@ -88,6 +88,15 @@ impl Synapse4File {
                     _ => None,
                 })
                 .ok_or_else(|| invalid("Invalid saved profile actuation pair"))
+            })
+            .transpose()?;
+        let continuous_rapid_trigger = payload
+            .get("continuousRapidTrigger")
+            .filter(|value| !value.is_null())
+            .map(|value| {
+                value
+                    .as_bool()
+                    .ok_or_else(|| invalid("Invalid saved Continuous Rapid Trigger value"))
             })
             .transpose()?;
         let mappings = payload
@@ -108,7 +117,11 @@ impl Synapse4File {
         let bundle = ProfileBundle::unbound_keyboard(
             name.clone(),
             ImportedKeyboardProfile::HuntsmanV3Pro {
-                actuation: SavedKeyboardActuation { profile, keys },
+                actuation: SavedKeyboardActuation {
+                    profile,
+                    continuous_rapid_trigger,
+                    keys,
+                },
             },
         );
         bundle.validate().map_err(invalid)?;
@@ -147,7 +160,13 @@ fn saved_key(row: &Value) -> io::Result<Option<SavedKeyActuation>> {
                 .transpose()
         })
         .collect::<io::Result<Vec<_>>>()?;
-    if thresholds.iter().all(Option::is_none) {
+    let rapid_trigger = entries
+        .first()
+        .and_then(|entry| entry.get("rapidTrigger"))
+        .filter(|value| !value.is_null())
+        .map(saved_rapid_trigger)
+        .transpose()?;
+    if rapid_trigger.is_none() && thresholds.iter().all(Option::is_none) {
         return Ok(None);
     }
     let (input_id, layer) =
@@ -159,7 +178,31 @@ fn saved_key(row: &Value) -> io::Result<Option<SavedKeyActuation>> {
             Layer::Hypershift => SavedKeyboardLayer::Second,
         },
         thresholds,
+        rapid_trigger,
     }))
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RapidTriggerMapping {
+    make_sensitivity: serde_json::Number,
+    break_sensitivity: serde_json::Number,
+    is_enable_up_stroke: Option<bool>,
+    continuous: Option<bool>,
+}
+
+fn saved_rapid_trigger(value: &Value) -> io::Result<SavedRapidTrigger> {
+    let source = RapidTriggerMapping::deserialize(value).map_err(invalid)?;
+    let mapping = SavedRapidTrigger {
+        make_sensitivity: source.make_sensitivity,
+        break_sensitivity: source.break_sensitivity,
+        separate_release: source.is_enable_up_stroke,
+        continuous: source.continuous,
+    };
+    if !mapping.is_valid() {
+        return Err(invalid("Invalid saved Rapid Trigger sensitivity"));
+    }
+    Ok(mapping)
 }
 
 impl<'a> ActuationRecord<'a> {

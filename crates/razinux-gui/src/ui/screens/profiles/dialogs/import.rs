@@ -246,6 +246,17 @@ pub(super) fn show(
                 if count > 0 {
                     w::key_value(ui, "Keys with saved thresholds", &count.to_string());
                 }
+                if let Some(enabled) = actuation.continuous_rapid_trigger {
+                    w::key_value(
+                        ui,
+                        "Continuous Rapid Trigger",
+                        if enabled { "On" } else { "Off" },
+                    );
+                }
+                let count = actuation.rapid_trigger_key_count();
+                if count > 0 {
+                    w::key_value(ui, "Keys with Rapid Trigger", &count.to_string());
+                }
             }
             ImportedKeyboardProfile::BlackWidowV4 { assignments } => {
                 let macros = assignments
