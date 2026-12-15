@@ -16,7 +16,7 @@ use razinux_core::{
     synapse4::{blackwidow_v4_key_name, saved_keyboard_usage},
     workspace::{
         ImportedKeyboardProfile, Macro, SavedKeyboardAction, SavedKeyboardAssignment,
-        SavedKeyboardLayer, SavedStageEdit, Workspace, WorkspaceEdit,
+        SavedKeyboardLayer, SavedStageChange, SavedStageEdit, Workspace, WorkspaceEdit,
     },
 };
 use std::collections::{BTreeMap, BTreeSet};
@@ -76,17 +76,26 @@ impl Draft {
                 .zip(&new.stage_assignments)
                 .enumerate()
             {
-                if let (Some(expected), Some(action)) = (before, after)
-                    && expected != action
-                {
-                    changes.push(SavedStageEdit {
-                        input_id: old.input_id.clone(),
-                        layer: old.layer,
-                        stage,
-                        expected: expected.clone(),
-                        action: action.clone(),
-                    });
-                }
+                let Some(expected) = before else { continue };
+                let change = match after {
+                    Some(action) if expected != action => SavedStageChange::Assign(action.clone()),
+                    None if stage == 1 => {
+                        let Some(threshold) = old.deeper_removal_threshold() else {
+                            continue;
+                        };
+                        SavedStageChange::RemoveDeeper {
+                            expected: threshold.clone(),
+                        }
+                    }
+                    _ => continue,
+                };
+                changes.push(SavedStageEdit {
+                    input_id: old.input_id.clone(),
+                    layer: old.layer,
+                    stage,
+                    expected: expected.clone(),
+                    change,
+                });
             }
         }
         changes
@@ -302,6 +311,9 @@ fn preview(
                     Some(keyboard::SavedStageView {
                         action: action.clone(),
                         summary: describe(action, &names, macros),
+                        removable_threshold: (stage == 1)
+                            .then(|| row.deeper_removal_threshold().cloned())
+                            .flatten(),
                     })
                 });
                 let Some(first) = stage_views.iter().flatten().next() else {

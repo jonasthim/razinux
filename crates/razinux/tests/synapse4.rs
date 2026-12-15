@@ -1597,8 +1597,8 @@ fn huntsman_import_keeps_rapid_trigger_and_thresholds_on_both_layers() {
 #[test]
 fn saved_huntsman_stage_edits_match_synapse_and_preserve_other_settings() {
     use razinux_core::workspace::{
-        ImportedKeyboardProfile, SavedKeyboardAction, SavedKeyboardLayer, SavedStageEdit,
-        WorkspaceEdit, WorkspaceError,
+        ImportedKeyboardProfile, SavedKeyboardAction, SavedKeyboardLayer, SavedStageChange,
+        SavedStageEdit,
     };
 
     let load = |bytes| {
@@ -1655,7 +1655,7 @@ fn saved_huntsman_stage_edits_match_synapse_and_preserve_other_settings() {
             layer,
             stage,
             expected: row.stage_assignments[stage].clone().unwrap(),
-            action,
+            change: SavedStageChange::Assign(action),
         }
     })
     .collect::<Vec<_>>();
@@ -1681,6 +1681,24 @@ fn saved_huntsman_stage_edits_match_synapse_and_preserve_other_settings() {
 
     workspace.edit(edit(edits.clone())).unwrap();
     let actual = workspace.export_profile(profile).unwrap();
+    assert_huntsman_saved_matches_reference(&actual, &after);
+    assert_eq!(actual.macros.len(), 1);
+    assert_eq!(actual.macros[0].name, "Deep key macro");
+    assert_eq!(
+        decode_workspace(&encode_workspace(&workspace).unwrap())
+            .unwrap()
+            .export_profile(profile)
+            .unwrap(),
+        actual
+    );
+    assert_eq!(
+        workspace.edit(edit(edits)).unwrap_err(),
+        WorkspaceError::Conflict
+    );
+}
+
+fn assert_huntsman_saved_matches_reference(actual: &ProfileBundle, after: &ProfileBundle) {
+    use razinux_core::workspace::{ImportedKeyboardProfile, SavedKeyboardAction};
     let mut expected = after
         .profile
         .imported_keyboards
@@ -1709,20 +1727,86 @@ fn saved_huntsman_stage_edits_match_synapse_and_preserve_other_settings() {
             }
         }
     }
-    assert_eq!(&actual.profile.imported_keyboards[device], &expected);
-    assert_eq!(actual.macros.len(), 1);
-    assert_eq!(actual.macros[0].name, "Deep key macro");
     assert_eq!(
-        decode_workspace(&encode_workspace(&workspace).unwrap())
-            .unwrap()
-            .export_profile(profile)
-            .unwrap(),
-        actual
+        actual.profile.imported_keyboards.values().next().unwrap(),
+        &expected
     );
+}
+
+#[test]
+fn removing_saved_huntsman_deeper_stages_matches_synapse() {
+    use SavedKeyboardLayer::{Base, Second};
+    use razinux_core::workspace::{
+        ImportedKeyboardProfile, SavedKeyboardLayer, SavedStageChange, SavedStageEdit,
+    };
+
+    let load = |bytes| {
+        Synapse4File::from_bytes(bytes)
+            .unwrap()
+            .draft_huntsman_actuation_profile(0)
+            .unwrap()
+    };
+    let before = load(include_bytes!(
+        "fixtures/huntsman-before-stage-removal.synapse4"
+    ));
+    let after = load(include_bytes!(
+        "fixtures/huntsman-removed-stage-linked.synapse4"
+    ));
+    let mut workspace = Workspace::default();
+    let profile = workspace
+        .import_profile(before, ImportConflict::KeepBoth)
+        .unwrap();
+    let previous = workspace.export_profile(profile).unwrap();
+    let (device, keyboard) = previous.profile.imported_keyboards.iter().next().unwrap();
+    let ImportedKeyboardProfile::HuntsmanV3Pro { actuation, .. } = keyboard else {
+        unreachable!()
+    };
+    let edits = [(Base, "KEY_A"), (Base, "KEY_B"), (Second, "KEY_A")]
+        .into_iter()
+        .map(|(layer, input)| {
+            let row = actuation
+                .keys
+                .iter()
+                .find(|row| row.input_id == input && row.layer == layer)
+                .unwrap();
+            SavedStageEdit {
+                input_id: input.into(),
+                layer,
+                stage: 1,
+                expected: row.stage_assignments[1].clone().unwrap(),
+                change: SavedStageChange::RemoveDeeper {
+                    expected: row.deeper_removal_threshold().unwrap().clone(),
+                },
+            }
+        })
+        .collect::<Vec<_>>();
+    let edit = |changes| WorkspaceEdit::EditHuntsmanStages {
+        profile,
+        device: *device,
+        changes,
+    };
+
+    let mut stale = edits.clone();
+    let SavedStageChange::RemoveDeeper { expected } = &mut stale[2].change else {
+        unreachable!()
+    };
+    expected.actuation -= 1;
     assert_eq!(
-        workspace.edit(edit(edits)).unwrap_err(),
+        workspace.edit(edit(stale)).unwrap_err(),
         WorkspaceError::Conflict
     );
+    assert_eq!(workspace.export_profile(profile).unwrap(), previous);
+
+    workspace.edit(edit(edits.clone())).unwrap();
+    let actual = workspace.export_profile(profile).unwrap();
+    assert_huntsman_saved_matches_reference(&actual, &after);
+    assert_eq!(actual.macros.len(), 2);
+    assert_eq!(
+        workspace.edit(edit(edits)).unwrap_err(),
+        WorkspaceError::Missing
+    );
+    let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+    assert_eq!(reopened.export_profile(profile).unwrap(), actual);
 }
 
 #[test]

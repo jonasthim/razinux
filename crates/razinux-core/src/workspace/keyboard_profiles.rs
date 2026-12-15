@@ -254,31 +254,70 @@ pub struct SavedStageEdit {
     pub layer: SavedKeyboardLayer,
     pub stage: usize,
     pub expected: SavedKeyboardAction,
-    pub action: SavedKeyboardAction,
+    pub change: SavedStageChange,
 }
+
+#[derive(Debug, Clone)]
+pub enum SavedStageChange {
+    Assign(SavedKeyboardAction),
+    RemoveDeeper { expected: ActuationPair<u16> },
+}
+
+// The product 678 renderer's defaultGroup entry for a removed deeper stage.
+const HUNTSMAN_DEFAULT_DEEPER_THRESHOLD: ActuationPair<u16> = ActuationPair {
+    actuation: 19656,
+    release: 18018,
+};
 
 impl SavedStageEdit {
     pub fn apply(&self, keys: &mut [SavedKeyActuation]) -> Result<(), WorkspaceError> {
-        if self.stage > 1 || matches!(self.action, SavedKeyboardAction::Macro { .. }) {
-            return Err(WorkspaceError::Invalid(
-                "Unsupported saved stage edit".into(),
-            ));
+        let unsupported = || WorkspaceError::Invalid("Unsupported saved stage edit".into());
+        if self.stage > 1 {
+            return Err(unsupported());
         }
-        let action = keys
+        let key = keys
             .iter_mut()
             .find(|key| key.input_id == self.input_id && key.layer == self.layer)
-            .and_then(|key| key.stage_assignments.get_mut(self.stage))
-            .and_then(Option::as_mut)
+            .ok_or(WorkspaceError::Missing)?;
+        let action = key
+            .stage_assignments
+            .get(self.stage)
+            .and_then(Option::as_ref)
             .ok_or(WorkspaceError::Missing)?;
         if *action != self.expected {
             return Err(WorkspaceError::Conflict);
         }
-        *action = self.action.clone();
+        match &self.change {
+            SavedStageChange::Assign(
+                action @ (SavedKeyboardAction::Key { .. } | SavedKeyboardAction::Disabled),
+            ) => {
+                key.stage_assignments[self.stage] = Some(action.clone());
+            }
+            SavedStageChange::RemoveDeeper { expected } if self.stage == 1 => {
+                let current = key.deeper_removal_threshold().ok_or_else(unsupported)?;
+                if current != expected {
+                    return Err(WorkspaceError::Conflict);
+                }
+                key.stage_assignments[1] = None;
+                key.thresholds[1] = Some(HUNTSMAN_DEFAULT_DEEPER_THRESHOLD);
+            }
+            _ => return Err(unsupported()),
+        }
         Ok(())
     }
 }
 
 impl SavedKeyActuation {
+    pub fn deeper_removal_threshold(&self) -> Option<&ActuationPair<u16>> {
+        let [Some(_), Some(_)] = self.stage_assignments.as_slice() else {
+            return None;
+        };
+        let [Some(_), Some(deeper)] = self.thresholds.as_slice() else {
+            return None;
+        };
+        Some(deeper)
+    }
+
     fn has_settings(&self) -> bool {
         self.rapid_trigger.is_some()
             || self.thresholds.iter().any(Option::is_some)
