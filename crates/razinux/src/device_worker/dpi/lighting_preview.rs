@@ -99,13 +99,14 @@ impl Target {
         };
         match result {
             Ok(attempt) => LightingPreviewOutcome::Attempted {
-                stream: step(attempt.stream),
+                stream: match attempt.stream {
+                    Err(PreviewError::Cancelled) => PreviewStep::Stopped {},
+                    result => step(result),
+                },
                 reset: step(attempt.reset),
                 restored: step(attempt.restored),
             },
-            Err(PreviewError::Cancelled) => {
-                before_write("Lighting preview cancelled before writing")
-            }
+            Err(PreviewError::Cancelled) => LightingPreviewOutcome::StoppedBeforeWrite {},
             Err(error) => before_write(format!("{error:?}")),
         }
     }
@@ -122,7 +123,7 @@ pub(crate) fn preview_naga_lighting(
         return before_write("Lighting preview requires the simulated wired Naga Pro");
     }
     if cancel.load(Ordering::Acquire) {
-        return before_write("Lighting preview cancelled before dispatch");
+        return LightingPreviewOutcome::StoppedBeforeWrite {};
     }
     let target = match Target::from_connection(connection) {
         Ok(target) => target,
@@ -131,10 +132,16 @@ pub(crate) fn preview_naga_lighting(
     let deadline = Instant::now() + effect.worker_budget();
     let worker = match start_worker(pool, connection, deadline, cancel) {
         Ok(worker) => worker,
+        Err(_) if cancel.load(Ordering::Acquire) => {
+            return LightingPreviewOutcome::StoppedBeforeWrite {};
+        }
         Err(message) => return before_write(message),
     };
-    if cancel.load(Ordering::Acquire) || Instant::now() >= deadline {
-        return before_write("Lighting preview cancelled or expired before dispatch");
+    if cancel.load(Ordering::Acquire) {
+        return LightingPreviewOutcome::StoppedBeforeWrite {};
+    }
+    if Instant::now() >= deadline {
+        return before_write("Lighting preview expired before dispatch");
     }
     // Cancellation after dispatch closes the worker's input. The read and
     // the generation permit stay active until cleanup finishes.

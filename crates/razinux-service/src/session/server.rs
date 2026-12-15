@@ -1039,6 +1039,10 @@ fn serve(
                 RequestBody::LightingPreviewPoll { connection, job } => {
                     dpi.poll_lighting_preview(connection, job, &inventory.reader)
                 }
+                #[cfg(feature = "naga-lighting-write-lab")]
+                RequestBody::LightingPreviewStop { connection, job } => {
+                    dpi.stop_lighting_preview(connection, job, &inventory.reader)
+                }
                 RequestBody::Ping => ResponseBody::Pong { instance },
                 RequestBody::Status => ResponseBody::Status(SessionStatus {
                     instance,

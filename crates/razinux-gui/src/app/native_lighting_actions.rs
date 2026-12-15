@@ -28,9 +28,10 @@ impl DesktopApp {
                 reset: PreviewStep::Completed {},
                 restored: PreviewStep::Completed {},
             } => match stream {
-                PreviewStep::Completed {} => return,
+                PreviewStep::Completed {} | PreviewStep::Stopped {} => return,
                 PreviewStep::Failed { message } => ("Could not preview colour", escaped(&message)),
             },
+            LightingPreviewOutcome::StoppedBeforeWrite {} => return,
             LightingPreviewOutcome::BeforeWrite { message } => {
                 ("Could not preview colour", escaped(&message))
             }

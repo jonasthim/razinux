@@ -646,7 +646,7 @@ fn gear_edits_the_active_mouse_profile_without_leaving_buttons_or_lighting() {
 
 #[cfg(feature = "naga-lighting-write-lab")]
 #[test]
-fn gear_previews_saved_lighting_edits_and_discards_queued_effects() {
+fn gear_previews_saved_lighting_and_confirms_restoration_after_discard() {
     use razinux_core::{
         ipc::{
             LightingPreviewBreathing, LightingPreviewEffect, LightingPreviewOutcome,
@@ -667,6 +667,8 @@ fn gear_previews_saved_lighting_edits_and_discards_queued_effects() {
     let released = release.clone();
     let qualify = Arc::new(AtomicBool::new(false));
     let qualified = qualify.clone();
+    let stop_seen = Arc::new(AtomicBool::new(false));
+    let observed_stop = stop_seen.clone();
     let (observed, previews) = std::sync::mpsc::channel();
     let fixture = Fixture::with_server(
         move |_| Ok(vec![physical.clone(), simulated.clone()]),
@@ -681,17 +683,24 @@ fn gear_previews_saved_lighting_edits_and_discards_queued_effects() {
                     }
                     Ok(NagaLightingObservation { samples: vec![] })
                 })
-                .with_lighting_previewer(move |target, effect, _| {
+                .with_lighting_previewer(move |target, effect, stop| {
                     assert!(target.is_naga_lighting_lab_connection());
                     let request = requests.fetch_add(1, Ordering::AcqRel) + 1;
                     observed.send(effect).unwrap();
                     let end = Instant::now() + Duration::from_secs(8);
                     while released.load(Ordering::Acquire) < request {
+                        if stop.load(Ordering::Acquire) {
+                            observed_stop.store(true, Ordering::Release);
+                        }
                         assert!(Instant::now() < end, "Preview fixture did not release");
                         thread::sleep(Duration::from_millis(5));
                     }
                     LightingPreviewOutcome::Attempted {
-                        stream: PreviewStep::Completed {},
+                        stream: if stop.load(Ordering::Acquire) {
+                            PreviewStep::Stopped {}
+                        } else {
+                            PreviewStep::Completed {}
+                        },
                         reset: PreviewStep::Completed {},
                         restored: PreviewStep::Completed {},
                     }
@@ -769,8 +778,18 @@ fn gear_previews_saved_lighting_edits_and_discards_queued_effects() {
     );
     ui.click(&mut app, "Static");
     ui.click(&mut app, "Discard");
+    wait_for_label(&mut app, "Stopping lighting preview…");
+    let until = Instant::now() + Duration::from_secs(5);
+    while !stop_seen.load(Ordering::Acquire) {
+        assert!(
+            Instant::now() < until,
+            "Discard did not signal the preview worker"
+        );
+        ui.frame(&mut app, vec![]);
+        thread::sleep(Duration::from_millis(5));
+    }
     release.store(2, Ordering::Release);
-    wait_for_label(&mut app, "Preview complete · Original settings restored");
+    wait_for_label(&mut app, "Preview stopped · Original settings restored");
     assert!(previews.try_recv().is_err());
     assert_eq!(app.route, Route::NativeLighting(simulated));
     assert_eq!(app.workspace, before);

@@ -1,4 +1,7 @@
-use super::{Client, FRAME_TIMEOUT, Job, ReadFailure, Reader, Session, error, poll_write_job};
+use super::{
+    Client, FRAME_TIMEOUT, Job, ReadFailure, Reader, Session, active_write_job, error,
+    poll_write_job,
+};
 use razinux_core::{
     ProfileId,
     inventory::{UsbConnection, UsbConnectionId},
@@ -6,7 +9,10 @@ use razinux_core::{
 };
 use std::{
     io,
-    sync::{Arc, atomic::AtomicBool},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
 };
 
 pub(in crate::session) type Provider = Arc<
@@ -91,6 +97,19 @@ impl Session {
         })
         .unwrap_or_else(ReadFailure::response)
     }
+
+    pub(in crate::session) fn stop_lighting_preview(
+        &mut self,
+        connection: UsbConnectionId,
+        job: ProfileId,
+        inventory: &Reader,
+    ) -> ResponseBody {
+        match active_write_job(&mut self.lighting_preview_job, connection, job) {
+            Ok(active) => active.cancel.store(true, Ordering::Release),
+            Err(error) => return error.response(),
+        }
+        self.poll_lighting_preview(connection, job, inventory)
+    }
 }
 
 impl Client {
@@ -137,10 +156,32 @@ impl Client {
         connection: UsbConnectionId,
         job: ProfileId,
     ) -> io::Result<Option<LightingPreviewOutcome>> {
-        match self.request_with_budget(
+        self.lighting_preview_status(
             RequestBody::LightingPreviewPoll { connection, job },
-            FRAME_TIMEOUT,
-        )? {
+            connection,
+            job,
+        )
+    }
+
+    pub fn stop_lighting_preview(
+        &mut self,
+        connection: UsbConnectionId,
+        job: ProfileId,
+    ) -> io::Result<Option<LightingPreviewOutcome>> {
+        self.lighting_preview_status(
+            RequestBody::LightingPreviewStop { connection, job },
+            connection,
+            job,
+        )
+    }
+
+    fn lighting_preview_status(
+        &mut self,
+        request: RequestBody,
+        connection: UsbConnectionId,
+        job: ProfileId,
+    ) -> io::Result<Option<LightingPreviewOutcome>> {
+        match self.request_with_budget(request, FRAME_TIMEOUT)? {
             ResponseBody::LightingPreviewStatus {
                 connection: returned,
                 job: id,

@@ -62,6 +62,7 @@ impl LightingPreviewEffect {
 #[serde(tag = "status", rename_all = "snake_case", deny_unknown_fields)]
 pub enum PreviewStep {
     Completed {},
+    Stopped {},
     Failed { message: String },
 }
 
@@ -69,6 +70,7 @@ pub enum PreviewStep {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "outcome", rename_all = "snake_case", deny_unknown_fields)]
 pub enum LightingPreviewOutcome {
+    StoppedBeforeWrite {},
     BeforeWrite {
         message: String,
     },
@@ -85,18 +87,23 @@ pub enum LightingPreviewOutcome {
 impl LightingPreviewOutcome {
     pub fn is_valid(&self) -> bool {
         let valid_message = |message: &str| !message.is_empty() && message.chars().count() <= 256;
+        let valid_step = |step: &PreviewStep| match step {
+            PreviewStep::Completed {} => true,
+            PreviewStep::Failed { message } => valid_message(message),
+            PreviewStep::Stopped {} => false,
+        };
         match self {
+            Self::StoppedBeforeWrite {} => true,
             Self::BeforeWrite { message } | Self::Unconfirmed { message } => valid_message(message),
             Self::Attempted {
                 stream,
                 reset,
                 restored,
-            } => [stream, reset, restored]
-                .into_iter()
-                .all(|step| match step {
-                    PreviewStep::Completed {} => true,
-                    PreviewStep::Failed { message } => valid_message(message),
-                }),
+            } => {
+                (matches!(stream, PreviewStep::Stopped {}) || valid_step(stream))
+                    && valid_step(reset)
+                    && valid_step(restored)
+            }
         }
     }
 }
