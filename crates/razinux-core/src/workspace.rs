@@ -417,10 +417,11 @@ pub enum WorkspaceEdit {
         device: DeviceId,
         changes: Vec<MouseBindingEdit>,
     },
-    EditHuntsmanStages {
+    EditHuntsmanSettings {
         profile: uuid::Uuid,
         device: DeviceId,
         changes: Vec<SavedStageEdit>,
+        continuous_rapid_trigger: Option<SavedContinuousRapidTriggerEdit>,
     },
     EditBlackWidowAssignments {
         profile: uuid::Uuid,
@@ -525,9 +526,9 @@ pub enum ImportConflict {
 }
 mod keyboard_profiles;
 pub use keyboard_profiles::{
-    ActuationPair, ImportedKeyboardProfile, SavedKeyActuation, SavedKeyboardAction,
-    SavedKeyboardActuation, SavedKeyboardAssignment, SavedKeyboardLayer, SavedRapidTrigger,
-    SavedSnapTap, SavedSnapTapMode, SavedStageChange, SavedStageEdit,
+    ActuationPair, ImportedKeyboardProfile, SavedContinuousRapidTriggerEdit, SavedKeyActuation,
+    SavedKeyboardAction, SavedKeyboardActuation, SavedKeyboardAssignment, SavedKeyboardLayer,
+    SavedRapidTrigger, SavedSnapTap, SavedSnapTapMode, SavedStageChange, SavedStageEdit,
 };
 pub(crate) use keyboard_profiles::{
     FIRST_KEYBOARD_USAGE, KEYBOARD_MODIFIER_USAGES, MAX_KEYBOARD_REPEAT_RATE, MAX_KEYBOARD_ROWS,

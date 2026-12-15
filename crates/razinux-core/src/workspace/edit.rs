@@ -173,10 +173,11 @@ impl Workspace {
                 }
                 result.profile = Some(profile);
             }
-            WorkspaceEdit::EditHuntsmanStages {
+            WorkspaceEdit::EditHuntsmanSettings {
                 profile,
                 device,
                 changes,
+                continuous_rapid_trigger,
             } => {
                 let profile = self.profile_mut(profile)?;
                 let Some(ImportedKeyboardProfile::HuntsmanV3Pro { actuation, .. }) =
@@ -184,6 +185,12 @@ impl Workspace {
                 else {
                     return Err(WorkspaceError::Missing);
                 };
+                if let Some(change) = continuous_rapid_trigger {
+                    if actuation.continuous_rapid_trigger != change.expected {
+                        return Err(WorkspaceError::Conflict);
+                    }
+                    actuation.continuous_rapid_trigger = Some(change.enabled);
+                }
                 for change in &changes {
                     change.apply(&mut actuation.keys)?;
                 }

@@ -85,6 +85,37 @@ restart. Desktop receipt SHA-256
 Device application, installed Synapse behaviour and physical key delivery
 remain open.
 
+### Edit saved Continuous Rapid Trigger
+
+In **Profiles → Edit saved settings → Keys** for an imported Huntsman V3
+Pro, **Continuous Rapid Trigger** changes the profile's switch. It takes
+effect in the saved workspace after **Save to profile**. An import that
+omits the switch shows the stock off setting. Flipping it on and then off
+in the same draft preserves the omitted value.
+
+REA 6.7.0 recorded the renderer handler and middleware writer for product
+678 builds `2610220325` and `2610210956` in
+`ev_918d0961a207d6c9c95faeb2dcdebbbb2ff78ed2cea3f444bc76ef31dca564b7`.
+The renderer handler in `main.3b17f2db.js` at [5925435, 5925641) sends the
+Boolean to `Zd` in `6737.f5d4ab06d453c701b8ee.js` at [1765875, 1766572).
+The pinned artifact hashes appear below. Two offline Chromium replays ran the
+handler, writer and exporter through on, off and on. They produced identical
+receipts with SHA-256
+`661e77a4c8530eb1ef27f4f03ff368ecf998fee46888eb87e048a84e17c27201`.
+All three exports had valid vendor checksums. Every other field matched
+across the exports, including the per-key sensitivity and mappings,
+profile-level actuation points and Snap Tap setting.
+
+Razinux saves the switch and any staged assignments in one workspace edit.
+If the saved switch or a targeted key changes while the draft is open, the
+save rejects the conflicting edit without writing part of the draft.
+An isolated 1280 × 800 Linux desktop run verified Tab and Space, discard,
+save, resident restart and restoration of the saved switch. All other
+workspace fields matched before and after the edit. The desktop receipt
+SHA-256 is `2f0f3fafe4f1bbb5b4c61b6e77d6840b267945fbf557e6300212fb5ecf7dcbb8`.
+Keyboard firmware application and physical key delivery still require
+separate validation.
+
 ### Import saved Snap Tap
 
 The product 678 import preview shows Snap Tap and its two keys. Razinux

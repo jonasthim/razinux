@@ -15,8 +15,8 @@ use razinux_core::{
     settings::{Assignment, DeviceSettings, KeyRemap, KeyboardSettings},
     synapse4::{blackwidow_v4_key_name, saved_keyboard_usage},
     workspace::{
-        ImportedKeyboardProfile, Macro, SavedKeyboardAction, SavedKeyboardAssignment,
-        SavedKeyboardLayer, SavedStageEdit, Workspace, WorkspaceEdit,
+        ImportedKeyboardProfile, Macro, SavedContinuousRapidTriggerEdit, SavedKeyboardAction,
+        SavedKeyboardAssignment, SavedKeyboardLayer, SavedStageEdit, Workspace, WorkspaceEdit,
     },
 };
 use std::collections::{BTreeMap, BTreeSet};
@@ -86,7 +86,10 @@ impl Draft {
                     .iter()
                     .map(|row| ((&row.input_id, row.layer), row))
                     .collect();
-                return count_changes(&saved, &edits);
+                return count_changes(&saved, &edits)
+                    + usize::from(
+                        base.continuous_rapid_trigger != edited.continuous_rapid_trigger,
+                    );
             }
             return 0;
         };
@@ -181,14 +184,36 @@ impl Draft {
     }
 
     fn edit_stage(&mut self, edit: SavedStageEdit) {
-        if let ImportedKeyboardProfile::HuntsmanV3Pro { actuation, .. } = &mut self.edited
+        if let (
+            ImportedKeyboardProfile::HuntsmanV3Pro {
+                actuation: base, ..
+            },
+            ImportedKeyboardProfile::HuntsmanV3Pro { actuation, .. },
+        ) = (&self.base, &mut self.edited)
             && edit.apply(&mut actuation.keys).is_ok()
         {
-            if self.dirty() {
+            if actuation.keys != base.keys {
                 self.stage_edits.push(edit);
             } else {
                 self.stage_edits.clear();
             }
+        }
+    }
+
+    fn edit_continuous_rapid_trigger(&mut self, enabled: bool) {
+        if let (
+            ImportedKeyboardProfile::HuntsmanV3Pro {
+                actuation: base, ..
+            },
+            ImportedKeyboardProfile::HuntsmanV3Pro { actuation, .. },
+        ) = (&self.base, &mut self.edited)
+        {
+            let saved = base.continuous_rapid_trigger;
+            actuation.continuous_rapid_trigger = if enabled == saved.unwrap_or_default() {
+                saved
+            } else {
+                Some(enabled)
+            };
         }
     }
 }
@@ -345,6 +370,7 @@ fn preview(
             analog = Some(keyboard::SavedAnalogOptions {
                 layers,
                 keys: actuation.keys.clone(),
+                continuous_rapid_trigger: actuation.continuous_rapid_trigger.unwrap_or_default(),
             });
         }
     }
@@ -467,6 +493,9 @@ impl DesktopApp {
                 match action {
                     common::PageAction::Keyboard(edit) => draft.edit(edit),
                     common::PageAction::SavedKeyboardStage(edit) => draft.edit_stage(edit),
+                    common::PageAction::SavedContinuousRapidTrigger(enabled) => {
+                        draft.edit_continuous_rapid_trigger(enabled);
+                    }
                     _ => {}
                 }
             }
@@ -516,22 +545,40 @@ impl DesktopApp {
                         expected: base.clone(),
                         assignments: edited.clone(),
                     },
-                    _ => WorkspaceEdit::EditHuntsmanStages {
+                    (
+                        ImportedKeyboardProfile::HuntsmanV3Pro {
+                            actuation: base, ..
+                        },
+                        ImportedKeyboardProfile::HuntsmanV3Pro {
+                            actuation: edited, ..
+                        },
+                    ) => WorkspaceEdit::EditHuntsmanSettings {
                         profile,
                         device,
                         changes: draft.stage_edits.clone(),
+                        continuous_rapid_trigger: edited.continuous_rapid_trigger.and_then(
+                            |enabled| {
+                                (Some(enabled) != base.continuous_rapid_trigger).then_some(
+                                    SavedContinuousRapidTriggerEdit {
+                                        expected: base.continuous_rapid_trigger,
+                                        enabled,
+                                    },
+                                )
+                            },
+                        ),
                     },
+                    _ => return,
                 };
                 let mut next = self.workspace.clone();
                 let result = next.edit(edit).map_err(Into::into).and_then(|result| {
                     self.begin_commit(
                         next,
-                        AfterCommit::SavedKeyboardAssignments(profile, device),
+                        AfterCommit::SavedKeyboardSettings(profile, device),
                         result,
                     )
                 });
                 if let Err(error) = result {
-                    self.workspace_failure("Could not save assignments", &error.to_string());
+                    self.workspace_failure("Could not save keyboard settings", &error.to_string());
                 }
             }
             _ => {}

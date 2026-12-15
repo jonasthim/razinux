@@ -58,7 +58,7 @@ pub(super) enum AfterCommit {
     MacroDelete,
     Created(Vec<(DeviceId, razinux_core::ProfileId, DeviceSettings)>),
     SavedMouseBindings(razinux_core::ProfileId, DeviceId),
-    SavedKeyboardAssignments(razinux_core::ProfileId, DeviceId),
+    SavedKeyboardSettings(razinux_core::ProfileId, DeviceId),
     OpenMousePreset(razinux_core::ProfileId, DeviceId),
     #[cfg(feature = "naga-side-button-write-lab")]
     SideButtonSave(super::native_side_button_actions::SavedKeyCommit),
@@ -580,14 +580,14 @@ impl DesktopApp {
                     self.navigate(Route::SavedMouseButtons(profile, entry));
                 }
             }
-            AfterCommit::SavedKeyboardAssignments(profile, device) => {
+            AfterCommit::SavedKeyboardSettings(profile, device) => {
                 if let Some(draft) = self.saved_keyboard_keys.get_mut(&(profile, device)) {
                     draft.mark_saved();
                 }
                 self.notices.push(
                     NoticeKind::Success,
-                    "Assignments saved to profile".into(),
-                    "The saved key assignments were updated.".into(),
+                    "Keyboard settings saved to profile".into(),
+                    "The saved keyboard settings were updated.".into(),
                     self.started.elapsed().as_millis() as u64,
                 );
             }
