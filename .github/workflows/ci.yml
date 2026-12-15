@@ -106,6 +106,8 @@ jobs:
           cargo test --locked -p razinux-platform --features naga-side-button-write-lab
           cargo test --locked -p razinux-core -p razinux-service -p razinux --features razinux/naga-side-button-write-lab
           cargo test --locked -p razinux-gui --features naga-side-button-write-lab --test native_inventory desktop_side_button
+      - name: Review a Naga remap cycle without hardware
+        run: cargo test --locked -p razinux-platform --example naga_side_button_input
       - name: Replay wired Naga on-board profile selection without hardware
         run: |
           cargo test --locked -p razinux-protocol -p razinux-platform -p razinux-core -p razinux-service -p razinux --features razinux/naga-onboard-profile-write-lab

@@ -146,6 +146,32 @@ On the connected mouse, the getter-only preflight reproduced the previous
 SHA-256 `43d6caa95f8952372f00b451c01c936aefdabd26cd18a380444bc1b896a749e5`.
 The physical tap and edit/restore checkpoints remain open.
 
+### Review the completed Linux trial
+
+Save one `--verify-normal-tap` receipt at each checkpoint. The expected keys
+are 6 at baseline, 7 during the edit, and 6 after restoration. Keep all three
+receipts from the same Naga connection and Linux boot.
+
+```sh
+cargo run --locked -p razinux-platform --example naga_side_button_input -- \
+  --review-normal-cycle baseline.json edited.json restored.json
+```
+
+The reviewer reads the files offline. It checks the Linux boot ID, device generation,
+input timestamps and both complete 30-row banks before and after each tap.
+The edited receipt must
+change only Normal side button 6, and the final two banks must equal the
+original readback. The operator still identifies the tapped physical button
+and confirms the active layer at each checkpoint. A separate authorised
+reference capture establishes what Synapse changed.
+
+Two getter-only checks on 15 December 2026 confirmed the same 60 rows on a
+single connected generation. Side button 6 stored key 6 in both banks. That
+preflight included no taps or assignment writes. Its private receipt manifest
+SHA-256 is `9b5a1f22db664e1a953bff279a100fd724d633c8681df20eae2e7f034358131a`. The offline review tests
+exercise acceptance and reject stale input, incomplete or changed banks
+and mismatched generations using synthetic checkpoints.
+
 ## Isolated Linux verification
 
 A disposable Linux 6.18.67 QEMU guest used the measured USB report descriptors
