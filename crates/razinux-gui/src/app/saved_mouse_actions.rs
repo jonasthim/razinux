@@ -2,14 +2,18 @@ use super::{DesktopApp, workspace_actions::AfterCommit};
 use crate::ui::{
     chrome,
     overlays::{self, DockAction},
-    screens::{common, mouse::saved_buttons},
-    state::{DockState, Route},
+    screens::{
+        common,
+        mouse::{saved_buttons, saved_performance},
+        mouse_edit::{self, MouseEdit},
+    },
+    state::{DeviceSection, DockState, Route},
 };
 use eframe::egui::{Id, Rect, Ui};
 use razinux_core::{
     ProfileId,
     device::DeviceId,
-    workspace::{Workspace, WorkspaceEdit},
+    workspace::{SavedWiredMouseLimits, SavedWiredMousePerformance, Workspace, WorkspaceEdit},
 };
 
 pub(super) fn saved_mouse_bindings(
@@ -44,6 +48,54 @@ pub(super) fn saved_mouse_bindings(
     .then_some(bindings)
 }
 
+pub(super) fn saved_mouse_performance(
+    workspace: &Workspace,
+    profile: ProfileId,
+    device: DeviceId,
+) -> Option<(SavedWiredMouseLimits, SavedWiredMousePerformance)> {
+    workspace
+        .profiles
+        .iter()
+        .find(|saved| saved.id == profile)?
+        .imported_mice
+        .get(&device)?
+        .editable_wired_performance()
+}
+
+pub(super) struct PerformanceDraft {
+    baseline: SavedWiredMousePerformance,
+    edited: SavedWiredMousePerformance,
+}
+
+impl PerformanceDraft {
+    fn new(saved: SavedWiredMousePerformance) -> Self {
+        Self {
+            baseline: saved.clone(),
+            edited: saved,
+        }
+    }
+
+    pub(super) fn change_count(&self) -> usize {
+        usize::from(self.edited.sensitivity != self.baseline.sensitivity)
+            + usize::from(self.edited.polling_hz != self.baseline.polling_hz)
+    }
+
+    fn stage(&mut self, limits: SavedWiredMouseLimits, edit: MouseEdit) {
+        let mut next = self.edited.clone();
+        match edit {
+            MouseEdit::Polling(rate) => next.polling_hz = rate,
+            edit => {
+                if !mouse_edit::edit_sensitivity(&mut next.sensitivity, limits.max_stages, edit) {
+                    return;
+                }
+            }
+        }
+        if next.valid_for(limits) {
+            self.edited = next;
+        }
+    }
+}
+
 impl DesktopApp {
     pub(super) fn saved_mouse_assignment_editor_open(&self) -> bool {
         let Route::SavedMouseButtons(profile, device) = self.route else {
@@ -55,8 +107,12 @@ impl DesktopApp {
     }
 
     pub(super) fn saved_mouse_side(&mut self, ui: &mut Ui, window: Rect) -> bool {
-        let Route::SavedMouseButtons(profile, device) = self.route else {
-            return false;
+        let (profile, device, active) = match self.route {
+            Route::SavedMouseButtons(profile, device) => (profile, device, DeviceSection::Buttons),
+            Route::SavedMousePerformance(profile, device) => {
+                (profile, device, DeviceSection::Performance)
+            }
+            _ => return false,
         };
         let Some(profile) = self
             .workspace
@@ -69,7 +125,17 @@ impl DesktopApp {
         let Some(model) = profile.saved_mouse_name(device) else {
             return false;
         };
-        if let Some(route) = chrome::saved_mouse_side(ui, window, profile, device, model) {
+        let buttons = saved_mouse_bindings(&self.workspace, profile.id, device).is_some();
+        let performance = saved_mouse_performance(&self.workspace, profile.id, device).is_some();
+        let sections: &[_] = match (buttons, performance) {
+            (true, true) => &[DeviceSection::Performance, DeviceSection::Buttons],
+            (true, false) => &[DeviceSection::Buttons],
+            (false, true) => &[DeviceSection::Performance],
+            (false, false) => &[],
+        };
+        if let Some(route) =
+            chrome::saved_mouse_side(ui, window, profile, device, model, active, sections)
+        {
             self.navigate(route);
         }
         true
@@ -116,6 +182,44 @@ impl DesktopApp {
         );
     }
 
+    pub(super) fn show_saved_mouse_performance(
+        &mut self,
+        ui: &mut Ui,
+        content: Rect,
+        profile: ProfileId,
+        device: DeviceId,
+    ) {
+        let id = Id::unique(("saved-mouse-performance", profile, device));
+        let Some((limits, saved)) = saved_mouse_performance(&self.workspace, profile, device)
+        else {
+            common::not_mapped_card(
+                ui,
+                common::body_rect(content),
+                id,
+                "Saved settings unavailable",
+            );
+            return;
+        };
+        let interactive = !self.workspace_busy() && !self.search_open;
+        let draft = self
+            .saved_mouse_performance
+            .entry((profile, device))
+            .or_insert_with(|| PerformanceDraft::new(saved.clone()));
+        if draft.change_count() == 0 && draft.baseline != saved {
+            *draft = PerformanceDraft::new(saved);
+        }
+        let edits = ui
+            .add_enabled_ui(interactive, |ui| {
+                saved_performance(ui, content, id, device, limits, &draft.edited)
+            })
+            .inner;
+        if interactive {
+            for edit in edits {
+                draft.stage(limits, edit);
+            }
+        }
+    }
+
     pub(super) fn saved_mouse_dock(
         &mut self,
         ui: &Ui,
@@ -126,11 +230,15 @@ impl DesktopApp {
         if self.workspace_busy() {
             return;
         }
-        let Some(draft) = self.saved_mouse_buttons.get_mut(&(profile, device)) else {
+        let key = (profile, device);
+        let buttons = self.saved_mouse_buttons.get(&key);
+        let performance = self.saved_mouse_performance.get(&key);
+        if buttons.is_some_and(saved_buttons::Draft::editor_open) {
             return;
-        };
-        let changes = draft.change_count();
-        if changes == 0 || draft.editor_open() {
+        }
+        let changes = buttons.map_or(0, saved_buttons::Draft::change_count)
+            + performance.map_or(0, PerformanceDraft::change_count);
+        if changes == 0 {
             return;
         }
         match overlays::dock(
@@ -142,23 +250,52 @@ impl DesktopApp {
             },
             "",
         ) {
-            Some(DockAction::Discard) => draft.discard(),
+            Some(DockAction::Discard) => {
+                if let Some(draft) = self.saved_mouse_buttons.get_mut(&key) {
+                    draft.discard();
+                }
+                if let Some(draft) = self.saved_mouse_performance.get_mut(&key) {
+                    draft.edited.clone_from(&draft.baseline);
+                }
+            }
             Some(DockAction::Save) => {
+                let bindings = buttons
+                    .filter(|draft| draft.change_count() > 0)
+                    .map(|draft| WorkspaceEdit::EditMouseBindings {
+                        profile,
+                        device,
+                        changes: draft.changes(),
+                    });
+                let performance_edit =
+                    performance
+                        .filter(|draft| draft.change_count() > 0)
+                        .map(|draft| WorkspaceEdit::EditSavedWiredMousePerformance {
+                            profile,
+                            device,
+                            expected: draft.baseline.clone(),
+                            edited: draft.edited.clone(),
+                        });
+                let performance = performance_edit.is_some();
                 let mut next = self.workspace.clone();
-                let edit = WorkspaceEdit::EditMouseBindings {
-                    profile,
-                    device,
-                    changes: draft.changes(),
-                };
-                let result = next.edit(edit).map_err(Into::into).and_then(|result| {
+                let result = (|| {
+                    for edit in bindings.into_iter().chain(performance_edit) {
+                        next.edit(edit)?;
+                    }
                     self.begin_commit(
                         next,
-                        AfterCommit::SavedMouseBindings(profile, device),
-                        result,
+                        AfterCommit::SavedMouseSettings {
+                            profile,
+                            device,
+                            performance,
+                        },
+                        razinux_core::workspace::EditResult {
+                            profile: Some(profile),
+                            macro_id: None,
+                        },
                     )
-                });
+                })();
                 if let Err(error) = result {
-                    self.workspace_failure("Could not save assignments", &error.to_string());
+                    self.workspace_failure("Could not save mouse settings", &error.to_string());
                 }
             }
             _ => {}

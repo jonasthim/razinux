@@ -260,6 +260,15 @@ private comparison SHA-256 is
 The desktop receipt SHA-256 is
 `1125f2762874f010d7b235d9eee557489976131941eda54a9a17860f0653c6a1`.
 
+### Edit saved wired performance
+
+The isolated Linux desktop opened the saved Viper Mini Performance page and
+staged the reference 1,700 DPI and 125 Hz settings. Discard left the workspace
+unchanged. Saving from Buttons committed the same DPI and polling values,
+kept the button assignments, and reopened the edited profile after a resident
+restart with devices disabled. Desktop receipt SHA-256
+`bc1b5462641233813bca1d7b5d64399dfff5aca3712db7784164a8657936725a`.
+
 ## Physical Linux readback
 
 The directly observed Viper Mini (`1532:008a`) had USB descriptor release

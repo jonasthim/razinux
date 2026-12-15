@@ -80,55 +80,13 @@ pub fn edit_mouse(
     }
     let bad = || invalid(cap, "Choice or index is outside advertised limits");
     match edit {
-        MouseEdit::SelectStage(index) => {
-            if index >= s.sensitivity.stages.len() {
+        edit @ (MouseEdit::SelectStage(_)
+        | MouseEdit::AddStage
+        | MouseEdit::RemoveStage(_)
+        | MouseEdit::Dpi { .. }
+        | MouseEdit::SeparateXY(_)) => {
+            if !edit_sensitivity(&mut s.sensitivity, device.limits.max_stages, edit) {
                 return Err(bad());
-            }
-            s.sensitivity.active = index;
-        }
-        MouseEdit::AddStage => {
-            if s.sensitivity.stages.len() >= device.limits.max_stages {
-                return Err(bad());
-            }
-            let value = *s
-                .sensitivity
-                .stages
-                .get(s.sensitivity.active)
-                .ok_or_else(bad)?;
-            s.sensitivity.stages.push(value);
-            s.sensitivity.active = s.sensitivity.stages.len() - 1;
-        }
-        MouseEdit::RemoveStage(index) => {
-            if s.sensitivity.stages.len() <= 1 || index >= s.sensitivity.stages.len() {
-                return Err(bad());
-            }
-            s.sensitivity.stages.remove(index);
-            s.sensitivity.active = if index < s.sensitivity.active {
-                s.sensitivity.active - 1
-            } else {
-                s.sensitivity.active.min(s.sensitivity.stages.len() - 1)
-            };
-        }
-        MouseEdit::Dpi { axis, value } => {
-            if axis > 1 {
-                return Err(bad());
-            }
-            let stage = s
-                .sensitivity
-                .stages
-                .get_mut(s.sensitivity.active)
-                .ok_or_else(bad)?;
-            stage[axis] = value;
-            if !s.sensitivity.separate_xy {
-                *stage = [value, value]
-            }
-        }
-        MouseEdit::SeparateXY(value) => {
-            s.sensitivity.separate_xy = value;
-            if !value {
-                for stage in &mut s.sensitivity.stages {
-                    stage[1] = stage[0]
-                }
             }
         }
         MouseEdit::Polling(value) => s.polling_hz = value,
@@ -152,6 +110,64 @@ pub fn edit_mouse(
     *settings = next;
     Ok(changed)
 }
+pub(crate) fn edit_sensitivity(
+    sensitivity: &mut Sensitivity,
+    max_stages: usize,
+    edit: MouseEdit,
+) -> bool {
+    match edit {
+        MouseEdit::SelectStage(index) => {
+            if index >= sensitivity.stages.len() {
+                return false;
+            }
+            sensitivity.active = index;
+        }
+        MouseEdit::AddStage => {
+            if sensitivity.stages.len() >= max_stages {
+                return false;
+            }
+            let Some(&value) = sensitivity.stages.get(sensitivity.active) else {
+                return false;
+            };
+            sensitivity.stages.push(value);
+            sensitivity.active = sensitivity.stages.len() - 1;
+        }
+        MouseEdit::RemoveStage(index) => {
+            if sensitivity.stages.len() <= 1 || index >= sensitivity.stages.len() {
+                return false;
+            }
+            sensitivity.stages.remove(index);
+            sensitivity.active = if index < sensitivity.active {
+                sensitivity.active - 1
+            } else {
+                sensitivity.active.min(sensitivity.stages.len() - 1)
+            };
+        }
+        MouseEdit::Dpi { axis, value } => {
+            if axis > 1 {
+                return false;
+            }
+            let Some(stage) = sensitivity.stages.get_mut(sensitivity.active) else {
+                return false;
+            };
+            stage[axis] = value;
+            if !sensitivity.separate_xy {
+                *stage = [value, value]
+            }
+        }
+        MouseEdit::SeparateXY(value) => {
+            sensitivity.separate_xy = value;
+            if !value {
+                for stage in &mut sensitivity.stages {
+                    stage[1] = stage[0]
+                }
+            }
+        }
+        _ => return false,
+    }
+    true
+}
+
 fn targets_valid(device: &Device, targets: &[String]) -> bool {
     !targets.is_empty()
         && targets.iter().enumerate().all(|(i, id)| {

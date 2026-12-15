@@ -57,7 +57,11 @@ pub(super) enum AfterCommit {
     MacroSave(razinux_core::workspace::Macro),
     MacroDelete,
     Created(Vec<(DeviceId, razinux_core::ProfileId, DeviceSettings)>),
-    SavedMouseBindings(razinux_core::ProfileId, DeviceId),
+    SavedMouseSettings {
+        profile: razinux_core::ProfileId,
+        device: DeviceId,
+        performance: bool,
+    },
     SavedKeyboardSettings(razinux_core::ProfileId, DeviceId),
     OpenPreset(Route),
     #[cfg(feature = "naga-side-button-write-lab")]
@@ -365,7 +369,7 @@ impl DesktopApp {
                 .find(|saved| saved.id == profile)
                 .ok_or(WorkspaceError::Missing)?;
             let route = if let Some((&entry, _)) = saved.imported_mice.first_key_value() {
-                Route::SavedMouseButtons(profile, entry)
+                crate::ui::screens::profiles::saved_mouse_route(saved, entry)
             } else if let Some((&entry, _)) = saved.imported_keyboards.first_key_value() {
                 Route::SavedKeyboardKeys(profile, entry)
             } else {
@@ -450,7 +454,19 @@ impl DesktopApp {
         &self,
         next: &Workspace,
     ) -> Result<(), WorkspaceActionError> {
-        use super::saved_mouse_actions::saved_mouse_bindings;
+        use super::saved_mouse_actions::{saved_mouse_bindings, saved_mouse_performance};
+
+        if self
+            .saved_mouse_performance
+            .iter()
+            .any(|(&(profile, device), draft)| {
+                draft.change_count() > 0
+                    && saved_mouse_performance(next, profile, device)
+                        != saved_mouse_performance(&self.workspace, profile, device)
+            })
+        {
+            return Err(WorkspaceActionError::UnsavedChanges);
+        }
 
         if self
             .saved_mouse_buttons
@@ -498,6 +514,10 @@ impl DesktopApp {
             || self.macro_editor.testing()
             || self
                 .saved_mouse_buttons
+                .values()
+                .any(|draft| draft.change_count() > 0)
+            || self
+                .saved_mouse_performance
                 .values()
                 .any(|draft| draft.change_count() > 0)
             || self.saved_keyboard_keys.values().any(|draft| draft.dirty())
@@ -600,12 +620,28 @@ impl DesktopApp {
                     self.started.elapsed().as_millis() as u64,
                 );
             }
-            AfterCommit::SavedMouseBindings(profile, device) => {
+            AfterCommit::SavedMouseSettings {
+                profile,
+                device,
+                performance,
+            } => {
                 self.saved_mouse_buttons.remove(&(profile, device));
+                self.saved_mouse_performance.remove(&(profile, device));
+                let (title, detail) = if performance {
+                    (
+                        "Mouse settings saved to profile",
+                        "The saved mouse settings were updated.",
+                    )
+                } else {
+                    (
+                        "Assignments saved to profile",
+                        "The saved button assignments were updated.",
+                    )
+                };
                 self.notices.push(
                     NoticeKind::Success,
-                    "Assignments saved to profile".into(),
-                    "The saved button assignments were updated.".into(),
+                    title.into(),
+                    detail.into(),
                     self.started.elapsed().as_millis() as u64,
                 );
             }

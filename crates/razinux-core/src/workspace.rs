@@ -6,6 +6,12 @@ use crate::{
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+mod wired_mouse_profiles;
+pub(crate) use wired_mouse_profiles::{
+    BASILISK_V3_WIRED_PROFILE_LIMITS, NAGA_WIRED_PROFILE_LIMITS, VIPER_MINI_WIRED_PROFILE_LIMITS,
+};
+pub use wired_mouse_profiles::{SavedWiredMouseLimits, SavedWiredMousePerformance};
+
 pub(crate) const BASILISK_V3_MODEL: &str = "Razer Basilisk V3";
 pub(crate) const DUAL_RATE_MOUSE_DPI: Range = Range {
     min: 100,
@@ -411,6 +417,12 @@ pub enum WorkspaceEdit {
         profile: uuid::Uuid,
         target: NagaIdentityKey,
         binding: MouseKeyBinding,
+    },
+    EditSavedWiredMousePerformance {
+        profile: uuid::Uuid,
+        device: DeviceId,
+        expected: SavedWiredMousePerformance,
+        edited: SavedWiredMousePerformance,
     },
     EditMouseBindings {
         profile: uuid::Uuid,
