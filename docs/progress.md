@@ -602,6 +602,11 @@ the page dropped the queued colour and an unconfirmed outcome required a fresh
 read. Physical light output and restoration remain open.
 [Static preview evidence](research/naga-static-preview.md)
 
+Closing a preview connection now stops the animated stream in the USB lab.
+The Spectrum test sent 20 matching frames, then reset mode and verified the
+original settings before serving another read. Physical output still needs
+acceptance. [Cancellation evidence](research/naga-static-preview.md#stopping-an-in-flight-preview)
+
 The wired lighting lab renders fixed single- and two-colour Breathing
 from the engine's first black frame through a full preview cycle.
 All 527 RGB frames matched the pinned Synapse renderer, and cleanup
