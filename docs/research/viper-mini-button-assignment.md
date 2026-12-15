@@ -236,6 +236,56 @@ all 14 unrelated settings. Desktop receipt SHA-256
 These are saved software settings. The physical button, layer, and output
 checks below remain open. [Viper Mini profile performance](viper-mini-dpi.md#import-saved-viper-mini-performance)
 
+## Import and edit saved macro assignments
+
+The product 138 renderer 1.0.1 build 2610141009 and middleware 1.0.0 build
+2610140919 matched the official manifests by SHA-256 `8a9ec510e659e67c511e42ba303d7ce0965146846cc9594a2f2ec56d2da0b557`
+and `e78c6be5b7b0861b3f527eb474f8bad051041e0968c70ee07fce09be67af907f`.
+The original webpack runtime in `main.b5ba5a24.js`
+(`74a895dc9932559259912bf1a3806bc1260f606cae35c6d03d1724ea9732b1a5`)
+resolved and loaded `MapMacro.4426d6b4.chunk.js`
+(`3289c9d8b59c258d14d8c315fc056c5b6974c49eed88f6568cd01c8bb34b2842`)
+in an isolated Chromium replay. REA 6.7.0 recorded the original
+`getPlayBackSet` `[1538,2429)`, `changeTimes` `[3949,4263)` and
+`saveMapping` `[4513,4719)` in
+`ev_db4ea300bd471cde902b2187739a3cfef12ccd79733459dab835c909f5c5d27d`.
+The middleware bundle `6120.86c7a03e55cb165f0b3e.js`
+(`ece242a1ecc05db1e7d12587f8ea44ecc053948df0f5274919dca2b8d4645758`)
+saved assignments through `Ht` `[1592920,1597251)` and exported through
+`nn` `[1620392,1622067)`.
+
+The pinned editor offered Once, Repeat and Queue on Wheel up and Wheel down.
+The six other inputs also offered While held and Toggle. The writer and
+Profiles reader preserved five authored links across both layers, including
+the text repeat count `"4"`. A second export kept an existing Side back
+hold on both layers alongside four independent links. The writer emitted two
+identical macro records when the same macro was included in two profiles.
+Excluding the macro kept its assignment rows and emitted zero macro records.
+The included and excluded trials repeated byte for byte. The renderer
+receipt SHA-256 is `72ce7f69a2af476c4e26ff8d53e3485b917041f4b42f8e1c0d01731634a68ca2`.
+The paired export SHA-256 is
+`1b76c416b24dc4031791fab6b0a61d8ba2dde65a9d60c45addab3f141997db75`
+with the macro and
+`5232c95a132ce1d88f655d117869cca1feffa8a8e8021a7fad06613a13f8f5eb`
+with the macro excluded.
+
+Open **Profiles → Import** or run
+`razinux prepare-synapse4-viper-mini SOURCE PROFILE_NUMBER`. Razinux keeps
+supported links, folds identical records for the same GUID into one local
+macro, and reports skipped links. A skipped link keeps its original slot
+free of an editable fallback assignment. The desktop's **Edit saved settings
+→ Buttons** shows playback modes and can assign an existing workspace macro.
+The paired hold stays on both layers. These software tests cover export,
+import and saved profile changes. The isolated Linux desktop showed Wheel
+down Queue, Secondary click Repeat four times and the Side back hold on
+both layers. It saved the workspace macro on Wheel up and reopened the
+same settings after restarting the resident. In the excluded file case,
+the preview showed four skipped links and preserved the hold. Desktop
+receipt SHA-256 values are `a750644b372a75409f8792d6955b36646ce05e27914bf0b50f48a770f32b289d`
+and `b6c87890f80f233e4a9bf087c62ba6cd1daaec35093906e5f622d1b873db003a`.
+Installed Synapse playback and physical Viper Mini button writes still
+require verification.
+
 ## Physical acceptance
 
 Earlier Linux captures observed USB `1532:008a` with interfaces 00, 01 and

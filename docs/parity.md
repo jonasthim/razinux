@@ -193,6 +193,11 @@ The [lab desktop](research/viper-mini-button-assignment.md#buttons-desktop-edito
 stages that edit and confirms it through session IPC. Physical assignment
 reads, edits and input delivery remain open for the Viper Mini.
 
+Development builds import [Viper Mini saved macro assignments](research/viper-mini-button-assignment.md#import-and-edit-saved-macro-assignments)
+on both layers and preserve independent paired holds. The preview reports
+missing or unsupported links. The saved Buttons editor allows workspace
+macro assignments. Physical playback remains open.
+
 Alpha.40 inspects the Synapse 4 profile file envelope, checks its profile
 and macro records, and reports saved Huntsman V3 Pro actuation and release
 thresholds with `--huntsman-actuation`. It can also prepare an importable

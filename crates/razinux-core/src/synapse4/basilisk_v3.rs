@@ -1,5 +1,5 @@
 use super::{
-    Record, Synapse4File,
+    MouseProfileImport, Record, Synapse4File,
     mouse_performance::{profile_brightness, wired_performance},
     naga::invalid,
     naga_bindings::{Layout, import_bindings},
@@ -21,11 +21,6 @@ struct ProfileScrollWheel {
     smart_reel_enabled: bool,
 }
 
-pub struct BasiliskProfileImport {
-    pub bundle: ProfileBundle,
-    pub skipped_macro_assignments: usize,
-}
-
 impl Synapse4File {
     /// Import the measured software profile fields without binding a mouse.
     pub fn draft_basilisk_v3_profile(&self, index: usize) -> io::Result<ProfileBundle> {
@@ -33,10 +28,7 @@ impl Synapse4File {
             .map(|result| result.bundle)
     }
 
-    pub fn draft_basilisk_v3_profile_report(
-        &self,
-        index: usize,
-    ) -> io::Result<BasiliskProfileImport> {
+    pub fn draft_basilisk_v3_profile_report(&self, index: usize) -> io::Result<MouseProfileImport> {
         if self.product_id != BASILISK_V3_PROFILE_PRODUCT || self.category != "MOUSE" {
             return Err(invalid("Expected a Basilisk V3 product 153 profile file"));
         }
@@ -75,7 +67,7 @@ impl Synapse4File {
         let skipped_macro_assignments =
             self.import_mouse_macro_links(payload, entry, &mut bundle, Layout::BasiliskV3)?;
         bundle.validate().map_err(invalid)?;
-        Ok(BasiliskProfileImport {
+        Ok(MouseProfileImport {
             bundle,
             skipped_macro_assignments,
         })

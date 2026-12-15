@@ -203,6 +203,9 @@ impl SavedProfile {
         device: DeviceId,
         input: MouseBindingInput,
     ) -> bool {
+        if self.is_saved_viper_mini(device) {
+            return input.supports_viper_mini_macro(MacroBindingPlayback::Once);
+        }
         self.is_saved_naga(device)
             || (self.is_saved_basilisk_v3(device)
                 && input.supports_basilisk_v3_macro(MacroBindingPlayback::Once))
