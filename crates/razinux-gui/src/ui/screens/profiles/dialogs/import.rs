@@ -245,9 +245,13 @@ pub(super) fn show(
                     w::key_value(ui, "Profile actuation", &pair.actuation.to_string());
                     w::key_value(ui, "Profile release", &pair.release.to_string());
                 }
-                let count = actuation.assignment_count();
-                if count > 0 {
-                    w::key_value(ui, "Key assignments", &count.to_string());
+                let macros = keyboard.macro_ids().count();
+                let keys = actuation.assignment_count() - macros;
+                if keys > 0 {
+                    w::key_value(ui, "Key assignments", &keys.to_string());
+                }
+                if macros > 0 {
+                    w::key_value(ui, "Macro assignments", &macros.to_string());
                 }
                 let count = actuation.key_count();
                 if count > 0 {

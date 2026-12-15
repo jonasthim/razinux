@@ -370,8 +370,7 @@ impl SavedProfile {
             .chain(
                 self.imported_keyboards
                     .values()
-                    .flat_map(ImportedKeyboardProfile::assignments)
-                    .filter_map(|row| row.action.macro_id()),
+                    .flat_map(ImportedKeyboardProfile::macro_ids),
             )
     }
 }

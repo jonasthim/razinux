@@ -27,7 +27,9 @@ pub use cobra_pro::COBRA_PRO_PROFILE_PRODUCT;
 pub use deathadder_v3_pro::{
     DEATHADDER_V3_PRO_HYPERPOLLING_PROFILE_PRODUCT, DEATHADDER_V3_PRO_PROFILE_PRODUCT,
 };
-pub use huntsman_actuation::{HUNTSMAN_V3_PRO_PROFILE_PRODUCT, HuntsmanActuationInspection};
+pub use huntsman_actuation::{
+    HUNTSMAN_V3_PRO_PROFILE_PRODUCT, HuntsmanActuationInspection, HuntsmanProfileImport,
+};
 pub use mouse_macro_links::MouseProfileImport;
 pub use viper_mini::VIPER_MINI_PROFILE_PRODUCT;
 
