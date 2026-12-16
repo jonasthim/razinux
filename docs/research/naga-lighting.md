@@ -614,3 +614,16 @@ After a fresh observation, Restore can recover the specifically observed
 stored-127/live-191 pair. A live-only change and any other divergence
 are outside this recovery path. No physical brightness change, visible
 dimming or reconnect persistence has been accepted for this trial.
+
+Two identical replays passed the opt-in Rust transaction through the archived
+Razer dispatcher at `0x49534` from the pinned `v2.03.02_r1` updater image
+identified above. The original handler applied raw 127 to both wheel banks and
+restored raw 191. With an injected stored-only fault it reported the first
+operation unconfirmed, then restored both raw 191 values on a separate Restore.
+The wrong Static colour generated no brightness SET. The context and region
+replies came from physical getters, and the fault and RAM state were fixtures.
+The desktop and service tests also passed without hardware writes.
+
+| Private evidence | SHA-256 |
+| --- | --- |
+| Archived wheel-brightness replay receipt | `98fdc85e12c4b0c56ba4e2c32c56bda245b15fb9d0bb8e97a057dccf4261d63a` |
