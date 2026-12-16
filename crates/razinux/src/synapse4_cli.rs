@@ -163,7 +163,10 @@ pub(super) fn prepare_viper_v3_pro(args: &[OsString]) -> ExitCode {
         args,
         "viper-v3-pro",
         "Viper V3 Pro",
-        Synapse4File::draft_viper_v3_pro_profile,
+        |file, index| {
+            file.draft_viper_v3_pro_profile_report(index)
+                .map(report_mouse_import)
+        },
         None,
     )
 }

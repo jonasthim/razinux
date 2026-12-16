@@ -113,7 +113,7 @@ the last-left-click guard, restore a paired hold and serialize the updated
 local workspace. In the 1280 × 800 Linux desktop, with device access
 disabled, restoring Side front to Forward on both layers preserved all
 other assignments and survived a resident restart. USB, receiver
-application, macro links and firmware readback require separate validation.
+application and firmware readback require separate validation.
 
 | Evidence | SHA-256 |
 | --- | --- |
@@ -122,3 +122,54 @@ application, macro links and firmware readback require separate validation.
 | [Synapse 4 export fixture](../../crates/razinux/tests/fixtures/viper-v3-pro-buttons.synapse4) | `1567c3e102182a50381a00806faad92074d89d542202c9380000517a4e2ee63b` |
 | Native desktop acceptance | `8d2419d6b80d643af547c341c1d1aaca199ea05e7bfcb496e1fe8a8cf21003af` |
 | Numbered diagrams on both layers | `f0592228a672e8b254c09b3573e104dd175062e5883c897879a20bd0857d9d05` |
+
+## Saved macro assignments
+
+The importer preserves the supported macro links on both layers and reports
+the number of skipped links. In **Edit saved settings → Buttons**, select an
+existing workspace macro to assign it to a button. A new assignment starts
+with Once. Replacing the macro on an existing link keeps the stored playback
+mode.
+
+| Input | Playback modes in the product 192 renderer |
+| --- | --- |
+| Main clicks, wheel click and side buttons | Once, Repeat, While held, Toggle, Queue |
+| Wheel up and down | Once, Repeat, Queue |
+| DPI button | Once, Repeat, Toggle, Queue |
+
+REA 6.7.0 recorded the original code projections in
+`ev_ab20cc54d06e97bc66c0474976f644bc30f2cb139a9fe7e2bcfd52367dc0b969`.
+The original webpack runtime resolved and loaded renderer module 82508,
+chunk 8997, from `MapMacro.b74f7600.chunk.js` at SHA-256
+`876828ffc339d4c810c9c86a0194fcf6412e79b466aa11b0f03632368ec9cfd8`.
+
+| Recovered code | End-exclusive UTF-16 range |
+| --- | --- |
+| Macro editor playback availability and selection | `getPlayBackSet` [1554,2445), renderer number bounds [10633,10785) |
+| Macro editor setting and saving | `changeTimes` [3965,4279), `getMappingData` [4280,4528), `saveMapping` [4529,4735) |
+| Main renderer `main.a2fba6dc.js` | Physical layout factory 21368 [83903,87319), `handleChange` [254837,255377) |
+| Pinned middleware `6120.afd8578f3022e79f22ae.js` | Mapping save `Ht` [1559111,1563469), file writer `nn` [1586766,1588447) |
+
+The isolated Chromium replays exercised the original renderer and reopened
+two original writer exports using the Profiles reader. All six authored
+links and the paired side-button hold survived both export paths. The file
+without the macro record preserved the original assignment rows, which
+Razinux counts as six skipped links. The repeat input stored the count as
+the string `"4"`. Both exports repeated byte for byte.
+
+The isolated Linux desktop showed six linked assignments or six skipped
+links, depending on the export. With the macro included, the desktop
+displayed Queue on Wheel down and Repeat on the second-layer right click.
+Assigning the existing macro to Wheel up preserved the paired side-button
+hold and every other stored assignment after a resident restart.
+
+| Evidence | SHA-256 |
+| --- | --- |
+| Isolated renderer replay | `8f5adedf42a24a4e9d849048889157f6b830924c3b0e905e02b4c9cfff48cb67` |
+| [Export with macro](../../crates/razinux/tests/fixtures/viper-v3-pro-macro-linked.synapse4) | `ddffaad1a0edc429527448915280f911cab93f4006e8ffc8d60d2972bc1588be` |
+| [Export with macro omitted](../../crates/razinux/tests/fixtures/viper-v3-pro-macro-excluded.synapse4) | `e6e01e0e619fe109f7b43a034cc514458b401a01ab7335f5b99fe2c7841107c6` |
+| Desktop with linked macro | `c12248ad472ccb94f28a94c33efe29e43b5decc7c19bf0a694bfd8d79a260d8c` |
+| Desktop with macro omitted | `61686b04caaa88ae0c5294b99281f2c7356212c5980ea6b2429f3e0c09bc6e86` |
+
+Editing the playback mode itself, onboard writes and physical macro
+playback require separate implementation and validation.

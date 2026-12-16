@@ -289,14 +289,18 @@ impl DesktopApp {
             return;
         }
         use razinux_core::synapse4::{
-            BASILISK_V3_PROFILE_PRODUCT, DEATHADDER_V3_PRO_HYPERPOLLING_PROFILE_PRODUCT,
-            DEATHADDER_V3_PRO_PROFILE_PRODUCT, VIPER_MINI_PROFILE_PRODUCT,
+            BASILISK_V3_PROFILE_PRODUCT, COBRA_PRO_PROFILE_PRODUCT,
+            DEATHADDER_V3_PRO_HYPERPOLLING_PROFILE_PRODUCT, DEATHADDER_V3_PRO_PROFILE_PRODUCT,
+            VIPER_MINI_PROFILE_PRODUCT, VIPER_V3_PRO_PROFILE_PRODUCT,
         };
         let mouse_import = match source.file.product_id {
             BASILISK_V3_PROFILE_PRODUCT => {
                 Some(source.file.draft_basilisk_v3_profile_report(index))
             }
             VIPER_MINI_PROFILE_PRODUCT => Some(source.file.draft_viper_mini_profile_report(index)),
+            VIPER_V3_PRO_PROFILE_PRODUCT => {
+                Some(source.file.draft_viper_v3_pro_profile_report(index))
+            }
             DEATHADDER_V3_PRO_PROFILE_PRODUCT | DEATHADDER_V3_PRO_HYPERPOLLING_PROFILE_PRODUCT => {
                 Some(source.file.draft_deathadder_v3_pro_profile_report(index))
             }
@@ -314,14 +318,6 @@ impl DesktopApp {
             return;
         }
         let prepared = (|| {
-            use razinux_core::synapse4::{COBRA_PRO_PROFILE_PRODUCT, VIPER_V3_PRO_PROFILE_PRODUCT};
-            if source.file.product_id == VIPER_V3_PRO_PROFILE_PRODUCT {
-                return source
-                    .file
-                    .draft_viper_v3_pro_profile(index)
-                    .map(|bundle| (bundle, None))
-                    .map_err(|error| error.to_string());
-            }
             if source.file.product_id == COBRA_PRO_PROFILE_PRODUCT {
                 return prepare_profile_with_links(|with_macros| {
                     if with_macros {

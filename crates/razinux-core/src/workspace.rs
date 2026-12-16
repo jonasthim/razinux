@@ -348,7 +348,8 @@ impl SavedProfile {
             SavedMouseModel::DeathAdderV3ProHyperPolling => {
                 Some(StandardMouseMacroLayout::DeathAdderV3ProHyperPolling)
             }
-            SavedMouseModel::CobraPro | SavedMouseModel::ViperV3Pro => None,
+            SavedMouseModel::ViperV3Pro => Some(StandardMouseMacroLayout::ViperV3Pro),
+            SavedMouseModel::CobraPro => None,
         }
     }
 
