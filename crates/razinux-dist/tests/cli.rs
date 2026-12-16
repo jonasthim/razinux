@@ -155,7 +155,19 @@ fn production_assembly_uses_locked_cargo_outputs_instead_of_stale_same_version_b
     for name in ["razinux", "razinux-gui", "razinux-setup"] {
         let dir = root.join("crates").join(name);
         fs::create_dir_all(dir.join("src")).unwrap();
-        fs::write(dir.join("Cargo.toml"),format!("[package]\nname='{name}'\nversion='{}'\nedition='2024'\n[dependencies]\ncfg-if='={dependency}'\n",env!("CARGO_PKG_VERSION"))).unwrap();
+        let features = if name == "razinux-setup" {
+            ""
+        } else {
+            "[features]\ndefault=['naga-side-button-wired-trial']\nnaga-side-button-wired-trial=[]\n"
+        };
+        fs::write(
+            dir.join("Cargo.toml"),
+            format!(
+                "[package]\nname='{name}'\nversion='{}'\nedition='2024'\n{features}[dependencies]\ncfg-if='={dependency}'\n",
+                env!("CARGO_PKG_VERSION")
+            ),
+        )
+        .unwrap();
         fs::write(dir.join("src/main.rs"),format!("fn main(){{if std::env::args().nth(1).as_deref()==Some(\"--version\"){{println!(\"{name} {{}}\",env!(\"CARGO_PKG_VERSION\"));}}else{{println!(\"fresh-build\");}}}}\n")).unwrap();
         let stale = root.join("target/release").join(name);
         fs::create_dir_all(stale.parent().unwrap()).unwrap();
