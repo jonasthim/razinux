@@ -62,3 +62,7 @@ required-features = ["viper-button-write-lab"]
 [[example]]
 name = "viper_stage_lab"
 required-features = ["viper-dpi-write-lab"]
+
+[[example]]
+name = "naga_firmware_effect_lab"
+required-features = ["naga-lighting-write-lab"]

@@ -10,6 +10,7 @@ use razinux_protocol::{
         RECEIVER_PRODUCT_ID,
         lighting::Observation,
         wired_edit::{ApplyError, ExchangeError},
+        wired_effect_edit::{WiredEffectEdit, WiredEffectSnapshot},
         wired_lighting_edit::{BrightnessTarget, WiredBrightnessEdit},
         wired_lighting_preview::{
             BreathingColours, FRAME_INTERVAL, PreviewAttempt, PreviewError, PreviewTransport,
@@ -63,6 +64,52 @@ impl DiagnosticSession {
         });
         self.usable = result.is_ok();
         result
+    }
+
+    /// Read one wired lab snapshot using the same measurements as Apply.
+    pub fn read_wired_effect_snapshot_lab(
+        &mut self,
+        parent: &UsbParentObservation,
+    ) -> Result<WiredEffectSnapshot, ExchangeError<DiagnosticError>> {
+        self.admit_wired_effect_lab(parent)
+            .map_err(ExchangeError::Transport)?;
+        let result = WiredEffectSnapshot::read(&mut self.encoder, |request| {
+            validate_parent(&self.control, parent)?;
+            let response = pinned_exchange(&self.control, &mut self.device, request)?;
+            validate_parent(&self.control, parent)?;
+            Ok(response.to_vec())
+        });
+        self.usable = result.is_ok();
+        result
+    }
+
+    /// Apply one firmware effect on the admitted simulated wired mouse.
+    pub fn apply_wired_effect_edit_lab(
+        &mut self,
+        parent: &UsbParentObservation,
+        edit: &WiredEffectEdit,
+    ) -> Result<WiredEffectSnapshot, ApplyError<DiagnosticError>> {
+        self.admit_wired_effect_lab(parent)
+            .map_err(|error| ApplyError::BeforeWrite(ExchangeError::Transport(error)))?;
+        let result = edit.apply_with_transport(&mut self.encoder, |request| {
+            validate_parent(&self.control, parent)?;
+            let response = pinned_exchange(&self.control, &mut self.device, request)?;
+            validate_parent(&self.control, parent)?;
+            Ok(response.to_vec())
+        });
+        self.usable = result.is_ok();
+        result
+    }
+
+    fn admit_wired_effect_lab(
+        &mut self,
+        parent: &UsbParentObservation,
+    ) -> Result<(), DiagnosticError> {
+        self.admit_wired_lab(parent)?;
+        if self.device.report_descriptor()? != MOUSE_CONTROL_DESCRIPTOR {
+            return Err(DiagnosticError::IdentityChanged);
+        }
+        Ok(())
     }
 
     /// Hold one static frame in the dummy USB lab and verify the original
