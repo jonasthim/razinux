@@ -627,12 +627,17 @@ impl Draft {
         self.is_saved_naga || self.is_saved_basilisk_v3 || self.paired_layer_hold_layout.is_some()
     }
 
-    fn macro_default(&self, input: MouseBindingInput) -> Option<MouseButtonBinding> {
-        if self.is_saved_basilisk_v3 {
-            return input.basilisk_v3_default_button(self.layer);
+    fn macro_default(&self, input: MouseBindingInput) -> Option<SavedMouseAssignment> {
+        if self.is_saved_naga {
+            return SavedMouseAssignment::naga_default(input, self.layer);
         }
-        self.paired_layer_hold_layout?
-            .default_button(input, self.layer)
+        let binding = if self.is_saved_basilisk_v3 {
+            input.basilisk_v3_default_button(self.layer)
+        } else {
+            self.paired_layer_hold_layout?
+                .default_button(input, self.layer)
+        }?;
+        Some(SavedMouseAssignment::Button(binding))
     }
 
     fn supports_macro_playback_edit(
@@ -1054,10 +1059,9 @@ pub(crate) fn show(
                 } else if let Row::Macro(index) = row
                     && let Some(binding) = draft.macro_default(input)
                 {
-                    draft.edited_macros.insert(
-                        index,
-                        MacroEdit::Replacement(SavedMouseAssignment::Button(binding)),
-                    );
+                    draft
+                        .edited_macros
+                        .insert(index, MacroEdit::Replacement(binding));
                 }
             }
             AssignmentChoice::Button(action) => {
