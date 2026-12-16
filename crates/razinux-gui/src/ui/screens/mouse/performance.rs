@@ -1,7 +1,7 @@
 use super::*;
 use razinux_core::workspace::{
     MouseScrollMode, SavedMousePerformanceLimits, SavedMousePerformanceSettings,
-    SavedMouseScrollWheel,
+    SavedMouseRotation, SavedMouseScrollWheel,
 };
 #[allow(clippy::too_many_arguments)] // A labelled slider plus its advertised range and unit.
 pub(crate) fn field_slider(
@@ -498,6 +498,7 @@ pub(crate) struct SavedPerformanceEdits {
     pub wireless_polling: Option<u16>,
     pub scroll_wheel: Option<SavedMouseScrollWheel>,
     pub sensor: Option<Sensor>,
+    pub rotation: Option<SavedMouseRotation>,
 }
 
 pub(crate) fn saved_performance(
@@ -609,12 +610,69 @@ pub(crate) fn saved_performance(
             true,
         )
     };
+    let rotation = if limits.rotation {
+        let saved = stored
+            .and_then(|settings| settings.rotation)
+            .unwrap_or_default();
+        let bounds = Rect::from_min_size(
+            Pos2::new(rect.left(), polling.bottom() + theme::GAP),
+            Vec2::new(
+                rect.width(),
+                m::CARD_PADDING + p::CONTROL_LABEL_GAP + theme::CONTROL_HEIGHT + m::CARD_PADDING,
+            ),
+        );
+        saved_rotation(ui, bounds, id.with("rotation"), saved)
+    } else {
+        None
+    };
     SavedPerformanceEdits {
         mouse: edits,
         wireless_polling,
         scroll_wheel,
         sensor,
+        rotation,
     }
+}
+
+fn saved_rotation(
+    ui: &mut Ui,
+    rect: Rect,
+    id: Id,
+    rotation: SavedMouseRotation,
+) -> Option<SavedMouseRotation> {
+    panel(ui, rect);
+    let inner = rect.shrink(m::CARD_PADDING);
+    label(
+        ui,
+        id.with("title"),
+        inner.min,
+        "Mouse rotation",
+        FontRole::SectionHeading,
+    );
+    let controls = Rect::from_min_max(
+        inner.min + Vec2::new(s::ZERO, p::CONTROL_LABEL_GAP),
+        inner.max,
+    );
+    let mut next = rotation;
+    scope(ui, controls, id.with("controls"), |ui| {
+        ui.horizontal(|ui| {
+            w::toggle(ui, id.with("enabled"), "Enable rotation", &mut next.enabled);
+            ui.add_space(m::CARD_GAP);
+            ui.add_enabled_ui(next.enabled, |ui| {
+                ui.label("Rotation angle");
+                w::signed_number_field(
+                    ui,
+                    id.with("angle"),
+                    "Rotation angle",
+                    &mut next.angle_degrees,
+                    SavedMouseRotation::ANGLES,
+                    "°",
+                    p::VALUE_WIDTH,
+                );
+            });
+        });
+    });
+    (next != rotation).then_some(next)
 }
 
 fn saved_scroll_wheel(

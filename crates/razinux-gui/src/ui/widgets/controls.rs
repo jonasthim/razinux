@@ -250,6 +250,45 @@ pub fn number_field(
     unit: &str,
     width: f32,
 ) -> Response {
+    let drag = egui::DragValue::new(value)
+        .speed(f64::from(range.step))
+        .range(range.min..=range.max)
+        .max_decimals(0)
+        .update_while_editing(false);
+    let mut response = number_entry(ui, id, label, unit, width, drag);
+    if response.changed()
+        && let Some(new) = quantise(range, i64::from(*value))
+    {
+        *value = new;
+        response.mark_changed();
+    }
+    response
+}
+
+pub fn signed_number_field(
+    ui: &mut Ui,
+    id: Id,
+    label: &str,
+    value: &mut i8,
+    range: std::ops::RangeInclusive<i8>,
+    unit: &str,
+    width: f32,
+) -> Response {
+    let drag = egui::DragValue::new(value)
+        .range(range)
+        .max_decimals(0)
+        .update_while_editing(false);
+    number_entry(ui, id, label, unit, width, drag)
+}
+
+fn number_entry(
+    ui: &mut Ui,
+    id: Id,
+    label: &str,
+    unit: &str,
+    width: f32,
+    drag: egui::DragValue<'_>,
+) -> Response {
     let (rect, _) = ui.allocate_exact_size(Vec2::new(width, m::NUMBER_HEIGHT), Sense::hover());
     ui.painter().rect(
         rect,
@@ -267,32 +306,16 @@ pub fn number_field(
             rect.bottom(),
         ),
     );
-    let mut response = ui
+    let response = ui
         .scope_builder(egui::UiBuilder::new().max_rect(input), |ui| {
             ui.visuals_mut().widgets.inactive.bg_stroke = Stroke::NONE;
             ui.visuals_mut().widgets.hovered.bg_stroke = Stroke::NONE;
             ui.visuals_mut().widgets.active.bg_stroke = Stroke::NONE;
             ui.spacing_mut().interact_size.y = m::NUMBER_HEIGHT;
             ui.style_mut().override_font_id = Some(FontRole::Mono.id());
-            ui.push_id(id, |ui| {
-                ui.add_sized(
-                    input.size(),
-                    egui::DragValue::new(value)
-                        .speed(f64::from(range.step))
-                        .range(range.min..=range.max)
-                        .max_decimals(0)
-                        .update_while_editing(false),
-                )
-            })
-            .inner
+            ui.push_id(id, |ui| ui.add_sized(input.size(), drag)).inner
         })
         .inner;
-    if response.changed()
-        && let Some(new) = quantise(range, i64::from(*value))
-    {
-        *value = new;
-        response.mark_changed();
-    }
     ui.painter().galley(
         Pos2::new(
             rect.right() - s::ROW_GAP - unit_width,
@@ -302,8 +325,7 @@ pub fn number_field(
         theme::FAINT,
     );
     focus(ui, &response, rect, m::NUMBER_RADIUS);
-    response = response.on_hover_text(label);
-    response
+    response.on_hover_text(label)
 }
 #[derive(Debug, Clone, Copy)]
 pub struct SliderNumberWidth {

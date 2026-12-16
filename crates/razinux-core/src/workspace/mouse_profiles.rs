@@ -206,6 +206,7 @@ fn dual_rate_mouse_default_profile(model: SavedMouseModel, name: String) -> Prof
         dpi_stages_enabled: true,
         visible_dpi_stages: vec![true; mouse.sensitivity.stages.len()],
         in_game_polling: None,
+        rotation: None,
     });
     if matches!(model, SavedMouseModel::CobraPro) {
         mouse.brightness = Some(SavedMouseBrightness {

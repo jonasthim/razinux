@@ -100,6 +100,11 @@ DPI. Saving keeps hidden stages and their values intact.
 [Cobra Pro saved performance](research/cobra-pro-profile.md#editing-saved-cobra-pro-performance) ·
 [DeathAdder V3 Pro saved performance](research/deathadder-v3-pro-performance.md#edit-saved-dpi-and-polling-rates)
 
+The Viper V3 Pro development editor also imports and changes saved mouse
+rotation. The angle stays in the profile when Rotation is disabled.
+Physical cursor movement remains open.
+[Viper V3 Pro rotation evidence](research/viper-v3-pro-performance.md#saved-mouse-rotation)
+
 ## Basilisk V3 saved wheel
 
 **Edit saved settings → Performance** edits Tactile or Free-spin mode,
