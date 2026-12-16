@@ -1768,3 +1768,25 @@ AUR recipe rebuilt from the released Arch package.
 [Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49677784241) ·
 [Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/49681478061) ·
 [Publication](https://github.com/jonasthim/razinux/actions/runs/49681875075)
+
+## Published BlackWidow V4 saved editors — 0.1.0-alpha.64
+
+The packaged desktop saved BlackWidow V4 macro assignments, modifiers, repeat
+and Game mode. The same package imported the Left Super shortcut and replaced
+an idle alpha.63 resident in an isolated workspace. The BlackShark equaliser
+worker checks its USB target at startup. Physical keyboard and headset output
+require further verification.
+
+All ten public assets matched the accepted CI build at
+`a416e1f890d8b11bcfe1bf4fe3caba1f4158c295` and the nonpublishing preview. The public binary AUR recipe
+rebuilt from the released Arch package.
+
+- Accepted checksum manifest SHA-256 `60ab26298dd674e8d63999fa1b63764d5d3c55bdfc3a7c1e236133520670453e`
+- Packaged feature receipt manifest SHA-256 `0109b8251fbbd7f85bc043a2e52c5bb8fd12f04cef7b69bdb7cbceae20598335`
+- Public asset verification receipt SHA-256 `062f8ebfb9dc39343847525382e6f09608facf3127e700f2294ea6c0f100e163`
+- Public Arch recipe rebuild manifest SHA-256 `d36751ca0aa7718a581aeaf4ac2e359ecf76035d89742976705e2500dccc3dce`
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.64) · [Release notes](releases/v0.1.0-alpha.64.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49696513188) ·
+[Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/49699855259) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/49700415778)
