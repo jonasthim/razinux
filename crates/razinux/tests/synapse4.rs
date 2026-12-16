@@ -5908,6 +5908,7 @@ fn imported_naga_main_buttons_are_editable_and_keep_a_shared_left_click() {
             MouseBindingEdit::KeyToButton {
                 original: key,
                 action: MouseButtonAction::LeftClick,
+                turbo: None,
             },
             MouseBindingEdit::Button {
                 original: replacement,
