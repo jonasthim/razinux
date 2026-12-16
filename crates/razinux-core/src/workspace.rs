@@ -357,16 +357,19 @@ impl SavedProfile {
         &self,
         device: DeviceId,
         input: MouseBindingInput,
+        playback: MacroBindingPlayback,
     ) -> bool {
         if let Some(layout) = self.standard_mouse_macro_layout(device) {
-            return layout.supports(input, MacroBindingPlayback::Once);
+            return layout.supports(input, playback);
         }
-        self.is_saved_naga(device)
-            || (self.is_saved_basilisk_v3(device)
-                && input.supports_basilisk_v3_macro(MacroBindingPlayback::Once))
-            || self
-                .paired_layer_hold_layout(device)
-                .is_some_and(|layout| layout.supports_macro_assignment(input))
+        if self.is_saved_basilisk_v3(device) {
+            return input.supports_basilisk_v3_macro(playback);
+        }
+        playback == MacroBindingPlayback::Once
+            && (self.is_saved_naga(device)
+                || self
+                    .paired_layer_hold_layout(device)
+                    .is_some_and(|layout| layout.supports_macro_assignment(input)))
     }
 
     pub fn uses_paired_layer_holds(&self, device: DeviceId) -> bool {

@@ -129,7 +129,8 @@ The importer preserves the supported macro links on both layers and reports
 the number of skipped links. In **Edit saved settings → Buttons**, select an
 existing workspace macro to assign it to a button. A new assignment starts
 with Once. Replacing the macro on an existing link keeps the stored playback
-mode.
+mode. Choose **Playback…** to change the mode before saving either an existing
+or a newly assigned macro.
 
 | Input | Playback modes in the product 192 renderer |
 | --- | --- |
@@ -171,5 +172,30 @@ hold and every other stored assignment after a resident restart.
 | Desktop with linked macro | `c12248ad472ccb94f28a94c33efe29e43b5decc7c19bf0a694bfd8d79a260d8c` |
 | Desktop with macro omitted | `61686b04caaa88ae0c5294b99281f2c7356212c5980ea6b2429f3e0c09bc6e86` |
 
-Editing the playback mode itself, onboard writes and physical macro
-playback require separate implementation and validation.
+### Editing macro playback
+
+The playback editor uses the saved input and layer when staging a change.
+Repeat accepts 1–99, and saving updates the selected assignment in the
+local workspace. The same editor applies the previously replayed constraints
+for Viper Mini, both DeathAdder V3 Pro editions and Basilisk V3.
+[Viper Mini evidence](viper-mini-button-assignment.md#import-and-edit-saved-macro-assignments) ·
+[DeathAdder V3 Pro evidence](deathadder-v3-pro-performance.md#import-saved-macro-assignments) ·
+[Basilisk V3 evidence](basilisk-v3-scroll.md#import-and-edit-saved-macro-assignments)
+
+A separate product 192 renderer replay used the pinned number field
+`handleChange`, macro editor `changeTimes` and `saveMapping` functions
+from the ranges above. For the same Wheel down macro, it authored Queue,
+Repeat 99, Repeat 1 and Once. It also authored Toggle on the DPI input
+and While held on the secondary click. REA 6.7.0 recorded the renderer
+projection in
+`ev_e2a760ef86c008c927607d2f918cbc2e812f93c5b1d594dfe4eaa5e6bfa9704c`.
+The replay receipt SHA-256 is
+`2ea316d2d0628defd3ea441b767a3ee58a391b96cd789bc8e6c4a541f043b506`.
+
+The 1280 × 800 Linux desktop offered Once, Repeat and Queue for Wheel
+down. With devices disabled, the test saved Repeat 99 on that input and
+While held on the second-layer right click. The workspace matched after
+a resident restart. The desktop receipt SHA-256 is
+`ffcaa794a69b6ab438ee39a6d2eb14ffb6bb2ebd3437bdd977f1e3fc51fbe223`.
+
+Onboard writes and physical macro playback require separate validation.

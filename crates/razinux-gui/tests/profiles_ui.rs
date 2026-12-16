@@ -2323,7 +2323,8 @@ fn saved_naga_key_and_mouse_rows_can_select_an_existing_macro() {
                 device,
                 changes: vec![MouseBindingEdit::ButtonToMacro {
                     original: protected,
-                    macro_id
+                    macro_id,
+                    playback: razinux_core::workspace::MacroBindingPlayback::Once,
                 }],
             })
             .is_err()
