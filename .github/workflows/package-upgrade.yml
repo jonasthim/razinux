@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       old_run:
-        description: Successful main CI run producing the older RPM
+        description: Successful main CI run producing the older packages
         required: true
         type: string
       new_run:
@@ -24,7 +24,12 @@ permissions:
   contents: read
   actions: read
 jobs:
-  rpm-upgrade:
+  native-upgrade:
+    name: ${{ matrix.distribution }} upgrade
+    strategy:
+      fail-fast: false
+      matrix:
+        distribution: [Fedora, Arch]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -63,4 +68,8 @@ jobs:
             python3 -I scripts/validate-release-assets.py "$directory" "v$version" "$revision"
           done
       - name: Upgrade and remove on disposable Fedora with ordinary-user saved intent
+        if: matrix.distribution == 'Fedora'
         run: bash scripts/validate-rpm-upgrade-container.sh old new "$UNSUPPORTED_OLD_SCHEMA" "$EXPECTED_NEW_SCHEMA"
+      - name: Rebuild both binary AUR recipes and upgrade and remove on disposable Arch
+        if: matrix.distribution == 'Arch'
+        run: bash scripts/validate-arch-upgrade-container.sh old new "$UNSUPPORTED_OLD_SCHEMA" "$EXPECTED_NEW_SCHEMA"

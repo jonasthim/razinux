@@ -87,11 +87,13 @@ before the assembler can issue that metadata.
 ## Versioned package upgrade acceptance
 
 The manual **Accept versioned package upgrade** workflow takes two successful
-main CI run IDs, checks each exact revision and complete checksummed candidate,
-and requires the newer run to match its own source. A disposable Fedora
-container installs the older RPM, creates a demo workspace as an ordinary user,
-stops the resident service, upgrades, reopens the newer desktop and compares the
-saved generation/document hash. Removal must preserve private workspace data.
+main CI run IDs, checks both complete checksummed candidates and requires the
+newer run to match its own source. Parallel jobs use the accepted RPMs on
+Fedora and rebuild both binary AUR recipes with their accepted Arch packages
+on Arch. Each disposable container creates a demo workspace as an ordinary
+user, stops the resident service, upgrades, reopens the newer desktop and
+compares the saved generation and document hash. Removal must preserve the
+post-reopen database and private workspace data.
 The default path requires normal persistence. For an intentional private-format
 break, `unsupported_old_workspace_schema` explicitly declares the old schema:
 the newer service must report that exact unsupported schema, preserve the full
@@ -1855,12 +1857,16 @@ assignments. All three zones reported 0% stored brightness on this device.
 All ten public assets matched the accepted CI build at
 `9cb01318eefef2ee1841cf442d71b9d53dce61bf` and the nonpublishing preview. The downloadable Arch recipe
 fetched the released Arch package, verified its digest and rebuilt the
-installable package.
+installable package. Separate Fedora and Arch container checks upgraded
+alpha.66 to alpha.67 using the RPMs and the rebuilt `razinux-bin` packages.
+Both reopened the saved workspace and preserved the database after removal.
 
 - Accepted checksum manifest SHA-256 `57e75d012fbc2143013b74955fe4b556480a55156d926cdb6b24db0aa56e8786`
 - Packaged feature receipt manifest SHA-256 `b9e39d7a7075aa618eedd5280d1b7fb7fa928628d354cf396b47e8ec19041878`
 - Public asset verification receipt SHA-256 `96deeb85150d34aeac047c2c00c9ac8c1b02f5f9cdbd8f7b89f6b0db258eec24`
 - Public Arch recipe rebuild manifest SHA-256 `f8f462f62d6f45b4a02673d125499d726b2ae224924ddc2bfe6e151251778405`
+- Fedora RPM upgrade acceptance manifest SHA-256 `e674e5efc8778b0d602bd110c1c9354c72f79dd601d2039f7a466f0b48659fa5`
+- Arch binary recipe upgrade acceptance manifest SHA-256 `9c63de73f908c782fde408f682025d2105ae6ea41ff768a42cb3c5f613125109`
 - Wired Naga Pro readback manifest SHA-256 `cbefae9fb51823e1fd535113f40280ca91c998112c5b0cccd4ac1e3b662f0638`
 - Wired Naga Pro effect and button bank readback manifest SHA-256 `83e76537cc2ef3e467cea529d8d0f25d14fcb6e37b3eaf40b1e334c36de32fae`
 
