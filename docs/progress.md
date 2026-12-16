@@ -3,14 +3,13 @@
 Razinux is working toward verified Synapse 4 parity in Rust. The
 [compatibility ledger](parity.md) tracks the full scope and evidence by feature.
 
-## Latest published release
+## Published development previews
 
-Alpha.64 adds saved BlackWidow V4 macro and shortcut editing on Base and Fn,
-plus Game mode and shortcut preferences on Overview. Import keeps Left Super
-in supported shortcuts. Packaged checks verified restart persistence and
-replacement of the previous idle service. Physical keyboard delivery and
-Game mode enforcement still require verification.
-[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.64) · [Alpha.64 release notes](releases/v0.1.0-alpha.64.md)
+Alpha.65 adds Viper V3 Pro saved performance and button editing, Naga Pro
+macro assignment restoration and supported Naga Pro inter-device edits.
+The public downloads and Arch recipe were verified. Physical application
+and input delivery remain in development.
+[Downloads](https://github.com/jonasthim/razinux/releases) · [Alpha.65 release notes](releases/v0.1.0-alpha.65.md)
 
 ## Editing saved mouse profiles
 
