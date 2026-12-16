@@ -31,7 +31,7 @@
         <h1 id="hero-title">Razer peripherals on Linux</h1>
         <p class="intro">Razinux is an independent, open-source desktop app written in Rust. Import and edit saved profiles, and read settings from supported mice. Applying settings to physical devices is in development.</p>
         <div class="actions">
-          <a class="button primary" href="https://github.com/jonasthim/razinux/releases">Download alpha</a>
+          <a class="button primary" href="https://github.com/jonasthim/razinux/releases">Download Razinux</a>
           <a class="button secondary" href="https://github.com/jonasthim/razinux">View source on GitHub</a>
         </div>
         <p class="detail">Debian, RPM, Arch, AppImage and portable builds require glibc 2.39 or newer.</p>
@@ -51,7 +51,7 @@
     </aside>
 
     <section class="frame section" id="today" aria-labelledby="today-title">
-      <h2 id="today-title">What the alpha does today</h2>
+      <h2 id="today-title">What Razinux supports today</h2>
       <div class="feature-grid">
         <article class="card">
           <p class="tag saved">Saved profile controls</p>
@@ -152,7 +152,7 @@
     </section>
 
     <section class="frame section install-section" id="install" aria-labelledby="install-title">
-      <h2 id="install-title">Install the alpha</h2>
+      <h2 id="install-title">Install Razinux</h2>
       <p class="section-intro">Download the package for your system and its <code>SHA256SUMS</code> file from GitHub Releases. Save them in a clean directory and verify the download before installing.</p>
       <div class="installer">
         <div class="package-tabs" hidden aria-label="Package format"></div>
@@ -214,6 +214,7 @@ makepkg -si</code></pre>
           <div class="package-info">
             <h3 id="package-appimage-title">AppImage</h3>
             <p>Use --install-access to set up device access with administrator approval. Add --appimage-extract-and-run if FUSE is unavailable.</p>
+            <p>In CachyOS Package Installer, choose <strong>Add AppImage…</strong> and select the downloaded file. Its <strong>From GitHub…</strong> lookup uses GitHub’s latest regular release.</p>
             <p class="detail">Release file <code>Razinux-*-x86_64.AppImage</code></p>
             <a class="button primary" href="https://github.com/jonasthim/razinux/releases">Get it from Releases</a>
           </div>
