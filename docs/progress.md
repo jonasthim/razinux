@@ -5,12 +5,12 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
-Alpha.63 saves Naga Pro lift-off distance and asymmetric cut-off in Profiles.
-The packaged desktop kept the changes after a resident restart. The BlackShark
-EQ CLI can select a USB playback device. Viper Mini sensitivity and polling
-edits ran in the USB lab. Physical apply, readback and output remain open
-for the lab-only controls.
-[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.63) · [Alpha.63 release notes](releases/v0.1.0-alpha.63.md)
+Alpha.64 adds saved BlackWidow V4 macro and shortcut editing on Base and Fn,
+plus Game mode and shortcut preferences on Overview. Import keeps Left Super
+in supported shortcuts. Packaged checks verified restart persistence and
+replacement of the previous idle service. Physical keyboard delivery and
+Game mode enforcement still require verification.
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.64) · [Alpha.64 release notes](releases/v0.1.0-alpha.64.md)
 
 ## Editing saved mouse profiles
 
