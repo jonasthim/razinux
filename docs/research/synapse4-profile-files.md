@@ -875,6 +875,28 @@ passes text while typing. The blur handler at `[1281539, 1282274)`
 passes a clamped number. REA indexed these ranges under
 `ev_488e56b169d9fd401cccabee1e5a8516bafdf6d3558838e99bdd844d8936ea9e`.
 
+The pinned panel also exposes the click handlers at `[26998,27296)` and
+`[27315,27934)`, the modifier switch at `[26380,26588)` and the repeat
+switch at `[24703,24796)`. REA 6.7.0 recorded the extended projection as
+`ev_215d5e7a9a33fafeba0d928ac5156678d9d0bb3e948037eb210ffcb1253e06a1`.
+Two identical isolated Chromium runs clicked the pinned manual modifier
+callbacks. The editor emitted Shift, Control, Alt and Super in that order
+even when clicked in a different order. Selecting the opposite side
+replaced the previous side, and toggling a selected side cleared it.
+Turning modifiers off cleared the choices. Repeat was clamped from 25 to
+20 and from 0 to 1, and its toggle retained the previously chosen rate.
+Replay SHA-256 `e477134ff9495716896192ecf076e823a2d7aa00c8c1b763d29faae02a5979c2`.
+
+The original writer exported the four-modifier chord using
+`KEY_LEFT_GUI`, which the pinned renderer identifies as usage 227.
+The packaged alpha.63 CLI skipped that row. The Rust importer now maps
+Left Super in the ordered modifier list and keeps the neighbouring repeat
+assignment. Running the old and fixed CLI against the same file confirmed
+that only the dropped assignment was added. CLI comparison SHA-256
+`3ffde478d944ac0f05abc2ae33aca40d7e4bd7a0dc314dae809fb4dcdd3650e5`.
+The [checksummed writer fixture](../../crates/razinux/tests/fixtures/blackwidow-chord-controls.synapse4)
+has SHA-256 `391e0a942bbfee42d2f52fb3c3ac3eead47e96fcc288ee5f5619d7b0f7b067d5`.
+
 In two identical offline Chromium replays, the original editor saved
 Normal A as B with right Control then left Shift and a text repeat rate of
 13. It saved Hypershift A as F1 with right Alt and a numeric rate of 20.
