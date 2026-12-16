@@ -82,6 +82,13 @@ matched the pinned middleware decoder, and the Linux guest replay showed
 3200 DPI and 500 Hz in the Performance page. [Viper Mini evidence](research/viper-mini-dpi.md#physical-linux-readback)
 [Wired DPI transport evidence](research/naga-read-state.md#linux-usb-replay)
 
+On the wired six-button Naga Pro, a physical Normal-layer tap of side
+button 6 emitted the **6** key on Linux. All 60 onboard assignment rows
+matched before and after. The [firmware effect lab](research/naga-effects.md#firmware-effect-edit-and-restoration-in-the-wired-usb-lab)
+also verified an edit and restoration with simulated USB replies. Physical
+button edits, separate Hypershift input and visible lighting changes remain
+open. [Physical tap evidence](research/naga-side-button-linux-input.md#check-both-banks-and-the-normal-tap-together)
+
 The Viper Mini polling lab verified a device-wide edit and restoration through
 Linux USB with simulated replies. The transaction rejects a stale baseline or
 an unconfirmed readback. Physical polling changes and cadence remain open.

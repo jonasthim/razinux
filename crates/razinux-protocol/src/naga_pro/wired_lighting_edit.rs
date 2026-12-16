@@ -74,9 +74,9 @@ pub struct WiredBrightnessEdit {
     expected: Observation,
 }
 
-struct Readback {
-    brightness: Observation,
-    effects: Option<Vec<effects::RegionEffects>>,
+pub(super) struct Readback {
+    pub brightness: Observation,
+    pub effects: Option<Vec<effects::RegionEffects>>,
 }
 
 impl WiredBrightnessEdit {
@@ -276,7 +276,7 @@ fn percent_to_raw(percent: u8) -> Result<u8, PlanError> {
     Ok((u16::from(percent) * 255 / 100) as u8)
 }
 
-fn read_in_context<E>(
+pub(super) fn read_in_context<E>(
     target: BrightnessTarget,
     verify_effects: bool,
     encoder: &mut Protocol25Encoder,

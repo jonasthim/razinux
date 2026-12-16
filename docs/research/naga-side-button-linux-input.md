@@ -144,7 +144,16 @@ provided synthetic interrupt input. The private receipt SHA-256 is
 On the connected mouse, the getter-only preflight reproduced the previous
 60 rows and refused an expected key of 7. Physical preflight receipt
 SHA-256 `43d6caa95f8952372f00b451c01c936aefdabd26cd18a380444bc1b896a749e5`.
-The physical tap and edit/restore checkpoints remain open.
+On 2026-12-16, the operator tapped physical side button 6 once in the
+Normal layer on the wired six-button Naga Pro. The checked context was
+firmware `2.1.0.0`, mode `0/0` and slot 1. Linux evdev interface 02 emitted
+keycode 7 (the top-row **6** key), with 108 ms between down and up. All 30
+Normal rows and all 30 Hypershift rows matched before and after the tap,
+under the same device lock and USB generation. The capture opened interrupt
+hidraw interface 01 but received no matching markers. This records the
+Normal evdev baseline. Physical edit, edited input, restoration and
+separate Hypershift output remain open. Private tap receipt SHA-256
+`f05c546d736dd291f2c6af29df08a103ab3ff9b7e48364f9b70507162bba76d7`.
 
 ### Review the completed Linux trial
 

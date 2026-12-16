@@ -84,7 +84,7 @@ jobs:
       - name: Verify Naga lighting rendering and the resident preview without hardware
         if: ${{ inputs.suite == 'naga' }}
         run: |
-          cargo test --locked -p razinux-protocol --features naga-lighting-write-lab --lib --test naga_lighting_preview
+          cargo test --locked -p razinux-protocol --features naga-lighting-write-lab --lib --test naga_lighting_preview --test naga_wired_effect_edit
           cargo test --locked -p razinux-service --features naga-lighting-write-lab --test session_inventory lighting_preview
           cargo test --locked -p razinux-service --features naga-lighting-write-lab --lib lighting_preview_one_shot
           cargo check --locked -p razinux --features naga-lighting-write-lab

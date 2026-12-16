@@ -1,0 +1,214 @@
+#![cfg(feature = "naga-lighting-write-lab")]
+
+use razinux_protocol::{
+    frame25::Protocol25Encoder,
+    naga_pro::{
+        wired_edit::{ApplyError, ExchangeError},
+        wired_effect_edit::{FirmwareEffect, PlanError, WiredEffectEdit, WiredEffectSnapshot},
+    },
+    protocol25::CommandStatus,
+};
+use serde::Deserialize;
+use std::num::NonZeroU8;
+
+#[derive(Deserialize)]
+struct CapturedExchange {
+    request: String,
+    reply: String,
+}
+
+#[derive(Deserialize)]
+struct SetTrace {
+    region: NonZeroU8,
+    writes: Vec<String>,
+}
+
+fn decode(hex: &str) -> [u8; 90] {
+    let mut bytes = [0; 90];
+    assert_eq!(hex.len(), bytes.len() * 2);
+    for (index, byte) in bytes.iter_mut().enumerate() {
+        *byte = u8::from_str_radix(&hex[2 * index..2 * index + 2], 16).unwrap();
+    }
+    bytes
+}
+
+#[derive(Clone, Copy)]
+enum Fault {
+    None,
+    Unchanged,
+    CollateralBrightness,
+    CollateralEffect,
+    WrongSelector,
+    Refused,
+}
+
+struct LightingLab {
+    effects: Vec<([u8; 90], [u8; 90])>,
+    brightness: [u8; 3],
+    writes: Vec<[u8; 90]>,
+    fault: Fault,
+}
+
+impl LightingLab {
+    fn new(fault: Fault) -> Self {
+        // Getter replies were captured on the physical wired mouse. Changes and
+        // write acknowledgements below are deliberately supplied by the lab.
+        let captured: Vec<CapturedExchange> =
+            serde_json::from_str(include_str!("fixtures/naga-wired-effects.json")).unwrap();
+        Self {
+            effects: captured
+                .iter()
+                .map(|exchange| (decode(&exchange.request), decode(&exchange.reply)))
+                .collect(),
+            brightness: [191, 191, 0],
+            writes: Vec::new(),
+            fault,
+        }
+    }
+
+    fn exchange(&mut self, request: &[u8; 90]) -> Result<Vec<u8>, ()> {
+        let region_index = |region| [1, 4, 5].into_iter().position(|id| id == region).unwrap();
+        let mut status = 2;
+        let payload = match (request[6], request[7]) {
+            (0, 0x81) => vec![2, 1],
+            (0, 0x84) => vec![0, 0],
+            (0, 0xb9) => vec![4],
+            (5, 0x84) => vec![1],
+            (0x0f, 0x80..=0x82) => {
+                let (_, reply) = self
+                    .effects
+                    .iter()
+                    .find(|(sent, _)| sent[5..88] == request[5..88])
+                    .unwrap();
+                reply[8..8 + usize::from(reply[5])].to_vec()
+            }
+            (0x0f, 0x84) => vec![1, request[9], self.brightness[region_index(request[9])]],
+            (0x0f, 0x02) => {
+                assert_eq!(request[8], 1);
+                assert!([6, 9].contains(&request[5]));
+                self.writes.push(*request);
+                if matches!(self.fault, Fault::Refused) {
+                    status = 5;
+                } else if !matches!(self.fault, Fault::Unchanged) {
+                    for (sent, reply) in self.effects.iter_mut() {
+                        if sent[7] == 0x82
+                            && sent[9] == request[9]
+                            && !(matches!(self.fault, Fault::WrongSelector) && sent[8] == 1)
+                        {
+                            reply[10..20].fill(0);
+                            let changes = &request[10..8 + usize::from(request[5])];
+                            reply[10..10 + changes.len()].copy_from_slice(changes);
+                        }
+                    }
+                    if matches!(self.fault, Fault::CollateralBrightness) {
+                        self.brightness[1] = 0;
+                    }
+                    if matches!(self.fault, Fault::CollateralEffect) {
+                        self.effects
+                            .iter_mut()
+                            .filter(|(sent, _)| sent[7] == 0x82 && sent[9] == 4)
+                            .for_each(|(_, reply)| reply[10] = 3);
+                    }
+                }
+                request[8..8 + usize::from(request[5])].to_vec()
+            }
+            _ => panic!("Unexpected lighting command {:02x?}", &request[5..11]),
+        };
+        let mut reply = *request;
+        reply[0] = status;
+        reply[5] = payload.len().try_into().unwrap();
+        reply[8..88].fill(0);
+        reply[8..8 + payload.len()].copy_from_slice(&payload);
+        reply[88] = reply[2..88].iter().fold(0, |sum, byte| sum ^ byte);
+        Ok(reply.to_vec())
+    }
+}
+
+#[test]
+fn each_region_matches_the_reference_and_restores_its_original_effect() {
+    let traces: Vec<SetTrace> =
+        serde_json::from_str(include_str!("fixtures/naga-wired-firmware-effect-set.json")).unwrap();
+    for trace in traces {
+        let mut lab = LightingLab::new(Fault::None);
+        let mut encoder = Protocol25Encoder::default();
+        let mut send = |request: &[u8; 90]| lab.exchange(request);
+        let baseline = WiredEffectSnapshot::read(&mut encoder, &mut send).unwrap();
+        let edit = WiredEffectEdit::new(
+            &baseline,
+            trace.region,
+            FirmwareEffect::Static([36, 104, 172]),
+        )
+        .unwrap();
+        let applied = edit.apply_with_transport(&mut encoder, &mut send).unwrap();
+        assert_ne!(applied, baseline);
+        let restore = edit.restoration(&applied).unwrap();
+        let restored = restore.apply_with_transport(&mut encoder, send).unwrap();
+        assert_eq!(restored, baseline);
+        assert_eq!(lab.writes.len(), trace.writes.len());
+        for (request, captured) in lab.writes.iter().zip(trace.writes) {
+            let mut reference = decode(&captured);
+            reference[1] = request[1];
+            assert_eq!(request, &reference);
+        }
+    }
+}
+
+#[test]
+fn no_write_follows_a_stale_baseline_or_unsupported_restore() {
+    let mut lab = LightingLab::new(Fault::None);
+    let mut encoder = Protocol25Encoder::default();
+    let baseline =
+        WiredEffectSnapshot::read(&mut encoder, |request| lab.exchange(request)).unwrap();
+    assert_eq!(
+        WiredEffectEdit::new(&baseline, NonZeroU8::MIN, FirmwareEffect::Off),
+        Err(PlanError::Unchanged)
+    );
+    let edit = WiredEffectEdit::new(
+        &baseline,
+        NonZeroU8::MIN,
+        FirmwareEffect::Static([36, 104, 172]),
+    )
+    .unwrap();
+    lab.brightness[0] = 0;
+    assert_eq!(
+        edit.apply_with_transport(&mut encoder, |request| lab.exchange(request)),
+        Err(ApplyError::BaselineChanged)
+    );
+    assert_eq!(
+        edit.restoration(&baseline),
+        Err(PlanError::ChangedAfterApply)
+    );
+    assert!(lab.writes.is_empty());
+}
+
+#[test]
+fn acknowledgements_cannot_confirm_unchanged_or_collateral_state() {
+    for fault in [
+        Fault::Unchanged,
+        Fault::CollateralBrightness,
+        Fault::CollateralEffect,
+        Fault::WrongSelector,
+        Fault::Refused,
+    ] {
+        let mut lab = LightingLab::new(fault);
+        let mut encoder = Protocol25Encoder::default();
+        let baseline =
+            WiredEffectSnapshot::read(&mut encoder, |request| lab.exchange(request)).unwrap();
+        let edit = WiredEffectEdit::new(
+            &baseline,
+            NonZeroU8::MIN,
+            FirmwareEffect::Static([36, 104, 172]),
+        )
+        .unwrap();
+        let expected = if matches!(fault, Fault::Refused) {
+            ExchangeError::Rejected(CommandStatus::NotSupported)
+        } else {
+            ExchangeError::UnexpectedDeviceState
+        };
+        assert_eq!(
+            edit.apply_with_transport(&mut encoder, |request| lab.exchange(request)),
+            Err(ApplyError::Unconfirmed(expected))
+        );
+        assert_eq!(lab.writes.len(), 1);
+    }
+}

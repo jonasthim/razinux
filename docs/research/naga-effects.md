@@ -80,7 +80,7 @@ with the returned profile byte. The read uses the diagnostic's existing
 operating context checks and the resident service's isolated HID worker.
 Brightness and effect observations have separate results and clear when the
 connection changes. The linked receiver still exposes its measured brightness
-route. Effect editing and wireless effect readback remain unverified.
+route. Physical effect editing and wireless effect readback remain unverified.
 
 The published alpha.29 CLI reproduced the table above on the wired device
 without changing a setting. Its captured output has SHA-256
@@ -154,3 +154,60 @@ checks the separate software-lighting report path.
 | Paired product replay | `34b270c2e0d83c1c20f2670263c293d55c094823b769cb790094a6d83c4fe95d` |
 | Capture tool request checks | `00c697e6667ff4aa78de00e9bff10889e607a4a8ed36f899b1f25669dd288cd5` |
 | Fresh wired output | `80b29f2594b65f8024abfd83113be507cfc8d14b95a698345784c6559fd04f58` |
+
+## Firmware effect edit and restoration in the wired USB lab
+
+REA 6.7.0 recorded the firmware task in pinned product 143 middleware
+1.0.0, build 2611161215. The loader
+`main.bee4eb8d6801f212d751.js` has SHA-256
+`e83245a2ab46bc3f12461510d872de8523661af09f55e8910438071e8561e04b`.
+The middleware chunk `7846.f61ac09d901526264e32.js` has SHA-256
+`e7b6477504d0e44b3b4bb3e7fb21c89217c8e754d31edb0c8f3ccff655fd34b1`.
+The scoped analysis is
+`ev_9519855aedb30b9c9acc435073f8fbffbaeb410857076667d8bc94ef7805a0e3`.
+
+| Code | UTF-16 range | Recovered behaviour |
+| --- | --- | --- |
+| Loader module 55680, `I` | [104434,105970) | Converts a selected hardware effect into an ID, flags, rate and colour data. |
+| Middleware module 85191, `Ze` | [1521613,1522063) | Targets a region with profile 1 by default and calls the firmware effect setter. |
+| `setChromaEffect` and `setChromaEffectCommon` | [2071486,2071998), [2071998,2072371) | Forward the region and hardware effect with the supplied colour data. |
+| Encoder `S` and `getChromaEffect` | [1158517,1159023), [2071224,2071352) | The SET carries profile, region, effect, flags, rate, colour count and RGB bytes. The GET retrieves one region with a profile selector. |
+
+Two offline Chromium runs executed the pinned task, converter and report
+encoder. The 90-byte SET has class and command `0f:02`. Its payload is
+six bytes for Off and the captured zero-rate Spectrum, or nine for Static
+with one colour. The runs exercised all three regions, with synthetic
+acknowledgement, readback and refusal replies. The normal
+[Quick Effects path](naga-quick-effects.md) uses the host renderer. This
+firmware task still needs observation in the installed app on physical USB.
+
+Two getter-only runs of the released 0.1.0 CLI found the same settings on
+the wired six-button mouse with firmware 2.1, mode `0/0` and active slot 1.
+The wheel and logo each reported raw brightness 191 (75%) with effect Off.
+The backlight reported raw brightness 0 (0%) with effect Spectrum. Both
+selectors returned profile byte 0 for each effect. These are stored
+readbacks. The runs issued only getters and left visible output unverified.
+
+The Rust lab uses the measured wired interface descriptor and checks the
+USB generation, context and fresh baseline. Each trial changes one region.
+It can restore Off, zero-rate Spectrum or a single-colour Static reply of
+the observed shape. It confirms both profile selectors, all other effects
+and every brightness readback before reporting success. These checks and the
+absence of an automatic retry are Razinux validation policy.
+
+The ordinary-user Linux client ran through `hidraw` against a simulated
+mouse on `dummy_hcd.0` in an isolated guest. Wheel and backlight trials
+completed 117 report pairs apiece. The two SETs in each trial matched the
+reference frames after aligning the transaction byte, and a fresh snapshot
+matched the original settings after restoration. An acknowledged but ignored
+SET returned unconfirmed after 70 report pairs. An explicit refusal ended
+at 47 pairs. Both fault cases sent one SET. The simulated receiver was
+rejected before any exchange. Physical edit, visible light and persistence
+remain open.
+
+| Private evidence | SHA-256 |
+| --- | --- |
+| REA scoped projection | `dc2c8a5dc399432c11b617939284b73116aaa363b86d2de4aaba5446ba9417f7` |
+| Pinned renderer effect trial | `8fb444c0f9133e0ab8095d72565dcd5a91a521f05eb52432a0616455c3959cf1` |
+| Physical brightness and effects manifest | `071c033531a169933446434cd859c2e4d26be3f2624593b56123ba48d1fb5ed4` |
+| Linux USB lab acceptance | `ab260086aa128cf937f8df7c69322c3173664aac084b8e3c28fb09e0b3cf7202` |
