@@ -206,5 +206,28 @@ discard, save and reopen with devices disabled. Imported Windows entries
 survived those edits. The desktop receipt has SHA-256
 `8fec5d475bc2ca5f5dcb7ca64afb229c17dba392b15dd60a2d08b00d158120ff`.
 
-Connecting the resident's foreground events to this policy and applying the
-result to a physical wheel remain open.
+### Resident browsing decision
+
+`razinux service focused-wheel-browsing` returns a JSON observation for the
+active saved profile. A resolved result lists its saved wheel entries and
+the desired browsing flag for each. Entry IDs refer to the profile records.
+A physical wheel still needs verified attachment and readback.
+
+The resident starts its Linux foreground observer when an enabled wheel
+entry in the active profile has at least one Linux class. This works with
+**App switching** off. Empty Linux lists resolve off and need no desktop
+observation. An unavailable observation for configured classes stays
+unavailable, while a confirmed empty focus resolves browsing off. Disabling
+the preference removes that entry from the focus decision. The separate
+profile-rule preview never becomes the active wheel profile on its own.
+
+Using the active profile follows Synapse's `Zn` worker in product 167
+middleware 1.0.0 build 2611130638, chunk SHA-256
+`eac70267215e9123b3beab219a1c468e988664e099428bd2ba52c4cd6a3d7fcd`,
+REA `ev_edfe8b122f51a67c799759e840ca366be6f903e5888a9d72845099c4d3b6c2a6`.
+The [reference replay](naga-v2-pro-haptic-wire.md#applying-the-global-browsing-flag)
+separately exercised the focus and preference-save paths. This resident
+operation previews the focus decision. The compositor class association,
+empty-list handling and unavailable state are Razinux policies. Live
+application will also need explicit routing and a separate verified
+preference-save clear path.

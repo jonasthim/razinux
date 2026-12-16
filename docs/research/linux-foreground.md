@@ -247,10 +247,11 @@ masked hardware access. The GUI acceptance receipt SHA-256 is
 
 Run `razinux service focused-profile` from the same user session as the
 resident. The command prints a JSON state and, when resolution succeeds, the
-selected saved profile ID. The resident observes focus only when **App
-switching** is enabled in the saved workspace and at least one rule is
-enabled. It uses the X11 and KDE Wayland providers described above, so the
-resident needs access to the matching desktop session.
+selected saved profile ID. Resolving profile rules requires **App switching**
+and at least one enabled rule. The resident also uses the same desktop
+observer for [Naga V2 Pro browsing decisions](naga-v2-pro-wheel.md#resident-browsing-decision)
+when the active profile has an enabled Linux class list. Both consumers
+use the X11 and KDE Wayland providers described above.
 
 `disabled` and `no_enabled_rules` report the saved configuration. `waiting`
 means that a current selection is pending. `unavailable` means that the

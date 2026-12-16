@@ -729,7 +729,16 @@ fn serve(
                         foreground
                             .as_ref()
                             .map_or(ForegroundProfile::Unavailable, |access| {
-                                access.observe(generation)
+                                access.observe_profile(generation)
+                            }),
+                    )
+                }
+                RequestBody::ForegroundWheelBrowsingObserve { generation } => {
+                    ResponseBody::ForegroundWheelBrowsingObserved(
+                        foreground
+                            .as_ref()
+                            .map_or(ForegroundWheelBrowsing::Unavailable, |access| {
+                                access.observe_wheel_browsing(generation)
                             }),
                     )
                 }

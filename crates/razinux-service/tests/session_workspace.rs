@@ -529,3 +529,176 @@ fn the_resident_resolves_saved_rules_without_a_gui_and_clears_lost_focus() {
     wait_for(ForegroundProfile::Disabled);
     assert!(!observing.load(Ordering::Acquire));
 }
+
+#[test]
+fn wheel_browsing_tracks_the_active_saved_profile_and_observed_linux_class() {
+    use razinux_core::{
+        ipc::{ForegroundWheelBrowsing as Browsing, WheelBrowsingEntry},
+        synapse4::Synapse4File,
+    };
+    use std::{
+        sync::{
+            Arc,
+            atomic::{AtomicBool, AtomicUsize, Ordering},
+        },
+        time::{Duration, Instant},
+    };
+
+    let classes: Vec<Option<String>> = serde_json::from_str(include_str!(
+        "../../razinux/tests/fixtures/naga-v2-linux-browser-classes.json"
+    ))
+    .unwrap();
+    let source = Synapse4File::from_bytes(include_bytes!(
+        "../../razinux/tests/fixtures/naga-v2-pro-wheel.synapse4"
+    ))
+    .unwrap();
+    let mut profile = source.draft_naga_v2_pro_profile(5).unwrap().bundle.profile;
+    let profile_id = profile.id;
+    let (&entry, mouse) = profile.imported_mice.first_key_value().unwrap();
+    let other_entry = ProfileId::new_v4();
+    let other_mouse = mouse.clone();
+    let mut matching_rule = profile.clone();
+    matching_rule.id = ProfileId::new_v4();
+    matching_rule.name = "Other profile".into();
+    let rule_target = matching_rule.id;
+
+    let focus = Arc::new(AtomicUsize::new(0));
+    let observing = Arc::new(AtomicBool::new(false));
+    let resident = Running::with_server(|server| {
+        let focus = focus.clone();
+        let observing = observing.clone();
+        let classes = classes.clone();
+        server
+            .with_foreground_reader(move |enabled| {
+                observing.store(enabled, Ordering::Release);
+                match focus.load(Ordering::Acquire) {
+                    index @ 0..=3 => ForegroundSample::Focused(classes[index].clone()),
+                    4 => ForegroundSample::Waiting,
+                    _ => ForegroundSample::Unavailable,
+                }
+            })
+            .unwrap()
+    });
+    let mut reader = resident.client();
+    let mut writer = resident.client();
+    let mut wait_browsing = |expected| {
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            let actual = reader.observe_foreground_wheel_browsing(None).unwrap();
+            if actual == expected {
+                return;
+            }
+            assert!(
+                Instant::now() < deadline,
+                "Expected {expected:?}; got {actual:?}"
+            );
+            thread::sleep(Duration::from_millis(20));
+        }
+    };
+    let resolved = |entries: &[(ProfileId, bool)]| {
+        let mut entries: Vec<_> = entries
+            .iter()
+            .map(|&(entry, browsing)| WheelBrowsingEntry { entry, browsing })
+            .collect();
+        entries.sort_by_key(|item| item.entry);
+        Browsing::Resolved {
+            profile: profile_id,
+            entries,
+        }
+    };
+
+    wait_browsing(Browsing::Inactive);
+    let mut workspace = Workspace {
+        active_profile: Some(profile_id),
+        fallback_profile: Some(profile_id),
+        profiles: vec![profile.clone(), matching_rule],
+        ..Workspace::default()
+    };
+    let generation = writer.save_workspace(None, &workspace).unwrap();
+    wait_browsing(resolved(&[(entry, false)]));
+    assert!(!observing.load(Ordering::Acquire));
+
+    profile.imported_mice.insert(other_entry, other_mouse);
+    for (id, index) in [(entry, 0), (other_entry, 2)] {
+        profile
+            .imported_mice
+            .get_mut(&id)
+            .unwrap()
+            .naga_v2_wheel
+            .as_mut()
+            .unwrap()
+            .add_browsing_window_class(classes[index].as_deref().unwrap())
+            .unwrap();
+    }
+    workspace.profiles[0] = profile;
+    let generation = writer.save_workspace(Some(generation), &workspace).unwrap();
+    wait_browsing(resolved(&[(entry, true), (other_entry, false)]));
+    assert!(observing.load(Ordering::Acquire));
+    assert_eq!(
+        writer.observe_foreground_profile(None).unwrap(),
+        ForegroundProfile::Disabled
+    );
+    focus.store(1, Ordering::Release);
+    wait_browsing(resolved(&[(entry, false), (other_entry, false)]));
+    focus.store(2, Ordering::Release);
+    wait_browsing(resolved(&[(entry, false), (other_entry, true)]));
+    focus.store(3, Ordering::Release);
+    wait_browsing(resolved(&[(entry, false), (other_entry, false)]));
+    focus.store(4, Ordering::Release);
+    wait_browsing(Browsing::Waiting);
+    focus.store(5, Ordering::Release);
+    wait_browsing(Browsing::Unavailable);
+
+    workspace.app_switching = true;
+    workspace.rules.push(AppRule {
+        id: ProfileId::new_v4(),
+        label: "Focused app".into(),
+        window_class: classes[0].clone().unwrap(),
+        profile: rule_target,
+        enabled: true,
+    });
+    focus.store(0, Ordering::Release);
+    let new_generation = writer.save_workspace(Some(generation), &workspace).unwrap();
+    wait_browsing(resolved(&[(entry, true), (other_entry, false)]));
+    assert_eq!(
+        writer.observe_foreground_profile(None).unwrap(),
+        ForegroundProfile::Resolved {
+            profile: Some(rule_target)
+        }
+    );
+    assert_eq!(
+        writer
+            .observe_foreground_wheel_browsing(Some(generation))
+            .unwrap(),
+        Browsing::WorkspaceChanged
+    );
+    assert_eq!(
+        writer.load_workspace().unwrap().unwrap().workspace,
+        workspace
+    );
+    assert!(!writer.status().unwrap().device_control_ready);
+
+    workspace.app_switching = false;
+    for mouse in workspace.profiles[0].imported_mice.values_mut() {
+        mouse
+            .naga_v2_wheel
+            .as_mut()
+            .unwrap()
+            .browsing_window_classes
+            .clear();
+    }
+    let generation = writer
+        .save_workspace(Some(new_generation), &workspace)
+        .unwrap();
+    wait_browsing(resolved(&[(entry, false), (other_entry, false)]));
+    assert!(!observing.load(Ordering::Acquire));
+    workspace.active_profile = Some(rule_target);
+    writer.save_workspace(Some(generation), &workspace).unwrap();
+    wait_browsing(Browsing::Resolved {
+        profile: rule_target,
+        entries: vec![WheelBrowsingEntry {
+            entry,
+            browsing: false,
+        }],
+    });
+}

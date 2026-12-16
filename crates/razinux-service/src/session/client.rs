@@ -132,6 +132,27 @@ impl Client {
             _ => self.reject("Unexpected foreground profile response"),
         }
     }
+    pub fn observe_foreground_wheel_browsing(
+        &mut self,
+        generation: Option<u64>,
+    ) -> io::Result<ForegroundWheelBrowsing> {
+        match self.request(RequestBody::ForegroundWheelBrowsingObserve { generation })? {
+            ResponseBody::ForegroundWheelBrowsingObserved(ForegroundWheelBrowsing::Resolved {
+                profile,
+                ref entries,
+            }) if profile.is_nil()
+                || entries.is_empty()
+                || entries.iter().any(|entry| entry.entry.is_nil())
+                || entries
+                    .windows(2)
+                    .any(|pair| pair[0].entry >= pair[1].entry) =>
+            {
+                self.reject("Foreground wheel browsing identities are invalid")
+            }
+            ResponseBody::ForegroundWheelBrowsingObserved(observation) => Ok(observation),
+            _ => self.reject("Unexpected foreground wheel browsing response"),
+        }
+    }
     pub fn ping(&mut self) -> io::Result<ProfileId> {
         match self.request(RequestBody::Ping)? {
             ResponseBody::Pong { instance } if !instance.is_nil() => Ok(instance),
