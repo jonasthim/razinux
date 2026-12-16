@@ -758,7 +758,7 @@ fn wired_trial_only_changes_the_normal_key_and_verifies_restoration() {
         (
             Device {
                 button_banks: true,
-                alternate: KEY_7,
+                repeat_bank_selector: true,
                 ..Device::default()
             },
             false,
@@ -807,6 +807,68 @@ fn wired_trial_only_changes_the_normal_key_and_verifies_restoration() {
         Err(ApplyError::Unconfirmed(_))
     ));
     assert_eq!(collateral.sets.len(), 1);
+}
+
+#[cfg(feature = "naga-side-button-wired-trial")]
+#[test]
+fn wired_base_keys_match_the_pinned_frames_for_every_six_button_position() {
+    let decode = |hex: &str| -> [u8; 90] {
+        std::array::from_fn(|index| u8::from_str_radix(&hex[2 * index..2 * index + 2], 16).unwrap())
+    };
+    let lookup = |usage| {
+        SideButtonKey::ALL
+            .into_iter()
+            .find(|key| *key as u8 == usage)
+            .unwrap()
+    };
+    let mut cases = 0;
+    for fixture in [
+        include_str!("fixtures/naga-wired-base-key-set-replay.hex"),
+        include_str!("fixtures/naga-wired-letter-set-replay.hex"),
+    ] {
+        let frames: Vec<_> = fixture.lines().collect();
+        for pair in frames.chunks_exact(2) {
+            let set = decode(pair[0]);
+            let Some(button) = NagaButton::SIX_KEY_SIDE
+                .into_iter()
+                .find(|button| button.selector() == set[9])
+            else {
+                continue;
+            };
+            if set[10] != AssignmentLayer::Normal.selector() {
+                continue;
+            }
+            let restore = decode(pair[1]);
+            let baseline = lookup(restore[14]);
+            let target = lookup(set[14]);
+            let edit = WiredSideButtonEdit::new(button, AssignmentLayer::Normal, baseline, target)
+                .unwrap();
+            let alternate = key(SideButtonKey::Z as u8);
+            let mut device = Device {
+                selector: button.selector(),
+                button_banks: true,
+                normal: key(baseline as u8),
+                alternate,
+                ..Device::default()
+            };
+            let reverse = edit.restoration();
+            for (plan, expected) in [(&edit, target), (&reverse, baseline)] {
+                assert_eq!(
+                    plan.apply_wired_trial(&mut Protocol25Encoder::default(), |report| device
+                        .exchange(report)),
+                    Ok(())
+                );
+                assert_eq!(
+                    (device.normal, device.alternate),
+                    (key(expected as u8), alternate)
+                );
+            }
+            compare_set_frames(&device, &pair.join("\n"));
+            cases += 1;
+        }
+        assert!(frames.len().is_multiple_of(2));
+    }
+    assert_eq!(cases, 222);
 }
 
 #[test]

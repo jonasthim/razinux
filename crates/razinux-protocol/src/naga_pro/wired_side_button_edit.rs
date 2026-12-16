@@ -301,26 +301,13 @@ impl WiredSideButtonEdit {
                         || matches!(self.target, RepeatClick { .. }))))
     }
 
-    /// The two directions exercised by the pinned six-button reference replay.
-    pub fn trial_replacement(
-        button: NagaButton,
-        layer: AssignmentLayer,
-        baseline: SideButtonAssignment,
-    ) -> Option<SideButtonAssignment> {
-        use SideButtonAssignment::Key;
-        match (button, layer, baseline) {
-            (NagaButton::Side6, AssignmentLayer::Normal, Key(SideButtonKey::Six)) => {
-                Some(Key(SideButtonKey::Seven))
-            }
-            (NagaButton::Side6, AssignmentLayer::Normal, Key(SideButtonKey::Seven)) => {
-                Some(Key(SideButtonKey::Six))
-            }
-            _ => None,
-        }
-    }
-
-    pub fn is_wired_trial(&self) -> bool {
-        Self::trial_replacement(self.button, self.layer, self.baseline) == Some(self.target)
+    pub fn supports_wired_base_key_edit(&self) -> bool {
+        self.sideplate_status == 4
+            && self.layer == AssignmentLayer::Normal
+            && matches!(
+                (self.baseline, self.target),
+                (SideButtonAssignment::Key(_), SideButtonAssignment::Key(_))
+            )
     }
 
     fn needs_backup_left_click(&self) -> bool {
@@ -362,7 +349,7 @@ impl WiredSideButtonEdit {
         encoder: &mut Protocol25Encoder,
         mut exchange: impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
     ) -> Result<(), ApplyError<E>> {
-        if !self.is_wired_trial() {
+        if !self.supports_wired_base_key_edit() {
             return Err(ApplyError::BeforeWrite(
                 ExchangeError::UnexpectedDeviceState,
             ));
@@ -450,7 +437,7 @@ impl WiredSideButtonEdit {
         wired_trial: bool,
     ) -> Result<(), ApplyError<E>> {
         let selector = self.button.selector();
-        if !self.supports_shared_bank_transition()
+        if (!wired_trial && !self.supports_shared_bank_transition())
             || individual_before[0].reported_mode > 1
             || individual_before[0].reported_mode != individual_before[1].reported_mode
         {
@@ -462,16 +449,6 @@ impl WiredSideButtonEdit {
             .map_err(ApplyError::BeforeWrite)?;
         let mut expected = read_checked_banks(selector, individual_before, encoder, exchange)
             .map_err(ApplyError::BeforeWrite)?;
-        if wired_trial {
-            let layer = AssignmentLayer::Hypershift;
-            let original = SideButtonAssignment::Key(SideButtonKey::Six).report(layer);
-            if !expected[usize::from(layer.selector())]
-                .iter()
-                .any(|row| row.matches_assignment(selector, &original))
-            {
-                return Err(ApplyError::BaselineChanged);
-            }
-        }
         let target = self.target.report(self.layer);
         let previous_trigger = self.target == SideButtonAssignment::HoldSecondLayer
             && expected

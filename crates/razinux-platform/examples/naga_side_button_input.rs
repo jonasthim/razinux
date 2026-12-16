@@ -4,7 +4,7 @@ use razinux_platform::{
     input_capture::{CaptureRead, KeyValue, LinuxInput, SampleKind, monotonic_time_us},
     input_sources::{InputSelection, discover_input_sources},
 };
-use razinux_protocol::naga_pro::AssignmentLayer;
+use razinux_protocol::naga_pro::{AssignmentLayer, NagaButton};
 use serde::{Deserialize, Serialize};
 use std::{
     env, fs, io,
@@ -16,6 +16,7 @@ use std::{
 };
 
 const WINDOW_US: u64 = 8_000_000;
+const BASE_KEY_WINDOW_US: u64 = 25_000_000;
 const SETTLE_US: u64 = 120_000;
 const NAGA_WIRED: u16 = razinux_protocol::naga_pro::WIRED_PRODUCT_ID;
 const INPUT_SYSFS: &str = "/sys/class/input";
@@ -99,10 +100,18 @@ fn endpoints(parent: &UsbParentObservation) -> io::Result<Vec<Endpoint>> {
 
 enum Mode {
     Inspect,
-    Observe { key: bank::TrialKey, raw: bool },
+    Observe {
+        key: bank::TrialKey,
+        raw: bool,
+    },
     ObserveInterrupt(u8),
     CheckNormalBank(bank::TrialKey),
     VerifyNormalTap(bank::TrialKey),
+    VerifyBaseKeyTap {
+        button: NagaButton,
+        key: bank::TrialKey,
+        second: bank::TrialKey,
+    },
     ReviewNormalCycle([PathBuf; 3]),
     CheckTriggerBaseline,
     CheckTrialReady,
@@ -122,6 +131,25 @@ fn args() -> Result<Mode, &'static str> {
         }
         [mode, key] if mode == "--verify-normal-tap" => {
             Ok(Mode::VerifyNormalTap(bank::TrialKey::parse(key)?))
+        }
+        [mode, position, key] if mode == "--verify-base-key-tap" => {
+            use bank::TrialKey::{A, Five, Seven, Six};
+            let (button, key, second) = match (position.as_str(), key.as_str()) {
+                ("5", "5") => (NagaButton::Side5, Five, Five),
+                ("5", "A") => (NagaButton::Side5, A, Five),
+                ("6", "6") => (NagaButton::Side6, Six, Six),
+                ("6", "7") => (NagaButton::Side6, Seven, Six),
+                _ => {
+                    return Err(
+                        "Expected side button 5 with key 5 or A, or side button 6 with key 6 or 7",
+                    );
+                }
+            };
+            Ok(Mode::VerifyBaseKeyTap {
+                button,
+                key,
+                second,
+            })
         }
         [mode, baseline, edited, restored] if mode == "--review-normal-cycle" => Ok(
             Mode::ReviewNormalCycle([baseline, edited, restored].map(PathBuf::from)),
@@ -145,7 +173,7 @@ fn args() -> Result<Mode, &'static str> {
             _ => Err("Expected report ID 1, 4 or 5"),
         },
         _ => Err(
-            "Usage: naga_side_button_input --inspect | --observe 6|7 | --observe-interrupt 1|4|5 | --correlate-tap 6|7 | --check-normal-bank 6|7 | --verify-normal-tap 6|7 | --review-normal-cycle BASELINE EDITED RESTORED | --check-trigger-baseline | --check-trial-ready | --verify-layer-pair 6|7 | --review-trigger-cycle INITIAL BASELINE EDITED RESTORED FINAL",
+            "Usage: naga_side_button_input --inspect | --observe 6|7 | --observe-interrupt 1|4|5 | --correlate-tap 6|7 | --check-normal-bank 6|7 | --verify-normal-tap 6|7 | --verify-base-key-tap SIDE KEY | --review-normal-cycle BASELINE EDITED RESTORED | --check-trigger-baseline | --check-trial-ready | --verify-layer-pair 6|7 | --review-trigger-cycle INITIAL BASELINE EDITED RESTORED FINAL",
         ),
     }
 }
@@ -235,6 +263,7 @@ fn observe(
     expected: evdev::KeyCode,
     raw: Option<&interrupt::Endpoint>,
     prompt: &str,
+    window_us: u64,
 ) -> Result<TapReceipt, Box<dyn std::error::Error>> {
     require_released(inputs)?;
     let mut raw = raw.map(interrupt::Endpoint::open).transpose()?;
@@ -244,7 +273,7 @@ fn observe(
     eprintln!("{prompt}");
     loop {
         let now = monotonic_time_us()?;
-        if now - start >= WINDOW_US {
+        if now - start >= window_us {
             return Err(
                 "No single matching press and release was confirmed before the deadline".into(),
             );
@@ -354,9 +383,14 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
 
     let sources = endpoints(&parent)?;
     let input_endpoint = || interrupt::Endpoint::discover(&parent);
+    let window_us = if matches!(mode, Mode::VerifyBaseKeyTap { .. }) {
+        BASE_KEY_WINDOW_US
+    } else {
+        WINDOW_US
+    };
     let capture = |key: bank::TrialKey, raw: Option<&interrupt::Endpoint>, prompt: &str| {
         let mut input = open_input(&sources)?;
-        let receipt = observe(&mut input, key.linux_code(), raw, prompt)?;
+        let receipt = observe(&mut input, key.linux_code(), raw, prompt, window_us)?;
         if let Some(raw) = raw
             && input_endpoint()? != *raw
         {
@@ -419,6 +453,34 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             revalidate()?;
             print_checkpoint(device, &receipt)?;
         }
+        Mode::VerifyBaseKeyTap {
+            button,
+            key,
+            second,
+        } => {
+            let mut session = bank::open(device)?;
+            let raw = input_endpoint()?;
+            let prompt = format!(
+                "Tap {} once now. The observation closes in 25 seconds.",
+                button.label()
+            );
+            let checkpoint = bank::verify_button(
+                || bank::read(&mut session),
+                button,
+                key,
+                second,
+                || capture(key, Some(&raw), &prompt),
+            )?;
+            revalidate()?;
+            print_checkpoint(
+                device,
+                &BaseKeyTap {
+                    button,
+                    window_us,
+                    checkpoint,
+                },
+            )?;
+        }
         Mode::VerifyLayerPair(key) => {
             let mut session = bank::open(device)?;
             let raw = input_endpoint()?;
@@ -450,6 +512,14 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     Ok(())
+}
+
+#[derive(Serialize)]
+struct BaseKeyTap {
+    button: NagaButton,
+    window_us: u64,
+    #[serde(flatten)]
+    checkpoint: bank::Checkpoint,
 }
 
 #[derive(Serialize)]
