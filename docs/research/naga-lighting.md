@@ -520,3 +520,28 @@ original byte.
 | Physical wired brightness selector trace | `24d8fa81a919957d398d8b6622180ff283938270fb417dab7179a2ecc90460bb` |
 | Synapse 101-percentage renderer replay | `2e5b1b20de11d922dda57e06b3ccf5cdc97c054ec3530300e3e0fab5f85f5924` |
 | Renderer replay harness | `f00915fde0c7826352d976b8e41149f0485a6964ecfbdcd61968dde3d4537994` |
+
+### Native Linux selector diagnostic
+
+`razinux naga-brightness-selectors` checks wired Naga Pro firmware
+`2.1.0.0`, mode `0/0`, slot 1 and the six-button plate. It reads both
+brightness selectors for every reported region, then verifies region,
+firmware, mode, slot and plate stability before printing either value.
+Use `--device PATH` to select the measured interface when multiple wired
+mice are present. The existing slot 1 brightness diagnostic still works
+across its original wired, receiver and Viper Mini paths.
+
+The Rust worker at `1711002e384e845f2b3a786294673a0e4e71a107` repeated the earlier physical result.
+Both selectors returned raw `191, 191, 0` for scroll wheel, logo and
+backlight. Seventeen HID query and reply pairs were captured, including
+all six brightness replies. Independent checks before and after the
+batch agreed on the USB generation, effect values and slot 1 brightness.
+The worker issued no setting writes. An inert test also exercised two
+different brightness bytes and verified that a plate change suppresses
+the entire result. Write and restoration behaviour on this hardware
+remain unverified.
+
+| Private evidence | SHA-256 |
+| --- | --- |
+| Native Rust getter capture | `cb9e7053312aede3823d160b323ac4026cb4ac8b7c1c62151df9aa7b2f847dab` |
+| Independent verification receipt | `9acc7ff5100fe4a8fbe7aeea1c007741390022828deb3bf28107f7113f19c754` |
