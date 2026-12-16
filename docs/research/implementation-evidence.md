@@ -81,6 +81,7 @@ raw observations and independent hash comparisons.
 | [DeathAdder V3 HyperSpeed saved performance](deathadder-v3-hyperspeed-performance.md) | Pinned product middleware and renderer, isolated checksum-bearing profile replay and selected-stage axis handler replay | Profiles import and saved Performance editor | Hardware application, readback, assignment import and firmware acceptance remain open. |
 | [Saved in-game polling](saved-in-game-polling.md) | Pinned renderer reducers, factory defaults and middleware writers for Viper V3 Pro and DeathAdder V3 HyperSpeed | Workspace edits preserve normal polling while exposing separate in-game rates | Runtime game detection, transport negotiation and physical acceptance remain open. |
 | [Saved DPI stage bank](saved-dpi-stage-bank.md) | Pinned renderer toggle and axis handlers and middleware writer for Viper V3 Pro and DeathAdder V3 HyperSpeed | Saved profile editor changes the active stage with switching off and preserves the remaining stages | Firmware application and readback remain open. |
+| [DeathAdder V3 HyperSpeed saved buttons](deathadder-v3-hyperspeed-buttons.md) | Pinned renderer layout, loaded lazy editors and REA-projected writer and reader | Saved import and Buttons editing cover eight inputs on both layers, plus supported macro links | Physical writes, independent layer input and unsupported host actions remain open. |
 
 The middleware references identify the retained artifacts supporting those
 implementations; they do not silently become part of the current native-file

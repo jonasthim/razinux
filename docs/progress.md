@@ -119,8 +119,13 @@ The DeathAdder V3 HyperSpeed development editor imports saved DPI stages,
 per-stage X and Y settings, wired and wireless rates, in-game polling
 preferences, Rotation and speed-dependent sensitivity. **Edit saved
 settings → Performance** reopens the imported settings after restart.
-Button mappings are skipped and the profile stays unassigned.
-[DeathAdder V3 HyperSpeed evidence](research/deathadder-v3-hyperspeed-performance.md)
+The profile stays unassigned.
+[DeathAdder V3 HyperSpeed performance evidence](research/deathadder-v3-hyperspeed-performance.md)
+
+The DeathAdder V3 HyperSpeed **Buttons** page edits the eight recovered
+inputs across Base and Second. Import keeps supported chords, mouse actions,
+media, sensitivity actions, paired holds and linked macros.
+[DeathAdder V3 HyperSpeed button evidence](research/deathadder-v3-hyperspeed-buttons.md)
 
 For Viper V3 Pro and DeathAdder V3 HyperSpeed saved profiles, **In-game
 polling** sets separate wired and wireless rates. Switching it off preserves

@@ -239,6 +239,151 @@ fn deathadder_v3_hyperspeed_cli_prepares_numbered_profile() {
 }
 
 #[test]
+fn deathadder_v3_hyperspeed_imports_and_edits_saved_button_layers() {
+    use MouseBindingInput::{
+        SecondaryClick, SensitivityCycle, SideBack, SideFront, WheelDown, WheelUp,
+    };
+    use MouseButtonLayer::{Base, Second};
+    use razinux_core::{
+        settings::MediaKey,
+        workspace::{
+            MouseBindingEdit, MouseButtonAction as Action, MouseKeyModifier, MouseSensitivityAction,
+        },
+    };
+
+    let file = Synapse4File::from_bytes(include_bytes!(
+        "fixtures/deathadder-v3-hyperspeed-buttons.synapse4"
+    ))
+    .unwrap();
+    let drafts: Vec<_> = (0..5)
+        .map(|index| {
+            let import = file.draft_deathadder_v3_hyperspeed_profile(index).unwrap();
+            assert_eq!(
+                (import.skipped_assignments, import.skipped_macro_assignments),
+                (0, 0)
+            );
+            assert!(import.bundle.profile.devices.is_empty());
+            import.bundle
+        })
+        .collect();
+    let device_of =
+        |draft: &ProfileBundle| *draft.profile.imported_mice.first_key_value().unwrap().0;
+    let stock = &drafts[0].profile.mouse_buttons[&device_of(&drafts[0])];
+    assert_eq!(stock.len(), 16);
+    for layer in [Base, Second] {
+        assert!(stock.contains(&SideFront.standard_mouse_default_button(layer).unwrap()));
+    }
+
+    let edited = &drafts[1];
+    let device = device_of(edited);
+    let buttons = &edited.profile.mouse_buttons[&device];
+    let secondary = buttons
+        .iter()
+        .find(|row| row.input == SecondaryClick && row.layer == Second)
+        .unwrap();
+    assert_eq!(secondary.action, Action::Forward);
+    assert!(buttons.contains(&SecondaryClick.standard_mouse_default_button(Base).unwrap()));
+    let keys = &edited.profile.mouse_keys[&device];
+    assert_eq!(
+        (keys[0].input, keys[0].layer, keys[0].hid_usage),
+        (SideBack, Second, 6)
+    );
+    assert_eq!(keys[0].modifiers, [MouseKeyModifier::LeftControl]);
+    assert_eq!(edited.profile.mouse_layer_triggers[&device], [SideFront]);
+
+    let media = &drafts[2];
+    let media_rows = &media.profile.mouse_buttons[&device_of(media)];
+    assert!(media_rows.iter().any(|row| row.input == SideFront
+        && row.layer == Base
+        && row.action
+            == Action::Media {
+                key: MediaKey::VolumeUp,
+                use_turbo: Some(true)
+            }));
+    assert!(media_rows.iter().any(|row| row.input == SensitivityCycle && row.layer == Base
+        && matches!(row.action, Action::Sensitivity(settings) if settings.action == MouseSensitivityAction::CycleDown)));
+    let turbo = media_rows
+        .iter()
+        .find(|row| row.input == SecondaryClick && row.layer == Second)
+        .unwrap()
+        .turbo
+        .unwrap();
+    assert!(turbo.enabled);
+    assert_eq!(turbo.keys_per_second, std::num::NonZeroU32::new(10));
+
+    let wheel = &drafts[3];
+    let wheel_id = device_of(wheel);
+    let wheel_rows = &wheel.profile.mouse_buttons[&wheel_id];
+    assert!(!wheel.profile.mouse_layer_triggers.contains_key(&wheel_id));
+    assert!(wheel_rows.iter().any(|row| row.input == SensitivityCycle
+        && row.layer == Second
+        && row.action == Action::Disabled));
+    assert!(
+        wheel_rows
+            .iter()
+            .any(|row| row.input == WheelUp && row.layer == Base && row.action == Action::Disabled)
+    );
+    assert!(
+        wheel_rows.iter().any(|row| row.input == WheelDown
+            && row.layer == Second
+            && row.action == Action::Forward)
+    );
+    let hold_layout = wheel.profile.paired_layer_hold_layout(wheel_id).unwrap();
+    assert!(!hold_layout.supports(WheelUp));
+    assert!(!hold_layout.supports(SensitivityCycle));
+    assert!(!hold_layout.supports_mouse_turbo(SensitivityCycle));
+    assert!(!hold_layout.supports_sensitivity(WheelUp));
+
+    let linked = &drafts[4];
+    let linked_id = device_of(linked);
+    let macro_binding = linked.profile.mouse_macros[&linked_id][0];
+    assert_eq!((macro_binding.input, macro_binding.layer), (SideBack, Base));
+    assert!(
+        matches!(macro_binding.playback, MouseMacroPlayback::Repeat(count) if count.get() == 3)
+    );
+    assert_eq!(macro_binding.macro_id, linked.macros[0].id);
+    let macro_layout = linked
+        .profile
+        .standard_mouse_macro_layout(linked_id)
+        .unwrap();
+    assert!(!macro_layout.supports(SensitivityCycle, MouseMacroPlayback::WhileHeld));
+    assert!(!macro_layout.supports(WheelUp, MouseMacroPlayback::Toggle));
+
+    let mut workspace = Workspace::default();
+    let editing = workspace
+        .import_profile(edited.clone(), ImportConflict::Reject)
+        .unwrap();
+    let macro_profile = workspace
+        .import_profile(linked.clone(), ImportConflict::Reject)
+        .unwrap();
+    workspace
+        .edit(WorkspaceEdit::EditMouseBindings {
+            profile: editing,
+            device,
+            changes: vec![MouseBindingEdit::Button {
+                original: secondary.clone(),
+                action: Action::Back,
+                turbo: None,
+            }],
+        })
+        .unwrap();
+
+    let mut expected = edited.clone();
+    expected
+        .profile
+        .mouse_buttons
+        .get_mut(&device)
+        .unwrap()
+        .iter_mut()
+        .find(|row| *row == secondary)
+        .unwrap()
+        .action = Action::Back;
+    let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+    assert_eq!(reopened.export_profile(editing).unwrap(), expected);
+    assert_eq!(reopened.export_profile(macro_profile).unwrap(), *linked);
+}
+
+#[test]
 fn viper_v3_pro_import_keeps_fine_dpi_and_separate_game_polling() {
     let file = Synapse4File::from_bytes(VIPER_V3_PRO_PERFORMANCE).unwrap();
     let rates = [
