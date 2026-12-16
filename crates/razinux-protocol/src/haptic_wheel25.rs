@@ -5,14 +5,19 @@ use crate::{
 };
 
 mod curve;
+mod custom;
 mod modes;
 
 pub use curve::{CompiledCustomMode, Curve};
+pub use custom::{
+    CustomApplyError, CustomExchangeError, CustomField, CustomObservation, CustomWrite, TableLimit,
+};
 pub use modes::{ModeApplyError, ModeExchangeError, ModeObservation, Modes};
 
 const CLASS: u8 = 0x15;
 const MAX_STAGES: u8 = 6;
 const CHUNK_POINTS: u16 = 8;
+const CUSTOM_STAGE: u8 = 6;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u8)]
@@ -193,7 +198,7 @@ impl Request<'_> {
     fn data(&self) -> Result<[u8; 80], Error> {
         let mut data = [0; 80];
         if let Some(slot) = self.slot() {
-            if !(1..=5).contains(&slot) {
+            if !valid_slot(slot) {
                 return Err(Error::Value);
             }
             data[0] = slot;
@@ -380,6 +385,10 @@ fn flag(value: u8) -> Result<bool, Error> {
         1 => Ok(true),
         _ => Err(Error::InvalidPayload),
     }
+}
+
+fn valid_slot(slot: u8) -> bool {
+    (1..=5).contains(&slot)
 }
 
 fn valid_order(active: u8, presets: &[Preset]) -> bool {

@@ -1,4 +1,6 @@
-use razinux_protocol::haptic_wheel25::{Error as WheelProtocolError, Modes, Preset};
+use razinux_protocol::haptic_wheel25::{
+    CompiledCustomMode, Curve, Error as WheelProtocolError, Modes, Preset,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::Number;
 use std::collections::BTreeSet;
@@ -121,6 +123,13 @@ pub struct SavedNagaV2WheelCustom {
     pub down: SavedNagaV2WheelDirection,
 }
 
+impl SavedNagaV2WheelCustom {
+    /// Compile both saved canvas curves for the device's custom stage.
+    pub fn compile_device_mode(&self) -> Result<CompiledCustomMode, WheelProtocolError> {
+        CompiledCustomMode::compile(self.up.curve()?, self.down.curve()?, self.linked)
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SavedNagaV2WheelDirection {
@@ -135,6 +144,29 @@ impl SavedNagaV2WheelDirection {
     pub const MAX_TENSION: u8 = 100;
     pub const MIN_STEPS: u8 = 8;
     pub const MAX_STEPS: u8 = 96;
+
+    fn curve(&self) -> Result<Curve, WheelProtocolError> {
+        let saved = &self.coordinates;
+        let points = [
+            &saved.left,
+            &saved.mid_left,
+            &saved.middle,
+            &saved.mid_right,
+            &saved.right,
+        ];
+        let mut coordinates = [[0.0; 2]; 5];
+        for (point, output) in points.into_iter().zip(&mut coordinates) {
+            *output = [
+                point.x.as_f64().ok_or(WheelProtocolError::Value)?,
+                point.y.as_f64().ok_or(WheelProtocolError::Value)?,
+            ];
+        }
+        Ok(Curve {
+            steps: self.steps,
+            tension: self.tension,
+            coordinates,
+        })
+    }
 
     fn is_valid(&self) -> bool {
         self.tension <= Self::MAX_TENSION
