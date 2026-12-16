@@ -275,6 +275,8 @@ mod tests {
                         padding_bytes: 42,
                     },
                     profile_one_polling_rate: None,
+                    #[cfg(feature = "naga-dpi-wired-trial")]
+                    wired_trial_ready: false,
                     device_polling_rate: None,
                 },
                 range: Some(DpiApplyDraft::LAB_RANGE),
@@ -357,6 +359,8 @@ mod tests {
                         padding_bytes: 70,
                     },
                     profile_one_polling_rate: Some(Hz500),
+                    #[cfg(feature = "naga-dpi-wired-trial")]
+                    wired_trial_ready: false,
                     device_polling_rate: None,
                 },
                 #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]

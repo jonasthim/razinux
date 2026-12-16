@@ -338,3 +338,109 @@ fn acknowledgement_requires_correct_readback_and_rechecked_mode() {
         )))
     );
 }
+
+#[cfg(feature = "naga-dpi-wired-trial")]
+#[test]
+fn wired_dpi_trial_checks_slot_and_firmware_and_verifies_edit_and_restore() {
+    use razinux_protocol::naga_pro::wired_edit::WiredStageTrial;
+    const EXTENDED_FIRMWARE: [u8; 2] = [0, 0x87];
+    const ACTIVE_SLOT: [u8; 2] = [5, 0x84];
+    let capture = Capture::new();
+    let original = capture.baseline();
+    let mut edited = original.clone();
+    edited.stages[2].x = 1650;
+    edited.stages[2].y = 1650;
+    let mut different_stage = original.clone();
+    different_stage.active_stage = 4;
+    assert!(WiredStageTrial::new(&different_stage, 1650).is_err());
+    let mut different_row = original.clone();
+    different_row.stages[1].y += 50;
+    assert!(WiredStageTrial::new(&different_row, 1650).is_err());
+    assert!(WiredStageTrial::new(&original, 1700).is_err());
+
+    let context = |first, slot| {
+        [
+            synthetic_reply(EXTENDED_FIRMWARE, first, 2, &[2, 1, 0, 0]),
+            synthetic_reply(ACTIVE_SLOT, first + 1, 2, &[slot]),
+            capture.reply("wired_mode_reply", MODE, first + 2),
+        ]
+    };
+    for (before, before_reply, value, after, after_reply, reference) in [
+        (
+            &original,
+            "wired_baseline_reply",
+            1650,
+            &edited,
+            "synthetic_edited_reply",
+            "middleware_set",
+        ),
+        (
+            &edited,
+            "synthetic_edited_reply",
+            1600,
+            &original,
+            "wired_baseline_reply",
+            "middleware_restore_set",
+        ),
+    ] {
+        let plan = WiredStageTrial::new(before, value).unwrap();
+        let mut replies = VecDeque::from([capture.reply("wired_firmware_reply", FIRMWARE, 2)]);
+        replies.extend(context(3, 1));
+        replies.push_back(capture.reply(before_reply, GET, 6));
+        replies.extend(context(7, 1));
+        replies.push_back(synthetic_reply(SET, 10, 2, &[]));
+        replies.push_back(capture.reply(after_reply, GET, 11));
+        replies.extend(context(12, 1));
+        let mut encoder = Protocol25Encoder::default();
+        encode_query(&mut encoder).unwrap();
+        encode_query(&mut encoder).unwrap();
+        let mut set_count = 0;
+        let result = plan.apply_with_transport(&mut encoder, |request| {
+            let (command, reply) = replies.pop_front().unwrap();
+            assert_eq!(request[6..8], command);
+            if command == SET {
+                let mut expected = capture.bytes(reference);
+                expected[1] = request[1];
+                assert_eq!(request.as_slice(), expected);
+                set_count += 1;
+            }
+            reply
+        });
+        assert_eq!(result, Ok(after.clone()));
+        assert!(replies.is_empty());
+        assert_eq!(set_count, 1);
+    }
+
+    let trial = WiredStageTrial::new(&original, 1650).unwrap();
+    for change_after_set in [false, true] {
+        let mut replies = VecDeque::from([capture.reply("wired_firmware_reply", FIRMWARE, 2)]);
+        replies.extend(context(3, 1));
+        replies.push_back(capture.reply("wired_baseline_reply", GET, 6));
+        if change_after_set {
+            replies.extend(context(7, 1));
+            replies.push_back(synthetic_reply(SET, 10, 2, &[]));
+            replies.push_back(capture.reply("synthetic_edited_reply", GET, 11));
+        }
+        let first = if change_after_set { 12 } else { 7 };
+        replies.extend(context(first, 2).into_iter().take(2));
+        let mut encoder = Protocol25Encoder::default();
+        encode_query(&mut encoder).unwrap();
+        encode_query(&mut encoder).unwrap();
+        let mut set_count = 0;
+        let result = trial.apply_with_transport(&mut encoder, |request| {
+            let (command, reply) = replies.pop_front().unwrap();
+            assert_eq!(request[6..8], command);
+            set_count += u8::from(command == SET);
+            reply
+        });
+        let cause = ExchangeError::UnexpectedDeviceState;
+        let expected = if change_after_set {
+            ApplyError::Unconfirmed(cause)
+        } else {
+            ApplyError::BeforeWrite(cause)
+        };
+        assert_eq!(result, Err(expected));
+        assert!(replies.is_empty());
+        assert_eq!(set_count, u8::from(change_after_set));
+    }
+}

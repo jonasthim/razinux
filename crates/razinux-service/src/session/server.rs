@@ -884,7 +884,7 @@ fn serve(
                                 .freeze()
                                 .resolve_connection(connection)
                                 .ok()
-                                .and_then(|target| super::dpi::apply::lab_range(&target))
+                                .and_then(|target| super::dpi::apply::apply_range(&target))
                         }),
                     }
                 }

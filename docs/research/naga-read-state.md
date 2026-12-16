@@ -666,3 +666,53 @@ The `naga-dpi-advertised-capability-current` record SHA-256 is
 `09a9f280acd216080e50a4487ddfdc0588a9252fdbcb443ecb94184755960a2b`.
 The physical wired Naga still uses the read-only Performance page pending
 physical edit, independent readback and restoration.
+
+### Opt-in wired DPI validation build
+
+On 2026-12-16 the 0.1.1 diagnostic reread the physical Naga Pro on USB
+`1532:008f`, interface 00. The kernel reported the same 94-byte descriptor
+digest documented above. Separate ordinary-user reads reported extended
+firmware `2.1.0.0`, mode `0/0`, active onboard slot 1 and active stage 3.
+The five coupled rows remained 400, 800, 1600, 3200 and 6400, with Z zero.
+The separate class-0 getter still reported 1800 on both axes. These reads
+made no setting changes.
+
+REA 6.7.0 reported the scoped analysis provider ready for the pinned
+middleware chunk from build 2611161215, SHA-256
+`e7b6477504d0e44b3b4bb3e7fb21c89217c8e754d31edb0c8f3ccff655fd34b1`.
+Its normal setter evidence is
+`ev_d0d25bcb7f3eda223a11529fdb10b4edb9e9c3a93845362884efc9d7f2d218ba`.
+The `et` runner, `xe` conversion and `Ml.setDPIStages` and `Ml.getDPIStages`
+ranges above still produced the same request bodies and four comparison
+outcomes when replayed offline in Chromium 159.0.8154.58. That bridge
+supplied the measured baseline and synthetic write replies. The replay
+establishes requested bytes and response handling. A physical Synapse
+write and the resulting device state remain open.
+
+The `naga-dpi-wired-trial` feature adds a supervised route to the native
+**Gear → Configure → Performance** editor. The existing DPI field accepts
+1600 and 1650 for active stage 3 on the documented five-row bank. The
+editor requires a recent bank and a confirmed physical target, descriptor,
+firmware, slot and mode. **Apply to device** stages one coupled edit through
+the normal resident and device worker. The worker holds the device lock,
+checks the USB generation and live context, compares the full baseline,
+sends one SET and verifies the entire bank again. The exact two levels,
+firmware, slot, mode and baseline bounds are trial admission and
+confirmation policy.
+
+A supervised run starts from 1600. Apply 1650 and obtain an independent
+getter read of all five rows. Use the same Performance editor to apply 1600,
+then independently recheck the complete original bank. If the resident
+reports an unconfirmed result, obtain a fresh observation before taking
+another action. **Discard** only clears an unapplied draft. An accepted
+bank readback verifies stored settings. Measuring pointer displacement
+needs a separate physical observation. Published packages keep this DPI
+write route disabled pending the physical trial.
+
+| Private evidence | SHA-256 |
+| --- | --- |
+| Kernel interface and report descriptor observation | `a6db8ce684605800a52d67a8980736c8784ceb165f728320cc2f7424a4088259` |
+| Physical DPI baseline | `f3933675a29652c2fc53fe92dca446326c7d062b6f7ed9f793059b27979ef87d` |
+| Physical extended firmware and onboard slot | `010ed9dd6645d3fbc408f090e9a08169c593312e08e3ea0a6ac73d8fd9fdff79`, `f210d231c7013289a4c7ea4bd631159be7f345294549b390d2549a9391c84552` |
+| Scoped REA provider audit | `9665f85f57219f348df0e4a44c70fc4316038244ee470a4902d51f4eb244db7e` |
+| Repeated pinned middleware execution | `d0ec477d5e4c0116477f554579cc5eaf0af24d80ff543746f93ae398690cf6ea` |

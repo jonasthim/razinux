@@ -124,7 +124,7 @@ impl Target {
     }
 
     pub(super) fn read(&self, runtime: &Path) -> Result<DpiObservation, String> {
-        let (candidate, _, mut session) = self.open(runtime)?;
+        let (candidate, _parent, mut session) = self.open(runtime)?;
         let mut query = |query| {
             self.verify(&candidate)?;
             session
@@ -135,6 +135,15 @@ impl Target {
             observe_viper_mini(&mut query)?
         } else {
             observe(self.product_id, &mut query)?
+        };
+        #[cfg(feature = "naga-dpi-wired-trial")]
+        let observation = DpiObservation {
+            wired_trial_ready: self.product_id == razinux_core::inventory::NAGA_PRO_WIRED_PID
+                && razinux_core::ipc::DpiApplyDraft::supports_wired_trial_baseline(
+                    &observation.bank,
+                )
+                && session.wired_dpi_trial_ready(&_parent),
+            ..observation
         };
         self.verify(&candidate)?;
         Ok(observation)
@@ -243,6 +252,8 @@ fn observe(
         mode: [0, 0],
         bank,
         profile_one_polling_rate,
+        #[cfg(feature = "naga-dpi-wired-trial")]
+        wired_trial_ready: false,
         device_polling_rate: None,
     })
 }
@@ -305,6 +316,8 @@ pub(crate) fn observe_viper_mini(
         mode: [0, 0],
         bank,
         profile_one_polling_rate: None,
+        #[cfg(feature = "naga-dpi-wired-trial")]
+        wired_trial_ready: false,
         device_polling_rate: Some(rate),
     })
 }

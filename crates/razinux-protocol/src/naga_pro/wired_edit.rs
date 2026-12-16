@@ -95,12 +95,33 @@ impl WiredStageEdit {
 }
 
 pub(super) fn apply_normal_stages<E>(
-    [major, minor]: [u8; 2],
+    firmware: [u8; 2],
     baseline_matches: impl FnOnce(&stages::Observation) -> bool,
     edited: &stages::StageWrite,
     encoder: &mut Protocol25Encoder,
-    mut exchange: impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
+    exchange: impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
 ) -> Result<stages::Observation, ApplyError<E>> {
+    apply_stages(
+        firmware,
+        baseline_matches,
+        edited,
+        require_mode,
+        encoder,
+        exchange,
+    )
+}
+
+fn apply_stages<E, F>(
+    [major, minor]: [u8; 2],
+    baseline_matches: impl FnOnce(&stages::Observation) -> bool,
+    edited: &stages::StageWrite,
+    check_context: impl Fn(&mut Protocol25Encoder, &mut F) -> Result<(), ExchangeError<E>>,
+    encoder: &mut Protocol25Encoder,
+    mut exchange: F,
+) -> Result<stages::Observation, ApplyError<E>>
+where
+    F: FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
+{
     let firmware = query(Query::FirmwareVersion {}, encoder, &mut exchange)
         .map_err(ApplyError::BeforeWrite)?;
     if firmware != (Response::Firmware { major, minor }) {
@@ -108,12 +129,12 @@ pub(super) fn apply_normal_stages<E>(
             ExchangeError::UnexpectedDeviceState,
         ));
     }
-    require_mode(encoder, &mut exchange).map_err(ApplyError::BeforeWrite)?;
+    check_context(encoder, &mut exchange).map_err(ApplyError::BeforeWrite)?;
     let current = read_bank(encoder, &mut exchange).map_err(ApplyError::BeforeWrite)?;
     if !baseline_matches(&current) {
         return Err(ApplyError::BaselineChanged);
     }
-    require_mode(encoder, &mut exchange).map_err(ApplyError::BeforeWrite)?;
+    check_context(encoder, &mut exchange).map_err(ApplyError::BeforeWrite)?;
 
     let set = edited
         .encode(encoder)
@@ -128,11 +149,83 @@ pub(super) fn apply_normal_stages<E>(
         )));
     }
     let readback = read_bank(encoder, &mut exchange).map_err(ApplyError::Unconfirmed)?;
-    require_mode(encoder, &mut exchange).map_err(ApplyError::Unconfirmed)?;
+    check_context(encoder, &mut exchange).map_err(ApplyError::Unconfirmed)?;
     edited
         .verify_readback(&readback)
         .map_err(|error| ApplyError::Unconfirmed(ExchangeError::StageBank(error)))?;
     Ok(readback)
+}
+
+/// The pair of banks covered by the pinned stage-three edit and restore replays.
+#[cfg(feature = "naga-dpi-wired-trial")]
+pub struct WiredStageTrial(WiredStageEdit);
+
+#[cfg(feature = "naga-dpi-wired-trial")]
+impl WiredStageTrial {
+    pub const ORIGINAL_DPI: u16 = 1600;
+    pub const EDITED_DPI: u16 = 1650;
+
+    fn template(dpi: u16) -> stages::StageWrite {
+        stages::StageWrite::new(
+            2,
+            &[
+                [400, 400],
+                [800, 800],
+                [dpi, dpi],
+                [3200, 3200],
+                [6400, 6400],
+            ],
+        )
+        .expect("trial bank template uses valid stage values")
+    }
+
+    pub fn supports_baseline(bank: &stages::Observation) -> bool {
+        [Self::ORIGINAL_DPI, Self::EDITED_DPI]
+            .into_iter()
+            .any(|dpi| Self::template(dpi).verify_readback(bank).is_ok())
+    }
+
+    pub fn new(bank: &stages::Observation, dpi: u16) -> Result<Self, PlanError> {
+        if !matches!(dpi, Self::ORIGINAL_DPI | Self::EDITED_DPI) || !Self::supports_baseline(bank) {
+            return Err(PlanError::UnsupportedBank);
+        }
+        WiredStageEdit::new(bank, dpi).map(Self)
+    }
+
+    pub fn apply_with_transport<E>(
+        &self,
+        encoder: &mut Protocol25Encoder,
+        exchange: impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
+    ) -> Result<stages::Observation, ApplyError<E>> {
+        apply_stages(
+            [2, 1],
+            |current| self.0.baseline.verify_readback(current).is_ok(),
+            &self.0.edited,
+            Self::read_context,
+            encoder,
+            exchange,
+        )
+    }
+
+    /// Check the live trial context without issuing a setter.
+    pub fn read_context<E>(
+        encoder: &mut Protocol25Encoder,
+        exchange: &mut impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
+    ) -> Result<(), ExchangeError<E>> {
+        let firmware = Response::ExtendedFirmware {
+            major: 2,
+            minor: 1,
+            internal: 0,
+            reserved: 0,
+        };
+        let slot = Response::ActiveProfile { profile_id: 1 };
+        if query(Query::ExtendedFirmwareVersion {}, encoder, exchange)? != firmware
+            || query(Query::ActiveProfile {}, encoder, exchange)? != slot
+        {
+            return Err(ExchangeError::UnexpectedDeviceState);
+        }
+        require_mode(encoder, exchange)
+    }
 }
 
 fn writable_observation(bank: &stages::Observation) -> Result<stages::StageWrite, PlanError> {

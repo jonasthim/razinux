@@ -41,6 +41,12 @@ impl Readout {
         if self.observation.firmware == [1, 3] && range == DpiApplyDraft::VIPER_RANGE {
             return DpiApplyDraft::supports_viper_baseline(bank).then_some(range);
         }
+        #[cfg(feature = "naga-dpi-wired-trial")]
+        if range == DpiApplyDraft::WIRED_TRIAL_RANGE {
+            return (self.observation.wired_trial_ready
+                && DpiApplyDraft::supports_wired_trial_baseline(bank))
+            .then_some(range);
+        }
         (self.observation.firmware == [2, 1]
             && range == DpiApplyDraft::LAB_RANGE
             && DpiApplyDraft::supports_baseline(bank))
@@ -73,6 +79,11 @@ impl Readout {
             change
         };
         let draft = DpiApplyDraft { baseline, change };
+        #[cfg(feature = "naga-dpi-wired-trial")]
+        if self.range == Some(DpiApplyDraft::WIRED_TRIAL_RANGE) {
+            draft.wired_trial_plan().ok()?;
+            return Some(draft);
+        }
         draft.validate().ok()?;
         Some(draft)
     }
@@ -256,4 +267,63 @@ fn uncertain(message: &str) -> DpiApplyOutcome {
     DpiApplyOutcome::Unconfirmed {
         message: message.into(),
     }
+}
+
+#[cfg(all(test, feature = "naga-dpi-wired-trial"))]
+#[test]
+fn wired_dpi_trial_editor_requires_live_admission_and_accepts_only_one_stage_edit() {
+    use razinux_core::ipc::DpiObservation;
+    let mut read = Readout {
+        observation: DpiObservation {
+            firmware: [2, 1],
+            mode: [0, 0],
+            bank: DpiStageBank {
+                class_id: 1,
+                active_stage: 3,
+                stages: [400, 800, 1600, 3200, 6400]
+                    .into_iter()
+                    .zip(1..)
+                    .map(|(dpi, id)| DpiStage {
+                        id,
+                        x: dpi,
+                        y: dpi,
+                        z: 0,
+                    })
+                    .collect(),
+                padding_bytes: 42,
+            },
+            profile_one_polling_rate: None,
+            device_polling_rate: None,
+            wired_trial_ready: false,
+        },
+        range: Some(DpiApplyDraft::WIRED_TRIAL_RANGE),
+        wired_identity: None,
+        #[cfg(any(
+            feature = "naga-polling-write-lab",
+            feature = "viper-polling-write-lab"
+        ))]
+        polling_rates: None,
+    };
+    let change = DpiApplyChange::ActiveStage { dpi: 1650 };
+    assert_eq!(read.dpi_apply_range(), None);
+    assert!(read.dpi_apply_draft(change.clone()).is_none());
+    read.observation.wired_trial_ready = true;
+    assert_eq!(
+        read.dpi_apply_range(),
+        Some(DpiApplyDraft::WIRED_TRIAL_RANGE)
+    );
+    assert_eq!(read.dpi_apply_draft(change.clone()).unwrap().change, change);
+    assert!(
+        read.dpi_apply_draft(DpiApplyChange::ActiveStage { dpi: 1700 })
+            .is_none()
+    );
+    assert!(
+        read.dpi_apply_draft(DpiApplyChange::StageBank {
+            active: 0,
+            stages: vec![[1600, 1600]]
+        })
+        .is_none()
+    );
+    read.observation.bank.active_stage = 4;
+    assert!(read.dpi_apply_range().is_none());
 }
