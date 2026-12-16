@@ -44,8 +44,9 @@ fn the_resident_owns_the_filter_after_client_disconnect_and_until_stop_or_shutdo
     let gains = EqualizerGains::try_from(bands).unwrap();
     let server = Server::bind_state(&runtime.0, &state.0)
         .unwrap()
-        .with_equalizer_route(move |request, cancel, ready| {
+        .with_equalizer_route(move |request, usb, cancel, ready| {
             assert_eq!(request.gains, gains);
+            assert!(usb.is_none());
             started.fetch_add(1, Ordering::Release);
             if request.graph_cookie == 9 {
                 return Err(io::Error::other("PipeWire graph changed\nRead again"));
@@ -211,8 +212,8 @@ fn usb_equalizer_requires_the_selected_blackshark_in_a_fresh_graph() {
             queried.fetch_add(1, Ordering::AcqRel);
             Ok(observed.lock().unwrap().clone())
         })
-        .with_equalizer_route(move |request, cancel, ready| {
-            started.send(request).unwrap();
+        .with_equalizer_route(move |request, usb, cancel, ready| {
+            started.send((request, usb)).unwrap();
             ready();
             while !cancel.load(Ordering::Acquire) {
                 thread::park_timeout(Duration::from_millis(10));
@@ -280,12 +281,12 @@ fn usb_equalizer_requires_the_selected_blackshark_in_a_fresh_graph() {
     let mut renamed = selected;
     renamed.product = Some("A different display label".into());
     let initial = connect()
-        .start_usb_equalizer(renamed, new_request.clone(), true)
+        .start_usb_equalizer(renamed.clone(), new_request.clone(), true)
         .unwrap();
     assert_eq!(initial.phase, Phase::Starting);
     assert_eq!(
         calls.recv_timeout(Duration::from_secs(2)).unwrap(),
-        new_request
+        (new_request.clone(), Some(renamed))
     );
     connect().stop_equalizer(initial.job).unwrap();
     let deadline = Instant::now() + Duration::from_secs(2);
@@ -298,12 +299,12 @@ fn usb_equalizer_requires_the_selected_blackshark_in_a_fresh_graph() {
         ..new_request
     };
     let initial = connect()
-        .start_usb_equalizer(next_model, newer_model.clone(), true)
+        .start_usb_equalizer(next_model.clone(), newer_model.clone(), true)
         .unwrap();
     assert_eq!(initial.target_serial, 28);
     assert_eq!(
         calls.recv_timeout(Duration::from_secs(2)).unwrap(),
-        newer_model
+        (newer_model, Some(next_model))
     );
     shutdown.stop().unwrap();
     resident.join().unwrap().unwrap();
