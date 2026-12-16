@@ -253,7 +253,9 @@ fn haptic_wheel_matches_original_calls_and_reports() {
                 Ok(Observation::Active(ordinal)) => final_active = Some(ordinal),
                 Err(error) => errors.push(error),
                 Ok(Observation::PointBudget(_)) => {}
-                Ok(Observation::BrowserMode(_)) => panic!("Unexpected browser-mode exchange"),
+                Ok(Observation::BrowserMode(_) | Observation::Acceleration(_)) => {
+                    panic!("Unexpected scrolling preference exchange")
+                }
             }
         }
         match trace.name {
@@ -916,4 +918,176 @@ fn haptic_custom_apply_refuses_a_stale_baseline_with_one_changed_float_bit() {
         baseline.table(Table::CounterClockwise),
         observed.table(Table::CounterClockwise)
     );
+}
+
+#[derive(Deserialize)]
+struct AccelerationTrace<'a> {
+    name: &'a str,
+    active_onboard: Option<u8>,
+    enabled: bool,
+    #[serde(borrow)]
+    before: Vec<WheelReport<'a>>,
+    #[serde(borrow)]
+    writes: Vec<WheelReport<'a>>,
+    #[serde(borrow)]
+    after: Vec<WheelReport<'a>>,
+}
+
+fn acceleration_traces() -> Vec<AccelerationTrace<'static>> {
+    serde_json::from_str(include_str!("fixtures/naga-v2-pro-wheel-acceleration.json")).unwrap()
+}
+
+#[test]
+fn scroll_acceleration_codec_matches_the_reference_and_correlates_slot_and_state() {
+    let traces = acceleration_traces();
+    assert_eq!(traces.len(), 10);
+    for trace in traces {
+        let mut encoder = Protocol25Encoder::default();
+        for exchange in trace.before.iter().chain(&trace.writes).chain(&trace.after) {
+            let [command, slot, value] = frame(exchange.request)[7..10].try_into().unwrap();
+            let request = match command {
+                0x96 => Request::ReadAcceleration(slot),
+                0x16 => Request::SetAcceleration {
+                    slot,
+                    enabled: value != 0,
+                },
+                _ => panic!("Invalid acceleration command in {}", trace.name),
+            };
+            let sent = request.encode(&mut encoder).unwrap();
+            let reply = replay_report(&sent, exchange);
+            let expected = match (command, trace.name, slot) {
+                (0x16, "refuse-second-slot", 3) => Err(Error::Status(CommandStatus::NotSupported)),
+                (0x16, _, _) => Ok(Observation::Acknowledged),
+                (0x96, "wrong-readback-slot", 3) => Err(Error::Correspondence),
+                (0x96, "noncanonical-state", 3) => Err(Error::InvalidPayload),
+                (0x96, _, _) => Ok(Observation::Acceleration(reply[10] == 1)),
+                _ => unreachable!(),
+            };
+            assert_eq!(request.decode(&sent, &reply), expected, "{}", trace.name);
+        }
+    }
+}
+
+#[test]
+fn scroll_acceleration_requires_fresh_readback_from_each_distinct_slot() {
+    use razinux_protocol::haptic_wheel25::{
+        AccelerationApplyError as ApplyError, AccelerationExchangeError as ExchangeError,
+        AccelerationObservation as State,
+    };
+    use std::convert::Infallible;
+
+    let traces = acceleration_traces();
+    let separated = traces
+        .iter()
+        .find(|row| row.name == "ack-but-stale")
+        .unwrap();
+    let mut encoder = Protocol25Encoder::default();
+    let mut reject_unexpected = |_: &[u8; 90]| -> Result<[u8; 91], Infallible> {
+        panic!("Unexpected report for invalid slot")
+    };
+    assert_eq!(
+        State::read_with_transport(Some(6), &mut encoder, &mut reject_unexpected),
+        Err(ExchangeError::InvalidSlot(6))
+    );
+    for trace in &traces {
+        let malformed = match trace.name {
+            "wrong-readback-slot" => Some(Error::Correspondence),
+            "noncanonical-state" => Some(Error::InvalidPayload),
+            _ => None,
+        };
+        let before = if malformed.is_some() {
+            &separated.before
+        } else {
+            &trace.before
+        };
+        let mut initial = before.iter();
+        let initial_state =
+            State::read_with_transport(trace.active_onboard, &mut encoder, |sent| {
+                Ok::<_, Infallible>(replay_report(sent, initial.next().unwrap()))
+            })
+            .unwrap();
+        assert!(initial.next().is_none());
+
+        let writes_expected = !matches!(trace.name, "cancelled" | "already-enabled");
+        let valid_after = if writes_expected && trace.name != "refuse-second-slot" {
+            trace.after.as_slice()
+        } else {
+            &[]
+        };
+        if trace.name == "cancelled" {
+            assert!(trace.writes.is_empty());
+            continue;
+        }
+        let mut wire = before
+            .iter()
+            .chain(trace.writes.iter().filter(|_| writes_expected))
+            .chain(valid_after);
+        let result = initial_state.apply_with_transport(trace.enabled, &mut encoder, |sent| {
+            Ok::<_, Infallible>(replay_report(sent, wire.next().unwrap()))
+        });
+        assert!(wire.next().is_none(), "Unconsumed report in {}", trace.name);
+        match (trace.name, malformed) {
+            (_, Some(error)) => assert_eq!(
+                result,
+                Err(ApplyError::ReadbackUnconfirmed(ExchangeError::Protocol {
+                    slot: 3,
+                    error
+                }))
+            ),
+            ("refuse-second-slot", None) => assert_eq!(
+                result,
+                Err(ApplyError::WriteUnconfirmed(ExchangeError::Protocol {
+                    slot: 3,
+                    error: Error::Status(CommandStatus::NotSupported),
+                }))
+            ),
+            ("ack-but-stale", None) => {
+                let Err(ApplyError::ReadbackMismatch(observed)) = result else {
+                    panic!("Expected a partial update, got {result:?}");
+                };
+                assert_eq!(observed.states(), &[(1, true), (3, false)]);
+            }
+            _ => {
+                let observed = result.unwrap();
+                let expected = if trace.active_onboard == Some(3) {
+                    vec![(1, trace.enabled), (3, trace.enabled)]
+                } else {
+                    vec![(1, trace.enabled)]
+                };
+                assert_eq!(observed.states(), expected);
+            }
+        }
+    }
+
+    let mut reports = separated.before.iter();
+    let baseline = State::read_with_transport(Some(3), &mut encoder, |sent| {
+        Ok::<_, Infallible>(replay_report(sent, reports.next().unwrap()))
+    })
+    .unwrap();
+    let mut reports = separated.after.iter();
+    let result = baseline.apply_with_transport(true, &mut encoder, |sent| {
+        Ok::<_, Infallible>(replay_report(sent, reports.next().unwrap()))
+    });
+    let Err(ApplyError::BaselineChanged(observed)) = result else {
+        panic!("Expected a changed baseline without any writes, got {result:?}");
+    };
+    assert_eq!(observed.states(), &[(1, true), (3, false)]);
+    assert!(reports.next().is_none());
+
+    let applied = traces
+        .iter()
+        .find(|row| row.name == "already-enabled")
+        .unwrap();
+    let mut reports = separated
+        .after
+        .iter()
+        .chain(separated.writes.iter().skip(1))
+        .chain(&applied.after);
+    let updated = observed
+        .apply_with_transport(true, &mut encoder, |sent| {
+            Ok::<_, Infallible>(replay_report(sent, reports.next().unwrap()))
+        })
+        .unwrap();
+    assert_eq!(updated.states(), &[(1, true), (3, true)]);
+    assert!(reports.next().is_none());
 }

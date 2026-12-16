@@ -158,6 +158,45 @@ SHA-256 `9ed4d304e9eb134e4111144e059197b9e15435f88679fe136b93029480ad7fd9`.
 The original middleware replay receipt has SHA-256
 `fd9d30a0c01dd80e3e7bce854164bdd37ef2723897a5f3d31310c21364278ddb`.
 
+## Scroll acceleration
+
+REA 6.7.0 recorded the original acceleration worker and command methods in
+`ev_a84c8cab4acae340d22c0e068582bc653b1317a2fc3a03ff36d9b48af3c385ea`.
+The worker `io` in module 96571 `[1840101,1840987)` uses `oo`
+`[1839962,1840101)` to resolve the destination slots. The profile accessor
+`O` in module 14957 `[2257400,2257530)` reads the first associated onboard
+slot. The worker always includes slot 1 and adds the associated slot when
+it is positive and distinct. The `setScrollVirtualAccelerationState`
+method `[877741,878193)` sends class `02` / command `16` with two bytes,
+the slot and state. The getter `[877408,877741)` sends `02` / `96`. The
+result parser `Wn` `[776210,776264)` returns both the slot and the raw
+state byte.
+
+Two isolated Chromium runs recorded ten matching cases using the original
+product factory, worker and framed command methods. Enabling or disabling
+acceleration writes slot 1 before the distinct onboard slot. Saved
+associations of 0 and 1 both yielded a single slot-1 write. Cancellation
+before the worker started issued no writes. A second-slot refusal left
+the first slot changed. A second-slot acknowledgement with unchanged
+storage still completed the original worker. Separate getters exposed
+that mismatch. The getters also accepted a supplied wrong-slot echo and
+noncanonical state byte as raw data. All replies were supplied by the
+inert bridge harness. No physical USB operations occurred.
+
+The Rust transaction requires a caller-pinned profile context and device
+generation. It reads the default and associated slots before writing,
+checks that the baseline still matches and writes only the values that
+need changing. It validates the echoed slot and the 0/1 state. After any
+acknowledged setters it reads all admitted slots again. Partial writes
+and differing readback remain visible to the caller. A retry begins
+with a fresh observation. The Linux endpoint, physical setting and
+resulting scroll acceleration still require validation.
+
+[Acceleration replay fixture](../../crates/razinux-protocol/tests/fixtures/naga-v2-pro-wheel-acceleration.json)
+SHA-256 `b56b6514eb3e0de2187a8d9f41a906b61ae421c01f8208e4fb8f78a59b513d56`.
+The original middleware replay receipt has SHA-256
+`2bb3f7148a4b8124bf95b0936d8cf97f927b539baa2ccca0ff7038c21fcf42b5`.
+
 ## Browsing mode and foreground applications
 
 REA 6.7.0 recorded the original browser-mode functions in
