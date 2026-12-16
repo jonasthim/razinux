@@ -3,8 +3,9 @@
 The development desktop's **Gear → Razer Naga Pro → Configure → Lighting**
 can read stored brightness for each reported zone in onboard slot 1. The
 read uses the wired `1532:008f` control interface 0, firmware 2.1, mode
-and parameter 0/0, and sideplate status 4. Effects, preview, colour and
-physical brightness editing remain open.
+and parameter 0/0, and sideplate status 4. Razinux 0.1.4 adds the scoped
+[wheel effect control](naga-effects.md#traced-repeat-on-wired-firmware-2100).
+Physical brightness editing and general lighting preview remain open.
 
 ## Recovered reference path
 
@@ -457,3 +458,54 @@ aligning the transaction counter. Each write was followed by three
 brightness getters and six effect getters. The guest receipt is
 `naga-global-brightness.m6g3ETRY/desktop-usb-acceptance.json`, SHA-256
 `7cb2d25ceb01db82ef10a3346476d79c0a3d8d08aad10e97a515445a50184247`.
+
+## Live and slot brightness selectors
+
+A fresh getter-only run on the wired six-button Naga Pro `1532:008f`
+checked firmware `2.1.0.0`, mode `0/0`, active slot 1 and the same USB
+generation before and after the batch. The three `0f:84` requests with
+selector 0 returned the requested selector and bytes `191, 191, 0` for
+wheel, logo and backlight. Selector 1 returned selector 1 and the same
+values. In that run, the wheel and logo effect getters returned Off and
+the backlight returned Spectrum. The dock status byte was zero. This
+capture establishes the two accepted read selectors and equal values
+at the sampled state.
+
+REA 6.7.0 and Ghidra 12.1.4 analysed the newer wired updater image
+`v2.03.02_r1`, wired image SHA-256
+`49db55971a3967c85854bf06ce4761bf5925401856aba25d0b82f3c1ecf86917`.
+The [Chroma handler and region lookup](naga-effects.md#profile-selectors-in-the-newer-wired-updater-image)
+at `0x466cc` and `0x3b240` distinguish the live record selected by zero
+from the numbered slot records. `0f:84` returns the requested selector
+unchanged and reads the brightness byte from the selected record.
+`0f:04` updates the live record when selector zero is used. It also
+updates the live record when the selected numbered slot is active.
+For an inactive slot it changes the slot record alone. These are
+recovered properties of the updater image.
+
+Two identical Unicorn 2.1.4 runs executed the original report dispatcher
+and helpers with synthetic RAM. The fixture used the measured values for
+the live record and slot 1. Slot 2 held distinct synthetic values. The
+runs covered fifteen single-zone edits, one active-slot all-zone edit,
+one live-only edit and one inactive-slot all-zone edit.
+
+| Request | Observed result in the newer image replay |
+| --- | --- |
+| Slot 1, all zones, raw 63 | Both live and slot 1 returned `63, 63, 63`. Slot 2 retained its starting bytes. Three per-zone SETs restored `191, 191, 0` in the first two banks. |
+| Selector 0, wheel, raw 63 | Only the live wheel changed. No deferred slot update was queued. |
+| Slot 2, all zones, raw 0 | Slot 2 changed. Both slot 1 and the live record retained their original brightness. |
+| Slot 1 GET with region 0 | The firmware returned status 3. The pinned Synapse getter instead resolves region 0 through the first reported zone. |
+
+Both effect selectors and the inactive-slot effect replies matched their
+baselines throughout. The runs checked queued slot updates in RAM.
+Flash servicing, emitted light and physical brightness writes were
+outside the replay. A physical acceptance trial can use one wheel
+brightness change, confirm both brightness selectors and both effect
+selectors for all three regions, then restore and verify the exact
+original byte.
+
+| Private evidence | SHA-256 |
+| --- | --- |
+| Original firmware instruction replay | `134bdd06c163d736e5c8ce5f3577b4343503573a207540e6dd096357cfdcb1d1` |
+| Emulator harness | `da801bbbb470ffc5c87ac09ec940b1c09840f24d17e782099f081d86f6929814` |
+| Physical wired brightness selector trace | `24d8fa81a919957d398d8b6622180ff283938270fb417dab7179a2ecc90460bb` |
