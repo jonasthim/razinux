@@ -173,6 +173,46 @@ shape. Its changed replies are simulated.
 | Performance screenshot at 1280 × 800 | `b8f76b8778984dabbc793aab6e30d6f2fc5a290cd094c02d7050b91506e92f91` |
 | Physical feature request headers | `432f398e29d6f4618e20b923552007737bccde55c8660d3658e0552b426ae9e4` |
 
+## Restore a saved button's default
+
+In **Profiles → Edit saved settings → Buttons**, open a button's macro
+assignment and choose **Restore defaults**, then **Save to profile**.
+The saved profile keeps the macro in its library. The edit restores that
+button on the selected layer and selected sideplate. For example, the first
+button of the two-button plate becomes Forward, and the first button of the
+six- and twelve-button plates becomes Key 1. This changes the saved profile
+without writing to the device.
+
+REA 6.7.0 recorded the renderer, default editor and stock lookup in
+`ev_1a4a4c1916d42a67f1bc6bf5369523e087beeceabc7b9b34fba9282543aebafa`.
+The product 143 UI build `2610141010` uses `[5284,5718)` of
+`MapDefault.33f727ba.chunk.js` (SHA-256
+`3699d72de59c0ee5f9622370603f404d0cda1e6d25b9201c88623b9820a10076`) to
+emit a default row. Chunk `107.321452ef.chunk.js` (SHA-256
+`fe6519b82fb6128c36761800c703818a02d7093d8e47829ddefd6c00532dab92`)
+applies the row in `[45773,48596)`. The UI main bundle selects the active
+mapping list in `[135016,135272)`. The stock assignments are in
+`[15604,25435)` of the pinned middleware main for build `2611161215`.
+The [UI main and middleware hashes](synapse4-profile-files.md#preserve-main-control-assignments)
+and the stock assignment evidence are recorded with the profile importer.
+
+An isolated Chromium replay ran the pinned editor and panel commit with
+an authored macro on each layer. Twelve cases covered the main button
+list and all three sideplates. Each removed the selected macro override
+and retained the opposite-layer macro and another assignment. The stock
+records resolved the same input IDs to their original mouse or keyboard
+actions. The private receipt `naga-macro-default-reference.mO08mvxW/commit-twelve-cases.json`
+has SHA-256 `770df4122e4518a62a78025d3853c4c7df5ebcb5032c4257a851c70568235de1`.
+The replay used fixture editor state. The installed Synapse interaction
+and hardware remapping remain unverified.
+
+A separate eight-case replay supplied a Disabled override for the same
+button on the opposite layer. The reference panel removed that override
+along with the selected macro, preserving other inputs. Razinux currently
+leaves the opposite-layer Disabled action in place. The private receipt
+`naga-macro-default-reference.mO08mvxW/commit-opposite-disabled.json` has
+SHA-256 `5fd1fb0ea9444109700f4fe4601ec43ab7679d28fc45d65aa4a98b63afcda25d`.
+
 ## Reference and replay
 
 The product 143 middleware build 2611161215 supplies the stock input rows

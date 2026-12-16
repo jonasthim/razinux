@@ -2,11 +2,11 @@ use super::{
     BASILISK_V3_MODEL, MouseBindingInput, MouseButtonAction, MouseButtonBinding, MouseButtonLayer,
     MouseButtonTurbo, MouseKeyBinding, MouseProfileNavigation, MouseScrollDirection,
     MouseScrollMode, MouseSensitivityAction, MouseSensitivityBinding, MouseSideplate,
-    NAGA_PRO_MODEL, ProfileBundle, SavedMouseBrightness, SavedMouseEffect, SavedMouseModel,
-    SavedMousePerformance, SavedMouseScrollWheel, VIPER_MINI_MODEL,
+    NAGA_PRO_MODEL, ProfileBundle, SavedMouseAssignment, SavedMouseBrightness, SavedMouseEffect,
+    SavedMouseModel, SavedMousePerformance, SavedMouseScrollWheel, VIPER_MINI_MODEL,
 };
 use crate::{device::DeviceId, settings::Sensitivity};
-use std::num::NonZeroU32;
+use std::{num::NonZeroU32, sync::LazyLock};
 
 impl ProfileBundle {
     /// An editable offline starter for the three Naga Pro sideplates.
@@ -87,6 +87,26 @@ impl ProfileBundle {
         bundle.profile.mouse_keys.insert(entry, keys);
         bundle.profile.mouse_buttons.insert(entry, buttons);
         (bundle, entry)
+    }
+}
+
+impl SavedMouseAssignment {
+    /// Restore the stock Naga Pro assignment for one input on one layer.
+    pub fn naga_default(input: MouseBindingInput, layer: MouseButtonLayer) -> Option<Self> {
+        static STOCK: LazyLock<(Vec<MouseKeyBinding>, Vec<MouseButtonBinding>)> =
+            LazyLock::new(naga_default_bindings);
+        let (keys, buttons) = &*STOCK;
+        keys.iter()
+            .find(|binding| (binding.input, binding.layer) == (input, layer))
+            .cloned()
+            .map(Self::Key)
+            .or_else(|| {
+                buttons
+                    .iter()
+                    .find(|binding| (binding.input, binding.layer) == (input, layer))
+                    .cloned()
+                    .map(Self::Button)
+            })
     }
 }
 

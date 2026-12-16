@@ -1167,6 +1167,78 @@ fn saved_mouse_macro_links_can_be_retargeted_without_changing_playback() {
 }
 
 #[test]
+fn saved_naga_macro_rows_restore_their_own_sideplate_defaults() {
+    use razinux_core::workspace::{
+        MouseBindingInput, MouseButtonAction, MouseButtonBinding, MouseButtonLayer,
+        MouseKeyBinding, MouseSideplate,
+    };
+
+    let ctx = context();
+    let mut app = app();
+    load_synapse_file(&ctx, &mut app, Path::new(NAGA_LINKED_EXPORT));
+    activate(&ctx, &mut app, Id::unique("profile-confirm"));
+    let imported = app.workspace.profiles.last().unwrap();
+    let profile = imported.id;
+    let &device = imported.mouse_macros.keys().next().unwrap();
+    let before = app.workspace.clone();
+    let live_settings = app.backend.read(MOUSE_ID).unwrap();
+    app.navigate(Route::SavedMouseButtons(profile, device));
+
+    let stage = |app: &mut DesktopApp| {
+        for (layer, row) in [
+            ("Base layer", "Assignment for Side 1 · 6-button plate"),
+            ("Second layer", "Assignment for Side 1 · 2-button plate"),
+            ("Second layer", "Assignment for Side 1 · 12-button plate"),
+        ] {
+            click_profile_choice(&ctx, app, layer, false);
+            click_profile_choice(&ctx, app, row, true);
+            click_profile_choice(&ctx, app, "Restore defaults", false);
+        }
+        assert_eq!(app.workspace, before);
+    };
+    stage(&mut app);
+    activate(&ctx, &mut app, Id::unique(("dock", "Discard")));
+    assert_eq!(app.workspace, before);
+    stage(&mut app);
+    activate(&ctx, &mut app, Id::unique(("dock", "Save to profile")));
+
+    let mut expected = before;
+    let saved = expected.profiles.last_mut().unwrap();
+    saved
+        .mouse_macros
+        .get_mut(&device)
+        .unwrap()
+        .retain(|binding| !matches!(binding.input, MouseBindingInput::Side { .. }));
+    let side = |plate| MouseBindingInput::Side { plate, position: 1 };
+    saved
+        .mouse_buttons
+        .entry(device)
+        .or_default()
+        .push(MouseButtonBinding {
+            input: side(MouseSideplate::TwoButtons),
+            layer: MouseButtonLayer::Second,
+            action: MouseButtonAction::Forward,
+            turbo: None,
+        });
+    saved.mouse_keys.entry(device).or_default().extend([
+        MouseKeyBinding {
+            input: side(MouseSideplate::SixButtons),
+            layer: MouseButtonLayer::Base,
+            hid_usage: 30,
+            modifiers: Vec::new(),
+        },
+        MouseKeyBinding {
+            input: side(MouseSideplate::TwelveButtons),
+            layer: MouseButtonLayer::Second,
+            hid_usage: 30,
+            modifiers: Vec::new(),
+        },
+    ]);
+    assert_eq!(app.workspace, expected);
+    assert_eq!(app.backend.read(MOUSE_ID).unwrap(), live_settings);
+}
+
+#[test]
 fn naga_key_assignments_are_previewed_and_saved_only_on_import() {
     let ctx = context();
     let mut app = app();
