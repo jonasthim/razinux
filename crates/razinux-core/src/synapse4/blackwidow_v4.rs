@@ -2,6 +2,7 @@ use super::{
     Record, Synapse4File,
     keyboard_output::{Usage, decode_key_output, decode_macro_output, key_names},
     naga::invalid,
+    saved_game_mode,
 };
 use crate::workspace::{
     ImportedKeyboardProfile, MAX_KEYBOARD_ROWS, ProfileBundle, SavedKeyboardAction,
@@ -47,7 +48,10 @@ impl Synapse4File {
                 assignments.push(assignment);
             }
         }
-        let mut keyboard = ImportedKeyboardProfile::BlackWidowV4 { assignments };
+        let mut keyboard = ImportedKeyboardProfile::BlackWidowV4 {
+            assignments,
+            game_mode: payload.get("gamingMode").and_then(saved_game_mode),
+        };
         let macros = self.link_keyboard_macros(&mut keyboard)?;
         let skipped_assignments = rows.len() - keyboard.assignments().len();
         let mut bundle = ProfileBundle::unbound_keyboard(name.clone(), keyboard);

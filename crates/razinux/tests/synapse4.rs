@@ -1238,7 +1238,7 @@ fn blackwidow_import_keeps_both_layers_and_disabled_keys() {
             draft.profile.name,
             ["BlackWidow edited keys", "BlackWidow stock"][index]
         );
-        let Some(ImportedKeyboardProfile::BlackWidowV4 { assignments }) =
+        let Some(ImportedKeyboardProfile::BlackWidowV4 { assignments, .. }) =
             draft.profile.imported_keyboards.values().next()
         else {
             panic!("expected an unassigned BlackWidow V4");
@@ -1370,7 +1370,7 @@ fn blackwidow_import_keeps_current_editor_shortcuts_and_repeat() {
     let restored = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
     assert_eq!(restored.export_profile(id).unwrap(), portable);
 
-    let Some(ImportedKeyboardProfile::BlackWidowV4 { assignments }) =
+    let Some(ImportedKeyboardProfile::BlackWidowV4 { assignments, .. }) =
         portable.profile.imported_keyboards.values().next()
     else {
         panic!("expected an unassigned BlackWidow V4");
@@ -1437,6 +1437,86 @@ fn blackwidow_import_refuses_conflicting_usages_and_out_of_range_repeat() {
 }
 
 #[test]
+fn blackwidow_game_mode_import_and_edits_match_the_reference_profiles() {
+    use razinux_core::workspace::{
+        SavedGameModeEdit,
+        SavedGameModeSetting::{AltF4, AltTab, Enabled, FocusOnly},
+        SavedGameModeState::{InGame, Off, On},
+    };
+
+    let file =
+        Synapse4File::from_bytes(include_bytes!("fixtures/blackwidow-game-mode.synapse4")).unwrap();
+    let sources: Vec<_> = (0..6)
+        .map(|index| file.draft_blackwidow_v4_profile(index).unwrap().bundle)
+        .collect();
+    let modes: Vec<_> = sources
+        .iter()
+        .map(|bundle| {
+            bundle
+                .profile
+                .imported_keyboards
+                .values()
+                .next()
+                .unwrap()
+                .game_mode()
+                .unwrap()
+        })
+        .collect();
+    assert_eq!(
+        modes
+            .iter()
+            .map(|settings| settings.state)
+            .collect::<Vec<_>>(),
+        [Off, On, InGame, Off, InGame, On]
+    );
+    assert_eq!(modes[0].focus_only, None);
+    assert_eq!(modes[3].focus_only, Some(true));
+    assert_eq!(modes[3].super_key_disabled, Some(false));
+    assert_eq!(modes[3].alt_tab_disabled, Some(true));
+    assert_eq!(modes[3].alt_f4_disabled, Some(true));
+
+    let first = sources.into_iter().next().unwrap();
+    let profile = first.profile.id;
+    let device = *first.profile.imported_keyboards.keys().next().unwrap();
+    let mut workspace = Workspace::default();
+    workspace
+        .import_profile(first, ImportConflict::Reject)
+        .unwrap();
+    let change = |expected, changes| WorkspaceEdit::EditBlackWidowSettings {
+        profile,
+        device,
+        expected: Vec::new(),
+        assignments: Vec::new(),
+        game_mode: Some(SavedGameModeEdit { expected, changes }),
+    };
+    for (before, after, edits) in [
+        (0, 1, vec![Enabled(true), AltTab(true), AltF4(true)]),
+        (1, 2, vec![FocusOnly(true)]),
+        (2, 3, vec![Enabled(false)]),
+        (3, 4, vec![Enabled(true)]),
+        (4, 5, vec![FocusOnly(false)]),
+    ] {
+        workspace.edit(change(modes[before], edits)).unwrap();
+        let current = &workspace.profiles[0].imported_keyboards[&device];
+        assert_eq!(current.game_mode(), Some(modes[after]));
+        assert!(current.assignments().is_empty());
+        assert!(workspace.profiles[0].devices.is_empty());
+        let decoded = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+        assert_eq!(decoded, workspace);
+        workspace = decoded;
+    }
+
+    let before = workspace.clone();
+    assert_eq!(
+        workspace
+            .edit(change(modes[0], vec![Enabled(true)]))
+            .unwrap_err(),
+        WorkspaceError::Conflict
+    );
+    assert_eq!(workspace, before);
+}
+
+#[test]
 fn blackwidow_saved_edit_keeps_other_layers_and_rejects_stale_profile_state() {
     use razinux_core::workspace::{ImportedKeyboardProfile, SavedKeyboardAction};
 
@@ -1447,10 +1527,11 @@ fn blackwidow_saved_edit_keeps_other_layers_and_rejects_stale_profile_state() {
     let bundle = file.draft_blackwidow_v4_profile(0).unwrap().bundle;
     let profile = bundle.profile.id;
     let (&device, keyboard) = bundle.profile.imported_keyboards.iter().next().unwrap();
-    let ImportedKeyboardProfile::BlackWidowV4 { assignments } = keyboard else {
+    let ImportedKeyboardProfile::BlackWidowV4 { assignments, .. } = keyboard else {
         unreachable!();
     };
     let original = assignments.clone();
+    let game_mode = keyboard.game_mode();
     let mut edited = original.clone();
     let SavedKeyboardAction::Key { usage, .. } = &mut edited[0].action else {
         unreachable!();
@@ -1460,18 +1541,20 @@ fn blackwidow_saved_edit_keeps_other_layers_and_rejects_stale_profile_state() {
     workspace
         .import_profile(bundle, ImportConflict::Reject)
         .unwrap();
-    let edit = || WorkspaceEdit::EditBlackWidowAssignments {
+    let edit = || WorkspaceEdit::EditBlackWidowSettings {
         profile,
         device,
         expected: original.clone(),
         assignments: edited.clone(),
+        game_mode: None,
     };
     workspace.edit(edit()).unwrap();
     let restored = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
     assert_eq!(
         restored.profiles[0].imported_keyboards[&device],
         ImportedKeyboardProfile::BlackWidowV4 {
-            assignments: edited.clone()
+            assignments: edited.clone(),
+            game_mode,
         }
     );
     let mut newer = restored.clone();

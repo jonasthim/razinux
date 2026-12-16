@@ -544,11 +544,12 @@ pub enum WorkspaceEdit {
         snap_tap: Option<SavedSnapTapEdit>,
         game_mode: Option<SavedGameModeEdit>,
     },
-    EditBlackWidowAssignments {
+    EditBlackWidowSettings {
         profile: uuid::Uuid,
         device: DeviceId,
         expected: Vec<SavedKeyboardAssignment>,
         assignments: Vec<SavedKeyboardAssignment>,
+        game_mode: Option<SavedGameModeEdit>,
     },
     PutRule(AppRule),
     MoveRule {
