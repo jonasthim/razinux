@@ -84,6 +84,7 @@ pub(super) fn performance(
                     max_stages: d.limits.max_stages,
                     allow_separate_xy: true,
                     visible: None,
+                    independent: None,
                     cycle_button: settings.buttons[0]
                         .iter()
                         .position(|a| *a == Assignment::CycleStage),
@@ -276,6 +277,7 @@ struct SensitivityPanel<'a> {
     max_stages: usize,
     allow_separate_xy: bool,
     visible: Option<&'a [bool]>,
+    independent: Option<&'a [bool]>,
     cycle_button: Option<usize>,
 }
 
@@ -288,8 +290,11 @@ fn sensitivity_panel(ui: &mut Ui, card: Rect, data: SensitivityPanel<'_>) -> Vec
         max_stages,
         allow_separate_xy,
         visible,
+        independent,
         cycle_button,
     } = data;
+    let stage_has_separate_axes =
+        |index| independent.map_or(sensitivity.separate_xy, |modes| modes[index]);
     let mut edits = Vec::new();
     panel(ui, card);
     let inside = card.shrink(m::CARD_PADDING);
@@ -348,7 +353,7 @@ fn sensitivity_panel(ui: &mut Ui, card: Rect, data: SensitivityPanel<'_>) -> Vec
             ),
             Vec2::new(width, m::SENSITIVITY_STAGE_HEIGHT),
         );
-        let value = if sensitivity.separate_xy {
+        let value = if stage_has_separate_axes(i) {
             format!("{} × {}", value[0], value[1])
         } else {
             value[0].to_string()
@@ -388,7 +393,7 @@ fn sensitivity_panel(ui: &mut Ui, card: Rect, data: SensitivityPanel<'_>) -> Vec
         }
     }
     if let Some(stage) = sensitivity.stages.get(sensitivity.active) {
-        let separate = sensitivity.separate_xy;
+        let separate = stage_has_separate_axes(sensitivity.active);
         let columns = if separate { 2 } else { 1 };
         let allwidth = if allow_separate_xy {
             inside.width() - p::PERF_XY_WIDTH - m::CARD_GAP
@@ -528,6 +533,7 @@ pub(crate) fn saved_performance(
     );
     let stored = draft.dual_rate.as_ref();
     let visible = stored.map(|settings| settings.visible_dpi_stages.as_slice());
+    let independent = stored.and_then(|settings| settings.independent_dpi_stages.as_deref());
     let mut edits = if let Some(settings) = stored.filter(|settings| !settings.dpi_stages_enabled) {
         panel(ui, card);
         let inside = card.shrink(m::CARD_PADDING);
@@ -563,8 +569,10 @@ pub(crate) fn saved_performance(
                 sensitivity_range: limits.dpi,
                 max_stages: limits.max_stages,
                 allow_separate_xy: limits.separate_xy
-                    && visible.is_none_or(|rows| rows.iter().all(|&row| row)),
+                    && (independent.is_some()
+                        || visible.is_none_or(|rows| rows.iter().all(|&row| row))),
                 visible,
+                independent,
                 cycle_button: None,
             },
         )

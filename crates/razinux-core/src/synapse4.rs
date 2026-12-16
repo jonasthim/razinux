@@ -6,9 +6,11 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::io;
 
+mod advanced_mouse_performance;
 mod basilisk_v3;
 mod blackwidow_v4;
 mod cobra_pro;
+mod deathadder_v3_hyperspeed;
 mod deathadder_v3_pro;
 mod huntsman_actuation;
 mod keyboard_output;
@@ -27,6 +29,9 @@ pub use blackwidow_v4::{
     BLACKWIDOW_V4_PROFILE_PRODUCT, BlackWidowProfileImport, blackwidow_v4_key_name,
 };
 pub use cobra_pro::COBRA_PRO_PROFILE_PRODUCT;
+pub use deathadder_v3_hyperspeed::{
+    DEATHADDER_V3_HYPERSPEED_PROFILE_PRODUCT, DeathAdderV3HyperSpeedProfileImport,
+};
 pub use deathadder_v3_pro::{
     DEATHADDER_V3_PRO_HYPERPOLLING_PROFILE_PRODUCT, DEATHADDER_V3_PRO_PROFILE_PRODUCT,
 };

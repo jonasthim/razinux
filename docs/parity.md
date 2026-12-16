@@ -320,6 +320,12 @@ assignment before and after that query.
 [Alternate getter evidence](research/naga-button-assignment.md#alternate-mapping-getters)
 [Refused read evidence](research/naga-button-assignment.md#refused-assignment-reads)
 
+The DeathAdder V3 HyperSpeed saved editor imports DPI stages with independent
+axis modes, distinct polling preferences, Rotation and sensitivity curves.
+Physical USB and receiver readback, button mappings and firmware acceptance
+remain open.
+[DeathAdder V3 HyperSpeed evidence](research/deathadder-v3-hyperspeed-performance.md)
+
 | Area | Current evidence and implementation | Remaining acceptance |
 | --- | --- | --- |
 | Reference installation | Official App Engine/Synapse 4.0.896 packages acquired; Windows Synapse UI runs and reports frontend 4.0.86.2610281118 | Pin installed frontend/module payloads, complete screen/action inventory |

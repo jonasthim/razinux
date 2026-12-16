@@ -184,6 +184,22 @@ pub(super) fn prepare_deathadder_v3_pro(args: &[OsString]) -> ExitCode {
     )
 }
 
+pub(super) fn prepare_deathadder_v3_hyperspeed(args: &[OsString]) -> ExitCode {
+    prepare_profile(
+        args,
+        "deathadder-v3-hyperspeed",
+        "DeathAdder V3 HyperSpeed",
+        |file, index| {
+            let import = file.draft_deathadder_v3_hyperspeed_profile(index)?;
+            if import.skipped_assignments > 0 {
+                eprintln!("Skipped {} button assignments", import.skipped_assignments);
+            }
+            Ok(import.bundle)
+        },
+        None,
+    )
+}
+
 pub(super) fn prepare_blackwidow_v4(args: &[OsString]) -> ExitCode {
     prepare_profile(
         args,

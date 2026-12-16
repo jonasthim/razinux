@@ -115,6 +115,13 @@ a custom speed-dependent sensitivity curve. It retains the points and
 compiled samples in the profile. Physical application remains open.
 [Viper V3 Pro saved curve evidence](research/viper-v3-pro-performance.md#editing-a-saved-curve)
 
+The DeathAdder V3 HyperSpeed development editor imports saved DPI stages,
+per-stage X and Y settings, wired and wireless rates, in-game polling
+preferences, Rotation and speed-dependent sensitivity. **Edit saved
+settings → Performance** reopens the imported settings after restart.
+Button mappings are skipped and the profile stays unassigned.
+[DeathAdder V3 HyperSpeed evidence](research/deathadder-v3-hyperspeed-performance.md)
+
 ## Basilisk V3 saved wheel
 
 **Edit saved settings → Performance** edits Tactile or Free-spin mode,

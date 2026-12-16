@@ -94,15 +94,26 @@ pub(super) fn dual_rate_profile(
     let standard = Performance::deserialize(payload)?;
     let source = DualRatePerformance::deserialize(payload)?;
     let (dpi_stages_enabled, visible_dpi_stages) = standard.dpi_stages.visibility()?;
+    let independent_dpi_stages = model.uses_per_stage_axes().then(|| {
+        standard
+            .dpi_stages
+            .stages
+            .iter()
+            .map(|stage| stage.independent)
+            .collect()
+    });
     if !model.accepts_wireless_rate(source.polling_rate_wireless) {
         return Err(invalid("Unsupported wireless polling rate for this mouse"));
     }
     let (mut bundle, entry) = ProfileBundle::unbound_mouse(
         model.name(),
         name,
-        standard
-            .dpi_stages
-            .sensitivity(model.dpi_range(), DUAL_RATE_MOUSE_MAX_STAGES, true)?,
+        standard.dpi_stages.sensitivity(
+            model.dpi_range(),
+            DUAL_RATE_MOUSE_MAX_STAGES,
+            true,
+            model.uses_per_stage_axes(),
+        )?,
         polling_rate(standard.polling_rate, "wired")?,
         brightness,
     );
@@ -116,6 +127,7 @@ pub(super) fn dual_rate_profile(
         dpi: [source.dpi.x, source.dpi.y],
         dpi_stages_enabled,
         visible_dpi_stages,
+        independent_dpi_stages,
         in_game_polling: None,
         rotation: None,
         dynamic_sensitivity: None,
@@ -165,7 +177,7 @@ impl StageBank {
         if self.count != self.stages.len() {
             return Err(invalid("Unexpected number of DPI stages"));
         }
-        self.sensitivity(range, max_stages, allow_separate_xy)
+        self.sensitivity(range, max_stages, allow_separate_xy, false)
     }
 
     fn sensitivity(
@@ -173,6 +185,7 @@ impl StageBank {
         range: Range,
         max_stages: usize,
         allow_separate_xy: bool,
+        per_stage_axes: bool,
     ) -> io::Result<Sensitivity> {
         let Some(first) = self.stages.first() else {
             return Err(invalid("The Synapse profile has no DPI stages"));
@@ -189,13 +202,17 @@ impl StageBank {
                 "The Synapse profile has an invalid active DPI stage",
             ));
         };
-        let separate_xy = first.independent;
+        let separate_xy = if per_stage_axes {
+            self.stages.iter().any(|stage| stage.independent)
+        } else {
+            first.independent
+        };
         if (separate_xy && !allow_separate_xy)
             || self.stages.iter().any(|stage| {
-                stage.independent != separate_xy
+                (!per_stage_axes && stage.independent != separate_xy)
                     || !range.contains(stage.x)
                     || !range.contains(stage.y)
-                    || (!separate_xy && stage.x != stage.y)
+                    || (!stage.independent && stage.x != stage.y)
             })
         {
             return Err(invalid(

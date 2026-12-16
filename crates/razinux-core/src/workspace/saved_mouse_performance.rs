@@ -117,6 +117,8 @@ impl SavedMousePerformanceSettings {
                     && saved.in_game_polling == next.in_game_polling
                     && saved.dpi_stages_enabled == next.dpi_stages_enabled
                     && saved.visible_dpi_stages == next.visible_dpi_stages
+                    && saved.independent_dpi_stages.is_some()
+                        == next.independent_dpi_stages.is_some()
                     && if saved.dpi_stages_enabled {
                         saved
                             .visible_dpi_stages
@@ -124,11 +126,20 @@ impl SavedMousePerformanceSettings {
                             .enumerate()
                             .all(|(index, visible)| {
                                 *visible
-                                    || self.sensitivity.stages.get(index)
+                                    || (self.sensitivity.stages.get(index)
                                         == edited.sensitivity.stages.get(index)
+                                        && saved
+                                            .independent_dpi_stages
+                                            .as_ref()
+                                            .map(|modes| modes[index])
+                                            == next
+                                                .independent_dpi_stages
+                                                .as_ref()
+                                                .map(|modes| modes[index]))
                             })
                     } else {
                         self.sensitivity == edited.sensitivity
+                            && saved.independent_dpi_stages == next.independent_dpi_stages
                     }
             }
             _ => false,
@@ -139,6 +150,14 @@ impl SavedMousePerformanceSettings {
 impl SavedMousePerformance {
     pub(super) fn valid_dpi_bank(&self, sensitivity: &Sensitivity, dpi: Range) -> bool {
         self.visible_dpi_stages.len() == sensitivity.stages.len()
+            && self.independent_dpi_stages.as_ref().is_none_or(|modes| {
+                modes.len() == sensitivity.stages.len()
+                    && sensitivity.separate_xy == modes.contains(&true)
+                    && modes
+                        .iter()
+                        .zip(&sensitivity.stages)
+                        .all(|(&independent, [x, y])| independent || x == y)
+            })
             && (!self.dpi_stages_enabled
                 || self.visible_dpi_stages.get(sensitivity.active) == Some(&true))
             && self.dpi.iter().all(|&value| dpi.contains(value))
@@ -155,8 +174,8 @@ impl ImportedMouseProfile {
                 dpi: model.dpi_range(),
                 max_stages: DUAL_RATE_MOUSE_MAX_STAGES,
                 wireless_polling_hz: model.wireless_profile_rates(),
-                rotation: matches!(model, SavedMouseModel::ViperV3Pro),
-                dynamic_sensitivity: matches!(model, SavedMouseModel::ViperV3Pro),
+                rotation: model.supports_saved_advanced_performance(),
+                dynamic_sensitivity: model.supports_saved_advanced_performance(),
                 lift_off: &[],
                 ..NAGA_WIRED_PROFILE_LIMITS
             }
