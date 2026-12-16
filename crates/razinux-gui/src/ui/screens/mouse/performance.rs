@@ -1,10 +1,11 @@
 use super::*;
 use razinux_core::workspace::{
     MouseScrollMode, SavedDynamicSensitivity, SavedMouseGamePolling, SavedMousePerformanceLimits,
-    SavedMousePerformanceSettings, SavedMouseRotation, SavedMouseScrollWheel,
+    SavedMousePerformanceSettings, SavedMouseRotation, SavedMouseScrollWheel, SavedNagaV2Wheel,
 };
 
 mod curve;
+mod wheel;
 #[allow(clippy::too_many_arguments)] // A labelled slider plus its advertised range and unit.
 pub(crate) fn field_slider(
     ui: &mut Ui,
@@ -516,12 +517,25 @@ fn polling_choices(ui: &mut Ui, id: Id, value: &mut u16, rates: &[u16]) {
     w::segmented(ui, id, value, &choices);
 }
 
+#[derive(Default)]
+pub(crate) struct SavedPerformanceEditors {
+    curve: Option<SavedDynamicSensitivity>,
+    wheel: Option<wheel::Editor>,
+}
+
+impl SavedPerformanceEditors {
+    pub(crate) fn is_open(&self) -> bool {
+        self.curve.is_some() || self.wheel.is_some()
+    }
+}
+
 pub(crate) struct SavedPerformanceEdits {
     pub mouse: Vec<MouseEdit>,
     pub wireless_polling: Option<u16>,
     pub in_game_polling: Option<SavedMouseGamePolling>,
     pub dpi_stages_enabled: Option<bool>,
     pub scroll_wheel: Option<SavedMouseScrollWheel>,
+    pub naga_v2_wheel: Option<SavedNagaV2Wheel>,
     pub sensor: Option<Sensor>,
     pub rotation: Option<SavedMouseRotation>,
     pub dynamic_sensitivity: Option<SavedDynamicSensitivity>,
@@ -534,7 +548,7 @@ pub(crate) fn saved_performance(
     device: DeviceId,
     limits: SavedMousePerformanceLimits,
     draft: &SavedMousePerformanceSettings,
-    curve_editor: &mut Option<SavedDynamicSensitivity>,
+    editors: &mut SavedPerformanceEditors,
 ) -> SavedPerformanceEdits {
     let rect = body_rect(content);
     header(
@@ -696,9 +710,21 @@ pub(crate) fn saved_performance(
     let dynamic_sensitivity = if limits.dynamic_sensitivity {
         let saved = stored.and_then(|settings| settings.dynamic_sensitivity.as_ref());
         let bounds = advanced.translate(Vec2::new(right.left() - polling.left(), s::ZERO));
-        curve::show(ui, bounds, id.with("curve"), saved, curve_editor)
+        curve::show(ui, bounds, id.with("curve"), saved, &mut editors.curve)
     } else {
-        *curve_editor = None;
+        editors.curve = None;
+        None
+    };
+    let naga_v2_wheel = if let Some(wheel) = &draft.naga_v2_wheel {
+        wheel::show(
+            ui,
+            advanced,
+            id.with("naga-v2-wheel"),
+            wheel,
+            &mut editors.wheel,
+        )
+    } else {
+        editors.wheel = None;
         None
     };
     SavedPerformanceEdits {
@@ -707,6 +733,7 @@ pub(crate) fn saved_performance(
         in_game_polling,
         dpi_stages_enabled,
         scroll_wheel,
+        naga_v2_wheel,
         sensor,
         rotation,
         dynamic_sensitivity,

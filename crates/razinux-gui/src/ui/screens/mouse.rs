@@ -75,6 +75,6 @@ pub(crate) mod native_lighting;
 pub(crate) mod native_performance;
 mod overview;
 mod performance;
-pub(crate) use performance::saved_performance;
+pub(crate) use performance::{SavedPerformanceEditors, saved_performance};
 pub(crate) mod saved_buttons;
 pub(crate) use performance::field_slider;

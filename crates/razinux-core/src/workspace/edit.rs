@@ -257,6 +257,7 @@ impl Workspace {
                 mouse.polling_hz = edited.polling_hz;
                 mouse.performance = edited.dual_rate;
                 mouse.scroll_wheel = edited.scroll_wheel;
+                mouse.naga_v2_wheel = edited.naga_v2_wheel.map(|wheel| *wheel);
                 mouse.sensor = edited.sensor;
                 result.profile = Some(saved.id);
             }

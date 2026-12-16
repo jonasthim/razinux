@@ -246,3 +246,143 @@ fn naga_v2_wheel_preserves_dragged_coordinates_and_ordered_modes() {
         assert_eq!(reopened.export_profile(id).unwrap(), bundle);
     }
 }
+
+#[test]
+fn saved_naga_v2_wheel_edits_match_reference_and_save_atomically() {
+    use NagaV2WheelMode::{Adaptive, Custom, Distinct, Fine, Smooth, Standard};
+    use razinux_core::workspace::NagaV2WheelDirection::{Down, Up};
+
+    let file = Synapse4File::from_bytes(FIXTURE).unwrap();
+    let mut workspace = Workspace::default();
+    let bundle = file.draft_naga_v2_pro_profile(0).unwrap().bundle;
+    let device = *bundle.profile.imported_mice.first_key_value().unwrap().0;
+    let profile = workspace
+        .import_profile(bundle, ImportConflict::Reject)
+        .unwrap();
+    let (limits, expected) = workspace.profiles[0].imported_mice[&device]
+        .editable_performance()
+        .unwrap();
+    let mut edited = expected.clone();
+    let wheel = edited.naga_v2_wheel.as_mut().unwrap();
+    wheel.select_mode(Custom);
+    assert_eq!(wheel.active_mode, Standard);
+    wheel.select_mode(Distinct);
+    wheel.enable_mode(1, false);
+    assert_eq!(wheel.active_mode, Fine);
+    wheel.enable_mode(1, true);
+    assert_eq!(wheel.active_mode, Fine);
+    wheel.select_mode(Smooth);
+    wheel.enable_mode(4, false);
+    assert_eq!(wheel.active_mode, Standard);
+    for index in 1..wheel.modes.len() {
+        wheel.enable_mode(index, false);
+    }
+    wheel.enable_mode(0, false);
+    assert!(wheel.modes[0].enabled);
+    assert_eq!(wheel.active_mode, Standard);
+    wheel.enable_mode(1, true);
+    wheel.select_mode(Distinct);
+    wheel.move_mode(1, 4);
+    assert_eq!(wheel.active_mode, Distinct);
+    assert_eq!(
+        wheel
+            .modes
+            .iter()
+            .map(|stage| stage.mode)
+            .collect::<Vec<_>>(),
+        [Standard, Fine, Adaptive, Smooth, Distinct, Custom]
+    );
+
+    let original = wheel.custom.clone();
+    wheel.custom.set_linked(false, &original);
+    wheel.custom.set_tension(Up, 55);
+    wheel.custom.set_steps(Down, 80);
+    assert_eq!((wheel.custom.up.tension, wheel.custom.down.steps), (55, 80));
+    wheel.custom.set_linked(true, &original);
+    assert_eq!(
+        (wheel.custom.up.tension, wheel.custom.down.tension),
+        (55, original.up.tension)
+    );
+    wheel.custom.set_tension(Up, 60);
+    assert_eq!(
+        (wheel.custom.up.tension, wheel.custom.down.tension),
+        (60, 60)
+    );
+
+    assert!(expected.permits_edit(&edited, limits));
+    let mut injected = edited.clone();
+    injected.naga_v2_wheel = None;
+    assert!(!expected.permits_edit(&injected, limits));
+    workspace
+        .edit(WorkspaceEdit::EditSavedMousePerformance {
+            profile,
+            device,
+            expected: expected.clone(),
+            edited: edited.clone(),
+        })
+        .unwrap();
+    let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+    let mouse = &reopened.profiles[0].imported_mice[&device];
+    assert_eq!(mouse.editable_performance().unwrap().1, edited);
+    assert!(mouse.target.is_none());
+    assert!(
+        workspace
+            .edit(WorkspaceEdit::EditSavedMousePerformance {
+                profile,
+                device,
+                expected,
+                edited
+            })
+            .is_err()
+    );
+}
+
+#[test]
+fn naga_v2_wheel_curve_drags_match_reference_coordinates() {
+    use razinux_core::workspace::{
+        NagaV2WheelDirection::{Down, Up},
+        NagaV2WheelPointId,
+    };
+
+    #[derive(serde::Deserialize)]
+    struct Gesture {
+        linked: bool,
+        point: NagaV2WheelPointId,
+        x: f64,
+        y: f64,
+        up: [[f64; 2]; 5],
+        down: [[f64; 2]; 5],
+    }
+    let gestures: Vec<Gesture> =
+        serde_json::from_slice(include_bytes!("fixtures/naga-v2-pro-wheel-gestures.json")).unwrap();
+    assert_eq!(gestures.len(), 16);
+    let file = Synapse4File::from_bytes(FIXTURE).unwrap();
+    let source = file.draft_naga_v2_pro_profile(2).unwrap().bundle.profile;
+    let baseline = &source
+        .imported_mice
+        .values()
+        .next()
+        .unwrap()
+        .naga_v2_wheel
+        .as_ref()
+        .unwrap()
+        .custom;
+    for (index, gesture) in gestures.into_iter().enumerate() {
+        let mut curve = baseline.clone();
+        curve.set_linked(gesture.linked, baseline);
+        curve.move_point(Up, gesture.point, gesture.x, gesture.y);
+        for (direction, expected) in [(Up, gesture.up), (Down, gesture.down)] {
+            for ((point, label), coords) in NagaV2WheelPointId::POINTS.into_iter().zip(expected) {
+                let actual = curve
+                    .direction(direction)
+                    .coordinates
+                    .point(point)
+                    .position();
+                assert!(
+                    (actual[0] - coords[0]).abs() < 1e-8 && (actual[1] - coords[1]).abs() < 1e-8,
+                    "{index} {direction:?} {label}: {actual:?} != {coords:?}"
+                );
+            }
+        }
+    }
+}

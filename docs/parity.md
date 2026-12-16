@@ -322,8 +322,9 @@ assignment before and after that query.
 
 Naga V2 Pro software-profile import preserves its six wheel presets, both
 custom curves, wheel flags and saved browsing application names and paths.
-The imported profile remains unassigned. Wheel editing and Linux hardware
-and browser behaviour still need verification.
+The saved Performance editor changes the mode, cycling order, tension,
+steps and both curve directions. Linux hardware and browser behaviour
+still need verification.
 [Naga V2 Pro wheel evidence](research/naga-v2-pro-wheel.md)
 
 The DeathAdder V3 HyperSpeed saved editor imports DPI stages with independent
