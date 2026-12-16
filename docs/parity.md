@@ -103,6 +103,10 @@ verified Off → Static `#2468AC` → Off with visible light and independent
 readback on the measured wired six-button configuration. The regular
 [0.1.4](releases/v0.1.4.md) build enables this wheel control. Other colours,
 zones, transports and full Quick Effects rendering remain open.
+The [0.1.5](releases/v0.1.5.md) diagnostic verified both brightness
+selectors on the measured wired Naga Pro and checked the device context
+before reporting the results. Live brightness editing still requires
+hardware acceptance. [Brightness evidence](research/naga-lighting.md#native-linux-selector-diagnostic)
 
 The Viper Mini polling lab verified a device-wide edit and restoration through
 Linux USB with simulated replies. The transaction rejects a stale baseline or
