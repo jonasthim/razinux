@@ -5,7 +5,11 @@ use super::{
 };
 use crate::wire::{read_message, write_message};
 use nix::poll::{PollFd, PollFlags, PollTimeout, poll};
-use razinux_core::{ProfileId, inventory::UsbConnection, ipc::*};
+use razinux_core::{
+    ProfileId,
+    inventory::{UsbConnection, UsbParent},
+    ipc::*,
+};
 use std::{
     io::{self, Write},
     os::{fd::AsFd, unix::net::UnixStream},
@@ -157,7 +161,12 @@ impl Server {
     /// The provider reports when the filter loads and reaps its child before returning.
     pub fn with_equalizer_route(
         mut self,
-        provider: impl Fn(EqualizerRouteRequest, &AtomicBool, &dyn Fn()) -> io::Result<()>
+        provider: impl Fn(
+            EqualizerRouteRequest,
+            Option<UsbParent>,
+            &AtomicBool,
+            &dyn Fn(),
+        ) -> io::Result<()>
         + Send
         + Sync
         + 'static,
