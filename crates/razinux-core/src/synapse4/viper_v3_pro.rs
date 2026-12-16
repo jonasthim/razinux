@@ -5,10 +5,11 @@ use super::{
     naga_bindings::{Layout, import_bindings},
 };
 use crate::workspace::{
-    ProfileBundle, SavedMouseGamePolling, SavedMouseModel, SavedMouseRotation,
-    StandardMouseMacroLayout,
+    ProfileBundle, SavedDynamicSensitivity, SavedMouseGamePolling, SavedMouseModel,
+    SavedMouseRotation, SensitivityCurveMode, SensitivityCurvePoint, StandardMouseMacroLayout,
 };
 use serde::Deserialize;
+use serde_json::Number;
 use std::io;
 
 pub const VIPER_V3_PRO_PROFILE_PRODUCT: u32 = 192;
@@ -18,6 +19,7 @@ pub const VIPER_V3_PRO_PROFILE_PRODUCT: u32 = 192;
 struct ViperV3ProSettings {
     in_game_polling_rate: Option<InGamePollingRate>,
     rotation: Option<RotationSettings>,
+    dynamic_sensitivity: Option<DynamicSensitivitySettings>,
 }
 
 #[derive(Deserialize)]
@@ -25,6 +27,50 @@ struct ViperV3ProSettings {
 struct RotationSettings {
     is_enabled: bool,
     value: i8,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct DynamicSensitivitySettings {
+    state: u8,
+    mode: u8,
+    template_id: Option<u8>,
+    #[serde(default)]
+    points: Vec<SensitivityCurvePoint>,
+    #[serde(default)]
+    custom_sensor_accelerations: Vec<Number>,
+}
+
+impl TryFrom<DynamicSensitivitySettings> for SavedDynamicSensitivity {
+    type Error = io::Error;
+
+    fn try_from(settings: DynamicSensitivitySettings) -> io::Result<Self> {
+        let enabled = match settings.state {
+            0 => false,
+            1 => true,
+            _ => return Err(invalid("Unsupported dynamic sensitivity state")),
+        };
+        Ok(Self {
+            enabled,
+            mode: sensitivity_curve_mode(settings.mode)?,
+            template: settings
+                .template_id
+                .map(sensitivity_curve_mode)
+                .transpose()?,
+            points: settings.points,
+            samples: settings.custom_sensor_accelerations,
+        })
+    }
+}
+
+fn sensitivity_curve_mode(code: u8) -> io::Result<SensitivityCurveMode> {
+    match code {
+        0 => Ok(SensitivityCurveMode::Classic),
+        1 => Ok(SensitivityCurveMode::Natural),
+        2 => Ok(SensitivityCurveMode::Jump),
+        3 => Ok(SensitivityCurveMode::Custom),
+        _ => Err(invalid("Unsupported dynamic sensitivity curve")),
+    }
 }
 
 #[derive(Deserialize)]
@@ -87,6 +133,10 @@ impl Synapse4File {
             enabled: rotation.is_enabled,
             angle_degrees: rotation.value,
         });
+        performance.dynamic_sensitivity = settings
+            .dynamic_sensitivity
+            .map(TryInto::try_into)
+            .transpose()?;
         import_bindings(payload, entry, &mut bundle.profile)?;
         let skipped_macro_assignments = self.import_mouse_macro_links(
             payload,

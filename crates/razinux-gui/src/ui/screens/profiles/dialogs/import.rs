@@ -1,5 +1,5 @@
 use super::*;
-use razinux_core::workspace::{SavedGameMode, SavedGameModeState};
+use razinux_core::workspace::{SavedGameMode, SavedGameModeState, SensitivityCurveMode};
 #[allow(clippy::too_many_arguments)] // The form edits an isolated import preview, not workspace state.
 pub(super) fn show(
     ui: &mut Ui,
@@ -185,6 +185,16 @@ pub(super) fn show(
                         game.wired_hz, game.wireless_hz
                     ),
                 );
+            }
+            if let Some(curve) = &performance.dynamic_sensitivity {
+                let summary = if !curve.enabled {
+                    format!("Off · {} saved", curve.mode.label())
+                } else if curve.mode == SensitivityCurveMode::Custom && curve.samples.is_empty() {
+                    "Custom · curve pending".to_owned()
+                } else {
+                    curve.mode.label().to_owned()
+                };
+                w::key_value(ui, "Speed-dependent sensitivity", &summary);
             }
         }
         for (label, setting) in [

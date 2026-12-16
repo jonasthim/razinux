@@ -118,6 +118,7 @@ pub(super) fn dual_rate_profile(
         visible_dpi_stages,
         in_game_polling: None,
         rotation: None,
+        dynamic_sensitivity: None,
     });
     Ok((bundle, entry))
 }

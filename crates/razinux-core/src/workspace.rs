@@ -4,6 +4,7 @@ use crate::{
     settings::{DeviceSettings, MouseAction, Sensitivity, Sensor},
 };
 use serde::{Deserialize, Serialize};
+use serde_json::Number;
 use std::collections::BTreeMap;
 
 mod saved_mouse_performance;
@@ -177,6 +178,71 @@ pub struct SavedMousePerformance {
     pub in_game_polling: Option<SavedMouseGamePolling>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rotation: Option<SavedMouseRotation>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dynamic_sensitivity: Option<SavedDynamicSensitivity>,
+}
+
+/// Curve preferences and samples retained from a Viper V3 Pro profile.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SavedDynamicSensitivity {
+    pub enabled: bool,
+    pub mode: SensitivityCurveMode,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub template: Option<SensitivityCurveMode>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub points: Vec<SensitivityCurvePoint>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub samples: Vec<Number>,
+}
+
+impl SavedDynamicSensitivity {
+    fn is_valid(&self) -> bool {
+        matches!(self.points.len(), 0 | 5)
+            && self.points.iter().all(|point| {
+                point.x.as_f64().is_some_and(|x| (0.0..=280.0).contains(&x))
+                    && point.y.as_f64().is_some_and(|y| (0.1..=6.0).contains(&y))
+            })
+            && (self.points.is_empty()
+                || (self.points[0].x.as_f64() == Some(0.0)
+                    && self
+                        .points
+                        .windows(2)
+                        .all(|pair| pair[0].x.as_f64() < pair[1].x.as_f64())))
+            && matches!(self.samples.len(), 0 | 250)
+            && self.samples.iter().all(|sample| {
+                sample
+                    .as_f64()
+                    .is_some_and(|value| (0.1..=f64::from(f32::MAX)).contains(&value))
+            })
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SensitivityCurveMode {
+    Classic,
+    Natural,
+    Jump,
+    Custom,
+}
+
+impl SensitivityCurveMode {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Classic => "Classic",
+            Self::Natural => "Natural",
+            Self::Jump => "Jump",
+            Self::Custom => "Custom",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SensitivityCurvePoint {
+    pub x: Number,
+    pub y: Number,
 }
 
 /// The saved mouse rotation, with the signed angle retained when disabled.

@@ -20,6 +20,8 @@ const PERFORMANCE_FIXTURE: &str = "fixtures/naga-performance-export.synapse4";
 const LINKED_MACRO_FIXTURE: &str = "fixtures/naga-linked-macro.synapse4";
 const VIPER_V3_PRO_PERFORMANCE: &[u8] =
     include_bytes!("fixtures/viper-v3-pro-performance.synapse4");
+const VIPER_V3_PRO_DYNAMIC_SENSITIVITY: &[u8] =
+    include_bytes!("fixtures/viper-v3-pro-dynamic-sensitivity.synapse4");
 
 #[test]
 fn viper_v3_pro_import_keeps_fine_dpi_and_separate_game_polling() {
@@ -164,6 +166,119 @@ fn viper_v3_pro_imports_edits_and_reopens_signed_mouse_rotation() {
     });
     let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
     assert_eq!(reopened.export_profile(profile).unwrap(), expected);
+}
+
+#[test]
+fn viper_v3_pro_import_keeps_presets_custom_curve_and_pending_samples() {
+    use razinux_core::workspace::SensitivityCurveMode::{Classic, Custom, Jump, Natural};
+
+    let file = Synapse4File::from_bytes(VIPER_V3_PRO_DYNAMIC_SENSITIVITY).unwrap();
+    let stock = file.draft_viper_v3_pro_profile(0).unwrap();
+    let mouse = stock.profile.imported_mice.values().next().unwrap();
+    assert!(
+        mouse
+            .performance
+            .as_ref()
+            .unwrap()
+            .dynamic_sensitivity
+            .is_none()
+    );
+
+    let mut workspace = Workspace::default();
+    let mut imported = Vec::new();
+    for (index, (mode, enabled, points, samples)) in [
+        (Classic, true, 0, 0),
+        (Natural, true, 0, 0),
+        (Jump, true, 0, 0),
+        (Custom, true, 5, 250),
+        (Custom, false, 5, 250),
+        (Custom, true, 0, 0),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let index = index + 1;
+        let draft = file.draft_viper_v3_pro_profile(index).unwrap();
+        let (&device, mouse) = draft.profile.imported_mice.first_key_value().unwrap();
+        assert!(mouse.target.is_none() && draft.profile.devices.is_empty());
+        let curve = mouse
+            .performance
+            .as_ref()
+            .unwrap()
+            .dynamic_sensitivity
+            .as_ref()
+            .unwrap();
+        assert_eq!(
+            (
+                curve.mode,
+                curve.enabled,
+                curve.points.len(),
+                curve.samples.len()
+            ),
+            (mode, enabled, points, samples)
+        );
+        assert_eq!(
+            curve.template,
+            Some(if samples > 0 { Custom } else { Classic })
+        );
+        let Record::Decoded { payload, .. } = &file.profiles[index] else {
+            panic!("Expected vendor-generated profile record");
+        };
+        let reference = &payload["dynamicSensitivity"];
+        assert_eq!(
+            serde_json::to_value(&curve.points).unwrap(),
+            reference["points"]
+        );
+        assert_eq!(
+            serde_json::to_value(&curve.samples).unwrap(),
+            reference["customSensorAccelerations"]
+        );
+
+        let profile = workspace
+            .import_profile(draft.clone(), ImportConflict::Reject)
+            .unwrap();
+        let (_, expected) = mouse.editable_performance().unwrap();
+        let mut edited = expected.clone();
+        edited.polling_hz = 500;
+        workspace
+            .edit(WorkspaceEdit::EditSavedMousePerformance {
+                profile,
+                device,
+                expected,
+                edited,
+            })
+            .unwrap();
+        let mut expected = draft;
+        expected
+            .profile
+            .imported_mice
+            .get_mut(&device)
+            .unwrap()
+            .polling_hz = 500;
+        imported.push((profile, expected));
+    }
+    let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+    for (profile, expected) in imported {
+        assert_eq!(reopened.export_profile(profile).unwrap(), expected);
+    }
+}
+
+#[test]
+fn viper_v3_pro_import_rejects_malformed_dynamic_sensitivity() {
+    for (path, replacement) in [
+        ("/state", Value::from(2)),
+        ("/mode", Value::from(4)),
+        ("/templateId", Value::from(9)),
+        ("/points/1/x", Value::from(0)),
+        ("/customSensorAccelerations", serde_json::json!([1.0, 1.1])),
+    ] {
+        let mut file = Synapse4File::from_bytes(VIPER_V3_PRO_DYNAMIC_SENSITIVITY).unwrap();
+        let Record::Decoded { payload, .. } = &mut file.profiles[4] else {
+            panic!("Expected vendor-generated profile record");
+        };
+        *payload["dynamicSensitivity"].pointer_mut(path).unwrap() = replacement;
+        assert!(file.draft_viper_v3_pro_profile(4).is_err(), "{path}");
+    }
 }
 
 #[test]
