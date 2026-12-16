@@ -175,7 +175,7 @@ pub(crate) fn show(
         ui,
         Id::unique("native-profile-summary"),
         text,
-        &format!("Active profile: {profile} · Device controls not mapped yet"),
+        &format!("Active profile: {profile}"),
         FontRole::Hint,
         theme::MUTED,
     );
@@ -420,6 +420,7 @@ fn usb_device(
             .unwrap_or("Razer USB device");
         let receiver = connection.parent.product_id == NAGA_PRO_RECEIVER_PID;
         let receiver_only = shows_as_receiver(connection, link);
+        let configurable = !receiver_only && connection.supports_mouse_dpi_read();
         let name = if receiver_only {
             "Razer Naga Pro wireless dongle".into()
         } else {
@@ -428,14 +429,13 @@ fn usb_device(
         field(ui, &name, FontRole::SectionHeading, theme::TEXT);
         let action = ui
             .horizontal_wrapped(|ui| {
-                let observed = dpi.selected() == Some(connection.handle)
-                    && matches!(dpi.result(), Some(Ok(_)));
-                let support = if observed {
-                    "Read-only"
+                let support = if configurable {
+                    Support::PartlyMapped
                 } else {
-                    "Recognised only"
+                    Support::RecognisedOnly
                 };
-                w::badge(ui, support, w::BadgeKind::Muted);
+                let (label, kind) = support_label(support);
+                w::badge(ui, label, kind);
                 if receiver {
                     let label = match link {
                         ReceiverLink::Active => "Mouse linked",
@@ -468,7 +468,7 @@ fn usb_device(
                     .clicked()
                     .then_some(HomeAction::ReadReceiverFirmware(connection.handle));
                 }
-                if !connection.supports_mouse_dpi_read() {
+                if !configurable {
                     return None;
                 }
                 let (rect, _) = ui.allocate_exact_size(
@@ -645,7 +645,8 @@ pub(crate) fn sensitivity_stages(ui: &mut Ui, reading: &razinux_core::ipc::DpiOb
 fn interface(ui: &mut Ui, endpoint: &razinux_core::inventory::HidEndpoint) {
     w::card(ui, |ui| {
         interface_fields(ui, endpoint);
-        w::badge(ui, "Recognised only", w::BadgeKind::Muted);
+        let (label, kind) = support_label(Support::RecognisedOnly);
+        w::badge(ui, label, kind);
         if matches!(endpoint.association, HidAssociation::Unresolved) {
             paragraph(ui, "Ungrouped interface", FontRole::Hint, theme::MUTED);
         }
