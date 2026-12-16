@@ -116,6 +116,10 @@ fn check_exchange(
             )
         }
         "getHapticScrollGeneratorTableMaxPointCount" => verify(Request::ReadPointBudget, encoder),
+        "getHapticScrollBrowserModeEnable" => verify(Request::ReadBrowserMode, encoder),
+        "setHapticScrollBrowserModeEnable" => {
+            verify(Request::SetBrowserMode(byte(&args[0]) != 0), encoder)
+        }
         "getHapticScrollGeneratorCustomMetaData" => {
             verify(Request::ReadMetadata(byte(&args[0])), encoder)
         }
@@ -611,4 +615,37 @@ fn haptic_browser_mode_matches_original_requests_and_reads_after_an_ack() {
         };
         assert_eq!(observed, expected, "{}", trace.name);
     }
+}
+
+#[test]
+fn haptic_wheel_matches_the_receiver_report_sequence_through_transaction_wrap() {
+    let trace: Trace<'_> =
+        serde_json::from_str(include_str!("fixtures/naga-v2-pro-receiver-wheel.json")).unwrap();
+    assert_eq!(trace.name, "ordinary-receiver");
+    assert_eq!(trace.exchanges.len(), 33);
+    let mut encoder = Protocol25Encoder::default();
+    assert_eq!(
+        encoder.encode([2, 0, 0x81], &[], None).unwrap(),
+        frame(trace.identify.strip_prefix("00").unwrap())
+    );
+    let observations = trace
+        .exchanges
+        .into_iter()
+        .map(|exchange| check_exchange(exchange, &mut encoder))
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap();
+    assert_eq!(
+        observations[27],
+        Observation::Table(vec![[-720.0, 1.0], [0.0, 1.0], [720.0, 1.0]])
+    );
+    assert_eq!(
+        observations[28..],
+        [
+            Observation::BrowserMode(false),
+            Observation::Acknowledged,
+            Observation::BrowserMode(false),
+            Observation::Acknowledged,
+            Observation::BrowserMode(false),
+        ]
+    );
 }

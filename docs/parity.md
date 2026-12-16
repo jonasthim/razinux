@@ -332,8 +332,10 @@ active preset, cycle order, custom metadata and generator table frames in
 an isolated replay. The Rust curve compiler reproduces the pinned
 compiler's Float32 values and the complete report sequence for two saved
 curves. The browsing-mode codec matches the global flag reports triggered
-by the pinned foreground-app worker. Readback follows write acknowledgement.
-Linux foreground dispatch, live wheel routing and device output remain open.
+by the pinned foreground-app worker. The ordinary receiver replay matches
+the wired report bodies and the paired App Engine replay records separate
+outgoing and incoming HID lookups. Linux foreground dispatch, live wheel
+routing and device output remain open.
 [Naga V2 Pro haptic wheel wire reference](research/naga-v2-pro-haptic-wire.md)
 
 The DeathAdder V3 HyperSpeed saved editor imports DPI stages with independent

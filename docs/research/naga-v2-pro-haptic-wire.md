@@ -117,6 +117,80 @@ SHA-256 `6f2dbfa041fa0334ae206e165d554ec62e952f9d907543d79d48da7c1454cc4a`.
 The reference replay receipt has SHA-256
 `a4a327a3a879c90d7bd246bf83f51950f65ef2e72b404b3a15256cbd2d7f0e29`.
 
+## Receiver routing and the App Engine bridge
+
+The pinned product registers dual-link support. Two fresh offline Chromium
+runs exercised the actual Synapse constructor selection, Windows HID
+candidate selection and wheel methods. All five successful fixture routes
+sent the same 33 report bodies, including the transaction wrap after 30.
+They decoded the same supplied responses. The harness supplied Windows HID
+enumeration and synthetic replies. It performed zero physical USB operations.
+
+| Fixture path | Attempted control collection and open PID | Send PID | Receive PID | Result |
+| --- | --- | --- | --- | --- |
+| Cable | 00 · `00a7` | `00a7` | `00a7` | `rzDevice25` |
+| Ordinary receiver | 00 · `00a8` | `00a8` | `00a8` | `rzDevice25DualLinkMouse` |
+| Paired master, numeric fixture interface | 02 · `00b7` | `00b7` | `00a8` | `rzDevice25DualLinkMouse` |
+| Paired master, interface map fixture | 03 · `00b7` | `00b7` | `00a8` | `rzDevice25DualLinkMouse` |
+| Receiver with only a different numbered collection | 00 · no match | — | — | No collection opened |
+| Receiver with a Windows unnumbered collection | 00 · `00a8` (listed interface −1) | `00a8` | `00a8` | Windows selector used its unnumbered fallback |
+
+The master PID, paired topology and interface numbers in the two paired
+rows were fixture inputs. The original constructor forwarded them. The
+open used the backing PID, while the paired patch set the logical device
+PID back to `00a8`. The send wrapper used the backing PID and omitted
+the report-ID argument. The inherited receive wrapper carried the
+logical PID and report ID zero.
+
+REA 6.7.0 recorded the renderer projection in
+`ev_158f8c6702e74e96dd4291ec85bdc87470ad9eca5d6c326aadf3059c5f12ef41`.
+Ranges in the same pinned middleware chunk are UTF-16 offsets with an
+exclusive end.
+
+| Original operation | Module and range |
+| --- | --- |
+| Constructor registry and connect dispatch | 96204 `[2263424,2265650)`, `[2267301,2271090)` |
+| Paired identity patch | 34340 `[1259086,1259578)` |
+| Receiver connect and send | 48320 `[975399,976634)`, `[976634,979809)` |
+| HID candidate selection | 75548 `[1009661,1012310)` |
+| Inherited receive | 7755 `[810326,813369)` |
+
+The isolated App Engine 4.0.896 bridge replay executed the original
+send and receive cases with inert native HID handles. The verified ASAR
+has SHA-256 `e7a524aca1771251ca4f851441a97cac1c33929891b291ed34deb7adfc1831ec`.
+Its packed member `electron/UsbRzDeviceAction.js` matched both the ASAR
+integrity hash and the extracted source, SHA-256
+`8b12335811b55ca3642085e96d80d296db73548c6635177d39fef1d350695707`.
+REA evidence
+`ev_2e5662ac15fd5abd20e07c9209666e8e9c66aa7485ab6f67f17df7fb36ac652c`
+covers the send and receive cases `[10659,14442)` and the key and map
+lookups `[32367,33442)`.
+
+For the ordinary receiver, both actions resolved the same exact fixture
+handle and App Engine passed report ID zero to the native boundary. In
+the paired fixture, the outgoing request selected the master and the
+incoming request first tried the logical mouse's keyed handle. With
+only the master in the map, the receive fell back to the master. With
+the logical mouse in the map, it used that mouse's handle. With neither
+an exact logical match nor a supplied USB instance ID, the fallback
+selected the first entry in the container, including an unrelated
+fixture handle. In these paired trials App Engine supplied the fixture
+interface number as the native report ID. The bridge stripped the
+native reply's first byte before returning the report body.
+
+The Rust test matches all 33 ordinary-receiver frames, including the
+custom tables, the browser flag readback and transaction wrap. Linux
+device selection and nonzero report IDs for paired hardware still need
+independent validation. The Windows container fallback identifies a
+candidate in the simulated map and provides no Linux identity evidence.
+
+[Receiver replay fixture](../../crates/razinux-protocol/tests/fixtures/naga-v2-pro-receiver-wheel.json)
+SHA-256 `15b19c719db79668fddf322d8d9606bff450ae45a719a929d302e19a313333db`.
+The original renderer replay receipt has SHA-256
+`a765c9c1b3b88442c27fe35b4fad7eddf02efb9467da84b52d0686c9ca5d2215`.
+The App Engine bridge receipt has SHA-256
+`db4c2ed50b05e4c3660f0646d6373dbddefdf93b7089ee83f33d94834fb230fa`.
+
 The Linux observation found only the original wired Naga Pro `1532:008f`.
 The Naga V2 Pro's physical interface, firmware, receiver, Bluetooth,
 curves-to-firmware effect and power-cycle persistence still need testing.
