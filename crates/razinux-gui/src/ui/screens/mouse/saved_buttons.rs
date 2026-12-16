@@ -698,13 +698,56 @@ pub(crate) fn show(
         Pos2::new(right - theme::GAP, top + m::DEVICE_STAGE_HEIGHT),
     );
     w::stage_at(ui, stage, theme::RADIUS_STAGE, theme::BASE);
-    art::paint(
-        ui,
-        id.with("art"),
-        Rect::from_center_size(stage.center(), stage.size().min(p::ART_BUTTONS.into())),
-        DeviceKind::Mouse,
-        theme::MUTED,
-    );
+    let mut rows: Vec<_> = draft
+        .original_keys
+        .iter()
+        .enumerate()
+        .map(|(index, key)| (Row::Key(index), key.input, key.layer))
+        .chain(
+            draft
+                .original_macros
+                .iter()
+                .enumerate()
+                .map(|(index, link)| (Row::Macro(index), link.input, link.layer)),
+        )
+        .chain(
+            draft
+                .original_holds
+                .iter()
+                .enumerate()
+                .map(|(index, &input)| {
+                    let layer = if draft.paired_layer_hold_layout.is_some() {
+                        draft.layer
+                    } else {
+                        MouseButtonLayer::Base
+                    };
+                    (Row::Hold(index), input, layer)
+                }),
+        )
+        .chain(
+            draft
+                .original_buttons
+                .iter()
+                .enumerate()
+                .map(|(index, button)| (Row::Button(index), button.input, button.layer)),
+        )
+        .filter(|&(_, _, layer)| layer == draft.layer)
+        .collect();
+    rows.sort_by_key(|&(_, input, _)| match input {
+        MouseBindingInput::Side { .. } => (true, None),
+        _ => (false, Some(input)),
+    });
+    if draft.paired_layer_hold_layout == Some(PairedLayerHoldLayout::ViperV3Pro) {
+        show_viper_diagram(ui, stage, id.with("diagram"), &rows);
+    } else {
+        art::paint(
+            ui,
+            id.with("art"),
+            Rect::from_center_size(stage.center(), stage.size().min(p::ART_BUTTONS.into())),
+            DeviceKind::Mouse,
+            theme::MUTED,
+        );
+    }
     let table = Rect::from_min_size(
         Pos2::new(right, top),
         Vec2::new(p::BUTTONS_RIGHT, m::DEVICE_STAGE_HEIGHT),
@@ -740,45 +783,6 @@ pub(crate) fn show(
     let mut selected = None;
     scope(ui, list, id.with("rows"), |ui| {
         egui::ScrollArea::vertical().id_salt(id).show(ui, |ui| {
-            let mut rows: Vec<_> = draft
-                .original_keys
-                .iter()
-                .enumerate()
-                .map(|(index, key)| (Row::Key(index), key.input, key.layer))
-                .chain(
-                    draft
-                        .original_macros
-                        .iter()
-                        .enumerate()
-                        .map(|(index, link)| (Row::Macro(index), link.input, link.layer)),
-                )
-                .chain(
-                    draft
-                        .original_holds
-                        .iter()
-                        .enumerate()
-                        .map(|(index, &input)| {
-                            let layer = if draft.paired_layer_hold_layout.is_some() {
-                                draft.layer
-                            } else {
-                                MouseButtonLayer::Base
-                            };
-                            (Row::Hold(index), input, layer)
-                        }),
-                )
-                .chain(
-                    draft
-                        .original_buttons
-                        .iter()
-                        .enumerate()
-                        .map(|(index, button)| (Row::Button(index), button.input, button.layer)),
-                )
-                .filter(|&(_, _, layer)| layer == draft.layer)
-                .collect();
-            rows.sort_by_key(|&(_, input, _)| match input {
-                MouseBindingInput::Side { .. } => (true, None),
-                _ => (false, Some(input)),
-            });
             if rows.is_empty() {
                 hint(
                     ui,
@@ -1022,6 +1026,70 @@ pub(crate) fn show(
     );
     show_text_editor(ui, id.with("text-assignment"), draft, interactive);
     inter_device::show(ui, id.with("inter-device"), draft, interactive);
+}
+
+fn show_viper_diagram(
+    ui: &Ui,
+    stage: Rect,
+    id: Id,
+    rows: &[(Row, MouseBindingInput, MouseButtonLayer)],
+) {
+    use MouseBindingInput::{
+        PrimaryClick, SecondaryClick, SensitivityCycle, SideBack, SideFront, WheelClick, WheelDown,
+        WheelUp,
+    };
+
+    let underside = rows
+        .iter()
+        .position(|&(_, input, _)| input == SensitivityCycle);
+    let footer = underside.map_or(s::ZERO, |_| {
+        p::BUTTON_GRID_PITCH + m::CARD_PADDING + m::CARD_GAP
+    });
+    let top = Rect::from_min_max(stage.min, Pos2::new(stage.right(), stage.bottom() - footer));
+    let art_bounds = Rect::from_center_size(top.center(), top.size().min(p::ART_BUTTONS.into()));
+    if let Some(bounds) =
+        art::paint_mouse_without_top_button(ui, id.with("art"), art_bounds, theme::MUTED)
+    {
+        for (index, &(_, input, _)) in rows.iter().enumerate() {
+            let anchors = match input {
+                PrimaryClick => p::TOP_BUTTON_CALLOUTS[0],
+                SecondaryClick => p::TOP_BUTTON_CALLOUTS[1],
+                WheelClick => p::TOP_BUTTON_CALLOUTS[2],
+                WheelUp => p::WHEEL_CALLOUTS[2],
+                WheelDown => p::WHEEL_CALLOUTS[3],
+                SideFront => p::SIDE_BUTTON_CALLOUTS[0],
+                SideBack => p::SIDE_BUTTON_CALLOUTS[1],
+                _ => continue,
+            };
+            w::diagram_callout(
+                ui,
+                id.with(index),
+                bounds,
+                anchors,
+                index,
+                &input_name(input),
+            );
+        }
+    }
+
+    if let Some(index) = underside {
+        let label = Pos2::new(stage.center().x, top.bottom() + m::CARD_GAP / 2.);
+        w::label_center(
+            ui,
+            id.with("underside"),
+            label,
+            "Underside",
+            FontRole::SectionHeading,
+            theme::TEXT,
+        );
+        w::diagram_marker(
+            ui,
+            id.with(index),
+            label + Vec2::new(s::ZERO, p::BUTTON_GRID_PITCH),
+            index,
+            &input_name(SensitivityCycle),
+        );
+    }
 }
 
 fn assignment_dropdown(

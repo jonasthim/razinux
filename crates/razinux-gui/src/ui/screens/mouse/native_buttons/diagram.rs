@@ -42,25 +42,25 @@ pub(super) fn show(
                 .iter()
                 .position(|&button| button == sample.button)
             {
-                callout(
+                w::diagram_callout(
                     ui,
-                    id,
+                    id.with(("button", sample.button.selector())),
                     bounds,
                     p::TOP_BUTTON_CALLOUTS[top_button],
                     index,
-                    (sample.button.selector(), sample.button.label()),
+                    sample.button.label(),
                 );
             }
         }
         for (offset, (row, anchors)) in wheel.iter().zip(p::WHEEL_CALLOUTS).enumerate() {
             if let Some(label) = row.wheel_input_label() {
-                callout(
+                w::diagram_callout(
                     ui,
-                    id,
+                    id.with(("button", row.selector)),
                     bounds,
                     anchors,
                     rows.len() + offset,
-                    (row.selector, label),
+                    label,
                 );
             }
         }
@@ -86,7 +86,13 @@ pub(super) fn show(
         let origin = Pos2::new(title.x - width / 2., title.y + p::BUTTON_GRID_PITCH);
         for (index, button, column, row) in side {
             let centre = origin + Vec2::new(column as f32, row as f32) * p::BUTTON_GRID_PITCH;
-            number(ui, id, centre, index, (button.selector(), button.label()));
+            w::diagram_marker(
+                ui,
+                id.with(("button", button.selector())),
+                centre,
+                index,
+                button.label(),
+            );
         }
     }
     if let Some(profile) = profile_button {
@@ -100,43 +106,14 @@ pub(super) fn show(
             theme::TEXT,
         );
         let centre = Pos2::new(title.x, title.y + p::BUTTON_GRID_PITCH);
-        number(
+        w::diagram_marker(
             ui,
-            id,
+            id.with(("button", profile.selector)),
             centre,
             rows.len() + wheel.len(),
-            (profile.selector, PROFILE_SWITCH),
+            PROFILE_SWITCH,
         );
     }
-}
-
-fn callout(
-    ui: &Ui,
-    id: Id,
-    bounds: Rect,
-    anchors: [[f32; 2]; 2],
-    index: usize,
-    button: (u8, &str),
-) {
-    let [label, target] =
-        anchors.map(|[x, y]| bounds.min + bounds.size() * Vec2::new(x, y) / p::ANCHOR_SCALE);
-    ui.painter().line_segment(
-        [label, target],
-        egui::Stroke::new(m::HAIRLINE, theme::FAINT),
-    );
-    number(ui, id, label, index, button);
-}
-
-fn number(ui: &Ui, id: Id, position: Pos2, index: usize, (selector, label): (u8, &str)) {
-    let response =
-        w::diagram_number(ui, id.with(("button", selector)), position, index).on_hover_text(label);
-    response.widget_info(|| {
-        egui::WidgetInfo::labeled(
-            egui::Role::Label,
-            ui.is_enabled(),
-            format!("{} · {label}", index + 1),
-        )
-    });
 }
 
 /// Row and column order from the pinned side views, expressed as a grid of

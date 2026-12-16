@@ -34,7 +34,33 @@ pub fn asset(kind: DeviceKind, color: Color32) -> Option<ArtAsset> {
     })
 }
 pub fn paint(ui: &Ui, id: Id, bounds: Rect, kind: DeviceKind, color: Color32) -> Option<Rect> {
-    let asset = asset(kind, color)?;
+    paint_device(ui, id, bounds, kind, color, false)
+}
+
+pub fn paint_mouse_without_top_button(
+    ui: &Ui,
+    id: Id,
+    bounds: Rect,
+    color: Color32,
+) -> Option<Rect> {
+    paint_device(ui, id, bounds, DeviceKind::Mouse, color, true)
+}
+
+fn paint_device(
+    ui: &Ui,
+    id: Id,
+    bounds: Rect,
+    kind: DeviceKind,
+    color: Color32,
+    hide_mouse_top_button: bool,
+) -> Option<Rect> {
+    let mut asset = asset(kind, color)?;
+    if hide_mouse_top_button {
+        asset.svg = asset.svg.replace(
+            "<g id=\"top-button\">",
+            "<g id=\"top-button\" visibility=\"hidden\">",
+        );
+    }
     let available = bounds.size();
     if !available.is_finite() || available.x <= 0. || available.y <= 0. {
         return None;
@@ -42,7 +68,7 @@ pub fn paint(ui: &Ui, id: Id, bounds: Rect, kind: DeviceKind, color: Color32) ->
     let scale = (available.x / asset.natural_size.x).min(available.y / asset.natural_size.y);
     let rect = Rect::from_center_size(bounds.center(), asset.natural_size * scale);
     let uri = format!(
-        "bytes://art/{:?}-{:02x}{:02x}{:02x}.svg",
+        "bytes://art/{:?}-{:02x}{:02x}{:02x}-{hide_mouse_top_button}.svg",
         kind,
         color.r(),
         color.g(),
