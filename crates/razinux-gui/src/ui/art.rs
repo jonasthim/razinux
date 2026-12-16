@@ -26,15 +26,14 @@ pub fn asset(kind: DeviceKind, color: Color32) -> Option<ArtAsset> {
         ),
         _ => return None,
     };
-    let colour = format!("#{:02X}{:02X}{:02X}", color.r(), color.g(), color.b());
     Some(ArtAsset {
-        svg: source.replace("#A594FF", &colour),
+        svg: source.replace("#A594FF", &svg_colour(color)),
         natural_size: natural_size.into(),
         label,
     })
 }
 pub fn paint(ui: &Ui, id: Id, bounds: Rect, kind: DeviceKind, color: Color32) -> Option<Rect> {
-    paint_device(ui, id, bounds, kind, color, false)
+    paint_device(ui, id, bounds, kind, color, false, None)
 }
 
 pub fn paint_mouse_without_top_button(
@@ -43,7 +42,21 @@ pub fn paint_mouse_without_top_button(
     bounds: Rect,
     color: Color32,
 ) -> Option<Rect> {
-    paint_device(ui, id, bounds, DeviceKind::Mouse, color, true)
+    paint_device(ui, id, bounds, DeviceKind::Mouse, color, true, None)
+}
+
+pub fn paint_mouse_wheel(
+    ui: &Ui,
+    id: Id,
+    bounds: Rect,
+    color: Color32,
+    wheel: Color32,
+) -> Option<Rect> {
+    paint_device(ui, id, bounds, DeviceKind::Mouse, color, false, Some(wheel))
+}
+
+fn svg_colour(colour: Color32) -> String {
+    format!("#{:02X}{:02X}{:02X}", colour.r(), colour.g(), colour.b())
 }
 
 fn paint_device(
@@ -53,8 +66,20 @@ fn paint_device(
     kind: DeviceKind,
     color: Color32,
     hide_mouse_top_button: bool,
+    wheel_colour: Option<Color32>,
 ) -> Option<Rect> {
     let mut asset = asset(kind, color)?;
+    let wheel_key = if let Some(wheel) = wheel_colour {
+        let wheel_code = svg_colour(wheel);
+        asset.svg = asset.svg.replacen(
+            &format!("color=\"{}\"", svg_colour(color)),
+            &format!("color=\"{wheel_code}\""),
+            1,
+        );
+        format!("-wheel-{}", wheel_code.trim_start_matches('#'))
+    } else {
+        String::new()
+    };
     if hide_mouse_top_button {
         asset.svg = asset.svg.replace(
             "<g id=\"top-button\">",
@@ -68,7 +93,7 @@ fn paint_device(
     let scale = (available.x / asset.natural_size.x).min(available.y / asset.natural_size.y);
     let rect = Rect::from_center_size(bounds.center(), asset.natural_size * scale);
     let uri = format!(
-        "bytes://art/{:?}-{:02x}{:02x}{:02x}-{hide_mouse_top_button}.svg",
+        "bytes://art/{:?}-{:02x}{:02x}{:02x}-{hide_mouse_top_button}{wheel_key}.svg",
         kind,
         color.r(),
         color.g(),

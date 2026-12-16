@@ -250,27 +250,28 @@ pub(crate) fn show(
         .preview_colour()
         .map_or(colour, |[r, g, b]| egui::Color32::from_rgb(r, g, b));
     #[cfg(feature = "naga-wired-wheel-lighting-trial")]
-    let colour = if wheel_trial {
-        read.wheel_trial
-            .selected()
-            .and_then(|effect| effect.colour())
-            .map_or(colour, |[r, g, b]| egui::Color32::from_rgb(r, g, b))
-    } else {
-        colour
-    };
+    let wheel_colour = wheel_trial
+        .then(|| {
+            read.wheel_trial
+                .selected()
+                .and_then(|effect| effect.colour())
+        })
+        .flatten()
+        .map(|[r, g, b]| egui::Color32::from_rgb(r, g, b));
+    #[cfg(not(feature = "naga-wired-wheel-lighting-trial"))]
+    let wheel_colour = None;
     let centre = if preview {
         stage.center() - Vec2::new(s::ZERO, p::LIGHTING_ART_OFFSET)
     } else {
         stage.center()
     };
     scope(ui, stage, id.with("stage"), |ui| {
-        let _ = art::paint(
-            ui,
-            id.with("art"),
-            Rect::from_center_size(centre, p::ART_LIGHTING.into()),
-            DeviceKind::Mouse,
-            colour,
-        );
+        let art_bounds = Rect::from_center_size(centre, p::ART_LIGHTING.into());
+        if let Some(wheel) = wheel_colour {
+            art::paint_mouse_wheel(ui, id.with("art"), art_bounds, colour, wheel);
+        } else {
+            art::paint(ui, id.with("art"), art_bounds, DeviceKind::Mouse, colour);
+        }
     });
     #[cfg(feature = "naga-lighting-write-lab")]
     if preview {
@@ -357,7 +358,7 @@ fn show_effects(
     can_read: bool,
 ) -> bool {
     ui.add_space(m::CARD_GAP);
-    w::section_heading(ui, "Effect");
+    w::section_heading(ui, "Reported effects");
     let caption = if read.effects_reading() {
         "Reading…"
     } else {
