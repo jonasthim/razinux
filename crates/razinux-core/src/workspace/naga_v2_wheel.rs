@@ -106,8 +106,14 @@ pub struct SavedNagaV2WheelDirection {
 }
 
 impl SavedNagaV2WheelDirection {
+    pub const MAX_TENSION: u8 = 100;
+    pub const MIN_STEPS: u8 = 8;
+    pub const MAX_STEPS: u8 = 96;
+
     fn is_valid(&self) -> bool {
-        self.tension <= 100 && (8..=96).contains(&self.steps) && self.coordinates.is_valid()
+        self.tension <= Self::MAX_TENSION
+            && (Self::MIN_STEPS..=Self::MAX_STEPS).contains(&self.steps)
+            && self.coordinates.is_valid()
     }
 }
 
@@ -167,4 +173,251 @@ pub struct SavedNagaV2WheelPoint {
     pub fixed: Option<bool>,
     #[serde(default, alias = "isFill", skip_serializing_if = "Option::is_none")]
     pub fill: Option<bool>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum NagaV2WheelDirection {
+    Up,
+    Down,
+}
+
+impl SavedNagaV2Wheel {
+    pub fn select_mode(&mut self, mode: NagaV2WheelMode) {
+        if self
+            .modes
+            .iter()
+            .any(|entry| entry.mode == mode && entry.enabled)
+        {
+            self.active_mode = mode;
+        }
+    }
+
+    pub fn enable_mode(&mut self, index: usize, enabled: bool) {
+        let Some(stage) = self.modes.get(index) else {
+            return;
+        };
+        if !enabled && stage.mode == self.active_mode {
+            let Some(next) = self.modes[index + 1..]
+                .iter()
+                .chain(&self.modes[..index])
+                .find(|other| other.enabled)
+            else {
+                return;
+            };
+            self.active_mode = next.mode;
+        }
+        self.modes[index].enabled = enabled;
+    }
+
+    pub fn move_mode(&mut self, from: usize, to: usize) {
+        if from < self.modes.len() && to < self.modes.len() {
+            let mode = self.modes.remove(from);
+            self.modes.insert(to, mode);
+        }
+    }
+}
+
+impl SavedNagaV2WheelCustom {
+    pub fn direction(&self, direction: NagaV2WheelDirection) -> &SavedNagaV2WheelDirection {
+        match direction {
+            NagaV2WheelDirection::Up => &self.up,
+            NagaV2WheelDirection::Down => &self.down,
+        }
+    }
+
+    pub fn set_linked(&mut self, linked: bool, baseline: &Self) {
+        if linked && !self.linked {
+            self.down.tension = baseline.up.tension;
+            self.down.steps = baseline.up.steps;
+            self.down.coordinates = self.up.coordinates.mirrored();
+        }
+        self.linked = linked;
+    }
+
+    pub fn set_tension(&mut self, direction: NagaV2WheelDirection, tension: u8) {
+        if tension <= SavedNagaV2WheelDirection::MAX_TENSION {
+            self.edit_direction(direction, |wheel| wheel.tension = tension);
+        }
+    }
+
+    pub fn set_steps(&mut self, direction: NagaV2WheelDirection, steps: u8) {
+        if (SavedNagaV2WheelDirection::MIN_STEPS..=SavedNagaV2WheelDirection::MAX_STEPS)
+            .contains(&steps)
+        {
+            self.edit_direction(direction, |wheel| wheel.steps = steps);
+        }
+    }
+
+    fn edit_direction(
+        &mut self,
+        direction: NagaV2WheelDirection,
+        edit: impl Fn(&mut SavedNagaV2WheelDirection),
+    ) {
+        if self.linked || direction == NagaV2WheelDirection::Up {
+            edit(&mut self.up);
+        }
+        if self.linked || direction == NagaV2WheelDirection::Down {
+            edit(&mut self.down);
+        }
+    }
+
+    pub fn move_point(
+        &mut self,
+        direction: NagaV2WheelDirection,
+        point: NagaV2WheelPointId,
+        x: f64,
+        y: f64,
+    ) {
+        if !x.is_finite() || !y.is_finite() {
+            return;
+        }
+        if self.linked {
+            self.up.coordinates.move_point(point, x, y);
+            self.down.coordinates = self.up.coordinates.mirrored();
+        } else {
+            match direction {
+                NagaV2WheelDirection::Up => self.up.coordinates.move_point(point, x, y),
+                NagaV2WheelDirection::Down => self.down.coordinates.move_point(point, x, y),
+            }
+        }
+    }
+}
+
+impl NagaV2WheelPointId {
+    pub const POINTS: [(Self, &'static str); 5] = [
+        (Self::Left, "Start"),
+        (Self::MidLeft, "Start handle"),
+        (Self::Middle, "Middle"),
+        (Self::MidRight, "End handle"),
+        (Self::Right, "End"),
+    ];
+
+    pub const fn x_range(self) -> Option<std::ops::RangeInclusive<f64>> {
+        match self {
+            Self::Left | Self::Right => None,
+            Self::MidLeft => Some(0.0..=514.8),
+            Self::Middle | Self::MidRight => Some(5.2..=514.8),
+        }
+    }
+
+    pub const fn y_range(self) -> std::ops::RangeInclusive<f64> {
+        match self {
+            Self::Left | Self::Right => 16.5..=330.0,
+            Self::MidLeft | Self::MidRight => 3.3..=316.8,
+            Self::Middle => 0.0..=313.5,
+        }
+    }
+}
+
+impl SavedNagaV2WheelCoordinates {
+    pub const WIDTH: f64 = 520.0;
+    pub const HEIGHT: f64 = 330.0;
+
+    pub fn point(&self, id: NagaV2WheelPointId) -> &SavedNagaV2WheelPoint {
+        match id {
+            NagaV2WheelPointId::Left => &self.left,
+            NagaV2WheelPointId::MidLeft => &self.mid_left,
+            NagaV2WheelPointId::Middle => &self.middle,
+            NagaV2WheelPointId::MidRight => &self.mid_right,
+            NagaV2WheelPointId::Right => &self.right,
+        }
+    }
+
+    fn mirrored(&self) -> Self {
+        use NagaV2WheelPointId::{Left, MidLeft, MidRight, Middle, Right};
+        let flip = |point: &SavedNagaV2WheelPoint, id| {
+            let mut next = point.clone();
+            next.x = point_number(Self::WIDTH - point.position()[0]);
+            next.id = Some(id);
+            next
+        };
+        Self {
+            left: flip(&self.right, Left),
+            mid_left: flip(&self.mid_right, MidLeft),
+            middle: flip(&self.middle, Middle),
+            mid_right: flip(&self.mid_left, MidRight),
+            right: flip(&self.left, Right),
+        }
+    }
+
+    fn move_point(&mut self, id: NagaV2WheelPointId, x: f64, y: f64) {
+        use NagaV2WheelPointId::{Left, MidLeft, MidRight, Middle, Right};
+        let [
+            [x0, mut y0],
+            [mut x1, mut y1],
+            [mut x2, mut y2],
+            [mut x3, mut y3],
+            [x4, mut y4],
+        ] = NagaV2WheelPointId::POINTS.map(|(point, _)| self.point(point).position());
+        let y_limits = id.y_range();
+        let y = y.clamp(*y_limits.start(), *y_limits.end());
+        let x = id
+            .x_range()
+            .filter(|_| self.point(id).fixed != Some(true))
+            .map_or(self.point(id).position()[0], |range| {
+                x.clamp(*range.start(), *range.end())
+            });
+        match id {
+            Left => {
+                y0 = y;
+                y1 = y1.min(y);
+                y2 = y2.min(y);
+            }
+            MidLeft => {
+                x1 = x;
+                x2 = x2.max(x);
+                x3 = x3.max(x);
+                y1 = y;
+                y2 = y2.min(y);
+                y0 = y0.max(y);
+            }
+            Middle => {
+                x1 = x1.min(x);
+                x2 = x;
+                x3 = x3.max(x);
+                y0 = y0.max(y);
+                y1 = y1.max(y);
+                y2 = y;
+                y3 = y3.max(y);
+                y4 = y4.max(y);
+            }
+            MidRight => {
+                x1 = x1.min(x);
+                x2 = x2.min(x);
+                x3 = x;
+                y2 = y2.min(y);
+                y3 = y;
+                y4 = y4.max(y);
+            }
+            Right => {
+                y2 = y2.min(y);
+                y3 = y3.min(y);
+                y4 = y;
+            }
+        }
+        for (point, id, x, y) in [
+            (&mut self.left, Left, x0, y0),
+            (&mut self.mid_left, MidLeft, x1, y1),
+            (&mut self.middle, Middle, x2, y2),
+            (&mut self.mid_right, MidRight, x3, y3),
+            (&mut self.right, Right, x4, y4),
+        ] {
+            point.x = point_number(x);
+            point.y = point_number(y);
+            point.id = Some(id);
+        }
+    }
+}
+
+impl SavedNagaV2WheelPoint {
+    pub fn position(&self) -> [f64; 2] {
+        [
+            self.x.as_f64().expect("finite JSON coordinate"),
+            self.y.as_f64().expect("finite JSON coordinate"),
+        ]
+    }
+}
+
+fn point_number(value: f64) -> Number {
+    Number::from_f64(value).expect("finite wheel coordinate")
 }

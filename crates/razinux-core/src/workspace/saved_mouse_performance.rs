@@ -1,6 +1,7 @@
 use super::{
     BASILISK_V3_MODEL, DUAL_RATE_MOUSE_MAX_STAGES, ImportedMouseProfile, MOUSE_STANDARD_POLLING_HZ,
-    SavedMouseModel, SavedMousePerformance, SavedMouseScrollWheel, VIPER_MINI_MODEL,
+    SavedMouseModel, SavedMousePerformance, SavedMouseScrollWheel, SavedNagaV2Wheel,
+    VIPER_MINI_MODEL,
 };
 use crate::{
     device::Range,
@@ -16,6 +17,7 @@ pub struct SavedMousePerformanceLimits {
     pub polling_hz: &'static [u16],
     pub wireless_polling_hz: &'static [u16],
     pub scroll_wheel: bool,
+    pub naga_v2_wheel: bool,
     pub rotation: bool,
     pub dynamic_sensitivity: bool,
     pub in_game_polling: bool,
@@ -35,6 +37,7 @@ pub(crate) const NAGA_WIRED_PROFILE_LIMITS: SavedMousePerformanceLimits =
         polling_hz: &MOUSE_STANDARD_POLLING_HZ,
         wireless_polling_hz: &[],
         scroll_wheel: false,
+        naga_v2_wheel: false,
         rotation: false,
         dynamic_sensitivity: false,
         in_game_polling: false,
@@ -70,6 +73,7 @@ pub struct SavedMousePerformanceSettings {
     pub polling_hz: u16,
     pub dual_rate: Option<SavedMousePerformance>,
     pub scroll_wheel: Option<SavedMouseScrollWheel>,
+    pub naga_v2_wheel: Option<Box<SavedNagaV2Wheel>>,
     pub sensor: Option<Sensor>,
 }
 
@@ -86,6 +90,10 @@ impl SavedMousePerformanceSettings {
                 .all(|&dpi| limits.dpi.contains(dpi))
             && limits.polling_hz.contains(&self.polling_hz)
             && (limits.scroll_wheel || self.scroll_wheel.is_none())
+            && self
+                .naga_v2_wheel
+                .as_ref()
+                .is_none_or(|wheel| limits.naga_v2_wheel && wheel.is_valid())
             && self
                 .sensor
                 .as_ref()
@@ -114,7 +122,16 @@ impl SavedMousePerformanceSettings {
 
     /// Keep the recorded stage topology and standalone DPI of dual-rate profiles.
     pub fn permits_edit(&self, edited: &Self, limits: SavedMousePerformanceLimits) -> bool {
-        if !edited.valid_for(limits) || self.scroll_wheel.is_some() != edited.scroll_wheel.is_some()
+        if !edited.valid_for(limits)
+            || self.scroll_wheel.is_some() != edited.scroll_wheel.is_some()
+            || self
+                .naga_v2_wheel
+                .as_ref()
+                .map(|wheel| &wheel.browsing_apps)
+                != edited
+                    .naga_v2_wheel
+                    .as_ref()
+                    .map(|wheel| &wheel.browsing_apps)
         {
             return false;
         }
@@ -203,6 +220,7 @@ impl ImportedMouseProfile {
                 dpi: model.dpi_range(),
                 max_stages: DUAL_RATE_MOUSE_MAX_STAGES,
                 wireless_polling_hz: model.wireless_profile_rates(),
+                naga_v2_wheel: matches!(model, SavedMouseModel::NagaV2Pro),
                 rotation: model.supports_saved_advanced_performance(),
                 dynamic_sensitivity: model.supports_saved_advanced_performance(),
                 in_game_polling: model.supports_saved_advanced_performance(),
@@ -224,6 +242,7 @@ impl ImportedMouseProfile {
             polling_hz: self.polling_hz,
             dual_rate: self.performance.clone(),
             scroll_wheel: self.scroll_wheel,
+            naga_v2_wheel: self.naga_v2_wheel.clone().map(Box::new),
             sensor: self.sensor.clone(),
         };
         saved.valid_for(limits).then_some((limits, saved))

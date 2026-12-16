@@ -9,8 +9,8 @@ prepares the same profile at the command line.
 
 The importer reports skipped button rows, including rows for each sideplate.
 It retains browsing application names and paths as saved data. Quick effects,
-sleep lighting, low-power behaviour, live wheel editing, and applying saved
-wheel or browsing preferences need separate support.
+sleep lighting, low-power behaviour, physical wheel writes and browser
+integration need separate support.
 
 ## Reference evidence
 
@@ -90,3 +90,33 @@ The native desktop also imported the renderer-edited independent record
 with devices disabled. The workspace retained both curves, their point
 identifiers and their direction-specific values after the resident restarted.
 Desktop receipt SHA-256 `5dba26ffc0193d4a39dd7a936abcc4d2d9b366e13e430594a3c0f48e285b25d1`.
+
+## Edit the saved wheel settings
+
+In **Profiles**, open the imported profile menu and choose **Edit saved
+settings → Performance → Edit wheel…**. Select an enabled mode, use
+**Cycle** to include modes, and use **Earlier** and **Later** to arrange
+cycling order. Turn on and select **Custom** to edit the curve. **Scroll
+up** and **Scroll down** select a direction when the directions are
+independent. Drag a point or use its X and Y fields. Tension and steps
+accept the captured integer ranges. Linking directions mirrors the Up
+curve across the canvas.
+
+**Use settings** stages the dialog changes. **Save to profile** on the
+Performance dock commits the staged settings. **Cancel** closes the
+editor without staging and **Discard** clears the staged edits. Browser
+and high-resolution options are saved preferences. The desktop has no
+browser detection runtime or wheel hardware application for this model.
+
+The Rust regression checks sixteen captured pointer movements against the
+original reference coordinates, including horizontal mirroring, drag
+bounds and neighbour adjustments. A separate workspace regression checks
+mode order, last-mode protection, draft validation and reopen after save.
+[Pointer movement fixture](../../crates/razinux/tests/fixtures/naga-v2-pro-wheel-gestures.json)
+SHA-256 `c16165f277961b73d55850886d69d046dbfd98cc51145e1ada84c3a3e155bc01`.
+
+The native 1280 × 800 desktop imported the reference Custom profile, staged
+and discarded one Down edit, then changed Down to 48 steps and moved its
+midpoint to Y 200. Only **Save to profile** advanced the workspace generation.
+The same Down settings reopened after a private resident restart, with the
+Up curve intact and devices disabled. Desktop receipt SHA-256 `898c3ce4db0e6e88d5c2e4b12f98635ad8a0acad75e963ca07ac5caf7b94330c`.

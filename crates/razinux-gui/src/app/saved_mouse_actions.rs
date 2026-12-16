@@ -4,7 +4,7 @@ use crate::ui::{
     overlays::{self, DockAction},
     screens::{
         common, lighting,
-        mouse::{saved_buttons, saved_performance},
+        mouse::{SavedPerformanceEditors, saved_buttons, saved_performance},
         mouse_edit::{self, MouseEdit},
     },
     state::{DeviceSection, DockState, Route},
@@ -18,9 +18,9 @@ use razinux_core::{
     inventory::UsbConnection,
     settings::Sensor,
     workspace::{
-        SavedBrightnessSlider, SavedDynamicSensitivity, SavedMouseLighting, SavedMousePerformance,
+        SavedBrightnessSlider, SavedMouseLighting, SavedMousePerformance,
         SavedMousePerformanceLimits, SavedMousePerformanceSettings, SavedMouseScrollWheel,
-        Workspace, WorkspaceEdit,
+        SavedNagaV2Wheel, Workspace, WorkspaceEdit,
     },
 };
 
@@ -109,7 +109,7 @@ impl LightingDraft {
 pub(super) struct PerformanceDraft {
     baseline: SavedMousePerformanceSettings,
     edited: SavedMousePerformanceSettings,
-    curve_editor: Option<SavedDynamicSensitivity>,
+    editors: SavedPerformanceEditors,
 }
 
 impl PerformanceDraft {
@@ -117,7 +117,7 @@ impl PerformanceDraft {
         Self {
             baseline: saved.clone(),
             edited: saved,
-            curve_editor: None,
+            editors: SavedPerformanceEditors::default(),
         }
     }
 
@@ -126,6 +126,7 @@ impl PerformanceDraft {
             + usize::from(self.edited.polling_hz != self.baseline.polling_hz)
             + usize::from(self.edited.dual_rate != self.baseline.dual_rate)
             + usize::from(self.edited.scroll_wheel != self.baseline.scroll_wheel)
+            + usize::from(self.edited.naga_v2_wheel != self.baseline.naga_v2_wheel)
             + usize::from(self.edited.sensor != self.baseline.sensor)
     }
 
@@ -172,6 +173,18 @@ impl PerformanceDraft {
     ) {
         let mut next = self.edited.clone();
         next.scroll_wheel = Some(wheel);
+        if self.baseline.permits_edit(&next, limits) {
+            self.edited = next;
+        }
+    }
+
+    fn stage_naga_v2_wheel(
+        &mut self,
+        limits: SavedMousePerformanceLimits,
+        wheel: SavedNagaV2Wheel,
+    ) {
+        let mut next = self.edited.clone();
+        next.naga_v2_wheel = Some(Box::new(wheel));
         if self.baseline.permits_edit(&next, limits) {
             self.edited = next;
         }
@@ -451,7 +464,7 @@ impl DesktopApp {
                     device,
                     limits,
                     &draft.edited,
-                    &mut draft.curve_editor,
+                    &mut draft.editors,
                 )
             })
             .inner;
@@ -478,6 +491,9 @@ impl DesktopApp {
             }
             if let Some(wheel) = edits.scroll_wheel {
                 draft.stage_scroll_wheel(limits, wheel);
+            }
+            if let Some(wheel) = edits.naga_v2_wheel {
+                draft.stage_naga_v2_wheel(limits, wheel);
             }
             if let Some(sensor) = edits.sensor {
                 draft.stage_sensor(limits, sensor);
@@ -554,7 +570,7 @@ impl DesktopApp {
         let performance = self.saved_mouse_performance.get(&key);
         let lighting = self.saved_mouse_lighting.get(&key);
         if buttons.is_some_and(saved_buttons::Draft::editor_open)
-            || performance.is_some_and(|draft| draft.curve_editor.is_some())
+            || performance.is_some_and(|draft| draft.editors.is_open())
         {
             return;
         }
