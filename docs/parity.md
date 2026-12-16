@@ -84,11 +84,13 @@ matched the pinned middleware decoder, and the Linux guest replay showed
 
 The [wired validation build](research/naga-side-button-linux-input.md#apply-and-restore-from-buttons-in-the-wired-validation-build)
 changed Base-layer side button 6 from **6** to **7** in Gear Buttons on the
-physical six-button Naga Pro. Linux captured **7** from the edited button
-while the other 59 assignments matched the original banks. After Discard,
-an independent sweep confirmed that all 60 rows were restored. Restored key
-output, separate Hypershift input, the installed Synapse route and release
-acceptance remain open. The [firmware effect lab](research/naga-effects.md#firmware-effect-edit-and-restoration-in-the-wired-usb-lab)
+physical six-button Naga Pro. Linux captured **6 → 7 → 6** before Apply,
+after Apply and after Discard. Only the edited assignment changed, and an
+independent sweep confirmed the restoration of all 60 rows. The later
+[side button 5 trial](research/naga-side-button-linux-input.md#verify-a-letter-assignment-on-wired-side-button-5)
+verified **5 → A → 5** and restored both banks. Separate Hypershift input,
+the installed Synapse route and release acceptance remain open. The
+[firmware effect lab](research/naga-effects.md#firmware-effect-edit-and-restoration-in-the-wired-usb-lab)
 verified an edit and restoration with simulated USB replies. Visible
 lighting changes on hardware remain open.
 
