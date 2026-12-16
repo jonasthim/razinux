@@ -167,6 +167,11 @@ eight inputs on both layers, including the wheel directions and DPI button.
 Open **Edit saved settings → Buttons** from the imported profile card.
 [Viper V3 Pro button assignments](docs/research/viper-v3-pro-performance.md#saved-button-assignments)
 
+The Viper V3 Pro importer also keeps linked macros and their saved playback
+modes. The import preview counts skipped links when the export omits the
+macro or uses an unsupported mode.
+[Viper V3 Pro macro assignments](docs/research/viper-v3-pro-performance.md#saved-macro-assignments)
+
 Alpha.33 adds USB playback discovery, checks the selected PipeWire graph
 when applying BlackShark EQ and reports Naga Pro receiver and cable
 identity observations. [Alpha.33 release notes](docs/releases/v0.1.0-alpha.33.md)

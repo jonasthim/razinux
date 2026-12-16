@@ -629,15 +629,23 @@ pub enum StandardMouseMacroLayout {
     ViperMini,
     DeathAdderV3Pro,
     DeathAdderV3ProHyperPolling,
+    ViperV3Pro,
 }
 
 impl StandardMouseMacroLayout {
     pub fn supports(self, input: MouseBindingInput, playback: MacroBindingPlayback) -> bool {
         MouseBindingInput::STANDARD_MOUSE_PROFILE_INPUTS.contains(&input)
             && input.supports_standard_macro_playback(playback)
-            && !(self == Self::DeathAdderV3Pro
+            && !(matches!(self, Self::DeathAdderV3Pro | Self::ViperV3Pro)
                 && input == MouseBindingInput::SensitivityCycle
                 && playback == MacroBindingPlayback::WhileHeld)
+    }
+
+    pub(crate) fn paired_hold_layout(self) -> PairedLayerHoldLayout {
+        match self {
+            Self::ViperV3Pro => PairedLayerHoldLayout::ViperV3Pro,
+            _ => PairedLayerHoldLayout::StandardMouse,
+        }
     }
 }
 

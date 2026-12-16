@@ -343,7 +343,7 @@ impl Layout {
     fn paired_layout(self) -> Option<PairedLayerHoldLayout> {
         match self {
             Self::PairedMouse(layout) => Some(layout),
-            Self::StandardMacroMouse(_) => Some(PairedLayerHoldLayout::StandardMouse),
+            Self::StandardMacroMouse(layout) => Some(layout.paired_hold_layout()),
             _ => None,
         }
     }
@@ -361,8 +361,8 @@ impl Layout {
         use MouseBindingInput::*;
         match (self, panel, id, kind) {
             (Self::Naga, _, _, _) => decode_input(panel, id, kind),
-            (Self::StandardMacroMouse(_), _, _, _) => {
-                Self::PairedMouse(PairedLayerHoldLayout::StandardMouse).decode(panel, id, kind)
+            (Self::StandardMacroMouse(layout), _, _, _) => {
+                Self::PairedMouse(layout.paired_hold_layout()).decode(panel, id, kind)
             }
             (Self::BasiliskV3, None, "Button5", "MouseInput") => Some(SideFront),
             (Self::BasiliskV3, None, "Button4", "MouseInput") => Some(SideBack),

@@ -1,8 +1,12 @@
 use super::{
-    Record, Synapse4File, mouse_performance::dual_rate_profile, naga::invalid,
-    naga_bindings::import_bindings,
+    MouseProfileImport, Record, Synapse4File,
+    mouse_performance::dual_rate_profile,
+    naga::invalid,
+    naga_bindings::{Layout, import_bindings},
 };
-use crate::workspace::{ProfileBundle, SavedMouseGamePolling, SavedMouseModel};
+use crate::workspace::{
+    ProfileBundle, SavedMouseGamePolling, SavedMouseModel, StandardMouseMacroLayout,
+};
 use serde::Deserialize;
 use std::io;
 
@@ -41,6 +45,14 @@ impl TryFrom<InGamePollingRate> for SavedMouseGamePolling {
 impl Synapse4File {
     /// Import stored performance and button assignments without binding to hardware.
     pub fn draft_viper_v3_pro_profile(&self, index: usize) -> io::Result<ProfileBundle> {
+        self.draft_viper_v3_pro_profile_report(index)
+            .map(|report| report.bundle)
+    }
+
+    pub fn draft_viper_v3_pro_profile_report(
+        &self,
+        index: usize,
+    ) -> io::Result<MouseProfileImport> {
         if self.product_id != VIPER_V3_PRO_PROFILE_PRODUCT || self.category != "MOUSE" {
             return Err(invalid("Expected a Viper V3 Pro profile file"));
         }
@@ -63,7 +75,16 @@ impl Synapse4File {
             .map(TryInto::try_into)
             .transpose()?;
         import_bindings(payload, entry, &mut bundle.profile)?;
+        let skipped_macro_assignments = self.import_mouse_macro_links(
+            payload,
+            entry,
+            &mut bundle,
+            Layout::StandardMacroMouse(StandardMouseMacroLayout::ViperV3Pro),
+        )?;
         bundle.validate().map_err(invalid)?;
-        Ok(bundle)
+        Ok(MouseProfileImport {
+            bundle,
+            skipped_macro_assignments,
+        })
     }
 }
