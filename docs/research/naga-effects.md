@@ -277,3 +277,79 @@ The installed Synapse route still needs its own capture.
 | Independent physical baseline | `9ef661f3ba2564e8820ba676137aa928dd898f5bf88e14822f3f9f8537d99e64` |
 | Independent physical readback after Apply | `3df40017e194fa66a75253a12d1d4be8e0c991d482d34585f1739b27525a0765` |
 | Physical read-only feature ioctl trace | `92684d2004405581425518e77413f1f6522e4be5d0a007c688bd452359ac980a` |
+
+## Profile selectors in the newer wired updater image
+
+The official Naga Pro updater `v2.03.02_r1` contains a separate wired
+image at flash address `0x27000`. Its SHA-256 is
+`49db55971a3967c85854bf06ce4761bf5925401856aba25d0b82f3c1ecf86917`.
+REA 6.7.0 and Ghidra 12.1.4 analysed the byte-identical ARM ELF projection
+SHA-256 `256af90b6387747e03820c6db4e4ca742f7a11cd1da5dfeecb6e9ee0461f759d`.
+The physical trial used firmware `2.1.0.0`.
+[Updater version boundary](naga-extended-firmware.md#updater-version-boundary)
+
+| Function | REA evidence | Recovered behaviour in the updater image |
+| --- | --- | --- |
+| Chroma dispatcher `0x466cc` | `ev_1630199a36ac678f819a26e70c281b30f23a15ffe087673414ad9e111152058c` | `0f:82` selects a region by the requested profile but always writes zero into the returned profile byte. `0f:02` can return early before applying an effect. |
+| Profile and region lookup `0x3b240` | `ev_7ade7f3d687176b8f6200dd44236e4db958b51b093b1ec90b2e36e80622d23b5` | For the known regions, selector zero reads a render record in RAM. A numbered selector reads a record in that on-board slot. The two records have separate addresses. |
+| Effect field writer `0x4bd48` | `ev_01a082a3125d0f165e0a49e4d69f2b0b109764d8ede5521a04db68a2a28628af` | Copies the SET effect, flags, rate, colour count and colour bytes to fields that the getter reads. |
+| On-board profile handler `0x4998c` | `ev_393e71476e2927cbe1cb7e1109536afdee786ba5fd95661cfe302c97394f8beb` | `05:84` reads the same active profile ID that the Chroma dispatcher uses to decide whether to update the live render record. |
+| Render-stage update `0x33808` | `ev_beea348ba4d25e5137ca50046e81566e6cdee0ac8fca33676e5636ad7707a78c` | A numbered active-slot update copies the slot record to the render record. Static also copies its colour to the render buffer. |
+| Deferred update scheduler `0x4c4f4` | `ev_1b16e7716c26da34d66137294c6da0e7ddd08f00f6703c02beae6044867c4b07` | A numbered-slot edit marks the slot in a pending-update mask and sets a delay. |
+
+Two Unicorn 2.1.4 runs executed the original report dispatcher, lookup,
+field writer and render update with no substituted firmware functions.
+Each run seeded slot 1 as active, the three measured region IDs and
+one synthetic pixel per output. In all cases the initial getters matched
+the physical wheel's Off reply. A Static request used region 1 and
+colour `#2468AC`.
+
+| Static request | Acknowledgement | Getter 0 | Getter 1 | Synthetic render pixel after SET |
+| --- | --- | --- | --- | --- |
+| Active slot 1 | Success | Static | Static | `24 68 AC FF` |
+| Profile 0 | Success | Static | Off | `24 68 AC FF` |
+| Slot 1 with the early-return condition seeded | Success | Off | Off | `00 00 00 00` |
+
+Both selectors returned profile byte zero in every case. The Off request
+in each run restored the original effect getter replies. Only the
+active-slot edit queued the slot for a deferred update. The emulator
+ran the report handler and its calls. Flash servicing and emitted
+light were outside the run.
+
+One early-return branch combines mode zero with a dock-status byte
+equal to one. In the archived image, the class 0 dispatcher at
+`0x47084–0x47088` routes command `bb` to `0x475d6–0x475dc`,
+which returns the same byte. REA located references to that byte in
+`ev_bacae269172511ca86e780ed1a9f5e56cfab1ac1630540992217fdfd3a2333f6`.
+The pinned middleware command declaration at [169563,169625) and
+getter at [123918,124067) identify `00:bb` as Get Device On Dock
+Charging Status and decode its first reply byte. The physical
+wired `2.1.0.0` mouse returned zero for that getter both before
+and after a fresh lighting read. Both wheel selectors still
+reported Off on the same USB generation. This getter-only run
+was separate from the first Apply. Whether the early-return
+branch ran during that Apply remains unresolved.
+
+| Private evidence | SHA-256 |
+| --- | --- |
+| ARM replay source | `0b09dde75aec8276e0b311283009ab0ac2a3e68744198cc2f3e0ef2b322cd71d` |
+| Repeated ARM replay output | `9a8fe33f3428e3e79364a15a717c7832595bf52e8868f4c46df8a5ea632cedba` |
+| Native worker feature-ioctl baseline | `c81d8028a641db439d9e868940f2b5165886315fac623af5290f0bf0e496031f` |
+| Independent packaged baseline | `e224a2dac20be75d66d9279cf20781a7a370309d66de73393b97d1a682036896` |
+| Physical dock and wheel getter capture | `f784d6644aed46b3488ac79d9280eae39faed48be5986d8aff0ff897086d067f` |
+
+## Traced repeat on wired firmware 2.1.0.0
+
+The operator confirmed the wheel was dark before opening the trace build.
+One explicit Apply in the desktop sent the profile 1 wheel Static request.
+The raw feature report acknowledgement returned success. The same worker
+then read Static from both selectors, with RGB bytes `24 68 AC`.
+The operator described the wheel as blue. A separate 0.1.3 CLI read on
+the same USB generation found the same Static replies. All three raw
+brightness bytes and the logo and backlight replies matched the starting
+snapshot.
+
+| Private evidence | SHA-256 |
+| --- | --- |
+| Static Apply worker report transcript | `7c6963bd0bf9b89e5ee7cfe7986aad1ee1de088e3e6f22f38cc50dbb07a47fb5` |
+| Independent Static read | `e1e4d8851548706cfb7cfcdf72423f860435c306901a1f210b37c77c8b5139d9` |
