@@ -151,8 +151,8 @@ keycode 7 (the top-row **6** key), with 108 ms between down and up. All 30
 Normal rows and all 30 Hypershift rows matched before and after the tap,
 under the same device lock and USB generation. The capture opened interrupt
 hidraw interface 01 but received no matching markers. This records the
-Normal evdev baseline. Physical edit, edited input, restoration and
-separate Hypershift output remain open. Private tap receipt SHA-256
+Normal evdev baseline. The trial below records the later edit and readback.
+Separate Hypershift output remains open. Private tap receipt SHA-256
 `f05c546d736dd291f2c6af29df08a103ab3ff9b7e48364f9b70507162bba76d7`.
 
 ### Apply and restore from Buttons in the wired validation build
@@ -182,11 +182,30 @@ one SET and checks the resulting banks and context. A successful response
 without the expected readback remains unconfirmed. These scope, admission
 and confirmation checks are Razinux validation policy.
 
-The protocol and desktop tests use synthetic state changes. A supervised
-physical trial still needs the target key at all three checkpoints, exact
-restoration and direct reference hardware observations. Capture each tap
-with the read-only reviewer below. Let the input observation finish before
-clicking the next button, so the diagnostic can release the device lock.
+The protocol and desktop tests use synthetic state changes. Let the input
+observation finish before clicking the next button so the diagnostic can
+release the device lock.
+
+On 2026-12-16, an operator used the validation build from
+`f1586a61ddb764639b1f6a523722133d44563850` on the cabled six-button
+Naga Pro. The operator staged Key 7 and pressed **Apply to device** in
+Buttons. A separate Linux collector read both banks around a physical tap.
+Side button 6 emitted top-row **7** as evdev keycode 8 on interface 02,
+with about 80 ms between press and release. Only Normal selector 85 changed.
+The Hypershift bank and every other row matched the original physical baseline,
+with the same Linux boot and USB generation.
+
+The operator pressed **Discard** in the trial window. A separate getter
+sweep confirmed that all 60 rows matched the original baseline exactly, with
+Key 6 on side button 6 in both banks. The restored-input capture windows
+expired, so the final emitted key remains open. The edited receipt records
+an evdev press and release with zero raw interrupt samples. The installed
+Synapse hardware route, other mappings and persistence still need acceptance.
+
+| Physical receipt | SHA-256 |
+| --- | --- |
+| Edited banks and tap | `55d8e0ee150fc4e9e3947dc1c05a8431342e357b79b39618c4c660c5e387bb95` |
+| Restored bank sweep | `55524c9518cb41bbb71cd6b072ae4ed7f220ff4913469d6a008b5f5f5368303c` |
 
 ### Review the completed Linux trial
 
