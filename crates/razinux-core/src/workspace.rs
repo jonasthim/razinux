@@ -9,8 +9,8 @@ use std::collections::BTreeMap;
 
 mod naga_v2_wheel;
 pub use naga_v2_wheel::{
-    NagaV2WheelDirection, NagaV2WheelMode, NagaV2WheelPointId, SavedNagaV2Wheel,
-    SavedNagaV2WheelApp, SavedNagaV2WheelCoordinates, SavedNagaV2WheelCustom,
+    NagaV2BrowserEvent, NagaV2WheelDirection, NagaV2WheelMode, NagaV2WheelPointId,
+    SavedNagaV2Wheel, SavedNagaV2WheelApp, SavedNagaV2WheelCoordinates, SavedNagaV2WheelCustom,
     SavedNagaV2WheelDirection, SavedNagaV2WheelPoint, SavedNagaV2WheelStage,
 };
 mod saved_mouse_performance;

@@ -1091,3 +1091,87 @@ fn scroll_acceleration_requires_fresh_readback_from_each_distinct_slot() {
     assert_eq!(updated.states(), &[(1, true), (3, true)]);
     assert!(reports.next().is_none());
 }
+
+#[test]
+fn browser_mode_transitions_verify_fresh_global_device_state() {
+    use razinux_protocol::haptic_wheel25::{
+        BrowserModeApplyError as ApplyError, BrowserModeExchangeError as ExchangeError,
+        BrowserModeObservation as State,
+    };
+    use std::convert::Infallible;
+
+    #[derive(Deserialize)]
+    struct Trace<'a> {
+        name: &'a str,
+        desired: bool,
+        #[serde(borrow)]
+        before: WheelReport<'a>,
+        #[serde(borrow)]
+        write: Option<WheelReport<'a>>,
+        #[serde(borrow)]
+        after: Option<WheelReport<'a>>,
+    }
+
+    let traces: Vec<Trace<'_>> =
+        serde_json::from_str(include_str!("fixtures/naga-v2-pro-browser-apply.json")).unwrap();
+    assert_eq!(traces.len(), 6);
+    let mut encoder = Protocol25Encoder::default();
+    for trace in &traces {
+        let baseline = State::read_with_transport(&mut encoder, |sent| {
+            Ok::<_, Infallible>(replay_report(sent, &trace.before))
+        })
+        .unwrap();
+        let mut wire = std::iter::once(&trace.before)
+            .chain(&trace.write)
+            .chain(&trace.after);
+        let result = baseline.apply_with_transport(trace.desired, &mut encoder, |sent| {
+            Ok::<_, Infallible>(replay_report(sent, wire.next().unwrap()))
+        });
+        assert!(wire.next().is_none(), "Unconsumed report in {}", trace.name);
+        match trace.name {
+            "report-refused-after-host-setting" => assert_eq!(
+                result,
+                Err(ApplyError::WriteUnconfirmed(ExchangeError::Protocol(
+                    Error::Status(CommandStatus::NotSupported)
+                )))
+            ),
+            "acknowledged-without-storing" => {
+                assert_eq!(result, Err(ApplyError::ReadbackMismatch(baseline)));
+            }
+            _ => assert_eq!(result.unwrap().enabled(), trace.desired),
+        }
+    }
+
+    let enter = traces
+        .iter()
+        .find(|row| row.name == "enter-high-resolution")
+        .unwrap();
+    let baseline = State::read_with_transport(&mut encoder, |sent| {
+        Ok::<_, Infallible>(replay_report(sent, &enter.before))
+    })
+    .unwrap();
+    let after = enter.after.as_ref().unwrap();
+    let mut replies = std::iter::once(after);
+    let result = baseline.apply_with_transport(true, &mut encoder, |sent| {
+        Ok::<_, Infallible>(replay_report(sent, replies.next().unwrap()))
+    });
+    let Err(ApplyError::BaselineChanged(observed)) = result else {
+        panic!("Expected a changed global flag with zero writes, got {result:?}");
+    };
+    assert!(observed.enabled());
+    assert!(replies.next().is_none());
+
+    let mut replies = [&enter.before, enter.write.as_ref().unwrap()].into_iter();
+    let result = baseline.apply_with_transport(true, &mut encoder, |sent| {
+        replies
+            .next()
+            .map(|report| replay_report(sent, report))
+            .ok_or("read failed")
+    });
+    assert_eq!(
+        result,
+        Err(ApplyError::ReadbackUnconfirmed(ExchangeError::Transport(
+            "read failed"
+        )))
+    );
+}
