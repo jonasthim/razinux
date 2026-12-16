@@ -30,6 +30,12 @@ pub(super) enum Operation {
         target: super::dpi::Target,
         runtime: PathBuf,
     },
+    #[cfg(feature = "naga-wired-wheel-lighting-trial")]
+    WheelLightingTrial {
+        target: super::dpi::Target,
+        runtime: PathBuf,
+        request: razinux_core::ipc::wheel_lighting_trial::Request,
+    },
     ReadSensor {
         target: super::dpi::Target,
         runtime: PathBuf,
@@ -162,6 +168,10 @@ pub(super) enum Reply {
     },
     Effects {
         observation: razinux_core::ipc::NagaEffectsObservation,
+    },
+    #[cfg(feature = "naga-wired-wheel-lighting-trial")]
+    WheelLightingTrial {
+        outcome: razinux_core::ipc::wheel_lighting_trial::Outcome,
     },
     Sensor {
         observation: razinux_core::ipc::NagaSensorObservation,

@@ -36,6 +36,18 @@ pub(super) trait Driver {
     ) -> Result<razinux_core::ipc::NagaEffectsObservation, String> {
         Err("Effect observation unavailable".into())
     }
+    #[cfg(feature = "naga-wired-wheel-lighting-trial")]
+    fn wheel_lighting_trial(
+        &mut self,
+        _: &super::dpi::Target,
+        _: &Path,
+        _: &razinux_core::ipc::wheel_lighting_trial::Request,
+    ) -> razinux_core::ipc::wheel_lighting_trial::Outcome {
+        razinux_core::ipc::wheel_lighting_trial::Outcome::BeforeWrite {
+            message: "Wheel lighting trial unavailable".into(),
+        }
+    }
+
     fn read_sensor(
         &mut self,
         _: &super::dpi::Target,
@@ -274,6 +286,22 @@ pub(super) fn serve(
                     finished_one_shot = true;
                     Ok(Reply::Effects {
                         observation: driver.read_effects(&target, &runtime)?,
+                    })
+                }
+                #[cfg(feature = "naga-wired-wheel-lighting-trial")]
+                Operation::WheelLightingTrial {
+                    target,
+                    runtime,
+                    request,
+                } => {
+                    if opened || inventory_used || !runtime.is_absolute() {
+                        return Err(
+                            "Invalid wheel lighting worker role or runtime directory".into()
+                        );
+                    }
+                    finished_one_shot = true;
+                    Ok(Reply::WheelLightingTrial {
+                        outcome: driver.wheel_lighting_trial(&target, &runtime, &request),
                     })
                 }
                 Operation::ReadSensor { target, runtime } => {

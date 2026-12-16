@@ -235,6 +235,10 @@ or edited state is Razinux trial policy.
 Codec tests replayed the measured getters and matched the two pinned
 Synapse SET reports. Refusal before SET on a changed starting state and
 an unconfirmed result after a firmware change were exercised with
-simulated replies. This feature adds protocol and HID admission for a
-future explicit Apply. A physical effect write and visible wheel output
-still require operator acceptance.
+simulated replies. A read-only native probe also passed the full HID
+admission and recognised the Off starting state. On an opt-in trial build,
+open **Gear → Configure → Lighting → Read wheel effect**, choose
+**Static**, then use **Apply to device**. To restore the starting state,
+choose **Off** and apply again. The installed default feature set leaves
+this trial off. A physical effect write and visible wheel output still
+require operator acceptance.

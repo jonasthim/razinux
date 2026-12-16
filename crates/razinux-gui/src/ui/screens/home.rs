@@ -42,6 +42,8 @@ pub enum HomeAction {
     ReadViperAssignments(razinux_core::inventory::UsbConnectionId),
     ReadLighting(razinux_core::inventory::UsbConnectionId),
     ReadEffects(razinux_core::inventory::UsbConnectionId),
+    #[cfg(feature = "naga-wired-wheel-lighting-trial")]
+    ReadWheelEffect(razinux_core::inventory::UsbConnectionId),
     ReadOnboard(razinux_core::inventory::UsbConnectionId),
     ReadBattery(razinux_core::inventory::UsbConnectionId),
     ReadReceiverFirmware(razinux_core::inventory::UsbConnectionId),

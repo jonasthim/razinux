@@ -32,6 +32,8 @@ mod side_button_apply;
 mod viper_button_apply;
 #[cfg(feature = "viper-button-read-lab")]
 mod viper_buttons;
+#[cfg(feature = "naga-wired-wheel-lighting-trial")]
+mod wheel_lighting_trial;
 use super::{Client, FRAME_TIMEOUT};
 use crate::inventory::Reader;
 use razinux_core::{
@@ -67,6 +69,8 @@ pub(super) struct Access {
     pub sideplate: Option<WiredProvider<u8>>,
     pub lighting: Option<lighting::Provider>,
     pub effects: Option<effects::Provider>,
+    #[cfg(feature = "naga-wired-wheel-lighting-trial")]
+    pub wheel_lighting_trial: Option<wheel_lighting_trial::Provider>,
     pub sensor: Option<sensor::Provider>,
     pub power: Option<power::Provider>,
     pub receiver_link: Option<receiver_link::Provider>,
@@ -106,6 +110,8 @@ pub(super) struct Session {
     sideplate: Option<Job<Result<u8, String>>>,
     lighting: Option<Job<lighting::ResultData>>,
     effects: Option<Job<effects::ResultData>>,
+    #[cfg(feature = "naga-wired-wheel-lighting-trial")]
+    wheel_lighting_trial: Option<Job<razinux_core::ipc::wheel_lighting_trial::Outcome>>,
     sensor: Option<Job<sensor::ResultData>>,
     power: Option<Job<power::ResultData>>,
     receiver_link: Option<Job<Result<NagaReceiverObservation, String>>>,
@@ -351,6 +357,7 @@ fn poll_wired_read<T: Send + 'static>(
     feature = "naga-dpi-editor",
     feature = "viper-dpi-write-lab",
     feature = "naga-lighting-write-lab",
+    feature = "naga-wired-wheel-lighting-trial",
     feature = "naga-onboard-profile-write-lab",
     feature = "naga-polling-write-lab",
     feature = "viper-polling-write-lab",
@@ -379,6 +386,7 @@ fn active_write_job<T>(
     feature = "naga-dpi-editor",
     feature = "viper-dpi-write-lab",
     feature = "naga-lighting-write-lab",
+    feature = "naga-wired-wheel-lighting-trial",
     feature = "naga-onboard-profile-write-lab",
     feature = "naga-polling-write-lab",
     feature = "viper-polling-write-lab",

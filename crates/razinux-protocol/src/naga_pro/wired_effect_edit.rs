@@ -81,6 +81,14 @@ pub enum PlanError {
 
 /// The brightness and effect observations share the measured operating context.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "naga-wired-wheel-lighting-trial",
+    derive(serde::Serialize, serde::Deserialize)
+)]
+#[cfg_attr(
+    feature = "naga-wired-wheel-lighting-trial",
+    serde(deny_unknown_fields)
+)]
 pub struct WiredEffectSnapshot {
     brightness: Observation,
     effects: Vec<RegionEffects>,
@@ -215,7 +223,8 @@ impl WiredEffectEdit {
 
 /// The two states selected for wired wheel lighting acceptance.
 #[cfg(feature = "naga-wired-wheel-lighting-trial")]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum WheelTrialEffect {
     Off,
     Static,
@@ -223,10 +232,17 @@ pub enum WheelTrialEffect {
 
 #[cfg(feature = "naga-wired-wheel-lighting-trial")]
 impl WheelTrialEffect {
-    const fn firmware_effect(self) -> FirmwareEffect {
+    pub const fn colour(self) -> Option<[u8; 3]> {
         match self {
-            Self::Off => FirmwareEffect::Off,
-            Self::Static => FirmwareEffect::Static([0x24, 0x68, 0xac]),
+            Self::Off => None,
+            Self::Static => Some([0x24, 0x68, 0xac]),
+        }
+    }
+
+    const fn firmware_effect(self) -> FirmwareEffect {
+        match self.colour() {
+            None => FirmwareEffect::Off,
+            Some(colour) => FirmwareEffect::Static(colour),
         }
     }
 }
@@ -249,6 +265,15 @@ impl WiredWheelEffectTrial {
             .iter()
             .map(|sample| (sample.region.id.get(), sample.raw));
         if !observed_brightness.eq([(1, 191), (4, 191), (5, 0)]) {
+            return Err(PlanError::UnsupportedBaseline);
+        }
+        if !snapshot
+            .brightness
+            .samples
+            .iter()
+            .map(|sample| sample.region)
+            .eq(snapshot.effects.iter().map(|sample| sample.region))
+        {
             return Err(PlanError::UnsupportedBaseline);
         }
         let reports = [(wheel, 1), (logo, 4), (backlight, 5)];
@@ -294,6 +319,10 @@ impl WiredWheelEffectTrial {
             return Err(ExchangeError::UnexpectedDeviceState);
         }
         Ok(snapshot)
+    }
+
+    pub fn confirms(&self, snapshot: &WiredEffectSnapshot) -> bool {
+        self.0.expected == *snapshot
     }
 
     pub fn apply_with_transport<E>(

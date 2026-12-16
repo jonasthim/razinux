@@ -128,6 +128,16 @@ impl UsbConnection {
         self.parent.product_id == NAGA_PRO_WIRED_PID && self.supports_naga_lighting_read()
     }
 
+    #[cfg(feature = "naga-wired-wheel-lighting-trial")]
+    pub fn is_naga_wheel_lighting_trial_connection(&self) -> bool {
+        self.supports_naga_effect_read()
+            && self
+                .parent
+                .generation
+                .sysfs_path
+                .starts_with(b"/sys/devices/pci")
+    }
+
     pub fn supports_naga_sensor_read(&self) -> bool {
         self.parent.product_id == NAGA_PRO_WIRED_PID && self.supports_naga_dpi_read()
     }

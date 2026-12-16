@@ -325,6 +325,15 @@ impl DesktopApp {
                     self.native_lighting.start_effects(id, config);
                 }
             }
+            #[cfg(feature = "naga-wired-wheel-lighting-trial")]
+            HomeAction::ReadWheelEffect(id) => {
+                if self.route == Route::NativeLighting(id)
+                    && !self.native_lighting.pending()
+                    && let Some(config) = self.native_service.as_ref()
+                {
+                    self.native_lighting.wheel_trial.read(id, config);
+                }
+            }
             HomeAction::ReadOnboard(id) => {
                 if self.route == Route::NativeDevice(id)
                     && !self.native_battery.pending()
@@ -1473,6 +1482,36 @@ impl DesktopApp {
                 ),
                 connection,
             );
+        }
+        #[cfg(feature = "naga-wired-wheel-lighting-trial")]
+        if let Some(connection) = &native_connection
+            && connection.is_naga_wheel_lighting_trial_connection()
+            && self.route == Route::NativeLighting(connection.handle)
+            && !self.search_open
+            && self.gear_saved_mouse.is_none()
+        {
+            let applying = self.native_lighting.wheel_trial.applying();
+            if applying
+                || (self.native_lighting.wheel_trial.has_draft() && !self.native_lighting.pending())
+            {
+                let bounds = Rect::from_min_max(
+                    Pos2::new(window.left() + theme::RAIL, content.top()),
+                    window.max,
+                );
+                match crate::ui::overlays::device_apply_dock(ui, bounds, applying) {
+                    Some(crate::ui::overlays::DockAction::Discard) => {
+                        self.native_lighting.wheel_trial.discard()
+                    }
+                    Some(crate::ui::overlays::DockAction::Apply) => {
+                        if let Some(config) = self.native_service.as_ref() {
+                            self.native_lighting
+                                .wheel_trial
+                                .apply(connection.handle, config);
+                        }
+                    }
+                    _ => {}
+                }
+            }
         }
         if let Some(device) = &device
             && !self.search_open

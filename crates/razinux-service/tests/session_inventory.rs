@@ -2608,3 +2608,87 @@ fn viper_stage_apply_checks_transport_and_verifies_every_row() {
         }
     }
 }
+
+#[cfg(feature = "naga-wired-wheel-lighting-trial")]
+#[test]
+fn wheel_lighting_trial_dispatches_only_for_qualified_physical_connections() {
+    use razinux_core::{
+        inventory::HidAssociation,
+        ipc::wheel_lighting_trial::{Outcome, Request},
+    };
+    use std::io::ErrorKind;
+
+    let invalid_apply: Request = serde_json::from_value(serde_json::json!({
+        "kind": "apply",
+        "effect": "static",
+        "baseline": {"brightness": {"samples": []}, "effects": []}
+    }))
+    .unwrap();
+
+    for physical in [false, true] {
+        let mut device = wired_control();
+        let HidAssociation::Usb { parent, .. } = &mut device.association else {
+            unreachable!("fixture USB association");
+        };
+        parent.generation.sysfs_path = if physical {
+            b"/sys/devices/pci0000:00/0000:00:14.0/usb6/6-2".to_vec()
+        } else {
+            b"/sys/devices/platform/dummy_hcd.0/usb1/1-1".to_vec()
+        };
+        let monitor =
+            Monitor::start(move |_| Ok(vec![device.clone()]), Duration::from_secs(60)).unwrap();
+        let (seen, requests) = std::sync::mpsc::channel();
+        let resident = Running::configured(Some(monitor), |server| {
+            server.with_wheel_lighting_trial(move |_, request, _| {
+                seen.send(request.clone()).unwrap();
+                Outcome::BeforeWrite {
+                    message: "Inert fixture".into(),
+                }
+            })
+        });
+        ready(&resident);
+        let mut client = resident.client();
+        let connection = client.load_inventory().unwrap().usb_connections().unwrap()[0].handle;
+        assert_eq!(
+            resident
+                .client()
+                .start_wheel_lighting_trial(connection, invalid_apply.clone())
+                .unwrap_err()
+                .kind(),
+            ErrorKind::InvalidData
+        );
+        let read = Request::Read {};
+        if physical {
+            let job = client
+                .start_wheel_lighting_trial(connection, read.clone())
+                .unwrap();
+            assert_eq!(requests.recv_timeout(Duration::from_secs(2)).unwrap(), read);
+            let until = Instant::now() + Duration::from_secs(2);
+            let outcome = loop {
+                if let Some(result) = client
+                    .poll_wheel_lighting_trial(connection, job, &read)
+                    .unwrap()
+                {
+                    break result;
+                }
+                assert!(Instant::now() < until);
+                thread::sleep(Duration::from_millis(5));
+            };
+            assert_eq!(
+                outcome,
+                Outcome::BeforeWrite {
+                    message: "Inert fixture".into()
+                }
+            );
+        } else {
+            assert_eq!(
+                client
+                    .start_wheel_lighting_trial(connection, read)
+                    .unwrap_err()
+                    .kind(),
+                ErrorKind::Unsupported
+            );
+        }
+        assert!(requests.try_recv().is_err());
+    }
+}
