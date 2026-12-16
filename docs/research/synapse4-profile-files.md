@@ -889,6 +889,30 @@ reference table. The replay used isolated browser controls and storage.
 Physical key delivery, connected-device capabilities and the installed
 Synapse interface were outside the replay.
 
+### Edit saved BlackWidow V4 macro assignments
+
+Select a key on the saved **Keys** page, then choose **Macro**. For a key
+that already uses a macro, choose **Edit macro…** under **When tapped**.
+Choose a workspace macro and its playback mode. **Repeat** accepts
+1 through 99 repetitions and starts at two for a new selection.
+**Done** prepares the selected key and layer's
+assignment. **Save to profile** stores it and **Discard** restores the last
+saved assignment.
+
+The five choices and the repeat bound come from the pinned product 647
+renderer and checked profile records above. The offline renderer and
+middleware export were run again. The recorded assignments and generated
+profile file matched the earlier run. REA 6.7.0 recorded the repeated
+projection under
+`ev_9c8ce36510a598848b3ed0f78611e7a384ec1b5cc54ed36570dc8117bf2ecb08`.
+The edit uses the saved keyboard transaction and the existing macro-reference
+validation. A native 1280 × 800 X11 trial discarded a playback edit, saved a
+new Fn-layer repeat count, linked another workspace macro on the Base layer
+and checked both saved assignments after restarting the resident with devices
+disabled. Desktop receipt SHA-256
+`190f98a7448cdf027bbe482445cbc448ed5cd37f162d1661c623081181a22aba`. Connected
+keyboard application and input delivery require separate validation.
+
 ### Pinned BlackWidow reference and replay
 
 Product 647 uses renderer build `2610141026` and middleware build

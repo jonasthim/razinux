@@ -8,9 +8,10 @@ use crate::ui::{
 };
 use eframe::egui::{self, Id, Pos2, Rect, Ui, Vec2};
 use razinux_core::{
+    ProfileId,
     device::*,
     settings::*,
-    workspace::{Macro, MacroBindingPlayback, SavedStageEdit},
+    workspace::{Macro, MacroBindingPlayback, SavedKeyboardLayer, SavedStageEdit},
 };
 #[derive(Default)]
 pub struct DevicePageState {
@@ -34,6 +35,12 @@ pub enum PageAction {
     Open(DeviceSection),
     Edit(MouseEdit),
     Keyboard(KeyboardEdit),
+    SavedKeyboardMacro {
+        layer: SavedKeyboardLayer,
+        key: String,
+        macro_id: ProfileId,
+        playback: MacroBindingPlayback,
+    },
     SavedKeyboardStage(SavedStageEdit),
     SavedKeyRapidTrigger(razinux_core::workspace::SavedKeyRapidTriggerEdit),
     SavedRapidTriggerSync(Box<razinux_core::workspace::SavedRapidTriggerSyncEdit>),
@@ -165,4 +172,74 @@ pub(crate) fn macro_playback_label(playback: MacroBindingPlayback) -> String {
         Phased => "Phased",
     }
     .into()
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum KeyboardKeyAction {
+    Cancel,
+    Choose,
+}
+
+pub(crate) fn assignment_dialog<T>(
+    ctx: &egui::Context,
+    id: Id,
+    title: &str,
+    body: impl FnOnce(&mut Ui) -> T,
+) -> egui::containers::ModalResponse<T> {
+    let frame = egui::Frame::new()
+        .fill(theme::MODAL)
+        .stroke(egui::Stroke::new(m::HAIRLINE, theme::LINE_STRONG))
+        .corner_radius(m::DIALOG_RADIUS)
+        .inner_margin(m::DIALOG_PADDING)
+        .shadow(theme::dialog_shadow());
+    egui::Modal::new(id)
+        .backdrop_color(theme::scrim())
+        .frame(frame)
+        .show(ctx, |ui| {
+            ui.set_width(p::KEY_DIALOG_WIDTH - m::DIALOG_PADDING * 2.);
+            ui.label(egui::RichText::new(title).font(FontRole::DialogTitle.id()));
+            ui.add_space(m::CARD_GAP);
+            body(ui)
+        })
+}
+
+pub(crate) fn assignment_dialog_actions(
+    ui: &mut Ui,
+    id: Id,
+    confirm: &str,
+    valid: bool,
+) -> Option<KeyboardKeyAction> {
+    ui.add_space(m::CARD_GAP);
+    let cancel = Rect::from_min_size(
+        ui.cursor().min,
+        Vec2::new(w::button_width(ui, "Cancel"), theme::CONTROL_HEIGHT),
+    );
+    let cancelled = w::button(
+        ui,
+        id.with("cancel"),
+        cancel,
+        "Cancel",
+        w::ButtonKind::Normal,
+        true,
+    )
+    .clicked();
+    let choose = Rect::from_min_size(
+        cancel.right_top() + Vec2::new(m::CARD_GAP, s::ZERO),
+        Vec2::new(w::button_width(ui, confirm), theme::CONTROL_HEIGHT),
+    );
+    let chosen = w::button(
+        ui,
+        id.with("choose"),
+        choose,
+        confirm,
+        w::ButtonKind::Primary,
+        valid,
+    )
+    .clicked();
+    ui.allocate_rect(cancel.union(choose), egui::Sense::hover());
+    if cancelled {
+        Some(KeyboardKeyAction::Cancel)
+    } else {
+        chosen.then_some(KeyboardKeyAction::Choose)
+    }
 }

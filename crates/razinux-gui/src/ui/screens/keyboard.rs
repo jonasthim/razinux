@@ -23,6 +23,7 @@ pub struct PageState {
     pub layer: usize,
     pub selected_key: Option<String>,
     pub(crate) saved_keys_panel: SavedKeysPanel,
+    pub(crate) saved_macro_editor: Option<keys::SavedMacroEditor>,
     pub rapid_trigger_targets: Vec<String>,
     pub selected_layer: Option<LayerId>,
     pub select_newest: bool,

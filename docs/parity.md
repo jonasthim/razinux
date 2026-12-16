@@ -288,6 +288,9 @@ sideplate and layer.
 Automatic application and physical assignment acceptance remain open.
 [Saved profile editor](research/naga-button-assignment.md#editing-a-saved-profile-without-a-device)
 
+The BlackWidow V4 saved Keys page assigns a workspace macro and sets its
+playback mode on either layer. [Saved macro editing](research/synapse4-profile-files.md#edit-saved-blackwidow-v4-macro-assignments)
+
 The pinned inter-device editor and profile-file replay covered 15 assignments
 for profile navigation, keypad keymap navigation and mouse sensitivity.
 The middleware replay demonstrated product-ID matching and paired sensitivity

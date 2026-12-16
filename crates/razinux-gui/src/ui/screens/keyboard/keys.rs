@@ -3,11 +3,14 @@ use crate::ui::icons::Icon;
 use razinux_core::{
     synapse4::{saved_keyboard_name, saved_keyboard_usage},
     workspace::{
-        SavedKeyActuation, SavedKeyRapidTriggerEdit, SavedKeyboardAction, SavedKeyboardLayer,
-        SavedSnapTap, SavedStageChange, SavedStageEdit,
+        MacroBindingPlayback, SavedKeyActuation, SavedKeyRapidTriggerEdit, SavedKeyboardAction,
+        SavedKeyboardLayer, SavedSnapTap, SavedStageChange, SavedStageEdit,
     },
 };
 use std::collections::BTreeMap;
+
+mod macro_editor;
+pub(crate) use macro_editor::SavedMacroEditor;
 
 #[cfg(feature = "keyboard-onboard-key-write-lab")]
 pub(crate) type TapOptions = [BTreeMap<String, Vec<Assignment>>; 2];
@@ -18,6 +21,7 @@ pub(crate) struct SavedKeysOptions {
     pub inputs: BTreeSet<String>,
     pub summaries: [BTreeMap<String, String>; 2],
     pub analog: Option<SavedAnalogOptions>,
+    pub macros: Option<[BTreeMap<String, MacroBindingPlayback>; 2]>,
 }
 
 pub(crate) struct SavedAnalogOptions {
@@ -42,7 +46,7 @@ pub(super) enum KeyScope<'a> {
     Saved(&'a SavedKeysOptions),
 }
 
-impl KeyScope<'_> {
+impl<'a> KeyScope<'a> {
     fn is_device(self) -> bool {
         matches!(self, Self::Device)
     }
@@ -53,6 +57,13 @@ impl KeyScope<'_> {
 
     fn has_actuation_controls(self) -> bool {
         matches!(self, Self::Saved(options) if options.analog.is_some())
+    }
+
+    fn saved_macro_modes(self) -> Option<&'a [BTreeMap<String, MacroBindingPlayback>; 2]> {
+        match self {
+            Self::Saved(options) => options.macros.as_ref(),
+            _ => None,
+        }
     }
 
     fn summary(self, layer: usize, input: &str) -> Option<String> {
@@ -713,6 +724,8 @@ pub(super) fn show(
                 KeyScope::Observed(options) => options[state.layer].contains_key(&key.code),
                 KeyScope::Saved(options) => options.inputs.contains(&key.code),
             };
+            let macro_modes = mode.saved_macro_modes().filter(|_| editable);
+            let can_edit_macro = macro_modes.is_some() && !data.macros.is_empty();
             let mut types = vec![(Kind::Key, "Key")];
             if mode.is_device() {
                 if mapped(d, Capability::Macros) && !data.macros.is_empty() {
@@ -723,7 +736,7 @@ pub(super) fn show(
                     types.push((Kind::Layer, "Layer"));
                 }
             }
-            if mode.is_saved() && matches!(tap, Assignment::Macro(_)) {
+            if can_edit_macro || mode.is_saved() && matches!(tap, Assignment::Macro(_)) {
                 types.push((Kind::Macro, "Macro"));
             }
             if mode.is_device() || mode.is_saved() {
@@ -749,7 +762,10 @@ pub(super) fn show(
                 hint(ui, id.with("unmapped-key"), r.min, "Not mapped yet");
                 false
             };
-            if type_changed {
+            if type_changed && selected == Kind::Macro && can_edit_macro {
+                state.saved_macro_editor =
+                    SavedMacroEditor::new(state.layer, &key.code, &tap, None, data.macros);
+            } else if type_changed {
                 let value = match selected {
                     Kind::Key => Assignment::Key(key.code.clone()),
                     Kind::Macro if mode.is_device() => Assignment::Macro(data.macros[0].id),
@@ -847,7 +863,27 @@ pub(super) fn show(
                 .zip(names.iter().map(String::as_str))
                 .collect();
             let mut value = tap.clone();
-            if scope(ui, tap_r, id.with("tap-scope"), |ui| {
+            if let Some(modes) = macro_modes
+                && matches!(tap, Assignment::Macro(_))
+            {
+                let edit = w::button(
+                    ui,
+                    id.with("edit-macro"),
+                    tap_r,
+                    "Edit macro…",
+                    w::ButtonKind::Normal,
+                    data.interactive && can_edit_macro,
+                );
+                if edit.clicked() {
+                    state.saved_macro_editor = SavedMacroEditor::new(
+                        state.layer,
+                        &key.code,
+                        &tap,
+                        modes[state.layer].get(&key.code).copied(),
+                        data.macros,
+                    );
+                }
+            } else if scope(ui, tap_r, id.with("tap-scope"), |ui| {
                 ui.add_enabled_ui(editable && (mode.is_device() || data.interactive), |ui| {
                     w::dropdown(
                         ui,
@@ -1055,5 +1091,11 @@ pub(super) fn show(
                 }
             });
     });
+    actions.extend(macro_editor::show(
+        ui,
+        id.with("saved-macro-dialog"),
+        data,
+        &mut state.saved_macro_editor,
+    ));
     actions
 }

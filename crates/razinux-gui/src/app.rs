@@ -1486,7 +1486,8 @@ impl DesktopApp {
                     }
                     PageAction::Edit(edit) => self.mouse_edit(device.id, edit),
                     PageAction::Keyboard(edit) => self.keyboard_edit(device.id, edit),
-                    PageAction::SavedKeyboardStage(_)
+                    PageAction::SavedKeyboardMacro { .. }
+                    | PageAction::SavedKeyboardStage(_)
                     | PageAction::SavedKeyRapidTrigger(_)
                     | PageAction::SavedRapidTriggerSync(_)
                     | PageAction::SavedSnapTap(_)
