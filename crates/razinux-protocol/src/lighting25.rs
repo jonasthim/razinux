@@ -59,9 +59,9 @@ impl MatrixRow<'_> {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct StoredBrightness {
-    pub profile_id: NonZeroU8,
-    pub region_id: NonZeroU8,
+pub struct BrightnessQuery {
+    profile_selector: u8,
+    region_id: NonZeroU8,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -71,11 +71,25 @@ pub enum BrightnessReadError {
     SelectorMismatch,
 }
 
-impl StoredBrightness {
+impl BrightnessQuery {
     const HEADER: [u8; 3] = [3, 0x0f, 0x84];
 
+    pub fn live(region_id: NonZeroU8) -> Self {
+        Self {
+            profile_selector: 0,
+            region_id,
+        }
+    }
+
+    pub fn stored(profile_id: NonZeroU8, region_id: NonZeroU8) -> Self {
+        Self {
+            profile_selector: profile_id.get(),
+            region_id,
+        }
+    }
+
     fn selectors(self) -> [u8; 2] {
-        [self.profile_id.get(), self.region_id.get()]
+        [self.profile_selector, self.region_id.get()]
     }
 
     pub fn encode(self, encoder: &mut Protocol25Encoder) -> Result<[u8; 90], EncodeError> {

@@ -71,6 +71,68 @@ fn wired_lighting_getters_match_the_full_physical_reports() {
 }
 
 #[test]
+fn brightness_selectors_match_the_wired_physical_reports() {
+    // These are the six GET exchanges from the wired firmware 2.1.0.0
+    // capture described in docs/research/naga-lighting.md.
+    let captures: Vec<Capture> = serde_json::from_str(include_str!(
+        "fixtures/naga-wired-brightness-selectors.json"
+    ))
+    .unwrap();
+    for (capture, (selector, region, raw)) in captures.iter().zip([
+        (0, 1, 191),
+        (1, 1, 191),
+        (0, 4, 191),
+        (1, 4, 191),
+        (0, 5, 0),
+        (1, 5, 0),
+    ]) {
+        let region = NonZeroU8::new(region).unwrap();
+        let (query, expected) = if selector == 0 {
+            assert!(!Query::LiveBrightness { region }.supports_usb_product(RECEIVER_PRODUCT_ID));
+            assert!(!Query::LiveBrightness { region }.supports_usb_product(0x008a));
+            (
+                Query::LiveBrightness { region },
+                Response::LiveBrightness { region, raw },
+            )
+        } else {
+            (
+                Query::SlotOneBrightness { region },
+                Response::SlotOneBrightness { region, raw },
+            )
+        };
+        assert!(query.supports_usb_product(WIRED_PRODUCT_ID));
+        let request = bytes(&capture.request);
+        let mut encoder = Protocol25Encoder::default();
+        for _ in 0..request[1] {
+            Command::FirmwareVersion.encode(&mut encoder).unwrap();
+        }
+        let command = Command::from(query);
+        let sent = command.encode(&mut encoder).unwrap();
+        assert_eq!(sent.as_slice(), request);
+        let answer = bytes(&capture.reply);
+        let decoded = command
+            .decode(decode_reply(&answer, &sent).unwrap())
+            .unwrap();
+        assert_eq!(decoded, expected);
+        assert!(query.matches_response(&decoded));
+    }
+    assert_eq!(captures.len(), 6);
+
+    let region = NonZeroU8::MIN;
+    assert_eq!(
+        Command::LiveBrightness { region }.decode(Reply {
+            status: CommandStatus::Success,
+            payload: &[1, 1, 191],
+        }),
+        Err(Error::SelectorMismatch)
+    );
+    assert!(
+        !Query::LiveBrightness { region }
+            .matches_response(&Response::SlotOneBrightness { region, raw: 191 })
+    );
+}
+
+#[test]
 fn invalid_region_rows_and_mismatched_selectors_are_rejected() {
     for payload in [
         &[1, 25, 3, 2][..],

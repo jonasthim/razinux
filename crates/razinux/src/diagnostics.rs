@@ -149,6 +149,7 @@ pub(crate) enum DeviceReadout {
     ButtonAssignments,
     ButtonBanks,
     Lighting,
+    BrightnessSelectors,
     Effects,
     Onboard,
     OnboardWatch(std::time::Duration),
@@ -260,6 +261,7 @@ pub fn status(path: Option<&OsStr>, readout: DeviceReadout) -> ExitCode {
         DeviceReadout::Lighting | DeviceReadout::ViperMiniLighting => {
             report_lighting(&mut output, candidate.product_id(), query)
         }
+        DeviceReadout::BrightnessSelectors => report_brightness_selectors(&mut output, query),
         DeviceReadout::Effects => report_effects(&mut output, candidate.product_id(), query),
         DeviceReadout::Onboard => report_onboard(&mut output, candidate.product_id(), query),
         DeviceReadout::OnboardWatch(duration) => onboard_watch::observe(
@@ -449,6 +451,56 @@ fn report_lighting(
                 region.data_type,
                 region.array_x,
                 region.array_y
+            )?;
+        }
+        Ok::<(), io::Error>(())
+    })();
+    print.map_err(|error| error.to_string())
+}
+
+fn report_brightness_selectors(
+    writer: &mut impl Write,
+    query_device: impl FnMut(Query) -> Result<Response, String>,
+) -> Result<(), String> {
+    let samples =
+        razinux_platform::naga_slot_one::observe("Brightness selector", query_device, |device| {
+            let firmware = Response::ExtendedFirmware {
+                major: 2,
+                minor: 1,
+                internal: 0,
+                reserved: 0,
+            };
+            if device(Query::ExtendedFirmwareVersion {})? != firmware {
+                return Err("Brightness selector reads require measured firmware 2.1.0.0".into());
+            }
+            let samples =
+                razinux_protocol::naga_pro::lighting::read_brightness_selectors(&mut *device)
+                    .map_err(|error| error.to_string())?;
+            if device(Query::ExtendedFirmwareVersion {})? != firmware {
+                return Err(
+                    "Firmware observation changed during brightness selector readback".into(),
+                );
+            }
+            Ok(samples)
+        })?;
+    let print = (|| {
+        writeln!(
+            writer,
+            "Lighting brightness · live output and slot 1 · firmware 2.1.0.0"
+        )?;
+        if samples.is_empty() {
+            writeln!(writer, "No lighting regions returned.")?;
+        }
+        for sample in samples {
+            writeln!(
+                writer,
+                "{} (region {}): live {}%, raw {}; slot 1 {}%, raw {}",
+                sample.region.label().unwrap_or("Unknown region"),
+                sample.region.id,
+                brightness_percent(sample.live),
+                sample.live,
+                brightness_percent(sample.slot_one),
+                sample.slot_one,
             )?;
         }
         Ok::<(), io::Error>(())
@@ -843,6 +895,11 @@ pub(crate) fn write_status_response(writer: &mut impl Write, value: &Response) -
             requested_profile,
             report,
         } => write_effect_report(writer, *region, *requested_profile, report),
+        Response::LiveBrightness { region, raw } => writeln!(
+            writer,
+            "Live brightness, region {region}: {}%, raw {raw}",
+            brightness_percent(*raw)
+        ),
         Response::SlotOneBrightness { region, raw } => writeln!(
             writer,
             "Brightness slot 1, region {region}: {}%, raw {raw}",
@@ -1465,6 +1522,86 @@ mod tests {
         assert!(text.contains("slot 1 · firmware 1.3 · mode 0/0"));
         assert!(text.contains("Logo (region 4): 75%, raw 191"));
         assert!(!text.contains("sideplate"));
+    }
+
+    #[test]
+    fn wired_brightness_selectors_report_separate_values_only_after_context_checks() {
+        use razinux_protocol::naga_pro::lighting::{Region, WIRED_SLOT_ONE_CONTEXT};
+        let wheel = Region {
+            id: std::num::NonZeroU8::MIN,
+            update_rate: 25,
+            data_type: 3,
+            array_x: 2,
+            array_y: 2,
+        };
+        let firmware = Response::ExtendedFirmware {
+            major: 2,
+            minor: 1,
+            internal: 0,
+            reserved: 0,
+        };
+        let regions = Response::LightingRegions {
+            regions: vec![wheel],
+        };
+        for last_sideplate in [4, 3] {
+            // Live-only 63 and slot 1 byte 191 come from the newer firmware
+            // replay. The physical wheel descriptor and scope are unchanged.
+            let mut replies = vec![(
+                Query::FirmwareVersion {},
+                Response::Firmware { major: 2, minor: 1 },
+            )];
+            replies.extend(WIRED_SLOT_ONE_CONTEXT);
+            replies.extend([
+                (Query::ExtendedFirmwareVersion {}, firmware.clone()),
+                (Query::LightingRegions {}, regions.clone()),
+                (
+                    Query::LiveBrightness { region: wheel.id },
+                    Response::LiveBrightness {
+                        region: wheel.id,
+                        raw: 63,
+                    },
+                ),
+                (
+                    Query::SlotOneBrightness { region: wheel.id },
+                    Response::SlotOneBrightness {
+                        region: wheel.id,
+                        raw: 191,
+                    },
+                ),
+                (Query::LightingRegions {}, regions.clone()),
+                (Query::ExtendedFirmwareVersion {}, firmware.clone()),
+            ]);
+            let [mode, profile, (sideplate, _)] = WIRED_SLOT_ONE_CONTEXT;
+            replies.extend([
+                mode,
+                profile,
+                (
+                    sideplate,
+                    Response::Sideplate {
+                        status: last_sideplate,
+                    },
+                ),
+            ]);
+            let mut replies = replies.into_iter();
+            let mut output = Vec::new();
+            let result = super::report_brightness_selectors(&mut output, |query| {
+                let (expected, answer) = replies.next().unwrap();
+                assert_eq!(query, expected);
+                Ok(answer)
+            });
+            assert!(replies.next().is_none());
+            if last_sideplate == 4 {
+                result.unwrap();
+                assert!(
+                    String::from_utf8(output)
+                        .unwrap()
+                        .contains("Scroll wheel (region 1): live 25%, raw 63; slot 1 75%, raw 191")
+                );
+            } else {
+                assert!(result.unwrap_err().contains("scope changed"));
+                assert!(output.is_empty());
+            }
+        }
     }
 
     #[test]
