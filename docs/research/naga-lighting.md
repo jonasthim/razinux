@@ -545,3 +545,45 @@ remain unverified.
 | --- | --- |
 | Native Rust getter capture | `cb9e7053312aede3823d160b323ac4026cb4ac8b7c1c62151df9aa7b2f847dab` |
 | Independent verification receipt | `9acc7ff5100fe4a8fbe7aeea1c007741390022828deb3bf28107f7113f19c754` |
+
+### Check both banks during wired lab Apply and restoration
+
+The lab writer at `7f23f323efed3cb9b6158c34441a458bdaf00ed4` checks selector 0 and slot 1 for every
+region before a wired Apply and after every SET. A change to one
+region may only proceed when its original live and stored values
+agree. Restoration sends the original stored byte, so this policy
+avoids replacing a separate live value it cannot restore. Unequal
+values in untouched regions are preserved and checked independently.
+The worker also compares the effect replies for every region before
+and after an individual brightness edit. The wired lab requires
+firmware `2.1.0.0` and verifies the measured profile context around
+each read. All writes still require the admitted dummy USB device.
+
+Two identical runs passed the Rust SET and brightness/effect GET
+frames to the original `v2.03.02_r1` wired handler in Unicorn 2.1.4.
+Firmware, mode, region and effect-list replies copied the physical
+getter capture. The archived handler applied and restored both a
+wheel change and an all-zones change in emulated RAM. A separate
+live value on the untouched logo was preserved. A separate live
+value on the selected wheel stopped the Rust transaction before SET.
+A synthetic fault returning success with only slot 1 updated was
+reported as unconfirmed after one SET. The renderer and firmware
+provenance for these operations is recorded above.
+
+Eight additional cases ran under QEMU Linux 6.18.67 using `dummy_hcd`,
+USB Raw Gadget, `usbhid` and the normal diagnostic session as UID
+1000. Their changed values and faults were synthetic. Apply at 25%
+returned wheel raw 63 through both selectors. Restoration and an
+independent session returned raw 191 through both. The Busy reply
+resulted in a second IN for the same SET. Stale state, a wrong parent
+and a receiver were rejected before a SET. A successful acknowledgement
+with an unchanged live byte, an extra change to the live logo, a slot
+change and a disconnected target each ended unconfirmed after one SET.
+The eight guests reaped the gadget and removed its HID node.
+Physical brightness writes, emitted light and persistence across
+reconnect still require hardware acceptance.
+
+| Private evidence | SHA-256 |
+| --- | --- |
+| Paired Rust transaction through the updater handler | `a8a8a2084364029d54245db1c3a709a2dda69de85202e5c53ac32712a52c2235` |
+| Guest USB wire acceptance receipt | `1669cb60d33ed03d4bd7fe46b094bf6e891b50d5d9778c0ef44bf9e8fa6a6b7e` |
