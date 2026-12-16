@@ -5,6 +5,15 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Published development previews
 
+Alpha.67 edits the six Naga V2 Pro wheel presets, cycling order and both
+saved custom curves. The packaged desktop verified independent curve edits,
+Discard, and a save-and-reopen cycle. All ten downloads matched the accepted
+CI build, and the downloadable Arch recipe rebuilt from the published package.
+Live device writes and foreground activation remain in development.
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.67) ·
+[Alpha.67 release notes](releases/v0.1.0-alpha.67.md) ·
+[Publication evidence](releases.md#published-naga-v2-pro-saved-wheel-editor--010-alpha67)
+
 Alpha.66 adds DeathAdder V3 HyperSpeed saved Performance and Buttons.
 Viper V3 Pro and DeathAdder V3 HyperSpeed can save separate in-game polling
 rates and edit the active DPI stage with stage cycling off. All ten downloads
@@ -142,7 +151,7 @@ changes the active stage's DPI. Saving preserves the other stages.
 
 ## Naga V2 Pro saved wheel
 
-The development build imports the six wheel presets, cycling order, linked
+Alpha.67 imports the six wheel presets, cycling order, linked
 or independent custom curves and browsing preferences from a Synapse profile.
 **Edit saved settings → Performance** changes the mode, cycling order,
 tension, steps and curve points. Saving preserves both curve directions

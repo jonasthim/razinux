@@ -1837,3 +1837,35 @@ its digest and rebuilt the installable package.
 [Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49727067073) ·
 [Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/49731238329) ·
 [Publication](https://github.com/jonasthim/razinux/actions/runs/49731454258)
+
+## Published Naga V2 Pro saved wheel editor — 0.1.0-alpha.67
+
+The packaged desktop opened an imported Naga V2 Pro profile and edited
+both directions of its independent custom curve. It verified that Discard
+preserved the saved profile and that the curve reopened after restarting.
+An isolated upgrade reopened the same workspace after the idle alpha.66
+resident was stopped. Live wheel application still needs hardware
+validation.
+
+A separate read-only check used the accepted package on the wired Naga Pro
+`1532:008f` with firmware `2.1.0.0` and the six-button plate. Each onboard
+button bank returned 30 rows, and the two replies contained identical
+assignments. All three zones reported 0% stored brightness on this device.
+
+All ten public assets matched the accepted CI build at
+`9cb01318eefef2ee1841cf442d71b9d53dce61bf` and the nonpublishing preview. The downloadable Arch recipe
+fetched the released Arch package, verified its digest and rebuilt the
+installable package.
+
+- Accepted checksum manifest SHA-256 `57e75d012fbc2143013b74955fe4b556480a55156d926cdb6b24db0aa56e8786`
+- Packaged feature receipt manifest SHA-256 `b9e39d7a7075aa618eedd5280d1b7fb7fa928628d354cf396b47e8ec19041878`
+- Public asset verification receipt SHA-256 `96deeb85150d34aeac047c2c00c9ac8c1b02f5f9cdbd8f7b89f6b0db258eec24`
+- Public Arch recipe rebuild manifest SHA-256 `f8f462f62d6f45b4a02673d125499d726b2ae224924ddc2bfe6e151251778405`
+- Wired Naga Pro readback manifest SHA-256 `cbefae9fb51823e1fd535113f40280ca91c998112c5b0cccd4ac1e3b662f0638`
+- Wired Naga Pro effect and button bank readback manifest SHA-256 `83e76537cc2ef3e467cea529d8d0f25d14fcb6e37b3eaf40b1e334c36de32fae`
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.67) ·
+[Release notes](releases/v0.1.0-alpha.67.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49742938237) ·
+[Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/49747164312) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/49747544764)
