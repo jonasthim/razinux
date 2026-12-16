@@ -2,7 +2,10 @@ use super::{Client, FRAME_TIMEOUT, Job, ReadFailure, Reader, Session, error, pol
 use razinux_core::{
     ProfileId,
     inventory::{UsbConnection, UsbConnectionId},
-    ipc::{ErrorCode, RequestBody, ResponseBody, SideButtonApplyDraft, SideButtonApplyOutcome},
+    ipc::{
+        ErrorCode, RequestBody, ResponseBody, SideButtonApplyDraft, SideButtonApplyOutcome,
+        SideButtonApplyScope,
+    },
 };
 use std::{
     io,
@@ -46,14 +49,27 @@ impl Session {
         let inventory = inventory.freeze();
         let revision = inventory.status.revision;
         let target = match inventory.resolve_connection(connection) {
-            Ok(target) if target.is_naga_side_button_lab_connection() => target,
-            _ => {
+            Ok(target) => target,
+            Err(_) => {
                 return error(
                     ErrorCode::Unavailable,
-                    "Side-button Apply requires the simulated wired Naga Pro connection",
+                    "The wired Naga Pro connection is unavailable",
                 );
             }
         };
+        let scope = SideButtonApplyScope::for_connection(&target);
+        if scope == SideButtonApplyScope::ReadOnly {
+            return error(
+                ErrorCode::Unavailable,
+                "Side-button Apply is unavailable for this connection",
+            );
+        }
+        if !scope.permits(draft) {
+            return error(
+                ErrorCode::InvalidRequest,
+                "This assignment is outside the wired trial",
+            );
+        }
         match Job::launch(
             "razinux-side-button-apply",
             target,
@@ -102,15 +118,18 @@ impl Session {
 }
 
 impl Client {
-    pub fn side_button_apply_available(&mut self, connection: UsbConnectionId) -> io::Result<bool> {
+    pub fn side_button_apply_scope(
+        &mut self,
+        connection: UsbConnectionId,
+    ) -> io::Result<SideButtonApplyScope> {
         match self.request_with_budget(
             RequestBody::SideButtonApplyCapability { connection },
             FRAME_TIMEOUT,
         )? {
             ResponseBody::SideButtonApplyCapability {
                 connection: returned,
-                enabled,
-            } if returned == connection => Ok(enabled),
+                scope,
+            } if returned == connection => Ok(scope),
             _ => self.reject("Invalid side-button editing capability"),
         }
     }

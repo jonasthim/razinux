@@ -10,6 +10,7 @@ description = "Independently reconstructed Razer device protocol contracts"
 huntsman-actuation-lab = []
 keyboard-onboard-key-write-lab = ["profile-mapping-hash-write-lab"]
 naga-side-button-write-lab = []
+naga-side-button-wired-trial = ["naga-side-button-write-lab"]
 naga-lighting-write-lab = []
 naga-onboard-profile-write-lab = []
 naga-polling-write-lab = []

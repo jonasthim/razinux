@@ -84,7 +84,8 @@ matched the pinned middleware decoder, and the Linux guest replay showed
 
 On the wired six-button Naga Pro, a physical Normal-layer tap of side
 button 6 emitted the **6** key on Linux. All 60 onboard assignment rows
-matched before and after. The [firmware effect lab](research/naga-effects.md#firmware-effect-edit-and-restoration-in-the-wired-usb-lab)
+matched before and after. The [wired validation build](research/naga-side-button-linux-input.md#apply-and-restore-from-buttons-in-the-wired-validation-build)
+prepares the Base-layer test from Gear Buttons. The [firmware effect lab](research/naga-effects.md#firmware-effect-edit-and-restoration-in-the-wired-usb-lab)
 also verified an edit and restoration with simulated USB replies. Physical
 button edits, separate Hypershift input and visible lighting changes remain
 open. [Physical tap evidence](research/naga-side-button-linux-input.md#check-both-banks-and-the-normal-tap-together)

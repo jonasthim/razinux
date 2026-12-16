@@ -119,6 +119,7 @@ fn is_naga_control(identity: Identity) -> bool {
 // SHA-256 7617239978ffd0d1a82b5d22ee7038ccc51881e019af72cb4d78185db54ad9b4.
 #[cfg(any(
     feature = "naga-lighting-write-lab",
+    feature = "naga-side-button-wired-trial",
     feature = "viper-button-research",
     feature = "viper-lighting-write-lab",
     feature = "viper-dpi-write-lab",

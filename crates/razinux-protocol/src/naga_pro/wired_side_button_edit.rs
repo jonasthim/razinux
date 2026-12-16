@@ -301,6 +301,28 @@ impl WiredSideButtonEdit {
                         || matches!(self.target, RepeatClick { .. }))))
     }
 
+    /// The two directions exercised by the pinned six-button reference replay.
+    pub fn trial_replacement(
+        button: NagaButton,
+        layer: AssignmentLayer,
+        baseline: SideButtonAssignment,
+    ) -> Option<SideButtonAssignment> {
+        use SideButtonAssignment::Key;
+        match (button, layer, baseline) {
+            (NagaButton::Side6, AssignmentLayer::Normal, Key(SideButtonKey::Six)) => {
+                Some(Key(SideButtonKey::Seven))
+            }
+            (NagaButton::Side6, AssignmentLayer::Normal, Key(SideButtonKey::Seven)) => {
+                Some(Key(SideButtonKey::Six))
+            }
+            _ => None,
+        }
+    }
+
+    pub fn is_wired_trial(&self) -> bool {
+        Self::trial_replacement(self.button, self.layer, self.baseline) == Some(self.target)
+    }
+
     fn needs_backup_left_click(&self) -> bool {
         self.baseline.click() == Some(SideButtonClick::Left)
     }
@@ -331,21 +353,54 @@ impl WiredSideButtonEdit {
         encoder: &mut Protocol25Encoder,
         mut exchange: impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
     ) -> Result<(), ApplyError<E>> {
-        let firmware = query(Query::FirmwareVersion {}, encoder, &mut exchange)
-            .map_err(ApplyError::BeforeWrite)?;
+        self.apply(encoder, &mut exchange, false)
+    }
+
+    #[cfg(feature = "naga-side-button-wired-trial")]
+    pub fn apply_wired_trial<E>(
+        &self,
+        encoder: &mut Protocol25Encoder,
+        mut exchange: impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
+    ) -> Result<(), ApplyError<E>> {
+        if !self.is_wired_trial() {
+            return Err(ApplyError::BeforeWrite(
+                ExchangeError::UnexpectedDeviceState,
+            ));
+        }
+        self.apply(encoder, &mut exchange, true)
+    }
+
+    fn apply<E>(
+        &self,
+        encoder: &mut Protocol25Encoder,
+        exchange: &mut impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
+        wired_trial: bool,
+    ) -> Result<(), ApplyError<E>> {
+        let firmware =
+            query(Query::FirmwareVersion {}, encoder, exchange).map_err(ApplyError::BeforeWrite)?;
         if firmware != (Response::Firmware { major: 2, minor: 1 }) {
             return Err(ApplyError::BeforeWrite(
                 ExchangeError::UnexpectedDeviceState,
             ));
         }
-        self.require_slot_context(encoder, &mut exchange)
+        self.require_slot_context(encoder, exchange)
             .map_err(ApplyError::BeforeWrite)?;
         let mut expected_readback =
-            read_layers(self.button, encoder, &mut exchange).map_err(ApplyError::BeforeWrite)?;
+            read_layers(self.button, encoder, exchange).map_err(ApplyError::BeforeWrite)?;
         if expected_readback[0].reported_mode != AssignmentLayer::Normal.selector()
             || expected_readback[1].reported_mode != AssignmentLayer::Hypershift.selector()
         {
-            return self.apply_with_bank_readback(&expected_readback, encoder, &mut exchange);
+            return self.apply_with_bank_readback(
+                &expected_readback,
+                encoder,
+                exchange,
+                wired_trial,
+            );
+        }
+        if wired_trial {
+            return Err(ApplyError::BeforeWrite(
+                ExchangeError::UnexpectedDeviceState,
+            ));
         }
         let layer_index = usize::from(self.layer.selector());
         if expected_readback[layer_index] != self.baseline.report(self.layer) {
@@ -353,30 +408,30 @@ impl WiredSideButtonEdit {
         }
         let backup_left_click = if self.needs_backup_left_click() {
             Some(
-                self.other_left_click(encoder, &mut exchange)
+                self.other_left_click(encoder, exchange)
                     .map_err(ApplyError::BeforeWrite)?,
             )
         } else {
             None
         };
-        self.require_slot_context(encoder, &mut exchange)
+        self.require_slot_context(encoder, exchange)
             .map_err(ApplyError::BeforeWrite)?;
 
         let target = self.target.report(self.layer);
-        self.write_assignment(&target, encoder, &mut exchange)?;
+        self.write_assignment(&target, encoder, exchange)?;
 
         let readback =
-            read_layers(self.button, encoder, &mut exchange).map_err(ApplyError::Unconfirmed)?;
+            read_layers(self.button, encoder, exchange).map_err(ApplyError::Unconfirmed)?;
         if let Some(button) = backup_left_click
             && !self
-                .read_left_click(button, encoder, &mut exchange)
+                .read_left_click(button, encoder, exchange)
                 .map_err(ApplyError::Unconfirmed)?
         {
             return Err(ApplyError::Unconfirmed(
                 ExchangeError::UnexpectedDeviceState,
             ));
         }
-        self.require_slot_context(encoder, &mut exchange)
+        self.require_slot_context(encoder, exchange)
             .map_err(ApplyError::Unconfirmed)?;
         expected_readback[layer_index] = target;
         if readback != expected_readback {
@@ -392,6 +447,7 @@ impl WiredSideButtonEdit {
         individual_before: &[ButtonAssignmentReport; 2],
         encoder: &mut Protocol25Encoder,
         exchange: &mut impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
+        wired_trial: bool,
     ) -> Result<(), ApplyError<E>> {
         let selector = self.button.selector();
         if !self.supports_shared_bank_transition()
@@ -406,6 +462,16 @@ impl WiredSideButtonEdit {
             .map_err(ApplyError::BeforeWrite)?;
         let mut expected = read_checked_banks(selector, individual_before, encoder, exchange)
             .map_err(ApplyError::BeforeWrite)?;
+        if wired_trial {
+            let layer = AssignmentLayer::Hypershift;
+            let original = SideButtonAssignment::Key(SideButtonKey::Six).report(layer);
+            if !expected[usize::from(layer.selector())]
+                .iter()
+                .any(|row| row.matches_assignment(selector, &original))
+            {
+                return Err(ApplyError::BaselineChanged);
+            }
+        }
         let target = self.target.report(self.layer);
         let previous_trigger = self.target == SideButtonAssignment::HoldSecondLayer
             && expected

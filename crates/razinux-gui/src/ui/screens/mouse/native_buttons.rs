@@ -517,7 +517,9 @@ fn show_assignments(
                         choice_label(choice).map(|label| (AssignmentChoice::Assign(choice), label))
                     }),
             );
-            available.push((AssignmentChoice::Repeat, "Turbo…"));
+            if !editor.read.is_wired_trial(editor.connection) {
+                available.push((AssignmentChoice::Repeat, "Turbo…"));
+            }
             available.extend(key_choices.iter().copied().filter(|(choice, _)| {
                 let AssignmentChoice::Assign(key) = choice else {
                     return false;
