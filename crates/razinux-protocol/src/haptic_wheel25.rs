@@ -5,8 +5,10 @@ use crate::{
 };
 
 mod curve;
+mod modes;
 
 pub use curve::{CompiledCustomMode, Curve};
+pub use modes::{ModeApplyError, ModeExchangeError, ModeObservation, Modes};
 
 const CLASS: u8 = 0x15;
 const MAX_STAGES: u8 = 6;
@@ -207,14 +209,7 @@ impl Request<'_> {
             Self::SetOrder {
                 active, presets, ..
             } => {
-                if presets.is_empty()
-                    || presets.len() > usize::from(MAX_STAGES)
-                    || !(1..=presets.len()).contains(&usize::from(active))
-                    || presets
-                        .iter()
-                        .enumerate()
-                        .any(|(i, preset)| presets[..i].contains(preset))
-                {
+                if !valid_order(active, presets) {
                     return Err(Error::Value);
                 }
                 data[1] = active;
@@ -385,6 +380,15 @@ fn flag(value: u8) -> Result<bool, Error> {
         1 => Ok(true),
         _ => Err(Error::InvalidPayload),
     }
+}
+
+fn valid_order(active: u8, presets: &[Preset]) -> bool {
+    presets.len() <= usize::from(MAX_STAGES)
+        && (1..=presets.len()).contains(&usize::from(active))
+        && presets
+            .iter()
+            .enumerate()
+            .all(|(index, preset)| !presets[..index].contains(preset))
 }
 
 fn stage_ordinal(stage: u8) -> Result<u8, Error> {

@@ -649,3 +649,112 @@ fn haptic_wheel_matches_the_receiver_report_sequence_through_transaction_wrap() 
         ]
     );
 }
+
+#[derive(Deserialize)]
+struct ModeTrace<'a> {
+    name: &'a str,
+    slot: u8,
+    #[serde(borrow)]
+    before: [BrowserReport<'a>; 2],
+    #[serde(borrow)]
+    writes: Vec<BrowserReport<'a>>,
+    #[serde(borrow)]
+    after: [BrowserReport<'a>; 2],
+}
+
+fn mode_traces() -> Vec<ModeTrace<'static>> {
+    serde_json::from_str(include_str!("fixtures/naga-v2-pro-wheel-mode-apply.json")).unwrap()
+}
+
+fn mode_reply(sent: &[u8; 90], exchange: &BrowserReport<'_>) -> [u8; 91] {
+    let mut expected = frame(exchange.request);
+    // Razinux avoids the duplicate active-stage query performed by the source
+    // worker. The caller owns the transaction counter for the whole session.
+    expected[1] = sent[1];
+    assert_eq!(*sent, expected);
+    let mut reply = [0; 91];
+    reply[1..].copy_from_slice(&frame(exchange.reply));
+    reply[2] = sent[1];
+    reply
+}
+
+#[test]
+fn haptic_mode_edits_match_setters_and_require_independent_readback() {
+    use Preset::{Adaptive, Distinct, Fine, Smooth, Standard};
+    use razinux_protocol::haptic_wheel25::{
+        ModeApplyError, ModeExchangeError, ModeObservation, Modes,
+    };
+    use std::convert::Infallible;
+
+    let traces = mode_traces();
+    assert_eq!(traces.len(), 7);
+    for trace in traces {
+        let mut encoder = Protocol25Encoder::default();
+        let mut initial = trace.before.iter();
+        let baseline = ModeObservation::read_with_transport(trace.slot, &mut encoder, |sent| {
+            Ok::<_, Infallible>(mode_reply(sent, initial.next().unwrap()))
+        })
+        .unwrap();
+        assert!(initial.next().is_none());
+        let target = if trace.name.starts_with("reorder") {
+            Modes::new(Distinct, vec![Standard, Fine, Adaptive, Smooth, Distinct]).unwrap()
+        } else {
+            Modes::new(Fine, baseline.modes().presets().to_vec()).unwrap()
+        };
+        let needs_readback = !trace.writes.is_empty() && !trace.name.ends_with("refused");
+        let mut wire = trace
+            .before
+            .iter()
+            .chain(&trace.writes)
+            .chain(trace.after.iter().take(2 * usize::from(needs_readback)));
+        let result = baseline.apply_with_transport(&target, &mut encoder, |sent| {
+            Ok::<_, Infallible>(mode_reply(sent, wire.next().unwrap()))
+        });
+        assert!(wire.next().is_none(), "Unconsumed report in {}", trace.name);
+        match trace.name {
+            "select-preset" | "reorder" | "already-selected-with-cached-ordinal" => {
+                let observed = result.unwrap();
+                assert_eq!(observed.slot(), trace.slot);
+                assert_eq!(*observed.modes(), target);
+            }
+            "select-ack-without-change" | "reorder-ack-without-change" => {
+                assert_eq!(result, Err(ModeApplyError::ReadbackMismatch(baseline)));
+            }
+            "select-refused" | "reorder-refused" => {
+                assert_eq!(
+                    result,
+                    Err(ModeApplyError::WriteUnconfirmed(
+                        ModeExchangeError::Protocol(Error::Status(CommandStatus::NotSupported))
+                    ))
+                );
+            }
+            other => panic!("Unexpected mode trace {other}"),
+        }
+    }
+}
+
+#[test]
+fn haptic_mode_edit_refuses_a_stale_rotation_even_when_active_preset_matches() {
+    use razinux_protocol::haptic_wheel25::{ModeApplyError, ModeObservation, Modes};
+    use std::convert::Infallible;
+
+    let traces = mode_traces();
+    let trace = traces.iter().find(|trace| trace.name == "reorder").unwrap();
+    let mut encoder = Protocol25Encoder::default();
+    let mut initial = trace.before.iter();
+    let baseline = ModeObservation::read_with_transport(trace.slot, &mut encoder, |sent| {
+        Ok::<_, Infallible>(mode_reply(sent, initial.next().unwrap()))
+    })
+    .unwrap();
+    let target = Modes::new(Preset::Fine, baseline.modes().presets().to_vec()).unwrap();
+    let mut updated = trace.after.iter();
+    let result = baseline.apply_with_transport(&target, &mut encoder, |sent| {
+        Ok::<_, Infallible>(mode_reply(sent, updated.next().unwrap()))
+    });
+    let Err(ModeApplyError::BaselineChanged(observed)) = result else {
+        panic!("Expected an updated rotation with zero writes, got {result:?}");
+    };
+    assert!(updated.next().is_none());
+    assert_eq!(observed.modes().active(), baseline.modes().active());
+    assert_ne!(observed.modes().presets(), baseline.modes().presets());
+}

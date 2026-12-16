@@ -1,3 +1,4 @@
+use razinux_protocol::haptic_wheel25::{Error as WheelProtocolError, Modes, Preset};
 use serde::{Deserialize, Serialize};
 use serde_json::Number;
 use std::collections::BTreeSet;
@@ -16,6 +17,18 @@ pub struct SavedNagaV2Wheel {
 }
 
 impl SavedNagaV2Wheel {
+    /// Prepare the enabled rotation in its saved order for a device apply.
+    pub fn device_modes(&self) -> Result<Modes, WheelProtocolError> {
+        Modes::new(
+            self.active_mode.into(),
+            self.modes
+                .iter()
+                .filter(|stage| stage.enabled)
+                .map(|stage| stage.mode.into())
+                .collect(),
+        )
+    }
+
     pub(super) fn is_valid(&self) -> bool {
         self.modes.len() == 6
             && self
@@ -58,6 +71,19 @@ pub enum NagaV2WheelMode {
     Smooth,
     #[serde(alias = "SW_CUSTOM")]
     Custom,
+}
+
+impl From<NagaV2WheelMode> for Preset {
+    fn from(mode: NagaV2WheelMode) -> Self {
+        match mode {
+            NagaV2WheelMode::Standard => Self::Standard,
+            NagaV2WheelMode::Distinct => Self::Distinct,
+            NagaV2WheelMode::Fine => Self::Fine,
+            NagaV2WheelMode::Adaptive => Self::Adaptive,
+            NagaV2WheelMode::Smooth => Self::Smooth,
+            NagaV2WheelMode::Custom => Self::Custom,
+        }
+    }
 }
 
 impl NagaV2WheelMode {
