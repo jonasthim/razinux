@@ -1,6 +1,9 @@
 use razinux_protocol::{
     frame25::{Protocol25Encoder, ReplyError},
-    haptic_wheel25::{Direction, Error, Generator, Metadata, Observation, Preset, Request, Table},
+    haptic_wheel25::{
+        CompiledCustomMode, Curve, Direction, Error, Generator, Metadata, Observation, Preset,
+        Request, Table,
+    },
     protocol25::CommandStatus,
 };
 use serde::Deserialize;
@@ -357,4 +360,186 @@ fn haptic_wheel_refuses_invalid_requests_unrelated_or_truncated_replies() {
         command.decode(&sent, &reply),
         Err(Error::Frame(ReplyError::Correlation))
     );
+}
+
+#[derive(Deserialize)]
+struct CurveInput {
+    steps: u8,
+    tension: u8,
+    coordinates: [[f64; 2]; 5],
+}
+
+impl From<CurveInput> for Curve {
+    fn from(value: CurveInput) -> Self {
+        Self {
+            steps: value.steps,
+            tension: value.tension,
+            coordinates: value.coordinates,
+        }
+    }
+}
+
+#[derive(Deserialize)]
+struct CurveCase<'a> {
+    label: &'a str,
+    linked: bool,
+    up: CurveInput,
+    down: CurveInput,
+    projected: [[[u8; 2]; 5]; 2],
+    angles: [u32; 4],
+    tables: [Vec<[u32; 2]>; 3],
+}
+
+const TABLE_ORDER: [Table; 3] = [Table::Clockwise, Table::CounterClockwise, Table::Velocity];
+
+#[test]
+fn haptic_curve_compiler_reproduces_original_float32_bits() {
+    let cases: Vec<CurveCase<'_>> =
+        serde_json::from_str(include_str!("fixtures/naga-v2-pro-haptic-curves.json")).unwrap();
+    assert_eq!(cases.len(), 19);
+    for case in cases {
+        let up: Curve = case.up.into();
+        let down: Curve = case.down.into();
+        let compiled = CompiledCustomMode::compile(up, down, case.linked).unwrap();
+        let metadata = compiled.metadata();
+        assert_eq!(
+            (metadata.order, metadata.enabled, metadata.linked),
+            (6, true, case.linked)
+        );
+        assert_eq!(
+            (metadata.up.steps, metadata.up.tension),
+            (up.steps, up.tension)
+        );
+        assert_eq!(
+            (metadata.down.steps, metadata.down.tension),
+            (down.steps, down.tension)
+        );
+        assert_eq!(
+            [metadata.up.coordinates, metadata.down.coordinates],
+            case.projected,
+            "{}",
+            case.label
+        );
+        let generator = compiled.generator();
+        assert!(generator.enabled && generator.alternate_current == 1);
+        assert_eq!(
+            generator.angles.map(f32::to_bits),
+            case.angles,
+            "{}",
+            case.label
+        );
+        for (index, table) in TABLE_ORDER.into_iter().enumerate() {
+            let actual: Vec<_> = compiled
+                .table(table)
+                .iter()
+                .map(|pair| pair.map(f32::to_bits))
+                .collect();
+            assert_eq!(usize::from(generator.points[index]), actual.len());
+            assert_eq!(actual, case.tables[index], "{} {table:?}", case.label);
+        }
+    }
+}
+
+#[test]
+fn compiled_curve_upload_matches_the_captured_write_sequence() {
+    let traces: Vec<Trace<'_>> =
+        serde_json::from_str(include_str!("fixtures/naga-v2-pro-haptic-wire.json")).unwrap();
+    let cases: Vec<CurveCase<'_>> =
+        serde_json::from_str(include_str!("fixtures/naga-v2-pro-haptic-curves.json")).unwrap();
+    for case in cases.into_iter().take(2) {
+        let trace = traces
+            .iter()
+            .find(|trace| trace.name == case.label)
+            .unwrap();
+        let compiled =
+            CompiledCustomMode::compile(case.up.into(), case.down.into(), case.linked).unwrap();
+        let slot = if case.linked { 3 } else { 1 };
+        let stage = 6;
+        let mut writes = vec![
+            Request::WriteMetadata {
+                slot,
+                metadata: compiled.metadata(),
+            },
+            Request::WriteGenerator {
+                slot,
+                stage,
+                generator: compiled.generator(),
+            },
+        ];
+        for table in TABLE_ORDER {
+            for (index, points) in compiled.table(table).chunks(8).enumerate() {
+                writes.push(Request::WriteTable {
+                    slot,
+                    stage,
+                    table,
+                    offset: (index * 8).try_into().unwrap(),
+                    points,
+                });
+            }
+        }
+
+        let mut encoder = Protocol25Encoder::default();
+        encoder.encode([2, 0, 0x81], &[], None).unwrap();
+        let mut writes = writes.into_iter();
+        for exchange in &trace.exchanges {
+            let expected = frame(exchange.request);
+            match expected[7] {
+                0x80 => Request::ReadActive(slot).encode(&mut encoder).unwrap(),
+                0x85 => Request::ReadPointBudget.encode(&mut encoder).unwrap(),
+                0x09 | 0x03 | 0x04 => {
+                    assert_eq!(
+                        writes.next().unwrap().encode(&mut encoder).unwrap(),
+                        expected,
+                        "{}",
+                        case.label
+                    );
+                    continue;
+                }
+                _ => break, // Readback follows the upload in these two traces.
+            };
+        }
+        assert!(writes.next().is_none());
+    }
+}
+
+#[test]
+fn haptic_curve_compiler_rejects_an_invalid_direction() {
+    let valid = Curve {
+        steps: 8,
+        tension: 100,
+        coordinates: [[0.0, 330.0]; 5],
+    };
+    for bad in [
+        Curve { steps: 7, ..valid },
+        Curve { steps: 97, ..valid },
+        Curve {
+            tension: 101,
+            ..valid
+        },
+        Curve {
+            coordinates: [[f64::NAN, 330.0]; 5],
+            ..valid
+        },
+        Curve {
+            coordinates: [[0.0, f64::INFINITY]; 5],
+            ..valid
+        },
+        Curve {
+            coordinates: [[520.01, 330.0]; 5],
+            ..valid
+        },
+        Curve {
+            coordinates: [[0.0, -0.01]; 5],
+            ..valid
+        },
+    ] {
+        assert_eq!(
+            CompiledCustomMode::compile(valid, bad, false),
+            Err(Error::Value)
+        );
+        assert_eq!(
+            CompiledCustomMode::compile(bad, valid, true),
+            Err(Error::Value)
+        );
+    }
 }

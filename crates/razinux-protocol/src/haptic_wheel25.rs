@@ -4,6 +4,10 @@ use crate::{
     protocol25::CommandStatus,
 };
 
+mod curve;
+
+pub use curve::{CompiledCustomMode, Curve};
+
 const CLASS: u8 = 0x15;
 const MAX_STAGES: u8 = 6;
 const CHUNK_POINTS: u16 = 8;

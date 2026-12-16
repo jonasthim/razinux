@@ -41,20 +41,41 @@ worker started issued no writes. An acknowledgement with simulated storage
 left unchanged still completed the original task. A separate read showed
 the unchanged state.
 
-The custom compiler first converts canvas coordinates using the projection
-`O` `[1727539,1727707)`. The sampling and reduction helpers `[1727708,1728771)`
-feed `N` `[1728772,1729400)`, which prepares the directional tables and index
-angles. This task exercised the original compiler end to end. The Rust
-codec takes those numeric fields as inputs. An independent Rust compiler
-can use the recorded tables to check its numerical output before device
-application is enabled.
-
 The Rust codec re-encodes each report from the recorded arguments and
 checks its bytes against the original request. It reads the fixture
 responses with length, checksum, transaction and command correlation.
 A successful write reply is an acknowledgement. Slot-correlated reads
 provide the settings observation. The Rust codec has no hardware routing
 entry point and exposes no live write control.
+
+## Independent Rust compiler
+
+The pinned compiler projects canvas coordinates to integer percentages in
+`O` `[1727539,1727707)`. For each direction it samples two quadratic arcs
+at 50 subdivisions each and reduces the 101 samples by testing vertical
+error against a threshold of 0.2. The sampling and reduction helpers are
+in `[1727708,1728771)`. The original compiler `N` `[1728772,1729400)`
+scales the retained points by the direction's tension and degrees per
+step, uses the first retained maximum to set the index angle and emits
+three fixed velocity factors. Production Rust keeps the intermediate
+math in Float64 and rounds the output fields to Float32. Each direction
+uses the coordinates, steps and tension supplied by the saved profile.
+The linked flag goes in the metadata.
+
+Two fresh offline Chromium 159.0.8154.58 contexts ran the recovered
+projection and compiler with identical results. The 19 cases include the
+independently authored and mirrored Synapse exports, output from 15
+recorded renderer boundary gestures, and two deliberate edge inputs.
+The edge inputs cover coincident projected X values, a flat curve,
+half-step projection and zero tension. The differential test compares
+projected control points, both index angles, every table value by its
+Float32 bit pattern and each advertised point count. A second test
+encodes the two exported curves into metadata, generator and table
+reports and compares the complete write sequence with the earlier
+bridge capture, including table identifiers, chunk offsets and checksums.
+These observations came from software execution with zero physical USB
+operations. The compiler rejects non-finite or out-of-canvas coordinates
+and steps and tension outside the verified authoring ranges.
 
 The Linux observation found only the original wired Naga Pro `1532:008f`.
 The Naga V2 Pro's physical interface, firmware, receiver, Bluetooth,
@@ -64,3 +85,8 @@ wheel queries on the observed control endpoint.
 
 [Wire replay fixture](../../crates/razinux-protocol/tests/fixtures/naga-v2-pro-haptic-wire.json)
 SHA-256 `f33d1be1511d46931734000850d7c1e29080460e969749ef6d922ab7348771b1`.
+
+[Compiler replay fixture](../../crates/razinux-protocol/tests/fixtures/naga-v2-pro-haptic-curves.json)
+SHA-256 `7f5954a73b4e21dfb67c2ebb31789fecbd9e5a9ed65e4de734ff48ba851cdbcf`.
+The original compiler replay receipt has SHA-256
+`533de5395612aa4908aea26671a4487f20df7b4742b1e113d17fab3a2d646a80`.
