@@ -177,6 +177,10 @@ The options follow the selected input on Viper V3 Pro, Viper Mini, both
 DeathAdder V3 Pro editions, and Basilisk V3.
 [Saved macro playback](docs/research/viper-v3-pro-performance.md#editing-macro-playback)
 
+Use the same dropdown to replace the macro with a mouse action or keyboard
+chord while keeping the macro in the workspace.
+[Replacing a saved macro assignment](docs/research/viper-v3-pro-performance.md#replacing-a-saved-macro-assignment)
+
 Alpha.33 adds USB playback discovery, checks the selected PipeWire graph
 when applying BlackShark EQ and reports Naga Pro receiver and cable
 identity observations. [Alpha.33 release notes](docs/releases/v0.1.0-alpha.33.md)

@@ -452,6 +452,101 @@ fn viper_v3_pro_edits_an_existing_macro_mode_with_input_limits() {
 }
 
 #[test]
+fn viper_v3_pro_replaces_saved_macros_on_their_original_slots() {
+    use MouseBindingInput::{SecondaryClick, SensitivityCycle, SideBack, WheelDown};
+    use MouseButtonLayer::{Base, Second};
+    use razinux_core::workspace::{MouseBindingEdit, SavedMouseAssignment};
+
+    let open = |bytes| {
+        Synapse4File::from_bytes(bytes)
+            .unwrap()
+            .draft_viper_v3_pro_profile(1)
+            .unwrap()
+    };
+    let bundle = open(include_bytes!(
+        "fixtures/viper-v3-pro-macro-linked.synapse4"
+    ));
+    let reference = open(include_bytes!(
+        "fixtures/viper-v3-pro-macro-replacement.synapse4"
+    ));
+    let (&device, original_links) = bundle.profile.mouse_macros.first_key_value().unwrap();
+    let (&reference_device, retained_links) =
+        reference.profile.mouse_macros.first_key_value().unwrap();
+    let mut workspace = Workspace::default();
+    let profile = workspace
+        .import_profile(bundle.clone(), ImportConflict::Reject)
+        .unwrap();
+    let replace = |input, layer, replacement| MouseBindingEdit::ReplaceMacro {
+        original: *original_links
+            .iter()
+            .find(|row| row.input == input && row.layer == layer)
+            .unwrap(),
+        replacement,
+    };
+    let edit = |changes| WorkspaceEdit::EditMouseBindings {
+        profile,
+        device,
+        changes,
+    };
+    let reference_buttons = &reference.profile.mouse_buttons[&reference_device];
+    let button = |input| {
+        SavedMouseAssignment::Button(
+            reference_buttons
+                .iter()
+                .find(|row| row.input == input && row.layer == Base)
+                .unwrap()
+                .clone(),
+        )
+    };
+    assert!(matches!(
+        workspace.edit(edit(vec![
+            replace(SideBack, Base, button(SideBack)),
+            replace(SecondaryClick, Base, button(WheelDown)),
+        ])),
+        Err(WorkspaceError::Conflict)
+    ));
+    assert_eq!(workspace.export_profile(profile).unwrap(), bundle);
+    workspace
+        .edit(edit(vec![
+            replace(SecondaryClick, Base, button(SecondaryClick)),
+            replace(WheelDown, Base, button(WheelDown)),
+            replace(SideBack, Base, button(SideBack)),
+            replace(
+                SensitivityCycle,
+                Second,
+                SavedMouseAssignment::Key(
+                    reference.profile.mouse_keys[&reference_device][0].clone(),
+                ),
+            ),
+        ]))
+        .unwrap();
+
+    let saved = decode_workspace(&encode_workspace(&workspace).unwrap())
+        .unwrap()
+        .export_profile(profile)
+        .unwrap();
+    let mut buttons = saved.profile.mouse_buttons[&device].clone();
+    buttons.sort_by_key(|row| (row.input, row.layer));
+    assert_eq!(buttons, *reference_buttons);
+    assert_eq!(
+        saved.profile.mouse_keys[&device],
+        reference.profile.mouse_keys[&reference_device]
+    );
+    let links = &saved.profile.mouse_macros[&device];
+    assert_eq!(links.len(), retained_links.len());
+    assert!(links.iter().zip(retained_links).all(|(updated, expected)| {
+        (updated.input, updated.layer, updated.playback)
+            == (expected.input, expected.layer, expected.playback)
+    }));
+    assert_eq!(saved.macros, bundle.macros);
+    assert_eq!(
+        saved.profile.mouse_layer_triggers,
+        bundle.profile.mouse_layer_triggers
+    );
+    assert_eq!(saved.profile.imported_mice, bundle.profile.imported_mice);
+}
+
+#[test]
 fn viper_v3_pro_import_reports_absent_and_unsupported_macro_links() {
     let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/fixtures/viper-v3-pro-macro-excluded.synapse4");

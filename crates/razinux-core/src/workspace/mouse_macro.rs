@@ -457,6 +457,10 @@ pub enum MouseBindingEdit {
         macro_id: Uuid,
         playback: MacroBindingPlayback,
     },
+    ReplaceMacro {
+        original: MouseMacroBinding,
+        replacement: SavedMouseAssignment,
+    },
     Button {
         original: MouseButtonBinding,
         action: MouseButtonAction,
@@ -494,7 +498,9 @@ impl MouseBindingEdit {
             | Self::KeyToMacro { original, .. }
             | Self::KeyToLayerTrigger(original)
             | Self::LayerTriggerToKey(original) => (original.input, original.layer),
-            Self::Macro { original, .. } => (original.input, original.layer),
+            Self::Macro { original, .. } | Self::ReplaceMacro { original, .. } => {
+                (original.input, original.layer)
+            }
             Self::PairedLayerHold(edit) => (edit.input(), MouseButtonLayer::Base),
             Self::Button { original, .. }
             | Self::ButtonToKey { original, .. }
