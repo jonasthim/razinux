@@ -54,6 +54,8 @@ revision and declare different on-board settings.
 
 The [Viper V3 Pro saved performance replay](viper-v3-pro-performance.md)
 covers product 192 DPI and the separate ordinary and in-game polling values.
+The [saved button replay](viper-v3-pro-performance.md#saved-button-assignments)
+covers eight inputs on both layers of the same product profile.
 
 ### BlackWidow V4 and Huntsman V3 Pro
 

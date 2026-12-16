@@ -127,6 +127,175 @@ fn viper_v3_pro_import_validates_rate_limits_and_game_state() {
 }
 
 #[test]
+fn viper_v3_pro_import_keeps_both_layers_and_edits_saved_assignments() {
+    use MouseBindingInput::{PrimaryClick, SecondaryClick, SensitivityCycle, SideBack, SideFront};
+    use MouseButtonLayer::{Base, Second};
+    use razinux_core::workspace::{
+        MouseBindingEdit, MouseButtonAction as Action, MouseKeyBinding, MouseKeyModifier,
+        PairedLayerHoldEdit, PairedLayerHoldLayout,
+    };
+
+    let file =
+        Synapse4File::from_bytes(include_bytes!("fixtures/viper-v3-pro-buttons.synapse4")).unwrap();
+    let stock = file.draft_viper_v3_pro_profile(0).unwrap();
+    let edited = file.draft_viper_v3_pro_profile(1).unwrap();
+    let device = |draft: &ProfileBundle| *draft.profile.imported_mice.first_key_value().unwrap().0;
+    let stock = &stock.profile.mouse_buttons[&device(&stock)];
+    for layer in [Base, Second] {
+        assert_eq!(stock.iter().filter(|row| row.layer == layer).count(), 8);
+        assert!(
+            stock.contains(
+                &SensitivityCycle
+                    .standard_mouse_default_button(layer)
+                    .unwrap()
+            )
+        );
+    }
+
+    let id = device(&edited);
+    assert_eq!(
+        edited.profile.paired_layer_hold_layout(id),
+        Some(PairedLayerHoldLayout::ViperV3Pro)
+    );
+    assert_eq!(edited.profile.mouse_layer_triggers[&id], [SideFront]);
+    assert_eq!(
+        edited.profile.mouse_keys[&id],
+        [MouseKeyBinding {
+            input: SideBack,
+            layer: Second,
+            hid_usage: 6,
+            modifiers: vec![MouseKeyModifier::LeftControl],
+        }]
+    );
+    let expected: Vec<_> = stock
+        .iter()
+        .filter_map(|row| match (row.input, row.layer) {
+            (SideFront, _) | (SideBack, Second) => None,
+            (SecondaryClick, Second) => Some(row.clone().with_action(Action::Forward)),
+            (SensitivityCycle, Base) => Some(row.clone().with_action(Action::Disabled)),
+            _ => Some(row.clone()),
+        })
+        .collect();
+    assert_eq!(edited.profile.mouse_buttons[&id], expected);
+
+    let mut workspace = Workspace::default();
+    let profile = workspace
+        .import_profile(edited, ImportConflict::KeepBoth)
+        .unwrap();
+    let apply = |change| WorkspaceEdit::EditMouseBindings {
+        profile,
+        device: id,
+        changes: vec![change],
+    };
+    let before = workspace.clone();
+    let disable = |input: MouseBindingInput| MouseBindingEdit::Button {
+        original: input.standard_mouse_default_button(Base).unwrap(),
+        action: Action::Disabled,
+        turbo: None,
+    };
+    assert!(matches!(
+        workspace.edit(apply(disable(PrimaryClick))),
+        Err(WorkspaceError::Invalid(_))
+    ));
+    assert_eq!(workspace, before);
+    workspace
+        .edit(apply(MouseBindingEdit::PairedLayerHold(
+            PairedLayerHoldEdit::Remove {
+                input: SideFront,
+                base: None,
+            },
+        )))
+        .unwrap();
+    workspace.edit(apply(disable(SecondaryClick))).unwrap();
+    let saved = decode_workspace(&encode_workspace(&workspace).unwrap())
+        .unwrap()
+        .export_profile(profile)
+        .unwrap();
+    assert!(!saved.profile.mouse_layer_triggers.contains_key(&id));
+    assert_eq!(
+        saved.profile.mouse_keys[&id],
+        before.profiles[0].mouse_keys[&id]
+    );
+    assert_eq!(
+        saved.profile.imported_mice,
+        before.profiles[0].imported_mice
+    );
+    assert!(saved.profile.imported_mice[&id].target.is_none());
+    for layer in [Base, Second] {
+        assert!(
+            saved.profile.mouse_buttons[&id]
+                .contains(&SideFront.standard_mouse_default_button(layer).unwrap())
+        );
+    }
+    assert!(
+        saved.profile.mouse_buttons[&id].contains(
+            &SecondaryClick
+                .standard_mouse_default_button(Base)
+                .unwrap()
+                .with_action(Action::Disabled)
+        )
+    );
+}
+
+#[test]
+fn viper_v3_pro_import_keeps_wheel_sensitivity_media_and_turbo() {
+    use MouseBindingInput::{SecondaryClick, SensitivityCycle, SideFront, WheelDown, WheelUp};
+    use MouseButtonLayer::{Base, Second};
+    use razinux_core::{
+        settings::MediaKey,
+        workspace::{MouseButtonAction as Action, MouseSensitivityAction, PairedLayerHoldLayout},
+    };
+
+    let file =
+        Synapse4File::from_bytes(include_bytes!("fixtures/viper-v3-pro-buttons.synapse4")).unwrap();
+    let draft = file.draft_viper_v3_pro_profile(2).unwrap();
+    let rows = draft.profile.mouse_buttons.values().next().unwrap();
+    let row = |input, layer| {
+        rows.iter()
+            .find(|row| row.input == input && row.layer == layer)
+            .unwrap()
+    };
+    assert_eq!(
+        row(SideFront, Base).action,
+        Action::Media {
+            key: MediaKey::VolumeUp,
+            use_turbo: Some(true),
+        }
+    );
+    let Action::Sensitivity(step) = &row(SensitivityCycle, Base).action else {
+        panic!("Sensitivity cycle missing");
+    };
+    assert_eq!(step.action, MouseSensitivityAction::CycleDown);
+    assert_eq!((step.x, step.y, step.independent), (800, 800, false));
+    let repeated = row(SecondaryClick, Second);
+    assert_eq!(repeated.action, Action::Forward);
+    let turbo = repeated.turbo.unwrap();
+    assert!(turbo.enabled);
+    assert_eq!(turbo.keys_per_second.unwrap().get(), 10);
+
+    let draft = file.draft_viper_v3_pro_profile(3).unwrap();
+    let actual = |input, layer| {
+        &draft
+            .profile
+            .mouse_buttons
+            .values()
+            .next()
+            .unwrap()
+            .iter()
+            .find(|row| row.input == input && row.layer == layer)
+            .unwrap()
+            .action
+    };
+    assert_eq!(actual(WheelUp, Base), &Action::Disabled);
+    assert_eq!(actual(WheelDown, Second), &Action::Forward);
+    assert_eq!(actual(SensitivityCycle, Second), &Action::Disabled);
+    for input in [WheelUp, WheelDown, SensitivityCycle] {
+        assert!(!PairedLayerHoldLayout::ViperV3Pro.supports(input));
+        assert!(!PairedLayerHoldLayout::ViperV3Pro.supports_mouse_turbo(input));
+    }
+}
+
+#[test]
 fn viper_mini_import_preserves_saved_brightness_and_enable_state() {
     use razinux_core::workspace::SavedMouseBrightness;
 

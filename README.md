@@ -162,6 +162,11 @@ DeathAdder V3 Pro editions, including the HyperPolling sensitivity
 button's While held playback.
 [DeathAdder V3 Pro macro assignments](docs/research/deathadder-v3-pro-performance.md#import-saved-macro-assignments)
 
+Development builds import and edit saved Viper V3 Pro assignments for
+eight inputs on both layers, including the wheel directions and DPI button.
+Open **Edit saved settings → Buttons** from the imported profile card.
+[Viper V3 Pro button assignments](docs/research/viper-v3-pro-performance.md#saved-button-assignments)
+
 Alpha.33 adds USB playback discovery, checks the selected PipeWire graph
 when applying BlackShark EQ and reports Naga Pro receiver and cable
 identity observations. [Alpha.33 release notes](docs/releases/v0.1.0-alpha.33.md)

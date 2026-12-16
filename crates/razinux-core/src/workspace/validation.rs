@@ -260,10 +260,7 @@ impl Workspace {
                 let paired_layout = profile.paired_layer_hold_layout(*device);
                 for &input in triggers {
                     if !input.valid_position()
-                        || paired_layout.is_some_and(|layout| {
-                            layout == super::PairedLayerHoldLayout::CobraPro
-                                && !layout.supports(input)
-                        })
+                        || paired_layout.is_some_and(|layout| !layout.supports_stored_hold(input))
                     {
                         return Err(bad("Invalid mouse layer trigger"));
                     }

@@ -60,6 +60,55 @@ queued settings without sending a report.
 The Linux desktop test imported the high-rate record with devices disabled,
 changed ordinary wireless polling to 2,000 Hz, saved it and compared the
 entire workspace after a resident restart. Synapse on a physical Viper V3
-Pro, Linux control-interface admission, assignment support and physical
-polling behaviour remain open. Linux game events have a separate runtime
-acceptance task.
+Pro, Linux control-interface admission and physical polling behaviour remain
+open. Linux game events have a separate runtime acceptance task.
+
+## Saved button assignments
+
+Import a product 192 profile, then open **Edit saved settings → Buttons**.
+The editor uses both saved layers and preserves at least one base-layer
+left click. **Save to profile** stores the change in the local workspace.
+Scroll up, scroll down and the DPI button can be reassigned. The pinned
+renderer offers Hold second layer and Turbo for primary, secondary, wheel
+click and the two side buttons under the corresponding assignment rules.
+
+REA 6.7.0 recorded the renderer and middleware projections in
+`ev_56c791301cb95309e487233b321122034abf429a7df4c34e861515d15f347967`.
+The renderer and middleware builds and startup hashes are listed above.
+All ranges are end-exclusive UTF-16 offsets.
+
+| Artifact and SHA-256 | Recovered ranges |
+| --- | --- |
+| Renderer `main.a2fba6dc.js`, `4550639fbf408e7aca187ad1e8fb2cd25ba1408597a7c43daa40a1d50c747b4f` | Layout factory 21368 [83903,87319), product factory 78193 [4411165,4416133), layer selection [5057424,5058901), mapping overlay and left-click guard [5060349,5061747) |
+| Renderer `MapMouse.22b4f1e0.chunk.js`, `4f6e132a5b4b381b45049f7229d2492b97696c0a84680edb4c7025fee47d7174` | Save [4689,5262), repeat eligibility [5363,6490), slider bounds [8620,8680) |
+| Renderer `MapDisable.cc5d8ba7.chunk.js`, `5c002aaa91d8eb0b018bd3afc8aa85925503f039a38bc85d9f459417959b0de4` | Disable [723,896) |
+| Renderer `MapHyper.265cf4cd.chunk.js`, `f673452327ee241cfaad37614f13ff27620d1669587736cfa3c808526b99e340` | Paired hold [745,1009) |
+| Renderer `MapKeyboard.b57ceefd.chunk.js`, `9f797260cf5dd68296e5901530d78364a9f2e9d2674180de300356129a2e76ff` | Key and modifiers [13629,14529), save [14713,15406) |
+| Renderer `MapMedia.2fe0cedb.chunk.js`, `5548a0745a336cc13327310ece6a6a5ae2dcd3b418dfbd98e3d80d3859047de9` | Media save [1892,2320) |
+| Renderer `MapSensitivity.b10477bd.chunk.js`, `5a96045ccc7f123fa468389910a5341943424f063371d0fc11b18b3060d71667` | DPI action save [2344,2721) |
+| Middleware `6120.afd8578f3022e79f22ae.js`, `b761635b4cc196947539194c7c1ac130eeaaa95ab55f997daa1a91c15b655106` | Input alias `Bt` [1559021,1559111), mapping save `Ht` [1559111,1563469), file writer `nn` [1586766,1588447) |
+
+The isolated Chromium replay loaded the original layout and editor chunks
+named by the pinned webpack registry. Both stock layers displayed eight
+rows including `DKM_SB_03` as DPI cycle up. The middleware's product
+factory listed the DPI input on both layers. The renderer's repeat
+eligibility check enabled Turbo on the five click and side inputs when
+assigning Forward.
+
+The original editors, mapping storage task, export writer and Profiles
+reader saved and reopened five records. They preserved a second-layer
+Ctrl+C chord and Forward assignment, a paired side-button hold, disabled
+wheel and DPI assignments, DPI cycle down, Volume Up with repeat, and a
+10-per-second Forward repeat. The Linux tests import those records, check
+the last-left-click guard, restore a paired hold and serialize the updated
+local workspace. In the 1280 × 800 Linux desktop, with device access
+disabled, restoring Side front to Forward on both layers preserved all
+other assignments and survived a resident restart. USB, receiver
+application, macro links and firmware readback require separate validation.
+
+| Evidence | SHA-256 |
+| --- | --- |
+| Isolated renderer replay | `fe109feb0039d2c1a6bbe4cad67b3d62ec056357b83bb2b7200cf860cee99cc0` |
+| Middleware writer and Profiles reader replay | `bcfb974f06e01cd820889da1c4aaa97c676dc240d87dce4954295f67ebf1cc17` |
+| [Synapse 4 export fixture](../../crates/razinux/tests/fixtures/viper-v3-pro-buttons.synapse4) | `1567c3e102182a50381a00806faad92074d89d542202c9380000517a4e2ee63b` |
+| Native desktop acceptance | `8d2419d6b80d643af547c341c1d1aaca199ea05e7bfcb496e1fe8a8cf21003af` |

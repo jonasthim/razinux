@@ -1265,6 +1265,9 @@ fn assignment_dropdown(
     let can_edit_turbo = !staged_hold
         && supported_mouse
         && button_row
+        && draft
+            .paired_layer_hold_layout
+            .is_none_or(|layout| layout.supports_mouse_turbo(input))
         && button.is_some_and(|button| button.action.allows_turbo());
     if !can_change_action {
         choices.retain(|(choice, _)| choice == &value);
