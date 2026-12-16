@@ -292,6 +292,11 @@ messages. Duplicate devices still require independently verified physical
 identity before Razinux can route those actions.
 [Inter-device assignment evidence](research/naga-inter-device-assignments.md)
 
+The Chroma row encoder matches the pinned BlackWidow V4 and Huntsman V3 Pro
+middleware frames in isolated replay and is shared with the Naga Pro lighting
+lab. Keyboard light output and per-key routing still need physical validation.
+[Keyboard Chroma evidence](research/keyboard-lighting-transport.md#shared-rust-row-encoding)
+
 Razinux imports and edits saved Naga Pro text assignments across the three
 sideplates and both layers. The pinned middleware replay identifies clipboard
 output on press. Linux clipboard delivery and physical activation remain open.

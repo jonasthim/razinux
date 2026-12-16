@@ -1,9 +1,62 @@
-//! Shared protocol 2.5 readback of brightness stored for a profile and region.
+//! Shared protocol 2.5 lighting reports.
 use crate::{
     frame25::{EncodeError, Protocol25Encoder, Reply},
     protocol25::CommandStatus,
 };
 use std::num::NonZeroU8;
+
+const MATRIX_HEADER_SIZE: usize = 5;
+const MATRIX_PAYLOAD_CAPACITY: usize = 80;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MatrixRow<'a> {
+    pub profile: u8,
+    pub region: u8,
+    pub row: u8,
+    pub first_column: u8,
+    pub colours: &'a [[u8; 3]],
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum MatrixRowError {
+    ColumnCount,
+    ColumnRange,
+    Protocol(EncodeError),
+}
+
+impl MatrixRow<'_> {
+    pub const MAX_COLOURS: usize = (MATRIX_PAYLOAD_CAPACITY - MATRIX_HEADER_SIZE) / 3;
+
+    /// Encode the observed class 0x0f command 0x03 row with an inclusive
+    /// last column. Addressing and geometry come from the caller.
+    pub fn encode(self, encoder: &mut Protocol25Encoder) -> Result<[u8; 90], MatrixRowError> {
+        if !(1..=Self::MAX_COLOURS).contains(&self.colours.len()) {
+            return Err(MatrixRowError::ColumnCount);
+        }
+        let last_column = self
+            .first_column
+            .checked_add((self.colours.len() - 1) as u8)
+            .ok_or(MatrixRowError::ColumnRange)?;
+        let size = MATRIX_HEADER_SIZE + self.colours.len() * 3;
+        let mut payload = [0; MATRIX_PAYLOAD_CAPACITY];
+        payload[..MATRIX_HEADER_SIZE].copy_from_slice(&[
+            self.profile,
+            self.region,
+            self.row,
+            self.first_column,
+            last_column,
+        ]);
+        for (output, colour) in payload[MATRIX_HEADER_SIZE..size]
+            .chunks_exact_mut(3)
+            .zip(self.colours)
+        {
+            output.copy_from_slice(colour);
+        }
+        encoder
+            .encode([size as u8, 0x0f, 0x03], &payload[..size], None)
+            .map_err(MatrixRowError::Protocol)
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct StoredBrightness {
