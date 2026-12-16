@@ -177,3 +177,72 @@ fn naga_v2_cli_prepares_numbered_unassigned_profile() {
     assert_eq!(wheel.active_mode, NagaV2WheelMode::Custom);
     assert!(!wheel.custom.linked);
 }
+
+#[test]
+fn naga_v2_wheel_preserves_dragged_coordinates_and_ordered_modes() {
+    use NagaV2WheelMode::{Adaptive, Custom, Distinct, Fine, Smooth, Standard};
+
+    let file =
+        Synapse4File::from_bytes(include_bytes!("fixtures/naga-v2-pro-wheel-editor.synapse4"))
+            .unwrap();
+    let mut workspace = Workspace::default();
+    let mut saved = Vec::new();
+    for (index, record) in file.profiles.iter().enumerate() {
+        let Record::Decoded { payload, .. } = record else {
+            panic!("Invalid renderer-edited reference record {index}");
+        };
+        let bundle = file.draft_naga_v2_pro_profile(index).unwrap().bundle;
+        let wheel = bundle
+            .profile
+            .imported_mice
+            .values()
+            .next()
+            .unwrap()
+            .naga_v2_wheel
+            .as_ref()
+            .unwrap();
+        if index < 2 {
+            assert_eq!(wheel.active_mode, Custom);
+            let curves = &payload["scrollWheelStages"]["scrollWheelStages"][5];
+            for (direction, key, midpoint) in [
+                (
+                    &wheel.custom.up,
+                    "upDirection",
+                    if index == 0 { 260 } else { 362 },
+                ),
+                (
+                    &wheel.custom.down,
+                    "downDirection",
+                    if index == 0 { 370 } else { 158 },
+                ),
+            ] {
+                assert_eq!(direction.coordinates.middle.x.as_u64(), Some(midpoint));
+                assert_eq!(
+                    serde_json::to_value(&direction.coordinates.middle).unwrap()["id"],
+                    "pMid"
+                );
+                let expected: SavedNagaV2WheelDirection =
+                    serde_json::from_value(curves[key].clone()).unwrap();
+                assert_eq!(*direction, expected);
+            }
+        } else {
+            assert_eq!(wheel.active_mode, Distinct);
+            assert_eq!(
+                wheel
+                    .modes
+                    .iter()
+                    .map(|stage| stage.mode)
+                    .collect::<Vec<_>>(),
+                [Standard, Fine, Adaptive, Smooth, Distinct, Custom]
+            );
+        }
+        let id = workspace
+            .import_profile(bundle.clone(), ImportConflict::Reject)
+            .unwrap();
+        saved.push((id, bundle));
+    }
+    let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+    for (id, bundle) in saved {
+        assert_eq!(reopened.export_profile(id).unwrap(), bundle);
+    }
+}

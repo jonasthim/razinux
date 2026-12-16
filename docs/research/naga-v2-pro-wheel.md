@@ -61,3 +61,32 @@ from the full export and imported it with devices disabled. The preview
 showed both saved polling rates and kept the mouse unassigned. The private
 resident reopened the exact same workspace after restart, including both
 custom directions. Desktop receipt SHA-256 `7a0dad267ed32ea2f201c41caaa7789437cc227652c7bb055aa6938ba8ed2b83`.
+
+## Profiles exported after dragging wheel points
+
+REA recorded the original wheel editor in
+`ev_f36d774fdc2b663640dd3dbf2b251e17a4b93e6e08c0439ad7c86bc5ffbc39d4`
+from the same renderer above. This replay mounted browser canvases and
+executed the projected renderer handlers with local profile state. It
+used the renderer's drag and save callbacks before invoking the original
+middleware saver, profile writer and checksum reader.
+
+| Renderer function | UTF-16 range | Replay |
+| --- | --- | --- |
+| Mode selector | `[5099084,5101227)` | Enabling a mode leaves the selection. Turning off the selected mode advances to the next enabled mode and wraps. The last enabled mode stays enabled. |
+| Ordered stage list `GS` | `[5094066,5098035)` | Moving Distinct past Smooth keeps Distinct active and stores the new order. |
+| Canvas `kS` | `[5105779,5113070)` | Moving a point adds its identifier at export. Linked coordinates mirror across the 520-unit canvas. Independent edits keep the other direction's shape. |
+| Custom panel | `[5113552,5118889)` | The original save preserves independent tension and step values. Linking during an unsaved slider edit can temporarily leave the values unequal. A subsequent linked slider edit updates both directions. |
+
+The Rust importer keeps the point identifiers on edited curves. Default
+curves can omit them. Two replays produced the same three exports, which
+cover an independent wheel edit, a linked mirror and reordered wheel modes.
+The original reader preserved each ordered list and curve. The Rust
+regression reopened the same curves and order after saving the workspace.
+The [three-record export fixture](../../crates/razinux/tests/fixtures/naga-v2-pro-wheel-editor.synapse4)
+has SHA-256 `e625e5bafb8e1bfc755f92a854b9231152b4929fe24ca96626e90ba07cebe86c`.
+
+The native desktop also imported the renderer-edited independent record
+with devices disabled. The workspace retained both curves, their point
+identifiers and their direction-specific values after the resident restarted.
+Desktop receipt SHA-256 `5dba26ffc0193d4a39dd7a936abcc4d2d9b366e13e430594a3c0f48e285b25d1`.

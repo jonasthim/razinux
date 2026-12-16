@@ -107,7 +107,7 @@ pub struct SavedNagaV2WheelDirection {
 
 impl SavedNagaV2WheelDirection {
     fn is_valid(&self) -> bool {
-        self.tension <= 100 && (8..=96).contains(&self.steps)
+        self.tension <= 100 && (8..=96).contains(&self.steps) && self.coordinates.is_valid()
     }
 }
 
@@ -126,11 +126,43 @@ pub struct SavedNagaV2WheelCoordinates {
     pub right: SavedNagaV2WheelPoint,
 }
 
+impl SavedNagaV2WheelCoordinates {
+    fn is_valid(&self) -> bool {
+        use NagaV2WheelPointId::{Left, MidLeft, MidRight, Middle, Right};
+        [
+            (&self.left, Left),
+            (&self.mid_left, MidLeft),
+            (&self.middle, Middle),
+            (&self.mid_right, MidRight),
+            (&self.right, Right),
+        ]
+        .into_iter()
+        .all(|(point, position)| point.id.is_none_or(|id| id == position))
+    }
+}
+
+/// The renderer adds these identifiers when it serialises its canvas points.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum NagaV2WheelPointId {
+    #[serde(rename = "pLeft")]
+    Left,
+    #[serde(rename = "pMidLeft")]
+    MidLeft,
+    #[serde(rename = "pMid")]
+    Middle,
+    #[serde(rename = "pMidRight")]
+    MidRight,
+    #[serde(rename = "pRight")]
+    Right,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SavedNagaV2WheelPoint {
     pub x: Number,
     pub y: Number,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<NagaV2WheelPointId>,
     #[serde(default, alias = "isFixed", skip_serializing_if = "Option::is_none")]
     pub fixed: Option<bool>,
     #[serde(default, alias = "isFill", skip_serializing_if = "Option::is_none")]
