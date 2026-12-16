@@ -206,6 +206,13 @@ has SHA-256 `770df4122e4518a62a78025d3853c4c7df5ebcb5032c4257a851c70568235de1`.
 The replay used fixture editor state. The installed Synapse interaction
 and hardware remapping remain unverified.
 
+A separate eight-case replay supplied a Disabled override for the same
+button on the opposite layer. The reference panel removed that override
+along with the selected macro, preserving other inputs. Razinux currently
+leaves the opposite-layer Disabled action in place. The private receipt
+`naga-macro-default-reference.mO08mvxW/commit-opposite-disabled.json` has
+SHA-256 `5fd1fb0ea9444109700f4fe4601ec43ab7679d28fc45d65aa4a98b63afcda25d`.
+
 ## Reference and replay
 
 The product 143 middleware build 2611161215 supplies the stock input rows
