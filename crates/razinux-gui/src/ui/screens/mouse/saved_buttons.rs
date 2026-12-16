@@ -17,6 +17,8 @@ use razinux_core::{
 };
 use std::{borrow::Cow, collections::BTreeMap, num::NonZeroU32};
 
+mod inter_device;
+
 const BUTTON_ACTIONS: [(MouseButtonAction, &str); 6] = [
     (MouseButtonAction::LeftClick, LEFT_CLICK),
     (MouseButtonAction::RightClick, RIGHT_CLICK),
@@ -86,6 +88,12 @@ const SENSITIVITY_ACTIONS: [(MouseSensitivityAction, &str); 6] = [
         "Cycle sensitivity stage backwards",
     ),
 ];
+const PROFILE_NAVIGATION: [MouseProfileNavigation; 4] = [
+    MouseProfileNavigation::Next,
+    MouseProfileNavigation::Previous,
+    MouseProfileNavigation::CycleUp,
+    MouseProfileNavigation::CycleDown,
+];
 const KEEP_LEFT_CLICK: &str =
     "Left click stays assigned to at least one button so the mouse is always usable.";
 
@@ -121,6 +129,7 @@ pub(crate) struct Draft {
     windows_shortcut_editor: Option<(Row, MouseWindowsShortcut)>,
     profile_switch_editor: Option<ProfileSwitchEditor>,
     text_editor: Option<(Row, String)>,
+    inter_device_editor: Option<inter_device::Editor>,
     layer: MouseButtonLayer,
 }
 
@@ -134,6 +143,7 @@ enum AssignmentChoice {
     EditWindowsShortcut,
     EditProfileSwitch,
     EditText,
+    EditInterDevice,
     Hold,
     RestoreDefaults,
     Button(MouseButtonAction),
@@ -242,6 +252,7 @@ impl Draft {
             windows_shortcut_editor: None,
             profile_switch_editor: None,
             text_editor: None,
+            inter_device_editor: None,
             layer: if !bindings.holds.is_empty()
                 || bindings
                     .keys
@@ -274,6 +285,7 @@ impl Draft {
             || self.windows_shortcut_editor.is_some()
             || self.profile_switch_editor.is_some()
             || self.text_editor.is_some()
+            || self.inter_device_editor.is_some()
     }
 
     pub fn dismiss_editor(&mut self) {
@@ -284,6 +296,7 @@ impl Draft {
         self.windows_shortcut_editor = None;
         self.profile_switch_editor = None;
         self.text_editor = None;
+        self.inter_device_editor = None;
     }
 
     pub fn sync_clean(&mut self, bindings: Bindings<'_>) {
@@ -1109,6 +1122,13 @@ pub(crate) fn show(
                 };
                 draft.text_editor = Some((row, text));
             }
+            AssignmentChoice::EditInterDevice => {
+                if let Row::Button(index) = row
+                    && let Some(binding) = draft.button_binding(index)
+                {
+                    draft.inter_device_editor = inter_device::Editor::new(index, binding);
+                }
+            }
             AssignmentChoice::Hold => draft.stage_hold(row, input),
             AssignmentChoice::RestoreDefaults => draft.stage_restore_defaults(row),
             AssignmentChoice::Button(action) => {
@@ -1130,6 +1150,7 @@ pub(crate) fn show(
         interactive,
     );
     show_text_editor(ui, id.with("text-assignment"), draft, interactive);
+    inter_device::show(ui, id.with("inter-device"), draft, interactive);
 }
 
 fn show_viper_diagram(
@@ -1276,6 +1297,15 @@ fn assignment_dropdown(
     if macro_row {
         choices.extend(macro_choices());
     }
+    if draft.is_saved_naga
+        && button_row
+        && matches!(button_action, Some(MouseButtonAction::InterDevice(_)))
+    {
+        choices.push((
+            AssignmentChoice::EditInterDevice,
+            "Edit inter-device action…".into(),
+        ));
+    }
     if !button_row && binding.is_some() {
         choices.push((AssignmentChoice::EditChord, "Keyboard key…".into()));
     }
@@ -1347,7 +1377,7 @@ fn assignment_dropdown(
         if let Some(action @ MouseButtonAction::InterDevice(binding)) = button_action {
             choices.push((
                 AssignmentChoice::Button(action.clone()),
-                inter_device_label(binding).into(),
+                inter_device::assignment_label(binding).into(),
             ));
         }
     }
@@ -1507,20 +1537,6 @@ fn assignment_dropdown(
         response.changed().then_some(value)
     })
     .inner
-}
-
-fn inter_device_label(binding: &MouseInterDeviceBinding) -> String {
-    let action = match binding.action {
-        MouseInterDeviceAction::Profile(_) => "Switch profile",
-        MouseInterDeviceAction::Keymap(_) => "Switch keymap",
-        MouseInterDeviceAction::Sensitivity(_) => "Adjust sensitivity",
-    };
-    let target: Cow<'_, str> = if binding.target_name.is_empty() {
-        format!("Product {}", binding.product_id).into()
-    } else {
-        binding.target_name.as_str().into()
-    };
-    format!("{action} · {target}")
 }
 
 fn keys() -> impl Iterator<Item = (u8, &'static str)> {
@@ -1751,12 +1767,7 @@ fn show_profile_switch_editor(
         return;
     };
     let modal = assignment_dialog(ui.ctx(), id, "Switch profile", |ui| {
-        let mut targets = Vec::from([
-            MouseProfileNavigation::Next,
-            MouseProfileNavigation::Previous,
-            MouseProfileNavigation::CycleUp,
-            MouseProfileNavigation::CycleDown,
-        ]);
+        let mut targets = Vec::from(PROFILE_NAVIGATION);
         targets.extend(
             profiles
                 .iter()

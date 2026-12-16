@@ -126,3 +126,66 @@ The existing Naga lighting renderer uses the same encoder for its
 previously measured volatile rows. Keyboard key coordinates and native
 preview require evidence from the keyboard's Chroma caller and Linux
 interfaces.
+
+### Keyboard layout selection and native Static frames
+
+The official product middleware serves edition-specific Chroma manifests
+independently of the assignment table. All four files report version
+`0.0.0.1`, protocol class `rzDevice25` and claim interface 3.
+
+| Product and edition | Manifest SHA-256 |
+| --- | --- |
+| BlackWidow V4, 0 | `9b5652f53663940cd2b1ba4768cfdef5e8232a7a43b986eae99229a7db406d6d` |
+| BlackWidow V4, 128 | `52e295b3459d339df4d912cda8d035811e22f7f3c9d3722e416c92396d7aac85` |
+| BlackWidow V4 Quartz, 129 | `58471f4a2c43324248d36c9b00d9fa181c4f6a5479002b681aad713a6f2a14a2` |
+| Huntsman V3 Pro, 0 | `6db8cfd4670698c9dc5d4eed34a3aaac8a60e9e76a731c52ed39c02bb9807933` |
+
+REA 6.7.0 inspected the pinned Lighting Engine 0.0.353, build 2610290805,
+chunk `main.501f0f6f.js` at SHA-256
+`e9fa1f45b7507c6c0de9db72253e80d17f97c92f909a1b557ad6c47249965522`.
+Evidence `ev_b23d39a4708fad13d577e934c65675260d64e45fea714b4639e61fe1cf687e87`
+covers `getManifestData` at [1323582,1326554) and `getLedConfig` at
+[1332971,1334339). The first method requests the product middleware manifest.
+The second picks the current edition and layout and falls back to layout 1
+of the same edition for a keyboard when the requested table is absent.
+The table gives engine positions and device positions separately.
+
+Isolated Chromium 159.0.8154.58 ran both functions against the pinned
+manifest bodies. The harness supplied the product-to-middleware owner,
+manifest responses and an empty IndexedDB. Two runs produced the same
+38 selection results, covering 30 edition/layout entries plus missing
+layout cases. For example, input record `kbd [4,0]` maps to engine position
+[2,6] and device position [1,5] on BlackWidow layouts 1 and 3. The same
+record maps to engine position [1,3] and device position [1,4] on the
+Huntsman. The replay receipt SHA-256 is
+`509a7da1da6a7934eed4db0541a01cc6a5ca0a1bb4a0ab05007025aa4fbf30db`.
+Physical key delivery to Lighting Engine remains unverified.
+
+The [pinned native DLL and API actions](naga-lighting-frames.md#native-renderer-to-linux-usb)
+ran under Wine 11.23 with hardware and networking absent. The native
+engine registered the chosen table, attached it to a Basic engine at
+25 fps and emitted region 0 Static events. After settling, every listed
+device position produced RGB `24 68 AC` and every unlisted position stayed
+black. Two executions per layout produced the same steady frame.
+
+| Product | Layout | Engine grid | Device frame | Coloured positions |
+| --- | --- | --- | --- | --- |
+| BlackWidow V4 | 1 | 9 × 26 | 8 × 24 | 132 |
+| BlackWidow V4 | 3 | 9 × 26 | 8 × 24 | 133 |
+| Huntsman V3 Pro | 1 | 6 × 22 | 6 × 22 | 110 |
+| Huntsman V3 Pro | 3 | 6 × 22 | 6 × 22 | 111 |
+
+The pinned renderer's `processEvent` [300951,302184) and
+`setChromaFrameLightingEngine` [541107,542364) wrapped the four native
+frames into 28 class `0f`, command `03` requests. Each request covers one
+complete device row at profile 0 and region 0. The inert USB bridge saw the
+same report bytes with batching on or off. The byte comparison between
+the renderer and Rust covers all 28 requests. The private
+`keyboard-chroma-layouts.TBBbdwVR` native row replay SHA-256 is
+`10a9190f62495fadd5f08338412b7a649cc0cc5ce416e773567e1540c441f280`.
+The [Rust fixture](../../crates/razinux-protocol/tests/fixtures/keyboard-chroma-native-rows.json)
+has SHA-256 `28050d8a3fd694bd2919aefabad45df0df26c93f3204f629b7cd96168567bbca`.
+
+The keyboard instances were virtual. The installed Windows app selecting
+these manifests after connection, Linux interface admission, a per-key
+physical output check and restoration after a live preview remain open.
