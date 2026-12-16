@@ -1,0 +1,134 @@
+[
+  {
+    "action": "add",
+    "dispatched": true,
+    "after": [
+      {
+        "path": "C:\\Tools\\Photo Viewer.exe",
+        "name": "Photo Viewer"
+      }
+    ],
+    "paths": [
+      "C:\\Tools\\Photo Viewer.exe"
+    ]
+  },
+  {
+    "action": "add",
+    "dispatched": false,
+    "after": [
+      {
+        "path": "C:\\Tools\\Photo Viewer.exe",
+        "name": "Photo Viewer"
+      }
+    ],
+    "paths": [
+      "c:\\TOOLS\\photoViewer.EXE"
+    ]
+  },
+  {
+    "action": "add",
+    "dispatched": false,
+    "after": [
+      {
+        "path": "C:\\Tools\\Photo Viewer.exe",
+        "name": "Photo Viewer"
+      }
+    ],
+    "paths": [
+      "D:\\Portable\\PhotoViewer.exe"
+    ]
+  },
+  {
+    "action": "add",
+    "dispatched": true,
+    "after": [
+      {
+        "path": "C:\\Tools\\Photo Viewer.exe",
+        "name": "Photo Viewer"
+      },
+      {
+        "path": "D:\\Browsers\\Reader.EXE",
+        "name": "Reader.EXE"
+      }
+    ],
+    "paths": [
+      "D:\\Browsers\\Reader.EXE"
+    ]
+  },
+  {
+    "action": "add",
+    "dispatched": true,
+    "after": [
+      {
+        "path": "C:\\Tools\\Photo Viewer.exe",
+        "name": "Photo Viewer"
+      },
+      {
+        "path": "D:\\Browsers\\Reader.EXE",
+        "name": "Reader.EXE"
+      },
+      {
+        "path": "C:\\Apps\\Éditeur.exe",
+        "name": "Éditeur"
+      }
+    ],
+    "paths": [
+      "C:\\Apps\\Éditeur.exe"
+    ]
+  },
+  {
+    "action": "add",
+    "dispatched": false,
+    "after": [
+      {
+        "path": "C:\\Tools\\Photo Viewer.exe",
+        "name": "Photo Viewer"
+      },
+      {
+        "path": "D:\\Browsers\\Reader.EXE",
+        "name": "Reader.EXE"
+      },
+      {
+        "path": "C:\\Apps\\Éditeur.exe",
+        "name": "Éditeur"
+      }
+    ],
+    "paths": [
+      "D:\\Copy\\éditeur.exe"
+    ]
+  },
+  {
+    "action": "add",
+    "dispatched": false,
+    "after": [
+      {
+        "path": "C:\\Tools\\Photo Viewer.exe",
+        "name": "Photo Viewer"
+      },
+      {
+        "path": "D:\\Browsers\\Reader.EXE",
+        "name": "Reader.EXE"
+      },
+      {
+        "path": "C:\\Apps\\Éditeur.exe",
+        "name": "Éditeur"
+      }
+    ],
+    "paths": []
+  },
+  {
+    "action": "remove",
+    "dispatched": true,
+    "after": [
+      {
+        "path": "D:\\Browsers\\Reader.EXE",
+        "name": "Reader.EXE"
+      },
+      {
+        "path": "C:\\Apps\\Éditeur.exe",
+        "name": "Éditeur"
+      }
+    ],
+    "index": 0
+  }
+]

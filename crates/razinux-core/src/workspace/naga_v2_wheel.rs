@@ -5,6 +5,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Number;
 use std::collections::BTreeSet;
 
+const MAX_BROWSING_APPS: usize = 512;
+
 /// The saved Naga V2 Pro scroll preferences, including presets that are out of rotation.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -27,7 +29,46 @@ pub enum NagaV2BrowserEvent<'a> {
     PreferenceSaved,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NagaV2BrowserAppError {
+    InvalidExecutable,
+    AlreadyListed,
+    ListFull,
+}
+
 impl SavedNagaV2Wheel {
+    /// Add one executable to the saved vendor list. Application resolution on
+    /// Linux is independent of these imported Windows identities.
+    pub fn add_browsing_app(&mut self, path: &str) -> Result<(), NagaV2BrowserAppError> {
+        let file_name = path.rsplit('\\').next().unwrap_or_default();
+        let name = file_name.replacen(".exe", "", 1);
+        let app = SavedNagaV2WheelApp {
+            name,
+            path: path.into(),
+        };
+        if !app.is_valid()
+            || path.contains(['\n', '\r'])
+            || !file_name.rsplit_once('.').is_some_and(|(stem, extension)| {
+                !stem.trim().is_empty() && extension.eq_ignore_ascii_case("exe")
+            })
+        {
+            return Err(NagaV2BrowserAppError::InvalidExecutable);
+        }
+        let path_key = browser_app_key(&app.path);
+        let name_key = browser_app_key(&app.name);
+        if self.browsing_apps.iter().any(|existing| {
+            browser_app_key(&existing.path) == path_key
+                || browser_app_key(&existing.name) == name_key
+        }) {
+            return Err(NagaV2BrowserAppError::AlreadyListed);
+        }
+        if self.browsing_apps.len() >= MAX_BROWSING_APPS {
+            return Err(NagaV2BrowserAppError::ListFull);
+        }
+        self.browsing_apps.push(app);
+        Ok(())
+    }
+
     /// Prepare the enabled rotation in its saved order for a device apply.
     pub fn device_modes(&self) -> Result<Modes, WheelProtocolError> {
         Modes::new(
@@ -47,7 +88,7 @@ impl SavedNagaV2Wheel {
             NagaV2BrowserEvent::ForegroundProcess(name) if self.browser_detection => {
                 let process = name.to_lowercase();
                 Some(self.browsing_apps.iter().any(|app| {
-                    let path = app.path.replace(' ', "").to_lowercase();
+                    let path = browser_app_key(&app.path);
                     path.rsplit('\\').next() == Some(process.as_str())
                 }))
             }
@@ -70,15 +111,8 @@ impl SavedNagaV2Wheel {
                 .any(|stage| stage.enabled && stage.mode == self.active_mode)
             && self.custom.up.is_valid()
             && self.custom.down.is_valid()
-            && self.browsing_apps.len() <= 512
-            && self.browsing_apps.iter().all(|app| {
-                !app.name.is_empty()
-                    && app.name.len() <= 1024
-                    && !app.name.contains('\0')
-                    && !app.path.is_empty()
-                    && app.path.len() <= 32768
-                    && !app.path.contains('\0')
-            })
+            && self.browsing_apps.len() <= MAX_BROWSING_APPS
+            && self.browsing_apps.iter().all(SavedNagaV2WheelApp::is_valid)
     }
 }
 
@@ -137,6 +171,21 @@ pub struct SavedNagaV2WheelStage {
 pub struct SavedNagaV2WheelApp {
     pub name: String,
     pub path: String,
+}
+
+impl SavedNagaV2WheelApp {
+    fn is_valid(&self) -> bool {
+        !self.name.is_empty()
+            && self.name.len() <= 1024
+            && !self.name.contains('\0')
+            && !self.path.is_empty()
+            && self.path.len() <= 32768
+            && !self.path.contains('\0')
+    }
+}
+
+fn browser_app_key(value: &str) -> String {
+    value.replace(' ', "").to_lowercase()
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

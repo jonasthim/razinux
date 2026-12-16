@@ -476,3 +476,80 @@ fn naga_v2_browsing_mode_targets_match_the_reference_foreground_policy() {
         );
     }
 }
+
+#[test]
+fn saved_browser_apps_replay_reference_edits_and_reopen() {
+    use razinux_core::workspace::{NagaV2BrowserAppError, SavedNagaV2WheelApp};
+
+    #[derive(serde::Deserialize)]
+    #[serde(tag = "action", rename_all = "snake_case")]
+    enum Edit {
+        Add {
+            paths: Vec<String>,
+            dispatched: bool,
+            after: Vec<SavedNagaV2WheelApp>,
+        },
+        Remove {
+            index: usize,
+            after: Vec<SavedNagaV2WheelApp>,
+        },
+    }
+
+    let cases: Vec<Edit> =
+        serde_json::from_str(include_str!("fixtures/naga-v2-browser-list.json")).unwrap();
+    assert_eq!(cases.len(), 8);
+    let input = Synapse4File::from_bytes(FIXTURE).unwrap();
+    let bundle = input.draft_naga_v2_pro_profile(0).unwrap().bundle;
+    let (&device, mouse) = bundle.profile.imported_mice.first_key_value().unwrap();
+    let (_, expected) = mouse.editable_performance().unwrap();
+    let mut workspace = Workspace::default();
+    let profile = workspace
+        .import_profile(bundle, ImportConflict::Reject)
+        .unwrap();
+    let mut edited = expected.clone();
+    let wheel = edited.naga_v2_wheel.as_mut().unwrap();
+    wheel.browser_detection = true;
+    assert_eq!(
+        wheel.add_browsing_app(r"C:\Tools\Readme.txt"),
+        Err(NagaV2BrowserAppError::InvalidExecutable)
+    );
+    for case in cases {
+        match case {
+            Edit::Add {
+                paths,
+                dispatched,
+                after,
+            } => {
+                match paths.as_slice() {
+                    [] => assert!(!dispatched),
+                    [path] if dispatched => assert_eq!(wheel.add_browsing_app(path), Ok(())),
+                    [path] => assert_eq!(
+                        wheel.add_browsing_app(path),
+                        Err(NagaV2BrowserAppError::AlreadyListed)
+                    ),
+                    _ => panic!("the reference fixture must select at most one file each time"),
+                }
+                assert_eq!(wheel.browsing_apps, after);
+            }
+            Edit::Remove { index, after } => {
+                wheel.browsing_apps.remove(index);
+                assert_eq!(wheel.browsing_apps, after);
+            }
+        }
+    }
+    wheel.browser_detection = false;
+    workspace
+        .edit(WorkspaceEdit::EditSavedMousePerformance {
+            profile,
+            device,
+            expected,
+            edited: edited.clone(),
+        })
+        .unwrap();
+    let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+    assert_eq!(reopened.profiles[0].id, profile);
+    let (_, saved) = reopened.profiles[0].imported_mice[&device]
+        .editable_performance()
+        .unwrap();
+    assert_eq!(saved, edited);
+}

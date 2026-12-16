@@ -124,14 +124,7 @@ impl SavedMousePerformanceSettings {
     pub fn permits_edit(&self, edited: &Self, limits: SavedMousePerformanceLimits) -> bool {
         if !edited.valid_for(limits)
             || self.scroll_wheel.is_some() != edited.scroll_wheel.is_some()
-            || self
-                .naga_v2_wheel
-                .as_ref()
-                .map(|wheel| &wheel.browsing_apps)
-                != edited
-                    .naga_v2_wheel
-                    .as_ref()
-                    .map(|wheel| &wheel.browsing_apps)
+            || self.naga_v2_wheel.is_some() != edited.naga_v2_wheel.is_some()
         {
             return false;
         }

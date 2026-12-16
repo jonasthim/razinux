@@ -1,14 +1,15 @@
 use super::*;
 use crate::ui::screens::common::{KeyboardKeyAction, assignment_dialog, assignment_dialog_actions};
 use razinux_core::workspace::{
-    NagaV2WheelDirection, NagaV2WheelMode, NagaV2WheelPointId, SavedNagaV2Wheel,
-    SavedNagaV2WheelCoordinates, SavedNagaV2WheelDirection,
+    NagaV2BrowserAppError, NagaV2WheelDirection, NagaV2WheelMode, NagaV2WheelPointId,
+    SavedNagaV2Wheel, SavedNagaV2WheelCoordinates, SavedNagaV2WheelDirection,
 };
 
 #[derive(Clone, Copy, PartialEq)]
 enum Page {
     Modes,
     Curve,
+    Applications,
 }
 
 pub(super) struct Editor {
@@ -16,6 +17,8 @@ pub(super) struct Editor {
     page: Page,
     direction: NagaV2WheelDirection,
     point: NagaV2WheelPointId,
+    application_path: String,
+    application_error: Option<NagaV2BrowserAppError>,
 }
 
 pub(super) fn show(
@@ -46,6 +49,8 @@ pub(super) fn show(
                     page: Page::Modes,
                     direction: NagaV2WheelDirection::Up,
                     point: NagaV2WheelPointId::Middle,
+                    application_path: String::new(),
+                    application_error: None,
                 });
             }
             ui.label(
@@ -61,18 +66,21 @@ pub(super) fn show(
     }
     let draft = editor.as_mut()?;
     let dialog = assignment_dialog(ui.ctx(), id.with("dialog"), "Scroll wheel", |ui| {
+        let mut pages = vec![(Page::Modes, "Modes")];
         if draft.wheel.active_mode == NagaV2WheelMode::Custom {
-            w::segmented(
-                ui,
-                id.with("page"),
-                &mut draft.page,
-                &[(Page::Modes, "Modes"), (Page::Curve, "Custom curve")],
-            );
+            pages.push((Page::Curve, "Custom curve"));
+        }
+        if draft.wheel.browser_detection {
+            pages.push((Page::Applications, "Applications"));
+        }
+        if pages.len() > 1 {
+            w::segmented(ui, id.with("page"), &mut draft.page, &pages);
             ui.add_space(m::CARD_GAP);
         }
         match draft.page {
             Page::Modes => mode_controls(ui, id, &mut draft.wheel),
             Page::Curve => curve_controls(ui, id, draft, saved),
+            Page::Applications => application_controls(ui, id.with("applications"), draft),
         }
         assignment_dialog_actions(
             ui,
@@ -182,6 +190,70 @@ fn mode_controls(ui: &mut Ui, id: Id, wheel: &mut SavedNagaV2Wheel) {
         "High-resolution scrolling",
         &mut wheel.high_resolution,
     );
+}
+
+fn application_controls(ui: &mut Ui, id: Id, draft: &mut Editor) {
+    if w::single_line_text_field(
+        ui,
+        id.with("path"),
+        "Windows executable path",
+        &mut draft.application_path,
+    )
+    .changed()
+    {
+        draft.application_error = None;
+    }
+    if button(
+        ui,
+        id.with("add"),
+        "Add application",
+        !draft.application_path.trim().is_empty(),
+    )
+    .clicked()
+    {
+        draft.application_error = draft
+            .wheel
+            .add_browsing_app(draft.application_path.trim())
+            .err();
+        if draft.application_error.is_none() {
+            draft.application_path.clear();
+        }
+    }
+    if let Some(error) = draft.application_error {
+        let message = match error {
+            NagaV2BrowserAppError::InvalidExecutable => "Enter a valid .exe path.",
+            NagaV2BrowserAppError::AlreadyListed => "This application is already listed.",
+            NagaV2BrowserAppError::ListFull => "The application list is full.",
+        };
+        w::hint(ui, message);
+    }
+    ui.add_space(m::CARD_GAP);
+    if draft.wheel.browsing_apps.is_empty() {
+        w::hint(ui, "No applications saved");
+        return;
+    }
+    let mut remove = None;
+    egui::ScrollArea::vertical()
+        .id_salt(id.with("list"))
+        .max_height(p::BROWSER_APPS_LIST_HEIGHT)
+        .show(ui, |ui| {
+            for (index, app) in draft.wheel.browsing_apps.iter().enumerate() {
+                ui.horizontal(|ui| {
+                    let response = button(ui, id.with(("remove", index)), "Remove", true);
+                    ui.ctx().accesskit_node_builder(response.id, |node| {
+                        node.set_label(format!("Remove {}", app.name));
+                    });
+                    if response.clicked() {
+                        remove = Some(index);
+                    }
+                    ui.add(egui::Label::new(&app.name).truncate())
+                        .on_hover_text(&app.path);
+                });
+            }
+        });
+    if let Some(index) = remove {
+        draft.wheel.browsing_apps.remove(index);
+    }
 }
 
 fn curve_controls(ui: &mut Ui, id: Id, draft: &mut Editor, saved: &SavedNagaV2Wheel) {
