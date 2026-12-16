@@ -1169,8 +1169,8 @@ fn saved_mouse_macro_links_can_be_retargeted_without_changing_playback() {
 #[test]
 fn saved_naga_macro_rows_restore_their_own_sideplate_defaults() {
     use razinux_core::workspace::{
-        MouseBindingInput, MouseButtonAction, MouseButtonBinding, MouseButtonLayer,
-        MouseKeyBinding, MouseSideplate,
+        MouseBindingEdit, MouseBindingInput, MouseButtonAction, MouseButtonBinding,
+        MouseButtonLayer, MouseKeyBinding, MouseSideplate, WorkspaceEdit,
     };
 
     let ctx = context();
@@ -1180,6 +1180,36 @@ fn saved_naga_macro_rows_restore_their_own_sideplate_defaults() {
     let imported = app.workspace.profiles.last().unwrap();
     let profile = imported.id;
     let &device = imported.mouse_macros.keys().next().unwrap();
+    let disabled_input = MouseBindingInput::Side {
+        plate: MouseSideplate::TwoButtons,
+        position: 1,
+    };
+    let disabled_source = imported.mouse_buttons[&device]
+        .iter()
+        .find(|row| row.input == disabled_input && row.layer == MouseButtonLayer::Base)
+        .unwrap()
+        .clone();
+    let unrelated = imported.mouse_buttons[&device]
+        .iter()
+        .find(|row| {
+            row.input == MouseBindingInput::WheelUp && row.layer == MouseButtonLayer::Second
+        })
+        .unwrap()
+        .clone();
+    app.workspace
+        .edit(WorkspaceEdit::EditMouseBindings {
+            profile,
+            device,
+            changes: [disabled_source.clone(), unrelated]
+                .into_iter()
+                .map(|original| MouseBindingEdit::Button {
+                    original,
+                    action: MouseButtonAction::Disabled,
+                    turbo: None,
+                })
+                .collect(),
+        })
+        .unwrap();
     let before = app.workspace.clone();
     let live_settings = app.backend.read(MOUSE_ID).unwrap();
     app.navigate(Route::SavedMouseButtons(profile, device));
@@ -1194,6 +1224,11 @@ fn saved_naga_macro_rows_restore_their_own_sideplate_defaults() {
             click_profile_choice(&ctx, app, row, true);
             click_profile_choice(&ctx, app, "Restore defaults", false);
         }
+        click_profile_choice(&ctx, app, "Base layer", false);
+        let opposite =
+            profile_choice_position(&ctx, app, "Assignment for Side 1 · 2-button plate", true);
+        let restored = profile_choice_position(&ctx, app, "Forward", true);
+        assert_eq!(opposite, restored);
         assert_eq!(app.workspace, before);
     };
     stage(&mut app);
@@ -1210,6 +1245,14 @@ fn saved_naga_macro_rows_restore_their_own_sideplate_defaults() {
         .unwrap()
         .retain(|binding| !matches!(binding.input, MouseBindingInput::Side { .. }));
     let side = |plate| MouseBindingInput::Side { plate, position: 1 };
+    let restored = saved
+        .mouse_buttons
+        .get_mut(&device)
+        .unwrap()
+        .iter_mut()
+        .find(|row| row.input == disabled_input && row.layer == MouseButtonLayer::Base)
+        .unwrap();
+    *restored = disabled_source;
     saved
         .mouse_buttons
         .entry(device)
@@ -1628,10 +1671,12 @@ fn saved_naga_sideplate_keys_can_become_clicks_on_either_layer() {
                 MouseBindingEdit::KeyToButton {
                     original: second_key,
                     action: MouseButtonAction::Disabled,
+                    turbo: None,
                 },
                 MouseBindingEdit::KeyToButton {
                     original: stale,
                     action: MouseButtonAction::RightClick,
+                    turbo: None,
                 },
             ],
         }),
@@ -1743,6 +1788,7 @@ fn saved_generic_mouse_keys_do_not_gain_naga_sideplate_actions() {
                 changes: vec![MouseBindingEdit::KeyToButton {
                     original: binding.clone(),
                     action: MouseButtonAction::RightClick,
+                    turbo: None,
                 }],
             })
             .is_err()

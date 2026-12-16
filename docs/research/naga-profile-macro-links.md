@@ -206,12 +206,24 @@ has SHA-256 `770df4122e4518a62a78025d3853c4c7df5ebcb5032c4257a851c70568235de1`.
 The replay used fixture editor state. The installed Synapse interaction
 and hardware remapping remain unverified.
 
-A separate eight-case replay supplied a Disabled override for the same
-button on the opposite layer. The reference panel removed that override
-along with the selected macro, preserving other inputs. Razinux currently
-leaves the opposite-layer Disabled action in place. The private receipt
-`naga-macro-default-reference.mO08mvxW/commit-opposite-disabled.json` has
-SHA-256 `5fd1fb0ea9444109700f4fe4601ec43ab7679d28fc45d65aa4a98b63afcda25d`.
+If that button is Disabled on the opposite layer, **Restore defaults**
+stages its stock assignment too. Both layers show the staged values before
+saving. **Discard** restores the draft to the saved profile.
+
+A ten-case replay supplied an opposite-layer Disabled override on five
+inputs across the main controls and all three sideplates. The reference
+panel removed it along with the selected macro and retained an unrelated
+assignment. The stock wheel tilt kept scroll up and its 50-per-second
+repeat. REA 6.7.0 recorded the same pinned ranges in
+`ev_b9e559e08403f08a9c9c9532897c7309e3554541ad067a6e9d3edfeb5b381db9`.
+The private receipt
+`naga-macro-default-disabled.rI5hQaqe/commit-opposite-disabled.json` has
+SHA-256 `e1b274b67f6958543847a13eb5861d5e0e362ec3aff6cde8de536d329af5a9fa`.
+
+The Rust regression checks both staged rows in the saved Buttons view,
+discard, save and preservation of an unrelated Disabled assignment. A
+separate draft check exercises the stock wheel tilt repeat when an
+opposite-layer key override was changed to Disabled in the draft.
 
 ## Reference and replay
 

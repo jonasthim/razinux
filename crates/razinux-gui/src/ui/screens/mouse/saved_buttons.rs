@@ -161,7 +161,7 @@ enum Row {
 enum KeyEdit {
     Key(MouseKeyBinding),
     Hold,
-    Button(MouseButtonAction),
+    Button(MouseButtonBinding),
     Macro(MouseMacroBinding),
 }
 
@@ -346,10 +346,14 @@ impl Draft {
                     hid_usage: binding.hid_usage,
                     modifiers: binding.modifiers.clone(),
                 }),
-                (Row::Key(index), KeyEdit::Button(action)) => Some(MouseBindingEdit::KeyToButton {
-                    original: self.original_keys[index].clone(),
-                    action: action.clone(),
-                }),
+                (Row::Key(index), KeyEdit::Button(binding)) => {
+                    let binding = binding.clone().without_unused_turbo();
+                    Some(MouseBindingEdit::KeyToButton {
+                        original: self.original_keys[index].clone(),
+                        action: binding.action,
+                        turbo: binding.turbo,
+                    })
+                }
                 (Row::Key(index), KeyEdit::Macro(binding)) => Some(MouseBindingEdit::KeyToMacro {
                     original: self.original_keys[index].clone(),
                     macro_id: binding.macro_id,
@@ -445,6 +449,38 @@ impl Draft {
                 SavedMouseAssignment::Key(_) => true,
             });
         can_replace.then_some([base, second])
+    }
+
+    fn row_slots(&self) -> impl Iterator<Item = (Row, MouseBindingInput, MouseButtonLayer)> + '_ {
+        self.original_keys
+            .iter()
+            .enumerate()
+            .map(|(index, key)| (Row::Key(index), key.input, key.layer))
+            .chain(
+                self.original_macros
+                    .iter()
+                    .enumerate()
+                    .map(|(index, link)| (Row::Macro(index), link.input, link.layer)),
+            )
+            .chain(
+                self.original_holds
+                    .iter()
+                    .enumerate()
+                    .map(|(index, &input)| {
+                        let layer = if self.paired_layer_hold_layout.is_some() {
+                            self.layer
+                        } else {
+                            MouseButtonLayer::Base
+                        };
+                        (Row::Hold(index), input, layer)
+                    }),
+            )
+            .chain(
+                self.original_buttons
+                    .iter()
+                    .enumerate()
+                    .map(|(index, button)| (Row::Button(index), button.input, button.layer)),
+            )
     }
 
     fn row_input(&self, row: Row) -> MouseBindingInput {
@@ -653,6 +689,56 @@ impl Draft {
         Some(SavedMouseAssignment::Button(binding))
     }
 
+    fn stage_restore_defaults(&mut self, row: Row) {
+        if let Row::Hold(index) = row {
+            self.stage_paired_hold_removal(index, None);
+            return;
+        }
+        let input = self.row_input(row);
+        let Some(binding) = self.macro_default(input) else {
+            return;
+        };
+        self.stage_default_assignment(row, binding);
+        if !self.is_saved_naga {
+            return;
+        }
+
+        let opposite = self
+            .row_slots()
+            .find(|&(_, other_input, layer)| other_input == input && layer != self.layer);
+        let Some((other, _, layer)) = opposite else {
+            return;
+        };
+        let disabled = match other {
+            Row::Button(index) => self
+                .button_binding(index)
+                .is_some_and(|binding| binding.action == MouseButtonAction::Disabled),
+            _ => self
+                .staged_key_button(other)
+                .is_some_and(|binding| binding.action == MouseButtonAction::Disabled),
+        };
+        if disabled && let Some(binding) = SavedMouseAssignment::naga_default(input, layer) {
+            self.stage_default_assignment(other, binding);
+        }
+    }
+
+    fn stage_default_assignment(&mut self, row: Row, binding: SavedMouseAssignment) {
+        match (row, binding) {
+            (_, SavedMouseAssignment::Key(binding)) => self.stage_key(row, binding),
+            (Row::Button(index), SavedMouseAssignment::Button(binding)) => {
+                self.stage_button(index, binding);
+            }
+            (Row::Macro(index), binding @ SavedMouseAssignment::Button(_)) => {
+                self.edited_macros
+                    .insert(index, MacroEdit::Replacement(binding));
+            }
+            (Row::Key(_), SavedMouseAssignment::Button(binding)) => {
+                self.edited_keys.insert(row, KeyEdit::Button(binding));
+            }
+            (Row::Hold(_), SavedMouseAssignment::Button(_)) => {}
+        }
+    }
+
     fn supports_macro_playback_edit(
         &self,
         input: MouseBindingInput,
@@ -668,16 +754,10 @@ impl Draft {
         if let Some(SavedMouseAssignment::Button(binding)) = self.replacement(row) {
             return Some(binding.clone());
         }
-        let Some(KeyEdit::Button(action)) = self.edited_keys.get(&row) else {
-            return None;
-        };
-        let key = self.original_key(row)?;
-        Some(MouseButtonBinding {
-            input: key.input,
-            layer: key.layer,
-            action: action.clone(),
-            turbo: None,
-        })
+        match self.edited_keys.get(&row) {
+            Some(KeyEdit::Button(binding)) => Some(binding.clone()),
+            _ => None,
+        }
     }
 
     fn can_edit_button(&self, row: Row, button: &MouseButtonBinding) -> bool {
@@ -751,7 +831,15 @@ impl Draft {
         } else if let Row::Button(index) = row {
             self.stage_button_action(index, action);
         } else {
-            self.edited_keys.insert(row, KeyEdit::Button(action));
+            self.edited_keys.insert(
+                row,
+                KeyEdit::Button(MouseButtonBinding {
+                    input,
+                    layer: self.layer,
+                    action,
+                    turbo: None,
+                }),
+            );
         }
     }
 
@@ -812,38 +900,7 @@ pub(crate) fn show(
     );
     w::stage_at(ui, stage, theme::RADIUS_STAGE, theme::BASE);
     let mut rows: Vec<_> = draft
-        .original_keys
-        .iter()
-        .enumerate()
-        .map(|(index, key)| (Row::Key(index), key.input, key.layer))
-        .chain(
-            draft
-                .original_macros
-                .iter()
-                .enumerate()
-                .map(|(index, link)| (Row::Macro(index), link.input, link.layer)),
-        )
-        .chain(
-            draft
-                .original_holds
-                .iter()
-                .enumerate()
-                .map(|(index, &input)| {
-                    let layer = if draft.paired_layer_hold_layout.is_some() {
-                        draft.layer
-                    } else {
-                        MouseButtonLayer::Base
-                    };
-                    (Row::Hold(index), input, layer)
-                }),
-        )
-        .chain(
-            draft
-                .original_buttons
-                .iter()
-                .enumerate()
-                .map(|(index, button)| (Row::Button(index), button.input, button.layer)),
-        )
+        .row_slots()
         .filter(|&(_, _, layer)| layer == draft.layer)
         .collect();
     rows.sort_by_key(|&(_, input, _)| match input {
@@ -1073,17 +1130,7 @@ pub(crate) fn show(
                 }
             }
             AssignmentChoice::Hold => draft.stage_hold(row, input),
-            AssignmentChoice::RestoreDefaults => {
-                if let Row::Hold(index) = row {
-                    draft.stage_paired_hold_removal(index, None);
-                } else if let Row::Macro(index) = row
-                    && let Some(binding) = draft.macro_default(input)
-                {
-                    draft
-                        .edited_macros
-                        .insert(index, MacroEdit::Replacement(binding));
-                }
-            }
+            AssignmentChoice::RestoreDefaults => draft.stage_restore_defaults(row),
             AssignmentChoice::Button(action) => {
                 draft.stage_action(row, action);
             }
@@ -1275,7 +1322,8 @@ fn assignment_dropdown(
     if can_hold {
         choices.push((AssignmentChoice::Hold, HOLD_SECOND_LAYER.into()));
     }
-    if paired_hold || (replaceable_macro && draft.macro_default(input).is_some()) {
+    let can_restore_macro = replaceable_macro || (draft.is_saved_naga && staged_macro.is_some());
+    if paired_hold || (can_restore_macro && draft.macro_default(input).is_some()) {
         choices.push((AssignmentChoice::RestoreDefaults, "Restore defaults".into()));
     }
     if can_assign_button {
@@ -1874,6 +1922,64 @@ fn input_name(input: MouseBindingInput) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn restoring_a_naga_macro_recovers_the_opposite_default_repeat_from_a_pending_disable() {
+        use MouseButtonLayer::{Base, Second};
+        let input = MouseBindingInput::WheelLeft;
+        let original_key = MouseKeyBinding {
+            input,
+            layer: Second,
+            hid_usage: 4,
+            modifiers: Vec::new(),
+        };
+        let original_macro = MouseMacroBinding {
+            input,
+            layer: Base,
+            macro_id: ProfileId::new_v4(),
+            playback: MacroBindingPlayback::Once,
+        };
+        let mut draft = Draft::new(Bindings {
+            keys: std::slice::from_ref(&original_key),
+            macros: &[original_macro],
+            buttons: &[],
+            holds: &[],
+            is_saved_naga: true,
+            is_saved_basilisk_v3: false,
+            standard_macro_layout: None,
+            paired_layer_hold_layout: None,
+        });
+        draft.layer = Second;
+        draft.stage_action(Row::Key(0), MouseButtonAction::Disabled);
+        draft.layer = Base;
+        draft.stage_restore_defaults(Row::Macro(0));
+
+        let changes = draft.changes();
+        let [
+            MouseBindingEdit::KeyToButton {
+                original,
+                action,
+                turbo,
+            },
+            MouseBindingEdit::ReplaceMacro {
+                original: link,
+                replacement: SavedMouseAssignment::Button(binding),
+            },
+        ] = changes.as_slice()
+        else {
+            panic!("expected one restored action per layer, got {changes:?}");
+        };
+        assert_eq!(original, &original_key);
+        assert_eq!(*link, original_macro);
+        assert_eq!(*action, MouseButtonAction::Scroll(MouseScrollDirection::Up));
+        assert_eq!(binding.action, *action);
+        assert_eq!(binding.layer, Base);
+        assert_eq!(binding.turbo, *turbo);
+        assert_eq!(
+            turbo.and_then(|repeat| repeat.keys_per_second),
+            NonZeroU32::new(50)
+        );
+    }
 
     #[test]
     fn viper_mini_macro_replaces_a_pending_paired_hold() {

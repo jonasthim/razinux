@@ -394,7 +394,11 @@ impl Workspace {
                             binding.action = action;
                             binding.turbo = turbo;
                         }
-                        MouseBindingEdit::KeyToButton { original, action } => {
+                        MouseBindingEdit::KeyToButton {
+                            original,
+                            action,
+                            turbo,
+                        } => {
                             if !supports_button_conversion {
                                 return Err(WorkspaceError::Invalid(
                                     "Changing a key to a mouse button action requires a supported saved mouse key"
@@ -407,7 +411,7 @@ impl Workspace {
                                     input: original.input,
                                     layer: original.layer,
                                     action,
-                                    turbo: None,
+                                    turbo,
                                 },
                             );
                         }

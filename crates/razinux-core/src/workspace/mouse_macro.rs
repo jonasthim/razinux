@@ -469,6 +469,7 @@ pub enum MouseBindingEdit {
     KeyToButton {
         original: MouseKeyBinding,
         action: MouseButtonAction,
+        turbo: Option<MouseButtonTurbo>,
     },
     ButtonToKey {
         original: MouseButtonBinding,
