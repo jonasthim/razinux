@@ -852,6 +852,28 @@ reference table. The replay used isolated browser controls and storage.
 Physical key delivery, connected-device capabilities and the installed
 Synapse interface were outside the replay.
 
+### Edit saved BlackWidow V4 modifiers and repeat
+
+Select a key on the saved **Keys** page. Under **When tapped**, choose
+**Modifiers and repeat…**. The editor keeps the selected output key. It
+changes the sided modifiers and repeat setting for the selected layer.
+**Done** stages the edit. **Save to profile** keeps it, and **Discard**
+returns to the saved settings.
+
+The manual modifier controls follow the measured Shift, Control, Alt and
+Super order and allow one side per modifier group. Changing only repeat
+keeps the existing modifier sequence. The repeat field accepts 1 through
+20, starts at seven for a new selection, and remembers the entered rate
+when toggled off and back on while editing. The default comes from
+`assignDefaultValues` [20594,21716) in the pinned product 647 renderer
+panel above. The original handler replay supplies the order, side switching
+and repeat behavior. A native 1280 × 800 X11 trial discarded a draft, saved a
+Base-layer chord with Left Super and 15 repetitions per second, and cleared
+the Fn-layer modifiers and repeat. Both changes survived a resident restart
+with devices disabled. Desktop receipt SHA-256
+`e903106dc77f55c907b8ff138d9cb375c4445de3bae376f71cf99779265834b3`. Connected
+keyboard application and physical key delivery require separate validation.
+
 ### Edit saved BlackWidow V4 macro assignments
 
 Select a key on the saved **Keys** page, then choose **Macro**. For a key

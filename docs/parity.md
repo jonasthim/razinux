@@ -287,6 +287,8 @@ Automatic application and physical assignment acceptance remain open.
 
 The BlackWidow V4 saved Keys page assigns a workspace macro and sets its
 playback mode on either layer. [Saved macro editing](research/synapse4-profile-files.md#edit-saved-blackwidow-v4-macro-assignments)
+The saved Keys page also edits sided modifiers and repeat on both layers.
+[Saved shortcut editing](research/synapse4-profile-files.md#edit-saved-blackwidow-v4-modifiers-and-repeat)
 
 The pinned inter-device editor and profile-file replay covered 15 assignments
 for profile navigation, keypad keymap navigation and mouse sensitivity.
