@@ -117,6 +117,47 @@ SHA-256 `936536c098331e5f193c095f3cfc1de782e26c405a901432df5c0c1425e20f6d`.
 The original middleware replay receipt has SHA-256
 `72cad6fb2743a3880d981a1e55f393ea02ef9eac0134ba2f575662ad7d3aeaaf`.
 
+## Applying a custom curve
+
+The custom stage worker `Vo` in module 96571 at `[1868979,1872311)`
+writes metadata and generator settings before uploading clockwise,
+counter-clockwise and velocity tables. The last table uses one chunk.
+The methods and worker are covered by the pinned REA wire evidence above.
+
+Two offline Chromium contexts exercised nine matching scenarios with the
+original worker. The harness seeded previously recorded custom reports
+or an empty metadata record, then exposed fresh getters after the worker
+finished. The worker completed on an acknowledgement that left the old
+curve intact, and also completed when a later counter-clockwise chunk
+remained stale. A generator refusal stopped the upload after metadata had
+changed. A synthetic 47-point clockwise capacity refused the last
+clockwise chunk after earlier reports had already succeeded. Changing
+one Float32 bit in a returned chunk preserved the apparent completion
+of the original worker. Zero physical USB operations were performed.
+
+The Rust transaction compiles the saved canvas points into custom stage 6.
+It observes the slot with the device's reported table capacities, metadata,
+generator settings and all populated table chunks. A zero metadata size
+is an observation of an empty custom record. Existing records are read
+through their reported lengths, checked against their table capacities.
+Before sending any setters, the transaction repeats the baseline read,
+checks the requested counts against the current capacities and skips
+an upload when the complete curve already matches.
+
+The transaction sends the original metadata, settings and chunk order.
+It verifies the full record with fresh reads including bitwise Float32
+comparison for each generator angle and table value. A write failure
+identifies the attempted metadata, settings or table chunk. A readback
+mismatch identifies the first differing part. The caller must pin the
+device generation and provide exclusive transport. Changing the active
+preset uses the separate mode-selection transaction. Linux control
+endpoint and physical wheel behaviour still need verification.
+
+[Custom curve apply replay fixture](../../crates/razinux-protocol/tests/fixtures/naga-v2-pro-custom-wheel-apply.json)
+SHA-256 `9ed4d304e9eb134e4111144e059197b9e15435f88679fe136b93029480ad7fd9`.
+The original middleware replay receipt has SHA-256
+`fd9d30a0c01dd80e3e7bce854164bdd37ef2723897a5f3d31310c21364278ddb`.
+
 ## Browsing mode and foreground applications
 
 REA 6.7.0 recorded the original browser-mode functions in

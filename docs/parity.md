@@ -335,7 +335,9 @@ curves. The browsing-mode codec matches the global flag reports triggered
 by the pinned foreground-app worker. The ordinary receiver replay matches
 the wired report bodies and the paired App Engine replay records separate
 outgoing and incoming HID lookups. The mode transaction verifies a fresh
-cycle order and active-preset readback after an explicit apply. Linux
+cycle order and active-preset readback after an explicit apply. The
+custom transaction checks the reported point budget, then verifies
+metadata, generator settings and every Float32 table value. Linux
 foreground dispatch, live wheel routing and device output remain open.
 [Naga V2 Pro haptic wheel wire reference](research/naga-v2-pro-haptic-wire.md)
 

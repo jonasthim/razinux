@@ -203,6 +203,12 @@ fn naga_v2_wheel_preserves_dragged_coordinates_and_ordered_modes() {
             .unwrap();
         if index < 2 {
             assert_eq!(wheel.active_mode, Custom);
+            let custom = wheel.custom.compile_device_mode().unwrap();
+            assert_eq!(custom.metadata().linked, index == 1);
+            assert_eq!(
+                custom.generator().points,
+                if index == 0 { [48, 19, 3] } else { [38, 38, 3] },
+            );
             let curves = &payload["scrollWheelStages"]["scrollWheelStages"][5];
             for (direction, key, midpoint) in [
                 (

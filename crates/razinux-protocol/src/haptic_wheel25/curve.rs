@@ -1,6 +1,5 @@
-use super::{Direction, Error, Generator, Metadata, Table};
+use super::{CUSTOM_STAGE, Direction, Error, Generator, Metadata, Table};
 
-const CUSTOM_ORDER: u8 = 6;
 const SUBDIVISIONS: usize = 50;
 const SAMPLE_COUNT: usize = 2 * SUBDIVISIONS + 1;
 const CANVAS_WIDTH: f64 = 520.0;
@@ -59,7 +58,7 @@ impl CompiledCustomMode {
         let (counter_clockwise, counter_clockwise_index) = compile_direction(&down);
         Ok(Self {
             metadata: Metadata {
-                order: CUSTOM_ORDER,
+                order: CUSTOM_STAGE,
                 enabled: true,
                 linked,
                 up,

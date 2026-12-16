@@ -554,13 +554,13 @@ struct BrowserTrace<'a> {
     name: &'a str,
     identify: &'a str,
     #[serde(borrow)]
-    reports: Vec<BrowserReport<'a>>,
+    reports: Vec<WheelReport<'a>>,
     #[serde(borrow)]
-    verification: Option<BrowserReport<'a>>,
+    verification: Option<WheelReport<'a>>,
 }
 
 #[derive(Deserialize)]
-struct BrowserReport<'a> {
+struct WheelReport<'a> {
     request: &'a str,
     reply: &'a str,
 }
@@ -655,21 +655,20 @@ struct ModeTrace<'a> {
     name: &'a str,
     slot: u8,
     #[serde(borrow)]
-    before: [BrowserReport<'a>; 2],
+    before: [WheelReport<'a>; 2],
     #[serde(borrow)]
-    writes: Vec<BrowserReport<'a>>,
+    writes: Vec<WheelReport<'a>>,
     #[serde(borrow)]
-    after: [BrowserReport<'a>; 2],
+    after: [WheelReport<'a>; 2],
 }
 
 fn mode_traces() -> Vec<ModeTrace<'static>> {
     serde_json::from_str(include_str!("fixtures/naga-v2-pro-wheel-mode-apply.json")).unwrap()
 }
 
-fn mode_reply(sent: &[u8; 90], exchange: &BrowserReport<'_>) -> [u8; 91] {
+fn replay_report(sent: &[u8; 90], exchange: &WheelReport<'_>) -> [u8; 91] {
     let mut expected = frame(exchange.request);
-    // Razinux avoids the duplicate active-stage query performed by the source
-    // worker. The caller owns the transaction counter for the whole session.
+    // The Rust transaction owns its counter across preflight, writes and readback.
     expected[1] = sent[1];
     assert_eq!(*sent, expected);
     let mut reply = [0; 91];
@@ -692,7 +691,7 @@ fn haptic_mode_edits_match_setters_and_require_independent_readback() {
         let mut encoder = Protocol25Encoder::default();
         let mut initial = trace.before.iter();
         let baseline = ModeObservation::read_with_transport(trace.slot, &mut encoder, |sent| {
-            Ok::<_, Infallible>(mode_reply(sent, initial.next().unwrap()))
+            Ok::<_, Infallible>(replay_report(sent, initial.next().unwrap()))
         })
         .unwrap();
         assert!(initial.next().is_none());
@@ -708,7 +707,7 @@ fn haptic_mode_edits_match_setters_and_require_independent_readback() {
             .chain(&trace.writes)
             .chain(trace.after.iter().take(2 * usize::from(needs_readback)));
         let result = baseline.apply_with_transport(&target, &mut encoder, |sent| {
-            Ok::<_, Infallible>(mode_reply(sent, wire.next().unwrap()))
+            Ok::<_, Infallible>(replay_report(sent, wire.next().unwrap()))
         });
         assert!(wire.next().is_none(), "Unconsumed report in {}", trace.name);
         match trace.name {
@@ -743,13 +742,13 @@ fn haptic_mode_edit_refuses_a_stale_rotation_even_when_active_preset_matches() {
     let mut encoder = Protocol25Encoder::default();
     let mut initial = trace.before.iter();
     let baseline = ModeObservation::read_with_transport(trace.slot, &mut encoder, |sent| {
-        Ok::<_, Infallible>(mode_reply(sent, initial.next().unwrap()))
+        Ok::<_, Infallible>(replay_report(sent, initial.next().unwrap()))
     })
     .unwrap();
     let target = Modes::new(Preset::Fine, baseline.modes().presets().to_vec()).unwrap();
     let mut updated = trace.after.iter();
     let result = baseline.apply_with_transport(&target, &mut encoder, |sent| {
-        Ok::<_, Infallible>(mode_reply(sent, updated.next().unwrap()))
+        Ok::<_, Infallible>(replay_report(sent, updated.next().unwrap()))
     });
     let Err(ModeApplyError::BaselineChanged(observed)) = result else {
         panic!("Expected an updated rotation with zero writes, got {result:?}");
@@ -757,4 +756,164 @@ fn haptic_mode_edit_refuses_a_stale_rotation_even_when_active_preset_matches() {
     assert!(updated.next().is_none());
     assert_eq!(observed.modes().active(), baseline.modes().active());
     assert_ne!(observed.modes().presets(), baseline.modes().presets());
+}
+
+#[derive(Deserialize)]
+struct CustomTrace<'a> {
+    name: &'a str,
+    slot: u8,
+    curve: usize,
+    #[serde(borrow)]
+    before: Vec<WheelReport<'a>>,
+    #[serde(borrow)]
+    writes: Vec<WheelReport<'a>>,
+    #[serde(borrow)]
+    after: Vec<WheelReport<'a>>,
+}
+
+fn custom_traces() -> Vec<CustomTrace<'static>> {
+    serde_json::from_str(include_str!("fixtures/naga-v2-pro-custom-wheel-apply.json")).unwrap()
+}
+
+fn target_curve(index: usize) -> CompiledCustomMode {
+    let cases: Vec<CurveCase<'_>> =
+        serde_json::from_str(include_str!("fixtures/naga-v2-pro-haptic-curves.json")).unwrap();
+    let case = cases.into_iter().nth(index).unwrap();
+    CompiledCustomMode::compile(case.up.into(), case.down.into(), case.linked).unwrap()
+}
+
+#[test]
+fn haptic_custom_apply_checks_capacity_and_verifies_each_table() {
+    use razinux_protocol::haptic_wheel25::{
+        CustomApplyError, CustomExchangeError, CustomField, CustomObservation, CustomWrite,
+        TableLimit,
+    };
+    use std::convert::Infallible;
+
+    let traces = custom_traces();
+    assert_eq!(traces.len(), 8);
+    for trace in traces {
+        let target = target_curve(trace.curve);
+        let mut encoder = Protocol25Encoder::default();
+        let mut initial = trace.before.iter();
+        let baseline = CustomObservation::read_with_transport(trace.slot, &mut encoder, |sent| {
+            Ok::<_, Infallible>(replay_report(sent, initial.next().unwrap()))
+        })
+        .unwrap();
+        assert!(initial.next().is_none());
+
+        // The vendor starts writing even if its reported capacity is too small
+        // or the desired curve already matches. Razinux checks both before SET.
+        let skip_write = matches!(
+            trace.name,
+            "already-matches" | "budget-refuses-last-clockwise-chunk"
+        );
+        let mut wire = trace
+            .before
+            .iter()
+            .chain(
+                trace
+                    .writes
+                    .iter()
+                    .take(if skip_write { 0 } else { trace.writes.len() }),
+            )
+            .chain(trace.after.iter().take(
+                if skip_write || trace.name == "settings-refused-after-metadata" {
+                    0
+                } else {
+                    trace.after.len()
+                },
+            ));
+        let result = baseline.apply_with_transport(&target, &mut encoder, |sent| {
+            Ok::<_, Infallible>(replay_report(sent, wire.next().unwrap()))
+        });
+        assert!(wire.next().is_none(), "Unconsumed report in {}", trace.name);
+        match trace.name {
+            "replace-existing" | "install-into-empty" | "already-matches" => {
+                let observed = result.unwrap();
+                assert_eq!(observed.slot(), trace.slot);
+                assert_eq!(observed.metadata(), Some(target.metadata()));
+                assert_eq!(observed.generator(), Some(target.generator()));
+                for table in TABLE_ORDER {
+                    assert_eq!(observed.table(table), Some(target.table(table)));
+                }
+            }
+            "acknowledged-without-change" => {
+                assert!(matches!(
+                    result,
+                    Err(CustomApplyError::ReadbackMismatch {
+                        field: CustomField::Metadata,
+                        ..
+                    })
+                ));
+            }
+            "stale-counter-clockwise-tail" | "one-bit-readback-change" => {
+                assert!(matches!(
+                    result,
+                    Err(CustomApplyError::ReadbackMismatch {
+                        field: CustomField::Table(Table::CounterClockwise),
+                        ..
+                    })
+                ));
+            }
+            "settings-refused-after-metadata" => assert_eq!(
+                result,
+                Err(CustomApplyError::WriteUnconfirmed {
+                    write: CustomWrite::Generator,
+                    error: CustomExchangeError::Protocol(Error::Status(
+                        CommandStatus::NotSupported
+                    )),
+                })
+            ),
+            "budget-refuses-last-clockwise-chunk" => assert_eq!(
+                result,
+                Err(CustomApplyError::TargetExceedsBudget(TableLimit {
+                    table: Table::Clockwise,
+                    points: 48,
+                    capacity: 47,
+                }))
+            ),
+            other => panic!("Unexpected custom trace {other}"),
+        }
+    }
+}
+
+#[test]
+fn haptic_custom_apply_refuses_a_stale_baseline_with_one_changed_float_bit() {
+    use razinux_protocol::haptic_wheel25::{CustomApplyError, CustomObservation};
+    use std::convert::Infallible;
+
+    let traces = custom_traces();
+    let old = traces
+        .iter()
+        .find(|trace| trace.name == "already-matches")
+        .unwrap();
+    let changed = traces
+        .iter()
+        .find(|trace| trace.name == "one-bit-readback-change")
+        .unwrap();
+    assert_eq!(old.slot, changed.slot);
+
+    let mut encoder = Protocol25Encoder::default();
+    let mut initial = old.before.iter();
+    let baseline = CustomObservation::read_with_transport(old.slot, &mut encoder, |sent| {
+        Ok::<_, Infallible>(replay_report(sent, initial.next().unwrap()))
+    })
+    .unwrap();
+    assert!(initial.next().is_none());
+
+    let mut current = changed.after.iter();
+    let result = baseline.apply_with_transport(&target_curve(1), &mut encoder, |sent| {
+        Ok::<_, Infallible>(replay_report(sent, current.next().unwrap()))
+    });
+    let Err(CustomApplyError::BaselineChanged(observed)) = result else {
+        panic!("Expected stale custom curve, got {result:?}");
+    };
+    assert!(current.next().is_none());
+    assert_eq!(baseline.metadata(), observed.metadata());
+    assert_eq!(baseline.generator(), observed.generator());
+    assert_ne!(
+        baseline.table(Table::CounterClockwise),
+        observed.table(Table::CounterClockwise)
+    );
 }
