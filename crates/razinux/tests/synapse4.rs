@@ -316,6 +316,96 @@ fn viper_v3_pro_import_keeps_fine_dpi_and_separate_game_polling() {
 }
 
 #[test]
+fn saved_in_game_polling_edits_keep_transport_preferences_and_ordinary_rates() {
+    use razinux_core::workspace::SavedMouseGamePolling;
+
+    let viper = Synapse4File::from_bytes(VIPER_V3_PRO_PERFORMANCE).unwrap();
+    let deathadder = Synapse4File::from_bytes(DEATHADDER_V3_HYPERSPEED_PERFORMANCE).unwrap();
+    let profiles = [
+        viper.draft_viper_v3_pro_profile(3).unwrap(),
+        deathadder
+            .draft_deathadder_v3_hyperspeed_profile(1)
+            .unwrap()
+            .bundle,
+    ];
+    let mut workspace = Workspace::default();
+    let mut saved_profiles = Vec::new();
+    for draft in profiles {
+        let (&device, mouse) = draft.profile.imported_mice.first_key_value().unwrap();
+        let (limits, expected) = mouse.editable_performance().unwrap();
+        assert!(limits.in_game_polling);
+        let profile = workspace
+            .import_profile(draft.clone(), ImportConflict::Reject)
+            .unwrap();
+        let mut edited = expected.clone();
+        let settings = edited.dual_rate.as_mut().unwrap();
+        let new_game = SavedMouseGamePolling {
+            enabled: false,
+            wired_hz: 1000,
+            wireless_hz: 2000,
+        };
+        settings.in_game_polling = Some(new_game);
+        let edit = |edited| WorkspaceEdit::EditSavedMousePerformance {
+            profile,
+            device,
+            expected: expected.clone(),
+            edited,
+        };
+        for (wired, wireless) in [(2000, 2000), (1000, 10_000)] {
+            let mut invalid = edited.clone();
+            invalid.dual_rate.as_mut().unwrap().in_game_polling = Some(SavedMouseGamePolling {
+                wired_hz: wired,
+                wireless_hz: wireless,
+                ..new_game
+            });
+            assert!(matches!(
+                workspace.edit(edit(invalid)),
+                Err(WorkspaceError::Invalid(_))
+            ));
+        }
+        assert_eq!(workspace.export_profile(profile).unwrap(), draft);
+        workspace.edit(edit(edited.clone())).unwrap();
+
+        let mut enabled = edited.clone();
+        enabled
+            .dual_rate
+            .as_mut()
+            .unwrap()
+            .in_game_polling
+            .as_mut()
+            .unwrap()
+            .enabled = true;
+        workspace
+            .edit(WorkspaceEdit::EditSavedMousePerformance {
+                profile,
+                device,
+                expected: edited,
+                edited: enabled,
+            })
+            .unwrap();
+        let mut expected = draft;
+        expected
+            .profile
+            .imported_mice
+            .get_mut(&device)
+            .unwrap()
+            .performance
+            .as_mut()
+            .unwrap()
+            .in_game_polling = Some(SavedMouseGamePolling {
+            enabled: true,
+            ..new_game
+        });
+        saved_profiles.push((profile, expected));
+    }
+    let restored = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+    for (profile, expected) in saved_profiles {
+        assert_eq!(restored.export_profile(profile).unwrap(), expected);
+        assert!(expected.profile.devices.is_empty());
+    }
+}
+
+#[test]
 fn viper_v3_pro_imports_edits_and_reopens_signed_mouse_rotation() {
     use razinux_core::workspace::SavedMouseRotation;
 

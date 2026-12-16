@@ -430,8 +430,7 @@ fn valid_saved_performance(
             .is_none_or(|curve| model.supports_saved_advanced_performance() && curve.is_valid())
         && performance.in_game_polling.is_none_or(|game| {
             model.supports_saved_advanced_performance()
-                && MOUSE_STANDARD_POLLING_HZ.contains(&game.wired_hz)
-                && model.accepts_wireless_rate(game.wireless_hz)
+                && game.valid_for(&MOUSE_STANDARD_POLLING_HZ, model.wireless_profile_rates())
         })
         && mouse
             .sensitivity

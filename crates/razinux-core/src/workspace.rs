@@ -291,6 +291,19 @@ pub struct SavedMouseGamePolling {
     pub wireless_hz: u16,
 }
 
+impl SavedMouseGamePolling {
+    /// Factory preference loaded into the renderer by both supported profiles.
+    pub const STOCK: Self = Self {
+        enabled: false,
+        wired_hz: 1000,
+        wireless_hz: 1000,
+    };
+
+    fn valid_for(self, wired_rates: &[u16], wireless_rates: &[u16]) -> bool {
+        wired_rates.contains(&self.wired_hz) && wireless_rates.contains(&self.wireless_hz)
+    }
+}
+
 /// Software-profile light level, with the percentage retained when disabled.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
