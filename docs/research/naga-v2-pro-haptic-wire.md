@@ -77,6 +77,46 @@ These observations came from software execution with zero physical USB
 operations. The compiler rejects non-finite or out-of-canvas coordinates
 and steps and tension outside the verified authoring ranges.
 
+## Browsing mode and foreground applications
+
+REA 6.7.0 recorded the original browser-mode functions in
+`ev_edfe8b122f51a67c799759e840ca366be6f903e5888a9d72845099c4d3b6c2a6`.
+The source is the same pinned product 167 middleware chunk identified above.
+
+| Original function | Module and source range | Observed policy |
+| --- | --- | --- |
+| Foreground monitor `Zn` | 88928 `[1474213,1474740)` | Reads the active profile. It enqueues the lowercased foreground name only when that profile enables browsing mode. |
+| Profile update `go` and foreground dispatch `ho` | 25947 `[1673059,1676258)`, `[1676258,1676610)` | Enabling saves the flag and waits for a foreground event. Disabling saves the flag and queues a clear with no foreground application. |
+| Browser-mode worker `zo` | 96571 `[1872497,1873809)` | Removes literal spaces from saved Windows paths and compares their lowercased basenames with the event name. It reads the Windows wheel-line count, adjusts it for high-resolution scrolling if needed, reads the device flag, and writes only when the desired state differs. |
+| Result parser `Pa` and browser-mode methods | 7755 `[795341,795433)`, `[913761,914052)`, `[914052,914390)` | Reads class `15` / command `88` and writes `15` / `08` with a one-byte payload. The setting is global. The read has no slot selector. Zero means off and any nonzero reply means on. |
+
+Two isolated Chromium 159.0.8154.58 runs executed the foreground
+subscription, task selection and wired command methods. They recorded
+matching results for 15 scenarios. The harness supplied the profile
+store, Windows setting calls and the Electron report bridge. It sent
+zero physical USB requests.
+
+On entry to a listed program, high-resolution scrolling requests one
+line when the simulated Windows count differs. On exit it requests
+three lines when the count is one and preserves other values. The
+listed path `D:\Tools\Photo Viewer.exe` matched `PhotoViewer.EXE` and
+the spaced foreground name took the exit path. A refused Windows
+setting change prevented the device request. A later refused device
+write left the preceding host change in place. A separate read detected
+an acknowledged write that left fixture storage unchanged.
+
+The Rust codec reproduces 20 captured browser-mode exchanges and the
+separate verification query byte for byte. It exposes the decoded flag
+and a distinct write acknowledgement. Linux sysfs reported vertical
+`REL_WHEEL` and `REL_WHEEL_HI_RES` on interface 00 of the original
+wired Naga Pro `1532:008f`. Naga V2 Pro event capabilities, Linux
+foreground dispatch and live operation still need physical validation.
+
+[Browser-mode replay fixture](../../crates/razinux-protocol/tests/fixtures/naga-v2-pro-browser-mode.json)
+SHA-256 `6f2dbfa041fa0334ae206e165d554ec62e952f9d907543d79d48da7c1454cc4a`.
+The reference replay receipt has SHA-256
+`a4a327a3a879c90d7bd246bf83f51950f65ef2e72b404b3a15256cbd2d7f0e29`.
+
 The Linux observation found only the original wired Naga Pro `1532:008f`.
 The Naga V2 Pro's physical interface, firmware, receiver, Bluetooth,
 curves-to-firmware effect and power-cycle persistence still need testing.

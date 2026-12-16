@@ -87,6 +87,8 @@ pub enum Request<'a> {
         presets: &'a [Preset],
     },
     ReadPointBudget,
+    ReadBrowserMode,
+    SetBrowserMode(bool),
     ReadMetadata(u8),
     WriteMetadata {
         slot: u8,
@@ -127,6 +129,8 @@ pub enum Observation {
         presets: Vec<Preset>,
     },
     PointBudget([u16; 3]),
+    /// Global browsing mode. The device reports zero for off and nonzero for on.
+    BrowserMode(bool),
     Metadata(Option<Metadata>),
     Generator(Generator),
     Table(Vec<[f32; 2]>),
@@ -149,6 +153,8 @@ impl Request<'_> {
             Self::ReadOrder(_) => (9, 0x87),
             Self::SetOrder { .. } => (9, 0x07),
             Self::ReadPointBudget => (6, 0x85),
+            Self::ReadBrowserMode => (1, 0x88),
+            Self::SetBrowserMode(_) => (1, 0x08),
             Self::ReadMetadata(_) => (80, 0x89),
             Self::WriteMetadata { .. } => (80, 0x09),
             Self::ReadGenerator { .. } => (80, 0x83),
@@ -161,7 +167,7 @@ impl Request<'_> {
 
     fn slot(&self) -> Option<u8> {
         match *self {
-            Self::ReadPointBudget => None,
+            Self::ReadPointBudget | Self::ReadBrowserMode | Self::SetBrowserMode(_) => None,
             Self::ReadActive(slot)
             | Self::ReadOrder(slot)
             | Self::ReadMetadata(slot)
@@ -194,8 +200,10 @@ impl Request<'_> {
             Self::ReadActive(_)
             | Self::ReadOrder(_)
             | Self::ReadPointBudget
+            | Self::ReadBrowserMode
             | Self::ReadMetadata(_) => {}
             Self::SetActive { ordinal, .. } => data[1] = stage_ordinal(ordinal)?,
+            Self::SetBrowserMode(enabled) => data[0] = enabled.into(),
             Self::SetOrder {
                 active, presets, ..
             } => {
@@ -319,6 +327,7 @@ impl Request<'_> {
                     read_u16(&bytes[4..6]),
                 ]))
             }
+            Self::ReadBrowserMode => Ok(Observation::BrowserMode(prefix::<1>(bytes)?[0] != 0)),
             Self::ReadMetadata(slot) => decode_metadata(slot, bytes).map(Observation::Metadata),
             Self::ReadGenerator { slot, stage } => {
                 let bytes = prefix::<26>(bytes)?;
