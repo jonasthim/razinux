@@ -459,6 +459,7 @@ fn pinned_exchange(
     feature = "naga-polling-write-lab",
     feature = "naga-power-write-lab",
     feature = "naga-side-button-write-lab",
+    feature = "naga-side-button-wired-trial",
     feature = "viper-button-research",
     feature = "viper-lighting-write-lab",
     feature = "viper-polling-write-lab",
