@@ -186,7 +186,11 @@ fn preinit_unknown_setter_and_bad_headers_never_reach_device_operations() {
         assert!(calls.queries.is_empty());
     }
 }
-#[cfg(not(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab")))]
+#[cfg(not(any(
+    feature = "naga-dpi-write-lab",
+    feature = "viper-dpi-write-lab",
+    feature = "naga-dpi-wired"
+)))]
 #[test]
 fn default_worker_treats_the_lab_apply_operation_as_unknown() {
     let request = Message {

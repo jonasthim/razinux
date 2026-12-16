@@ -388,13 +388,23 @@ pub fn build(input: &Build) -> io::Result<Vec<PathBuf>> {
             "onboard_slot": 1,
             "sideplate_buttons": 6,
             "operation": "Base-layer side-button plain-key remapping"
+        }, {
+            "usb_vendor_id": "1532",
+            "usb_product_id": "008f",
+            "firmware": "2.1.0.0",
+            "mode": [0, 0],
+            "onboard_slot": 1,
+            "stage_count": 5,
+            "dpi_range": { "min": 100, "max": 20000, "step": 50 },
+            "operation": "Coupled DPI editing for the active stage"
         }],
         "implemented": [
             "Wired Naga Pro Base-layer side-button plain-key editing and restoration in Gear",
+            "Wired Naga Pro active-stage coupled DPI editing with complete device readback",
             "Razer USB/HID metadata discovery",
             "Native cached interface inventory and isolated resident metadata monitoring",
             "Naga Pro 008f/0090 getter diagnostic",
-            "Measured 008f and 0090 firmware 2.1 stage diagnostics and read-only native Gear sensitivity observations",
+            "Measured 008f and 0090 firmware 2.1 stage diagnostics in Gear Performance",
             "Wired Naga Pro profile 1 polling-rate readout in Gear",
             "Wired Naga Pro slot 1 top-button readback with separate requested and reported modes",
             "Wired Naga Pro slot 1 lighting brightness readback by reported zone",

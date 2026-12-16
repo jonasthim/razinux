@@ -19,8 +19,8 @@ type Reading = Result<Readout, String>;
 struct Readout {
     observation: DpiObservation,
     wired_identity: Option<NagaIdentityKey>,
-    #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
-    range: Option<razinux_core::device::Range>,
+    #[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
+    scope: Option<razinux_core::ipc::DpiApplyScope>,
     #[cfg(any(
         feature = "naga-polling-write-lab",
         feature = "viper-polling-write-lab"
@@ -28,7 +28,7 @@ struct Readout {
     polling_rates: Option<[razinux_core::ipc::PollingRate; 3]>,
 }
 
-#[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
+#[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
 mod apply;
 #[cfg(any(
     feature = "naga-polling-write-lab",
@@ -47,7 +47,7 @@ pub(crate) struct DpiRead {
     selected: Option<UsbConnectionId>,
     job: Option<Job>,
     result: Option<Reading>,
-    #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
+    #[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
     editor: apply::Editor,
     #[cfg(any(
         feature = "naga-polling-write-lab",
@@ -58,7 +58,7 @@ pub(crate) struct DpiRead {
 
 impl DpiRead {
     pub fn pending(&self) -> bool {
-        #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
+        #[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
         if self.applying() {
             return true;
         }
@@ -74,7 +74,7 @@ impl DpiRead {
 
     #[cfg(feature = "naga-power-write-lab")]
     pub(crate) fn draft_active(&self) -> bool {
-        #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
+        #[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
         if self.sensitivity_draft_active() {
             return true;
         }
@@ -113,7 +113,7 @@ impl DpiRead {
         }
         self.selected = None;
         self.result = None;
-        #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
+        #[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
         self.discard_edit();
         #[cfg(any(
             feature = "naga-polling-write-lab",
@@ -161,10 +161,10 @@ impl DpiRead {
                     {
                         return Ok(Readout {
                             #[cfg(any(
-                                feature = "naga-dpi-write-lab",
+                                feature = "naga-dpi-editor",
                                 feature = "viper-dpi-write-lab"
                             ))]
-                            range: client.dpi_apply_range(handle).ok().flatten(),
+                            scope: client.dpi_apply_scope(handle).ok().flatten(),
                             #[cfg(any(
                                 feature = "naga-polling-write-lab",
                                 feature = "viper-polling-write-lab"
@@ -241,11 +241,11 @@ impl Drop for DpiRead {
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
+    #[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
     #[test]
     fn a_saved_bank_can_stage_new_rows_and_axes_without_overwriting_a_manual_draft() {
         use razinux_core::{
-            ipc::{DpiApplyChange, DpiApplyDraft, DpiStage, DpiStageBank},
+            ipc::{DpiApplyChange, DpiStage, DpiStageBank},
             settings::Sensitivity,
         };
         let observed = [400, 800, 1600, 3200, 6400];
@@ -275,11 +275,11 @@ mod tests {
                         padding_bytes: 42,
                     },
                     profile_one_polling_rate: None,
-                    #[cfg(feature = "naga-dpi-wired-trial")]
-                    wired_trial_ready: false,
+                    #[cfg(feature = "naga-dpi-wired")]
+                    wired_dpi_ready: false,
                     device_polling_rate: None,
                 },
-                range: Some(DpiApplyDraft::LAB_RANGE),
+                scope: Some(razinux_core::ipc::DpiApplyScope::NagaUsbLab),
                 wired_identity: Some(key),
                 #[cfg(any(
                     feature = "naga-polling-write-lab",
@@ -359,16 +359,16 @@ mod tests {
                         padding_bytes: 70,
                     },
                     profile_one_polling_rate: Some(Hz500),
-                    #[cfg(feature = "naga-dpi-wired-trial")]
-                    wired_trial_ready: false,
+                    #[cfg(feature = "naga-dpi-wired")]
+                    wired_dpi_ready: false,
                     device_polling_rate: None,
                 },
-                #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
-                range: None,
+                #[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
+                scope: None,
                 polling_rates: Some([Hz125, Hz500, Hz1000]),
                 wired_identity: None,
             })),
-            #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
+            #[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
             editor: Default::default(),
             polling: Default::default(),
         };
@@ -430,7 +430,7 @@ mod tests {
                     Err("Old connection error".into())
                 }),
             }),
-            #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
+            #[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
             editor: Default::default(),
             #[cfg(any(
                 feature = "naga-polling-write-lab",

@@ -18,7 +18,7 @@ impl DiagnosticSession {
         if std::os::unix::ffi::OsStrExt::as_bytes(expected_parent.sysfs_path.as_os_str())
             .starts_with(b"/sys/devices/pci")
         {
-            self.admit_wired_naga_trial(expected_parent)
+            self.admit_pinned_wired_naga(expected_parent)
                 .map_err(|error| ApplyError::BeforeWrite(ExchangeError::Transport(error)))?;
             let result = edit.apply_wired_trial(&mut self.encoder, |request| {
                 side_button_exchange(&self.control, &mut self.device, expected_parent, request)

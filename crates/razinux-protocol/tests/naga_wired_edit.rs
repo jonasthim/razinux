@@ -339,10 +339,10 @@ fn acknowledgement_requires_correct_readback_and_rechecked_mode() {
     );
 }
 
-#[cfg(feature = "naga-dpi-wired-trial")]
+#[cfg(feature = "naga-dpi-wired")]
 #[test]
-fn wired_dpi_trial_checks_slot_and_firmware_and_verifies_edit_and_restore() {
-    use razinux_protocol::naga_pro::wired_edit::WiredStageTrial;
+fn wired_dpi_checks_slot_and_firmware_and_verifies_edit_and_restore() {
+    use razinux_protocol::naga_pro::wired_edit::WiredActiveStageEdit;
     const EXTENDED_FIRMWARE: [u8; 2] = [0, 0x87];
     const ACTIVE_SLOT: [u8; 2] = [5, 0x84];
     let capture = Capture::new();
@@ -351,12 +351,18 @@ fn wired_dpi_trial_checks_slot_and_firmware_and_verifies_edit_and_restore() {
     edited.stages[2].x = 1650;
     edited.stages[2].y = 1650;
     let mut different_stage = original.clone();
-    different_stage.active_stage = 4;
-    assert!(WiredStageTrial::new(&different_stage, 1650).is_err());
+    different_stage.active_stage = 0;
+    assert!(WiredActiveStageEdit::new(&different_stage, 1650).is_err());
     let mut different_row = original.clone();
     different_row.stages[1].y += 50;
-    assert!(WiredStageTrial::new(&different_row, 1650).is_err());
-    assert!(WiredStageTrial::new(&original, 1700).is_err());
+    assert!(WiredActiveStageEdit::new(&different_row, 1650).is_err());
+    assert!(WiredActiveStageEdit::new(&original, 1701).is_err());
+    for value in [100, 20000] {
+        assert!(WiredActiveStageEdit::new(&original, value).is_ok());
+    }
+    let mut second_stage = original.clone();
+    second_stage.active_stage = 2;
+    assert!(WiredActiveStageEdit::new(&second_stage, 900).is_ok());
 
     let context = |first, slot| {
         [
@@ -383,7 +389,7 @@ fn wired_dpi_trial_checks_slot_and_firmware_and_verifies_edit_and_restore() {
             "middleware_restore_set",
         ),
     ] {
-        let plan = WiredStageTrial::new(before, value).unwrap();
+        let plan = WiredActiveStageEdit::new(before, value).unwrap();
         let mut replies = VecDeque::from([capture.reply("wired_firmware_reply", FIRMWARE, 2)]);
         replies.extend(context(3, 1));
         replies.push_back(capture.reply(before_reply, GET, 6));
@@ -411,7 +417,7 @@ fn wired_dpi_trial_checks_slot_and_firmware_and_verifies_edit_and_restore() {
         assert_eq!(set_count, 1);
     }
 
-    let trial = WiredStageTrial::new(&original, 1650).unwrap();
+    let trial = WiredActiveStageEdit::new(&original, 1650).unwrap();
     for change_after_set in [false, true] {
         let mut replies = VecDeque::from([capture.reply("wired_firmware_reply", FIRMWARE, 2)]);
         replies.extend(context(3, 1));

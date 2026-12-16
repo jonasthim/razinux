@@ -10,7 +10,7 @@ pub use razinux_protocol::naga_pro::stages::{
     Observation as DpiStageBank, StageRecord as DpiStage,
 };
 use serde::{Deserialize, Serialize};
-pub const VERSION: u16 = 68;
+pub const VERSION: u16 = 69;
 
 mod equalizer;
 pub use equalizer::{
@@ -98,9 +98,9 @@ pub struct DpiObservation {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub device_polling_rate: Option<PollingRate>,
     /// A pinned native read confirmed the wired trial's device context and bank.
-    #[cfg(feature = "naga-dpi-wired-trial")]
+    #[cfg(feature = "naga-dpi-wired")]
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub wired_trial_ready: bool,
+    pub wired_dpi_ready: bool,
 }
 
 impl DpiObservation {
@@ -117,10 +117,10 @@ impl DpiObservation {
     }
 
     pub fn is_valid_for(&self, connection: &crate::inventory::UsbConnection) -> bool {
-        #[cfg(feature = "naga-dpi-wired-trial")]
-        if self.wired_trial_ready
-            && !(connection.is_naga_dpi_wired_trial_connection()
-                && DpiApplyDraft::supports_wired_trial_baseline(&self.bank))
+        #[cfg(feature = "naga-dpi-wired")]
+        if self.wired_dpi_ready
+            && !(connection.is_naga_dpi_wired_connection()
+                && DpiApplyDraft::supports_wired_dpi_baseline(&self.bank))
         {
             return false;
         }
@@ -137,10 +137,10 @@ impl DpiObservation {
     }
 }
 
-#[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
+#[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
 mod dpi_apply;
-#[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
-pub use dpi_apply::{DpiApplyChange, DpiApplyDraft, DpiApplyOutcome};
+#[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
+pub use dpi_apply::{DpiApplyChange, DpiApplyDraft, DpiApplyOutcome, DpiApplyScope};
 #[cfg(any(
     feature = "naga-polling-write-lab",
     feature = "viper-polling-write-lab"
@@ -490,16 +490,16 @@ pub enum RequestBody {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
     },
-    #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
+    #[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
     DpiApplyCapability {
         connection: crate::inventory::UsbConnectionId,
     },
-    #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
+    #[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
     DpiApplyStart {
         connection: crate::inventory::UsbConnectionId,
         draft: DpiApplyDraft,
     },
-    #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
+    #[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
     DpiApplyPoll {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
@@ -933,17 +933,17 @@ pub enum ResponseBody {
         job: ProfileId,
         outcome: Option<LightingPreviewOutcome>,
     },
-    #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
+    #[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
     DpiApplyCapability {
         connection: crate::inventory::UsbConnectionId,
-        range: Option<crate::device::Range>,
+        scope: Option<DpiApplyScope>,
     },
-    #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
+    #[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
     DpiApplyStarted {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
     },
-    #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
+    #[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
     DpiApplyStatus {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,

@@ -706,7 +706,7 @@ then independently recheck the complete original bank. If the resident
 reports an unconfirmed result, obtain a fresh observation before taking
 another action. **Discard** only clears an unapplied draft. An accepted
 bank readback verifies stored settings. Measuring pointer displacement
-needs a separate physical observation. Published packages keep this DPI
+needs a separate physical observation. The earlier packages kept this DPI
 write route disabled pending the physical trial.
 
 | Private evidence | SHA-256 |
@@ -740,3 +740,14 @@ and the installed Synapse write route remain open.
 | Applied 1650 DPI | `667e29b1e287126ce887e99b24270e1701fb51e49e4be86305531a64a06fc049` |
 | Restored 1600 DPI | `8b4a8cee200916a2c592e78b851c704556aa330857b7ffa4aa0452216017cc53` |
 | Reviewed **1600 → 1650 → 1600** cycle | `18dfb0fd7dcb76c0babfcb5eff1dbfd7056cb554dc2e7c69398534ba562958cb` |
+
+#### Default desktop editor
+
+The 0.1.2 default build admits coupled edits to the active stage on wired
+`1532:008f` with the measured report descriptor, firmware `2.1.0.0`, mode
+`0/0`, active onboard slot 1 and a five-row coupled bank. The editor uses
+the recovered 100–20,000 DPI range in steps of 50. It rereads the complete
+bank and onboard context after Apply. Selection and range outside the
+stage-3 1600/1650 round trip have protocol replay coverage. Physical
+pointer displacement and restart persistence remain open. The isolated
+USB lab uses a separate scope.

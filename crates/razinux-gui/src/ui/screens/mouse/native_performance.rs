@@ -89,17 +89,17 @@ pub(crate) fn show(
     } else {
         None
     };
-    #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
+    #[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
     let draft = read.edit_value();
-    #[cfg(not(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab")))]
+    #[cfg(not(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab")))]
     let draft = None;
-    #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
+    #[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
     let mut next = None;
-    #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
+    #[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
     let mut stage_saved = false;
-    #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
+    #[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
     let saved_preview = read.saved_bank_preview();
-    #[cfg(not(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab")))]
+    #[cfg(not(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab")))]
     let saved_preview: Option<DpiStageBank> = None;
     let card = Rect::from_min_size(
         rect.min + Vec2::new(s::ZERO, p::HEADER_HEIGHT),
@@ -122,10 +122,10 @@ pub(crate) fn show(
         feature = "viper-polling-write-lab"
     ))]
     let can_read = can_read && read.polling_edit().is_none();
-    #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
+    #[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
     let can_read = can_read && !read.sensitivity_draft_active();
     #[cfg(any(
-        feature = "naga-dpi-write-lab",
+        feature = "naga-dpi-editor",
         feature = "viper-dpi-write-lab",
         feature = "naga-polling-write-lab",
         feature = "viper-polling-write-lab"
@@ -199,7 +199,7 @@ pub(crate) fn show(
             );
             let bank = saved_preview.as_ref().unwrap_or(&observation.bank);
             let standard_layout = show_stages(ui, id, card, observation, bank, draft, connection);
-            #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
+            #[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
             if let Some(range) = read.editor_range().filter(|_| saved_preview.is_none()) {
                 let active = usize::from(observation.bank.active_stage);
                 let value = draft.unwrap_or(observation.bank.stages[active - 1].x);
@@ -233,11 +233,11 @@ pub(crate) fn show(
             } else if standard_layout {
                 dpi_unit(ui, id, card);
             }
-            #[cfg(not(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab")))]
+            #[cfg(not(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab")))]
             if standard_layout {
                 dpi_unit(ui, id, card);
             }
-            #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
+            #[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
             if saved
                 .and_then(|mouse| read.saved_sensitivity_edit(&mouse.sensitivity))
                 .is_some()
@@ -408,11 +408,11 @@ pub(crate) fn show(
         not_mapped_card(ui, lift, id.with("lift"), "Lift-off distance");
         false
     };
-    #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
+    #[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
     if stage_saved && let Some(saved) = saved {
         read.stage_saved_sensitivity(&saved.sensitivity);
     }
-    #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
+    #[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
     if let Some(value) = next {
         read.set_edit(value);
     }

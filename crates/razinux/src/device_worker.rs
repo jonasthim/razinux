@@ -7,7 +7,11 @@ mod inventory_transfer;
 mod protocol;
 mod server;
 pub(super) use client::Session;
-#[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
+#[cfg(any(
+    feature = "naga-dpi-write-lab",
+    feature = "viper-dpi-write-lab",
+    feature = "naga-dpi-wired"
+))]
 pub(crate) use dpi::apply_mouse_dpi;
 #[cfg(feature = "naga-lighting-write-lab")]
 pub(crate) use dpi::apply_mouse_lighting;

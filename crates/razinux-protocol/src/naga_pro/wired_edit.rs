@@ -1,6 +1,7 @@
-//! Candidate normal DPI transaction for the measured wired Naga Pro.
+//! Normal DPI transactions for the measured wired Naga Pro.
 //! Callers must bind one verified USB 1532:008f generation and retain exclusive
-//! ownership across every exchange. The resident exposes it only in the USB lab.
+//! ownership across every exchange. The physical route requires the slot-one
+//! context and admits only a coupled edit of the selected stage.
 use super::{Command, Error as CommandError, Query, Response, stages};
 use crate::{
     frame25::{Protocol25Encoder, ReplyError, decode_reply},
@@ -156,39 +157,17 @@ where
     Ok(readback)
 }
 
-/// The pair of banks covered by the pinned stage-three edit and restore replays.
-#[cfg(feature = "naga-dpi-wired-trial")]
-pub struct WiredStageTrial(WiredStageEdit);
+/// A coupled edit of the selected stage on the measured wired slot-one route.
+#[cfg(feature = "naga-dpi-wired")]
+pub struct WiredActiveStageEdit(WiredStageEdit);
 
-#[cfg(feature = "naga-dpi-wired-trial")]
-impl WiredStageTrial {
-    pub const ORIGINAL_DPI: u16 = 1600;
-    pub const EDITED_DPI: u16 = 1650;
-
-    fn template(dpi: u16) -> stages::StageWrite {
-        stages::StageWrite::new(
-            2,
-            &[
-                [400, 400],
-                [800, 800],
-                [dpi, dpi],
-                [3200, 3200],
-                [6400, 6400],
-            ],
-        )
-        .expect("trial bank template uses valid stage values")
-    }
-
+#[cfg(feature = "naga-dpi-wired")]
+impl WiredActiveStageEdit {
     pub fn supports_baseline(bank: &stages::Observation) -> bool {
-        [Self::ORIGINAL_DPI, Self::EDITED_DPI]
-            .into_iter()
-            .any(|dpi| Self::template(dpi).verify_readback(bank).is_ok())
+        WiredStageEdit::supports_baseline(bank)
     }
 
     pub fn new(bank: &stages::Observation, dpi: u16) -> Result<Self, PlanError> {
-        if !matches!(dpi, Self::ORIGINAL_DPI | Self::EDITED_DPI) || !Self::supports_baseline(bank) {
-            return Err(PlanError::UnsupportedBank);
-        }
         WiredStageEdit::new(bank, dpi).map(Self)
     }
 
@@ -207,7 +186,7 @@ impl WiredStageTrial {
         )
     }
 
-    /// Check the live trial context without issuing a setter.
+    /// Check the wired slot-one context without issuing a setter.
     pub fn read_context<E>(
         encoder: &mut Protocol25Encoder,
         exchange: &mut impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,

@@ -70,7 +70,6 @@ binds candidate execution checks to downloads. [GUI behavior](research/native-gu
 [release evidence](releases.md#published-window-resizing-and-installed-session-recovery--010-alpha12)
 retain those boundaries.
 
-The next functional priority is Naga DPI edit → Apply → verified device readback.
 The wired Naga’s raw stage bank has been read in the development Gear UI and
 checked against independent USB replies. The edit and restoration requests
 from the pinned Synapse components matched the Rust packets in a replay
@@ -78,8 +77,10 @@ through Linux USB and hidraw. The device replies that represent a change were
 simulated. The [physical Linux trial](research/naga-read-state.md#physical-linux-edit-and-restoration)
 confirmed **1600 → 1650 → 1600** on both axes of the selected stage after
 explicit Apply in Gear Performance. The other four rows stayed unchanged and
-the final read matched the complete original bank. Pointer displacement,
-restart persistence and the installed Synapse write route remain open.
+the final read matched the complete original bank. [0.1.2](releases/v0.1.2.md)
+enables coupled edits to the active stage on the wired firmware and slot
+described in the evidence. Pointer displacement, restart persistence and
+the installed Synapse write route remain open.
 The development source now
 reads wired Viper Mini firmware 1.3 sensitivity and polling. Physical outputs
 matched the pinned middleware decoder, and the Linux guest replay showed

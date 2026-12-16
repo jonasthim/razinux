@@ -3,8 +3,8 @@ use crate::device::Range;
 use razinux_protocol::naga_pro::stages;
 #[cfg(feature = "viper-dpi-write-lab")]
 use razinux_protocol::naga_pro::viper_stage_edit::{self, ViperStageEdit};
-#[cfg(feature = "naga-dpi-wired-trial")]
-use razinux_protocol::naga_pro::wired_edit::WiredStageTrial;
+#[cfg(feature = "naga-dpi-wired")]
+use razinux_protocol::naga_pro::wired_edit::WiredActiveStageEdit;
 use razinux_protocol::naga_pro::wired_edit::{PlanError, WiredStageEdit};
 use serde::{Deserialize, Serialize};
 
@@ -31,31 +31,47 @@ pub enum DpiApplyChange {
     },
 }
 
+/// Capability advertised by the resident for one resolved mouse connection.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DpiApplyScope {
+    NagaUsbLab,
+    #[cfg(feature = "naga-dpi-wired")]
+    NagaWiredActiveStage,
+    #[cfg(feature = "viper-dpi-write-lab")]
+    ViperUsbLab,
+}
+
+impl DpiApplyScope {
+    pub const fn range(self) -> Range {
+        match self {
+            Self::NagaUsbLab => DpiApplyDraft::NAGA_RANGE,
+            #[cfg(feature = "naga-dpi-wired")]
+            Self::NagaWiredActiveStage => DpiApplyDraft::NAGA_RANGE,
+            #[cfg(feature = "viper-dpi-write-lab")]
+            Self::ViperUsbLab => DpiApplyDraft::VIPER_RANGE,
+        }
+    }
+}
+
 impl DpiApplyDraft {
-    pub const LAB_RANGE: Range = Range {
+    pub const NAGA_RANGE: Range = Range {
         min: stages::DPI_MIN,
         max: stages::DPI_MAX,
         step: stages::DPI_STEP,
     };
 
-    #[cfg(feature = "naga-dpi-wired-trial")]
-    pub const WIRED_TRIAL_RANGE: Range = Range {
-        min: WiredStageTrial::ORIGINAL_DPI,
-        max: WiredStageTrial::EDITED_DPI,
-        step: stages::DPI_STEP,
-    };
-
-    #[cfg(feature = "naga-dpi-wired-trial")]
-    pub fn supports_wired_trial_baseline(bank: &DpiStageBank) -> bool {
-        WiredStageTrial::supports_baseline(bank)
+    #[cfg(feature = "naga-dpi-wired")]
+    pub fn supports_wired_dpi_baseline(bank: &DpiStageBank) -> bool {
+        WiredActiveStageEdit::supports_baseline(bank)
     }
 
-    #[cfg(feature = "naga-dpi-wired-trial")]
-    pub fn wired_trial_plan(&self) -> Result<WiredStageTrial, PlanError> {
+    #[cfg(feature = "naga-dpi-wired")]
+    pub fn wired_dpi_plan(&self) -> Result<WiredActiveStageEdit, PlanError> {
         let DpiApplyChange::ActiveStage { dpi } = self.change else {
             return Err(PlanError::UnsupportedBank);
         };
-        WiredStageTrial::new(&self.baseline, dpi)
+        WiredActiveStageEdit::new(&self.baseline, dpi)
     }
 
     #[cfg(feature = "viper-dpi-write-lab")]

@@ -49,7 +49,7 @@ impl DpiRead {
     }
 
     pub fn can_edit_polling(&self) -> bool {
-        #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
+        #[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
         if self.sensitivity_draft_active() {
             return false;
         }

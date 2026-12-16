@@ -28,6 +28,11 @@ and **Discard** to restore the previous assignment after verification.
 The measured configuration is firmware `2.1.0.0` with onboard slot 1 active.
 [Button assignment evidence](docs/research/naga-button-assignment.md)
 
+On the measured wired Naga Pro, **Gear → Configure → Performance → Read
+sensitivity stages** enables coupled DPI editing for the active stage.
+**Apply to device** confirms both axes and all five stages by reading them
+back from the mouse. [DPI evidence](docs/research/naga-read-state.md#physical-linux-edit-and-restoration)
+
 **Lighting → Read brightness** shows stored per-zone brightness in onboard
 slot 1. It covers both measured plates over cable and the twelve-button plate
 over the linked receiver. The simulated-device lab also previews a static
@@ -39,6 +44,7 @@ still need validation.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.2](docs/releases/v0.1.2.md) | **Gear → Configure → Performance** applies and verifies coupled DPI edits to the active stage on the measured wired Naga Pro. | The hardware trial verified **1600 → 1650 → 1600** on both axes with all five original stage rows restored. |
 | [0.1.1](docs/releases/v0.1.1.md) | **Gear → Configure → Buttons** applies plain Base-layer keys on the measured wired Naga Pro six-button plate and restores the previous assignment with **Discard**. | Hardware trials verified **6 → 7 → 6** and **5 → A → 5**. Both trials restored all 60 onboard assignment rows. |
 | [0.1.0](docs/releases/v0.1.0.md) | **Profiles → Edit saved settings → Performance → Edit wheel…** saves the Naga V2 Pro browsing application list. | Naga Pro receiver lighting and Naga V2 Pro wheel report handling have additional isolated protocol coverage. |
 | [Earlier alpha.67](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.67) | **Profiles → Edit saved settings → Performance → Wheel mode** saves the active preset, cycle order, and both Naga V2 Pro custom curves. | The packaged desktop reopened its workspace after the alpha.66 resident was stopped. The downloadable Arch recipe rebuilt from the released package. |
