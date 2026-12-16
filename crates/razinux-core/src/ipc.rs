@@ -144,8 +144,8 @@ pub use polling_apply::{PollingApplyDraft, PollingApplyOutcome};
 mod side_button_apply;
 #[cfg(feature = "naga-side-button-write-lab")]
 pub use side_button_apply::{
-    SideButtonApplyDraft, SideButtonApplyOutcome, SideButtonAssignment, SideButtonClick,
-    SideButtonKey,
+    SideButtonApplyDraft, SideButtonApplyOutcome, SideButtonApplyScope, SideButtonAssignment,
+    SideButtonClick, SideButtonKey,
 };
 #[cfg(feature = "keyboard-onboard-key-write-lab")]
 pub mod keyboard_slot;
@@ -694,7 +694,7 @@ pub enum ResponseBody {
     #[cfg(feature = "naga-side-button-write-lab")]
     SideButtonApplyCapability {
         connection: crate::inventory::UsbConnectionId,
-        enabled: bool,
+        scope: SideButtonApplyScope,
     },
     #[cfg(feature = "naga-side-button-write-lab")]
     SideButtonApplyStarted {

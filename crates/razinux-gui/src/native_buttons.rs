@@ -1,6 +1,6 @@
 use crate::{native_read::ConnectionRead, workspace_connection::ServiceConfig};
 #[cfg(feature = "naga-side-button-write-lab")]
-use razinux_core::device::NagaIdentityKey;
+use razinux_core::{device::NagaIdentityKey, ipc::SideButtonApplyScope};
 use razinux_core::{inventory::UsbConnectionId, ipc::NagaButtonObservation};
 use razinux_service::session::Client;
 use std::time::{Duration, Instant};
@@ -38,7 +38,7 @@ pub(crate) struct ButtonRead {
 struct Readout {
     observation: NagaButtonObservation,
     #[cfg(feature = "naga-side-button-write-lab")]
-    editing_enabled: bool,
+    apply_scope: SideButtonApplyScope,
 }
 
 impl ButtonRead {
@@ -101,7 +101,7 @@ impl ButtonRead {
                 Ok(Some(Readout {
                     observation,
                     #[cfg(feature = "naga-side-button-write-lab")]
-                    editing_enabled: client.side_button_apply_available(id).unwrap_or(false),
+                    apply_scope: client.side_button_apply_scope(id).unwrap_or_default(),
                 }))
             },
         );
@@ -164,6 +164,12 @@ impl ButtonRead {
         if reading {
             self.discard_stale_trial();
         }
+        #[cfg(feature = "naga-side-button-write-lab")]
+        if self.wired_trial_awaits_restore() {
+            // The input observer owns the device lock during the trial tap.
+            // Apply and Discard still get fresh context in their own worker.
+            return None;
+        }
         let watch = self.watch.as_mut()?;
         let now = Instant::now();
         if reading {
@@ -203,10 +209,9 @@ impl ButtonRead {
         #[cfg(feature = "naga-side-button-write-lab")]
         if check_saved_identity
             && self.wired_identity.result(watch.handle).is_none()
-            && self
-                .assignments
-                .result(watch.handle)
-                .is_some_and(|result| result.is_ok_and(|read| read.editing_enabled))
+            && self.assignments.result(watch.handle).is_some_and(|result| {
+                result.is_ok_and(|read| read.apply_scope == SideButtonApplyScope::UsbLab)
+            })
         {
             self.wired_identity.start(
                 watch.handle,

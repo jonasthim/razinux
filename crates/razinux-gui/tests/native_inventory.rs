@@ -2317,6 +2317,20 @@ enum ButtonProfileExercise {
     TrialSave,
     TrialDiscard,
     TrialStale,
+    WiredTrial,
+}
+
+#[cfg(feature = "naga-side-button-wired-trial")]
+#[test]
+fn desktop_wired_side_button_trial_applies_and_restores_from_buttons() {
+    use razinux_core::ipc::{AssignmentLayer, SideButtonKey};
+    exercise_side_button_edit_with_readback(
+        AssignmentLayer::Normal,
+        SideButtonKey::Seven.into(),
+        "Key 7",
+        ButtonProfileExercise::WiredTrial,
+        true,
+    );
 }
 
 #[cfg(feature = "naga-side-button-write-lab")]
@@ -2429,13 +2443,19 @@ fn exercise_side_button_edit_with_readback(
         sync::{Mutex, atomic::AtomicBool},
     };
 
-    // Replay the dummy USB parent and control interface measured by the lab.
+    // Mock the inventory boundary. The fixture provider never opens the node.
+    let wired_trial = profile_action == ButtonProfileExercise::WiredTrial;
+    let sysfs_path = if wired_trial {
+        b"/sys/devices/pci0000:00/0000:00:14.0/usb6/6-2".to_vec()
+    } else {
+        b"/sys/devices/platform/dummy_hcd.0/usb1/1-1".to_vec()
+    };
     let entry = HidEndpoint {
         association: HidAssociation::Usb {
             handle: UsbConnectionId::new_v4(),
             parent: UsbParent {
                 generation: UsbGeneration {
-                    sysfs_path: b"/sys/devices/platform/dummy_hcd.0/usb1/1-1".to_vec(),
+                    sysfs_path,
                     device: 1,
                     inode: 9,
                     changed: 1,
@@ -2492,6 +2512,7 @@ fn exercise_side_button_edit_with_readback(
             let reports_alias = alias.clone();
             let readback = assignment.clone();
             let device = assignment.clone();
+            let sideplate_probe = assignment.clone();
             server
                 .with_naga_identity_reader(move |_, _| Ok(identity))
                 .with_naga_button_reader(move |_, _| {
@@ -2567,7 +2588,13 @@ fn exercise_side_button_edit_with_readback(
                         samples,
                     })
                 })
-                .with_naga_sideplate_reader(move |_, _| Ok(sideplate))
+                .with_naga_sideplate_reader(move |_, _| {
+                    if wired_trial && *sideplate_probe.lock().unwrap() != baseline {
+                        Err("The trial input collector holds the device lock".into())
+                    } else {
+                        Ok(sideplate)
+                    }
+                })
                 .with_side_button_applier(move |_, draft, _| {
                     assert_eq!(draft.button, button);
                     assert_eq!(draft.layer, layer);
@@ -2802,6 +2829,13 @@ fn exercise_side_button_edit_with_readback(
                     .iter()
                     .any(|(_, node)| matches!(node.label(), Some("Keyboard key…" | "Disabled")))
             );
+            if wired_trial {
+                assert!(
+                    !options
+                        .iter()
+                        .any(|(_, node)| matches!(node.label(), Some("Turbo…" | "Key 8")))
+                );
+            }
         } else {
             pointer_click(app, combo);
         }
@@ -2813,7 +2847,9 @@ fn exercise_side_button_edit_with_readback(
         let selecting_profile_edit = new == target_label
             && !matches!(
                 profile_action,
-                ButtonProfileExercise::None | ButtonProfileExercise::Stage
+                ButtonProfileExercise::None
+                    | ButtonProfileExercise::Stage
+                    | ButtonProfileExercise::WiredTrial
             );
         let choice = if selecting_repeat {
             "Turbo…"
@@ -3022,6 +3058,30 @@ fn exercise_side_button_edit_with_readback(
         }
     };
     verify_saved_workspace(&app, save);
+    if wired_trial {
+        wait_notice(&mut app, "Assignment applied");
+        button(&mut app, "Discard");
+        // Cross the normal background probe interval while the collector is busy.
+        let until = Instant::now() + Duration::from_millis(5300);
+        while Instant::now() < until {
+            frame(&mut app, vec![]);
+            thread::sleep(Duration::from_millis(20));
+        }
+        let discard = button(&mut app, "Discard");
+        let nodes = frame(&mut app, vec![]);
+        assert!(
+            !nodes
+                .iter()
+                .any(|(_, node)| node.label() == Some("Save to profile"))
+        );
+        click(&mut app, discard);
+        assert_eq!(edits.recv_timeout(Duration::from_secs(2)).unwrap(), restore);
+        wait_notice(&mut app, "Previous assignment restored");
+        verify_saved_workspace(&app, false);
+        assert_eq!(*assignment.lock().unwrap(), baseline);
+        assert!(edits.try_recv().is_err());
+        return;
+    }
     if profile_action == ButtonProfileExercise::Refused {
         wait_notice(&mut app, "Stored assignment changed");
         assert!(app.notices.items.iter().any(|notice| {

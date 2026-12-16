@@ -1,11 +1,66 @@
 use super::{AssignmentLayer, NagaButton, NagaButtonObservation};
+use crate::inventory::UsbConnection;
 use razinux_protocol::naga_pro::wired_side_button_edit::WiredSideButtonEdit;
 pub use razinux_protocol::naga_pro::wired_side_button_edit::{
     SideButtonAssignment, SideButtonClick, SideButtonKey,
 };
 use serde::{Deserialize, Serialize};
 
-/// One side-button assignment on the simulated wired mouse.
+/// Scope reported to the editor for an observed connection.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SideButtonApplyScope {
+    #[default]
+    ReadOnly,
+    UsbLab,
+    WiredTrial,
+}
+
+impl SideButtonApplyScope {
+    pub fn for_connection(connection: &UsbConnection) -> Self {
+        if connection.is_naga_side_button_lab_connection() {
+            return Self::UsbLab;
+        }
+        #[cfg(feature = "naga-side-button-wired-trial")]
+        if connection.is_naga_side_button_wired_trial_connection() {
+            return Self::WiredTrial;
+        }
+        Self::ReadOnly
+    }
+
+    pub fn permits(self, draft: SideButtonApplyDraft) -> bool {
+        draft.plan().is_some_and(|plan| match self {
+            Self::ReadOnly => false,
+            Self::UsbLab => true,
+            Self::WiredTrial => plan.is_wired_trial(),
+        })
+    }
+
+    pub fn observed_assignment(
+        self,
+        observation: &NagaButtonObservation,
+        button: NagaButton,
+        layer: AssignmentLayer,
+    ) -> Option<SideButtonAssignment> {
+        let baseline = SideButtonApplyDraft::observed_assignment(observation, button, layer)?;
+        match self {
+            Self::ReadOnly => None,
+            Self::UsbLab => Some(baseline),
+            Self::WiredTrial => {
+                let banks = observation.verified_shared_side_six_reports()?;
+                let second = &banks[usize::from(AssignmentLayer::Hypershift.selector())];
+                let eligible_second = second.function_id == 2
+                    && second.data_size == 2
+                    && second.data == [0, SideButtonKey::Six as u8, 0, 0, 0];
+                (eligible_second
+                    && WiredSideButtonEdit::trial_replacement(button, layer, baseline).is_some())
+                .then_some(baseline)
+            }
+        }
+    }
+}
+
+/// One staged side-button assignment.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SideButtonApplyDraft {

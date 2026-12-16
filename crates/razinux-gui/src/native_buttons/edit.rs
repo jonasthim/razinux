@@ -5,7 +5,7 @@ use razinux_core::{
     device::NagaIdentityKey,
     ipc::{
         AssignmentLayer, NagaButton, SideButtonApplyDraft, SideButtonApplyOutcome,
-        SideButtonAssignment, SideButtonClick, SideButtonKey,
+        SideButtonApplyScope, SideButtonAssignment, SideButtonClick, SideButtonKey,
     },
     workspace::{
         MouseBindingInput, MouseButtonLayer, MouseKeyBinding, MouseSideplate, SavedProfile,
@@ -122,6 +122,24 @@ impl ButtonRead {
             .find(|key| *key as u8 == binding.hid_usage)
     }
 
+    fn apply_scope(&self, id: UsbConnectionId) -> SideButtonApplyScope {
+        self.assignments
+            .result(id)
+            .and_then(Result::ok)
+            .map(|read| read.apply_scope)
+            .unwrap_or_default()
+    }
+
+    pub(crate) fn is_wired_trial(&self, id: UsbConnectionId) -> bool {
+        self.apply_scope(id) == SideButtonApplyScope::WiredTrial
+    }
+
+    pub(super) fn wired_trial_awaits_restore(&self) -> bool {
+        self.editor
+            .trial
+            .is_some_and(|trial| self.is_wired_trial(trial.connection))
+    }
+
     fn baseline_assignment(
         &self,
         id: UsbConnectionId,
@@ -130,12 +148,9 @@ impl ButtonRead {
     ) -> Option<SideButtonAssignment> {
         let Readout {
             observation,
-            editing_enabled: true,
-        } = self.assignments.result(id)?.ok()?
-        else {
-            return None;
-        };
-        SideButtonApplyDraft::observed_assignment(observation, button, layer)
+            apply_scope,
+        } = self.assignments.result(id)?.ok()?;
+        apply_scope.observed_assignment(observation, button, layer)
     }
 
     pub(crate) fn edit_value(
@@ -185,9 +200,11 @@ impl ButtonRead {
             baseline,
             target,
         };
-        draft.plan().is_some_and(|plan| {
-            !self.uses_shared_button_banks(id, button) || plan.supports_shared_bank_transition()
-        })
+        self.apply_scope(id).permits(draft)
+            && (!self.uses_shared_button_banks(id, button)
+                || draft
+                    .plan()
+                    .is_some_and(|plan| plan.supports_shared_bank_transition()))
     }
 
     pub(crate) fn can_edit_button(
@@ -212,7 +229,8 @@ impl ButtonRead {
     }
 
     pub(crate) fn pending_key_identity(&self, id: UsbConnectionId) -> bool {
-        self.wired_identity.pending()
+        self.apply_scope(id) == SideButtonApplyScope::UsbLab
+            && self.wired_identity.pending()
             && self
                 .current_draft(id)
                 .is_some_and(|draft| matches!(draft.target, SideButtonAssignment::Key(_)))
@@ -407,6 +425,9 @@ impl ButtonRead {
         id: UsbConnectionId,
         profile: &SavedProfile,
     ) -> Option<(NagaIdentityKey, MouseKeyBinding, SideButtonApplyDraft)> {
+        if self.apply_scope(id) != SideButtonApplyScope::UsbLab {
+            return None;
+        }
         let draft = self.current_draft(id).or_else(|| {
             self.current_trial(id)
                 .filter(|trial| trial.profile == Some(profile.id))
@@ -486,6 +507,7 @@ impl ButtonRead {
         let id = current?;
         let result = self.editor.apply.take_result(id)?;
         let (origin, draft) = self.editor.attempt.take()?;
+        let wired_trial = self.is_wired_trial(id);
         self.editor.draft = None;
         self.assignments.clear();
         let outcome =
@@ -494,7 +516,8 @@ impl ButtonRead {
         if verified {
             self.editor.trial = match origin {
                 ApplyOrigin::Trial(profile)
-                    if profile.is_some()
+                    if wired_trial
+                        || profile.is_some()
                         || matches!(draft.baseline, SideButtonAssignment::RepeatClick { .. })
                         || matches!(draft.target, SideButtonAssignment::RepeatClick { .. }) =>
                 {

@@ -744,6 +744,71 @@ fn shared_mode_with_matching_banks_verifies_one_edit_and_restore_per_layer() {
     }
 }
 
+#[cfg(feature = "naga-side-button-wired-trial")]
+#[test]
+fn wired_trial_only_changes_the_normal_key_and_verifies_restoration() {
+    let edit = WiredSideButtonEdit::key_six_to_seven();
+    let trial = |device: &mut Device, edit: &WiredSideButtonEdit| {
+        edit.apply_wired_trial(&mut Protocol25Encoder::default(), |report| {
+            device.exchange(report)
+        })
+    };
+    for (mut device, other_layer) in [
+        (Device::default(), false),
+        (
+            Device {
+                button_banks: true,
+                alternate: KEY_7,
+                ..Device::default()
+            },
+            false,
+        ),
+        (
+            Device {
+                button_banks: true,
+                ..Device::default()
+            },
+            true,
+        ),
+    ] {
+        let plan = if other_layer {
+            WiredSideButtonEdit::new(
+                NagaButton::Side6,
+                AssignmentLayer::Hypershift,
+                SideButtonKey::Six,
+                SideButtonKey::Seven,
+            )
+            .unwrap()
+        } else {
+            WiredSideButtonEdit::key_six_to_seven()
+        };
+        assert!(trial(&mut device, &plan).is_err());
+        assert!(device.sets.is_empty());
+    }
+    let mut device = Device {
+        button_banks: true,
+        ..Device::default()
+    };
+    assert_eq!(trial(&mut device, &edit), Ok(()));
+    assert_eq!((device.normal, device.alternate), (KEY_7, KEY_6));
+    assert_eq!(trial(&mut device, &edit.restoration()), Ok(()));
+    assert_eq!((device.normal, device.alternate), (KEY_6, KEY_6));
+    compare_set_frames(
+        &device,
+        include_str!("fixtures/naga-wired-side-button-set-replay.hex"),
+    );
+    let mut collateral = Device {
+        button_banks: true,
+        corrupt_other_button: true,
+        ..Device::default()
+    };
+    assert!(matches!(
+        trial(&mut collateral, &edit),
+        Err(ApplyError::Unconfirmed(_))
+    ));
+    assert_eq!(collateral.sets.len(), 1);
+}
+
 #[test]
 fn shared_mode_verifies_trial_trigger_and_key_five_restoration() {
     let edit = WiredSideButtonEdit::new(

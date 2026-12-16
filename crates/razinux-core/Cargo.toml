@@ -12,6 +12,7 @@ keyboard-onboard-key-write-lab = [
 ]
 naga-onboard-profile-write-lab = ["razinux-protocol/naga-onboard-profile-write-lab"]
 naga-side-button-write-lab = ["razinux-protocol/naga-side-button-write-lab"]
+naga-side-button-wired-trial = ["naga-side-button-write-lab", "razinux-protocol/naga-side-button-wired-trial"]
 naga-dpi-write-lab = []
 viper-dpi-write-lab = ["razinux-protocol/viper-dpi-write-lab"]
 naga-lighting-write-lab = ["razinux-protocol/naga-lighting-write-lab"]

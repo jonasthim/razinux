@@ -959,12 +959,18 @@ fn serve(
                 RequestBody::SideButtonApplyCapability { connection } => {
                     ResponseBody::SideButtonApplyCapability {
                         connection,
-                        enabled: dpi_access.side_button_applier.is_some()
-                            && inventory
+                        scope: if dpi_access.side_button_applier.is_some() {
+                            inventory
                                 .reader
                                 .freeze()
                                 .resolve_connection(connection)
-                                .is_ok_and(|target| target.is_naga_side_button_lab_connection()),
+                                .map(|target| {
+                                    razinux_core::ipc::SideButtonApplyScope::for_connection(&target)
+                                })
+                                .unwrap_or_default()
+                        } else {
+                            razinux_core::ipc::SideButtonApplyScope::ReadOnly
+                        },
                     }
                 }
                 #[cfg(feature = "naga-side-button-write-lab")]

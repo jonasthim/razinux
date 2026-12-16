@@ -155,6 +155,39 @@ Normal evdev baseline. Physical edit, edited input, restoration and
 separate Hypershift output remain open. Private tap receipt SHA-256
 `f05c546d736dd291f2c6af29df08a103ab3ff9b7e48364f9b70507162bba76d7`.
 
+### Apply and restore from Buttons in the wired validation build
+
+The `naga-side-button-wired-trial` feature enables the same **Gear → Buttons**
+flow for a cabled Naga Pro. The release build uses the default features.
+The validation build offers one editable row when the measured six-button
+plate is active and both verified bank reads have the expected key shape.
+Select top-row 7 for Base-layer side button 6, then press **Apply to device**.
+After verification, **Discard** restores key 6. Reopening Buttons can also
+stage the reverse change from a fresh read of key 7. The trial uses a direct device draft with Apply and Discard.
+
+This scope reuses the [pinned Synapse 6 → 7 → 6 setter replay](naga-button-assignment.md#six-button-assignment-edit-in-the-usb-lab),
+REA `ev_10a70c04787c052e9f441ac59908a5070fed71705a92929967bb7f6f7eb70e6d`,
+and the measured [wired bank reader](naga-button-banks.md#physical-linux-observation).
+The middleware is build 2611161215, chunk `7846.f61ac09d901526264e32.js`,
+SHA-256 `e7b6477504d0e44b3b4bb3e7fb21c89217c8e754d31edb0c8f3ccff655fd34b1`.
+The ordinary-user Linux control interface 00 on the connected wired mouse
+reported descriptor SHA-256
+`7617239978ffd0d1a82b5d22ee7038ccc51881e019af72cb4d78185db54ad9b4`.
+
+The worker checks the pinned USB generation, interface, descriptor,
+firmware `2.1.0.0`, mode `0/0`, active slot 1 and plate status 4
+before the write. It requires the shared reported-mode shape corroborated
+by both full banks, with key 6 on the untouched Hypershift row. It sends
+one SET and checks the resulting banks and context. A successful response
+without the expected readback remains unconfirmed. These scope, admission
+and confirmation checks are Razinux validation policy.
+
+The protocol and desktop tests use synthetic state changes. A supervised
+physical trial still needs the target key at all three checkpoints, exact
+restoration and direct reference hardware observations. Capture each tap
+with the read-only reviewer below. Let the input observation finish before
+clicking the next button, so the diagnostic can release the device lock.
+
 ### Review the completed Linux trial
 
 Save one `--verify-normal-tap` receipt at each checkpoint. The expected keys

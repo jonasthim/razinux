@@ -1856,6 +1856,70 @@ fn keyboard_slot_jobs_bind_to_the_connection_and_owning_peer() {
     assert!(matches!(finish(&apply), Outcome::Unconfirmed { .. }));
 }
 
+#[cfg(feature = "naga-side-button-wired-trial")]
+#[test]
+fn wired_side_button_trial_rejects_out_of_scope_requests_before_dispatch() {
+    use razinux_core::{
+        inventory::HidAssociation,
+        ipc::{
+            AssignmentLayer, NagaButton, SideButtonApplyDraft, SideButtonApplyOutcome,
+            SideButtonApplyScope, SideButtonKey,
+        },
+    };
+    let mut endpoint = wired_control();
+    let HidAssociation::Usb { parent, .. } = &mut endpoint.association else {
+        unreachable!("fixture USB association");
+    };
+    parent.generation.sysfs_path = b"/sys/devices/pci0000:00/0000:00:14.0/usb6/6-2".to_vec();
+    let monitor =
+        Monitor::start(move |_| Ok(vec![endpoint.clone()]), Duration::from_secs(60)).unwrap();
+    let (observed, targets) = std::sync::mpsc::channel();
+    let running = Running::configured(Some(monitor), |server| {
+        server.with_side_button_applier(move |target, draft, _| {
+            observed.send((target.handle, *draft)).unwrap();
+            SideButtonApplyOutcome::BaselineChanged {}
+        })
+    });
+    ready(&running);
+    let mut client = running.client();
+    let handle = client.load_inventory().unwrap().usb_connections().unwrap()[0].handle;
+    assert_eq!(
+        client.side_button_apply_scope(handle).unwrap(),
+        SideButtonApplyScope::WiredTrial
+    );
+    let draft = SideButtonApplyDraft {
+        button: NagaButton::Side6,
+        layer: AssignmentLayer::Normal,
+        baseline: SideButtonKey::Six.into(),
+        target: SideButtonKey::Seven.into(),
+    };
+    for unsupported in [
+        SideButtonApplyDraft {
+            layer: AssignmentLayer::Hypershift,
+            ..draft
+        },
+        SideButtonApplyDraft {
+            target: SideButtonKey::Eight.into(),
+            ..draft
+        },
+    ] {
+        assert_eq!(
+            running
+                .client()
+                .start_side_button_apply(handle, &unsupported)
+                .unwrap_err()
+                .kind(),
+            std::io::ErrorKind::InvalidData
+        );
+    }
+    assert!(targets.try_recv().is_err());
+    let _job = client.start_side_button_apply(handle, &draft).unwrap();
+    assert_eq!(
+        targets.recv_timeout(Duration::from_secs(2)).unwrap(),
+        (handle, draft)
+    );
+}
+
 #[cfg(feature = "naga-side-button-write-lab")]
 #[test]
 fn side_button_apply_is_bound_to_the_dummy_connection_and_owning_peer() {
@@ -1863,7 +1927,7 @@ fn side_button_apply_is_bound_to_the_dummy_connection_and_owning_peer() {
         inventory::HidAssociation,
         ipc::{
             AssignmentLayer, NagaButton, SideButtonApplyDraft, SideButtonApplyOutcome,
-            SideButtonAssignment, SideButtonKey,
+            SideButtonApplyScope, SideButtonAssignment, SideButtonKey,
         },
     };
     use std::io::ErrorKind;
@@ -1934,8 +1998,14 @@ fn side_button_apply_is_bound_to_the_dummy_connection_and_owning_peer() {
     };
     let physical = handle(b"/dev/hidraw10");
     let simulated = handle(b"/dev/hidraw11");
-    assert!(!client.side_button_apply_available(physical).unwrap());
-    assert!(client.side_button_apply_available(simulated).unwrap());
+    assert_eq!(
+        client.side_button_apply_scope(physical).unwrap(),
+        SideButtonApplyScope::ReadOnly
+    );
+    assert_eq!(
+        client.side_button_apply_scope(simulated).unwrap(),
+        SideButtonApplyScope::UsbLab
+    );
     assert_eq!(
         running
             .client()

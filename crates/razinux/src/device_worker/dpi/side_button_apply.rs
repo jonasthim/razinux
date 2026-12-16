@@ -5,7 +5,7 @@ use crate::device_worker::{
 };
 use razinux_core::{
     inventory::{NAGA_PRO_WIRED_PID, UsbConnection},
-    ipc::{SideButtonApplyDraft, SideButtonApplyOutcome},
+    ipc::{SideButtonApplyDraft, SideButtonApplyOutcome, SideButtonApplyScope},
 };
 use razinux_protocol::naga_pro::wired_edit::ApplyError;
 use razinux_service::isolated_worker::WorkerPool;
@@ -52,8 +52,8 @@ pub(crate) fn apply_naga_side_button(
     cancel: &AtomicBool,
 ) -> SideButtonApplyOutcome {
     let deadline = Instant::now() + Duration::from_secs(8);
-    if !connection.is_naga_side_button_lab_connection() {
-        return before_write("Side-button Apply requires the simulated wired Naga Pro connection");
+    if !SideButtonApplyScope::for_connection(connection).permits(*draft) {
+        return before_write("Side-button Apply is unavailable for this assignment and connection");
     }
     let target = match Target::from_connection(connection) {
         Ok(target) => target,
