@@ -5,12 +5,12 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Latest published release
 
-Alpha.62 shows stored repeat intervals for supported Naga Pro click
-assignments. The packaged upgrade replaced idle alpha.60 and alpha.61
-residents and reopened their workspaces. The wired USB lab exercised
-all-zone brightness, Turbo editing and preview restoration. Physical writes,
-visible light output and click timing still require hardware verification.
-[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.62) · [Alpha.62 release notes](releases/v0.1.0-alpha.62.md)
+Alpha.63 saves Naga Pro lift-off distance and asymmetric cut-off in Profiles.
+The packaged desktop kept the changes after a resident restart. The BlackShark
+EQ CLI can select a USB playback device. Viper Mini sensitivity and polling
+edits ran in the USB lab. Physical apply, readback and output remain open
+for the lab-only controls.
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.63) · [Alpha.63 release notes](releases/v0.1.0-alpha.63.md)
 
 ## Editing saved mouse profiles
 
