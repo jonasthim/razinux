@@ -690,15 +690,15 @@ pub use saved_mouse_effect::{
 
 mod keyboard_profiles;
 pub use keyboard_profiles::{
-    ActuationPair, ImportedKeyboardProfile, SavedContinuousRapidTriggerEdit, SavedGameMode,
-    SavedGameModeEdit, SavedGameModeSetting, SavedGameModeState, SavedHuntsmanKeyEdit,
-    SavedKeyActuation, SavedKeyRapidTriggerEdit, SavedKeyboardAction, SavedKeyboardActuation,
-    SavedKeyboardAssignment, SavedKeyboardLayer, SavedRapidTrigger, SavedRapidTriggerSetting,
-    SavedRapidTriggerSyncEdit, SavedSnapTap, SavedSnapTapEdit, SavedSnapTapMode,
-    SavedSnapTapSetting, SavedStageChange, SavedStageEdit,
+    ActuationPair, ImportedKeyboardProfile, MAX_KEYBOARD_REPEAT_RATE,
+    SavedContinuousRapidTriggerEdit, SavedGameMode, SavedGameModeEdit, SavedGameModeSetting,
+    SavedGameModeState, SavedHuntsmanKeyEdit, SavedKeyActuation, SavedKeyRapidTriggerEdit,
+    SavedKeyboardAction, SavedKeyboardActuation, SavedKeyboardAssignment, SavedKeyboardLayer,
+    SavedRapidTrigger, SavedRapidTriggerSetting, SavedRapidTriggerSyncEdit, SavedSnapTap,
+    SavedSnapTapEdit, SavedSnapTapMode, SavedSnapTapSetting, SavedStageChange, SavedStageEdit,
 };
 pub(crate) use keyboard_profiles::{
-    FIRST_KEYBOARD_USAGE, KEYBOARD_MODIFIER_USAGES, MAX_KEYBOARD_REPEAT_RATE, MAX_KEYBOARD_ROWS,
+    FIRST_KEYBOARD_USAGE, KEYBOARD_MODIFIER_USAGES, MAX_KEYBOARD_ROWS,
 };
 mod mouse_profiles;
 pub(crate) use mouse_profiles::naga_default_bindings;

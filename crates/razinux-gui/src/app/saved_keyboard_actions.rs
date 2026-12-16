@@ -15,10 +15,10 @@ use razinux_core::{
     settings::{Assignment, DeviceSettings, KeyRemap, KeyboardSettings},
     synapse4::{blackwidow_v4_key_name, saved_keyboard_usage},
     workspace::{
-        ImportedKeyboardProfile, Macro, MacroBindingPlayback, SavedContinuousRapidTriggerEdit,
-        SavedGameModeEdit, SavedGameModeSetting, SavedHuntsmanKeyEdit, SavedKeyboardAction,
-        SavedKeyboardAssignment, SavedKeyboardLayer, SavedSnapTapEdit, SavedSnapTapSetting,
-        SavedStageEdit, Workspace, WorkspaceEdit,
+        ImportedKeyboardProfile, Macro, SavedContinuousRapidTriggerEdit, SavedGameModeEdit,
+        SavedGameModeSetting, SavedHuntsmanKeyEdit, SavedKeyboardAction, SavedKeyboardAssignment,
+        SavedKeyboardLayer, SavedSnapTapEdit, SavedSnapTapSetting, SavedStageEdit, Workspace,
+        WorkspaceEdit,
     },
 };
 use std::collections::{BTreeMap, BTreeSet};
@@ -199,12 +199,11 @@ impl Draft {
         }
     }
 
-    fn edit_blackwidow_macro(
+    fn edit_blackwidow_assignment(
         &mut self,
         layer: SavedKeyboardLayer,
         key: &str,
-        macro_id: ProfileId,
-        playback: MacroBindingPlayback,
+        action: SavedKeyboardAction,
     ) {
         let ImportedKeyboardProfile::BlackWidowV4 { assignments, .. } = &mut self.edited else {
             return;
@@ -216,7 +215,15 @@ impl Draft {
         else {
             return;
         };
-        let action = SavedKeyboardAction::Macro { macro_id, playback };
+        if matches!(&action, SavedKeyboardAction::Key {
+            usage: output,
+            modifiers,
+            repeat_per_second: None,
+        } if *output == usage && modifiers.is_empty())
+        {
+            assignments.retain(|row| row.layer != layer || row.input_usage != usage);
+            return;
+        }
         if let Some(row) = assignments
             .iter_mut()
             .find(|row| row.layer == layer && row.input_usage == usage)
@@ -481,13 +488,11 @@ fn preview(
             inputs,
             summaries,
             analog,
-            macros: matches!(saved, ImportedKeyboardProfile::BlackWidowV4 { .. }).then(|| {
+            digital: matches!(saved, ImportedKeyboardProfile::BlackWidowV4 { .. }).then(|| {
                 let mut layers = [BTreeMap::new(), BTreeMap::new()];
                 for row in saved.assignments() {
-                    if let SavedKeyboardAction::Macro { playback, .. } = row.action {
-                        layers[usize::from(row.layer == SavedKeyboardLayer::Second)]
-                            .insert(row.input_usage.to_string(), playback);
-                    }
+                    layers[usize::from(row.layer == SavedKeyboardLayer::Second)]
+                        .insert(row.input_usage.to_string(), row.action.clone());
                 }
                 layers
             }),
@@ -626,12 +631,9 @@ impl DesktopApp {
                     common::PageAction::Open(DeviceSection::Keys) => {
                         next_route = Some(Route::SavedKeyboardKeys(profile, device));
                     }
-                    common::PageAction::SavedKeyboardMacro {
-                        layer,
-                        key,
-                        macro_id,
-                        playback,
-                    } => draft.edit_blackwidow_macro(layer, &key, macro_id, playback),
+                    common::PageAction::SavedDigitalKey { layer, key, action } => {
+                        draft.edit_blackwidow_assignment(layer, &key, action);
+                    }
                     _ => {}
                 }
             }

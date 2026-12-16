@@ -8,10 +8,11 @@ use crate::ui::{
 };
 use eframe::egui::{self, Id, Pos2, Rect, Ui, Vec2};
 use razinux_core::{
-    ProfileId,
     device::*,
     settings::*,
-    workspace::{Macro, MacroBindingPlayback, SavedKeyboardLayer, SavedStageEdit},
+    workspace::{
+        Macro, MacroBindingPlayback, SavedKeyboardAction, SavedKeyboardLayer, SavedStageEdit,
+    },
 };
 #[derive(Default)]
 pub struct DevicePageState {
@@ -35,11 +36,10 @@ pub enum PageAction {
     Open(DeviceSection),
     Edit(MouseEdit),
     Keyboard(KeyboardEdit),
-    SavedKeyboardMacro {
+    SavedDigitalKey {
         layer: SavedKeyboardLayer,
         key: String,
-        macro_id: ProfileId,
-        playback: MacroBindingPlayback,
+        action: SavedKeyboardAction,
     },
     SavedKeyboardStage(SavedStageEdit),
     SavedKeyRapidTrigger(razinux_core::workspace::SavedKeyRapidTriggerEdit),
