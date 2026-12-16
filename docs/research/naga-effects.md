@@ -146,6 +146,8 @@ and linked mouse identity before and after the batch. Its offline checks
 matched the ten replayed getter requests and refused write or invalid
 selector frames. Physical effect readback over an active receiver remains
 the acceptance step for exposing the receiver effect query in Gear.
+The [receiver frame replay](naga-lighting-frames.md#naga-pro-usb-receiver)
+checks the separate software-lighting report path.
 
 | Private evidence | SHA-256 |
 | --- | --- |
