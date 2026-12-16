@@ -249,6 +249,7 @@ fn haptic_wheel_matches_original_calls_and_reports() {
                 Ok(Observation::Active(ordinal)) => final_active = Some(ordinal),
                 Err(error) => errors.push(error),
                 Ok(Observation::PointBudget(_)) => {}
+                Ok(Observation::BrowserMode(_)) => panic!("Unexpected browser-mode exchange"),
             }
         }
         match trace.name {
@@ -541,5 +542,73 @@ fn haptic_curve_compiler_rejects_an_invalid_direction() {
             CompiledCustomMode::compile(bad, valid, true),
             Err(Error::Value)
         );
+    }
+}
+
+#[derive(Deserialize)]
+struct BrowserTrace<'a> {
+    name: &'a str,
+    identify: &'a str,
+    #[serde(borrow)]
+    reports: Vec<BrowserReport<'a>>,
+    #[serde(borrow)]
+    verification: Option<BrowserReport<'a>>,
+}
+
+#[derive(Deserialize)]
+struct BrowserReport<'a> {
+    request: &'a str,
+    reply: &'a str,
+}
+
+#[test]
+fn haptic_browser_mode_matches_original_requests_and_reads_after_an_ack() {
+    let traces: Vec<BrowserTrace<'_>> =
+        serde_json::from_str(include_str!("fixtures/naga-v2-pro-browser-mode.json")).unwrap();
+    assert_eq!(traces.len(), 15);
+    for trace in traces {
+        let mut encoder = Protocol25Encoder::default();
+        assert_eq!(
+            encoder.encode([2, 0, 0x81], &[], None).unwrap(),
+            frame(trace.identify.strip_prefix("00").unwrap())
+        );
+        let mut observed = Vec::new();
+        for report in trace.reports.into_iter().chain(trace.verification) {
+            let expected = frame(report.request);
+            let request = match expected[7] {
+                0x88 => Request::ReadBrowserMode,
+                0x08 => Request::SetBrowserMode(expected[8] != 0),
+                other => panic!("Unexpected browser command {other:#04x}"),
+            };
+            let sent = request.encode(&mut encoder).unwrap();
+            assert_eq!(sent, expected, "{}", trace.name);
+            observed.push(request.decode(&sent, &frame(report.reply)));
+        }
+        use Observation::{Acknowledged, BrowserMode};
+        let expected = match trace.name {
+            "already-active" | "nonzero-report-is-enabled" => vec![Ok(BrowserMode(true))],
+            "enter-high-resolution" | "regular-resolution" | "listed-path-spaces-removed" => {
+                vec![Ok(BrowserMode(false)), Ok(Acknowledged)]
+            }
+            "leave-high-resolution"
+            | "leave-keeps-other-scroll-count"
+            | "disabling-saves-and-clears"
+            | "foreground-name-spaces-preserved" => vec![Ok(BrowserMode(true)), Ok(Acknowledged)],
+            "report-refused-after-host-setting" => vec![
+                Ok(BrowserMode(false)),
+                Err(Error::Status(CommandStatus::NotSupported)),
+            ],
+            "acknowledged-without-storing" => vec![
+                Ok(BrowserMode(false)),
+                Ok(Acknowledged),
+                Ok(BrowserMode(false)),
+            ],
+            "disabled-suppresses-focus"
+            | "enabling-saves-without-writing"
+            | "host-setting-refused"
+            | "cancelled-before-worker" => Vec::new(),
+            other => panic!("Unexpected browser mode trace {other}"),
+        };
+        assert_eq!(observed, expected, "{}", trace.name);
     }
 }
