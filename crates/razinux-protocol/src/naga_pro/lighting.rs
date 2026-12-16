@@ -94,11 +94,71 @@ impl<E: std::fmt::Display> std::fmt::Display for ReadError<E> {
     }
 }
 
+/// Raw brightness from each of the measured selectors for a single region.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BrightnessSelectors {
+    pub region: Region,
+    pub live: u8,
+    pub slot_one: u8,
+}
+
 /// Read each reported region precisely once, with a matching region list
 /// before and after the batch. The caller verifies the wired slot context.
 pub fn read_slot_one<E>(
     mut query: impl FnMut(Query) -> Result<Response, E>,
 ) -> Result<Observation, ReadError<E>> {
+    let samples = read_stable_regions(&mut query, |region, query| {
+        let raw = read_stored_brightness(region.id, query)?;
+        Ok(BrightnessSample { region, raw })
+    })?;
+    Ok(Observation { samples })
+}
+
+/// Read live and slot 1 brightness for each reported region. The caller must
+/// admit the observed firmware and verify the operating context around this batch.
+pub fn read_brightness_selectors<E>(
+    mut query: impl FnMut(Query) -> Result<Response, E>,
+) -> Result<Vec<BrightnessSelectors>, ReadError<E>> {
+    read_stable_regions(&mut query, |region, query| {
+        let Response::LiveBrightness {
+            region: returned,
+            raw: live,
+        } = query(Query::LiveBrightness { region: region.id }).map_err(ReadError::Query)?
+        else {
+            return Err(ReadError::UnexpectedBrightness);
+        };
+        if returned != region.id {
+            return Err(ReadError::UnexpectedBrightness);
+        }
+        let slot_one = read_stored_brightness(region.id, query)?;
+        Ok(BrightnessSelectors {
+            region,
+            live,
+            slot_one,
+        })
+    })
+}
+
+fn read_stored_brightness<E>(
+    region: NonZeroU8,
+    query: &mut impl FnMut(Query) -> Result<Response, E>,
+) -> Result<u8, ReadError<E>> {
+    match query(Query::SlotOneBrightness { region }).map_err(ReadError::Query)? {
+        Response::SlotOneBrightness {
+            region: returned,
+            raw,
+        } if returned == region => Ok(raw),
+        _ => Err(ReadError::UnexpectedBrightness),
+    }
+}
+
+fn read_stable_regions<T, E, F>(
+    query: &mut F,
+    mut read: impl FnMut(Region, &mut F) -> Result<T, ReadError<E>>,
+) -> Result<Vec<T>, ReadError<E>>
+where
+    F: FnMut(Query) -> Result<Response, E>,
+{
     let Response::LightingRegions { regions } =
         query(Query::LightingRegions {}).map_err(ReadError::Query)?
     else {
@@ -107,28 +167,17 @@ pub fn read_slot_one<E>(
     if !valid_regions(&regions) {
         return Err(ReadError::InvalidRegions);
     }
-    let mut samples = Vec::with_capacity(regions.len());
-    for &region in &regions {
-        let response =
-            query(Query::SlotOneBrightness { region: region.id }).map_err(ReadError::Query)?;
-        let Response::SlotOneBrightness {
-            region: returned,
-            raw,
-        } = response
-        else {
-            return Err(ReadError::UnexpectedBrightness);
-        };
-        if returned != region.id {
-            return Err(ReadError::UnexpectedBrightness);
-        }
-        samples.push(BrightnessSample { region, raw });
-    }
+    let samples = regions
+        .iter()
+        .copied()
+        .map(|region| read(region, query))
+        .collect::<Result<_, _>>()?;
     if query(Query::LightingRegions {}).map_err(ReadError::Query)?
         != (Response::LightingRegions { regions })
     {
         return Err(ReadError::RegionsChanged);
     }
-    Ok(Observation { samples })
+    Ok(samples)
 }
 
 pub(super) fn decode_regions(payload: &[u8]) -> Result<Vec<Region>, Error> {

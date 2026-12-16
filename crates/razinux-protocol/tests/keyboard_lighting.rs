@@ -1,6 +1,6 @@
 use razinux_protocol::{
     frame25::{Protocol25Encoder, Reply, decode_reply},
-    lighting25::{BrightnessReadError, MatrixRow, MatrixRowError, StoredBrightness},
+    lighting25::{BrightnessQuery, BrightnessReadError, MatrixRow, MatrixRowError},
     naga_pro::{Command, Query, Response, lighting::brightness_percent},
     protocol25::CommandStatus,
 };
@@ -25,11 +25,11 @@ fn frame(hex: &str) -> [u8; 90] {
     std::array::from_fn(|i| u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).unwrap())
 }
 
-fn selector(profile: u8, region: u8) -> StoredBrightness {
-    StoredBrightness {
-        profile_id: NonZeroU8::new(profile).unwrap(),
-        region_id: NonZeroU8::new(region).unwrap(),
-    }
+fn selector(profile: u8, region: u8) -> BrightnessQuery {
+    BrightnessQuery::stored(
+        NonZeroU8::new(profile).unwrap(),
+        NonZeroU8::new(region).unwrap(),
+    )
 }
 
 #[test]

@@ -288,6 +288,9 @@ pub enum Query {
     SlotOneBrightness {
         region: NonZeroU8,
     },
+    LiveBrightness {
+        region: NonZeroU8,
+    },
     SlotOneButtonAssignment {
         button: NagaButton,
         layer: AssignmentLayer,
@@ -329,6 +332,7 @@ impl Query {
             | Self::SlotOneButtonBankPage { .. }
             | Self::LightingEffectList { .. }
             | Self::LightingEffect { .. }
+            | Self::LiveBrightness { .. }
             | Self::ProfileCapacity {}
             | Self::ProximitySensorList {}
             | Self::ProximitySensorState {}
@@ -392,6 +396,12 @@ impl Query {
             (
                 Self::SlotOneBrightness { region },
                 Response::SlotOneBrightness {
+                    region: returned, ..
+                },
+            )
+            | (
+                Self::LiveBrightness { region },
+                Response::LiveBrightness {
                     region: returned, ..
                 },
             ) => region == *returned,
@@ -459,6 +469,7 @@ impl From<Query> for Command {
             Query::LightingEffectList { region } => Self::LightingEffectList { region },
             Query::LightingEffect { region, profile } => Self::LightingEffect { region, profile },
             Query::SlotOneBrightness { region } => Self::SlotOneBrightness { region },
+            Query::LiveBrightness { region } => Self::LiveBrightness { region },
             Query::SlotOneButtonAssignment { button, layer } => {
                 Self::SlotOneButtonAssignment { button, layer }
             }
@@ -517,6 +528,9 @@ pub enum Command {
         profile: effects::ProfileSelector,
     },
     SlotOneBrightness {
+        region: NonZeroU8,
+    },
+    LiveBrightness {
         region: NonZeroU8,
     },
     SlotOneButtonAssignment {
@@ -596,6 +610,10 @@ pub enum Response {
         report: effects::EffectReport,
     },
     SlotOneBrightness {
+        region: NonZeroU8,
+        raw: u8,
+    },
+    LiveBrightness {
         region: NonZeroU8,
         raw: u8,
     },
@@ -685,11 +703,8 @@ impl PollingRate {
     }
 }
 
-fn slot_one_brightness(region_id: NonZeroU8) -> crate::lighting25::StoredBrightness {
-    crate::lighting25::StoredBrightness {
-        profile_id: NonZeroU8::MIN,
-        region_id,
-    }
+fn slot_one_brightness(region_id: NonZeroU8) -> crate::lighting25::BrightnessQuery {
+    crate::lighting25::BrightnessQuery::stored(NonZeroU8::MIN, region_id)
 }
 
 impl From<crate::lighting25::BrightnessReadError> for Error {
@@ -748,6 +763,11 @@ impl Command {
             ),
             Self::SlotOneBrightness { region } => {
                 return slot_one_brightness(region)
+                    .encode(encoder)
+                    .map_err(Error::Frame);
+            }
+            Self::LiveBrightness { region } => {
+                return crate::lighting25::BrightnessQuery::live(region)
                     .encode(encoder)
                     .map_err(Error::Frame);
             }
@@ -814,6 +834,12 @@ impl Command {
                 return slot_one_brightness(region)
                     .decode(reply)
                     .map(|raw| Response::SlotOneBrightness { region, raw })
+                    .map_err(Error::from);
+            }
+            Self::LiveBrightness { region } => {
+                return crate::lighting25::BrightnessQuery::live(region)
+                    .decode(reply)
+                    .map(|raw| Response::LiveBrightness { region, raw })
                     .map_err(Error::from);
             }
             _ => {}
@@ -892,6 +918,7 @@ impl Command {
             | Self::NormalStages
             | Self::LightingRegions
             | Self::SlotOneBrightness { .. }
+            | Self::LiveBrightness { .. }
             | Self::LightingEffectList { .. }
             | Self::LightingEffect { .. } => {
                 unreachable!("handled above")
