@@ -53,7 +53,7 @@ pub struct DesktopApp {
         (razinux_core::ProfileId, DeviceId),
         crate::ui::screens::mouse::saved_buttons::Draft,
     >,
-    #[cfg(feature = "naga-side-button-write-lab")]
+    #[cfg(feature = "naga-side-button-editor")]
     saved_side_button_commit: Option<native_side_button_actions::SavedKeyCommit>,
     native_lighting: crate::native_lighting::LightingRead,
     native_onboard: crate::native_read::ConnectionRead<razinux_core::ipc::NagaOnboardObservation>,
@@ -135,7 +135,7 @@ impl DesktopApp {
             saved_mouse_buttons: BTreeMap::new(),
             saved_mouse_performance: BTreeMap::new(),
             saved_keyboard_keys: BTreeMap::new(),
-            #[cfg(feature = "naga-side-button-write-lab")]
+            #[cfg(feature = "naga-side-button-editor")]
             saved_side_button_commit: None,
             native_lighting: Default::default(),
             native_onboard: Default::default(),
@@ -833,17 +833,17 @@ impl DesktopApp {
         self.poll_native_polling_apply(ui.ctx());
         let buttons_connection =
             current.filter(|handle| self.route == Route::NativeButtons(*handle));
-        #[cfg(feature = "naga-side-button-write-lab")]
+        #[cfg(feature = "naga-side-button-editor")]
         self.poll_native_side_button_apply(buttons_connection);
         #[cfg(feature = "viper-button-write-lab")]
         self.poll_viper_button_apply(buttons_connection, ui.ctx());
-        #[cfg(feature = "naga-side-button-write-lab")]
+        #[cfg(feature = "naga-side-button-editor")]
         let check_saved_button_identity = self.saved_button_profile().is_some();
         if let Some(after) = self.native_buttons.update(
             buttons_connection,
             self.native_service.as_ref(),
             ui.input(|input| input.focused),
-            #[cfg(feature = "naga-side-button-write-lab")]
+            #[cfg(feature = "naga-side-button-editor")]
             check_saved_button_identity,
         ) {
             ui.ctx().request_repaint_after(after);
@@ -1188,7 +1188,7 @@ impl DesktopApp {
                     self.show_saved_mouse_buttons(ui, content, profile, device);
                     None
                 } else {
-                    #[cfg(feature = "naga-side-button-write-lab")]
+                    #[cfg(feature = "naga-side-button-editor")]
                     let saved = self.saved_button_profile().and_then(|profile| {
                         let connection = native_connection.as_ref()?;
                         self.native_buttons.saved_key(connection.handle, profile)
@@ -1202,7 +1202,7 @@ impl DesktopApp {
                         self.native_service.is_some(),
                         native_buttons::LayerSelection {
                             layer: &mut self.native_button_layer,
-                            #[cfg(feature = "naga-side-button-write-lab")]
+                            #[cfg(feature = "naga-side-button-editor")]
                             saved,
                         },
                     )
@@ -1442,7 +1442,7 @@ impl DesktopApp {
             self.native_onboard_dock(ui, bounds, handle);
         }
         #[cfg(any(
-            feature = "naga-side-button-write-lab",
+            feature = "naga-side-button-editor",
             feature = "viper-button-write-lab"
         ))]
         if let Some(handle) = buttons_connection
@@ -1454,7 +1454,7 @@ impl DesktopApp {
                 Pos2::new(window.left() + theme::RAIL, content.top()),
                 window.max,
             );
-            #[cfg(feature = "naga-side-button-write-lab")]
+            #[cfg(feature = "naga-side-button-editor")]
             self.native_side_button_dock(ui, bounds, handle);
             #[cfg(feature = "viper-button-write-lab")]
             self.viper_button_dock(ui, bounds, handle);
@@ -1750,7 +1750,7 @@ mod native_onboard_actions;
 mod native_polling_actions;
 #[cfg(feature = "naga-power-write-lab")]
 mod native_power_actions;
-#[cfg(feature = "naga-side-button-write-lab")]
+#[cfg(feature = "naga-side-button-editor")]
 mod native_side_button_actions;
 #[cfg(feature = "viper-button-write-lab")]
 mod viper_button_actions;

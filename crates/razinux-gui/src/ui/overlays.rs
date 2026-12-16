@@ -80,7 +80,7 @@ pub fn macro_dock(ui: &Ui, content: Rect) -> Option<DockAction> {
     feature = "naga-polling-write-lab",
     feature = "viper-polling-write-lab",
     feature = "naga-power-write-lab",
-    feature = "naga-side-button-write-lab",
+    feature = "naga-side-button-editor",
     feature = "viper-button-write-lab",
 ))]
 pub fn device_apply_dock(ui: &Ui, content: Rect, applying: bool) -> Option<DockAction> {
@@ -104,7 +104,7 @@ pub fn device_apply_dock(ui: &Ui, content: Rect, applying: bool) -> Option<DockA
         ],
     )
 }
-#[cfg(feature = "naga-side-button-write-lab")]
+#[cfg(feature = "naga-side-button-editor")]
 pub fn assignment_restore_dock(ui: &Ui, content: Rect) -> Option<DockAction> {
     dock_buttons(
         ui,

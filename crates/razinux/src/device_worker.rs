@@ -20,7 +20,10 @@ pub(crate) use dpi::apply_mouse_polling;
 pub(crate) use dpi::apply_naga_onboard;
 #[cfg(feature = "naga-power-write-lab")]
 pub(crate) use dpi::apply_naga_power;
-#[cfg(feature = "naga-side-button-write-lab")]
+#[cfg(any(
+    feature = "naga-side-button-write-lab",
+    feature = "naga-side-button-wired-trial"
+))]
 pub(crate) use dpi::apply_naga_side_button;
 #[cfg(feature = "viper-button-write-lab")]
 pub(crate) use dpi::apply_viper_button;

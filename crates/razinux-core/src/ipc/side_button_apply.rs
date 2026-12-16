@@ -18,6 +18,10 @@ pub enum SideButtonApplyScope {
 
 impl SideButtonApplyScope {
     pub fn for_connection(connection: &UsbConnection) -> Self {
+        if !connection.supports_naga_button_read() {
+            return Self::ReadOnly;
+        }
+        #[cfg(feature = "naga-side-button-write-lab")]
         if connection.is_naga_side_button_lab_connection() {
             return Self::UsbLab;
         }

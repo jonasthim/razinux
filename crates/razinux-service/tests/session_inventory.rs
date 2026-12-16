@@ -1871,8 +1871,17 @@ fn wired_side_button_trial_rejects_out_of_scope_requests_before_dispatch() {
         unreachable!("fixture USB association");
     };
     parent.generation.sysfs_path = b"/sys/devices/pci0000:00/0000:00:14.0/usb6/6-2".to_vec();
-    let monitor =
-        Monitor::start(move |_| Ok(vec![endpoint.clone()]), Duration::from_secs(60)).unwrap();
+    let mut simulated = wired_control();
+    simulated.path = b"/dev/hidraw11".to_vec();
+    let HidAssociation::Usb { parent, .. } = &mut simulated.association else {
+        unreachable!("fixture USB association");
+    };
+    parent.generation.sysfs_path = b"/sys/devices/platform/dummy_hcd.0/usb1/1-1".to_vec();
+    let monitor = Monitor::start(
+        move |_| Ok(vec![endpoint.clone(), simulated.clone()]),
+        Duration::from_secs(60),
+    )
+    .unwrap();
     let (observed, targets) = std::sync::mpsc::channel();
     let running = Running::configured(Some(monitor), |server| {
         server.with_side_button_applier(move |target, draft, _| {
@@ -1882,10 +1891,30 @@ fn wired_side_button_trial_rejects_out_of_scope_requests_before_dispatch() {
     });
     ready(&running);
     let mut client = running.client();
-    let handle = client.load_inventory().unwrap().usb_connections().unwrap()[0].handle;
+    let inventory = client.load_inventory().unwrap();
+    let connections = inventory.usb_connections().unwrap();
+    let (physical, simulated): (Vec<_>, Vec<_>) = connections.into_iter().partition(|connection| {
+        connection
+            .parent
+            .generation
+            .sysfs_path
+            .starts_with(b"/sys/devices/pci")
+    });
+    assert_eq!(physical.len(), 1);
+    assert_eq!(simulated.len(), 1);
+    let handle = physical[0].handle;
     assert_eq!(
         client.side_button_apply_scope(handle).unwrap(),
         SideButtonApplyScope::WiredTrial
+    );
+    let simulated_handle = simulated[0].handle;
+    assert_eq!(
+        client.side_button_apply_scope(simulated_handle).unwrap(),
+        if cfg!(feature = "naga-side-button-write-lab") {
+            SideButtonApplyScope::UsbLab
+        } else {
+            SideButtonApplyScope::ReadOnly
+        }
     );
     let draft = SideButtonApplyDraft {
         button: NagaButton::Side5,
@@ -1893,6 +1922,15 @@ fn wired_side_button_trial_rejects_out_of_scope_requests_before_dispatch() {
         baseline: SideButtonKey::Five.into(),
         target: SideButtonKey::A.into(),
     };
+    #[cfg(not(feature = "naga-side-button-write-lab"))]
+    assert_eq!(
+        running
+            .client()
+            .start_side_button_apply(simulated_handle, &draft)
+            .unwrap_err()
+            .kind(),
+        std::io::ErrorKind::Unsupported,
+    );
     for unsupported in [
         SideButtonApplyDraft {
             layer: AssignmentLayer::Hypershift,

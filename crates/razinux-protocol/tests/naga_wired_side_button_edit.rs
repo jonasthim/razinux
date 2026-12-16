@@ -1,4 +1,4 @@
-#![cfg(feature = "naga-side-button-write-lab")]
+#![cfg(feature = "naga-side-button-editor")]
 
 use razinux_protocol::{
     frame25::Protocol25Encoder,

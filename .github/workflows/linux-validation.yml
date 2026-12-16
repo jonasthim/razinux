@@ -89,20 +89,20 @@ jobs:
           cargo test --locked -p razinux-service --features naga-lighting-write-lab --lib lighting_preview_one_shot
           cargo check --locked -p razinux --features naga-lighting-write-lab
           cargo test --locked -p razinux-gui --features naga-lighting-write-lab --test native_inventory gear_previews_saved_lighting
-      - name: Replay the wired Naga side-button edit without hardware
+      - name: Replay the USB-lab Naga side-button editor without hardware
         if: ${{ inputs.suite == 'naga' }}
         run: |
           cargo test --locked -p razinux-protocol --features naga-side-button-write-lab --test naga_wired_side_button_edit
           cargo test --locked -p razinux-platform --features naga-side-button-write-lab
-          cargo test --locked -p razinux-core -p razinux-service -p razinux --features razinux/naga-side-button-write-lab
-          cargo test --locked -p razinux-gui --features naga-side-button-write-lab --test native_inventory desktop_side_button
-      - name: Exercise the scoped wired Naga remap build without hardware
+          cargo test --locked --no-default-features -p razinux-core -p razinux-service -p razinux --features razinux/naga-side-button-write-lab
+          cargo test --locked --no-default-features -p razinux-gui --features naga-side-button-write-lab --test native_inventory desktop_side_button
+      - name: Exercise the regular wired Naga remap build without hardware
         if: ${{ inputs.suite == 'naga' }}
         run: |
           cargo test --locked -p razinux-protocol --features naga-side-button-wired-trial --test naga_wired_side_button_edit
           cargo test --locked -p razinux-service --features naga-side-button-wired-trial --test session_inventory wired_side_button_trial
-          cargo check --locked -p razinux --features naga-side-button-wired-trial
-          cargo test --locked -p razinux-gui --features naga-side-button-wired-trial --test native_inventory desktop_wired_side_button_trial
+          cargo check --locked -p razinux
+          cargo test --locked -p razinux-gui --test native_inventory desktop_wired_side_button_trial
       - name: Review a Naga remap cycle without hardware
         if: ${{ inputs.suite == 'naga' }}
         run: cargo test --locked -p razinux-platform --example naga_side_button_input

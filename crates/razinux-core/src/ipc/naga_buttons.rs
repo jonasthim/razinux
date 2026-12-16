@@ -131,7 +131,7 @@ impl NagaButtonObservation {
             && self.samples[..count] == self.samples[2 * count..]
     }
 
-    #[cfg(feature = "naga-side-button-write-lab")]
+    #[cfg(feature = "naga-side-button-editor")]
     pub fn verified_shared_wired_reports(
         &self,
         button: NagaButton,

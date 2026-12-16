@@ -6,7 +6,7 @@ use razinux_core::{
     ipc::{AssignmentLayer, ButtonAssignmentReport, NagaButtonObservation, NagaKeyModifier},
 };
 
-#[cfg(feature = "naga-side-button-write-lab")]
+#[cfg(feature = "naga-side-button-editor")]
 use razinux_core::{
     inventory::UsbConnectionId,
     ipc::{NagaButton, SideButtonAssignment, SideButtonClick, SideButtonKey},
@@ -26,7 +26,7 @@ const PROFILE_SWITCH: &str = "Profile switch";
 
 pub(crate) struct LayerSelection<'a> {
     pub layer: &'a mut AssignmentLayer,
-    #[cfg(feature = "naga-side-button-write-lab")]
+    #[cfg(feature = "naga-side-button-editor")]
     pub saved: Option<SideButtonKey>,
 }
 
@@ -41,7 +41,7 @@ pub(crate) fn show(
 ) -> Option<HomeAction> {
     let LayerSelection {
         layer: selection,
-        #[cfg(feature = "naga-side-button-write-lab")]
+        #[cfg(feature = "naga-side-button-editor")]
         saved,
     } = selection;
     let rect = body_rect(content);
@@ -135,7 +135,7 @@ pub(crate) fn show(
         Pos2::new(inside.left(), control.bottom() + m::CARD_GAP),
         Pos2::new(inside.right(), footer_top - theme::GAP),
     );
-    #[cfg(feature = "naga-side-button-write-lab")]
+    #[cfg(feature = "naga-side-button-editor")]
     let mut selected = None;
     #[cfg(feature = "viper-button-write-lab")]
     let mut viper_choice = None;
@@ -168,7 +168,7 @@ pub(crate) fn show(
                             id,
                             observation,
                             *selection,
-                            #[cfg(feature = "naga-side-button-write-lab")]
+                            #[cfg(feature = "naga-side-button-editor")]
                             AssignmentEditor {
                                 read,
                                 connection: connection.handle,
@@ -194,7 +194,7 @@ pub(crate) fn show(
     let viper_summary = viper
         .and_then(Result::ok)
         .map(|observation| viper_assignment_summary(observation, *selection));
-    #[cfg(feature = "naga-side-button-write-lab")]
+    #[cfg(feature = "naga-side-button-editor")]
     {
         if let Some((button, choice)) = selected {
             match choice {
@@ -213,7 +213,7 @@ pub(crate) fn show(
         show_repeat_click_editor(ui, id.with("repeat-edit"), connection.handle, read);
     }
     let footer = Rect::from_min_max(Pos2::new(inside.left(), footer_top), inside.max);
-    #[cfg(feature = "naga-side-button-write-lab")]
+    #[cfg(feature = "naga-side-button-editor")]
     let footer_label = if read
         .result(connection.handle)
         .and_then(Result::ok)
@@ -227,7 +227,7 @@ pub(crate) fn show(
     } else {
         "Assignment editing · Not mapped yet"
     };
-    #[cfg(not(feature = "naga-side-button-write-lab"))]
+    #[cfg(not(feature = "naga-side-button-editor"))]
     let footer_label = "Assignment editing · Not mapped yet";
     #[cfg(feature = "viper-button-read-lab")]
     let footer_label = viper_summary.as_deref().unwrap_or(footer_label);
@@ -243,7 +243,7 @@ pub(crate) fn show(
     clicked.then_some(HomeAction::ReadAssignments(connection.handle))
 }
 
-#[cfg(feature = "naga-side-button-write-lab")]
+#[cfg(feature = "naga-side-button-editor")]
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum AssignmentChoice {
     Assign(SideButtonAssignment),
@@ -251,7 +251,7 @@ enum AssignmentChoice {
     Repeat,
 }
 
-#[cfg(feature = "naga-side-button-write-lab")]
+#[cfg(feature = "naga-side-button-editor")]
 struct AssignmentEditor<'a> {
     read: &'a ButtonRead,
     connection: UsbConnectionId,
@@ -300,7 +300,7 @@ fn keyboard_label(usage: u8, mask: u8) -> Option<String> {
     Some(parts.join(" + "))
 }
 
-#[cfg(feature = "naga-side-button-write-lab")]
+#[cfg(feature = "naga-side-button-editor")]
 fn keyboard_keys() -> impl Iterator<Item = (SideButtonKey, &'static str)> {
     let mut keys = SideButtonKey::ALL;
     keys.sort_unstable_by_key(|key| *key as u8);
@@ -308,7 +308,7 @@ fn keyboard_keys() -> impl Iterator<Item = (SideButtonKey, &'static str)> {
         .filter_map(|key| key_label(key as u8).map(|label| (key, label)))
 }
 
-#[cfg(feature = "naga-side-button-write-lab")]
+#[cfg(feature = "naga-side-button-editor")]
 fn show_keyboard_editor(
     ui: &Ui,
     id: Id,
@@ -383,7 +383,7 @@ fn show_keyboard_editor(
     }
 }
 
-#[cfg(feature = "naga-side-button-write-lab")]
+#[cfg(feature = "naga-side-button-editor")]
 fn show_repeat_click_editor(ui: &Ui, id: Id, connection: UsbConnectionId, read: &mut ButtonRead) {
     let valid = !read.pending() && !read.checking_plate();
     let Some(edit) = read.repeat_click_editor(connection) else {
@@ -432,7 +432,7 @@ fn show_repeat_click_editor(ui: &Ui, id: Id, connection: UsbConnectionId, read: 
     }
 }
 
-#[cfg(feature = "naga-side-button-write-lab")]
+#[cfg(feature = "naga-side-button-editor")]
 fn choice_label(choice: SideButtonAssignment) -> Option<&'static str> {
     let label = match choice {
         SideButtonAssignment::Key(key) => return key_label(key as u8),
@@ -453,13 +453,13 @@ fn show_assignments(
     id: Id,
     observation: &NagaButtonObservation,
     requested: AssignmentLayer,
-    #[cfg(feature = "naga-side-button-write-lab")] editor: AssignmentEditor<'_>,
+    #[cfg(feature = "naga-side-button-editor")] editor: AssignmentEditor<'_>,
 ) {
     let rows = observation.rows(requested);
     let wheel = observation.wheel_rows(requested);
     let profile_button = observation.profile_button(requested);
     let row_count = rows.len() + wheel.len() + usize::from(profile_button.is_some());
-    #[cfg(feature = "naga-side-button-write-lab")]
+    #[cfg(feature = "naga-side-button-editor")]
     let key_choices: Vec<_> = keyboard_keys()
         .map(|(key, label)| {
             (
@@ -482,7 +482,7 @@ fn show_assignments(
             sample.button.selector(),
             sample.button.label(),
         );
-        #[cfg(feature = "naga-side-button-write-lab")]
+        #[cfg(feature = "naga-side-button-editor")]
         if let Some(current) = editor
             .read
             .edit_value(editor.connection, sample.button, requested)

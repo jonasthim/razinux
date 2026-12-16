@@ -64,7 +64,7 @@ pub(super) enum AfterCommit {
     },
     SavedKeyboardSettings(razinux_core::ProfileId, DeviceId),
     OpenPreset(Route),
-    #[cfg(feature = "naga-side-button-write-lab")]
+    #[cfg(feature = "naga-side-button-editor")]
     SideButtonSave(super::native_side_button_actions::SavedKeyCommit),
     Edit,
     Activate,
@@ -664,7 +664,7 @@ impl DesktopApp {
                     self.started.elapsed().as_millis() as u64,
                 );
             }
-            #[cfg(feature = "naga-side-button-write-lab")]
+            #[cfg(feature = "naga-side-button-editor")]
             AfterCommit::SideButtonSave(apply) => self.saved_side_button_commit = Some(apply),
             AfterCommit::Activate => {
                 self.apply_profile_batch(None);

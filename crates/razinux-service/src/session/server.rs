@@ -412,7 +412,7 @@ impl Server {
         self.dpi.polling_applier = Some(Arc::new(apply));
         self
     }
-    #[cfg(feature = "naga-side-button-write-lab")]
+    #[cfg(feature = "naga-side-button-editor")]
     pub fn with_side_button_applier(
         mut self,
         apply: impl Fn(
@@ -955,7 +955,7 @@ fn serve(
                 RequestBody::PollingApplyPoll { connection, job } => {
                     dpi.poll_polling_apply(connection, job, &inventory.reader)
                 }
-                #[cfg(feature = "naga-side-button-write-lab")]
+                #[cfg(feature = "naga-side-button-editor")]
                 RequestBody::SideButtonApplyCapability { connection } => {
                     ResponseBody::SideButtonApplyCapability {
                         connection,
@@ -973,7 +973,7 @@ fn serve(
                         },
                     }
                 }
-                #[cfg(feature = "naga-side-button-write-lab")]
+                #[cfg(feature = "naga-side-button-editor")]
                 RequestBody::SideButtonApplyStart { connection, draft } => dpi
                     .start_side_button_apply(
                         connection,
@@ -981,7 +981,7 @@ fn serve(
                         &inventory.reader,
                         dpi_access.side_button_applier.as_ref(),
                     ),
-                #[cfg(feature = "naga-side-button-write-lab")]
+                #[cfg(feature = "naga-side-button-editor")]
                 RequestBody::SideButtonApplyPoll { connection, job } => {
                     dpi.poll_side_button_apply(connection, job, &inventory.reader)
                 }
