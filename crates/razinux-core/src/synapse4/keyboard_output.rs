@@ -143,7 +143,11 @@ pub(super) fn decode_key_output(value: &Value) -> io::Result<Option<SavedKeyboar
     let modifiers: Option<Vec<_>> = output
         .modifiers
         .iter()
-        .map(|name| key_names::usage(name).filter(|usage| KEYBOARD_MODIFIER_USAGES.contains(usage)))
+        .map(|name| match *name {
+            // The BlackWidow editor's Left Super control saves this modifier name.
+            "KEY_LEFT_GUI" => Some(0xe3),
+            name => key_names::usage(name).filter(|usage| KEYBOARD_MODIFIER_USAGES.contains(usage)),
+        })
         .collect();
     let (Some(usage), Some(modifiers)) = (usage, modifiers) else {
         return Ok(None);

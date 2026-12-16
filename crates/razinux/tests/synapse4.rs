@@ -1339,6 +1339,53 @@ fn blackwidow_import_reports_unsupported_assignments_and_rejects_ambiguous_rows(
 }
 
 #[test]
+fn blackwidow_import_keeps_a_manually_selected_super_modifier() {
+    use razinux_core::workspace::{SavedKeyboardAction, SavedKeyboardLayer};
+
+    let file = Synapse4File::from_bytes(include_bytes!(
+        "fixtures/blackwidow-chord-controls.synapse4"
+    ))
+    .unwrap();
+    let draft = file.draft_blackwidow_v4_profile(0).unwrap();
+    assert_eq!(draft.skipped_assignments, 0);
+    let keyboard = draft
+        .bundle
+        .profile
+        .imported_keyboards
+        .values()
+        .next()
+        .unwrap();
+    let assignments = keyboard.assignments();
+    assert_eq!(assignments.len(), 5);
+    let shortcut = assignments
+        .iter()
+        .find(|row| row.input_id == "KEY_C")
+        .unwrap();
+    assert_eq!(shortcut.layer, SavedKeyboardLayer::Base);
+    assert_eq!(shortcut.input_usage, 6);
+    assert_eq!(
+        shortcut.action,
+        SavedKeyboardAction::Key {
+            usage: 59,
+            modifiers: vec![225, 228, 230, 227],
+            repeat_per_second: None,
+        }
+    );
+    let repeat = assignments
+        .iter()
+        .find(|row| row.input_id == "KEY_D")
+        .unwrap();
+    assert_eq!(
+        repeat.action,
+        SavedKeyboardAction::Key {
+            usage: 59,
+            modifiers: vec![224, 226],
+            repeat_per_second: Some(1),
+        }
+    );
+}
+
+#[test]
 fn blackwidow_import_keeps_current_editor_shortcuts_and_repeat() {
     use razinux_core::workspace::{
         ImportedKeyboardProfile, SavedKeyboardAction, SavedKeyboardLayer,
