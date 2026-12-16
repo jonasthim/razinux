@@ -327,6 +327,14 @@ steps and both curve directions. Linux hardware and browser behaviour
 still need verification.
 [Naga V2 Pro wheel evidence](research/naga-v2-pro-wheel.md)
 
+The pinned Naga V2 Pro wheel tasks and Rust wire codec agree on the wired
+active preset, cycle order, custom metadata and generator table frames in
+an isolated replay. The Rust curve compiler reproduces the pinned
+compiler's Float32 values and the complete report sequence for two saved
+curves. The codec distinguishes write acknowledgements from subsequent
+readback. Live wheel routing and device output remain open.
+[Naga V2 Pro haptic wheel wire reference](research/naga-v2-pro-haptic-wire.md)
+
 The DeathAdder V3 HyperSpeed saved editor imports DPI stages with independent
 axis modes, distinct polling preferences, Rotation and sensitivity curves.
 Viper V3 Pro and DeathAdder V3 HyperSpeed can edit saved in-game polling
