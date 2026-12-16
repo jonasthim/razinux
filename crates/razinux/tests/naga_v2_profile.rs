@@ -236,6 +236,39 @@ fn naga_v2_wheel_preserves_dragged_coordinates_and_ordered_modes() {
                 [Standard, Fine, Adaptive, Smooth, Distinct, Custom]
             );
         }
+        use razinux_protocol::haptic_wheel25::Preset;
+        let device_modes = wheel.device_modes().unwrap();
+        assert_eq!(
+            device_modes.active(),
+            if index < 2 {
+                Preset::Custom
+            } else {
+                Preset::Distinct
+            }
+        );
+        let stock = [
+            Preset::Standard,
+            Preset::Distinct,
+            Preset::Fine,
+            Preset::Adaptive,
+            Preset::Smooth,
+            Preset::Custom,
+        ];
+        let reordered = [
+            Preset::Standard,
+            Preset::Fine,
+            Preset::Adaptive,
+            Preset::Smooth,
+            Preset::Distinct,
+        ];
+        assert_eq!(
+            device_modes.presets(),
+            if index < 2 {
+                stock.as_slice()
+            } else {
+                reordered.as_slice()
+            }
+        );
         let id = workspace
             .import_profile(bundle.clone(), ImportConflict::Reject)
             .unwrap();

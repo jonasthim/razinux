@@ -77,6 +77,46 @@ These observations came from software execution with zero physical USB
 operations. The compiler rejects non-finite or out-of-canvas coordinates
 and steps and tension outside the verified authoring ranges.
 
+## Mode selection and cycling order
+
+The pinned tasks `Wo` and `xo` in module 96571, recorded in the wire
+reference above, handle active selection and ordering. Two fresh offline
+Chromium contexts ran eight matching selection and ordering scenarios.
+Choosing Fine detents used class `15` / command `00`, slot 1 and
+ordinal 3. Reordering the enabled presets used `15` / `07` with
+the new order and the **one-based position** of the selected preset.
+The original worker rejected refused writes and skipped writing when
+the requested preset was already selected. The cancellation scenario
+issued no reports during the cancelled worker.
+
+The independent reads showed two different ordinals after selecting
+Fine detents. The order reply retained ordinal 2 and the active-stage
+getter returned ordinal 3. Simulated no-change acknowledgements left the
+old active selection or rotation in place even though Synapse completed
+the task. The harness supplied synthetic device responses and made zero
+physical USB requests.
+
+Razinux takes the enabled presets from the saved profile in their saved
+order. It re-reads the order and the active-stage getter for the observed
+slot before writing. A changed rotation rejects an edit even when the
+active preset still matches. When only the selection changes it sends
+one active-stage setter. When the order changes it sends one order setter
+with the desired active ordinal. Applying the same rotation and selection
+issues no setter. After an attempted write, Razinux requires both readbacks
+to match and reports a refusal, missing reply or unchanged result separately
+from success. It issues no automatic restore or repeat on those paths.
+
+These are validation rules around the captured setters. The tests reuse
+the captured command bodies with their own transaction counter and
+Linux-style zero report-ID replies. The caller still needs a verified
+device generation and exclusive transport before routing this transaction
+to a physical endpoint.
+
+[Mode apply replay fixture](../../crates/razinux-protocol/tests/fixtures/naga-v2-pro-wheel-mode-apply.json)
+SHA-256 `936536c098331e5f193c095f3cfc1de782e26c405a901432df5c0c1425e20f6d`.
+The original middleware replay receipt has SHA-256
+`72cad6fb2743a3880d981a1e55f393ea02ef9eac0134ba2f575662ad7d3aeaaf`.
+
 ## Browsing mode and foreground applications
 
 REA 6.7.0 recorded the original browser-mode functions in
