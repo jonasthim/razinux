@@ -24,6 +24,7 @@ pub struct PageState {
     pub selected_key: Option<String>,
     pub(crate) saved_keys_panel: SavedKeysPanel,
     pub(crate) saved_macro_editor: Option<keys::SavedMacroEditor>,
+    pub(crate) saved_chord_editor: Option<keys::SavedChordEditor>,
     pub rapid_trigger_targets: Vec<String>,
     pub selected_layer: Option<LayerId>,
     pub select_newest: bool,
