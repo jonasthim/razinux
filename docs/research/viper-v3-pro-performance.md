@@ -97,6 +97,80 @@ path require separate validation.
 | Isolated renderer and profile writer replay | `c5579c59b0b8be5765c68d6d7049f1d123becc09408cb01b07c011cc35e90dee` |
 | [Synapse 4 export fixture](../../crates/razinux/tests/fixtures/viper-v3-pro-rotation.synapse4) | `7ab3939610116cd998a943920331ea20150736f7e6a69561e9c584bce13e338e` |
 
+## Smart Tracking reference
+
+The pinned renderer's Smart Tracking widget offers three symmetric choices.
+In the absence of overrides, asymmetric cut-off offers lift-off indices
+2–26 and landing indices 1–25. The replay lowered a conflicting landing
+index when lift-off moved down, and raised a conflicting lift-off index
+when landing moved up. The values are indices. Their physical distances
+remain unmeasured.
+
+The pinned middleware selects the Orca5 Plus calibration engine. Its
+webpack registry resolves chunk 2545 to `2545.dbaf56300ff3bf2fc8f9.js`,
+SHA-256 `4c2f62205b31d812b426ce771a89caddfb8f2ed25de3dcf8c79003faf201a02f`.
+That file registered module 12545 in the isolated replay. REA 6.7.0 recorded
+the renderer and dispatch in
+`ev_29562299894a874bd39a380b16531c0faf65afd95aa3cb2915f7021091ce8cbc`
+and the engine in
+`ev_63b52ad960a7ba03ec32ad1b38b8b244c35141b04e19c2cbb7141ef20a2b4fea`.
+The report methods and device-local save are indexed in
+`ev_61d544125c018530f8a57ed8ef39f3da3f1378135e1ac3e6172f20f4368cefb2`.
+[Pinned engine](https://apps.razer.com/synapse/products/192/mw/2545.dbaf56300ff3bf2fc8f9.js)
+
+| Artifact | End-exclusive UTF-16 ranges |
+| --- | --- |
+| Renderer `main.a2fba6dc.js` | Defaults and reducer [4617590,4618197), Smart Tracking widget [5131525,5134304) |
+| Middleware startup `main.d1a6a2118db9b7fe48c6.js` | Chunk registry [154159,159541), Orca5 Plus selection [165943,166017) |
+| Middleware `6120.afd8578f3022e79f22ae.js` | Calibration constants [447487,448995), state request [821193,821613), configuration read [822497,822890), configuration write [822890,823505), lift request [828846,829490), engine dispatch [2373298,2374349), device-local save [2375221,2375821) |
+| Engine `2545.dbaf56300ff3bf2fc8f9.js` | Manager [1287,1787), symmetric application [2370,3118), asymmetric application [3118,4099) |
+
+The original engine and report methods ran with a synthetic transmission
+boundary. All successful cases first requested sensor state `0b:03`
+with payload `00 04 01`. The mode and configuration then depended on
+the selected cut-off.
+
+| Selection | Subsequent class/command and payload |
+| --- | --- |
+| Symmetric index 1, 2 or 3 | `0b:0b` with `00 04 01` followed by index minus one |
+| Asymmetric pair | `0b:0b` with `00 04 04 00`, then `0b:05` with `00 04`, lift-off minus one, landing minus one and six zero bytes |
+
+The replay exercised refusals at each request boundary. A state or lift
+failure skipped the later requests. A configuration failure stopped after
+all three requests. The asymmetric branch reported a generic failure and
+the symmetric branch retained the failed request's status. No case sent
+a restore request. Two device-local saves preserved the neighbouring
+calibration fields and the ordinary profile list.
+
+The manifest pins driver installer `PID00c0Drv_v24.0.0.0.exe` at
+SHA-256 `58173d91f7a841fc5642d9fe3644a8418d72701014d0d1aa2b0e0568a0f25888`.
+Its INF files associate `1532:00c0` and `1532:00c1` with interface 00 for
+the mouse and with separate interface 01 and 02 entries. The five extracted
+copies of `RzDev_00c0.sys` share SHA-256
+`b9feb894033e4bd3b147ec6f79e62c7188904e8353edc6d47f49e9b50b7bc616`.
+REA and Ghidra traced the image entry `0x140007b00` through `0x140007b2c`
+to the Windows driver framework initialization at `0x14000e000`. Driver
+evidence IDs are
+`ev_8e2049623f125e71b101f130f5bc482150d137e9ec8bb3336295235d0cd28553`,
+`ev_11554b69a3b15db87af940fdc8761d47cb5e708b6eba26c608f655010095ef4c`
+and `ev_d4f731d646dc2b7555ae31ee2bc2cc7f90bd9c960d363b388fb39f3438c446e2`.
+[Pinned driver installer](https://app-assets.razer.com/files/synapse/devices/192/1.0.0.1/PID00c0Drv_v24.0.0.0.exe)
+
+| Replay evidence | SHA-256 |
+| --- | --- |
+| Renderer callbacks and middleware dispatch | `eb3fb3f86451cdd8290a10229169829081a9fcf3cde099a34833b32e929dd79b` |
+| Engine, report methods and device-local writes, reproduced byte for byte | `85447d8bda4b645073f407db862b13c5b122c9214940283df5c25e45b2a6dd62` |
+
+The Windows INF records describe driver binding candidates. Installed
+asset selection, the active Windows device stack, physical Linux
+interfaces, live request routing and firmware readback still need
+separate observation. Start a hardware capture by identifying the cable
+and receiver interfaces and recording an unchanged baseline. Verify the
+mode and both cut-off indices before attempting a reversible setting
+change. Compare the observed motion cut-offs and restore the original
+setting on each tested transport. Razinux currently has no Smart Tracking
+control for this model.
+
 ## Saved button assignments
 
 Import a product 192 profile, then open **Edit saved settings → Buttons**.
