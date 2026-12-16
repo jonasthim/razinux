@@ -20,6 +20,7 @@ mod naga_bindings;
 mod naga_effect;
 mod standard_macro;
 mod viper_mini;
+mod viper_v3_pro;
 
 pub use basilisk_v3::BASILISK_V3_PROFILE_PRODUCT;
 pub use blackwidow_v4::{
@@ -35,6 +36,7 @@ pub use huntsman_actuation::{
 pub use keyboard_output::{saved_keyboard_name, saved_keyboard_usage};
 pub use mouse_macro_links::MouseProfileImport;
 pub use viper_mini::VIPER_MINI_PROFILE_PRODUCT;
+pub use viper_v3_pro::VIPER_V3_PRO_PROFILE_PRODUCT;
 
 pub const MAX_FILE_BYTES: usize = 16 * 1024 * 1024;
 

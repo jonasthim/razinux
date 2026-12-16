@@ -314,7 +314,14 @@ impl DesktopApp {
             return;
         }
         let prepared = (|| {
-            use razinux_core::synapse4::COBRA_PRO_PROFILE_PRODUCT;
+            use razinux_core::synapse4::{COBRA_PRO_PROFILE_PRODUCT, VIPER_V3_PRO_PROFILE_PRODUCT};
+            if source.file.product_id == VIPER_V3_PRO_PROFILE_PRODUCT {
+                return source
+                    .file
+                    .draft_viper_v3_pro_profile(index)
+                    .map(|bundle| (bundle, None))
+                    .map_err(|error| error.to_string());
+            }
             if source.file.product_id == COBRA_PRO_PROFILE_PRODUCT {
                 return prepare_profile_with_links(|with_macros| {
                     if with_macros {

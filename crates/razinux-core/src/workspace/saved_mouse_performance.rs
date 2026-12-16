@@ -1,7 +1,6 @@
 use super::{
-    BASILISK_V3_MODEL, DUAL_RATE_MOUSE_DPI, DUAL_RATE_MOUSE_MAX_STAGES, ImportedMouseProfile,
-    MOUSE_STANDARD_POLLING_HZ, SavedMouseModel, SavedMousePerformance, SavedMouseScrollWheel,
-    VIPER_MINI_MODEL,
+    BASILISK_V3_MODEL, DUAL_RATE_MOUSE_MAX_STAGES, ImportedMouseProfile, MOUSE_STANDARD_POLLING_HZ,
+    SavedMouseModel, SavedMousePerformance, SavedMouseScrollWheel, VIPER_MINI_MODEL,
 };
 use crate::{
     device::Range,
@@ -89,7 +88,7 @@ impl SavedMousePerformanceSettings {
                     limits
                         .wireless_polling_hz
                         .contains(&settings.wireless_polling_hz)
-                        && settings.valid_dpi_bank(&self.sensitivity)
+                        && settings.valid_dpi_bank(&self.sensitivity, limits.dpi)
                 }
             }
     }
@@ -104,6 +103,7 @@ impl SavedMousePerformanceSettings {
             (None, None) => true,
             (Some(saved), Some(next)) => {
                 saved.dpi == next.dpi
+                    && saved.in_game_polling == next.in_game_polling
                     && saved.dpi_stages_enabled == next.dpi_stages_enabled
                     && saved.visible_dpi_stages == next.visible_dpi_stages
                     && if saved.dpi_stages_enabled {
@@ -126,14 +126,11 @@ impl SavedMousePerformanceSettings {
 }
 
 impl SavedMousePerformance {
-    pub(super) fn valid_dpi_bank(&self, sensitivity: &Sensitivity) -> bool {
+    pub(super) fn valid_dpi_bank(&self, sensitivity: &Sensitivity, dpi: Range) -> bool {
         self.visible_dpi_stages.len() == sensitivity.stages.len()
             && (!self.dpi_stages_enabled
                 || self.visible_dpi_stages.get(sensitivity.active) == Some(&true))
-            && self
-                .dpi
-                .iter()
-                .all(|&value| DUAL_RATE_MOUSE_DPI.contains(value))
+            && self.dpi.iter().all(|&value| dpi.contains(value))
     }
 }
 
@@ -144,7 +141,7 @@ impl ImportedMouseProfile {
         let limits = if self.performance.is_some() {
             let model = SavedMouseModel::from_name(&self.model)?;
             SavedMousePerformanceLimits {
-                dpi: DUAL_RATE_MOUSE_DPI,
+                dpi: model.dpi_range(),
                 max_stages: DUAL_RATE_MOUSE_MAX_STAGES,
                 wireless_polling_hz: model.wireless_profile_rates(),
                 lift_off: &[],

@@ -2,8 +2,8 @@ use super::{
     BASILISK_V3_MODEL, MouseBindingInput, MouseButtonAction, MouseButtonBinding, MouseButtonLayer,
     MouseButtonTurbo, MouseKeyBinding, MouseProfileNavigation, MouseScrollDirection,
     MouseScrollMode, MouseSensitivityAction, MouseSensitivityBinding, MouseSideplate,
-    NAGA_PRO_MODEL, PairedLayerHoldLayout, ProfileBundle, SavedMouseBrightness, SavedMouseEffect,
-    SavedMouseModel, SavedMousePerformance, SavedMouseScrollWheel, VIPER_MINI_MODEL,
+    NAGA_PRO_MODEL, ProfileBundle, SavedMouseBrightness, SavedMouseEffect, SavedMouseModel,
+    SavedMousePerformance, SavedMouseScrollWheel, VIPER_MINI_MODEL,
 };
 use crate::{device::DeviceId, settings::Sensitivity};
 use std::num::NonZeroU32;
@@ -185,22 +185,20 @@ fn dual_rate_mouse_default_profile(model: SavedMouseModel, name: String) -> Prof
         dpi: [800; 2],
         dpi_stages_enabled: true,
         visible_dpi_stages: vec![true; mouse.sensitivity.stages.len()],
+        in_game_polling: None,
     });
-    let layout = match model {
-        SavedMouseModel::CobraPro => {
-            mouse.brightness = Some(SavedMouseBrightness {
-                enabled: true,
-                percent: 33,
-            });
-            mouse.smart_dimming = Some(SavedMouseBrightness {
-                enabled: true,
-                percent: 25,
-            });
-            PairedLayerHoldLayout::CobraPro
-        }
-        SavedMouseModel::DeathAdderV3Pro | SavedMouseModel::DeathAdderV3ProHyperPolling => {
-            PairedLayerHoldLayout::StandardMouse
-        }
+    if matches!(model, SavedMouseModel::CobraPro) {
+        mouse.brightness = Some(SavedMouseBrightness {
+            enabled: true,
+            percent: 33,
+        });
+        mouse.smart_dimming = Some(SavedMouseBrightness {
+            enabled: true,
+            percent: 25,
+        });
+    }
+    let Some(layout) = model.paired_layer_hold_layout() else {
+        return bundle;
     };
     let mut buttons: Vec<_> = layout
         .inputs()

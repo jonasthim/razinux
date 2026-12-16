@@ -1,0 +1,65 @@
+use super::{Record, Synapse4File, mouse_performance::dual_rate_profile, naga::invalid};
+use crate::workspace::{ProfileBundle, SavedMouseGamePolling, SavedMouseModel};
+use serde::Deserialize;
+use std::io;
+
+pub const VIPER_V3_PRO_PROFILE_PRODUCT: u32 = 192;
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ViperV3ProSettings {
+    in_game_polling_rate: Option<InGamePollingRate>,
+}
+
+#[derive(Deserialize)]
+struct InGamePollingRate {
+    state: u8,
+    wired: u16,
+    wireless: u16,
+}
+
+impl TryFrom<InGamePollingRate> for SavedMouseGamePolling {
+    type Error = io::Error;
+
+    fn try_from(rate: InGamePollingRate) -> io::Result<Self> {
+        let enabled = match rate.state {
+            0 => false,
+            1 => true,
+            _ => return Err(invalid("Unsupported in-game polling state")),
+        };
+        Ok(Self {
+            enabled,
+            wired_hz: rate.wired,
+            wireless_hz: rate.wireless,
+        })
+    }
+}
+
+impl Synapse4File {
+    /// Import stored performance without binding the profile to hardware.
+    pub fn draft_viper_v3_pro_profile(&self, index: usize) -> io::Result<ProfileBundle> {
+        if self.product_id != VIPER_V3_PRO_PROFILE_PRODUCT || self.category != "MOUSE" {
+            return Err(invalid("Expected a Viper V3 Pro profile file"));
+        }
+        let Some(Record::Decoded { name, payload, .. }) = self.profiles.get(index) else {
+            return Err(invalid("Choose an existing, decoded profile record"));
+        };
+        let settings = ViperV3ProSettings::deserialize(payload)?;
+        let (mut bundle, entry) =
+            dual_rate_profile(payload, name.clone(), SavedMouseModel::ViperV3Pro, None)?;
+        bundle
+            .profile
+            .imported_mice
+            .get_mut(&entry)
+            .unwrap()
+            .performance
+            .as_mut()
+            .unwrap()
+            .in_game_polling = settings
+            .in_game_polling_rate
+            .map(TryInto::try_into)
+            .transpose()?;
+        bundle.validate().map_err(invalid)?;
+        Ok(bundle)
+    }
+}

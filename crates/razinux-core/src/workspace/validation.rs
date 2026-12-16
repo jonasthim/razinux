@@ -415,20 +415,23 @@ fn valid_saved_performance(
     mouse: &super::ImportedMouseProfile,
     performance: &super::SavedMousePerformance,
 ) -> bool {
-    use super::{
-        DUAL_RATE_MOUSE_DPI, DUAL_RATE_MOUSE_MAX_STAGES, MOUSE_STANDARD_POLLING_HZ, SavedMouseModel,
-    };
+    use super::{DUAL_RATE_MOUSE_MAX_STAGES, MOUSE_STANDARD_POLLING_HZ, SavedMouseModel};
     let Some(model) = SavedMouseModel::from_name(&mouse.model) else {
         return false;
     };
     model.accepts_wireless_rate(performance.wireless_polling_hz)
         && MOUSE_STANDARD_POLLING_HZ.contains(&mouse.polling_hz)
         && mouse.sensitivity.stages.len() <= DUAL_RATE_MOUSE_MAX_STAGES
-        && performance.valid_dpi_bank(&mouse.sensitivity)
+        && performance.valid_dpi_bank(&mouse.sensitivity, model.dpi_range())
+        && performance.in_game_polling.is_none_or(|game| {
+            matches!(model, SavedMouseModel::ViperV3Pro)
+                && MOUSE_STANDARD_POLLING_HZ.contains(&game.wired_hz)
+                && model.accepts_wireless_rate(game.wireless_hz)
+        })
         && mouse
             .sensitivity
             .stages
             .iter()
             .flatten()
-            .all(|&value| DUAL_RATE_MOUSE_DPI.contains(value))
+            .all(|&value| model.dpi_range().contains(value))
 }

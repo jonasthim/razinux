@@ -3,8 +3,8 @@ use crate::{
     device::Range,
     settings::Sensitivity,
     workspace::{
-        DUAL_RATE_MOUSE_DPI, DUAL_RATE_MOUSE_MAX_STAGES, MOUSE_STANDARD_POLLING_HZ, ProfileBundle,
-        SavedMouseBrightness, SavedMouseModel, SavedMousePerformance,
+        DUAL_RATE_MOUSE_MAX_STAGES, MOUSE_STANDARD_POLLING_HZ, ProfileBundle, SavedMouseBrightness,
+        SavedMouseModel, SavedMousePerformance,
     },
 };
 use serde::Deserialize;
@@ -102,7 +102,7 @@ pub(super) fn dual_rate_profile(
         name,
         standard
             .dpi_stages
-            .sensitivity(DUAL_RATE_MOUSE_DPI, DUAL_RATE_MOUSE_MAX_STAGES, true)?,
+            .sensitivity(model.dpi_range(), DUAL_RATE_MOUSE_MAX_STAGES, true)?,
         polling_rate(standard.polling_rate, "wired")?,
         brightness,
     );
@@ -116,6 +116,7 @@ pub(super) fn dual_rate_profile(
         dpi: [source.dpi.x, source.dpi.y],
         dpi_stages_enabled,
         visible_dpi_stages,
+        in_game_polling: None,
     });
     Ok((bundle, entry))
 }

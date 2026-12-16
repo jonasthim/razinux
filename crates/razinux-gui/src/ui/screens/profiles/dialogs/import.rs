@@ -175,6 +175,17 @@ pub(super) fn show(
                 "Wireless polling rate",
                 &format!("{} Hz", performance.wireless_polling_hz),
             );
+            if let Some(game) = performance.in_game_polling {
+                let state = if game.enabled { "On" } else { "Off" };
+                w::key_value(
+                    ui,
+                    "In-game polling",
+                    &format!(
+                        "{state} · {} Hz wired · {} Hz wireless",
+                        game.wired_hz, game.wireless_hz
+                    ),
+                );
+            }
         }
         for (label, setting) in [
             ("Brightness", mouse.brightness),

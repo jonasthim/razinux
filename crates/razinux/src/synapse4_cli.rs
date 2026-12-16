@@ -158,6 +158,16 @@ pub(super) fn prepare_cobra_pro(args: &[OsString]) -> ExitCode {
     )
 }
 
+pub(super) fn prepare_viper_v3_pro(args: &[OsString]) -> ExitCode {
+    prepare_profile(
+        args,
+        "viper-v3-pro",
+        "Viper V3 Pro",
+        Synapse4File::draft_viper_v3_pro_profile,
+        None,
+    )
+}
+
 pub(super) fn prepare_deathadder_v3_pro(args: &[OsString]) -> ExitCode {
     prepare_profile(
         args,
