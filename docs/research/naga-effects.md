@@ -239,6 +239,41 @@ simulated replies. A read-only native probe also passed the full HID
 admission and recognised the Off starting state. On an opt-in trial build,
 open **Gear → Configure → Lighting → Read wheel effect**, choose
 **Static**, then use **Apply to device**. To restore the starting state,
-choose **Off** and apply again. The installed default feature set leaves
-this trial off. A physical effect write and visible wheel output still
-require operator acceptance.
+choose **Off** and apply again after the device confirms Static. The
+installed default feature set leaves this trial off.
+
+## Physical wheel trial on Linux
+
+The opt-in build at `99a18bbd8c97b43d1bc1039ed3c9ce287b14e8fd`
+opened a separate native desktop and resident on the same wired device.
+Before Apply, the trial resident and an independent 0.1.3 CLI each read
+the Off baseline. The operator applied Static from the Lighting page
+and reported that the scroll wheel lit up.
+
+The independent CLI still read Off from both wheel effect selectors
+after the report of visible light. A second getter-only check matched
+the original six effect replies and all three brightness values. Both
+checks used the same USB device, HID interface generation and boot.
+The independent CLI used SHA-256
+`7abeedc358fb17413d95acad9a52edc4625ff56766fc721852e888ab670a07eb`.
+
+This run establishes a visible response reported by the operator and a
+stored readback that stayed at the original baseline. The selected
+Static colour, persistence and the relationship between the visible
+output and the stored replies remain unverified. Keep the trial opt-in.
+A follow-up capture needs the physical SET acknowledgement and
+immediate getter replies, with the wheel visible through Apply and
+cleanup. A separate GDB run captured the six physical `0f:82` query
+pairs from the getter-only native probe and found no `0f:02` report.
+It reads the kernel's feature ioctl arguments for the pinned HID node.
+This checks the capture method on a read path. It does not record the
+trial Apply, or verify capture under the resident's worker deadline.
+The installed Synapse route still needs its own capture.
+
+| Private evidence | SHA-256 |
+| --- | --- |
+| Trial daemon and desktop binary manifest | `16eba35587450df0f0a0e70b495089f98398b7347282e7f0367a9051b9cc090e` |
+| Trial resident baseline | `29914d15df64738bcb70e7b251152fc723baf093c0a86fadf91cf13a0adf0b72` |
+| Independent physical baseline | `9ef661f3ba2564e8820ba676137aa928dd898f5bf88e14822f3f9f8537d99e64` |
+| Independent physical readback after Apply | `3df40017e194fa66a75253a12d1d4be8e0c991d482d34585f1739b27525a0765` |
+| Physical read-only feature ioctl trace | `92684d2004405581425518e77413f1f6522e4be5d0a007c688bd452359ac980a` |
