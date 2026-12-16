@@ -187,8 +187,10 @@ pub fn describe(ui: &Ui, response: &Response, description: &str) {
 }
 mod controls;
 mod layout;
+mod macro_playback;
 pub use controls::*;
 pub use layout::*;
+pub(crate) use macro_playback::MacroPlaybackDraft;
 
 pub fn label_at(
     ui: &Ui,

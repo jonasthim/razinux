@@ -360,6 +360,7 @@ fn viper_v3_pro_import_keeps_macro_modes_and_supports_saved_assignment() {
                 .unwrap()
                 .clone(),
             macro_id: item.id,
+            playback: Playback::Queue,
         }],
     };
     assert!(matches!(
@@ -383,7 +384,71 @@ fn viper_v3_pro_import_keeps_macro_modes_and_supports_saved_assignment() {
     assert!(updated.iter().any(|row| row.input == Input::WheelUp
         && row.layer == Base
         && row.macro_id == item.id
-        && row.playback == Playback::Once));
+        && row.playback == Playback::Queue));
+}
+
+#[test]
+fn viper_v3_pro_edits_an_existing_macro_mode_with_input_limits() {
+    use MouseMacroPlayback as Playback;
+    use razinux_core::workspace::MouseBindingEdit;
+    use std::num::NonZeroU32;
+
+    let file = Synapse4File::from_bytes(include_bytes!(
+        "fixtures/viper-v3-pro-macro-linked.synapse4"
+    ))
+    .unwrap();
+    let bundle = file.draft_viper_v3_pro_profile(1).unwrap();
+    let (&device, links) = bundle.profile.mouse_macros.first_key_value().unwrap();
+    let original = *links
+        .iter()
+        .find(|row| row.input == MouseBindingInput::WheelDown)
+        .unwrap();
+    let mut workspace = Workspace::default();
+    let profile = workspace
+        .import_profile(bundle.clone(), ImportConflict::Reject)
+        .unwrap();
+    let edit = |playback| WorkspaceEdit::EditMouseBindings {
+        profile,
+        device,
+        changes: vec![MouseBindingEdit::Macro {
+            original,
+            macro_id: original.macro_id,
+            playback,
+        }],
+    };
+    for rejected in [
+        Playback::Toggle,
+        Playback::WhileHeld,
+        Playback::Repeat(NonZeroU32::new(100).unwrap()),
+    ] {
+        assert!(matches!(
+            workspace.edit(edit(rejected)),
+            Err(WorkspaceError::Invalid(_))
+        ));
+        assert_eq!(workspace.export_profile(profile).unwrap(), bundle);
+    }
+
+    let playback = Playback::Repeat(NonZeroU32::new(99).unwrap());
+    workspace.edit(edit(playback)).unwrap();
+    assert!(matches!(
+        workspace.edit(edit(Playback::Once)),
+        Err(WorkspaceError::Conflict)
+    ));
+    let saved = decode_workspace(&encode_workspace(&workspace).unwrap())
+        .unwrap()
+        .export_profile(profile)
+        .unwrap();
+    let mut expected = bundle;
+    expected
+        .profile
+        .mouse_macros
+        .get_mut(&device)
+        .unwrap()
+        .iter_mut()
+        .find(|row| **row == original)
+        .unwrap()
+        .playback = playback;
+    assert_eq!(saved, expected);
 }
 
 #[test]
@@ -990,6 +1055,7 @@ fn viper_mini_import_keeps_macros_and_paired_holds_on_their_own_slots() {
                     .unwrap()
                     .clone(),
                 macro_id: item.id,
+                playback: MouseMacroPlayback::Once,
             }],
         };
         assert!(matches!(
@@ -6196,6 +6262,7 @@ fn basilisk_v3_import_saves_known_macro_links_and_keeps_remaining_stock_buttons(
         changes: vec![MouseBindingEdit::ButtonToMacro {
             original: button(input),
             macro_id: recorded,
+            playback: MouseMacroPlayback::Once,
         }],
     };
     assert!(matches!(
@@ -6516,6 +6583,7 @@ fn deathadder_macro_import_keeps_variant_playback_and_paired_holds() {
                     .unwrap()
                     .clone(),
                 macro_id: item.id,
+                playback: MouseMacroPlayback::Once,
             }],
         };
         assert!(matches!(
@@ -7361,6 +7429,7 @@ fn cobra_pro_imports_linked_macros_and_deduplicates_shared_records() {
             changes: vec![MouseBindingEdit::ButtonToMacro {
                 original: stock,
                 macro_id,
+                playback: MouseMacroPlayback::Once,
             }],
         })
         .unwrap();

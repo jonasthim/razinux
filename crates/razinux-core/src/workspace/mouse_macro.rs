@@ -59,10 +59,16 @@ pub enum MacroBindingPlayback {
 }
 
 impl MacroBindingPlayback {
+    pub const REPEAT_COUNT_RANGE: Range = Range {
+        min: 1,
+        max: 99,
+        step: 1,
+    };
+
     pub(crate) fn is_standard_synapse4(self) -> bool {
         match self {
             Self::Once | Self::WhileHeld | Self::Toggle | Self::Queue => true,
-            Self::Repeat(count) => count.get() <= 99,
+            Self::Repeat(count) => count.get() <= u32::from(Self::REPEAT_COUNT_RANGE.max),
             Self::Sequence | Self::PhasedMacro | Self::Phased => false,
         }
     }
@@ -449,6 +455,7 @@ pub enum MouseBindingEdit {
     Macro {
         original: MouseMacroBinding,
         macro_id: Uuid,
+        playback: MacroBindingPlayback,
     },
     Button {
         original: MouseButtonBinding,
@@ -467,10 +474,12 @@ pub enum MouseBindingEdit {
     KeyToMacro {
         original: MouseKeyBinding,
         macro_id: Uuid,
+        playback: MacroBindingPlayback,
     },
     ButtonToMacro {
         original: MouseButtonBinding,
         macro_id: Uuid,
+        playback: MacroBindingPlayback,
     },
     KeyToLayerTrigger(MouseKeyBinding),
     LayerTriggerToKey(MouseKeyBinding),

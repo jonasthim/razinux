@@ -173,6 +173,11 @@ modes. The import preview counts skipped links when the export omits the
 macro or uses an unsupported mode.
 [Viper V3 Pro macro assignments](docs/research/viper-v3-pro-performance.md#saved-macro-assignments)
 
+Use **Playback…** in a saved macro assignment's dropdown to edit its playback mode.
+The options follow the selected input on Viper V3 Pro, Viper Mini, both
+DeathAdder V3 Pro editions, and Basilisk V3.
+[Saved macro playback](docs/research/viper-v3-pro-performance.md#editing-macro-playback)
+
 Alpha.33 adds USB playback discovery, checks the selected PipeWire graph
 when applying BlackShark EQ and reports Naga Pro receiver and cable
 identity observations. [Alpha.33 release notes](docs/releases/v0.1.0-alpha.33.md)
