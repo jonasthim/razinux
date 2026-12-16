@@ -2512,6 +2512,7 @@ fn exercise_side_button_edit_with_readback(
             let reports_alias = alias.clone();
             let readback = assignment.clone();
             let device = assignment.clone();
+            let sideplate_probe = assignment.clone();
             server
                 .with_naga_identity_reader(move |_, _| Ok(identity))
                 .with_naga_button_reader(move |_, _| {
@@ -2587,7 +2588,13 @@ fn exercise_side_button_edit_with_readback(
                         samples,
                     })
                 })
-                .with_naga_sideplate_reader(move |_, _| Ok(sideplate))
+                .with_naga_sideplate_reader(move |_, _| {
+                    if wired_trial && *sideplate_probe.lock().unwrap() != baseline {
+                        Err("The trial input collector holds the device lock".into())
+                    } else {
+                        Ok(sideplate)
+                    }
+                })
                 .with_side_button_applier(move |_, draft, _| {
                     assert_eq!(draft.button, button);
                     assert_eq!(draft.layer, layer);
@@ -3053,6 +3060,13 @@ fn exercise_side_button_edit_with_readback(
     verify_saved_workspace(&app, save);
     if wired_trial {
         wait_notice(&mut app, "Assignment applied");
+        button(&mut app, "Discard");
+        // Cross the normal background probe interval while the collector is busy.
+        let until = Instant::now() + Duration::from_millis(5300);
+        while Instant::now() < until {
+            frame(&mut app, vec![]);
+            thread::sleep(Duration::from_millis(20));
+        }
         let discard = button(&mut app, "Discard");
         let nodes = frame(&mut app, vec![]);
         assert!(

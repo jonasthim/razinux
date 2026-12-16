@@ -134,6 +134,12 @@ impl ButtonRead {
         self.apply_scope(id) == SideButtonApplyScope::WiredTrial
     }
 
+    pub(super) fn wired_trial_awaits_restore(&self) -> bool {
+        self.editor
+            .trial
+            .is_some_and(|trial| self.is_wired_trial(trial.connection))
+    }
+
     fn baseline_assignment(
         &self,
         id: UsbConnectionId,

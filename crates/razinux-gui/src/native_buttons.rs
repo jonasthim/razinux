@@ -164,6 +164,12 @@ impl ButtonRead {
         if reading {
             self.discard_stale_trial();
         }
+        #[cfg(feature = "naga-side-button-write-lab")]
+        if self.wired_trial_awaits_restore() {
+            // The input observer owns the device lock during the trial tap.
+            // Apply and Discard still get fresh context in their own worker.
+            return None;
+        }
         let watch = self.watch.as_mut()?;
         let now = Instant::now();
         if reading {
