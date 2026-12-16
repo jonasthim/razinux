@@ -1888,10 +1888,10 @@ fn wired_side_button_trial_rejects_out_of_scope_requests_before_dispatch() {
         SideButtonApplyScope::WiredTrial
     );
     let draft = SideButtonApplyDraft {
-        button: NagaButton::Side6,
+        button: NagaButton::Side5,
         layer: AssignmentLayer::Normal,
-        baseline: SideButtonKey::Six.into(),
-        target: SideButtonKey::Seven.into(),
+        baseline: SideButtonKey::Five.into(),
+        target: SideButtonKey::A.into(),
     };
     for unsupported in [
         SideButtonApplyDraft {
@@ -1899,7 +1899,11 @@ fn wired_side_button_trial_rejects_out_of_scope_requests_before_dispatch() {
             ..draft
         },
         SideButtonApplyDraft {
-            target: SideButtonKey::Eight.into(),
+            target: razinux_core::ipc::SideButtonAssignment::RightClick,
+            ..draft
+        },
+        SideButtonApplyDraft {
+            button: NagaButton::TwelveSide5,
             ..draft
         },
     ] {

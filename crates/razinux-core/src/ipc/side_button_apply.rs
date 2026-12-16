@@ -32,7 +32,7 @@ impl SideButtonApplyScope {
         draft.plan().is_some_and(|plan| match self {
             Self::ReadOnly => false,
             Self::UsbLab => true,
-            Self::WiredTrial => plan.is_wired_trial(),
+            Self::WiredTrial => plan.supports_wired_base_key_edit(),
         })
     }
 
@@ -42,20 +42,19 @@ impl SideButtonApplyScope {
         button: NagaButton,
         layer: AssignmentLayer,
     ) -> Option<SideButtonAssignment> {
-        let baseline = SideButtonApplyDraft::observed_assignment(observation, button, layer)?;
-        match self {
-            Self::ReadOnly => None,
-            Self::UsbLab => Some(baseline),
-            Self::WiredTrial => {
-                let banks = observation.verified_shared_side_six_reports()?;
-                let second = &banks[usize::from(AssignmentLayer::Hypershift.selector())];
-                let eligible_second = second.function_id == 2
-                    && second.data_size == 2
-                    && second.data == [0, SideButtonKey::Six as u8, 0, 0, 0];
-                (eligible_second
-                    && WiredSideButtonEdit::trial_replacement(button, layer, baseline).is_some())
-                .then_some(baseline)
+        match (self, layer) {
+            (Self::UsbLab, _) => {
+                SideButtonApplyDraft::observed_assignment(observation, button, layer)
             }
+            (Self::WiredTrial, AssignmentLayer::Normal) => {
+                let banks = observation.verified_shared_wired_reports(button)?;
+                let mut normal = banks[usize::from(layer.selector())].clone();
+                // The verified bank selects the assignment. The mode byte is shared.
+                normal.reported_mode = layer.selector();
+                let assignment = SideButtonAssignment::from_report(&normal, layer)?;
+                matches!(assignment, SideButtonAssignment::Key(_)).then_some(assignment)
+            }
+            _ => None,
         }
     }
 }
@@ -80,7 +79,7 @@ impl SideButtonApplyDraft {
             return None;
         }
         if button == NagaButton::Side6
-            && let Some(reports) = observation.verified_shared_side_six_reports()
+            && let Some(reports) = observation.verified_shared_wired_reports(button)
         {
             // Decode with the verified bank selector while retaining the raw mode in the readout.
             let mut selected = reports[usize::from(layer.selector())].clone();
@@ -220,6 +219,20 @@ mod tests {
         assert!(observation.is_valid_for(NAGA_PRO_WIRED_PID));
         assert!(!observation.is_valid_for(NAGA_PRO_RECEIVER_PID));
         assert_eq!(observed(&observation, NagaButton::Side5, base), None);
+        let wired = SideButtonApplyScope::WiredTrial;
+        assert_eq!(
+            wired.observed_assignment(&observation, NagaButton::Side5, base),
+            None
+        );
+        observation.bank_verified.push(NagaButton::Side5);
+        assert_eq!(
+            wired.observed_assignment(&observation, NagaButton::Side5, base),
+            Some(SideButtonKey::Six.into()),
+        );
+        assert_eq!(
+            wired.observed_assignment(&observation, NagaButton::Side5, second),
+            None
+        );
         assert_eq!(
             observed(&observation, NagaButton::Side6, base),
             Some(SideButtonKey::Six.into())

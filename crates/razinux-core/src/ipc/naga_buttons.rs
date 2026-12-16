@@ -132,16 +132,20 @@ impl NagaButtonObservation {
     }
 
     #[cfg(feature = "naga-side-button-write-lab")]
-    pub fn verified_shared_side_six_reports(&self) -> Option<[&ButtonAssignmentReport; 2]> {
-        if self.sideplate_status != 4 || !self.bank_verified.contains(&NagaButton::Side6) {
+    pub fn verified_shared_wired_reports(
+        &self,
+        button: NagaButton,
+    ) -> Option<[&ButtonAssignmentReport; 2]> {
+        if self.sideplate_status != 4
+            || !NagaButton::SIX_KEY_SIDE.contains(&button)
+            || !self.bank_verified.contains(&button)
+        {
             return None;
         }
         let report = |layer| {
             self.rows(layer)
                 .iter()
-                .find(|sample| {
-                    sample.button == NagaButton::Side6 && sample.requested_layer == layer
-                })
+                .find(|sample| sample.button == button && sample.requested_layer == layer)
                 .map(|sample| &sample.report)
         };
         let normal = report(AssignmentLayer::Normal)?;

@@ -2326,8 +2326,8 @@ fn desktop_wired_side_button_trial_applies_and_restores_from_buttons() {
     use razinux_core::ipc::{AssignmentLayer, SideButtonKey};
     exercise_side_button_edit_with_readback(
         AssignmentLayer::Normal,
-        SideButtonKey::Seven.into(),
-        "Key 7",
+        SideButtonKey::A.into(),
+        "Key A",
         ButtonProfileExercise::WiredTrial,
         true,
     );
@@ -2473,7 +2473,15 @@ fn exercise_side_button_edit_with_readback(
         transport: HidTransport::Usb,
         product: None,
     };
-    let (sideplate, baseline, baseline_label, button, assignment_label) = if shared_banks {
+    let (sideplate, baseline, baseline_label, button, assignment_label) = if wired_trial {
+        (
+            4,
+            SideButtonKey::Five.into(),
+            "Key 5",
+            NagaButton::Side5,
+            "Assignment for Side button 5",
+        )
+    } else if shared_banks {
         (
             4,
             SideButtonKey::Six.into(),
@@ -2577,7 +2585,9 @@ fn exercise_side_button_edit_with_readback(
                         })
                         .collect();
                     Ok(NagaButtonObservation {
-                        bank_verified: if shared_banks && !aliases {
+                        bank_verified: if wired_trial && !aliases {
+                            NagaButton::SIX_KEY_SIDE.to_vec()
+                        } else if shared_banks && !aliases {
                             vec![NagaButton::Side6]
                         } else {
                             Vec::new()
@@ -2830,11 +2840,10 @@ fn exercise_side_button_edit_with_readback(
                     .any(|(_, node)| matches!(node.label(), Some("Keyboard key…" | "Disabled")))
             );
             if wired_trial {
-                assert!(
-                    !options
-                        .iter()
-                        .any(|(_, node)| matches!(node.label(), Some("Turbo…" | "Key 8")))
-                );
+                assert!(!options.iter().any(|(_, node)| matches!(
+                    node.label(),
+                    Some("Turbo…" | "Hold for second layer")
+                )));
             }
         } else {
             pointer_click(app, combo);
@@ -2977,7 +2986,13 @@ fn exercise_side_button_edit_with_readback(
                     .label()
                     .is_some_and(|label| label.starts_with("Assignment for Side button")))
             .count(),
-        if shared_banks { 1 } else { 12 },
+        if wired_trial {
+            6
+        } else if shared_banks {
+            1
+        } else {
+            12
+        },
     );
 
     choose(&mut app, baseline_label, target_label);

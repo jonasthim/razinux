@@ -21,8 +21,10 @@ type TrialError = Box<dyn std::error::Error>;
 
 #[derive(Clone, Copy)]
 pub(super) enum TrialKey {
+    Five,
     Six,
     Seven,
+    A,
 }
 
 impl TrialKey {
@@ -36,15 +38,19 @@ impl TrialKey {
 
     pub(super) fn linux_code(self) -> evdev::KeyCode {
         match self {
+            Self::Five => evdev::KeyCode::KEY_5,
             Self::Six => evdev::KeyCode::KEY_6,
             Self::Seven => evdev::KeyCode::KEY_7,
+            Self::A => evdev::KeyCode::KEY_A,
         }
     }
 
     fn usage(self) -> u8 {
         match self {
+            Self::Five => 34,
             Self::Six => 35,
             Self::Seven => 36,
+            Self::A => 4,
         }
     }
 }
@@ -92,15 +98,24 @@ impl Snapshot {
     }
 
     fn check(&self, key: TrialKey) -> Result<(), TrialError> {
+        self.check_button(NagaButton::Side6, key, TrialKey::Six)
+    }
+
+    fn check_button(
+        &self,
+        button: NagaButton,
+        key: TrialKey,
+        second: TrialKey,
+    ) -> Result<(), TrialError> {
         let matches_key = |bank: &[ButtonBankRow], expected: TrialKey| {
             bank.iter().any(|row| {
-                row.selector == NagaButton::Side6.selector()
+                row.selector == button.selector()
                     && row.function_id == 2
                     && row.data_size == 2
                     && row.data == [0, expected.usage(), 0, 0, 0]
             })
         };
-        if !matches_key(&self.normal, key) || !matches_key(&self.hypershift, TrialKey::Six) {
+        if !matches_key(&self.normal, key) || !matches_key(&self.hypershift, second) {
             return Err(
                 "Both banks must match the expected Normal trial and original Hypershift key"
                     .into(),
@@ -256,11 +271,22 @@ pub(super) fn inspect(
 }
 
 pub(super) fn verify(
-    mut read: impl FnMut() -> Result<Snapshot, TrialError>,
+    read: impl FnMut() -> Result<Snapshot, TrialError>,
     key: TrialKey,
     capture: impl FnOnce() -> Result<TapReceipt, TrialError>,
 ) -> Result<Checkpoint, TrialError> {
-    let before = inspect(&mut read, key)?;
+    verify_button(read, NagaButton::Side6, key, TrialKey::Six, capture)
+}
+
+pub(super) fn verify_button(
+    mut read: impl FnMut() -> Result<Snapshot, TrialError>,
+    button: NagaButton,
+    key: TrialKey,
+    second: TrialKey,
+    capture: impl FnOnce() -> Result<TapReceipt, TrialError>,
+) -> Result<Checkpoint, TrialError> {
+    let before = read()?;
+    before.check_button(button, key, second)?;
     let input = capture()?;
     let after = read()?;
     if !before.same_assignments(&after) {

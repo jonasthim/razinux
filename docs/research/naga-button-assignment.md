@@ -1155,6 +1155,40 @@ returned identical assignment data and reported mode 1 in all three
 passes (Normal, Hypershift, Normal). It did not exercise the setter.
 Receipt SHA-256 `f82dfe64e46dc0e460d42d6b8865eeaffa2c93f9cc7fb86451c278f8923f0f92`.
 
+### Base-layer plain keys in the wired validation build
+
+The optional wired validation build admits Base-layer plain-key changes
+for all six positions of the cabled Naga Pro six-button plate. The row
+has to match its slot-one bank, and the worker confirms both full banks
+before and after one write. It keeps existing Second-layer assignments in
+place, even when they differ from Base. The same readback gate applies to
+an explicit restoration. Other assignment kinds and plates remain scoped
+to the isolated USB lab.
+
+The scope uses the selector and encoder ranges above. Independently
+projecting the pinned renderer receipts found 312 Normal edit and restore
+frames for A–Z and 132 for the digits, hyphen and equals across the six
+positions. The Rust replay matched all 444 complete report bodies with the
+transaction byte aligned. The private evidence receipt has SHA-256
+`ecc5250afffda2047c50f877c928713eab9ed5f3959e189c057f56cd9afaf69a`.
+The [digit and punctuation frame projection](../../crates/razinux-protocol/tests/fixtures/naga-wired-base-key-set-replay.hex)
+is from the stock-slot replay described above. The frame and bank checks
+are Razinux confirmation policy. The replay simulates the setting application.
+
+A fresh Linux sweep on the same wired device generation as the earlier
+[physical button 6 trial](naga-side-button-linux-input.md#apply-and-restore-from-buttons-in-the-wired-validation-build)
+confirmed both original 30-row banks and the six Normal key selectors
+80–85. The hardware result covers the **6** to **7** edit on side button 6
+and restoration by readback. The other selectors, restored key output and
+the installed Synapse hardware route need separate physical observations.
+
+For supervised input checks, the read-only example offers
+`--verify-base-key-tap 5 5`, `--verify-base-key-tap 5 A` and
+`--verify-base-key-tap 6 6`. It checks the selected Normal key and original
+Second-layer key with both banks immediately before and after the tap.
+Once armed, the listening window lasts 25 seconds. The command keeps one
+device lock and rejects any extra or mismatched key event.
+
 ### Holding a button for the second layer in the wired lab
 
 The lab Buttons editor offers **Hold for second layer** on the Base layer

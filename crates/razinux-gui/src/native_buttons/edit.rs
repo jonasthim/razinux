@@ -174,11 +174,13 @@ impl ButtonRead {
     }
 
     pub(crate) fn uses_shared_button_banks(&self, id: UsbConnectionId, button: NagaButton) -> bool {
-        button == NagaButton::Side6
+        (button == NagaButton::Side6 || self.is_wired_trial(id))
             && self
                 .result(id)
                 .and_then(Result::ok)
-                .is_some_and(|observation| observation.verified_shared_side_six_reports().is_some())
+                .is_some_and(|observation| {
+                    observation.verified_shared_wired_reports(button).is_some()
+                })
     }
 
     pub(crate) fn supports_target(
@@ -201,7 +203,8 @@ impl ButtonRead {
             target,
         };
         self.apply_scope(id).permits(draft)
-            && (!self.uses_shared_button_banks(id, button)
+            && (self.is_wired_trial(id)
+                || !self.uses_shared_button_banks(id, button)
                 || draft
                     .plan()
                     .is_some_and(|plan| plan.supports_shared_bank_transition()))
