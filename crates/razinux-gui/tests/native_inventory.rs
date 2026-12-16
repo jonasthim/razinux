@@ -4902,8 +4902,11 @@ fn desktop_wheel_trial_applies_and_restores_only_through_the_device_dock() {
 
     ui.click(&mut app, "Read wheel effect");
     wait_for(&mut app, "Static");
+    ui.click(&mut app, "Static");
+    assert!(received.try_recv().is_err());
     for (label, effect) in [
-        ("Static", WheelTrialEffect::Static),
+        ("#FF5C8A", WheelTrialEffect::Static([0xff, 0x5c, 0x8a])),
+        ("#5CE1E6", WheelTrialEffect::Static([0x5c, 0xe1, 0xe6])),
         ("Off", WheelTrialEffect::Off),
     ] {
         ui.click(&mut app, label);

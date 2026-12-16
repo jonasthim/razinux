@@ -1510,7 +1510,12 @@ impl DesktopApp {
                     Pos2::new(window.left() + theme::RAIL, content.top()),
                     window.max,
                 );
-                match crate::ui::overlays::device_apply_dock(ui, bounds, applying) {
+                match crate::ui::overlays::device_apply_dock_with_validation(
+                    ui,
+                    bounds,
+                    applying,
+                    self.native_lighting.wheel_trial.can_apply(),
+                ) {
                     Some(crate::ui::overlays::DockAction::Discard) => {
                         self.native_lighting.wheel_trial.discard()
                     }

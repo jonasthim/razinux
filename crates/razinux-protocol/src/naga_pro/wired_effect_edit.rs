@@ -233,7 +233,7 @@ impl WiredEffectEdit {
 #[serde(rename_all = "snake_case")]
 pub enum WheelTrialEffect {
     Off,
-    Static,
+    Static([u8; 3]),
 }
 
 #[cfg(feature = "naga-wired-wheel-lighting-trial")]
@@ -241,7 +241,7 @@ impl WheelTrialEffect {
     pub const fn colour(self) -> Option<[u8; 3]> {
         match self {
             Self::Off => None,
-            Self::Static => Some([0x24, 0x68, 0xac]),
+            Self::Static(colour) => Some(colour),
         }
     }
 
@@ -292,11 +292,11 @@ impl WiredWheelEffectTrial {
         {
             return Err(PlanError::UnsupportedBaseline);
         }
-        let wheel_effect = FirmwareEffect::parse(&wheel.selector_one);
-        [WheelTrialEffect::Off, WheelTrialEffect::Static]
-            .into_iter()
-            .find(|effect| Some(effect.firmware_effect()) == wheel_effect)
-            .ok_or(PlanError::UnsupportedBaseline)
+        match FirmwareEffect::parse(&wheel.selector_one) {
+            Some(FirmwareEffect::Off) => Ok(WheelTrialEffect::Off),
+            Some(FirmwareEffect::Static(colour)) => Ok(WheelTrialEffect::Static(colour)),
+            _ => Err(PlanError::UnsupportedBaseline),
+        }
     }
 
     pub fn new(

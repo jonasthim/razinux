@@ -85,6 +85,15 @@ pub fn macro_dock(ui: &Ui, content: Rect) -> Option<DockAction> {
     feature = "viper-button-write-lab",
 ))]
 pub fn device_apply_dock(ui: &Ui, content: Rect, applying: bool) -> Option<DockAction> {
+    device_apply_dock_with_validation(ui, content, applying, true)
+}
+
+pub fn device_apply_dock_with_validation(
+    ui: &Ui,
+    content: Rect,
+    applying: bool,
+    can_apply: bool,
+) -> Option<DockAction> {
     let label = if applying {
         "Applying to device…"
     } else {
@@ -100,7 +109,7 @@ pub fn device_apply_dock(ui: &Ui, content: Rect, applying: bool) -> Option<DockA
                 "Apply to device",
                 DockAction::Apply,
                 ButtonKind::Primary,
-                !applying,
+                !applying && can_apply,
             ),
         ],
     )

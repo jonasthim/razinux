@@ -292,8 +292,6 @@ pub(crate) fn show(
 
 #[cfg(feature = "naga-wired-wheel-lighting-trial")]
 fn show_wheel_trial(ui: &mut Ui, id: Id, read: &mut LightingRead) -> bool {
-    use razinux_core::ipc::wheel_lighting_trial::WheelTrialEffect;
-
     ui.add_space(m::CARD_GAP);
     w::key_value(ui, "Zone", "Wheel");
     let caption = "Read wheel effect";
@@ -309,22 +307,40 @@ fn show_wheel_trial(ui: &mut Ui, id: Id, read: &mut LightingRead) -> bool {
         enabled,
     )
     .clicked();
-    if let Some(mut selection) = read.wheel_trial.selected() {
-        w::hint(ui, "Effect");
-        let choices = [
-            (WheelTrialEffect::Static, "Static"),
-            (WheelTrialEffect::Off, "Off"),
-        ];
-        if ui
+    if let Some(mut draft) = read.wheel_trial.controls() {
+        let changed = ui
             .add_enabled_ui(enabled, |ui| {
-                w::segmented(ui, id.with("wheel-effect"), &mut selection, &choices).changed()
+                w::hint(ui, "Effect");
+                let choices = [(true, "Static"), (false, "Off")];
+                let effect_changed = w::segmented(
+                    ui,
+                    id.with("wheel-effect"),
+                    &mut draft.static_enabled,
+                    &choices,
+                )
+                .changed();
+                if !draft.static_enabled {
+                    return effect_changed;
+                }
+                ui.add_space(m::CARD_GAP);
+                let height = p::LIGHTING_HEX_Y - p::LIGHTING_COLOUR_Y + theme::CONTROL_HEIGHT;
+                let (bounds, _) = ui.allocate_exact_size(
+                    Vec2::new(ui.available_width(), height),
+                    egui::Sense::hover(),
+                );
+                let selected = w::parse_hex_rgb(&draft.hex);
+                let colour_changed = super::super::lighting::colour_field(
+                    ui,
+                    id.with("wheel-colour"),
+                    bounds.min,
+                    selected,
+                    &mut draft.hex,
+                );
+                effect_changed || colour_changed
             })
-            .inner
-        {
-            read.wheel_trial.select(selection);
-        }
-        if let Some([r, g, b]) = selection.colour() {
-            w::key_value(ui, "Colour", &format!("#{r:02X}{g:02X}{b:02X}"));
+            .inner;
+        if changed {
+            read.wheel_trial.select(draft);
         }
     }
     if let Some(status) = read.wheel_trial.status() {

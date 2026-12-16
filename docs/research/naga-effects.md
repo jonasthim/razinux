@@ -364,3 +364,35 @@ this effect pair and configuration, including visible restoration.
 | Independent Static read | `e1e4d8851548706cfb7cfcdf72423f860435c306901a1f210b37c77c8b5139d9` |
 | Complete traced Apply and Off cycle | `67af851972ec03182598bdce4f741d4d78f7ea11f8f181dfe2fc9469d12c0d40` |
 | Independent restored baseline | `b09c5016bd073823cea53bc525ab147a9d6b305538482365199f08e73bd94d1d` |
+
+## Variable Static colour trial
+
+The pinned product 143 middleware task, colour converter, wrapper and
+encoder identified in the [wired USB lab](#firmware-effect-edit-and-restoration-in-the-wired-usb-lab)
+were replayed twice in isolated Chromium 159.0.8154.58. The eleven inputs
+covered every swatch in the Mouse Lighting handoff, the previously
+verified blue, black, white and an asymmetric RGB value. Each SET used
+profile 1 and region 1 with one colour. Its RGB bytes matched the input
+in the same order. Synthetic replies verified the unchanged getter shape
+and restoration to Off. No physical USB traffic was sent by Chromium.
+
+The same inputs ran twice through the original 2.03.02 updater firmware
+handler in emulated RAM. Both wheel selectors and the synthetic render
+pixel matched each requested value. A separate case started from Static
+blue, applied pink, and restored the original blue in both selectors.
+The emulated updater and the physical 2.1.0.0 device remain separate
+evidence. The new desktop colour control still requires a physical
+Apply and restore check on the admitted 2.1.0.0 configuration.
+
+The desktop draft uses the existing Colour swatches and Hex field.
+It sends no command while choosing a colour, typing in the field or
+discarding the draft. Invalid or incomplete hex disables Apply. The
+worker requires the same device, original settings, and both matching
+effect replies after a write. Release 0.1.4 retains the fixed blue
+control while this trial is under validation.
+
+| Private evidence | SHA-256 |
+| --- | --- |
+| Pinned Synapse function ranges | `be533c43c6a5bd629360ccb5b3c16c99d9b101b63151dc2313729049b5d5ada4` |
+| Synapse multi-colour replay | `5f4f3d634103923104666ddf49bfd5c46aaeef7e71ce44af556e5762f6c9fec5` |
+| Repeated ARM replay output | `3feb3969d85ec50ce472b1891f8b27a9cd6233282c1d4a0bb91228e2ffa46976` |
