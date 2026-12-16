@@ -320,6 +320,12 @@ assignment before and after that query.
 [Alternate getter evidence](research/naga-button-assignment.md#alternate-mapping-getters)
 [Refused read evidence](research/naga-button-assignment.md#refused-assignment-reads)
 
+The pinned Naga V2 Pro wheel tasks and Rust wire codec agree on the wired
+active preset, cycle order, custom metadata and generator table frames in
+an isolated replay. The codec also distinguishes write acknowledgements
+from subsequent readback. Live wheel routing and device output remain open.
+[Naga V2 Pro haptic wheel wire reference](research/naga-v2-pro-haptic-wire.md)
+
 The DeathAdder V3 HyperSpeed saved editor imports DPI stages with independent
 axis modes, distinct polling preferences, Rotation and sensitivity curves.
 Viper V3 Pro and DeathAdder V3 HyperSpeed can edit saved in-game polling
