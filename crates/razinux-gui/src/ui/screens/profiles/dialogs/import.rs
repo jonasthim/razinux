@@ -1,5 +1,7 @@
 use super::*;
-use razinux_core::workspace::{SavedGameMode, SavedGameModeState, SensitivityCurveMode};
+use razinux_core::workspace::{
+    NagaV2WheelMode, SavedGameMode, SavedGameModeState, SensitivityCurveMode,
+};
 #[allow(clippy::too_many_arguments)] // The form edits an isolated import preview, not workspace state.
 pub(super) fn show(
     ui: &mut Ui,
@@ -206,6 +208,15 @@ pub(super) fn show(
                 };
                 w::key_value(ui, label, &value);
             }
+        }
+        if let Some(wheel) = &mouse.naga_v2_wheel {
+            let mode = wheel.active_mode.label();
+            let summary = match (wheel.active_mode, wheel.custom.linked) {
+                (NagaV2WheelMode::Custom, true) => format!("{mode} · Linked directions"),
+                (NagaV2WheelMode::Custom, false) => format!("{mode} · Independent directions"),
+                _ => mode.to_owned(),
+            };
+            w::key_value(ui, "Wheel mode", &summary);
         }
         if let Some(wheel) = mouse.scroll_wheel {
             w::key_value(ui, "Wheel mode", wheel.mode.label());

@@ -320,6 +320,13 @@ assignment before and after that query.
 [Alternate getter evidence](research/naga-button-assignment.md#alternate-mapping-getters)
 [Refused read evidence](research/naga-button-assignment.md#refused-assignment-reads)
 
+Naga V2 Pro software-profile import preserves its six wheel presets, both
+custom curves, wheel flags and saved browsing application names and paths.
+The saved Performance editor changes the mode, cycling order, tension,
+steps and both curve directions. Linux hardware and browser behaviour
+still need verification.
+[Naga V2 Pro wheel evidence](research/naga-v2-pro-wheel.md)
+
 The pinned Naga V2 Pro wheel tasks and Rust wire codec agree on the wired
 active preset, cycle order, custom metadata and generator table frames in
 an isolated replay. The Rust curve compiler reproduces the pinned

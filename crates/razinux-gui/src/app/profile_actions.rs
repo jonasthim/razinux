@@ -292,7 +292,7 @@ impl DesktopApp {
         use razinux_core::synapse4::{
             BASILISK_V3_PROFILE_PRODUCT, COBRA_PRO_PROFILE_PRODUCT,
             DEATHADDER_V3_PRO_HYPERPOLLING_PROFILE_PRODUCT, DEATHADDER_V3_PRO_PROFILE_PRODUCT,
-            VIPER_MINI_PROFILE_PRODUCT, VIPER_V3_PRO_PROFILE_PRODUCT,
+            NAGA_V2_PRO_PROFILE_PRODUCT, VIPER_MINI_PROFILE_PRODUCT, VIPER_V3_PRO_PROFILE_PRODUCT,
         };
         if source.file.product_id
             == razinux_core::synapse4::DEATHADDER_V3_HYPERSPEED_PROFILE_PRODUCT
@@ -302,6 +302,17 @@ impl DesktopApp {
                     *bundle = Some(import.bundle);
                     source.skipped_button_assignments = import.skipped_assignments;
                     source.skipped_macro_assignments = import.skipped_macro_assignments;
+                    self.profile_pages.error = None;
+                }
+                Err(error) => self.profile_pages.error = Some(error.to_string()),
+            }
+            return;
+        }
+        if source.file.product_id == NAGA_V2_PRO_PROFILE_PRODUCT {
+            match source.file.draft_naga_v2_pro_profile(index) {
+                Ok(import) => {
+                    *bundle = Some(import.bundle);
+                    source.skipped_button_assignments = import.skipped_button_assignments;
                     self.profile_pages.error = None;
                 }
                 Err(error) => self.profile_pages.error = Some(error.to_string()),

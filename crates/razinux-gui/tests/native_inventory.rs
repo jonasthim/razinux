@@ -2602,6 +2602,7 @@ fn exercise_side_button_edit_with_readback(
             quick_effect: None,
             performance: None,
             scroll_wheel: None,
+            naga_v2_wheel: None,
             sensor: None,
             target: Some(identity),
         };
@@ -2630,6 +2631,7 @@ fn exercise_side_button_edit_with_readback(
                             smart_dimming: None,
                             performance: None,
                             scroll_wheel: None,
+                            naga_v2_wheel: None,
                             sensor: None,
                             target: Some(NagaIdentityKey([5; 32])),
                             ..mouse
@@ -3735,6 +3737,7 @@ fn desktop_saved_performance_applies_each_draft_after_explicit_confirmation() {
                     quick_effect: None,
                     performance: None,
                     scroll_wheel: None,
+                    naga_v2_wheel: None,
                     sensor: None,
                     target: Some(identity),
                 },

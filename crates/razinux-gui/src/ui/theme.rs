@@ -612,6 +612,8 @@ pub mod mouse {
     pub const STAGE_REMOVE: f32 = 18.;
     pub const PERFORMANCE_ROW_HEIGHT: f32 = 177.;
     pub const CURVE_PREVIEW_HEIGHT: f32 = 104.;
+    pub const WHEEL_POINT_STEP: f64 = 0.1;
+    pub const ASSIGN_MODE_WIDTH: f32 = 152.;
     pub const PERF_XY_WIDTH: f32 = 170.;
     pub const VALUE_WIDTH: f32 = 72.;
     pub const DPI_WIDTH: f32 = 92.;
