@@ -82,13 +82,15 @@ matched the pinned middleware decoder, and the Linux guest replay showed
 3200 DPI and 500 Hz in the Performance page. [Viper Mini evidence](research/viper-mini-dpi.md#physical-linux-readback)
 [Wired DPI transport evidence](research/naga-read-state.md#linux-usb-replay)
 
-On the wired six-button Naga Pro, a physical Normal-layer tap of side
-button 6 emitted the **6** key on Linux. All 60 onboard assignment rows
-matched before and after. The [wired validation build](research/naga-side-button-linux-input.md#apply-and-restore-from-buttons-in-the-wired-validation-build)
-prepares the Base-layer test from Gear Buttons. The [firmware effect lab](research/naga-effects.md#firmware-effect-edit-and-restoration-in-the-wired-usb-lab)
-also verified an edit and restoration with simulated USB replies. Physical
-button edits, separate Hypershift input and visible lighting changes remain
-open. [Physical tap evidence](research/naga-side-button-linux-input.md#check-both-banks-and-the-normal-tap-together)
+The [wired validation build](research/naga-side-button-linux-input.md#apply-and-restore-from-buttons-in-the-wired-validation-build)
+changed Base-layer side button 6 from **6** to **7** in Gear Buttons on the
+physical six-button Naga Pro. Linux captured **7** from the edited button
+while the other 59 assignments matched the original banks. After Discard,
+an independent sweep confirmed that all 60 rows were restored. Restored key
+output, separate Hypershift input, the installed Synapse route and release
+acceptance remain open. The [firmware effect lab](research/naga-effects.md#firmware-effect-edit-and-restoration-in-the-wired-usb-lab)
+verified an edit and restoration with simulated USB replies. Visible
+lighting changes on hardware remain open.
 
 The Viper Mini polling lab verified a device-wide edit and restoration through
 Linux USB with simulated replies. The transaction rejects a stale baseline or
