@@ -26,7 +26,7 @@ mod power;
 mod power_apply;
 mod receiver_link;
 mod sensor;
-#[cfg(feature = "naga-side-button-write-lab")]
+#[cfg(feature = "naga-side-button-editor")]
 mod side_button_apply;
 #[cfg(feature = "viper-button-write-lab")]
 mod viper_button_apply;
@@ -89,7 +89,7 @@ pub(super) struct Access {
         feature = "viper-polling-write-lab"
     ))]
     pub polling_applier: Option<polling_apply::Provider>,
-    #[cfg(feature = "naga-side-button-write-lab")]
+    #[cfg(feature = "naga-side-button-editor")]
     pub side_button_applier: Option<side_button_apply::Provider>,
     #[cfg(feature = "naga-power-write-lab")]
     pub power_applier: Option<power_apply::Provider>,
@@ -128,7 +128,7 @@ pub(super) struct Session {
         feature = "viper-polling-write-lab"
     ))]
     polling_apply_job: Option<Job<razinux_core::ipc::PollingApplyOutcome>>,
-    #[cfg(feature = "naga-side-button-write-lab")]
+    #[cfg(feature = "naga-side-button-editor")]
     side_button_apply_job: Option<Job<razinux_core::ipc::SideButtonApplyOutcome>>,
     #[cfg(feature = "naga-power-write-lab")]
     power_apply_job: Option<Job<razinux_core::ipc::PowerApplyOutcome>>,
@@ -355,7 +355,7 @@ fn poll_wired_read<T: Send + 'static>(
     feature = "naga-polling-write-lab",
     feature = "viper-polling-write-lab",
     feature = "naga-power-write-lab",
-    feature = "naga-side-button-write-lab",
+    feature = "naga-side-button-editor",
     feature = "viper-button-write-lab"
 ))]
 fn active_write_job<T>(
@@ -383,7 +383,7 @@ fn active_write_job<T>(
     feature = "naga-polling-write-lab",
     feature = "viper-polling-write-lab",
     feature = "naga-power-write-lab",
-    feature = "naga-side-button-write-lab",
+    feature = "naga-side-button-editor",
     feature = "viper-button-write-lab"
 ))]
 fn poll_write_job<T: Send + 'static>(

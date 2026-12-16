@@ -13,7 +13,7 @@ keyboard-onboard-key-write-lab = [
     "razinux-protocol/huntsman-actuation-lab",
 ]
 naga-side-button-write-lab = ["razinux-protocol/naga-side-button-write-lab"]
-naga-side-button-wired-trial = ["naga-side-button-write-lab", "razinux-protocol/naga-side-button-wired-trial"]
+naga-side-button-wired-trial = ["razinux-protocol/naga-side-button-wired-trial"]
 naga-dpi-write-lab = []
 naga-lighting-write-lab = ["razinux-protocol/naga-lighting-write-lab"]
 naga-onboard-profile-write-lab = ["razinux-protocol/naga-onboard-profile-write-lab"]

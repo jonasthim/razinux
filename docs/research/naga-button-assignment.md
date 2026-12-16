@@ -1155,10 +1155,10 @@ returned identical assignment data and reported mode 1 in all three
 passes (Normal, Hypershift, Normal). It did not exercise the setter.
 Receipt SHA-256 `f82dfe64e46dc0e460d42d6b8865eeaffa2c93f9cc7fb86451c278f8923f0f92`.
 
-### Base-layer plain keys in the wired validation build
+### Base-layer plain keys on the wired six-button plate
 
-The optional wired validation build admits Base-layer plain-key changes
-for all six positions of the cabled Naga Pro six-button plate. The row
+The 0.1.1 build enables Base-layer plain-key changes for all six positions
+of the cabled Naga Pro six-button plate in the default desktop and service. The row
 has to match its slot-one bank, and the worker confirms both full banks
 before and after one write. It keeps existing Second-layer assignments in
 place, even when they differ from Base. The same readback gate applies to
@@ -1178,9 +1178,13 @@ are Razinux confirmation policy. The replay simulates the setting application.
 A fresh Linux sweep on the same wired device generation as the earlier
 [physical button 6 trial](naga-side-button-linux-input.md#apply-and-restore-from-buttons-in-the-wired-validation-build)
 confirmed both original 30-row banks and the six Normal key selectors
-80–85. The hardware result covers the **6** to **7** edit on side button 6
-and restoration by readback. The other selectors, restored key output and
-the installed Synapse hardware route need separate physical observations.
+80–85. The physical Base layer emitted **6 → 7 → 6** on side button 6 and
+**5 → A → 5** on side button 5 during the
+[supervised Linux trials](naga-side-button-linux-input.md#verify-a-letter-assignment-on-wired-side-button-5).
+Both trials verified all 60 original rows after restoration. Other selectors
+and keys, persistence after device restart and the installed Synapse hardware
+route need separate physical observations. A default build leaves the
+synthetic USB lab setters disabled.
 
 For supervised input checks, the read-only example offers
 `--verify-base-key-tap 5 5`, `--verify-base-key-tap 5 A` and

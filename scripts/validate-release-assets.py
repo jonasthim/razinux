@@ -38,7 +38,20 @@ if len(sys.argv) == 4:
         assert manifest['full_synapse_compatibility'] is False
         assert manifest['gui_backend'] == 'native-interface-inventory'
         assert manifest['demo_backend_available'] is True
-        assert manifest['hardware_settings_writes'] is False
+        supports_writes = manifest['hardware_settings_writes']
+        assert isinstance(supports_writes, bool)
+        if supports_writes:
+            assert manifest.get('hardware_write_scope') == [{
+                'usb_vendor_id': '1532',
+                'usb_product_id': '008f',
+                'firmware': '2.1.0.0',
+                'mode': [0, 0],
+                'onboard_slot': 1,
+                'sideplate_buttons': 6,
+                'operation': 'Base-layer side-button plain-key remapping',
+            }], 'The release must declare the supported hardware write scope.'
+        else:
+            assert not manifest.get('hardware_write_scope')
     image = manifest['appimage']
     companion = f'razinux-appimage-runtime-source-relink-{version}.tar.gz'
     assert image['source_relink_artifact'] == companion

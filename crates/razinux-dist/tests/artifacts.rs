@@ -215,6 +215,7 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
         "Arch and Debian X11 runtime dependencies and offline native package removal",
         "KWin window class selection opens a profile rule draft for explicit Save",
         "Wired Naga Pro slot 1 top-button readback with separate requested and reported modes",
+        "Wired Naga Pro Base-layer side-button plain-key editing and restoration in Gear",
         "Focused-application profile selection in the open KDE Wayland desktop",
         "Naga Pro firmware 2.1 battery and power readback through its active USB receiver",
         "Naga Pro firmware 2.1 stored profile 1 polling and five top-button assignments through its active USB receiver",
@@ -233,7 +234,19 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
             "missing released workflow: {workflow}"
         );
     }
-    assert_eq!(manifest["hardware_settings_writes"], false);
+    assert_eq!(manifest["hardware_settings_writes"], true);
+    assert_eq!(
+        manifest["hardware_write_scope"],
+        serde_json::json!([{
+            "usb_vendor_id": "1532",
+            "usb_product_id": "008f",
+            "firmware": "2.1.0.0",
+            "mode": [0, 0],
+            "onboard_slot": 1,
+            "sideplate_buttons": 6,
+            "operation": "Base-layer side-button plain-key remapping"
+        }])
+    );
     for boundary in [
         "physical GUI recording",
         "live active/inactive-seat ACL acceptance",
@@ -241,7 +254,7 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
         "automatic hardware profile application",
         "device/input runtime",
         "DSP equivalence",
-        "physical button remapping",
+        "other physical button remapping",
     ] {
         assert!(manifest["limitations"].as_str().unwrap().contains(boundary));
     }

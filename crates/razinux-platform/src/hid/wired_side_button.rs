@@ -26,13 +26,20 @@ impl DiagnosticSession {
             self.usable = result.is_ok();
             return result;
         }
-        self.admit_wired_lab(expected_parent)
-            .map_err(|error| ApplyError::BeforeWrite(ExchangeError::Transport(error)))?;
-        let result = edit.apply_with_transport(&mut self.encoder, |request| {
-            side_button_exchange(&self.control, &mut self.device, expected_parent, request)
-        });
-        self.usable = result.is_ok();
-        result
+        #[cfg(feature = "naga-side-button-write-lab")]
+        {
+            self.admit_wired_lab(expected_parent)
+                .map_err(|error| ApplyError::BeforeWrite(ExchangeError::Transport(error)))?;
+            let result = edit.apply_with_transport(&mut self.encoder, |request| {
+                side_button_exchange(&self.control, &mut self.device, expected_parent, request)
+            });
+            self.usable = result.is_ok();
+            result
+        }
+        #[cfg(not(feature = "naga-side-button-write-lab"))]
+        Err(ApplyError::BeforeWrite(ExchangeError::Transport(
+            DiagnosticError::UnsupportedTransport,
+        )))
     }
 
     #[cfg(feature = "naga-side-button-wired-trial")]

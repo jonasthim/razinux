@@ -2306,7 +2306,11 @@ fn desktop_side_button_stages_the_plain_key_from_the_bound_profile() {
     );
 }
 
-#[cfg(feature = "naga-side-button-write-lab")]
+#[cfg(feature = "naga-side-button-editor")]
+#[allow(
+    dead_code,
+    reason = "The lab and wired runs select different cases of the shared harness."
+)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ButtonProfileExercise {
     None,
@@ -2408,7 +2412,7 @@ fn exercise_side_button_edit(
     exercise_side_button_edit_with_readback(layer, target, target_label, profile_action, false);
 }
 
-#[cfg(feature = "naga-side-button-write-lab")]
+#[cfg(feature = "naga-side-button-editor")]
 fn exercise_side_button_edit_with_readback(
     layer: razinux_core::ipc::AssignmentLayer,
     target: razinux_core::ipc::SideButtonAssignment,

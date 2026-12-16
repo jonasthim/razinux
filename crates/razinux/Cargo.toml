@@ -7,11 +7,12 @@ license.workspace = true
 description = "Independent Rust reconstruction of Razer Synapse"
 
 [features]
+default = ["naga-side-button-wired-trial"]
 x11-text-paste-lab = ["rustix/event", "x11rb/res", "x11rb/xfixes", "x11rb/xtest"]
 keyboard-onboard-key-write-lab = ["razinux-platform/keyboard-onboard-key-write-lab", "razinux-service/keyboard-onboard-key-write-lab"]
 naga-onboard-profile-write-lab = ["razinux-platform/naga-onboard-profile-write-lab", "razinux-service/naga-onboard-profile-write-lab"]
 naga-side-button-write-lab = ["razinux-platform/naga-side-button-write-lab", "razinux-service/naga-side-button-write-lab"]
-naga-side-button-wired-trial = ["naga-side-button-write-lab", "razinux-platform/naga-side-button-wired-trial", "razinux-service/naga-side-button-wired-trial"]
+naga-side-button-wired-trial = ["razinux-platform/naga-side-button-wired-trial", "razinux-service/naga-side-button-wired-trial"]
 naga-dpi-write-lab = ["razinux-platform/naga-dpi-write-lab", "razinux-service/naga-dpi-write-lab"]
 viper-dpi-write-lab = ["razinux-platform/viper-dpi-write-lab", "razinux-service/viper-dpi-write-lab"]
 naga-lighting-write-lab = ["razinux-platform/naga-lighting-write-lab", "razinux-service/naga-lighting-write-lab", "rustix/event"]

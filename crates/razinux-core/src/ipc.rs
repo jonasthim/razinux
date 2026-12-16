@@ -140,9 +140,9 @@ mod polling_apply;
     feature = "viper-polling-write-lab"
 ))]
 pub use polling_apply::{PollingApplyDraft, PollingApplyOutcome};
-#[cfg(feature = "naga-side-button-write-lab")]
+#[cfg(feature = "naga-side-button-editor")]
 mod side_button_apply;
-#[cfg(feature = "naga-side-button-write-lab")]
+#[cfg(feature = "naga-side-button-editor")]
 pub use side_button_apply::{
     SideButtonApplyDraft, SideButtonApplyOutcome, SideButtonApplyScope, SideButtonAssignment,
     SideButtonClick, SideButtonKey,
@@ -516,16 +516,16 @@ pub enum RequestBody {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
     },
-    #[cfg(feature = "naga-side-button-write-lab")]
+    #[cfg(feature = "naga-side-button-editor")]
     SideButtonApplyCapability {
         connection: crate::inventory::UsbConnectionId,
     },
-    #[cfg(feature = "naga-side-button-write-lab")]
+    #[cfg(feature = "naga-side-button-editor")]
     SideButtonApplyStart {
         connection: crate::inventory::UsbConnectionId,
         draft: SideButtonApplyDraft,
     },
-    #[cfg(feature = "naga-side-button-write-lab")]
+    #[cfg(feature = "naga-side-button-editor")]
     SideButtonApplyPoll {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
@@ -691,17 +691,17 @@ pub enum ResponseBody {
         job: ProfileId,
         outcome: Option<PollingApplyOutcome>,
     },
-    #[cfg(feature = "naga-side-button-write-lab")]
+    #[cfg(feature = "naga-side-button-editor")]
     SideButtonApplyCapability {
         connection: crate::inventory::UsbConnectionId,
         scope: SideButtonApplyScope,
     },
-    #[cfg(feature = "naga-side-button-write-lab")]
+    #[cfg(feature = "naga-side-button-editor")]
     SideButtonApplyStarted {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
     },
-    #[cfg(feature = "naga-side-button-write-lab")]
+    #[cfg(feature = "naga-side-button-editor")]
     SideButtonApplyStatus {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,

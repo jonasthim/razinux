@@ -276,7 +276,10 @@ pub fn command(args: &[OsString]) -> ExitCode {
                         )
                     });
                 }
-                #[cfg(feature = "naga-side-button-write-lab")]
+                #[cfg(any(
+                    feature = "naga-side-button-write-lab",
+                    feature = "naga-side-button-wired-trial"
+                ))]
                 {
                     let pool = pool.clone();
                     let runtime = dpi_runtime.clone();

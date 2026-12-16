@@ -75,6 +75,22 @@ fn compile(source: &Path, target: &str, metadata: &serde_json::Value) -> io::Res
             && kinds.iter().any(|v| v == "bin")
             && let Some(path) = message["executable"].as_str()
         {
+            if matches!(name, "razinux" | "razinux-gui") {
+                let features = message["features"]
+                    .as_array()
+                    .ok_or_else(|| io::Error::other("Cargo release features missing"))?;
+                if !features
+                    .iter()
+                    .any(|value| value == "naga-side-button-wired-trial")
+                    || features
+                        .iter()
+                        .any(|value| value == "naga-side-button-write-lab")
+                {
+                    return Err(io::Error::other(format!(
+                        "{name} release build must use the wired Naga editor with USB lab writes disabled"
+                    )));
+                }
+            }
             artifacts.insert(name.to_owned(), PathBuf::from(path));
         }
         if name == "razinux_audio"

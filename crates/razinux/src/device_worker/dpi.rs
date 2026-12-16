@@ -174,7 +174,10 @@ mod power;
 #[cfg(feature = "naga-power-write-lab")]
 mod power_apply;
 mod sensor;
-#[cfg(feature = "naga-side-button-write-lab")]
+#[cfg(any(
+    feature = "naga-side-button-write-lab",
+    feature = "naga-side-button-wired-trial"
+))]
 mod side_button_apply;
 pub(crate) use battery::{observe_battery, read_naga_battery};
 pub(crate) use buttons::{observe_button_assignments, read_naga_buttons, read_naga_sideplate};
@@ -197,7 +200,10 @@ pub(crate) use power::{observe_power, read_naga_power};
 #[cfg(feature = "naga-power-write-lab")]
 pub(crate) use power_apply::apply_naga_power;
 pub(crate) use sensor::{observe_sensor, read_naga_sensor};
-#[cfg(feature = "naga-side-button-write-lab")]
+#[cfg(any(
+    feature = "naga-side-button-write-lab",
+    feature = "naga-side-button-wired-trial"
+))]
 pub(crate) use side_button_apply::apply_naga_side_button;
 
 fn observe(

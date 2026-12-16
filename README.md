@@ -20,6 +20,12 @@ buttons and all twelve side assignments on the measured Naga Pro with the
 twelve-button plate, over cable or a linked USB receiver. The cabled
 six-button plate also shows its six side assignments. The Base layer and
 Second layer views display the requested mode and the mode reported by the mouse.
+
+In 0.1.1, the cabled Naga Pro six-button plate can change a supported
+Base-layer side assignment from one plain keyboard key to another in
+**Gear → Configure → Buttons**. Use **Apply to device** to write the change
+and **Discard** to restore the previous assignment after verification.
+The measured configuration is firmware `2.1.0.0` with onboard slot 1 active.
 [Button assignment evidence](docs/research/naga-button-assignment.md)
 
 **Lighting → Read brightness** shows stored per-zone brightness in onboard
@@ -33,6 +39,7 @@ still need validation.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.1](docs/releases/v0.1.1.md) | **Gear → Configure → Buttons** applies plain Base-layer keys on the measured wired Naga Pro six-button plate and restores the previous assignment with **Discard**. | Hardware trials verified **6 → 7 → 6** and **5 → A → 5**. Both trials restored all 60 onboard assignment rows. |
 | [0.1.0](docs/releases/v0.1.0.md) | **Profiles → Edit saved settings → Performance → Edit wheel…** saves the Naga V2 Pro browsing application list. | Naga Pro receiver lighting and Naga V2 Pro wheel report handling have additional isolated protocol coverage. |
 | [Earlier alpha.67](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.67) | **Profiles → Edit saved settings → Performance → Wheel mode** saves the active preset, cycle order, and both Naga V2 Pro custom curves. | The packaged desktop reopened its workspace after the alpha.66 resident was stopped. The downloadable Arch recipe rebuilt from the released package. |
 | [Earlier alpha.66](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.66) | **Profiles → Edit saved settings** opens DeathAdder V3 HyperSpeed Performance and Buttons. Viper V3 Pro and DeathAdder V3 HyperSpeed profiles can save separate in-game polling rates and edit the active DPI stage with stage cycling off. | The packaged desktop reopened its workspace after replacing an idle alpha.65 resident. The downloadable Arch recipe rebuilt from the released package. |

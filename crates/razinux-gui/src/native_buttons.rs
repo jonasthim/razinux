@@ -1,13 +1,13 @@
 use crate::{native_read::ConnectionRead, workspace_connection::ServiceConfig};
-#[cfg(feature = "naga-side-button-write-lab")]
+#[cfg(feature = "naga-side-button-editor")]
 use razinux_core::{device::NagaIdentityKey, ipc::SideButtonApplyScope};
 use razinux_core::{inventory::UsbConnectionId, ipc::NagaButtonObservation};
 use razinux_service::session::Client;
 use std::time::{Duration, Instant};
 
-#[cfg(feature = "naga-side-button-write-lab")]
+#[cfg(feature = "naga-side-button-editor")]
 mod edit;
-#[cfg(feature = "naga-side-button-write-lab")]
+#[cfg(feature = "naga-side-button-editor")]
 pub(crate) use edit::{ApplyOrigin, ButtonDock};
 
 #[cfg(feature = "viper-button-read-lab")]
@@ -29,15 +29,15 @@ pub(crate) struct ButtonRead {
     assignments: ConnectionRead<Readout>,
     sideplate: ConnectionRead<u8>,
     watch: Option<Watch>,
-    #[cfg(feature = "naga-side-button-write-lab")]
+    #[cfg(feature = "naga-side-button-editor")]
     editor: edit::Editor,
-    #[cfg(feature = "naga-side-button-write-lab")]
+    #[cfg(feature = "naga-side-button-editor")]
     wired_identity: ConnectionRead<NagaIdentityKey>,
 }
 
 struct Readout {
     observation: NagaButtonObservation,
-    #[cfg(feature = "naga-side-button-write-lab")]
+    #[cfg(feature = "naga-side-button-editor")]
     apply_scope: SideButtonApplyScope,
 }
 
@@ -81,7 +81,7 @@ impl ButtonRead {
         self.assignments.clear();
         self.sideplate.clear();
         self.watch = None;
-        #[cfg(feature = "naga-side-button-write-lab")]
+        #[cfg(feature = "naga-side-button-editor")]
         {
             self.editor.clear();
             self.wired_identity.clear();
@@ -100,7 +100,7 @@ impl ButtonRead {
                 };
                 Ok(Some(Readout {
                     observation,
-                    #[cfg(feature = "naga-side-button-write-lab")]
+                    #[cfg(feature = "naga-side-button-editor")]
                     apply_scope: client.side_button_apply_scope(id).unwrap_or_default(),
                 }))
             },
@@ -111,7 +111,7 @@ impl ButtonRead {
         if self.pending() || self.checking_plate() || self.edit_active() {
             return;
         }
-        #[cfg(feature = "naga-side-button-write-lab")]
+        #[cfg(feature = "naga-side-button-editor")]
         if self
             .wired_identity
             .result(id)
@@ -136,7 +136,7 @@ impl ButtonRead {
         current: Option<UsbConnectionId>,
         config: Option<&ServiceConfig>,
         focused: bool,
-        #[cfg(feature = "naga-side-button-write-lab")] check_saved_identity: bool,
+        #[cfg(feature = "naga-side-button-editor")] check_saved_identity: bool,
     ) -> Option<Duration> {
         if self
             .watch
@@ -145,7 +145,7 @@ impl ButtonRead {
         {
             self.clear();
         }
-        #[cfg(feature = "naga-side-button-write-lab")]
+        #[cfg(feature = "naga-side-button-editor")]
         if self.editor.apply.pending() && current.is_some() {
             return Some(REPAINT_WHILE_READING);
         }
@@ -155,16 +155,16 @@ impl ButtonRead {
         let checking = self.checking_plate();
         self.assignments.poll(current);
         self.sideplate.poll(current);
-        #[cfg(feature = "naga-side-button-write-lab")]
+        #[cfg(feature = "naga-side-button-editor")]
         self.wired_identity.poll(current);
         if self.pending() || self.checking_plate() {
             return Some(REPAINT_WHILE_READING);
         }
-        #[cfg(feature = "naga-side-button-write-lab")]
+        #[cfg(feature = "naga-side-button-editor")]
         if reading {
             self.discard_stale_trial();
         }
-        #[cfg(feature = "naga-side-button-write-lab")]
+        #[cfg(feature = "naga-side-button-editor")]
         if self.wired_trial_awaits_restore() {
             // The input observer owns the device lock during the trial tap.
             // Apply and Discard still get fresh context in their own worker.
@@ -186,7 +186,7 @@ impl ButtonRead {
             if let Some(Ok(raw)) = self.sideplate.result(id) {
                 if watch.status != Some(*raw) {
                     self.assignments.clear();
-                    #[cfg(feature = "naga-side-button-write-lab")]
+                    #[cfg(feature = "naga-side-button-editor")]
                     self.editor.clear();
                     watch.status = None;
                     if let Some(config) = active_config {
@@ -199,14 +199,14 @@ impl ButtonRead {
                 // A failed probe cannot confirm that the displayed rows
                 // still belong to the same plate and receiver link.
                 self.assignments.clear();
-                #[cfg(feature = "naga-side-button-write-lab")]
+                #[cfg(feature = "naga-side-button-editor")]
                 self.editor.clear();
                 watch.status = None;
             }
         }
 
         let config = active_config?;
-        #[cfg(feature = "naga-side-button-write-lab")]
+        #[cfg(feature = "naga-side-button-editor")]
         if check_saved_identity
             && self.wired_identity.result(watch.handle).is_none()
             && self.assignments.result(watch.handle).is_some_and(|result| {
@@ -245,13 +245,13 @@ impl ButtonRead {
             return true;
         }
 
-        #[cfg(feature = "naga-side-button-write-lab")]
+        #[cfg(feature = "naga-side-button-editor")]
         return self.editor.draft.is_some()
             || self.editor.apply.pending()
             || self.editor.keyboard.is_some()
             || self.editor.repeat_click.is_some();
 
-        #[cfg(not(feature = "naga-side-button-write-lab"))]
+        #[cfg(not(feature = "naga-side-button-editor"))]
         false
     }
 }

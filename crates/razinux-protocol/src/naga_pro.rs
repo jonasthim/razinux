@@ -39,7 +39,7 @@ pub mod wired_onboard_profile;
 pub mod wired_polling_edit;
 #[cfg(feature = "naga-power-write-lab")]
 pub mod wired_power_edit;
-#[cfg(feature = "naga-side-button-write-lab")]
+#[cfg(feature = "naga-side-button-editor")]
 pub mod wired_side_button_edit;
 pub use read_state::{ProfileListObservation, ReportedSerial, battery_percent};
 pub const WIRED_PRODUCT_ID: u16 = 0x008f;

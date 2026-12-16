@@ -245,7 +245,10 @@ fn default_worker_rejects_power_apply_before_opening_a_device() {
     assert!(calls.queries.is_empty());
 }
 
-#[cfg(not(feature = "naga-side-button-write-lab"))]
+#[cfg(not(any(
+    feature = "naga-side-button-write-lab",
+    feature = "naga-side-button-wired-trial"
+)))]
 #[test]
 fn default_worker_rejects_side_button_apply_before_opening_a_device() {
     let request = Message {

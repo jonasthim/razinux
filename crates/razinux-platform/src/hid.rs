@@ -83,7 +83,10 @@ mod wired_onboard_profile;
 mod wired_polling;
 #[cfg(feature = "naga-power-write-lab")]
 mod wired_power;
-#[cfg(feature = "naga-side-button-write-lab")]
+#[cfg(any(
+    feature = "naga-side-button-write-lab",
+    feature = "naga-side-button-wired-trial"
+))]
 mod wired_side_button;
 use handle::HidHandle;
 pub use metadata::discover_razer_hid_from_sysfs;
@@ -456,6 +459,7 @@ fn pinned_exchange(
     feature = "naga-polling-write-lab",
     feature = "naga-power-write-lab",
     feature = "naga-side-button-write-lab",
+    feature = "naga-side-button-wired-trial",
     feature = "viper-button-research",
     feature = "viper-lighting-write-lab",
     feature = "viper-polling-write-lab",
