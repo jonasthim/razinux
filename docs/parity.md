@@ -411,4 +411,7 @@ Physical assignment updates and input timing remain open.
 | Capture and diagnostics | Bounded local session, marks, finite authored demonstration reports, explicit local JSON export, retained failure/cleanup ownership and normal-close protection; native page and isolated-bus chooser tests | Actual USB/bus traffic observation, transport timing/identity, capture filtering, native chooser acceptance, forced-exit recovery and real-device acceptance |
 | Packaging and source release | Public MIT source, verified alpha.64 portable/Debian/Arch/RPM/AppImage packages, pinned AUR recipe, runtime source/relink materials, installer policy and exact-source CI. All ten alpha.64 public files match the accepted build and nonpublishing preview. The public AUR recipe rebuilt against its pinned Arch package. A packaged upgrade replaced the idle alpha.63 resident and reopened the workspace. [Release notes](releases/v0.1.0-alpha.64.md) AppStream metadata validates in the extracted package trees. Installer maintenance archives two known historical policies and preserves unknown administrator overrides. | Remaining target-desktop authentication and inactive-seat ACL acceptance, remaining distribution coverage, AUR registry publication |
 
-No device setting has been written by the Rust application. Static packet classification and enumeration do not establish device feature support.
+Physical setting writes are verified for the specific devices, firmware,
+connections and controls named in the linked acceptance records. Protocol
+classification, enumeration and lab replay alone leave physical support
+unverified.
