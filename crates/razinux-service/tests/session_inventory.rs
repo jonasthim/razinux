@@ -447,6 +447,8 @@ fn dpi_fixture() -> razinux_core::ipc::DpiObservation {
         firmware: [2, 1],
         mode: [0, 0],
         profile_one_polling_rate: None,
+        #[cfg(feature = "naga-dpi-wired-trial")]
+        wired_trial_ready: false,
         device_polling_rate: None,
         bank: DpiStageBank {
             class_id: 1,
@@ -1411,6 +1413,77 @@ fn dpi_apply_does_not_confirm_a_provider_reply_with_the_old_bank() {
         assert!(Instant::now() < until);
         thread::sleep(Duration::from_millis(5));
     }
+}
+
+#[cfg(feature = "naga-dpi-wired-trial")]
+#[test]
+fn wired_dpi_trial_refuses_unqualified_drafts_before_dispatch() {
+    use razinux_core::{
+        inventory::HidAssociation,
+        ipc::{DpiApplyChange, DpiApplyDraft, DpiApplyOutcome},
+    };
+    let mut device = wired_control();
+    let HidAssociation::Usb { parent, .. } = &mut device.association else {
+        unreachable!("fixture USB association");
+    };
+    parent.generation.sysfs_path = b"/sys/devices/pci0000:00/0000:00:14.0/usb6/6-2".to_vec();
+    let monitor =
+        Monitor::start(move |_| Ok(vec![device.clone()]), Duration::from_secs(60)).unwrap();
+    let (observed, edits) = std::sync::mpsc::channel();
+    let resident = Running::configured(Some(monitor), |server| {
+        server.with_dpi_applier(move |target, draft, _| {
+            observed.send((target.handle, draft.clone())).unwrap();
+            DpiApplyOutcome::BaselineChanged {}
+        })
+    });
+    ready(&resident);
+    let mut client = resident.client();
+    let connection = client.load_inventory().unwrap().usb_connections().unwrap()[0].handle;
+    assert_eq!(
+        client.dpi_apply_range(connection).unwrap(),
+        Some(DpiApplyDraft::WIRED_TRIAL_RANGE)
+    );
+    let baseline = dpi_fixture().bank;
+    for change in [
+        DpiApplyChange::ActiveStage { dpi: 1700 },
+        DpiApplyChange::StageBank {
+            active: 0,
+            stages: vec![[1600, 1650]],
+        },
+    ] {
+        let draft = DpiApplyDraft {
+            baseline: baseline.clone(),
+            change,
+        };
+        let error = resident
+            .client()
+            .start_dpi_apply(connection, &draft)
+            .unwrap_err();
+        assert_eq!(error.kind(), std::io::ErrorKind::Unsupported);
+    }
+    let mut different_stage = baseline.clone();
+    different_stage.active_stage = 4;
+    let draft = DpiApplyDraft {
+        baseline: different_stage,
+        change: DpiApplyChange::ActiveStage { dpi: 1650 },
+    };
+    assert!(
+        resident
+            .client()
+            .start_dpi_apply(connection, &draft)
+            .is_err()
+    );
+    assert!(edits.try_recv().is_err());
+
+    let draft = DpiApplyDraft {
+        baseline,
+        change: DpiApplyChange::ActiveStage { dpi: 1650 },
+    };
+    let _job = client.start_dpi_apply(connection, &draft).unwrap();
+    assert_eq!(
+        edits.recv_timeout(Duration::from_secs(2)).unwrap(),
+        (connection, draft)
+    );
 }
 
 #[cfg(feature = "naga-polling-write-lab")]

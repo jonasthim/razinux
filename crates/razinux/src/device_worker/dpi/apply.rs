@@ -41,6 +41,25 @@ impl Target {
                 Err(error) => apply_error(error),
             };
         }
+        #[cfg(feature = "naga-dpi-wired-trial")]
+        if self.product_id == razinux_core::inventory::NAGA_PRO_WIRED_PID
+            && self.generation.sysfs_path.starts_with(b"/sys/devices/pci")
+        {
+            let Ok(edit) = draft.wired_trial_plan() else {
+                return before_write("DPI is outside the wired validation range");
+            };
+            let (candidate, parent, mut session) = match self.open(runtime) {
+                Ok(open) => open,
+                Err(message) => return before_write(message),
+            };
+            return match session.apply_wired_dpi_trial(&parent, &edit) {
+                Ok(bank) => match self.verify(&candidate) {
+                    Ok(_) => DpiApplyOutcome::Verified { bank },
+                    Err(error) => unconfirmed(error),
+                },
+                Err(error) => apply_error(error),
+            };
+        }
         #[cfg(feature = "naga-dpi-write-lab")]
         if self.product_id == razinux_core::inventory::NAGA_PRO_WIRED_PID {
             let edit = match draft.plan() {
@@ -68,7 +87,11 @@ fn apply_error(error: ApplyError<razinux_platform::hid::DiagnosticError>) -> Dpi
     }
 }
 
-fn is_dpi_lab_connection(connection: &UsbConnection) -> bool {
+fn admits_dpi_draft(connection: &UsbConnection, _draft: &DpiApplyDraft) -> bool {
+    #[cfg(feature = "naga-dpi-wired-trial")]
+    if connection.is_naga_dpi_wired_trial_connection() {
+        return _draft.wired_trial_plan().is_ok();
+    }
     #[cfg(feature = "naga-dpi-write-lab")]
     if connection.is_naga_dpi_lab_connection() {
         return true;
@@ -88,8 +111,8 @@ pub(crate) fn apply_mouse_dpi(
     cancel: &AtomicBool,
 ) -> DpiApplyOutcome {
     let deadline = Instant::now() + Duration::from_secs(8);
-    if !is_dpi_lab_connection(connection) {
-        return before_write("This lab build accepts only the simulated USB controller");
+    if !admits_dpi_draft(connection, draft) {
+        return before_write("DPI Apply is unavailable for this draft and connection");
     }
     let target = match Target::bind(connection) {
         Ok(target) => target,
@@ -116,6 +139,12 @@ pub(crate) fn apply_mouse_dpi(
         cancel,
     ) {
         Ok(Reply::DpiApplied { outcome }) if draft.accepts_outcome(&outcome) => {
+            #[cfg(feature = "naga-dpi-wired-trial")]
+            if connection.is_naga_dpi_wired_trial_connection()
+                && let Err(error) = worker.finish_one_shot(deadline, cancel)
+            {
+                return unconfirmed(error.to_string());
+            }
             #[cfg(feature = "viper-dpi-write-lab")]
             if connection.parent.product_id == razinux_core::inventory::VIPER_MINI_PID
                 && let Err(error) = worker.finish_one_shot(deadline, cancel)

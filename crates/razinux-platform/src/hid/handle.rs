@@ -47,6 +47,7 @@ impl HidHandle {
     #[cfg(any(
         feature = "naga-lighting-write-lab",
         feature = "naga-side-button-wired-trial",
+        feature = "naga-dpi-wired-trial",
         feature = "viper-button-research",
         feature = "viper-lighting-write-lab",
         feature = "viper-dpi-write-lab",

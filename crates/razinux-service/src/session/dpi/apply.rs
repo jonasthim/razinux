@@ -14,7 +14,11 @@ pub(super) type ResultData = DpiApplyOutcome;
 pub(in crate::session) type Provider =
     Arc<dyn Fn(&UsbConnection, &DpiApplyDraft, &AtomicBool) -> DpiApplyOutcome + Send + Sync>;
 
-pub(in crate::session) fn lab_range(target: &UsbConnection) -> Option<Range> {
+pub(in crate::session) fn apply_range(target: &UsbConnection) -> Option<Range> {
+    #[cfg(feature = "naga-dpi-wired-trial")]
+    if target.is_naga_dpi_wired_trial_connection() {
+        return Some(DpiApplyDraft::WIRED_TRIAL_RANGE);
+    }
     #[cfg(feature = "naga-dpi-write-lab")]
     if target.is_naga_dpi_lab_connection() {
         return Some(DpiApplyDraft::LAB_RANGE);
@@ -27,6 +31,10 @@ pub(in crate::session) fn lab_range(target: &UsbConnection) -> Option<Range> {
 }
 
 fn validates_target(draft: &DpiApplyDraft, target: &UsbConnection) -> bool {
+    #[cfg(feature = "naga-dpi-wired-trial")]
+    if target.is_naga_dpi_wired_trial_connection() {
+        return draft.wired_trial_plan().is_ok();
+    }
     #[cfg(feature = "viper-dpi-write-lab")]
     if target.is_viper_dpi_lab_connection() {
         return draft.viper_plan().is_ok();
@@ -123,7 +131,7 @@ impl Client {
             ResponseBody::DpiApplyCapability {
                 connection: returned,
                 range,
-            } if returned == connection && range.is_none_or(known_lab_range) => Ok(range),
+            } if returned == connection && range.is_none_or(known_apply_range) => Ok(range),
             _ => self.reject("Invalid DPI Apply capability"),
         }
     }
@@ -174,7 +182,11 @@ impl Client {
     }
 }
 
-fn known_lab_range(range: Range) -> bool {
+fn known_apply_range(range: Range) -> bool {
+    #[cfg(feature = "naga-dpi-wired-trial")]
+    if range == DpiApplyDraft::WIRED_TRIAL_RANGE {
+        return true;
+    }
     #[cfg(feature = "viper-dpi-write-lab")]
     if range == DpiApplyDraft::VIPER_RANGE {
         return true;

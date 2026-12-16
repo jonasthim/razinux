@@ -3,6 +3,8 @@ use crate::device::Range;
 use razinux_protocol::naga_pro::stages;
 #[cfg(feature = "viper-dpi-write-lab")]
 use razinux_protocol::naga_pro::viper_stage_edit::{self, ViperStageEdit};
+#[cfg(feature = "naga-dpi-wired-trial")]
+use razinux_protocol::naga_pro::wired_edit::WiredStageTrial;
 use razinux_protocol::naga_pro::wired_edit::{PlanError, WiredStageEdit};
 use serde::{Deserialize, Serialize};
 
@@ -35,6 +37,26 @@ impl DpiApplyDraft {
         max: stages::DPI_MAX,
         step: stages::DPI_STEP,
     };
+
+    #[cfg(feature = "naga-dpi-wired-trial")]
+    pub const WIRED_TRIAL_RANGE: Range = Range {
+        min: WiredStageTrial::ORIGINAL_DPI,
+        max: WiredStageTrial::EDITED_DPI,
+        step: stages::DPI_STEP,
+    };
+
+    #[cfg(feature = "naga-dpi-wired-trial")]
+    pub fn supports_wired_trial_baseline(bank: &DpiStageBank) -> bool {
+        WiredStageTrial::supports_baseline(bank)
+    }
+
+    #[cfg(feature = "naga-dpi-wired-trial")]
+    pub fn wired_trial_plan(&self) -> Result<WiredStageTrial, PlanError> {
+        let DpiApplyChange::ActiveStage { dpi } = self.change else {
+            return Err(PlanError::UnsupportedBank);
+        };
+        WiredStageTrial::new(&self.baseline, dpi)
+    }
 
     #[cfg(feature = "viper-dpi-write-lab")]
     pub const VIPER_RANGE: Range = Range {

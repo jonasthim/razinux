@@ -158,6 +158,17 @@ impl UsbConnection {
             && self.has_dummy_usb_parent()
     }
 
+    #[cfg(feature = "naga-dpi-wired-trial")]
+    pub fn is_naga_dpi_wired_trial_connection(&self) -> bool {
+        self.parent.product_id == NAGA_PRO_WIRED_PID
+            && self.supports_naga_polling_read()
+            && self
+                .parent
+                .generation
+                .sysfs_path
+                .starts_with(b"/sys/devices/pci")
+    }
+
     #[cfg(feature = "viper-dpi-write-lab")]
     pub fn is_viper_dpi_lab_connection(&self) -> bool {
         self.supports_viper_mini_read() && self.has_dummy_usb_parent()

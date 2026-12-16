@@ -123,6 +123,7 @@ fn is_naga_control(identity: Identity) -> bool {
 #[cfg(any(
     feature = "naga-lighting-write-lab",
     feature = "naga-side-button-wired-trial",
+    feature = "naga-dpi-wired-trial",
     feature = "viper-button-research",
     feature = "viper-lighting-write-lab",
     feature = "viper-dpi-write-lab",
@@ -368,6 +369,7 @@ impl DiagnosticSession {
     #[cfg(any(
         feature = "keyboard-onboard-key-write-lab",
         feature = "naga-lighting-write-lab",
+        feature = "naga-dpi-write-lab",
         feature = "naga-onboard-profile-write-lab",
         feature = "naga-polling-write-lab",
         feature = "naga-power-write-lab",
@@ -384,6 +386,35 @@ impl DiagnosticSession {
             return Err(DiagnosticError::UnsupportedTransport);
         }
         validate_dummy_usb_parent(&self.control, expected_parent)
+    }
+
+    #[cfg(any(
+        feature = "naga-side-button-wired-trial",
+        feature = "naga-dpi-wired-trial"
+    ))]
+    fn admit_wired_naga_trial(
+        &mut self,
+        parent: &UsbParentObservation,
+    ) -> Result<(), DiagnosticError> {
+        if !self.usable {
+            return Err(DiagnosticError::Unusable);
+        }
+        if current_user_id() == 0
+            || self.control.product_id() != WIRED_PRODUCT_ID
+            || !is_naga_control(self.control.identity)
+            || !parent
+                .sysfs_path
+                .as_os_str()
+                .as_bytes()
+                .starts_with(b"/sys/devices/pci")
+        {
+            return Err(DiagnosticError::UnsupportedTransport);
+        }
+        validate_parent(&self.control, parent)?;
+        if self.device.report_descriptor()? != MOUSE_CONTROL_DESCRIPTOR {
+            return Err(DiagnosticError::IdentityChanged);
+        }
+        Ok(())
     }
 
     #[cfg(any(
@@ -415,6 +446,7 @@ impl DiagnosticSession {
 #[cfg(any(
     feature = "keyboard-onboard-key-write-lab",
     feature = "naga-lighting-write-lab",
+    feature = "naga-dpi-write-lab",
     feature = "naga-onboard-profile-write-lab",
     feature = "naga-polling-write-lab",
     feature = "naga-power-write-lab",

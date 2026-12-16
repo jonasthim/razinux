@@ -75,8 +75,10 @@ The wired Naga’s raw stage bank has been read in the development Gear UI and
 checked against independent USB replies. The edit and restoration requests
 from the pinned Synapse components matched the Rust packets in a replay
 through Linux USB and hidraw. The device replies that represent a change were
-simulated. A physical Synapse edit, independent readback, restoration and a
-verified native Apply path remain outstanding. The development source now
+simulated. An [opt-in native build](research/naga-read-state.md#opt-in-wired-dpi-validation-build)
+now admits a stage-3 edit and restore on the measured wired bank. Physical
+Synapse and Linux edits, independent readback and restoration remain outstanding.
+The development source now
 reads wired Viper Mini firmware 1.3 sensitivity and polling. Physical outputs
 matched the pinned middleware decoder, and the Linux guest replay showed
 3200 DPI and 500 Hz in the Performance page. [Viper Mini evidence](research/viper-mini-dpi.md#physical-linux-readback)
@@ -88,8 +90,9 @@ physical six-button Naga Pro. Linux captured **6 → 7 → 6** before Apply,
 after Apply and after Discard. Only the edited assignment changed, and an
 independent sweep confirmed the restoration of all 60 rows. The later
 [side button 5 trial](research/naga-side-button-linux-input.md#verify-a-letter-assignment-on-wired-side-button-5)
-verified **5 → A → 5** and restored both banks. Separate Hypershift input,
-the installed Synapse route and release acceptance remain open. The
+verified **5 → A → 5** and restored both banks. Razinux
+[0.1.1](releases/v0.1.1.md) enables the scoped Base-layer edits in the standard
+packages. Separate Hypershift input and the installed Synapse route remain open. The
 [firmware effect lab](research/naga-effects.md#firmware-effect-edit-and-restoration-in-the-wired-usb-lab)
 verified an edit and restoration with simulated USB replies. Visible
 lighting changes on hardware remain open.

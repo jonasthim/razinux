@@ -97,6 +97,10 @@ pub struct DpiObservation {
     /// Device-wide polling setting sampled on the measured Viper Mini.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub device_polling_rate: Option<PollingRate>,
+    /// A pinned native read confirmed the wired trial's device context and bank.
+    #[cfg(feature = "naga-dpi-wired-trial")]
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub wired_trial_ready: bool,
 }
 
 impl DpiObservation {
@@ -113,6 +117,13 @@ impl DpiObservation {
     }
 
     pub fn is_valid_for(&self, connection: &crate::inventory::UsbConnection) -> bool {
+        #[cfg(feature = "naga-dpi-wired-trial")]
+        if self.wired_trial_ready
+            && !(connection.is_naga_dpi_wired_trial_connection()
+                && DpiApplyDraft::supports_wired_trial_baseline(&self.bank))
+        {
+            return false;
+        }
         self.is_valid()
             && match self.firmware {
                 [2, 1] => {
