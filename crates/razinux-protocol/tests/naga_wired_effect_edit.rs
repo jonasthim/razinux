@@ -1,4 +1,7 @@
-#![cfg(feature = "naga-lighting-write-lab")]
+#![cfg(any(
+    feature = "naga-lighting-write-lab",
+    feature = "naga-wired-wheel-lighting-trial"
+))]
 
 use razinux_protocol::{
     frame25::Protocol25Encoder,
@@ -45,6 +48,7 @@ enum Fault {
 struct LightingLab {
     effects: Vec<([u8; 90], [u8; 90])>,
     brightness: [u8; 3],
+    extended_firmware: [u8; 4],
     writes: Vec<[u8; 90]>,
     fault: Fault,
 }
@@ -61,6 +65,7 @@ impl LightingLab {
                 .map(|exchange| (decode(&exchange.request), decode(&exchange.reply)))
                 .collect(),
             brightness: [191, 191, 0],
+            extended_firmware: [2, 1, 0, 0],
             writes: Vec::new(),
             fault,
         }
@@ -71,6 +76,7 @@ impl LightingLab {
         let mut status = 2;
         let payload = match (request[6], request[7]) {
             (0, 0x81) => vec![2, 1],
+            (0, 0x87) => self.extended_firmware.to_vec(),
             (0, 0x84) => vec![0, 0],
             (0, 0xb9) => vec![4],
             (5, 0x84) => vec![1],
@@ -211,4 +217,91 @@ fn acknowledgements_cannot_confirm_unchanged_or_collateral_state() {
         );
         assert_eq!(lab.writes.len(), 1);
     }
+}
+
+#[cfg(feature = "naga-wired-wheel-lighting-trial")]
+#[test]
+fn wired_wheel_trial_replays_only_the_pinned_static_and_off_reports() {
+    use razinux_protocol::naga_pro::wired_effect_edit::{WheelTrialEffect, WiredWheelEffectTrial};
+
+    let mut lab = LightingLab::new(Fault::None);
+    let mut encoder = Protocol25Encoder::default();
+    let mut send = |request: &[u8; 90]| lab.exchange(request);
+    let baseline = WiredWheelEffectTrial::read(&mut encoder, &mut send).unwrap();
+    assert_eq!(
+        WiredWheelEffectTrial::current(&baseline),
+        Ok(WheelTrialEffect::Off)
+    );
+    let edit = WiredWheelEffectTrial::new(&baseline, WheelTrialEffect::Static).unwrap();
+    let applied = edit.apply_with_transport(&mut encoder, &mut send).unwrap();
+    assert_eq!(
+        WiredWheelEffectTrial::current(&applied),
+        Ok(WheelTrialEffect::Static)
+    );
+    let restore = WiredWheelEffectTrial::new(&applied, WheelTrialEffect::Off).unwrap();
+    assert_eq!(
+        restore.apply_with_transport(&mut encoder, send).unwrap(),
+        baseline
+    );
+
+    let traces: Vec<SetTrace> =
+        serde_json::from_str(include_str!("fixtures/naga-wired-firmware-effect-set.json")).unwrap();
+    let reference = traces
+        .iter()
+        .find(|trace| trace.region == NonZeroU8::MIN)
+        .unwrap();
+    assert_eq!(lab.writes.len(), reference.writes.len());
+    for (request, captured) in lab.writes.iter().zip(&reference.writes) {
+        let mut reference = decode(captured);
+        reference[1] = request[1];
+        assert_eq!(request, &reference);
+    }
+}
+
+#[cfg(feature = "naga-wired-wheel-lighting-trial")]
+#[test]
+fn wired_wheel_trial_checks_firmware_and_the_same_light_state_at_apply() {
+    use razinux_protocol::naga_pro::wired_effect_edit::{WheelTrialEffect, WiredWheelEffectTrial};
+
+    let mut lab = LightingLab::new(Fault::None);
+    let mut encoder = Protocol25Encoder::default();
+    let baseline =
+        WiredWheelEffectTrial::read(&mut encoder, |request| lab.exchange(request)).unwrap();
+    let edit = WiredWheelEffectTrial::new(&baseline, WheelTrialEffect::Static).unwrap();
+    lab.brightness[2] = 50;
+    let changed =
+        WiredWheelEffectTrial::read(&mut encoder, |request| lab.exchange(request)).unwrap();
+    assert_eq!(
+        WiredWheelEffectTrial::new(&changed, WheelTrialEffect::Static),
+        Err(PlanError::UnsupportedBaseline)
+    );
+    assert_eq!(
+        edit.apply_with_transport(&mut encoder, |request| lab.exchange(request)),
+        Err(ApplyError::BaselineChanged)
+    );
+    lab.brightness[2] = 0;
+    lab.extended_firmware[2] = 1;
+    assert_eq!(
+        edit.apply_with_transport(&mut encoder, |request| lab.exchange(request)),
+        Err(ApplyError::BeforeWrite(
+            ExchangeError::UnexpectedDeviceState
+        ))
+    );
+    assert!(lab.writes.is_empty());
+
+    lab.extended_firmware[2] = 0;
+    let resulting_status = edit.apply_with_transport(&mut encoder, |request| {
+        let response = lab.exchange(request);
+        if (request[6], request[7]) == (0x0f, 0x02) {
+            lab.extended_firmware[2] = 1;
+        }
+        response
+    });
+    assert_eq!(
+        resulting_status,
+        Err(ApplyError::Unconfirmed(
+            ExchangeError::UnexpectedDeviceState
+        ))
+    );
+    assert_eq!(lab.writes.len(), 1);
 }

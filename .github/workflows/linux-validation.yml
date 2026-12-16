@@ -76,6 +76,11 @@ jobs:
       - name: Replay wired Naga lighting frames without hardware
         if: ${{ inputs.suite == 'naga' }}
         run: cargo test --locked -p razinux-protocol --features naga-lighting-write-lab --test naga_lighting_frame
+      - name: Check physical wheel-lighting admission with inert reports
+        if: ${{ inputs.suite == 'naga' }}
+        run: |
+          cargo test --locked -p razinux-protocol --features naga-wired-wheel-lighting-trial --test naga_wired_effect_edit
+          cargo check --locked -p razinux-platform --features naga-wired-wheel-lighting-trial
       - name: Replay synthetic Naga Audio Meter peaks without hardware
         if: ${{ inputs.suite == 'naga' }}
         run: cargo test --locked -p razinux-protocol --features naga-lighting-write-lab --test naga_audio_meter

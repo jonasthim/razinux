@@ -211,3 +211,30 @@ remain open.
 | Pinned renderer effect trial | `8fb444c0f9133e0ab8095d72565dcd5a91a521f05eb52432a0616455c3959cf1` |
 | Physical brightness and effects manifest | `071c033531a169933446434cd859c2e4d26be3f2624593b56123ba48d1fb5ed4` |
 | Linux USB lab acceptance | `ab260086aa128cf937f8df7c69322c3173664aac084b8e3c28fb09e0b3cf7202` |
+
+## Admission for the wired wheel acceptance test
+
+The 0.1.2 AppImage independently read the wired mouse on Linux with
+extended firmware `2.1.0.0`, mode `0/0`, onboard slot 1 and the
+six-button plate. The wheel and logo still reported Off at raw brightness
+191. The backlight still reported Spectrum at raw brightness zero. Both
+effect selectors returned the same profile-0 replies. This was a
+getter-only check.
+
+The `naga-wired-wheel-lighting-trial` feature prepares an Off ↔ Static
+`#2468AC` test of the scroll wheel on that measured configuration.
+It reuses the firmware transaction from the Linux USB lab and the
+existing pinned physical USB interface and descriptor checks. Before the
+write and after readback it verifies the extended firmware, USB context,
+brightness and both effect selectors. An acknowledgement cannot confirm
+a different region, brightness byte or effect. Selectors, colour and
+report bytes come from the pinned firmware task and replay above. The
+requirement that the complete three-zone bank match the observed starting
+or edited state is Razinux trial policy.
+
+Codec tests replayed the measured getters and matched the two pinned
+Synapse SET reports. Refusal before SET on a changed starting state and
+an unconfirmed result after a firmware change were exercised with
+simulated replies. This feature adds protocol and HID admission for a
+future explicit Apply. A physical effect write and visible wheel output
+still require operator acceptance.
