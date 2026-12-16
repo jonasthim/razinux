@@ -171,6 +171,76 @@ fn shared_matrix_encoder_matches_both_keyboard_middleware_captures() {
 }
 
 #[test]
+fn shared_matrix_encoder_matches_native_keyboard_static_frames() {
+    #[derive(Deserialize)]
+    struct StaticFrame {
+        product: u16,
+        edition: u8,
+        layout: u8,
+        rows: u8,
+        columns: u8,
+        static_rgb: [u8; 3],
+        lit_pixels: Vec<usize>,
+        packets: Vec<String>,
+    }
+
+    // The pinned Lighting Engine translated each captured native event into
+    // full-width reports. The lit positions come from the selected manifest.
+    let captures: Vec<StaticFrame> =
+        serde_json::from_str(include_str!("fixtures/keyboard-chroma-native-rows.json")).unwrap();
+    assert_eq!(
+        captures
+            .iter()
+            .map(|case| (
+                case.product,
+                case.edition,
+                case.layout,
+                case.rows,
+                case.columns
+            ))
+            .collect::<Vec<_>>(),
+        [
+            (647, 0, 1, 8, 24),
+            (647, 0, 3, 8, 24),
+            (678, 0, 1, 6, 22),
+            (678, 0, 3, 6, 22),
+        ]
+    );
+    for capture in captures {
+        let columns = usize::from(capture.columns);
+        let mut pixels = vec![[0; 3]; usize::from(capture.rows) * columns];
+        for index in capture.lit_pixels {
+            pixels[index] = capture.static_rgb;
+        }
+        assert_eq!(capture.packets.len(), usize::from(capture.rows));
+        let mut encoder = Protocol25Encoder::default();
+        for (row, (colours, packet)) in pixels
+            .chunks_exact(columns)
+            .zip(capture.packets)
+            .enumerate()
+        {
+            let encoded = MatrixRow {
+                profile: 0,
+                region: 0,
+                row: row.try_into().unwrap(),
+                first_column: 0,
+                colours,
+            }
+            .encode(&mut encoder)
+            .unwrap();
+            assert_eq!(
+                encoded,
+                frame(&packet),
+                "product {}, edition {}, layout {}, row {row}",
+                capture.product,
+                capture.edition,
+                capture.layout
+            );
+        }
+    }
+}
+
+#[test]
 fn invalid_matrix_rows_do_not_advance_the_transaction() {
     let row = MatrixRow {
         profile: 0,
