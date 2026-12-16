@@ -44,6 +44,7 @@ wired plates and the twelve-button plate through the linked receiver.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.5](docs/releases/v0.1.5.md) | Gear marks configurable mice **Partly mapped** and reports idle dongles under **USB receivers**. | `naga-brightness-selectors` reads both brightness selectors on the measured wired Naga Pro. |
 | [0.1.4](docs/releases/v0.1.4.md) | **Gear → Configure → Lighting** turns the measured wired Naga Pro scroll-wheel light Off or sets it to Static blue. | The traced hardware test verified both effect selectors and restored all original lighting settings. |
 | [0.1.3](docs/releases/v0.1.3.md) | Device-access setup works from the mounted AppImage on FUSE. | The AppImage uses the fixed administrator installer for the USB and input permissions used by Gear. |
 | [0.1.2](docs/releases/v0.1.2.md) | **Gear → Configure → Performance** applies and verifies coupled DPI edits to the active stage on the measured wired Naga Pro. | The hardware trial verified **1600 → 1650 → 1600** on both axes with all five original stage rows restored. |
