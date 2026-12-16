@@ -2,11 +2,11 @@ use super::{
     Record, Rejection, Synapse4File,
     keyboard_output::{decode_key_output, decode_macro_output},
     naga::invalid,
+    saved_game_mode,
 };
 use crate::workspace::{
-    ActuationPair, ImportedKeyboardProfile, ProfileBundle, SavedGameMode, SavedGameModeState,
-    SavedKeyActuation, SavedKeyboardAction, SavedKeyboardActuation, SavedKeyboardLayer,
-    SavedRapidTrigger, SavedSnapTap, SavedSnapTapMode,
+    ActuationPair, ImportedKeyboardProfile, ProfileBundle, SavedKeyActuation, SavedKeyboardAction,
+    SavedKeyboardActuation, SavedKeyboardLayer, SavedRapidTrigger, SavedSnapTap, SavedSnapTapMode,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -163,23 +163,6 @@ impl Synapse4File {
         }
         Ok(())
     }
-}
-
-fn saved_game_mode(value: &Value) -> Option<SavedGameMode> {
-    let state = match value.get("state")?.as_u64()? {
-        0 => SavedGameModeState::Off,
-        1 => SavedGameModeState::On,
-        2 => SavedGameModeState::InGame,
-        _ => return None,
-    };
-    let flag = |name| value.get(name).and_then(Value::as_bool);
-    Some(SavedGameMode {
-        state,
-        focus_only: flag("enableInGame"),
-        super_key_disabled: flag("isWindowsKeyDisabled"),
-        alt_tab_disabled: flag("isAltTabDisabled"),
-        alt_f4_disabled: flag("isAltF4Disabled"),
-    })
 }
 
 fn saved_snap_tap(value: &Value) -> io::Result<SavedSnapTap> {

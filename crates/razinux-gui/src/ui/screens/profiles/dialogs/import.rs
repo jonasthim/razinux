@@ -1,5 +1,5 @@
 use super::*;
-use razinux_core::workspace::SavedGameModeState;
+use razinux_core::workspace::{SavedGameMode, SavedGameModeState};
 #[allow(clippy::too_many_arguments)] // The form edits an isolated import preview, not workspace state.
 pub(super) fn show(
     ui: &mut Ui,
@@ -266,26 +266,7 @@ pub(super) fn show(
                     w::key_value(ui, "Keys with Rapid Trigger", &count.to_string());
                 }
                 if let Some(settings) = game_mode {
-                    let state = match settings.state {
-                        SavedGameModeState::Off => "Off",
-                        SavedGameModeState::On => "On",
-                        SavedGameModeState::InGame => "Only in games",
-                    };
-                    let disabled = [
-                        (settings.super_key_disabled, "Super"),
-                        (settings.alt_tab_disabled, "Alt+Tab"),
-                        (settings.alt_f4_disabled, "Alt+F4"),
-                    ]
-                    .into_iter()
-                    .filter_map(|(flag, label)| (flag == Some(true)).then_some(label))
-                    .collect::<Vec<_>>();
-                    let value = if settings.state == SavedGameModeState::Off || disabled.is_empty()
-                    {
-                        state.to_owned()
-                    } else {
-                        format!("{state} · {}", disabled.join(", "))
-                    };
-                    w::key_value(ui, "Game mode", &value);
+                    game_mode_summary(ui, *settings);
                 }
                 if let Some(settings) = snap_tap {
                     let state = if settings.enabled { "On" } else { "Off" };
@@ -300,7 +281,10 @@ pub(super) fn show(
                     w::key_value(ui, "Snap Tap", &format!("{state} · {first} + {second}"));
                 }
             }
-            ImportedKeyboardProfile::BlackWidowV4 { assignments } => {
+            ImportedKeyboardProfile::BlackWidowV4 {
+                assignments,
+                game_mode,
+            } => {
                 let macros = assignments
                     .iter()
                     .filter(|row| row.action.macro_id().is_some())
@@ -309,6 +293,9 @@ pub(super) fn show(
                 w::key_value(ui, "Key assignments", &keys.to_string());
                 if macros > 0 {
                     w::key_value(ui, "Macro assignments", &macros.to_string());
+                }
+                if let Some(settings) = game_mode {
+                    game_mode_summary(ui, *settings);
                 }
                 if let Some(source) = source.filter(|source| source.skipped_key_assignments > 0) {
                     w::key_value(
@@ -407,4 +394,26 @@ pub(super) fn show(
         );
     }
     (Some(Action::Import(bundle.clone(), *policy)), changed)
+}
+
+fn game_mode_summary(ui: &mut Ui, settings: SavedGameMode) {
+    let state = match settings.state {
+        SavedGameModeState::Off => "Off",
+        SavedGameModeState::On => "On",
+        SavedGameModeState::InGame => "Only in games",
+    };
+    let disabled = [
+        (settings.super_key_disabled, "Super"),
+        (settings.alt_tab_disabled, "Alt+Tab"),
+        (settings.alt_f4_disabled, "Alt+F4"),
+    ]
+    .into_iter()
+    .filter_map(|(flag, label)| (flag == Some(true)).then_some(label))
+    .collect::<Vec<_>>();
+    let value = if settings.state == SavedGameModeState::Off || disabled.is_empty() {
+        state.to_owned()
+    } else {
+        format!("{state} · {}", disabled.join(", "))
+    };
+    w::key_value(ui, "Game mode", &value);
 }

@@ -1745,3 +1745,26 @@ AUR recipe rebuilt from the released Arch package.
 [Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.62) · [Release notes](releases/v0.1.0-alpha.62.md) ·
 [Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49660573204) ·
 [Publication](https://github.com/jonasthim/razinux/actions/runs/49664966122)
+
+## Published Naga Pro saved lift-off settings — 0.1.0-alpha.63
+
+The packaged desktop saved lift-off distance with asymmetric cut-off and
+read it after a resident restart. It also reopened saved workspaces from
+alpha.61 and alpha.62. The Viper Mini changes cover staged sensitivity,
+polling and full raw stage-bank restoration in the USB lab. The BlackShark
+V2 Pro CLI checks a selected USB playback device before starting EQ.
+Physical application and output still need hardware verification.
+
+All ten public assets matched the accepted CI build at
+`68bb56a34aba05cf28fc856bacbe1ef17dae480a` and the nonpublishing preview. The public binary
+AUR recipe rebuilt from the released Arch package.
+
+- Accepted checksum manifest SHA-256 `2e3d2df554189928d87b22cdc81e4f2d3feb829c7d8998f064de9eeef274c170`
+- Saved lift-off desktop receipt SHA-256 `5311035915c9a6722045c4133e39ec01104672612ede7cff47af21a2c4b75804`
+- Public asset verification receipt SHA-256 `b551f4607385bbf87fb6f119d78ba1a4ae059e43f3a41d03335dbf9236161c92`
+- Public recipe rebuild manifest SHA-256 `ab70ad447939e1f61e885a43799fe5b6450457f9e365f6df8003fd7a0fc41838`
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.63) · [Release notes](releases/v0.1.0-alpha.63.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49677784241) ·
+[Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/49681478061) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/49681875075)

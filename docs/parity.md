@@ -268,10 +268,13 @@ For BlackWidow V4 product 647, development builds preserve digital key
 remaps, supported modifier chords, repeat rates, disabled keys and standard
 macro links with their playback modes by layer in unassigned profiles. The saved Keys page edits the primary output,
 disables keys and resets either layer while preserving untouched settings.
+The saved Overview edits Game mode, the game-focus preference and the
+shortcut choices for imported profiles with a mapped Game mode record.
 Special controls, phased macros, combined keyboard and mouse actions, and
 other profile settings remain open. Physical remapping and macro playback
-still need independent acceptance.
-[BlackWidow V4 import evidence](research/synapse4-profile-files.md#import-blackwidow-v4-key-assignments)
+still need independent acceptance, along with Linux shortcut enforcement
+and game detection.
+[BlackWidow V4 import evidence](research/synapse4-profile-files.md#import-blackwidow-v4-key-assignments) · [Saved Game mode evidence](research/synapse4-profile-files.md#edit-saved-blackwidow-v4-game-mode)
 
 Alpha.43 can edit the primary key of an existing saved
 mouse assignment without assigning the profile to hardware. It preserves
@@ -335,6 +338,6 @@ assignment before and after that query.
 | Account/cloud/content/SDKs | In full scope | Recover contracts and perform authorized end-to-end conformance checks |
 | Pairing, firmware and onboard persistence | In full scope | Recover transactions, image validation/model checks, failure/recovery and controlled hardware tests |
 | Capture and diagnostics | Bounded local session, marks, finite authored demonstration reports, explicit local JSON export, retained failure/cleanup ownership and normal-close protection; native page and isolated-bus chooser tests | Actual USB/bus traffic observation, transport timing/identity, capture filtering, native chooser acceptance, forced-exit recovery and real-device acceptance |
-| Packaging and source release | Public MIT source, verified alpha.62 portable/Debian/Arch/RPM/AppImage packages, pinned AUR recipe, runtime source/relink materials, installer policy and exact-source CI. All ten alpha.62 public files match the accepted build. The public AUR recipe rebuilt against its pinned Arch package. Upgrades from alpha.60 and alpha.61 replaced their idle residents and preserved the saved workspace. [Release notes](releases/v0.1.0-alpha.62.md) AppStream metadata validates in the extracted package trees. Installer maintenance archives two known historical policies and preserves unknown administrator overrides. | Remaining target-desktop authentication and inactive-seat ACL acceptance, remaining distribution coverage, AUR registry publication |
+| Packaging and source release | Public MIT source, verified alpha.63 portable/Debian/Arch/RPM/AppImage packages, pinned AUR recipe, runtime source/relink materials, installer policy and exact-source CI. All ten alpha.63 public files match the accepted build and nonpublishing preview. The public AUR recipe rebuilt against its pinned Arch package. Upgrades from alpha.61 and alpha.62 replaced their idle residents and reopened the saved workspace. [Release notes](releases/v0.1.0-alpha.63.md) AppStream metadata validates in the extracted package trees. Installer maintenance archives two known historical policies and preserves unknown administrator overrides. | Remaining target-desktop authentication and inactive-seat ACL acceptance, remaining distribution coverage, AUR registry publication |
 
 No device setting has been written by the Rust application. Static packet classification and enumeration do not establish device feature support.

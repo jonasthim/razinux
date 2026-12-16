@@ -47,6 +47,8 @@ pub enum ImportedKeyboardProfile {
     },
     BlackWidowV4 {
         assignments: Vec<SavedKeyboardAssignment>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        game_mode: Option<SavedGameMode>,
     },
 }
 
@@ -60,9 +62,30 @@ impl ImportedKeyboardProfile {
 
     pub fn assignments(&self) -> &[SavedKeyboardAssignment] {
         match self {
-            Self::BlackWidowV4 { assignments } => assignments,
+            Self::BlackWidowV4 { assignments, .. } => assignments,
             Self::HuntsmanV3Pro { .. } => &[],
         }
+    }
+
+    pub fn game_mode(&self) -> Option<SavedGameMode> {
+        match self {
+            Self::HuntsmanV3Pro { game_mode, .. } | Self::BlackWidowV4 { game_mode, .. } => {
+                *game_mode
+            }
+        }
+    }
+
+    pub fn edit_game_mode(&mut self, change: SavedGameModeSetting) -> bool {
+        let game_mode = match self {
+            Self::HuntsmanV3Pro { game_mode, .. } | Self::BlackWidowV4 { game_mode, .. } => {
+                game_mode
+            }
+        };
+        let Some(updated) = game_mode.and_then(|settings| settings.with_setting(change)) else {
+            return false;
+        };
+        *game_mode = Some(updated);
+        true
     }
 
     pub fn macro_ids(&self) -> impl Iterator<Item = uuid::Uuid> + '_ {
@@ -92,7 +115,7 @@ impl ImportedKeyboardProfile {
             true
         };
         match self {
-            Self::BlackWidowV4 { assignments } => {
+            Self::BlackWidowV4 { assignments, .. } => {
                 assignments.retain_mut(|row| rewrite(&mut row.action))
             }
             Self::HuntsmanV3Pro { actuation, .. } => actuation.keys.retain_mut(|key| {
@@ -126,7 +149,7 @@ impl ImportedKeyboardProfile {
                 }
                 return actuation.validate(snap_tap.is_some() || game_mode.is_some());
             }
-            Self::BlackWidowV4 { assignments } => assignments,
+            Self::BlackWidowV4 { assignments, .. } => assignments,
         };
         if assignments.len() > MAX_KEYBOARD_ROWS {
             return Err(WorkspaceError::Limit);
