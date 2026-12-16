@@ -1,0 +1,335 @@
+[
+  {
+    "name": "enter-high-resolution",
+    "event": "focus",
+    "app": "FIREFOX.EXE",
+    "detection": true,
+    "high_resolution": true,
+    "apps": [
+      {
+        "name": "Firefox",
+        "path": "C:\\Program Files\\Mozilla\\Firefox.EXE"
+      },
+      {
+        "name": "Photo Viewer",
+        "path": "D:\\Tools\\Photo Viewer.exe"
+      }
+    ],
+    "desired": true
+  },
+  {
+    "name": "leave-high-resolution",
+    "event": "focus",
+    "app": "EDITOR.EXE",
+    "detection": true,
+    "high_resolution": true,
+    "apps": [
+      {
+        "name": "Firefox",
+        "path": "C:\\Program Files\\Mozilla\\Firefox.EXE"
+      },
+      {
+        "name": "Photo Viewer",
+        "path": "D:\\Tools\\Photo Viewer.exe"
+      }
+    ],
+    "desired": false
+  },
+  {
+    "name": "leave-keeps-other-scroll-count",
+    "event": "focus",
+    "app": "EDITOR.EXE",
+    "detection": true,
+    "high_resolution": true,
+    "apps": [
+      {
+        "name": "Firefox",
+        "path": "C:\\Program Files\\Mozilla\\Firefox.EXE"
+      },
+      {
+        "name": "Photo Viewer",
+        "path": "D:\\Tools\\Photo Viewer.exe"
+      }
+    ],
+    "desired": false
+  },
+  {
+    "name": "regular-resolution",
+    "event": "focus",
+    "app": "FIREFOX.EXE",
+    "detection": true,
+    "high_resolution": false,
+    "apps": [
+      {
+        "name": "Firefox",
+        "path": "C:\\Program Files\\Mozilla\\Firefox.EXE"
+      },
+      {
+        "name": "Photo Viewer",
+        "path": "D:\\Tools\\Photo Viewer.exe"
+      }
+    ],
+    "desired": true
+  },
+  {
+    "name": "already-active",
+    "event": "focus",
+    "app": "FIREFOX.EXE",
+    "detection": true,
+    "high_resolution": true,
+    "apps": [
+      {
+        "name": "Firefox",
+        "path": "C:\\Program Files\\Mozilla\\Firefox.EXE"
+      },
+      {
+        "name": "Photo Viewer",
+        "path": "D:\\Tools\\Photo Viewer.exe"
+      }
+    ],
+    "desired": true
+  },
+  {
+    "name": "disabled-suppresses-focus",
+    "event": "focus",
+    "app": "FIREFOX.EXE",
+    "detection": false,
+    "high_resolution": true,
+    "apps": [
+      {
+        "name": "Firefox",
+        "path": "C:\\Program Files\\Mozilla\\Firefox.EXE"
+      },
+      {
+        "name": "Photo Viewer",
+        "path": "D:\\Tools\\Photo Viewer.exe"
+      }
+    ],
+    "desired": null
+  },
+  {
+    "name": "enabling-saves-without-writing",
+    "event": "enable",
+    "app": "FIREFOX.EXE",
+    "detection": true,
+    "high_resolution": true,
+    "apps": [
+      {
+        "name": "Firefox",
+        "path": "C:\\Program Files\\Mozilla\\Firefox.EXE"
+      },
+      {
+        "name": "Photo Viewer",
+        "path": "D:\\Tools\\Photo Viewer.exe"
+      }
+    ],
+    "desired": null
+  },
+  {
+    "name": "disabling-saves-and-clears",
+    "event": "disable",
+    "app": "FIREFOX.EXE",
+    "detection": false,
+    "high_resolution": true,
+    "apps": [
+      {
+        "name": "Firefox",
+        "path": "C:\\Program Files\\Mozilla\\Firefox.EXE"
+      },
+      {
+        "name": "Photo Viewer",
+        "path": "D:\\Tools\\Photo Viewer.exe"
+      }
+    ],
+    "desired": false
+  },
+  {
+    "name": "report-refused-after-host-setting",
+    "event": "focus",
+    "app": "FIREFOX.EXE",
+    "detection": true,
+    "high_resolution": true,
+    "apps": [
+      {
+        "name": "Firefox",
+        "path": "C:\\Program Files\\Mozilla\\Firefox.EXE"
+      },
+      {
+        "name": "Photo Viewer",
+        "path": "D:\\Tools\\Photo Viewer.exe"
+      }
+    ],
+    "desired": true
+  },
+  {
+    "name": "acknowledged-without-storing",
+    "event": "focus",
+    "app": "FIREFOX.EXE",
+    "detection": true,
+    "high_resolution": true,
+    "apps": [
+      {
+        "name": "Firefox",
+        "path": "C:\\Program Files\\Mozilla\\Firefox.EXE"
+      },
+      {
+        "name": "Photo Viewer",
+        "path": "D:\\Tools\\Photo Viewer.exe"
+      }
+    ],
+    "desired": true
+  },
+  {
+    "name": "listed-path-spaces-removed",
+    "event": "focus",
+    "app": "PhotoViewer.EXE",
+    "detection": true,
+    "high_resolution": false,
+    "apps": [
+      {
+        "name": "Firefox",
+        "path": "C:\\Program Files\\Mozilla\\Firefox.EXE"
+      },
+      {
+        "name": "Photo Viewer",
+        "path": "D:\\Tools\\Photo Viewer.exe"
+      }
+    ],
+    "desired": true
+  },
+  {
+    "name": "foreground-name-spaces-preserved",
+    "event": "focus",
+    "app": "Photo Viewer.EXE",
+    "detection": true,
+    "high_resolution": false,
+    "apps": [
+      {
+        "name": "Firefox",
+        "path": "C:\\Program Files\\Mozilla\\Firefox.EXE"
+      },
+      {
+        "name": "Photo Viewer",
+        "path": "D:\\Tools\\Photo Viewer.exe"
+      }
+    ],
+    "desired": false
+  },
+  {
+    "name": "nonzero-report-is-enabled",
+    "event": "focus",
+    "app": "FIREFOX.EXE",
+    "detection": true,
+    "high_resolution": false,
+    "apps": [
+      {
+        "name": "Firefox",
+        "path": "C:\\Program Files\\Mozilla\\Firefox.EXE"
+      },
+      {
+        "name": "Photo Viewer",
+        "path": "D:\\Tools\\Photo Viewer.exe"
+      }
+    ],
+    "desired": true
+  },
+  {
+    "name": "display-label-is-not-matched",
+    "event": "focus",
+    "app": "Firefox",
+    "detection": true,
+    "high_resolution": false,
+    "apps": [
+      {
+        "name": "Firefox",
+        "path": "C:\\Program Files\\Mozilla\\Firefox.EXE"
+      },
+      {
+        "name": "Photo Viewer",
+        "path": "D:\\Tools\\Photo Viewer.exe"
+      }
+    ],
+    "desired": false
+  },
+  {
+    "name": "forward-slash-path-preserved",
+    "event": "focus",
+    "app": "FIREFOX.EXE",
+    "detection": true,
+    "high_resolution": false,
+    "apps": [
+      {
+        "name": "Firefox",
+        "path": "C:/Programs/Firefox.exe"
+      },
+      {
+        "name": "Photo Viewer",
+        "path": "D:\\Tools\\Photo Viewer.exe"
+      }
+    ],
+    "desired": false
+  },
+  {
+    "name": "missing-application-list",
+    "event": "focus",
+    "app": "FIREFOX.EXE",
+    "detection": true,
+    "high_resolution": false,
+    "apps": [],
+    "desired": false
+  },
+  {
+    "name": "match-unicode-process",
+    "event": "focus",
+    "app": "ÅNGSTRÖM.EXE",
+    "detection": true,
+    "high_resolution": false,
+    "apps": [
+      {
+        "name": "Firefox",
+        "path": "C:\\Programs\\Ångström.exe"
+      },
+      {
+        "name": "Photo Viewer",
+        "path": "D:\\Tools\\Photo Viewer.exe"
+      }
+    ],
+    "desired": true
+  },
+  {
+    "name": "explicit-clear-already-disabled",
+    "event": "disable",
+    "app": "FIREFOX.EXE",
+    "detection": false,
+    "high_resolution": false,
+    "apps": [
+      {
+        "name": "Firefox",
+        "path": "C:\\Program Files\\Mozilla\\Firefox.EXE"
+      },
+      {
+        "name": "Photo Viewer",
+        "path": "D:\\Tools\\Photo Viewer.exe"
+      }
+    ],
+    "desired": false
+  },
+  {
+    "name": "no-work-on-enabled-preference",
+    "event": "enable",
+    "app": "FIREFOX.EXE",
+    "detection": true,
+    "high_resolution": false,
+    "apps": [
+      {
+        "name": "Firefox",
+        "path": "C:\\Program Files\\Mozilla\\Firefox.EXE"
+      },
+      {
+        "name": "Photo Viewer",
+        "path": "D:\\Tools\\Photo Viewer.exe"
+      }
+    ],
+    "desired": null
+  }
+]

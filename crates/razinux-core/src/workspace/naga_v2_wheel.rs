@@ -18,6 +18,15 @@ pub struct SavedNagaV2Wheel {
     pub custom: SavedNagaV2WheelCustom,
 }
 
+/// Events accepted by the imported Synapse browsing-mode policy.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NagaV2BrowserEvent<'a> {
+    /// A reported Windows executable name. A Linux window class is a separate identity.
+    ForegroundProcess(&'a str),
+    /// The browsing-mode preference has been saved.
+    PreferenceSaved,
+}
+
 impl SavedNagaV2Wheel {
     /// Prepare the enabled rotation in its saved order for a device apply.
     pub fn device_modes(&self) -> Result<Modes, WheelProtocolError> {
@@ -29,6 +38,21 @@ impl SavedNagaV2Wheel {
                 .map(|stage| stage.mode.into())
                 .collect(),
         )
+    }
+
+    /// Return the desired device flag when this event calls for an update.
+    pub fn browser_mode_target(&self, event: NagaV2BrowserEvent<'_>) -> Option<bool> {
+        match event {
+            NagaV2BrowserEvent::PreferenceSaved => (!self.browser_detection).then_some(false),
+            NagaV2BrowserEvent::ForegroundProcess(name) if self.browser_detection => {
+                let process = name.to_lowercase();
+                Some(self.browsing_apps.iter().any(|app| {
+                    let path = app.path.replace(' ', "").to_lowercase();
+                    path.rsplit('\\').next() == Some(process.as_str())
+                }))
+            }
+            NagaV2BrowserEvent::ForegroundProcess(_) => None,
+        }
     }
 
     pub(super) fn is_valid(&self) -> bool {

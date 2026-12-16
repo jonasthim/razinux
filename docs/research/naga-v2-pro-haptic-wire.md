@@ -237,6 +237,38 @@ SHA-256 `6f2dbfa041fa0334ae206e165d554ec62e952f9d907543d79d48da7c1454cc4a`.
 The reference replay receipt has SHA-256
 `a4a327a3a879c90d7bd246bf83f51950f65ef2e72b404b3a15256cbd2d7f0e29`.
 
+### Applying the global browsing flag
+
+An expanded replay ran 21 scenarios through the same pinned foreground
+monitor, settings dispatcher and wired worker. The original software matched
+lowercased executable names, including a non-ASCII name. It ignored the
+saved display label, preserved a forward-slash path as a whole value and
+cleared the flag for a missing list. Saving the enabled preference produced
+no report until a focus event. Saving the disabled preference still queued
+a check when the flag was already off. The replay read the flag independently
+after each setter. Four fresh offline Chromium runs produced the same
+result and issued zero physical USB operations.
+
+Razinux derives a target from the imported profile and an executable name,
+or from an explicit preference save. It keeps Windows name matching at
+that boundary. Observed Linux identities are window classes or app IDs and
+need a Linux association before they can select an imported executable.
+See [Linux foreground observations](linux-foreground.md#foreground-state-and-the-class-stored-in-a-rule).
+
+The global flag transaction re-reads the baseline, skips a redundant write
+and verifies any acknowledged change with a fresh query. A changed baseline,
+refused write, failed readback or acknowledged-but-unchanged flag has a
+separate result. A caller must pin the device generation, profile and
+foreground context. Applying Linux scroll settings and dispatching live
+foreground changes still require platform validation.
+
+[Foreground policy replay](../../crates/razinux/tests/fixtures/naga-v2-browser-policy.json)
+SHA-256 `3ad53a5e30d9545a7c1503670c27e61e1fbd64fe157f0f3f9ce5883f0533bd28`.
+[Global flag transaction replay](../../crates/razinux-protocol/tests/fixtures/naga-v2-pro-browser-apply.json)
+SHA-256 `c39ead8830c967ef2ece809c1184e1d3ab3d4716a65423ac33034cf1adba9548`.
+The original middleware replay receipt has SHA-256
+`6b79465765b7f164c3c33fa34f7e543ba058c32b7d06d908676bc92560c29a77`.
+
 ## Receiver routing and the App Engine bridge
 
 The pinned product registers dual-link support. Two fresh offline Chromium

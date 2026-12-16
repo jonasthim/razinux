@@ -5,6 +5,7 @@ use crate::{
 };
 
 mod acceleration;
+mod browser;
 mod curve;
 mod custom;
 mod modes;
@@ -12,6 +13,7 @@ mod modes;
 pub use acceleration::{
     AccelerationApplyError, AccelerationExchangeError, AccelerationObservation,
 };
+pub use browser::{BrowserModeApplyError, BrowserModeExchangeError, BrowserModeObservation};
 pub use curve::{CompiledCustomMode, Curve};
 pub use custom::{
     CustomApplyError, CustomExchangeError, CustomField, CustomObservation, CustomWrite, TableLimit,

@@ -425,3 +425,54 @@ fn naga_v2_wheel_curve_drags_match_reference_coordinates() {
         }
     }
 }
+
+#[test]
+fn naga_v2_browsing_mode_targets_match_the_reference_foreground_policy() {
+    use razinux_core::workspace::NagaV2BrowserEvent;
+    use serde::Deserialize;
+
+    #[derive(Deserialize)]
+    struct Case {
+        name: String,
+        event: String,
+        app: String,
+        detection: bool,
+        high_resolution: bool,
+        apps: Vec<razinux_core::workspace::SavedNagaV2WheelApp>,
+        desired: Option<bool>,
+    }
+
+    let cases: Vec<Case> =
+        serde_json::from_str(include_str!("fixtures/naga-v2-browser-policy.json")).unwrap();
+    assert_eq!(cases.len(), 19);
+    let mut profile = Synapse4File::from_bytes(FIXTURE)
+        .unwrap()
+        .draft_naga_v2_pro_profile(5)
+        .unwrap()
+        .bundle
+        .profile;
+    let saved = profile
+        .imported_mice
+        .values_mut()
+        .next()
+        .unwrap()
+        .naga_v2_wheel
+        .as_mut()
+        .unwrap();
+    for case in cases {
+        saved.browser_detection = case.detection;
+        saved.high_resolution = case.high_resolution;
+        saved.browsing_apps = case.apps;
+        let event = match case.event.as_str() {
+            "focus" => NagaV2BrowserEvent::ForegroundProcess(&case.app),
+            "enable" | "disable" => NagaV2BrowserEvent::PreferenceSaved,
+            other => panic!("Unknown event {other}"),
+        };
+        assert_eq!(
+            saved.browser_mode_target(event),
+            case.desired,
+            "{}",
+            case.name
+        );
+    }
+}
