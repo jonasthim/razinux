@@ -72,6 +72,15 @@ Scroll up, scroll down and the DPI button can be reassigned. The pinned
 renderer offers Hold second layer and Turbo for primary, secondary, wheel
 click and the two side buttons under the corresponding assignment rules.
 
+The diagram and assignment table number the same inputs on the selected
+layer. The top view shows the click buttons, wheel and side buttons. The
+DPI button appears under **Underside**, following Razer's device diagram.
+[Viper V3 Pro device layout](https://mysupport.razer.com/app/answers/detail/a_id/14045/)
+
+The 1280 × 800 Linux desktop capture matched markers 1–8 to the table on
+both layers. The same run saved a button edit and reopened the stored
+assignments after a resident restart with devices disabled.
+
 REA 6.7.0 recorded the renderer and middleware projections in
 `ev_56c791301cb95309e487233b321122034abf429a7df4c34e861515d15f347967`.
 The renderer and middleware builds and startup hashes are listed above.
@@ -112,3 +121,4 @@ application, macro links and firmware readback require separate validation.
 | Middleware writer and Profiles reader replay | `bcfb974f06e01cd820889da1c4aaa97c676dc240d87dce4954295f67ebf1cc17` |
 | [Synapse 4 export fixture](../../crates/razinux/tests/fixtures/viper-v3-pro-buttons.synapse4) | `1567c3e102182a50381a00806faad92074d89d542202c9380000517a4e2ee63b` |
 | Native desktop acceptance | `8d2419d6b80d643af547c341c1d1aaca199ea05e7bfcb496e1fe8a8cf21003af` |
+| Numbered diagrams on both layers | `f0592228a672e8b254c09b3573e104dd175062e5883c897879a20bd0857d9d05` |

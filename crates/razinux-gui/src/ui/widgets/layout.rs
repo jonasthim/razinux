@@ -444,6 +444,32 @@ pub fn diagram_number(ui: &Ui, id: Id, centre: Pos2, index: usize) -> Response {
     )
 }
 
+pub fn diagram_marker(ui: &Ui, id: Id, centre: Pos2, index: usize, label: &str) {
+    let response = diagram_number(ui, id, centre, index).on_hover_text(label);
+    response.widget_info(|| {
+        egui::WidgetInfo::labeled(
+            egui::Role::Label,
+            ui.is_enabled(),
+            format!("{} · {label}", index + 1),
+        )
+    });
+}
+
+pub fn diagram_callout(
+    ui: &Ui,
+    id: Id,
+    bounds: Rect,
+    anchors: [[f32; 2]; 2],
+    index: usize,
+    label: &str,
+) {
+    let [centre, target] = anchors
+        .map(|[x, y]| bounds.min + bounds.size() * Vec2::new(x, y) / theme::mouse::ANCHOR_SCALE);
+    ui.painter()
+        .line_segment([centre, target], Stroke::new(m::HAIRLINE, theme::FAINT));
+    diagram_marker(ui, id, centre, index, label);
+}
+
 pub fn layer_row(
     ui: &Ui,
     id: Id,
