@@ -141,17 +141,15 @@ pub(crate) fn apply_mouse_dpi(
         cancel,
     ) {
         Ok(Reply::DpiApplied { outcome }) if draft.accepts_outcome(&outcome) => {
-            #[cfg(feature = "naga-dpi-wired")]
-            if connection.is_naga_dpi_wired_connection()
-                && let Err(error) = worker.finish_one_shot(deadline, cancel)
+            #[cfg(any(feature = "naga-dpi-wired", feature = "viper-dpi-write-lab"))]
             {
-                return unconfirmed(error.to_string());
-            }
-            #[cfg(feature = "viper-dpi-write-lab")]
-            if connection.parent.product_id == razinux_core::inventory::VIPER_MINI_PID
-                && let Err(error) = worker.finish_one_shot(deadline, cancel)
-            {
-                return unconfirmed(error.to_string());
+                let one_shot = cfg!(feature = "viper-dpi-write-lab")
+                    && connection.parent.product_id == razinux_core::inventory::VIPER_MINI_PID;
+                #[cfg(feature = "naga-dpi-wired")]
+                let one_shot = one_shot || connection.is_naga_dpi_wired_connection();
+                if one_shot && let Err(error) = worker.finish_one_shot(deadline, cancel) {
+                    return unconfirmed(error.to_string());
+                }
             }
             outcome
         }
