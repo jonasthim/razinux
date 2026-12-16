@@ -197,15 +197,50 @@ with the same Linux boot and USB generation.
 
 The operator pressed **Discard** in the trial window. A separate getter
 sweep confirmed that all 60 rows matched the original baseline exactly, with
-Key 6 on side button 6 in both banks. The restored-input capture windows
-expired, so the final emitted key remains open. The edited receipt records
-an evdev press and release with zero raw interrupt samples. The installed
-Synapse hardware route, other mappings and persistence still need acceptance.
+Key 6 on side button 6 in both banks. After the initial capture windows
+expired, a fresh 25-second window recorded the restored top-row **6** on
+evdev interface 02, with 93 ms between press and release. A separate offline
+review confirmed **6 → 7 → 6** on the same connection and Linux boot,
+with all 60 original rows restored. The edited and restored tap receipts
+record zero matching raw interrupt samples. The installed Synapse hardware
+route, separate Hypershift input and persistence still need acceptance.
 
 | Physical receipt | SHA-256 |
 | --- | --- |
 | Edited banks and tap | `55d8e0ee150fc4e9e3947dc1c05a8431342e357b79b39618c4c660c5e387bb95` |
 | Restored bank sweep | `55524c9518cb41bbb71cd6b072ae4ed7f220ff4913469d6a008b5f5f5368303c` |
+| Restored banks and tap | `74ec2917e5b25f8994b0fe1be3f6e61f96ad4c06ad8a6f1e9d35a441db9f7b3c` |
+| Reviewed **6 → 7 → 6** cycle | `c2eac5409ff6343550569620dbdc20b9ecf5b8a8e9b54ce561d6d73b09098967` |
+
+### Verify a letter assignment on wired side button 5
+
+On 2026-12-16, the operator used the six-position validation build from
+`e46d5562511ca06bb5ac18b4e02844ffa8d88ef4` on the same cabled Naga Pro
+`1532:008f` with firmware `2.1.0.0`, mode `0/0`, active slot 1 and six-button
+plate. During each of three supervised taps, Linux evdev interface 02
+reported one press and release. It reported top-row **5** (Linux code 6)
+before the change, **A** (code 30) after **Apply to device**, and top-row
+**5** after **Discard**. The tap receipts retained no matching raw
+interface 01 interrupt samples.
+
+Readbacks on both sides of each tap held the same device lock and USB
+generation. While **A** was applied, only Base-layer selector 84 changed.
+Its key payload changed from HID usage 34 to usage 4. Every other row and
+the entire Hypershift bank matched the original. After Discard all 60
+rows matched the original again. An offline review compared the ordered
+bank rows and the three evdev captures on the same Linux boot.
+
+| Physical receipt | SHA-256 |
+| --- | --- |
+| Baseline banks and tap | `bb27a2ea4a2c4e7d5b768989a0053dd56c75d81dfb4393a969bc49834c87d8ab` |
+| Edited banks and tap | `08acc80e8b77ebb99fb570f5eb11b0cd9a037f8cf066b9f41d33cf7752c3de53` |
+| Restored banks and tap | `fba362a212cef8950c8c0f84d944dbb9641125266af8e97f683fdfe5ea0535c5` |
+| Reviewed **5 → A → 5** cycle | `2dd8fb6981e13dafa4c8cac4ca0297866669b9c7e2c75057dc7b616e78e0d3de` |
+
+The native evidence covers the two measured Base-layer changes on the
+wired six-button configuration. Other positions and keys have protocol
+replay coverage, and the installed Synapse hardware route, device restart
+persistence and other transports remain open.
 
 ### Review the completed Linux trial
 
