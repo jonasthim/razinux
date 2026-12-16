@@ -1,4 +1,5 @@
 //! Read and inspect the file envelope emitted by the pinned Synapse 4 exporter.
+use crate::workspace::{SavedGameMode, SavedGameModeState};
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use md5::{Digest, Md5};
 use serde::{Deserialize, Serialize};
@@ -36,6 +37,23 @@ pub use mouse_macro_links::MouseProfileImport;
 pub use viper_mini::VIPER_MINI_PROFILE_PRODUCT;
 
 pub const MAX_FILE_BYTES: usize = 16 * 1024 * 1024;
+
+fn saved_game_mode(value: &Value) -> Option<SavedGameMode> {
+    let state = match value.get("state")?.as_u64()? {
+        0 => SavedGameModeState::Off,
+        1 => SavedGameModeState::On,
+        2 => SavedGameModeState::InGame,
+        _ => return None,
+    };
+    let flag = |name| value.get(name).and_then(Value::as_bool);
+    Some(SavedGameMode {
+        state,
+        focus_only: flag("enableInGame"),
+        super_key_disabled: flag("isWindowsKeyDisabled"),
+        alt_tab_disabled: flag("isAltTabDisabled"),
+        alt_f4_disabled: flag("isAltF4Disabled"),
+    })
+}
 
 #[derive(Debug, Serialize)]
 pub struct Synapse4File {

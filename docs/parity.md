@@ -268,10 +268,13 @@ For BlackWidow V4 product 647, development builds preserve digital key
 remaps, supported modifier chords, repeat rates, disabled keys and standard
 macro links with their playback modes by layer in unassigned profiles. The saved Keys page edits the primary output,
 disables keys and resets either layer while preserving untouched settings.
+The saved Overview edits Game mode, the game-focus preference and the
+shortcut choices for imported profiles with a mapped Game mode record.
 Special controls, phased macros, combined keyboard and mouse actions, and
 other profile settings remain open. Physical remapping and macro playback
-still need independent acceptance.
-[BlackWidow V4 import evidence](research/synapse4-profile-files.md#import-blackwidow-v4-key-assignments)
+still need independent acceptance, along with Linux shortcut enforcement
+and game detection.
+[BlackWidow V4 import evidence](research/synapse4-profile-files.md#import-blackwidow-v4-key-assignments) · [Saved Game mode evidence](research/synapse4-profile-files.md#edit-saved-blackwidow-v4-game-mode)
 
 Alpha.43 can edit the primary key of an existing saved
 mouse assignment without assigning the profile to hardware. It preserves

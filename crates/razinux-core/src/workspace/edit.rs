@@ -207,20 +207,26 @@ impl Workspace {
                 }
                 result.profile = Some(profile.id);
             }
-            WorkspaceEdit::EditBlackWidowAssignments {
+            WorkspaceEdit::EditBlackWidowSettings {
                 profile,
                 device,
                 expected,
                 assignments,
+                game_mode,
             } => {
                 let profile = self.profile_mut(profile)?;
-                let Some(ImportedKeyboardProfile::BlackWidowV4 { assignments: saved }) =
-                    profile.imported_keyboards.get_mut(&device)
+                let Some(ImportedKeyboardProfile::BlackWidowV4 {
+                    assignments: saved,
+                    game_mode: saved_game_mode,
+                }) = profile.imported_keyboards.get_mut(&device)
                 else {
                     return Err(WorkspaceError::Missing);
                 };
                 if *saved != expected {
                     return Err(WorkspaceError::Conflict);
+                }
+                if let Some(edit) = game_mode {
+                    edit.apply(saved_game_mode)?;
                 }
                 *saved = assignments;
                 result.profile = Some(profile.id);
