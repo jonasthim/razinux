@@ -23,6 +23,221 @@ const VIPER_V3_PRO_PERFORMANCE: &[u8] =
 const VIPER_V3_PRO_DYNAMIC_SENSITIVITY: &[u8] =
     include_bytes!("fixtures/viper-v3-pro-dynamic-sensitivity.synapse4");
 
+const DEATHADDER_V3_HYPERSPEED_PERFORMANCE: &[u8] =
+    include_bytes!("fixtures/deathadder-v3-hyperspeed-performance.synapse4");
+
+#[test]
+fn deathadder_v3_hyperspeed_imports_and_reopens_reference_performance() {
+    use razinux_core::workspace::SensitivityCurveMode::{Classic, Custom, Jump, Natural};
+
+    let file = Synapse4File::from_bytes(DEATHADDER_V3_HYPERSPEED_PERFORMANCE).unwrap();
+    assert_eq!(file.profiles.len(), 7);
+    let mut workspace = Workspace::default();
+    let mut imported = Vec::new();
+    for (index, (curve, stage_bank)) in [
+        (None, true),
+        (Some((Classic, true, 0)), true),
+        (Some((Natural, true, 0)), true),
+        (Some((Jump, true, 0)), false),
+        (Some((Custom, true, 250)), true),
+        (Some((Custom, false, 250)), true),
+        (Some((Custom, true, 0)), true),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let import = file.draft_deathadder_v3_hyperspeed_profile(index).unwrap();
+        let draft = import.bundle;
+        let (&device, mouse) = draft.profile.imported_mice.first_key_value().unwrap();
+        assert_eq!(mouse.model, "Razer DeathAdder V3 HyperSpeed");
+        assert!(mouse.target.is_none() && draft.profile.devices.is_empty());
+        assert_eq!(import.skipped_assignments, 0);
+        let (limits, expected) = mouse.editable_performance().unwrap();
+        assert_eq!(
+            (limits.dpi.min, limits.dpi.max, limits.dpi.step),
+            (100, 26_000, 50)
+        );
+        let performance = mouse.performance.as_ref().unwrap();
+        assert_eq!(performance.dpi_stages_enabled, stage_bank);
+        assert_eq!(
+            performance.dynamic_sensitivity.as_ref().map(|settings| (
+                settings.mode,
+                settings.enabled,
+                settings.samples.len()
+            )),
+            curve
+        );
+        if let Some(curve) = &performance.dynamic_sensitivity {
+            let Record::Decoded { payload, .. } = &file.profiles[index] else {
+                panic!("Expected vendor-generated profile record");
+            };
+            let reference = &payload["dynamicSensitivity"];
+            assert_eq!(
+                serde_json::to_value(&curve.points).unwrap(),
+                reference["points"]
+            );
+            assert_eq!(
+                serde_json::to_value(&curve.samples).unwrap(),
+                reference["customSensorAccelerations"]
+            );
+        }
+        let rotation = performance.rotation.unwrap();
+        if index == 1 {
+            assert_eq!(mouse.sensitivity.stages[4], [26_000, 25_950]);
+            assert_eq!(mouse.sensitivity.active, 4);
+            assert!(mouse.sensitivity.separate_xy);
+            assert_eq!(
+                performance.independent_dpi_stages.as_deref(),
+                Some([false, false, false, false, true].as_slice())
+            );
+            assert_eq!(
+                (mouse.polling_hz, performance.wireless_polling_hz),
+                (500, 8000)
+            );
+            assert_eq!(
+                performance.visible_dpi_stages,
+                [true, false, true, true, true]
+            );
+            let game = performance.in_game_polling.unwrap();
+            assert_eq!(
+                (game.enabled, game.wired_hz, game.wireless_hz),
+                (true, 125, 4000)
+            );
+            assert_eq!((rotation.enabled, rotation.angle_degrees), (true, -44));
+        }
+        if index == 5 {
+            assert_eq!((rotation.enabled, rotation.angle_degrees), (false, -44));
+        }
+
+        let profile = workspace
+            .import_profile(draft.clone(), ImportConflict::Reject)
+            .unwrap();
+        let mut edited = expected.clone();
+        edited.polling_hz = 125;
+        if index == 1 {
+            let mut hidden_edit = edited.clone();
+            hidden_edit
+                .dual_rate
+                .as_mut()
+                .unwrap()
+                .independent_dpi_stages
+                .as_mut()
+                .unwrap()[1] = true;
+            assert!(!expected.permits_edit(&hidden_edit, limits));
+            edited
+                .dual_rate
+                .as_mut()
+                .unwrap()
+                .independent_dpi_stages
+                .as_mut()
+                .unwrap()[4] = false;
+            edited.sensitivity.separate_xy = false;
+            edited.sensitivity.stages[4][1] = 26_000;
+        }
+        workspace
+            .edit(WorkspaceEdit::EditSavedMousePerformance {
+                profile,
+                device,
+                expected,
+                edited,
+            })
+            .unwrap();
+        let mut draft = draft;
+        let edited = draft.profile.imported_mice.get_mut(&device).unwrap();
+        edited.polling_hz = 125;
+        if index == 1 {
+            edited.performance.as_mut().unwrap().independent_dpi_stages = Some(vec![false; 5]);
+            edited.sensitivity.separate_xy = false;
+            edited.sensitivity.stages[4][1] = 26_000;
+        }
+        imported.push((profile, draft));
+    }
+
+    let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+    for (profile, expected) in imported {
+        assert_eq!(reopened.export_profile(profile).unwrap(), expected);
+    }
+}
+
+#[test]
+fn deathadder_v3_hyperspeed_validates_scope_and_reports_omitted_buttons() {
+    let parse = || Synapse4File::from_bytes(DEATHADDER_V3_HYPERSPEED_PERFORMANCE).unwrap();
+    for (field, value) in [
+        ("pollingRate", serde_json::json!(2000)),
+        (
+            "inGamePollingRate",
+            serde_json::json!({"state": 1, "wired": 1000, "wireless": 10_000}),
+        ),
+        (
+            "rotation",
+            serde_json::json!({"isEnabled": true, "value": 45}),
+        ),
+    ] {
+        let mut file = parse();
+        let Record::Decoded { payload, .. } = &mut file.profiles[1] else {
+            panic!("Expected vendor-generated profile record");
+        };
+        payload[field] = value;
+        assert!(
+            file.draft_deathadder_v3_hyperspeed_profile(1).is_err(),
+            "{field}"
+        );
+    }
+    let mut file = parse();
+    let Record::Decoded { payload, .. } = &mut file.profiles[1] else {
+        panic!("Expected vendor-generated profile record");
+    };
+    payload["mappings"] = serde_json::json!([{}, {}]);
+    let import = file.draft_deathadder_v3_hyperspeed_profile(1).unwrap();
+    assert_eq!(import.skipped_assignments, 2);
+    assert!(import.bundle.profile.mouse_buttons.is_empty());
+    assert!(import.bundle.profile.mouse_keys.is_empty());
+    assert!(import.bundle.profile.mouse_macros.is_empty());
+
+    for dpi in [26_001, 26_050] {
+        let mut file = parse();
+        let Record::Decoded { payload, .. } = &mut file.profiles[1] else {
+            panic!("Expected vendor-generated profile record");
+        };
+        payload["dpiStages"]["stages"][4]["x"] = serde_json::json!(dpi);
+        assert!(file.draft_deathadder_v3_hyperspeed_profile(1).is_err());
+    }
+    for product in [182, 197] {
+        file.product_id = product;
+        assert!(file.draft_deathadder_v3_hyperspeed_profile(1).is_err());
+    }
+}
+
+#[test]
+fn deathadder_v3_hyperspeed_cli_prepares_numbered_profile() {
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures/deathadder-v3-hyperspeed-performance.synapse4");
+    let output = Command::new(env!("CARGO_BIN_EXE_razinux"))
+        .arg("prepare-synapse4-deathadder-v3-hyperspeed")
+        .arg(fixture)
+        .arg("2")
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let decoded = decode_profile(&output.stdout).unwrap();
+    let file = Synapse4File::from_bytes(DEATHADDER_V3_HYPERSPEED_PERFORMANCE).unwrap();
+    let reference = file
+        .draft_deathadder_v3_hyperspeed_profile(1)
+        .unwrap()
+        .bundle;
+    assert_eq!(decoded.profile.name, reference.profile.name);
+    assert_eq!(decoded.profile.imported_mice.len(), 1);
+    assert_eq!(
+        decoded.profile.imported_mice.values().next(),
+        reference.profile.imported_mice.values().next()
+    );
+    assert!(decoded.profile.devices.is_empty());
+}
+
 #[test]
 fn viper_v3_pro_import_keeps_fine_dpi_and_separate_game_polling() {
     let file = Synapse4File::from_bytes(VIPER_V3_PRO_PERFORMANCE).unwrap();

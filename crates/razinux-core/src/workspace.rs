@@ -29,6 +29,7 @@ pub(crate) const VIPER_MINI_MODEL: &str = "Razer Viper Mini";
 pub(crate) enum SavedMouseModel {
     DeathAdderV3Pro,
     DeathAdderV3ProHyperPolling,
+    DeathAdderV3HyperSpeed,
     CobraPro,
     ViperV3Pro,
 }
@@ -38,6 +39,7 @@ impl SavedMouseModel {
         [
             Self::DeathAdderV3Pro,
             Self::DeathAdderV3ProHyperPolling,
+            Self::DeathAdderV3HyperSpeed,
             Self::CobraPro,
             Self::ViperV3Pro,
         ]
@@ -49,6 +51,7 @@ impl SavedMouseModel {
         match self {
             Self::DeathAdderV3Pro => "Razer DeathAdder V3 Pro",
             Self::DeathAdderV3ProHyperPolling => "Razer DeathAdder V3 Pro Hyperpolling Technology",
+            Self::DeathAdderV3HyperSpeed => "Razer DeathAdder V3 HyperSpeed",
             Self::CobraPro => "Razer Cobra Pro",
             Self::ViperV3Pro => "Razer Viper V3 Pro",
         }
@@ -56,6 +59,11 @@ impl SavedMouseModel {
 
     pub(crate) fn dpi_range(self) -> Range {
         match self {
+            Self::DeathAdderV3HyperSpeed => Range {
+                min: 100,
+                max: 26_000,
+                step: 50,
+            },
             Self::ViperV3Pro => Range {
                 min: 100,
                 max: 35_000,
@@ -72,20 +80,30 @@ impl SavedMouseModel {
             }
             Self::CobraPro => Some(PairedLayerHoldLayout::CobraPro),
             Self::ViperV3Pro => Some(PairedLayerHoldLayout::ViperV3Pro),
+            Self::DeathAdderV3HyperSpeed => None,
         }
     }
 
     pub(crate) fn wireless_profile_rates(self) -> &'static [u16] {
         match self {
             Self::DeathAdderV3Pro => &MOUSE_STANDARD_POLLING_HZ,
-            Self::DeathAdderV3ProHyperPolling | Self::CobraPro | Self::ViperV3Pro => {
-                &[125, 500, 1000, 2000, 4000, 8000]
-            }
+            Self::DeathAdderV3ProHyperPolling
+            | Self::DeathAdderV3HyperSpeed
+            | Self::CobraPro
+            | Self::ViperV3Pro => &[125, 500, 1000, 2000, 4000, 8000],
         }
     }
 
     pub(crate) fn accepts_wireless_rate(self, hertz: u16) -> bool {
         self.wireless_profile_rates().contains(&hertz)
+    }
+
+    pub(crate) fn uses_per_stage_axes(self) -> bool {
+        matches!(self, Self::DeathAdderV3HyperSpeed)
+    }
+
+    pub(crate) fn supports_saved_advanced_performance(self) -> bool {
+        matches!(self, Self::DeathAdderV3HyperSpeed | Self::ViperV3Pro)
     }
 }
 
@@ -176,6 +194,8 @@ pub struct SavedMousePerformance {
     pub dpi_stages_enabled: bool,
     pub visible_dpi_stages: Vec<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub independent_dpi_stages: Option<Vec<bool>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub in_game_polling: Option<SavedMouseGamePolling>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rotation: Option<SavedMouseRotation>,
@@ -183,7 +203,7 @@ pub struct SavedMousePerformance {
     pub dynamic_sensitivity: Option<SavedDynamicSensitivity>,
 }
 
-/// Curve preferences and samples retained from a Viper V3 Pro profile.
+/// Curve preferences and samples retained from a supported mouse profile.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SavedDynamicSensitivity {
@@ -434,7 +454,7 @@ impl SavedProfile {
                 Some(StandardMouseMacroLayout::DeathAdderV3ProHyperPolling)
             }
             SavedMouseModel::ViperV3Pro => Some(StandardMouseMacroLayout::ViperV3Pro),
-            SavedMouseModel::CobraPro => None,
+            SavedMouseModel::CobraPro | SavedMouseModel::DeathAdderV3HyperSpeed => None,
         }
     }
 

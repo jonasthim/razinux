@@ -252,6 +252,7 @@ impl DesktopApp {
         source.macro_draft = None;
         source.linked_macro_warning = None;
         source.skipped_key_assignments = 0;
+        source.skipped_button_assignments = 0;
         source.skipped_macro_assignments = 0;
         let index = match choice.record {
             SynapseRecord::Macro(index) => {
@@ -293,6 +294,19 @@ impl DesktopApp {
             DEATHADDER_V3_PRO_HYPERPOLLING_PROFILE_PRODUCT, DEATHADDER_V3_PRO_PROFILE_PRODUCT,
             VIPER_MINI_PROFILE_PRODUCT, VIPER_V3_PRO_PROFILE_PRODUCT,
         };
+        if source.file.product_id
+            == razinux_core::synapse4::DEATHADDER_V3_HYPERSPEED_PROFILE_PRODUCT
+        {
+            match source.file.draft_deathadder_v3_hyperspeed_profile(index) {
+                Ok(import) => {
+                    *bundle = Some(import.bundle);
+                    source.skipped_button_assignments = import.skipped_assignments;
+                    self.profile_pages.error = None;
+                }
+                Err(error) => self.profile_pages.error = Some(error.to_string()),
+            }
+            return;
+        }
         let mouse_import = match source.file.product_id {
             BASILISK_V3_PROFILE_PRODUCT => {
                 Some(source.file.draft_basilisk_v3_profile_report(index))

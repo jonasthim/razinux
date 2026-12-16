@@ -419,16 +419,17 @@ fn valid_saved_performance(
     model.accepts_wireless_rate(performance.wireless_polling_hz)
         && MOUSE_STANDARD_POLLING_HZ.contains(&mouse.polling_hz)
         && mouse.sensitivity.stages.len() <= DUAL_RATE_MOUSE_MAX_STAGES
+        && performance.independent_dpi_stages.is_some() == model.uses_per_stage_axes()
         && performance.valid_dpi_bank(&mouse.sensitivity, model.dpi_range())
         && performance.rotation.is_none_or(|rotation| {
-            matches!(model, SavedMouseModel::ViperV3Pro) && rotation.is_valid()
+            model.supports_saved_advanced_performance() && rotation.is_valid()
         })
         && performance
             .dynamic_sensitivity
             .as_ref()
-            .is_none_or(|curve| matches!(model, SavedMouseModel::ViperV3Pro) && curve.is_valid())
+            .is_none_or(|curve| model.supports_saved_advanced_performance() && curve.is_valid())
         && performance.in_game_polling.is_none_or(|game| {
-            matches!(model, SavedMouseModel::ViperV3Pro)
+            model.supports_saved_advanced_performance()
                 && MOUSE_STANDARD_POLLING_HZ.contains(&game.wired_hz)
                 && model.accepts_wireless_rate(game.wireless_hz)
         })

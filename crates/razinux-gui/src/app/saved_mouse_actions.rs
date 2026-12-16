@@ -134,7 +134,29 @@ impl PerformanceDraft {
         match edit {
             MouseEdit::Polling(rate) => next.polling_hz = rate,
             edit => {
-                if !mouse_edit::edit_sensitivity(&mut next.sensitivity, limits.max_stages, edit) {
+                let modes = next
+                    .dual_rate
+                    .as_mut()
+                    .and_then(|settings| settings.independent_dpi_stages.as_mut());
+                let sensitivity = &mut next.sensitivity;
+                let active = sensitivity.active;
+                if let Some(modes) = modes {
+                    match edit {
+                        MouseEdit::SeparateXY(separate) => {
+                            modes[active] = separate;
+                            if !separate {
+                                sensitivity.stages[active][1] = sensitivity.stages[active][0];
+                            }
+                        }
+                        edit => {
+                            sensitivity.separate_xy = modes[active];
+                            if !mouse_edit::edit_sensitivity(sensitivity, limits.max_stages, edit) {
+                                return;
+                            }
+                        }
+                    }
+                    sensitivity.separate_xy = modes.contains(&true);
+                } else if !mouse_edit::edit_sensitivity(sensitivity, limits.max_stages, edit) {
                     return;
                 }
             }

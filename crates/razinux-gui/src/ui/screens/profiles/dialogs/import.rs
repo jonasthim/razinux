@@ -232,6 +232,13 @@ pub(super) fn show(
     if button_count > 0 {
         w::key_value(ui, "Button assignments", &button_count.to_string());
     }
+    if let Some(source) = source.filter(|source| source.skipped_button_assignments > 0) {
+        w::key_value(
+            ui,
+            "Skipped button assignments",
+            &source.skipped_button_assignments.to_string(),
+        );
+    }
     if let Some(reason) = source.and_then(|source| source.linked_macro_warning.as_deref()) {
         let response = w::key_value(ui, "Macro assignments", "Skipped");
         let reason = format!("Import will save the available settings. {reason}");
