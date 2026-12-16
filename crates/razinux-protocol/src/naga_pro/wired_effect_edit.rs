@@ -20,7 +20,7 @@ pub enum FirmwareEffect {
 }
 
 impl FirmwareEffect {
-    fn parse(report: &EffectReport) -> Option<Self> {
+    pub(super) fn parse(report: &EffectReport) -> Option<Self> {
         if [report.returned_profile, report.flags, report.rate] != [0, 0, 0] {
             return None;
         }

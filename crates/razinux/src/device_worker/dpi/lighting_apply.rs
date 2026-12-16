@@ -22,6 +22,10 @@ impl Target {
         draft: &LightingApplyDraft,
     ) -> LightingApplyOutcome {
         let model = match self.product_id {
+            #[cfg(feature = "naga-wired-brightness-trial")]
+            NAGA_PRO_WIRED_PID if self.generation.sysfs_path.starts_with(b"/sys/devices/pci") => {
+                BrightnessTarget::NagaProWheelTrial
+            }
             NAGA_PRO_WIRED_PID => BrightnessTarget::NagaPro,
             NAGA_PRO_RECEIVER_PID => BrightnessTarget::NagaProReceiver,
             #[cfg(feature = "viper-lighting-write-lab")]
@@ -37,6 +41,10 @@ impl Target {
             Err(message) => return before_write(message),
         };
         let outcome = match model {
+            #[cfg(feature = "naga-wired-brightness-trial")]
+            BrightnessTarget::NagaProWheelTrial => {
+                session.apply_naga_brightness_edit(&parent, &edit)
+            }
             BrightnessTarget::NagaPro | BrightnessTarget::NagaProReceiver => {
                 session.apply_naga_brightness_edit(&parent, &edit)
             }
@@ -66,8 +74,8 @@ pub(crate) fn apply_mouse_lighting(
     cancel: &AtomicBool,
 ) -> LightingApplyOutcome {
     let deadline = Instant::now() + Duration::from_secs(8);
-    let Some(model) = connection.lighting_apply_lab_target() else {
-        return before_write("Brightness Apply requires a supported simulated mouse");
+    let Some(model) = connection.lighting_apply_target() else {
+        return before_write("Brightness Apply is unavailable for this connection");
     };
     let target = match Target::bind(connection) {
         Ok(target) => target,

@@ -1,4 +1,4 @@
-//! Candidate slot 1 brightness change. Only the USB lab platform admits writes.
+//! Candidate slot 1 brightness edits with scoped write admission in the platform.
 use super::{
     Error as CommandError, Query, Response, effects,
     lighting::{
@@ -25,8 +25,21 @@ pub enum PlanError {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BrightnessTarget {
     NagaPro,
+    #[cfg(feature = "naga-wired-brightness-trial")]
+    NagaProWheelTrial,
     NagaProReceiver,
     ViperMini,
+}
+
+impl BrightnessTarget {
+    fn uses_paired_readback(self) -> bool {
+        match self {
+            Self::NagaPro => true,
+            #[cfg(feature = "naga-wired-brightness-trial")]
+            Self::NagaProWheelTrial => true,
+            _ => false,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -90,10 +103,43 @@ pub(super) struct Readback {
 }
 
 impl WiredBrightnessEdit {
+    #[cfg(feature = "naga-wired-brightness-trial")]
+    pub const WIRED_WHEEL_TRIAL_PERCENT: u8 = 50;
+
     /// The reference floors percent × 255 / 100 to the nearest byte below.
     pub fn new(baseline: &Observation, region: NonZeroU8, percent: u8) -> Result<Self, PlanError> {
         Self::with_raw(
             BrightnessTarget::NagaPro,
+            baseline,
+            BrightnessSelection::Zone(region),
+            percent_to_raw(percent)?,
+        )
+    }
+
+    /// The physical trial changes only the measured wheel from 75% to 50%.
+    /// A Restore is created from this same plan and its confirmed readback.
+    #[cfg(feature = "naga-wired-brightness-trial")]
+    pub fn new_wired_wheel_trial(
+        baseline: &Observation,
+        region: NonZeroU8,
+        percent: u8,
+    ) -> Result<Self, PlanError> {
+        if region != NonZeroU8::MIN {
+            return Err(PlanError::UnknownRegion);
+        }
+        if percent != Self::WIRED_WHEEL_TRIAL_PERCENT {
+            return Err(PlanError::PercentOutOfRange);
+        }
+        if !baseline
+            .samples
+            .iter()
+            .map(|sample| (sample.region.id.get(), sample.raw))
+            .eq([(1, 191), (4, 191), (5, 0)])
+        {
+            return Err(PlanError::InvalidObservation);
+        }
+        Self::with_raw(
+            BrightnessTarget::NagaProWheelTrial,
             baseline,
             BrightnessSelection::Zone(region),
             percent_to_raw(percent)?,
@@ -205,7 +251,7 @@ impl WiredBrightnessEdit {
         Ok(Self {
             target,
             writes: vec![write],
-            verify_effects: target == BrightnessTarget::NagaPro
+            verify_effects: target.uses_paired_readback()
                 || selection == BrightnessSelection::AllZones,
             baseline: baseline.clone(),
             expected,
@@ -226,6 +272,8 @@ impl WiredBrightnessEdit {
             .map_err(ApplyError::BeforeWrite)?;
         let [major, minor] = match self.target {
             BrightnessTarget::NagaPro | BrightnessTarget::NagaProReceiver => [2, 1],
+            #[cfg(feature = "naga-wired-brightness-trial")]
+            BrightnessTarget::NagaProWheelTrial => [2, 1],
             BrightnessTarget::ViperMini => [1, 3],
         };
         if firmware != (Response::Firmware { major, minor }) {
@@ -233,7 +281,7 @@ impl WiredBrightnessEdit {
                 ExchangeError::UnexpectedDeviceState,
             ));
         }
-        let verify = if self.target == BrightnessTarget::NagaPro {
+        let verify = if self.target.uses_paired_readback() {
             BrightnessReadback::LiveAndStored
         } else {
             BrightnessReadback::Stored
@@ -249,17 +297,39 @@ impl WiredBrightnessEdit {
         if current.brightness != self.baseline {
             return Err(ApplyError::BaselineChanged);
         }
+        #[cfg(feature = "naga-wired-brightness-trial")]
+        if self.target == BrightnessTarget::NagaProWheelTrial
+            && !current
+                .effects
+                .as_deref()
+                .is_some_and(verified_trial_effects)
+        {
+            return Err(ApplyError::BeforeWrite(
+                ExchangeError::UnexpectedDeviceState,
+            ));
+        }
         if let Some(live) = &current.live_brightness
             && live
                 .samples
                 .iter()
                 .zip(&current.brightness.samples)
                 .any(|(live, slot)| {
-                    live.raw != slot.raw
-                        && self
-                            .writes
-                            .iter()
-                            .any(|write| write.selection.includes(slot.region.id))
+                    self.writes.iter().any(|write| {
+                        if live.raw == slot.raw || !write.selection.includes(slot.region.id) {
+                            return false;
+                        }
+                        #[cfg(feature = "naga-wired-brightness-trial")]
+                        if self.target == BrightnessTarget::NagaProWheelTrial
+                            && write.raw == 191
+                            && live.raw == 191
+                            && slot.raw == 127
+                        {
+                            // Recover when the trial changed the stored wheel
+                            // byte but the original live byte was retained.
+                            return false;
+                        }
+                        true
+                    })
                 })
         {
             // Restoring this draft writes stored bytes. Only edit regions
@@ -324,6 +394,25 @@ impl WiredBrightnessEdit {
     }
 }
 
+#[cfg(feature = "naga-wired-brightness-trial")]
+fn verified_trial_effects(effects: &[effects::RegionEffects]) -> bool {
+    use super::wired_effect_edit::FirmwareEffect;
+    let [wheel, logo, backlight] = effects else {
+        return false;
+    };
+    [
+        (wheel, 1, FirmwareEffect::Static([0x24, 0x68, 0xac])),
+        (logo, 4, FirmwareEffect::Off),
+        (backlight, 5, FirmwareEffect::Spectrum),
+    ]
+    .into_iter()
+    .all(|(sample, region, expected)| {
+        sample.region.id.get() == region
+            && sample.selector_zero == sample.selector_one
+            && FirmwareEffect::parse(&sample.selector_one) == Some(expected)
+    })
+}
+
 fn percent_to_raw(percent: u8) -> Result<u8, PlanError> {
     if percent > 100 {
         return Err(PlanError::PercentOutOfRange);
@@ -347,6 +436,8 @@ where
     }
     let check_slot = match target {
         BrightnessTarget::NagaPro => require_context,
+        #[cfg(feature = "naga-wired-brightness-trial")]
+        BrightnessTarget::NagaProWheelTrial => require_context,
         BrightnessTarget::NagaProReceiver => require_receiver_context,
         BrightnessTarget::ViperMini => require_mode,
     };
@@ -568,6 +659,17 @@ mod tests {
             reply[88] = reply[2..88].iter().fold(0, |sum, byte| sum ^ byte);
             Ok(reply.to_vec())
         }
+
+        #[cfg(feature = "naga-wired-brightness-trial")]
+        fn exchange_with_blue_wheel(&mut self, request: &[u8; 90]) -> Result<Vec<u8>, ()> {
+            let mut answer = self.exchange(request)?;
+            if request[6..8] == [0x0f, 0x82] && request[9] == 1 {
+                // The exact Static reply accepted in the earlier wired effect trial.
+                answer[8..20].copy_from_slice(&[0, 1, 1, 0, 0, 1, 0x24, 0x68, 0xac, 0, 0, 0]);
+                answer[88] = answer[2..88].iter().fold(0, |sum, byte| sum ^ byte);
+            }
+            Ok(answer)
+        }
     }
 
     #[test]
@@ -722,6 +824,93 @@ mod tests {
                 ))
             );
         }
+    }
+
+    #[cfg(feature = "naga-wired-brightness-trial")]
+    #[test]
+    fn wired_trial_waits_for_the_measured_blue_effect_and_restores_exactly() {
+        let wheel = NonZeroU8::MIN;
+        let mut device = SimulatedLighting::new(ORIGINAL);
+        let baseline = device.observe();
+        let mut encoder = Protocol25Encoder::default();
+        let edit = WiredBrightnessEdit::new_wired_wheel_trial(&baseline, wheel, 50).unwrap();
+        assert_eq!(edit.target(), BrightnessTarget::NagaProWheelTrial);
+        assert_eq!(
+            edit.apply_with_transport(&mut encoder, |request| device.exchange(request)),
+            Err(ApplyError::BeforeWrite(
+                ExchangeError::UnexpectedDeviceState
+            ))
+        );
+        assert!(device.writes.is_empty());
+
+        let mut exchange = |request: &[u8; 90]| device.exchange_with_blue_wheel(request);
+        let applied = edit
+            .apply_with_transport(&mut encoder, &mut exchange)
+            .unwrap();
+        assert_eq!(applied.samples[0].raw, 127);
+        let restore = edit.restoration(&applied).unwrap();
+        assert_eq!(
+            restore
+                .apply_with_transport(&mut encoder, &mut exchange)
+                .unwrap(),
+            baseline
+        );
+        assert_eq!(device.writes, [[1, 1, 127], [1, 1, 191]]);
+        assert_eq!(device.live_brightness, ORIGINAL);
+    }
+
+    #[cfg(feature = "naga-wired-brightness-trial")]
+    #[test]
+    fn wired_trial_can_restore_a_stored_only_change_without_retrying_it() {
+        let mut device = SimulatedLighting::new(ORIGINAL);
+        let baseline = device.observe();
+        let mut encoder = Protocol25Encoder::default();
+        let edit =
+            WiredBrightnessEdit::new_wired_wheel_trial(&baseline, NonZeroU8::MIN, 50).unwrap();
+        let result = edit.apply_with_transport(&mut encoder, |request| {
+            let reply = device.exchange_with_blue_wheel(request);
+            if request[6..8] == [0x0f, 0x04] {
+                device.live_brightness[0] = ORIGINAL[0];
+            }
+            reply
+        });
+        assert_eq!(
+            result,
+            Err(ApplyError::Unconfirmed(
+                ExchangeError::UnexpectedDeviceState
+            ))
+        );
+        assert_eq!(device.writes, [[1, 1, 127]]);
+        let restore = edit.restoration(&device.observe()).unwrap();
+        let restored = restore
+            .apply_with_transport(&mut encoder, |request| {
+                device.exchange_with_blue_wheel(request)
+            })
+            .unwrap();
+        assert_eq!(restored, baseline);
+        assert_eq!(device.writes, [[1, 1, 127], [1, 1, 191]]);
+        assert_eq!(device.live_brightness, ORIGINAL);
+    }
+
+    #[cfg(feature = "naga-wired-brightness-trial")]
+    #[test]
+    fn wired_trial_rejects_other_zones_values_and_unmeasured_context() {
+        let wheel = NonZeroU8::MIN;
+        let logo = NonZeroU8::new(4).unwrap();
+        let mut baseline = SimulatedLighting::new(ORIGINAL).observe();
+        assert_eq!(
+            WiredBrightnessEdit::new_wired_wheel_trial(&baseline, logo, 50),
+            Err(PlanError::UnknownRegion)
+        );
+        assert_eq!(
+            WiredBrightnessEdit::new_wired_wheel_trial(&baseline, wheel, 51),
+            Err(PlanError::PercentOutOfRange)
+        );
+        baseline.samples[1].raw = 127;
+        assert_eq!(
+            WiredBrightnessEdit::new_wired_wheel_trial(&baseline, wheel, 50),
+            Err(PlanError::InvalidObservation)
+        );
     }
 
     #[test]

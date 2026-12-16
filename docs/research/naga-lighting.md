@@ -587,3 +587,30 @@ reconnect still require hardware acceptance.
 | --- | --- |
 | Paired Rust transaction through the updater handler | `a8a8a2084364029d54245db1c3a709a2dda69de85202e5c53ac32712a52c2235` |
 | Guest USB wire acceptance receipt | `1669cb60d33ed03d4bd7fe46b094bf6e891b50d5d9778c0ef44bf9e8fa6a6b7e` |
+
+### Opt-in wired scroll-wheel brightness trial
+
+The non-default `naga-wired-brightness-trial` feature connects the
+existing device Lighting page to a single bounded brightness operation.
+It uses the wire contract and firmware/context checks above. The
+physical target must pass the same USB generation, wired product,
+control descriptor and Linux host checks as the accepted static-wheel
+trial. Use it only with the measured six-button plate and the observed
+profile slot. The installed release does not build this feature.
+
+The only admitted edit starts with wheel and logo raw 191 and sideplate
+raw 0 in slot 1. Its chosen value is 50% (raw 127) for the wheel. The
+worker requires the original live wheel byte to agree and checks the
+recorded Static wheel colour `#2468AC`, Off logo and Spectrum sideplate
+effect. Reading and staging issue no SET. Apply checks both brightness
+selectors and the effects again after the SET. Restore writes the
+original raw 191 and verifies the same readback, retaining the exact
+brightness and effect replies of the untouched regions.
+
+The protocol tests cover rejection before SET for a different colour
+and recovery when a successful reply changed only the stored wheel
+value. In that case the first action reports an unconfirmed result.
+After a fresh observation, Restore can recover the specifically observed
+stored-127/live-191 pair. A live-only change and any other divergence
+are outside this recovery path. No physical brightness change, visible
+dimming or reconnect persistence has been accepted for this trial.
