@@ -184,6 +184,25 @@ pub(super) fn prepare_deathadder_v3_pro(args: &[OsString]) -> ExitCode {
     )
 }
 
+pub(super) fn prepare_naga_v2_pro(args: &[OsString]) -> ExitCode {
+    prepare_profile(
+        args,
+        "naga-v2-pro",
+        "Naga V2 Pro",
+        |file, index| {
+            let import = file.draft_naga_v2_pro_profile(index)?;
+            if import.skipped_button_assignments > 0 {
+                eprintln!(
+                    "Skipped {} button assignments",
+                    import.skipped_button_assignments
+                );
+            }
+            Ok(import.bundle)
+        },
+        None,
+    )
+}
+
 pub(super) fn prepare_deathadder_v3_hyperspeed(args: &[OsString]) -> ExitCode {
     prepare_profile(
         args,
