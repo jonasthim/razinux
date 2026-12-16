@@ -998,6 +998,8 @@ fn gear_collapses_the_idle_receiver_and_opens_it_as_a_mouse_when_linked() {
     link.store(0, Ordering::Release);
     app.home_action(HomeAction::Rescan);
     let labels = wait_for_label(&mut app, "No active mouse link");
+    assert!(labels.iter().any(|label| label == "Recognised only"));
+    assert!(labels.iter().any(|label| label == "Partly mapped"));
     assert!(labels.iter().any(|label| label == "Read firmware"));
     assert_eq!(firmware_reads.load(Ordering::Acquire), 0);
     app.home_action(HomeAction::ReadReceiverFirmware(receiver));
@@ -1019,6 +1021,13 @@ fn gear_collapses_the_idle_receiver_and_opens_it_as_a_mouse_when_linked() {
     link.store(1, Ordering::Release);
     app.home_action(HomeAction::Rescan);
     let labels = wait_for_label(&mut app, "Mouse linked");
+    assert_eq!(
+        labels
+            .iter()
+            .filter(|label| *label == "Partly mapped")
+            .count(),
+        2
+    );
     assert!(!labels.iter().any(|label| label == "2.1.0.0"));
     assert!(!labels.iter().any(|label| label == "USB receivers"));
     assert_eq!(
@@ -1183,6 +1192,8 @@ fn native_performance_reads_only_on_click_and_drops_results_after_disconnect() {
     };
     for _ in 0..3 {
         let labels = render(vec![]);
+        assert!(labels.iter().any(|label| label == "Partly mapped"));
+        assert!(!labels.iter().any(|label| label == "Recognised only"));
         assert!(!labels.iter().any(|label| label.starts_with("500 Hz")));
     }
     assert_eq!(calls.load(Ordering::Acquire), 0);
@@ -1208,7 +1219,7 @@ fn native_performance_reads_only_on_click_and_drops_results_after_disconnect() {
             .iter()
             .any(|label| label == "X 700 DPI · Y 450 DPI · Z 0")
         {
-            assert!(labels.iter().any(|label| label == "Read-only"));
+            assert!(labels.iter().any(|label| label == "Partly mapped"));
             assert!(labels.iter().any(|label| label == "Polling rate"));
             assert!(labels.iter().any(|label| label == "500 Hz · Profile 1"));
             assert!(labels.iter().any(|label| label == "ID 5"));
