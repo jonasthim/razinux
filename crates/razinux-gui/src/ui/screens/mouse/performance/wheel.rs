@@ -12,12 +12,19 @@ enum Page {
     Applications,
 }
 
+#[derive(Clone, Copy, PartialEq)]
+enum ApplicationList {
+    Linux,
+    Windows,
+}
+
 pub(super) struct Editor {
     wheel: SavedNagaV2Wheel,
     page: Page,
     direction: NagaV2WheelDirection,
     point: NagaV2WheelPointId,
-    application_path: String,
+    application_list: ApplicationList,
+    application_input: String,
     application_error: Option<NagaV2BrowserAppError>,
 }
 
@@ -49,7 +56,8 @@ pub(super) fn show(
                     page: Page::Modes,
                     direction: NagaV2WheelDirection::Up,
                     point: NagaV2WheelPointId::Middle,
-                    application_path: String::new(),
+                    application_list: ApplicationList::Windows,
+                    application_input: String::new(),
                     application_error: None,
                 });
             }
@@ -193,11 +201,30 @@ fn mode_controls(ui: &mut Ui, id: Id, wheel: &mut SavedNagaV2Wheel) {
 }
 
 fn application_controls(ui: &mut Ui, id: Id, draft: &mut Editor) {
+    let previous = draft.application_list;
+    w::segmented(
+        ui,
+        id.with("kind"),
+        &mut draft.application_list,
+        &[
+            (ApplicationList::Linux, "Linux"),
+            (ApplicationList::Windows, "Windows"),
+        ],
+    );
+    if draft.application_list != previous {
+        draft.application_input.clear();
+        draft.application_error = None;
+    }
+    ui.add_space(m::CARD_GAP);
+    let label = match draft.application_list {
+        ApplicationList::Linux => "Linux window class",
+        ApplicationList::Windows => "Windows executable path",
+    };
     if w::single_line_text_field(
         ui,
-        id.with("path"),
-        "Windows executable path",
-        &mut draft.application_path,
+        id.with("application"),
+        label,
+        &mut draft.application_input,
     )
     .changed()
     {
@@ -207,53 +234,87 @@ fn application_controls(ui: &mut Ui, id: Id, draft: &mut Editor) {
         ui,
         id.with("add"),
         "Add application",
-        !draft.application_path.trim().is_empty(),
+        !draft.application_input.trim().is_empty(),
     )
     .clicked()
     {
-        draft.application_error = draft
-            .wheel
-            .add_browsing_app(draft.application_path.trim())
-            .err();
+        let result = match draft.application_list {
+            ApplicationList::Linux => draft
+                .wheel
+                .add_browsing_window_class(&draft.application_input),
+            ApplicationList::Windows => {
+                draft.wheel.add_browsing_app(draft.application_input.trim())
+            }
+        };
+        draft.application_error = result.err();
         if draft.application_error.is_none() {
-            draft.application_path.clear();
+            draft.application_input.clear();
         }
     }
     if let Some(error) = draft.application_error {
         let message = match error {
             NagaV2BrowserAppError::InvalidExecutable => "Enter a valid .exe path.",
+            NagaV2BrowserAppError::InvalidWindowClass => "Enter a valid window class.",
             NagaV2BrowserAppError::AlreadyListed => "This application is already listed.",
             NagaV2BrowserAppError::ListFull => "The application list is full.",
         };
         w::hint(ui, message);
     }
     ui.add_space(m::CARD_GAP);
-    if draft.wheel.browsing_apps.is_empty() {
+    match draft.application_list {
+        ApplicationList::Linux => {
+            let classes = &mut draft.wheel.browsing_window_classes;
+            if let Some(index) = application_rows(
+                ui,
+                id.with("linux"),
+                classes.iter().map(|class| (class.as_str(), None)),
+            ) {
+                classes.remove(index);
+            }
+        }
+        ApplicationList::Windows => {
+            let apps = &mut draft.wheel.browsing_apps;
+            if let Some(index) = application_rows(
+                ui,
+                id.with("windows"),
+                apps.iter()
+                    .map(|app| (app.name.as_str(), Some(app.path.as_str()))),
+            ) {
+                apps.remove(index);
+            }
+        }
+    }
+}
+
+fn application_rows<'a>(
+    ui: &mut Ui,
+    id: Id,
+    apps: impl ExactSizeIterator<Item = (&'a str, Option<&'a str>)>,
+) -> Option<usize> {
+    if apps.len() == 0 {
         w::hint(ui, "No applications saved");
-        return;
+        return None;
     }
     let mut remove = None;
     egui::ScrollArea::vertical()
-        .id_salt(id.with("list"))
+        .id_salt(id)
         .max_height(p::BROWSER_APPS_LIST_HEIGHT)
         .show(ui, |ui| {
-            for (index, app) in draft.wheel.browsing_apps.iter().enumerate() {
+            for (index, (name, path)) in apps.enumerate() {
                 ui.horizontal(|ui| {
                     let response = button(ui, id.with(("remove", index)), "Remove", true);
                     ui.ctx().accesskit_node_builder(response.id, |node| {
-                        node.set_label(format!("Remove {}", app.name));
+                        node.set_label(format!("Remove {name}"));
                     });
                     if response.clicked() {
                         remove = Some(index);
                     }
-                    ui.add(egui::Label::new(&app.name).truncate())
-                        .on_hover_text(&app.path);
+                    ui.add(egui::Label::new(name).truncate())
+                        .on_hover_text(path.unwrap_or(name));
                 });
             }
         });
-    if let Some(index) = remove {
-        draft.wheel.browsing_apps.remove(index);
-    }
+    remove
 }
 
 fn curve_controls(ui: &mut Ui, id: Id, draft: &mut Editor, saved: &SavedNagaV2Wheel) {

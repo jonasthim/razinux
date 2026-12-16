@@ -324,8 +324,10 @@ Naga V2 Pro software-profile import preserves its six wheel presets, both
 custom curves, wheel flags and saved browsing application names and paths.
 The saved Performance editor changes the mode, cycling order, tension,
 steps and both curve directions. It can add and remove saved browsing
-applications and keeps their list when detection is off. Linux foreground
-activation and physical wheel behaviour still need verification.
+applications and keeps their list when detection is off. The editor saves
+Linux window classes separately from Windows paths and the policy matches
+measured classes. Resident foreground dispatch and physical wheel behaviour
+still need verification.
 [Naga V2 Pro wheel evidence](research/naga-v2-pro-wheel.md)
 
 The pinned Naga V2 Pro wheel tasks and Rust wire codec agree on the wired

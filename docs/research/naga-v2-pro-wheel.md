@@ -170,3 +170,41 @@ first draft and verified that the workspace was unchanged. It then removed
 the imported entry, saved the replacement and reopened the same list after
 restarting the isolated resident with devices disabled. Desktop receipt
 SHA-256 `1e69af96cc27445e5cc2260f2a047d2bb434bdb74c4f523ea96463012cdbd1fd`.
+
+## Linux window classes for browsing mode
+
+With **Browser detection preference** on, open **Applications → Linux**.
+Add or remove a Linux window class, then use **Use settings** and **Save to
+profile**. Changes are staged until saved. The **Windows** list still holds
+the paths carried in Synapse profiles. Each list retains its entries when
+detection is off.
+
+Synapse's [foreground worker](naga-v2-pro-haptic-wire.md#browsing-mode-and-foreground-applications)
+uses the active profile and a Windows executable name. On Linux, the policy
+uses the compositor's literal window class. Existing measurements establish
+that [KWin](linux-foreground.md#observing-the-rules-class-in-kwin) and
+[X11](linux-foreground.md#x11-foreground-observation) can report the class
+independently of a desktop entry, title or process name.
+
+A fresh private Xvfb and Fluxbox observation focused two windows owned by the
+same fixture. The classes were `RazinuxBrowser` and `razinuxbrowser`. The
+second window then changed its class to `RazinuxÉditeur` while retaining the
+same active window ID. Closing both windows returned the zero-valued EWMH
+active-window property. The capture used an isolated display with no HID
+nodes. Its SHA-256 is
+`6fcaefbee388002fae7579d55897324ed322149a7398bafb627e1db117724f09`.
+
+The Rust policy matches an explicitly saved Linux class exactly and
+preserves case. An observed unlisted class or no active window resolves to
+browsing off when detection is enabled, including when the last Linux
+entry is removed. These identity rules are Razinux policy, grounded in the
+Linux desktop observations. The
+[observed class fixture](../../crates/razinux/tests/fixtures/naga-v2-linux-browser-classes.json)
+has SHA-256 `6b4a19ce71d0dcc8a87c7b6ad032d57a04251518097c55704d669d7cafc4b246`.
+The 1280 × 800 isolated desktop test confirmed duplicate rejection, removal,
+discard, save and reopen with devices disabled. Imported Windows entries
+survived those edits. The desktop receipt has SHA-256
+`8fec5d475bc2ca5f5dcb7ca64afb229c17dba392b15dd60a2d08b00d158120ff`.
+
+Connecting the resident's foreground events to this policy and applying the
+result to a physical wheel remain open.
