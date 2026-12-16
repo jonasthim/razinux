@@ -347,6 +347,33 @@ impl Workspace {
                             binding.macro_id = macro_id;
                             binding.playback = playback;
                         }
+                        MouseBindingEdit::ReplaceMacro {
+                            original,
+                            replacement,
+                        } => {
+                            if !supports_button_conversion {
+                                return Err(WorkspaceError::Invalid(
+                                    "Replacing a macro requires a supported saved mouse assignment"
+                                        .into(),
+                                ));
+                            }
+                            if replacement.input_and_layer() != (original.input, original.layer) {
+                                return Err(WorkspaceError::Conflict);
+                            }
+                            let macros = saved
+                                .mouse_macros
+                                .get_mut(&device)
+                                .ok_or(WorkspaceError::Missing)?;
+                            let index = macros
+                                .iter()
+                                .position(|binding| *binding == original)
+                                .ok_or(WorkspaceError::Conflict)?;
+                            macros.remove(index);
+                            if macros.is_empty() {
+                                saved.mouse_macros.remove(&device);
+                            }
+                            add_saved_mouse_assignment(saved, device, replacement);
+                        }
                         MouseBindingEdit::Button {
                             original,
                             action,
@@ -633,6 +660,21 @@ fn remove_saved_mouse_button(
     Ok(())
 }
 
+fn add_saved_mouse_assignment(
+    saved: &mut SavedProfile,
+    device: DeviceId,
+    assignment: SavedMouseAssignment,
+) {
+    match assignment {
+        SavedMouseAssignment::Key(binding) => {
+            saved.mouse_keys.entry(device).or_default().push(binding);
+        }
+        SavedMouseAssignment::Button(binding) => {
+            saved.mouse_buttons.entry(device).or_default().push(binding);
+        }
+    }
+}
+
 fn unsupported_macro_playback() -> WorkspaceError {
     WorkspaceError::Invalid(
         "This saved mouse input does not support the selected macro playback".into(),
@@ -734,14 +776,12 @@ fn apply_paired_layer_hold(
                 return Err(WorkspaceError::Conflict);
             }
             remove_saved_mouse_trigger(saved, device, input)?;
-            let buttons = saved.mouse_buttons.entry(device).or_default();
-            buttons.push(default(Second)?);
-            match base {
-                SavedMouseAssignment::Key(binding) => {
-                    saved.mouse_keys.entry(device).or_default().push(binding)
-                }
-                SavedMouseAssignment::Button(binding) => buttons.push(binding),
-            }
+            add_saved_mouse_assignment(
+                saved,
+                device,
+                SavedMouseAssignment::Button(default(Second)?),
+            );
+            add_saved_mouse_assignment(saved, device, base);
         }
     }
     Ok(())

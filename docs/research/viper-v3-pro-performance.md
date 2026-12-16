@@ -199,3 +199,39 @@ a resident restart. The desktop receipt SHA-256 is
 `ffcaa794a69b6ab438ee39a6d2eb14ffb6bb2ebd3437bdd977f1e3fc51fbe223`.
 
 Onboard writes and physical macro playback require separate validation.
+
+### Replacing a saved macro assignment
+
+The assignment dropdown can replace a macro with a mouse action,
+a keyboard chord or Disabled. **Restore defaults** reinstates the
+factory assignment for the selected input and layer when that default
+has been mapped. The macro stays available in the workspace.
+
+For product 192, REA 6.7.0 recorded the replacement and export projections
+in `ev_abd1003bc920e93f52f7a3ef7b13816c7b1cf6447b693d71ef6a097f39b88677`.
+The original Chromium replay resolved and loaded the following chunks
+through the pinned webpack registry.
+
+| Artifact and SHA-256 | Function and end-exclusive UTF-16 range |
+| --- | --- |
+| Assignment panel `5316.ad6fb5a7.chunk.js`, `82b3b47c8355b8baa4c30196c143bbffc5d653b57eec7c2eb1af59f67111b698` | Input-and-layer lookup `Gt` [33582,33678), `saveChanges` [45914,49010) |
+| Reset editor `MapDefault.cbcc7c9f.chunk.js`, `62f30b1d5342aca83f30d0bed6b4ce85c719522ea764682c7504dad679f95286` | `saveMapping` [5287,5721) |
+
+The original default, disable, keyboard and mouse editors replaced macro
+assignments on four inputs. Reset removed the base right-click override
+and preserved the second-layer macro on that input. The original save
+task and export writer retained the DPI Ctrl+C chord, disabled Wheel down,
+Side back Forward, two remaining macro links and the paired hold. The
+writer and Profiles reader reproduced the final export byte for byte.
+
+In the 1280 × 800 Linux desktop, with devices disabled, the test
+restored the base-layer right click and disabled Wheel down. It
+preserved the second-layer right-click macro, the paired hold and
+the macro library after a resident restart.
+
+| Evidence | SHA-256 |
+| --- | --- |
+| Original assignment editor replay | `aece71ce88da4234fbad28606e89a2c0cbc96b958889571a832a70818b82ddb7` |
+| Original writer and reader replay | `a79c56500719cc677786370c7cb922507a1886579a82048e9889417896a13b7d` |
+| [Synapse 4 replacement fixture](../../crates/razinux/tests/fixtures/viper-v3-pro-macro-replacement.synapse4) | `2fe1cf49163d4daa88244c9ef13ecf5a50a01544cd5e89746090094b9951377c` |
+| Native desktop acceptance | `45837953ba9c56b87d53aea584e1b63c5b45a344821c0ce4873a5638a7bc38fa` |

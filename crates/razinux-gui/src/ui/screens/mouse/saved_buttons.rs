@@ -119,7 +119,7 @@ pub(crate) struct Draft {
     standard_macro_layout: Option<StandardMouseMacroLayout>,
     paired_layer_hold_layout: Option<PairedLayerHoldLayout>,
     edited_keys: BTreeMap<Row, KeyEdit>,
-    edited_macros: BTreeMap<usize, MouseMacroBinding>,
+    edited_macros: BTreeMap<usize, MacroEdit>,
     edited_buttons: BTreeMap<usize, ButtonEdit>,
     paired_holds: BTreeMap<MouseBindingInput, PairedLayerHoldEdit>,
     keyboard_editor: Option<(Row, MouseKeyBinding)>,
@@ -169,6 +169,11 @@ enum ButtonEdit {
     Action(MouseButtonBinding),
     Key(MouseKeyBinding),
     Macro(MouseMacroBinding),
+}
+
+enum MacroEdit {
+    Macro(MouseMacroBinding),
+    Replacement(SavedMouseAssignment),
 }
 
 struct TurboEditor {
@@ -319,7 +324,10 @@ impl Draft {
     pub fn staged_macro_targets(&self) -> impl Iterator<Item = ProfileId> + '_ {
         self.edited_macros
             .values()
-            .map(|binding| binding.macro_id)
+            .filter_map(|edit| match edit {
+                MacroEdit::Macro(binding) => Some(binding.macro_id),
+                MacroEdit::Replacement(_) => None,
+            })
             .chain(
                 self.edited_keys
                     .keys()
@@ -355,15 +363,20 @@ impl Draft {
                 }
                 _ => None,
             })
-            .chain(
-                self.edited_macros
-                    .iter()
-                    .map(|(&index, binding)| MouseBindingEdit::Macro {
-                        original: self.original_macros[index],
+            .chain(self.edited_macros.iter().map(|(&index, edit)| {
+                let original = self.original_macros[index];
+                match edit {
+                    MacroEdit::Macro(binding) => MouseBindingEdit::Macro {
+                        original,
                         macro_id: binding.macro_id,
                         playback: binding.playback,
-                    }),
-            )
+                    },
+                    MacroEdit::Replacement(replacement) => MouseBindingEdit::ReplaceMacro {
+                        original,
+                        replacement: replacement.clone(),
+                    },
+                }
+            }))
             .chain(self.edited_buttons.iter().map(|(&index, edit)| {
                 let original = self.original_buttons[index].clone();
                 match edit {
@@ -455,6 +468,9 @@ impl Draft {
     }
 
     fn key_binding(&self, row: Row) -> Option<&MouseKeyBinding> {
+        if let Some(SavedMouseAssignment::Key(binding)) = self.replacement(row) {
+            return Some(binding);
+        }
         if self.layer == MouseButtonLayer::Base
             && let Some(PairedLayerHoldEdit::Remove {
                 base: Some(SavedMouseAssignment::Key(binding)),
@@ -484,7 +500,12 @@ impl Draft {
             return;
         }
         self.paired_holds.remove(&binding.input);
-        if let Row::Button(index) = row {
+        if let Row::Macro(index) = row {
+            self.edited_macros.insert(
+                index,
+                MacroEdit::Replacement(SavedMouseAssignment::Key(binding)),
+            );
+        } else if let Row::Button(index) = row {
             self.edited_buttons.insert(index, ButtonEdit::Key(binding));
         } else if self.original_key(row) == Some(&binding) {
             self.edited_keys.remove(&row);
@@ -531,12 +552,18 @@ impl Draft {
     }
 
     fn stage_macro_assignment(&mut self, row: Row, macro_id: ProfileId) {
-        let current = self.macro_binding(row).unwrap_or(MouseMacroBinding {
-            input: self.row_input(row),
-            layer: self.layer,
-            macro_id,
-            playback: MacroBindingPlayback::Once,
-        });
+        let current = self
+            .macro_binding(row)
+            .or_else(|| match row {
+                Row::Macro(index) => Some(self.original_macros[index]),
+                _ => None,
+            })
+            .unwrap_or(MouseMacroBinding {
+                input: self.row_input(row),
+                layer: self.layer,
+                macro_id,
+                playback: MacroBindingPlayback::Once,
+            });
         self.stage_macro_binding(
             row,
             MouseMacroBinding {
@@ -553,7 +580,7 @@ impl Draft {
                 self.edited_macros.remove(&index);
             }
             Row::Macro(index) => {
-                self.edited_macros.insert(index, binding);
+                self.edited_macros.insert(index, MacroEdit::Macro(binding));
             }
             Row::Button(index) => {
                 self.edited_buttons
@@ -582,12 +609,11 @@ impl Draft {
 
     fn macro_binding(&self, row: Row) -> Option<MouseMacroBinding> {
         match row {
-            Row::Macro(index) => Some(
-                self.edited_macros
-                    .get(&index)
-                    .copied()
-                    .unwrap_or(self.original_macros[index]),
-            ),
+            Row::Macro(index) => match self.edited_macros.get(&index) {
+                Some(MacroEdit::Macro(binding)) => Some(*binding),
+                Some(MacroEdit::Replacement(_)) => None,
+                None => Some(self.original_macros[index]),
+            },
             Row::Button(index) => match self.edited_buttons.get(&index) {
                 Some(ButtonEdit::Macro(binding)) => Some(*binding),
                 _ => None,
@@ -598,6 +624,28 @@ impl Draft {
             },
             Row::Hold(_) => None,
         }
+    }
+
+    fn replacement(&self, row: Row) -> Option<&SavedMouseAssignment> {
+        let Row::Macro(index) = row else {
+            return None;
+        };
+        match self.edited_macros.get(&index) {
+            Some(MacroEdit::Replacement(binding)) => Some(binding),
+            _ => None,
+        }
+    }
+
+    fn supports_macro_replacement(&self) -> bool {
+        self.is_saved_naga || self.is_saved_basilisk_v3 || self.paired_layer_hold_layout.is_some()
+    }
+
+    fn macro_default(&self, input: MouseBindingInput) -> Option<MouseButtonBinding> {
+        if self.is_saved_basilisk_v3 {
+            return input.basilisk_v3_default_button(self.layer);
+        }
+        self.paired_layer_hold_layout?
+            .default_button(input, self.layer)
     }
 
     fn supports_macro_playback_edit(
@@ -612,6 +660,9 @@ impl Draft {
     }
 
     fn staged_key_button(&self, row: Row) -> Option<MouseButtonBinding> {
+        if let Some(SavedMouseAssignment::Button(binding)) = self.replacement(row) {
+            return Some(binding.clone());
+        }
         let Some(KeyEdit::Button(action)) = self.edited_keys.get(&row) else {
             return None;
         };
@@ -636,12 +687,17 @@ impl Draft {
                         .button_binding(other)
                         .is_some_and(|binding| binding.has_left_click_on(button))
             })
-            || self.edited_keys.keys().copied().any(|other| {
-                other != row
-                    && self
-                        .staged_key_button(other)
-                        .is_some_and(|binding| binding.has_left_click_on(button))
-            })
+            || self
+                .edited_keys
+                .keys()
+                .copied()
+                .chain(self.edited_macros.keys().copied().map(Row::Macro))
+                .any(|other| {
+                    other != row
+                        && self
+                            .staged_key_button(other)
+                            .is_some_and(|binding| binding.has_left_click_on(button))
+                })
     }
 
     fn stage_button_action(&mut self, index: usize, action: MouseButtonAction) {
@@ -677,7 +733,17 @@ impl Draft {
             return;
         }
         self.paired_holds.remove(&input);
-        if let Row::Button(index) = row {
+        if let Row::Macro(index) = row {
+            self.edited_macros.insert(
+                index,
+                MacroEdit::Replacement(SavedMouseAssignment::Button(MouseButtonBinding {
+                    input,
+                    layer: self.original_macros[index].layer,
+                    action,
+                    turbo: None,
+                })),
+            );
+        } else if let Row::Button(index) = row {
             self.stage_button_action(index, action);
         } else {
             self.edited_keys.insert(row, KeyEdit::Button(action));
@@ -876,55 +942,19 @@ pub(crate) fn show(
                     ui.add_enabled_ui(page_interactive, |ui| {
                         let label = format!("Assignment for {name}");
                         let id = row_id.with("assignment");
-                        match source {
-                            Row::Key(_) | Row::Hold(_) | Row::Button(_) => assignment_dropdown(
-                                ui,
-                                id,
-                                &label,
-                                draft,
-                                source,
-                                AssignmentOptions {
-                                    macros: &macro_choices,
-                                    profiles: profile_targets,
-                                },
-                                select.width(),
-                            )
-                            .map(|choice| (source, input, choice)),
-                            Row::Macro(_) => draft.macro_binding(source).and_then(|binding| {
-                                let mut choice = AssignmentChoice::Macro(binding.macro_id);
-                                let mut choices: Vec<_> = macro_choices
-                                    .iter()
-                                    .map(|&(macro_id, name)| {
-                                        let label: Cow<'_, str> = if macro_id == binding.macro_id
-                                            && (draft.is_saved_basilisk_v3
-                                                || draft.standard_macro_layout.is_some())
-                                        {
-                                            format!(
-                                                "{name} · {}",
-                                                macro_playback_label(binding.playback)
-                                            )
-                                            .into()
-                                        } else {
-                                            name.into()
-                                        };
-                                        (AssignmentChoice::Macro(macro_id), label)
-                                    })
-                                    .collect();
-                                if draft.supports_macro_playback_edit(input, binding.playback) {
-                                    choices.push((
-                                        AssignmentChoice::EditMacroPlayback,
-                                        "Playback…".into(),
-                                    ));
-                                }
-                                let choices: Vec<_> = choices
-                                    .iter()
-                                    .map(|(choice, label)| (choice.clone(), label.as_ref()))
-                                    .collect();
-                                w::dropdown(ui, id, &label, &mut choice, &choices, select.width())
-                                    .changed()
-                                    .then_some((source, input, choice))
-                            }),
-                        }
+                        assignment_dropdown(
+                            ui,
+                            id,
+                            &label,
+                            draft,
+                            source,
+                            AssignmentOptions {
+                                macros: &macro_choices,
+                                profiles: profile_targets,
+                            },
+                            select.width(),
+                        )
+                        .map(|choice| (source, input, choice))
                     })
                     .inner
                 });
@@ -943,7 +973,7 @@ pub(crate) fn show(
             AssignmentChoice::Key(usage) => {
                 let mut key = binding.unwrap_or(MouseKeyBinding {
                     input,
-                    layer: MouseButtonLayer::Base,
+                    layer: draft.layer,
                     hid_usage: usage,
                     modifiers: vec![],
                 });
@@ -952,7 +982,7 @@ pub(crate) fn show(
             }
             AssignmentChoice::EditChord => {
                 let binding = binding.or_else(|| match row {
-                    Row::Button(_) | Row::Hold(_) => Some(MouseKeyBinding {
+                    Row::Button(_) | Row::Hold(_) | Row::Macro(_) => Some(MouseKeyBinding {
                         input,
                         layer: draft.layer,
                         hid_usage: 0,
@@ -1041,6 +1071,13 @@ pub(crate) fn show(
             AssignmentChoice::RestoreDefaults => {
                 if let Row::Hold(index) = row {
                     draft.stage_paired_hold_removal(index, None);
+                } else if let Row::Macro(index) = row
+                    && let Some(binding) = draft.macro_default(input)
+                {
+                    draft.edited_macros.insert(
+                        index,
+                        MacroEdit::Replacement(SavedMouseAssignment::Button(binding)),
+                    );
                 }
             }
             AssignmentChoice::Button(action) => {
@@ -1180,13 +1217,34 @@ fn assignment_dropdown(
     let button_row = matches!(row, Row::Button(_));
     let supported_mouse = draft.is_saved_naga || draft.paired_layer_hold_layout.is_some();
     let supports_key_conversion = supported_mouse || draft.is_saved_basilisk_v3;
-    let can_assign_button =
-        button_row || paired_hold || (supports_key_conversion && original.is_some());
+    let macro_row = matches!(row, Row::Macro(_));
+    let replaceable_macro = macro_row && draft.supports_macro_replacement();
+    let can_assign_button = button_row
+        || paired_hold
+        || replaceable_macro
+        || (supports_key_conversion && original.is_some());
     let mut choices: Vec<(_, Cow<'_, str>)> = Vec::new();
     if let Some(binding) = staged_macro
         && draft.supports_macro_playback_edit(input, binding.playback)
     {
         choices.push((AssignmentChoice::EditMacroPlayback, "Playback…".into()));
+    }
+    let macro_choices = || {
+        options.macros.iter().map(|&(id, name)| {
+            let label = match staged_macro {
+                Some(binding)
+                    if binding.macro_id == id
+                        && draft.supports_macro_playback_edit(input, binding.playback) =>
+                {
+                    format!("{name} · {}", macro_playback_label(binding.playback)).into()
+                }
+                _ => name.into(),
+            };
+            (AssignmentChoice::Macro(id), label)
+        })
+    };
+    if macro_row {
+        choices.extend(macro_choices());
     }
     if draft.is_saved_naga
         && button_row
@@ -1213,7 +1271,7 @@ fn assignment_dropdown(
     if can_hold {
         choices.push((AssignmentChoice::Hold, HOLD_SECOND_LAYER.into()));
     }
-    if paired_hold {
+    if paired_hold || (replaceable_macro && draft.macro_default(input).is_some()) {
         choices.push((AssignmentChoice::RestoreDefaults, "Restore defaults".into()));
     }
     if can_assign_button {
@@ -1223,7 +1281,9 @@ fn assignment_dropdown(
                 .map(|(action, label)| (AssignmentChoice::Button(action), label.into())),
         );
     }
-    if (button_row && supports_key_conversion) || (paired_hold && binding.is_none()) {
+    if (button_row && supports_key_conversion)
+        || ((paired_hold || replaceable_macro) && binding.is_none())
+    {
         choices.push((AssignmentChoice::EditChord, "Keyboard key…".into()));
     }
     if draft.is_saved_naga && can_assign_button {
@@ -1280,19 +1340,8 @@ fn assignment_dropdown(
                     .paired_layer_hold_layout
                     .is_some_and(|layout| layout.supports_macro_assignment(input))
             });
-    if can_assign_button && supports_macro_assignment {
-        choices.extend(options.macros.iter().map(|&(id, name)| {
-            let label = match staged_macro {
-                Some(binding)
-                    if binding.macro_id == id
-                        && draft.supports_macro_playback_edit(input, binding.playback) =>
-                {
-                    format!("{name} · {}", macro_playback_label(binding.playback)).into()
-                }
-                _ => name.into(),
-            };
-            (AssignmentChoice::Macro(id), label)
-        }));
+    if !macro_row && can_assign_button && supports_macro_assignment {
+        choices.extend(macro_choices());
     }
     if can_assign_button
         && draft
@@ -1399,7 +1448,7 @@ fn assignment_dropdown(
                 assignment_name(key, name).into(),
             ));
         }
-    } else if !main_key {
+    } else if !main_key && (!macro_row || replaceable_macro) {
         choices.extend(key_choices());
     }
     let locked_hold = (paired_hold || staged_hold) && draft.layer == MouseButtonLayer::Second
