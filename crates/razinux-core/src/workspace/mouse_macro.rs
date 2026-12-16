@@ -646,6 +646,7 @@ impl StandardMouseMacroLayout {
 pub enum PairedLayerHoldLayout {
     StandardMouse,
     CobraPro,
+    ViperV3Pro,
 }
 
 impl PairedLayerHoldLayout {
@@ -663,13 +664,23 @@ impl PairedLayerHoldLayout {
         self == Self::CobraPro && self.inputs().contains(&input)
     }
 
+    pub(crate) fn supports_stored_hold(self, input: MouseBindingInput) -> bool {
+        self == Self::StandardMouse || self.supports(input)
+    }
+
+    pub fn supports_mouse_turbo(self, input: MouseBindingInput) -> bool {
+        self != Self::ViperV3Pro || self.supports(input)
+    }
+
     pub fn supports_profile_cycling(self, input: MouseBindingInput) -> bool {
         self == Self::CobraPro && self.supports(input)
     }
 
     pub(crate) fn inputs(self) -> &'static [MouseBindingInput] {
         match self {
-            Self::StandardMouse => &MouseBindingInput::STANDARD_MOUSE_PROFILE_INPUTS,
+            Self::StandardMouse | Self::ViperV3Pro => {
+                &MouseBindingInput::STANDARD_MOUSE_PROFILE_INPUTS
+            }
             Self::CobraPro => &MouseBindingInput::COBRA_PRO_PROFILE_INPUTS,
         }
     }

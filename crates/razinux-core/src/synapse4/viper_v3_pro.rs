@@ -1,4 +1,7 @@
-use super::{Record, Synapse4File, mouse_performance::dual_rate_profile, naga::invalid};
+use super::{
+    Record, Synapse4File, mouse_performance::dual_rate_profile, naga::invalid,
+    naga_bindings::import_bindings,
+};
 use crate::workspace::{ProfileBundle, SavedMouseGamePolling, SavedMouseModel};
 use serde::Deserialize;
 use std::io;
@@ -36,7 +39,7 @@ impl TryFrom<InGamePollingRate> for SavedMouseGamePolling {
 }
 
 impl Synapse4File {
-    /// Import stored performance without binding the profile to hardware.
+    /// Import stored performance and button assignments without binding to hardware.
     pub fn draft_viper_v3_pro_profile(&self, index: usize) -> io::Result<ProfileBundle> {
         if self.product_id != VIPER_V3_PRO_PROFILE_PRODUCT || self.category != "MOUSE" {
             return Err(invalid("Expected a Viper V3 Pro profile file"));
@@ -59,6 +62,7 @@ impl Synapse4File {
             .in_game_polling_rate
             .map(TryInto::try_into)
             .transpose()?;
+        import_bindings(payload, entry, &mut bundle.profile)?;
         bundle.validate().map_err(invalid)?;
         Ok(bundle)
     }

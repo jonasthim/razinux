@@ -376,7 +376,9 @@ impl Layout {
             (Self::PairedMouse(_), None, "Button5", "MouseInput") => Some(SideFront),
             (Self::PairedMouse(_), None, "Button4", "MouseInput") => Some(SideBack),
             (
-                Self::PairedMouse(PairedLayerHoldLayout::StandardMouse),
+                Self::PairedMouse(
+                    PairedLayerHoldLayout::StandardMouse | PairedLayerHoldLayout::ViperV3Pro,
+                ),
                 None,
                 "DKM_SB_03",
                 "DKMInput",
@@ -577,9 +579,7 @@ fn collect_paired_holds(
             .as_str()
             .zip(row["inputType"].as_str())
             .and_then(|(id, kind)| Layout::PairedMouse(hold_layout).decode(None, id, kind))
-            .filter(|&input| {
-                hold_layout != PairedLayerHoldLayout::CobraPro || hold_layout.supports(input)
-            })
+            .filter(|&input| hold_layout.supports_stored_hold(input))
         else {
             continue;
         };

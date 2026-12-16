@@ -69,7 +69,7 @@ impl SavedMouseModel {
                 Some(PairedLayerHoldLayout::StandardMouse)
             }
             Self::CobraPro => Some(PairedLayerHoldLayout::CobraPro),
-            Self::ViperV3Pro => None,
+            Self::ViperV3Pro => Some(PairedLayerHoldLayout::ViperV3Pro),
         }
     }
 
