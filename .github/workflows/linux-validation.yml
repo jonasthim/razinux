@@ -1,0 +1,157 @@
+name: Linux validation
+on:
+  workflow_call:
+    inputs:
+      suite:
+        type: string
+        required: true
+permissions:
+  contents: read
+env:
+  CARGO_BUILD_JOBS: 2
+  CARGO_TERM_COLOR: always
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Require a known validation suite
+        env:
+          SUITE: ${{ inputs.suite }}
+        run: '[[ "$SUITE" == workspace || "$SUITE" == naga || "$SUITE" == peripherals ]]'
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-linux-build
+        id: prepare
+      - name: Restore compiler cache
+        id: cache-compiler
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            target/debug/deps/*.rlib
+            target/debug/deps/*.rmeta
+            target/debug/deps/*.so
+            target/debug/deps/*.d
+            target/debug/build
+            target/debug/.fingerprint
+          key: razinux-compiler-v3-${{ inputs.suite }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.prepare.outputs.compiler }}-${{ hashFiles('.github/workflows/linux-validation.yml', '.github/actions/setup-linux-build/action.yml', '.cargo/config', '.cargo/config.toml', 'rust-toolchain', 'rust-toolchain.toml') }}-${{ hashFiles('Cargo.lock', '**/Cargo.toml') }}
+          restore-keys: razinux-compiler-v3-${{ inputs.suite }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.prepare.outputs.compiler }}-${{ hashFiles('.github/workflows/linux-validation.yml', '.github/actions/setup-linux-build/action.yml', '.cargo/config', '.cargo/config.toml', 'rust-toolchain', 'rust-toolchain.toml') }}-
+
+      - run: cargo fmt --all -- --check
+        if: ${{ inputs.suite == 'workspace' }}
+      - run: cargo clippy --locked --workspace --all-targets -- -D warnings
+        if: ${{ inputs.suite == 'workspace' }}
+      - run: cargo test --locked --workspace
+        if: ${{ inputs.suite == 'workspace' }}
+      - run: cargo build --locked --workspace
+        if: ${{ inputs.suite == 'workspace' }}
+      - name: Native desktop storage isolation regression without hardware
+        if: ${{ inputs.suite == 'workspace' }}
+        run: cargo test --locked -p razinux-gui --test cli -- --include-ignored
+      - name: Native desktop smoke test without hardware
+        if: ${{ inputs.suite == 'workspace' }}
+        run: xvfb-run -a -s '-screen 0 1600x1000x24' ./target/debug/razinux-gui --smoke-test
+      - name: Save Cargo source cache after successful main push
+        if: ${{ inputs.suite == 'workspace' && success() && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.prepare.outputs.cargo-cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+          key: ${{ steps.prepare.outputs.cargo-cache-key }}
+
+      - name: Replay the wired Naga polling transaction, session and desktop draft without hardware
+        if: ${{ inputs.suite == 'naga' }}
+        run: |
+          cargo test --locked -p razinux -p razinux-service -p razinux-protocol -p razinux-platform --features razinux/naga-polling-write-lab
+          cargo test --locked -p razinux-gui --features naga-polling-write-lab --lib polling_selection
+          cargo test --locked -p razinux-gui --features naga-dpi-write-lab,naga-polling-write-lab --test native_inventory desktop_saved_performance_applies
+      - name: Replay wired Naga lighting frames without hardware
+        if: ${{ inputs.suite == 'naga' }}
+        run: cargo test --locked -p razinux-protocol --features naga-lighting-write-lab --test naga_lighting_frame
+      - name: Replay synthetic Naga Audio Meter peaks without hardware
+        if: ${{ inputs.suite == 'naga' }}
+        run: cargo test --locked -p razinux-protocol --features naga-lighting-write-lab --test naga_audio_meter
+      - name: Replay wired Naga power setting requests without hardware
+        if: ${{ inputs.suite == 'naga' }}
+        run: |
+          cargo test --locked -p razinux-protocol --features naga-power-write-lab --test naga_wired_power_edit
+          cargo test --locked -p razinux-platform --features naga-power-write-lab
+          cargo test --locked -p razinux-core -p razinux-service -p razinux --features razinux/naga-power-write-lab
+          cargo test --locked -p razinux-gui --features naga-power-write-lab --lib native_power
+          cargo test --locked -p razinux-gui --features naga-power-write-lab --test native_inventory desktop_power_drafts
+      - name: Verify Naga lighting rendering and the resident preview without hardware
+        if: ${{ inputs.suite == 'naga' }}
+        run: |
+          cargo test --locked -p razinux-protocol --features naga-lighting-write-lab --lib --test naga_lighting_preview
+          cargo test --locked -p razinux-service --features naga-lighting-write-lab --test session_inventory lighting_preview
+          cargo test --locked -p razinux-service --features naga-lighting-write-lab --lib lighting_preview_one_shot
+          cargo check --locked -p razinux --features naga-lighting-write-lab
+          cargo test --locked -p razinux-gui --features naga-lighting-write-lab --test native_inventory gear_previews_saved_lighting
+      - name: Replay the wired Naga side-button edit without hardware
+        if: ${{ inputs.suite == 'naga' }}
+        run: |
+          cargo test --locked -p razinux-protocol --features naga-side-button-write-lab --test naga_wired_side_button_edit
+          cargo test --locked -p razinux-platform --features naga-side-button-write-lab
+          cargo test --locked -p razinux-core -p razinux-service -p razinux --features razinux/naga-side-button-write-lab
+          cargo test --locked -p razinux-gui --features naga-side-button-write-lab --test native_inventory desktop_side_button
+      - name: Review a Naga remap cycle without hardware
+        if: ${{ inputs.suite == 'naga' }}
+        run: cargo test --locked -p razinux-platform --example naga_side_button_input
+      - name: Replay wired Naga on-board profile selection without hardware
+        if: ${{ inputs.suite == 'naga' }}
+        run: |
+          cargo test --locked -p razinux-protocol -p razinux-platform -p razinux-core -p razinux-service -p razinux --features razinux/naga-onboard-profile-write-lab
+          cargo test --locked -p razinux-gui --features naga-onboard-profile-write-lab --test native_inventory desktop_onboard_selection
+
+      - name: Replay onboard profile mapping hash writes without hardware
+        if: ${{ inputs.suite == 'peripherals' }}
+        run: cargo test --locked -p razinux-protocol --features profile-mapping-hash-write-lab --test onboard_mapping_hash --test keyboard_mapping_hash
+      - name: Replay BlackWidow and Huntsman onboard mappings and analog reads without hardware
+        if: ${{ inputs.suite == 'peripherals' }}
+        run: |
+          cargo test --locked -p razinux-protocol --features keyboard-onboard-key-write-lab,huntsman-actuation-lab --test keyboard_onboard_key --test keyboard_onboard_batch --test keyboard_slot_snapshot --test keyboard_slot_mapping --test keyboard_edition_layout --test huntsman_analog_reads --test huntsman_analog_slot
+          cargo test --locked -p razinux-core --features keyboard-onboard-key-write-lab --lib keyboard_slot
+          cargo test --locked -p razinux-platform --features keyboard-onboard-key-write-lab
+          cargo test --locked -p razinux --features keyboard-onboard-key-write-lab --bin razinux device_worker
+          cargo test --locked -p razinux-service --features keyboard-onboard-key-write-lab --test session_inventory keyboard_slot_jobs
+          cargo test --locked -p razinux-gui --features keyboard-onboard-key-write-lab --test native_inventory desktop_keyboard_slot
+      - name: Replay Viper Mini assignments, stages, polling and brightness without hardware
+        if: ${{ inputs.suite == 'peripherals' }}
+        run: |
+          cargo test --locked -p razinux-protocol --features viper-button-research --test viper_button_research
+          cargo check --locked -p razinux-platform --features viper-button-research --example viper_button_capture
+          cargo check --locked -p razinux --features viper-button-read-lab
+          cargo test --locked -p razinux-gui --features viper-button-read-lab --test native_inventory desktop_viper_button_read
+          cargo test --locked -p razinux-protocol --features viper-button-write-lab --test viper_button_edit
+          cargo check --locked -p razinux-platform --features viper-button-write-lab --example viper_button_edit_lab
+          cargo test --locked -p razinux --features viper-button-write-lab --bin razinux device_worker
+          cargo test --locked -p razinux-service --features viper-button-write-lab --test session_inventory viper_button_apply
+          cargo test --locked -p razinux-gui --features viper-button-write-lab --test native_inventory desktop_viper_button
+          cargo test --locked -p razinux-protocol --features viper-polling-write-lab --test viper_polling_edit
+          cargo check --locked -p razinux-platform --features viper-polling-write-lab --example viper_polling_lab
+          cargo check --locked -p razinux --features viper-polling-write-lab
+          cargo test --locked -p razinux-gui --features viper-polling-write-lab --test native_inventory desktop_viper_polling
+          cargo test --locked -p razinux-protocol --features viper-dpi-write-lab --test viper_stage_edit
+          cargo check --locked -p razinux-platform --features viper-dpi-write-lab --example viper_stage_lab
+          cargo check --locked -p razinux --features viper-dpi-write-lab
+          cargo test --locked -p razinux-service --features viper-dpi-write-lab --test session_inventory viper_stage_apply
+          cargo test --locked -p razinux-gui --features viper-dpi-write-lab --test native_inventory desktop_viper_stage
+          cargo test --locked -p razinux-protocol --features viper-lighting-write-lab --test viper_brightness_edit
+          cargo check --locked -p razinux-platform --features viper-lighting-write-lab --example viper_lighting_lab
+          cargo test --locked -p razinux-service --features viper-lighting-write-lab --test session_inventory lighting_apply
+          cargo check --locked -p razinux -p razinux-gui --features razinux/viper-lighting-write-lab,razinux-gui/viper-lighting-write-lab
+
+      - name: Save compiler cache after successful main push
+        if: ${{ success() && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.cache-compiler.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            target/debug/deps/*.rlib
+            target/debug/deps/*.rmeta
+            target/debug/deps/*.so
+            target/debug/deps/*.d
+            target/debug/build
+            target/debug/.fingerprint
+          key: ${{ steps.cache-compiler.outputs.cache-primary-key }}
