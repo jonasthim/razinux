@@ -897,13 +897,17 @@ impl DesktopApp {
                 .then(|| self.native_dpi.result())
                 .flatten()
                 .and_then(Result::ok);
+            let has_lighting_readback = matches!(self.native_lighting.result(handle), Some(Ok(_)))
+                || matches!(self.native_lighting.effect_result(handle), Some(Ok(_)));
+            #[cfg(feature = "naga-wired-wheel-lighting-trial")]
+            let has_lighting_readback =
+                has_lighting_readback || self.native_lighting.wheel_trial.has_readback(handle);
             let mut device = native_performance::sidebar_device(
                 handle,
                 native_connection.as_ref(),
                 dpi.is_some(),
                 self.native_buttons.has_readback(handle),
-                matches!(self.native_lighting.result(handle), Some(Ok(_)))
-                    || matches!(self.native_lighting.effect_result(handle), Some(Ok(_))),
+                has_lighting_readback,
                 matches!(self.native_onboard.result(handle), Some(Ok(_))),
             );
             let onboard = self.native_onboard.result(handle).and_then(Result::ok);

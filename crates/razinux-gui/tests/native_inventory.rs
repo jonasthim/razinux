@@ -4902,6 +4902,7 @@ fn desktop_wheel_trial_applies_and_restores_only_through_the_device_dock() {
 
     ui.click(&mut app, "Read wheel effect");
     wait_for(&mut app, "Static");
+    wait_for(&mut app, "Partly mapped");
     ui.click(&mut app, "Static");
     assert!(received.try_recv().is_err());
     for (label, effect) in [

@@ -60,6 +60,10 @@ impl WheelTrial {
         WiredWheelEffectTrial::current(self.snapshot.as_ref()?).ok()
     }
 
+    pub fn has_readback(&self, handle: UsbConnectionId) -> bool {
+        self.handle == Some(handle) && self.stored_effect().is_some()
+    }
+
     pub fn controls(&self) -> Option<WheelDraft> {
         self.draft
             .clone()

@@ -334,16 +334,13 @@ pub fn rail(ui: &Ui, window: Rect, route: Route) -> Option<Route> {
     }
     target
 }
-pub fn support_badge(ui: &Ui, pos: Pos2, support: Support) {
-    let (label, fg, bg) = match support {
-        Support::FullyMapped => ("Fully mapped", theme::OK, theme::OK_TINT),
-        Support::PartlyMapped => ("Partly mapped", theme::CAUTION, theme::CAUTION_TINT),
-        Support::RecognisedOnly => ("Recognised only", theme::MUTED, theme::RAISED),
+pub fn support_badge(ui: &mut Ui, pos: Pos2, support: Support) {
+    let (label, kind) = match support {
+        Support::FullyMapped => ("Fully mapped", w::BadgeKind::Ok),
+        Support::PartlyMapped => ("Partly mapped", w::BadgeKind::Caution),
+        Support::RecognisedOnly => ("Recognised only", w::BadgeKind::Muted),
     };
-    let width = w::galley(ui, label, FontRole::Badge, fg).size().x + m::BADGE_PAD_X * 2.;
-    let rect = Rect::from_min_size(pos, Vec2::new(width, m::BADGE_HEIGHT));
-    ui.painter().rect_filled(rect, m::BADGE_RADIUS, bg);
-    w::text_center(ui, rect.center(), label, FontRole::Badge, fg);
+    w::badge_at(ui, Id::unique("device-sidebar-support"), pos, label, kind);
 }
 pub fn kind_label(kind: DeviceKind) -> &'static str {
     match kind {
