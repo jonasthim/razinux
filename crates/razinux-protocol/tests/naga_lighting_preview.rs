@@ -15,12 +15,20 @@ use razinux_protocol::{
 #[derive(Default)]
 struct PreviewFixture {
     mode: u8,
-    writes: Vec<[u8; 3]>,
+    writes: Vec<[u8; 90]>,
     colours: Vec<[u8; 3]>,
     spatial_rows: Option<Vec<[u8; 9]>>,
     holds: usize,
     reject_at: Option<usize>,
     cancel_after_holds: Option<usize>,
+}
+
+impl PreviewFixture {
+    fn write_commands(&self) -> impl Iterator<Item = [u8; 3]> + '_ {
+        self.writes
+            .iter()
+            .map(|report| [report[6], report[7], report[8]])
+    }
 }
 
 impl PreviewTransport for PreviewFixture {
@@ -37,13 +45,13 @@ impl PreviewTransport for PreviewFixture {
             (15, 0x81) => &[1, 0, 1, 2, 3, 5, 8],
             (15, 0x82) => &[0, 1, 0, 0, 0, 0],
             (0, 0x04) => {
-                self.writes.push([request[6], request[7], request[8]]);
+                self.writes.push(*request);
                 self.mode = request[8];
                 &[]
             }
             (15, 0x02) => {
                 assert_eq!(self.mode, 3);
-                self.writes.push([request[6], request[7], request[8]]);
+                self.writes.push(*request);
                 &[]
             }
             _ => panic!("unexpected report"),
@@ -58,7 +66,7 @@ impl PreviewTransport for PreviewFixture {
 
     fn send_frame(&mut self, request: &[u8; 90]) -> Result<(), Self::Error> {
         assert_eq!(self.mode, 3);
-        self.writes.push([request[6], request[7], request[8]]);
+        self.writes.push(*request);
         if self.reject_at == Some(self.colours.len()) {
             return Err("short frame write");
         }
@@ -78,6 +86,35 @@ impl PreviewTransport for PreviewFixture {
 
     fn cancelled(&self) -> bool {
         self.cancel_after_holds == Some(self.holds)
+    }
+}
+
+#[test]
+fn static_preview_matches_receiver_renderer_reports_at_the_protocol_boundary() {
+    #[derive(serde::Deserialize)]
+    struct ReceiverCapture {
+        colour: [u8; 3],
+        reports: Vec<Vec<u8>>,
+    }
+
+    let capture: ReceiverCapture =
+        serde_json::from_str(include_str!("fixtures/naga-receiver-static-preview.json")).unwrap();
+    let mut transport = PreviewFixture::default();
+    let attempt = preview_static(
+        &mut Protocol25Encoder::default(),
+        &mut transport,
+        capture.colour,
+    )
+    .unwrap();
+    assert_eq!(attempt.stream, Ok(()));
+    assert_eq!(attempt.reset, Ok(()));
+    assert_eq!(attempt.restored, Ok(()));
+    assert_eq!(transport.writes.len(), 4);
+    assert_eq!(transport.writes.len(), capture.reports.len());
+    for (mut actual, expected) in transport.writes.into_iter().zip(capture.reports) {
+        // Razinux inserts independent reads between the reference writes.
+        actual[1] = expected[1];
+        assert_eq!(actual.as_slice(), expected);
     }
 }
 
@@ -103,7 +140,7 @@ fn cancelling_before_or_during_a_preview_preserves_the_original_device_state() {
     assert_eq!(transport.holds, 2);
     assert_eq!(transport.mode, 0);
     assert_eq!(
-        transport.writes,
+        transport.write_commands().collect::<Vec<_>>(),
         [[0, 4, 3], [15, 2, 0], [15, 3, 0], [15, 3, 0], [0, 4, 0]]
     );
 }
@@ -181,7 +218,7 @@ fn rejected_frame_cleans_up_while_the_same_connection_remains_available() {
     assert_eq!(attempt.restored, Ok(()));
     assert_eq!(transport.holds, 0);
     assert_eq!(
-        transport.writes,
+        transport.write_commands().collect::<Vec<_>>(),
         [[0, 4, 3], [15, 2, 0], [15, 3, 0], [0, 4, 0]]
     );
 }
@@ -237,7 +274,7 @@ fn partial_reactive_pulse_stops_streaming_and_restores_the_baseline() {
     )
     .unwrap();
     assert_eq!(transport.holds, 5);
-    assert_eq!(transport.writes.last(), Some(&[0, 4, 0]));
+    assert_eq!(transport.write_commands().last(), Some([0, 4, 0]));
     assert_eq!(
         attempt.stream,
         Err(PreviewError::Exchange(ExchangeError::Transport(
@@ -328,8 +365,7 @@ fn random_breathing_keeps_its_colour_sequence_through_one_preview() {
     assert_eq!(attempt.restored, Ok(()));
     assert_eq!(
         transport
-            .writes
-            .iter()
+            .write_commands()
             .filter(|row| row[..2] == [0, 4])
             .count(),
         2,

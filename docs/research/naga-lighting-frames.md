@@ -151,3 +151,67 @@ The [Spectrum follow-up](naga-spectrum-lighting.md) verifies the complete
 palette cycle, its wrap and the Rust USB preview in isolation.
 The [Tidal follow-up](naga-tidal-lighting.md) verifies the fixed-colour wave
 in both directions and the Rust USB preview.
+
+## Naga Pro USB receiver
+
+Lighting Engine 0.0.353, build 2610290805, loads the manifest-selected
+`rzDevice25DualLinkMouse` class from `8508.1f1879e5.chunk.js`. The main chunk
+maps the class to module 8508 at UTF-16 offset 667320 and pins that chunk
+filename at offset 1601526. The chunk SHA-256 is
+`687b1ab6f1e5faebbbb2879cb619d8fac85a51cc29cb5194d307e38f79459c34`.
+REA 6.7.0 parsed the chunk with evidence ID
+`ev_4fd3a9edd77805b10eb2e033c57770173238440aaec4d432b052c5655e205517`.
+The [receiver manifest](naga-quick-effects.md#reference-identities) selects
+product 144 and USB interface 0. Its LED configuration matches the wired
+manifest apart from the product ID. Installed-app loading of this receiver
+chunk still requires direct observation.
+
+The receiver class in [631,8838) extends the main chunk's module 4001
+[503986,555058). The receiver `sendCommand` [5615,8837) uses the base report
+encoder and sets the high transaction bit only when the main chunk's helper
+[476874,477027) classifies a scan or pairing command. The mode and Chroma
+commands fall outside those two cases. Both manifests define Spectrum
+Cycling as the exit effect. The shared `configureDevicesDefaultData`
+[870364,872584) includes the receiver class in the mode-reset allowlist.
+The main chunk and manifest hashes are in the linked reference identities.
+
+Sandboxed Chromium 159.0.8154.58 executed the pinned receiver subclass, mode
+and effect setters, row sender and default-report builders with an inert
+Electron bridge. The replay used receiver manifest 144, synthetic USB
+acknowledgements and a supplied RGB row. It covered a direct send, a mutex
+send and a mutex send with the RGB row batched. The addressed product was
+144 on interface 0 in all three cases. Removing the batch wrapper yielded
+the same report body for all paths. The transaction counter advanced through
+29, 30, 0 and 1 without setting the pairing bit. Payloads are hexadecimal.
+
+| Operation | Report | Payload |
+| --- | --- | --- |
+| Enter software mode | `00:04` | `03 00` |
+| Arm custom frames | `0f:02` | `00 00 08 00 00 00` |
+| Send one Static row | `0f:03` | `00 00 00 00 02 24 68 ac 24 68 ac 24 68 ac` |
+| Return to normal mode | `00:04` | `00 00` |
+| Reference exit fallback | `0f:02` | `01 00 03 00 00 00` |
+
+The Rust preview test compares each full report body through the normal
+preview function in memory after aligning the transaction bytes. It covers
+mode entry, custom frame setup, the row itself and the mode reset. The
+Spectrum fallback is a stored setting write and remains outside Razinux's
+preview cleanup, which confirms the original observed state instead.
+
+The physically attached `1532:0090` receiver reported an inactive mouse
+link (`0`) on Linux with the mouse connected by USB cable. That read-only
+check leaves receiver firmware mode entry, effect readback over an active
+link, visible output and restoration unverified. The wired USB lab preview
+remains the only preview target. The next receiver check is the prepared
+[active-link effect readback](naga-effects.md#receiver-effect-query-replay),
+which checks the linked mouse identity and USB generation before and after the
+reads. This is needed to verify the baseline and restoration across a preview.
+
+| Receipt | SHA-256 |
+| --- | --- |
+| Receiver replay, Static | `1c58fe9d7aace6ab0849ffb0a5a29aea9103bc9b52aeda12b688633d95e5cd2d` |
+| Receiver replay, distinct RGB columns | `52fa593f5ad1d6aa09f36182bd7de794bd7973910c3aeaf401c9f0c0cbf8a21f` |
+| Rust reference fixture | `11038a607d7ef664a618d95957b015c3bc8302a1624f45f12106293d52f6eee5` |
+| Physical receiver link readout | `00c6073ca6fe98a951f26fe5b6a5e1d5176fee45e97a998216a24bf40d40f816` |
+
+The reference receipts are retained privately in `naga-receiver-engine.rBx4dLaX`.
