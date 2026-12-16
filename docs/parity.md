@@ -337,8 +337,10 @@ the wired report bodies and the paired App Engine replay records separate
 outgoing and incoming HID lookups. The mode transaction verifies a fresh
 cycle order and active-preset readback after an explicit apply. The
 custom transaction checks the reported point budget, then verifies
-metadata, generator settings and every Float32 table value. Linux
-foreground dispatch, live wheel routing and device output remain open.
+metadata, generator settings and every Float32 table value. The scroll
+acceleration transaction verifies the default and associated slots after
+a change. Linux foreground dispatch, live wheel routing and physical output
+remain open.
 [Naga V2 Pro haptic wheel wire reference](research/naga-v2-pro-haptic-wire.md)
 
 The DeathAdder V3 HyperSpeed saved editor imports DPI stages with independent

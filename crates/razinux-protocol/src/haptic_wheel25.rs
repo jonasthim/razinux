@@ -4,10 +4,14 @@ use crate::{
     protocol25::CommandStatus,
 };
 
+mod acceleration;
 mod curve;
 mod custom;
 mod modes;
 
+pub use acceleration::{
+    AccelerationApplyError, AccelerationExchangeError, AccelerationObservation,
+};
 pub use curve::{CompiledCustomMode, Curve};
 pub use custom::{
     CustomApplyError, CustomExchangeError, CustomField, CustomObservation, CustomWrite, TableLimit,
@@ -93,6 +97,11 @@ pub enum Request<'a> {
         active: u8,
         presets: &'a [Preset],
     },
+    ReadAcceleration(u8),
+    SetAcceleration {
+        slot: u8,
+        enabled: bool,
+    },
     ReadPointBudget,
     ReadBrowserMode,
     SetBrowserMode(bool),
@@ -135,6 +144,7 @@ pub enum Observation {
         active: u8,
         presets: Vec<Preset>,
     },
+    Acceleration(bool),
     PointBudget([u16; 3]),
     /// Global browsing mode. The device reports zero for off and nonzero for on.
     BrowserMode(bool),
@@ -155,6 +165,8 @@ pub enum Error {
 impl Request<'_> {
     fn header(&self) -> [u8; 3] {
         let (size, code) = match self {
+            Self::ReadAcceleration(_) => return [2, 0x02, 0x96],
+            Self::SetAcceleration { .. } => return [2, 0x02, 0x16],
             Self::ReadActive(_) => (2, 0x80),
             Self::SetActive { .. } => (2, 0x00),
             Self::ReadOrder(_) => (9, 0x87),
@@ -175,9 +187,11 @@ impl Request<'_> {
     fn slot(&self) -> Option<u8> {
         match *self {
             Self::ReadPointBudget | Self::ReadBrowserMode | Self::SetBrowserMode(_) => None,
-            Self::ReadActive(slot)
+            Self::ReadAcceleration(slot)
+            | Self::ReadActive(slot)
             | Self::ReadOrder(slot)
             | Self::ReadMetadata(slot)
+            | Self::SetAcceleration { slot, .. }
             | Self::SetActive { slot, .. }
             | Self::SetOrder { slot, .. }
             | Self::WriteMetadata { slot, .. }
@@ -204,11 +218,13 @@ impl Request<'_> {
             data[0] = slot;
         }
         match *self {
-            Self::ReadActive(_)
+            Self::ReadAcceleration(_)
+            | Self::ReadActive(_)
             | Self::ReadOrder(_)
             | Self::ReadPointBudget
             | Self::ReadBrowserMode
             | Self::ReadMetadata(_) => {}
+            Self::SetAcceleration { enabled, .. } => data[1] = enabled.into(),
             Self::SetActive { ordinal, .. } => data[1] = stage_ordinal(ordinal)?,
             Self::SetBrowserMode(enabled) => data[0] = enabled.into(),
             Self::SetOrder {
@@ -288,6 +304,11 @@ impl Request<'_> {
         }
         let bytes = reply.payload;
         match *self {
+            Self::ReadAcceleration(slot) => {
+                let [returned_slot, state] = prefix::<2>(bytes)?;
+                selector(returned_slot, slot)?;
+                flag(state).map(Observation::Acceleration)
+            }
             Self::ReadActive(slot) => {
                 let data = prefix::<2>(bytes)?;
                 selector(data[0], slot)?;
