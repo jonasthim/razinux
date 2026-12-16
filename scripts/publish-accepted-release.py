@@ -38,7 +38,7 @@ def read_record():
         'tag', 'source', 'run_id', 'attempt', 'checksums_sha256',
     }, 'Unexpected release record fields.')
     for field, pattern in (
-        ('tag', r'v(?:0\.[0-9]+\.[0-9]+-[0-9A-Za-z][0-9A-Za-z.-]*|[1-9][0-9]*\.[0-9]+\.[0-9]+)'),
+        ('tag', r'v(?:0\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?|[1-9][0-9]*\.[0-9]+\.[0-9]+)'),
         ('source', r'[0-9a-f]{40}'),
         ('checksums_sha256', r'[0-9a-f]{64}'),
     ):
@@ -99,7 +99,7 @@ def publish(directory, record, repo, notes):
     remote_tag = subprocess.run(['git', 'ls-remote', '--exit-code', 'origin', ref],
                                 stdout=subprocess.DEVNULL, check=False)
     if remote_tag.returncode == 2:
-        channel = 'prerelease' if '-' in tag else 'stable release'
+        channel = 'prerelease' if '-' in tag else 'release'
         annotation = {
             'tag': tag, 'object': record['source'], 'type': 'commit',
             'message': f'Accepted Razinux {channel}\n\nRazinux-Candidate-SHA256: {digest}',

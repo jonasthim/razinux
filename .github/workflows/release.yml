@@ -1,7 +1,7 @@
 name: Release packages
 on:
   push:
-    tags: ['v0.*-*']
+    tags: ['v0.*']
   workflow_dispatch:
     inputs:
       publish:
@@ -29,14 +29,14 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Validate source, prerelease ref and authored notes
+      - name: Validate source, release ref and authored notes
         env:
           PUBLISH: ${{ github.event_name == 'push' || inputs.publish }}
         run: |
           python3 - <<'PY'
-          import os, pathlib, subprocess, tomllib
+          import os, pathlib, re, subprocess, tomllib
           version = tomllib.loads(pathlib.Path('Cargo.toml').read_text())['workspace']['package']['version']
-          assert version.startswith('0.') and '-' in version, 'Stable publication remains disabled.'
+          assert re.fullmatch(r'0\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?', version), 'This workflow builds 0.x releases.'
           tag = 'v' + version
           ref = os.environ['GITHUB_REF']
           assert ref in ('refs/heads/main', 'refs/tags/' + tag), 'Use main or the matching version tag.'
@@ -61,7 +61,7 @@ jobs:
           [[ "$release_run" =~ ^[0-9]+$ && "$release_attempt" =~ ^[0-9]+$ ]] || { echo 'No successful main CI attempt exists for this commit.' >&2; exit 1; }
           gh run download "$release_run" --name "razinux-linux-x86_64-$release_attempt" --dir artifacts
           python3 -I scripts/validate-release-assets.py artifacts "$RELEASE_TAG" "$release_commit"
-      - name: Publish explicitly labelled prerelease
+      - name: Publish verified release
         if: github.event_name == 'push' || inputs.publish
         run: |
           bash scripts/publish-release.sh artifacts "$RELEASE_TAG" "$RELEASE_NOTES" "$RELEASE_CANDIDATE_SHA256"

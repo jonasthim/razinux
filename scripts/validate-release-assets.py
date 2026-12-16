@@ -10,8 +10,8 @@ root = Path(sys.argv[1]).resolve()
 version = sys.argv[2].removeprefix('v')
 assert re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?', version)
 stable = re.fullmatch(r'[1-9][0-9]*\.[0-9]+\.[0-9]+', version) is not None
-if stable:
-    assert len(sys.argv) == 4, 'Stable releases require an exact source revision.'
+if '-' not in version:
+    assert len(sys.argv) == 4, 'Regular releases require an exact source revision.'
 names = {
     f'razinux-{version}-x86_64-unknown-linux-gnu.tar.gz',
     f'razinux_{version}_amd64.deb',
@@ -34,7 +34,7 @@ if len(sys.argv) == 4:
             'Stable releases require full parity and hardware writes.'
         )
     else:
-        assert version.startswith('0.') and '-' in version
+        assert version.startswith('0.')
         assert manifest['full_synapse_compatibility'] is False
         assert manifest['gui_backend'] == 'native-interface-inventory'
         assert manifest['demo_backend_available'] is True

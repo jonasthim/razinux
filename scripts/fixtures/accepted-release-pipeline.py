@@ -53,6 +53,7 @@ elif args[:2] == ['release', 'edit']:
     prerelease = '-' in args[2]
     assert ('--prerelease' in args) == prerelease
     assert ('--latest=false' in args) == prerelease
+    assert ('--latest' in args) == (not prerelease and args[2].startswith('v0.'))
     title = f'Razinux {args[2]}' + (' — development preview' if prerelease else '')
     assert args[args.index('--title') + 1] == title
     (fixture / 'release.json').write_text('published')
@@ -200,6 +201,18 @@ class AcceptedRelease(ReleaseFixture):
         self.operation('publish', 'An annotated acceptance tag is required')
         self.assertEqual(self.git('-C', str(self.remote), 'rev-parse', self.tag), self.source)
         self.assertNotIn('/git/tags', (self.root / 'calls').read_text())
+
+
+class AcceptedDevelopmentRelease(ReleaseFixture):
+    tag = 'v0.1.0'
+
+    def test_exact_0x_candidate_publishes_as_latest_regular_release(self):
+        self.operation('preview')
+        self.operation('publish')
+        self.assertEqual(self.git('rev-parse', self.tag + '^{commit}'), self.source)
+        self.assertEqual((self.root / 'release.json').read_text(), 'published')
+        self.assertIn('release edit v0.1.0 --title Razinux v0.1.0 --draft=false --latest',
+                      (self.root / 'calls').read_text())
 
 
 class AcceptedStableRelease(ReleaseFixture):
