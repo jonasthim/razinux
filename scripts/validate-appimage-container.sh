@@ -17,8 +17,18 @@ printf 'AppImage acceptance image: %s\n' "$image"
     --mount "type=bind,src=$scripts,dst=/validation,readonly" "$image" bash -euo pipefail -c '
     printf "#!/bin/sh\nexit 101\n" > /usr/sbin/policy-rc.d
     chmod 755 /usr/sbin/policy-rc.d
-    apt-get update
-    apt-get install -y --no-install-recommends libx11-6 libx11-xcb1 libxcursor1 libxi6 libxrender1 libxrandr2 libxkbcommon0 libxkbcommon-x11-0 libwayland-client0 libwayland-egl1 libegl1 libgl1 libgl1-mesa-dri xvfb xauth python3 udev pkexec util-linux
+    for attempt in 1 2 3; do
+        rm -rf /var/lib/apt/lists/*
+        if apt-get -o Acquire::http::No-Cache=true update --error-on=any \
+            && apt-get -o Acquire::http::No-Cache=true install -y --no-install-recommends \
+                libx11-6 libx11-xcb1 libxcursor1 libxi6 libxrender1 libxrandr2 \
+                libxkbcommon0 libxkbcommon-x11-0 libwayland-client0 libwayland-egl1 \
+                libegl1 libgl1 libgl1-mesa-dri xvfb xauth python3 udev pkexec util-linux; then
+            break
+        fi
+        if [ "$attempt" -eq 3 ]; then exit 1; fi
+        sleep "$((attempt * 5))"
+    done
     mapfile -t images < <(find /packages -maxdepth 1 -name "*.AppImage" -type f)
     test "${#images[@]}" = 1
     useradd -m qa
