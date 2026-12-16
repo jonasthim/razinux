@@ -214,7 +214,7 @@ fn observed_usb_parents_render_a_mouse_and_receiver_disclosure() {
         "USB receivers",
         "Razer Viper Mini",
         "1532:008a · USB · 3 HID interfaces",
-        "Recognised only",
+        "Partly mapped",
     ] {
         assert!(
             labels.iter().any(|s| s == expected),
@@ -226,12 +226,13 @@ fn observed_usb_parents_render_a_mouse_and_receiver_disclosure() {
         "Razer Naga Pro wireless dongle",
         "1532:0090 · Wireless dongle · 5 HID interfaces",
         "Razer Razer Viper Mini",
+        "Recognised only",
         "Apply to device",
         "1600 DPI",
     ] {
         assert!(!labels.iter().any(|s| s == absent), "{absent}: {labels:?}");
     }
-    assert_eq!(labels.iter().filter(|s| *s == "Recognised only").count(), 1);
+    assert_eq!(labels.iter().filter(|s| *s == "Partly mapped").count(), 1);
     assert_eq!(labels.iter().filter(|s| *s == "Configure").count(), 1);
     assert_eq!(
         labels
@@ -293,7 +294,8 @@ fn matching_product_names_do_not_merge_separate_usb_connections_or_unresolved_in
         );
     }
     assert_eq!(labels.iter().filter(|s| *s == "same\\nname").count(), 2);
-    assert_eq!(labels.iter().filter(|s| *s == "Recognised only").count(), 3);
+    assert_eq!(labels.iter().filter(|s| *s == "Partly mapped").count(), 2);
+    assert_eq!(labels.iter().filter(|s| *s == "Recognised only").count(), 1);
 }
 #[test]
 fn cached_usb_connections_keep_the_last_observation_label_after_failure() {

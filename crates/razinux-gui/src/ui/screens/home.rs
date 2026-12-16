@@ -147,8 +147,8 @@ use eframe::egui::{self, Id, Pos2, Rect, Stroke, Ui, Vec2};
 fn label(ui: &Ui, id: Id, pos: Pos2, text: &str, role: FontRole, color: egui::Color32) {
     w::label_at(ui, id, pos, text, role, color);
 }
-fn support(device: &Device) -> (&'static str, w::BadgeKind) {
-    match device.support() {
+fn support_label(support: Support) -> (&'static str, w::BadgeKind) {
+    match support {
         Support::FullyMapped => ("Fully mapped", w::BadgeKind::Ok),
         Support::PartlyMapped => ("Partly mapped", w::BadgeKind::Caution),
         Support::RecognisedOnly => ("Recognised only", w::BadgeKind::Muted),
@@ -400,7 +400,7 @@ fn tile(ui: &mut Ui, pos: Pos2, gear: &Gear) -> bool {
         g,
         theme::MUTED,
     );
-    let (text, kind) = support(d);
+    let (text, kind) = support_label(d.support());
     let badge = badge_width(ui, text);
     let configure = w::icon_button_width(ui, "Configure");
     let x = rect.center().x - (badge + h::BUTTON_GAP + configure) / 2.;
@@ -552,7 +552,7 @@ fn list(ui: &mut Ui, width: f32, gear: &[Gear]) -> Option<DeviceId> {
                     theme::MUTED,
                 ),
                 5 => {
-                    let (text, kind) = support(&g.device);
+                    let (text, kind) = support_label(g.device.support());
                     w::badge_at(
                         ui,
                         id.with("support"),
