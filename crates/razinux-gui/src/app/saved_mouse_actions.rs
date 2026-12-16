@@ -459,6 +459,9 @@ impl DesktopApp {
             for edit in edits.mouse {
                 draft.stage(limits, edit);
             }
+            if let Some(enabled) = edits.dpi_stages_enabled {
+                draft.stage_dual_rate(limits, |settings| settings.dpi_stages_enabled = enabled);
+            }
             if let Some(rate) = edits.wireless_polling {
                 draft.stage_dual_rate(limits, |settings| settings.wireless_polling_hz = rate);
             }

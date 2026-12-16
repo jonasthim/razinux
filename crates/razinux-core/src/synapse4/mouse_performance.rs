@@ -94,7 +94,7 @@ pub(super) fn dual_rate_profile(
     let standard = Performance::deserialize(payload)?;
     let source = DualRatePerformance::deserialize(payload)?;
     let (dpi_stages_enabled, visible_dpi_stages) = standard.dpi_stages.visibility()?;
-    let independent_dpi_stages = model.uses_per_stage_axes().then(|| {
+    let independent_dpi_stages = model.supports_saved_advanced_performance().then(|| {
         standard
             .dpi_stages
             .stages
@@ -112,7 +112,7 @@ pub(super) fn dual_rate_profile(
             model.dpi_range(),
             DUAL_RATE_MOUSE_MAX_STAGES,
             true,
-            model.uses_per_stage_axes(),
+            model.supports_saved_advanced_performance(),
         )?,
         polling_rate(standard.polling_rate, "wired")?,
         brightness,
