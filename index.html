@@ -27,11 +27,11 @@
   <main id="top" tabindex="-1">
     <section class="frame hero" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <p class="platform"><span class="tag pending">Alpha</span> Linux x86_64</p>
+        <p class="platform">Linux x86_64</p>
         <h1 id="hero-title">Razer peripherals on Linux</h1>
         <p class="intro">Razinux is an independent, open-source desktop app written in Rust. Import and edit saved profiles, and read settings from supported mice. Applying settings to physical devices is in development.</p>
         <div class="actions">
-          <a class="button primary" href="https://github.com/jonasthim/razinux/releases">Download Razinux</a>
+          <a class="button primary" href="https://github.com/jonasthim/razinux/releases/latest">Download Razinux</a>
           <a class="button secondary" href="https://github.com/jonasthim/razinux">View source on GitHub</a>
         </div>
         <p class="detail">Debian, RPM, Arch, AppImage and portable builds require glibc 2.39 or newer.</p>
@@ -162,7 +162,7 @@
             <h3 id="package-deb-title">Debian package</h3>
             <p>The package configures device access for the active desktop user. Open Razinux from your app launcher.</p>
             <p class="detail">Release file <code>razinux_*_amd64.deb</code></p>
-            <a class="button primary" href="https://github.com/jonasthim/razinux/releases">Get it from Releases</a>
+            <a class="button primary" href="https://github.com/jonasthim/razinux/releases/latest">Get it from Releases</a>
           </div>
           <div class="package-commands">
             <pre><code># Verify first
@@ -175,7 +175,7 @@ sha256sum -c SHA256SUMS --ignore-missing</code></pre>
             <h3 id="package-rpm-title">RPM package</h3>
             <p>Install the package with DNF, then open Razinux from your app launcher.</p>
             <p class="detail">Release file <code>razinux-*.x86_64.rpm</code></p>
-            <a class="button primary" href="https://github.com/jonasthim/razinux/releases">Get it from Releases</a>
+            <a class="button primary" href="https://github.com/jonasthim/razinux/releases/latest">Get it from Releases</a>
           </div>
           <div class="package-commands">
             <pre><code># Verify first
@@ -188,7 +188,7 @@ sha256sum -c SHA256SUMS --ignore-missing</code></pre>
             <h3 id="package-arch-title">Arch package</h3>
             <p>The native Arch package configures device access during installation.</p>
             <p class="detail">Release file <code>razinux-*-x86_64.pkg.tar.zst</code></p>
-            <a class="button primary" href="https://github.com/jonasthim/razinux/releases">Get it from Releases</a>
+            <a class="button primary" href="https://github.com/jonasthim/razinux/releases/latest">Get it from Releases</a>
           </div>
           <div class="package-commands">
             <pre><code># Verify first
@@ -201,7 +201,7 @@ sha256sum -c SHA256SUMS --ignore-missing</code></pre>
             <h3 id="package-aur-title">razinux-bin recipe</h3>
             <p>Download the recipe from Releases and extract it in a clean directory. The recipe verifies the Arch package checksum.</p>
             <p class="detail">Release file <code>razinux-bin-*-aur.tar.gz</code></p>
-            <a class="button primary" href="https://github.com/jonasthim/razinux/releases">Get it from Releases</a>
+            <a class="button primary" href="https://github.com/jonasthim/razinux/releases/latest">Get it from Releases</a>
           </div>
           <div class="package-commands">
             <pre><code># Verify first
@@ -214,9 +214,9 @@ makepkg -si</code></pre>
           <div class="package-info">
             <h3 id="package-appimage-title">AppImage</h3>
             <p>Use --install-access to set up device access with administrator approval. Add --appimage-extract-and-run if FUSE is unavailable.</p>
-            <p>In CachyOS Package Installer, choose <strong>Add AppImage…</strong> and select the downloaded file. Its <strong>From GitHub…</strong> lookup uses GitHub’s latest regular release.</p>
+            <p>In CachyOS Package Installer, choose <strong>From GitHub…</strong> and enter <a href="https://github.com/jonasthim/razinux">github.com/jonasthim/razinux</a>. To use a downloaded file, choose <strong>Add AppImage…</strong>.</p>
             <p class="detail">Release file <code>Razinux-*-x86_64.AppImage</code></p>
-            <a class="button primary" href="https://github.com/jonasthim/razinux/releases">Get it from Releases</a>
+            <a class="button primary" href="https://github.com/jonasthim/razinux/releases/latest">Get it from Releases</a>
           </div>
           <div class="package-commands">
             <pre><code># Verify first
@@ -230,7 +230,7 @@ sha256sum -c SHA256SUMS --ignore-missing</code></pre>
             <h3 id="package-portable-title">Portable archive</h3>
             <p>Run from the extracted archive or install under ~/.local as your desktop user. The installer configures device access.</p>
             <p class="detail">Release file <code>razinux-*-x86_64-unknown-linux-gnu.tar.gz</code></p>
-            <a class="button primary" href="https://github.com/jonasthim/razinux/releases">Get it from Releases</a>
+            <a class="button primary" href="https://github.com/jonasthim/razinux/releases/latest">Get it from Releases</a>
           </div>
           <div class="package-commands">
             <pre><code># Verify first
