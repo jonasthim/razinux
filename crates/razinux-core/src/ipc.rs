@@ -10,7 +10,7 @@ pub use razinux_protocol::naga_pro::stages::{
     Observation as DpiStageBank, StageRecord as DpiStage,
 };
 use serde::{Deserialize, Serialize};
-pub const VERSION: u16 = 67;
+pub const VERSION: u16 = 68;
 
 mod equalizer;
 pub use equalizer::{
@@ -38,6 +38,28 @@ pub enum ForegroundProfile {
     Waiting,
     Unavailable,
     Resolved { profile: Option<ProfileId> },
+}
+
+/// Browsing preferences resolved from the active saved profile and a desktop
+/// sample. Entry IDs identify saved settings, without binding a physical wheel.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "state", rename_all = "snake_case", deny_unknown_fields)]
+pub enum ForegroundWheelBrowsing {
+    Inactive,
+    WorkspaceChanged,
+    Waiting,
+    Unavailable,
+    Resolved {
+        profile: ProfileId,
+        entries: Vec<WheelBrowsingEntry>,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WheelBrowsingEntry {
+    pub entry: DeviceId,
+    pub browsing: bool,
 }
 
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq, Serialize, Deserialize)]
@@ -281,6 +303,9 @@ pub enum RequestBody {
         job: ProfileId,
     },
     ForegroundProfileObserve {
+        generation: Option<u64>,
+    },
+    ForegroundWheelBrowsingObserve {
         generation: Option<u64>,
     },
     MacroPlaybackStart {
@@ -633,6 +658,7 @@ pub enum ResponseBody {
         status: EqualizerRouteStatus,
     },
     ForegroundProfileObserved(ForegroundProfile),
+    ForegroundWheelBrowsingObserved(ForegroundWheelBrowsing),
     MacroPlaybackStarted {
         job: ProfileId,
     },

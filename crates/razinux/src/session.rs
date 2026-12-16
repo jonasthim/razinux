@@ -4,7 +4,7 @@ use razinux_platform::foreground::{Control, Status};
 use razinux_service::session::{Client, ForegroundSample, Server};
 use std::io;
 use std::{env, ffi::OsString, path::PathBuf, process::ExitCode};
-const USAGE: &str = "Usage: razinux service run|status|stop|inventory|rescan|audio-sinks|focused-profile [--runtime-dir ABSOLUTE_PRIVATE_DIRECTORY] [--state-dir ABSOLUTE_PRIVATE_DIRECTORY] [--devices off|native]";
+const USAGE: &str = "Usage: razinux service run|status|stop|inventory|rescan|audio-sinks|focused-profile|focused-wheel-browsing [--runtime-dir ABSOLUTE_PRIVATE_DIRECTORY] [--state-dir ABSOLUTE_PRIVATE_DIRECTORY] [--devices off|native]";
 pub fn command(args: &[OsString]) -> ExitCode {
     let Some(mode) = args.first().filter(|m| {
         matches!(
@@ -17,6 +17,7 @@ pub fn command(args: &[OsString]) -> ExitCode {
                     | "rescan"
                     | "audio-sinks"
                     | "focused-profile"
+                    | "focused-wheel-browsing"
             )
         )
     }) else {
@@ -386,6 +387,10 @@ pub fn command(args: &[OsString]) -> ExitCode {
                 "{}",
                 serde_json::to_string_pretty(&c.observe_foreground_profile(None)?)?
             );
+            Ok(())
+        } else if mode == "focused-wheel-browsing" {
+            let observation = c.observe_foreground_wheel_browsing(None)?;
+            println!("{}", serde_json::to_string_pretty(&observation)?);
             Ok(())
         } else if mode == "audio-sinks" {
             let observation = c.observe_audio_playback()?;

@@ -326,8 +326,9 @@ The saved Performance editor changes the mode, cycling order, tension,
 steps and both curve directions. It can add and remove saved browsing
 applications and keeps their list when detection is off. The editor saves
 Linux window classes separately from Windows paths and the policy matches
-measured classes. Resident foreground dispatch and physical wheel behaviour
-still need verification.
+measured classes. The resident resolves the active saved profile's browsing
+flag per entry from Linux focus. Applying settings to a physical wheel
+and reproducing Linux scroll behaviour remain in development.
 [Naga V2 Pro wheel evidence](research/naga-v2-pro-wheel.md)
 
 The pinned Naga V2 Pro wheel tasks and Rust wire codec agree on the wired
@@ -343,8 +344,8 @@ custom transaction checks the reported point budget, then verifies
 metadata, generator settings and every Float32 table value. The scroll
 acceleration transaction verifies the default and associated slots after
 a change. The browsing-mode policy matches imported executable names and
-verifies the resulting global flag. Linux foreground dispatch, live wheel
-routing and physical output remain open.
+verifies the resulting global flag in protocol replay. Live routing of the
+resident's browsing decisions and physical output remain open.
 [Naga V2 Pro haptic wheel wire reference](research/naga-v2-pro-haptic-wire.md)
 
 The DeathAdder V3 HyperSpeed saved editor imports DPI stages with independent
