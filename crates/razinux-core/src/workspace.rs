@@ -175,6 +175,24 @@ pub struct SavedMousePerformance {
     pub visible_dpi_stages: Vec<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub in_game_polling: Option<SavedMouseGamePolling>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rotation: Option<SavedMouseRotation>,
+}
+
+/// The saved mouse rotation, with the signed angle retained when disabled.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SavedMouseRotation {
+    pub enabled: bool,
+    pub angle_degrees: i8,
+}
+
+impl SavedMouseRotation {
+    pub const ANGLES: std::ops::RangeInclusive<i8> = -44..=44;
+
+    fn is_valid(self) -> bool {
+        Self::ANGLES.contains(&self.angle_degrees)
+    }
 }
 
 /// Polling preferences for game activity stored separately from normal rates.

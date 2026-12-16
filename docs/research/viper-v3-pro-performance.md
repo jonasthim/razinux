@@ -63,6 +63,40 @@ entire workspace after a resident restart. Synapse on a physical Viper V3
 Pro, Linux control-interface admission and physical polling behaviour remain
 open. Linux game events have a separate runtime acceptance task.
 
+## Saved mouse rotation
+
+The Viper V3 Pro **Edit saved settings → Performance** page imports the
+Rotation switch and signed angle. **Enable rotation** lets you edit the
+angle in whole degrees from −44° to 44°. Disabling Rotation retains the
+saved angle. **Save to profile** commits both fields without applying them
+to the hardware.
+[Razer's Rotation feature description](https://www.razer.com/newsroom/product-news/razer-mouse-rotation-and-dynamic-sensitivity)
+
+REA 6.7.0 recorded the original widget, reducer, active-profile save task,
+runner, writer and reader in
+`ev_863d1b40e4f2c4b44464d11772145c89e875b5ffa3d13baaf643dc84800721e2`.
+The artifact builds and SHA-256 values are in the pinned reference table
+above. All source ranges are end-exclusive UTF-16 offsets.
+
+| Artifact | Function and range |
+| --- | --- |
+| Renderer `main.a2fba6dc.js` | Rotation widget [5149746,5151279), action [5149225,5149259), reducer [4628672,4629172) |
+| Middleware `6120.afd8578f3022e79f22ae.js` | `jo` saves the active profile [1673410,1673775), `fi` chooses the firmware or mapping-engine path [1861880,1863154), `nn` exports the stored profile [1586766,1588447) |
+| Profiles `6360.49064bb7.chunk.js` | Original checksum-validating reader [180785,181823) |
+
+An isolated Chromium replay passed the original widget callbacks through the
+original action, reducer, middleware save, writer and reader. Four profiles
+preserved the stock disabled 0°, enabled −44°, enabled 44°, and disabled 44°.
+The one request with Apply enabled queued the selected 44° value in an
+inert scheduler. The replay used fixture storage and a presentation wrapper.
+Physical movement, installed asset loading and the active firmware or host
+path require separate validation.
+
+| Evidence | SHA-256 |
+| --- | --- |
+| Isolated renderer and profile writer replay | `c5579c59b0b8be5765c68d6d7049f1d123becc09408cb01b07c011cc35e90dee` |
+| [Synapse 4 export fixture](../../crates/razinux/tests/fixtures/viper-v3-pro-rotation.synapse4) | `7ab3939610116cd998a943920331ea20150736f7e6a69561e9c584bce13e338e` |
+
 ## Saved button assignments
 
 Import a product 192 profile, then open **Edit saved settings → Buttons**.

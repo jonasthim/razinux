@@ -5,7 +5,8 @@ use super::{
     naga_bindings::{Layout, import_bindings},
 };
 use crate::workspace::{
-    ProfileBundle, SavedMouseGamePolling, SavedMouseModel, StandardMouseMacroLayout,
+    ProfileBundle, SavedMouseGamePolling, SavedMouseModel, SavedMouseRotation,
+    StandardMouseMacroLayout,
 };
 use serde::Deserialize;
 use std::io;
@@ -16,6 +17,14 @@ pub const VIPER_V3_PRO_PROFILE_PRODUCT: u32 = 192;
 #[serde(rename_all = "camelCase")]
 struct ViperV3ProSettings {
     in_game_polling_rate: Option<InGamePollingRate>,
+    rotation: Option<RotationSettings>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RotationSettings {
+    is_enabled: bool,
+    value: i8,
 }
 
 #[derive(Deserialize)]
@@ -62,18 +71,22 @@ impl Synapse4File {
         let settings = ViperV3ProSettings::deserialize(payload)?;
         let (mut bundle, entry) =
             dual_rate_profile(payload, name.clone(), SavedMouseModel::ViperV3Pro, None)?;
-        bundle
+        let performance = bundle
             .profile
             .imported_mice
             .get_mut(&entry)
             .unwrap()
             .performance
             .as_mut()
-            .unwrap()
-            .in_game_polling = settings
+            .unwrap();
+        performance.in_game_polling = settings
             .in_game_polling_rate
             .map(TryInto::try_into)
             .transpose()?;
+        performance.rotation = settings.rotation.map(|rotation| SavedMouseRotation {
+            enabled: rotation.is_enabled,
+            angle_degrees: rotation.value,
+        });
         import_bindings(payload, entry, &mut bundle.profile)?;
         let skipped_macro_assignments = self.import_mouse_macro_links(
             payload,

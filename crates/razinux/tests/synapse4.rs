@@ -99,6 +99,74 @@ fn viper_v3_pro_import_keeps_fine_dpi_and_separate_game_polling() {
 }
 
 #[test]
+fn viper_v3_pro_imports_edits_and_reopens_signed_mouse_rotation() {
+    use razinux_core::workspace::SavedMouseRotation;
+
+    let file = Synapse4File::from_bytes(include_bytes!("fixtures/viper-v3-pro-rotation.synapse4"))
+        .unwrap();
+    let read = |index| file.draft_viper_v3_pro_profile(index).unwrap();
+    for (index, (enabled, angle_degrees)) in [(false, 0), (true, -44), (true, 44), (false, 44)]
+        .into_iter()
+        .enumerate()
+    {
+        let bundle = read(index);
+        let settings = bundle.profile.imported_mice.values().next().unwrap();
+        let rotation = settings.performance.as_ref().unwrap().rotation.unwrap();
+        assert_eq!(
+            rotation,
+            SavedMouseRotation {
+                enabled,
+                angle_degrees
+            }
+        );
+    }
+
+    let bundle = read(1);
+    let (&device, mouse) = bundle.profile.imported_mice.first_key_value().unwrap();
+    let (limits, expected) = mouse.editable_performance().unwrap();
+    assert!(limits.rotation);
+    let mut workspace = Workspace::default();
+    let profile = workspace
+        .import_profile(bundle.clone(), ImportConflict::Reject)
+        .unwrap();
+    let change = |angle_degrees| {
+        let mut edited = expected.clone();
+        edited.dual_rate.as_mut().unwrap().rotation = Some(SavedMouseRotation {
+            enabled: false,
+            angle_degrees,
+        });
+        WorkspaceEdit::EditSavedMousePerformance {
+            profile,
+            device,
+            expected: expected.clone(),
+            edited,
+        }
+    };
+    assert!(matches!(
+        workspace.edit(change(-45)),
+        Err(WorkspaceError::Invalid(_))
+    ));
+    assert_eq!(workspace.export_profile(profile).unwrap(), bundle);
+    workspace.edit(change(-12)).unwrap();
+
+    let mut expected = bundle;
+    expected
+        .profile
+        .imported_mice
+        .get_mut(&device)
+        .unwrap()
+        .performance
+        .as_mut()
+        .unwrap()
+        .rotation = Some(SavedMouseRotation {
+        enabled: false,
+        angle_degrees: -12,
+    });
+    let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+    assert_eq!(reopened.export_profile(profile).unwrap(), expected);
+}
+
+#[test]
 fn viper_v3_pro_import_validates_rate_limits_and_game_state() {
     let file = Synapse4File::from_bytes(VIPER_V3_PRO_PERFORMANCE).unwrap();
     let draft = file.draft_viper_v3_pro_profile(5).unwrap();

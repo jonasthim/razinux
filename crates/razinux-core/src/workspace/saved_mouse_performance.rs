@@ -16,6 +16,7 @@ pub struct SavedMousePerformanceLimits {
     pub polling_hz: &'static [u16],
     pub wireless_polling_hz: &'static [u16],
     pub scroll_wheel: bool,
+    pub rotation: bool,
     pub lift_off: &'static [LiftOff],
 }
 
@@ -31,6 +32,7 @@ pub(crate) const NAGA_WIRED_PROFILE_LIMITS: SavedMousePerformanceLimits =
         polling_hz: &MOUSE_STANDARD_POLLING_HZ,
         wireless_polling_hz: &[],
         scroll_wheel: false,
+        rotation: false,
         lift_off: &[LiftOff::Low, LiftOff::Medium, LiftOff::High],
     };
 pub(crate) const VIPER_MINI_WIRED_PROFILE_LIMITS: SavedMousePerformanceLimits =
@@ -88,6 +90,9 @@ impl SavedMousePerformanceSettings {
                     limits
                         .wireless_polling_hz
                         .contains(&settings.wireless_polling_hz)
+                        && settings
+                            .rotation
+                            .is_none_or(|rotation| limits.rotation && rotation.is_valid())
                         && settings.valid_dpi_bank(&self.sensitivity, limits.dpi)
                 }
             }
@@ -144,6 +149,7 @@ impl ImportedMouseProfile {
                 dpi: model.dpi_range(),
                 max_stages: DUAL_RATE_MOUSE_MAX_STAGES,
                 wireless_polling_hz: model.wireless_profile_rates(),
+                rotation: matches!(model, SavedMouseModel::ViperV3Pro),
                 lift_off: &[],
                 ..NAGA_WIRED_PROFILE_LIMITS
             }
