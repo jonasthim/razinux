@@ -1453,12 +1453,19 @@ fn wired_dpi_refuses_unqualified_drafts_before_dispatch() {
         Some(razinux_core::ipc::DpiApplyScope::NagaWiredActiveStage)
     );
     let baseline = dpi_fixture().bank;
-    for change in [
-        DpiApplyChange::ActiveStage { dpi: 1701 },
-        DpiApplyChange::StageBank {
-            active: 0,
-            stages: vec![[1600, 1650]],
-        },
+    use std::io::ErrorKind;
+    for (change, expected) in [
+        (
+            DpiApplyChange::ActiveStage { dpi: 1701 },
+            ErrorKind::InvalidData,
+        ),
+        (
+            DpiApplyChange::StageBank {
+                active: 0,
+                stages: vec![[1600, 1650]],
+            },
+            ErrorKind::Unsupported,
+        ),
     ] {
         let draft = DpiApplyDraft {
             baseline: baseline.clone(),
@@ -1468,7 +1475,7 @@ fn wired_dpi_refuses_unqualified_drafts_before_dispatch() {
             .client()
             .start_dpi_apply(connection, &draft)
             .unwrap_err();
-        assert_eq!(error.kind(), std::io::ErrorKind::Unsupported);
+        assert_eq!(error.kind(), expected);
     }
     let mut different_stage = baseline.clone();
     different_stage.active_stage = 0;
