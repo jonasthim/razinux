@@ -44,6 +44,7 @@ still need validation.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.3](docs/releases/v0.1.3.md) | Device-access setup works from the mounted AppImage on FUSE. | The AppImage uses the fixed administrator installer for the USB and input permissions used by Gear. |
 | [0.1.2](docs/releases/v0.1.2.md) | **Gear → Configure → Performance** applies and verifies coupled DPI edits to the active stage on the measured wired Naga Pro. | The hardware trial verified **1600 → 1650 → 1600** on both axes with all five original stage rows restored. |
 | [0.1.1](docs/releases/v0.1.1.md) | **Gear → Configure → Buttons** applies plain Base-layer keys on the measured wired Naga Pro six-button plate and restores the previous assignment with **Discard**. | Hardware trials verified **6 → 7 → 6** and **5 → A → 5**. Both trials restored all 60 onboard assignment rows. |
 | [0.1.0](docs/releases/v0.1.0.md) | **Profiles → Edit saved settings → Performance → Edit wheel…** saves the Naga V2 Pro browsing application list. | Naga Pro receiver lighting and Naga V2 Pro wheel report handling have additional isolated protocol coverage. |
