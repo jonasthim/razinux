@@ -1904,7 +1904,8 @@ fn wired_side_button_trial_rejects_out_of_scope_requests_before_dispatch() {
         },
     ] {
         assert_eq!(
-            client
+            running
+                .client()
                 .start_side_button_apply(handle, &unsupported)
                 .unwrap_err()
                 .kind(),
