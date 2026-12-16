@@ -645,6 +645,7 @@ pub enum StandardMouseMacroLayout {
     ViperMini,
     DeathAdderV3Pro,
     DeathAdderV3ProHyperPolling,
+    DeathAdderV3HyperSpeed,
     ViperV3Pro,
 }
 
@@ -652,14 +653,17 @@ impl StandardMouseMacroLayout {
     pub fn supports(self, input: MouseBindingInput, playback: MacroBindingPlayback) -> bool {
         MouseBindingInput::STANDARD_MOUSE_PROFILE_INPUTS.contains(&input)
             && input.supports_standard_macro_playback(playback)
-            && !(matches!(self, Self::DeathAdderV3Pro | Self::ViperV3Pro)
-                && input == MouseBindingInput::SensitivityCycle
+            && !(matches!(
+                self,
+                Self::DeathAdderV3Pro | Self::DeathAdderV3HyperSpeed | Self::ViperV3Pro
+            ) && input == MouseBindingInput::SensitivityCycle
                 && playback == MacroBindingPlayback::WhileHeld)
     }
 
     pub(crate) fn paired_hold_layout(self) -> PairedLayerHoldLayout {
         match self {
             Self::ViperV3Pro => PairedLayerHoldLayout::ViperV3Pro,
+            Self::DeathAdderV3HyperSpeed => PairedLayerHoldLayout::DeathAdderV3HyperSpeed,
             _ => PairedLayerHoldLayout::StandardMouse,
         }
     }
@@ -670,6 +674,7 @@ impl StandardMouseMacroLayout {
 pub enum PairedLayerHoldLayout {
     StandardMouse,
     CobraPro,
+    DeathAdderV3HyperSpeed,
     ViperV3Pro,
 }
 
@@ -693,7 +698,24 @@ impl PairedLayerHoldLayout {
     }
 
     pub fn supports_mouse_turbo(self, input: MouseBindingInput) -> bool {
-        self != Self::ViperV3Pro || self.supports(input)
+        use MouseBindingInput::*;
+        match self {
+            Self::ViperV3Pro | Self::DeathAdderV3HyperSpeed => {
+                matches!(
+                    input,
+                    PrimaryClick | SecondaryClick | WheelClick | SideFront | SideBack
+                )
+            }
+            _ => true,
+        }
+    }
+
+    pub fn supports_sensitivity(self, input: MouseBindingInput) -> bool {
+        self != Self::DeathAdderV3HyperSpeed
+            || !matches!(
+                input,
+                MouseBindingInput::WheelUp | MouseBindingInput::WheelDown
+            )
     }
 
     pub fn supports_profile_cycling(self, input: MouseBindingInput) -> bool {
@@ -702,7 +724,7 @@ impl PairedLayerHoldLayout {
 
     pub(crate) fn inputs(self) -> &'static [MouseBindingInput] {
         match self {
-            Self::StandardMouse | Self::ViperV3Pro => {
+            Self::StandardMouse | Self::DeathAdderV3HyperSpeed | Self::ViperV3Pro => {
                 &MouseBindingInput::STANDARD_MOUSE_PROFILE_INPUTS
             }
             Self::CobraPro => &MouseBindingInput::COBRA_PRO_PROFILE_INPUTS,

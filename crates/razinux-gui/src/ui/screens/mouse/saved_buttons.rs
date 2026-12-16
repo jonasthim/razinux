@@ -1411,7 +1411,11 @@ fn assignment_dropdown(
             ));
         }
     }
-    if draft.paired_layer_hold_layout.is_some() && can_assign_button {
+    if can_assign_button
+        && draft
+            .paired_layer_hold_layout
+            .is_some_and(|layout| layout.supports_sensitivity(input))
+    {
         for (action, label) in SENSITIVITY_ACTIONS.into_iter().filter(|(action, _)| {
             matches!(
                 action,

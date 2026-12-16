@@ -80,7 +80,7 @@ impl SavedMouseModel {
             }
             Self::CobraPro => Some(PairedLayerHoldLayout::CobraPro),
             Self::ViperV3Pro => Some(PairedLayerHoldLayout::ViperV3Pro),
-            Self::DeathAdderV3HyperSpeed => None,
+            Self::DeathAdderV3HyperSpeed => Some(PairedLayerHoldLayout::DeathAdderV3HyperSpeed),
         }
     }
 
@@ -463,7 +463,10 @@ impl SavedProfile {
                 Some(StandardMouseMacroLayout::DeathAdderV3ProHyperPolling)
             }
             SavedMouseModel::ViperV3Pro => Some(StandardMouseMacroLayout::ViperV3Pro),
-            SavedMouseModel::CobraPro | SavedMouseModel::DeathAdderV3HyperSpeed => None,
+            SavedMouseModel::DeathAdderV3HyperSpeed => {
+                Some(StandardMouseMacroLayout::DeathAdderV3HyperSpeed)
+            }
+            SavedMouseModel::CobraPro => None,
         }
     }
 

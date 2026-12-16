@@ -1,7 +1,10 @@
 use super::{
-    Record, Synapse4File, advanced_mouse_performance::advanced_dual_rate_profile, naga::invalid,
+    Record, Synapse4File,
+    advanced_mouse_performance::advanced_dual_rate_profile,
+    naga::invalid,
+    naga_bindings::{Layout, import_bindings},
 };
-use crate::workspace::{ProfileBundle, SavedMouseModel};
+use crate::workspace::{ProfileBundle, SavedMouseModel, StandardMouseMacroLayout};
 use std::io;
 
 pub const DEATHADDER_V3_HYPERSPEED_PROFILE_PRODUCT: u32 = 196;
@@ -9,10 +12,11 @@ pub const DEATHADDER_V3_HYPERSPEED_PROFILE_PRODUCT: u32 = 196;
 pub struct DeathAdderV3HyperSpeedProfileImport {
     pub bundle: ProfileBundle,
     pub skipped_assignments: usize,
+    pub skipped_macro_assignments: usize,
 }
 
 impl Synapse4File {
-    /// Import the software performance settings without assigning the profile to hardware.
+    /// Import supported saved settings and their macro links into an unassigned profile.
     pub fn draft_deathadder_v3_hyperspeed_profile(
         &self,
         index: usize,
@@ -23,19 +27,23 @@ impl Synapse4File {
         let Some(Record::Decoded { name, payload, .. }) = self.profiles.get(index) else {
             return Err(invalid("Choose an existing, decoded profile record"));
         };
-        let (bundle, _) = advanced_dual_rate_profile(
+        let (mut bundle, entry) = advanced_dual_rate_profile(
             payload,
             name.clone(),
             SavedMouseModel::DeathAdderV3HyperSpeed,
         )?;
-        let skipped_assignments = payload
-            .get("mappings")
-            .and_then(serde_json::Value::as_array)
-            .map_or(0, Vec::len);
+        let skipped_assignments = import_bindings(payload, entry, &mut bundle.profile)?;
+        let skipped_macro_assignments = self.import_mouse_macro_links(
+            payload,
+            entry,
+            &mut bundle,
+            Layout::StandardMacroMouse(StandardMouseMacroLayout::DeathAdderV3HyperSpeed),
+        )?;
         bundle.validate().map_err(invalid)?;
         Ok(DeathAdderV3HyperSpeedProfileImport {
             bundle,
             skipped_assignments,
+            skipped_macro_assignments,
         })
     }
 }

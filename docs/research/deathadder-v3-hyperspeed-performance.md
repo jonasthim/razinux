@@ -1,6 +1,6 @@
 # DeathAdder V3 HyperSpeed saved performance
 
-Razinux imports Synapse 4 MOUSE exports with product number 196. In **Profiles → Import**, choose a profile, then open its menu and choose **Edit saved settings → Performance**. The CLI equivalent is `razinux prepare-synapse4-deathadder-v3-hyperspeed SOURCE PROFILE_NUMBER`. The converted profile stays unassigned. Import reports skipped button assignments when the file contains them.
+Razinux imports Synapse 4 MOUSE exports with product number 196. In **Profiles → Import**, choose a profile, then open its menu and choose **Edit saved settings → Performance**. The CLI equivalent is `razinux prepare-synapse4-deathadder-v3-hyperspeed SOURCE PROFILE_NUMBER`. The converted profile stays unassigned. Unmapped entries are reported in the [saved button importer](deathadder-v3-hyperspeed-buttons.md).
 
 ## Reference artifacts
 
@@ -27,7 +27,7 @@ Ranges below are half-open UTF-16 offsets in the pinned assets.
 - The rotation writer `jo` at `[1673410,1673775)` preserved −44° both enabled and disabled. The renderer at `[4950209,4951742)` offered −44° to 44° in one-degree steps.
 - The curve writer `Yo` at `[1673775,1674192)`, apply routine `gi` at `[1863268,1864637)` and sampler at renderer `[4941714,4942105)` produced Classic, Natural, Jump and Custom states. An enabled edited Custom curve produced 250 Float32 samples across 32 mocked submessages. Disabled Custom retained its points and samples. Pending Custom carried no samples. The profile writer `nn` at `[1586766,1588447)` wrote them and the checksum reader reopened them.
 
-Two identical isolated browser replays produced the [seven-record regression fixture](../../crates/razinux/tests/fixtures/deathadder-v3-hyperspeed-performance.synapse4), SHA-256 `3732a4732a06539d1d3e0ce6e3df925fb9f38392d86c67148ac757e37d7f226d`. The pinned profile operations ran with inert hardware methods. That replay establishes saved settings behaviour. Physical write, readback, receiver negotiation, assignment import, supported firmware and cursor-response equivalence remain open.
+Two identical isolated browser replays produced the [seven-record regression fixture](../../crates/razinux/tests/fixtures/deathadder-v3-hyperspeed-performance.synapse4), SHA-256 `3732a4732a06539d1d3e0ce6e3df925fb9f38392d86c67148ac757e37d7f226d`. The pinned profile operations ran with inert hardware methods. That replay establishes saved settings behaviour. Physical write, readback, receiver negotiation, live assignment application, supported firmware and cursor-response equivalence remain open.
 
 ## Razinux desktop verification
 

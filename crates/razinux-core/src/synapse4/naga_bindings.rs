@@ -377,7 +377,9 @@ impl Layout {
             (Self::PairedMouse(_), None, "Button4", "MouseInput") => Some(SideBack),
             (
                 Self::PairedMouse(
-                    PairedLayerHoldLayout::StandardMouse | PairedLayerHoldLayout::ViperV3Pro,
+                    PairedLayerHoldLayout::StandardMouse
+                    | PairedLayerHoldLayout::DeathAdderV3HyperSpeed
+                    | PairedLayerHoldLayout::ViperV3Pro,
                 ),
                 None,
                 "DKM_SB_03",
@@ -403,7 +405,11 @@ impl Layout {
     }
 }
 
-fn collect_bindings(payload: &Value, layout: Layout, unassigned: bool) -> io::Result<Bindings> {
+fn collect_bindings(
+    payload: &Value,
+    layout: Layout,
+    unassigned: bool,
+) -> io::Result<(Bindings, usize)> {
     let mut bindings = Bindings::default();
     let mut macro_inputs = BTreeSet::new();
     collect_rows(
@@ -439,9 +445,17 @@ fn collect_bindings(payload: &Value, layout: Layout, unassigned: bool) -> io::Re
             "A mouse macro link overlaps another assignment on the same layer",
         ));
     }
+    let mut skipped_assignments = 0;
     if let Some(hold_layout) = layout.paired_layout()
         && let Some(rows) = payload["mappings"].as_array()
     {
+        let explicit_assignments = rows
+            .iter()
+            .filter(|row| row["outputType"] != "defaultGroup" && row["outputType"] != "macroGroup")
+            .count();
+        let imported_assignments =
+            bindings.keys.len() + bindings.buttons.len() + 2 * bindings.layer_triggers.len();
+        skipped_assignments = explicit_assignments.saturating_sub(imported_assignments);
         add_paired_mouse_defaults(rows, hold_layout, &mut bindings);
     }
     if layout == Layout::Naga && unassigned {
@@ -462,7 +476,7 @@ fn collect_bindings(payload: &Value, layout: Layout, unassigned: bool) -> io::Re
             }
         }
     }
-    Ok(bindings)
+    Ok((bindings, skipped_assignments))
 }
 
 fn add_naga_defaults(payload: &Value, bindings: &mut Bindings) {
@@ -684,7 +698,11 @@ fn button_binding(
                 None,
             )
         }
-        "sensitivityGroup" => {
+        "sensitivityGroup"
+            if layout
+                .paired_layout()
+                .is_none_or(|layout| layout.supports_sensitivity(input)) =>
+        {
             let group = SensitivityGroup::deserialize(row.get("sensitivityGroup")?).ok()?;
             (
                 MouseButtonAction::Sensitivity(group.binding(None, Some(input))?),
@@ -809,7 +827,7 @@ pub(super) fn import_bindings(
     payload: &Value,
     device: DeviceId,
     profile: &mut SavedProfile,
-) -> io::Result<()> {
+) -> io::Result<usize> {
     let layout = if profile.is_saved_basilisk_v3(device) {
         Layout::BasiliskV3
     } else if let Some(layout) = profile.standard_mouse_macro_layout(device) {
@@ -819,10 +837,11 @@ pub(super) fn import_bindings(
     } else {
         Layout::Naga
     };
-    let bindings = collect_bindings(payload, layout, profile.imported_mice.contains_key(&device))?;
+    let (bindings, skipped_assignments) =
+        collect_bindings(payload, layout, profile.imported_mice.contains_key(&device))?;
     if bindings.keys.is_empty() && bindings.buttons.is_empty() && bindings.layer_triggers.is_empty()
     {
-        return Ok(());
+        return Ok(skipped_assignments);
     }
     if let Some(macros) = profile.mouse_macros.get_mut(&device) {
         macros.retain(|entry| !bindings.contains(entry.input, entry.layer));
@@ -856,7 +875,7 @@ pub(super) fn import_bindings(
             .or_default()
             .extend(bindings.layer_triggers);
     }
-    Ok(())
+    Ok(skipped_assignments)
 }
 
 pub(super) fn remove_replaced_buttons(

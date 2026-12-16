@@ -324,12 +324,17 @@ The DeathAdder V3 HyperSpeed saved editor imports DPI stages with independent
 axis modes, distinct polling preferences, Rotation and sensitivity curves.
 Viper V3 Pro and DeathAdder V3 HyperSpeed can edit saved in-game polling
 independently of ordinary rates. Game detection, physical readback, receiver
-capabilities, button mappings and firmware acceptance remain open.
+capabilities, live button mappings and firmware acceptance remain open.
 [Saved in-game polling evidence](research/saved-in-game-polling.md)
 
 Both saved Performance editors can switch the DPI bank off while editing
 the active stage, then switch it back on with the other stages intact.
 [Saved DPI stage bank evidence](research/saved-dpi-stage-bank.md)
+
+The DeathAdder V3 HyperSpeed editor uses the recovered eight-input layout
+for saved buttons on both layers, including supported macro links.
+Physical assignment updates and input timing remain open.
+[DeathAdder V3 HyperSpeed button evidence](research/deathadder-v3-hyperspeed-buttons.md)
 [DeathAdder V3 HyperSpeed evidence](research/deathadder-v3-hyperspeed-performance.md)
 
 | Area | Current evidence and implementation | Remaining acceptance |

@@ -194,6 +194,12 @@ pub(super) fn prepare_deathadder_v3_hyperspeed(args: &[OsString]) -> ExitCode {
             if import.skipped_assignments > 0 {
                 eprintln!("Skipped {} button assignments", import.skipped_assignments);
             }
+            if import.skipped_macro_assignments > 0 {
+                eprintln!(
+                    "Skipped {} macro assignments",
+                    import.skipped_macro_assignments
+                );
+            }
             Ok(import.bundle)
         },
         None,
