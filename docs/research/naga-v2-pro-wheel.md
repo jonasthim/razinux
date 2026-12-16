@@ -120,3 +120,53 @@ and discarded one Down edit, then changed Down to 48 steps and moved its
 midpoint to Y 200. Only **Save to profile** advanced the workspace generation.
 The same Down settings reopened after a private resident restart, with the
 Up curve intact and devices disabled. Desktop receipt SHA-256 `898c3ce4db0e6e88d5c2e4b12f98635ad8a0acad75e963ca07ac5caf7b94330c`.
+
+## Edit saved browsing applications
+
+In **Performance → Edit wheel…**, turn on **Browser detection preference**
+and open **Applications**. Add a Windows `.exe` path or remove an existing
+entry. **Use settings** stages the list, and **Save to profile** commits it
+with the other wheel preferences. **Discard** clears the staged change.
+Turning detection off hides the Applications tab and keeps the saved list.
+These entries are Windows profile data. Applying the browsing flag from
+Linux foreground changes still needs a Linux application association and
+live device validation.
+
+The current product 167 manifests matched the pinned UI build 2610141505
+and middleware build 2611130638 in the reference table above. REA 6.7.0
+parsed the application picker, row removal, options reducer and middleware
+writer projection as evidence
+`ev_3c6aaf22e0674d11de0236564bce4a03909f08352f6335834236aea2c7cc11b8`.
+The original UI `main.14812bab.js` ranges are UTF-16 offsets with an
+exclusive end.
+
+| Original source | Observed behaviour |
+| --- | --- |
+| Picker callbacks `[5102171,5102813)` | The picked path supplies the display name. Its final backslash-delimited component loses the first lowercase `.exe`. Duplicate checks fold case and remove ASCII spaces from both path and name. A duplicate path or an already listed name blocks the add. |
+| Row removal `[5105207,5105330)` | Removes the selected row while preserving the order of the other entries. |
+| Options reducer `[4679923,4681668)` and middleware saver `go` `[1673059,1676258)` | Dispatches the edited list and persists it with the active wheel preferences. Turning detection off retains the entries. |
+
+Two isolated Chromium replays ran the exact callbacks, options reducer,
+middleware saver, profile writer and Profiles reader. The harness supplied
+the Windows file picker and icon replies. The cases covered a duplicate
+path with different case and spacing, a duplicate name in another folder,
+uppercase `.EXE`, a non-ASCII name, a cancelled picker and removal. The
+writer and reader agreed on the remaining list after detection was disabled.
+The replays issued zero physical USB operations. Installed Windows desktop
+behaviour still requires separate observation.
+
+Razinux accepts one path at a time and retains the original path and display
+name. It validates executable text and uses the existing workspace limits for
+the saved list. The Rust regression
+runs the eight captured edits through the saved model, reopens the workspace
+and verifies the same list. The [reference edit fixture](../../crates/razinux/tests/fixtures/naga-v2-browser-list.json)
+has SHA-256 `8ff2e9cdac898fff00c603e8818c9e68799e3fc656d272f25cd1fa306cbeeaa9`.
+The private replay receipt has SHA-256
+`4f1756ad3f4a6f9115099e8d435e419486c6b32eac7ab960967f667db5cd23d3`.
+
+The native 1280 × 800 Linux desktop imported a profile with one browsing
+application, added a new one and refused a duplicate. It discarded the
+first draft and verified that the workspace was unchanged. It then removed
+the imported entry, saved the replacement and reopened the same list after
+restarting the isolated resident with devices disabled. Desktop receipt
+SHA-256 `1e69af96cc27445e5cc2260f2a047d2bb434bdb74c4f523ea96463012cdbd1fd`.

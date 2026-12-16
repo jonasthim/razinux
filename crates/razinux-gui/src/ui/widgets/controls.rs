@@ -495,6 +495,19 @@ pub fn dropdown<T: PartialEq + Clone>(
     response.on_hover_text(format!("{label}\n{selected}"))
 }
 
+pub fn single_line_text_field(ui: &mut Ui, id: Id, label: &str, text: &mut String) -> Response {
+    super::hint(ui, label);
+    let response = ui.add_sized(
+        Vec2::new(ui.available_width(), theme::CONTROL_HEIGHT),
+        egui::TextEdit::singleline(text)
+            .id(id)
+            .font(FontRole::Body.id()),
+    );
+    ui.ctx()
+        .accesskit_node_builder(response.id, |node| node.set_label(label));
+    response
+}
+
 pub fn assignment_text_field(ui: &mut Ui, id: Id, label: &str, text: &mut String) -> Response {
     let response = ui.add(
         egui::TextEdit::multiline(text)
