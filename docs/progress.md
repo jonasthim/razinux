@@ -5,11 +5,14 @@ Razinux is working toward verified Synapse 4 parity in Rust. The
 
 ## Published development previews
 
-Alpha.65 adds Viper V3 Pro saved performance and button editing, Naga Pro
-macro assignment restoration and supported Naga Pro inter-device edits.
-The public downloads and Arch recipe were verified. Physical application
-and input delivery remain in development.
-[Downloads](https://github.com/jonasthim/razinux/releases) · [Alpha.65 release notes](releases/v0.1.0-alpha.65.md)
+Alpha.66 adds DeathAdder V3 HyperSpeed saved Performance and Buttons.
+Viper V3 Pro and DeathAdder V3 HyperSpeed can save separate in-game polling
+rates and edit the active DPI stage with stage cycling off. All ten downloads
+matched the accepted CI build, and the downloadable Arch recipe rebuilt.
+Live game detection and physical application remain in development.
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.66) ·
+[Alpha.66 release notes](releases/v0.1.0-alpha.66.md) ·
+[Publication evidence](releases.md#published-deathadder-v3-hyperspeed-saved-editors--010-alpha66)
 
 ## Editing saved mouse profiles
 
@@ -136,6 +139,16 @@ For Viper V3 Pro and DeathAdder V3 HyperSpeed, **Enable stages** controls
 saved sensitivity stage switching. With switching off, the editor still
 changes the active stage's DPI. Saving preserves the other stages.
 [Saved DPI stage bank evidence](research/saved-dpi-stage-bank.md)
+
+## Naga V2 Pro saved wheel
+
+The development build imports the six wheel presets, cycling order, linked
+or independent custom curves and browsing preferences from a Synapse profile.
+**Edit saved settings → Performance** changes the mode, cycling order,
+tension, steps and curve points. Saving preserves both curve directions
+across a resident restart. Applying wheel settings to a connected mouse and
+activating browsing mode by application remain in development.
+[Saved wheel evidence](research/naga-v2-pro-wheel.md)
 
 ## Basilisk V3 saved wheel
 

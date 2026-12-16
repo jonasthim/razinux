@@ -1790,3 +1790,50 @@ rebuilt from the released Arch package.
 [Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49696513188) ·
 [Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/49699855259) ·
 [Publication](https://github.com/jonasthim/razinux/actions/runs/49700415778)
+
+## Published saved Viper V3 Pro and Naga Pro editors — 0.1.0-alpha.65
+
+The packaged desktop verified the two Viper V3 Pro saved button flows,
+Naga Pro paired macro reset and saved inter-device editing. An isolated
+upgrade replaced an idle alpha.64 resident and reopened its populated
+workspace. These checks exercised saved profiles with devices disabled.
+
+All ten public assets matched the accepted CI build at
+`4ac58529fb209596dbb7c296bbfb45a1f66a595e` and the nonpublishing preview.
+The binary AUR recipe rebuilt from the released Arch package.
+
+- Accepted checksum manifest SHA-256 `2deb838561c17be5e7bbaf080852b83716b9d65f17a6b2624fcc5d84a761d504`
+- Packaged feature receipt manifest SHA-256 `23d272644fb5d1da054fbda9f6ffd1648503a39b55be6ff66940d24ac09a5e91`
+- Public asset verification receipt SHA-256 `ca1e839deaf97c3305b3a76d4d9a66ab5e50df46d67eee24151c2bceed5e989d`
+- Public Arch recipe rebuild manifest SHA-256 `78bfdb3058b805f49dd9bb30242aa64bbf97f8e91ccdec9e95c72d967593ff7b`
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.65) ·
+[Release notes](releases/v0.1.0-alpha.65.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49711156047) ·
+[Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/49714636919) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/49714881074)
+
+## Published DeathAdder V3 HyperSpeed saved editors — 0.1.0-alpha.66
+
+The packaged desktop edited imported DeathAdder V3 HyperSpeed button
+assignments and in-game polling preferences. It also edited the active DPI
+stage with cycling off and reopened a Viper V3 Pro custom sensitivity curve
+after saving. An isolated upgrade replaced an idle alpha.65 resident and
+reopened its populated workspace. Live device application, game detection
+and firmware readback still need verification.
+
+All ten public assets matched the accepted CI build at
+`4daad5bcd9a6f7748b924950e9ce43bdd2f82782` and the nonpublishing preview.
+The public binary AUR recipe fetched the released Arch package, verified
+its digest and rebuilt the installable package.
+
+- Accepted checksum manifest SHA-256 `d28bf6d0e4cccdb9edf7469c1c3cf6d88e9296106916660ae1d2297bde2003c5`
+- Packaged feature receipt manifest SHA-256 `a28a0a995c5ae79181652cf84742750391b5427b9af440ba2010b086cc1e17f6`
+- Public asset verification receipt SHA-256 `4f099eb522b9be9763301f100fbb23f6ac02877c1503d56544538957c5efd033`
+- Public Arch recipe rebuild manifest SHA-256 `d0d0c4c6ecb332978a757c0383383fed95b7d7d7b2df0e0c13ad84024104fdcd`
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.66) ·
+[Release notes](releases/v0.1.0-alpha.66.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49727067073) ·
+[Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/49731238329) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/49731454258)
