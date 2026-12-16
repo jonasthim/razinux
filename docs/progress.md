@@ -105,6 +105,11 @@ rotation. The angle stays in the profile when Rotation is disabled.
 Physical cursor movement remains open.
 [Viper V3 Pro rotation evidence](research/viper-v3-pro-performance.md#saved-mouse-rotation)
 
+The Viper V3 Pro Smart Tracking reference replay exercised symmetric and
+asymmetric cut-off, request refusals and device-local storage. Physical
+settings and readback remain open.
+[Viper V3 Pro Smart Tracking evidence](research/viper-v3-pro-performance.md#smart-tracking-reference)
+
 ## Basilisk V3 saved wheel
 
 **Edit saved settings → Performance** edits Tactile or Free-spin mode,
