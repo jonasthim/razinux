@@ -627,3 +627,42 @@ The desktop and service tests also passed without hardware writes.
 | Private evidence | SHA-256 |
 | --- | --- |
 | Archived wheel-brightness replay receipt | `98fdc85e12c4b0c56ba4e2c32c56bda245b15fb9d0bb8e97a057dccf4261d63a` |
+
+### Check whether the renderer uses the stored brightness
+
+The archived wired `v2.03.02_r1` image also separates returned brightness
+from output scaling. In the byte-identical ARM ELF projection identified
+above, REA 6.7.0 and Ghidra 12.1.4 recovered the render step at `0x379a0`
+(`ev_e3c198aa2bb53046e6b3bd686259b71cee65edab82bcd43710878d61caf8cd8a`).
+It reads the live region brightness at offset 5 and prepares three 16-bit
+channel values for each pixel. When both state bytes at `0x200041da` and
+`0x20003179` are zero, it multiplies the input channels by 255. Either
+nonzero byte selects a multiplier based on live brightness and the current
+phase ratio.
+
+Two byte-identical Unicorn 2.1.4 runs covered 60 cases using synthetic
+pixels, phase values and state bytes. At a phase ratio of one, the input
+blue `#2468AC` produced channel words `6876, 19864, 32852` at raw 191 and
+`4572, 13208, 21844` at raw 127 when either gate was on. With both gates off,
+both settings produced `9180, 26520, 43860`. These are intermediate render
+words in emulated RAM. The experiment exercised no LED output.
+
+The pinned product 143 middleware chunk `7846.f61ac09d901526264e32.js`
+declares `0f:90` as **Get Force Chroma Ctrl** in UTF-16 range
+`[1888718,1888788)`. The wrapper and reply decoder at
+`[1162230,1162436)` decode the first reply byte. The archived dispatcher at
+`0x466cc` returned the first state byte through that getter. Its access
+check rejected `0f:96` during emulation. The Linux capture used only the
+reference-backed getter.
+
+The physical wired Naga Pro on firmware `2.1.0.0` returned byte 1 from
+`0f:90` before and after the wheel effect getters on the same connection.
+This establishes the first flag in that read-only capture. The archived
+renderer still cannot establish visible dimming on the connected firmware.
+The trial verifies the wheel's visible change and restoration separately
+from both brightness replies and all effect replies.
+
+| Private evidence | SHA-256 |
+| --- | --- |
+| Archived render stage with getter replay | `febc749a5b0da6b4fb7fdb03adb4834e2daa7cef806a4b21f3ad37d905fe57a7` |
+| Wired Force Chroma Control getter capture | `3e62ce589a0f3b9857c6d60d1bd50e097735d462f2d68b1fe0bb054862ea8fa7` |
