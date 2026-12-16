@@ -141,12 +141,12 @@ still advertise a host after the panel has disappeared. [Plasma host](https://gi
 
 Quit the app before upgrading. If it is parked in the tray, choose
 **Quit Razinux** from the tray menu.
-When reopened, alpha.63 replaces an idle alpha.61 or alpha.62 resident and
+When reopened, alpha.64 replaces an idle alpha.63 resident and
 reopens the existing workspace. Let a busy resident finish its operation before
 reopening the desktop. If Gear still reports an outdated resident, stop it
 with its matching previous-version binary and choose **Rescan** to retry the
 workspace load. Rescan protects drafts, recordings and pending operations.
-[Current upgrade instructions](releases/v0.1.0-alpha.63.md)
+[Current upgrade instructions](releases/v0.1.0-alpha.64.md)
 
 Alpha.54 recognises current prerelease versions in the initial shutdown
 exchange. It confirms the old resident owns the same workspace and is idle
