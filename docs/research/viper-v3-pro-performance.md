@@ -171,6 +171,46 @@ change. Compare the observed motion cut-offs and restore the original
 setting on each tested transport. Razinux currently has no Smart Tracking
 control for this model.
 
+## Saving imported speed-dependent sensitivity
+
+**Profiles → Import** shows the curve selection and its enabled state for
+Viper V3 Pro exports that include Dynamic Sensitivity. Classic, Natural,
+and Jump are preset curves. A Custom record can include five control points
+and 250 compiled samples. A record saved during curve selection can have
+an empty table. Razinux shows that state as **Custom · curve pending**.
+Import keeps both the points and samples on a disabled curve. Editing
+ordinary saved polling or DPI preserves these fields.
+[Razer’s Dynamic Sensitivity description](https://www.razer.com/newsroom/product-news/razer-mouse-rotation-and-dynamic-sensitivity)
+
+REA 6.7.0 recorded the original renderer and middleware code in
+`ev_dd020fdd79fe8a3c0c8e714ac2c22ed2ffda9eb0775b750229d13db4bc038770`.
+The artifact versions and SHA-256 values are in the pinned reference
+table above. The ranges use end-exclusive UTF-16 offsets.
+
+| Artifact | Recovered ranges |
+| --- | --- |
+| `main.a2fba6dc.js` | Action [4433233,4433284), reducer and defaults [4626862,4628299), curve presets and interpolation [5134650,5138116), sampler [5141249,5141640), mode tabs and switch [5147942,5149221) |
+| `6120.afd8578f3022e79f22ae.js` | Save `Yo` [1673775,1674192), writer `nn` [1586766,1588447), Apply `gi` [1863268,1864637) |
+| `6360.49064bb7.chunk.js` | Profiles checksum-validating reader [180785,181823) |
+
+Two isolated Chromium runs used the original tabs, switch, action, reducer,
+sampler, save task, writer and Profiles reader. Seven records reopened with
+matching fields. The untouched product record omitted the setting. The
+other records covered the three enabled presets, an enabled custom curve,
+the same custom curve disabled and Custom selected before sampling.
+
+The replay intercepted calls to the device object. The disabled case set
+the acceleration state and returned. Enabled presets set the state and mode.
+The complete custom curve additionally dispatched 32 blocks containing
+250 four-byte floats, in sample order. The pending record selected the
+mode with an empty sample table. Firmware state, physical output, curve
+editing in Razinux and device application remain open.
+
+| Evidence | SHA-256 |
+| --- | --- |
+| Renderer, save, writer, reader and intercepted Apply replay | `e9987d041a9684ca666a35b0a3ec0bb21aafcc45b1338d98237950c6acbd38ea` |
+| [Synapse 4 export fixture](../../crates/razinux/tests/fixtures/viper-v3-pro-dynamic-sensitivity.synapse4) | `2d50ef7ff4c237fd9599474dafed823001bd966753cbdaae6b8099b95a0e86f9` |
+
 ## Saved button assignments
 
 Import a product 192 profile, then open **Edit saved settings → Buttons**.

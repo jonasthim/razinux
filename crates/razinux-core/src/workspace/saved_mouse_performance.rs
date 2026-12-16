@@ -109,6 +109,7 @@ impl SavedMousePerformanceSettings {
             (Some(saved), Some(next)) => {
                 saved.dpi == next.dpi
                     && saved.in_game_polling == next.in_game_polling
+                    && saved.dynamic_sensitivity == next.dynamic_sensitivity
                     && saved.dpi_stages_enabled == next.dpi_stages_enabled
                     && saved.visible_dpi_stages == next.visible_dpi_stages
                     && if saved.dpi_stages_enabled {

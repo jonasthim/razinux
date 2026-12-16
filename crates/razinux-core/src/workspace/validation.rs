@@ -423,6 +423,10 @@ fn valid_saved_performance(
         && performance.rotation.is_none_or(|rotation| {
             matches!(model, SavedMouseModel::ViperV3Pro) && rotation.is_valid()
         })
+        && performance
+            .dynamic_sensitivity
+            .as_ref()
+            .is_none_or(|curve| matches!(model, SavedMouseModel::ViperV3Pro) && curve.is_valid())
         && performance.in_game_polling.is_none_or(|game| {
             matches!(model, SavedMouseModel::ViperV3Pro)
                 && MOUSE_STANDARD_POLLING_HZ.contains(&game.wired_hz)
