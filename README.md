@@ -33,7 +33,8 @@ still need validation.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
-| [Published alpha.62](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.62) | **Gear → Configure → Buttons → Read assignments** shows the repeat interval for supported Naga Pro click assignments. | The packaged upgrade replaces an idle alpha.60 or alpha.61 resident and reopens its saved workspace. |
+| [Published alpha.63](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.63) | **Profiles → Edit saved settings → Performance** saves lift-off distance and asymmetric cut-off for the Naga Pro. The BlackShark EQ CLI can select a USB playback device. | An isolated packaged upgrade reopened workspaces from alpha.61 and alpha.62. |
+| [Earlier alpha.62](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.62) | **Gear → Configure → Buttons → Read assignments** shows the repeat interval for supported Naga Pro click assignments. | The packaged upgrade replaces an idle alpha.60 or alpha.61 resident and reopens its saved workspace. |
 | [Earlier alpha.61](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.61) | **Gear → Configure → Buttons** and **Lighting** open the active profile’s saved settings from the device page. | The packaged upgrade replaces an idle alpha.59 or alpha.60 resident and reopens its saved workspace. |
 | [Earlier alpha.60](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.60) | **Profiles → Edit saved settings → Lighting** edits six saved Naga Pro effects from a compatible imported profile. | The packaged upgrade replaces an idle alpha.58 or alpha.59 resident and reopens its saved workspace. |
 | [Earlier alpha.59](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.59) | Edits saved mouse DPI, polling, lighting and Basilisk V3 wheel settings. Adds mouse presets and keeps long profile names inside the title bar. | The packaged upgrade replaces an idle alpha.57 or alpha.58 resident and reopens its saved workspace. |
@@ -210,7 +211,7 @@ sharing output.
 
 ## Downloads and installation
 
-[Alpha.62 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.62)
+[Alpha.63 downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.63)
 include x86_64 Debian, Arch and RPM packages, an AppImage and portable archive,
 plus a checksum-pinned `razinux-bin` AUR recipe, complete AppImage runtime
 source/relink materials, release notes and SHA-256 checksums. Every format uses
@@ -218,14 +219,14 @@ the same tested Rust binaries, built on Ubuntu 24.04 with Rust 1.95 and requirin
 glibc 2.39 or newer and desktop graphics libraries.
 
 Quit Razinux before upgrading. If it is running in the system tray, use
-**Quit Razinux** from its tray menu. When you reopen the app, alpha.62 replaces an idle
-alpha.60 or alpha.61 background service and reopens the existing workspace.
+**Quit Razinux** from its tray menu. When you reopen the app, alpha.63 replaces an idle
+alpha.61 or alpha.62 background service and reopens the existing workspace.
 If the previous service is busy, finish its operation and reopen Razinux.
 
 Extract the downloadable `razinux-bin` recipe in a clean directory on Arch,
 then run `makepkg -si`. The recipe verifies the Arch package checksum as part
 of the build. Optional publication to the AUR registry follows stable release
-acceptance. [Alpha.62 binary recipe](https://github.com/jonasthim/razinux/releases/download/v0.1.0-alpha.62/razinux-bin-0.1.0-alpha.62-aur.tar.gz) ·
+acceptance. [Alpha.63 binary recipe](https://github.com/jonasthim/razinux/releases/download/v0.1.0-alpha.63/razinux-bin-0.1.0-alpha.63-aur.tar.gz) ·
 [Packaging and installation details](packaging/README.md)
 
 Install the Debian, Arch or RPM package through your system package manager, then
@@ -236,7 +237,7 @@ resident service run as your ordinary user.
 For the AppImage, grant execute permission with `chmod +x` and launch it.
 Use `--appimage-extract-and-run` when FUSE mounting is unavailable; add
 `--install-access` for its explicit administrator-authenticated access setup.
-[Alpha.62 release notes](docs/releases/v0.1.0-alpha.62.md)
+[Alpha.63 release notes](docs/releases/v0.1.0-alpha.63.md)
 
 To try an extracted archive, run `./bin/razinux-gui` from its root. To install it
 under `~/.local`, run `sh packaging/install.sh` as your ordinary desktop user.
