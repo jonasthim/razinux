@@ -33,17 +33,18 @@ sensitivity stages** enables coupled DPI editing for the active stage.
 **Apply to device** confirms both axes and all five stages by reading them
 back from the mouse. [DPI evidence](docs/research/naga-read-state.md#physical-linux-edit-and-restoration)
 
-**Lighting → Read brightness** shows stored per-zone brightness in onboard
-slot 1. It covers both measured plates over cable and the twelve-button plate
-over the linked receiver. The simulated-device lab also previews a static
-colour from the swatches and hex field. Physical light output and restoration
-still need validation.
-[Lighting readback](docs/research/naga-lighting.md) · [Static preview](docs/research/naga-static-preview.md#desktop-preview)
+**Lighting → Read wheel effect** enables **Off** and **Static** blue
+on the measured wired Naga Pro with the six-button plate. Use **Apply to
+device** to change the effect or restore the original state. **Read
+brightness** shows the stored brightness of each zone for both measured
+wired plates and the twelve-button plate through the linked receiver.
+[Wheel lighting evidence](docs/research/naga-effects.md#traced-repeat-on-wired-firmware-2100) · [Lighting readback](docs/research/naga-lighting.md)
 
 ## What you can use today
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.4](docs/releases/v0.1.4.md) | **Gear → Configure → Lighting** turns the measured wired Naga Pro scroll-wheel light Off or sets it to Static blue. | The traced hardware test verified both effect selectors and restored all original lighting settings. |
 | [0.1.3](docs/releases/v0.1.3.md) | Device-access setup works from the mounted AppImage on FUSE. | The AppImage uses the fixed administrator installer for the USB and input permissions used by Gear. |
 | [0.1.2](docs/releases/v0.1.2.md) | **Gear → Configure → Performance** applies and verifies coupled DPI edits to the active stage on the measured wired Naga Pro. | The hardware trial verified **1600 → 1650 → 1600** on both axes with all five original stage rows restored. |
 | [0.1.1](docs/releases/v0.1.1.md) | **Gear → Configure → Buttons** applies plain Base-layer keys on the measured wired Naga Pro six-button plate and restores the previous assignment with **Discard**. | Hardware trials verified **6 → 7 → 6** and **5 → A → 5**. Both trials restored all 60 onboard assignment rows. |

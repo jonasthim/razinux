@@ -240,7 +240,8 @@ admission and recognised the Off starting state. On an opt-in trial build,
 open **Gear → Configure → Lighting → Read wheel effect**, choose
 **Static**, then use **Apply to device**. To restore the starting state,
 choose **Off** and apply again after the device confirms Static. The
-installed default feature set leaves this trial off.
+first test build required a separately enabled feature. Version 0.1.4
+enables the same scoped control by default.
 
 ## Physical wheel trial on Linux
 
@@ -349,7 +350,17 @@ the same USB generation found the same Static replies. All three raw
 brightness bytes and the logo and backlight replies matched the starting
 snapshot.
 
+The operator chose **Off** and pressed **Apply to device** again. The
+mouse acknowledged the Off report, both wheel selectors returned Off,
+and the operator confirmed the wheel went dark. The independent CLI
+matched all six original effect replies and all three original raw
+brightness values on the same connection. The complete worker trace
+contains exactly one Static SET and one Off SET. Validation covers
+this effect pair and configuration, including visible restoration.
+
 | Private evidence | SHA-256 |
 | --- | --- |
 | Static Apply worker report transcript | `7c6963bd0bf9b89e5ee7cfe7986aad1ee1de088e3e6f22f38cc50dbb07a47fb5` |
 | Independent Static read | `e1e4d8851548706cfb7cfcdf72423f860435c306901a1f210b37c77c8b5139d9` |
+| Complete traced Apply and Off cycle | `67af851972ec03182598bdce4f741d4d78f7ea11f8f181dfe2fc9469d12c0d40` |
+| Independent restored baseline | `b09c5016bd073823cea53bc525ab147a9d6b305538482365199f08e73bd94d1d` |

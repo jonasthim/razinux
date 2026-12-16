@@ -82,11 +82,13 @@ fn compile(source: &Path, target: &str, metadata: &serde_json::Value) -> io::Res
                 let has = |feature| features.iter().any(|value| value.as_str() == Some(feature));
                 if !has("naga-side-button-wired-trial")
                     || !has("naga-dpi-wired")
+                    || !has("naga-wired-wheel-lighting-trial")
                     || has("naga-side-button-write-lab")
                     || has("naga-dpi-write-lab")
+                    || has("naga-lighting-write-lab")
                 {
                     return Err(io::Error::other(format!(
-                        "{name} release build must use the wired Naga editor with USB lab writes disabled"
+                        "{name} release build must include the verified wired Naga controls with USB lab writes disabled"
                     )));
                 }
             }

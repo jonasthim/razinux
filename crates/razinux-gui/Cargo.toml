@@ -6,7 +6,11 @@ rust-version = "1.95"
 license.workspace = true
 
 [features]
-default = ["naga-side-button-wired-trial", "naga-dpi-wired"]
+default = [
+    "naga-side-button-wired-trial",
+    "naga-dpi-wired",
+    "naga-wired-wheel-lighting-trial",
+]
 keyboard-onboard-key-write-lab = ["dep:serde", "dep:serde_json", "razinux-service/keyboard-onboard-key-write-lab"]
 naga-onboard-profile-write-lab = ["razinux-service/naga-onboard-profile-write-lab"]
 naga-side-button-editor = ["razinux-service/naga-side-button-editor"]
