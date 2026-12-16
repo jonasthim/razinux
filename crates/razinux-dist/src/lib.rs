@@ -379,8 +379,18 @@ pub fn build(input: &Build) -> io::Result<Vec<PathBuf>> {
         "full_synapse_compatibility": false,
         "gui_backend": "native-interface-inventory",
         "demo_backend_available": true,
-        "hardware_settings_writes": false,
+        "hardware_settings_writes": true,
+        "hardware_write_scope": [{
+            "usb_vendor_id": "1532",
+            "usb_product_id": "008f",
+            "firmware": "2.1.0.0",
+            "mode": [0, 0],
+            "onboard_slot": 1,
+            "sideplate_buttons": 6,
+            "operation": "Base-layer side-button plain-key remapping"
+        }],
         "implemented": [
+            "Wired Naga Pro Base-layer side-button plain-key editing and restoration in Gear",
             "Razer USB/HID metadata discovery",
             "Native cached interface inventory and isolated resident metadata monitoring",
             "Naga Pro 008f/0090 getter diagnostic",
@@ -436,10 +446,10 @@ pub fn build(input: &Build) -> io::Result<Vec<PathBuf>> {
         "limitations": concat!(
             "Cross-desktop file chooser acceptance, physical GUI recording and live ",
             "active/inactive-seat ACL acceptance, multi-source and absolute capture, ",
-            "physical button remapping, macro triggers and system input playback ",
+            "other physical button remapping, macro triggers and system input playback ",
             "across remaining desktop stacks, automatic hardware profile application, ",
             "remaining device/input runtime integration, other device protocols, ",
-            "hardware settings writes and applied-setting readback, headset audio ",
+            "other hardware settings writes and applied-setting readback, headset audio ",
             "controls and DSP equivalence, firmware and pairing remain in development. ",
             "See docs/parity.md."
         )
