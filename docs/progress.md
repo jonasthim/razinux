@@ -110,10 +110,10 @@ asymmetric cut-off, request refusals and device-local storage. Physical
 settings and readback remain open.
 [Viper V3 Pro Smart Tracking evidence](research/viper-v3-pro-performance.md#smart-tracking-reference)
 
-The import preview displays Viper V3 Pro speed-dependent sensitivity.
-Saved profiles retain the selected curve, custom points and compiled
-samples. Curve editing and physical application remain open.
-[Viper V3 Pro curve import evidence](research/viper-v3-pro-performance.md#saving-imported-speed-dependent-sensitivity)
+The Viper V3 Pro saved Performance page lets you select a preset or edit
+a custom speed-dependent sensitivity curve. It retains the points and
+compiled samples in the profile. Physical application remains open.
+[Viper V3 Pro saved curve evidence](research/viper-v3-pro-performance.md#editing-a-saved-curve)
 
 ## Basilisk V3 saved wheel
 

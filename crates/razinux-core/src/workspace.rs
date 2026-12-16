@@ -8,6 +8,7 @@ use serde_json::Number;
 use std::collections::BTreeMap;
 
 mod saved_mouse_performance;
+mod sensitivity_curve;
 pub(crate) use saved_mouse_performance::{
     BASILISK_V3_WIRED_PROFILE_LIMITS, NAGA_WIRED_PROFILE_LIMITS, VIPER_MINI_WIRED_PROFILE_LIMITS,
 };

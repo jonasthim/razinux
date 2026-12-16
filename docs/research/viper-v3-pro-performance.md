@@ -203,13 +203,34 @@ The replay intercepted calls to the device object. The disabled case set
 the acceleration state and returned. Enabled presets set the state and mode.
 The complete custom curve additionally dispatched 32 blocks containing
 250 four-byte floats, in sample order. The pending record selected the
-mode with an empty sample table. Firmware state, physical output, curve
-editing in Razinux and device application remain open.
+mode with an empty sample table. Firmware state, physical output and
+device application remain open.
 
 | Evidence | SHA-256 |
 | --- | --- |
 | Renderer, save, writer, reader and intercepted Apply replay | `e9987d041a9684ca666a35b0a3ec0bb21aafcc45b1338d98237950c6acbd38ea` |
 | [Synapse 4 export fixture](../../crates/razinux/tests/fixtures/viper-v3-pro-dynamic-sensitivity.synapse4) | `2d50ef7ff4c237fd9599474dafed823001bd966753cbdaae6b8099b95a0e86f9` |
+
+### Editing a saved curve
+
+Open **Profiles → Edit saved settings → Performance → Edit curve…** to
+enable a saved curve, select a preset or edit the five custom points.
+The dialog can start a custom curve from any of the three preset templates.
+**Use curve** stages the edit. The Performance dock's **Save to profile**
+commits it, and **Discard** restores the previously saved curve.
+
+The Rust compiler uses shape-preserving cubic interpolation between the
+control points. It matches the pinned sampler's first rounded speed bin and
+keeps the most recent multiplier when later bins have no samples. Four
+isolated reference curves covered a flat line, the shortest allowed custom
+domain, a domain beyond the last compiled sample, and alternating rise and
+fall. Rust matched all 250 Float32 samples in each case. The workspace
+test reopened a saved custom edit after a preset round trip.
+
+The reference [curve sample fixture](../../crates/razinux/tests/fixtures/viper-v3-pro-curve-samples.json)
+has SHA-256 `2523706afe5c9c8ed94d49fe0d93b6e9c7ea143e7cda0d6244f6e1df99b3aa35`.
+These comparisons cover the saved curve compiler. The effective motion
+response and application to a physical mouse require separate validation.
 
 ## Saved button assignments
 
