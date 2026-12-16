@@ -322,8 +322,10 @@ assignment before and after that query.
 
 The DeathAdder V3 HyperSpeed saved editor imports DPI stages with independent
 axis modes, distinct polling preferences, Rotation and sensitivity curves.
-Physical USB and receiver readback, button mappings and firmware acceptance
-remain open.
+Viper V3 Pro and DeathAdder V3 HyperSpeed can edit saved in-game polling
+independently of ordinary rates. Game detection, physical readback, receiver
+capabilities, button mappings and firmware acceptance remain open.
+[Saved in-game polling evidence](research/saved-in-game-polling.md)
 [DeathAdder V3 HyperSpeed evidence](research/deathadder-v3-hyperspeed-performance.md)
 
 | Area | Current evidence and implementation | Remaining acceptance |

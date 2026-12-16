@@ -1,6 +1,6 @@
 use super::*;
 use razinux_core::workspace::{
-    MouseScrollMode, SavedDynamicSensitivity, SavedMousePerformanceLimits,
+    MouseScrollMode, SavedDynamicSensitivity, SavedMouseGamePolling, SavedMousePerformanceLimits,
     SavedMousePerformanceSettings, SavedMouseRotation, SavedMouseScrollWheel,
 };
 
@@ -113,6 +113,7 @@ pub(super) fn performance(
                 "Polling rate",
                 settings.polling_hz,
                 &d.limits.polling_hz,
+                true,
             )
             .map(|rate| PageAction::Edit(MouseEdit::Polling(rate))),
         );
@@ -463,6 +464,7 @@ fn polling_panel(
     title: &str,
     current: u16,
     rates: &[u16],
+    show_hint: bool,
 ) -> Option<u16> {
     panel(ui, polling);
     let inner = polling.shrink(m::CARD_PADDING);
@@ -473,36 +475,42 @@ fn polling_panel(
         title,
         FontRole::SectionHeading,
     );
+    let controls = Rect::from_min_max(
+        inner.min + Vec2::new(s::ZERO, p::CONTROL_LABEL_GAP + m::CARD_GAP),
+        inner.max,
+    );
+    let mut rate = current;
+    scope(ui, controls, id.with("poll-scope"), |ui| {
+        polling_choices(ui, id.with("polling"), &mut rate, rates)
+    });
+    if show_hint {
+        paragraph(
+            ui,
+            id.with("poll-hint"),
+            Rect::from_min_max(
+                inner.min + Vec2::new(s::ZERO, p::FIELD_STEP + p::CONTROL_LABEL_GAP),
+                inner.max,
+            ),
+            "Hertz. Higher rates use more battery.",
+        );
+    }
+    (rate != current).then_some(rate)
+}
+
+fn polling_choices(ui: &mut Ui, id: Id, value: &mut u16, rates: &[u16]) {
     let names: Vec<_> = rates.iter().map(u16::to_string).collect();
     let choices: Vec<_> = rates
         .iter()
         .copied()
         .zip(names.iter().map(String::as_str))
         .collect();
-    let mut rate = current;
-    let r = Rect::from_min_max(
-        inner.min + Vec2::new(s::ZERO, p::CONTROL_LABEL_GAP + m::CARD_GAP),
-        inner.max,
-    );
-    let changed = scope(ui, r, id.with("poll-scope"), |ui| {
-        w::segmented(ui, id.with("polling"), &mut rate, &choices)
-    })
-    .changed();
-    paragraph(
-        ui,
-        id.with("poll-hint"),
-        Rect::from_min_max(
-            inner.min + Vec2::new(s::ZERO, p::FIELD_STEP + p::CONTROL_LABEL_GAP),
-            inner.max,
-        ),
-        "Hertz. Higher rates use more battery.",
-    );
-    changed.then_some(rate)
+    w::segmented(ui, id, value, &choices);
 }
 
 pub(crate) struct SavedPerformanceEdits {
     pub mouse: Vec<MouseEdit>,
     pub wireless_polling: Option<u16>,
+    pub in_game_polling: Option<SavedMouseGamePolling>,
     pub scroll_wheel: Option<SavedMouseScrollWheel>,
     pub sensor: Option<Sensor>,
     pub rotation: Option<SavedMouseRotation>,
@@ -593,6 +601,7 @@ pub(crate) fn saved_performance(
             },
             draft.polling_hz,
             limits.polling_hz,
+            !limits.in_game_polling,
         )
         .map(MouseEdit::Polling),
     );
@@ -605,8 +614,22 @@ pub(crate) fn saved_performance(
             "Wireless polling rate",
             settings.wireless_polling_hz,
             limits.wireless_polling_hz,
+            !limits.in_game_polling,
         )
     });
+    let in_game_polling = stored
+        .filter(|_| limits.in_game_polling)
+        .and_then(|settings| {
+            saved_game_polling(
+                ui,
+                [polling, right],
+                id.with("in-game-polling"),
+                settings
+                    .in_game_polling
+                    .unwrap_or(SavedMouseGamePolling::STOCK),
+                limits,
+            )
+        });
     let scroll_wheel = draft
         .scroll_wheel
         .and_then(|wheel| saved_scroll_wheel(ui, right, id.with("scroll-wheel"), wheel));
@@ -648,11 +671,60 @@ pub(crate) fn saved_performance(
     SavedPerformanceEdits {
         mouse: edits,
         wireless_polling,
+        in_game_polling,
         scroll_wheel,
         sensor,
         rotation,
         dynamic_sensitivity,
     }
+}
+
+fn saved_game_polling(
+    ui: &mut Ui,
+    [wired, wireless]: [Rect; 2],
+    id: Id,
+    saved: SavedMouseGamePolling,
+    limits: SavedMousePerformanceLimits,
+) -> Option<SavedMouseGamePolling> {
+    let game_row = |card: Rect| {
+        let inner = card.shrink(m::CARD_PADDING);
+        let top = inner.min + Vec2::new(s::ZERO, p::FIELD_STEP + m::CARD_GAP);
+        let controls =
+            Rect::from_min_max(top + Vec2::new(s::ZERO, theme::CONTROL_HEIGHT), inner.max);
+        (top, controls)
+    };
+    let (wired_top, wired_controls) = game_row(wired);
+    let mut next = saved;
+    scope(
+        ui,
+        Rect::from_min_max(wired_top, wired.right_bottom()),
+        id.with("enable-scope"),
+        |ui| {
+            w::toggle(ui, id.with("enable"), "In-game polling", &mut next.enabled);
+        },
+    );
+    let (wireless_top, wireless_controls) = game_row(wireless);
+    label(
+        ui,
+        id.with("wireless-title"),
+        wireless_top + Vec2::new(s::ZERO, m::BUTTON_PAD_Y),
+        "In-game wireless polling",
+        FontRole::Hint,
+    );
+    ui.add_enabled_ui(next.enabled, |ui| {
+        scope(ui, wired_controls, id.with("wired-scope"), |ui| {
+            polling_choices(ui, id.with("wired"), &mut next.wired_hz, limits.polling_hz);
+        });
+        scope(ui, wireless_controls, id.with("wireless-scope"), |ui| {
+            polling_choices(
+                ui,
+                id.with("wireless"),
+                &mut next.wireless_hz,
+                limits.wireless_polling_hz,
+            );
+        });
+    });
+    (next != saved).then_some(next)
 }
 
 fn saved_rotation(

@@ -462,6 +462,9 @@ impl DesktopApp {
             if let Some(rate) = edits.wireless_polling {
                 draft.stage_dual_rate(limits, |settings| settings.wireless_polling_hz = rate);
             }
+            if let Some(game) = edits.in_game_polling {
+                draft.stage_dual_rate(limits, |settings| settings.in_game_polling = Some(game));
+            }
             if let Some(rotation) = edits.rotation {
                 draft.stage_dual_rate(limits, |settings| settings.rotation = Some(rotation));
             }

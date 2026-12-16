@@ -122,6 +122,12 @@ settings → Performance** reopens the imported settings after restart.
 Button mappings are skipped and the profile stays unassigned.
 [DeathAdder V3 HyperSpeed evidence](research/deathadder-v3-hyperspeed-performance.md)
 
+For Viper V3 Pro and DeathAdder V3 HyperSpeed saved profiles, **In-game
+polling** sets separate wired and wireless rates. Switching it off preserves
+both rates for the next time it is enabled. Saving the profile keeps ordinary
+polling rates intact.
+[Saved in-game polling evidence](research/saved-in-game-polling.md)
+
 ## Basilisk V3 saved wheel
 
 **Edit saved settings → Performance** edits Tactile or Free-spin mode,

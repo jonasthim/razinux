@@ -18,6 +18,7 @@ pub struct SavedMousePerformanceLimits {
     pub scroll_wheel: bool,
     pub rotation: bool,
     pub dynamic_sensitivity: bool,
+    pub in_game_polling: bool,
     pub lift_off: &'static [LiftOff],
 }
 
@@ -35,6 +36,7 @@ pub(crate) const NAGA_WIRED_PROFILE_LIMITS: SavedMousePerformanceLimits =
         scroll_wheel: false,
         rotation: false,
         dynamic_sensitivity: false,
+        in_game_polling: false,
         lift_off: &[LiftOff::Low, LiftOff::Medium, LiftOff::High],
     };
 pub(crate) const VIPER_MINI_WIRED_PROFILE_LIMITS: SavedMousePerformanceLimits =
@@ -99,6 +101,10 @@ impl SavedMousePerformanceSettings {
                             .dynamic_sensitivity
                             .as_ref()
                             .is_none_or(|curve| limits.dynamic_sensitivity && curve.is_valid())
+                        && settings.in_game_polling.is_none_or(|game| {
+                            limits.in_game_polling
+                                && game.valid_for(limits.polling_hz, limits.wireless_polling_hz)
+                        })
                         && settings.valid_dpi_bank(&self.sensitivity, limits.dpi)
                 }
             }
@@ -114,7 +120,7 @@ impl SavedMousePerformanceSettings {
             (None, None) => true,
             (Some(saved), Some(next)) => {
                 saved.dpi == next.dpi
-                    && saved.in_game_polling == next.in_game_polling
+                    && (saved.in_game_polling.is_none() || next.in_game_polling.is_some())
                     && saved.dpi_stages_enabled == next.dpi_stages_enabled
                     && saved.visible_dpi_stages == next.visible_dpi_stages
                     && saved.independent_dpi_stages.is_some()
@@ -176,6 +182,7 @@ impl ImportedMouseProfile {
                 wireless_polling_hz: model.wireless_profile_rates(),
                 rotation: model.supports_saved_advanced_performance(),
                 dynamic_sensitivity: model.supports_saved_advanced_performance(),
+                in_game_polling: model.supports_saved_advanced_performance(),
                 lift_off: &[],
                 ..NAGA_WIRED_PROFILE_LIMITS
             }
