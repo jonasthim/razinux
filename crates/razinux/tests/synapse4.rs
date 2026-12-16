@@ -18,6 +18,113 @@ use std::{fs, path::Path, process::Command};
 const FIXTURE: &str = "fixtures/naga-profile-reference.synapse4";
 const PERFORMANCE_FIXTURE: &str = "fixtures/naga-performance-export.synapse4";
 const LINKED_MACRO_FIXTURE: &str = "fixtures/naga-linked-macro.synapse4";
+const VIPER_V3_PRO_PERFORMANCE: &[u8] =
+    include_bytes!("fixtures/viper-v3-pro-performance.synapse4");
+
+#[test]
+fn viper_v3_pro_import_keeps_fine_dpi_and_separate_game_polling() {
+    let file = Synapse4File::from_bytes(VIPER_V3_PRO_PERFORMANCE).unwrap();
+    let rates = [
+        (1000, 1000),
+        (500, 2000),
+        (125, 4000),
+        (1000, 8000),
+        (1000, 1000),
+        (1000, 1000),
+    ];
+    for (index, (wired, wireless)) in rates.into_iter().enumerate() {
+        let draft = file.draft_viper_v3_pro_profile(index).unwrap();
+        let mouse = draft.profile.imported_mice.values().next().unwrap();
+        let performance = mouse.performance.as_ref().unwrap();
+        assert_eq!(mouse.model, "Razer Viper V3 Pro");
+        assert!(mouse.target.is_none() && draft.profile.devices.is_empty());
+        assert_eq!(
+            (mouse.polling_hz, performance.wireless_polling_hz),
+            (wired, wireless)
+        );
+        assert_eq!(performance.dpi_stages_enabled, index != 4);
+        assert!(mouse.editable_performance().is_some());
+        assert_eq!(
+            decode_profile(&encode_profile(&draft).unwrap()).unwrap(),
+            draft
+        );
+    }
+
+    let draft = file.draft_viper_v3_pro_profile(3).unwrap();
+    let (&device, mouse) = draft.profile.imported_mice.iter().next().unwrap();
+    let (limits, expected) = mouse.editable_performance().unwrap();
+    assert_eq!(
+        (limits.dpi.min, limits.dpi.max, limits.dpi.step),
+        (100, 35_000, 1)
+    );
+    assert_eq!(mouse.sensitivity.stages[4], [35_000, 34_999]);
+    assert_eq!(mouse.sensitivity.active, 4);
+    let dual_rate = expected.dual_rate.as_ref().unwrap();
+    assert_eq!(
+        dual_rate.visible_dpi_stages,
+        [true, true, false, true, true]
+    );
+    let game = dual_rate.in_game_polling.unwrap();
+    assert_eq!(
+        (game.enabled, game.wired_hz, game.wireless_hz),
+        (true, 500, 4000)
+    );
+
+    let mut workspace = Workspace::default();
+    let profile = workspace
+        .import_profile(draft, ImportConflict::KeepBoth)
+        .unwrap();
+    let mut edited = expected.clone();
+    edited.dual_rate.as_mut().unwrap().wireless_polling_hz = 2000;
+    let edit = |edited| WorkspaceEdit::EditSavedMousePerformance {
+        profile,
+        device,
+        expected: expected.clone(),
+        edited,
+    };
+    let mut lost_game_rates = edited.clone();
+    lost_game_rates.dual_rate.as_mut().unwrap().in_game_polling = None;
+    assert!(matches!(
+        workspace.edit(edit(lost_game_rates)),
+        Err(WorkspaceError::Invalid(_))
+    ));
+    workspace.edit(edit(edited)).unwrap();
+    let restored = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+    let saved = restored.export_profile(profile).unwrap();
+    let mouse = &saved.profile.imported_mice[&device];
+    let performance = mouse.performance.as_ref().unwrap();
+    assert_eq!(performance.wireless_polling_hz, 2000);
+    assert_eq!(performance.in_game_polling, Some(game));
+    assert_eq!(mouse.sensitivity.stages[4], [35_000, 34_999]);
+}
+
+#[test]
+fn viper_v3_pro_import_validates_rate_limits_and_game_state() {
+    let file = Synapse4File::from_bytes(VIPER_V3_PRO_PERFORMANCE).unwrap();
+    let draft = file.draft_viper_v3_pro_profile(5).unwrap();
+    let mouse = draft.profile.imported_mice.values().next().unwrap();
+    let game = mouse.performance.as_ref().unwrap().in_game_polling.unwrap();
+    assert_eq!(
+        (game.enabled, game.wired_hz, game.wireless_hz),
+        (false, 125, 2000)
+    );
+
+    for (path, value) in [
+        ("/pollingRate", 8000),
+        ("/pollingRateWireless", 9000),
+        ("/inGamePollingRate/state", 2),
+        ("/inGamePollingRate/wired", 2000),
+        ("/inGamePollingRate/wireless", 750),
+        ("/dpiStages/stages/4/x", 35_001),
+    ] {
+        let mut file = Synapse4File::from_bytes(VIPER_V3_PRO_PERFORMANCE).unwrap();
+        let Record::Decoded { payload, .. } = &mut file.profiles[3] else {
+            panic!("Expected decoded Viper V3 Pro profile");
+        };
+        *payload.pointer_mut(path).unwrap() = value.into();
+        assert!(file.draft_viper_v3_pro_profile(3).is_err(), "{path}");
+    }
+}
 
 #[test]
 fn viper_mini_import_preserves_saved_brightness_and_enable_state() {

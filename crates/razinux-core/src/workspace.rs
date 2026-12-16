@@ -28,6 +28,7 @@ pub(crate) enum SavedMouseModel {
     DeathAdderV3Pro,
     DeathAdderV3ProHyperPolling,
     CobraPro,
+    ViperV3Pro,
 }
 
 impl SavedMouseModel {
@@ -36,6 +37,7 @@ impl SavedMouseModel {
             Self::DeathAdderV3Pro,
             Self::DeathAdderV3ProHyperPolling,
             Self::CobraPro,
+            Self::ViperV3Pro,
         ]
         .into_iter()
         .find(|model| name.eq_ignore_ascii_case(model.name()))
@@ -46,13 +48,35 @@ impl SavedMouseModel {
             Self::DeathAdderV3Pro => "Razer DeathAdder V3 Pro",
             Self::DeathAdderV3ProHyperPolling => "Razer DeathAdder V3 Pro Hyperpolling Technology",
             Self::CobraPro => "Razer Cobra Pro",
+            Self::ViperV3Pro => "Razer Viper V3 Pro",
+        }
+    }
+
+    pub(crate) fn dpi_range(self) -> Range {
+        match self {
+            Self::ViperV3Pro => Range {
+                min: 100,
+                max: 35_000,
+                step: 1,
+            },
+            _ => DUAL_RATE_MOUSE_DPI,
+        }
+    }
+
+    fn paired_layer_hold_layout(self) -> Option<PairedLayerHoldLayout> {
+        match self {
+            Self::DeathAdderV3Pro | Self::DeathAdderV3ProHyperPolling => {
+                Some(PairedLayerHoldLayout::StandardMouse)
+            }
+            Self::CobraPro => Some(PairedLayerHoldLayout::CobraPro),
+            Self::ViperV3Pro => None,
         }
     }
 
     pub(crate) fn wireless_profile_rates(self) -> &'static [u16] {
         match self {
             Self::DeathAdderV3Pro => &MOUSE_STANDARD_POLLING_HZ,
-            Self::DeathAdderV3ProHyperPolling | Self::CobraPro => {
+            Self::DeathAdderV3ProHyperPolling | Self::CobraPro | Self::ViperV3Pro => {
                 &[125, 500, 1000, 2000, 4000, 8000]
             }
         }
@@ -149,6 +173,17 @@ pub struct SavedMousePerformance {
     pub dpi: [u16; 2],
     pub dpi_stages_enabled: bool,
     pub visible_dpi_stages: Vec<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub in_game_polling: Option<SavedMouseGamePolling>,
+}
+
+/// Polling preferences for game activity stored separately from normal rates.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SavedMouseGamePolling {
+    pub enabled: bool,
+    pub wired_hz: u16,
+    pub wireless_hz: u16,
 }
 
 /// Software-profile light level, with the percentage retained when disabled.
@@ -297,12 +332,7 @@ impl SavedProfile {
             return Some(PairedLayerHoldLayout::StandardMouse);
         }
         let mouse = self.imported_mice.get(&device)?;
-        match SavedMouseModel::from_name(&mouse.model)? {
-            SavedMouseModel::DeathAdderV3Pro | SavedMouseModel::DeathAdderV3ProHyperPolling => {
-                Some(PairedLayerHoldLayout::StandardMouse)
-            }
-            SavedMouseModel::CobraPro => Some(PairedLayerHoldLayout::CobraPro),
-        }
+        SavedMouseModel::from_name(&mouse.model)?.paired_layer_hold_layout()
     }
 
     pub fn standard_mouse_macro_layout(
@@ -318,7 +348,7 @@ impl SavedProfile {
             SavedMouseModel::DeathAdderV3ProHyperPolling => {
                 Some(StandardMouseMacroLayout::DeathAdderV3ProHyperPolling)
             }
-            SavedMouseModel::CobraPro => None,
+            SavedMouseModel::CobraPro | SavedMouseModel::ViperV3Pro => None,
         }
     }
 

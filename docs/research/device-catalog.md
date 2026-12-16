@@ -52,6 +52,9 @@ and DeathAdder V3 Pro. Basilisk V3 declares interface 03. The other three
 declare interface 00. Cobra Pro and DeathAdder V3 Pro share a middleware
 revision and declare different on-board settings.
 
+The [Viper V3 Pro saved performance replay](viper-v3-pro-performance.md)
+covers product 192 DPI and the separate ordinary and in-game polling values.
+
 ### BlackWidow V4 and Huntsman V3 Pro
 
 Both keyboard manifests declare `rz-middleware-kb-blade`, at different
