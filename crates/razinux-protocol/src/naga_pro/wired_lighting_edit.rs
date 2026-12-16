@@ -1,7 +1,10 @@
 //! Candidate slot 1 brightness change. Only the USB lab platform admits writes.
 use super::{
     Error as CommandError, Query, Response, effects,
-    lighting::{Observation, ReadError, WIRED_SLOT_ONE_CONTEXT, read_slot_one},
+    lighting::{
+        BrightnessSample, Observation, ReadError, WIRED_SLOT_ONE_CONTEXT,
+        read_brightness_selectors, read_slot_one,
+    },
     wired_edit::{ApplyError, ExchangeError, query, require_mode},
 };
 use crate::{
@@ -74,8 +77,15 @@ pub struct WiredBrightnessEdit {
     expected: Observation,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum BrightnessReadback {
+    Stored,
+    LiveAndStored,
+}
+
 pub(super) struct Readback {
     pub brightness: Observation,
+    live_brightness: Option<Observation>,
     pub effects: Option<Vec<effects::RegionEffects>>,
 }
 
@@ -195,7 +205,8 @@ impl WiredBrightnessEdit {
         Ok(Self {
             target,
             writes: vec![write],
-            verify_effects: selection == BrightnessSelection::AllZones,
+            verify_effects: target == BrightnessTarget::NagaPro
+                || selection == BrightnessSelection::AllZones,
             baseline: baseline.clone(),
             expected,
         })
@@ -222,18 +233,54 @@ impl WiredBrightnessEdit {
                 ExchangeError::UnexpectedDeviceState,
             ));
         }
-        let current = read_in_context(self.target, self.verify_effects, encoder, &mut exchange)
-            .map_err(ApplyError::BeforeWrite)?;
+        let verify = if self.target == BrightnessTarget::NagaPro {
+            BrightnessReadback::LiveAndStored
+        } else {
+            BrightnessReadback::Stored
+        };
+        let current = read_in_context(
+            self.target,
+            self.verify_effects,
+            verify,
+            encoder,
+            &mut exchange,
+        )
+        .map_err(ApplyError::BeforeWrite)?;
         if current.brightness != self.baseline {
             return Err(ApplyError::BaselineChanged);
         }
+        if let Some(live) = &current.live_brightness
+            && live
+                .samples
+                .iter()
+                .zip(&current.brightness.samples)
+                .any(|(live, slot)| {
+                    live.raw != slot.raw
+                        && self
+                            .writes
+                            .iter()
+                            .any(|write| write.selection.includes(slot.region.id))
+                })
+        {
+            // Restoring this draft writes stored bytes. Only edit regions
+            // whose original live bytes can also be restored by that route.
+            return Err(ApplyError::BeforeWrite(
+                ExchangeError::UnexpectedDeviceState,
+            ));
+        }
 
         let mut expected = current.brightness;
+        let mut expected_live = current.live_brightness;
         let mut readback = expected.clone();
         for (index, &write) in self.writes.iter().enumerate() {
             write
                 .apply(&mut expected)
                 .expect("validated brightness plan");
+            if let Some(live) = &mut expected_live {
+                write
+                    .apply(live)
+                    .expect("validated live brightness regions");
+            }
             let selector = match (self.target, write.selection) {
                 (BrightnessTarget::ViperMini, _) | (_, BrightnessSelection::AllZones) => 0,
                 (_, BrightnessSelection::Zone(region)) => region.get(),
@@ -255,10 +302,18 @@ impl WiredBrightnessEdit {
             if ack.status != CommandStatus::Success {
                 return Err(ApplyError::Unconfirmed(ExchangeError::Rejected(ack.status)));
             }
-            let observed =
-                read_in_context(self.target, self.verify_effects, encoder, &mut exchange)
-                    .map_err(ApplyError::Unconfirmed)?;
-            if observed.brightness != expected || observed.effects != current.effects {
+            let observed = read_in_context(
+                self.target,
+                self.verify_effects,
+                verify,
+                encoder,
+                &mut exchange,
+            )
+            .map_err(ApplyError::Unconfirmed)?;
+            if observed.brightness != expected
+                || observed.live_brightness != expected_live
+                || observed.effects != current.effects
+            {
                 return Err(ApplyError::Unconfirmed(
                     ExchangeError::UnexpectedDeviceState,
                 ));
@@ -276,29 +331,73 @@ fn percent_to_raw(percent: u8) -> Result<u8, PlanError> {
     Ok((u16::from(percent) * 255 / 100) as u8)
 }
 
-pub(super) fn read_in_context<E>(
+pub(super) fn read_in_context<E, F>(
     target: BrightnessTarget,
     verify_effects: bool,
+    brightness_readback: BrightnessReadback,
     encoder: &mut Protocol25Encoder,
-    exchange: &mut impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
-) -> Result<Readback, ExchangeError<E>> {
+    exchange: &mut F,
+) -> Result<Readback, ExchangeError<E>>
+where
+    F: FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
+{
     let receiver = target == BrightnessTarget::NagaProReceiver;
     if receiver {
         require_receiver_link(encoder, exchange)?;
     }
-    let check = match target {
+    let check_slot = match target {
         BrightnessTarget::NagaPro => require_context,
         BrightnessTarget::NagaProReceiver => require_receiver_context,
         BrightnessTarget::ViperMini => require_mode,
     };
+    let check = |encoder: &mut Protocol25Encoder, exchange: &mut F| {
+        check_slot(encoder, exchange)?;
+        if brightness_readback == BrightnessReadback::LiveAndStored
+            && query(Query::ExtendedFirmwareVersion {}, encoder, exchange)?
+                != (Response::ExtendedFirmware {
+                    major: 2,
+                    minor: 1,
+                    internal: 0,
+                    reserved: 0,
+                })
+        {
+            return Err(ExchangeError::UnexpectedDeviceState);
+        }
+        Ok(())
+    };
     check(encoder, exchange)?;
-    let data =
-        read_slot_one(|request| query(request, encoder, exchange)).map_err(
-            |error| match error {
-                ReadError::Query(error) => error,
-                _ => ExchangeError::UnexpectedDeviceState,
-            },
-        )?;
+    let (data, live_brightness) = match brightness_readback {
+        BrightnessReadback::Stored => {
+            read_slot_one(|request| query(request, encoder, exchange)).map(|data| (data, None))
+        }
+        BrightnessReadback::LiveAndStored => {
+            read_brightness_selectors(|request| query(request, encoder, exchange)).map(|rows| {
+                let (stored, live) = rows
+                    .into_iter()
+                    .map(|row| {
+                        (
+                            BrightnessSample {
+                                region: row.region,
+                                raw: row.slot_one,
+                            },
+                            BrightnessSample {
+                                region: row.region,
+                                raw: row.live,
+                            },
+                        )
+                    })
+                    .unzip();
+                (
+                    Observation { samples: stored },
+                    Some(Observation { samples: live }),
+                )
+            })
+        }
+    }
+    .map_err(|error| match error {
+        ReadError::Query(error) => error,
+        _ => ExchangeError::UnexpectedDeviceState,
+    })?;
     let effects = if verify_effects {
         let observed = effects::read(|request| query(request, encoder, exchange)).map_err(
             |error| match error {
@@ -320,6 +419,7 @@ pub(super) fn read_in_context<E>(
     }
     Ok(Readback {
         brightness: data,
+        live_brightness,
         effects,
     })
 }
@@ -382,6 +482,7 @@ mod tests {
 
     struct SimulatedLighting {
         brightness: [u8; 3],
+        live_brightness: [u8; 3],
         effect_ids: [u8; 3],
         writes: Vec<[u8; 3]>,
     }
@@ -390,6 +491,7 @@ mod tests {
         fn new(brightness: [u8; 3]) -> Self {
             Self {
                 brightness,
+                live_brightness: brightness,
                 effect_ids: [0, 0, 3],
                 writes: Vec::new(),
             }
@@ -410,6 +512,7 @@ mod tests {
             let region_index = |region| [1, 4, 5].into_iter().position(|id| id == region).unwrap();
             let payload = match (request[6], request[7]) {
                 (0, 0x81) => vec![2, 1],
+                (0, 0x87) => vec![2, 1, 0, 0],
                 (0, 0x84) => vec![0, 0],
                 (0, 0xb9) => vec![4],
                 (5, 0x84) => vec![1],
@@ -433,8 +536,13 @@ mod tests {
                     ]
                 }
                 (0x0f, 0x84) => {
-                    let region = request[9];
-                    vec![1, region, self.brightness[region_index(region)]]
+                    let [selector, region] = request[8..10].try_into().unwrap();
+                    let bank = match selector {
+                        0 => self.live_brightness,
+                        1 => self.brightness,
+                        other => panic!("Unexpected brightness selector {other}"),
+                    };
+                    vec![selector, region, bank[region_index(region)]]
                 }
                 (0x0f, 0x04) => {
                     let [slot, selector, raw] = request[8..11].try_into().unwrap();
@@ -442,8 +550,11 @@ mod tests {
                     self.writes.push([slot, selector, raw]);
                     if selector == 0 {
                         self.brightness.fill(raw);
+                        self.live_brightness.fill(raw);
                     } else {
-                        self.brightness[region_index(selector)] = raw;
+                        let index = region_index(selector);
+                        self.brightness[index] = raw;
+                        self.live_brightness[index] = raw;
                     }
                     vec![slot, selector, raw]
                 }
@@ -474,6 +585,7 @@ mod tests {
                 .unwrap();
             assert_eq!(device.writes, [[1, 0, expected_raw]]);
             assert_eq!(device.brightness, [expected_raw; 3]);
+            assert_eq!(device.live_brightness, [expected_raw; 3]);
 
             device.writes.clear();
             let restore = edit.restoration(&applied).unwrap();
@@ -482,6 +594,7 @@ mod tests {
                 .unwrap();
             assert_eq!(device.writes, expected_restore);
             assert_eq!(restored, baseline);
+            assert_eq!(device.live_brightness, ORIGINAL);
             assert_eq!(device.effect_ids, [0, 0, 3]);
         }
     }
@@ -492,6 +605,7 @@ mod tests {
         let mut encoder = Protocol25Encoder::default();
         let edit = WiredBrightnessEdit::new_all_zones(&device.observe(), 25).unwrap();
         device.brightness[1] = 190;
+        device.live_brightness[1] = 190;
         assert_eq!(
             edit.apply_with_transport(&mut encoder, |request| device.exchange(request)),
             Err(ApplyError::BaselineChanged)
@@ -499,6 +613,7 @@ mod tests {
         assert!(device.writes.is_empty());
 
         device.brightness = ORIGINAL;
+        device.live_brightness = ORIGINAL;
         let result = edit.apply_with_transport(&mut encoder, |request| {
             let reply = device.exchange(request);
             if request[6..8] == [0x0f, 0x04] {
@@ -539,6 +654,74 @@ mod tests {
         );
         assert_eq!(device.writes, [[1, 1, 191]]);
         assert_eq!(device.brightness, [191, 63, 63]);
+    }
+
+    #[test]
+    fn single_zone_apply_and_restore_preserve_other_live_and_stored_values() {
+        let mut device = SimulatedLighting::new(ORIGINAL);
+        device.live_brightness[1] = 63;
+        let initial_live = device.live_brightness;
+        let baseline = device.observe();
+        let edit = WiredBrightnessEdit::new(&baseline, NonZeroU8::MIN, 50).unwrap();
+        let mut encoder = Protocol25Encoder::default();
+        let applied = edit
+            .apply_with_transport(&mut encoder, |request| device.exchange(request))
+            .unwrap();
+        assert_eq!(device.brightness, [127, 191, 0]);
+        assert_eq!(device.live_brightness, [127, 63, 0]);
+        let restored = edit
+            .restoration(&applied)
+            .unwrap()
+            .apply_with_transport(&mut encoder, |request| device.exchange(request))
+            .unwrap();
+        assert_eq!(device.writes, [[1, 1, 127], [1, 1, 191]]);
+        assert_eq!(restored, baseline);
+        assert_eq!(device.live_brightness, initial_live);
+    }
+
+    #[test]
+    fn an_edit_that_cannot_restore_the_original_live_byte_stops_before_writing() {
+        let mut device = SimulatedLighting::new(ORIGINAL);
+        device.live_brightness[0] = 63;
+        let edit = WiredBrightnessEdit::new(&device.observe(), NonZeroU8::MIN, 50).unwrap();
+        let result = edit.apply_with_transport(&mut Protocol25Encoder::default(), |request| {
+            device.exchange(request)
+        });
+        assert!(device.writes.is_empty());
+        assert_eq!(
+            result,
+            Err(ApplyError::BeforeWrite(
+                ExchangeError::UnexpectedDeviceState
+            ))
+        );
+    }
+
+    #[test]
+    fn single_zone_acknowledgement_cannot_confirm_missing_live_change_or_collateral_changes() {
+        let faults: [fn(&mut SimulatedLighting); 3] = [
+            |device| device.live_brightness[0] = ORIGINAL[0],
+            |device| device.live_brightness[1] = 25,
+            |device| device.effect_ids[2] = 0,
+        ];
+        for fault in faults {
+            let mut device = SimulatedLighting::new(ORIGINAL);
+            let edit = WiredBrightnessEdit::new(&device.observe(), NonZeroU8::MIN, 25).unwrap();
+            let result = edit.apply_with_transport(&mut Protocol25Encoder::default(), |request| {
+                let reply = device.exchange(request);
+                if request[6..8] == [0x0f, 0x04] {
+                    fault(&mut device);
+                }
+                reply
+            });
+            assert_eq!(device.writes, [[1, 1, 63]]);
+            assert_eq!(device.brightness, [63, 191, 0]);
+            assert_eq!(
+                result,
+                Err(ApplyError::Unconfirmed(
+                    ExchangeError::UnexpectedDeviceState
+                ))
+            );
+        }
     }
 
     #[test]

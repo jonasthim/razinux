@@ -4,7 +4,7 @@ use super::{
     effects::{EffectReport, RegionEffects},
     lighting::Observation,
     wired_edit::{ApplyError, ExchangeError, query},
-    wired_lighting_edit::{BrightnessTarget, read_in_context},
+    wired_lighting_edit::{BrightnessReadback, BrightnessTarget, read_in_context},
 };
 use crate::{
     frame25::{Protocol25Encoder, decode_reply},
@@ -104,7 +104,13 @@ impl WiredEffectSnapshot {
         {
             return Err(ExchangeError::UnexpectedDeviceState);
         }
-        let state = read_in_context(BrightnessTarget::NagaPro, true, encoder, &mut exchange)?;
+        let state = read_in_context(
+            BrightnessTarget::NagaPro,
+            true,
+            BrightnessReadback::Stored,
+            encoder,
+            &mut exchange,
+        )?;
         let effects = state.effects.ok_or(ExchangeError::UnexpectedDeviceState)?;
         if effects.is_empty() {
             return Err(ExchangeError::UnexpectedDeviceState);
