@@ -171,6 +171,10 @@ mod viper_buttons;
 #[cfg(feature = "viper-button-read-lab")]
 pub(crate) use viper_buttons::read_viper_buttons;
 mod connection;
+#[cfg(feature = "naga-wired-wheel-lighting-trial")]
+mod wheel_lighting_trial;
+#[cfg(feature = "naga-wired-wheel-lighting-trial")]
+pub(crate) use wheel_lighting_trial::run_wheel_lighting_trial;
 mod effects;
 mod lighting;
 #[cfg(feature = "naga-lighting-write-lab")]

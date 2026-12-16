@@ -111,6 +111,21 @@ pub fn command(args: &[OsString]) -> ExitCode {
                         cancel,
                     )
                 });
+                #[cfg(feature = "naga-wired-wheel-lighting-trial")]
+                {
+                    let wheel_pool = pool.clone();
+                    let wheel_runtime = dpi_runtime.clone();
+                    server =
+                        server.with_wheel_lighting_trial(move |connection, request, cancel| {
+                            crate::device_worker::run_wheel_lighting_trial(
+                                &wheel_pool,
+                                connection,
+                                &wheel_runtime,
+                                request,
+                                cancel,
+                            )
+                        });
+                }
                 let sensor_pool = pool.clone();
                 let sensor_runtime = dpi_runtime.clone();
                 server = server.with_naga_sensor_reader(move |connection, cancel| {

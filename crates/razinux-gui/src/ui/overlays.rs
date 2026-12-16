@@ -76,6 +76,7 @@ pub fn macro_dock(ui: &Ui, content: Rect) -> Option<DockAction> {
     feature = "naga-dpi-editor",
     feature = "viper-dpi-write-lab",
     feature = "naga-lighting-write-lab",
+    feature = "naga-wired-wheel-lighting-trial",
     feature = "naga-onboard-profile-write-lab",
     feature = "naga-polling-write-lab",
     feature = "viper-polling-write-lab",

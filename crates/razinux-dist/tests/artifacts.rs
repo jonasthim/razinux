@@ -217,6 +217,7 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
         "Wired Naga Pro slot 1 top-button readback with separate requested and reported modes",
         "Wired Naga Pro Base-layer side-button plain-key editing and restoration in Gear",
         "Wired Naga Pro active-stage coupled DPI editing with complete device readback",
+        "Wired Naga Pro scroll-wheel Off and Static lighting with complete device readback",
         "Focused-application profile selection in the open KDE Wayland desktop",
         "Naga Pro firmware 2.1 battery and power readback through its active USB receiver",
         "Naga Pro firmware 2.1 stored profile 1 polling and five top-button assignments through its active USB receiver",
@@ -255,6 +256,18 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
             "stage_count": 5,
             "dpi_range": { "min": 100, "max": 20000, "step": 50 },
             "operation": "Coupled DPI editing for the active stage"
+        }, {
+            "usb_vendor_id": "1532",
+            "usb_product_id": "008f",
+            "firmware": "2.1.0.0",
+            "mode": [0, 0],
+            "onboard_slot": 1,
+            "sideplate_buttons": 6,
+            "zone": "Scroll wheel",
+            "supported_effects": ["Off", "Static #2468AC"],
+            "brightness_raw": { "scroll_wheel": 191, "logo": 191, "backlight": 0 },
+            "other_effects": { "logo": "Off", "backlight": "Spectrum" },
+            "operation": "Scroll-wheel Off and Static lighting"
         }])
     );
     for boundary in [

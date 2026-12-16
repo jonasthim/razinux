@@ -1,4 +1,4 @@
-//! Candidate firmware effect edits for the wired Naga Pro USB lab.
+//! Firmware effect transactions checked against complete wired Naga Pro observations.
 use super::{
     Error as CommandError, Query, Response,
     effects::{EffectReport, RegionEffects},
@@ -81,6 +81,14 @@ pub enum PlanError {
 
 /// The brightness and effect observations share the measured operating context.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "naga-wired-wheel-lighting-trial",
+    derive(serde::Serialize, serde::Deserialize)
+)]
+#[cfg_attr(
+    feature = "naga-wired-wheel-lighting-trial",
+    serde(deny_unknown_fields)
+)]
 pub struct WiredEffectSnapshot {
     brightness: Observation,
     effects: Vec<RegionEffects>,
@@ -168,10 +176,23 @@ impl WiredEffectEdit {
     pub fn apply_with_transport<E>(
         &self,
         encoder: &mut Protocol25Encoder,
-        mut exchange: impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
+        exchange: impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
     ) -> Result<WiredEffectSnapshot, ApplyError<E>> {
-        let current =
-            WiredEffectSnapshot::read(encoder, &mut exchange).map_err(ApplyError::BeforeWrite)?;
+        self.apply_after_read(encoder, exchange, |encoder, exchange| {
+            WiredEffectSnapshot::read(encoder, exchange)
+        })
+    }
+
+    fn apply_after_read<E, T>(
+        &self,
+        encoder: &mut Protocol25Encoder,
+        mut exchange: T,
+        read: impl Fn(&mut Protocol25Encoder, &mut T) -> Result<WiredEffectSnapshot, ExchangeError<E>>,
+    ) -> Result<WiredEffectSnapshot, ApplyError<E>>
+    where
+        T: FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
+    {
+        let current = read(encoder, &mut exchange).map_err(ApplyError::BeforeWrite)?;
         if current != self.baseline {
             return Err(ApplyError::BaselineChanged);
         }
@@ -190,13 +211,128 @@ impl WiredEffectEdit {
                 reply.status,
             )));
         }
-        let observed =
-            WiredEffectSnapshot::read(encoder, &mut exchange).map_err(ApplyError::Unconfirmed)?;
+        let observed = read(encoder, &mut exchange).map_err(ApplyError::Unconfirmed)?;
         if observed != self.expected {
             return Err(ApplyError::Unconfirmed(
                 ExchangeError::UnexpectedDeviceState,
             ));
         }
         Ok(observed)
+    }
+}
+
+/// The two states selected for wired wheel lighting acceptance.
+#[cfg(feature = "naga-wired-wheel-lighting-trial")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WheelTrialEffect {
+    Off,
+    Static,
+}
+
+#[cfg(feature = "naga-wired-wheel-lighting-trial")]
+impl WheelTrialEffect {
+    pub const fn colour(self) -> Option<[u8; 3]> {
+        match self {
+            Self::Off => None,
+            Self::Static => Some([0x24, 0x68, 0xac]),
+        }
+    }
+
+    const fn firmware_effect(self) -> FirmwareEffect {
+        match self.colour() {
+            None => FirmwareEffect::Off,
+            Some(colour) => FirmwareEffect::Static(colour),
+        }
+    }
+}
+
+/// A reversible change of only the wheel effect in the observed lighting bank.
+#[cfg(feature = "naga-wired-wheel-lighting-trial")]
+#[derive(Debug, PartialEq, Eq)]
+pub struct WiredWheelEffectTrial(WiredEffectEdit);
+
+#[cfg(feature = "naga-wired-wheel-lighting-trial")]
+impl WiredWheelEffectTrial {
+    /// Recognise the initial or edited state without accepting an unrelated change.
+    pub fn current(snapshot: &WiredEffectSnapshot) -> Result<WheelTrialEffect, PlanError> {
+        let [wheel, logo, backlight] = snapshot.effects.as_slice() else {
+            return Err(PlanError::UnsupportedBaseline);
+        };
+        let observed_brightness = snapshot
+            .brightness
+            .samples
+            .iter()
+            .map(|sample| (sample.region.id.get(), sample.raw));
+        if !observed_brightness.eq([(1, 191), (4, 191), (5, 0)]) {
+            return Err(PlanError::UnsupportedBaseline);
+        }
+        if !snapshot
+            .brightness
+            .samples
+            .iter()
+            .map(|sample| sample.region)
+            .eq(snapshot.effects.iter().map(|sample| sample.region))
+        {
+            return Err(PlanError::UnsupportedBaseline);
+        }
+        let reports = [(wheel, 1), (logo, 4), (backlight, 5)];
+        if reports.into_iter().any(|(sample, region)| {
+            sample.region.id.get() != region
+                || sample.available_ids != [0, 1, 2, 3, 5, 8]
+                || sample.selector_zero != sample.selector_one
+        }) || FirmwareEffect::parse(&logo.selector_one) != Some(FirmwareEffect::Off)
+            || FirmwareEffect::parse(&backlight.selector_one) != Some(FirmwareEffect::Spectrum)
+        {
+            return Err(PlanError::UnsupportedBaseline);
+        }
+        let wheel_effect = FirmwareEffect::parse(&wheel.selector_one);
+        [WheelTrialEffect::Off, WheelTrialEffect::Static]
+            .into_iter()
+            .find(|effect| Some(effect.firmware_effect()) == wheel_effect)
+            .ok_or(PlanError::UnsupportedBaseline)
+    }
+
+    pub fn new(
+        snapshot: &WiredEffectSnapshot,
+        replacement: WheelTrialEffect,
+    ) -> Result<Self, PlanError> {
+        Self::current(snapshot)?;
+        WiredEffectEdit::new(snapshot, NonZeroU8::MIN, replacement.firmware_effect()).map(Self)
+    }
+
+    pub fn read<E>(
+        encoder: &mut Protocol25Encoder,
+        mut exchange: impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
+    ) -> Result<WiredEffectSnapshot, ExchangeError<E>> {
+        let expected = Response::ExtendedFirmware {
+            major: 2,
+            minor: 1,
+            internal: 0,
+            reserved: 0,
+        };
+        if query(Query::ExtendedFirmwareVersion {}, encoder, &mut exchange)? != expected {
+            return Err(ExchangeError::UnexpectedDeviceState);
+        }
+        let snapshot = WiredEffectSnapshot::read(encoder, &mut exchange)?;
+        if query(Query::ExtendedFirmwareVersion {}, encoder, &mut exchange)? != expected {
+            return Err(ExchangeError::UnexpectedDeviceState);
+        }
+        Ok(snapshot)
+    }
+
+    pub fn confirms(&self, snapshot: &WiredEffectSnapshot) -> bool {
+        self.0.expected == *snapshot
+    }
+
+    pub fn apply_with_transport<E>(
+        &self,
+        encoder: &mut Protocol25Encoder,
+        exchange: impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
+    ) -> Result<WiredEffectSnapshot, ApplyError<E>> {
+        self.0
+            .apply_after_read(encoder, exchange, |encoder, exchange| {
+                Self::read(encoder, exchange)
+            })
     }
 }

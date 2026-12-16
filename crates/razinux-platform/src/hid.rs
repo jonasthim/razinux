@@ -88,6 +88,8 @@ mod wired_power;
     feature = "naga-side-button-wired-trial"
 ))]
 mod wired_side_button;
+#[cfg(feature = "naga-wired-wheel-lighting-trial")]
+mod wired_wheel_lighting_trial;
 use handle::HidHandle;
 pub use metadata::discover_razer_hid_from_sysfs;
 /// Metadata-only kernel scan. It never opens a device node.
@@ -124,6 +126,7 @@ fn is_naga_control(identity: Identity) -> bool {
     feature = "naga-lighting-write-lab",
     feature = "naga-side-button-wired-trial",
     feature = "naga-dpi-wired",
+    feature = "naga-wired-wheel-lighting-trial",
     feature = "viper-button-research",
     feature = "viper-lighting-write-lab",
     feature = "viper-dpi-write-lab",
@@ -388,7 +391,11 @@ impl DiagnosticSession {
         validate_dummy_usb_parent(&self.control, expected_parent)
     }
 
-    #[cfg(any(feature = "naga-side-button-wired-trial", feature = "naga-dpi-wired"))]
+    #[cfg(any(
+        feature = "naga-side-button-wired-trial",
+        feature = "naga-dpi-wired",
+        feature = "naga-wired-wheel-lighting-trial"
+    ))]
     fn admit_pinned_wired_naga(
         &mut self,
         parent: &UsbParentObservation,
@@ -489,6 +496,7 @@ fn pinned_exchange(
     feature = "naga-power-write-lab",
     feature = "naga-side-button-write-lab",
     feature = "naga-side-button-wired-trial",
+    feature = "naga-wired-wheel-lighting-trial",
     feature = "viper-button-research",
     feature = "viper-lighting-write-lab",
     feature = "viper-polling-write-lab",

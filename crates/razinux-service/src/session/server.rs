@@ -351,6 +351,21 @@ impl Server {
         self.dpi.effects = Some(Arc::new(reader));
         self
     }
+    #[cfg(feature = "naga-wired-wheel-lighting-trial")]
+    pub fn with_wheel_lighting_trial(
+        mut self,
+        run: impl Fn(
+            &razinux_core::inventory::UsbConnection,
+            &razinux_core::ipc::wheel_lighting_trial::Request,
+            &AtomicBool,
+        ) -> razinux_core::ipc::wheel_lighting_trial::Outcome
+        + Send
+        + Sync
+        + 'static,
+    ) -> Self {
+        self.dpi.wheel_lighting_trial = Some(Arc::new(run));
+        self
+    }
     pub fn with_naga_sensor_reader(
         mut self,
         reader: impl Fn(
@@ -867,6 +882,20 @@ fn serve(
                 }
                 RequestBody::NagaEffectsReadPoll { connection, job } => {
                     dpi.poll_effects(connection, job, &inventory.reader)
+                }
+                #[cfg(feature = "naga-wired-wheel-lighting-trial")]
+                RequestBody::WheelLightingTrialStart {
+                    connection,
+                    request,
+                } => dpi.start_wheel_lighting_trial(
+                    connection,
+                    request,
+                    &inventory.reader,
+                    dpi_access.wheel_lighting_trial.as_ref(),
+                ),
+                #[cfg(feature = "naga-wired-wheel-lighting-trial")]
+                RequestBody::WheelLightingTrialPoll { connection, job } => {
+                    dpi.poll_wheel_lighting_trial(connection, job, &inventory.reader)
                 }
                 RequestBody::NagaSensorReadStart { connection } => {
                     dpi.start_sensor(connection, &inventory.reader, dpi_access.sensor.as_ref())

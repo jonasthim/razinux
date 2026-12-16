@@ -211,3 +211,156 @@ remain open.
 | Pinned renderer effect trial | `8fb444c0f9133e0ab8095d72565dcd5a91a521f05eb52432a0616455c3959cf1` |
 | Physical brightness and effects manifest | `071c033531a169933446434cd859c2e4d26be3f2624593b56123ba48d1fb5ed4` |
 | Linux USB lab acceptance | `ab260086aa128cf937f8df7c69322c3173664aac084b8e3c28fb09e0b3cf7202` |
+
+## Admission for the wired wheel acceptance test
+
+The 0.1.2 AppImage independently read the wired mouse on Linux with
+extended firmware `2.1.0.0`, mode `0/0`, onboard slot 1 and the
+six-button plate. The wheel and logo still reported Off at raw brightness
+191. The backlight still reported Spectrum at raw brightness zero. Both
+effect selectors returned the same profile-0 replies. This was a
+getter-only check.
+
+The `naga-wired-wheel-lighting-trial` feature prepares an Off ↔ Static
+`#2468AC` test of the scroll wheel on that measured configuration.
+It reuses the firmware transaction from the Linux USB lab and the
+existing pinned physical USB interface and descriptor checks. Before the
+write and after readback it verifies the extended firmware, USB context,
+brightness and both effect selectors. An acknowledgement cannot confirm
+a different region, brightness byte or effect. Selectors, colour and
+report bytes come from the pinned firmware task and replay above. The
+requirement that the complete three-zone bank match the observed starting
+or edited state is Razinux trial policy.
+
+Codec tests replayed the measured getters and matched the two pinned
+Synapse SET reports. Refusal before SET on a changed starting state and
+an unconfirmed result after a firmware change were exercised with
+simulated replies. A read-only native probe also passed the full HID
+admission and recognised the Off starting state. On an opt-in trial build,
+open **Gear → Configure → Lighting → Read wheel effect**, choose
+**Static**, then use **Apply to device**. To restore the starting state,
+choose **Off** and apply again after the device confirms Static. The
+first test build required a separately enabled feature. Version 0.1.4
+enables the same scoped control by default.
+
+## Physical wheel trial on Linux
+
+The opt-in build at `99a18bbd8c97b43d1bc1039ed3c9ce287b14e8fd`
+opened a separate native desktop and resident on the same wired device.
+Before Apply, the trial resident and an independent 0.1.3 CLI each read
+the Off baseline. The operator applied Static from the Lighting page
+and reported that the scroll wheel lit up.
+
+The independent CLI still read Off from both wheel effect selectors
+after the report of visible light. A second getter-only check matched
+the original six effect replies and all three brightness values. Both
+checks used the same USB device, HID interface generation and boot.
+The independent CLI used SHA-256
+`7abeedc358fb17413d95acad9a52edc4625ff56766fc721852e888ab670a07eb`.
+
+This run establishes a visible response reported by the operator and a
+stored readback that stayed at the original baseline. The selected
+Static colour, persistence and the relationship between the visible
+output and the stored replies remain unverified. Keep the trial opt-in.
+A follow-up capture needs the physical SET acknowledgement and
+immediate getter replies, with the wheel visible through Apply and
+cleanup. A separate GDB run captured the six physical `0f:82` query
+pairs from the getter-only native probe and found no `0f:02` report.
+It reads the kernel's feature ioctl arguments for the pinned HID node.
+This checks the capture method on a read path. It does not record the
+trial Apply, or verify capture under the resident's worker deadline.
+The installed Synapse route still needs its own capture.
+
+| Private evidence | SHA-256 |
+| --- | --- |
+| Trial daemon and desktop binary manifest | `16eba35587450df0f0a0e70b495089f98398b7347282e7f0367a9051b9cc090e` |
+| Trial resident baseline | `29914d15df64738bcb70e7b251152fc723baf093c0a86fadf91cf13a0adf0b72` |
+| Independent physical baseline | `9ef661f3ba2564e8820ba676137aa928dd898f5bf88e14822f3f9f8537d99e64` |
+| Independent physical readback after Apply | `3df40017e194fa66a75253a12d1d4be8e0c991d482d34585f1739b27525a0765` |
+| Physical read-only feature ioctl trace | `92684d2004405581425518e77413f1f6522e4be5d0a007c688bd452359ac980a` |
+
+## Profile selectors in the newer wired updater image
+
+The official Naga Pro updater `v2.03.02_r1` contains a separate wired
+image at flash address `0x27000`. Its SHA-256 is
+`49db55971a3967c85854bf06ce4761bf5925401856aba25d0b82f3c1ecf86917`.
+REA 6.7.0 and Ghidra 12.1.4 analysed the byte-identical ARM ELF projection
+SHA-256 `256af90b6387747e03820c6db4e4ca742f7a11cd1da5dfeecb6e9ee0461f759d`.
+The physical trial used firmware `2.1.0.0`.
+[Updater version boundary](naga-extended-firmware.md#updater-version-boundary)
+
+| Function | REA evidence | Recovered behaviour in the updater image |
+| --- | --- | --- |
+| Chroma dispatcher `0x466cc` | `ev_1630199a36ac678f819a26e70c281b30f23a15ffe087673414ad9e111152058c` | `0f:82` selects a region by the requested profile but always writes zero into the returned profile byte. `0f:02` can return early before applying an effect. |
+| Profile and region lookup `0x3b240` | `ev_7ade7f3d687176b8f6200dd44236e4db958b51b093b1ec90b2e36e80622d23b5` | For the known regions, selector zero reads a render record in RAM. A numbered selector reads a record in that on-board slot. The two records have separate addresses. |
+| Effect field writer `0x4bd48` | `ev_01a082a3125d0f165e0a49e4d69f2b0b109764d8ede5521a04db68a2a28628af` | Copies the SET effect, flags, rate, colour count and colour bytes to fields that the getter reads. |
+| On-board profile handler `0x4998c` | `ev_393e71476e2927cbe1cb7e1109536afdee786ba5fd95661cfe302c97394f8beb` | `05:84` reads the same active profile ID that the Chroma dispatcher uses to decide whether to update the live render record. |
+| Render-stage update `0x33808` | `ev_beea348ba4d25e5137ca50046e81566e6cdee0ac8fca33676e5636ad7707a78c` | A numbered active-slot update copies the slot record to the render record. Static also copies its colour to the render buffer. |
+| Deferred update scheduler `0x4c4f4` | `ev_1b16e7716c26da34d66137294c6da0e7ddd08f00f6703c02beae6044867c4b07` | A numbered-slot edit marks the slot in a pending-update mask and sets a delay. |
+
+Two Unicorn 2.1.4 runs executed the original report dispatcher, lookup,
+field writer and render update with no substituted firmware functions.
+Each run seeded slot 1 as active, the three measured region IDs and
+one synthetic pixel per output. In all cases the initial getters matched
+the physical wheel's Off reply. A Static request used region 1 and
+colour `#2468AC`.
+
+| Static request | Acknowledgement | Getter 0 | Getter 1 | Synthetic render pixel after SET |
+| --- | --- | --- | --- | --- |
+| Active slot 1 | Success | Static | Static | `24 68 AC FF` |
+| Profile 0 | Success | Static | Off | `24 68 AC FF` |
+| Slot 1 with the early-return condition seeded | Success | Off | Off | `00 00 00 00` |
+
+Both selectors returned profile byte zero in every case. The Off request
+in each run restored the original effect getter replies. Only the
+active-slot edit queued the slot for a deferred update. The emulator
+ran the report handler and its calls. Flash servicing and emitted
+light were outside the run.
+
+One early-return branch combines mode zero with a dock-status byte
+equal to one. In the archived image, the class 0 dispatcher at
+`0x47084–0x47088` routes command `bb` to `0x475d6–0x475dc`,
+which returns the same byte. REA located references to that byte in
+`ev_bacae269172511ca86e780ed1a9f5e56cfab1ac1630540992217fdfd3a2333f6`.
+The pinned middleware command declaration at [169563,169625) and
+getter at [123918,124067) identify `00:bb` as Get Device On Dock
+Charging Status and decode its first reply byte. The physical
+wired `2.1.0.0` mouse returned zero for that getter both before
+and after a fresh lighting read. Both wheel selectors still
+reported Off on the same USB generation. This getter-only run
+was separate from the first Apply. Whether the early-return
+branch ran during that Apply remains unresolved.
+
+| Private evidence | SHA-256 |
+| --- | --- |
+| ARM replay source | `0b09dde75aec8276e0b311283009ab0ac2a3e68744198cc2f3e0ef2b322cd71d` |
+| Repeated ARM replay output | `9a8fe33f3428e3e79364a15a717c7832595bf52e8868f4c46df8a5ea632cedba` |
+| Native worker feature-ioctl baseline | `c81d8028a641db439d9e868940f2b5165886315fac623af5290f0bf0e496031f` |
+| Independent packaged baseline | `e224a2dac20be75d66d9279cf20781a7a370309d66de73393b97d1a682036896` |
+| Physical dock and wheel getter capture | `f784d6644aed46b3488ac79d9280eae39faed48be5986d8aff0ff897086d067f` |
+
+## Traced repeat on wired firmware 2.1.0.0
+
+The operator confirmed the wheel was dark before opening the trace build.
+One explicit Apply in the desktop sent the profile 1 wheel Static request.
+The raw feature report acknowledgement returned success. The same worker
+then read Static from both selectors, with RGB bytes `24 68 AC`.
+The operator described the wheel as blue. A separate 0.1.3 CLI read on
+the same USB generation found the same Static replies. All three raw
+brightness bytes and the logo and backlight replies matched the starting
+snapshot.
+
+The operator chose **Off** and pressed **Apply to device** again. The
+mouse acknowledged the Off report, both wheel selectors returned Off,
+and the operator confirmed the wheel went dark. The independent CLI
+matched all six original effect replies and all three original raw
+brightness values on the same connection. The complete worker trace
+contains exactly one Static SET and one Off SET. Validation covers
+this effect pair and configuration, including visible restoration.
+
+| Private evidence | SHA-256 |
+| --- | --- |
+| Static Apply worker report transcript | `7c6963bd0bf9b89e5ee7cfe7986aad1ee1de088e3e6f22f38cc50dbb07a47fb5` |
+| Independent Static read | `e1e4d8851548706cfb7cfcdf72423f860435c306901a1f210b37c77c8b5139d9` |
+| Complete traced Apply and Off cycle | `67af851972ec03182598bdce4f741d4d78f7ea11f8f181dfe2fc9469d12c0d40` |
+| Independent restored baseline | `b09c5016bd073823cea53bc525ab147a9d6b305538482365199f08e73bd94d1d` |

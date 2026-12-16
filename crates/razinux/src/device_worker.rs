@@ -35,6 +35,8 @@ pub(crate) use dpi::apply_viper_button;
 pub(crate) use dpi::preview_naga_lighting;
 #[cfg(feature = "viper-button-read-lab")]
 pub(crate) use dpi::read_viper_buttons;
+#[cfg(feature = "naga-wired-wheel-lighting-trial")]
+pub(crate) use dpi::run_wheel_lighting_trial;
 pub(crate) use dpi::{observe_battery, read_naga_battery};
 pub(crate) use dpi::{observe_button_assignments, read_naga_buttons, read_naga_sideplate};
 pub(crate) use dpi::{observe_effects, read_naga_effects};

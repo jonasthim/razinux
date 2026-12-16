@@ -397,10 +397,23 @@ pub fn build(input: &Build) -> io::Result<Vec<PathBuf>> {
             "stage_count": 5,
             "dpi_range": { "min": 100, "max": 20000, "step": 50 },
             "operation": "Coupled DPI editing for the active stage"
+        }, {
+            "usb_vendor_id": "1532",
+            "usb_product_id": "008f",
+            "firmware": "2.1.0.0",
+            "mode": [0, 0],
+            "onboard_slot": 1,
+            "sideplate_buttons": 6,
+            "zone": "Scroll wheel",
+            "supported_effects": ["Off", "Static #2468AC"],
+            "brightness_raw": { "scroll_wheel": 191, "logo": 191, "backlight": 0 },
+            "other_effects": { "logo": "Off", "backlight": "Spectrum" },
+            "operation": "Scroll-wheel Off and Static lighting"
         }],
         "implemented": [
             "Wired Naga Pro Base-layer side-button plain-key editing and restoration in Gear",
             "Wired Naga Pro active-stage coupled DPI editing with complete device readback",
+            "Wired Naga Pro scroll-wheel Off and Static lighting with complete device readback",
             "Razer USB/HID metadata discovery",
             "Native cached interface inventory and isolated resident metadata monitoring",
             "Naga Pro 008f/0090 getter diagnostic",

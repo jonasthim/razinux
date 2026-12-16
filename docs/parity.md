@@ -97,8 +97,12 @@ verified **5 → A → 5** and restored both banks. Razinux
 [0.1.1](releases/v0.1.1.md) enables the scoped Base-layer edits in the standard
 packages. Separate Hypershift input and the installed Synapse route remain open. The
 [firmware effect lab](research/naga-effects.md#firmware-effect-edit-and-restoration-in-the-wired-usb-lab)
-verified an edit and restoration with simulated USB replies. Visible
-lighting changes on hardware remain open.
+verified an edit and restoration with simulated USB replies. A later
+[traced physical wheel trial](research/naga-effects.md#traced-repeat-on-wired-firmware-2100)
+verified Off → Static `#2468AC` → Off with visible light and independent
+readback on the measured wired six-button configuration. The regular
+[0.1.4](releases/v0.1.4.md) build enables this wheel control. Other colours,
+zones, transports and full Quick Effects rendering remain open.
 
 The Viper Mini polling lab verified a device-wide edit and restoration through
 Linux USB with simulated replies. The transaction rejects a stale baseline or

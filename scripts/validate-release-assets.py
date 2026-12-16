@@ -59,7 +59,18 @@ if len(sys.argv) == 4:
                 'dpi_range': {'min': 100, 'max': 20000, 'step': 50},
                 'operation': 'Coupled DPI editing for the active stage',
             }
-            assert manifest.get('hardware_write_scope') == [button_scope, dpi_scope], (
+            scopes = [button_scope, dpi_scope]
+            if tuple(map(int, version.split('-', 1)[0].split('.'))) >= (0, 1, 4):
+                scopes.append({
+                    **wired_naga,
+                    'sideplate_buttons': 6,
+                    'zone': 'Scroll wheel',
+                    'supported_effects': ['Off', 'Static #2468AC'],
+                    'brightness_raw': {'scroll_wheel': 191, 'logo': 191, 'backlight': 0},
+                    'other_effects': {'logo': 'Off', 'backlight': 'Spectrum'},
+                    'operation': 'Scroll-wheel Off and Static lighting',
+                })
+            assert manifest.get('hardware_write_scope') == scopes, (
                 'The release must declare the supported hardware write scope.'
             )
         else:

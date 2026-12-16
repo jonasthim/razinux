@@ -21,6 +21,10 @@ pub(crate) fn show(
     };
     let id = Id::unique(("native-lighting", connection.handle));
     let effects_supported = connection.supports_naga_effect_read();
+    #[cfg(feature = "naga-wired-wheel-lighting-trial")]
+    let wheel_trial = can_read && connection.is_naga_wheel_lighting_trial_connection();
+    #[cfg(not(feature = "naga-wired-wheel-lighting-trial"))]
+    let wheel_trial = false;
     #[cfg(feature = "naga-lighting-write-lab")]
     let editing = read.editing_enabled(connection.handle);
     #[cfg(not(feature = "naga-lighting-write-lab"))]
@@ -112,7 +116,7 @@ pub(crate) fn show(
         },
         FontRole::SectionHeading,
     );
-    let effect_clicked = scope(ui, list, id.with("regions"), |ui| {
+    let effect_action = scope(ui, list, id.with("regions"), |ui| {
         // Keep the scrollbar clear of the right-aligned values.
         ui.spacing_mut().scroll.floating = false;
         egui::ScrollArea::vertical()
@@ -141,7 +145,12 @@ pub(crate) fn show(
                     None if !read.reading() => w::hint(ui, "No reading yet"),
                     None => (),
                 }
-                effects_supported && show_effects(ui, id, connection, read, can_read)
+                #[cfg(feature = "naga-wired-wheel-lighting-trial")]
+                if wheel_trial && show_wheel_trial(ui, id, read) {
+                    return Some(HomeAction::ReadWheelEffect(connection.handle));
+                }
+                (effects_supported && show_effects(ui, id, connection, read, can_read))
+                    .then_some(HomeAction::ReadEffects(connection.handle))
             })
             .inner
     });
@@ -166,22 +175,24 @@ pub(crate) fn show(
             read.queue_preview(connection.handle);
         }
     }
-    paragraph(
-        ui,
-        id.with("unmapped"),
-        Rect::from_min_max(footer, inner.max),
-        if !editing && !preview {
-            "On-device lighting changes are unavailable in this build."
-        } else if effects_supported && !editing {
-            "Stored effects and brightness are read-only."
-        } else if effects_supported {
-            "Effect editing · Not mapped yet"
-        } else if preview {
-            "Stored effects · Not mapped yet"
-        } else {
-            "Effects · Not mapped yet"
-        },
-    );
+    if !wheel_trial {
+        paragraph(
+            ui,
+            id.with("unmapped"),
+            Rect::from_min_max(footer, inner.max),
+            if !editing && !preview {
+                "On-device lighting changes are unavailable in this build."
+            } else if effects_supported && !editing {
+                "Stored effects and brightness are read-only."
+            } else if effects_supported {
+                "Effect editing · Not mapped yet"
+            } else if preview {
+                "Stored effects · Not mapped yet"
+            } else {
+                "Effects · Not mapped yet"
+            },
+        );
+    }
 
     let stage = Rect::from_min_max(
         Pos2::new(card.right() + theme::GAP, top),
@@ -193,6 +204,15 @@ pub(crate) fn show(
     let colour = read
         .preview_colour()
         .map_or(colour, |[r, g, b]| egui::Color32::from_rgb(r, g, b));
+    #[cfg(feature = "naga-wired-wheel-lighting-trial")]
+    let colour = if wheel_trial {
+        read.wheel_trial
+            .selected()
+            .and_then(|effect| effect.colour())
+            .map_or(colour, |[r, g, b]| egui::Color32::from_rgb(r, g, b))
+    } else {
+        colour
+    };
     let centre = if preview {
         stage.center() - Vec2::new(s::ZERO, p::LIGHTING_ART_OFFSET)
     } else {
@@ -221,8 +241,51 @@ pub(crate) fn show(
     if clicked {
         Some(HomeAction::ReadLighting(connection.handle))
     } else {
-        effect_clicked.then_some(HomeAction::ReadEffects(connection.handle))
+        effect_action
     }
+}
+
+#[cfg(feature = "naga-wired-wheel-lighting-trial")]
+fn show_wheel_trial(ui: &mut Ui, id: Id, read: &mut LightingRead) -> bool {
+    use razinux_core::ipc::wheel_lighting_trial::WheelTrialEffect;
+
+    ui.add_space(m::CARD_GAP);
+    w::key_value(ui, "Zone", "Wheel");
+    let caption = "Read wheel effect";
+    let size = Vec2::new(w::button_width(ui, caption), theme::CONTROL_HEIGHT);
+    let (button, _) = ui.allocate_exact_size(size, egui::Sense::hover());
+    let enabled = !read.pending();
+    let clicked = w::button(
+        ui,
+        id.with("read-wheel"),
+        button,
+        caption,
+        w::ButtonKind::Normal,
+        enabled,
+    )
+    .clicked();
+    if let Some(mut selection) = read.wheel_trial.selected() {
+        w::hint(ui, "Effect");
+        let choices = [
+            (WheelTrialEffect::Static, "Static"),
+            (WheelTrialEffect::Off, "Off"),
+        ];
+        if ui
+            .add_enabled_ui(enabled, |ui| {
+                w::segmented(ui, id.with("wheel-effect"), &mut selection, &choices).changed()
+            })
+            .inner
+        {
+            read.wheel_trial.select(selection);
+        }
+        if let Some([r, g, b]) = selection.colour() {
+            w::key_value(ui, "Colour", &format!("#{r:02X}{g:02X}{b:02X}"));
+        }
+    }
+    if let Some(status) = read.wheel_trial.status() {
+        w::hint(ui, status);
+    }
+    clicked
 }
 
 fn show_effects(

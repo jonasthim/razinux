@@ -41,6 +41,15 @@ impl Driver for Hardware {
     ) -> Result<razinux_core::ipc::NagaEffectsObservation, String> {
         target.read_effects(runtime)
     }
+    #[cfg(feature = "naga-wired-wheel-lighting-trial")]
+    fn wheel_lighting_trial(
+        &mut self,
+        target: &super::dpi::Target,
+        runtime: &Path,
+        request: &razinux_core::ipc::wheel_lighting_trial::Request,
+    ) -> razinux_core::ipc::wheel_lighting_trial::Outcome {
+        target.wheel_lighting_trial(runtime, request)
+    }
     fn read_sensor(
         &mut self,
         target: &super::dpi::Target,

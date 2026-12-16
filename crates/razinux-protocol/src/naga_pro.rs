@@ -22,10 +22,14 @@ pub mod viper_polling_edit;
 #[cfg(feature = "viper-dpi-write-lab")]
 pub mod viper_stage_edit;
 pub mod wired_edit;
-#[cfg(feature = "naga-lighting-write-lab")]
+#[cfg(any(
+    feature = "naga-lighting-write-lab",
+    feature = "naga-wired-wheel-lighting-trial"
+))]
 pub mod wired_effect_edit;
 #[cfg(any(
     feature = "naga-lighting-write-lab",
+    feature = "naga-wired-wheel-lighting-trial",
     feature = "viper-lighting-write-lab"
 ))]
 pub mod wired_lighting_edit;

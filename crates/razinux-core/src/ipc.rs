@@ -10,7 +10,7 @@ pub use razinux_protocol::naga_pro::stages::{
     Observation as DpiStageBank, StageRecord as DpiStage,
 };
 use serde::{Deserialize, Serialize};
-pub const VERSION: u16 = 69;
+pub const VERSION: u16 = 70;
 
 mod equalizer;
 pub use equalizer::{
@@ -178,6 +178,9 @@ pub use razinux_protocol::viper_buttons::{
 mod viper_button_apply;
 #[cfg(feature = "viper-button-write-lab")]
 pub use viper_button_apply::{ViperButtonApplyOutcome, ViperButtonEdit};
+
+#[cfg(feature = "naga-wired-wheel-lighting-trial")]
+pub mod wheel_lighting_trial;
 
 mod naga_lighting;
 pub use naga_lighting::{
@@ -353,6 +356,16 @@ pub enum RequestBody {
         connection: crate::inventory::UsbConnectionId,
     },
     NagaEffectsReadPoll {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+    },
+    #[cfg(feature = "naga-wired-wheel-lighting-trial")]
+    WheelLightingTrialStart {
+        connection: crate::inventory::UsbConnectionId,
+        request: wheel_lighting_trial::Request,
+    },
+    #[cfg(feature = "naga-wired-wheel-lighting-trial")]
+    WheelLightingTrialPoll {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
     },
@@ -776,6 +789,17 @@ pub enum ResponseBody {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
         observation: Option<NagaEffectsObservation>,
+    },
+    #[cfg(feature = "naga-wired-wheel-lighting-trial")]
+    WheelLightingTrialStarted {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+    },
+    #[cfg(feature = "naga-wired-wheel-lighting-trial")]
+    WheelLightingTrialStatus {
+        connection: crate::inventory::UsbConnectionId,
+        job: ProfileId,
+        outcome: Option<wheel_lighting_trial::Outcome>,
     },
     NagaSensorReadStarted {
         connection: crate::inventory::UsbConnectionId,

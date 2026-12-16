@@ -13,10 +13,15 @@ mod preview;
 #[cfg(feature = "naga-lighting-write-lab")]
 pub(crate) use apply::LightingDock;
 
+#[cfg(feature = "naga-wired-wheel-lighting-trial")]
+mod wheel_trial;
+
 #[derive(Default)]
 pub(crate) struct LightingRead {
     read: ConnectionRead<Readout>,
     effects: ConnectionRead<NagaEffectsObservation>,
+    #[cfg(feature = "naga-wired-wheel-lighting-trial")]
+    pub wheel_trial: wheel_trial::WheelTrial,
     #[cfg(feature = "naga-lighting-write-lab")]
     editor: apply::Editor,
     #[cfg(feature = "naga-lighting-write-lab")]
@@ -33,6 +38,10 @@ struct Readout {
 
 impl LightingRead {
     pub fn pending(&self) -> bool {
+        #[cfg(feature = "naga-wired-wheel-lighting-trial")]
+        if self.wheel_trial.pending() {
+            return true;
+        }
         #[cfg(feature = "naga-lighting-write-lab")]
         if self.applying() || self.preview.pending() {
             return true;
@@ -67,6 +76,8 @@ impl LightingRead {
     pub fn clear(&mut self) {
         self.read.clear();
         self.effects.clear();
+        #[cfg(feature = "naga-wired-wheel-lighting-trial")]
+        self.wheel_trial.clear();
         #[cfg(feature = "naga-lighting-write-lab")]
         {
             self.editor.clear_draft();
@@ -106,6 +117,8 @@ impl LightingRead {
     pub fn poll(&mut self, current: Option<UsbConnectionId>) {
         self.read.poll(current);
         self.effects.poll(current);
+        #[cfg(feature = "naga-wired-wheel-lighting-trial")]
+        self.wheel_trial.poll(current);
         #[cfg(feature = "naga-lighting-write-lab")]
         {
             self.recheck_editor(current);
