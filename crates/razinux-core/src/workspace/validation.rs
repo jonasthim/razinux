@@ -419,7 +419,8 @@ fn valid_saved_performance(
     model.accepts_wireless_rate(performance.wireless_polling_hz)
         && MOUSE_STANDARD_POLLING_HZ.contains(&mouse.polling_hz)
         && mouse.sensitivity.stages.len() <= DUAL_RATE_MOUSE_MAX_STAGES
-        && performance.independent_dpi_stages.is_some() == model.uses_per_stage_axes()
+        && (performance.independent_dpi_stages.is_none()
+            || model.supports_saved_advanced_performance())
         && performance.valid_dpi_bank(&mouse.sensitivity, model.dpi_range())
         && performance.rotation.is_none_or(|rotation| {
             model.supports_saved_advanced_performance() && rotation.is_valid()

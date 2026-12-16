@@ -98,10 +98,6 @@ impl SavedMouseModel {
         self.wireless_profile_rates().contains(&hertz)
     }
 
-    pub(crate) fn uses_per_stage_axes(self) -> bool {
-        matches!(self, Self::DeathAdderV3HyperSpeed)
-    }
-
     pub(crate) fn supports_saved_advanced_performance(self) -> bool {
         matches!(self, Self::DeathAdderV3HyperSpeed | Self::ViperV3Pro)
     }

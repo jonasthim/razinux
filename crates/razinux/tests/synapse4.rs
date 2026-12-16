@@ -406,6 +406,125 @@ fn saved_in_game_polling_edits_keep_transport_preferences_and_ordinary_rates() {
 }
 
 #[test]
+fn saved_stage_bank_edits_active_dpi_while_disabled_and_preserves_other_stages() {
+    let mut viper = Synapse4File::from_bytes(VIPER_V3_PRO_PERFORMANCE).unwrap();
+    let deathadder = Synapse4File::from_bytes(DEATHADDER_V3_HYPERSPEED_PERFORMANCE).unwrap();
+    for draft in [
+        viper.draft_viper_v3_pro_profile(4).unwrap(),
+        deathadder
+            .draft_deathadder_v3_hyperspeed_profile(3)
+            .unwrap()
+            .bundle,
+    ] {
+        let mouse = draft.profile.imported_mice.values().next().unwrap();
+        let performance = mouse.performance.as_ref().unwrap();
+        assert!(!performance.dpi_stages_enabled);
+        assert_ne!(mouse.displayed_dpi(), Some(performance.dpi));
+        assert_eq!(
+            mouse.displayed_dpi(),
+            Some(mouse.sensitivity.stages[mouse.sensitivity.active])
+        );
+    }
+
+    let Record::Decoded { payload, .. } = &mut viper.profiles[3] else {
+        panic!("Expected decoded Viper profile");
+    };
+    payload["dpiStages"]["stages"][0]["independent"] = serde_json::json!(false);
+    payload["dpiStages"]["stages"][0]["y"] = serde_json::json!(400);
+    let drafts = [
+        viper.draft_viper_v3_pro_profile(3).unwrap(),
+        deathadder
+            .draft_deathadder_v3_hyperspeed_profile(1)
+            .unwrap()
+            .bundle,
+    ];
+    let mut workspace = Workspace::default();
+    let mut saved_profiles = Vec::new();
+    for draft in drafts {
+        let (&device, mouse) = draft.profile.imported_mice.first_key_value().unwrap();
+        let (limits, expected) = mouse.editable_performance().unwrap();
+        let active = mouse.sensitivity.active;
+        let performance = mouse.performance.as_ref().unwrap();
+        let hidden = performance
+            .visible_dpi_stages
+            .iter()
+            .position(|visible| !visible)
+            .unwrap();
+        let modes = performance.independent_dpi_stages.as_ref().unwrap();
+        assert!(limits.switch_dpi_stages);
+        assert!(!modes[0] && modes[active]);
+        let profile = workspace
+            .import_profile(draft.clone(), ImportConflict::Reject)
+            .unwrap();
+
+        let mut disabled = expected.clone();
+        disabled.dual_rate.as_mut().unwrap().dpi_stages_enabled = false;
+        workspace
+            .edit(WorkspaceEdit::EditSavedMousePerformance {
+                profile,
+                device,
+                expected,
+                edited: disabled.clone(),
+            })
+            .unwrap();
+
+        let mut changed = disabled.clone();
+        changed.sensitivity.stages[active] = [1650, 1850];
+        let edit = |edited| WorkspaceEdit::EditSavedMousePerformance {
+            profile,
+            device,
+            expected: disabled.clone(),
+            edited,
+        };
+        let mut invalid = changed.clone();
+        invalid.sensitivity.stages[hidden][0] = 1700;
+        assert!(matches!(
+            workspace.edit(edit(invalid)),
+            Err(WorkspaceError::Invalid(_))
+        ));
+        let mut invalid = changed.clone();
+        invalid.dual_rate.as_mut().unwrap().dpi = [1650, 1850];
+        assert!(matches!(
+            workspace.edit(edit(invalid)),
+            Err(WorkspaceError::Invalid(_))
+        ));
+        workspace.edit(edit(changed.clone())).unwrap();
+
+        let mut expected = draft;
+        let mouse = expected.profile.imported_mice.get_mut(&device).unwrap();
+        mouse.sensitivity.stages[active] = [1650, 1850];
+        mouse.performance.as_mut().unwrap().dpi_stages_enabled = false;
+        let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+        assert_eq!(reopened.export_profile(profile).unwrap(), expected);
+
+        let mut enabled = changed.clone();
+        enabled.dual_rate.as_mut().unwrap().dpi_stages_enabled = true;
+        workspace
+            .edit(WorkspaceEdit::EditSavedMousePerformance {
+                profile,
+                device,
+                expected: changed,
+                edited: enabled,
+            })
+            .unwrap();
+        expected
+            .profile
+            .imported_mice
+            .get_mut(&device)
+            .unwrap()
+            .performance
+            .as_mut()
+            .unwrap()
+            .dpi_stages_enabled = true;
+        saved_profiles.push((profile, expected));
+    }
+    let restored = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+    for (profile, expected) in saved_profiles {
+        assert_eq!(restored.export_profile(profile).unwrap(), expected);
+    }
+}
+
+#[test]
 fn viper_v3_pro_imports_edits_and_reopens_signed_mouse_rotation() {
     use razinux_core::workspace::SavedMouseRotation;
 

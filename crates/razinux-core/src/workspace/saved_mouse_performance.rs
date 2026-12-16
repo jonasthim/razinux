@@ -19,6 +19,7 @@ pub struct SavedMousePerformanceLimits {
     pub rotation: bool,
     pub dynamic_sensitivity: bool,
     pub in_game_polling: bool,
+    pub switch_dpi_stages: bool,
     pub lift_off: &'static [LiftOff],
 }
 
@@ -37,6 +38,7 @@ pub(crate) const NAGA_WIRED_PROFILE_LIMITS: SavedMousePerformanceLimits =
         rotation: false,
         dynamic_sensitivity: false,
         in_game_polling: false,
+        switch_dpi_stages: false,
         lift_off: &[LiftOff::Low, LiftOff::Medium, LiftOff::High],
     };
 pub(crate) const VIPER_MINI_WIRED_PROFILE_LIMITS: SavedMousePerformanceLimits =
@@ -121,27 +123,33 @@ impl SavedMousePerformanceSettings {
             (Some(saved), Some(next)) => {
                 saved.dpi == next.dpi
                     && (saved.in_game_polling.is_none() || next.in_game_polling.is_some())
-                    && saved.dpi_stages_enabled == next.dpi_stages_enabled
+                    && (limits.switch_dpi_stages
+                        || saved.dpi_stages_enabled == next.dpi_stages_enabled)
                     && saved.visible_dpi_stages == next.visible_dpi_stages
                     && saved.independent_dpi_stages.is_some()
                         == next.independent_dpi_stages.is_some()
-                    && if saved.dpi_stages_enabled {
+                    && if saved.dpi_stages_enabled || limits.switch_dpi_stages {
                         saved
                             .visible_dpi_stages
                             .iter()
                             .enumerate()
                             .all(|(index, visible)| {
                                 *visible
+                                    || (limits.switch_dpi_stages
+                                        && !saved.dpi_stages_enabled
+                                        && !next.dpi_stages_enabled
+                                        && index == self.sensitivity.active
+                                        && index == edited.sensitivity.active)
                                     || (self.sensitivity.stages.get(index)
                                         == edited.sensitivity.stages.get(index)
                                         && saved
                                             .independent_dpi_stages
                                             .as_ref()
-                                            .map(|modes| modes[index])
+                                            .and_then(|modes| modes.get(index))
                                             == next
                                                 .independent_dpi_stages
                                                 .as_ref()
-                                                .map(|modes| modes[index]))
+                                                .and_then(|modes| modes.get(index)))
                             })
                     } else {
                         self.sensitivity == edited.sensitivity
@@ -171,6 +179,21 @@ impl SavedMousePerformance {
 }
 
 impl ImportedMouseProfile {
+    pub fn displayed_dpi(&self) -> Option<[u16; 2]> {
+        let performance = self.performance.as_ref()?;
+        let stage_dpi = performance.dpi_stages_enabled
+            || SavedMouseModel::from_name(&self.model)
+                .is_some_and(SavedMouseModel::supports_saved_advanced_performance);
+        if stage_dpi {
+            self.sensitivity
+                .stages
+                .get(self.sensitivity.active)
+                .copied()
+        } else {
+            Some(performance.dpi)
+        }
+    }
+
     pub fn editable_performance(
         &self,
     ) -> Option<(SavedMousePerformanceLimits, SavedMousePerformanceSettings)> {
@@ -183,6 +206,7 @@ impl ImportedMouseProfile {
                 rotation: model.supports_saved_advanced_performance(),
                 dynamic_sensitivity: model.supports_saved_advanced_performance(),
                 in_game_polling: model.supports_saved_advanced_performance(),
+                switch_dpi_stages: model.supports_saved_advanced_performance(),
                 lift_off: &[],
                 ..NAGA_WIRED_PROFILE_LIMITS
             }

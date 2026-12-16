@@ -128,6 +128,11 @@ both rates for the next time it is enabled. Saving the profile keeps ordinary
 polling rates intact.
 [Saved in-game polling evidence](research/saved-in-game-polling.md)
 
+For Viper V3 Pro and DeathAdder V3 HyperSpeed, **Enable stages** controls
+saved sensitivity stage switching. With switching off, the editor still
+changes the active stage's DPI. Saving preserves the other stages.
+[Saved DPI stage bank evidence](research/saved-dpi-stage-bank.md)
+
 ## Basilisk V3 saved wheel
 
 **Edit saved settings → Performance** edits Tactile or Free-spin mode,

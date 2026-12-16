@@ -84,6 +84,7 @@ pub(super) fn performance(
                     max_stages: d.limits.max_stages,
                     allow_separate_xy: true,
                     visible: None,
+                    active_only: false,
                     independent: None,
                     cycle_button: settings.buttons[0]
                         .iter()
@@ -279,6 +280,7 @@ struct SensitivityPanel<'a> {
     allow_separate_xy: bool,
     visible: Option<&'a [bool]>,
     independent: Option<&'a [bool]>,
+    active_only: bool,
     cycle_button: Option<usize>,
 }
 
@@ -292,6 +294,7 @@ fn sensitivity_panel(ui: &mut Ui, card: Rect, data: SensitivityPanel<'_>) -> Vec
         allow_separate_xy,
         visible,
         independent,
+        active_only,
         cycle_button,
     } = data;
     let stage_has_separate_axes =
@@ -341,7 +344,13 @@ fn sensitivity_panel(ui: &mut Ui, card: Rect, data: SensitivityPanel<'_>) -> Vec
         .stages
         .iter()
         .enumerate()
-        .filter(|(index, _)| visible.is_none_or(|rows| rows.get(*index) == Some(&true)))
+        .filter(|(index, _)| {
+            if active_only {
+                *index == sensitivity.active
+            } else {
+                visible.is_none_or(|rows| rows.get(*index) == Some(&true))
+            }
+        })
         .collect();
     let count = stages.len();
     let width =
@@ -511,6 +520,7 @@ pub(crate) struct SavedPerformanceEdits {
     pub mouse: Vec<MouseEdit>,
     pub wireless_polling: Option<u16>,
     pub in_game_polling: Option<SavedMouseGamePolling>,
+    pub dpi_stages_enabled: Option<bool>,
     pub scroll_wheel: Option<SavedMouseScrollWheel>,
     pub sensor: Option<Sensor>,
     pub rotation: Option<SavedMouseRotation>,
@@ -542,49 +552,72 @@ pub(crate) fn saved_performance(
     let stored = draft.dual_rate.as_ref();
     let visible = stored.map(|settings| settings.visible_dpi_stages.as_slice());
     let independent = stored.and_then(|settings| settings.independent_dpi_stages.as_deref());
-    let mut edits = if let Some(settings) = stored.filter(|settings| !settings.dpi_stages_enabled) {
-        panel(ui, card);
-        let inside = card.shrink(m::CARD_PADDING);
-        label(
-            ui,
-            id.with("stages-off"),
-            inside.min,
-            "Sensitivity stages disabled",
-            FontRole::SectionHeading,
-        );
-        hint(
-            ui,
-            id.with("fixed-dpi-title"),
-            inside.min + Vec2::new(s::ZERO, p::SENSITIVITY_STAGES_Y),
-            "Saved DPI",
-        );
-        label(
-            ui,
-            id.with("fixed-dpi"),
-            inside.min + Vec2::new(s::ZERO, p::SENSITIVITY_STAGES_Y + p::CONTROL_LABEL_GAP),
-            &format!("{} × {} DPI", settings.dpi[0], settings.dpi[1]),
-            FontRole::StageNumber,
-        );
-        Vec::new()
-    } else {
-        sensitivity_panel(
-            ui,
-            card,
-            SensitivityPanel {
-                id,
-                device,
-                sensitivity: &draft.sensitivity,
-                sensitivity_range: limits.dpi,
-                max_stages: limits.max_stages,
-                allow_separate_xy: limits.separate_xy
-                    && (independent.is_some()
-                        || visible.is_none_or(|rows| rows.iter().all(|&row| row))),
-                visible,
-                independent,
-                cycle_button: None,
-            },
-        )
-    };
+    let active_only = stored.is_some_and(|settings| !settings.dpi_stages_enabled);
+    let mut edits =
+        if let Some(settings) = stored.filter(|_| active_only && !limits.switch_dpi_stages) {
+            panel(ui, card);
+            let inside = card.shrink(m::CARD_PADDING);
+            label(
+                ui,
+                id.with("stages-off"),
+                inside.min,
+                "Sensitivity stages disabled",
+                FontRole::SectionHeading,
+            );
+            hint(
+                ui,
+                id.with("fixed-dpi-title"),
+                inside.min + Vec2::new(s::ZERO, p::SENSITIVITY_STAGES_Y),
+                "Saved DPI",
+            );
+            label(
+                ui,
+                id.with("fixed-dpi"),
+                inside.min + Vec2::new(s::ZERO, p::SENSITIVITY_STAGES_Y + p::CONTROL_LABEL_GAP),
+                &format!("{} × {} DPI", settings.dpi[0], settings.dpi[1]),
+                FontRole::StageNumber,
+            );
+            Vec::new()
+        } else {
+            sensitivity_panel(
+                ui,
+                card,
+                SensitivityPanel {
+                    id,
+                    device,
+                    sensitivity: &draft.sensitivity,
+                    sensitivity_range: limits.dpi,
+                    max_stages: limits.max_stages,
+                    allow_separate_xy: limits.separate_xy
+                        && (independent.is_some()
+                            || (!active_only
+                                && visible.is_none_or(|rows| rows.iter().all(|&row| row)))),
+                    visible,
+                    independent,
+                    active_only,
+                    cycle_button: None,
+                },
+            )
+        };
+    let dpi_stages_enabled = stored
+        .filter(|_| limits.switch_dpi_stages)
+        .and_then(|settings| {
+            let mut enabled = settings.dpi_stages_enabled;
+            let can_enable =
+                enabled || settings.visible_dpi_stages.get(draft.sensitivity.active) == Some(&true);
+            let inside = card.shrink(m::CARD_PADDING);
+            let controls = Rect::from_min_size(
+                Pos2::new(inside.right() - p::PERF_XY_WIDTH, inside.top()),
+                Vec2::new(p::PERF_XY_WIDTH, theme::CONTROL_HEIGHT),
+            );
+            scope(ui, controls, id.with("stage-bank-scope"), |ui| {
+                ui.add_enabled_ui(can_enable, |ui| {
+                    w::toggle(ui, id.with("stage-bank"), "Enable stages", &mut enabled)
+                        .on_disabled_hover_text("The saved active stage is hidden");
+                });
+            });
+            (enabled != settings.dpi_stages_enabled).then_some(enabled)
+        });
     let polling = Rect::from_min_size(
         Pos2::new(rect.left(), card.bottom() + theme::GAP),
         Vec2::new((rect.width() - theme::GAP) / 2., p::PERFORMANCE_ROW_HEIGHT),
@@ -672,6 +705,7 @@ pub(crate) fn saved_performance(
         mouse: edits,
         wireless_polling,
         in_game_polling,
+        dpi_stages_enabled,
         scroll_wheel,
         sensor,
         rotation,
