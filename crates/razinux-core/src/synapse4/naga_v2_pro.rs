@@ -118,6 +118,7 @@ impl Wheel {
             browser_detection: self.browsing_mode_enabled,
             high_resolution: self.is_high_resolution_scrolling,
             browsing_apps: self.browsing_mode_application_list,
+            browsing_window_classes: Vec::new(),
             custom: custom.ok_or_else(|| invalid("Missing Naga V2 Pro custom wheel stage"))?,
         })
     }

@@ -17,6 +17,8 @@ pub struct SavedNagaV2Wheel {
     pub browser_detection: bool,
     pub high_resolution: bool,
     pub browsing_apps: Vec<SavedNagaV2WheelApp>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub browsing_window_classes: Vec<String>,
     pub custom: SavedNagaV2WheelCustom,
 }
 
@@ -25,6 +27,8 @@ pub struct SavedNagaV2Wheel {
 pub enum NagaV2BrowserEvent<'a> {
     /// A reported Windows executable name. A Linux window class is a separate identity.
     ForegroundProcess(&'a str),
+    /// A Linux window class sampled by the desktop observer. An empty sample means no active class.
+    ForegroundWindowClass(Option<&'a str>),
     /// The browsing-mode preference has been saved.
     PreferenceSaved,
 }
@@ -32,6 +36,7 @@ pub enum NagaV2BrowserEvent<'a> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NagaV2BrowserAppError {
     InvalidExecutable,
+    InvalidWindowClass,
     AlreadyListed,
     ListFull,
 }
@@ -69,6 +74,25 @@ impl SavedNagaV2Wheel {
         Ok(())
     }
 
+    /// Store the literal class reported by the Linux window system.
+    pub fn add_browsing_window_class(&mut self, class: &str) -> Result<(), NagaV2BrowserAppError> {
+        if !valid_window_class(class) {
+            return Err(NagaV2BrowserAppError::InvalidWindowClass);
+        }
+        if self
+            .browsing_window_classes
+            .iter()
+            .any(|entry| entry == class)
+        {
+            return Err(NagaV2BrowserAppError::AlreadyListed);
+        }
+        if self.browsing_window_classes.len() >= MAX_BROWSING_APPS {
+            return Err(NagaV2BrowserAppError::ListFull);
+        }
+        self.browsing_window_classes.push(class.into());
+        Ok(())
+    }
+
     /// Prepare the enabled rotation in its saved order for a device apply.
     pub fn device_modes(&self) -> Result<Modes, WheelProtocolError> {
         Modes::new(
@@ -92,7 +116,15 @@ impl SavedNagaV2Wheel {
                     path.rsplit('\\').next() == Some(process.as_str())
                 }))
             }
-            NagaV2BrowserEvent::ForegroundProcess(_) => None,
+            NagaV2BrowserEvent::ForegroundWindowClass(class) if self.browser_detection => {
+                Some(class.is_some_and(|class| {
+                    self.browsing_window_classes
+                        .iter()
+                        .any(|entry| entry == class)
+                }))
+            }
+            NagaV2BrowserEvent::ForegroundProcess(_)
+            | NagaV2BrowserEvent::ForegroundWindowClass(_) => None,
         }
     }
 
@@ -113,6 +145,11 @@ impl SavedNagaV2Wheel {
             && self.custom.down.is_valid()
             && self.browsing_apps.len() <= MAX_BROWSING_APPS
             && self.browsing_apps.iter().all(SavedNagaV2WheelApp::is_valid)
+            && self.browsing_window_classes.len() <= MAX_BROWSING_APPS
+            && self
+                .browsing_window_classes
+                .iter()
+                .all(|class| valid_window_class(class))
     }
 }
 
@@ -182,6 +219,10 @@ impl SavedNagaV2WheelApp {
             && self.path.len() <= 32768
             && !self.path.contains('\0')
     }
+}
+
+fn valid_window_class(class: &str) -> bool {
+    super::validation::text(class, 512, false)
 }
 
 fn browser_app_key(value: &str) -> String {

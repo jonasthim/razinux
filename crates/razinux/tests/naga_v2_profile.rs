@@ -553,3 +553,70 @@ fn saved_browser_apps_replay_reference_edits_and_reopen() {
         .unwrap();
     assert_eq!(saved, edited);
 }
+
+#[test]
+fn linux_browsing_classes_match_observed_window_identity_after_save() {
+    use razinux_core::workspace::{NagaV2BrowserAppError, NagaV2BrowserEvent};
+
+    let samples: Vec<Option<&str>> =
+        serde_json::from_str(include_str!("fixtures/naga-v2-linux-browser-classes.json")).unwrap();
+    let [browser, other, renamed, no_window] = samples.as_slice() else {
+        panic!("expected three window classes and an observation with no active window");
+    };
+    let input = Synapse4File::from_bytes(FIXTURE).unwrap();
+    let bundle = input.draft_naga_v2_pro_profile(5).unwrap().bundle;
+    let (&device, mouse) = bundle.profile.imported_mice.first_key_value().unwrap();
+    let (_, expected) = mouse.editable_performance().unwrap();
+    let mut workspace = Workspace::default();
+    let profile = workspace
+        .import_profile(bundle, ImportConflict::Reject)
+        .unwrap();
+    let mut edited = expected.clone();
+    let wheel = edited.naga_v2_wheel.as_mut().unwrap();
+    assert!(wheel.browser_detection);
+    let linux = NagaV2BrowserEvent::ForegroundWindowClass;
+    assert_eq!(wheel.browser_mode_target(linux(*browser)), Some(false));
+    let imported_path = "C:/Example/Browser.exe";
+    assert_eq!(
+        wheel.browser_mode_target(NagaV2BrowserEvent::ForegroundProcess(imported_path)),
+        Some(true)
+    );
+    assert_eq!(
+        wheel.browser_mode_target(linux(Some(imported_path))),
+        Some(false)
+    );
+    assert_eq!(
+        wheel.add_browsing_window_class("browser\nnext"),
+        Err(NagaV2BrowserAppError::InvalidWindowClass)
+    );
+    assert_eq!(wheel.add_browsing_window_class(browser.unwrap()), Ok(()));
+    assert_eq!(
+        wheel.add_browsing_window_class(browser.unwrap()),
+        Err(NagaV2BrowserAppError::AlreadyListed)
+    );
+    assert_eq!(wheel.add_browsing_window_class(renamed.unwrap()), Ok(()));
+    workspace
+        .edit(WorkspaceEdit::EditSavedMousePerformance {
+            profile,
+            device,
+            expected: expected.clone(),
+            edited: edited.clone(),
+        })
+        .unwrap();
+    let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+    let (_, saved) = reopened.profiles[0].imported_mice[&device]
+        .editable_performance()
+        .unwrap();
+    assert_eq!(saved, edited);
+    let mut wheel = saved.naga_v2_wheel.unwrap();
+    assert_eq!(
+        wheel.browsing_apps,
+        expected.naga_v2_wheel.unwrap().browsing_apps
+    );
+    assert_eq!(wheel.browser_mode_target(linux(*browser)), Some(true));
+    assert_eq!(wheel.browser_mode_target(linux(*other)), Some(false));
+    assert_eq!(wheel.browser_mode_target(linux(*renamed)), Some(true));
+    assert_eq!(wheel.browser_mode_target(linux(*no_window)), Some(false));
+    wheel.browser_detection = false;
+    assert_eq!(wheel.browser_mode_target(linux(*browser)), None);
+}
