@@ -5,11 +5,13 @@ use super::{
 };
 use razinux_protocol::naga_pro::{
     stages::Observation,
-    wired_edit::{ApplyError, ExchangeError, WiredStageEdit},
+    wired_edit::{ApplyError, ExchangeError},
 };
 
-#[cfg(feature = "naga-dpi-wired-trial")]
-use razinux_protocol::naga_pro::wired_edit::WiredStageTrial;
+#[cfg(feature = "naga-dpi-wired")]
+use razinux_protocol::naga_pro::wired_edit::WiredActiveStageEdit;
+#[cfg(feature = "naga-dpi-write-lab")]
+use razinux_protocol::naga_pro::wired_edit::WiredStageEdit;
 
 impl DiagnosticSession {
     /// Run one candidate edit on the pinned wired control handle.
@@ -17,6 +19,7 @@ impl DiagnosticSession {
     /// The caller supplies the observed parent generation and a draft from a
     /// previous full bank read. Once the transaction starts, failure requires
     /// a new session and fresh observation before offering another edit.
+    #[cfg(feature = "naga-dpi-write-lab")]
     pub fn apply_wired_stage_edit(
         &mut self,
         expected_parent: &UsbParentObservation,
@@ -31,22 +34,22 @@ impl DiagnosticSession {
         result
     }
 
-    #[cfg(feature = "naga-dpi-wired-trial")]
-    pub fn wired_dpi_trial_ready(&mut self, parent: &UsbParentObservation) -> bool {
-        self.admit_wired_naga_trial(parent).is_ok()
-            && WiredStageTrial::read_context(&mut self.encoder, &mut |request| {
+    #[cfg(feature = "naga-dpi-wired")]
+    pub fn wired_active_dpi_ready(&mut self, parent: &UsbParentObservation) -> bool {
+        self.admit_pinned_wired_naga(parent).is_ok()
+            && WiredActiveStageEdit::read_context(&mut self.encoder, &mut |request| {
                 stage_exchange(&self.control, &mut self.device, parent, request)
             })
             .is_ok()
     }
 
-    #[cfg(feature = "naga-dpi-wired-trial")]
-    pub fn apply_wired_dpi_trial(
+    #[cfg(feature = "naga-dpi-wired")]
+    pub fn apply_wired_active_dpi(
         &mut self,
         parent: &UsbParentObservation,
-        edit: &WiredStageTrial,
+        edit: &WiredActiveStageEdit,
     ) -> Result<Observation, ApplyError<DiagnosticError>> {
-        self.admit_wired_naga_trial(parent)
+        self.admit_pinned_wired_naga(parent)
             .map_err(|error| ApplyError::BeforeWrite(ExchangeError::Transport(error)))?;
         let result = edit.apply_with_transport(&mut self.encoder, |request| {
             stage_exchange(&self.control, &mut self.device, parent, request)

@@ -1,7 +1,7 @@
 use super::{DpiRead, Readout, ServiceConfig, UsbConnectionId, check_cancel};
 use razinux_core::{
     device::Range,
-    ipc::{DpiApplyChange, DpiApplyDraft, DpiApplyOutcome, DpiStage, DpiStageBank},
+    ipc::{DpiApplyChange, DpiApplyDraft, DpiApplyOutcome, DpiApplyScope, DpiStage, DpiStageBank},
     settings::Sensitivity,
 };
 use std::{
@@ -35,29 +35,29 @@ impl Drop for Editor {
 
 impl Readout {
     fn dpi_apply_range(&self) -> Option<Range> {
-        let range = self.range?;
+        let scope = self.scope?;
         let bank = &self.observation.bank;
-        #[cfg(feature = "viper-dpi-write-lab")]
-        if self.observation.firmware == [1, 3] && range == DpiApplyDraft::VIPER_RANGE {
-            return DpiApplyDraft::supports_viper_baseline(bank).then_some(range);
-        }
-        #[cfg(feature = "naga-dpi-wired-trial")]
-        if range == DpiApplyDraft::WIRED_TRIAL_RANGE {
-            return (self.observation.wired_trial_ready
-                && DpiApplyDraft::supports_wired_trial_baseline(bank))
-            .then_some(range);
-        }
-        (self.observation.firmware == [2, 1]
-            && range == DpiApplyDraft::LAB_RANGE
-            && DpiApplyDraft::supports_baseline(bank))
-        .then_some(range)
+        let ready = match scope {
+            #[cfg(feature = "viper-dpi-write-lab")]
+            DpiApplyScope::ViperUsbLab => {
+                self.observation.firmware == [1, 3] && DpiApplyDraft::supports_viper_baseline(bank)
+            }
+            #[cfg(feature = "naga-dpi-wired")]
+            DpiApplyScope::NagaWiredActiveStage => {
+                self.observation.wired_dpi_ready && DpiApplyDraft::supports_wired_dpi_baseline(bank)
+            }
+            DpiApplyScope::NagaUsbLab => {
+                self.observation.firmware == [2, 1] && DpiApplyDraft::supports_baseline(bank)
+            }
+        };
+        ready.then_some(scope.range())
     }
 
     fn dpi_apply_draft(&self, change: DpiApplyChange) -> Option<DpiApplyDraft> {
         self.dpi_apply_range()?;
         let baseline = self.observation.bank.clone();
         #[cfg(feature = "viper-dpi-write-lab")]
-        let change = if self.range == Some(DpiApplyDraft::VIPER_RANGE) {
+        let change = if self.scope == Some(DpiApplyScope::ViperUsbLab) {
             let active_stage = usize::from(baseline.active_stage - 1);
             let levels = match change {
                 DpiApplyChange::ActiveStage { dpi } => {
@@ -79,9 +79,9 @@ impl Readout {
             change
         };
         let draft = DpiApplyDraft { baseline, change };
-        #[cfg(feature = "naga-dpi-wired-trial")]
-        if self.range == Some(DpiApplyDraft::WIRED_TRIAL_RANGE) {
-            draft.wired_trial_plan().ok()?;
+        #[cfg(feature = "naga-dpi-wired")]
+        if self.scope == Some(DpiApplyScope::NagaWiredActiveStage) {
+            draft.wired_dpi_plan().ok()?;
             return Some(draft);
         }
         draft.validate().ok()?;
@@ -145,7 +145,7 @@ impl DpiRead {
             return None;
         }
         let result = self.result.as_ref()?.as_ref().ok()?;
-        result.range?;
+        result.scope?;
         let change = DpiApplyChange::StageBank {
             active: sensitivity.active,
             stages: sensitivity.stages.clone(),
@@ -269,9 +269,9 @@ fn uncertain(message: &str) -> DpiApplyOutcome {
     }
 }
 
-#[cfg(all(test, feature = "naga-dpi-wired-trial"))]
+#[cfg(all(test, feature = "naga-dpi-wired"))]
 #[test]
-fn wired_dpi_trial_editor_requires_live_admission_and_accepts_only_one_stage_edit() {
+fn wired_dpi_editor_requires_live_admission_and_accepts_only_one_stage_edit() {
     use razinux_core::ipc::DpiObservation;
     let mut read = Readout {
         observation: DpiObservation {
@@ -294,9 +294,9 @@ fn wired_dpi_trial_editor_requires_live_admission_and_accepts_only_one_stage_edi
             },
             profile_one_polling_rate: None,
             device_polling_rate: None,
-            wired_trial_ready: false,
+            wired_dpi_ready: false,
         },
-        range: Some(DpiApplyDraft::WIRED_TRIAL_RANGE),
+        scope: Some(DpiApplyScope::NagaWiredActiveStage),
         wired_identity: None,
         #[cfg(any(
             feature = "naga-polling-write-lab",
@@ -307,14 +307,11 @@ fn wired_dpi_trial_editor_requires_live_admission_and_accepts_only_one_stage_edi
     let change = DpiApplyChange::ActiveStage { dpi: 1650 };
     assert_eq!(read.dpi_apply_range(), None);
     assert!(read.dpi_apply_draft(change.clone()).is_none());
-    read.observation.wired_trial_ready = true;
-    assert_eq!(
-        read.dpi_apply_range(),
-        Some(DpiApplyDraft::WIRED_TRIAL_RANGE)
-    );
+    read.observation.wired_dpi_ready = true;
+    assert_eq!(read.dpi_apply_range(), Some(DpiApplyDraft::NAGA_RANGE));
     assert_eq!(read.dpi_apply_draft(change.clone()).unwrap().change, change);
     assert!(
-        read.dpi_apply_draft(DpiApplyChange::ActiveStage { dpi: 1700 })
+        read.dpi_apply_draft(DpiApplyChange::ActiveStage { dpi: 1701 })
             .is_none()
     );
     assert!(
@@ -324,6 +321,6 @@ fn wired_dpi_trial_editor_requires_live_admission_and_accepts_only_one_stage_edi
         })
         .is_none()
     );
-    read.observation.bank.active_stage = 4;
+    read.observation.bank.active_stage = 0;
     assert!(read.dpi_apply_range().is_none());
 }

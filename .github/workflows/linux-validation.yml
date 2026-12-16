@@ -67,13 +67,12 @@ jobs:
           cargo test --locked -p razinux -p razinux-service -p razinux-protocol -p razinux-platform --features razinux/naga-polling-write-lab
           cargo test --locked -p razinux-gui --features naga-polling-write-lab --lib polling_selection
           cargo test --locked -p razinux-gui --features naga-dpi-write-lab,naga-polling-write-lab --test native_inventory desktop_saved_performance_applies
-      - name: Verify the wired Naga DPI validation path without hardware
+      - name: Verify active-stage DPI editing on the wired Naga without hardware
         if: ${{ inputs.suite == 'naga' }}
         run: |
-          cargo test --locked -p razinux-protocol --features naga-dpi-wired-trial --test naga_wired_edit
-          cargo test --locked -p razinux-service --features naga-dpi-wired-trial --test session_inventory wired_dpi_trial
-          cargo clippy --locked -p razinux -p razinux-gui --features razinux/naga-dpi-wired-trial,razinux-gui/naga-dpi-wired-trial --all-targets -- -D warnings
-          cargo test --locked -p razinux-gui --features naga-dpi-wired-trial --lib wired_dpi_trial_editor
+          cargo test --locked -p razinux-protocol --features naga-dpi-wired --test naga_wired_edit
+          cargo test --locked -p razinux-service --features naga-dpi-wired --test session_inventory wired_dpi
+          cargo test --locked -p razinux-gui --lib wired_dpi_editor
       - name: Replay wired Naga lighting frames without hardware
         if: ${{ inputs.suite == 'naga' }}
         run: cargo test --locked -p razinux-protocol --features naga-lighting-write-lab --test naga_lighting_frame

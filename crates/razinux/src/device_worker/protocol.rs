@@ -1,4 +1,8 @@
-#[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
+#[cfg(any(
+    feature = "naga-dpi-write-lab",
+    feature = "viper-dpi-write-lab",
+    feature = "naga-dpi-wired"
+))]
 pub(super) use razinux_core::ipc::DpiApplyOutcome;
 use razinux_core::{
     ProfileId,
@@ -81,7 +85,11 @@ pub(super) enum Operation {
         runtime: PathBuf,
         request: Box<razinux_core::ipc::keyboard_slot::Request>,
     },
-    #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
+    #[cfg(any(
+        feature = "naga-dpi-write-lab",
+        feature = "viper-dpi-write-lab",
+        feature = "naga-dpi-wired"
+    ))]
     ApplyWiredDpi {
         target: super::dpi::Target,
         runtime: PathBuf,
@@ -198,7 +206,11 @@ pub(super) enum Reply {
     KeyboardSlotLab {
         outcome: razinux_core::ipc::keyboard_slot::Outcome,
     },
-    #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
+    #[cfg(any(
+        feature = "naga-dpi-write-lab",
+        feature = "viper-dpi-write-lab",
+        feature = "naga-dpi-wired"
+    ))]
     DpiApplied {
         outcome: DpiApplyOutcome,
     },

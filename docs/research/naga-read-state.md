@@ -706,7 +706,7 @@ then independently recheck the complete original bank. If the resident
 reports an unconfirmed result, obtain a fresh observation before taking
 another action. **Discard** only clears an unapplied draft. An accepted
 bank readback verifies stored settings. Measuring pointer displacement
-needs a separate physical observation. Published packages keep this DPI
+needs a separate physical observation. The earlier packages kept this DPI
 write route disabled pending the physical trial.
 
 | Private evidence | SHA-256 |
@@ -716,3 +716,38 @@ write route disabled pending the physical trial.
 | Physical extended firmware and onboard slot | `010ed9dd6645d3fbc408f090e9a08169c593312e08e3ea0a6ac73d8fd9fdff79`, `f210d231c7013289a4c7ea4bd631159be7f345294549b390d2549a9391c84552` |
 | Scoped REA provider audit | `9665f85f57219f348df0e4a44c70fc4316038244ee470a4902d51f4eb244db7e` |
 | Repeated pinned middleware execution | `d0ec477d5e4c0116477f554579cc5eaf0af24d80ff543746f93ae398690cf6ea` |
+
+#### Physical Linux edit and restoration
+
+On 2026-12-16 the operator used validation build
+`0463b60616a76de446956d806d419256d1e66f69` and pressed **Apply to device**
+for 1650 DPI in Gear Performance. A separate 0.1.1 diagnostic reread the
+physical wired device and found 1650 on both axes of stage 3. The other
+four stage rows retained their original IDs and axes. The active stage
+remained 3 and the onboard slot remained 1.
+
+The operator applied 1600 DPI again. The diagnostic confirmed both axes
+at 1600 and the original five rows, firmware and mode. All three
+observations came from the same Linux boot and USB parent generation.
+A separate reviewer compared the ordered receipts and the complete row
+sets. These observations establish the stored-bank round trip for this
+Linux Apply path. Pointer displacement, persistence after device restart
+and the installed Synapse write route remain open.
+
+| Physical receipt | SHA-256 |
+| --- | --- |
+| Baseline | `b5473facd8090ca86cd4bbb0d5ab4d014d887515561a7900c5955cc306ac589b` |
+| Applied 1650 DPI | `667e29b1e287126ce887e99b24270e1701fb51e49e4be86305531a64a06fc049` |
+| Restored 1600 DPI | `8b4a8cee200916a2c592e78b851c704556aa330857b7ffa4aa0452216017cc53` |
+| Reviewed **1600 → 1650 → 1600** cycle | `18dfb0fd7dcb76c0babfcb5eff1dbfd7056cb554dc2e7c69398534ba562958cb` |
+
+#### Default desktop editor
+
+The 0.1.2 default build admits coupled edits to the active stage on wired
+`1532:008f` with the measured report descriptor, firmware `2.1.0.0`, mode
+`0/0`, active onboard slot 1 and a five-row coupled bank. The editor uses
+the recovered 100–20,000 DPI range in steps of 50. It rereads the complete
+bank and onboard context after Apply. Selection and range outside the
+stage-3 1600/1650 round trip have protocol replay coverage. Physical
+pointer displacement and restart persistence remain open. The isolated
+USB lab uses a separate scope.

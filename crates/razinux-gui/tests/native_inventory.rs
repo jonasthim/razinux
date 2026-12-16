@@ -1116,8 +1116,8 @@ fn native_performance_reads_only_on_click_and_drops_results_after_disconnect() {
                         firmware: [2, 1],
                         mode: [0, 0],
                         profile_one_polling_rate: Some(PollingRate::Hz500),
-                        #[cfg(feature = "naga-dpi-wired-trial")]
-                        wired_trial_ready: false,
+                        #[cfg(feature = "naga-dpi-wired")]
+                        wired_dpi_ready: false,
                         device_polling_rate: None,
                         bank: DpiStageBank {
                             class_id: 1,
@@ -3746,8 +3746,8 @@ fn desktop_saved_performance_applies_each_draft_after_explicit_confirmation() {
         mode: [0, 0],
         bank: bank.clone(),
         profile_one_polling_rate: Some(PollingRate::Hz500),
-        #[cfg(feature = "naga-dpi-wired-trial")]
-        wired_trial_ready: false,
+        #[cfg(feature = "naga-dpi-wired")]
+        wired_dpi_ready: false,
         device_polling_rate: None,
     }));
     let (send_dpi, dpi) = std::sync::mpsc::channel();
@@ -4459,8 +4459,8 @@ fn desktop_viper_stage_edit_waits_for_apply() {
                         mode: [0, 0],
                         bank: baseline.clone(),
                         profile_one_polling_rate: None,
-                        #[cfg(feature = "naga-dpi-wired-trial")]
-                        wired_trial_ready: false,
+                        #[cfg(feature = "naga-dpi-wired")]
+                        wired_dpi_ready: false,
                         device_polling_rate: Some(PollingRate::Hz500),
                     })
                 })
@@ -4589,8 +4589,8 @@ fn desktop_viper_polling_edits_the_device_wide_rate_after_apply() {
                             padding_bytes: 42,
                         },
                         profile_one_polling_rate: None,
-                        #[cfg(feature = "naga-dpi-wired-trial")]
-                        wired_trial_ready: false,
+                        #[cfg(feature = "naga-dpi-wired")]
+                        wired_dpi_ready: false,
                         device_polling_rate: Some(Hz500),
                     })
                 })

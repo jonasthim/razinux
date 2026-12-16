@@ -73,7 +73,7 @@ mod viper_lighting;
 mod viper_polling;
 #[cfg(feature = "viper-dpi-write-lab")]
 mod viper_stages;
-#[cfg(feature = "naga-dpi-write-lab")]
+#[cfg(any(feature = "naga-dpi-write-lab", feature = "naga-dpi-wired"))]
 mod wired_dpi;
 #[cfg(feature = "naga-lighting-write-lab")]
 mod wired_lighting;
@@ -123,7 +123,7 @@ fn is_naga_control(identity: Identity) -> bool {
 #[cfg(any(
     feature = "naga-lighting-write-lab",
     feature = "naga-side-button-wired-trial",
-    feature = "naga-dpi-wired-trial",
+    feature = "naga-dpi-wired",
     feature = "viper-button-research",
     feature = "viper-lighting-write-lab",
     feature = "viper-dpi-write-lab",
@@ -388,11 +388,8 @@ impl DiagnosticSession {
         validate_dummy_usb_parent(&self.control, expected_parent)
     }
 
-    #[cfg(any(
-        feature = "naga-side-button-wired-trial",
-        feature = "naga-dpi-wired-trial"
-    ))]
-    fn admit_wired_naga_trial(
+    #[cfg(any(feature = "naga-side-button-wired-trial", feature = "naga-dpi-wired"))]
+    fn admit_pinned_wired_naga(
         &mut self,
         parent: &UsbParentObservation,
     ) -> Result<(), DiagnosticError> {

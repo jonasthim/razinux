@@ -41,15 +41,27 @@ if len(sys.argv) == 4:
         supports_writes = manifest['hardware_settings_writes']
         assert isinstance(supports_writes, bool)
         if supports_writes:
-            assert manifest.get('hardware_write_scope') == [{
+            wired_naga = {
                 'usb_vendor_id': '1532',
                 'usb_product_id': '008f',
                 'firmware': '2.1.0.0',
                 'mode': [0, 0],
                 'onboard_slot': 1,
+            }
+            button_scope = {
+                **wired_naga,
                 'sideplate_buttons': 6,
                 'operation': 'Base-layer side-button plain-key remapping',
-            }], 'The release must declare the supported hardware write scope.'
+            }
+            dpi_scope = {
+                **wired_naga,
+                'stage_count': 5,
+                'dpi_range': {'min': 100, 'max': 20000, 'step': 50},
+                'operation': 'Coupled DPI editing for the active stage',
+            }
+            assert manifest.get('hardware_write_scope') == [button_scope, dpi_scope], (
+                'The release must declare the supported hardware write scope.'
+            )
         else:
             assert not manifest.get('hardware_write_scope')
     image = manifest['appimage']

@@ -243,7 +243,11 @@ pub fn command(args: &[OsString]) -> ExitCode {
                         )
                     });
                 }
-                #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
+                #[cfg(any(
+                    feature = "naga-dpi-write-lab",
+                    feature = "viper-dpi-write-lab",
+                    feature = "naga-dpi-wired"
+                ))]
                 {
                     let pool = pool.clone();
                     let runtime = dpi_runtime.clone();

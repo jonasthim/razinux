@@ -41,18 +41,20 @@ impl Target {
                 Err(error) => apply_error(error),
             };
         }
-        #[cfg(feature = "naga-dpi-wired-trial")]
+        #[cfg(feature = "naga-dpi-wired")]
         if self.product_id == razinux_core::inventory::NAGA_PRO_WIRED_PID
             && self.generation.sysfs_path.starts_with(b"/sys/devices/pci")
         {
-            let Ok(edit) = draft.wired_trial_plan() else {
-                return before_write("DPI is outside the wired validation range");
+            let Ok(edit) = draft.wired_dpi_plan() else {
+                return before_write(
+                    "The wired Naga supports a coupled edit of the selected stage",
+                );
             };
             let (candidate, parent, mut session) = match self.open(runtime) {
                 Ok(open) => open,
                 Err(message) => return before_write(message),
             };
-            return match session.apply_wired_dpi_trial(&parent, &edit) {
+            return match session.apply_wired_active_dpi(&parent, &edit) {
                 Ok(bank) => match self.verify(&candidate) {
                     Ok(_) => DpiApplyOutcome::Verified { bank },
                     Err(error) => unconfirmed(error),
@@ -88,9 +90,9 @@ fn apply_error(error: ApplyError<razinux_platform::hid::DiagnosticError>) -> Dpi
 }
 
 fn admits_dpi_draft(connection: &UsbConnection, _draft: &DpiApplyDraft) -> bool {
-    #[cfg(feature = "naga-dpi-wired-trial")]
-    if connection.is_naga_dpi_wired_trial_connection() {
-        return _draft.wired_trial_plan().is_ok();
+    #[cfg(feature = "naga-dpi-wired")]
+    if connection.is_naga_dpi_wired_connection() {
+        return _draft.wired_dpi_plan().is_ok();
     }
     #[cfg(feature = "naga-dpi-write-lab")]
     if connection.is_naga_dpi_lab_connection() {
@@ -139,17 +141,15 @@ pub(crate) fn apply_mouse_dpi(
         cancel,
     ) {
         Ok(Reply::DpiApplied { outcome }) if draft.accepts_outcome(&outcome) => {
-            #[cfg(feature = "naga-dpi-wired-trial")]
-            if connection.is_naga_dpi_wired_trial_connection()
-                && let Err(error) = worker.finish_one_shot(deadline, cancel)
+            #[cfg(any(feature = "naga-dpi-wired", feature = "viper-dpi-write-lab"))]
             {
-                return unconfirmed(error.to_string());
-            }
-            #[cfg(feature = "viper-dpi-write-lab")]
-            if connection.parent.product_id == razinux_core::inventory::VIPER_MINI_PID
-                && let Err(error) = worker.finish_one_shot(deadline, cancel)
-            {
-                return unconfirmed(error.to_string());
+                let one_shot = cfg!(feature = "viper-dpi-write-lab")
+                    && connection.parent.product_id == razinux_core::inventory::VIPER_MINI_PID;
+                #[cfg(feature = "naga-dpi-wired")]
+                let one_shot = one_shot || connection.is_naga_dpi_wired_connection();
+                if one_shot && let Err(error) = worker.finish_one_shot(deadline, cancel) {
+                    return unconfirmed(error.to_string());
+                }
             }
             outcome
         }

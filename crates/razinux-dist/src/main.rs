@@ -79,12 +79,11 @@ fn compile(source: &Path, target: &str, metadata: &serde_json::Value) -> io::Res
                 let features = message["features"]
                     .as_array()
                     .ok_or_else(|| io::Error::other("Cargo release features missing"))?;
-                if !features
-                    .iter()
-                    .any(|value| value == "naga-side-button-wired-trial")
-                    || features
-                        .iter()
-                        .any(|value| value == "naga-side-button-write-lab")
+                let has = |feature| features.iter().any(|value| value.as_str() == Some(feature));
+                if !has("naga-side-button-wired-trial")
+                    || !has("naga-dpi-wired")
+                    || has("naga-side-button-write-lab")
+                    || has("naga-dpi-write-lab")
                 {
                     return Err(io::Error::other(format!(
                         "{name} release build must use the wired Naga editor with USB lab writes disabled"

@@ -1,5 +1,5 @@
 //! Peer-owned DPI jobs. The provider owns a bounded, cancellable hardware worker.
-#[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
+#[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
 pub(super) mod apply;
 mod battery;
 mod buttons;
@@ -82,7 +82,7 @@ pub(super) struct Access {
     pub lighting_applier: Option<lighting_apply::Provider>,
     #[cfg(feature = "naga-lighting-write-lab")]
     pub lighting_previewer: Option<lighting_preview::Provider>,
-    #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
+    #[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
     pub applier: Option<apply::Provider>,
     #[cfg(any(
         feature = "naga-polling-write-lab",
@@ -121,7 +121,7 @@ pub(super) struct Session {
     lighting_apply_job: Option<Job<razinux_core::ipc::LightingApplyOutcome>>,
     #[cfg(feature = "naga-lighting-write-lab")]
     lighting_preview_job: Option<Job<razinux_core::ipc::LightingPreviewOutcome>>,
-    #[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
+    #[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
     apply_job: Option<Job<apply::ResultData>>,
     #[cfg(any(
         feature = "naga-polling-write-lab",
@@ -348,7 +348,7 @@ fn poll_wired_read<T: Send + 'static>(
 }
 
 #[cfg(any(
-    feature = "naga-dpi-write-lab",
+    feature = "naga-dpi-editor",
     feature = "viper-dpi-write-lab",
     feature = "naga-lighting-write-lab",
     feature = "naga-onboard-profile-write-lab",
@@ -376,7 +376,7 @@ fn active_write_job<T>(
 }
 
 #[cfg(any(
-    feature = "naga-dpi-write-lab",
+    feature = "naga-dpi-editor",
     feature = "viper-dpi-write-lab",
     feature = "naga-lighting-write-lab",
     feature = "naga-onboard-profile-write-lab",

@@ -447,8 +447,8 @@ fn dpi_fixture() -> razinux_core::ipc::DpiObservation {
         firmware: [2, 1],
         mode: [0, 0],
         profile_one_polling_rate: None,
-        #[cfg(feature = "naga-dpi-wired-trial")]
-        wired_trial_ready: false,
+        #[cfg(feature = "naga-dpi-wired")]
+        wired_dpi_ready: false,
         device_polling_rate: None,
         bank: DpiStageBank {
             class_id: 1,
@@ -1386,8 +1386,17 @@ fn disconnecting_the_dpi_client_retires_its_provider() {
 #[cfg(feature = "naga-dpi-write-lab")]
 #[test]
 fn dpi_apply_does_not_confirm_a_provider_reply_with_the_old_bank() {
-    use razinux_core::ipc::{DpiApplyChange, DpiApplyDraft, DpiApplyOutcome};
-    let monitor = Monitor::start(|_| Ok(vec![wired_control()]), Duration::from_secs(60)).unwrap();
+    use razinux_core::{
+        inventory::HidAssociation,
+        ipc::{DpiApplyChange, DpiApplyDraft, DpiApplyOutcome},
+    };
+    let mut device = wired_control();
+    let HidAssociation::Usb { parent, .. } = &mut device.association else {
+        unreachable!("fixture USB association");
+    };
+    parent.generation.sysfs_path = b"/sys/devices/platform/dummy_hcd.0/usb1/1-1".to_vec();
+    let monitor =
+        Monitor::start(move |_| Ok(vec![device.clone()]), Duration::from_secs(60)).unwrap();
     let resident = Running::configured(Some(monitor), |server| {
         server.with_dpi_applier(|_, draft, _| DpiApplyOutcome::Verified {
             bank: draft.baseline.clone(),
@@ -1415,9 +1424,9 @@ fn dpi_apply_does_not_confirm_a_provider_reply_with_the_old_bank() {
     }
 }
 
-#[cfg(feature = "naga-dpi-wired-trial")]
+#[cfg(feature = "naga-dpi-wired")]
 #[test]
-fn wired_dpi_trial_refuses_unqualified_drafts_before_dispatch() {
+fn wired_dpi_refuses_unqualified_drafts_before_dispatch() {
     use razinux_core::{
         inventory::HidAssociation,
         ipc::{DpiApplyChange, DpiApplyDraft, DpiApplyOutcome},
@@ -1440,16 +1449,23 @@ fn wired_dpi_trial_refuses_unqualified_drafts_before_dispatch() {
     let mut client = resident.client();
     let connection = client.load_inventory().unwrap().usb_connections().unwrap()[0].handle;
     assert_eq!(
-        client.dpi_apply_range(connection).unwrap(),
-        Some(DpiApplyDraft::WIRED_TRIAL_RANGE)
+        client.dpi_apply_scope(connection).unwrap(),
+        Some(razinux_core::ipc::DpiApplyScope::NagaWiredActiveStage)
     );
     let baseline = dpi_fixture().bank;
-    for change in [
-        DpiApplyChange::ActiveStage { dpi: 1700 },
-        DpiApplyChange::StageBank {
-            active: 0,
-            stages: vec![[1600, 1650]],
-        },
+    use std::io::ErrorKind;
+    for (change, expected) in [
+        (
+            DpiApplyChange::ActiveStage { dpi: 1701 },
+            ErrorKind::InvalidData,
+        ),
+        (
+            DpiApplyChange::StageBank {
+                active: 0,
+                stages: vec![[1600, 1650]],
+            },
+            ErrorKind::Unsupported,
+        ),
     ] {
         let draft = DpiApplyDraft {
             baseline: baseline.clone(),
@@ -1459,10 +1475,10 @@ fn wired_dpi_trial_refuses_unqualified_drafts_before_dispatch() {
             .client()
             .start_dpi_apply(connection, &draft)
             .unwrap_err();
-        assert_eq!(error.kind(), std::io::ErrorKind::Unsupported);
+        assert_eq!(error.kind(), expected);
     }
     let mut different_stage = baseline.clone();
-    different_stage.active_stage = 4;
+    different_stage.active_stage = 0;
     let draft = DpiApplyDraft {
         baseline: different_stage,
         change: DpiApplyChange::ActiveStage { dpi: 1650 },
@@ -2555,10 +2571,10 @@ fn viper_stage_apply_checks_transport_and_verifies_every_row() {
     };
     let physical = handle_at(b"/dev/hidraw10");
     let simulated = handle_at(b"/dev/hidraw11");
-    assert_eq!(client.dpi_apply_range(physical).unwrap(), None);
+    assert_eq!(client.dpi_apply_scope(physical).unwrap(), None);
     assert_eq!(
-        client.dpi_apply_range(simulated).unwrap(),
-        Some(DpiApplyDraft::VIPER_RANGE)
+        client.dpi_apply_scope(simulated).unwrap(),
+        Some(razinux_core::ipc::DpiApplyScope::ViperUsbLab)
     );
     assert_eq!(
         client.start_dpi_apply(physical, &draft).unwrap_err().kind(),

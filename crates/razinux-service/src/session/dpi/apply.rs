@@ -1,9 +1,8 @@
 use super::{Client, FRAME_TIMEOUT, Job, ReadFailure, Reader, Session, error, poll_write_job};
 use razinux_core::{
     ProfileId,
-    device::Range,
     inventory::{UsbConnection, UsbConnectionId},
-    ipc::{DpiApplyDraft, DpiApplyOutcome, ErrorCode, RequestBody, ResponseBody},
+    ipc::{DpiApplyDraft, DpiApplyOutcome, DpiApplyScope, ErrorCode, RequestBody, ResponseBody},
 };
 use std::{
     io,
@@ -14,36 +13,32 @@ pub(super) type ResultData = DpiApplyOutcome;
 pub(in crate::session) type Provider =
     Arc<dyn Fn(&UsbConnection, &DpiApplyDraft, &AtomicBool) -> DpiApplyOutcome + Send + Sync>;
 
-pub(in crate::session) fn apply_range(target: &UsbConnection) -> Option<Range> {
-    #[cfg(feature = "naga-dpi-wired-trial")]
-    if target.is_naga_dpi_wired_trial_connection() {
-        return Some(DpiApplyDraft::WIRED_TRIAL_RANGE);
+pub(in crate::session) fn apply_scope(target: &UsbConnection) -> Option<DpiApplyScope> {
+    #[cfg(feature = "naga-dpi-wired")]
+    if target.is_naga_dpi_wired_connection() {
+        return Some(DpiApplyScope::NagaWiredActiveStage);
     }
     #[cfg(feature = "naga-dpi-write-lab")]
     if target.is_naga_dpi_lab_connection() {
-        return Some(DpiApplyDraft::LAB_RANGE);
+        return Some(DpiApplyScope::NagaUsbLab);
     }
     #[cfg(feature = "viper-dpi-write-lab")]
     if target.is_viper_dpi_lab_connection() {
-        return Some(DpiApplyDraft::VIPER_RANGE);
+        return Some(DpiApplyScope::ViperUsbLab);
     }
+    let _ = target;
     None
 }
 
 fn validates_target(draft: &DpiApplyDraft, target: &UsbConnection) -> bool {
-    #[cfg(feature = "naga-dpi-wired-trial")]
-    if target.is_naga_dpi_wired_trial_connection() {
-        return draft.wired_trial_plan().is_ok();
+    match apply_scope(target) {
+        #[cfg(feature = "naga-dpi-wired")]
+        Some(DpiApplyScope::NagaWiredActiveStage) => draft.wired_dpi_plan().is_ok(),
+        #[cfg(feature = "viper-dpi-write-lab")]
+        Some(DpiApplyScope::ViperUsbLab) => draft.viper_plan().is_ok(),
+        Some(DpiApplyScope::NagaUsbLab) => draft.plan().is_ok(),
+        None => false,
     }
-    #[cfg(feature = "viper-dpi-write-lab")]
-    if target.is_viper_dpi_lab_connection() {
-        return draft.viper_plan().is_ok();
-    }
-    #[cfg(feature = "naga-dpi-write-lab")]
-    if target.supports_naga_wired_identity_read() {
-        return draft.plan().is_ok();
-    }
-    false
 }
 
 impl Session {
@@ -120,18 +115,18 @@ impl Session {
 }
 
 impl Client {
-    pub fn dpi_apply_range(
+    pub fn dpi_apply_scope(
         &mut self,
         connection: UsbConnectionId,
-    ) -> io::Result<Option<razinux_core::device::Range>> {
+    ) -> io::Result<Option<DpiApplyScope>> {
         match self.request_with_budget(
             RequestBody::DpiApplyCapability { connection },
             FRAME_TIMEOUT,
         )? {
             ResponseBody::DpiApplyCapability {
                 connection: returned,
-                range,
-            } if returned == connection && range.is_none_or(known_apply_range) => Ok(range),
+                scope,
+            } if returned == connection && scope.is_none_or(known_apply_scope) => Ok(scope),
             _ => self.reject("Invalid DPI Apply capability"),
         }
     }
@@ -182,16 +177,14 @@ impl Client {
     }
 }
 
-fn known_apply_range(range: Range) -> bool {
-    #[cfg(feature = "naga-dpi-wired-trial")]
-    if range == DpiApplyDraft::WIRED_TRIAL_RANGE {
-        return true;
+fn known_apply_scope(scope: DpiApplyScope) -> bool {
+    match scope {
+        DpiApplyScope::NagaUsbLab => cfg!(feature = "naga-dpi-write-lab"),
+        #[cfg(feature = "naga-dpi-wired")]
+        DpiApplyScope::NagaWiredActiveStage => true,
+        #[cfg(feature = "viper-dpi-write-lab")]
+        DpiApplyScope::ViperUsbLab => true,
     }
-    #[cfg(feature = "viper-dpi-write-lab")]
-    if range == DpiApplyDraft::VIPER_RANGE {
-        return true;
-    }
-    cfg!(feature = "naga-dpi-write-lab") && range == DpiApplyDraft::LAB_RANGE
 }
 
 fn unconfirmed(message: &str) -> DpiApplyOutcome {

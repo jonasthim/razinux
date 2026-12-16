@@ -210,12 +210,13 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
         "Installer-owned historical policy archival and modern Linux device-access activation",
         "Native frameless edge/corner window resizing with a bounded smaller minimum",
         "Observed USB-parent association and generation-bound connection handles",
-        "Measured 008f and 0090 firmware 2.1 stage diagnostics and read-only native Gear sensitivity observations",
+        "Measured 008f and 0090 firmware 2.1 stage diagnostics in Gear Performance",
         "Resident getter, discovery and input workers survive executable replacement",
         "Arch and Debian X11 runtime dependencies and offline native package removal",
         "KWin window class selection opens a profile rule draft for explicit Save",
         "Wired Naga Pro slot 1 top-button readback with separate requested and reported modes",
         "Wired Naga Pro Base-layer side-button plain-key editing and restoration in Gear",
+        "Wired Naga Pro active-stage coupled DPI editing with complete device readback",
         "Focused-application profile selection in the open KDE Wayland desktop",
         "Naga Pro firmware 2.1 battery and power readback through its active USB receiver",
         "Naga Pro firmware 2.1 stored profile 1 polling and five top-button assignments through its active USB receiver",
@@ -245,6 +246,15 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
             "onboard_slot": 1,
             "sideplate_buttons": 6,
             "operation": "Base-layer side-button plain-key remapping"
+        }, {
+            "usb_vendor_id": "1532",
+            "usb_product_id": "008f",
+            "firmware": "2.1.0.0",
+            "mode": [0, 0],
+            "onboard_slot": 1,
+            "stage_count": 5,
+            "dpi_range": { "min": 100, "max": 20000, "step": 50 },
+            "operation": "Coupled DPI editing for the active stage"
         }])
     );
     for boundary in [

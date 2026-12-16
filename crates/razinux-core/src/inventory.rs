@@ -158,8 +158,8 @@ impl UsbConnection {
             && self.has_dummy_usb_parent()
     }
 
-    #[cfg(feature = "naga-dpi-wired-trial")]
-    pub fn is_naga_dpi_wired_trial_connection(&self) -> bool {
+    #[cfg(feature = "naga-dpi-wired")]
+    pub fn is_naga_dpi_wired_connection(&self) -> bool {
         self.parent.product_id == NAGA_PRO_WIRED_PID
             && self.supports_naga_polling_read()
             && self

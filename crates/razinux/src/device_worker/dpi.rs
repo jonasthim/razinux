@@ -136,13 +136,11 @@ impl Target {
         } else {
             observe(self.product_id, &mut query)?
         };
-        #[cfg(feature = "naga-dpi-wired-trial")]
+        #[cfg(feature = "naga-dpi-wired")]
         let observation = DpiObservation {
-            wired_trial_ready: self.product_id == razinux_core::inventory::NAGA_PRO_WIRED_PID
-                && razinux_core::ipc::DpiApplyDraft::supports_wired_trial_baseline(
-                    &observation.bank,
-                )
-                && session.wired_dpi_trial_ready(&_parent),
+            wired_dpi_ready: self.product_id == razinux_core::inventory::NAGA_PRO_WIRED_PID
+                && razinux_core::ipc::DpiApplyDraft::supports_wired_dpi_baseline(&observation.bank)
+                && session.wired_active_dpi_ready(&_parent),
             ..observation
         };
         self.verify(&candidate)?;
@@ -150,9 +148,17 @@ impl Target {
     }
 }
 
-#[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
+#[cfg(any(
+    feature = "naga-dpi-write-lab",
+    feature = "viper-dpi-write-lab",
+    feature = "naga-dpi-wired"
+))]
 mod apply;
-#[cfg(any(feature = "naga-dpi-write-lab", feature = "viper-dpi-write-lab"))]
+#[cfg(any(
+    feature = "naga-dpi-write-lab",
+    feature = "viper-dpi-write-lab",
+    feature = "naga-dpi-wired"
+))]
 pub(crate) use apply::apply_mouse_dpi;
 mod battery;
 mod buttons;
@@ -252,8 +258,8 @@ fn observe(
         mode: [0, 0],
         bank,
         profile_one_polling_rate,
-        #[cfg(feature = "naga-dpi-wired-trial")]
-        wired_trial_ready: false,
+        #[cfg(feature = "naga-dpi-wired")]
+        wired_dpi_ready: false,
         device_polling_rate: None,
     })
 }
@@ -316,8 +322,8 @@ pub(crate) fn observe_viper_mini(
         mode: [0, 0],
         bank,
         profile_one_polling_rate: None,
-        #[cfg(feature = "naga-dpi-wired-trial")]
-        wired_trial_ready: false,
+        #[cfg(feature = "naga-dpi-wired")]
+        wired_dpi_ready: false,
         device_polling_rate: Some(rate),
     })
 }
