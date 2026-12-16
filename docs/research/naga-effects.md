@@ -1,4 +1,4 @@
-# Wired Naga Pro lighting effect queries
+# Naga Pro lighting effect queries
 
 The wired Naga Pro reported the same six effect IDs for its scroll wheel,
 logo and backlight. Effect queries with profile selectors 0 and 1 returned
@@ -114,3 +114,41 @@ following receipts.
 | Pinned renderer replay | `e895669631d1bdd1f516316b05ef8fa915672985c7df1f2ab54cf1fca6322dec` |
 | Source-built CLI binary | `7f72b0e70d1969d39cab8f25556c9c29daf791fc3ae14d94033e55e3ca1a4a15` |
 | CLI output | `75ce36f8bf6c1a61efd776b694ed9caae3896c77fdb31d696f854c7550eff882` |
+
+## Receiver effect query replay
+
+The pinned product declaration in `main.bee4eb8d6801f212d751.js`
+[13292,13556), SHA-256
+`e83245a2ab46bc3f12461510d872de8523661af09f55e8910438071e8561e04b`,
+gives product 144 and control interface 00 for the receiver. Chunk 7846
+passes the selected product and interface to the Electron HID bridge
+through [1985234,1989764). REA 6.7.0 recorded the declaration, getter
+wrappers and bridge command in
+`ev_d2c82fea6eb705fa52292a516dd8b0bd5954bae2d025b19ad79b94b7865d3f49`.
+
+An isolated Chromium replay ran the pinned getters and bridge encoder for
+products 143 and 144. The bridge received the selected product and
+interface 00 on each run. All ten outgoing reports matched across the
+products after accounting for the transaction ID. These were the region
+list, the three effect lists and an effect query for each region with
+each profile selector. The receiver region list used its earlier
+[measured reply](naga-lighting.md#brightness-through-the-usb-receiver).
+The nine receiver effect exchanges used wired replies as synthetic
+inputs. Profile selector 1 and returned profile 0 stayed distinct in
+those replays.
+
+A fresh ordinary-user read from the cabled Naga reproduced the nine
+effect observations above with no generation change. The receiver's
+control interface was absent during this check. The prepared capture
+tool matches the measured receiver descriptor, firmware 2.1, mode 0/0,
+slot 1 and twelve-button plate. It checks the radio link, USB generation
+and linked mouse identity before and after the batch. Its offline checks
+matched the ten replayed getter requests and refused write or invalid
+selector frames. Physical effect readback over an active receiver remains
+the acceptance step for exposing the receiver effect query in Gear.
+
+| Private evidence | SHA-256 |
+| --- | --- |
+| Paired product replay | `34b270c2e0d83c1c20f2670263c293d55c094823b769cb790094a6d83c4fe95d` |
+| Capture tool request checks | `00c697e6667ff4aa78de00e9bff10889e607a4a8ed36f899b1f25669dd288cd5` |
+| Fresh wired output | `80b29f2594b65f8024abfd83113be507cfc8d14b95a698345784c6559fd04f58` |
