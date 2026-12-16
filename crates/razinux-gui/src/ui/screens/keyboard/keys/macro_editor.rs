@@ -126,11 +126,13 @@ pub(super) fn show(
         Some(KeyboardKeyAction::Choose) => {
             let editor = draft.take()?;
             let playback = editor.playback();
-            Some(PageAction::SavedKeyboardMacro {
+            Some(PageAction::SavedDigitalKey {
                 layer: editor.layer,
                 key: editor.key,
-                macro_id: editor.macro_id,
-                playback,
+                action: SavedKeyboardAction::Macro {
+                    macro_id: editor.macro_id,
+                    playback,
+                },
             })
         }
         Some(KeyboardKeyAction::Cancel) => {

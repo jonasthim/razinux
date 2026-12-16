@@ -179,7 +179,7 @@ impl ImportedKeyboardProfile {
 
 pub(crate) const MAX_KEYBOARD_ROWS: usize = 512;
 pub(crate) const FIRST_KEYBOARD_USAGE: u8 = 4;
-pub(crate) const MAX_KEYBOARD_REPEAT_RATE: u8 = 20;
+pub const MAX_KEYBOARD_REPEAT_RATE: u8 = 20;
 pub(crate) const KEYBOARD_MODIFIER_USAGES: std::ops::RangeInclusive<u8> = 224..=231;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
