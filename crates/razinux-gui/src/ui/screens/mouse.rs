@@ -56,12 +56,6 @@ pub fn show(
     actions
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum KeyboardKeyAction {
-    Cancel,
-    Choose,
-}
-
 fn keyboard_key_dialog<T>(
     ctx: &egui::Context,
     id: Id,
@@ -70,72 +64,8 @@ fn keyboard_key_dialog<T>(
     assignment_dialog(ctx, id, "Keyboard key", body)
 }
 
-fn assignment_dialog<T>(
-    ctx: &egui::Context,
-    id: Id,
-    title: &str,
-    body: impl FnOnce(&mut Ui) -> T,
-) -> egui::containers::ModalResponse<T> {
-    let frame = egui::Frame::new()
-        .fill(theme::MODAL)
-        .stroke(egui::Stroke::new(m::HAIRLINE, theme::LINE_STRONG))
-        .corner_radius(m::DIALOG_RADIUS)
-        .inner_margin(m::DIALOG_PADDING)
-        .shadow(theme::dialog_shadow());
-    egui::Modal::new(id)
-        .backdrop_color(theme::scrim())
-        .frame(frame)
-        .show(ctx, |ui| {
-            ui.set_width(p::KEY_DIALOG_WIDTH - m::DIALOG_PADDING * 2.);
-            ui.label(egui::RichText::new(title).font(FontRole::DialogTitle.id()));
-            ui.add_space(m::CARD_GAP);
-            body(ui)
-        })
-}
-
 fn keyboard_key_actions(ui: &mut Ui, id: Id, valid: bool) -> Option<KeyboardKeyAction> {
     assignment_dialog_actions(ui, id, "Choose key", valid)
-}
-
-fn assignment_dialog_actions(
-    ui: &mut Ui,
-    id: Id,
-    confirm: &str,
-    valid: bool,
-) -> Option<KeyboardKeyAction> {
-    ui.add_space(m::CARD_GAP);
-    let cancel = Rect::from_min_size(
-        ui.cursor().min,
-        Vec2::new(w::button_width(ui, "Cancel"), theme::CONTROL_HEIGHT),
-    );
-    let cancelled = w::button(
-        ui,
-        id.with("cancel"),
-        cancel,
-        "Cancel",
-        w::ButtonKind::Normal,
-        true,
-    )
-    .clicked();
-    let choose = Rect::from_min_size(
-        cancel.right_top() + Vec2::new(m::CARD_GAP, s::ZERO),
-        Vec2::new(w::button_width(ui, confirm), theme::CONTROL_HEIGHT),
-    );
-    let chosen = w::button(
-        ui,
-        id.with("choose"),
-        choose,
-        confirm,
-        w::ButtonKind::Primary,
-        valid,
-    )
-    .clicked();
-    ui.allocate_rect(cancel.union(choose), egui::Sense::hover());
-    if cancelled {
-        Some(KeyboardKeyAction::Cancel)
-    } else {
-        chosen.then_some(KeyboardKeyAction::Choose)
-    }
 }
 
 mod buttons;
