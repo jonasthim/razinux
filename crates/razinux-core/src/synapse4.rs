@@ -20,6 +20,7 @@ mod mouse_performance;
 mod naga;
 mod naga_bindings;
 mod naga_effect;
+mod naga_v2_pro;
 mod standard_macro;
 mod viper_mini;
 mod viper_v3_pro;
@@ -40,6 +41,7 @@ pub use huntsman_actuation::{
 };
 pub use keyboard_output::{saved_keyboard_name, saved_keyboard_usage};
 pub use mouse_macro_links::MouseProfileImport;
+pub use naga_v2_pro::{NAGA_V2_PRO_PROFILE_PRODUCT, NagaV2ProProfileImport};
 pub use viper_mini::VIPER_MINI_PROFILE_PRODUCT;
 pub use viper_v3_pro::VIPER_V3_PRO_PROFILE_PRODUCT;
 

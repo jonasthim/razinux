@@ -320,6 +320,12 @@ assignment before and after that query.
 [Alternate getter evidence](research/naga-button-assignment.md#alternate-mapping-getters)
 [Refused read evidence](research/naga-button-assignment.md#refused-assignment-reads)
 
+Naga V2 Pro software-profile import preserves its six wheel presets, both
+custom curves, wheel flags and saved browsing application names and paths.
+The imported profile remains unassigned. Wheel editing and Linux hardware
+and browser behaviour still need verification.
+[Naga V2 Pro wheel evidence](research/naga-v2-pro-wheel.md)
+
 The DeathAdder V3 HyperSpeed saved editor imports DPI stages with independent
 axis modes, distinct polling preferences, Rotation and sensitivity curves.
 Viper V3 Pro and DeathAdder V3 HyperSpeed can edit saved in-game polling

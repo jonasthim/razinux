@@ -124,6 +124,7 @@ impl Fixture {
                     quick_effect: None,
                     performance: None,
                     scroll_wheel: None,
+                    naga_v2_wheel: None,
                     sensor: None,
                     target: None,
                 },

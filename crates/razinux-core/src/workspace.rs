@@ -7,6 +7,12 @@ use serde::{Deserialize, Serialize};
 use serde_json::Number;
 use std::collections::BTreeMap;
 
+mod naga_v2_wheel;
+pub use naga_v2_wheel::{
+    NagaV2WheelMode, NagaV2WheelPointId, SavedNagaV2Wheel, SavedNagaV2WheelApp,
+    SavedNagaV2WheelCoordinates, SavedNagaV2WheelCustom, SavedNagaV2WheelDirection,
+    SavedNagaV2WheelPoint, SavedNagaV2WheelStage,
+};
 mod saved_mouse_performance;
 mod sensitivity_curve;
 pub(crate) use saved_mouse_performance::{
@@ -31,6 +37,7 @@ pub(crate) enum SavedMouseModel {
     DeathAdderV3ProHyperPolling,
     DeathAdderV3HyperSpeed,
     CobraPro,
+    NagaV2Pro,
     ViperV3Pro,
 }
 
@@ -41,6 +48,7 @@ impl SavedMouseModel {
             Self::DeathAdderV3ProHyperPolling,
             Self::DeathAdderV3HyperSpeed,
             Self::CobraPro,
+            Self::NagaV2Pro,
             Self::ViperV3Pro,
         ]
         .into_iter()
@@ -53,6 +61,7 @@ impl SavedMouseModel {
             Self::DeathAdderV3ProHyperPolling => "Razer DeathAdder V3 Pro Hyperpolling Technology",
             Self::DeathAdderV3HyperSpeed => "Razer DeathAdder V3 HyperSpeed",
             Self::CobraPro => "Razer Cobra Pro",
+            Self::NagaV2Pro => "Razer Naga V2 Pro",
             Self::ViperV3Pro => "Razer Viper V3 Pro",
         }
     }
@@ -79,6 +88,7 @@ impl SavedMouseModel {
                 Some(PairedLayerHoldLayout::StandardMouse)
             }
             Self::CobraPro => Some(PairedLayerHoldLayout::CobraPro),
+            Self::NagaV2Pro => None,
             Self::ViperV3Pro => Some(PairedLayerHoldLayout::ViperV3Pro),
             Self::DeathAdderV3HyperSpeed => Some(PairedLayerHoldLayout::DeathAdderV3HyperSpeed),
         }
@@ -86,7 +96,7 @@ impl SavedMouseModel {
 
     pub(crate) fn wireless_profile_rates(self) -> &'static [u16] {
         match self {
-            Self::DeathAdderV3Pro => &MOUSE_STANDARD_POLLING_HZ,
+            Self::DeathAdderV3Pro | Self::NagaV2Pro => &MOUSE_STANDARD_POLLING_HZ,
             Self::DeathAdderV3ProHyperPolling
             | Self::DeathAdderV3HyperSpeed
             | Self::CobraPro
@@ -96,6 +106,10 @@ impl SavedMouseModel {
 
     pub(crate) fn accepts_wireless_rate(self, hertz: u16) -> bool {
         self.wireless_profile_rates().contains(&hertz)
+    }
+
+    pub(crate) fn supports_per_stage_axes(self) -> bool {
+        matches!(self, Self::NagaV2Pro) || self.supports_saved_advanced_performance()
     }
 
     pub(crate) fn supports_saved_advanced_performance(self) -> bool {
@@ -175,6 +189,8 @@ pub struct ImportedMouseProfile {
     pub performance: Option<SavedMousePerformance>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scroll_wheel: Option<SavedMouseScrollWheel>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub naga_v2_wheel: Option<SavedNagaV2Wheel>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sensor: Option<Sensor>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -466,7 +482,7 @@ impl SavedProfile {
             SavedMouseModel::DeathAdderV3HyperSpeed => {
                 Some(StandardMouseMacroLayout::DeathAdderV3HyperSpeed)
             }
-            SavedMouseModel::CobraPro => None,
+            SavedMouseModel::CobraPro | SavedMouseModel::NagaV2Pro => None,
         }
     }
 
@@ -786,6 +802,7 @@ impl ProfileBundle {
                 quick_effect: None,
                 performance: None,
                 scroll_wheel: None,
+                naga_v2_wheel: None,
                 sensor: None,
                 target: None,
             },
