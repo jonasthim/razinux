@@ -281,6 +281,24 @@ pub fn signed_number_field(
     number_entry(ui, id, label, unit, width, drag)
 }
 
+pub fn decimal_number_field(
+    ui: &mut Ui,
+    id: Id,
+    label: &str,
+    value: &mut f64,
+    range: std::ops::RangeInclusive<f64>,
+    step: f64,
+    width: f32,
+) -> Response {
+    let drag = egui::DragValue::new(value)
+        .range(range)
+        .speed(step)
+        .max_decimals(2)
+        .clamp_existing_to_range(false)
+        .update_while_editing(false);
+    number_entry(ui, id, label, "", width, drag)
+}
+
 fn number_entry(
     ui: &mut Ui,
     id: Id,

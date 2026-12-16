@@ -18,7 +18,7 @@ use razinux_core::{
     inventory::UsbConnection,
     settings::Sensor,
     workspace::{
-        SavedBrightnessSlider, SavedMouseLighting, SavedMousePerformance,
+        SavedBrightnessSlider, SavedDynamicSensitivity, SavedMouseLighting, SavedMousePerformance,
         SavedMousePerformanceLimits, SavedMousePerformanceSettings, SavedMouseScrollWheel,
         Workspace, WorkspaceEdit,
     },
@@ -109,6 +109,7 @@ impl LightingDraft {
 pub(super) struct PerformanceDraft {
     baseline: SavedMousePerformanceSettings,
     edited: SavedMousePerformanceSettings,
+    curve_editor: Option<SavedDynamicSensitivity>,
 }
 
 impl PerformanceDraft {
@@ -116,6 +117,7 @@ impl PerformanceDraft {
         Self {
             baseline: saved.clone(),
             edited: saved,
+            curve_editor: None,
         }
     }
 
@@ -420,7 +422,15 @@ impl DesktopApp {
         }
         let edits = ui
             .add_enabled_ui(interactive, |ui| {
-                saved_performance(ui, content, id, device, limits, &draft.edited)
+                saved_performance(
+                    ui,
+                    content,
+                    id,
+                    device,
+                    limits,
+                    &draft.edited,
+                    &mut draft.curve_editor,
+                )
             })
             .inner;
         if interactive {
@@ -432,6 +442,11 @@ impl DesktopApp {
             }
             if let Some(rotation) = edits.rotation {
                 draft.stage_dual_rate(limits, |settings| settings.rotation = Some(rotation));
+            }
+            if let Some(curve) = edits.dynamic_sensitivity {
+                draft.stage_dual_rate(limits, |settings| {
+                    settings.dynamic_sensitivity = Some(curve)
+                });
             }
             if let Some(wheel) = edits.scroll_wheel {
                 draft.stage_scroll_wheel(limits, wheel);
@@ -510,7 +525,9 @@ impl DesktopApp {
         let buttons = self.saved_mouse_buttons.get(&key);
         let performance = self.saved_mouse_performance.get(&key);
         let lighting = self.saved_mouse_lighting.get(&key);
-        if buttons.is_some_and(saved_buttons::Draft::editor_open) {
+        if buttons.is_some_and(saved_buttons::Draft::editor_open)
+            || performance.is_some_and(|draft| draft.curve_editor.is_some())
+        {
             return;
         }
         let changes = buttons.map_or(0, saved_buttons::Draft::change_count)

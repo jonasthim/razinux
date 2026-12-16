@@ -264,6 +264,93 @@ fn viper_v3_pro_import_keeps_presets_custom_curve_and_pending_samples() {
 }
 
 #[test]
+fn saved_viper_v3_pro_curve_edits_match_synapse_samples_and_keep_profile_intent() {
+    use razinux_core::workspace::{SavedDynamicSensitivity, SensitivityCurveMode};
+
+    #[derive(serde::Deserialize)]
+    struct ReferencePoint {
+        x: f64,
+        y: f64,
+    }
+    #[derive(serde::Deserialize)]
+    struct ReferenceCurve {
+        label: String,
+        points: [ReferencePoint; SavedDynamicSensitivity::ANCHORS],
+        values: Vec<f64>,
+    }
+    let fixture: Value =
+        serde_json::from_slice(include_bytes!("fixtures/viper-v3-pro-curve-samples.json")).unwrap();
+    let references: Vec<ReferenceCurve> =
+        serde_json::from_value(fixture["scenarios"].clone()).unwrap();
+    assert_eq!(references.len(), 4);
+    for reference in references {
+        let mut curve = SavedDynamicSensitivity::default();
+        let points = reference.points.map(|point| [point.x, point.y]);
+        assert!(curve.set_custom_points(points));
+        assert_eq!(curve.control_points(), Some(points));
+        let values = curve
+            .samples
+            .iter()
+            .map(|number| number.as_f64().unwrap() as f32)
+            .collect::<Vec<_>>();
+        assert_eq!(
+            values,
+            reference
+                .values
+                .iter()
+                .map(|&sample| sample as f32)
+                .collect::<Vec<_>>(),
+            "{}",
+            reference.label
+        );
+    }
+
+    let file = Synapse4File::from_bytes(VIPER_V3_PRO_DYNAMIC_SENSITIVITY).unwrap();
+    let original = file.draft_viper_v3_pro_profile(6).unwrap();
+    let (&device, mouse) = original.profile.imported_mice.first_key_value().unwrap();
+    let (limits, expected) = mouse.editable_performance().unwrap();
+    assert!(limits.dynamic_sensitivity);
+    let mut edited = expected.clone();
+    let curve = edited
+        .dual_rate
+        .as_mut()
+        .unwrap()
+        .dynamic_sensitivity
+        .as_mut()
+        .unwrap();
+    curve.choose_mode(SensitivityCurveMode::Custom);
+    assert_eq!(curve.template, Some(SensitivityCurveMode::Classic));
+    assert_eq!(curve.samples.len(), 250);
+    let mut points = curve.control_points().unwrap();
+    points[2][1] = 1.65;
+    assert!(curve.set_custom_points(points));
+    let custom = curve.clone();
+    curve.choose_mode(SensitivityCurveMode::Jump);
+    curve.choose_mode(SensitivityCurveMode::Custom);
+    assert_eq!(*curve, custom);
+    assert!(!curve.set_custom_points([[1.0, 1.0]; SavedDynamicSensitivity::ANCHORS]));
+    assert_eq!(*curve, custom);
+
+    let mut workspace = Workspace::default();
+    let profile = workspace
+        .import_profile(original.clone(), ImportConflict::Reject)
+        .unwrap();
+    workspace
+        .edit(WorkspaceEdit::EditSavedMousePerformance {
+            profile,
+            device,
+            expected,
+            edited,
+        })
+        .unwrap();
+    let mut expected = original;
+    let mouse = expected.profile.imported_mice.get_mut(&device).unwrap();
+    mouse.performance.as_mut().unwrap().dynamic_sensitivity = Some(custom);
+    let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+    assert_eq!(reopened.export_profile(profile).unwrap(), expected);
+}
+
+#[test]
 fn viper_v3_pro_import_rejects_malformed_dynamic_sensitivity() {
     for (path, replacement) in [
         ("/state", Value::from(2)),

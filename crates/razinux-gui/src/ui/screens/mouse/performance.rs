@@ -1,8 +1,10 @@
 use super::*;
 use razinux_core::workspace::{
-    MouseScrollMode, SavedMousePerformanceLimits, SavedMousePerformanceSettings,
-    SavedMouseRotation, SavedMouseScrollWheel,
+    MouseScrollMode, SavedDynamicSensitivity, SavedMousePerformanceLimits,
+    SavedMousePerformanceSettings, SavedMouseRotation, SavedMouseScrollWheel,
 };
+
+mod curve;
 #[allow(clippy::too_many_arguments)] // A labelled slider plus its advertised range and unit.
 pub(crate) fn field_slider(
     ui: &mut Ui,
@@ -499,6 +501,7 @@ pub(crate) struct SavedPerformanceEdits {
     pub scroll_wheel: Option<SavedMouseScrollWheel>,
     pub sensor: Option<Sensor>,
     pub rotation: Option<SavedMouseRotation>,
+    pub dynamic_sensitivity: Option<SavedDynamicSensitivity>,
 }
 
 pub(crate) fn saved_performance(
@@ -508,6 +511,7 @@ pub(crate) fn saved_performance(
     device: DeviceId,
     limits: SavedMousePerformanceLimits,
     draft: &SavedMousePerformanceSettings,
+    curve_editor: &mut Option<SavedDynamicSensitivity>,
 ) -> SavedPerformanceEdits {
     let rect = body_rect(content);
     header(
@@ -610,19 +614,27 @@ pub(crate) fn saved_performance(
             true,
         )
     };
+    let advanced = Rect::from_min_size(
+        Pos2::new(rect.left(), polling.bottom() + theme::GAP),
+        Vec2::new(
+            polling.width(),
+            m::CARD_PADDING + p::CONTROL_LABEL_GAP + theme::CONTROL_HEIGHT + m::CARD_PADDING,
+        ),
+    );
     let rotation = if limits.rotation {
         let saved = stored
             .and_then(|settings| settings.rotation)
             .unwrap_or_default();
-        let bounds = Rect::from_min_size(
-            Pos2::new(rect.left(), polling.bottom() + theme::GAP),
-            Vec2::new(
-                rect.width(),
-                m::CARD_PADDING + p::CONTROL_LABEL_GAP + theme::CONTROL_HEIGHT + m::CARD_PADDING,
-            ),
-        );
-        saved_rotation(ui, bounds, id.with("rotation"), saved)
+        saved_rotation(ui, advanced, id.with("rotation"), saved)
     } else {
+        None
+    };
+    let dynamic_sensitivity = if limits.dynamic_sensitivity {
+        let saved = stored.and_then(|settings| settings.dynamic_sensitivity.as_ref());
+        let bounds = advanced.translate(Vec2::new(right.left() - polling.left(), s::ZERO));
+        curve::show(ui, bounds, id.with("curve"), saved, curve_editor)
+    } else {
+        *curve_editor = None;
         None
     };
     SavedPerformanceEdits {
@@ -631,6 +643,7 @@ pub(crate) fn saved_performance(
         scroll_wheel,
         sensor,
         rotation,
+        dynamic_sensitivity,
     }
 }
 

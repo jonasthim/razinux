@@ -17,6 +17,7 @@ pub struct SavedMousePerformanceLimits {
     pub wireless_polling_hz: &'static [u16],
     pub scroll_wheel: bool,
     pub rotation: bool,
+    pub dynamic_sensitivity: bool,
     pub lift_off: &'static [LiftOff],
 }
 
@@ -33,6 +34,7 @@ pub(crate) const NAGA_WIRED_PROFILE_LIMITS: SavedMousePerformanceLimits =
         wireless_polling_hz: &[],
         scroll_wheel: false,
         rotation: false,
+        dynamic_sensitivity: false,
         lift_off: &[LiftOff::Low, LiftOff::Medium, LiftOff::High],
     };
 pub(crate) const VIPER_MINI_WIRED_PROFILE_LIMITS: SavedMousePerformanceLimits =
@@ -93,6 +95,10 @@ impl SavedMousePerformanceSettings {
                         && settings
                             .rotation
                             .is_none_or(|rotation| limits.rotation && rotation.is_valid())
+                        && settings
+                            .dynamic_sensitivity
+                            .as_ref()
+                            .is_none_or(|curve| limits.dynamic_sensitivity && curve.is_valid())
                         && settings.valid_dpi_bank(&self.sensitivity, limits.dpi)
                 }
             }
@@ -109,7 +115,6 @@ impl SavedMousePerformanceSettings {
             (Some(saved), Some(next)) => {
                 saved.dpi == next.dpi
                     && saved.in_game_polling == next.in_game_polling
-                    && saved.dynamic_sensitivity == next.dynamic_sensitivity
                     && saved.dpi_stages_enabled == next.dpi_stages_enabled
                     && saved.visible_dpi_stages == next.visible_dpi_stages
                     && if saved.dpi_stages_enabled {
@@ -151,6 +156,7 @@ impl ImportedMouseProfile {
                 max_stages: DUAL_RATE_MOUSE_MAX_STAGES,
                 wireless_polling_hz: model.wireless_profile_rates(),
                 rotation: matches!(model, SavedMouseModel::ViperV3Pro),
+                dynamic_sensitivity: matches!(model, SavedMouseModel::ViperV3Pro),
                 lift_off: &[],
                 ..NAGA_WIRED_PROFILE_LIMITS
             }
