@@ -449,7 +449,7 @@ mod tests {
     #[test]
     fn portable_access_request_streams_the_running_helper_without_a_native_installation() {
         use std::ffi::OsStr;
-        let command =
+        let (command, _) =
             crate::authentication::administrator_command(Path::new("/usr/bin/pkexec")).unwrap();
         assert_eq!(command.get_program(), OsStr::new("/usr/bin/pkexec"));
         assert_eq!(command.get_args().next(), Some(OsStr::new("/bin/sh")));
@@ -460,9 +460,13 @@ mod tests {
         let root = std::env::temp_dir().join(format!("rz-helper-identity-{}", std::process::id()));
         fs::create_dir(&root).unwrap();
         let fake = root.join("inert-authenticator");
-        fs::write(&fake, "#!/bin/sh\n/usr/bin/cat > \"$CAPTURED_HELPER\"\n").unwrap();
+        fs::write(
+            &fake,
+            "#!/bin/sh\n[ -p /dev/stdin ] || exit 17\n/usr/bin/cat > \"$CAPTURED_HELPER\"\n",
+        )
+        .unwrap();
         fs::set_permissions(&fake, fs::Permissions::from_mode(0o700)).unwrap();
-        let mut command = crate::authentication::administrator_command(&fake).unwrap();
+        let (mut command, helper) = crate::authentication::administrator_command(&fake).unwrap();
         let digest = command
             .get_args()
             .last()
@@ -474,7 +478,7 @@ mod tests {
         command
             .env("CAPTURED_HELPER", &captured)
             .stdout(Stdio::null());
-        assert!(command.status().unwrap().success());
+        crate::authentication::run_administrator(command, helper).unwrap();
         assert_eq!(
             fs::read(&captured).unwrap(),
             fs::read("/proc/self/exe").unwrap()
@@ -509,7 +513,7 @@ mod tests {
     #[test]
     fn access_authentication_stages_privately_and_invokes_only_fixed_install_access() {
         use std::ffi::OsStr;
-        let command =
+        let (command, _) =
             crate::authentication::administrator_command(Path::new("/usr/bin/pkexec")).unwrap();
         assert_eq!(command.get_program(), OsStr::new("/usr/bin/pkexec"));
         let args: Vec<_> = command.get_args().collect();
