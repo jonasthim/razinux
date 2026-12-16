@@ -66,11 +66,15 @@ else:
     )
     .unwrap();
     let workflow = fs::read_to_string(project.join(".github/workflows/release.yml")).unwrap();
-    let start = workflow.find("          set -euo pipefail").unwrap();
-    let end = workflow.find("      - name: Publish explicitly").unwrap();
-    let script = workflow[start..end]
+    let (_, download_step) = workflow
+        .split_once("      - name: Download successful main CI artifacts for this exact commit\n")
+        .expect("release workflow must download the accepted CI attempt");
+    let (_, run_block) = download_step
+        .split_once("        run: |\n")
+        .expect("the download step must contain a shell script");
+    let script = run_block
         .lines()
-        .map(|line| line.strip_prefix("          ").unwrap_or(line))
+        .map_while(|line| line.strip_prefix("          "))
         .collect::<Vec<_>>()
         .join("\n");
     let mut path = vec![tools];
