@@ -9,7 +9,9 @@ use razinux_core::{
 };
 use std::collections::BTreeMap;
 
+mod chord_editor;
 mod macro_editor;
+pub(crate) use chord_editor::SavedChordEditor;
 pub(crate) use macro_editor::SavedMacroEditor;
 
 #[cfg(feature = "keyboard-onboard-key-write-lab")]
@@ -21,7 +23,7 @@ pub(crate) struct SavedKeysOptions {
     pub inputs: BTreeSet<String>,
     pub summaries: [BTreeMap<String, String>; 2],
     pub analog: Option<SavedAnalogOptions>,
-    pub macros: Option<[BTreeMap<String, MacroBindingPlayback>; 2]>,
+    pub digital: Option<[BTreeMap<String, SavedKeyboardAction>; 2]>,
 }
 
 pub(crate) struct SavedAnalogOptions {
@@ -59,9 +61,9 @@ impl<'a> KeyScope<'a> {
         matches!(self, Self::Saved(options) if options.analog.is_some())
     }
 
-    fn saved_macro_modes(self) -> Option<&'a [BTreeMap<String, MacroBindingPlayback>; 2]> {
+    fn digital(self) -> Option<&'a [BTreeMap<String, SavedKeyboardAction>; 2]> {
         match self {
-            Self::Saved(options) => options.macros.as_ref(),
+            Self::Saved(options) => options.digital.as_ref(),
             _ => None,
         }
     }
@@ -724,8 +726,9 @@ pub(super) fn show(
                 KeyScope::Observed(options) => options[state.layer].contains_key(&key.code),
                 KeyScope::Saved(options) => options.inputs.contains(&key.code),
             };
-            let macro_modes = mode.saved_macro_modes().filter(|_| editable);
-            let can_edit_macro = macro_modes.is_some() && !data.macros.is_empty();
+            let digital = mode.digital().filter(|_| editable);
+            let digital_action = digital.and_then(|rows| rows[state.layer].get(&key.code));
+            let can_edit_macro = digital.is_some() && !data.macros.is_empty();
             let mut types = vec![(Kind::Key, "Key")];
             if mode.is_device() {
                 if mapped(d, Capability::Macros) && !data.macros.is_empty() {
@@ -857,15 +860,17 @@ pub(super) fn show(
                     }
                 })
                 .collect();
-            let choices: Vec<_> = available
+            let mut choices: Vec<_> = available
                 .iter()
                 .cloned()
+                .map(Some)
                 .zip(names.iter().map(String::as_str))
                 .collect();
-            let mut value = tap.clone();
-            if let Some(modes) = macro_modes
-                && matches!(tap, Assignment::Macro(_))
-            {
+            if digital.is_some() && matches!(tap, Assignment::Key(_)) {
+                choices.insert(0, (None, "Modifiers and repeat…"));
+            }
+            let mut value = Some(tap.clone());
+            if digital.is_some() && matches!(tap, Assignment::Macro(_)) {
                 let edit = w::button(
                     ui,
                     id.with("edit-macro"),
@@ -879,7 +884,10 @@ pub(super) fn show(
                         state.layer,
                         &key.code,
                         &tap,
-                        modes[state.layer].get(&key.code).copied(),
+                        match digital_action {
+                            Some(SavedKeyboardAction::Macro { playback, .. }) => Some(*playback),
+                            _ => None,
+                        },
                         data.macros,
                     );
                 }
@@ -898,12 +906,17 @@ pub(super) fn show(
             })
             .changed()
             {
-                actions.push(PageAction::Keyboard(KeyboardEdit::Remap {
-                    layer: state.layer,
-                    key: key.code.clone(),
-                    tap: value,
-                    hold: hold.clone(),
-                }));
+                if let Some(tap) = value {
+                    actions.push(PageAction::Keyboard(KeyboardEdit::Remap {
+                        layer: state.layer,
+                        key: key.code.clone(),
+                        tap,
+                        hold: hold.clone(),
+                    }));
+                } else {
+                    state.saved_chord_editor =
+                        SavedChordEditor::new(state.layer, &key.code, &tap, digital_action);
+                }
             }
             let mut available = vec![None];
             if mode.is_device() {
@@ -1096,6 +1109,12 @@ pub(super) fn show(
         id.with("saved-macro-dialog"),
         data,
         &mut state.saved_macro_editor,
+    ));
+    actions.extend(chord_editor::show(
+        ui,
+        id.with("saved-chord-dialog"),
+        data.interactive,
+        &mut state.saved_chord_editor,
     ));
     actions
 }
