@@ -274,9 +274,9 @@ fn native_payload(portable: &Path, native: &Path) -> io::Result<()> {
 }
 pub fn build(input: &Build) -> io::Result<Vec<PathBuf>> {
     let version = env!("CARGO_PKG_VERSION");
-    if !version.starts_with("0.") || !version.contains('-') {
+    if !version.starts_with("0.") {
         return Err(fail(
-            "this foundation pipeline publishes prereleases only; stable release requires verified parity acceptance",
+            "1.0 and later require verified parity acceptance before assembly",
         ));
     }
     if input.revision.len() != 40

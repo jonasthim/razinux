@@ -7,7 +7,7 @@ use std::{
     path::{Path, PathBuf},
     process::{Command, ExitCode, Stdio},
 };
-const USAGE: &str = "Usage: razinux-dist [--output DIRECTORY] [--appimage-tools DIRECTORY]\n       razinux-dist --fetch-appimage-tools DIRECTORY\nRun at a clean repository root; the tool builds locked release executables before assembly.\nAppImage assembly uses explicitly fetched source/tool pins and an offline source build.\nCreates a development prerelease; never installs packages or changes device access.";
+const USAGE: &str = "Usage: razinux-dist [--output DIRECTORY] [--appimage-tools DIRECTORY]\n       razinux-dist --fetch-appimage-tools DIRECTORY\nRun at a clean repository root; the tool builds locked release executables before assembly.\nAppImage assembly uses explicitly fetched source/tool pins and an offline source build.\nAssembles 0.x development release packages.";
 fn command(source: &Path, name: &str, args: &[&str]) -> io::Result<String> {
     let output = Command::new(name).args(args).current_dir(source).output()?;
     if !output.status.success() {

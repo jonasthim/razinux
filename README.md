@@ -33,7 +33,8 @@ still need validation.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
-| [Published alpha.67](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.67) | **Profiles → Edit saved settings → Performance → Wheel mode** saves the active preset, cycle order, and both Naga V2 Pro custom curves. | The packaged desktop reopened its workspace after the alpha.66 resident was stopped. The downloadable Arch recipe rebuilt from the released package. |
+| [0.1.0](docs/releases/v0.1.0.md) | **Profiles → Edit saved settings → Performance → Edit wheel…** saves the Naga V2 Pro browsing application list. | Naga Pro receiver lighting and Naga V2 Pro wheel report handling have additional isolated protocol coverage. |
+| [Earlier alpha.67](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.67) | **Profiles → Edit saved settings → Performance → Wheel mode** saves the active preset, cycle order, and both Naga V2 Pro custom curves. | The packaged desktop reopened its workspace after the alpha.66 resident was stopped. The downloadable Arch recipe rebuilt from the released package. |
 | [Earlier alpha.66](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.66) | **Profiles → Edit saved settings** opens DeathAdder V3 HyperSpeed Performance and Buttons. Viper V3 Pro and DeathAdder V3 HyperSpeed profiles can save separate in-game polling rates and edit the active DPI stage with stage cycling off. | The packaged desktop reopened its workspace after replacing an idle alpha.65 resident. The downloadable Arch recipe rebuilt from the released package. |
 | [Earlier alpha.65](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.65) | **Profiles → Edit saved settings** opens Viper V3 Pro performance and button assignments. Naga Pro can restore stock macro assignments and edit supported inter-device actions. | The packaged desktop reopened its previous workspace after the alpha.64 resident was stopped. |
 | [Earlier alpha.64](https://github.com/jonasthim/razinux/releases/tag/v0.1.0-alpha.64) | **Profiles → Edit saved settings → Keys** assigns macros and edits modifiers and repeat on both BlackWidow V4 layers. **Overview** saves Game mode. | A packaged desktop reopened its saved settings and replaced the idle alpha.63 resident. |
@@ -234,7 +235,7 @@ sharing output.
 
 ## Downloads and installation
 
-[Prerelease downloads](https://github.com/jonasthim/razinux/releases)
+[Release downloads](https://github.com/jonasthim/razinux/releases)
 include x86_64 Debian, Arch and RPM packages, an AppImage and portable archive,
 plus a checksum-pinned `razinux-bin` AUR recipe, complete AppImage runtime
 source/relink materials, release notes and SHA-256 checksums. Every format uses
@@ -245,16 +246,21 @@ Quit Razinux before upgrading. If it is running in the system tray, use
 **Quit Razinux** from its tray menu. If the background service is busy, let
 its operation finish before quitting. Reopen Razinux to load your workspace.
 
-On Arch, download the `razinux-bin-*-aur.tar.gz` recipe from the prerelease
+On Arch, download the `razinux-bin-*-aur.tar.gz` recipe from the release
 you want to install. Extract it in a clean directory and run `makepkg -si`.
 The recipe checks the Arch package checksum during the build.
-[Prerelease assets](https://github.com/jonasthim/razinux/releases) ·
+[Release assets](https://github.com/jonasthim/razinux/releases) ·
 [Packaging and installation details](packaging/README.md)
 
 Install the Debian, Arch or RPM package through your system package manager, then
 open **Razinux** from the app launcher. The package installs and refreshes the
 Razer USB HID and reported-vendor input-event access policy for the active desktop user. The desktop and its
 resident service run as your ordinary user.
+
+In CachyOS Package Installer, choose **AppImage → From GitHub…** and enter
+`https://github.com/jonasthim/razinux`. The installer looks up the latest
+regular GitHub release. To use an AppImage you already downloaded, choose
+**Add AppImage…** and select that file.
 
 For the AppImage, grant execute permission with `chmod +x` and launch it.
 Use `--appimage-extract-and-run` when FUSE mounting is unavailable; add

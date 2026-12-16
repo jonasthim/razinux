@@ -20,20 +20,23 @@ if [[ "$tag" =~ ^v0\.[0-9]+\.[0-9]+-[0-9A-Za-z][0-9A-Za-z.-]*$ ]]; then
     create_channel=(--prerelease)
     publish_channel=(--prerelease --latest=false)
     prerelease=true
-elif [[ "$tag" =~ ^v[1-9][0-9]*\.[0-9]+\.[0-9]+$ ]]; then
+elif [[ "$tag" =~ ^v(0|[1-9][0-9]*)\.[0-9]+\.[0-9]+$ ]]; then
+    if [[ "$tag" == v0.* ]]; then
+        publish_channel=(--latest)
+    fi
     revision=$(git rev-parse --verify "refs/tags/$tag^{commit}")
     tag_digest=$(python3 -I "$scripts/accepted-release-digest.py" "$tag" "$revision")
     [[ "$tag_digest" == "$accepted" ]] || {
-        echo 'Stable release tag binds a different candidate.' >&2
+        echo 'Release tag binds a different candidate.' >&2
         exit 1
     }
     revision_arg=("$revision")
     cmp -s -- "$notes" "$assets/RELEASE_NOTES.md" || {
-        echo 'Stable release notes differ from the accepted assets.' >&2
+        echo 'Release notes differ from the accepted assets.' >&2
         exit 1
     }
 else
-    echo 'Development prerelease or stable release tag required.' >&2
+    echo 'A supported release tag is required.' >&2
     exit 1
 fi
 test -s "$notes"

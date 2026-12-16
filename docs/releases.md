@@ -1,8 +1,8 @@
 # Releases before 1.0
 
-The maintainer requested continuous development through 1.0 and prereleases along the way. Before 1.0, internal APIs, profile formats and storage schemas may change freely; there is no backward compatibility guarantee and no compatibility-adapter requirement. Keep errors explicit and preserve user files rather than silently deleting incompatible data.
+Razinux publishes regular 0.x development releases on the way to 1.0. GitHub lists the current release for AppImage managers that use its latest-release endpoint. Before 1.0, internal APIs, profile formats and storage schemas may change freely; there is no backward compatibility guarantee and no compatibility-adapter requirement. Keep errors explicit and preserve user files rather than silently deleting incompatible data.
 
-A release version describes a tested artifact, not completeness. Alpha notes must state which workflows run against sample data, which hardware operations are physically accepted, and what remains in docs/parity.md. Only a verified full feature set may be labelled 1.0.
+A release version describes a tested artifact, not completeness. Development release notes must state which workflows run against sample data, which hardware operations are physically accepted, and what remains in docs/parity.md. Only a verified full feature set may be labelled 1.0.
 
 Release destination: github.com/jonasthim/razinux. Packaging and CI are developed alongside the handoff tasks; published binaries must exclude private .analysis artifacts and all vendor source/binaries/assets. Bundled fonts retain their OFL notices.
 
@@ -20,7 +20,7 @@ by ID, verifies the complete asset set against the workspace version, commit
 and checksums, then retains it as `razinux-linux-x86_64-<attempt>`. When only the
 workspace job is rerun, GitHub retains the successful package job's artifact
 ID and reruns the final job. The accepted bundle is then available under the
-new attempt number. Tagged prereleases continue to reuse artifacts from a
+new attempt number. Tagged releases reuse artifacts from a
 successful main CI run for the exact commit.
 [GitHub job reruns](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs)
 
@@ -41,8 +41,7 @@ successful main CI run for the exact commit.
    asset bytes to that acceptance. The tag workflow verifies the annotation and
    source, checks the complete downloaded set and rejects a different checksum
    manifest before any release creation. A later successful CI attempt cannot
-   silently replace the accepted preview. The workflow publishes a labelled prerelease. Manual publication is also possible
-   from main or the matching tag after that exact version tag exists.
+   silently replace the accepted preview. A plain 0.x version publishes as a regular GitHub release. Manual publication is also possible from main or the matching tag after that exact version tag exists.
 
 ### Publish a reviewed acceptance record from GitHub Actions
 
@@ -77,12 +76,12 @@ upload the accepted files and publish with the normal release title. A
 failed upload leaves a draft for inspection; do not move a released tag or
 replace its assets.
 
-The acceptance-record workflow checks stable candidates against their exact
+For 1.0 and later, the acceptance-record workflow checks candidates against their exact
 source revision, checksum manifest and AppImage provenance. The approved
 candidate must report both full Synapse compatibility and verified hardware
-setting writes. The current assembler produces development previews. A stable
-build requires verified acceptance of the full [compatibility ledger](parity.md)
-before the assembler can issue that metadata.
+setting writes. The current assembler produces 0.x development packages.
+Assembly at 1.0 requires verified acceptance of the full
+[compatibility ledger](parity.md).
 
 ## Versioned package upgrade acceptance
 
