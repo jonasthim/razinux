@@ -1072,7 +1072,7 @@ fn serve(
                                 .reader
                                 .freeze()
                                 .resolve_connection(connection)
-                                .is_ok_and(|target| target.lighting_apply_lab_target().is_some()),
+                                .is_ok_and(|target| target.lighting_apply_target().is_some()),
                     }
                 }
                 #[cfg(feature = "naga-lighting-write-lab")]

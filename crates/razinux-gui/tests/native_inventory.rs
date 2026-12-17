@@ -4667,50 +4667,185 @@ fn desktop_viper_polling_edits_the_device_wide_rate_after_apply() {
 }
 
 #[cfg(feature = "naga-wired-wheel-lighting-trial")]
+fn wheel_lighting_snapshot(
+    wheel: razinux_core::ipc::wheel_lighting_trial::WheelTrialEffect,
+) -> razinux_core::ipc::wheel_lighting_trial::WiredEffectSnapshot {
+    use razinux_core::ipc::wheel_lighting_trial::{WheelTrialEffect, WiredEffectSnapshot};
+    use serde_json::json;
+    let zones = [(1, 2, 191), (4, 11, 191), (5, 11, 0)];
+    let region = |id, size| json!({"id": id, "update_rate": 25, "data_type": 3, "array_x": size, "array_y": size});
+    let brightness: Vec<_> = zones
+        .iter()
+        .map(|&(id, size, raw)| json!({"region": region(id, size), "raw": raw}))
+        .collect();
+    let effects: Vec<_> = zones
+        .iter()
+        .map(|&(id, size, _)| {
+            let colour = if id == 1 {
+                wheel
+            } else {
+                WheelTrialEffect::Off
+            }
+            .colour();
+            let [r, g, b] = colour.unwrap_or_default();
+            let effect = if id == 5 {
+                3
+            } else {
+                u8::from(colour.is_some())
+            };
+            let report = json!({
+                "returned_profile": 0, "effect_id": effect, "flags": 0, "rate": 0,
+                "colour_count": u8::from(colour.is_some()), "trailing_bytes": [r, g, b, 0, 0, 0]
+            });
+            json!({"region": region(id, size), "available_ids": [0, 1, 2, 3, 5, 8],
+               "selector_zero": report, "selector_one": report})
+        })
+        .collect();
+    serde_json::from_value::<WiredEffectSnapshot>(
+        json!({"brightness": {"samples": brightness}, "effects": effects}),
+    )
+    .unwrap()
+}
+
+#[cfg(feature = "naga-wired-brightness-trial")]
 #[test]
-fn desktop_wheel_trial_applies_and_restores_only_through_the_device_dock() {
-    use razinux_core::ipc::wheel_lighting_trial::{
-        Outcome, Request, WheelTrialEffect, WiredEffectSnapshot,
+fn desktop_wired_brightness_trial_stages_applies_and_recovers_after_reopen() {
+    use eframe::egui::{
+        Event,
+        accesskit::{Action, ActionData, ActionRequest, Role, TreeId},
+    };
+    use razinux_core::ipc::{
+        LightingApplyDraft, LightingApplyOutcome, NagaLightingObservation,
+        wheel_lighting_trial::{Outcome, Request, WheelTrialEffect},
     };
     use razinux_gui::ui::state::Route;
-    use serde_json::json;
+    use std::sync::{Arc, Mutex};
+
+    let snapshot = wheel_lighting_snapshot(WheelTrialEffect::Static);
+    let baseline: NagaLightingObservation =
+        serde_json::from_value(serde_json::to_value(&snapshot).unwrap()["brightness"].clone())
+            .unwrap();
+    let device_state = Arc::new(Mutex::new(baseline.clone()));
+    let mut device = naga_control(NAGA_PRO_WIRED_PID, 1);
+    let HidAssociation::Usb { parent, .. } = &mut device.association else {
+        unreachable!()
+    };
+    parent.generation.sysfs_path = b"/sys/devices/pci0000:00/0000:00:14.0/usb6/6-2".to_vec();
+    let (sent, received) = std::sync::mpsc::channel();
+    let original = baseline.clone();
+    let fixture = Fixture::with_server(
+        move |_| Ok(vec![device.clone()]),
+        |server| {
+            let get = device_state.clone();
+            server
+                .with_naga_lighting_reader(move |_, _| Ok(get.lock().unwrap().clone()))
+                .with_wheel_lighting_trial(move |_, request, _| {
+                    assert_eq!(*request, Request::Read {});
+                    Outcome::Observed {
+                        snapshot: snapshot.clone(),
+                    }
+                })
+                .with_lighting_applier(move |_, draft, _| {
+                    let mut current = device_state.lock().unwrap();
+                    match draft {
+                        LightingApplyDraft::Set { edit } => {
+                            assert_eq!(&edit.baseline, &original);
+                            assert_eq!(edit.percent, 50);
+                            current.samples[0].raw = 127;
+                        }
+                        LightingApplyDraft::Restore { edit, applied } => {
+                            assert_eq!(&edit.baseline, &original);
+                            assert_eq!(&*current, applied);
+                            *current = original.clone();
+                        }
+                    }
+                    sent.send(draft.clone()).unwrap();
+                    LightingApplyOutcome::Verified {
+                        observation: current.clone(),
+                    }
+                })
+        },
+    );
+    let config = fixture.config();
+    let open = || {
+        let mut backend = NativeBackend::connect(config.clone()).unwrap();
+        wait(&mut backend, |view| {
+            view.status.phase == InventoryPhase::Ready
+        });
+        let handle = backend.inventory().unwrap().usb_connections().unwrap()[0].handle;
+        let mut app = DesktopApp::native(Box::new(backend));
+        app.configure_native_service(config.clone());
+        app.navigate(Route::NativeLighting(handle));
+        app
+    };
+    let wait_for = |ui: &GearTestUi, app: &mut DesktopApp, label| {
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while !ui.has_label(app, label) {
+            assert!(
+                Instant::now() < deadline,
+                "Missing control or result {label}"
+            );
+            thread::sleep(Duration::from_millis(5));
+        }
+    };
+    let mut app = open();
+    let ui = GearTestUi::new();
+    ui.click(&mut app, "Read wheel effect");
+    wait_for(&ui, &mut app, "Static");
+    ui.click(&mut app, "Read brightness");
+    let deadline = Instant::now() + Duration::from_secs(5);
+    let slider = loop {
+        if let Some((id, _)) = ui.frame(&mut app, vec![]).into_iter().find(|(_, node)| {
+            node.role() == Role::Slider && node.label() == Some("Brightness") && !node.is_disabled()
+        }) {
+            break id;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "Brightness slider never became available"
+        );
+        thread::sleep(Duration::from_millis(5));
+    };
+    ui.frame(
+        &mut app,
+        vec![Event::AccessKitActionRequest(ActionRequest {
+            action: Action::SetValue,
+            data: Some(ActionData::NumericValue(50.)),
+            target_node: slider,
+            target_tree: TreeId::ROOT,
+        })],
+    );
+    wait_for(&ui, &mut app, "Apply to device");
+    assert!(received.try_recv().is_err());
+    ui.click(&mut app, "Apply to device");
+    assert!(matches!(
+        received.recv_timeout(Duration::from_secs(2)).unwrap(),
+        LightingApplyDraft::Set { .. }
+    ));
+    wait_for(&ui, &mut app, "Restore brightness");
+    drop(app);
+
+    let mut app = open();
+    let ui = GearTestUi::new();
+    ui.click(&mut app, "Read brightness");
+    wait_for(&ui, &mut app, "Restore brightness");
+    assert!(received.try_recv().is_err());
+    ui.click(&mut app, "Restore brightness");
+    assert!(matches!(
+        received.recv_timeout(Duration::from_secs(2)).unwrap(),
+        LightingApplyDraft::Restore { .. }
+    ));
+    wait_for(&ui, &mut app, "Brightness restored");
+    assert!(received.try_recv().is_err());
+}
+
+#[cfg(feature = "naga-wired-wheel-lighting-trial")]
+#[test]
+fn desktop_wheel_trial_applies_and_restores_only_through_the_device_dock() {
+    use razinux_core::ipc::wheel_lighting_trial::{Outcome, Request, WheelTrialEffect};
+    use razinux_gui::ui::state::Route;
     use std::sync::Mutex;
 
-    let fixture_snapshot = |wheel| {
-        let zones = [(1, 2, 191), (4, 11, 191), (5, 11, 0)];
-        let region = |id, size| json!({"id": id, "update_rate": 25, "data_type": 3, "array_x": size, "array_y": size});
-        let brightness: Vec<_> = zones
-            .iter()
-            .map(|&(id, size, raw)| json!({"region": region(id, size), "raw": raw}))
-            .collect();
-        let effects: Vec<_> = zones
-            .iter()
-            .map(|&(id, size, _)| {
-                let colour = if id == 1 {
-                    wheel
-                } else {
-                    WheelTrialEffect::Off
-                }
-                .colour();
-                let [r, g, b] = colour.unwrap_or_default();
-                let effect = if id == 5 {
-                    3
-                } else {
-                    u8::from(colour.is_some())
-                };
-                let report = json!({
-                    "returned_profile": 0, "effect_id": effect, "flags": 0, "rate": 0,
-                    "colour_count": u8::from(colour.is_some()), "trailing_bytes": [r, g, b, 0, 0, 0]
-                });
-                json!({"region": region(id, size), "available_ids": [0, 1, 2, 3, 5, 8],
-                   "selector_zero": report, "selector_one": report})
-            })
-            .collect();
-        serde_json::from_value::<WiredEffectSnapshot>(
-            json!({"brightness": {"samples": brightness}, "effects": effects}),
-        )
-        .unwrap()
-    };
     let mut device = naga_control(NAGA_PRO_WIRED_PID, 1);
     let HidAssociation::Usb { parent, .. } = &mut device.association else {
         unreachable!()
@@ -4726,17 +4861,17 @@ fn desktop_wheel_trial_applies_and_restores_only_through_the_device_dock() {
                 let mut effect = firmware.lock().unwrap();
                 match request {
                     Request::Read {} => Outcome::Observed {
-                        snapshot: fixture_snapshot(*effect),
+                        snapshot: wheel_lighting_snapshot(*effect),
                     },
                     Request::Apply {
                         baseline,
                         effect: target,
                     } => {
-                        assert_eq!(*baseline, fixture_snapshot(*effect));
+                        assert_eq!(*baseline, wheel_lighting_snapshot(*effect));
                         *effect = *target;
                         sent.send(*effect).unwrap();
                         Outcome::Verified {
-                            snapshot: fixture_snapshot(*effect),
+                            snapshot: wheel_lighting_snapshot(*effect),
                         }
                     }
                 }

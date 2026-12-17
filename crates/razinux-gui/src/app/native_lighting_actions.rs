@@ -101,11 +101,11 @@ impl DesktopApp {
         content: Rect,
         connection: &UsbConnection,
     ) {
-        let Some(model) = connection.lighting_apply_lab_target() else {
+        let Some(model) = connection.lighting_apply_target() else {
             return;
         };
         let handle = connection.handle;
-        let Some(phase) = self.native_lighting.dock(handle) else {
+        let Some(phase) = self.native_lighting.dock(handle, model) else {
             return;
         };
         let action = match phase {

@@ -192,6 +192,15 @@ impl UsbConnection {
     }
 
     #[cfg(feature = "naga-lighting-write-lab")]
+    pub fn lighting_apply_target(&self) -> Option<BrightnessTarget> {
+        #[cfg(feature = "naga-wired-brightness-trial")]
+        if self.is_naga_wheel_lighting_trial_connection() {
+            return Some(BrightnessTarget::NagaProWheelTrial);
+        }
+        self.lighting_apply_lab_target()
+    }
+
+    #[cfg(feature = "naga-lighting-write-lab")]
     pub fn lighting_apply_lab_target(&self) -> Option<BrightnessTarget> {
         if self.is_naga_lighting_lab_connection() {
             return Some(BrightnessTarget::NagaPro);

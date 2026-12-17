@@ -25,7 +25,30 @@ pub(crate) fn show(
     let wheel_trial = can_read && connection.is_naga_wheel_lighting_trial_connection();
     #[cfg(not(feature = "naga-wired-wheel-lighting-trial"))]
     let wheel_trial = false;
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-wired-brightness-trial")]
+    let brightness_trial = connection.is_naga_wheel_lighting_trial_connection();
+    #[cfg(not(feature = "naga-wired-brightness-trial"))]
+    let brightness_trial = false;
+    #[cfg(feature = "naga-wired-brightness-trial")]
+    let editing = read.editing_enabled(connection.handle)
+        && (!brightness_trial
+            || can_read && {
+                use razinux_core::ipc::{
+                    BrightnessDraft, LightingApplyDraft, wheel_lighting_trial::WheelTrialEffect,
+                };
+                read.result(connection.handle).is_some_and(|result| {
+                    result.is_ok_and(|observation| {
+                        LightingApplyDraft::wired_wheel_trial_restore(observation).is_some()
+                            || (BrightnessDraft::wired_wheel_trial_edit(observation).is_some()
+                                && !read.wheel_trial.has_draft()
+                                && read.wheel_trial.selected() == Some(WheelTrialEffect::Static))
+                    })
+                })
+            });
+    #[cfg(all(
+        feature = "naga-lighting-write-lab",
+        not(feature = "naga-wired-brightness-trial")
+    ))]
     let editing = read.editing_enabled(connection.handle);
     #[cfg(not(feature = "naga-lighting-write-lab"))]
     let editing = false;
@@ -145,9 +168,31 @@ pub(crate) fn show(
                     None if !read.reading() => w::hint(ui, "No reading yet"),
                     None => (),
                 }
+                #[cfg(feature = "naga-wired-brightness-trial")]
+                let wheel_locked = brightness_trial
+                    && read
+                        .dock(
+                            connection.handle,
+                            razinux_core::ipc::BrightnessTarget::NagaProWheelTrial,
+                        )
+                        .is_some();
+                #[cfg(not(feature = "naga-wired-brightness-trial"))]
+                let wheel_locked = false;
                 #[cfg(feature = "naga-wired-wheel-lighting-trial")]
-                if wheel_trial && show_wheel_trial(ui, id, read) {
+                if wheel_trial
+                    && ui
+                        .add_enabled_ui(!wheel_locked, |ui| show_wheel_trial(ui, id, read))
+                        .inner
+                {
                     return Some(HomeAction::ReadWheelEffect(connection.handle));
+                }
+                #[cfg(not(feature = "naga-wired-wheel-lighting-trial"))]
+                let _ = wheel_locked;
+                if brightness_trial && !editing {
+                    w::hint(
+                        ui,
+                        "Apply Static blue, then read the wheel effect and brightness.",
+                    );
                 }
                 (effects_supported && show_effects(ui, id, connection, read, can_read))
                     .then_some(HomeAction::ReadEffects(connection.handle))

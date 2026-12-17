@@ -32,6 +32,10 @@ impl DiagnosticSession {
     ) -> Result<Observation, ApplyError<DiagnosticError>> {
         let before_write = |error| ApplyError::BeforeWrite(ExchangeError::Transport(error));
         match edit.target() {
+            #[cfg(feature = "naga-wired-brightness-trial")]
+            BrightnessTarget::NagaProWheelTrial => self
+                .admit_pinned_wired_naga(expected_parent)
+                .map_err(before_write)?,
             BrightnessTarget::NagaPro => self
                 .admit_wired_lab(expected_parent)
                 .map_err(before_write)?,

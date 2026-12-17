@@ -795,6 +795,117 @@ fn check_naga_lighting_apply(pid: u16, model: razinux_core::ipc::BrightnessTarge
     }
 }
 
+#[cfg(feature = "naga-wired-brightness-trial")]
+#[test]
+fn wired_brightness_trial_dispatches_only_the_measured_edit_and_restore() {
+    use razinux_core::{
+        inventory::HidAssociation,
+        ipc::{
+            BrightnessDraft, BrightnessSelection, BrightnessTarget, LightingApplyDraft,
+            LightingApplyOutcome, NagaLightingObservation,
+        },
+    };
+    use std::{io::ErrorKind, num::NonZeroU8};
+
+    let mut device = wired_control();
+    let HidAssociation::Usb { parent, .. } = &mut device.association else {
+        unreachable!("fixture USB association");
+    };
+    parent.generation.sysfs_path = b"/sys/devices/pci0000:00/0000:00:14.0/usb6/6-2".to_vec();
+    let monitor =
+        Monitor::start(move |_| Ok(vec![device.clone()]), Duration::from_secs(60)).unwrap();
+    let baseline: NagaLightingObservation = serde_json::from_value(serde_json::json!({
+        "samples": [
+          {"region":{"id":1,"update_rate":25,"data_type":3,"array_x":2,"array_y":2},"raw":191},
+          {"region":{"id":4,"update_rate":25,"data_type":3,"array_x":11,"array_y":11},"raw":191},
+          {"region":{"id":5,"update_rate":25,"data_type":3,"array_x":11,"array_y":11},"raw":0}
+        ]
+    }))
+    .unwrap();
+    let mut applied = baseline.clone();
+    applied.samples[0].raw = 127;
+    let edit = BrightnessDraft {
+        baseline: baseline.clone(),
+        selection: BrightnessSelection::Zone(NonZeroU8::MIN),
+        percent: 50,
+    };
+    let (observed, passed) = std::sync::mpsc::channel();
+    let base = baseline.clone();
+    let adjusted = applied.clone();
+    let resident = Running::configured(Some(monitor), |server| {
+        server.with_lighting_applier(move |_, draft, _| {
+            observed.send(draft.clone()).unwrap();
+            let observation = match draft {
+                LightingApplyDraft::Set { .. } => adjusted.clone(),
+                LightingApplyDraft::Restore { .. } => base.clone(),
+            };
+            LightingApplyOutcome::Verified { observation }
+        })
+    });
+    ready(&resident);
+    let mut client = resident.client();
+    let handle = client.load_inventory().unwrap().usb_connections().unwrap()[0].handle;
+    assert!(client.lighting_apply_enabled(handle).unwrap());
+    assert!(!client.lighting_preview_enabled(handle).unwrap());
+    let mut spoofed = applied.clone();
+    spoofed.samples[1].raw = 127;
+    for rejected in [
+        LightingApplyDraft::Set {
+            edit: BrightnessDraft {
+                selection: BrightnessSelection::AllZones,
+                ..edit.clone()
+            },
+        },
+        LightingApplyDraft::Set {
+            edit: BrightnessDraft {
+                percent: 51,
+                ..edit.clone()
+            },
+        },
+        LightingApplyDraft::Restore {
+            edit: edit.clone(),
+            applied: spoofed,
+        },
+    ] {
+        assert_eq!(
+            resident
+                .client()
+                .start_lighting_apply(handle, &rejected)
+                .unwrap_err()
+                .kind(),
+            ErrorKind::InvalidData
+        );
+    }
+    assert!(passed.try_recv().is_err());
+    for (draft, expected) in [
+        (
+            LightingApplyDraft::Set { edit: edit.clone() },
+            applied.clone(),
+        ),
+        (LightingApplyDraft::Restore { edit, applied }, baseline),
+    ] {
+        let job = client.start_lighting_apply(handle, &draft).unwrap();
+        assert_eq!(passed.recv_timeout(Duration::from_secs(2)).unwrap(), draft);
+        let deadline = Instant::now() + Duration::from_secs(2);
+        let outcome = loop {
+            if let Some(result) = client
+                .poll_lighting_apply(handle, job, &draft, BrightnessTarget::NagaProWheelTrial)
+                .unwrap()
+            {
+                break result;
+            }
+            assert!(Instant::now() < deadline);
+            thread::sleep(Duration::from_millis(5));
+        };
+        assert_eq!(
+            outcome,
+            LightingApplyOutcome::Verified {
+                observation: expected
+            }
+        );
+    }
+}
+
 #[cfg(feature = "naga-lighting-write-lab")]
 #[test]
 fn lighting_preview_dispatches_autonomous_effects_only_to_the_simulated_wired_mouse() {

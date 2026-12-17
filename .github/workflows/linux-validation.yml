@@ -84,6 +84,13 @@ jobs:
           cargo test --locked -p razinux-service --features naga-wired-wheel-lighting-trial --test session_inventory wheel_lighting_trial_dispatches_only_for_qualified_physical_connections
           cargo check --locked -p razinux -p razinux-gui --features razinux/naga-wired-wheel-lighting-trial,razinux-gui/naga-wired-wheel-lighting-trial
           cargo test --locked -p razinux-gui --features naga-wired-wheel-lighting-trial --test native_inventory desktop_wheel_trial_applies_and_restores_only_through_the_device_dock
+      - name: Check the wired brightness trial without physical writes
+        if: ${{ inputs.suite == 'naga' }}
+        run: |
+          cargo test --locked -p razinux-protocol --features naga-wired-brightness-trial --lib wired_trial
+          cargo test --locked -p razinux-service --features naga-wired-brightness-trial --test session_inventory wired_brightness_trial
+          cargo check --locked -p razinux --features naga-wired-brightness-trial
+          cargo test --locked -p razinux-gui --features naga-wired-brightness-trial --test native_inventory desktop_wired_brightness_trial
       - name: Replay synthetic Naga Audio Meter peaks without hardware
         if: ${{ inputs.suite == 'naga' }}
         run: cargo test --locked -p razinux-protocol --features naga-lighting-write-lab --test naga_audio_meter

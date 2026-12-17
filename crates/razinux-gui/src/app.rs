@@ -1491,8 +1491,20 @@ impl DesktopApp {
             && self.gear_saved_mouse.is_none()
         {
             let applying = self.native_lighting.wheel_trial.applying();
-            if applying
-                || (self.native_lighting.wheel_trial.has_draft() && !self.native_lighting.pending())
+            #[cfg(feature = "naga-wired-brightness-trial")]
+            let brightness_dock = self
+                .native_lighting
+                .dock(
+                    connection.handle,
+                    razinux_core::ipc::BrightnessTarget::NagaProWheelTrial,
+                )
+                .is_some();
+            #[cfg(not(feature = "naga-wired-brightness-trial"))]
+            let brightness_dock = false;
+            if !brightness_dock
+                && (applying
+                    || (self.native_lighting.wheel_trial.has_draft()
+                        && !self.native_lighting.pending()))
             {
                 let bounds = Rect::from_min_max(
                     Pos2::new(window.left() + theme::RAIL, content.top()),
