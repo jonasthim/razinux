@@ -462,3 +462,5 @@ frequency data. The [headset family investigation](research/headset-family-equal
 compares the pinned native playback paths separately. All five measured Windows
 packages matched the retained isolated Linux mixed-EQ samples, with physical
 routing and ten-band conversion still pending. The imported profile is unassigned.
+
+The [verified 0.1.10 release](releases.md#verified-0110-release) records the current packaged saved mouse and headset acceptance, AppImage upgrade, AUR rebuild and public asset verification. Physical application remains limited to the separately measured device and firmware routes.
