@@ -12,6 +12,7 @@ mod blackwidow_v4;
 mod cobra_pro;
 mod deathadder_v3_hyperspeed;
 mod deathadder_v3_pro;
+mod headset;
 mod huntsman_actuation;
 mod hyperspeed_mouse;
 mod keyboard_output;

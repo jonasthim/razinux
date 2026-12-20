@@ -138,6 +138,7 @@ impl Workspace {
                 .len()
                 .saturating_add(profile.imported_mice.len())
                 .saturating_add(profile.imported_keyboards.len())
+                .saturating_add(profile.imported_headsets.len())
                 > 512
             {
                 return Err(WorkspaceError::Limit);
@@ -198,6 +199,16 @@ impl Workspace {
                     return Err(bad("Invalid imported keyboard identity"));
                 }
                 keyboard.validate()?;
+            }
+            for (id, headset) in &profile.imported_headsets {
+                if id.is_nil()
+                    || profile.devices.contains_key(id)
+                    || profile.imported_mice.contains_key(id)
+                    || profile.imported_keyboards.contains_key(id)
+                {
+                    return Err(bad("Invalid imported headset identity"));
+                }
+                headset.validate()?;
             }
             let is_saved_mouse = |device| {
                 matches!(profile.devices.get(device), Some(DeviceSettings::Mouse(_)))

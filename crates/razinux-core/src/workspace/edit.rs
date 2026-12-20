@@ -35,6 +35,7 @@ impl Workspace {
                     device_names,
                     imported_mice,
                     imported_keyboards: BTreeMap::new(),
+                    imported_headsets: BTreeMap::new(),
                     mouse_macros,
                     mouse_keys,
                     mouse_buttons,

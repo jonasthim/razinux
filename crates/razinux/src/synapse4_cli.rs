@@ -301,6 +301,16 @@ pub(super) fn prepare_blackwidow_v4(args: &[OsString]) -> ExitCode {
     )
 }
 
+pub(super) fn prepare_headset(args: &[OsString]) -> ExitCode {
+    prepare_profile(
+        args,
+        "headset",
+        "Headset",
+        Synapse4File::draft_headset_profile,
+        None,
+    )
+}
+
 pub(super) fn prepare_huntsman_v3_pro(args: &[OsString]) -> ExitCode {
     prepare_profile(
         args,

@@ -222,6 +222,12 @@ pub struct SavedProfile {
         deserialize_with = "unique_map::deserialize",
         skip_serializing_if = "BTreeMap::is_empty"
     )]
+    pub imported_headsets: BTreeMap<DeviceId, ImportedHeadsetProfile>,
+    #[serde(
+        default,
+        deserialize_with = "unique_map::deserialize",
+        skip_serializing_if = "BTreeMap::is_empty"
+    )]
     pub mouse_macros: BTreeMap<DeviceId, Vec<MouseMacroBinding>>,
     #[serde(
         default,
@@ -854,6 +860,7 @@ impl ProfileBundle {
                 device_names: BTreeMap::new(),
                 imported_mice: BTreeMap::new(),
                 imported_keyboards: BTreeMap::new(),
+                imported_headsets: BTreeMap::new(),
                 mouse_macros: BTreeMap::new(),
                 mouse_keys: BTreeMap::new(),
                 mouse_buttons: BTreeMap::new(),
@@ -903,6 +910,11 @@ pub use saved_mouse_effect::{
     SavedReactiveDuration, SavedTidalDirection,
 };
 
+mod headset_profiles;
+pub use headset_profiles::{
+    HEADSET_EQ_FREQUENCIES_HZ, ImportedHeadsetProfile, SavedHeadsetEqBank, SavedHeadsetEqMode,
+    SavedHeadsetEqPreset, SavedHeadsetEqualizer, SavedHeadsetModel,
+};
 mod keyboard_profiles;
 pub use keyboard_profiles::{
     ActuationPair, DigitalKeyboardModel, ImportedKeyboardProfile, MAX_KEYBOARD_REPEAT_RATE,

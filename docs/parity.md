@@ -449,3 +449,11 @@ supported keyboard assignments, repeat and linked macros in an unassigned
 workspace profile. [Reference evidence](research/digital-keyboard-family.md)
 records the source, renderer data and profile replay. Other input functions,
 regional layouts and live firmware changes remain pending.
+
+Saved playback equaliser import covers BlackShark V2 HyperSpeed, Kraken V3 Pro
+and Kraken V4. The standard and available esports curves retain default and
+current ten-band gains, preset selections and independently stored current
+frequency data. The [headset family investigation](research/headset-family-equalizer.md)
+compares the pinned native playback paths separately. All three measured Windows
+packages matched the retained isolated Linux mixed-EQ samples, with physical
+routing and ten-band conversion still pending. The imported profile is unassigned.
