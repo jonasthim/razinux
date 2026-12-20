@@ -46,6 +46,7 @@ wired plates and the twelve-button plate through the linked receiver.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.33](docs/releases/v0.1.33.md) | Saved brightness and twelve quick effects for seven legacy keyboards. | Physical device application and per-key effects remain pending. |
 | [0.1.32](docs/releases/v0.1.32.md) | Saved key assignments, linked macros and Game mode for eight legacy BlackWidow, Huntsman, Ornata and Cynosa keyboards. | Physical device application remains pending. |
 | [0.1.31](docs/releases/v0.1.31.md) | Saved brightness and model-specific quick effects for six further keyboards. | Physical device application and per-key effects remain pending. |
 | [0.1.30](docs/releases/v0.1.30.md) | Saved key assignments, linked macros and Game mode for six additional full-size and tenkeyless keyboards. | Physical device application remains pending. |

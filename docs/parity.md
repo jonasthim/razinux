@@ -509,3 +509,5 @@ The [additional digital keyboard family investigation](research/expanded-digital
 The [additional digital keyboard lighting investigation](research/expanded-digital-keyboard-lighting.md) adds saved brightness and model-specific quick effects for the six additional keyboard families. Ornata V3 Tenkeyless offers eleven effects and the other five offer twelve. Physical application, per-key layers and wireless integration remain pending.
 
 The [legacy digital keyboard family investigation](research/legacy-digital-keyboard-family.md) adds saved ordinary-key assignment and Game mode editing for eight BlackWidow, Huntsman, Ornata and Cynosa variants, including model-specific tenkeyless layouts and linked macros. Physical device application, special keys and lighting remain pending.
+
+The [legacy digital keyboard lighting investigation](research/legacy-digital-keyboard-lighting.md) adds saved brightness and twelve quick effects for seven legacy keyboards. Huntsman Elite lighting, physical application and per-key layers remain pending.

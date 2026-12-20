@@ -122,17 +122,7 @@ impl DigitalKeyboardModel {
     }
 
     pub fn supports_saved_lighting(self) -> bool {
-        !matches!(
-            self,
-            Self::BlackWidowChroma
-                | Self::BlackWidowTeChroma
-                | Self::HuntsmanElite
-                | Self::Huntsman
-                | Self::BlackWidowElite
-                | Self::HuntsmanTournamentEdition
-                | Self::OrnataV2
-                | Self::CynosaV2
-        )
+        !matches!(self, Self::HuntsmanElite)
     }
 
     pub fn saved_effect_limits(self) -> SavedEffectLimits {
