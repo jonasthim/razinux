@@ -493,3 +493,5 @@ The [legacy wired effect investigation](research/legacy-wired-mouse-effects.md) 
 The [saved Pro and modern mouse lighting investigation](research/pro-mouse-saved-lighting.md) adds saved Lighting brightness and standard quick effects for six further Chroma models: Naga Trinity, Viper Ultimate, DeathAdder V2 Pro, Viper 8Khz, Cobra and Basilisk V3 X HyperSpeed. Physical application remains pending.
 
 The [Basilisk V3 Pro lighting investigation](research/basilisk-v3-pro-saved-lighting.md) adds saved brightness and its nine standard Chroma effects, including Fire, Starlight and clockwise/anticlockwise Wave. Physical application remains pending.
+
+The [digital keyboard brightness investigation](research/digital-keyboard-saved-brightness.md) adds saved Lighting brightness for six further digital keyboard models using the measured independent switch and integer slider. Per-key layers and physical firmware application remain pending.

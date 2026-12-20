@@ -15,10 +15,10 @@ use razinux_core::{
     settings::{Assignment, DeviceSettings, KeyRemap, KeyboardSettings},
     synapse4::{blackwidow_v4_key_name, saved_keyboard_usage},
     workspace::{
-        ImportedKeyboardProfile, Macro, SavedContinuousRapidTriggerEdit, SavedGameModeEdit,
-        SavedGameModeSetting, SavedHuntsmanKeyEdit, SavedKeyboardAction, SavedKeyboardAssignment,
-        SavedKeyboardLayer, SavedSnapTapEdit, SavedSnapTapSetting, SavedStageEdit, Workspace,
-        WorkspaceEdit,
+        ImportedKeyboardProfile, Macro, SavedBrightnessEdit, SavedContinuousRapidTriggerEdit,
+        SavedGameModeEdit, SavedGameModeSetting, SavedHuntsmanKeyEdit, SavedKeyboardAction,
+        SavedKeyboardAssignment, SavedKeyboardLayer, SavedSnapTapEdit, SavedSnapTapSetting,
+        SavedStageEdit, Workspace, WorkspaceEdit,
     },
 };
 use std::collections::{BTreeMap, BTreeSet};
@@ -111,6 +111,7 @@ impl Draft {
             .collect();
         count_changes(&saved, &edits)
             + usize::from(self.base.game_mode() != self.edited.game_mode())
+            + usize::from(self.base.brightness() != self.edited.brightness())
     }
 
     fn edit(&mut self, edit: KeyboardEdit) {
@@ -540,6 +541,9 @@ impl DesktopApp {
             Route::SavedKeyboardOverview(profile, device) => {
                 (profile, device, DeviceSection::Overview)
             }
+            Route::SavedKeyboardLighting(profile, device) => {
+                (profile, device, DeviceSection::Lighting)
+            }
             _ => return false,
         };
         let Some(profile) = self
@@ -553,7 +557,14 @@ impl DesktopApp {
         let Some(keyboard) = profile.imported_keyboards.get(&device) else {
             return false;
         };
-        let overview_available = keyboard.game_mode().is_some();
+        let mut sections = Vec::new();
+        if keyboard.game_mode().is_some() {
+            sections.push(DeviceSection::Overview);
+        }
+        if keyboard.brightness().is_some() {
+            sections.push(DeviceSection::Lighting);
+        }
+        sections.push(DeviceSection::Keys);
         if let Some(route) = chrome::saved_keyboard_side(
             ui,
             window,
@@ -561,7 +572,7 @@ impl DesktopApp {
             device,
             keyboard.name(),
             section,
-            overview_available,
+            &sections,
         ) {
             self.navigate(route);
         }
@@ -606,6 +617,14 @@ impl DesktopApp {
             interactive,
             macros: &self.workspace.macros,
         };
+        if matches!(self.route, Route::SavedKeyboardLighting(..)) {
+            if let Some(brightness) = draft.edited.brightness_mut() {
+                ui.add_enabled_ui(interactive, |ui| {
+                    keyboard::show_saved_lighting(ui, content, &data, brightness);
+                });
+            }
+            return;
+        }
         let actions = if matches!(self.route, Route::SavedKeyboardOverview(..))
             && let Some(game_mode) = draft.edited.game_mode()
         {
@@ -701,6 +720,14 @@ impl DesktopApp {
                         expected: base.clone(),
                         assignments: edited.clone(),
                         game_mode: draft.pending_game_mode(),
+                        brightness: draft
+                            .base
+                            .brightness()
+                            .zip(draft.edited.brightness())
+                            .and_then(|(expected, edited)| {
+                                (expected != edited)
+                                    .then_some(SavedBrightnessEdit { expected, edited })
+                            }),
                     },
                     (
                         ImportedKeyboardProfile::HuntsmanV3Pro {

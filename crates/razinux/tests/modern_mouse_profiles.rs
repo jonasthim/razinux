@@ -230,9 +230,9 @@ fn saved_profiles_reject_rates_and_axes_outside_the_measured_layout() {
 #[test]
 fn saved_chroma_mouse_lighting_uses_measured_model_effects_and_brightness() {
     use razinux_core::workspace::{
-        ImportConflict, SavedAudioGain, SavedBrightnessSlider, SavedEffectColor,
-        SavedMouseBrightness, SavedMouseEffect as Effect, SavedMouseEffectKind as Kind,
-        SavedReactiveDuration, SavedTidalDirection, Workspace, WorkspaceEdit,
+        ImportConflict, SavedAudioGain, SavedBrightness, SavedBrightnessSlider, SavedEffectColor,
+        SavedMouseEffect as Effect, SavedMouseEffectKind as Kind, SavedReactiveDuration,
+        SavedTidalDirection, Workspace, WorkspaceEdit,
     };
     use razinux_service::workspace_repository::{decode_workspace, encode_workspace};
     let load = |name: &str, product| {
@@ -260,7 +260,7 @@ fn saved_chroma_mouse_lighting_uses_measured_model_effects_and_brightness() {
         assert_eq!(edited.effect_choices(), choices);
         assert_eq!(
             edited.brightness,
-            Some(SavedMouseBrightness {
+            Some(SavedBrightness {
                 enabled: false,
                 percent: 100
             })

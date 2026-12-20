@@ -419,9 +419,9 @@ pub struct ImportedMouseProfile {
     pub sensitivity: Sensitivity,
     pub polling_hz: u16,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub brightness: Option<SavedMouseBrightness>,
+    pub brightness: Option<SavedBrightness>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub smart_dimming: Option<SavedMouseBrightness>,
+    pub smart_dimming: Option<SavedBrightness>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quick_effect: Option<SavedMouseEffect>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -559,12 +559,18 @@ impl SavedMouseGamePolling {
 /// Software-profile light level, with the percentage retained when disabled.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct SavedMouseBrightness {
+pub struct SavedBrightness {
     pub enabled: bool,
     pub percent: u8,
 }
 
-pub const SAVED_MOUSE_BRIGHTNESS_RANGE: Range = Range {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SavedBrightnessEdit {
+    pub expected: SavedBrightness,
+    pub edited: SavedBrightness,
+}
+
+pub const SAVED_BRIGHTNESS_RANGE: Range = Range {
     min: 0,
     max: 100,
     step: 1,
@@ -574,8 +580,8 @@ pub const COBRA_PRO_DIMMING_LEVELS: [u8; 3] = [0, 25, 50];
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SavedMouseLighting {
     pub effect_limits: SavedEffectLimits,
-    pub brightness: Option<SavedMouseBrightness>,
-    pub smart_dimming: Option<SavedMouseBrightness>,
+    pub brightness: Option<SavedBrightness>,
+    pub smart_dimming: Option<SavedBrightness>,
     pub quick_effect: Option<SavedMouseEffect>,
 }
 
@@ -598,7 +604,7 @@ impl SavedMouseLighting {
             && self.quick_effect.is_some() == edited.quick_effect.is_some()
             && edited
                 .brightness
-                .is_none_or(|value| SAVED_MOUSE_BRIGHTNESS_RANGE.contains(u16::from(value.percent)))
+                .is_none_or(|value| SAVED_BRIGHTNESS_RANGE.contains(u16::from(value.percent)))
             && edited
                 .smart_dimming
                 .is_none_or(|value| COBRA_PRO_DIMMING_LEVELS.contains(&value.percent))
@@ -612,7 +618,7 @@ pub enum SavedBrightnessSlider {
 }
 
 impl SavedBrightnessSlider {
-    pub fn set_level(self, brightness: &mut SavedMouseBrightness, percent: u8) {
+    pub fn set_level(self, brightness: &mut SavedBrightness, percent: u8) {
         brightness.percent = percent;
         if self == Self::SetSwitchFromLevel {
             brightness.enabled = percent > 0;
@@ -1040,6 +1046,7 @@ pub enum WorkspaceEdit {
         expected: Vec<SavedKeyboardAssignment>,
         assignments: Vec<SavedKeyboardAssignment>,
         game_mode: Option<SavedGameModeEdit>,
+        brightness: Option<SavedBrightnessEdit>,
     },
     PutRule(AppRule),
     MoveRule {
@@ -1111,7 +1118,7 @@ impl ProfileBundle {
         name: String,
         sensitivity: Sensitivity,
         polling_hz: u16,
-        brightness: Option<SavedMouseBrightness>,
+        brightness: Option<SavedBrightness>,
     ) -> (Self, DeviceId) {
         let entry = DeviceId::new_v4();
         let mut bundle = Self::empty(name);

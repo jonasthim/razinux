@@ -100,6 +100,18 @@ pub(crate) fn show_saved_keys(
     )
 }
 
+pub(crate) fn show_saved_lighting(
+    ui: &mut Ui,
+    content: Rect,
+    data: &PageData<'_>,
+    brightness: &mut razinux_core::workspace::SavedBrightness,
+) {
+    let DeviceSettings::Keyboard(settings) = data.settings else {
+        return;
+    };
+    lighting::show_saved_brightness(ui, body_rect(content), data, settings, brightness);
+}
+
 pub(crate) fn show_saved_overview(
     ui: &mut Ui,
     content: Rect,

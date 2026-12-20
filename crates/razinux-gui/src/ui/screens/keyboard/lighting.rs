@@ -1,5 +1,74 @@
 use super::*;
 use crate::ui::icons::Icon;
+pub(super) fn show_saved_brightness(
+    ui: &mut Ui,
+    rect: Rect,
+    data: &PageData<'_>,
+    settings: &KeyboardSettings,
+    brightness: &mut razinux_core::workspace::SavedBrightness,
+) {
+    use razinux_core::workspace::SavedBrightnessSlider;
+    let id = Id::unique(("saved-keyboard-lighting", data.device.id));
+    header(
+        ui,
+        rect,
+        id,
+        "Lighting",
+        "Editing saved profile lighting.",
+        false,
+    );
+    let stage = Rect::from_min_size(
+        rect.min + Vec2::new(s::ZERO, p::HEADER_HEIGHT),
+        Vec2::new(rect.width(), m::KEYBOARD_STAGE_HEIGHT),
+    );
+    w::stage_at(ui, stage, theme::RADIUS_STAGE, theme::BASE);
+    let empty = BTreeSet::new();
+    keyboard_at(
+        ui,
+        Rect::from_center_size(stage.center(), k::EDITOR_ART.into()),
+        id.with("keys"),
+        data,
+        settings,
+        &empty,
+        &empty,
+        false,
+        false,
+    );
+    let top = stage.bottom() + theme::GAP;
+    let right = rect.right() - k::RIGHT_CARD;
+    let layers = Rect::from_min_size(
+        Pos2::new(rect.left(), top),
+        Vec2::new(right - rect.left() - theme::GAP, k::LAYER_CARD_HEIGHT),
+    );
+    not_mapped_card(ui, layers, id.with("layers"), "Layers");
+    let controls = Rect::from_min_size(
+        Pos2::new(right, top),
+        Vec2::new(k::RIGHT_CARD, k::LAYER_CARD_HEIGHT),
+    );
+    panel(ui, controls);
+    let inner = controls.shrink(m::CARD_PADDING);
+    let bounds = Rect::from_min_size(
+        inner.min,
+        Vec2::new(
+            inner.width(),
+            super::super::lighting::saved_brightness_height(),
+        ),
+    );
+    super::super::lighting::saved_brightness(
+        ui,
+        id,
+        bounds,
+        SavedBrightnessSlider::SetSwitchFromLevel,
+        brightness,
+    );
+    hint(
+        ui,
+        id.with("preview"),
+        bounds.min + Vec2::new(s::ZERO, bounds.height() + theme::GAP),
+        "SAVED SETTINGS · PREVIEW UNAVAILABLE",
+    );
+}
+
 pub(super) fn show(
     ui: &mut Ui,
     rect: Rect,

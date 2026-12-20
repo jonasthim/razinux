@@ -216,19 +216,22 @@ impl Workspace {
                 expected,
                 assignments,
                 game_mode,
+                brightness,
             } => {
                 let profile = self.profile_mut(profile)?;
-                let Some(
-                    ImportedKeyboardProfile::BlackWidowV4 {
-                        assignments: saved,
-                        game_mode: saved_game_mode,
-                    }
-                    | ImportedKeyboardProfile::Digital {
-                        assignments: saved,
-                        game_mode: saved_game_mode,
-                        ..
-                    },
-                ) = profile.imported_keyboards.get_mut(&device)
+                let keyboard = profile
+                    .imported_keyboards
+                    .get_mut(&device)
+                    .ok_or(WorkspaceError::Missing)?;
+                let (ImportedKeyboardProfile::BlackWidowV4 {
+                    assignments: saved,
+                    game_mode: saved_game_mode,
+                }
+                | ImportedKeyboardProfile::Digital {
+                    assignments: saved,
+                    game_mode: saved_game_mode,
+                    ..
+                }) = keyboard
                 else {
                     return Err(WorkspaceError::Missing);
                 };
@@ -239,6 +242,15 @@ impl Workspace {
                     edit.apply(saved_game_mode)?;
                 }
                 *saved = assignments;
+                if let Some(edit) = brightness {
+                    let saved = keyboard.brightness_mut().ok_or_else(|| {
+                        WorkspaceError::Invalid("Saved keyboard brightness is unavailable".into())
+                    })?;
+                    if *saved != edit.expected {
+                        return Err(WorkspaceError::Conflict);
+                    }
+                    *saved = edit.edited;
+                }
                 result.profile = Some(profile.id);
             }
             WorkspaceEdit::EditSavedMousePerformance {

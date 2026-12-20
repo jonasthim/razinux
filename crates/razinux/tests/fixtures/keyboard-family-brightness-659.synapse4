@@ -1,0 +1,13 @@
+{
+  "productId": 659,
+  "deviceName": "Razer BlackWidow V4 X",
+  "category": "KEYBOARD",
+  "profiles": [
+    {
+      "name": "Stock 659",
+      "payload": "eyJndWlkIjoiZml4dHVyZS02NTkiLCJuYW1lIjoiU3RvY2sgNjU5Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6ZmFsc2UsInZhbHVlIjoxMDB9LCJxdWlja0VmZmVjdHMiOnsic2VsZWN0ZWRFZmZlY3RJZCI6M30sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6eyJtb3VzZU1vdmVUeXBlIjoicmVsYXRpdmUifSwicG9sbGluZ1JhdGUiOjEwMDAsIm1hcHBpbmdzIjpbXX0=",
+      "hash": "6c79c03612ceaff3ec43e087d8599141"
+    }
+  ],
+  "macros": []
+}

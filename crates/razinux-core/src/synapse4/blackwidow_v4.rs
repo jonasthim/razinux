@@ -1,6 +1,7 @@
 use super::{
     Record, Synapse4File,
     keyboard_output::{Usage, decode_key_output, decode_macro_output, key_names},
+    mouse_performance::profile_brightness,
     naga::invalid,
     saved_game_mode,
 };
@@ -76,6 +77,7 @@ impl Synapse4File {
                 family,
                 assignments,
                 game_mode,
+                brightness: profile_brightness(payload, "brightness")?,
             },
             None => ImportedKeyboardProfile::BlackWidowV4 {
                 assignments,

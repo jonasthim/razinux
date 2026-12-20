@@ -10,8 +10,8 @@ use razinux_core::{
     device::*,
     settings::*,
     workspace::{
-        COBRA_PRO_DIMMING_LEVELS, SAVED_MOUSE_BRIGHTNESS_RANGE, SavedBrightnessSlider,
-        SavedMouseBrightness, SavedMouseLighting,
+        COBRA_PRO_DIMMING_LEVELS, SAVED_BRIGHTNESS_RANGE, SavedBrightness, SavedBrightnessSlider,
+        SavedMouseLighting,
     },
 };
 mod saved_effects;
@@ -298,16 +298,16 @@ pub(crate) fn show_saved_mouse(
     );
 }
 
-fn saved_brightness_height() -> f32 {
+pub(crate) fn saved_brightness_height() -> f32 {
     theme::CONTROL_HEIGHT + theme::GAP + p::FIELD_STEP
 }
 
-fn saved_brightness(
+pub(crate) fn saved_brightness(
     ui: &mut Ui,
     id: Id,
     bounds: Rect,
     slider: SavedBrightnessSlider,
-    brightness: &mut SavedMouseBrightness,
+    brightness: &mut SavedBrightness,
 ) {
     let toggle = Rect::from_min_size(bounds.min, Vec2::new(bounds.width(), theme::CONTROL_HEIGHT));
     scope(ui, toggle, id.with("brightness-switch"), |ui| {
@@ -328,7 +328,7 @@ fn saved_brightness(
         id.with("brightness"),
         "Brightness",
         u16::from(brightness.percent),
-        SAVED_MOUSE_BRIGHTNESS_RANGE,
+        SAVED_BRIGHTNESS_RANGE,
         "%",
         p::VALUE_WIDTH,
     ) {

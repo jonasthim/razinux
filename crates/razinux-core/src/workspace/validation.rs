@@ -161,7 +161,7 @@ impl Workspace {
                     || !mouse.sensitivity.valid_stored()
                     || mouse.polling_hz == 0
                     || mouse.brightness.is_some_and(|brightness| {
-                        !super::SAVED_MOUSE_BRIGHTNESS_RANGE.contains(u16::from(brightness.percent))
+                        !super::SAVED_BRIGHTNESS_RANGE.contains(u16::from(brightness.percent))
                     })
                     || mouse.smart_dimming.is_some_and(|setting| {
                         !mouse

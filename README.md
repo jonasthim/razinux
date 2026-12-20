@@ -46,6 +46,7 @@ wired plates and the twelve-button plate through the linked receiver.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.25](docs/releases/v0.1.25.md) | Saved keyboard brightness for six digital keyboard models, with measured layouts and shared saved settings. | Physical device application and per-key effects remain pending. |
 | [0.1.24](docs/releases/v0.1.24.md) | Saved Lighting for Basilisk V3 Pro, including Fire, Starlight and rotational Wave. | Physical device application remains pending. |
 | [0.1.23](docs/releases/v0.1.23.md) | Saved Lighting effects and brightness for Naga Trinity, Viper Ultimate, DeathAdder V2 Pro, Viper 8Khz, Cobra and Basilisk V3 X HyperSpeed. | Physical device application remains pending. |
 | [0.1.22](docs/releases/v0.1.22.md) | Saved Lighting effects and parameters for seven older Chroma mouse variants, including Wave on the Mamba Elite variants. | Physical device application remains pending. |

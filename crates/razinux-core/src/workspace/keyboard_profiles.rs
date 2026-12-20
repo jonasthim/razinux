@@ -1,4 +1,7 @@
-use super::{MacroBindingPlayback, ProfileBundle, WorkspaceError, validation::text};
+use super::{
+    MacroBindingPlayback, ProfileBundle, SAVED_BRIGHTNESS_RANGE, SavedBrightness, WorkspaceError,
+    validation::text,
+};
 use crate::device::DeviceId;
 use serde::{Deserialize, Serialize};
 use serde_json::Number;
@@ -121,6 +124,8 @@ pub enum ImportedKeyboardProfile {
         family: DigitalKeyboardModel,
         assignments: Vec<SavedKeyboardAssignment>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
+        brightness: Option<SavedBrightness>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
         game_mode: Option<SavedGameMode>,
     },
 }
@@ -165,6 +170,20 @@ impl ImportedKeyboardProfile {
                 Some(assignments)
             }
             Self::HuntsmanV3Pro { .. } => None,
+        }
+    }
+
+    pub fn brightness(&self) -> Option<SavedBrightness> {
+        match self {
+            Self::Digital { brightness, .. } => *brightness,
+            _ => None,
+        }
+    }
+
+    pub fn brightness_mut(&mut self) -> Option<&mut SavedBrightness> {
+        match self {
+            Self::Digital { brightness, .. } => brightness.as_mut(),
+            _ => None,
         }
     }
 
@@ -234,6 +253,13 @@ impl ImportedKeyboardProfile {
     }
 
     pub(super) fn validate(&self) -> Result<(), WorkspaceError> {
+        if self.brightness().is_some_and(|brightness| {
+            !SAVED_BRIGHTNESS_RANGE.contains(u16::from(brightness.percent))
+        }) {
+            return Err(WorkspaceError::Invalid(
+                "Invalid saved keyboard brightness".into(),
+            ));
+        }
         let assignments = match self {
             Self::HuntsmanV3Pro {
                 actuation,

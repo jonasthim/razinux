@@ -1021,6 +1021,7 @@ impl DesktopApp {
             Route::SavedMouseLighting(..) => "Lighting",
             Route::SavedKeyboardKeys(..) => "Keys",
             Route::SavedKeyboardOverview(..) => "Overview",
+            Route::SavedKeyboardLighting(..) => "Lighting",
             Route::SavedHeadsetAudio(..) => "Audio",
             Route::NativePerformance(_) => "Performance",
             Route::NativeButtons(_) => "Buttons",
@@ -1177,7 +1178,8 @@ impl DesktopApp {
                 None
             }
             Route::SavedKeyboardKeys(profile, device)
-            | Route::SavedKeyboardOverview(profile, device) => {
+            | Route::SavedKeyboardOverview(profile, device)
+            | Route::SavedKeyboardLighting(profile, device) => {
                 self.show_saved_keyboard(ui, content, profile, device);
                 None
             }
@@ -1402,7 +1404,8 @@ impl DesktopApp {
                     self.saved_mouse_dock(ui, bounds, profile, device)
                 }
                 Route::SavedKeyboardKeys(profile, device)
-                | Route::SavedKeyboardOverview(profile, device) => {
+                | Route::SavedKeyboardOverview(profile, device)
+                | Route::SavedKeyboardLighting(profile, device) => {
                     self.saved_keyboard_dock(ui, bounds, profile, device)
                 }
                 Route::SavedHeadsetAudio(profile, device) => {

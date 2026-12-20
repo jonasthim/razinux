@@ -116,6 +116,7 @@ fn original_keyboard_exports_reopen_with_the_correct_family_and_assignments() {
                         expected: mode,
                         changes: vec![SavedGameModeSetting::Enabled(false)],
                     }),
+                    brightness: None,
                 })
                 .unwrap();
             let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
@@ -154,4 +155,72 @@ fn mini_import_reports_unavailable_physical_inputs() {
             .len(),
         4
     );
+}
+
+#[test]
+fn saved_keyboard_brightness_preserves_other_saved_settings_and_rejects_stale_edits() {
+    use razinux_core::workspace::{
+        SavedBrightness, SavedBrightnessEdit, SavedBrightnessSlider, WorkspaceError,
+    };
+    for product in [590, 600, 602, 659, 661, 677] {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!(
+            "tests/fixtures/keyboard-family-brightness-{product}.synapse4"
+        ));
+        let file = Synapse4File::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+        let bundle = file
+            .draft_digital_keyboard_family_profile(0)
+            .unwrap()
+            .bundle;
+        let (&device, keyboard) = bundle.profile.imported_keyboards.first_key_value().unwrap();
+        let baseline = SavedBrightness {
+            enabled: false,
+            percent: 100,
+        };
+        assert_eq!(keyboard.brightness(), Some(baseline));
+        let original = keyboard.clone();
+        let assignments = keyboard.assignments().to_vec();
+        let mut next = baseline;
+        SavedBrightnessSlider::SetSwitchFromLevel.set_level(&mut next, 25);
+        assert_eq!(
+            next,
+            SavedBrightness {
+                enabled: true,
+                percent: 25
+            }
+        );
+        let mut workspace = Workspace::default();
+        let profile = workspace
+            .import_profile(bundle, ImportConflict::Reject)
+            .unwrap();
+        let edit = |expected, edited| WorkspaceEdit::EditBlackWidowSettings {
+            profile,
+            device,
+            expected: assignments.clone(),
+            assignments: assignments.clone(),
+            game_mode: None,
+            brightness: Some(SavedBrightnessEdit { expected, edited }),
+        };
+        workspace.edit(edit(baseline, next)).unwrap();
+        let before = workspace.clone();
+        assert!(matches!(
+            workspace.edit(edit(baseline, next)),
+            Err(WorkspaceError::Conflict)
+        ));
+        assert!(
+            workspace
+                .edit(edit(
+                    next,
+                    SavedBrightness {
+                        enabled: true,
+                        percent: 101
+                    }
+                ))
+                .is_err()
+        );
+        assert_eq!(workspace, before);
+        let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+        let mut expected = original;
+        *expected.brightness_mut().unwrap() = next;
+        assert_eq!(reopened.profiles[0].imported_keyboards[&device], expected);
+    }
 }

@@ -541,7 +541,7 @@ fn saved_basilisk_wheel_controls_stage_three_independent_changes_until_save() {
 fn saved_mouse_brightness_sliders_change_the_switch_at_zero() {
     use razinux_core::{
         synapse4::Synapse4File,
-        workspace::{ImportConflict, SavedMouseBrightness},
+        workspace::{ImportConflict, SavedBrightness},
     };
     let naga = Synapse4File::from_bytes(include_bytes!(
         "../../razinux/tests/fixtures/naga-brightness.synapse4"
@@ -602,7 +602,7 @@ fn saved_mouse_brightness_sliders_change_the_switch_at_zero() {
                 .find(|row| row.id == profile)
                 .unwrap();
             row.imported_mice.get_mut(&device).unwrap().brightness =
-                Some(SavedMouseBrightness { enabled, percent });
+                Some(SavedBrightness { enabled, percent });
             assert_eq!(app.workspace, wanted);
         }
         assert!(app.profile_application.is_none());
