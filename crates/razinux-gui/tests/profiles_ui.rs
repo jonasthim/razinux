@@ -1818,6 +1818,33 @@ fn saved_generic_mouse_keys_do_not_gain_naga_sideplate_actions() {
 }
 
 #[test]
+fn current_settings_preserve_imported_headset_and_keyboard_profiles() {
+    for (fixture, headset) in [
+        ("headset-edited-1390.synapse4", true),
+        ("keyboard-family-edited-600.synapse4", false),
+    ] {
+        let ctx = context();
+        let mut app = app();
+        let source = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../razinux/tests/fixtures")
+            .join(fixture);
+        load_synapse_file(&ctx, &mut app, &source);
+        warm(&ctx, &mut app);
+        activate(&ctx, &mut app, Id::unique("profile-confirm"));
+        let imported = app.workspace.profiles.last().unwrap().clone();
+        assert_eq!(imported.imported_headsets.len(), usize::from(headset));
+        assert_eq!(imported.imported_keyboards.len(), usize::from(!headset));
+        app.activate_profile(imported.id).unwrap();
+        app.save_current_as_profile("Current settings copy".into(), String::new())
+            .unwrap();
+        let saved = app.workspace.profiles.last().unwrap();
+        assert_eq!(saved.imported_headsets, imported.imported_headsets);
+        assert_eq!(saved.imported_keyboards, imported.imported_keyboards);
+        assert_eq!(app.workspace.active_profile, Some(saved.id));
+    }
+}
+
+#[test]
 fn naga_layer_triggers_survive_import_and_saving_a_profile_copy() {
     let ctx = context();
     let mut app = app();

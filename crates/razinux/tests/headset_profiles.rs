@@ -1,7 +1,8 @@
 use razinux_core::{
     synapse4::{Record, Synapse4File},
     workspace::{
-        HEADSET_EQ_FREQUENCIES_HZ, ImportConflict, SavedHeadsetEqMode, SavedHeadsetModel, Workspace,
+        HEADSET_EQ_FREQUENCIES_HZ, ImportConflict, SavedHeadsetEqMode, SavedHeadsetModel,
+        Workspace, WorkspaceEdit,
     },
 };
 use razinux_service::workspace_repository::{decode_workspace, encode_workspace};
@@ -96,6 +97,32 @@ fn exact_headset_exports_preserve_all_saved_playback_banks() {
         let exported = reopened.export_profile(profile_id).unwrap();
         assert_eq!(exported.profile.imported_headsets[&id], expected);
         assert!(exported.profile.devices.is_empty());
+        let mut copied_workspace = reopened;
+        let copied = copied_workspace
+            .edit(WorkspaceEdit::CreateProfile {
+                name: format!("Copy of {}", exported.profile.name),
+                description: exported.profile.description,
+                devices: exported.profile.devices,
+                device_names: exported.profile.device_names,
+                imported_mice: exported.profile.imported_mice,
+                imported_keyboards: exported.profile.imported_keyboards,
+                imported_headsets: exported.profile.imported_headsets,
+                mouse_macros: exported.profile.mouse_macros,
+                mouse_keys: exported.profile.mouse_keys,
+                mouse_buttons: exported.profile.mouse_buttons,
+                mouse_layer_triggers: exported.profile.mouse_layer_triggers,
+            })
+            .unwrap()
+            .profile
+            .unwrap();
+        assert_eq!(
+            copied_workspace
+                .export_profile(copied)
+                .unwrap()
+                .profile
+                .imported_headsets[&id],
+            expected
+        );
     }
 }
 
