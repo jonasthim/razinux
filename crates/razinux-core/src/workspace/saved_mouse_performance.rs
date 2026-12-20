@@ -194,7 +194,7 @@ impl ImportedMouseProfile {
     pub fn displayed_dpi(&self) -> Option<[u16; 2]> {
         let performance = self.performance.as_ref()?;
         let stage_dpi = performance.dpi_stages_enabled
-            || SavedMouseModel::from_name(&self.model)
+            || SavedMouseModel::from_profile(self)
                 .is_some_and(SavedMouseModel::supports_saved_advanced_performance);
         if stage_dpi {
             self.sensitivity
@@ -210,7 +210,7 @@ impl ImportedMouseProfile {
         &self,
     ) -> Option<(SavedMousePerformanceLimits, SavedMousePerformanceSettings)> {
         let limits = if self.performance.is_some() {
-            let model = SavedMouseModel::from_name(&self.model)?;
+            let model = SavedMouseModel::from_profile(self)?;
             SavedMousePerformanceLimits {
                 dpi: model.dpi_range(),
                 separate_xy: model.supports_separate_xy(),

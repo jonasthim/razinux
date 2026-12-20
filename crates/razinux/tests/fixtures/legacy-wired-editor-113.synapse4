@@ -1,0 +1,13 @@
+{
+  "productId": 113,
+  "deviceName": "Razer DeathAdder Essential",
+  "category": "MOUSE",
+  "profiles": [
+    {
+      "name": "Stock 113",
+      "payload": "eyJndWlkIjoiZml4dHVyZS0xMTMiLCJuYW1lIjoiU3RvY2sgMTEzIiwiZHBpIjp7IngiOjE4MDAsInkiOjE4MDB9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInN3aXRjaE9mZkxpZ2h0aW5nIjp7ImlzRGlzcGxheU9uIjpmYWxzZSwiaXNJZGxlRW5hYmxlZCI6ZmFsc2UsImlkbGVNaW51dGVzIjoxfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMDBmZjAwIn19LCJtYXBwaW5ncyI6W10sImRwaVN0YWdlcyI6eyJzdGFnZXMiOlt7IngiOjgwMCwieSI6ODAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6MTgwMCwieSI6MTgwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjpmYWxzZX0seyJ4IjoyNDAwLCJ5IjoyNDAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6MzYwMCwieSI6MzYwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjYzMDAsInkiOjYzMDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX1dLCJhY3RpdmUiOjUsImVuYWJsZSI6dHJ1ZSwiY291bnQiOjR9LCJwb2xsaW5nUmF0ZSI6NTAwfQ==",
+      "hash": "b5946f9c6f139f381b4ddc5d138a2496"
+    }
+  ],
+  "macros": []
+}

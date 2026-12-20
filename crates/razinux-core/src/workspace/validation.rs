@@ -155,6 +155,9 @@ impl Workspace {
                 if id.is_nil()
                     || profile.devices.contains_key(id)
                     || !text(&mouse.model, 256, false)
+                    || (mouse.source_product_id.is_some()
+                        && (mouse.performance.is_none()
+                            || super::SavedMouseModel::from_profile(mouse).is_none()))
                     || !mouse.sensitivity.valid_stored()
                     || mouse.polling_hz == 0
                     || mouse.brightness.is_some_and(|brightness| {
@@ -447,7 +450,7 @@ fn valid_saved_performance(
     performance: &super::SavedMousePerformance,
 ) -> bool {
     use super::{DUAL_RATE_MOUSE_MAX_STAGES, SavedMouseModel};
-    let Some(model) = SavedMouseModel::from_name(&mouse.model) else {
+    let Some(model) = SavedMouseModel::from_profile(mouse) else {
         return false;
     };
     model.accepts_wireless_rate(performance.wireless_polling_hz)

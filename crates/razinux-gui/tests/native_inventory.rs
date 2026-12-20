@@ -2645,6 +2645,7 @@ fn exercise_side_button_edit_with_readback(
         let other_entry = DeviceId::new_v4();
         let mouse = ImportedMouseProfile {
             model: "Razer Naga Pro".into(),
+            source_product_id: None,
             sensitivity: Sensitivity {
                 stages: vec![[800, 800]],
                 active: 0,
@@ -3822,6 +3823,7 @@ fn desktop_saved_performance_applies_each_draft_after_explicit_confirmation() {
                 DeviceId::new_v4(),
                 ImportedMouseProfile {
                     model: "Razer Naga Pro".into(),
+                    source_product_id: None,
                     sensitivity: Sensitivity {
                         stages: vec![[400, 450], [1700, 1750], [3100, 3150]],
                         active: 1,
