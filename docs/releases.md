@@ -24,6 +24,32 @@ new attempt number. Tagged releases reuse artifacts from a
 successful main CI run for the exact commit.
 [GitHub job reruns](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs)
 
+## Verified 0.1.5 release
+
+The packaged desktop shows the wired Naga Pro as **Partly mapped** in Gear
+and puts the idle dongle under **USB receivers**. The packaged
+`naga-brightness-selectors` diagnostic read both brightness selectors on the
+wired Naga Pro 2.1.0.0. The sample covered profile slot 1 and the six-button
+plate. The trace recorded 17 getter requests and zero setting writes.
+
+All ten public downloads matched the accepted build of
+`eb7a457f8468779dc74744c97db3bf215d5c5297` and its nonpublishing preview.
+A failed-job rerun reused the passing package job and retained the accepted
+bundle at attempt 2. The binary AUR recipe rebuilt from the verified Arch
+package. The rebuilt executables, device-access rule and install helper
+matched the accepted payloads.
+
+- Accepted checksum manifest SHA-256 `2e937963ce7c2db86c66a902a2434b4ae528ced7df678ee65f6f4cf7b1128428`
+- Packaged readback and Gear receipt manifest SHA-256 `0fa9b7ddfd6796ac1d77d6bef0fa15a934ad1ad2047c30174bd587454ab2c42f`
+- Public download verification receipt SHA-256 `faaec66ea80166ed6992a5671fb9b0685696977bee05bbdad1ffc95db2b7158a`
+- Arch recipe rebuild receipt manifest SHA-256 `f10367f41df3e8e479d7acefef16caeba10de2efd42c20c348c59fda33575d12`
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.5) ·
+[Release notes](releases/v0.1.5.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49856212926/attempts/2) ·
+[Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/49864806453) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/49865410557)
+
 ## Current release workflow
 
 1. Update the workspace version, lockfile and Arch VCS seed. Author
