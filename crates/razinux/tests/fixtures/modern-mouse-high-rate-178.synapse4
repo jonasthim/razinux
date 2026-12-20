@@ -1,0 +1,13 @@
+{
+  "productId": 178,
+  "deviceName": "Razer DeathAdder V3",
+  "category": "MOUSE",
+  "profiles": [
+    {
+      "name": "Stock 178",
+      "payload": "eyJndWlkIjoiZml4dHVyZS0xNzgiLCJuYW1lIjoiU3RvY2sgMTc4IiwiZHBpIjp7IngiOjgwMCwieSI6ODAwfSwibWFwcGluZ3MiOltdLCJkcGlTdGFnZXMiOnsic3RhZ2VzIjpbeyJ4Ijo0MDAsInkiOjQwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjgwMCwieSI6ODAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOmZhbHNlfSx7IngiOjE2MDAsInkiOjE2MDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX0seyJ4IjozMjAwLCJ5IjozMjAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6MzAwMDAsInkiOjI5OTUwLCJpbmRlcGVuZGVudCI6dHJ1ZSwidmlzaWJsZSI6dHJ1ZX1dLCJhY3RpdmUiOjUsImVuYWJsZSI6dHJ1ZSwiY291bnQiOjR9LCJwb2xsaW5nUmF0ZSI6ODAwMH0=",
+      "hash": "27c20e07179f1012abc6ce4c9fcec076"
+    }
+  ],
+  "macros": []
+}

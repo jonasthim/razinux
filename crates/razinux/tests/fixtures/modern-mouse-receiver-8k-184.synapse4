@@ -1,0 +1,13 @@
+{
+  "productId": 184,
+  "deviceName": "Razer Viper V3 HyperSpeed",
+  "category": "MOUSE",
+  "profiles": [
+    {
+      "name": "Stock 184",
+      "payload": "eyJndWlkIjoiZml4dHVyZS0xODQiLCJuYW1lIjoiU3RvY2sgMTg0IiwiZHBpIjp7IngiOjgwMCwieSI6ODAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjN9LCJtYXBwaW5ncyI6W10sImRwaVN0YWdlcyI6eyJzdGFnZXMiOlt7IngiOjQwMCwieSI6NDAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6ODAwLCJ5Ijo4MDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6ZmFsc2V9LHsieCI6MTYwMCwieSI6MTYwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjMyMDAsInkiOjMyMDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX0seyJ4IjozMDAwMCwieSI6Mjk5NTAsImluZGVwZW5kZW50Ijp0cnVlLCJ2aXNpYmxlIjp0cnVlfV0sImFjdGl2ZSI6NSwiZW5hYmxlIjp0cnVlLCJjb3VudCI6NH0sInBvbGxpbmdSYXRlIjoxMDAwLCJwb2xsaW5nUmF0ZVdpcmVsZXNzIjo4MDAwLCJsb3dQb3dlck1vZGUiOjMwfQ==",
+      "hash": "c930b9bd29503726197bc0d47e340423"
+    }
+  ],
+  "macros": []
+}

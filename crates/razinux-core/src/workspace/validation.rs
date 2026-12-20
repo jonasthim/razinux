@@ -446,27 +446,27 @@ fn valid_saved_performance(
     mouse: &super::ImportedMouseProfile,
     performance: &super::SavedMousePerformance,
 ) -> bool {
-    use super::{DUAL_RATE_MOUSE_MAX_STAGES, MOUSE_STANDARD_POLLING_HZ, SavedMouseModel};
+    use super::{DUAL_RATE_MOUSE_MAX_STAGES, SavedMouseModel};
     let Some(model) = SavedMouseModel::from_name(&mouse.model) else {
         return false;
     };
     model.accepts_wireless_rate(performance.wireless_polling_hz)
         && (model.supports_separate_xy()
             || (!mouse.sensitivity.separate_xy && performance.dpi[0] == performance.dpi[1]))
-        && MOUSE_STANDARD_POLLING_HZ.contains(&mouse.polling_hz)
+        && model.wired_profile_rates().contains(&mouse.polling_hz)
         && mouse.sensitivity.stages.len() <= DUAL_RATE_MOUSE_MAX_STAGES
         && (performance.independent_dpi_stages.is_none() || model.supports_per_stage_axes())
         && performance.valid_dpi_bank(&mouse.sensitivity, model.dpi_range())
         && performance.rotation.is_none_or(|rotation| {
-            model.supports_saved_advanced_performance() && rotation.is_valid()
+            model.supports_saved_rotation_and_game_polling() && rotation.is_valid()
         })
         && performance
             .dynamic_sensitivity
             .as_ref()
             .is_none_or(|curve| model.supports_saved_advanced_performance() && curve.is_valid())
         && performance.in_game_polling.is_none_or(|game| {
-            model.supports_saved_advanced_performance()
-                && game.valid_for(&MOUSE_STANDARD_POLLING_HZ, model.wireless_profile_rates())
+            model.supports_saved_rotation_and_game_polling()
+                && game.valid_for(model.wired_profile_rates(), model.wireless_profile_rates())
         })
         && mouse
             .sensitivity
