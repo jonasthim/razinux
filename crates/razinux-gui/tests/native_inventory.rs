@@ -2652,12 +2652,13 @@ fn exercise_side_button_edit_with_readback(
         let mouse = ImportedMouseProfile {
             model: "Razer Naga Pro".into(),
             source_product_id: None,
-            sensitivity: Sensitivity {
+            sensitivity: Some(Sensitivity {
                 stages: vec![[800, 800]],
                 active: 0,
                 separate_xy: false,
-            },
-            polling_hz: 1000,
+            }),
+            polling_hz: Some(1000),
+            application_profile: None,
             brightness: None,
             smart_dimming: None,
             quick_effect: None,
@@ -3830,12 +3831,13 @@ fn desktop_saved_performance_applies_each_draft_after_explicit_confirmation() {
                 ImportedMouseProfile {
                     model: "Razer Naga Pro".into(),
                     source_product_id: None,
-                    sensitivity: Sensitivity {
+                    sensitivity: Some(Sensitivity {
                         stages: vec![[400, 450], [1700, 1750], [3100, 3150]],
                         active: 1,
                         separate_xy: true,
-                    },
-                    polling_hz: 1000,
+                    }),
+                    polling_hz: Some(1000),
+                    application_profile: None,
                     brightness: None,
                     smart_dimming: None,
                     quick_effect: None,

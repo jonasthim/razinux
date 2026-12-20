@@ -83,15 +83,21 @@ fn deathadder_v3_hyperspeed_imports_and_reopens_reference_performance() {
         }
         let rotation = performance.rotation.unwrap();
         if index == 1 {
-            assert_eq!(mouse.sensitivity.stages[4], [26_000, 25_950]);
-            assert_eq!(mouse.sensitivity.active, 4);
-            assert!(mouse.sensitivity.separate_xy);
+            assert_eq!(
+                mouse.sensitivity.as_ref().unwrap().stages[4],
+                [26_000, 25_950]
+            );
+            assert_eq!(mouse.sensitivity.as_ref().unwrap().active, 4);
+            assert!(mouse.sensitivity.as_ref().unwrap().separate_xy);
             assert_eq!(
                 performance.independent_dpi_stages.as_deref(),
                 Some([false, false, false, false, true].as_slice())
             );
             assert_eq!(
-                (mouse.polling_hz, performance.wireless_polling_hz.unwrap()),
+                (
+                    mouse.polling_hz.unwrap(),
+                    performance.wireless_polling_hz.unwrap()
+                ),
                 (500, 8000)
             );
             assert_eq!(
@@ -144,11 +150,11 @@ fn deathadder_v3_hyperspeed_imports_and_reopens_reference_performance() {
             .unwrap();
         let mut draft = draft;
         let edited = draft.profile.imported_mice.get_mut(&device).unwrap();
-        edited.polling_hz = 125;
+        edited.polling_hz = Some(125);
         if index == 1 {
             edited.performance.as_mut().unwrap().independent_dpi_stages = Some(vec![false; 5]);
-            edited.sensitivity.separate_xy = false;
-            edited.sensitivity.stages[4][1] = 26_000;
+            edited.sensitivity.as_mut().unwrap().separate_xy = false;
+            edited.sensitivity.as_mut().unwrap().stages[4][1] = 26_000;
         }
         imported.push((profile, draft));
     }
@@ -401,7 +407,10 @@ fn viper_v3_pro_import_keeps_fine_dpi_and_separate_game_polling() {
         assert_eq!(mouse.model, "Razer Viper V3 Pro");
         assert!(mouse.target.is_none() && draft.profile.devices.is_empty());
         assert_eq!(
-            (mouse.polling_hz, performance.wireless_polling_hz.unwrap()),
+            (
+                mouse.polling_hz.unwrap(),
+                performance.wireless_polling_hz.unwrap()
+            ),
             (wired, wireless)
         );
         assert_eq!(performance.dpi_stages_enabled, index != 4);
@@ -419,8 +428,11 @@ fn viper_v3_pro_import_keeps_fine_dpi_and_separate_game_polling() {
         (limits.dpi.min, limits.dpi.max, limits.dpi.step),
         (100, 35_000, 1)
     );
-    assert_eq!(mouse.sensitivity.stages[4], [35_000, 34_999]);
-    assert_eq!(mouse.sensitivity.active, 4);
+    assert_eq!(
+        mouse.sensitivity.as_ref().unwrap().stages[4],
+        [35_000, 34_999]
+    );
+    assert_eq!(mouse.sensitivity.as_ref().unwrap().active, 4);
     let dual_rate = expected.dual_rate.as_ref().unwrap();
     assert_eq!(
         dual_rate.visible_dpi_stages,
@@ -457,7 +469,10 @@ fn viper_v3_pro_import_keeps_fine_dpi_and_separate_game_polling() {
     let performance = mouse.performance.as_ref().unwrap();
     assert_eq!(performance.wireless_polling_hz.unwrap(), 2000);
     assert_eq!(performance.in_game_polling, Some(game));
-    assert_eq!(mouse.sensitivity.stages[4], [35_000, 34_999]);
+    assert_eq!(
+        mouse.sensitivity.as_ref().unwrap().stages[4],
+        [35_000, 34_999]
+    );
 }
 
 #[test]
@@ -567,7 +582,10 @@ fn saved_stage_bank_edits_active_dpi_while_disabled_and_preserves_other_stages()
         assert_ne!(mouse.displayed_dpi(), Some(performance.dpi));
         assert_eq!(
             mouse.displayed_dpi(),
-            Some(mouse.sensitivity.stages[mouse.sensitivity.active])
+            Some(
+                mouse.sensitivity.as_ref().unwrap().stages
+                    [mouse.sensitivity.as_ref().unwrap().active]
+            )
         );
     }
 
@@ -588,7 +606,7 @@ fn saved_stage_bank_edits_active_dpi_while_disabled_and_preserves_other_stages()
     for draft in drafts {
         let (&device, mouse) = draft.profile.imported_mice.first_key_value().unwrap();
         let (limits, expected) = mouse.editable_performance().unwrap();
-        let active = mouse.sensitivity.active;
+        let active = mouse.sensitivity.as_ref().unwrap().active;
         let performance = mouse.performance.as_ref().unwrap();
         let hidden = performance
             .visible_dpi_stages
@@ -637,7 +655,7 @@ fn saved_stage_bank_edits_active_dpi_while_disabled_and_preserves_other_stages()
 
         let mut expected = draft;
         let mouse = expected.profile.imported_mice.get_mut(&device).unwrap();
-        mouse.sensitivity.stages[active] = [1650, 1850];
+        mouse.sensitivity.as_mut().unwrap().stages[active] = [1650, 1850];
         mouse.performance.as_mut().unwrap().dpi_stages_enabled = false;
         let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
         assert_eq!(reopened.export_profile(profile).unwrap(), expected);
@@ -823,7 +841,7 @@ fn viper_v3_pro_import_keeps_presets_custom_curve_and_pending_samples() {
             .imported_mice
             .get_mut(&device)
             .unwrap()
-            .polling_hz = 500;
+            .polling_hz = Some(500);
         imported.push((profile, expected));
     }
     let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
@@ -2265,13 +2283,13 @@ fn viper_mini_performance_import_is_unbound_and_preserves_measured_settings() {
     assert!(draft.profile.sole_imported_naga().is_none());
     let (&entry, mouse) = draft.profile.imported_mice.first_key_value().unwrap();
     assert_eq!(mouse.model, "Razer Viper Mini");
-    assert_eq!(mouse.polling_hz, 500);
-    assert_eq!(mouse.sensitivity.active, 3);
+    assert_eq!(mouse.polling_hz.unwrap(), 500);
+    assert_eq!(mouse.sensitivity.as_ref().unwrap().active, 3);
     assert_eq!(
-        mouse.sensitivity.stages,
+        mouse.sensitivity.as_ref().unwrap().stages,
         [[400; 2], [800; 2], [1600; 2], [3200; 2], [6400; 2]]
     );
-    assert!(!mouse.sensitivity.separate_xy);
+    assert!(!mouse.sensitivity.as_ref().unwrap().separate_xy);
     assert!(draft.profile.mouse_buttons.is_empty());
     let mut workspace = Workspace::default();
     let profile = workspace
@@ -5217,10 +5235,11 @@ fn cli_imports_without_a_template_and_retains_macro_links_in_profile_round_trips
         .unwrap();
     assert_eq!(settings.model, "Razer Naga Pro");
     assert_eq!(
-        settings.sensitivity.stages[settings.sensitivity.active],
+        settings.sensitivity.as_ref().unwrap().stages
+            [settings.sensitivity.as_ref().unwrap().active],
         [1600, 1650]
     );
-    assert_eq!(settings.polling_hz, 500);
+    assert_eq!(settings.polling_hz, Some(500));
     assert_eq!(bundle.macros.len(), 1);
     let bindings = &bundle.profile.mouse_macros[device];
     assert_eq!(bindings.len(), 4);
@@ -5610,8 +5629,8 @@ fn saved_wired_performance_edit_matches_reference_and_preserves_other_settings()
         let baseline_mouse = original.clone();
         let reference_mouse = reference.profile.imported_mice.values().next().unwrap();
         let mut edited = baseline.clone();
-        edited.sensitivity = reference_mouse.sensitivity.clone();
-        edited.polling_hz = reference_mouse.polling_hz;
+        edited.sensitivity = reference_mouse.sensitivity.clone().unwrap();
+        edited.polling_hz = reference_mouse.polling_hz.unwrap();
         let mut workspace = Workspace::default();
         let profile = workspace
             .import_profile(before, ImportConflict::KeepBoth)
@@ -5635,8 +5654,8 @@ fn saved_wired_performance_edit_matches_reference_and_preserves_other_settings()
         wanted.profiles[0].imported_mice.insert(
             device,
             ImportedMouseProfile {
-                sensitivity: edited.sensitivity,
-                polling_hz: edited.polling_hz,
+                sensitivity: Some(edited.sensitivity),
+                polling_hz: Some(edited.polling_hz),
                 ..baseline_mouse
             },
         );
@@ -7124,7 +7143,7 @@ fn basilisk_v3_import_keeps_each_wheel_setting_and_independent_axes() {
         );
         if index == 4 {
             assert_eq!(
-                mouse.sensitivity.stages,
+                mouse.sensitivity.as_ref().unwrap().stages,
                 [
                     [400, 450],
                     [800, 850],
@@ -7133,17 +7152,17 @@ fn basilisk_v3_import_keeps_each_wheel_setting_and_independent_axes() {
                     [26000, 25950]
                 ]
             );
-            assert_eq!(mouse.sensitivity.active, 4);
-            assert!(mouse.sensitivity.separate_xy);
-            assert_eq!(mouse.polling_hz, 500);
+            assert_eq!(mouse.sensitivity.as_ref().unwrap().active, 4);
+            assert!(mouse.sensitivity.as_ref().unwrap().separate_xy);
+            assert_eq!(mouse.polling_hz.unwrap(), 500);
         } else {
             assert_eq!(
-                mouse.sensitivity.stages,
+                mouse.sensitivity.as_ref().unwrap().stages,
                 [[400; 2], [800; 2], [1600; 2], [3200; 2], [6400; 2]]
             );
-            assert_eq!(mouse.sensitivity.active, 2);
-            assert!(!mouse.sensitivity.separate_xy);
-            assert_eq!(mouse.polling_hz, 1000);
+            assert_eq!(mouse.sensitivity.as_ref().unwrap().active, 2);
+            assert!(!mouse.sensitivity.as_ref().unwrap().separate_xy);
+            assert_eq!(mouse.polling_hz.unwrap(), 1000);
         }
         assert_eq!(
             decode_profile(&encode_profile(&draft).unwrap()).unwrap(),
@@ -7650,7 +7669,10 @@ fn deathadder_v3_pro_import_keeps_transport_rates_and_full_dpi_stages() {
                 && mouse.brightness.is_none()
                 && draft.profile.devices.is_empty()
         );
-        assert_eq!(mouse.polling_hz, if index == 1 { 500 } else { 1000 });
+        assert_eq!(
+            mouse.polling_hz.unwrap(),
+            if index == 1 { 500 } else { 1000 }
+        );
         assert_eq!(
             performance.wireless_polling_hz.unwrap(),
             if index == 2 { 125 } else { 1000 }
@@ -7661,12 +7683,15 @@ fn deathadder_v3_pro_import_keeps_transport_rates_and_full_dpi_stages() {
             performance.visible_dpi_stages,
             [true, true, index != 4, true, true]
         );
-        assert_eq!(mouse.sensitivity.stages.len(), 5);
+        assert_eq!(mouse.sensitivity.as_ref().unwrap().stages.len(), 5);
         let independent = matches!(index, 3 | 4);
-        assert_eq!(mouse.sensitivity.separate_xy, independent);
-        assert_eq!(mouse.sensitivity.active, if independent { 4 } else { 2 });
+        assert_eq!(mouse.sensitivity.as_ref().unwrap().separate_xy, independent);
         assert_eq!(
-            mouse.sensitivity.stages[4],
+            mouse.sensitivity.as_ref().unwrap().active,
+            if independent { 4 } else { 2 }
+        );
+        assert_eq!(
+            mouse.sensitivity.as_ref().unwrap().stages[4],
             if independent {
                 [30_000, 29_950]
             } else {
@@ -7859,7 +7884,10 @@ fn deathadder_hyperpolling_import_preserves_transport_rates_and_buttons() {
         assert!(mouse.target.is_none() && draft.profile.devices.is_empty());
         let performance = mouse.performance.as_ref().unwrap();
         assert_eq!(
-            (mouse.polling_hz, performance.wireless_polling_hz.unwrap()),
+            (
+                mouse.polling_hz.unwrap(),
+                performance.wireless_polling_hz.unwrap()
+            ),
             (wired, wireless)
         );
         assert_eq!(performance.dpi_stages_enabled, index != 4);
@@ -7869,9 +7897,12 @@ fn deathadder_hyperpolling_import_preserves_transport_rates_and_buttons() {
         );
         let buttons = &draft.profile.mouse_buttons[&id];
         if index == 3 {
-            assert_eq!(mouse.sensitivity.active, 4);
-            assert_eq!(mouse.sensitivity.stages[4], [30_000, 29_950]);
-            assert!(mouse.sensitivity.separate_xy);
+            assert_eq!(mouse.sensitivity.as_ref().unwrap().active, 4);
+            assert_eq!(
+                mouse.sensitivity.as_ref().unwrap().stages[4],
+                [30_000, 29_950]
+            );
+            assert!(mouse.sensitivity.as_ref().unwrap().separate_xy);
             assert_eq!(
                 draft.profile.mouse_layer_triggers[&id],
                 [MouseBindingInput::SideFront]
@@ -8006,8 +8037,8 @@ fn saved_dual_rate_polling_edits_use_each_models_exported_rates() {
         wanted.profiles[0].imported_mice.insert(
             device,
             razinux_core::workspace::ImportedMouseProfile {
-                sensitivity: edited.sensitivity,
-                polling_hz: edited.polling_hz,
+                sensitivity: Some(edited.sensitivity),
+                polling_hz: Some(edited.polling_hz),
                 performance: edited.dual_rate,
                 ..original_mouse
             },
@@ -8066,7 +8097,10 @@ fn saved_dual_rate_edits_preserve_hidden_rows_and_disabled_banks() {
         workspace.edit(create_edit(edited.clone())).unwrap();
         let saved = &workspace.profiles[0].imported_mice[&device];
         assert_eq!(saved.editable_performance().unwrap().1, edited);
-        assert_eq!(saved.sensitivity.stages[2], expected.sensitivity.stages[2]);
+        assert_eq!(
+            saved.sensitivity.as_ref().unwrap().stages[2],
+            expected.sensitivity.stages[2]
+        );
     }
 }
 
@@ -8149,7 +8183,10 @@ fn cobra_pro_import_preserves_measured_performance_and_light_levels() {
         assert_eq!(mouse.smart_dimming, setting(dimming));
         let performance = mouse.performance.as_ref().unwrap();
         assert_eq!(
-            (mouse.polling_hz, performance.wireless_polling_hz.unwrap()),
+            (
+                mouse.polling_hz.unwrap(),
+                performance.wireless_polling_hz.unwrap()
+            ),
             rates
         );
         assert_eq!(performance.dpi, [800, 800]);
@@ -8159,9 +8196,12 @@ fn cobra_pro_import_preserves_measured_performance_and_light_levels() {
             [true, true, index != 3, true, true]
         );
         if index == 3 {
-            assert_eq!(mouse.sensitivity.active, 4);
-            assert_eq!(mouse.sensitivity.stages[4], [30_000, 29_950]);
-            assert!(mouse.sensitivity.separate_xy);
+            assert_eq!(mouse.sensitivity.as_ref().unwrap().active, 4);
+            assert_eq!(
+                mouse.sensitivity.as_ref().unwrap().stages[4],
+                [30_000, 29_950]
+            );
+            assert!(mouse.sensitivity.as_ref().unwrap().separate_xy);
         }
         let profile = workspace
             .import_profile(draft.clone(), ImportConflict::KeepBoth)

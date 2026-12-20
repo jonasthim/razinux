@@ -1448,7 +1448,7 @@ fn show_standard_mouse_diagram(
     let underside = if matches!(
         layout,
         PairedLayerHoldLayout::BasiliskV3XHyperSpeed
-            | PairedLayerHoldLayout::LegacyWired(98 | 101 | 128 | 131 | 140 | 161)
+            | PairedLayerHoldLayout::LegacyWired(98 | 101 | 128 | 131 | 140 | 161 | 199)
     ) {
         None
     } else {
@@ -1472,7 +1472,7 @@ fn show_standard_mouse_diagram(
         | PairedLayerHoldLayout::BasiliskV3XHyperSpeed
         | PairedLayerHoldLayout::LegacyWired(
             70 | 92 | 98 | 100 | 101 | 108 | 115 | 117 | 128 | 131 | 132 | 133 | 134 | 140 | 156
-            | 161 | 203 | 204 | 211 | 214 | 226 | 235 | 2594 | 45066,
+            | 161 | 199 | 203 | 204 | 208 | 211 | 214 | 226 | 235 | 2594 | 45066,
         ) => art::paint(ui, art_id, art_bounds, DeviceKind::Mouse, theme::MUTED),
         _ => art::paint_mouse_without_top_button(ui, art_id, art_bounds, theme::MUTED),
     };
@@ -1511,7 +1511,9 @@ fn show_standard_mouse_diagram(
                     if matches!(
                         layout,
                         PairedLayerHoldLayout::BasiliskV3XHyperSpeed
-                            | PairedLayerHoldLayout::LegacyWired(98 | 101 | 128 | 131 | 140 | 161)
+                            | PairedLayerHoldLayout::LegacyWired(
+                                98 | 101 | 128 | 131 | 140 | 161 | 199
+                            )
                     ) =>
                 {
                     p::TOP_BUTTON_CALLOUTS[3]

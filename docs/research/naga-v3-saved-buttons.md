@@ -30,3 +30,5 @@ Razinux preserves the separate plate identities and renders all 33 input slots p
 The original checksum-bearing software profile exports are retained as Rust test fixtures.
 
 The isolated Linux desktop rendered all three plate groups and changed six-button plate button 1 to Back, while twelve-button plate button 1 remained Disabled. The saved workspace persisted after restarting the resident. Desktop acceptance receipt SHA-256 `65c82c1fbbae69f09a8c3b2544b671e6b97a20383f9d609e8a2d9224026fd9a8`. Desktop executable SHA-256 `875d70ae2248db51b16ac33d0420cc9309d60bff8bdcaaa0974a3a468638d902`; resident executable SHA-256 `3955fa755b374dc3ca878de12eb60625e386a43aee2123d15f1cafbfc902996e`.
+
+The later [Pro Click V2 application-profile investigation](pro-click-v2-application-profiles.md) recovered and exported ordinary keyboard chords through the combined editor. Standalone keyboard chords are now supported on the affected dedicated inputs. Keyboard-and-mouse combination and predefined application actions remain pending.

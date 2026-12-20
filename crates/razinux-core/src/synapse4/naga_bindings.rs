@@ -485,7 +485,7 @@ impl Layout {
                     (_, None, "DKM_SB_02", "DKMInput") => Some(SensitivityClutch),
                     (_, None, "DKM_SB_03", "DKMInput") => Some(SensitivityCycle),
                     (_, None, "DKM_M_106", "DKMInput") => Some(WheelModeToggle),
-                    (211 | 218 | 231, None, "DKM_SB_210", "DKMInput")
+                    (199 | 208 | 211 | 218 | 231, None, "DKM_SB_210", "DKMInput")
                     | (226 | 235, None, "DKM_AI_PROMPT", "DKMInput") => Some(AiPromptButton),
                     (226 | 231 | 235, None, "DKM_HYPERSHIFT", "DKMInput") => Some(FunctionButton),
                     (_, None, "RepeatScrollLeft", "MouseInput") => Some(WheelLeft),

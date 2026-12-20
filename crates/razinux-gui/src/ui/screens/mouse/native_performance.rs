@@ -147,18 +147,15 @@ pub(crate) fn show(
         .inner
     });
 
-    if let Some(saved) = saved
-        && let Some(&[x, y]) = saved.sensitivity.stages.get(saved.sensitivity.active)
+    if let Some(sensitivity) = saved.and_then(|mouse| mouse.sensitivity.as_ref())
+        && let Some(&[x, y]) = sensitivity.stages.get(sensitivity.active)
     {
         let saved_dpi = if x == y {
             x.to_string()
         } else {
             format!("{x} × {y}")
         };
-        let text = format!(
-            "Saved stage {} · {saved_dpi} DPI",
-            saved.sensitivity.active + 1
-        );
+        let text = format!("Saved stage {} · {saved_dpi} DPI", sensitivity.active + 1);
         let title_width = w::galley(ui, stages_title, FontRole::SectionHeading, theme::TEXT)
             .size()
             .x;
@@ -239,7 +236,8 @@ pub(crate) fn show(
             }
             #[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
             if saved
-                .and_then(|mouse| read.saved_sensitivity_edit(&mouse.sensitivity))
+                .and_then(|mouse| mouse.sensitivity.as_ref())
+                .and_then(|sensitivity| read.saved_sensitivity_edit(sensitivity))
                 .is_some()
             {
                 let caption = "Stage saved DPI";
@@ -350,15 +348,15 @@ pub(crate) fn show(
             rate_label
         };
         hint(ui, id.with("rate"), rate_label, &value);
-        if let Some(saved) = saved {
-            let text = format!("Saved · {} Hz", saved.polling_hz);
+        if let Some(rate) = saved.and_then(|mouse| mouse.polling_hz) {
+            let text = format!("Saved · {rate} Hz");
             let y = inner.bottom() - theme::CONTROL_HEIGHT;
             let right = inner.right();
             #[cfg(any(
                 feature = "naga-polling-write-lab",
                 feature = "viper-polling-write-lab"
             ))]
-            let right = if let Some(target) = read.saved_polling_edit(saved.polling_hz) {
+            let right = if let Some(target) = read.saved_polling_edit(rate) {
                 let caption = "Stage saved rate";
                 let size = Vec2::new(w::button_width(ui, caption), theme::CONTROL_HEIGHT);
                 let button = Rect::from_min_size(Pos2::new(right - size.x, y), size);
@@ -409,8 +407,8 @@ pub(crate) fn show(
         false
     };
     #[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
-    if stage_saved && let Some(saved) = saved {
-        read.stage_saved_sensitivity(&saved.sensitivity);
+    if stage_saved && let Some(sensitivity) = saved.and_then(|mouse| mouse.sensitivity.as_ref()) {
+        read.stage_saved_sensitivity(sensitivity);
     }
     #[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
     if let Some(value) = next {

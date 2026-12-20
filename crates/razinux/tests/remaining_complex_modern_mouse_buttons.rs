@@ -72,10 +72,7 @@ fn complex_mouse_button_profiles_retain_original_prompt_settings_and_restriction
             layout.supports_ai_prompt(WheelUp),
             matches!(product, 218 | 235)
         );
-        assert_eq!(
-            layout.supports_key_assignment(AiPromptButton),
-            product != 218
-        );
+        assert!(layout.supports_key_assignment(AiPromptButton));
         assert_eq!(
             layout.supports_sensitivity(AiPromptButton),
             matches!(product, 211 | 226)

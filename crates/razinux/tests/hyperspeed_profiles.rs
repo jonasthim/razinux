@@ -47,7 +47,10 @@ fn vendor_stock_and_changed_exports_round_trip() {
             assert_eq!(limits.dpi.max, maximum);
             assert_eq!(limits.separate_xy, product == 180);
             assert_eq!(performance.dpi, [direct, direct]);
-            assert_eq!(mouse.sensitivity.active, if changed { 4 } else { 2 });
+            assert_eq!(
+                mouse.sensitivity.as_ref().unwrap().active,
+                if changed { 4 } else { 2 }
+            );
             assert_eq!(
                 performance.visible_dpi_stages,
                 [true, !changed, true, true, true]
@@ -62,7 +65,7 @@ fn vendor_stock_and_changed_exports_round_trip() {
                 }
             );
             assert_eq!(
-                mouse.sensitivity.stages[4],
+                mouse.sensitivity.as_ref().unwrap().stages[4],
                 if changed {
                     [
                         maximum,
@@ -77,7 +80,10 @@ fn vendor_stock_and_changed_exports_round_trip() {
                 }
             );
             assert_eq!(
-                (mouse.polling_hz, performance.wireless_polling_hz.unwrap()),
+                (
+                    mouse.polling_hz.unwrap(),
+                    performance.wireless_polling_hz.unwrap()
+                ),
                 if changed { (500, 125) } else { (1000, 1000) }
             );
             assert!(settings.valid_for(limits));
@@ -132,6 +138,8 @@ fn cli_prepares_unassigned_vendor_import() {
             .next()
             .unwrap()
             .sensitivity
+            .as_ref()
+            .unwrap()
             .active,
         4
     );

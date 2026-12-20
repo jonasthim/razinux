@@ -545,3 +545,5 @@ The [additional modern mouse Buttons investigation](research/remaining-complex-m
 The [Naga V3 Pro Buttons investigation](research/naga-v3-saved-buttons.md) preserves the separate two-, six- and twelve-button software mappings and the exact top controls. Live plate detection, device application and other assignment types remain pending.
 
 The regular [0.1.41 release](releases.md#verified-0141-release) passed 68 isolated packaged desktop trials, verified the AppImage upgrade and binary AUR payload, and published all ten byte-matched assets. The product page lists 91 device cards. These software and packaging checks leave the physical application scope unchanged.
+
+The [Pro Click V2 application-profile investigation](research/pro-click-v2-application-profiles.md) adds saved Buttons and macro editing for both models, preserves optional application polling fields, and retains the absence of device-level settings. Device-level Performance, physical application and advanced assignment types remain pending.

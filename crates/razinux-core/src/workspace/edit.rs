@@ -311,8 +311,8 @@ impl Workspace {
                         "Saved performance is outside the profile limits".into(),
                     ));
                 }
-                mouse.sensitivity = edited.sensitivity;
-                mouse.polling_hz = edited.polling_hz;
+                mouse.sensitivity = Some(edited.sensitivity);
+                mouse.polling_hz = Some(edited.polling_hz);
                 mouse.performance = edited.dual_rate;
                 mouse.scroll_wheel = edited.scroll_wheel;
                 mouse.naga_v2_wheel = edited.naga_v2_wheel.map(|wheel| *wheel);

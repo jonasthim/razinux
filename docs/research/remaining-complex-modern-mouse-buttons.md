@@ -48,3 +48,5 @@ Razinux derives input slots and restrictions from the exact catalogue product an
 Original checksum-bearing exports are retained as Rust test fixtures.
 
 Four isolated desktop trials passed. Each changed secondary-layer Secondary click to the AI image prompt assignment, restored a paired hold, saved to the unassigned profile and confirmed persistence after restart. The aggregate receipt SHA-256 is `a6a93f4063d2e683d3ab2d6d43cb04efe511b45e5c85f60ed80b4615472761e7`. The desktop executable SHA-256 is `ca1a4c118b321da01f070c77c130c445d6cf3663221bdc179afc6979f53cbdd6` and the resident executable SHA-256 is `12b6c563d17c3571e886c3655d2d11e72acbdf77f9912e43e29fd4fc270cb118`.
+
+The later [Pro Click V2 application-profile investigation](pro-click-v2-application-profiles.md) recovered and exported ordinary keyboard chords through the combined editor. Standalone keyboard chords are now supported on the affected dedicated inputs. Keyboard-and-mouse combination and predefined application actions remain pending.

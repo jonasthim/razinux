@@ -33,7 +33,7 @@ fn naga_v2_wheel_matches_reference_and_survives_workspace_edits() {
         assert_eq!(mouse.model, "Razer Naga V2 Pro");
         assert_eq!(mouse.target, None);
         assert_eq!(mouse.displayed_dpi(), Some([1600, 1600]));
-        assert_eq!(mouse.polling_hz, 1000);
+        assert_eq!(mouse.polling_hz.unwrap(), 1000);
         assert_eq!(
             mouse
                 .performance
@@ -103,7 +103,7 @@ fn naga_v2_wheel_matches_reference_and_survives_workspace_edits() {
             .imported_mice
             .get_mut(&device)
             .unwrap()
-            .polling_hz = 125;
+            .polling_hz = Some(125);
         imported.push((profile, wanted));
     }
 

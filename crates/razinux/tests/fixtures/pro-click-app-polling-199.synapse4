@@ -1,0 +1,13 @@
+{
+  "productId": 199,
+  "deviceName": "Eden",
+  "category": "MOUSE",
+  "profiles": [
+    {
+      "name": "Default App Profile",
+      "payload": "eyJndWlkIjoiZml4dHVyZS0xOTktMCIsIm5hbWUiOiJEZWZhdWx0IEFwcCBQcm9maWxlIiwic2hvcnROYW1lIjoiRGVmYXVsdCIsIm1hcHBpbmdzIjpbXSwicG9sbGluZ1JhdGUiOjUwMCwicG9sbGluZ1JhdGVXaXJlbGVzcyI6MTI1fQ==",
+      "hash": "ccc9dfc8a4d7a3a8e80b1af5ace31e57"
+    }
+  ],
+  "macros": []
+}

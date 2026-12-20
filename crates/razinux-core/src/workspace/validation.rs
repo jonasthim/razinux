@@ -155,11 +155,7 @@ impl Workspace {
                 if id.is_nil()
                     || profile.devices.contains_key(id)
                     || !text(&mouse.model, 256, false)
-                    || (mouse.source_product_id.is_some()
-                        && (mouse.performance.is_none()
-                            || super::SavedMouseModel::from_profile(mouse).is_none()))
-                    || !mouse.sensitivity.valid_stored()
-                    || mouse.polling_hz == 0
+                    || !valid_imported_mouse_settings(mouse)
                     || mouse.brightness.is_some_and(|brightness| {
                         !super::SAVED_BRIGHTNESS_RANGE.contains(u16::from(brightness.percent))
                     })
@@ -459,6 +455,45 @@ fn glob(pattern: &str, value: &str) -> bool {
     previous[chars.len()]
 }
 
+fn valid_imported_mouse_settings(mouse: &super::ImportedMouseProfile) -> bool {
+    use super::SavedMouseModel;
+    if let Some(application) = &mouse.application_profile {
+        let Some(model) = mouse
+            .source_product_id
+            .and_then(SavedMouseModel::application_profile_product)
+        else {
+            return false;
+        };
+        return SavedMouseModel::from_profile(mouse).is_some()
+            && text(&application.short_name, 256, false)
+            && mouse.sensitivity.is_none()
+            && mouse.performance.is_none()
+            && mouse.brightness.is_none()
+            && mouse.smart_dimming.is_none()
+            && mouse.quick_effect.is_none()
+            && mouse.scroll_wheel.is_none()
+            && mouse.naga_v2_wheel.is_none()
+            && mouse.sensor.is_none()
+            && mouse.target.is_none()
+            && mouse
+                .polling_hz
+                .is_none_or(|rate| model.wired_profile_rates().contains(&rate))
+            && application
+                .wireless_polling_hz
+                .is_none_or(|rate| model.wireless_profile_rates().contains(&rate));
+    }
+    mouse
+        .sensitivity
+        .as_ref()
+        .is_some_and(crate::settings::Sensitivity::valid_stored)
+        && mouse.polling_hz.is_some_and(|rate| rate != 0)
+        && mouse.source_product_id.is_none_or(|product| {
+            SavedMouseModel::application_profile_product(product).is_none()
+                && mouse.performance.is_some()
+                && SavedMouseModel::from_profile(mouse).is_some()
+        })
+}
+
 fn valid_saved_performance(
     mouse: &super::ImportedMouseProfile,
     performance: &super::SavedMousePerformance,
@@ -467,13 +502,16 @@ fn valid_saved_performance(
     let Some(model) = SavedMouseModel::from_profile(mouse) else {
         return false;
     };
+    let (Some(sensitivity), Some(polling_hz)) = (&mouse.sensitivity, mouse.polling_hz) else {
+        return false;
+    };
     model.accepts_wireless_rate(performance.wireless_polling_hz)
         && (model.supports_separate_xy()
-            || (!mouse.sensitivity.separate_xy && performance.dpi[0] == performance.dpi[1]))
-        && model.wired_profile_rates().contains(&mouse.polling_hz)
-        && mouse.sensitivity.stages.len() <= DUAL_RATE_MOUSE_MAX_STAGES
+            || (!sensitivity.separate_xy && performance.dpi[0] == performance.dpi[1]))
+        && model.wired_profile_rates().contains(&polling_hz)
+        && sensitivity.stages.len() <= DUAL_RATE_MOUSE_MAX_STAGES
         && (performance.independent_dpi_stages.is_none() || model.supports_per_stage_axes())
-        && performance.valid_dpi_bank(&mouse.sensitivity, model.dpi_range())
+        && performance.valid_dpi_bank(sensitivity, model.dpi_range())
         && performance.rotation.is_none_or(|rotation| {
             model.supports_saved_rotation_and_game_polling() && rotation.is_valid()
         })
@@ -485,8 +523,7 @@ fn valid_saved_performance(
             model.supports_saved_rotation_and_game_polling()
                 && game.valid_for(model.wired_profile_rates(), model.wireless_profile_rates())
         })
-        && mouse
-            .sensitivity
+        && sensitivity
             .stages
             .iter()
             .flatten()
