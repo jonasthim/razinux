@@ -485,3 +485,5 @@ The [stage visibility investigation](research/legacy-wired-stage-visibility.md) 
 The [legacy wired saved assignment investigation](research/legacy-wired-mouse-buttons.md) adds saved Buttons editing and macro links for ten wired catalogue products, including the Naga X twelve-button side group and the variant-specific Mamba layouts. Physical remapping remains pending.
 
 The [verified 0.1.13 release](releases.md#verified-0113-release) records the six exact modern mouse saved Performance desktop tests, AppImage upgrade, AUR rebuild, public downloads and product page. Physical application remains pending for these models.
+
+The [legacy wired brightness investigation](research/legacy-wired-mouse-brightness.md) adds saved Lighting brightness editing for ten wired catalogue products using the recovered switch and slider behaviour. The measured profile writer retained unrelated settings. Physical brightness application remains pending.

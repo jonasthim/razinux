@@ -280,3 +280,85 @@ fn measured_stage_visibility_keeps_values_and_wraps_active_selection() {
         );
     }
 }
+
+#[test]
+fn saved_brightness_uses_the_measured_switch_and_slider_behaviour() {
+    use razinux_core::workspace::{SavedBrightnessSlider, SavedMouseBrightness};
+    for product in [70, 92, 108, 110, 113, 120, 132, 133, 150, 152] {
+        let reference = reference("brightness", product)
+            .draft_legacy_pro_mouse_profile(0)
+            .unwrap();
+        let (&device, original) = reference
+            .bundle
+            .profile
+            .imported_mice
+            .first_key_value()
+            .unwrap();
+        let (slider, baseline) = original.editable_lighting().unwrap();
+        assert_eq!(slider, SavedBrightnessSlider::SetSwitchFromLevel);
+        assert_eq!(
+            baseline.brightness,
+            Some(SavedMouseBrightness {
+                enabled: false,
+                percent: 100
+            })
+        );
+        assert!(baseline.quick_effect.is_none());
+        let mut edited = baseline;
+        let brightness = edited.brightness.as_mut().unwrap();
+        slider.set_level(brightness, 25);
+        assert_eq!(
+            *brightness,
+            SavedMouseBrightness {
+                enabled: true,
+                percent: 25
+            }
+        );
+        slider.set_level(brightness, 0);
+        assert_eq!(
+            *brightness,
+            SavedMouseBrightness {
+                enabled: false,
+                percent: 0
+            }
+        );
+        slider.set_level(brightness, 100);
+        assert_eq!(
+            *brightness,
+            SavedMouseBrightness {
+                enabled: true,
+                percent: 100
+            }
+        );
+        brightness.enabled = false;
+        assert_eq!(edited, baseline);
+        slider.set_level(edited.brightness.as_mut().unwrap(), 25);
+        let original_mouse = original.clone();
+        let original_profile = reference.bundle.profile.clone();
+        let mut workspace = Workspace::default();
+        let profile = workspace
+            .import_profile(reference.bundle, ImportConflict::Reject)
+            .unwrap();
+        workspace
+            .edit(WorkspaceEdit::EditSavedMouseLighting {
+                profile,
+                device,
+                expected: baseline,
+                edited,
+            })
+            .unwrap();
+        let reopened = decode_workspace(&encode_workspace(&workspace).unwrap())
+            .unwrap()
+            .export_profile(profile)
+            .unwrap();
+        let mut expected_mouse = original_mouse;
+        expected_mouse.brightness = edited.brightness;
+        assert_eq!(reopened.profile.imported_mice[&device], expected_mouse);
+        assert_eq!(
+            reopened.profile.mouse_buttons,
+            original_profile.mouse_buttons
+        );
+        assert_eq!(reopened.profile.mouse_keys, original_profile.mouse_keys);
+        assert_eq!(reopened.profile.devices, original_profile.devices);
+    }
+}

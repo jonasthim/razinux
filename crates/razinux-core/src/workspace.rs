@@ -623,6 +623,7 @@ impl ImportedMouseProfile {
         {
             SavedBrightnessSlider::KeepSwitch
         } else if self.is_naga()
+            || self.source_product_id.is_some() && SavedMouseModel::from_profile(self).is_some()
             || self.model.eq_ignore_ascii_case(VIPER_MINI_MODEL)
             || self.model.eq_ignore_ascii_case(BASILISK_V3_MODEL)
         {
