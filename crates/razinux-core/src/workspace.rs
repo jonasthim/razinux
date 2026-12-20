@@ -573,7 +573,7 @@ pub const COBRA_PRO_DIMMING_LEVELS: [u8; 3] = [0, 25, 50];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SavedMouseLighting {
-    pub effect_kinds: &'static [SavedMouseEffectKind],
+    pub effect_limits: SavedEffectLimits,
     pub brightness: Option<SavedMouseBrightness>,
     pub smart_dimming: Option<SavedMouseBrightness>,
     pub quick_effect: Option<SavedMouseEffect>,
@@ -582,17 +582,17 @@ pub struct SavedMouseLighting {
 impl SavedMouseLighting {
     pub fn effect_choices(self) -> &'static [SavedMouseEffectKind] {
         if self.quick_effect.is_some() {
-            self.effect_kinds
+            self.effect_limits.kinds
         } else {
             &[]
         }
     }
 
     pub fn permits_edit(self, edited: Self) -> bool {
-        self.effect_kinds == edited.effect_kinds
+        self.effect_limits == edited.effect_limits
             && edited
                 .quick_effect
-                .is_none_or(|effect| self.effect_kinds.contains(&effect.kind()))
+                .is_none_or(|effect| self.effect_limits.permits(effect))
             && self.brightness.is_some() == edited.brightness.is_some()
             && self.smart_dimming.is_some() == edited.smart_dimming.is_some()
             && self.quick_effect.is_some() == edited.quick_effect.is_some()
@@ -621,7 +621,7 @@ impl SavedBrightnessSlider {
 }
 
 impl ImportedMouseProfile {
-    pub(crate) fn saved_effect_kinds(&self) -> &'static [SavedMouseEffectKind] {
+    fn saved_effect_kinds(&self) -> &'static [SavedMouseEffectKind] {
         if self.is_naga() {
             &SavedMouseEffectKind::NAGA_PRO
         } else if let Some(product) = self.source_product_id {
@@ -636,9 +636,20 @@ impl ImportedMouseProfile {
                     | SavedMouseModel::Viper8Khz,
                 ) => &SavedMouseEffectKind::NAGA_PRO,
                 Some(SavedMouseModel::Cobra) => &SavedMouseEffectKind::COBRA,
+                Some(SavedMouseModel::BasiliskV3Pro) => &SavedMouseEffectKind::BASILISK_V3_PRO,
                 _ => &[],
             }
         }
+    }
+
+    pub(crate) fn saved_effect_limits(&self) -> SavedEffectLimits {
+        let wave_directions: &[_] =
+            match (self.source_product_id, SavedMouseModel::from_profile(self)) {
+                (Some(70 | 108), _) => &SavedWaveDirection::VERTICAL,
+                (_, Some(SavedMouseModel::BasiliskV3Pro)) => &SavedWaveDirection::ROTATIONAL,
+                _ => &[],
+            };
+        SavedEffectLimits::new(self.saved_effect_kinds(), wave_directions)
     }
 
     pub fn editable_lighting(&self) -> Option<(SavedBrightnessSlider, SavedMouseLighting)> {
@@ -656,15 +667,15 @@ impl ImportedMouseProfile {
         } else {
             return None;
         };
-        let effect_kinds = self.saved_effect_kinds();
+        let effect_limits = self.saved_effect_limits();
         let quick_effect = self
             .quick_effect
-            .filter(|effect| effect_kinds.contains(&effect.kind()));
+            .filter(|effect| effect_limits.permits(*effect));
         (self.brightness.is_some() || self.smart_dimming.is_some() || quick_effect.is_some())
             .then_some((
                 slider,
                 SavedMouseLighting {
-                    effect_kinds,
+                    effect_limits,
                     brightness: self.brightness,
                     smart_dimming: self.smart_dimming,
                     quick_effect,
@@ -1132,7 +1143,7 @@ pub enum ImportConflict {
 }
 mod saved_mouse_effect;
 pub use saved_mouse_effect::{
-    SavedAudioGain, SavedEffectColor, SavedMouseEffect, SavedMouseEffectKind,
+    SavedAudioGain, SavedEffectColor, SavedEffectLimits, SavedMouseEffect, SavedMouseEffectKind,
     SavedReactiveDuration, SavedTidalDirection, SavedWaveDirection,
 };
 

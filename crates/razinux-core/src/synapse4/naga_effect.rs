@@ -1,8 +1,8 @@
 use crate::{
     settings::Rgb,
     workspace::{
-        SavedAudioGain, SavedEffectColor, SavedMouseEffect, SavedMouseEffectKind,
-        SavedReactiveDuration, SavedTidalDirection, SavedWaveDirection,
+        SavedAudioGain, SavedEffectColor, SavedEffectLimits, SavedMouseEffect,
+        SavedMouseEffectKind, SavedReactiveDuration, SavedTidalDirection, SavedWaveDirection,
     },
 };
 use serde::Deserialize;
@@ -19,12 +19,15 @@ struct Selection {
 
 /// Unknown selections leave the independent performance and assignment import intact.
 pub(super) fn profile_effect(payload: &Value) -> Option<SavedMouseEffect> {
-    profile_effect_for(payload, &SavedMouseEffectKind::NAGA_PRO)
+    profile_effect_for(
+        payload,
+        SavedEffectLimits::new(&SavedMouseEffectKind::NAGA_PRO, &[]),
+    )
 }
 
 pub(super) fn profile_effect_for(
     payload: &Value,
-    kinds: &[SavedMouseEffectKind],
+    limits: SavedEffectLimits,
 ) -> Option<SavedMouseEffect> {
     let Selection {
         selected_effect_id: id,
@@ -56,17 +59,21 @@ pub(super) fn profile_effect_for(
             direction: match settings.remove("direction")?.as_u64()? {
                 3 => SavedWaveDirection::Up,
                 4 => SavedWaveDirection::Down,
+                11 => SavedWaveDirection::Clockwise,
+                12 => SavedWaveDirection::Anticlockwise,
                 _ => return None,
             },
         },
+        7 => SavedMouseEffect::Starlight {
+            first: take_color(&mut settings, "color1")?,
+            second: take_color(&mut settings, "color2")?,
+            random: settings.remove("isRandom")?.as_bool()?,
+            duration: take_duration(&mut settings)?,
+        },
+        8 => SavedMouseEffect::Fire,
         5 => SavedMouseEffect::Reactive {
             color: take_rgb(&mut settings, "color1")?,
-            duration: match settings.remove("duration")?.as_u64()? {
-                1 => SavedReactiveDuration::Short,
-                2 => SavedReactiveDuration::Medium,
-                3 => SavedReactiveDuration::Long,
-                _ => return None,
-            },
+            duration: take_duration(&mut settings)?,
         },
         12 => {
             let gain = match settings.remove("colorBoost")?.as_f64()? * 4.0 {
@@ -93,7 +100,16 @@ pub(super) fn profile_effect_for(
         },
         _ => return None,
     };
-    (settings.is_empty() && kinds.contains(&effect.kind())).then_some(effect)
+    (settings.is_empty() && limits.permits(effect)).then_some(effect)
+}
+
+fn take_duration(settings: &mut Map<String, Value>) -> Option<SavedReactiveDuration> {
+    match settings.remove("duration")?.as_u64()? {
+        1 => Some(SavedReactiveDuration::Short),
+        2 => Some(SavedReactiveDuration::Medium),
+        3 => Some(SavedReactiveDuration::Long),
+        _ => None,
+    }
 }
 
 fn take_rgb(settings: &mut Map<String, Value>, key: &str) -> Option<Rgb> {

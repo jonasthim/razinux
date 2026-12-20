@@ -267,7 +267,7 @@ pub(crate) fn show_saved_mouse(
                 .id_salt(id.with("effects-scroll"))
                 .show(ui, |ui| {
                     let width = ui.available_width();
-                    effects.show(ui, id, &mut effect, values.effect_choices());
+                    effects.show(ui, id, &mut effect, values.effect_limits);
                     if let Some(brightness) = &mut values.brightness {
                         ui.add_space(theme::GAP);
                         let (bounds, _) = ui.allocate_exact_size(

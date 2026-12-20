@@ -3,8 +3,8 @@ use eframe::egui::{self, Id, Ui, Vec2};
 use razinux_core::{
     settings::Rgb,
     workspace::{
-        SavedAudioGain, SavedEffectColor, SavedMouseEffect as Effect, SavedMouseEffectKind as Kind,
-        SavedReactiveDuration, SavedTidalDirection, SavedWaveDirection,
+        SavedAudioGain, SavedEffectColor, SavedEffectLimits, SavedMouseEffect as Effect,
+        SavedMouseEffectKind as Kind, SavedReactiveDuration, SavedTidalDirection,
     },
 };
 use std::collections::BTreeMap;
@@ -16,11 +16,17 @@ pub(crate) struct SavedEffectControls {
 }
 
 impl SavedEffectControls {
-    pub(super) fn show(&mut self, ui: &mut Ui, id: Id, effect: &mut Effect, choices: &[Kind]) {
+    pub(super) fn show(
+        &mut self,
+        ui: &mut Ui,
+        id: Id,
+        effect: &mut Effect,
+        limits: SavedEffectLimits,
+    ) {
         field_label(ui, id, "Effect");
         let gap = p::LIGHTING_EFFECT_GAP;
         let width = (ui.available_width() - gap * 2.) / 3.;
-        for row in choices.chunks(3) {
+        for row in limits.kinds.chunks(3) {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = gap;
                 for &kind in row {
@@ -39,7 +45,7 @@ impl SavedEffectControls {
                             .held
                             .get(&kind)
                             .copied()
-                            .unwrap_or_else(|| kind.naga_default());
+                            .unwrap_or_else(|| limits.default_effect(kind));
                         self.colour = Default::default();
                     }
                 }
@@ -59,17 +65,40 @@ impl SavedEffectControls {
                 ui.add_space(theme::GAP);
                 self.show_pair(ui, id, first, second, *random);
             }
-            Effect::Spectrum => {}
+            Effect::Spectrum | Effect::Fire => {}
+            Effect::Starlight {
+                first,
+                second,
+                random,
+                duration,
+            } => {
+                w::toggle(ui, id.with("random"), "Random colours", random);
+                ui.add_space(theme::GAP);
+                self.show_pair(ui, id, first, second, *random);
+                ui.add_space(theme::GAP);
+                field_label(ui, id, "Duration");
+                w::segmented(
+                    ui,
+                    id.with("duration"),
+                    duration,
+                    &[
+                        (SavedReactiveDuration::Short, "Short"),
+                        (SavedReactiveDuration::Medium, "Medium"),
+                        (SavedReactiveDuration::Long, "Long"),
+                    ],
+                );
+            }
             Effect::Wave { direction } => {
                 field_label(ui, id, "Direction");
                 w::segmented(
                     ui,
                     id.with("direction"),
                     direction,
-                    &[
-                        (SavedWaveDirection::Up, "Up"),
-                        (SavedWaveDirection::Down, "Down"),
-                    ],
+                    &limits
+                        .wave_directions
+                        .iter()
+                        .map(|direction| (*direction, direction.label()))
+                        .collect::<Vec<_>>(),
                 );
             }
             Effect::Reactive { color, duration } => {
@@ -216,6 +245,11 @@ pub(super) fn display_colour(effect: Effect) -> Option<Rgb> {
     match effect {
         Effect::Static { color } | Effect::Reactive { color, .. } => Some(color),
         Effect::Breathing {
+            first,
+            random: false,
+            ..
+        }
+        | Effect::Starlight {
             first,
             random: false,
             ..

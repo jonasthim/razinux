@@ -183,7 +183,7 @@ impl Workspace {
                     })
                     || mouse
                         .quick_effect
-                        .is_some_and(|effect| !mouse.saved_effect_kinds().contains(&effect.kind()))
+                        .is_some_and(|effect| !mouse.saved_effect_limits().permits(effect))
                     || ((mouse.target.is_some() || mouse.sensor.is_some()) && !mouse.is_naga())
                 {
                     return Err(bad("Invalid imported mouse settings or identity"));

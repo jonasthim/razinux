@@ -478,6 +478,22 @@ fn saved_effects_use_the_measured_model_choices_and_persist_independently() {
                 );
             }
         }
+        let rotational = razinux_core::workspace::SavedMouseLighting {
+            quick_effect: Some(SavedMouseEffect::Wave {
+                direction: SavedWaveDirection::Clockwise,
+            }),
+            ..edited
+        };
+        assert!(
+            workspace
+                .edit(WorkspaceEdit::EditSavedMouseLighting {
+                    profile,
+                    device,
+                    expected: edited,
+                    edited: rotational
+                })
+                .is_err()
+        );
         let reopened = decode_workspace(&encode_workspace(&workspace).unwrap())
             .unwrap()
             .export_profile(profile)

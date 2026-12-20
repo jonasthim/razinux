@@ -266,6 +266,8 @@ fn saved_effect_preview(lighting: SavedMouseLighting) -> Option<LightingPreviewE
         }
         SavedMouseEffect::Reactive { .. }
         | SavedMouseEffect::Audio { .. }
-        | SavedMouseEffect::Wave { .. } => return None,
+        | SavedMouseEffect::Wave { .. }
+        | SavedMouseEffect::Fire
+        | SavedMouseEffect::Starlight { .. } => return None,
     })
 }

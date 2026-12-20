@@ -62,7 +62,7 @@ impl Synapse4File {
         if SavedMouseModel::legacy_wired_product(self.product_id).is_some() {
             mouse.source_product_id = Some(self.product_id);
         }
-        mouse.quick_effect = profile_effect_for(payload, mouse.saved_effect_kinds());
+        mouse.quick_effect = profile_effect_for(payload, mouse.saved_effect_limits());
         let macro_layout = bundle.profile.standard_mouse_macro_layout(entry);
         let (skipped_button_assignments, skipped_macro_assignments) =
             if let Some(layout) = macro_layout {

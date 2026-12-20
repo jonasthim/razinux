@@ -14,6 +14,13 @@ pub enum SavedMouseEffect {
         random: bool,
     },
     Spectrum,
+    Fire,
+    Starlight {
+        first: SavedEffectColor,
+        second: SavedEffectColor,
+        random: bool,
+        duration: SavedReactiveDuration,
+    },
     Wave {
         direction: SavedWaveDirection,
     },
@@ -39,6 +46,8 @@ pub enum SavedMouseEffectKind {
     Static,
     Breathing,
     Spectrum,
+    Fire,
+    Starlight,
     Wave,
     Reactive,
     Audio,
@@ -61,6 +70,18 @@ impl SavedMouseEffectKind {
         Self::Spectrum,
         Self::Reactive,
         Self::Audio,
+    ];
+
+    pub const BASILISK_V3_PRO: [Self; 9] = [
+        Self::Static,
+        Self::Breathing,
+        Self::Spectrum,
+        Self::Wave,
+        Self::Reactive,
+        Self::Starlight,
+        Self::Audio,
+        Self::Tidal,
+        Self::Fire,
     ];
 
     pub const LEGACY_WIRED_WAVE: [Self; 7] = [
@@ -91,6 +112,13 @@ impl SavedMouseEffectKind {
                 random: false,
             },
             Self::Spectrum => SavedMouseEffect::Spectrum,
+            Self::Fire => SavedMouseEffect::Fire,
+            Self::Starlight => SavedMouseEffect::Starlight {
+                first: SavedEffectColor::Rgb(GREEN),
+                second: SavedEffectColor::Blank,
+                random: false,
+                duration: SavedReactiveDuration::Medium,
+            },
             Self::Wave => SavedMouseEffect::Wave {
                 direction: SavedWaveDirection::Down,
             },
@@ -116,6 +144,8 @@ impl SavedMouseEffectKind {
             Self::Static => "Static",
             Self::Breathing => "Breathing",
             Self::Spectrum => "Spectrum",
+            Self::Fire => "Fire",
+            Self::Starlight => "Starlight",
             Self::Wave => "Wave",
             Self::Reactive => "Reactive",
             Self::Audio => "Audio",
@@ -130,6 +160,8 @@ impl SavedMouseEffect {
             Self::Static { .. } => SavedMouseEffectKind::Static,
             Self::Breathing { .. } => SavedMouseEffectKind::Breathing,
             Self::Spectrum => SavedMouseEffectKind::Spectrum,
+            Self::Fire => SavedMouseEffectKind::Fire,
+            Self::Starlight { .. } => SavedMouseEffectKind::Starlight,
             Self::Wave { .. } => SavedMouseEffectKind::Wave,
             Self::Reactive { .. } => SavedMouseEffectKind::Reactive,
             Self::Audio { .. } => SavedMouseEffectKind::Audio,
@@ -155,6 +187,59 @@ pub enum SavedReactiveDuration {
 pub enum SavedWaveDirection {
     Up,
     Down,
+    Clockwise,
+    Anticlockwise,
+}
+
+impl SavedWaveDirection {
+    pub const VERTICAL: [Self; 2] = [Self::Up, Self::Down];
+    pub const ROTATIONAL: [Self; 2] = [Self::Clockwise, Self::Anticlockwise];
+
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Up => "Up",
+            Self::Down => "Down",
+            Self::Clockwise => "Clockwise",
+            Self::Anticlockwise => "Anticlockwise",
+        }
+    }
+}
+
+/// The measured effect choices and permitted orientation for a saved profile.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SavedEffectLimits {
+    pub kinds: &'static [SavedMouseEffectKind],
+    pub wave_directions: &'static [SavedWaveDirection],
+}
+
+impl SavedEffectLimits {
+    pub const fn new(
+        kinds: &'static [SavedMouseEffectKind],
+        wave_directions: &'static [SavedWaveDirection],
+    ) -> Self {
+        Self {
+            kinds,
+            wave_directions,
+        }
+    }
+
+    pub fn permits(self, effect: SavedMouseEffect) -> bool {
+        self.kinds.contains(&effect.kind())
+            && match effect {
+                SavedMouseEffect::Wave { direction } => self.wave_directions.contains(&direction),
+                _ => true,
+            }
+    }
+
+    pub fn default_effect(self, kind: SavedMouseEffectKind) -> SavedMouseEffect {
+        if kind == SavedMouseEffectKind::Wave
+            && let Some(&direction) = self.wave_directions.last()
+        {
+            SavedMouseEffect::Wave { direction }
+        } else {
+            kind.naga_default()
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
