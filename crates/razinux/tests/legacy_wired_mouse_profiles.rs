@@ -213,19 +213,8 @@ fn saved_wired_mouse_variants_keep_measured_renderer_limits_and_profile_edits() 
         if [80, 83, 96, 99, 100, 101, 140, 141, 147].contains(&product) {
             assert!(before.editable_lighting().is_none());
         }
-        if [80, 83, 141, 147].contains(&product) {
-            assert!(original.bundle.profile.mouse_buttons.is_empty());
-            assert!(
-                original
-                    .bundle
-                    .profile
-                    .standard_mouse_macro_layout(device)
-                    .is_none()
-            );
-        } else {
-            assert_eq!(original.skipped_button_assignments, 0);
-            assert!(!original.bundle.profile.mouse_buttons.is_empty());
-        }
+        assert_eq!(original.skipped_button_assignments, 0);
+        assert!(!original.bundle.profile.mouse_buttons.is_empty());
         let (limits, baseline) = before.editable_performance().unwrap();
         assert_eq!(
             (limits.dpi.min, limits.dpi.max, limits.dpi.step),

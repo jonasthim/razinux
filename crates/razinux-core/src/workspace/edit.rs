@@ -614,7 +614,7 @@ impl Workspace {
                     saved.paired_layer_hold_layout(device),
                     Some(
                         PairedLayerHoldLayout::NagaV2HyperSpeed
-                            | PairedLayerHoldLayout::LegacyWired(150)
+                            | PairedLayerHoldLayout::LegacyWired(80 | 83 | 141 | 150)
                     )
                 );
                 preserve_saved_left_clicks(

@@ -763,7 +763,10 @@ impl Draft {
     fn can_edit_button(&self, row: Row, button: &MouseButtonBinding) -> bool {
         let interchangeable_sideplates = !matches!(
             self.paired_layer_hold_layout,
-            Some(PairedLayerHoldLayout::NagaV2HyperSpeed | PairedLayerHoldLayout::LegacyWired(150))
+            Some(
+                PairedLayerHoldLayout::NagaV2HyperSpeed
+                    | PairedLayerHoldLayout::LegacyWired(80 | 83 | 141 | 150)
+            )
         );
         button.action != MouseButtonAction::LeftClick
             || !self
@@ -909,10 +912,15 @@ pub(crate) fn show(
         .collect();
     let fixed_sideplate = matches!(
         draft.paired_layer_hold_layout,
-        Some(PairedLayerHoldLayout::NagaV2HyperSpeed | PairedLayerHoldLayout::LegacyWired(150))
+        Some(
+            PairedLayerHoldLayout::NagaV2HyperSpeed
+                | PairedLayerHoldLayout::LegacyWired(83 | 141 | 150)
+        )
     );
-    let separate_sideplates =
-        draft.paired_layer_hold_layout == Some(PairedLayerHoldLayout::NagaTrinity);
+    let separate_sideplates = matches!(
+        draft.paired_layer_hold_layout,
+        Some(PairedLayerHoldLayout::NagaTrinity | PairedLayerHoldLayout::LegacyWired(80 | 147))
+    );
     rows.sort_by_key(|&(_, input, _)| match input {
         MouseBindingInput::Side { .. } => (
             true,
@@ -941,7 +949,7 @@ pub(crate) fn show(
         show_standard_mouse_diagram(ui, stage, id.with("diagram"), &rows, layout);
     } else if fixed_sideplate {
         show_fixed_sideplate_diagram(ui, stage, id.with("diagram"), &rows);
-    } else if draft.paired_layer_hold_layout == Some(PairedLayerHoldLayout::NagaTrinity) {
+    } else if separate_sideplates {
         show_trinity_diagram(ui, stage, id.with("diagram"), &rows);
     } else {
         art::paint(
@@ -1197,7 +1205,7 @@ fn show_fixed_sideplate_diagram(
 
     let cycle = rows
         .iter()
-        .position(|&(_, input, _)| input == SensitivityCycle);
+        .position(|&(_, input, _)| matches!(input, SensitivityCycle | ProfileCycle));
     let side: Vec<_> = rows
         .iter()
         .enumerate()
@@ -1282,7 +1290,7 @@ fn show_fixed_sideplate_diagram(
             ui,
             id.with("cycle"),
             title,
-            &input_name(SensitivityCycle),
+            &input_name(rows[index].1),
             FontRole::SectionHeading,
             theme::TEXT,
         );
@@ -1291,7 +1299,7 @@ fn show_fixed_sideplate_diagram(
             id.with(index),
             title + Vec2::new(s::ZERO, p::BUTTON_GRID_PITCH),
             index,
-            &input_name(SensitivityCycle),
+            &input_name(rows[index].1),
         );
     }
 }
@@ -1337,14 +1345,15 @@ fn show_trinity_diagram(
             );
         }
     }
-    let columns = [
+    let columns: Vec<_> = [
         MouseSideplate::TwoButtons,
         MouseSideplate::SevenButtons,
         MouseSideplate::TwelveButtons,
-    ];
+    ].into_iter().filter(|plate| rows.iter().any(|&(_, input, _)| matches!(input, Side { plate: input_plate, .. } if input_plate == *plate))).collect();
+    let centre_column = (columns.len().saturating_sub(1)) as f32 / 2.;
     for (column, plate) in columns.into_iter().enumerate() {
         let title = Pos2::new(
-            stage.center().x + (column as f32 - 1.) * p::TRINITY_PLATE_COLUMN_OFFSET,
+            stage.center().x + (column as f32 - centre_column) * p::TRINITY_PLATE_COLUMN_OFFSET,
             top.bottom() + m::CARD_GAP / 2.,
         );
         let label = format!("{}-button plate", plate.button_count());

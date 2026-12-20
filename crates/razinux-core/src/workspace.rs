@@ -134,7 +134,8 @@ impl SavedMouseModel {
     }
 
     pub(crate) fn legacy_wired_buttons_mapped(product: u32) -> bool {
-        Self::legacy_wired_lighting_mapped(product) || matches!(product, 96 | 99 | 100 | 101 | 140)
+        Self::legacy_wired_lighting_mapped(product)
+            || matches!(product, 80 | 83 | 96 | 99 | 100 | 101 | 140 | 141 | 147)
     }
 
     pub(crate) fn from_profile(profile: &ImportedMouseProfile) -> Option<Self> {

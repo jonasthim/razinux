@@ -48,6 +48,7 @@ The 0.1.33 release consolidates the individually tested development milestones 0
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.36](docs/releases/v0.1.36.md) | Saved Buttons editing for four older Naga mice, including independent sideplate groups on Naga Classic Edition. | Physical device application and sideplate detection remain pending. |
 | [0.1.35](docs/releases/v0.1.35.md) | Saved Buttons editing for five additional older wired mice, including model-specific right-side and sensitivity inputs. | Physical device application remains pending. |
 | [0.1.34](docs/releases/v0.1.34.md) | Saved performance for nine additional wired mouse families, including stage visibility and measured per-stage axes. | Physical device application remains pending. |
 | [0.1.33](docs/releases/v0.1.33.md) | Consolidated saved mouse, keyboard and headset controls, including lighting for seven additional legacy keyboards. | Physical device application, DSP equivalence, per-key effects and active-link receiver acceptance remain pending. |

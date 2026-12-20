@@ -1211,8 +1211,10 @@ impl PairedLayerHoldLayout {
         if !self.supports_stored_slot(input, layer) {
             return None;
         }
-        if matches!(self, Self::NagaTrinity | Self::LegacyWired(150))
-            && let MouseBindingInput::Side { plate, position } = input
+        if matches!(
+            self,
+            Self::NagaTrinity | Self::LegacyWired(80 | 83 | 141 | 147 | 150)
+        ) && let MouseBindingInput::Side { plate, position } = input
             && plate != MouseSideplate::TwoButtons
         {
             let hid_usage = match position {
@@ -1329,6 +1331,33 @@ impl PairedLayerHoldLayout {
     }
 }
 
+const fn naga_fixed_plate_inputs<const N: usize>(
+    plate: MouseSideplate,
+    profile_cycle: bool,
+) -> [MouseBindingInput; N] {
+    use MouseBindingInput::*;
+    // These fixed-plate renderers share the interchangeable Naga's nine top inputs.
+    let mut inputs = [PrimaryClick; N];
+    let mut index = 0;
+    while index < 9 {
+        inputs[index] = MouseBindingInput::NAGA_TRINITY_PROFILE_INPUTS[index];
+        index += 1;
+    }
+    if profile_cycle {
+        inputs[index] = ProfileCycle;
+        index += 1;
+    }
+    let side_start = index;
+    while index < N {
+        inputs[index] = Side {
+            plate,
+            position: (index - side_start + 1) as u8,
+        };
+        index += 1;
+    }
+    inputs
+}
+
 fn legacy_wired_inputs(product: u32) -> &'static [MouseBindingInput] {
     use MouseBindingInput::*;
     const JUGAN: [MouseBindingInput; 5] =
@@ -1441,6 +1470,12 @@ fn legacy_wired_inputs(product: u32) -> &'static [MouseBindingInput] {
         ProfileCycle,
         SensitivityClutch,
     ];
+    const NAGA_HEX: [MouseBindingInput; 16] =
+        naga_fixed_plate_inputs(MouseSideplate::SevenButtons, false);
+    const NAGA_CHROMA: [MouseBindingInput; 21] =
+        naga_fixed_plate_inputs(MouseSideplate::TwelveButtons, false);
+    const NAGA_LEFT_HANDED: [MouseBindingInput; 22] =
+        naga_fixed_plate_inputs(MouseSideplate::TwelveButtons, true);
     const NAGA: [MouseBindingInput; 18] = [
         PrimaryClick,
         SecondaryClick,
@@ -1499,12 +1534,16 @@ fn legacy_wired_inputs(product: u32) -> &'static [MouseBindingInput] {
     ];
     match product {
         70 => &MAMBA,
+        80 => &NAGA_HEX,
+        83 => &NAGA_CHROMA,
         92 => &DPI,
         96 => &LANCEHEAD,
         99 => &JUGAN,
         100 => &BASILISK_ORIGINAL,
         101 => &BASILISK_ESSENTIAL,
         140 => &DEATHADDER_MINI,
+        141 => &NAGA_LEFT_HANDED,
+        147 => &MouseBindingInput::NAGA_TRINITY_PROFILE_INPUTS,
         108 => &MAMBA_PROFILE,
         110 | 113 | 152 => &BASIC,
         120 => &MouseBindingInput::VIPER_ULTIMATE_PROFILE_INPUTS,
@@ -1526,8 +1565,10 @@ fn legacy_wired_default_button(
         return None;
     }
     let action = match (product, input) {
-        (70 | 133, WheelLeft) | (108, WheelRight) => Action::RepeatScroll(MouseScrollDirection::Up),
-        (70 | 133, WheelRight) | (108, WheelLeft) => {
+        (70 | 80 | 83 | 133 | 141 | 147, WheelLeft) | (108, WheelRight) => {
+            Action::RepeatScroll(MouseScrollDirection::Up)
+        }
+        (70 | 80 | 83 | 133 | 141 | 147, WheelRight) | (108, WheelLeft) => {
             Action::RepeatScroll(MouseScrollDirection::Down)
         }
         (_, SensitivityUp | SensitivityDown | SensitivityCycle | SensitivityClutch) => {
@@ -1545,6 +1586,20 @@ fn legacy_wired_default_button(
             })
         }
         (_, ProfileCycle) => Action::SwitchProfile(MouseProfileNavigation::CycleUp),
+        (
+            147,
+            Side {
+                plate: MouseSideplate::TwoButtons,
+                position: 1,
+            },
+        ) => Action::Forward,
+        (
+            147,
+            Side {
+                plate: MouseSideplate::TwoButtons,
+                position: 2,
+            },
+        ) => Action::Back,
         _ => return input.standard_mouse_default_button(layer),
     };
     Some(MouseButtonBinding {
