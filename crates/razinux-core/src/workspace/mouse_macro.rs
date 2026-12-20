@@ -1025,11 +1025,13 @@ impl PairedLayerHoldLayout {
         use MouseBindingInput::*;
         match self {
             Self::LegacyWired(199 | 208 | 211 | 218 | 226 | 231 | 235) => {
-                self.inputs().contains(&input)
-                    && !self.fixed_wheel_mode(input)
-                    && !matches!(input, WheelUp | WheelDown)
-                    && !(matches!(self, Self::LegacyWired(199 | 218)) && input == SensitivityCycle)
-                    && !(self == Self::LegacyWired(208) && input == WheelClick)
+                let excluded = match (self, input) {
+                    (_, WheelUp | WheelDown) => true,
+                    (Self::LegacyWired(199 | 218), SensitivityCycle) => true,
+                    (Self::LegacyWired(208), WheelClick) => true,
+                    _ => self.fixed_wheel_mode(input),
+                };
+                self.inputs().contains(&input) && !excluded
             }
             Self::LegacyWired(product) => {
                 self.supports(input)
