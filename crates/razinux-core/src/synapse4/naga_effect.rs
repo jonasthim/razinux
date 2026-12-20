@@ -111,6 +111,14 @@ pub(super) fn profile_effect_for(
             };
             SavedLightingEffect::Audio { color, gain }
         }
+        17 => SavedLightingEffect::Radiate {
+            color: take_rgb(&mut settings, "color")?,
+            gradient: match settings.remove("type")?.as_str()? {
+                "static" => false,
+                "gradient pattern" => true,
+                _ => return None,
+            },
+        },
         19 => SavedLightingEffect::Tidal {
             first: take_color(&mut settings, "color1")?,
             second: take_color(&mut settings, "color2")?,

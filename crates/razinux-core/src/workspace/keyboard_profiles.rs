@@ -26,6 +26,11 @@ impl ProfileBundle {
                     mode: None,
                     ..SavedSnapTap::default()
                 }),
+                brightness: Some(SavedBrightness {
+                    percent: 100,
+                    enabled: true,
+                }),
+                quick_effect: Some(SavedLightingEffect::Spectrum),
                 game_mode: Some(SavedGameMode {
                     state: SavedGameModeState::Off,
                     focus_only: None,
@@ -113,10 +118,18 @@ pub enum ImportedKeyboardProfile {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         snap_tap: Option<SavedSnapTap>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
+        brightness: Option<SavedBrightness>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        quick_effect: Option<SavedLightingEffect>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
         game_mode: Option<SavedGameMode>,
     },
     BlackWidowV4 {
         assignments: Vec<SavedKeyboardAssignment>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        brightness: Option<SavedBrightness>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        quick_effect: Option<SavedLightingEffect>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         game_mode: Option<SavedGameMode>,
     },
@@ -177,29 +190,65 @@ impl ImportedKeyboardProfile {
 
     pub fn brightness(&self) -> Option<SavedBrightness> {
         match self {
-            Self::Digital { brightness, .. } => *brightness,
-            _ => None,
+            Self::HuntsmanV3Pro { brightness, .. }
+            | Self::BlackWidowV4 { brightness, .. }
+            | Self::Digital { brightness, .. } => *brightness,
         }
     }
 
     pub fn brightness_mut(&mut self) -> Option<&mut SavedBrightness> {
         match self {
-            Self::Digital { brightness, .. } => brightness.as_mut(),
-            _ => None,
+            Self::HuntsmanV3Pro { brightness, .. }
+            | Self::BlackWidowV4 { brightness, .. }
+            | Self::Digital { brightness, .. } => brightness.as_mut(),
         }
     }
 
     pub fn quick_effect(&self) -> Option<SavedLightingEffect> {
         match self {
-            Self::Digital { quick_effect, .. } => *quick_effect,
-            _ => None,
+            Self::HuntsmanV3Pro { quick_effect, .. }
+            | Self::BlackWidowV4 { quick_effect, .. }
+            | Self::Digital { quick_effect, .. } => *quick_effect,
         }
     }
 
     pub fn quick_effect_mut(&mut self) -> Option<&mut SavedLightingEffect> {
         match self {
-            Self::Digital { quick_effect, .. } => quick_effect.as_mut(),
-            _ => None,
+            Self::HuntsmanV3Pro { quick_effect, .. }
+            | Self::BlackWidowV4 { quick_effect, .. }
+            | Self::Digital { quick_effect, .. } => quick_effect.as_mut(),
+        }
+    }
+
+    pub fn lighting_mut(
+        &mut self,
+    ) -> (
+        Option<&mut SavedBrightness>,
+        Option<&mut SavedLightingEffect>,
+    ) {
+        match self {
+            Self::HuntsmanV3Pro {
+                brightness,
+                quick_effect,
+                ..
+            }
+            | Self::BlackWidowV4 {
+                brightness,
+                quick_effect,
+                ..
+            }
+            | Self::Digital {
+                brightness,
+                quick_effect,
+                ..
+            } => (brightness.as_mut(), quick_effect.as_mut()),
+        }
+    }
+
+    pub fn saved_effect_limits(&self) -> SavedEffectLimits {
+        match self {
+            Self::HuntsmanV3Pro { .. } => SavedEffectLimits::HUNTSMAN_V3_PRO,
+            Self::BlackWidowV4 { .. } | Self::Digital { .. } => SavedEffectLimits::DIGITAL_KEYBOARD,
         }
     }
 
@@ -278,7 +327,7 @@ impl ImportedKeyboardProfile {
         }
         if self
             .quick_effect()
-            .is_some_and(|effect| !SavedEffectLimits::DIGITAL_KEYBOARD.permits(effect))
+            .is_some_and(|effect| !self.saved_effect_limits().permits(effect))
         {
             return Err(WorkspaceError::Invalid(
                 "Invalid saved keyboard effect".into(),
@@ -289,6 +338,7 @@ impl ImportedKeyboardProfile {
                 actuation,
                 snap_tap,
                 game_mode,
+                ..
             } => {
                 if snap_tap
                     .as_ref()
@@ -298,7 +348,12 @@ impl ImportedKeyboardProfile {
                         "Invalid saved Snap Tap pair".into(),
                     ));
                 }
-                return actuation.validate(snap_tap.is_some() || game_mode.is_some());
+                return actuation.validate(
+                    snap_tap.is_some()
+                        || game_mode.is_some()
+                        || self.brightness().is_some()
+                        || self.quick_effect().is_some(),
+                );
             }
             Self::BlackWidowV4 { assignments, .. } | Self::Digital { assignments, .. } => {
                 assignments

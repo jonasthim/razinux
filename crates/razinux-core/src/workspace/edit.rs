@@ -183,13 +183,20 @@ impl Workspace {
                 continuous_rapid_trigger,
                 snap_tap,
                 game_mode,
+                brightness,
+                quick_effect,
             } => {
                 let profile = self.profile_mut(profile)?;
-                let Some(ImportedKeyboardProfile::HuntsmanV3Pro {
+                let keyboard = profile
+                    .imported_keyboards
+                    .get_mut(&device)
+                    .ok_or(WorkspaceError::Missing)?;
+                let ImportedKeyboardProfile::HuntsmanV3Pro {
                     actuation,
                     snap_tap: saved,
                     game_mode: saved_game_mode,
-                }) = profile.imported_keyboards.get_mut(&device)
+                    ..
+                } = keyboard
                 else {
                     return Err(WorkspaceError::Missing);
                 };
@@ -207,6 +214,24 @@ impl Workspace {
                 }
                 if let Some(edit) = game_mode {
                     edit.apply(saved_game_mode)?;
+                }
+                if let Some(edit) = brightness {
+                    let saved = keyboard.brightness_mut().ok_or_else(|| {
+                        WorkspaceError::Invalid("Saved keyboard brightness is unavailable".into())
+                    })?;
+                    if *saved != edit.expected {
+                        return Err(WorkspaceError::Conflict);
+                    }
+                    *saved = edit.edited;
+                }
+                if let Some(edit) = quick_effect {
+                    let saved = keyboard.quick_effect_mut().ok_or_else(|| {
+                        WorkspaceError::Invalid("Saved keyboard effect is unavailable".into())
+                    })?;
+                    if *saved != edit.expected {
+                        return Err(WorkspaceError::Conflict);
+                    }
+                    *saved = edit.edited;
                 }
                 result.profile = Some(profile.id);
             }
@@ -227,6 +252,7 @@ impl Workspace {
                 let (ImportedKeyboardProfile::BlackWidowV4 {
                     assignments: saved,
                     game_mode: saved_game_mode,
+                    ..
                 }
                 | ImportedKeyboardProfile::Digital {
                     assignments: saved,

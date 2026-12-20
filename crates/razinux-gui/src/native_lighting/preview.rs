@@ -269,6 +269,7 @@ fn saved_effect_preview(lighting: SavedMouseLighting) -> Option<LightingPreviewE
         | SavedLightingEffect::Wave { .. }
         | SavedLightingEffect::Fire
         | SavedLightingEffect::Starlight { .. }
+        | SavedLightingEffect::Radiate { .. }
         | SavedLightingEffect::Ripple { .. }
         | SavedLightingEffect::Ambient { .. }
         | SavedLightingEffect::Wheel { .. } => return None,

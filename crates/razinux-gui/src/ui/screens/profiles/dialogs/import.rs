@@ -273,6 +273,7 @@ pub(super) fn show(
                 actuation,
                 snap_tap,
                 game_mode,
+                ..
             } => {
                 if let Some(pair) = &actuation.profile {
                     w::key_value(ui, "Profile actuation", &pair.actuation.to_string());
@@ -320,6 +321,7 @@ pub(super) fn show(
             ImportedKeyboardProfile::BlackWidowV4 {
                 assignments,
                 game_mode,
+                ..
             }
             | ImportedKeyboardProfile::Digital {
                 assignments,

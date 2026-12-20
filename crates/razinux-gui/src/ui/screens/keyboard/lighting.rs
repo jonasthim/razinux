@@ -5,12 +5,13 @@ pub(super) fn show_saved_lighting(
     rect: Rect,
     data: &PageData<'_>,
     settings: &KeyboardSettings,
-    brightness: Option<&mut razinux_core::workspace::SavedBrightness>,
-    effect: Option<&mut razinux_core::workspace::SavedLightingEffect>,
+    profile: &mut razinux_core::workspace::ImportedKeyboardProfile,
     effects: &mut super::super::lighting::SavedEffectControls,
 ) {
-    use razinux_core::workspace::{SavedBrightnessSlider, SavedEffectLimits};
+    use razinux_core::workspace::SavedBrightnessSlider;
     let id = Id::unique(("saved-keyboard-lighting", data.device.id));
+    let limits = profile.saved_effect_limits();
+    let (brightness, effect) = profile.lighting_mut();
     header(
         ui,
         rect,
@@ -55,7 +56,7 @@ pub(super) fn show_saved_lighting(
             .auto_shrink([false, false])
             .show(ui, |ui| {
                 if let Some(effect) = effect {
-                    effects.show_dropdown(ui, id, effect, SavedEffectLimits::DIGITAL_KEYBOARD);
+                    effects.show_dropdown(ui, id, effect, limits);
                     ui.add_space(theme::GAP);
                 }
                 if let Some(brightness) = brightness {

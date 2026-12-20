@@ -15,6 +15,10 @@ pub enum SavedLightingEffect {
     },
     Spectrum,
     Fire,
+    Radiate {
+        color: Rgb,
+        gradient: bool,
+    },
     Ripple {
         color: Rgb,
     },
@@ -56,6 +60,7 @@ pub enum SavedLightingEffectKind {
     Breathing,
     Spectrum,
     Fire,
+    Radiate,
     Ripple,
     Ambient,
     Wheel,
@@ -94,6 +99,22 @@ impl SavedLightingEffectKind {
         Self::Audio,
         Self::Ambient,
         Self::Fire,
+        Self::Ripple,
+        Self::Tidal,
+        Self::Wheel,
+    ];
+
+    pub const HUNTSMAN_V3_PRO: [Self; 13] = [
+        Self::Static,
+        Self::Breathing,
+        Self::Spectrum,
+        Self::Wave,
+        Self::Reactive,
+        Self::Starlight,
+        Self::Audio,
+        Self::Ambient,
+        Self::Fire,
+        Self::Radiate,
         Self::Ripple,
         Self::Tidal,
         Self::Wheel,
@@ -140,6 +161,10 @@ impl SavedLightingEffectKind {
             },
             Self::Spectrum => SavedLightingEffect::Spectrum,
             Self::Fire => SavedLightingEffect::Fire,
+            Self::Radiate => SavedLightingEffect::Radiate {
+                color: GREEN,
+                gradient: false,
+            },
             Self::Ripple => SavedLightingEffect::Ripple { color: GREEN },
             Self::Ambient => SavedLightingEffect::Ambient {
                 screen: SavedAmbientScreen::Full,
@@ -179,6 +204,7 @@ impl SavedLightingEffectKind {
             Self::Breathing => "Breathing",
             Self::Spectrum => "Spectrum",
             Self::Fire => "Fire",
+            Self::Radiate => "Radiate",
             Self::Ripple => "Ripple",
             Self::Ambient => "Screen",
             Self::Wheel => "Wheel",
@@ -198,6 +224,7 @@ impl SavedLightingEffect {
             Self::Breathing { .. } => SavedLightingEffectKind::Breathing,
             Self::Spectrum => SavedLightingEffectKind::Spectrum,
             Self::Fire => SavedLightingEffectKind::Fire,
+            Self::Radiate { .. } => SavedLightingEffectKind::Radiate,
             Self::Ripple { .. } => SavedLightingEffectKind::Ripple,
             Self::Ambient { .. } => SavedLightingEffectKind::Ambient,
             Self::Wheel { .. } => SavedLightingEffectKind::Wheel,
@@ -285,6 +312,11 @@ pub struct SavedEffectLimits {
 impl SavedEffectLimits {
     pub const DIGITAL_KEYBOARD: Self = Self::new(
         &SavedLightingEffectKind::DIGITAL_KEYBOARD,
+        &SavedWaveDirection::HORIZONTAL,
+    );
+
+    pub const HUNTSMAN_V3_PRO: Self = Self::new(
+        &SavedLightingEffectKind::HUNTSMAN_V3_PRO,
         &SavedWaveDirection::HORIZONTAL,
     );
 

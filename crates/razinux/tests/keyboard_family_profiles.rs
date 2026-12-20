@@ -163,15 +163,12 @@ fn saved_keyboard_brightness_preserves_other_saved_settings_and_rejects_stale_ed
     use razinux_core::workspace::{
         SavedBrightness, SavedBrightnessEdit, SavedBrightnessSlider, WorkspaceError,
     };
-    for product in [590, 600, 602, 659, 661, 677] {
+    for product in [590, 600, 602, 647, 659, 661, 677, 678] {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!(
             "tests/fixtures/keyboard-family-brightness-{product}.synapse4"
         ));
         let file = Synapse4File::from_bytes(&std::fs::read(path).unwrap()).unwrap();
-        let bundle = file
-            .draft_digital_keyboard_family_profile(0)
-            .unwrap()
-            .bundle;
+        let bundle = lighting_profile(&file, product);
         let (&device, keyboard) = bundle.profile.imported_keyboards.first_key_value().unwrap();
         let baseline = SavedBrightness {
             enabled: false,
@@ -193,14 +190,9 @@ fn saved_keyboard_brightness_preserves_other_saved_settings_and_rejects_stale_ed
         let profile = workspace
             .import_profile(bundle, ImportConflict::Reject)
             .unwrap();
-        let edit = |expected, edited| WorkspaceEdit::EditBlackWidowSettings {
-            profile,
-            device,
-            expected: assignments.clone(),
-            assignments: assignments.clone(),
-            game_mode: None,
-            brightness: Some(SavedBrightnessEdit { expected, edited }),
-            quick_effect: None,
+        let edit = |expected, edited| {
+            let brightness = Some(SavedBrightnessEdit { expected, edited });
+            keyboard_lighting_edit(product, profile, device, &assignments, brightness, None)
         };
         workspace.edit(edit(baseline, next)).unwrap();
         let before = workspace.clone();
@@ -331,21 +323,41 @@ fn saved_keyboard_effects_match_all_measured_original_exports() {
         tidal(second, false, Tidal::Out),
         tidal(second, false, Tidal::In),
     ]);
-    for product in [590, 600, 602, 659, 661, 677] {
+    for product in [590, 600, 602, 647, 659, 661, 677, 678] {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!(
             "tests/fixtures/keyboard-family-effects-{product}.json"
         ));
         let records: Vec<serde_json::Value> =
             serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+        let mut expected = expected.clone();
+        if product == 678 {
+            expected.insert(4, limits.default_effect(Kind::Radiate));
+            expected.splice(
+                15..15,
+                [
+                    Effect::Radiate {
+                        color: custom,
+                        gradient: false,
+                    },
+                    Effect::Radiate {
+                        color: custom,
+                        gradient: true,
+                    },
+                    Effect::Radiate {
+                        color: custom,
+                        gradient: false,
+                    },
+                ],
+            );
+        }
         assert_eq!(records.len(), expected.len());
         let decode = |record: &serde_json::Value| {
-            Synapse4File::from_bytes(&serde_json::to_vec(record).unwrap())
-                .unwrap()
-                .draft_digital_keyboard_family_profile(0)
-                .unwrap()
-                .bundle
+            lighting_profile(
+                &Synapse4File::from_bytes(&serde_json::to_vec(record).unwrap()).unwrap(),
+                product,
+            )
         };
-        let initial = decode(&records[6]);
+        let initial = decode(&records[if product == 678 { 7 } else { 6 }]);
         let (&device, original) = initial
             .profile
             .imported_keyboards
@@ -372,44 +384,49 @@ fn saved_keyboard_effects_match_all_measured_original_exports() {
                 Some(effect)
             );
             workspace
-                .edit(WorkspaceEdit::EditBlackWidowSettings {
+                .edit(keyboard_lighting_edit(
+                    product,
                     profile,
                     device,
-                    expected: assignments.clone(),
-                    assignments: assignments.clone(),
-                    game_mode: None,
-                    brightness: None,
-                    quick_effect: Some(SavedEffectEdit {
+                    &assignments,
+                    None,
+                    Some(SavedEffectEdit {
                         expected: current,
                         edited: effect,
                     }),
-                })
+                ))
                 .unwrap();
             current = effect;
         }
         let before = workspace.clone();
-        for invalid in [
+        let mut invalid_effects = vec![
             Effect::Wave {
                 direction: Wave::Up,
             },
             Effect::Wave {
                 direction: Wave::Clockwise,
             },
-        ] {
+        ];
+        if product != 678 {
+            invalid_effects.push(Effect::Radiate {
+                color: custom,
+                gradient: true,
+            });
+        }
+        for invalid in invalid_effects {
             assert!(
                 workspace
-                    .edit(WorkspaceEdit::EditBlackWidowSettings {
+                    .edit(keyboard_lighting_edit(
+                        product,
                         profile,
                         device,
-                        expected: assignments.clone(),
-                        assignments: assignments.clone(),
-                        game_mode: None,
-                        brightness: None,
-                        quick_effect: Some(SavedEffectEdit {
+                        &assignments,
+                        None,
+                        Some(SavedEffectEdit {
                             expected: current,
                             edited: invalid
                         })
-                    })
+                    ))
                     .is_err()
             );
         }
@@ -418,5 +435,49 @@ fn saved_keyboard_effects_match_all_measured_original_exports() {
         let mut wanted = original;
         *wanted.quick_effect_mut().unwrap() = current;
         assert_eq!(reopened.profiles[0].imported_keyboards[&device], wanted);
+    }
+}
+
+fn lighting_profile(file: &Synapse4File, product: u32) -> razinux_core::workspace::ProfileBundle {
+    match product {
+        647 => file.draft_blackwidow_v4_profile(0).unwrap().bundle,
+        678 => file.draft_huntsman_actuation_profile(0).unwrap(),
+        _ => {
+            file.draft_digital_keyboard_family_profile(0)
+                .unwrap()
+                .bundle
+        }
+    }
+}
+
+fn keyboard_lighting_edit(
+    product: u32,
+    profile: razinux_core::ProfileId,
+    device: razinux_core::device::DeviceId,
+    assignments: &[razinux_core::workspace::SavedKeyboardAssignment],
+    brightness: Option<razinux_core::workspace::SavedBrightnessEdit>,
+    quick_effect: Option<razinux_core::workspace::SavedEffectEdit>,
+) -> WorkspaceEdit {
+    if product == 678 {
+        WorkspaceEdit::EditHuntsmanSettings {
+            profile,
+            device,
+            changes: Vec::new(),
+            continuous_rapid_trigger: None,
+            snap_tap: None,
+            game_mode: None,
+            brightness,
+            quick_effect,
+        }
+    } else {
+        WorkspaceEdit::EditBlackWidowSettings {
+            profile,
+            device,
+            expected: assignments.to_vec(),
+            assignments: assignments.to_vec(),
+            game_mode: None,
+            brightness,
+            quick_effect,
+        }
     }
 }

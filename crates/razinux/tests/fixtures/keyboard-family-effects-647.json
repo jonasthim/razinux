@@ -1,0 +1,522 @@
+[
+  {
+    "productId": 647,
+    "deviceName": "Razer BlackWidow V4",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 647",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NDciLCJuYW1lIjoiU3RvY2sgNjQ3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxMSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7InNjcmVlbiI6ImZ1bGwifX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJtYWNybyI6eyJtb3VzZU1vdmVUeXBlIjoicmVsYXRpdmUifSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwicG9sbGluZ1JhdGUiOjgwMDAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "329c4348df218c3e2478238722acee51"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 647,
+    "deviceName": "Razer BlackWidow V4",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 647",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NDciLCJuYW1lIjoiU3RvY2sgNjQ3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxMiwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImNvbG9yMSI6IiMwMGZmMDAiLCJjb2xvckJvb3N0IjoxfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJtYWNybyI6eyJtb3VzZU1vdmVUeXBlIjoicmVsYXRpdmUifSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwicG9sbGluZ1JhdGUiOjgwMDAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "4ed8bf775801ca9cd18977b74c60a0d1"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 647,
+    "deviceName": "Razer BlackWidow V4",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 647",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NDciLCJuYW1lIjoiU3RvY2sgNjQ3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoyLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwZmYwMCIsImNvbG9yMiI6Im5vLWNvbG9yIiwiaXNSYW5kb20iOmZhbHNlfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJtYWNybyI6eyJtb3VzZU1vdmVUeXBlIjoicmVsYXRpdmUifSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwicG9sbGluZ1JhdGUiOjgwMDAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "3723df18cf99cd1737565f248ee00ea1"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 647,
+    "deviceName": "Razer BlackWidow V4",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 647",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NDciLCJuYW1lIjoiU3RvY2sgNjQ3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo4LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnt9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sIm1hY3JvIjp7Im1vdXNlTW92ZVR5cGUiOiJyZWxhdGl2ZSJ9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJwb2xsaW5nUmF0ZSI6ODAwMCwibWFwcGluZ3MiOltdfQ==",
+        "hash": "b17611e84a09319783f1c3c18f412363"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 647,
+    "deviceName": "Razer BlackWidow V4",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 647",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NDciLCJuYW1lIjoiU3RvY2sgNjQ3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo1LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwZmYwMCIsImR1cmF0aW9uIjoyfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJtYWNybyI6eyJtb3VzZU1vdmVUeXBlIjoicmVsYXRpdmUifSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwicG9sbGluZ1JhdGUiOjgwMDAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "c9355e1b74ca85a969865f6b90a6f0f1"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 647,
+    "deviceName": "Razer BlackWidow V4",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 647",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NDciLCJuYW1lIjoiU3RvY2sgNjQ3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo2LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwZmYwMCJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sIm1hY3JvIjp7Im1vdXNlTW92ZVR5cGUiOiJyZWxhdGl2ZSJ9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJwb2xsaW5nUmF0ZSI6ODAwMCwibWFwcGluZ3MiOltdfQ==",
+        "hash": "4701e209e68c5eace7d2607e23d7370a"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 647,
+    "deviceName": "Razer BlackWidow V4",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 647",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NDciLCJuYW1lIjoiU3RvY2sgNjQ3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjozLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnt9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sIm1hY3JvIjp7Im1vdXNlTW92ZVR5cGUiOiJyZWxhdGl2ZSJ9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJwb2xsaW5nUmF0ZSI6ODAwMCwibWFwcGluZ3MiOltdfQ==",
+        "hash": "4ee2ba21e0ce63ce691041ae32d37388"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 647,
+    "deviceName": "Razer BlackWidow V4",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 647",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NDciLCJuYW1lIjoiU3RvY2sgNjQ3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo3LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwZmYwMCIsImNvbG9yMiI6Im5vLWNvbG9yIiwiaXNSYW5kb20iOmZhbHNlLCJkdXJhdGlvbiI6Mn19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibWFjcm8iOnsibW91c2VNb3ZlVHlwZSI6InJlbGF0aXZlIn0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sInBvbGxpbmdSYXRlIjo4MDAwLCJtYXBwaW5ncyI6W119",
+        "hash": "9f9e00e767529350be864f16cb161b02"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 647,
+    "deviceName": "Razer BlackWidow V4",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 647",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NDciLCJuYW1lIjoiU3RvY2sgNjQ3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwZmYwMCJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sIm1hY3JvIjp7Im1vdXNlTW92ZVR5cGUiOiJyZWxhdGl2ZSJ9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJwb2xsaW5nUmF0ZSI6ODAwMCwibWFwcGluZ3MiOltdfQ==",
+        "hash": "dc80587cdbf29e3cb2de3edb7438c25e"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 647,
+    "deviceName": "Razer BlackWidow V4",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 647",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NDciLCJuYW1lIjoiU3RvY2sgNjQ3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxOSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImNvbG9yMSI6IiMwMGZmMDAiLCJjb2xvcjIiOiIjMDAwMEZGIiwiaXNSYW5kb20iOmZhbHNlLCJkaXJlY3Rpb24iOjF9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sIm1hY3JvIjp7Im1vdXNlTW92ZVR5cGUiOiJyZWxhdGl2ZSJ9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJwb2xsaW5nUmF0ZSI6ODAwMCwibWFwcGluZ3MiOltdfQ==",
+        "hash": "6dce3beba2e982e727f907740cd7b05d"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 647,
+    "deviceName": "Razer BlackWidow V4",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 647",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NDciLCJuYW1lIjoiU3RvY2sgNjQ3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo0LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiZGlyZWN0aW9uIjoyfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJtYWNybyI6eyJtb3VzZU1vdmVUeXBlIjoicmVsYXRpdmUifSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwicG9sbGluZ1JhdGUiOjgwMDAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "95b12aaec5a47ce42c45a88702d7a8fd"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 647,
+    "deviceName": "Razer BlackWidow V4",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 647",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NDciLCJuYW1lIjoiU3RvY2sgNjQ3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxMywic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImRpcmVjdGlvbiI6MX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibWFjcm8iOnsibW91c2VNb3ZlVHlwZSI6InJlbGF0aXZlIn0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sInBvbGxpbmdSYXRlIjo4MDAwLCJtYXBwaW5ncyI6W119",
+        "hash": "4080ba2fed8a33ee14e45715fa12876c"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 647,
+    "deviceName": "Razer BlackWidow V4",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 647",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NDciLCJuYW1lIjoiU3RvY2sgNjQ3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo0LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiZGlyZWN0aW9uIjoxfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJtYWNybyI6eyJtb3VzZU1vdmVUeXBlIjoicmVsYXRpdmUifSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwicG9sbGluZ1JhdGUiOjgwMDAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "778535a62f9e9c65c54ded37eeb882c0"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 647,
+    "deviceName": "Razer BlackWidow V4",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 647",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NDciLCJuYW1lIjoiU3RvY2sgNjQ3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo0LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiZGlyZWN0aW9uIjoyfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJtYWNybyI6eyJtb3VzZU1vdmVUeXBlIjoicmVsYXRpdmUifSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwicG9sbGluZ1JhdGUiOjgwMDAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "95b12aaec5a47ce42c45a88702d7a8fd"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 647,
+    "deviceName": "Razer BlackWidow V4",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 647",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NDciLCJuYW1lIjoiU3RvY2sgNjQ3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sIm1hY3JvIjp7Im1vdXNlTW92ZVR5cGUiOiJyZWxhdGl2ZSJ9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJwb2xsaW5nUmF0ZSI6ODAwMCwibWFwcGluZ3MiOltdfQ==",
+        "hash": "55752198ce085cbbbbef65a2e467904b"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 647,
+    "deviceName": "Razer BlackWidow V4",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 647",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NDciLCJuYW1lIjoiU3RvY2sgNjQ3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoyLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6Im5vLWNvbG9yIiwiaXNSYW5kb20iOmZhbHNlfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJtYWNybyI6eyJtb3VzZU1vdmVUeXBlIjoicmVsYXRpdmUifSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwicG9sbGluZ1JhdGUiOjgwMDAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "ce8b963a9e607b9b6762b210977b539b"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 647,
+    "deviceName": "Razer BlackWidow V4",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 647",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NDciLCJuYW1lIjoiU3RvY2sgNjQ3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoyLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6ZmFsc2V9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sIm1hY3JvIjp7Im1vdXNlTW92ZVR5cGUiOiJyZWxhdGl2ZSJ9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJwb2xsaW5nUmF0ZSI6ODAwMCwibWFwcGluZ3MiOltdfQ==",
+        "hash": "b9bf945be08ec6052687b46fb4569782"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 647,
+    "deviceName": "Razer BlackWidow V4",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 647",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NDciLCJuYW1lIjoiU3RvY2sgNjQ3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoyLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6dHJ1ZX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibWFjcm8iOnsibW91c2VNb3ZlVHlwZSI6InJlbGF0aXZlIn0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sInBvbGxpbmdSYXRlIjo4MDAwLCJtYXBwaW5ncyI6W119",
+        "hash": "a5a58bcf2c30ee62c6d179f9c318c447"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 647,
+    "deviceName": "Razer BlackWidow V4",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 647",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NDciLCJuYW1lIjoiU3RvY2sgNjQ3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoyLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6ZmFsc2V9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sIm1hY3JvIjp7Im1vdXNlTW92ZVR5cGUiOiJyZWxhdGl2ZSJ9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJwb2xsaW5nUmF0ZSI6ODAwMCwibWFwcGluZ3MiOltdfQ==",
+        "hash": "b9bf945be08ec6052687b46fb4569782"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 647,
+    "deviceName": "Razer BlackWidow V4",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 647",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NDciLCJuYW1lIjoiU3RvY2sgNjQ3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo1LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImR1cmF0aW9uIjoyfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJtYWNybyI6eyJtb3VzZU1vdmVUeXBlIjoicmVsYXRpdmUifSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwicG9sbGluZ1JhdGUiOjgwMDAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "1fea5caf8f43b28c2421e341a5feed28"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 647,
+    "deviceName": "Razer BlackWidow V4",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 647",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NDciLCJuYW1lIjoiU3RvY2sgNjQ3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo1LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImR1cmF0aW9uIjozfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJtYWNybyI6eyJtb3VzZU1vdmVUeXBlIjoicmVsYXRpdmUifSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwicG9sbGluZ1JhdGUiOjgwMDAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "88e7f945fee152b0f28ff94ac82a140c"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 647,
+    "deviceName": "Razer BlackWidow V4",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 647",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NDciLCJuYW1lIjoiU3RvY2sgNjQ3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo2LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sIm1hY3JvIjp7Im1vdXNlTW92ZVR5cGUiOiJyZWxhdGl2ZSJ9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJwb2xsaW5nUmF0ZSI6ODAwMCwibWFwcGluZ3MiOltdfQ==",
+        "hash": "33170867e776bfbfc9774611ef630c77"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 647,
+    "deviceName": "Razer BlackWidow V4",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 647",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NDciLCJuYW1lIjoiU3RvY2sgNjQ3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxMywic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImRpcmVjdGlvbiI6Mn19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibWFjcm8iOnsibW91c2VNb3ZlVHlwZSI6InJlbGF0aXZlIn0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sInBvbGxpbmdSYXRlIjo4MDAwLCJtYXBwaW5ncyI6W119",
+        "hash": "fd3d0f2214c400ad5b3719b0a71bfa09"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 647,
+    "deviceName": "Razer BlackWidow V4",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 647",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NDciLCJuYW1lIjoiU3RvY2sgNjQ3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxMywic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImRpcmVjdGlvbiI6MX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibWFjcm8iOnsibW91c2VNb3ZlVHlwZSI6InJlbGF0aXZlIn0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sInBvbGxpbmdSYXRlIjo4MDAwLCJtYXBwaW5ncyI6W119",
+        "hash": "4080ba2fed8a33ee14e45715fa12876c"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 647,
+    "deviceName": "Razer BlackWidow V4",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 647",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NDciLCJuYW1lIjoiU3RvY2sgNjQ3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxMSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7InNjcmVlbiI6ImZ1bGwifX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJtYWNybyI6eyJtb3VzZU1vdmVUeXBlIjoicmVsYXRpdmUifSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwicG9sbGluZ1JhdGUiOjgwMDAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "329c4348df218c3e2478238722acee51"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 647,
+    "deviceName": "Razer BlackWidow V4",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 647",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NDciLCJuYW1lIjoiU3RvY2sgNjQ3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxMSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7InNjcmVlbiI6ImxlZnQifX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJtYWNybyI6eyJtb3VzZU1vdmVUeXBlIjoicmVsYXRpdmUifSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwicG9sbGluZ1JhdGUiOjgwMDAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "7c302f843d7ecc83094356c3d3dd40c8"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 647,
+    "deviceName": "Razer BlackWidow V4",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 647",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NDciLCJuYW1lIjoiU3RvY2sgNjQ3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxMSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7InNjcmVlbiI6InRvcCJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sIm1hY3JvIjp7Im1vdXNlTW92ZVR5cGUiOiJyZWxhdGl2ZSJ9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJwb2xsaW5nUmF0ZSI6ODAwMCwibWFwcGluZ3MiOltdfQ==",
+        "hash": "9c8be9c0cbeaddc21cf959cf783aa9d4"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 647,
+    "deviceName": "Razer BlackWidow V4",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 647",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NDciLCJuYW1lIjoiU3RvY2sgNjQ3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxMSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7InNjcmVlbiI6InJpZ2h0In19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibWFjcm8iOnsibW91c2VNb3ZlVHlwZSI6InJlbGF0aXZlIn0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sInBvbGxpbmdSYXRlIjo4MDAwLCJtYXBwaW5ncyI6W119",
+        "hash": "bed46b949f7bd114086df3b28cff10b1"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 647,
+    "deviceName": "Razer BlackWidow V4",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 647",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NDciLCJuYW1lIjoiU3RvY2sgNjQ3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxMSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7InNjcmVlbiI6ImJvdHRvbSJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sIm1hY3JvIjp7Im1vdXNlTW92ZVR5cGUiOiJyZWxhdGl2ZSJ9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJwb2xsaW5nUmF0ZSI6ODAwMCwibWFwcGluZ3MiOltdfQ==",
+        "hash": "bc234eef5d34aac65681db3efc5432d8"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 647,
+    "deviceName": "Razer BlackWidow V4",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 647",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NDciLCJuYW1lIjoiU3RvY2sgNjQ3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo3LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6Im5vLWNvbG9yIiwiaXNSYW5kb20iOmZhbHNlLCJkdXJhdGlvbiI6Mn19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibWFjcm8iOnsibW91c2VNb3ZlVHlwZSI6InJlbGF0aXZlIn0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sInBvbGxpbmdSYXRlIjo4MDAwLCJtYXBwaW5ncyI6W119",
+        "hash": "7cdde2216e7eeaeb8cb4a809f5b84767"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 647,
+    "deviceName": "Razer BlackWidow V4",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 647",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NDciLCJuYW1lIjoiU3RvY2sgNjQ3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo3LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6ZmFsc2UsImR1cmF0aW9uIjoyfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJtYWNybyI6eyJtb3VzZU1vdmVUeXBlIjoicmVsYXRpdmUifSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwicG9sbGluZ1JhdGUiOjgwMDAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "a182fb88cc7315a4614b16ed71021e6d"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 647,
+    "deviceName": "Razer BlackWidow V4",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 647",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NDciLCJuYW1lIjoiU3RvY2sgNjQ3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo3LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6dHJ1ZSwiZHVyYXRpb24iOjJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sIm1hY3JvIjp7Im1vdXNlTW92ZVR5cGUiOiJyZWxhdGl2ZSJ9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJwb2xsaW5nUmF0ZSI6ODAwMCwibWFwcGluZ3MiOltdfQ==",
+        "hash": "71ffbe901370985aabba2def784af2ba"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 647,
+    "deviceName": "Razer BlackWidow V4",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 647",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NDciLCJuYW1lIjoiU3RvY2sgNjQ3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo3LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6ZmFsc2UsImR1cmF0aW9uIjoyfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJtYWNybyI6eyJtb3VzZU1vdmVUeXBlIjoicmVsYXRpdmUifSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwicG9sbGluZ1JhdGUiOjgwMDAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "a182fb88cc7315a4614b16ed71021e6d"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 647,
+    "deviceName": "Razer BlackWidow V4",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 647",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NDciLCJuYW1lIjoiU3RvY2sgNjQ3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo3LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6ZmFsc2UsImR1cmF0aW9uIjozfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJtYWNybyI6eyJtb3VzZU1vdmVUeXBlIjoicmVsYXRpdmUifSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwicG9sbGluZ1JhdGUiOjgwMDAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "1a1ebc33df3f88d7dbba030c86e4496f"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 647,
+    "deviceName": "Razer BlackWidow V4",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 647",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NDciLCJuYW1lIjoiU3RvY2sgNjQ3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxMiwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImNvbG9yQm9vc3QiOjEuNzV9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sIm1hY3JvIjp7Im1vdXNlTW92ZVR5cGUiOiJyZWxhdGl2ZSJ9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJwb2xsaW5nUmF0ZSI6ODAwMCwibWFwcGluZ3MiOltdfQ==",
+        "hash": "30df544806733d84e5ff644da8c5c55c"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 647,
+    "deviceName": "Razer BlackWidow V4",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 647",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NDciLCJuYW1lIjoiU3RvY2sgNjQ3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxOSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImNvbG9yMSI6IiMyNDY4YWMiLCJjb2xvcjIiOiIjMDAwMEZGIiwiaXNSYW5kb20iOmZhbHNlLCJkaXJlY3Rpb24iOjF9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sIm1hY3JvIjp7Im1vdXNlTW92ZVR5cGUiOiJyZWxhdGl2ZSJ9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJwb2xsaW5nUmF0ZSI6ODAwMCwibWFwcGluZ3MiOltdfQ==",
+        "hash": "367f312af6b8ffc0a52f6b3258b5c9a4"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 647,
+    "deviceName": "Razer BlackWidow V4",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 647",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NDciLCJuYW1lIjoiU3RvY2sgNjQ3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxOSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImNvbG9yMSI6IiMyNDY4YWMiLCJjb2xvcjIiOiIjYWM2ODI0IiwiaXNSYW5kb20iOmZhbHNlLCJkaXJlY3Rpb24iOjF9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sIm1hY3JvIjp7Im1vdXNlTW92ZVR5cGUiOiJyZWxhdGl2ZSJ9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJwb2xsaW5nUmF0ZSI6ODAwMCwibWFwcGluZ3MiOltdfQ==",
+        "hash": "e40c2878ebf869ac6053ece226e5a75b"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 647,
+    "deviceName": "Razer BlackWidow V4",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 647",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NDciLCJuYW1lIjoiU3RvY2sgNjQ3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxOSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImNvbG9yMSI6IiMyNDY4YWMiLCJjb2xvcjIiOiIjYWM2ODI0IiwiaXNSYW5kb20iOnRydWUsImRpcmVjdGlvbiI6MX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibWFjcm8iOnsibW91c2VNb3ZlVHlwZSI6InJlbGF0aXZlIn0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sInBvbGxpbmdSYXRlIjo4MDAwLCJtYXBwaW5ncyI6W119",
+        "hash": "bd69c4d1673e911b03fac96c7b982daf"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 647,
+    "deviceName": "Razer BlackWidow V4",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 647",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NDciLCJuYW1lIjoiU3RvY2sgNjQ3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxOSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImNvbG9yMSI6IiMyNDY4YWMiLCJjb2xvcjIiOiIjYWM2ODI0IiwiaXNSYW5kb20iOmZhbHNlLCJkaXJlY3Rpb24iOjF9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sIm1hY3JvIjp7Im1vdXNlTW92ZVR5cGUiOiJyZWxhdGl2ZSJ9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJwb2xsaW5nUmF0ZSI6ODAwMCwibWFwcGluZ3MiOltdfQ==",
+        "hash": "e40c2878ebf869ac6053ece226e5a75b"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 647,
+    "deviceName": "Razer BlackWidow V4",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 647",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NDciLCJuYW1lIjoiU3RvY2sgNjQ3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxOSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImNvbG9yMSI6IiMyNDY4YWMiLCJjb2xvcjIiOiIjYWM2ODI0IiwiaXNSYW5kb20iOmZhbHNlLCJkaXJlY3Rpb24iOjB9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sIm1hY3JvIjp7Im1vdXNlTW92ZVR5cGUiOiJyZWxhdGl2ZSJ9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJwb2xsaW5nUmF0ZSI6ODAwMCwibWFwcGluZ3MiOltdfQ==",
+        "hash": "aae350731c567075d06e30c588bbe135"
+      }
+    ],
+    "macros": []
+  }
+]

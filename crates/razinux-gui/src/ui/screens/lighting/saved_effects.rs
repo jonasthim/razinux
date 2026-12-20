@@ -98,6 +98,11 @@ impl SavedEffectControls {
             Effect::Static { color } | Effect::Ripple { color } => {
                 self.colour[0].show_rgb(ui, id, color)
             }
+            Effect::Radiate { color, gradient } => {
+                w::toggle(ui, id.with("gradient"), "Gradient pattern", gradient);
+                ui.add_space(theme::GAP);
+                ui.add_enabled_ui(!*gradient, |ui| self.colour[0].show_rgb(ui, id, color));
+            }
             Effect::Ambient { screen } => {
                 field_label(ui, id, "Screen area");
                 w::dropdown(

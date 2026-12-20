@@ -84,6 +84,8 @@ impl Synapse4File {
             None => ImportedKeyboardProfile::BlackWidowV4 {
                 assignments,
                 game_mode,
+                brightness: profile_brightness(payload, "brightness")?,
+                quick_effect: profile_effect_for(payload, SavedEffectLimits::DIGITAL_KEYBOARD),
             },
         };
         let macros = self.link_keyboard_macros(&mut keyboard)?;

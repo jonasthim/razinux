@@ -46,6 +46,7 @@ wired plates and the twelve-button plate through the linked receiver.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.27](docs/releases/v0.1.27.md) | Saved brightness and effects for BlackWidow V4 and Huntsman V3 Pro, including Radiate on Huntsman. | Physical device application and per-key effects remain pending. |
 | [0.1.26](docs/releases/v0.1.26.md) | Twelve standard saved keyboard lighting effects and parameters for six digital keyboard models. | Physical device application and per-key effects remain pending. |
 | [0.1.25](docs/releases/v0.1.25.md) | Saved keyboard brightness for six digital keyboard models, with measured layouts and shared saved settings. | Physical device application and per-key effects remain pending. |
 | [0.1.24](docs/releases/v0.1.24.md) | Saved Lighting for Basilisk V3 Pro, including Fire, Starlight and rotational Wave. | Physical device application remains pending. |

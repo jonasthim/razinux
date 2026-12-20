@@ -1045,6 +1045,8 @@ pub enum WorkspaceEdit {
         continuous_rapid_trigger: Option<SavedContinuousRapidTriggerEdit>,
         snap_tap: Option<SavedSnapTapEdit>,
         game_mode: Option<SavedGameModeEdit>,
+        brightness: Option<SavedBrightnessEdit>,
+        quick_effect: Option<SavedEffectEdit>,
     },
     EditBlackWidowSettings {
         profile: uuid::Uuid,

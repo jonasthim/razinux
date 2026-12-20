@@ -104,22 +104,13 @@ pub(crate) fn show_saved_lighting(
     ui: &mut Ui,
     content: Rect,
     data: &PageData<'_>,
-    brightness: Option<&mut razinux_core::workspace::SavedBrightness>,
-    effect: Option<&mut razinux_core::workspace::SavedLightingEffect>,
+    profile: &mut razinux_core::workspace::ImportedKeyboardProfile,
     effects: &mut super::lighting::SavedEffectControls,
 ) {
     let DeviceSettings::Keyboard(settings) = data.settings else {
         return;
     };
-    lighting::show_saved_lighting(
-        ui,
-        body_rect(content),
-        data,
-        settings,
-        brightness,
-        effect,
-        effects,
-    );
+    lighting::show_saved_lighting(ui, body_rect(content), data, settings, profile, effects);
 }
 
 pub(crate) fn show_saved_overview(

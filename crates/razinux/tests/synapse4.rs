@@ -3001,6 +3001,8 @@ fn blackwidow_saved_edit_keeps_other_layers_and_rejects_stale_profile_state() {
     };
     let original = assignments.clone();
     let game_mode = keyboard.game_mode();
+    let brightness = keyboard.brightness();
+    let quick_effect = keyboard.quick_effect();
     let mut edited = original.clone();
     let SavedKeyboardAction::Key { usage, .. } = &mut edited[0].action else {
         unreachable!();
@@ -3026,6 +3028,8 @@ fn blackwidow_saved_edit_keeps_other_layers_and_rejects_stale_profile_state() {
         ImportedKeyboardProfile::BlackWidowV4 {
             assignments: edited.clone(),
             game_mode,
+            brightness,
+            quick_effect,
         }
     );
     let mut newer = restored.clone();
@@ -3418,6 +3422,8 @@ fn saved_huntsman_stage_edits_match_synapse_and_preserve_other_settings() {
     })
     .collect::<Vec<_>>();
     let edit = |changes: Vec<_>| WorkspaceEdit::EditHuntsmanSettings {
+        brightness: None,
+        quick_effect: None,
         game_mode: None,
         snap_tap: None,
         profile,
@@ -3545,6 +3551,8 @@ fn removing_saved_huntsman_deeper_stages_matches_synapse() {
         })
         .collect::<Vec<_>>();
     let edit = |changes: Vec<_>| WorkspaceEdit::EditHuntsmanSettings {
+        brightness: None,
+        quick_effect: None,
         game_mode: None,
         snap_tap: None,
         profile,
@@ -3654,6 +3662,8 @@ fn saved_huntsman_primary_defaults_match_synapse() {
             changes.push(reset);
         }
         let edit = |changes: Vec<_>| WorkspaceEdit::EditHuntsmanSettings {
+            brightness: None,
+            quick_effect: None,
             game_mode: None,
             snap_tap: None,
             profile,
@@ -3729,6 +3739,8 @@ fn first_saved_huntsman_assignments_match_synapse() {
         })
         .collect::<Vec<_>>();
     let edit = |changes: Vec<_>| WorkspaceEdit::EditHuntsmanSettings {
+        brightness: None,
+        quick_effect: None,
         game_mode: None,
         snap_tap: None,
         profile,
@@ -3831,6 +3843,8 @@ fn new_saved_huntsman_deeper_stages_match_synapse() {
     assert!(SavedStageEdit::assign_deeper(&draft, "KEY_Z", Base, key(27)).is_none());
     assert!(SavedStageEdit::assign_deeper(&draft, "KEY_J", Base, key(14)).is_none());
     let edit = |changes: Vec<_>| WorkspaceEdit::EditHuntsmanSettings {
+        brightness: None,
+        quick_effect: None,
         game_mode: None,
         snap_tap: None,
         profile,
@@ -3918,6 +3932,8 @@ fn saved_huntsman_actuation_edits_match_synapse() {
     })
     .collect::<Vec<_>>();
     let edit = |changes: Vec<_>| WorkspaceEdit::EditHuntsmanSettings {
+        brightness: None,
+        quick_effect: None,
         game_mode: None,
         snap_tap: None,
         profile,
@@ -3971,6 +3987,8 @@ fn saved_huntsman_continuous_rapid_trigger_preserves_other_settings() {
         SavedStageEdit::set_actuation(&actuation.keys, "KEY_A", SavedKeyboardLayer::Base, 0, 19)
             .unwrap();
     let edit = |expected, enabled, changes: Vec<_>| WorkspaceEdit::EditHuntsmanSettings {
+        brightness: None,
+        quick_effect: None,
         game_mode: None,
         snap_tap: None,
         profile,
@@ -4124,6 +4142,8 @@ fn saved_huntsman_game_mode_edits_match_synapse_after_reenabling() {
         unreachable!()
     };
     let edit = |expected, changes| WorkspaceEdit::EditHuntsmanSettings {
+        brightness: None,
+        quick_effect: None,
         profile,
         device,
         changes: Vec::new(),
@@ -4285,6 +4305,8 @@ fn saved_huntsman_snap_tap_edits_match_synapse_and_preserve_profile() {
             .unwrap();
         let before_edit = workspace.export_profile(profile).unwrap();
         let edit = |expected: Option<SavedSnapTap>, setting| WorkspaceEdit::EditHuntsmanSettings {
+            brightness: None,
+            quick_effect: None,
             game_mode: None,
             profile,
             device,
@@ -4359,6 +4381,8 @@ fn saved_huntsman_per_key_rapid_trigger_preserves_unrelated_assignments() {
     };
     let mut keys = actuation.keys.clone();
     let edit = |changes| WorkspaceEdit::EditHuntsmanSettings {
+        brightness: None,
+        quick_effect: None,
         game_mode: None,
         snap_tap: None,
         profile,
@@ -4529,6 +4553,8 @@ fn saved_huntsman_rapid_trigger_sync_matches_selected_and_full_us_exports() {
             .import_profile(before.clone(), ImportConflict::KeepBoth)
             .unwrap();
         let edit = |change| WorkspaceEdit::EditHuntsmanSettings {
+            brightness: None,
+            quick_effect: None,
             game_mode: None,
             snap_tap: None,
             profile,

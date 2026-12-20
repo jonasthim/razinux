@@ -76,11 +76,13 @@ impl Draft {
                     actuation: base,
                     snap_tap: base_snap_tap,
                     game_mode: base_game_mode,
+                    ..
                 },
                 ImportedKeyboardProfile::HuntsmanV3Pro {
                     actuation: edited,
                     snap_tap: edited_snap_tap,
                     game_mode: edited_game_mode,
+                    ..
                 },
             ) = (&self.base, &self.edited)
             {
@@ -97,6 +99,8 @@ impl Draft {
                 return count_changes(&saved, &edits)
                     + usize::from(base_snap_tap != edited_snap_tap)
                     + usize::from(base_game_mode != edited_game_mode)
+                    + usize::from(self.base.brightness() != self.edited.brightness())
+                    + usize::from(self.base.quick_effect() != self.edited.quick_effect())
                     + usize::from(
                         base.continuous_rapid_trigger != edited.continuous_rapid_trigger,
                     );
@@ -622,23 +626,15 @@ impl DesktopApp {
             macros: &self.workspace.macros,
         };
         if matches!(self.route, Route::SavedKeyboardLighting(..)) {
-            if let ImportedKeyboardProfile::Digital {
-                brightness,
-                quick_effect,
-                ..
-            } = &mut draft.edited
-            {
-                ui.add_enabled_ui(interactive, |ui| {
-                    keyboard::show_saved_lighting(
-                        ui,
-                        content,
-                        &data,
-                        brightness.as_mut(),
-                        quick_effect.as_mut(),
-                        &mut draft.lighting,
-                    );
-                });
-            }
+            ui.add_enabled_ui(interactive, |ui| {
+                keyboard::show_saved_lighting(
+                    ui,
+                    content,
+                    &data,
+                    &mut draft.edited,
+                    &mut draft.lighting,
+                );
+            });
             return;
         }
         let actions = if matches!(self.route, Route::SavedKeyboardOverview(..))
@@ -769,6 +765,21 @@ impl DesktopApp {
                         device,
                         changes: draft.key_edits.clone(),
                         game_mode: draft.pending_game_mode(),
+                        brightness: draft
+                            .base
+                            .brightness()
+                            .zip(draft.edited.brightness())
+                            .and_then(|(expected, edited)| {
+                                (expected != edited)
+                                    .then_some(SavedBrightnessEdit { expected, edited })
+                            }),
+                        quick_effect: draft
+                            .base
+                            .quick_effect()
+                            .zip(draft.edited.quick_effect())
+                            .and_then(|(expected, edited)| {
+                                (expected != edited).then_some(SavedEffectEdit { expected, edited })
+                            }),
                         snap_tap: edited_snap_tap.as_ref().and_then(|setting| {
                             (edited_snap_tap != base_snap_tap).then(|| SavedSnapTapEdit {
                                 expected: base_snap_tap.clone(),
