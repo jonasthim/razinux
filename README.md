@@ -48,6 +48,7 @@ The 0.1.37 release consolidates development milestones 0.1.34–0.1.36 for nine 
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.38](docs/releases/v0.1.38.md) | Saved Performance for fourteen more older mice, with model-specific DPI stages, stage visibility and stored polling rates. | Physical device application remains pending. |
 | [0.1.37](docs/releases/v0.1.37.md) | Saved Lighting for nine additional wired mouse variants, including model-specific quick effects and Wave on Lancehead TE. | Physical device application remains pending. |
 | [0.1.36](docs/releases/v0.1.36.md) | Saved Buttons editing for four older Naga mice, including independent sideplate groups on Naga Classic Edition. | Physical device application and sideplate detection remain pending. |
 | [0.1.35](docs/releases/v0.1.35.md) | Saved Buttons editing for five additional older wired mice, including model-specific right-side and sensitivity inputs. | Physical device application remains pending. |

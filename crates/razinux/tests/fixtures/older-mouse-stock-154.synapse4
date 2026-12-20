@@ -1,0 +1,13 @@
+{
+  "productId": 154,
+  "deviceName": "Razer Pro Click Mini",
+  "category": "MOUSE",
+  "profiles": [
+    {
+      "name": "Stock 154",
+      "payload": "eyJndWlkIjoiZml4dHVyZS0xNTQiLCJuYW1lIjoiU3RvY2sgMTU0IiwiZHBpIjp7IngiOjE2MDAsInkiOjE2MDB9LCJtYXBwaW5ncyI6W10sImRwaVN0YWdlcyI6eyJzdGFnZXMiOlt7IngiOjQwMCwieSI6NDAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6ODAwLCJ5Ijo4MDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX0seyJ4IjoxNjAwLCJ5IjoxNjAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6MzIwMCwieSI6MzIwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjY0MDAsInkiOjY0MDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX1dLCJhY3RpdmUiOjMsImVuYWJsZSI6dHJ1ZSwiY291bnQiOjV9LCJwb2xsaW5nUmF0ZSI6NTAwLCJwb2xsaW5nUmF0ZVdpcmVsZXNzIjo1MDB9",
+      "hash": "2f146d1817735424f90888194e8c5994"
+    }
+  ],
+  "macros": []
+}

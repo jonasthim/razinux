@@ -1,0 +1,262 @@
+use razinux_core::{
+    synapse4::Synapse4File,
+    workspace::{ImportConflict, Workspace, WorkspaceEdit},
+};
+use razinux_service::workspace_repository::{decode_workspace, encode_workspace};
+
+fn reference(kind: &str, product: u32) -> Synapse4File {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!(
+        "tests/fixtures/older-mouse-{kind}-{product}.synapse4"
+    ));
+    Synapse4File::from_bytes(&std::fs::read(path).unwrap()).unwrap()
+}
+
+#[test]
+fn older_mouse_saved_performance_matches_the_original_renderer_and_writer() {
+    let standard = &[125, 500, 1000][..];
+    let atheris = &[250, 500, 1000][..];
+    let hyper = &[125, 500, 1000, 2000, 4000][..];
+    let models = [
+        (98, "Razer Atheris", 200, 7200, 100, false, atheris, atheris),
+        (
+            106,
+            "D.VA Razer Abyssus Elite",
+            200,
+            7200,
+            100,
+            false,
+            standard,
+            &[][..],
+        ),
+        (
+            107,
+            "Razer Abyssus Essential",
+            200,
+            7200,
+            100,
+            false,
+            standard,
+            &[][..],
+        ),
+        (
+            112,
+            "Razer Lancehead Wireless",
+            100,
+            16000,
+            50,
+            true,
+            standard,
+            standard,
+        ),
+        (
+            115,
+            "Razer Mamba Wireless",
+            100,
+            16000,
+            50,
+            true,
+            standard,
+            standard,
+        ),
+        (
+            116,
+            "Razer Abyssus Lite",
+            200,
+            6400,
+            100,
+            false,
+            standard,
+            &[][..],
+        ),
+        (
+            128,
+            "Razer Pro Click",
+            100,
+            16000,
+            50,
+            false,
+            standard,
+            standard,
+        ),
+        (
+            131,
+            "Razer Basilisk X HyperSpeed",
+            100,
+            16000,
+            50,
+            false,
+            standard,
+            standard,
+        ),
+        (
+            134,
+            "Razer Basilisk Ultimate",
+            100,
+            20000,
+            50,
+            true,
+            standard,
+            standard,
+        ),
+        (
+            154,
+            "Razer Pro Click Mini",
+            200,
+            12000,
+            50,
+            false,
+            standard,
+            standard,
+        ),
+        (
+            156,
+            "Razer DeathAdder V2 X HyperSpeed",
+            200,
+            14000,
+            100,
+            false,
+            standard,
+            standard,
+        ),
+        (
+            158,
+            "Razer Viper Mini Signature Edition",
+            100,
+            30000,
+            50,
+            true,
+            standard,
+            hyper,
+        ),
+        (
+            161,
+            "Razer DeathAdder V2 Lite",
+            200,
+            8500,
+            100,
+            false,
+            standard,
+            &[][..],
+        ),
+        (
+            2594,
+            "Razer Turret Mouse Gears Of War 5 Edition",
+            100,
+            16000,
+            50,
+            true,
+            standard,
+            standard,
+        ),
+    ];
+    for (product, name, min, max, step, separate, wired, wireless) in models {
+        let source = reference("stock", product)
+            .draft_legacy_pro_mouse_profile(0)
+            .unwrap()
+            .bundle;
+        let reference_edit = reference("editor", product)
+            .draft_legacy_pro_mouse_profile(0)
+            .unwrap()
+            .bundle;
+        let (&device, mouse) = source.profile.imported_mice.first_key_value().unwrap();
+        assert_eq!(mouse.model, name);
+        assert_eq!(mouse.source_product_id, Some(product));
+        assert!(mouse.target.is_none() && source.profile.devices.is_empty());
+        assert!(mouse.editable_lighting().is_none());
+        assert!(source.profile.paired_layer_hold_layout(device).is_none());
+        let (limits, baseline) = mouse.editable_performance().unwrap();
+        assert_eq!(
+            (limits.dpi.min, limits.dpi.max, limits.dpi.step),
+            (min, max, step)
+        );
+        assert_eq!(limits.separate_xy, separate);
+        assert_eq!(limits.polling_hz, wired);
+        assert_eq!(limits.wireless_polling_hz, wireless);
+        assert_eq!(limits.minimum_visible_stages, Some(2));
+        let edited = reference_edit
+            .profile
+            .imported_mice
+            .values()
+            .next()
+            .unwrap()
+            .editable_performance()
+            .unwrap()
+            .1;
+        assert_eq!(edited.sensitivity.active, 4);
+        assert_eq!(
+            edited.sensitivity.stages[4],
+            [max - step, if separate { max } else { max - step }]
+        );
+        assert_eq!(
+            edited.dual_rate.as_ref().unwrap().visible_dpi_stages,
+            [true, false, true, true, true]
+        );
+        assert!(baseline.permits_edit(&edited, limits));
+        if !wireless.is_empty() {
+            assert_ne!(baseline.polling_hz, edited.polling_hz);
+            let before = baseline.dual_rate.as_ref().unwrap().wireless_polling_hz;
+            let after = edited.dual_rate.as_ref().unwrap().wireless_polling_hz;
+            assert_ne!(before, after);
+            assert_ne!(after, Some(edited.polling_hz));
+        }
+        let mut workspace = Workspace::default();
+        let profile = workspace
+            .import_profile(source.clone(), ImportConflict::Reject)
+            .unwrap();
+        workspace
+            .edit(WorkspaceEdit::EditSavedMousePerformance {
+                profile,
+                device,
+                expected: baseline.clone(),
+                edited: edited.clone(),
+            })
+            .unwrap();
+        let reopened = decode_workspace(&encode_workspace(&workspace).unwrap())
+            .unwrap()
+            .export_profile(profile)
+            .unwrap();
+        assert_eq!(
+            reopened.profile.imported_mice[&device]
+                .editable_performance()
+                .unwrap()
+                .1,
+            edited
+        );
+        assert_eq!(reopened.profile.mouse_buttons, source.profile.mouse_buttons);
+        assert_eq!(reopened.profile.mouse_keys, source.profile.mouse_keys);
+        assert_eq!(reopened.profile.devices, source.profile.devices);
+
+        let mut visibility = baseline.clone();
+        visibility.sensitivity.active = 4;
+        for (index, visible, applied) in [
+            (4, false, true),
+            (0, false, true),
+            (2, false, true),
+            (1, false, false),
+            (3, false, false),
+            (4, true, true),
+            (0, true, true),
+        ] {
+            assert_eq!(
+                visibility.set_stage_visibility(limits, index, visible),
+                applied
+            );
+        }
+        let measured = reference("stage-visibility", product)
+            .draft_legacy_pro_mouse_profile(0)
+            .unwrap()
+            .bundle;
+        assert_eq!(
+            visibility,
+            measured
+                .profile
+                .imported_mice
+                .values()
+                .next()
+                .unwrap()
+                .editable_performance()
+                .unwrap()
+                .1
+        );
+    }
+}
