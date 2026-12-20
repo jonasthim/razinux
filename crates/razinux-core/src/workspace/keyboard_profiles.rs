@@ -35,6 +35,73 @@ impl ProfileBundle {
     }
 }
 
+/// Digital keyboard models whose saved profile and US layout have been measured.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DigitalKeyboardModel {
+    BlackWidowV3,
+    BlackWidowV3MiniHyperSpeed,
+    BlackWidowV3Pro,
+    BlackWidowV4X,
+    DeathStalkerV2,
+    BlackWidowV475,
+}
+
+impl DigitalKeyboardModel {
+    pub fn from_product(product: u32) -> Option<Self> {
+        match product {
+            590 => Some(Self::BlackWidowV3),
+            600 => Some(Self::BlackWidowV3MiniHyperSpeed),
+            602 => Some(Self::BlackWidowV3Pro),
+            659 => Some(Self::BlackWidowV4X),
+            661 => Some(Self::DeathStalkerV2),
+            677 => Some(Self::BlackWidowV475),
+            _ => None,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::BlackWidowV3 => "Razer BlackWidow V3",
+            Self::BlackWidowV3MiniHyperSpeed => "Razer BlackWidow V3 Mini HyperSpeed",
+            Self::BlackWidowV3Pro => "Razer BlackWidow V3 Pro",
+            Self::BlackWidowV4X => "Razer BlackWidow V4 X",
+            Self::DeathStalkerV2 => "Razer DeathStalker V2",
+            Self::BlackWidowV475 => "Razer BlackWidow V4 75%",
+        }
+    }
+
+    pub fn input_usages(self) -> &'static [u8] {
+        match self {
+            Self::BlackWidowV3
+            | Self::BlackWidowV3Pro
+            | Self::BlackWidowV4X
+            | Self::DeathStalkerV2 => FULL_SIZE_DIGITAL_INPUTS,
+            Self::BlackWidowV3MiniHyperSpeed => MINI_DIGITAL_INPUTS,
+            Self::BlackWidowV475 => COMPACT_DIGITAL_INPUTS,
+        }
+    }
+}
+
+const FULL_SIZE_DIGITAL_INPUTS: &[u8] = &[
+    4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+    29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 51, 52, 53,
+    54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77,
+    78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 101,
+    224, 225, 226, 228, 229, 230,
+];
+const MINI_DIGITAL_INPUTS: &[u8] = &[
+    4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+    29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 51, 52, 54,
+    55, 56, 57, 73, 75, 76, 78, 79, 80, 81, 82, 224, 225, 226, 228, 229, 230,
+];
+const COMPACT_DIGITAL_INPUTS: &[u8] = &[
+    4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+    29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 51, 52, 53,
+    54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 73, 75, 76, 78, 79, 80, 81, 82,
+    224, 225, 226, 228, 229, 230,
+];
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "model", rename_all = "snake_case", deny_unknown_fields)]
 pub enum ImportedKeyboardProfile {
@@ -50,6 +117,12 @@ pub enum ImportedKeyboardProfile {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         game_mode: Option<SavedGameMode>,
     },
+    Digital {
+        family: DigitalKeyboardModel,
+        assignments: Vec<SavedKeyboardAssignment>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        game_mode: Option<SavedGameMode>,
+    },
 }
 
 impl ImportedKeyboardProfile {
@@ -57,29 +130,57 @@ impl ImportedKeyboardProfile {
         match self {
             Self::HuntsmanV3Pro { .. } => "Razer Huntsman V3 Pro",
             Self::BlackWidowV4 { .. } => "Razer BlackWidow V4",
+            Self::Digital { family, .. } => family.name(),
         }
     }
 
     pub fn assignments(&self) -> &[SavedKeyboardAssignment] {
         match self {
-            Self::BlackWidowV4 { assignments, .. } => assignments,
+            Self::BlackWidowV4 { assignments, .. } | Self::Digital { assignments, .. } => {
+                assignments
+            }
             Self::HuntsmanV3Pro { .. } => &[],
+        }
+    }
+
+    pub fn digital_family(&self) -> Option<DigitalKeyboardModel> {
+        match self {
+            Self::Digital { family, .. } => Some(*family),
+            _ => None,
+        }
+    }
+
+    pub fn digital_assignments(&self) -> Option<&[SavedKeyboardAssignment]> {
+        match self {
+            Self::BlackWidowV4 { assignments, .. } | Self::Digital { assignments, .. } => {
+                Some(assignments)
+            }
+            Self::HuntsmanV3Pro { .. } => None,
+        }
+    }
+
+    pub fn digital_assignments_mut(&mut self) -> Option<&mut Vec<SavedKeyboardAssignment>> {
+        match self {
+            Self::BlackWidowV4 { assignments, .. } | Self::Digital { assignments, .. } => {
+                Some(assignments)
+            }
+            Self::HuntsmanV3Pro { .. } => None,
         }
     }
 
     pub fn game_mode(&self) -> Option<SavedGameMode> {
         match self {
-            Self::HuntsmanV3Pro { game_mode, .. } | Self::BlackWidowV4 { game_mode, .. } => {
-                *game_mode
-            }
+            Self::HuntsmanV3Pro { game_mode, .. }
+            | Self::BlackWidowV4 { game_mode, .. }
+            | Self::Digital { game_mode, .. } => *game_mode,
         }
     }
 
     pub fn edit_game_mode(&mut self, change: SavedGameModeSetting) -> bool {
         let game_mode = match self {
-            Self::HuntsmanV3Pro { game_mode, .. } | Self::BlackWidowV4 { game_mode, .. } => {
-                game_mode
-            }
+            Self::HuntsmanV3Pro { game_mode, .. }
+            | Self::BlackWidowV4 { game_mode, .. }
+            | Self::Digital { game_mode, .. } => game_mode,
         };
         let Some(updated) = game_mode.and_then(|settings| settings.with_setting(change)) else {
             return false;
@@ -91,7 +192,7 @@ impl ImportedKeyboardProfile {
     pub fn macro_ids(&self) -> impl Iterator<Item = uuid::Uuid> + '_ {
         let analog = match self {
             Self::HuntsmanV3Pro { actuation, .. } => actuation.keys.as_slice(),
-            Self::BlackWidowV4 { .. } => &[],
+            Self::BlackWidowV4 { .. } | Self::Digital { .. } => &[],
         };
         self.assignments()
             .iter()
@@ -115,7 +216,7 @@ impl ImportedKeyboardProfile {
             true
         };
         match self {
-            Self::BlackWidowV4 { assignments, .. } => {
+            Self::BlackWidowV4 { assignments, .. } | Self::Digital { assignments, .. } => {
                 assignments.retain_mut(|row| rewrite(&mut row.action))
             }
             Self::HuntsmanV3Pro { actuation, .. } => actuation.keys.retain_mut(|key| {
@@ -149,7 +250,9 @@ impl ImportedKeyboardProfile {
                 }
                 return actuation.validate(snap_tap.is_some() || game_mode.is_some());
             }
-            Self::BlackWidowV4 { assignments, .. } => assignments,
+            Self::BlackWidowV4 { assignments, .. } | Self::Digital { assignments, .. } => {
+                assignments
+            }
         };
         if assignments.len() > MAX_KEYBOARD_ROWS {
             return Err(WorkspaceError::Limit);
@@ -161,7 +264,9 @@ impl ImportedKeyboardProfile {
             let code = source_usages
                 .entry(entry.input_id.as_str())
                 .or_insert(entry.input_usage);
-            !text(&entry.input_id, 128, false)
+            self.digital_family()
+                .is_some_and(|family| !family.input_usages().contains(&entry.input_usage))
+                || !text(&entry.input_id, 128, false)
                 || entry.input_usage < FIRST_KEYBOARD_USAGE
                 || *code != entry.input_usage
                 || !keys.insert((entry.input_id.as_str(), entry.layer))

@@ -65,16 +65,10 @@ impl Draft {
     }
 
     fn changes(&self) -> usize {
-        let (
-            ImportedKeyboardProfile::BlackWidowV4 {
-                assignments: base, ..
-            },
-            ImportedKeyboardProfile::BlackWidowV4 {
-                assignments: edited,
-                ..
-            },
-        ) = (&self.base, &self.edited)
-        else {
+        let (Some(base), Some(edited)) = (
+            self.base.digital_assignments(),
+            self.edited.digital_assignments(),
+        ) else {
             if let (
                 ImportedKeyboardProfile::HuntsmanV3Pro {
                     actuation: base,
@@ -120,11 +114,8 @@ impl Draft {
     }
 
     fn edit(&mut self, edit: KeyboardEdit) {
-        let ImportedKeyboardProfile::BlackWidowV4 {
-            assignments: edited,
-            ..
-        } = &mut self.edited
-        else {
+        let family = self.edited.digital_family();
+        let Some(edited) = self.edited.digital_assignments_mut() else {
             return;
         };
         let (layer, code, tap) = match edit {
@@ -153,7 +144,9 @@ impl Draft {
             }
             return;
         };
-        let Some(input_id) = blackwidow_v4_key_name(input) else {
+        let Some(input_id) = blackwidow_v4_key_name(input)
+            .filter(|_| family.is_none_or(|model| model.input_usages().contains(&input)))
+        else {
             return;
         };
         let action = match tap {
@@ -205,14 +198,15 @@ impl Draft {
         key: &str,
         action: SavedKeyboardAction,
     ) {
-        let ImportedKeyboardProfile::BlackWidowV4 { assignments, .. } = &mut self.edited else {
+        let family = self.edited.digital_family();
+        let Some(assignments) = self.edited.digital_assignments_mut() else {
             return;
         };
-        let Some((usage, input_id)) = key
-            .parse::<u8>()
-            .ok()
-            .and_then(|usage| blackwidow_v4_key_name(usage).map(|name| (usage, name)))
-        else {
+        let Some((usage, input_id)) = key.parse::<u8>().ok().and_then(|usage| {
+            blackwidow_v4_key_name(usage)
+                .filter(|_| family.is_none_or(|model| model.input_usages().contains(&usage)))
+                .map(|name| (usage, name))
+        }) else {
             return;
         };
         if matches!(&action, SavedKeyboardAction::Key {
@@ -354,17 +348,26 @@ fn preview(
     saved: &ImportedKeyboardProfile,
     macros: &[Macro],
 ) -> (Device, KeyboardSettings, keyboard::SavedKeysOptions) {
-    let geometry = keyboard_geometry::geometry(Position::Ansi, |usage| {
+    let standard_geometry = keyboard_geometry::geometry(Position::Ansi, |usage| {
         (blackwidow_v4_key_name(usage), None)
     });
-    let inputs: BTreeSet<_> = geometry
-        .iter()
-        .filter(|key| blackwidow_v4_key_name(key.usage).is_some())
-        .map(|key| key.usage.to_string())
-        .collect();
-    let names = geometry
+    let names = standard_geometry
         .iter()
         .map(|key| (key.usage, key.definition.name.clone()))
+        .collect();
+    let geometry = saved.digital_family().map_or_else(
+        || standard_geometry,
+        keyboard_geometry::saved_digital_geometry,
+    );
+    let inputs: BTreeSet<_> = geometry
+        .iter()
+        .filter(|key| {
+            blackwidow_v4_key_name(key.usage).is_some()
+                && saved
+                    .digital_family()
+                    .is_none_or(|model| model.input_usages().contains(&key.usage))
+        })
+        .map(|key| key.usage.to_string())
         .collect();
     let keys = geometry
         .into_iter()
@@ -384,7 +387,8 @@ fn preview(
     let mut summaries = [BTreeMap::new(), BTreeMap::new()];
     let mut analog = None;
     match saved {
-        ImportedKeyboardProfile::BlackWidowV4 { assignments, .. } => {
+        ImportedKeyboardProfile::BlackWidowV4 { assignments, .. }
+        | ImportedKeyboardProfile::Digital { assignments, .. } => {
             for row in assignments {
                 let layer = usize::from(row.layer == SavedKeyboardLayer::Second);
                 let code = row.input_usage.to_string();
@@ -488,9 +492,9 @@ fn preview(
             inputs,
             summaries,
             analog,
-            digital: matches!(saved, ImportedKeyboardProfile::BlackWidowV4 { .. }).then(|| {
+            digital: saved.digital_assignments().map(|assignments| {
                 let mut layers = [BTreeMap::new(), BTreeMap::new()];
-                for row in saved.assignments() {
+                for row in assignments {
                     layers[usize::from(row.layer == SavedKeyboardLayer::Second)]
                         .insert(row.input_usage.to_string(), row.action.clone());
                 }
@@ -679,8 +683,15 @@ impl DesktopApp {
                     (
                         ImportedKeyboardProfile::BlackWidowV4 {
                             assignments: base, ..
+                        }
+                        | ImportedKeyboardProfile::Digital {
+                            assignments: base, ..
                         },
                         ImportedKeyboardProfile::BlackWidowV4 {
+                            assignments: edited,
+                            ..
+                        }
+                        | ImportedKeyboardProfile::Digital {
                             assignments: edited,
                             ..
                         },

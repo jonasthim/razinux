@@ -1,0 +1,13 @@
+{
+  "productId": 600,
+  "deviceName": "Razer BlackWidow V3 Mini HyperSpeed",
+  "category": "KEYBOARD",
+  "profiles": [
+    {
+      "name": "Stock 600",
+      "payload": "eyJndWlkIjoiZml4dHVyZS02MDAiLCJuYW1lIjoiU3RvY2sgNjAwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjN9LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibGVkUG93ZXJTZXR0aW5ncyI6eyJpZGxlU3RhdGUiOjEsImlkbGVWYWx1ZSI6NjB9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sInNsZWVwTW9kZUluU2Vjb25kcyI6MTUsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXX0=",
+      "hash": "77a0187f5e780d07d1a2986c50f6a693"
+    }
+  ],
+  "macros": []
+}

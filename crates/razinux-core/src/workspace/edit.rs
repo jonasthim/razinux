@@ -215,10 +215,17 @@ impl Workspace {
                 game_mode,
             } => {
                 let profile = self.profile_mut(profile)?;
-                let Some(ImportedKeyboardProfile::BlackWidowV4 {
-                    assignments: saved,
-                    game_mode: saved_game_mode,
-                }) = profile.imported_keyboards.get_mut(&device)
+                let Some(
+                    ImportedKeyboardProfile::BlackWidowV4 {
+                        assignments: saved,
+                        game_mode: saved_game_mode,
+                    }
+                    | ImportedKeyboardProfile::Digital {
+                        assignments: saved,
+                        game_mode: saved_game_mode,
+                        ..
+                    },
+                ) = profile.imported_keyboards.get_mut(&device)
                 else {
                     return Err(WorkspaceError::Missing);
                 };

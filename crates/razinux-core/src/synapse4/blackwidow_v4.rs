@@ -5,8 +5,8 @@ use super::{
     saved_game_mode,
 };
 use crate::workspace::{
-    ImportedKeyboardProfile, MAX_KEYBOARD_ROWS, ProfileBundle, SavedKeyboardAction,
-    SavedKeyboardAssignment, SavedKeyboardLayer,
+    DigitalKeyboardModel, ImportedKeyboardProfile, MAX_KEYBOARD_ROWS, ProfileBundle,
+    SavedKeyboardAction, SavedKeyboardAssignment, SavedKeyboardLayer,
 };
 use serde::Deserialize;
 use serde_json::Value;
@@ -19,16 +19,37 @@ pub fn blackwidow_v4_key_name(usage: u8) -> Option<&'static str> {
     key_names::name(usage)
 }
 
-pub struct BlackWidowProfileImport {
+pub struct DigitalKeyboardProfileImport {
     pub bundle: ProfileBundle,
     pub skipped_assignments: usize,
 }
 
 impl Synapse4File {
-    pub fn draft_blackwidow_v4_profile(&self, index: usize) -> io::Result<BlackWidowProfileImport> {
+    pub fn draft_blackwidow_v4_profile(
+        &self,
+        index: usize,
+    ) -> io::Result<DigitalKeyboardProfileImport> {
         if self.product_id != BLACKWIDOW_V4_PROFILE_PRODUCT || self.category != "KEYBOARD" {
             return Err(invalid("Expected a BlackWidow V4 keyboard export"));
         }
+        self.draft_digital_profile(index, None)
+    }
+
+    pub fn draft_digital_keyboard_family_profile(
+        &self,
+        index: usize,
+    ) -> io::Result<DigitalKeyboardProfileImport> {
+        let family = DigitalKeyboardModel::from_product(self.product_id)
+            .filter(|_| self.category == "KEYBOARD")
+            .ok_or_else(|| invalid("Expected a supported digital keyboard profile"))?;
+        self.draft_digital_profile(index, Some(family))
+    }
+
+    fn draft_digital_profile(
+        &self,
+        index: usize,
+        family: Option<DigitalKeyboardModel>,
+    ) -> io::Result<DigitalKeyboardProfileImport> {
         let Some(Record::Decoded { name, payload, .. }) = self.profiles.get(index) else {
             return Err(invalid("Choose an existing, decoded profile record"));
         };
@@ -44,20 +65,29 @@ impl Synapse4File {
         for (index, row) in rows.iter().enumerate() {
             if let Some(assignment) = decode_assignment(row, &mut inputs)
                 .map_err(|error| invalid(format!("Keyboard mapping row {}: {error}", index + 1)))?
+                && family.is_none_or(|model| model.input_usages().contains(&assignment.input_usage))
             {
                 assignments.push(assignment);
             }
         }
-        let mut keyboard = ImportedKeyboardProfile::BlackWidowV4 {
-            assignments,
-            game_mode: payload.get("gamingMode").and_then(saved_game_mode),
+        let game_mode = payload.get("gamingMode").and_then(saved_game_mode);
+        let mut keyboard = match family {
+            Some(family) => ImportedKeyboardProfile::Digital {
+                family,
+                assignments,
+                game_mode,
+            },
+            None => ImportedKeyboardProfile::BlackWidowV4 {
+                assignments,
+                game_mode,
+            },
         };
         let macros = self.link_keyboard_macros(&mut keyboard)?;
         let skipped_assignments = rows.len() - keyboard.assignments().len();
         let mut bundle = ProfileBundle::unbound_keyboard(name.clone(), keyboard);
         bundle.macros = macros;
         bundle.validate().map_err(invalid)?;
-        Ok(BlackWidowProfileImport {
+        Ok(DigitalKeyboardProfileImport {
             bundle,
             skipped_assignments,
         })
