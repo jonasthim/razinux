@@ -890,7 +890,7 @@ fn wired_brightness_trial_dispatches_only_the_measured_edit_and_restore() {
         },
         LightingApplyDraft::Set {
             edit: BrightnessDraft {
-                percent: 51,
+                percent: 101,
                 ..edit.clone()
             },
         },

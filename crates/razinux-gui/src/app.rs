@@ -1502,7 +1502,7 @@ impl DesktopApp {
                     connection.handle,
                     razinux_core::ipc::BrightnessTarget::NagaProWheelTrial,
                 )
-                .is_some();
+                .is_some_and(|dock| !matches!(dock, crate::native_lighting::LightingDock::Applied));
             #[cfg(not(feature = "naga-wired-brightness-trial"))]
             let brightness_dock = false;
             if !brightness_dock

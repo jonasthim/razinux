@@ -108,6 +108,13 @@ impl DesktopApp {
         let Some(phase) = self.native_lighting.dock(handle, model) else {
             return;
         };
+        #[cfg(feature = "naga-wired-brightness-trial")]
+        if matches!(phase, LightingDock::Applied)
+            && (self.native_lighting.wheel_trial.has_draft()
+                || self.native_lighting.wheel_trial.applying())
+        {
+            return;
+        }
         let action = match phase {
             LightingDock::Draft => overlays::device_apply_dock(ui, content, false),
             LightingDock::Applying => overlays::device_apply_dock(ui, content, true),

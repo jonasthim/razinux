@@ -33,16 +33,15 @@ pub(crate) fn show(
     let editing = read.editing_enabled(connection.handle)
         && (!brightness_trial
             || can_read && {
-                use razinux_core::ipc::{
-                    BrightnessDraft, LightingApplyDraft, wheel_lighting_trial::WheelTrialEffect,
-                };
+                use razinux_core::ipc::{BrightnessDraft, wheel_lighting_trial::WheelTrialEffect};
                 read.result(connection.handle).is_some_and(|result| {
                     result.is_ok_and(|observation| {
-                        LightingApplyDraft::wired_wheel_trial_restore(observation).is_some()
-                            || (BrightnessDraft::wired_wheel_trial_edit(observation).is_some()
-                                && !read.wheel_trial.has_draft()
-                                && read.wheel_trial.selected()
-                                    == Some(WheelTrialEffect::Static([0x24, 0x68, 0xac])))
+                        BrightnessDraft::supports_wired_wheel(observation)
+                            && !read.wheel_trial.has_draft()
+                            && matches!(
+                                read.wheel_trial.selected(),
+                                Some(WheelTrialEffect::Static(_))
+                            )
                     })
                 })
             });
@@ -176,7 +175,9 @@ pub(crate) fn show(
                             connection.handle,
                             razinux_core::ipc::BrightnessTarget::NagaProWheelTrial,
                         )
-                        .is_some();
+                        .is_some_and(|dock| {
+                            !matches!(dock, crate::native_lighting::LightingDock::Applied)
+                        });
                 #[cfg(not(feature = "naga-wired-brightness-trial"))]
                 let wheel_locked = false;
                 #[cfg(feature = "naga-wired-wheel-lighting-trial")]
@@ -192,7 +193,7 @@ pub(crate) fn show(
                 if brightness_trial && !editing {
                     w::hint(
                         ui,
-                        "Apply Static blue, then read the wheel effect and brightness.",
+                        "Apply Static, then read the wheel effect and brightness.",
                     );
                 }
                 (effects_supported && show_effects(ui, id, connection, read, can_read))

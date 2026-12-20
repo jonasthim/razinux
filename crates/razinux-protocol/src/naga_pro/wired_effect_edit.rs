@@ -1,4 +1,6 @@
 //! Firmware effect transactions checked against complete wired Naga Pro observations.
+#[cfg(feature = "naga-wired-wheel-lighting-trial")]
+use super::wired_lighting_edit::WiredBrightnessEdit;
 use super::{
     Error as CommandError, Query, Response,
     effects::{EffectReport, RegionEffects},
@@ -97,6 +99,14 @@ pub struct WiredEffectSnapshot {
 impl WiredEffectSnapshot {
     pub fn read<E>(
         encoder: &mut Protocol25Encoder,
+        exchange: impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
+    ) -> Result<Self, ExchangeError<E>> {
+        Self::read_with_brightness(BrightnessReadback::Stored, encoder, exchange)
+    }
+
+    fn read_with_brightness<E>(
+        brightness_readback: BrightnessReadback,
+        encoder: &mut Protocol25Encoder,
         mut exchange: impl FnMut(&[u8; 90]) -> Result<Vec<u8>, E>,
     ) -> Result<Self, ExchangeError<E>> {
         if query(Query::FirmwareVersion {}, encoder, &mut exchange)?
@@ -107,10 +117,17 @@ impl WiredEffectSnapshot {
         let state = read_in_context(
             BrightnessTarget::NagaPro,
             true,
-            BrightnessReadback::Stored,
+            brightness_readback,
             encoder,
             &mut exchange,
         )?;
+        if state
+            .live_brightness
+            .as_ref()
+            .is_some_and(|live| live != &state.brightness)
+        {
+            return Err(ExchangeError::UnexpectedDeviceState);
+        }
         let effects = state.effects.ok_or(ExchangeError::UnexpectedDeviceState)?;
         if effects.is_empty() {
             return Err(ExchangeError::UnexpectedDeviceState);
@@ -265,12 +282,7 @@ impl WiredWheelEffectTrial {
         let [wheel, logo, backlight] = snapshot.effects.as_slice() else {
             return Err(PlanError::UnsupportedBaseline);
         };
-        let observed_brightness = snapshot
-            .brightness
-            .samples
-            .iter()
-            .map(|sample| (sample.region.id.get(), sample.raw));
-        if !observed_brightness.eq([(1, 191), (4, 191), (5, 0)]) {
+        if !WiredBrightnessEdit::supports_wired_wheel_baseline(&snapshot.brightness) {
             return Err(PlanError::UnsupportedBaseline);
         }
         if !snapshot
@@ -320,7 +332,11 @@ impl WiredWheelEffectTrial {
         if query(Query::ExtendedFirmwareVersion {}, encoder, &mut exchange)? != expected {
             return Err(ExchangeError::UnexpectedDeviceState);
         }
-        let snapshot = WiredEffectSnapshot::read(encoder, &mut exchange)?;
+        let snapshot = WiredEffectSnapshot::read_with_brightness(
+            BrightnessReadback::LiveAndStored,
+            encoder,
+            &mut exchange,
+        )?;
         if query(Query::ExtendedFirmwareVersion {}, encoder, &mut exchange)? != expected {
             return Err(ExchangeError::UnexpectedDeviceState);
         }

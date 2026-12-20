@@ -16,6 +16,7 @@ use std::{
 struct ApplyJob {
     handle: UsbConnectionId,
     draft: LightingApplyDraft,
+    model: BrightnessTarget,
     cancel: Arc<AtomicBool>,
     worker: JoinHandle<LightingApplyOutcome>,
 }
@@ -124,7 +125,7 @@ impl LightingRead {
         if self.pending()
             || !self.editing_enabled(handle)
             || self.selected_zone(handle) != Some(selection)
-            || !BrightnessDraft::LAB_RANGE.contains(u16::from(value))
+            || !BrightnessDraft::PERCENT_RANGE.contains(u16::from(value))
         {
             return;
         }
@@ -142,7 +143,7 @@ impl LightingRead {
         }
     }
 
-    pub fn dock(&self, handle: UsbConnectionId, _model: BrightnessTarget) -> Option<LightingDock> {
+    pub fn dock(&self, handle: UsbConnectionId, model: BrightnessTarget) -> Option<LightingDock> {
         if let Some(job) = &self.editor.job {
             return (job.handle == handle).then_some(match job.draft {
                 LightingApplyDraft::Set { .. } => LightingDock::Applying,
@@ -153,7 +154,7 @@ impl LightingRead {
             None
         } else if self.draft_value(handle).is_some() {
             Some(LightingDock::Draft)
-        } else if self.restore_draft(handle, _model).is_some() {
+        } else if self.restore_draft(handle, model).is_some() {
             Some(LightingDock::Applied)
         } else {
             None
@@ -163,22 +164,20 @@ impl LightingRead {
     fn restore_draft(
         &self,
         handle: UsbConnectionId,
-        _model: BrightnessTarget,
+        model: BrightnessTarget,
     ) -> Option<LightingApplyDraft> {
         let observation = self.result(handle)?.ok()?;
-        #[cfg(feature = "naga-wired-brightness-trial")]
-        if _model == BrightnessTarget::NagaProWheelTrial {
-            return LightingApplyDraft::wired_wheel_trial_restore(observation);
-        }
         let undo = self
             .editor
             .undo
             .as_ref()
             .filter(|undo| undo.handle == handle && &undo.applied == observation)?;
-        Some(LightingApplyDraft::Restore {
+        let draft = LightingApplyDraft::Restore {
             edit: undo.edit.clone(),
             applied: undo.applied.clone(),
-        })
+        };
+        draft.plan(model).ok()?;
+        Some(draft)
     }
 
     pub(super) fn recheck_editor(&mut self, current: Option<UsbConnectionId>) {
@@ -267,6 +266,7 @@ impl LightingRead {
         self.editor.job = Some(ApplyJob {
             handle,
             draft,
+            model,
             cancel,
             worker,
         });
@@ -285,6 +285,7 @@ impl LightingRead {
         let ApplyJob {
             handle,
             draft,
+            model,
             worker,
             ..
         } = self.editor.job.take().expect("active lighting Apply");
@@ -297,6 +298,10 @@ impl LightingRead {
                 self.read
                     .update_current(handle, |reading| reading.observation = observation.clone());
                 self.editor.change = None;
+                #[cfg(feature = "naga-wired-brightness-trial")]
+                if model == BrightnessTarget::NagaProWheelTrial {
+                    self.wheel_trial.clear();
+                }
                 self.editor.undo = match draft {
                     LightingApplyDraft::Set { edit } => Some(Undo {
                         handle,
@@ -306,11 +311,35 @@ impl LightingRead {
                     LightingApplyDraft::Restore { .. } => None,
                 };
             }
-            LightingApplyOutcome::BaselineChanged {} | LightingApplyOutcome::Unconfirmed { .. } => {
+            LightingApplyOutcome::BaselineChanged {} => {
                 if self.result(handle).is_some() {
                     self.clear();
                 }
                 self.editor.forget_undo(handle);
+            }
+            LightingApplyOutcome::Unconfirmed { .. } => {
+                if self.result(handle).is_some() {
+                    self.clear();
+                }
+                #[cfg(feature = "naga-wired-brightness-trial")]
+                if model == BrightnessTarget::NagaProWheelTrial {
+                    // Retain the exact pre-write bytes until a fresh read can
+                    // establish whether the attempted stored change occurred.
+                    if let LightingApplyDraft::Set { edit } = &draft {
+                        self.editor.undo = draft.plan(model).ok().map(|plan| Undo {
+                            handle,
+                            edit: edit.clone(),
+                            applied: plan.expected_observation().clone(),
+                        });
+                    }
+                } else {
+                    self.editor.forget_undo(handle);
+                }
+                #[cfg(not(feature = "naga-wired-brightness-trial"))]
+                {
+                    let _ = model;
+                    self.editor.forget_undo(handle);
+                }
             }
             LightingApplyOutcome::BeforeWrite { .. } => (),
         }
