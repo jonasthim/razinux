@@ -3,6 +3,12 @@
 Razinux is working toward verified Synapse 4 parity in Rust. The
 [compatibility ledger](parity.md) tracks the full scope and evidence by feature.
 
+## Current regular release
+
+Version [0.1.33](releases/v0.1.33.md) consolidates fifteen development milestones, expanding saved mouse Buttons and Lighting, keyboard Keys and Lighting, and headset microphone settings. All 68 isolated packaged desktop trials, the AppImage upgrade, binary AUR recipe rebuild and ten public downloads passed verification. The live product page matches its deployed source. Physical application and the remaining vendor behaviour are tracked in the parity ledger.
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.33) · [Publication evidence](releases.md#verified-0133-release) · [Product page](https://razinux.thim.dev/)
+
 ## Published development previews
 
 Alpha.67 edits the six Naga V2 Pro wheel presets, cycling order and both

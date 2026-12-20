@@ -2246,3 +2246,39 @@ The product page was deployed from Pages commit `4c7f0df34bc66d1a579e4c840d595e6
 [Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/50672133872) ·
 [Publication](https://github.com/jonasthim/razinux/actions/runs/50672779232) ·
 [Product page](https://razinux.thim.dev/)
+
+## Verified 0.1.33 release
+
+The consolidated regular release incorporates the measured development milestones 0.1.19–0.1.32 and the 0.1.33 legacy keyboard Lighting implementation. Sixty-eight isolated packaged desktop trials checked the saved mouse, keyboard and headset editors and reopened their complete saved workspaces. The PR package executables and the exact main package executables had identical hashes. The AppImage upgrade retired an idle protocol 83 resident and opened the saved workspace using protocol 98. The AUR recipe rebuilt against the accepted Arch package and matched its executable and device-access payload. All ten public downloads matched the accepted build of `e1af183b6f63007cba6cf9900ae9a363a44a1e43` and its nonpublishing preview.
+
+- Accepted checksum manifest SHA-256 `321e058ffc2e111db1ea192cc02205e6d77c2badc7e9f6e4f7357ddfb864613a`
+- Packaged desktop receipt manifest SHA-256 `0d95d8fcc6bcff6106ef93f5b76081d982a195a11f14557f85ff6b37543b5f53`
+- AppImage upgrade receipt manifest SHA-256 `6d0070a5f950ad6cd91f2408ea69e255de05b3735d2da00a02ac8efd1b8abae2`
+- Binary AUR rebuild receipt manifest SHA-256 `9f197a73b0c06fc0bbbbc613d985b38bf5fbc5f23e7dbede3bcea47d50970b3e`
+- Public download verification receipt SHA-256 `3203c110b5f4798b15ed9b59913ce5ad2f299580240d647b522cf2dfbd630429`
+
+| Desktop acceptance group | Passing trials |
+| --- | --- |
+| Wired buttons | 10 |
+| Wired brightness | 3 |
+| Wired effects | 7 |
+| Pro lighting | 4 |
+| Modern lighting | 2 |
+| Basilisk pro lighting | 1 |
+| Digital keyboard effects | 6 |
+| Extended keyboard effects | 2 |
+| Headset microphone | 3 |
+| Headset microphone eq | 3 |
+| Expanded keyboard profiles | 6 |
+| Expanded keyboard lighting | 6 |
+| Legacy keyboard profiles | 8 |
+| Legacy keyboard lighting | 7 |
+
+The product page was deployed from Pages commit `af36d2f588b637cb72dd2d9dd8b25832fb11771d`. Live HTTPS HTML SHA-256 `0d7d1bb5cefdc24cd539f6ce74e70891e0f3aebea9d720174bd676d505f955b0` matched the source page. Physical application, per-key lighting, device-side macro execution and DSP equivalence remain pending for the affected models. Receiver effect readback is released for the mapped report format with positive active-link Rust hardware acceptance pending.
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.33) ·
+[Release notes](releases/v0.1.33.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/50675611836) ·
+[Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/50677605045) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/50677998361) ·
+[Product page](https://razinux.thim.dev/)
