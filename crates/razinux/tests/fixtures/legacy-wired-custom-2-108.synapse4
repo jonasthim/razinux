@@ -1,0 +1,13 @@
+{
+  "productId": 108,
+  "deviceName": "Razer Mamba Elite",
+  "category": "MOUSE",
+  "profiles": [
+    {
+      "name": "Stock 108",
+      "payload": "eyJndWlkIjoiZml4dHVyZS0xMDgiLCJuYW1lIjoiU3RvY2sgMTA4IiwiZHBpIjp7IngiOjE4MDAsInkiOjE4MDB9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjY2fSwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJxdWlja0VmZmVjdHMiOnsic2VsZWN0ZWRFZmZlY3RJZCI6Miwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImNvbG9yMSI6IiMyNDY4YWMiLCJjb2xvcjIiOiIjYWM2ODI0IiwiaXNSYW5kb20iOmZhbHNlfSwicmVnaW9uSWQiOjB9LCJtYXBwaW5ncyI6W10sImRwaVN0YWdlcyI6eyJzdGFnZXMiOlt7IngiOjgwMCwieSI6ODAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6MTgwMCwieSI6MTgwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjQ1MDAsInkiOjQ1MDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX0seyJ4Ijo5MDAwLCJ5Ijo5MDAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6MTYwMDAsInkiOjE2MDAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9XSwiYWN0aXZlIjoyLCJlbmFibGUiOnRydWUsImNvdW50Ijo1fSwicG9sbGluZ1JhdGUiOjEwMDB9",
+      "hash": "33c14ab7fe55a285df58f9955e99581c"
+    }
+  ],
+  "macros": []
+}

@@ -1,0 +1,13 @@
+{
+  "productId": 92,
+  "deviceName": "Razer Deathadder Elite",
+  "category": "MOUSE",
+  "profiles": [
+    {
+      "name": "Stock 92",
+      "payload": "eyJndWlkIjoiZml4dHVyZS05MiIsIm5hbWUiOiJTdG9jayA5MiIsImRwaSI6eyJ4IjoxODAwLCJ5IjoxODAwfSwiYnJpZ2h0bmVzcyI6eyJpc0VuYWJsZWQiOnRydWUsInZhbHVlIjoxMDB9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjozLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnt9LCJyZWdpb25JZCI6MH0sImxlZFBvd2VyU2V0dGluZ3MiOnsiaWRsZVN0YXRlIjoxLCJpZGxlVmFsdWUiOjYwfSwibWFwcGluZ3MiOltdLCJkcGlTdGFnZXMiOnsic3RhZ2VzIjpbeyJ4Ijo4MDAsInkiOjgwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjE4MDAsInkiOjE4MDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX0seyJ4Ijo0NTAwLCJ5Ijo0NTAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6OTAwMCwieSI6OTAwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjE2MDAwLCJ5IjoxNjAwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfV0sImFjdGl2ZSI6MiwiZW5hYmxlIjp0cnVlLCJjb3VudCI6NX0sInBvbGxpbmdSYXRlIjo1MDB9",
+      "hash": "8c86a41ede5ee8f9a1cd43a780d3f5aa"
+    }
+  ],
+  "macros": []
+}

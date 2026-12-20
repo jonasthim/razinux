@@ -1,8 +1,8 @@
 use crate::{
     settings::Rgb,
     workspace::{
-        SavedAudioGain, SavedEffectColor, SavedMouseEffect, SavedReactiveDuration,
-        SavedTidalDirection,
+        SavedAudioGain, SavedEffectColor, SavedMouseEffect, SavedMouseEffectKind,
+        SavedReactiveDuration, SavedTidalDirection, SavedWaveDirection,
     },
 };
 use serde::Deserialize;
@@ -19,6 +19,13 @@ struct Selection {
 
 /// Unknown selections leave the independent performance and assignment import intact.
 pub(super) fn profile_effect(payload: &Value) -> Option<SavedMouseEffect> {
+    profile_effect_for(payload, &SavedMouseEffectKind::NAGA_PRO)
+}
+
+pub(super) fn profile_effect_for(
+    payload: &Value,
+    kinds: &[SavedMouseEffectKind],
+) -> Option<SavedMouseEffect> {
     let Selection {
         selected_effect_id: id,
         selected_effect_setting: settings,
@@ -45,6 +52,13 @@ pub(super) fn profile_effect(payload: &Value) -> Option<SavedMouseEffect> {
             random: settings.remove("isRandom")?.as_bool()?,
         },
         3 => SavedMouseEffect::Spectrum,
+        4 => SavedMouseEffect::Wave {
+            direction: match settings.remove("direction")?.as_u64()? {
+                3 => SavedWaveDirection::Up,
+                4 => SavedWaveDirection::Down,
+                _ => return None,
+            },
+        },
         5 => SavedMouseEffect::Reactive {
             color: take_rgb(&mut settings, "color1")?,
             duration: match settings.remove("duration")?.as_u64()? {
@@ -79,7 +93,7 @@ pub(super) fn profile_effect(payload: &Value) -> Option<SavedMouseEffect> {
         },
         _ => return None,
     };
-    settings.is_empty().then_some(effect)
+    (settings.is_empty() && kinds.contains(&effect.kind())).then_some(effect)
 }
 
 fn take_rgb(settings: &mut Map<String, Value>, key: &str) -> Option<Rgb> {

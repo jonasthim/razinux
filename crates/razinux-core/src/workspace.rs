@@ -573,6 +573,7 @@ pub const COBRA_PRO_DIMMING_LEVELS: [u8; 3] = [0, 25, 50];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SavedMouseLighting {
+    pub effect_kinds: &'static [SavedMouseEffectKind],
     pub brightness: Option<SavedMouseBrightness>,
     pub smart_dimming: Option<SavedMouseBrightness>,
     pub quick_effect: Option<SavedMouseEffect>,
@@ -581,14 +582,18 @@ pub struct SavedMouseLighting {
 impl SavedMouseLighting {
     pub fn effect_choices(self) -> &'static [SavedMouseEffectKind] {
         if self.quick_effect.is_some() {
-            &SavedMouseEffectKind::NAGA_PRO
+            self.effect_kinds
         } else {
             &[]
         }
     }
 
     pub fn permits_edit(self, edited: Self) -> bool {
-        self.brightness.is_some() == edited.brightness.is_some()
+        self.effect_kinds == edited.effect_kinds
+            && edited
+                .quick_effect
+                .is_none_or(|effect| self.effect_kinds.contains(&effect.kind()))
+            && self.brightness.is_some() == edited.brightness.is_some()
             && self.smart_dimming.is_some() == edited.smart_dimming.is_some()
             && self.quick_effect.is_some() == edited.quick_effect.is_some()
             && edited
@@ -616,6 +621,16 @@ impl SavedBrightnessSlider {
 }
 
 impl ImportedMouseProfile {
+    pub(crate) fn saved_effect_kinds(&self) -> &'static [SavedMouseEffectKind] {
+        if self.is_naga() {
+            &SavedMouseEffectKind::NAGA_PRO
+        } else if let Some(product) = self.source_product_id {
+            SavedMouseEffectKind::for_legacy_wired_product(product)
+        } else {
+            &[]
+        }
+    }
+
     pub fn editable_lighting(&self) -> Option<(SavedBrightnessSlider, SavedMouseLighting)> {
         let slider = if self
             .model
@@ -631,11 +646,15 @@ impl ImportedMouseProfile {
         } else {
             return None;
         };
-        let quick_effect = self.quick_effect.filter(|_| self.is_naga());
+        let effect_kinds = self.saved_effect_kinds();
+        let quick_effect = self
+            .quick_effect
+            .filter(|effect| effect_kinds.contains(&effect.kind()));
         (self.brightness.is_some() || self.smart_dimming.is_some() || quick_effect.is_some())
             .then_some((
                 slider,
                 SavedMouseLighting {
+                    effect_kinds,
                     brightness: self.brightness,
                     smart_dimming: self.smart_dimming,
                     quick_effect,
@@ -1104,7 +1123,7 @@ pub enum ImportConflict {
 mod saved_mouse_effect;
 pub use saved_mouse_effect::{
     SavedAudioGain, SavedEffectColor, SavedMouseEffect, SavedMouseEffectKind,
-    SavedReactiveDuration, SavedTidalDirection,
+    SavedReactiveDuration, SavedTidalDirection, SavedWaveDirection,
 };
 
 mod headset_profiles;

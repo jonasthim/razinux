@@ -1,0 +1,13 @@
+{
+  "productId": 132,
+  "deviceName": "RAZER DEATHADDER V2",
+  "category": "MOUSE",
+  "profiles": [
+    {
+      "name": "Stock 132",
+      "payload": "eyJndWlkIjoiZml4dHVyZS0xMzIiLCJuYW1lIjoiU3RvY2sgMTMyIiwiZHBpIjp7IngiOjgwMCwieSI6ODAwfSwiYnJpZ2h0bmVzcyI6eyJpc0VuYWJsZWQiOnRydWUsInZhbHVlIjo2Nn0sInN3aXRjaE9mZkxpZ2h0aW5nIjp7ImlzRGlzcGxheU9uIjpmYWxzZSwiaXNJZGxlRW5hYmxlZCI6ZmFsc2UsImlkbGVNaW51dGVzIjoxfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6ZmFsc2UsImRpcmVjdGlvbiI6MH0sInJlZ2lvbklkIjowfSwibWFwcGluZ3MiOltdLCJkcGlTdGFnZXMiOnsic3RhZ2VzIjpbeyJ4Ijo0MDAsInkiOjQwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjgwMCwieSI6ODAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6MTYwMCwieSI6MTYwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjI0MDAsInkiOjI0MDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX0seyJ4IjozMjAwLCJ5IjozMjAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9XSwiYWN0aXZlIjozLCJlbmFibGUiOnRydWUsImNvdW50Ijo1fSwicG9sbGluZ1JhdGUiOjEwMDB9",
+      "hash": "d5211843fa9531ea57a696b2ac44a4e3"
+    }
+  ],
+  "macros": []
+}

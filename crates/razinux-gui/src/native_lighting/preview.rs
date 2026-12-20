@@ -264,6 +264,8 @@ fn saved_effect_preview(lighting: SavedMouseLighting) -> Option<LightingPreviewE
             };
             LightingPreviewEffect::Tidal { colours, direction }
         }
-        SavedMouseEffect::Reactive { .. } | SavedMouseEffect::Audio { .. } => return None,
+        SavedMouseEffect::Reactive { .. }
+        | SavedMouseEffect::Audio { .. }
+        | SavedMouseEffect::Wave { .. } => return None,
     })
 }

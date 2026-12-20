@@ -1,0 +1,13 @@
+{
+  "productId": 133,
+  "deviceName": "Razer Basilisk V2",
+  "category": "MOUSE",
+  "profiles": [
+    {
+      "name": "Stock 133",
+      "payload": "eyJndWlkIjoiZml4dHVyZS0xMzMiLCJuYW1lIjoiU3RvY2sgMTMzIiwiZHBpIjp7IngiOjE4MDAsInkiOjE4MDB9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjcwfSwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJxdWlja0VmZmVjdHMiOnsic2VsZWN0ZWRFZmZlY3RJZCI6MSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImNvbG9yMSI6IiMwMGZmMDAifSwicmVnaW9uSWQiOjB9LCJsZWRQb3dlclNldHRpbmdzIjp7ImlkbGVTdGF0ZSI6MSwiaWxlU3RhdGVWYWx1ZSI6NjB9LCJwb3dlclNhdmluZ1ZhbHVlIjo3LCJsb3dCYXR0ZXJ5RWZmZWN0cyI6NSwibWFwcGluZ3MiOltdLCJkcGlTdGFnZXMiOnsic3RhZ2VzIjpbeyJ4Ijo4MDAsInkiOjgwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjE4MDAsInkiOjE4MDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX0seyJ4Ijo0MDAwLCJ5Ijo0MDAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6OTAwMCwieSI6OTAwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjIwMDAwLCJ5IjoyMDAwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfV0sImFjdGl2ZSI6MywiZW5hYmxlIjp0cnVlLCJjb3VudCI6NX0sInBvbGxpbmdSYXRlIjoxMDAwfQ==",
+      "hash": "ca84513e311f8e8c8ab4b92108c8a78c"
+    }
+  ],
+  "macros": []
+}

@@ -14,6 +14,9 @@ pub enum SavedMouseEffect {
         random: bool,
     },
     Spectrum,
+    Wave {
+        direction: SavedWaveDirection,
+    },
     Reactive {
         color: Rgb,
         duration: SavedReactiveDuration,
@@ -36,6 +39,7 @@ pub enum SavedMouseEffectKind {
     Static,
     Breathing,
     Spectrum,
+    Wave,
     Reactive,
     Audio,
     Tidal,
@@ -51,6 +55,24 @@ impl SavedMouseEffectKind {
         Self::Tidal,
     ];
 
+    pub const LEGACY_WIRED_WAVE: [Self; 7] = [
+        Self::Static,
+        Self::Breathing,
+        Self::Spectrum,
+        Self::Wave,
+        Self::Reactive,
+        Self::Audio,
+        Self::Tidal,
+    ];
+
+    pub(crate) fn for_legacy_wired_product(product: u32) -> &'static [Self] {
+        match product {
+            70 | 108 => &Self::LEGACY_WIRED_WAVE,
+            92 | 120 | 132 | 133 | 150 => &Self::NAGA_PRO,
+            _ => &[],
+        }
+    }
+
     pub const fn naga_default(self) -> SavedMouseEffect {
         const GREEN: Rgb = [0, 255, 0];
         match self {
@@ -61,6 +83,9 @@ impl SavedMouseEffectKind {
                 random: false,
             },
             Self::Spectrum => SavedMouseEffect::Spectrum,
+            Self::Wave => SavedMouseEffect::Wave {
+                direction: SavedWaveDirection::Down,
+            },
             Self::Reactive => SavedMouseEffect::Reactive {
                 color: GREEN,
                 duration: SavedReactiveDuration::Medium,
@@ -83,6 +108,7 @@ impl SavedMouseEffectKind {
             Self::Static => "Static",
             Self::Breathing => "Breathing",
             Self::Spectrum => "Spectrum",
+            Self::Wave => "Wave",
             Self::Reactive => "Reactive",
             Self::Audio => "Audio",
             Self::Tidal => "Tidal",
@@ -96,6 +122,7 @@ impl SavedMouseEffect {
             Self::Static { .. } => SavedMouseEffectKind::Static,
             Self::Breathing { .. } => SavedMouseEffectKind::Breathing,
             Self::Spectrum => SavedMouseEffectKind::Spectrum,
+            Self::Wave { .. } => SavedMouseEffectKind::Wave,
             Self::Reactive { .. } => SavedMouseEffectKind::Reactive,
             Self::Audio { .. } => SavedMouseEffectKind::Audio,
             Self::Tidal { .. } => SavedMouseEffectKind::Tidal,
@@ -114,6 +141,12 @@ pub enum SavedReactiveDuration {
     Short,
     Medium,
     Long,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum SavedWaveDirection {
+    Up,
+    Down,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

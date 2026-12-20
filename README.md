@@ -46,6 +46,7 @@ wired plates and the twelve-button plate through the linked receiver.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.22](docs/releases/v0.1.22.md) | Saved Lighting effects and parameters for seven older Chroma mouse variants, including Wave on the Mamba Elite variants. | Physical device application remains pending. |
 | [0.1.21](docs/releases/v0.1.21.md) | Saved Lighting brightness editing for ten wired catalogue products, including switch and slider behaviour. | Physical device application remains pending. |
 | [0.1.20](docs/releases/v0.1.20.md) | Saved Buttons editing for ten legacy wired catalogue products, including the fixed Naga X side controls. | Physical device application remains pending. |
 | [0.1.19](docs/releases/v0.1.19.md) | Naga Pro receiver effect readback in Lighting and the CLI, including both profile selectors. | Measured firmware 2.1, active link, slot 1 and six-button plate. |

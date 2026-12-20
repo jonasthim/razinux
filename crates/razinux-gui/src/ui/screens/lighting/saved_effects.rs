@@ -4,7 +4,7 @@ use razinux_core::{
     settings::Rgb,
     workspace::{
         SavedAudioGain, SavedEffectColor, SavedMouseEffect as Effect, SavedMouseEffectKind as Kind,
-        SavedReactiveDuration, SavedTidalDirection,
+        SavedReactiveDuration, SavedTidalDirection, SavedWaveDirection,
     },
 };
 use std::collections::BTreeMap;
@@ -60,6 +60,18 @@ impl SavedEffectControls {
                 self.show_pair(ui, id, first, second, *random);
             }
             Effect::Spectrum => {}
+            Effect::Wave { direction } => {
+                field_label(ui, id, "Direction");
+                w::segmented(
+                    ui,
+                    id.with("direction"),
+                    direction,
+                    &[
+                        (SavedWaveDirection::Up, "Up"),
+                        (SavedWaveDirection::Down, "Down"),
+                    ],
+                );
+            }
             Effect::Reactive { color, duration } => {
                 self.colour[0].show_rgb(ui, id, color);
                 ui.add_space(theme::GAP);
