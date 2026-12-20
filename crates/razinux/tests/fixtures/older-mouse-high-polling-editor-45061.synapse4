@@ -1,0 +1,13 @@
+{
+  "productId": 45061,
+  "deviceName": "Razer Viper V4 HyperSpeed",
+  "category": "MOUSE",
+  "profiles": [
+    {
+      "name": "Stock 45061",
+      "payload": "eyJndWlkIjoiZml4dHVyZS00NTA2MSIsIm5hbWUiOiJTdG9jayA0NTA2MSIsImRwaSI6eyJ4IjoxNjAwLCJ5IjoxNjAwfSwibWFwcGluZ3MiOltdLCJkcGlTdGFnZXMiOnsic3RhZ2VzIjpbeyJ4Ijo0MDAsInkiOjQwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjgwMCwieSI6ODAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOmZhbHNlfSx7IngiOjE2MDAsInkiOjE2MDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX0seyJ4IjozMjAwLCJ5IjozMjAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6MzI5OTksInkiOjMzMDAwLCJpbmRlcGVuZGVudCI6dHJ1ZSwidmlzaWJsZSI6dHJ1ZX1dLCJhY3RpdmUiOjUsImVuYWJsZSI6dHJ1ZSwiY291bnQiOjR9LCJpbkdhbWVQb2xsaW5nUmF0ZSI6eyJzdGF0ZSI6MCwid2lyZWQiOjEwMDAsIndpcmVsZXNzIjoxMDAwfSwicG9sbGluZ1JhdGUiOjgwMDAsInBvbGxpbmdSYXRlV2lyZWxlc3MiOjUwMCwibG93UG93ZXJNb2RlIjozMCwic2VsZWN0ZWRTZW5zaXRpdml0eU1hdGNoZXIiOiIiLCJyb3RhdGlvbiI6eyJpc0VuYWJsZWQiOmZhbHNlLCJ2YWx1ZSI6MH0sImluZGljYXRvckxlZENvbmZpZ3VyYXRpb24iOlt7ImxlZFN0YXR1cyI6MiwiaW5kZXgiOjB9LHsibGVkU3RhdHVzIjoxLCJpbmRleCI6MX0seyJsZWRTdGF0dXMiOjMsImluZGV4IjoyfV19",
+      "hash": "f08193427ea5bc62fe4c38610c1eb14f"
+    }
+  ],
+  "macros": []
+}

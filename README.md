@@ -44,10 +44,12 @@ wired plates and the twelve-button plate through the linked receiver.
 
 ## What you can use today
 
-The 0.1.37 release consolidates development milestones 0.1.34–0.1.36 for nine older wired mouse variants. The preceding 0.1.33 release consolidated milestones 0.1.19–0.1.32. The linked notes retain each milestone’s validation scope.
+The 0.1.41 release consolidates development milestones 0.1.38–0.1.40 with saved Performance for thirty additional mouse products. The 0.1.37 release consolidates development milestones 0.1.34–0.1.36 for nine older wired mouse variants. The preceding 0.1.33 release consolidated milestones 0.1.19–0.1.32. The linked notes retain each milestone’s validation scope.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.41](docs/releases/v0.1.41.md) | Saved Performance for seven further modern mice, with independent DPI stages, stage visibility and measured high polling choices. | Physical device application and Pro Click V2 device-level storage remain pending. |
+| [0.1.40](docs/releases/v0.1.40.md) | Saved Performance for seven additional newer mice, with model-specific DPI, stage visibility and separate polling preferences. | Physical device application and advanced controls remain pending. |
 | [0.1.39](docs/releases/v0.1.39.md) | Saved Performance for Lancehead and Turret Mouse Xbox One Edition, including distinct DPI slider and numeric increments and an initially unset receiver polling rate. | Physical device application remains pending. |
 | [0.1.38](docs/releases/v0.1.38.md) | Saved Performance for fourteen more older mice, with model-specific DPI stages, stage visibility and stored polling rates. | Physical device application remains pending. |
 | [0.1.37](docs/releases/v0.1.37.md) | Saved Lighting for nine additional wired mouse variants, including model-specific quick effects and Wave on Lancehead TE. | Physical device application remains pending. |

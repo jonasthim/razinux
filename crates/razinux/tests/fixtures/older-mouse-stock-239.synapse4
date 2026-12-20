@@ -1,0 +1,13 @@
+{
+  "productId": 239,
+  "deviceName": "Razer DeathAdder V4 Pro Carbon Fiber Edition",
+  "category": "MOUSE",
+  "profiles": [
+    {
+      "name": "Stock 239",
+      "payload": "eyJndWlkIjoiZml4dHVyZS0yMzkiLCJuYW1lIjoiU3RvY2sgMjM5IiwiZHBpIjp7IngiOjgwMCwieSI6ODAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjN9LCJtYXBwaW5ncyI6W10sImRwaVN0YWdlcyI6eyJzdGFnZXMiOlt7IngiOjQwMCwieSI6NDAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6ODAwLCJ5Ijo4MDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX0seyJ4IjoxNjAwLCJ5IjoxNjAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6MzIwMCwieSI6MzIwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjY0MDAsInkiOjY0MDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX1dLCJhY3RpdmUiOjMsImVuYWJsZSI6dHJ1ZSwiY291bnQiOjV9LCJpbkdhbWVQb2xsaW5nUmF0ZSI6eyJzdGF0ZSI6MCwid2lyZWQiOjEwMDAsIndpcmVsZXNzIjoxMDAwfSwicG9sbGluZ1JhdGUiOjEwMDAsInBvbGxpbmdSYXRlV2lyZWxlc3MiOjEwMDAsImxvd1Bvd2VyTW9kZSI6MzAsInNlbGVjdGVkU2Vuc2l0aXZpdHlNYXRjaGVyIjoiIiwicm90YXRpb24iOnsiaXNFbmFibGVkIjpmYWxzZSwidmFsdWUiOjB9LCJpbmRpY2F0b3JMZWRDb25maWd1cmF0aW9uIjpbeyJsZWRTdGF0dXMiOjIsImluZGV4IjowfSx7ImxlZFN0YXR1cyI6MSwiaW5kZXgiOjF9LHsibGVkU3RhdHVzIjozLCJpbmRleCI6Mn1dfQ==",
+      "hash": "99fa5ad045441cd8835088e3026762d7"
+    }
+  ],
+  "macros": []
+}
