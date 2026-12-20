@@ -445,7 +445,7 @@ The [measured button contracts](research/legacy-pro-mouse-buttons.md) define bot
 layers, repeat eligibility, linked macro playback, relative profile navigation and
 model-specific input positions. Saved Basilisk V3 Pro assignments also retain the separate wheel tilt, wheel
 mode, clutch, sensitivity and profile cycle controls with the
-[measured stock defaults](research/basilisk-pro-buttons.md). Basilisk V3 X HyperSpeed saved editing exposes its ordinary inputs and Base-only dedicated layer button. The original stock BossKey actions remain pending. Live controls and saved Naga Trinity assignments require further reference validation.
+[measured stock defaults](research/basilisk-pro-buttons.md). Basilisk V3 X HyperSpeed saved editing exposes its ordinary inputs and Base-only dedicated layer button. The original stock BossKey actions remain pending. Saved Naga Trinity assignments cover both layers of the interchangeable two-, seven- and twelve-button sideplates, using the [measured reference exports](research/trinity-saved-sideplates.md). Live controls, the underside selector and additional actions require further reference validation.
 
 Saved keyboard import and editing now extends to BlackWidow V3, V3 Mini
 HyperSpeed, V3 Pro, V4 X, V4 75% and DeathStalker V2, with their own measured

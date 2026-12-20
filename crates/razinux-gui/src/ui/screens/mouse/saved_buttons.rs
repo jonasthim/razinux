@@ -923,6 +923,8 @@ pub(crate) fn show(
         show_standard_mouse_diagram(ui, stage, id.with("diagram"), &rows, layout);
     } else if fixed_sideplate {
         show_fixed_sideplate_diagram(ui, stage, id.with("diagram"), &rows);
+    } else if draft.paired_layer_hold_layout == Some(PairedLayerHoldLayout::NagaTrinity) {
+        show_trinity_diagram(ui, stage, id.with("diagram"), &rows);
     } else {
         art::paint(
             ui,
@@ -1245,6 +1247,100 @@ fn show_fixed_sideplate_diagram(
         for (index, input, column, row) in side {
             let centre = origin + Vec2::new(column as f32, row as f32) * p::BUTTON_GRID_PITCH;
             w::diagram_marker(ui, id.with(index), centre, index, &input_name(input));
+        }
+    }
+}
+
+fn show_trinity_diagram(
+    ui: &Ui,
+    stage: Rect,
+    id: Id,
+    rows: &[(Row, MouseBindingInput, MouseButtonLayer)],
+) {
+    use MouseBindingInput::*;
+
+    let footer = 4. * p::BUTTON_GRID_PITCH + m::CARD_PADDING + m::CARD_GAP;
+    let top = Rect::from_min_max(stage.min, Pos2::new(stage.right(), stage.bottom() - footer));
+    let art_bounds = Rect::from_center_size(top.center(), top.size().min(p::ART_BUTTONS.into()));
+    if let Some(bounds) = art::paint(
+        ui,
+        id.with("art"),
+        art_bounds,
+        DeviceKind::Mouse,
+        theme::MUTED,
+    ) {
+        for (index, &(_, input, _)) in rows.iter().enumerate() {
+            let anchors = match input {
+                PrimaryClick => p::TOP_BUTTON_CALLOUTS[0],
+                SecondaryClick => p::TOP_BUTTON_CALLOUTS[1],
+                WheelClick => p::TOP_BUTTON_CALLOUTS[2],
+                SensitivityUp => p::TOP_BUTTON_CALLOUTS[3],
+                SensitivityDown => p::TOP_BUTTON_CALLOUTS[4],
+                WheelLeft => p::WHEEL_CALLOUTS[0],
+                WheelRight => p::WHEEL_CALLOUTS[1],
+                WheelUp => p::WHEEL_CALLOUTS[2],
+                WheelDown => p::WHEEL_CALLOUTS[3],
+                _ => continue,
+            };
+            w::diagram_callout(
+                ui,
+                id.with(index),
+                bounds,
+                anchors,
+                index,
+                &input_name(input),
+            );
+        }
+    }
+    let columns = [
+        MouseSideplate::TwoButtons,
+        MouseSideplate::SevenButtons,
+        MouseSideplate::TwelveButtons,
+    ];
+    for (column, plate) in columns.into_iter().enumerate() {
+        let title = Pos2::new(
+            stage.center().x + (column as f32 - 1.) * p::TRINITY_PLATE_COLUMN_OFFSET,
+            top.bottom() + m::CARD_GAP / 2.,
+        );
+        let label = format!("{}-button plate", plate.button_count());
+        w::label_center(
+            ui,
+            id.with(("plate", column)),
+            title,
+            &label,
+            FontRole::SectionHeading,
+            theme::TEXT,
+        );
+        for (index, &(_, input, _)) in rows.iter().enumerate() {
+            let Side {
+                plate: input_plate,
+                position,
+            } = input
+            else {
+                continue;
+            };
+            if input_plate != plate {
+                continue;
+            }
+            let position = usize::from(position - 1);
+            let offset = match plate {
+                MouseSideplate::TwoButtons => Vec2::new(s::ZERO, position as f32 + 1.),
+                MouseSideplate::SevenButtons => {
+                    Vec2::from(p::TRINITY_SEVEN_BUTTON_RING[position])
+                        + Vec2::new(s::ZERO, p::TRINITY_SEVEN_BUTTON_RING_CENTER_Y)
+                }
+                MouseSideplate::TwelveButtons => {
+                    Vec2::new(position as f32 % 3. - 1., (position / 3) as f32 + 1.)
+                }
+                MouseSideplate::SixButtons => continue,
+            };
+            w::diagram_marker(
+                ui,
+                id.with(index),
+                title + offset * p::BUTTON_GRID_PITCH,
+                index,
+                &input_name(input),
+            );
         }
     }
 }
@@ -2070,6 +2166,7 @@ fn input_name(input: MouseBindingInput) -> String {
             let plate = match plate {
                 MouseSideplate::TwoButtons => "2-button plate",
                 MouseSideplate::SixButtons => "6-button plate",
+                MouseSideplate::SevenButtons => "7-button plate",
                 MouseSideplate::TwelveButtons => "12-button plate",
             };
             return format!("Side {position} · {plate}");

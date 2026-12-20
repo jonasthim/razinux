@@ -586,6 +586,17 @@ pub mod mouse {
     pub const ANCHOR_SCALE: f32 = 1000.;
     pub const BUTTON_GRID_PITCH: f32 = 34.;
     pub const BUTTON_GROUP_OFFSET: f32 = 76.;
+    pub const TRINITY_PLATE_COLUMN_OFFSET: f32 = 150.;
+    pub const TRINITY_SEVEN_BUTTON_RING_CENTER_Y: f32 = 2.25;
+    pub const TRINITY_SEVEN_BUTTON_RING: [[f32; 2]; 7] = [
+        [-0.40, -1.20],
+        [0.85, -0.85],
+        [1.25, 0.],
+        [-1.20, -0.55],
+        [-1.20, 0.55],
+        [-0.25, 1.20],
+        [0.85, 0.85],
+    ];
     pub const TOP_BUTTON_CALLOUTS: [[[f32; 2]; 2]; 5] = [
         [[240., 271.], [405., 285.]],
         [[760., 271.], [595., 285.]],
