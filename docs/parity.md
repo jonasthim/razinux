@@ -454,6 +454,6 @@ Saved playback equaliser import covers BlackShark V2 HyperSpeed, Kraken V3 Pro
 and Kraken V4. The standard and available esports curves retain default and
 current ten-band gains, preset selections and independently stored current
 frequency data. The [headset family investigation](research/headset-family-equalizer.md)
-compares the pinned native playback paths separately. All three measured Windows
+compares the pinned native playback paths separately. All five measured Windows
 packages matched the retained isolated Linux mixed-EQ samples, with physical
 routing and ten-band conversion still pending. The imported profile is unassigned.

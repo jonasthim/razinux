@@ -739,6 +739,6 @@ Windows driver entrypoints for six additional keyboard models.
 
 The [headset family equaliser study](headset-family-equalizer.md) records
 BlackShark V2 HyperSpeed, Kraken V3 Pro and Kraken V4 saved profile factories,
-original ten-band export handlers and five pinned native APO packages. Three
-of the packages returned the same measured virtual Windows playback samples
+original ten-band export handlers and five pinned native APO packages. All five
+packages returned the same measured virtual Windows playback samples
 as the existing BlackShark route. Their physical Linux endpoints remain open.

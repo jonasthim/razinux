@@ -54,7 +54,7 @@ REA with the configured Ghidra 12.1.4 provider decompiled the actual pinned play
 
 ## Measured output and timing
 
-Three packages ran in the owned USB-free Windows lab, 10.0.26300.0, using the existing identical virtual endpoint fixture and fixed stimulus. The host retained its physical mouse throughout. No native driver was installed or registered. The pinned playback mode and stream classes each returned complete flat, mixed and high EQ outputs for 4,096 stereo frames at 48 kHz, in 16 × 256-frame blocks. All samples in all three trials matched the corresponding 2020 reference bytes exactly. The reported APO latency was 106666 units of 100 ns (10.6666 ms).
+All five packages ran in the owned USB-free Windows lab, 10.0.26300.0, using the existing identical virtual endpoint fixture and fixed stimulus. The host retained its physical mouse throughout. No native driver was installed or registered. The pinned playback mode and stream classes each returned complete flat, mixed and high EQ outputs for 4,096 stereo frames at 48 kHz, in 16 × 256-frame blocks. All samples in all five trials matched the corresponding 2020 reference bytes exactly. The reported APO latency was 106666 units of 100 ns (10.6666 ms).
 
 An independent comparison used the existing recorded Linux PipeWire captured output from the accepted BlackShark 2023 graph, with channel routing verified by its retained graph receipts. For each newly measured Windows mixed-EQ run, the 3,584 aligned samples per channel matched bit for bit with peak absolute error 0.0. Both Windows and Linux aligned sample digests were `a6105f2de1320f21249e15d03ca2c30502a541dcc7011e81a8815274889f59c1`. The previously accepted numerical tolerance was one float unit at magnitude 1 (`1.1920928955078125e-7`). The Windows driver-reported latency and reference frame alignment are measured, and physical end-to-end latency still requires hardware measurements.
 
@@ -63,6 +63,8 @@ An independent comparison used the existing recorded Linux PipeWire captured out
 | 056E | `7d30b4b662c6c6c807228feece54863d5d04568480dd428caf76111babd448cf` | `65a968b6c355b719502899e015c89208b2fdc60332b4c175743d053e0231e21a` | `6d052db8a6120caf58f714f323d5f1df05379efe42a9217e2c2013a78781ae4e` |
 | 052C | `bf737a903f64e8eb35c296074454cd6dff76f485cf9a2ed79f93f9a6e51675f3` | `960e4f3d0f23cc5b737e9586346df6ac0afcf8d156af7f8cc5e416eea866600e` | `3975bf49cfef978052a5bc779648b0479f251f2dc4d7614c0024f4679aa970fd` |
 | 056B | `c10abfe8ee1e25b42758cf64489f49c997af60d1430d5d823920fe974ac02721` | `1e89ed7adadbf9583b28f954da41fa28fd724acfba1abd8f993e3871e929a25f` | `1437660ee459e8d69f8dcd526a963f23a5243e96ac76cf624beedf99d48364a2` |
+| 0565 | `261a70a5aca669f089157c38abb2581c389fd1c3a8e90b0f670ff01151b34c0d` | `f20352c818dd63cbaeabeb58bc497e185d1dd77141070a3606645e9d74eddc9b` | `772755ef96fc45947f6174e17823fafb6a54b172f3f734627684657b64d94198` |
+| 056C | `054d51929ac935f2ee92dd76ecfcc4b65a7083306ecb13514d8519a4e4437ae6` | `8095b8ba148c417ffab83463961d4c96bb96a4a67c314d1ea70f8ff865c9be25` | `5b09901854d8d08267c882e16c5133461dd5bdb5f406511958850545585d45a7` |
 
 This is measured equivalence of the selected 31-band playback algorithm in the isolated virtual test route. The model-specific physical Linux endpoints, ten-band-to-31-band transformation, microphone processing, preset application and remaining enabled effects are unresolved. New USB product admissions remain pending. The owned lab returned to powered-off state with its original audio configuration and unchanged host USB list after each trial.
 
