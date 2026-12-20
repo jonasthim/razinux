@@ -1,0 +1,522 @@
+[
+  {
+    "productId": 619,
+    "deviceName": "Razer Huntsman V2 Tenkeyless",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 619",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MTkiLCJuYW1lIjoiU3RvY2sgNjE5Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxMSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7InNjcmVlbiI6ImZ1bGwifX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwicG9sbGluZ1JhdGUiOjEwMDAsImtleVN3aXRjaE1vZGUiOjB9",
+        "hash": "b82281a4391b9a449b439bce8948fca6"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 619,
+    "deviceName": "Razer Huntsman V2 Tenkeyless",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 619",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MTkiLCJuYW1lIjoiU3RvY2sgNjE5Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxMiwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImNvbG9yMSI6IiMwMGZmMDAiLCJjb2xvckJvb3N0IjoxfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwicG9sbGluZ1JhdGUiOjEwMDAsImtleVN3aXRjaE1vZGUiOjB9",
+        "hash": "c2a91154f34aa586fc55e8d0e3777b66"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 619,
+    "deviceName": "Razer Huntsman V2 Tenkeyless",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 619",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MTkiLCJuYW1lIjoiU3RvY2sgNjE5Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoyLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwZmYwMCIsImNvbG9yMiI6Im5vLWNvbG9yIiwiaXNSYW5kb20iOmZhbHNlfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwicG9sbGluZ1JhdGUiOjEwMDAsImtleVN3aXRjaE1vZGUiOjB9",
+        "hash": "8be18bdd3a793472c97ef5db344279be"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 619,
+    "deviceName": "Razer Huntsman V2 Tenkeyless",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 619",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MTkiLCJuYW1lIjoiU3RvY2sgNjE5Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo4LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnt9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJwb2xsaW5nUmF0ZSI6MTAwMCwia2V5U3dpdGNoTW9kZSI6MH0=",
+        "hash": "02a55a325e95472044c1d0593a9ebc70"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 619,
+    "deviceName": "Razer Huntsman V2 Tenkeyless",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 619",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MTkiLCJuYW1lIjoiU3RvY2sgNjE5Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo1LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwZmYwMCIsImR1cmF0aW9uIjoyfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwicG9sbGluZ1JhdGUiOjEwMDAsImtleVN3aXRjaE1vZGUiOjB9",
+        "hash": "33969511d7410312dee80377812eefe0"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 619,
+    "deviceName": "Razer Huntsman V2 Tenkeyless",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 619",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MTkiLCJuYW1lIjoiU3RvY2sgNjE5Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo2LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwZmYwMCJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJwb2xsaW5nUmF0ZSI6MTAwMCwia2V5U3dpdGNoTW9kZSI6MH0=",
+        "hash": "0dc23eb594dff706a8919172b45f5f18"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 619,
+    "deviceName": "Razer Huntsman V2 Tenkeyless",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 619",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MTkiLCJuYW1lIjoiU3RvY2sgNjE5Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjozLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnt9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJwb2xsaW5nUmF0ZSI6MTAwMCwia2V5U3dpdGNoTW9kZSI6MH0=",
+        "hash": "71f36e94cd71181f2499a030f48fcb18"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 619,
+    "deviceName": "Razer Huntsman V2 Tenkeyless",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 619",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MTkiLCJuYW1lIjoiU3RvY2sgNjE5Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo3LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwZmYwMCIsImNvbG9yMiI6Im5vLWNvbG9yIiwiaXNSYW5kb20iOmZhbHNlLCJkdXJhdGlvbiI6Mn19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sInBvbGxpbmdSYXRlIjoxMDAwLCJrZXlTd2l0Y2hNb2RlIjowfQ==",
+        "hash": "699c70dad39899257cf1b361221db30a"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 619,
+    "deviceName": "Razer Huntsman V2 Tenkeyless",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 619",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MTkiLCJuYW1lIjoiU3RvY2sgNjE5Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwZmYwMCJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJwb2xsaW5nUmF0ZSI6MTAwMCwia2V5U3dpdGNoTW9kZSI6MH0=",
+        "hash": "960f55e19a75e8765403e2c6c9a33be7"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 619,
+    "deviceName": "Razer Huntsman V2 Tenkeyless",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 619",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MTkiLCJuYW1lIjoiU3RvY2sgNjE5Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxOSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImNvbG9yMSI6IiMwMGZmMDAiLCJjb2xvcjIiOiIjMDAwMEZGIiwiaXNSYW5kb20iOmZhbHNlLCJkaXJlY3Rpb24iOjF9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJwb2xsaW5nUmF0ZSI6MTAwMCwia2V5U3dpdGNoTW9kZSI6MH0=",
+        "hash": "48fd5787dd9421c42d57d4dc0fb27a1d"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 619,
+    "deviceName": "Razer Huntsman V2 Tenkeyless",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 619",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MTkiLCJuYW1lIjoiU3RvY2sgNjE5Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo0LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiZGlyZWN0aW9uIjoyfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwicG9sbGluZ1JhdGUiOjEwMDAsImtleVN3aXRjaE1vZGUiOjB9",
+        "hash": "a4efff26d9cecdeb99fb13f113a02e2d"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 619,
+    "deviceName": "Razer Huntsman V2 Tenkeyless",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 619",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MTkiLCJuYW1lIjoiU3RvY2sgNjE5Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxMywic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImRpcmVjdGlvbiI6MX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sInBvbGxpbmdSYXRlIjoxMDAwLCJrZXlTd2l0Y2hNb2RlIjowfQ==",
+        "hash": "0df530f7ed963a089b3c51a56f9d417c"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 619,
+    "deviceName": "Razer Huntsman V2 Tenkeyless",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 619",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MTkiLCJuYW1lIjoiU3RvY2sgNjE5Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo0LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiZGlyZWN0aW9uIjoxfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwicG9sbGluZ1JhdGUiOjEwMDAsImtleVN3aXRjaE1vZGUiOjB9",
+        "hash": "0568cfdc75241acacf8e72ba1d9445df"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 619,
+    "deviceName": "Razer Huntsman V2 Tenkeyless",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 619",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MTkiLCJuYW1lIjoiU3RvY2sgNjE5Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo0LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiZGlyZWN0aW9uIjoyfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwicG9sbGluZ1JhdGUiOjEwMDAsImtleVN3aXRjaE1vZGUiOjB9",
+        "hash": "a4efff26d9cecdeb99fb13f113a02e2d"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 619,
+    "deviceName": "Razer Huntsman V2 Tenkeyless",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 619",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MTkiLCJuYW1lIjoiU3RvY2sgNjE5Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJwb2xsaW5nUmF0ZSI6MTAwMCwia2V5U3dpdGNoTW9kZSI6MH0=",
+        "hash": "0211748b106504530aac973ec104b38c"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 619,
+    "deviceName": "Razer Huntsman V2 Tenkeyless",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 619",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MTkiLCJuYW1lIjoiU3RvY2sgNjE5Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoyLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6Im5vLWNvbG9yIiwiaXNSYW5kb20iOmZhbHNlfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwicG9sbGluZ1JhdGUiOjEwMDAsImtleVN3aXRjaE1vZGUiOjB9",
+        "hash": "e27c0cf4ab463cf0c5422390964eaa8a"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 619,
+    "deviceName": "Razer Huntsman V2 Tenkeyless",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 619",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MTkiLCJuYW1lIjoiU3RvY2sgNjE5Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoyLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6ZmFsc2V9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJwb2xsaW5nUmF0ZSI6MTAwMCwia2V5U3dpdGNoTW9kZSI6MH0=",
+        "hash": "bcd089c1f095e0c0b2c7131a97c1088c"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 619,
+    "deviceName": "Razer Huntsman V2 Tenkeyless",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 619",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MTkiLCJuYW1lIjoiU3RvY2sgNjE5Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoyLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6dHJ1ZX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sInBvbGxpbmdSYXRlIjoxMDAwLCJrZXlTd2l0Y2hNb2RlIjowfQ==",
+        "hash": "ade87fcf9549fd64455ac23d1b45abac"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 619,
+    "deviceName": "Razer Huntsman V2 Tenkeyless",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 619",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MTkiLCJuYW1lIjoiU3RvY2sgNjE5Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoyLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6ZmFsc2V9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJwb2xsaW5nUmF0ZSI6MTAwMCwia2V5U3dpdGNoTW9kZSI6MH0=",
+        "hash": "bcd089c1f095e0c0b2c7131a97c1088c"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 619,
+    "deviceName": "Razer Huntsman V2 Tenkeyless",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 619",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MTkiLCJuYW1lIjoiU3RvY2sgNjE5Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo1LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImR1cmF0aW9uIjoyfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwicG9sbGluZ1JhdGUiOjEwMDAsImtleVN3aXRjaE1vZGUiOjB9",
+        "hash": "35773dea5e6d27fd733c5f0fec8b32f7"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 619,
+    "deviceName": "Razer Huntsman V2 Tenkeyless",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 619",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MTkiLCJuYW1lIjoiU3RvY2sgNjE5Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo1LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImR1cmF0aW9uIjozfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwicG9sbGluZ1JhdGUiOjEwMDAsImtleVN3aXRjaE1vZGUiOjB9",
+        "hash": "5d59f542390641f295d24cbe675b652a"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 619,
+    "deviceName": "Razer Huntsman V2 Tenkeyless",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 619",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MTkiLCJuYW1lIjoiU3RvY2sgNjE5Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo2LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJwb2xsaW5nUmF0ZSI6MTAwMCwia2V5U3dpdGNoTW9kZSI6MH0=",
+        "hash": "b1109ade4d13432d53960221c74dca10"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 619,
+    "deviceName": "Razer Huntsman V2 Tenkeyless",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 619",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MTkiLCJuYW1lIjoiU3RvY2sgNjE5Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxMywic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImRpcmVjdGlvbiI6Mn19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sInBvbGxpbmdSYXRlIjoxMDAwLCJrZXlTd2l0Y2hNb2RlIjowfQ==",
+        "hash": "68de4f7d2cc1f12675715f0ab8d4bb85"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 619,
+    "deviceName": "Razer Huntsman V2 Tenkeyless",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 619",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MTkiLCJuYW1lIjoiU3RvY2sgNjE5Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxMywic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImRpcmVjdGlvbiI6MX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sInBvbGxpbmdSYXRlIjoxMDAwLCJrZXlTd2l0Y2hNb2RlIjowfQ==",
+        "hash": "0df530f7ed963a089b3c51a56f9d417c"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 619,
+    "deviceName": "Razer Huntsman V2 Tenkeyless",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 619",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MTkiLCJuYW1lIjoiU3RvY2sgNjE5Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxMSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7InNjcmVlbiI6ImZ1bGwifX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwicG9sbGluZ1JhdGUiOjEwMDAsImtleVN3aXRjaE1vZGUiOjB9",
+        "hash": "b82281a4391b9a449b439bce8948fca6"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 619,
+    "deviceName": "Razer Huntsman V2 Tenkeyless",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 619",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MTkiLCJuYW1lIjoiU3RvY2sgNjE5Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxMSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7InNjcmVlbiI6ImxlZnQifX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwicG9sbGluZ1JhdGUiOjEwMDAsImtleVN3aXRjaE1vZGUiOjB9",
+        "hash": "8bb93f9057a39c1fd11313451cecbfee"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 619,
+    "deviceName": "Razer Huntsman V2 Tenkeyless",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 619",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MTkiLCJuYW1lIjoiU3RvY2sgNjE5Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxMSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7InNjcmVlbiI6InRvcCJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJwb2xsaW5nUmF0ZSI6MTAwMCwia2V5U3dpdGNoTW9kZSI6MH0=",
+        "hash": "27d7c0744723b1be2cc222cb5fbf16a8"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 619,
+    "deviceName": "Razer Huntsman V2 Tenkeyless",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 619",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MTkiLCJuYW1lIjoiU3RvY2sgNjE5Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxMSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7InNjcmVlbiI6InJpZ2h0In19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sInBvbGxpbmdSYXRlIjoxMDAwLCJrZXlTd2l0Y2hNb2RlIjowfQ==",
+        "hash": "8e5ed267cf899e4275b7ea46c687fb99"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 619,
+    "deviceName": "Razer Huntsman V2 Tenkeyless",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 619",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MTkiLCJuYW1lIjoiU3RvY2sgNjE5Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxMSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7InNjcmVlbiI6ImJvdHRvbSJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJwb2xsaW5nUmF0ZSI6MTAwMCwia2V5U3dpdGNoTW9kZSI6MH0=",
+        "hash": "958307eb431978ee1c649d08615f76ea"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 619,
+    "deviceName": "Razer Huntsman V2 Tenkeyless",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 619",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MTkiLCJuYW1lIjoiU3RvY2sgNjE5Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo3LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6Im5vLWNvbG9yIiwiaXNSYW5kb20iOmZhbHNlLCJkdXJhdGlvbiI6Mn19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sInBvbGxpbmdSYXRlIjoxMDAwLCJrZXlTd2l0Y2hNb2RlIjowfQ==",
+        "hash": "4a82ab9200e9f8b53cdc0bca492da62b"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 619,
+    "deviceName": "Razer Huntsman V2 Tenkeyless",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 619",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MTkiLCJuYW1lIjoiU3RvY2sgNjE5Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo3LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6ZmFsc2UsImR1cmF0aW9uIjoyfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwicG9sbGluZ1JhdGUiOjEwMDAsImtleVN3aXRjaE1vZGUiOjB9",
+        "hash": "2193326e4a5f5e55aee2995114ecc599"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 619,
+    "deviceName": "Razer Huntsman V2 Tenkeyless",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 619",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MTkiLCJuYW1lIjoiU3RvY2sgNjE5Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo3LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6dHJ1ZSwiZHVyYXRpb24iOjJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJwb2xsaW5nUmF0ZSI6MTAwMCwia2V5U3dpdGNoTW9kZSI6MH0=",
+        "hash": "734d951ef7664e2cb1054b5147214288"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 619,
+    "deviceName": "Razer Huntsman V2 Tenkeyless",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 619",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MTkiLCJuYW1lIjoiU3RvY2sgNjE5Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo3LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6ZmFsc2UsImR1cmF0aW9uIjoyfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwicG9sbGluZ1JhdGUiOjEwMDAsImtleVN3aXRjaE1vZGUiOjB9",
+        "hash": "2193326e4a5f5e55aee2995114ecc599"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 619,
+    "deviceName": "Razer Huntsman V2 Tenkeyless",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 619",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MTkiLCJuYW1lIjoiU3RvY2sgNjE5Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo3LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6ZmFsc2UsImR1cmF0aW9uIjozfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwicG9sbGluZ1JhdGUiOjEwMDAsImtleVN3aXRjaE1vZGUiOjB9",
+        "hash": "f899b3f72841d5c0d4d805f9010b783a"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 619,
+    "deviceName": "Razer Huntsman V2 Tenkeyless",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 619",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MTkiLCJuYW1lIjoiU3RvY2sgNjE5Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxMiwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImNvbG9yQm9vc3QiOjEuNzV9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJwb2xsaW5nUmF0ZSI6MTAwMCwia2V5U3dpdGNoTW9kZSI6MH0=",
+        "hash": "f5265cded2a9649e74a0862ab626688f"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 619,
+    "deviceName": "Razer Huntsman V2 Tenkeyless",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 619",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MTkiLCJuYW1lIjoiU3RvY2sgNjE5Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxOSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImNvbG9yMSI6IiMyNDY4YWMiLCJjb2xvcjIiOiIjMDAwMEZGIiwiaXNSYW5kb20iOmZhbHNlLCJkaXJlY3Rpb24iOjF9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJwb2xsaW5nUmF0ZSI6MTAwMCwia2V5U3dpdGNoTW9kZSI6MH0=",
+        "hash": "4e23261995e42a5f21abb9579d141fcb"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 619,
+    "deviceName": "Razer Huntsman V2 Tenkeyless",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 619",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MTkiLCJuYW1lIjoiU3RvY2sgNjE5Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxOSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImNvbG9yMSI6IiMyNDY4YWMiLCJjb2xvcjIiOiIjYWM2ODI0IiwiaXNSYW5kb20iOmZhbHNlLCJkaXJlY3Rpb24iOjF9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJwb2xsaW5nUmF0ZSI6MTAwMCwia2V5U3dpdGNoTW9kZSI6MH0=",
+        "hash": "e275306eda2f9e61adbcba92c8d449cb"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 619,
+    "deviceName": "Razer Huntsman V2 Tenkeyless",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 619",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MTkiLCJuYW1lIjoiU3RvY2sgNjE5Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxOSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImNvbG9yMSI6IiMyNDY4YWMiLCJjb2xvcjIiOiIjYWM2ODI0IiwiaXNSYW5kb20iOnRydWUsImRpcmVjdGlvbiI6MX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sInBvbGxpbmdSYXRlIjoxMDAwLCJrZXlTd2l0Y2hNb2RlIjowfQ==",
+        "hash": "233db32c477f934afea9c2fa76a4e5c4"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 619,
+    "deviceName": "Razer Huntsman V2 Tenkeyless",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 619",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MTkiLCJuYW1lIjoiU3RvY2sgNjE5Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxOSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImNvbG9yMSI6IiMyNDY4YWMiLCJjb2xvcjIiOiIjYWM2ODI0IiwiaXNSYW5kb20iOmZhbHNlLCJkaXJlY3Rpb24iOjF9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJwb2xsaW5nUmF0ZSI6MTAwMCwia2V5U3dpdGNoTW9kZSI6MH0=",
+        "hash": "e275306eda2f9e61adbcba92c8d449cb"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 619,
+    "deviceName": "Razer Huntsman V2 Tenkeyless",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 619",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MTkiLCJuYW1lIjoiU3RvY2sgNjE5Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxOSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImNvbG9yMSI6IiMyNDY4YWMiLCJjb2xvcjIiOiIjYWM2ODI0IiwiaXNSYW5kb20iOmZhbHNlLCJkaXJlY3Rpb24iOjB9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJwb2xsaW5nUmF0ZSI6MTAwMCwia2V5U3dpdGNoTW9kZSI6MH0=",
+        "hash": "bf25d4bcf3029029cb89108b13e8fb0c"
+      }
+    ],
+    "macros": []
+  }
+]

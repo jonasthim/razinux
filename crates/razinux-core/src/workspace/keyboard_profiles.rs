@@ -97,17 +97,11 @@ impl DigitalKeyboardModel {
         }
     }
 
-    /// Lighting editor availability is based on the verified original control and writer.
-    pub fn supports_saved_lighting(self) -> bool {
-        matches!(
-            self,
-            Self::BlackWidowV3
-                | Self::BlackWidowV3MiniHyperSpeed
-                | Self::BlackWidowV3Pro
-                | Self::BlackWidowV4X
-                | Self::DeathStalkerV2
-                | Self::BlackWidowV475
-        )
+    pub fn saved_effect_limits(self) -> SavedEffectLimits {
+        match self {
+            Self::OrnataV3Tenkeyless => SavedEffectLimits::ORNATA_V3_TENKEYLESS,
+            _ => SavedEffectLimits::DIGITAL_KEYBOARD,
+        }
     }
 
     pub fn input_usages(self) -> &'static [u8] {
@@ -298,7 +292,8 @@ impl ImportedKeyboardProfile {
     pub fn saved_effect_limits(&self) -> SavedEffectLimits {
         match self {
             Self::HuntsmanV3Pro { .. } => SavedEffectLimits::HUNTSMAN_V3_PRO,
-            Self::BlackWidowV4 { .. } | Self::Digital { .. } => SavedEffectLimits::DIGITAL_KEYBOARD,
+            Self::BlackWidowV4 { .. } => SavedEffectLimits::DIGITAL_KEYBOARD,
+            Self::Digital { family, .. } => family.saved_effect_limits(),
         }
     }
 
@@ -368,15 +363,6 @@ impl ImportedKeyboardProfile {
     }
 
     pub(super) fn validate(&self) -> Result<(), WorkspaceError> {
-        if self
-            .digital_family()
-            .is_some_and(|family| !family.supports_saved_lighting())
-            && (self.brightness().is_some() || self.quick_effect().is_some())
-        {
-            return Err(WorkspaceError::Invalid(
-                "Saved keyboard lighting is unavailable for this model".into(),
-            ));
-        }
         if self.brightness().is_some_and(|brightness| {
             !SAVED_BRIGHTNESS_RANGE.contains(u16::from(brightness.percent))
         }) {

@@ -1,0 +1,13 @@
+{
+  "productId": 658,
+  "deviceName": "Razer DeathStalker V2 Pro",
+  "category": "KEYBOARD",
+  "profiles": [
+    {
+      "name": "Stock 658",
+      "payload": "eyJndWlkIjoiZml4dHVyZS02NTgiLCJuYW1lIjoiU3RvY2sgNjU4Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6ZmFsc2UsInZhbHVlIjoxMDB9LCJxdWlja0VmZmVjdHMiOnsic2VsZWN0ZWRFZmZlY3RJZCI6M30sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJsZWRQb3dlclNldHRpbmdzIjp7ImlkbGVTdGF0ZSI6MSwiaWRsZVZhbHVlIjo2MH0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwic2xlZXBNb2RlSW5TZWNvbmRzIjoxNSwibG93UG93ZXJNb2RlIjozMCwibWFwcGluZ3MiOltdfQ==",
+      "hash": "ac49f26542bfe0db14d3a31b706caa64"
+    }
+  ],
+  "macros": []
+}

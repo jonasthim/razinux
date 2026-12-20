@@ -104,6 +104,20 @@ impl SavedLightingEffectKind {
         Self::Wheel,
     ];
 
+    pub const ORNATA_V3_TENKEYLESS: [Self; 11] = [
+        Self::Static,
+        Self::Breathing,
+        Self::Spectrum,
+        Self::Wave,
+        Self::Reactive,
+        Self::Starlight,
+        Self::Audio,
+        Self::Ambient,
+        Self::Fire,
+        Self::Ripple,
+        Self::Tidal,
+    ];
+
     pub const HUNTSMAN_V3_PRO: [Self; 13] = [
         Self::Static,
         Self::Breathing,
@@ -312,6 +326,11 @@ pub struct SavedEffectLimits {
 impl SavedEffectLimits {
     pub const DIGITAL_KEYBOARD: Self = Self::new(
         &SavedLightingEffectKind::DIGITAL_KEYBOARD,
+        &SavedWaveDirection::HORIZONTAL,
+    );
+
+    pub const ORNATA_V3_TENKEYLESS: Self = Self::new(
+        &SavedLightingEffectKind::ORNATA_V3_TENKEYLESS,
         &SavedWaveDirection::HORIZONTAL,
     );
 

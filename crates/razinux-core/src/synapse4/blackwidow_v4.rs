@@ -78,15 +78,8 @@ impl Synapse4File {
                 family,
                 assignments,
                 game_mode,
-                brightness: family
-                    .supports_saved_lighting()
-                    .then(|| profile_brightness(payload, "brightness"))
-                    .transpose()?
-                    .flatten(),
-                quick_effect: family
-                    .supports_saved_lighting()
-                    .then(|| profile_effect_for(payload, SavedEffectLimits::DIGITAL_KEYBOARD))
-                    .flatten(),
+                brightness: profile_brightness(payload, "brightness")?,
+                quick_effect: profile_effect_for(payload, family.saved_effect_limits()),
             },
             None => ImportedKeyboardProfile::BlackWidowV4 {
                 assignments,

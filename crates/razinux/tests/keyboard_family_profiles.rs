@@ -106,10 +106,6 @@ fn original_keyboard_exports_reopen_with_the_correct_family_and_assignments() {
             assert_eq!(keyboard.digital_family(), Some(model));
             assert_eq!(model.input_usages().len(), input_count);
             assert!(bundle.profile.devices.is_empty());
-            if !model.supports_saved_lighting() {
-                assert!(keyboard.brightness().is_none());
-                assert!(keyboard.quick_effect().is_none());
-            }
             let mode = keyboard.game_mode().unwrap();
             assert_eq!(
                 mode.state,
@@ -128,18 +124,22 @@ fn original_keyboard_exports_reopen_with_the_correct_family_and_assignments() {
             assert_eq!(keyboard.assignments().len(), 4);
             let macro_id = bundle.macros[0].id;
             let original = keyboard.assignments().to_vec();
-            assert!(original.iter().any(|row| row.input_id == "KEY_A"
-                && row.layer == SavedKeyboardLayer::Second
-                && row.action
-                    == SavedKeyboardAction::Key {
-                        usage: 6,
-                        modifiers: if model.supports_saved_lighting() {
-                            vec![224]
-                        } else {
-                            vec![]
-                        },
-                        repeat_per_second: model.supports_saved_lighting().then_some(7)
-                    }));
+            assert!(original.iter().any(|row| {
+                row.input_id == "KEY_A"
+                    && row.layer == SavedKeyboardLayer::Second
+                    && row.action
+                        == SavedKeyboardAction::Key {
+                            usage: 6,
+                            modifiers: if [590, 600, 602, 659, 661, 677].contains(&product) {
+                                vec![224]
+                            } else {
+                                vec![]
+                            },
+                            repeat_per_second: [590, 600, 602, 659, 661, 677]
+                                .contains(&product)
+                                .then_some(7),
+                        }
+            }));
             assert!(original.iter().any(|row| row.input_id == "KEY_D"
                 && row.action
                     == SavedKeyboardAction::Macro {
@@ -213,7 +213,9 @@ fn saved_keyboard_brightness_preserves_other_saved_settings_and_rejects_stale_ed
     use razinux_core::workspace::{
         SavedBrightness, SavedBrightnessEdit, SavedBrightnessSlider, WorkspaceError,
     };
-    for product in [590, 600, 602, 647, 659, 661, 677, 678] {
+    for product in [
+        590, 600, 602, 619, 620, 647, 655, 658, 659, 661, 664, 675, 677, 678,
+    ] {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!(
             "tests/fixtures/keyboard-family-brightness-{product}.synapse4"
         ));
@@ -373,7 +375,9 @@ fn saved_keyboard_effects_match_all_measured_original_exports() {
         tidal(second, false, Tidal::Out),
         tidal(second, false, Tidal::In),
     ]);
-    for product in [590, 600, 602, 647, 659, 661, 677, 678] {
+    for product in [
+        590, 600, 602, 619, 620, 647, 655, 658, 659, 661, 664, 675, 677, 678,
+    ] {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!(
             "tests/fixtures/keyboard-family-effects-{product}.json"
         ));
@@ -399,6 +403,9 @@ fn saved_keyboard_effects_match_all_measured_original_exports() {
                     },
                 ],
             );
+        }
+        if product == 675 {
+            expected.retain(|effect| effect.kind() != Kind::Wheel);
         }
         assert_eq!(records.len(), expected.len());
         let decode = |record: &serde_json::Value| {
@@ -461,6 +468,11 @@ fn saved_keyboard_effects_match_all_measured_original_exports() {
             invalid_effects.push(Effect::Radiate {
                 color: custom,
                 gradient: true,
+            });
+        }
+        if product == 675 {
+            invalid_effects.push(Effect::Wheel {
+                direction: Wheel::Clockwise,
             });
         }
         for invalid in invalid_effects {
