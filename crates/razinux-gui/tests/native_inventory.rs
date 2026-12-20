@@ -846,7 +846,10 @@ fn gear_collapses_the_idle_receiver_and_opens_it_as_a_mouse_when_linked() {
                     Ok(NagaLightingObservation { samples: vec![] })
                 })
                 .with_naga_effects_reader(move |target, _| {
-                    assert_eq!(target.parent.product_id, NAGA_PRO_WIRED_PID);
+                    assert!(matches!(
+                        target.parent.product_id,
+                        NAGA_PRO_WIRED_PID | NAGA_PRO_RECEIVER_PID
+                    ));
                     effect_count.fetch_add(1, Ordering::Release);
                     let returned = EffectReport {
                         returned_profile: 0,
@@ -1040,11 +1043,14 @@ fn gear_collapses_the_idle_receiver_and_opens_it_as_a_mouse_when_linked() {
     assert!(labels.iter().any(|label| label == "Buttons"));
     app.navigate(Route::NativeLighting(receiver));
     let labels = wait_for_label(&mut app, "Read brightness");
-    assert!(!labels.iter().any(|label| label == "Read effects"));
+    assert!(labels.iter().any(|label| label == "Read effects"));
     assert_eq!(brightness_reads.load(Ordering::Acquire), 0);
     app.home_action(HomeAction::ReadLighting(receiver));
     wait_for_label(&mut app, "No lighting zones reported");
     assert_eq!(brightness_reads.load(Ordering::Acquire), 1);
+    app.home_action(HomeAction::ReadEffects(receiver));
+    wait_for_label(&mut app, "Spectrum · Profile 0");
+    assert_eq!(effect_reads.load(Ordering::Acquire), 1);
     app.navigate(Route::NativeButtons(receiver));
     wait_for_label(&mut app, "Read assignments");
     app.home_action(HomeAction::ReadAssignments(receiver));
@@ -1053,13 +1059,13 @@ fn gear_collapses_the_idle_receiver_and_opens_it_as_a_mouse_when_linked() {
     app.navigate(Route::NativeLighting(wired));
     let labels = wait_for_label(&mut app, "Read effects");
     assert!(!labels.iter().any(|label| label.contains("Profile 0")));
-    assert_eq!(effect_reads.load(Ordering::Acquire), 0);
+    assert_eq!(effect_reads.load(Ordering::Acquire), 1);
     app.home_action(HomeAction::ReadEffects(wired));
     let labels = wait_for_label(&mut app, "Spectrum · Profile 0");
     assert!(labels.iter().any(|label| label == "Selector 0"));
     assert!(labels.iter().any(|label| label == "Selector 1"));
     assert!(labels.iter().any(|label| label == "Backlight"));
-    assert_eq!(effect_reads.load(Ordering::Acquire), 1);
+    assert_eq!(effect_reads.load(Ordering::Acquire), 2);
     app.navigate(Route::NativeLighting(receiver));
     let labels = wait_for_label(&mut app, "Read brightness");
     assert!(!labels.iter().any(|label| label.contains("Profile 0")));

@@ -172,6 +172,7 @@ impl DeviceReadout {
             | Self::Wheel
             | Self::ButtonAssignments
             | Self::Lighting
+            | Self::Effects
             | Self::Onboard => (None, "Naga Pro"),
             Self::Receiver | Self::ReceiverFirmware => {
                 (Some(RECEIVER_PRODUCT_ID), "Naga Pro receiver (1532:0090)")
@@ -197,6 +198,7 @@ pub fn status(path: Option<&OsStr>, readout: DeviceReadout) -> ExitCode {
             | DeviceReadout::Wheel
             | DeviceReadout::ButtonAssignments
             | DeviceReadout::Lighting
+            | DeviceReadout::Effects
             | DeviceReadout::Onboard
     ) && path.is_none()
         && devices
