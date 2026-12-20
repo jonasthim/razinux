@@ -907,8 +907,13 @@ pub(crate) fn show(
         .collect();
     let fixed_sideplate =
         draft.paired_layer_hold_layout == Some(PairedLayerHoldLayout::NagaV2HyperSpeed);
+    let separate_sideplates =
+        draft.paired_layer_hold_layout == Some(PairedLayerHoldLayout::NagaTrinity);
     rows.sort_by_key(|&(_, input, _)| match input {
-        MouseBindingInput::Side { .. } => (true, fixed_sideplate.then_some(input)),
+        MouseBindingInput::Side { .. } => (
+            true,
+            (fixed_sideplate || separate_sideplates).then_some(input),
+        ),
         _ => (false, Some(input)),
     });
     if let Some(
