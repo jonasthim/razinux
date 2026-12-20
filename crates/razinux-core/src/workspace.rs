@@ -1045,7 +1045,7 @@ impl ImportedMouseProfile {
     pub(crate) fn saved_effect_limits(&self) -> SavedEffectLimits {
         let wave_directions: &[_] =
             match (self.source_product_id, SavedMouseModel::from_profile(self)) {
-                (Some(70 | 96 | 108), _) => &SavedWaveDirection::VERTICAL,
+                (Some(70 | 89 | 96 | 108 | 112 | 134), _) => &SavedWaveDirection::VERTICAL,
                 (_, Some(SavedMouseModel::BasiliskV3Pro)) => &SavedWaveDirection::ROTATIONAL,
                 _ => &[],
             };

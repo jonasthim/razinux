@@ -1,0 +1,13 @@
+{
+  "productId": 107,
+  "deviceName": "Razer Abyssus Essential",
+  "category": "MOUSE",
+  "profiles": [
+    {
+      "name": "Stock 107",
+      "payload": "eyJndWlkIjoiZml4dHVyZS0xMDciLCJuYW1lIjoiU3RvY2sgMTA3IiwiZHBpIjp7IngiOjE4MDAsInkiOjE4MDB9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInN3aXRjaE9mZkxpZ2h0aW5nIjp7ImlzRGlzcGxheU9uIjpmYWxzZSwiaXNJZGxlRW5hYmxlZCI6ZmFsc2UsImlkbGVNaW51dGVzIjoxfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjMsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6e30sInJlZ2lvbklkIjowfSwibWFwcGluZ3MiOltdLCJkcGlTdGFnZXMiOnsic3RhZ2VzIjpbeyJ4Ijo4MDAsInkiOjgwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjE4MDAsInkiOjE4MDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX0seyJ4IjozNjAwLCJ5IjozNjAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6NTQwMCwieSI6NTQwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjcyMDAsInkiOjcyMDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX1dLCJhY3RpdmUiOjIsImVuYWJsZSI6dHJ1ZSwiY291bnQiOjV9LCJwb2xsaW5nUmF0ZSI6NTAwfQ==",
+      "hash": "80fa7a71fedfe1bbbab0602d5b76950f"
+    }
+  ],
+  "macros": []
+}

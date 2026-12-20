@@ -7,7 +7,9 @@ use super::{
     naga_effect::profile_effect_for,
     naga_v2_pro::unmapped_assignment_count,
 };
-use crate::workspace::{ProfileBundle, SavedMouseApplicationProfile, SavedMouseModel};
+use crate::workspace::{
+    ProfileBundle, SavedLightingEffectKind, SavedMouseApplicationProfile, SavedMouseModel,
+};
 use std::io;
 
 pub const LEGACY_PRO_MOUSE_PROFILE_PRODUCTS: [u32; 63] = [
@@ -55,7 +57,9 @@ impl Synapse4File {
         let Some(Record::Decoded { name, payload, .. }) = self.profiles.get(index) else {
             return Err(invalid("Choose an existing, decoded profile record"));
         };
-        let brightness = if SavedMouseModel::performance_only_product(self.product_id).is_some() {
+        let brightness = if SavedMouseModel::performance_only_product(self.product_id).is_some()
+            && SavedLightingEffectKind::for_legacy_wired_product(self.product_id).is_empty()
+        {
             None
         } else {
             profile_brightness(payload, "brightness")?

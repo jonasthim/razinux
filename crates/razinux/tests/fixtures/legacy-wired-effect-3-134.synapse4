@@ -1,0 +1,13 @@
+{
+  "productId": 134,
+  "deviceName": "Razer Basilisk Ultimate",
+  "category": "MOUSE",
+  "profiles": [
+    {
+      "name": "Stock 134",
+      "payload": "eyJndWlkIjoiZml4dHVyZS0xMzQiLCJuYW1lIjoiU3RvY2sgMTM0IiwiZHBpIjp7IngiOjE4MDAsInkiOjE4MDB9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMzfSwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJxdWlja0VmZmVjdHMiOnsic2VsZWN0ZWRFZmZlY3RJZCI6Mywic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7fSwicmVnaW9uSWQiOjB9LCJtYXBwaW5ncyI6W10sImRwaVN0YWdlcyI6eyJzdGFnZXMiOlt7IngiOjgwMCwieSI6ODAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6MTgwMCwieSI6MTgwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjQwMDAsInkiOjQwMDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX0seyJ4Ijo5MDAwLCJ5Ijo5MDAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6MjAwMDAsInkiOjIwMDAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9XSwiYWN0aXZlIjoyLCJlbmFibGUiOnRydWUsImNvdW50Ijo1fSwicG9sbGluZ1JhdGUiOjEwMDAsInBvbGxpbmdSYXRlV2lyZWxlc3MiOjEwMDAsImxvd1Bvd2VyTW9kZSI6MzB9",
+      "hash": "19eca3f21268396e39176f6b175b8541"
+    }
+  ],
+  "macros": []
+}

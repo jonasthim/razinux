@@ -158,10 +158,9 @@ impl SavedLightingEffectKind {
 
     pub(crate) fn for_legacy_wired_product(product: u32) -> &'static [Self] {
         match product {
-            70 | 96 | 108 => &Self::LEGACY_WIRED_WAVE,
-            80 | 83 | 92 | 99 | 100 | 101 | 120 | 132 | 133 | 140 | 141 | 147 | 150 => {
-                &Self::NAGA_PRO
-            }
+            70 | 89 | 96 | 108 | 112 | 134 => &Self::LEGACY_WIRED_WAVE,
+            80 | 83 | 92 | 99 | 100 | 101 | 106 | 107 | 115 | 116 | 117 | 120 | 132 | 133 | 140
+            | 141 | 147 | 150 | 161 | 2594 => &Self::NAGA_PRO,
             _ => &[],
         }
     }

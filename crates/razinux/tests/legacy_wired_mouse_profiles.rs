@@ -369,7 +369,8 @@ fn measured_stage_visibility_keeps_values_and_wraps_active_selection() {
 fn saved_brightness_uses_the_measured_switch_and_slider_behaviour() {
     use razinux_core::workspace::{SavedBrightness, SavedBrightnessSlider};
     for product in [
-        70, 80, 83, 92, 96, 99, 100, 101, 108, 110, 113, 120, 132, 133, 140, 141, 147, 150, 152,
+        70, 80, 83, 89, 92, 96, 99, 100, 101, 106, 107, 108, 110, 112, 113, 115, 116, 117, 120,
+        132, 133, 134, 140, 141, 147, 150, 152, 161, 2594,
     ] {
         let reference = reference("brightness", product)
             .draft_legacy_pro_mouse_profile(0)
@@ -463,9 +464,10 @@ fn saved_effects_use_the_measured_model_choices_and_persist_independently() {
         SavedLightingEffect, SavedLightingEffectKind, SavedWaveDirection,
     };
     for product in [
-        70, 80, 83, 92, 96, 99, 100, 101, 108, 120, 132, 133, 140, 141, 147, 150,
+        70, 80, 83, 89, 92, 96, 99, 100, 101, 106, 107, 108, 112, 115, 116, 117, 120, 132, 133,
+        134, 140, 141, 147, 150, 161, 2594,
     ] {
-        let with_wave = matches!(product, 70 | 96 | 108);
+        let with_wave = matches!(product, 70 | 89 | 96 | 108 | 112 | 134);
         let choices = if with_wave {
             &Kind::LEGACY_WIRED_WAVE[..]
         } else {
@@ -609,7 +611,8 @@ fn saved_custom_effect_parameters_match_the_original_storage_writer() {
     let first = SavedEffectColor::Rgb([0x24, 0x68, 0xac]);
     let second = SavedEffectColor::Rgb([0xac, 0x68, 0x24]);
     for product in [
-        70, 80, 83, 92, 96, 99, 100, 101, 108, 120, 132, 133, 140, 141, 147, 150,
+        70, 80, 83, 89, 92, 96, 99, 100, 101, 106, 107, 108, 112, 115, 116, 117, 120, 132, 133,
+        134, 140, 141, 147, 150, 161, 2594,
     ] {
         let effects = [
             (
