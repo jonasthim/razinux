@@ -1,0 +1,13 @@
+{
+  "productId": 117,
+  "deviceName": "Razer Turret Mouse Xbox One Edition",
+  "category": "MOUSE",
+  "profiles": [
+    {
+      "name": "Stock 117",
+      "payload": "eyJndWlkIjoiZml4dHVyZS0xMTciLCJuYW1lIjoiU3RvY2sgMTE3IiwiZHBpIjp7IngiOjE4MDAsInkiOjE4MDB9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInN3aXRjaE9mZkxpZ2h0aW5nIjp7ImlzRGlzcGxheU9uIjpmYWxzZSwiaXNJZGxlRW5hYmxlZCI6ZmFsc2UsImlkbGVNaW51dGVzIjoxfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjN9LCJkcGlTdGFnZXMiOnsic3RhZ2VzIjpbeyJ4Ijo4MDAsInkiOjgwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjE4MDAsInkiOjE4MDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6ZmFsc2V9LHsieCI6NDUwMCwieSI6NDUwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjkwMDAsInkiOjkwMDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX0seyJ4IjoxNTk1MCwieSI6MTYwMDAsImluZGVwZW5kZW50Ijp0cnVlLCJ2aXNpYmxlIjp0cnVlfV0sImFjdGl2ZSI6NSwiZW5hYmxlIjp0cnVlLCJjb3VudCI6NH0sInBvbGxpbmdSYXRlIjo1MDAsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXSwicG9sbGluZ1JhdGVXaXJlbGVzcyI6MTI1fQ==",
+      "hash": "0509b7a26e7d82f6844fd3897f2450e3"
+    }
+  ],
+  "macros": []
+}

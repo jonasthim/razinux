@@ -17,6 +17,20 @@ pub(crate) fn field_slider(
     unit: &str,
     number: f32,
 ) -> Option<u16> {
+    field_slider_with_ranges(ui, rect, id, text, value, (range, range), unit, number)
+}
+
+#[allow(clippy::too_many_arguments)] // A labelled slider and its numeric field.
+fn field_slider_with_ranges(
+    ui: &mut Ui,
+    rect: Rect,
+    id: Id,
+    text: &str,
+    value: u16,
+    ranges: (Range, Range),
+    unit: &str,
+    number: f32,
+) -> Option<u16> {
     hint(ui, id.with("label"), rect.min, text);
     let mut next = value;
     let r = Rect::from_min_max(
@@ -24,12 +38,12 @@ pub(crate) fn field_slider(
         rect.max,
     );
     let response = scope(ui, r, id, |ui| {
-        w::slider_number(
+        w::slider_number_with_ranges(
             ui,
             id,
             text,
             &mut next,
-            range,
+            ranges,
             unit,
             w::SliderNumberWidth {
                 total: r.width(),
@@ -82,6 +96,7 @@ pub(super) fn performance(
                     device: d.id,
                     sensitivity: &settings.sensitivity,
                     sensitivity_range,
+                    slider_step: None,
                     max_stages: d.limits.max_stages,
                     allow_separate_xy: true,
                     visible: None,
@@ -114,7 +129,7 @@ pub(super) fn performance(
                 polling,
                 id,
                 "Polling rate",
-                settings.polling_hz,
+                Some(settings.polling_hz),
                 &d.limits.polling_hz,
                 true,
             )
@@ -278,6 +293,7 @@ struct SensitivityPanel<'a> {
     device: DeviceId,
     sensitivity: &'a Sensitivity,
     sensitivity_range: Range,
+    slider_step: Option<u16>,
     max_stages: usize,
     allow_separate_xy: bool,
     visible: Option<&'a [bool]>,
@@ -293,6 +309,7 @@ fn sensitivity_panel(ui: &mut Ui, card: Rect, data: SensitivityPanel<'_>) -> Vec
         device,
         sensitivity,
         sensitivity_range,
+        slider_step,
         max_stages,
         allow_separate_xy,
         visible,
@@ -464,13 +481,17 @@ fn sensitivity_panel(ui: &mut Ui, card: Rect, data: SensitivityPanel<'_>) -> Vec
             } else {
                 format!("Stage {} sensitivity", sensitivity.active + 1)
             };
-            if let Some(value) = field_slider(
+            let slider_range = Range {
+                step: slider_step.unwrap_or(sensitivity_range.step),
+                ..sensitivity_range
+            };
+            if let Some(value) = field_slider_with_ranges(
                 ui,
                 r,
                 id.with(("dpi", axis)),
                 &text,
                 current,
-                sensitivity_range,
+                (slider_range, sensitivity_range),
                 "DPI",
                 p::DPI_WIDTH,
             ) {
@@ -507,7 +528,7 @@ fn polling_panel(
     polling: Rect,
     id: Id,
     title: &str,
-    current: u16,
+    current: Option<u16>,
     rates: &[u16],
     show_hint: bool,
 ) -> Option<u16> {
@@ -526,7 +547,14 @@ fn polling_panel(
     );
     let mut rate = current;
     scope(ui, controls, id.with("poll-scope"), |ui| {
-        polling_choices(ui, id.with("polling"), &mut rate, rates)
+        let names: Vec<_> = rates.iter().map(u16::to_string).collect();
+        let choices: Vec<_> = rates
+            .iter()
+            .copied()
+            .map(Some)
+            .zip(names.iter().map(String::as_str))
+            .collect();
+        w::segmented(ui, id.with("polling"), &mut rate, &choices)
     });
     if show_hint {
         paragraph(
@@ -539,7 +567,7 @@ fn polling_panel(
             "Hertz. Higher rates use more battery.",
         );
     }
-    (rate != current).then_some(rate)
+    rate.filter(|&selected| Some(selected) != current)
 }
 
 fn polling_choices(ui: &mut Ui, id: Id, value: &mut u16, rates: &[u16]) {
@@ -636,6 +664,7 @@ pub(crate) fn saved_performance(
                     device,
                     sensitivity: &draft.sensitivity,
                     sensitivity_range: limits.dpi,
+                    slider_step: limits.dpi_slider_step,
                     max_stages: limits.max_stages,
                     allow_separate_xy: limits.separate_xy
                         && (independent.is_some()
@@ -682,25 +711,26 @@ pub(crate) fn saved_performance(
             } else {
                 "Polling rate"
             },
-            draft.polling_hz,
+            Some(draft.polling_hz),
             limits.polling_hz,
             !limits.in_game_polling,
         )
         .map(MouseEdit::Polling),
     );
     let right = polling.translate(Vec2::new(polling.width() + theme::GAP, s::ZERO));
-    let wireless_polling = stored.and_then(|settings| {
-        let rate = settings.wireless_polling_hz?;
-        polling_panel(
-            ui,
-            right,
-            id.with("wireless"),
-            "Wireless polling rate",
-            rate,
-            limits.wireless_polling_hz,
-            !limits.in_game_polling,
-        )
-    });
+    let wireless_polling = stored
+        .filter(|_| !limits.wireless_polling_hz.is_empty())
+        .and_then(|settings| {
+            polling_panel(
+                ui,
+                right,
+                id.with("wireless"),
+                "Wireless polling rate",
+                settings.wireless_polling_hz,
+                limits.wireless_polling_hz,
+                !limits.in_game_polling,
+            )
+        });
     let in_game_polling = stored
         .filter(|_| limits.in_game_polling)
         .and_then(|settings| {

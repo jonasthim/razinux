@@ -2282,3 +2282,30 @@ The product page was deployed from Pages commit `af36d2f588b637cb72dd2d9dd8b2583
 [Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/50677605045) ·
 [Publication](https://github.com/jonasthim/razinux/actions/runs/50677998361) ·
 [Product page](https://razinux.thim.dev/)
+
+## Verified 0.1.37 release
+
+The regular release consolidates development milestones 0.1.34–0.1.36 and 0.1.37 saved Lighting for nine additional older wired mice. Thirty-six isolated packaged desktop trials checked their saved Performance, stage visibility, Buttons, sideplate layouts and Lighting editors. The PR package executables and exact main package executables had identical hashes. The AppImage upgrade retired an idle protocol 98 resident and reopened the saved workspace using protocol 102. The binary AUR recipe rebuilt against the accepted Arch package and matched its executable and device-access payload. All ten public downloads matched the accepted build of `9025faecedff6020c1dfeabe979d96e66af23f52` and its nonpublishing preview.
+
+- Accepted checksum manifest SHA-256 `0474cc852cdd3a8359b4d1aee75550de3e937a5884b7fd03b954e57266614267`
+- Packaged desktop receipt manifest SHA-256 `3eb6b44ab9fec425bde302cc08bfe2d6f266fa2cafa3369fadcbd0da21084787`
+- AppImage upgrade receipt manifest SHA-256 `1508c303cbad21a5abdf8d908c3958eb441fe35f87f866d863b4b981875cdf9f`
+- Binary AUR rebuild receipt manifest SHA-256 `403c10e5d4e73ad154117533e7ceb1380aef0f3bd0d1bfd0fb0a9877d6404df5`
+- Public download verification receipt SHA-256 `c1e3cb3806189cf17232230a31adabd48cb559e1ae73eac8a7f009f5ab3cf4dc`
+
+| Desktop acceptance group | Passing trials |
+| --- | --- |
+| Wired performance | 9 |
+| Stage visibility | 9 |
+| Wired buttons | 5 |
+| Naga buttons | 4 |
+| Wired lighting | 9 |
+
+The product page was deployed from Pages commit `dcc1912ea9e5a4e61667d7bfaa41fe64a64bb61f`. Live HTTPS HTML SHA-256 `8991c2e2d449a7a512dbe0cd8874063b0ae97ffbb7bf069d9ecaa675eb51e50a` matched the source page, which contains 61 device cards. Physical application and firmware equivalence remain pending for the additional models.
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.37) ·
+[Release notes](releases/v0.1.37.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/50680493847) ·
+[Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/50681936325) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/50682399152) ·
+[Product page](https://razinux.thim.dev/)
