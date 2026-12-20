@@ -46,6 +46,7 @@ wired plates and the twelve-button plate through the linked receiver.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.9](docs/releases/v0.1.9.md) | Import and edit saved keys and Game mode for BlackWidow V3, V3 Mini HyperSpeed, V3 Pro, V4 X, V4 75% and DeathStalker V2. Compact layouts include their measured ordinary keys. | Saved keyboard profiles remain unassigned to local hardware. |
 | [0.1.8](docs/releases/v0.1.8.md) | Saved Naga V2 HyperSpeed button editing on both layers, including the fixed twelve-button side layout. Import and edit saved performance for Naga Trinity, Viper Ultimate, DeathAdder V2 Pro, Viper V2 Pro, Basilisk V3 Pro and Basilisk V3 X HyperSpeed. | Receiver protocol research adds inert performance and power getter fixtures. |
 | [0.1.7](docs/releases/v0.1.7.md) | Import saved Naga V2 HyperSpeed and Orochi V2 performance. Edit both Orochi button layers, repeat, chords, holds, media and linked macros in Profiles. | `naga-host-lighting-status` reads the verified wired Naga Pro host override state. |
 | [0.1.6](docs/releases/v0.1.6.md) | Custom Static wheel colours, wheel brightness 75% → 50% and Restore on the measured wired Naga Pro. | Both wheel effect and brightness selectors were independently checked during physical trials. |

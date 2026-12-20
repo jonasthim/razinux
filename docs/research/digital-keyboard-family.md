@@ -76,3 +76,14 @@ Catalogue driver installer hashes were verified before extracting the x64 driver
 ## Razinux implementation
 
 Import saved profile data through Profiles or `razinux prepare-synapse4-digital-keyboard SOURCE PROFILE_NUMBER`. The unassigned saved profile exposes Keys and Game mode in the existing desktop editor. The saved ordinary key actions, disabled assignments, supported modifiers, repeat and linked standard macros survive workspace reopen. The new family uses its measured ordinary input set and the model-specific compact dimensions. Lighting, Snap Tap, special keys, power, polling settings, regional layouts and physical application remain pending.
+
+## Packaged desktop acceptance
+
+The exact validated pull-request package revision `daea5b33a12af580e0822747037a9e2cf749980b` ran against a private X11 desktop and resident with device access disabled. The original edited profile for each compact model imported, opened its Keys and Overview pages, disabled Game mode and saved from Keys, then reset only the Base-layer A assignment. Both retained the other assignments and linked macro and reopened the same saved workspace after restarting the resident. The recorded layout screenshots are 1280 × 800.
+
+| Product | Desktop receipt SHA-256 |
+| --- | --- |
+| 600 | `d4b95f0b5678130d60c734f7122abc303b8ba2d9f679146fc284365ef8c0d2ef` |
+| 677 | `670dcecb01cdcf3d937283520d7075f5ef28c79ae41ff77041a19f782ad9736c` |
+
+[Candidate CI](https://github.com/jonasthim/razinux/actions/runs/50630679881)
