@@ -109,6 +109,7 @@ impl Fixture {
             devices: Default::default(),
             device_names: Default::default(),
             imported_keyboards: Default::default(),
+            imported_headsets: Default::default(),
             imported_mice: [(
                 text_assignment.device,
                 ImportedMouseProfile {

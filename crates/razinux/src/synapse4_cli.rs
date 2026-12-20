@@ -216,6 +216,12 @@ pub(super) fn prepare_legacy_pro_mouse(args: &[OsString]) -> ExitCode {
                     import.skipped_button_assignments
                 );
             }
+            if import.skipped_macro_assignments > 0 {
+                eprintln!(
+                    "Skipped {} macro assignments",
+                    import.skipped_macro_assignments
+                );
+            }
             Ok(import.bundle)
         },
         None,
@@ -297,6 +303,16 @@ pub(super) fn prepare_blackwidow_v4(args: &[OsString]) -> ExitCode {
             }
             Ok(import.bundle)
         },
+        None,
+    )
+}
+
+pub(super) fn prepare_headset(args: &[OsString]) -> ExitCode {
+    prepare_profile(
+        args,
+        "headset",
+        "Headset",
+        Synapse4File::draft_headset_profile,
         None,
     )
 }

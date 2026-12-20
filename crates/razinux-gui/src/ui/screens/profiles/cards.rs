@@ -149,7 +149,15 @@ pub(super) fn show(
                                 };
                                 (device, keyboard.name(), Some("Not assigned"), summary)
                             });
-                        for (device, label, status, value) in bound.chain(imported).chain(keyboards)
+                        let headsets = profile.imported_headsets.iter().map(|(device, headset)| {
+                            let summary = headset.playback_equalizer.selected_preset().map_or_else(
+                                || "Saved equaliser".to_owned(),
+                                |preset| format!("{} EQ", preset.label()),
+                            );
+                            (device, headset.model.name(), Some("Not assigned"), summary)
+                        });
+                        for (device, label, status, value) in
+                            bound.chain(imported).chain(keyboards).chain(headsets)
                         {
                             let (row, _) = ui.allocate_exact_size(
                                 Vec2::new(rows.width(), p::CARD_ROW),

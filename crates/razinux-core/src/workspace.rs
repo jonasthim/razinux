@@ -130,11 +130,11 @@ impl SavedMouseModel {
             Self::CobraPro => Some(PairedLayerHoldLayout::CobraPro),
             Self::NagaV2Pro
             | Self::NagaTrinity
-            | Self::ViperUltimate
-            | Self::DeathAdderV2Pro
-            | Self::ViperV2Pro
             | Self::BasiliskV3Pro
             | Self::BasiliskV3XHyperSpeed => None,
+            Self::ViperUltimate => Some(PairedLayerHoldLayout::ViperUltimate),
+            Self::DeathAdderV2Pro => Some(PairedLayerHoldLayout::DeathAdderV2Pro),
+            Self::ViperV2Pro => Some(PairedLayerHoldLayout::ViperV2Pro),
             Self::NagaV2HyperSpeed => Some(PairedLayerHoldLayout::NagaV2HyperSpeed),
             Self::OrochiV2 => Some(PairedLayerHoldLayout::OrochiV2),
             Self::ViperV3Pro => Some(PairedLayerHoldLayout::ViperV3Pro),
@@ -217,6 +217,12 @@ pub struct SavedProfile {
         skip_serializing_if = "BTreeMap::is_empty"
     )]
     pub imported_keyboards: BTreeMap<DeviceId, ImportedKeyboardProfile>,
+    #[serde(
+        default,
+        deserialize_with = "unique_map::deserialize",
+        skip_serializing_if = "BTreeMap::is_empty"
+    )]
+    pub imported_headsets: BTreeMap<DeviceId, ImportedHeadsetProfile>,
     #[serde(
         default,
         deserialize_with = "unique_map::deserialize",
@@ -559,11 +565,11 @@ impl SavedProfile {
             SavedMouseModel::CobraPro
             | SavedMouseModel::NagaV2Pro
             | SavedMouseModel::NagaTrinity
-            | SavedMouseModel::ViperUltimate
-            | SavedMouseModel::DeathAdderV2Pro
-            | SavedMouseModel::ViperV2Pro
             | SavedMouseModel::BasiliskV3Pro
             | SavedMouseModel::BasiliskV3XHyperSpeed => None,
+            SavedMouseModel::ViperUltimate => Some(StandardMouseMacroLayout::ViperUltimate),
+            SavedMouseModel::DeathAdderV2Pro => Some(StandardMouseMacroLayout::DeathAdderV2Pro),
+            SavedMouseModel::ViperV2Pro => Some(StandardMouseMacroLayout::ViperV2Pro),
         }
     }
 
@@ -735,6 +741,8 @@ pub enum WorkspaceEdit {
         devices: BTreeMap<DeviceId, DeviceSettings>,
         device_names: BTreeMap<DeviceId, String>,
         imported_mice: BTreeMap<DeviceId, ImportedMouseProfile>,
+        imported_keyboards: BTreeMap<DeviceId, ImportedKeyboardProfile>,
+        imported_headsets: BTreeMap<DeviceId, ImportedHeadsetProfile>,
         mouse_macros: BTreeMap<DeviceId, Vec<MouseMacroBinding>>,
         mouse_keys: BTreeMap<DeviceId, Vec<MouseKeyBinding>>,
         mouse_buttons: BTreeMap<DeviceId, Vec<MouseButtonBinding>>,
@@ -854,6 +862,7 @@ impl ProfileBundle {
                 device_names: BTreeMap::new(),
                 imported_mice: BTreeMap::new(),
                 imported_keyboards: BTreeMap::new(),
+                imported_headsets: BTreeMap::new(),
                 mouse_macros: BTreeMap::new(),
                 mouse_keys: BTreeMap::new(),
                 mouse_buttons: BTreeMap::new(),
@@ -903,6 +912,11 @@ pub use saved_mouse_effect::{
     SavedReactiveDuration, SavedTidalDirection,
 };
 
+mod headset_profiles;
+pub use headset_profiles::{
+    HEADSET_EQ_FREQUENCIES_HZ, ImportedHeadsetProfile, SavedHeadsetEqBank, SavedHeadsetEqMode,
+    SavedHeadsetEqPreset, SavedHeadsetEqualizer, SavedHeadsetModel,
+};
 mod keyboard_profiles;
 pub use keyboard_profiles::{
     ActuationPair, DigitalKeyboardModel, ImportedKeyboardProfile, MAX_KEYBOARD_REPEAT_RATE,

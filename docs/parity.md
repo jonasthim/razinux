@@ -440,7 +440,11 @@ Viper V2 Pro, Basilisk V3 Pro and Basilisk V3 X HyperSpeed using the
 [measured middleware exports](research/legacy-pro-mouse-configurations.md).
 These profiles retain the supported DPI stages, axis preferences, polling fields
 and available brightness data. The six models remain unassigned to local hardware.
-Live controls and saved button assignments require further reference validation.
+Saved button editing also covers Viper Ultimate, DeathAdder V2 Pro and Viper V2 Pro.
+The [measured button contracts](research/legacy-pro-mouse-buttons.md) define both
+layers, repeat eligibility, linked macro playback, relative profile navigation and
+model-specific input positions. Live controls and saved assignments for the other
+three models require further reference validation.
 
 Saved keyboard import and editing now extends to BlackWidow V3, V3 Mini
 HyperSpeed, V3 Pro, V4 X, V4 75% and DeathStalker V2, with their own measured
@@ -449,3 +453,11 @@ supported keyboard assignments, repeat and linked macros in an unassigned
 workspace profile. [Reference evidence](research/digital-keyboard-family.md)
 records the source, renderer data and profile replay. Other input functions,
 regional layouts and live firmware changes remain pending.
+
+Saved playback equaliser import covers BlackShark V2 HyperSpeed, Kraken V3 Pro
+and Kraken V4. The standard and available esports curves retain default and
+current ten-band gains, preset selections and independently stored current
+frequency data. The [headset family investigation](research/headset-family-equalizer.md)
+compares the pinned native playback paths separately. All five measured Windows
+packages matched the retained isolated Linux mixed-EQ samples, with physical
+routing and ten-band conversion still pending. The imported profile is unassigned.

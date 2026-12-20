@@ -267,6 +267,18 @@ impl DesktopApp {
             }
             SynapseRecord::Profile(index) => index,
         };
+        if razinux_core::workspace::SavedHeadsetModel::from_product(source.file.product_id)
+            .is_some()
+        {
+            match source.file.draft_headset_profile(index) {
+                Ok(draft) => {
+                    *bundle = Some(draft);
+                    self.profile_pages.error = None;
+                }
+                Err(error) => self.profile_pages.error = Some(error.to_string()),
+            }
+            return;
+        }
         if razinux_core::workspace::DigitalKeyboardModel::from_product(source.file.product_id)
             .is_some()
         {
@@ -328,6 +340,7 @@ impl DesktopApp {
                 Ok(import) => {
                     *bundle = Some(import.bundle);
                     source.skipped_button_assignments = import.skipped_button_assignments;
+                    source.skipped_macro_assignments = import.skipped_macro_assignments;
                     self.profile_pages.error = None;
                 }
                 Err(error) => self.profile_pages.error = Some(error.to_string()),

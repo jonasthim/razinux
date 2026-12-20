@@ -348,6 +348,13 @@ pub(super) fn show(
             }
         }
     }
+    if bundle.profile.imported_headsets.len() == 1
+        && let Some(headset) = bundle.profile.imported_headsets.values().next()
+        && let Some(preset) = headset.playback_equalizer.selected_preset()
+    {
+        w::key_value(ui, "Playback equaliser", preset.label());
+        w::key_value(ui, "Saved bands", &preset.current_db.len().to_string());
+    }
     egui::ScrollArea::vertical()
         .id_salt("import-devices")
         .max_height(p::IMPORT_LIST_MAX)
@@ -378,7 +385,14 @@ pub(super) fn show(
                 .imported_keyboards
                 .iter()
                 .map(|(id, keyboard)| (id, keyboard.name().to_owned(), "Not assigned", false));
-            for (id, name, state, connected) in bound.chain(unbound).chain(keyboards) {
+            let headsets = bundle
+                .profile
+                .imported_headsets
+                .iter()
+                .map(|(id, headset)| (id, headset.model.name().to_owned(), "Not assigned", false));
+            for (id, name, state, connected) in
+                bound.chain(unbound).chain(keyboards).chain(headsets)
+            {
                 let (row, _) = ui.allocate_exact_size(
                     Vec2::new(ui.available_width(), p::FORM_ROW),
                     egui::Sense::hover(),

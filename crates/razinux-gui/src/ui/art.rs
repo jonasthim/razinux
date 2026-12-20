@@ -32,8 +32,16 @@ pub fn asset(kind: DeviceKind, color: Color32) -> Option<ArtAsset> {
         label,
     })
 }
+#[derive(Clone, Copy)]
+enum ArtVariant {
+    Standard,
+    WithoutTopButton,
+    Ambidextrous,
+    Wheel(Color32),
+}
+
 pub fn paint(ui: &Ui, id: Id, bounds: Rect, kind: DeviceKind, color: Color32) -> Option<Rect> {
-    paint_device(ui, id, bounds, kind, color, false, None)
+    paint_device(ui, id, bounds, kind, color, ArtVariant::Standard)
 }
 
 pub fn paint_mouse_without_top_button(
@@ -42,7 +50,25 @@ pub fn paint_mouse_without_top_button(
     bounds: Rect,
     color: Color32,
 ) -> Option<Rect> {
-    paint_device(ui, id, bounds, DeviceKind::Mouse, color, true, None)
+    paint_device(
+        ui,
+        id,
+        bounds,
+        DeviceKind::Mouse,
+        color,
+        ArtVariant::WithoutTopButton,
+    )
+}
+
+pub fn paint_ambidextrous_mouse(ui: &Ui, id: Id, bounds: Rect, color: Color32) -> Option<Rect> {
+    paint_device(
+        ui,
+        id,
+        bounds,
+        DeviceKind::Mouse,
+        color,
+        ArtVariant::Ambidextrous,
+    )
 }
 
 pub fn paint_mouse_wheel(
@@ -52,7 +78,14 @@ pub fn paint_mouse_wheel(
     color: Color32,
     wheel: Color32,
 ) -> Option<Rect> {
-    paint_device(ui, id, bounds, DeviceKind::Mouse, color, false, Some(wheel))
+    paint_device(
+        ui,
+        id,
+        bounds,
+        DeviceKind::Mouse,
+        color,
+        ArtVariant::Wheel(wheel),
+    )
 }
 
 fn svg_colour(colour: Color32) -> String {
@@ -65,11 +98,15 @@ fn paint_device(
     bounds: Rect,
     kind: DeviceKind,
     color: Color32,
-    hide_mouse_top_button: bool,
-    wheel_colour: Option<Color32>,
+    variant: ArtVariant,
 ) -> Option<Rect> {
     let mut asset = asset(kind, color)?;
-    let wheel_key = if let Some(wheel) = wheel_colour {
+    let hide_mouse_top_button = matches!(
+        variant,
+        ArtVariant::WithoutTopButton | ArtVariant::Ambidextrous
+    );
+    let mirror_mouse_side_buttons = matches!(variant, ArtVariant::Ambidextrous);
+    let wheel_key = if let ArtVariant::Wheel(wheel) = variant {
         let wheel_code = svg_colour(wheel);
         asset.svg = asset.svg.replacen(
             &format!("color=\"{}\"", svg_colour(color)),
@@ -86,6 +123,15 @@ fn paint_device(
             "<g id=\"top-button\" visibility=\"hidden\">",
         );
     }
+    if mirror_mouse_side_buttons {
+        let first = asset.svg.find("<rect x=\"125\" y=\"150\"")?;
+        let end = asset.svg[first..].find("<circle")? + first;
+        let right = format!(
+            "<g transform=\"translate(400 0) scale(-1 1)\">{}</g>",
+            &asset.svg[first..end]
+        );
+        asset.svg.insert_str(end, &right);
+    }
     let available = bounds.size();
     if !available.is_finite() || available.x <= 0. || available.y <= 0. {
         return None;
@@ -93,7 +139,7 @@ fn paint_device(
     let scale = (available.x / asset.natural_size.x).min(available.y / asset.natural_size.y);
     let rect = Rect::from_center_size(bounds.center(), asset.natural_size * scale);
     let uri = format!(
-        "bytes://art/{:?}-{:02x}{:02x}{:02x}-{hide_mouse_top_button}{wheel_key}.svg",
+        "bytes://art/{:?}-{:02x}{:02x}{:02x}-{hide_mouse_top_button}-{mirror_mouse_side_buttons}{wheel_key}.svg",
         kind,
         color.r(),
         color.g(),

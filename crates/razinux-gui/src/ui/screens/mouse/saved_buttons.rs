@@ -911,8 +911,14 @@ pub(crate) fn show(
         MouseBindingInput::Side { .. } => (true, fixed_sideplate.then_some(input)),
         _ => (false, Some(input)),
     });
-    if draft.paired_layer_hold_layout == Some(PairedLayerHoldLayout::ViperV3Pro) {
-        show_viper_diagram(ui, stage, id.with("diagram"), &rows);
+    if let Some(
+        layout @ (PairedLayerHoldLayout::ViperV3Pro
+        | PairedLayerHoldLayout::ViperV2Pro
+        | PairedLayerHoldLayout::ViperUltimate
+        | PairedLayerHoldLayout::DeathAdderV2Pro),
+    ) = draft.paired_layer_hold_layout
+    {
+        show_viper_diagram(ui, stage, id.with("diagram"), &rows, layout);
     } else if fixed_sideplate {
         show_fixed_sideplate_diagram(ui, stage, id.with("diagram"), &rows);
     } else {
@@ -1246,23 +1252,38 @@ fn show_viper_diagram(
     stage: Rect,
     id: Id,
     rows: &[(Row, MouseBindingInput, MouseButtonLayer)],
+    layout: PairedLayerHoldLayout,
 ) {
     use MouseBindingInput::{
-        PrimaryClick, SecondaryClick, SensitivityCycle, SideBack, SideFront, WheelClick, WheelDown,
-        WheelUp,
+        PrimaryClick, ProfileCycle, RightSideBack, RightSideFront, SecondaryClick,
+        SensitivityCycle, SensitivityDown, SensitivityUp, SideBack, SideFront, WheelClick,
+        WheelDown, WheelUp,
     };
 
+    let underside_input = if layout == PairedLayerHoldLayout::DeathAdderV2Pro {
+        ProfileCycle
+    } else {
+        SensitivityCycle
+    };
     let underside = rows
         .iter()
-        .position(|&(_, input, _)| input == SensitivityCycle);
+        .position(|&(_, input, _)| input == underside_input);
     let footer = underside.map_or(s::ZERO, |_| {
         p::BUTTON_GRID_PITCH + m::CARD_PADDING + m::CARD_GAP
     });
     let top = Rect::from_min_max(stage.min, Pos2::new(stage.right(), stage.bottom() - footer));
     let art_bounds = Rect::from_center_size(top.center(), top.size().min(p::ART_BUTTONS.into()));
-    if let Some(bounds) =
-        art::paint_mouse_without_top_button(ui, id.with("art"), art_bounds, theme::MUTED)
-    {
+    let art_id = id.with("art");
+    let bounds = match layout {
+        PairedLayerHoldLayout::ViperUltimate => {
+            art::paint_ambidextrous_mouse(ui, art_id, art_bounds, theme::MUTED)
+        }
+        PairedLayerHoldLayout::DeathAdderV2Pro => {
+            art::paint(ui, art_id, art_bounds, DeviceKind::Mouse, theme::MUTED)
+        }
+        _ => art::paint_mouse_without_top_button(ui, art_id, art_bounds, theme::MUTED),
+    };
+    if let Some(bounds) = bounds {
         for (index, &(_, input, _)) in rows.iter().enumerate() {
             let anchors = match input {
                 PrimaryClick => p::TOP_BUTTON_CALLOUTS[0],
@@ -1272,6 +1293,10 @@ fn show_viper_diagram(
                 WheelDown => p::WHEEL_CALLOUTS[3],
                 SideFront => p::SIDE_BUTTON_CALLOUTS[0],
                 SideBack => p::SIDE_BUTTON_CALLOUTS[1],
+                RightSideFront => p::RIGHT_SIDE_BUTTON_CALLOUTS[0],
+                RightSideBack => p::RIGHT_SIDE_BUTTON_CALLOUTS[1],
+                SensitivityUp => p::TOP_BUTTON_CALLOUTS[3],
+                SensitivityDown => p::TOP_BUTTON_CALLOUTS[4],
                 _ => continue,
             };
             w::diagram_callout(
@@ -1300,7 +1325,7 @@ fn show_viper_diagram(
             id.with(index),
             label + Vec2::new(s::ZERO, p::BUTTON_GRID_PITCH),
             index,
-            &input_name(SensitivityCycle),
+            &input_name(underside_input),
         );
     }
 }
@@ -1483,18 +1508,11 @@ fn assignment_dropdown(
     if !macro_row && can_assign_button && supports_macro_assignment {
         choices.extend(macro_choices());
     }
-    if can_assign_button
-        && draft
-            .paired_layer_hold_layout
-            .is_some_and(|layout| layout.supports_profile_cycling(input))
-    {
-        for target in [
-            MouseProfileNavigation::CycleUp,
-            MouseProfileNavigation::CycleDown,
-        ] {
-            let label = profile_switch_label(&target, options.profiles);
+    if can_assign_button && let Some(layout) = draft.paired_layer_hold_layout {
+        for target in layout.profile_navigation_choices(input) {
+            let label = profile_switch_label(target, options.profiles);
             choices.push((
-                AssignmentChoice::Button(MouseButtonAction::SwitchProfile(target)),
+                AssignmentChoice::Button(MouseButtonAction::SwitchProfile(target.clone())),
                 label,
             ));
         }
@@ -1899,6 +1917,10 @@ fn show_profile_switch_editor(
 }
 
 fn show_sensitivity_editor(ui: &Ui, id: Id, draft: &mut Draft, interactive: bool) {
+    let range = draft.paired_layer_hold_layout.map_or(
+        MouseSensitivityBinding::NAGA_EDITOR_RANGE,
+        PairedLayerHoldLayout::sensitivity_editor_range,
+    );
     let Some(editor) = &mut draft.sensitivity_editor else {
         return;
     };
@@ -1929,7 +1951,6 @@ fn show_sensitivity_editor(ui: &Ui, id: Id, draft: &mut Draft, interactive: bool
             {
                 binding.y = binding.x;
             }
-            let range = MouseSensitivityBinding::NAGA_EDITOR_RANGE;
             let width = ui.available_width();
             let label = if binding.independent {
                 "X sensitivity"
@@ -1996,6 +2017,8 @@ fn input_name(input: MouseBindingInput) -> String {
         MouseBindingInput::ProfileCycle => "Cycle profile",
         MouseBindingInput::SideFront => "Side front",
         MouseBindingInput::SideBack => "Side back",
+        MouseBindingInput::RightSideFront => "Right side front",
+        MouseBindingInput::RightSideBack => "Right side back",
         MouseBindingInput::SensitivityCycle => "Sensitivity cycle",
         MouseBindingInput::SensitivityClutch => "Sensitivity clutch",
         MouseBindingInput::WheelModeToggle => "Wheel mode button",

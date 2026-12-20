@@ -281,6 +281,8 @@ fn mouse_input_label(input: MouseBindingInput) -> String {
         ProfileCycle => "Cycle profile",
         SideFront => "Side front",
         SideBack => "Side back",
+        RightSideFront => "Right side front",
+        RightSideBack => "Right side back",
         SensitivityCycle => "Sensitivity cycle",
         SensitivityClutch => "Sensitivity clutch",
         WheelModeToggle => "Wheel mode button",

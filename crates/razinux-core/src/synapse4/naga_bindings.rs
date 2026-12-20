@@ -403,6 +403,18 @@ impl Layout {
                     _ => None,
                 }
             }
+            (
+                Self::PairedMouse(PairedLayerHoldLayout::ViperUltimate),
+                None,
+                "DKM_M_03",
+                "DKMInput",
+            ) => Some(RightSideBack),
+            (
+                Self::PairedMouse(PairedLayerHoldLayout::ViperUltimate),
+                None,
+                "DKM_M_04",
+                "DKMInput",
+            ) => Some(RightSideFront),
             (Self::PairedMouse(_), None, "Button5", "MouseInput") => Some(SideFront),
             (Self::PairedMouse(_), None, "Button4", "MouseInput") => Some(SideBack),
             (
@@ -410,21 +422,38 @@ impl Layout {
                     PairedLayerHoldLayout::StandardMouse
                     | PairedLayerHoldLayout::DeathAdderV3HyperSpeed
                     | PairedLayerHoldLayout::OrochiV2
+                    | PairedLayerHoldLayout::ViperUltimate
+                    | PairedLayerHoldLayout::ViperV2Pro
                     | PairedLayerHoldLayout::ViperV3Pro,
                 ),
                 None,
                 "DKM_SB_03",
                 "DKMInput",
             ) => Some(SensitivityCycle),
-            (Self::PairedMouse(PairedLayerHoldLayout::CobraPro), None, "DKM_M_01", "DKMInput") => {
-                Some(SensitivityUp)
-            }
-            (Self::PairedMouse(PairedLayerHoldLayout::CobraPro), None, "DKM_M_02", "DKMInput") => {
-                Some(SensitivityDown)
-            }
-            (Self::PairedMouse(PairedLayerHoldLayout::CobraPro), None, "DKM_SB_01", "DKMInput") => {
-                Some(ProfileCycle)
-            }
+            (
+                Self::PairedMouse(
+                    PairedLayerHoldLayout::CobraPro | PairedLayerHoldLayout::DeathAdderV2Pro,
+                ),
+                None,
+                "DKM_M_01",
+                "DKMInput",
+            ) => Some(SensitivityUp),
+            (
+                Self::PairedMouse(
+                    PairedLayerHoldLayout::CobraPro | PairedLayerHoldLayout::DeathAdderV2Pro,
+                ),
+                None,
+                "DKM_M_02",
+                "DKMInput",
+            ) => Some(SensitivityDown),
+            (
+                Self::PairedMouse(
+                    PairedLayerHoldLayout::CobraPro | PairedLayerHoldLayout::DeathAdderV2Pro,
+                ),
+                None,
+                "DKM_SB_01",
+                "DKMInput",
+            ) => Some(ProfileCycle),
             (
                 Self::PairedMouse(_),
                 None,
@@ -599,21 +628,23 @@ fn add_paired_mouse_defaults(
     use MouseButtonLayer::{Base, Second};
 
     // Reserve explicitly stored inputs even when their actions are unsupported.
-    let Some(occupied) = sources
-        .iter()
-        .flat_map(|(panel, rows)| rows.iter().map(move |row| (*panel, row)))
-        .map(|(panel, row)| {
-            let input = Layout::PairedMouse(hold_layout).decode(
-                panel,
-                row["inputID"].as_str()?,
-                row["inputType"].as_str()?,
-            )?;
-            Some((input, button_layer(row)?))
-        })
-        .collect::<Option<BTreeSet<_>>>()
-    else {
-        return;
-    };
+    let mut occupied = BTreeSet::new();
+    for (panel, rows) in sources {
+        // A malformed input identity can hide an override of a known slot.
+        if rows.iter().any(|row| {
+            row["inputID"].as_str().is_none()
+                || row["inputType"].as_str().is_none()
+                || button_layer(row).is_none()
+        }) {
+            return;
+        }
+        reserve_overrides(
+            rows,
+            *panel,
+            Layout::PairedMouse(hold_layout),
+            &mut occupied,
+        );
+    }
     for &input in hold_layout.inputs() {
         for layer in [Base, Second] {
             if !occupied.contains(&(input, layer))
@@ -835,8 +866,13 @@ fn collect_rows(
         }
         if row["outputType"] != "keyboardGroup" {
             if let Some(hold_layout) = layout.paired_layout()
-                && !(hold_layout == PairedLayerHoldLayout::CobraPro
-                    && row["outputType"] == "profileNavigationGroup")
+                && !(matches!(
+                    hold_layout,
+                    PairedLayerHoldLayout::CobraPro
+                        | PairedLayerHoldLayout::ViperUltimate
+                        | PairedLayerHoldLayout::DeathAdderV2Pro
+                        | PairedLayerHoldLayout::ViperV2Pro
+                ) && row["outputType"] == "profileNavigationGroup")
                 && !matches!(
                     row["outputType"].as_str(),
                     Some("mouseGroup" | "disableGroup" | "sensitivityGroup" | "multimediaGroup")

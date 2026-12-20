@@ -38,6 +38,8 @@ fn profile_creation_duplication_and_invalid_edits_are_atomic() {
             devices: BTreeMap::new(),
             device_names: BTreeMap::new(),
             imported_mice: BTreeMap::new(),
+            imported_keyboards: BTreeMap::new(),
+            imported_headsets: BTreeMap::new(),
             mouse_macros: BTreeMap::new(),
             mouse_keys: BTreeMap::new(),
             mouse_buttons: BTreeMap::new(),

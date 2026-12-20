@@ -403,6 +403,9 @@ impl DesktopApp {
         let mut devices = active.map_or_else(BTreeMap::new, |p| p.devices.clone());
         let mut device_names = active.map_or_else(BTreeMap::new, |p| p.device_names.clone());
         let imported_mice = active.map_or_else(BTreeMap::new, |p| p.imported_mice.clone());
+        let imported_keyboards =
+            active.map_or_else(BTreeMap::new, |p| p.imported_keyboards.clone());
+        let imported_headsets = active.map_or_else(BTreeMap::new, |p| p.imported_headsets.clone());
         let mouse_macros = active.map_or_else(BTreeMap::new, |p| p.mouse_macros.clone());
         let mouse_keys = active.map_or_else(BTreeMap::new, |p| p.mouse_keys.clone());
         let mouse_buttons = active.map_or_else(BTreeMap::new, |p| p.mouse_buttons.clone());
@@ -440,6 +443,8 @@ impl DesktopApp {
             devices,
             device_names,
             imported_mice,
+            imported_keyboards,
+            imported_headsets,
             mouse_macros,
             mouse_keys,
             mouse_buttons,

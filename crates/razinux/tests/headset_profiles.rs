@@ -1,0 +1,163 @@
+use razinux_core::{
+    synapse4::{Record, Synapse4File},
+    workspace::{
+        HEADSET_EQ_FREQUENCIES_HZ, ImportConflict, SavedHeadsetEqMode, SavedHeadsetModel,
+        Workspace, WorkspaceEdit,
+    },
+};
+use razinux_service::workspace_repository::{decode_workspace, encode_workspace};
+
+const CHANGED: [i8; 10] = [3, -2, 1, -1, 0, 2, -3, 4, -4, 5];
+const REFERENCE: [(SavedHeadsetModel, &[u8], &[u8]); 3] = [
+    (
+        SavedHeadsetModel::BlackSharkV2HyperSpeed,
+        include_bytes!("fixtures/headset-stock-1390.synapse4"),
+        include_bytes!("fixtures/headset-edited-1390.synapse4"),
+    ),
+    (
+        SavedHeadsetModel::KrakenV4,
+        include_bytes!("fixtures/headset-stock-1387.synapse4"),
+        include_bytes!("fixtures/headset-edited-1387.synapse4"),
+    ),
+    (
+        SavedHeadsetModel::KrakenV3Pro,
+        include_bytes!("fixtures/headset-stock-1325.synapse4"),
+        include_bytes!("fixtures/headset-edited-1325.synapse4"),
+    ),
+];
+
+#[test]
+fn exact_headset_exports_preserve_all_saved_playback_banks() {
+    assert_eq!(
+        HEADSET_EQ_FREQUENCIES_HZ,
+        [31, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
+    );
+    for (model, stock, edited) in REFERENCE {
+        let stock = Synapse4File::from_bytes(stock)
+            .unwrap()
+            .draft_headset_profile(0)
+            .unwrap();
+        let edited = Synapse4File::from_bytes(edited)
+            .unwrap()
+            .draft_headset_profile(0)
+            .unwrap();
+        let (_, before) = stock.profile.imported_headsets.first_key_value().unwrap();
+        let (&id, after) = edited.profile.imported_headsets.first_key_value().unwrap();
+        assert_eq!(before.model, model);
+        assert_eq!(after.model, model);
+        assert_eq!(
+            before.playback_equalizer.selected_mode,
+            SavedHeadsetEqMode::Standard
+        );
+        assert_eq!(
+            after.playback_equalizer.selected_mode,
+            SavedHeadsetEqMode::Standard
+        );
+        assert_eq!(
+            before.playback_equalizer.selected_preset().unwrap().name,
+            if model == SavedHeadsetModel::KrakenV4 {
+                "music"
+            } else {
+                "game"
+            }
+        );
+        assert_eq!(before.playback_equalizer.current_frequency_data_db, None);
+        assert_eq!(before.playback_equalizer.standard.presets.len(), 4);
+        assert_eq!(
+            before
+                .playback_equalizer
+                .esports
+                .as_ref()
+                .map(|b| b.presets.len()),
+            if model == SavedHeadsetModel::KrakenV4 {
+                None
+            } else {
+                Some(5)
+            }
+        );
+        let mut expected = before.clone();
+        expected.playback_equalizer.standard.selected = "custom".into();
+        expected
+            .playback_equalizer
+            .standard
+            .presets
+            .iter_mut()
+            .find(|p| p.name == "custom")
+            .unwrap()
+            .current_db = CHANGED;
+        expected.playback_equalizer.current_frequency_data_db = Some(CHANGED);
+        assert_eq!(*after, expected);
+        assert!(edited.profile.devices.is_empty() && edited.macros.is_empty());
+        let mut workspace = Workspace::default();
+        let profile_id = workspace
+            .import_profile(edited, ImportConflict::Reject)
+            .unwrap();
+        let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+        assert_eq!(reopened, workspace);
+        let exported = reopened.export_profile(profile_id).unwrap();
+        assert_eq!(exported.profile.imported_headsets[&id], expected);
+        assert!(exported.profile.devices.is_empty());
+        let mut copied_workspace = reopened;
+        let copied = copied_workspace
+            .edit(WorkspaceEdit::CreateProfile {
+                name: format!("Copy of {}", exported.profile.name),
+                description: exported.profile.description,
+                devices: exported.profile.devices,
+                device_names: exported.profile.device_names,
+                imported_mice: exported.profile.imported_mice,
+                imported_keyboards: exported.profile.imported_keyboards,
+                imported_headsets: exported.profile.imported_headsets,
+                mouse_macros: exported.profile.mouse_macros,
+                mouse_keys: exported.profile.mouse_keys,
+                mouse_buttons: exported.profile.mouse_buttons,
+                mouse_layer_triggers: exported.profile.mouse_layer_triggers,
+            })
+            .unwrap()
+            .profile
+            .unwrap();
+        assert_eq!(
+            copied_workspace
+                .export_profile(copied)
+                .unwrap()
+                .profile
+                .imported_headsets[&id],
+            expected
+        );
+    }
+}
+
+#[test]
+fn malformed_or_unmapped_equaliser_data_is_refused() {
+    let source = REFERENCE[1].2;
+    let mutations: [fn(&mut serde_json::Value); 5] = [
+        |payload: &mut serde_json::Value| {
+            payload["audioEqualizer"]["presets"]["standard"][3]["current"][0] = 13.into()
+        },
+        |payload: &mut serde_json::Value| {
+            payload["audioEqualizer"]["presets"]["standard"][3]["current"]
+                .as_array_mut()
+                .unwrap()
+                .pop();
+        },
+        |payload: &mut serde_json::Value| {
+            payload["audioEqualizer"]["presets"]["selectedPreset"]["standard"] = "missing".into()
+        },
+        |payload: &mut serde_json::Value| {
+            payload["audioEqualizer"]["selectedMode"] = "esports".into()
+        },
+        |payload: &mut serde_json::Value| {
+            payload["audioEqualizer"]["presets"]["standard"][1]["name"] = "game".into()
+        },
+    ];
+    for mutate in mutations {
+        let mut file = Synapse4File::from_bytes(source).unwrap();
+        let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
+            panic!("expected decoded reference")
+        };
+        mutate(payload);
+        assert!(file.draft_headset_profile(0).is_err());
+    }
+    let mut file = Synapse4File::from_bytes(source).unwrap();
+    file.category = "MOUSE".into();
+    assert!(file.draft_headset_profile(0).is_err());
+}

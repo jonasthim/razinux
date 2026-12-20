@@ -2,9 +2,10 @@ use super::{
     Record, Synapse4File,
     mouse_performance::{dual_rate_profile, profile_brightness},
     naga::invalid,
+    naga_bindings::{Layout, import_bindings},
     naga_v2_pro::unmapped_assignment_count,
 };
-use crate::workspace::{ProfileBundle, SavedMouseModel};
+use crate::workspace::{ProfileBundle, SavedMouseModel, StandardMouseMacroLayout};
 use std::io;
 
 pub const LEGACY_PRO_MOUSE_PROFILE_PRODUCTS: [u32; 6] = [103, 122, 124, 165, 170, 185];
@@ -12,6 +13,7 @@ pub const LEGACY_PRO_MOUSE_PROFILE_PRODUCTS: [u32; 6] = [103, 122, 124, 165, 170
 pub struct LegacyProMouseProfileImport {
     pub bundle: ProfileBundle,
     pub skipped_button_assignments: usize,
+    pub skipped_macro_assignments: usize,
 }
 
 impl Synapse4File {
@@ -39,11 +41,31 @@ impl Synapse4File {
         if self.product_id == 165 && brightness.is_some() {
             return Err(invalid("Viper V2 Pro has no supported profile brightness"));
         }
-        let (bundle, _) = dual_rate_profile(payload, name.clone(), model, brightness)?;
+        let (mut bundle, entry) = dual_rate_profile(payload, name.clone(), model, brightness)?;
+        let macro_layout = match model {
+            SavedMouseModel::ViperUltimate => Some(StandardMouseMacroLayout::ViperUltimate),
+            SavedMouseModel::DeathAdderV2Pro => Some(StandardMouseMacroLayout::DeathAdderV2Pro),
+            SavedMouseModel::ViperV2Pro => Some(StandardMouseMacroLayout::ViperV2Pro),
+            _ => None,
+        };
+        let (skipped_button_assignments, skipped_macro_assignments) =
+            if let Some(layout) = macro_layout {
+                let skipped = import_bindings(payload, entry, &mut bundle.profile)?;
+                let skipped_macros = self.import_mouse_macro_links(
+                    payload,
+                    entry,
+                    &mut bundle,
+                    Layout::StandardMacroMouse(layout),
+                )?;
+                (skipped, skipped_macros)
+            } else {
+                (unmapped_assignment_count(payload), 0)
+            };
         bundle.validate().map_err(invalid)?;
         Ok(LegacyProMouseProfileImport {
             bundle,
-            skipped_button_assignments: unmapped_assignment_count(payload),
+            skipped_button_assignments,
+            skipped_macro_assignments,
         })
     }
 }

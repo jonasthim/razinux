@@ -1,0 +1,87 @@
+use super::{Record, Synapse4File, naga::invalid};
+use crate::workspace::{
+    ImportedHeadsetProfile, ProfileBundle, SavedHeadsetEqBank, SavedHeadsetEqMode,
+    SavedHeadsetEqPreset, SavedHeadsetEqualizer, SavedHeadsetModel,
+};
+use serde::Deserialize;
+use std::io;
+
+/// The saved audio configuration is independent of the live 31-band host DSP route.
+impl Synapse4File {
+    pub fn draft_headset_profile(&self, index: usize) -> io::Result<ProfileBundle> {
+        let model = SavedHeadsetModel::from_product(self.product_id)
+            .filter(|_| self.category == "AUDIO")
+            .ok_or_else(|| invalid("Expected a supported headset profile"))?;
+        let Some(Record::Decoded { name, payload, .. }) = self.profiles.get(index) else {
+            return Err(invalid("Choose an existing, decoded profile record"));
+        };
+        let playback_equalizer = Equalizer::deserialize(&payload["audioEqualizer"])
+            .map_err(invalid)?
+            .into_saved()?;
+        let bundle = ProfileBundle::unbound_headset(
+            name.clone(),
+            ImportedHeadsetProfile {
+                model,
+                playback_equalizer,
+            },
+        );
+        bundle.validate().map_err(invalid)?;
+        Ok(bundle)
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Equalizer {
+    selected_mode: SavedHeadsetEqMode,
+    presets: Presets,
+    current_frequency_data: Option<[i8; 10]>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Presets {
+    selected_preset: Selection,
+    standard: Vec<Preset>,
+    esports: Option<Vec<Preset>>,
+}
+
+#[derive(Deserialize)]
+struct Selection {
+    standard: String,
+    esports: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct Preset {
+    name: String,
+    default: [i8; 10],
+    current: [i8; 10],
+}
+
+impl Equalizer {
+    fn into_saved(self) -> io::Result<SavedHeadsetEqualizer> {
+        let bank = |selected: String, presets: Vec<Preset>| SavedHeadsetEqBank {
+            selected,
+            presets: presets
+                .into_iter()
+                .map(|preset| SavedHeadsetEqPreset {
+                    name: preset.name,
+                    default_db: preset.default,
+                    current_db: preset.current,
+                })
+                .collect(),
+        };
+        let esports = match (self.presets.selected_preset.esports, self.presets.esports) {
+            (Some(selected), Some(presets)) => Some(bank(selected, presets)),
+            (None, None) => None,
+            _ => return Err(invalid("Incomplete saved esports equaliser bank")),
+        };
+        Ok(SavedHeadsetEqualizer {
+            selected_mode: self.selected_mode,
+            standard: bank(self.presets.selected_preset.standard, self.presets.standard),
+            esports,
+            current_frequency_data_db: self.current_frequency_data,
+        })
+    }
+}
