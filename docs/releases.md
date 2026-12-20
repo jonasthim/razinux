@@ -2109,3 +2109,28 @@ The [product page](https://razinux.thim.dev/) matches GitHub Pages commit `55eb0
 [Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.13) · [Release notes](releases/v0.1.13.md) · [Exact main CI](https://github.com/jonasthim/razinux/actions/runs/50650042970) · [Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/50652118075) · [Publication](https://github.com/jonasthim/razinux/actions/runs/50652848257)
 
 Source commit `139bf1031cd3950e3475f12de31d13d7ce6262c8`.
+
+## Verified 0.1.14 release
+
+The exact packaged desktop imported the original saved button profiles for Viper 8Khz, Cobra, DeathAdder V3, Viper V3 HyperSpeed, DeathAdder V4 Pro and Viper V4 Pro. It changed Secondary click from Forward to Back on the Second layer while retaining repeat, restored paired layer holds on both layers, and preserved the remaining assignments, linked macros and saved performance through a resident restart. Physical application remains pending.
+
+The AppImage upgrade replaced an idle protocol 78 resident with protocol 79. The AUR recipe rebuilt against the accepted Arch package. All six main CI checks passed, and the ten public downloads matched the accepted build and nonpublishing preview.
+
+| Evidence | SHA-256 |
+| --- | --- |
+| Accepted checksum manifest | `6a5dde7afb9aa1192f8e1a3c36c414a0745c13446c5c47ad51947c7bfe6e9110` |
+| Public download verification receipt | `3aab911b012049766c338e4360900353b4757f69de658cec9aaed0b7be56af34` |
+| AppImage upgrade receipt | `9c01368cdf5b7ab78986ae42326299dede07e429e5e258b2b5ddeec4b316da0a` |
+| AUR rebuild receipt | `f2ce3cef242fd592edf78d6cc9477a067dbc379c2da860cc4b6d416de04e9b6a` |
+| Viper 8Khz desktop | `a4b05293820b106a4de6b653a1362232ccafc3679bd9583374f18cbbd4deed77` |
+| Cobra desktop | `d3b3bb34cbcb80913b915a6cb7f3377d89e098ee8bcdc7725059166685042cb8` |
+| DeathAdder V3 desktop | `9a0c0e5b2f781175d02b689cd7eb3e86dd536190734653d28b5c6385bc10b004` |
+| Viper V3 HyperSpeed desktop | `eb740e223e322120b40e2277abddf9d69e634f460fbaba504d28461a3c4cee7a` |
+| DeathAdder V4 Pro desktop | `b60af242f7cca2eba11cac3f190a2f10bdf4555800b0c2d73448d253cd895abe` |
+| Viper V4 Pro desktop | `3ae848711e8b73ff4bca1452c327eb99cba24676cff4bc68202e5820ee275683` |
+
+The [product page](https://razinux.thim.dev/) matches GitHub Pages commit `ddd18f07a304a2f8d778bdd0791ae896c133f70d` with live HTML SHA-256 `a196893930959bba671c6c5a13848cac030cf5c1c4a338013428919206a8a646`.
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.14) · [Release notes](releases/v0.1.14.md) · [Exact main CI](https://github.com/jonasthim/razinux/actions/runs/50653157217) · [Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/50655747842) · [Publication](https://github.com/jonasthim/razinux/actions/runs/50656137050)
+
+Source commit `de00556a5a147be1e9f5d7961b84e24355e05a11`.
