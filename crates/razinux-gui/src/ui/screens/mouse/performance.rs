@@ -85,6 +85,7 @@ pub(super) fn performance(
                     max_stages: d.limits.max_stages,
                     allow_separate_xy: true,
                     visible: None,
+                    minimum_visible_stages: None,
                     active_only: false,
                     independent: None,
                     cycle_button: settings.buttons[0]
@@ -280,6 +281,7 @@ struct SensitivityPanel<'a> {
     max_stages: usize,
     allow_separate_xy: bool,
     visible: Option<&'a [bool]>,
+    minimum_visible_stages: Option<usize>,
     independent: Option<&'a [bool]>,
     active_only: bool,
     cycle_button: Option<usize>,
@@ -294,6 +296,7 @@ fn sensitivity_panel(ui: &mut Ui, card: Rect, data: SensitivityPanel<'_>) -> Vec
         max_stages,
         allow_separate_xy,
         visible,
+        minimum_visible_stages,
         independent,
         active_only,
         cycle_button,
@@ -329,6 +332,36 @@ fn sensitivity_panel(ui: &mut Ui, card: Rect, data: SensitivityPanel<'_>) -> Vec
         if response.on_hover_text("Add stage").clicked() {
             edits.push(MouseEdit::AddStage)
         }
+    } else if let Some(rows) = visible.filter(|_| minimum_visible_stages.is_some() && !active_only)
+    {
+        let response = w::button(
+            ui,
+            Id::unique(("restore-stage", device)),
+            add,
+            "+",
+            w::ButtonKind::Normal,
+            rows.contains(&false),
+        );
+        response.widget_info(|| {
+            egui::WidgetInfo::labeled(egui::Role::Button, response.enabled(), "Add stage")
+        });
+        let response = response.on_hover_text("Add stage");
+        egui::Popup::menu(&response).show(|ui| {
+            for (index, &shown) in rows.iter().enumerate() {
+                if !shown
+                    && ui
+                        .button(format!(
+                            "Stage {} · {} DPI",
+                            index + 1,
+                            sensitivity.stages[index][0]
+                        ))
+                        .clicked()
+                {
+                    edits.push(MouseEdit::RestoreStage(index));
+                    ui.close();
+                }
+            }
+        });
     }
     if let Some(button) = cycle_button {
         hint(
@@ -381,7 +414,9 @@ fn sensitivity_panel(ui: &mut Ui, card: Rect, data: SensitivityPanel<'_>) -> Vec
         {
             edits.push(MouseEdit::SelectStage(i))
         }
-        if visible.is_none() && count > 1 {
+        let removable = visible.is_none() && count > 1
+            || !active_only && minimum_visible_stages.is_some_and(|minimum| count > minimum);
+        if removable {
             let remove = Rect::from_min_size(
                 Pos2::new(r.right() - p::STAGE_REMOVE, r.bottom() - p::STAGE_REMOVE),
                 Vec2::splat(p::STAGE_REMOVE),
@@ -607,6 +642,7 @@ pub(crate) fn saved_performance(
                             || (!active_only
                                 && visible.is_none_or(|rows| rows.iter().all(|&row| row)))),
                     visible,
+                    minimum_visible_stages: limits.minimum_visible_stages,
                     independent,
                     active_only,
                     cycle_button: None,

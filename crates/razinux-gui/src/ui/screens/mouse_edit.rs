@@ -4,6 +4,7 @@ use razinux_core::{device::*, settings::*};
 pub enum MouseEdit {
     SelectStage(usize),
     AddStage,
+    RestoreStage(usize),
     RemoveStage(usize),
     Dpi {
         axis: usize,
@@ -64,6 +65,7 @@ pub fn edit_mouse(
     let cap = match &edit {
         MouseEdit::SelectStage(_)
         | MouseEdit::AddStage
+        | MouseEdit::RestoreStage(_)
         | MouseEdit::RemoveStage(_)
         | MouseEdit::Dpi { .. }
         | MouseEdit::SeparateXY(_) => Capability::Sensitivity,
@@ -82,6 +84,7 @@ pub fn edit_mouse(
     match edit {
         edit @ (MouseEdit::SelectStage(_)
         | MouseEdit::AddStage
+        | MouseEdit::RestoreStage(_)
         | MouseEdit::RemoveStage(_)
         | MouseEdit::Dpi { .. }
         | MouseEdit::SeparateXY(_)) => {
