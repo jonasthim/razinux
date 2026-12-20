@@ -478,8 +478,10 @@ The [saved playback enhancements investigation](research/headset-playback-enhanc
 
 The [verified 0.1.10 release](releases.md#verified-0110-release) records the current packaged saved mouse and headset acceptance, AppImage upgrade, AUR rebuild and public asset verification. Physical application remains limited to the separately measured device and firmware routes.
 
-The [legacy wired mouse investigation](research/legacy-wired-mouse-performance.md) adds saved Performance for ten catalogue products, including Mamba Elite, DeathAdder Elite and Essential variants, Viper, DeathAdder V2, Basilisk V2 and Naga X. Variant identity, separate axes where exposed, stored polling, visibility and DPI limits follow the measured original renderer and storage writer. Physical application and saved assignments remain pending.
+The [legacy wired mouse investigation](research/legacy-wired-mouse-performance.md) adds saved Performance for ten catalogue products, including Mamba Elite, DeathAdder Elite and Essential variants, Viper, DeathAdder V2, Basilisk V2 and Naga X. Variant identity, separate axes where exposed, stored polling, visibility and DPI limits follow the measured original renderer and storage writer. Physical application remains pending.
 
 The [stage visibility investigation](research/legacy-wired-stage-visibility.md) adds saved DPI stage visibility for the same ten wired catalogue products. Restored stages retain stored values; hiding the active stage selects the next visible stage with wraparound. The minimum visible stage count is two, as observed in the original UI. Physical command behaviour remains pending.
 
 The [legacy wired saved assignment investigation](research/legacy-wired-mouse-buttons.md) adds saved Buttons editing and macro links for ten wired catalogue products, including the Naga X twelve-button side group and the variant-specific Mamba layouts. Physical remapping remains pending.
+
+The [verified 0.1.13 release](releases.md#verified-0113-release) records the six exact modern mouse saved Performance desktop tests, AppImage upgrade, AUR rebuild, public downloads and product page. Physical application remains pending for these models.
