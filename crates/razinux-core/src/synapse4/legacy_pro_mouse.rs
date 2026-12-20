@@ -6,7 +6,7 @@ use super::{
     naga_bindings::{Layout, import_bindings},
     naga_v2_pro::unmapped_assignment_count,
 };
-use crate::workspace::{ProfileBundle, SavedMouseModel, StandardMouseMacroLayout};
+use crate::workspace::{ProfileBundle, SavedMouseModel};
 use std::io;
 
 pub const LEGACY_PRO_MOUSE_PROFILE_PRODUCTS: [u32; 12] =
@@ -54,17 +54,7 @@ impl Synapse4File {
         } else {
             dual_rate_profile(payload, name.clone(), model, brightness)?
         };
-        let macro_layout = match model {
-            SavedMouseModel::NagaTrinity => Some(StandardMouseMacroLayout::NagaTrinity),
-            SavedMouseModel::ViperUltimate => Some(StandardMouseMacroLayout::ViperUltimate),
-            SavedMouseModel::DeathAdderV2Pro => Some(StandardMouseMacroLayout::DeathAdderV2Pro),
-            SavedMouseModel::ViperV2Pro => Some(StandardMouseMacroLayout::ViperV2Pro),
-            SavedMouseModel::BasiliskV3Pro => Some(StandardMouseMacroLayout::BasiliskV3Pro),
-            SavedMouseModel::BasiliskV3XHyperSpeed => {
-                Some(StandardMouseMacroLayout::BasiliskV3XHyperSpeed)
-            }
-            _ => None,
-        };
+        let macro_layout = bundle.profile.standard_mouse_macro_layout(entry);
         let (skipped_button_assignments, skipped_macro_assignments) =
             if let Some(layout) = macro_layout {
                 let skipped = import_bindings(payload, entry, &mut bundle.profile)?;

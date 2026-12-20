@@ -161,13 +161,13 @@ impl SavedMouseModel {
                 Some(PairedLayerHoldLayout::StandardMouse)
             }
             Self::CobraPro => Some(PairedLayerHoldLayout::CobraPro),
-            Self::NagaV2Pro
-            | Self::Viper8Khz
-            | Self::Cobra
-            | Self::DeathAdderV3
-            | Self::ViperV3HyperSpeed
-            | Self::DeathAdderV4Pro
-            | Self::ViperV4Pro => None,
+            Self::NagaV2Pro => None,
+            Self::Viper8Khz => Some(PairedLayerHoldLayout::Viper8Khz),
+            Self::Cobra => Some(PairedLayerHoldLayout::Cobra),
+            Self::DeathAdderV3 => Some(PairedLayerHoldLayout::DeathAdderV3),
+            Self::ViperV3HyperSpeed => Some(PairedLayerHoldLayout::ViperV3HyperSpeed),
+            Self::DeathAdderV4Pro => Some(PairedLayerHoldLayout::DeathAdderV4Pro),
+            Self::ViperV4Pro => Some(PairedLayerHoldLayout::ViperV4Pro),
             Self::NagaTrinity => Some(PairedLayerHoldLayout::NagaTrinity),
             Self::BasiliskV3XHyperSpeed => Some(PairedLayerHoldLayout::BasiliskV3XHyperSpeed),
             Self::BasiliskV3Pro => Some(PairedLayerHoldLayout::BasiliskV3Pro),
@@ -627,14 +627,13 @@ impl SavedProfile {
             }
             SavedMouseModel::OrochiV2 => Some(StandardMouseMacroLayout::OrochiV2),
             SavedMouseModel::NagaV2HyperSpeed => Some(StandardMouseMacroLayout::NagaV2HyperSpeed),
-            SavedMouseModel::CobraPro
-            | SavedMouseModel::NagaV2Pro
-            | SavedMouseModel::Viper8Khz
-            | SavedMouseModel::Cobra
-            | SavedMouseModel::DeathAdderV3
-            | SavedMouseModel::ViperV3HyperSpeed
-            | SavedMouseModel::DeathAdderV4Pro
-            | SavedMouseModel::ViperV4Pro => None,
+            SavedMouseModel::CobraPro | SavedMouseModel::NagaV2Pro => None,
+            SavedMouseModel::Viper8Khz => Some(StandardMouseMacroLayout::Viper8Khz),
+            SavedMouseModel::Cobra => Some(StandardMouseMacroLayout::Cobra),
+            SavedMouseModel::DeathAdderV3 => Some(StandardMouseMacroLayout::DeathAdderV3),
+            SavedMouseModel::ViperV3HyperSpeed => Some(StandardMouseMacroLayout::ViperV3HyperSpeed),
+            SavedMouseModel::DeathAdderV4Pro => Some(StandardMouseMacroLayout::DeathAdderV4Pro),
+            SavedMouseModel::ViperV4Pro => Some(StandardMouseMacroLayout::ViperV4Pro),
             SavedMouseModel::NagaTrinity => Some(StandardMouseMacroLayout::NagaTrinity),
             SavedMouseModel::BasiliskV3XHyperSpeed => {
                 Some(StandardMouseMacroLayout::BasiliskV3XHyperSpeed)

@@ -445,13 +445,17 @@ impl Layout {
                 }
             }
             (
-                Self::PairedMouse(PairedLayerHoldLayout::ViperUltimate),
+                Self::PairedMouse(
+                    PairedLayerHoldLayout::ViperUltimate | PairedLayerHoldLayout::Viper8Khz,
+                ),
                 None,
                 "DKM_M_03",
                 "DKMInput",
             ) => Some(RightSideBack),
             (
-                Self::PairedMouse(PairedLayerHoldLayout::ViperUltimate),
+                Self::PairedMouse(
+                    PairedLayerHoldLayout::ViperUltimate | PairedLayerHoldLayout::Viper8Khz,
+                ),
                 None,
                 "DKM_M_04",
                 "DKMInput",
@@ -505,7 +509,13 @@ impl Layout {
                     | PairedLayerHoldLayout::BasiliskV3XHyperSpeed
                     | PairedLayerHoldLayout::ViperUltimate
                     | PairedLayerHoldLayout::ViperV2Pro
-                    | PairedLayerHoldLayout::ViperV3Pro,
+                    | PairedLayerHoldLayout::ViperV3Pro
+                    | PairedLayerHoldLayout::Viper8Khz
+                    | PairedLayerHoldLayout::Cobra
+                    | PairedLayerHoldLayout::DeathAdderV3
+                    | PairedLayerHoldLayout::ViperV3HyperSpeed
+                    | PairedLayerHoldLayout::DeathAdderV4Pro
+                    | PairedLayerHoldLayout::ViperV4Pro,
                 ),
                 None,
                 "DKM_SB_03",
@@ -965,16 +975,8 @@ fn collect_rows(
         }
         if row["outputType"] != "keyboardGroup" {
             if let Some(hold_layout) = layout.paired_layout()
-                && !(matches!(
-                    hold_layout,
-                    PairedLayerHoldLayout::CobraPro
-                        | PairedLayerHoldLayout::ViperUltimate
-                        | PairedLayerHoldLayout::DeathAdderV2Pro
-                        | PairedLayerHoldLayout::ViperV2Pro
-                        | PairedLayerHoldLayout::BasiliskV3Pro
-                        | PairedLayerHoldLayout::BasiliskV3XHyperSpeed
-                        | PairedLayerHoldLayout::NagaTrinity
-                ) && row["outputType"] == "profileNavigationGroup")
+                && !(hold_layout.supports_relative_profile_navigation()
+                    && row["outputType"] == "profileNavigationGroup")
                 && !matches!(
                     row["outputType"].as_str(),
                     Some("mouseGroup" | "disableGroup" | "sensitivityGroup" | "multimediaGroup")

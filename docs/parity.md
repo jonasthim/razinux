@@ -445,7 +445,7 @@ adds saved performance for Viper 8Khz, Cobra, DeathAdder V3, Viper V3 HyperSpeed
 DeathAdder V4 Pro and Viper V4 Pro. Their saved settings retain model-specific
 DPI, stage visibility, supported polling values and applicable brightness.
 The V4 profiles also retain rotation and in-game polling. Hardware application,
-additional functions and model-specific button assignments remain pending.
+additional functions remain pending. The [modern mouse assignment study](research/modern-mouse-saved-buttons.md) adds saved Buttons editing for those six models, including both layers, paired hold, supported repeats, relative profile navigation and macros. The Viper 8Khz retains the two distinct right-side inputs. Physical assignment writes and readback remain pending.
 Saved button editing also covers Viper Ultimate, DeathAdder V2 Pro and Viper V2 Pro.
 The [measured button contracts](research/legacy-pro-mouse-buttons.md) define both
 layers, repeat eligibility, linked macro playback, relative profile navigation and

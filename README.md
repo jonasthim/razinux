@@ -46,6 +46,7 @@ wired plates and the twelve-button plate through the linked receiver.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.14](docs/releases/v0.1.14.md) | Saved Buttons editing for Viper 8Khz, Cobra, DeathAdder V3, Viper V3 HyperSpeed, DeathAdder V4 Pro and Viper V4 Pro. | Physical device application remains pending. |
 | [0.1.13](docs/releases/v0.1.13.md) | Saved performance for six more mice, including model-specific high-rate polling and V4 rotation and in-game polling. | Physical device application and button assignments remain pending. |
 | [0.1.12](docs/releases/v0.1.12.md) | Import and edit saved Naga Trinity assignments across the two-, seven- and twelve-button sideplates with separate mappings on both layers. | Physical sideplate detection and firmware application remain pending. |
 | [0.1.11](docs/releases/v0.1.11.md) | Import and edit saved assignments for Basilisk V3 Pro and Basilisk V3 X HyperSpeed, including the dedicated wheel or layer button controls. | These saved profiles remain unassigned. |
