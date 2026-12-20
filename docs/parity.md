@@ -531,3 +531,5 @@ The [verified consolidated 0.1.37 release](releases.md#verified-0137-release) co
 The [additional older mouse performance investigation](research/older-mouse-performance-expansion.md) adds saved Performance for fourteen more wired and wireless mouse variants. Physical application, Buttons, Lighting and receiver-specific feature operation remain pending.
 
 The [Lancehead and Turret mouse investigation](research/lancehead-turret-saved-performance.md) adds saved Performance for products 89 and 117. Lancehead retains single-DPI numeric values between the 100-DPI slider increments. Turret Mouse Xbox One Edition accepts a saved receiver polling field that is initially absent and can be created through the profile editor.
+
+The [newer mouse performance investigation](research/newer-mouse-performance-expansion.md) adds seven exact catalogue products with model-specific DPI, stage visibility and separate polling rates. Advanced saved control and firmware application evidence remains pending.

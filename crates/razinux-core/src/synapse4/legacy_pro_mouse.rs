@@ -10,10 +10,10 @@ use super::{
 use crate::workspace::{ProfileBundle, SavedMouseModel};
 use std::io;
 
-pub const LEGACY_PRO_MOUSE_PROFILE_PRODUCTS: [u32; 47] = [
+pub const LEGACY_PRO_MOUSE_PROFILE_PRODUCTS: [u32; 54] = [
     70, 80, 83, 89, 92, 96, 98, 99, 100, 101, 103, 106, 107, 108, 110, 112, 113, 115, 116, 117,
     120, 122, 124, 128, 131, 132, 133, 134, 140, 141, 145, 147, 150, 152, 154, 156, 158, 161, 163,
-    165, 170, 178, 184, 185, 190, 229, 2594,
+    165, 170, 178, 184, 185, 190, 204, 211, 214, 218, 222, 229, 231, 239, 2594,
 ];
 
 pub struct LegacyProMouseProfileImport {
@@ -42,7 +42,7 @@ impl Synapse4File {
             190 => SavedMouseModel::DeathAdderV4Pro,
             229 => SavedMouseModel::ViperV4Pro,
             _ => SavedMouseModel::legacy_wired_product(self.product_id)
-                .or_else(|| SavedMouseModel::older_mouse_performance_product(self.product_id))
+                .or_else(|| SavedMouseModel::performance_only_product(self.product_id))
                 .ok_or_else(|| invalid("Expected a supported legacy or Pro mouse profile"))?,
         };
         if self.category != "MOUSE" {
@@ -51,12 +51,11 @@ impl Synapse4File {
         let Some(Record::Decoded { name, payload, .. }) = self.profiles.get(index) else {
             return Err(invalid("Choose an existing, decoded profile record"));
         };
-        let brightness =
-            if SavedMouseModel::older_mouse_performance_product(self.product_id).is_some() {
-                None
-            } else {
-                profile_brightness(payload, "brightness")?
-            };
+        let brightness = if SavedMouseModel::performance_only_product(self.product_id).is_some() {
+            None
+        } else {
+            profile_brightness(payload, "brightness")?
+        };
         if matches!(self.product_id, 165 | 178 | 184 | 190 | 229) && brightness.is_some() {
             return Err(invalid("This mouse has no supported profile brightness"));
         }
@@ -67,7 +66,7 @@ impl Synapse4File {
         };
         let mouse = bundle.profile.imported_mice.get_mut(&entry).unwrap();
         if SavedMouseModel::legacy_wired_product(self.product_id).is_some()
-            || SavedMouseModel::older_mouse_performance_product(self.product_id).is_some()
+            || SavedMouseModel::performance_only_product(self.product_id).is_some()
         {
             mouse.source_product_id = Some(self.product_id);
         }

@@ -1,0 +1,13 @@
+{
+  "productId": 222,
+  "deviceName": "Razer Viper V3 Pro SE",
+  "category": "MOUSE",
+  "profiles": [
+    {
+      "name": "Stock 222",
+      "payload": "eyJndWlkIjoiZml4dHVyZS0yMjIiLCJuYW1lIjoiU3RvY2sgMjIyIiwiZHBpIjp7IngiOjgwMCwieSI6ODAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjN9LCJtYXBwaW5ncyI6W10sImRwaVN0YWdlcyI6eyJzdGFnZXMiOlt7IngiOjQwMCwieSI6NDAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6ODAwLCJ5Ijo4MDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX0seyJ4IjoxNjAwLCJ5IjoxNjAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6MzIwMCwieSI6MzIwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjY0MDAsInkiOjY0MDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX1dLCJhY3RpdmUiOjMsImVuYWJsZSI6dHJ1ZSwiY291bnQiOjV9LCJpbkdhbWVQb2xsaW5nUmF0ZSI6eyJzdGF0ZSI6MCwid2lyZWQiOjEwMDAsIndpcmVsZXNzIjoxMDAwfSwicG9sbGluZ1JhdGUiOjEwMDAsInBvbGxpbmdSYXRlV2lyZWxlc3MiOjEwMDAsImxvd1Bvd2VyTW9kZSI6MzAsInNlbGVjdGVkU2Vuc2l0aXZpdHlNYXRjaGVyIjoiIiwicm90YXRpb24iOnsiaXNFbmFibGVkIjpmYWxzZSwidmFsdWUiOjB9fQ==",
+      "hash": "98138f6c792b55f245747e33e29f06a2"
+    }
+  ],
+  "macros": []
+}

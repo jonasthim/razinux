@@ -16,6 +16,7 @@ fn older_mouse_saved_performance_matches_the_original_renderer_and_writer() {
     let standard = &[125, 500, 1000][..];
     let atheris = &[250, 500, 1000][..];
     let hyper = &[125, 500, 1000, 2000, 4000][..];
+    let high = &[125, 500, 1000, 2000, 4000, 8000][..];
     let models = [
         (98, "Razer Atheris", 200, 7200, 100, false, atheris, atheris),
         (
@@ -147,6 +148,76 @@ fn older_mouse_saved_performance_matches_the_original_renderer_and_writer() {
             false,
             standard,
             &[][..],
+        ),
+        (
+            204,
+            "Razer Basilisk V3 Pro 35K",
+            100,
+            35000,
+            1,
+            true,
+            standard,
+            standard,
+        ),
+        (
+            211,
+            "Razer Basilisk Mobile",
+            100,
+            18000,
+            50,
+            false,
+            standard,
+            standard,
+        ),
+        (
+            214,
+            "Razer Basilisk V3 Pro 35K Phantom Green Edition",
+            100,
+            35000,
+            1,
+            true,
+            standard,
+            standard,
+        ),
+        (
+            218,
+            "Razer Cobra HyperSpeed",
+            100,
+            26000,
+            50,
+            true,
+            standard,
+            standard,
+        ),
+        (
+            222,
+            "Razer Viper V3 Pro SE",
+            100,
+            35000,
+            1,
+            true,
+            standard,
+            standard,
+        ),
+        (
+            231,
+            "Razer Naga V3 Pro",
+            100,
+            50000,
+            1,
+            true,
+            standard,
+            standard,
+        ),
+        (
+            239,
+            "Razer DeathAdder V4 Pro Carbon Fiber Edition",
+            100,
+            50000,
+            1,
+            true,
+            high,
+            high,
         ),
         (
             2594,
@@ -409,5 +480,58 @@ fn turret_receiver_polling_can_be_initially_absent() {
             .unwrap()
             .1,
         edited
+    );
+}
+
+#[test]
+fn carbon_fiber_variant_retains_independent_high_polling_preferences() {
+    let source = reference("editor", 239)
+        .draft_legacy_pro_mouse_profile(0)
+        .unwrap()
+        .bundle;
+    let bytes = include_bytes!("fixtures/newer-mouse-high-polling-editor-239.synapse4");
+    let reference = Synapse4File::from_bytes(bytes)
+        .unwrap()
+        .draft_legacy_pro_mouse_profile(0)
+        .unwrap()
+        .bundle;
+    let (&device, mouse) = source.profile.imported_mice.first_key_value().unwrap();
+    let (limits, baseline) = mouse.editable_performance().unwrap();
+    let high = reference
+        .profile
+        .imported_mice
+        .values()
+        .next()
+        .unwrap()
+        .editable_performance()
+        .unwrap()
+        .1;
+    let mut expected = baseline.clone();
+    expected.polling_hz = 8000;
+    expected.dual_rate.as_mut().unwrap().wireless_polling_hz = Some(4000);
+    assert_eq!(expected, high);
+    assert!(baseline.permits_edit(&high, limits));
+    let mut workspace = Workspace::default();
+    let profile = workspace
+        .import_profile(source, ImportConflict::Reject)
+        .unwrap();
+    workspace
+        .edit(WorkspaceEdit::EditSavedMousePerformance {
+            profile,
+            device,
+            expected: baseline,
+            edited: high.clone(),
+        })
+        .unwrap();
+    let reopened = decode_workspace(&encode_workspace(&workspace).unwrap())
+        .unwrap()
+        .export_profile(profile)
+        .unwrap();
+    assert_eq!(
+        reopened.profile.imported_mice[&device]
+            .editable_performance()
+            .unwrap()
+            .1,
+        high
     );
 }
