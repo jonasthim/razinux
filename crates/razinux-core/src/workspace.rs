@@ -1046,7 +1046,7 @@ impl ImportedMouseProfile {
         let wave_directions: &[_] =
             match (self.source_product_id, SavedMouseModel::from_profile(self)) {
                 (Some(70 | 89 | 96 | 108 | 112 | 134), _) => &SavedWaveDirection::VERTICAL,
-                (Some(203 | 204 | 214 | 218 | 221 | 226 | 45066), _)
+                (Some(199 | 203 | 204 | 208 | 214 | 218 | 221 | 226 | 45066), _)
                 | (_, Some(SavedMouseModel::BasiliskV3Pro)) => &SavedWaveDirection::ROTATIONAL,
                 _ => &[],
             };
@@ -1075,7 +1075,17 @@ impl ImportedMouseProfile {
         let effect_limits = self.saved_effect_limits();
         let quick_effect = self
             .quick_effect
-            .filter(|effect| effect_limits.permits(*effect));
+            .filter(|effect| effect_limits.permits(*effect))
+            .or_else(|| {
+                self.application_profile
+                    .as_ref()
+                    .filter(|_| {
+                        effect_limits
+                            .kinds
+                            .contains(&SavedLightingEffectKind::Spectrum)
+                    })
+                    .map(|_| SavedLightingEffect::Spectrum)
+            });
         (self.brightness.is_some() || self.smart_dimming.is_some() || quick_effect.is_some())
             .then_some((
                 slider,

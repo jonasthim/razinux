@@ -112,7 +112,7 @@ impl Synapse4File {
         let Some(Record::Decoded { name, payload, .. }) = self.profiles.get(index) else {
             return Err(invalid("Choose an existing, decoded profile record"));
         };
-        if ["dpi", "dpiStages", "brightness", "quickEffects"]
+        if ["dpi", "dpiStages", "brightness", "smartDimming"]
             .iter()
             .any(|field| payload.get(field).is_some())
         {
@@ -148,6 +148,15 @@ impl Synapse4File {
             },
             polling_hz,
         );
+        let mouse = bundle.profile.imported_mice.get_mut(&entry).unwrap();
+        if let Some(effects) = payload.get("quickEffects")
+            && !effects.as_object().is_some_and(|fields| fields.is_empty())
+        {
+            mouse.quick_effect = Some(
+                profile_effect_for(payload, mouse.saved_effect_limits())
+                    .ok_or_else(|| invalid("Unsupported application profile quick effect"))?,
+            );
+        }
         let layout = bundle
             .profile
             .standard_mouse_macro_layout(entry)

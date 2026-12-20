@@ -35,7 +35,13 @@ fn application_profiles_preserve_buttons_without_inventing_device_settings() {
         let (&device, mouse) = bundle.profile.imported_mice.first_key_value().unwrap();
         assert_eq!(mouse.source_product_id, Some(product));
         assert!(mouse.sensitivity.is_none() && mouse.polling_hz.is_none());
-        assert!(mouse.editable_performance().is_none() && mouse.editable_lighting().is_none());
+        assert!(mouse.editable_performance().is_none());
+        let (_, lighting) = mouse.editable_lighting().unwrap();
+        assert_eq!(
+            lighting.quick_effect,
+            Some(razinux_core::workspace::SavedLightingEffect::Spectrum)
+        );
+        assert!(lighting.brightness.is_none() && mouse.quick_effect.is_none());
         let application = mouse.application_profile.as_ref().unwrap();
         assert_eq!(application.short_name, "Default");
         assert_eq!(application.wireless_polling_hz, None);
@@ -204,5 +210,198 @@ fn combined_keyboard_editors_export_standard_chords_on_dedicated_inputs() {
             assert_eq!(sensitivity_chord.hid_usage, 6);
             assert_eq!(sensitivity_chord.modifiers, [MouseKeyModifier::LeftControl]);
         }
+    }
+}
+
+#[test]
+fn application_profile_effects_are_independent_of_device_brightness() {
+    use razinux_core::workspace::{
+        SavedAudioGain, SavedEffectColor, SavedLightingEffect as Effect,
+        SavedLightingEffectKind as Kind, SavedReactiveDuration, SavedTidalDirection,
+        SavedWaveDirection,
+    };
+    let first = SavedEffectColor::Rgb([0x24, 0x68, 0xac]);
+    let second = SavedEffectColor::Rgb([0xac, 0x68, 0x24]);
+    for product in [199, 208] {
+        let bundle = reference("buttons", product)
+            .draft_legacy_pro_mouse_profile(0)
+            .unwrap()
+            .bundle;
+        let (&device, original) = bundle.profile.imported_mice.first_key_value().unwrap();
+        assert!(original.quick_effect.is_none());
+        let (_, baseline) = original.editable_lighting().unwrap();
+        assert_eq!(baseline.effect_choices(), Kind::COBRA_HYPERSPEED.as_slice());
+        assert_eq!(baseline.quick_effect, Some(Effect::Spectrum));
+        assert!(baseline.brightness.is_none() && baseline.smart_dimming.is_none());
+        let mut expected = bundle.profile.clone();
+        let mut workspace = Workspace::default();
+        let profile = workspace
+            .import_profile(bundle, ImportConflict::Reject)
+            .unwrap();
+        let other = workspace
+            .edit(WorkspaceEdit::DuplicateProfile {
+                id: profile,
+                name: "Other application".into(),
+            })
+            .unwrap()
+            .profile
+            .unwrap();
+        let mut edit = baseline;
+        for (key, kind) in [
+            ("1", Kind::Static),
+            ("2", Kind::Breathing),
+            ("3", Kind::Spectrum),
+            ("5", Kind::Reactive),
+            ("7", Kind::Starlight),
+            ("12", Kind::Audio),
+            ("19", Kind::Tidal),
+            ("4-12", Kind::Wave),
+            ("4-11", Kind::Wave),
+        ] {
+            let actual = reference(&format!("effect-{key}"), product)
+                .draft_legacy_pro_mouse_profile(0)
+                .unwrap()
+                .bundle
+                .profile
+                .imported_mice
+                .values()
+                .next()
+                .unwrap()
+                .quick_effect;
+            let intended = match key {
+                "4-12" => Effect::Wave {
+                    direction: SavedWaveDirection::Anticlockwise,
+                },
+                "4-11" => Effect::Wave {
+                    direction: SavedWaveDirection::Clockwise,
+                },
+                _ => kind.naga_default(),
+            };
+            assert_eq!(actual, Some(intended));
+            let before = edit;
+            edit.quick_effect = actual;
+            workspace
+                .edit(WorkspaceEdit::EditSavedMouseLighting {
+                    profile,
+                    device,
+                    expected: before,
+                    edited: edit,
+                })
+                .unwrap();
+        }
+        for (key, intended) in [
+            (
+                1,
+                Effect::Static {
+                    color: [0x24, 0x68, 0xac],
+                },
+            ),
+            (
+                2,
+                Effect::Breathing {
+                    first,
+                    second,
+                    random: false,
+                },
+            ),
+            (
+                5,
+                Effect::Reactive {
+                    color: [0x24, 0x68, 0xac],
+                    duration: SavedReactiveDuration::Long,
+                },
+            ),
+            (
+                7,
+                Effect::Starlight {
+                    first,
+                    second,
+                    random: false,
+                    duration: SavedReactiveDuration::Long,
+                },
+            ),
+            (
+                12,
+                Effect::Audio {
+                    color: None,
+                    gain: SavedAudioGain::try_from(7).unwrap(),
+                },
+            ),
+            (
+                19,
+                Effect::Tidal {
+                    first,
+                    second,
+                    random: false,
+                    direction: SavedTidalDirection::In,
+                },
+            ),
+        ] {
+            let actual = reference(&format!("custom-{key}"), product)
+                .draft_legacy_pro_mouse_profile(0)
+                .unwrap()
+                .bundle
+                .profile
+                .imported_mice
+                .values()
+                .next()
+                .unwrap()
+                .quick_effect;
+            assert_eq!(actual, Some(intended));
+            let before = edit;
+            edit.quick_effect = actual;
+            workspace
+                .edit(WorkspaceEdit::EditSavedMouseLighting {
+                    profile,
+                    device,
+                    expected: before,
+                    edited: edit,
+                })
+                .unwrap();
+        }
+        let illegal = razinux_core::workspace::SavedMouseLighting {
+            brightness: Some(razinux_core::workspace::SavedBrightness {
+                enabled: true,
+                percent: 25,
+            }),
+            ..edit
+        };
+        assert!(
+            workspace
+                .edit(WorkspaceEdit::EditSavedMouseLighting {
+                    profile,
+                    device,
+                    expected: edit,
+                    edited: illegal
+                })
+                .is_err()
+        );
+        let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+        expected
+            .imported_mice
+            .get_mut(&device)
+            .unwrap()
+            .quick_effect = edit.quick_effect;
+        let exported = reopened.export_profile(profile).unwrap();
+        assert_eq!(exported.profile.imported_mice, expected.imported_mice);
+        assert_eq!(exported.profile.mouse_keys, expected.mouse_keys);
+        assert_eq!(exported.profile.mouse_buttons, expected.mouse_buttons);
+        assert_eq!(exported.profile.mouse_macros, expected.mouse_macros);
+        assert_eq!(
+            exported.profile.mouse_layer_triggers,
+            expected.mouse_layer_triggers
+        );
+        assert!(
+            reopened
+                .export_profile(other)
+                .unwrap()
+                .profile
+                .imported_mice
+                .values()
+                .next()
+                .unwrap()
+                .quick_effect
+                .is_none()
+        );
     }
 }

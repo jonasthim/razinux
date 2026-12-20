@@ -195,7 +195,7 @@ impl SavedLightingEffectKind {
             | 141 | 147 | 150 | 161 | 2594 => &Self::NAGA_PRO,
             203 | 204 | 214 | 45066 => &Self::BASILISK_V3_PRO,
             211 | 231 => &Self::COBRA,
-            218 => &Self::COBRA_HYPERSPEED,
+            199 | 208 | 218 => &Self::COBRA_HYPERSPEED,
             221 | 226 => &Self::BASILISK_V4_PRO,
             235 => &Self::BASILISK_V4_HYPERSPEED,
             _ => &[],
