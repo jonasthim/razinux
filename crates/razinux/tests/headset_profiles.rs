@@ -437,3 +437,113 @@ fn saved_microphone_settings_match_original_writers_and_preserve_playback() {
         assert!(reopened.profiles[0].devices.is_empty());
     }
 }
+
+#[test]
+fn saved_microphone_equalizer_matches_measured_presets_and_custom_edits() {
+    use razinux_core::workspace::SavedMicrophoneEqMode::{self, *};
+    for (model, product, stock) in [
+        (REFERENCE[0].0, 1390, REFERENCE[0].1),
+        (REFERENCE[1].0, 1387, REFERENCE[1].1),
+        (REFERENCE[2].0, 1325, REFERENCE[2].1),
+    ] {
+        let stock = Synapse4File::from_bytes(stock)
+            .unwrap()
+            .draft_headset_profile(0)
+            .unwrap();
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!(
+            "tests/fixtures/headset-microphone-eq-{product}.json"
+        ));
+        let records: Vec<serde_json::Value> =
+            serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+        let (&device, before) = stock.profile.imported_headsets.first_key_value().unwrap();
+        let before = before.clone();
+        let mut edited = before.clone();
+        let equalizer = edited.microphone_equalizer.as_mut().unwrap();
+        let mut expected = Vec::new();
+        for &mode in SavedMicrophoneEqMode::choices(model) {
+            assert!(equalizer.select_mode(model, mode));
+            expected.push(equalizer.clone());
+        }
+        if model == SavedHeadsetModel::KrakenV4 {
+            assert!(!equalizer.select_mode(model, Custom));
+            assert!(!equalizer.set_gains(model, [3; 10]));
+            assert!(!equalizer.reset(model));
+        } else {
+            assert!(equalizer.select_mode(model, Default));
+            expected.push(equalizer.clone());
+            let mut custom = equalizer.gains(model);
+            custom[2] = -12;
+            assert!(equalizer.set_gains(model, custom));
+            expected.push(equalizer.clone());
+            custom[9] = 12;
+            assert!(equalizer.set_gains(model, custom));
+            expected.push(equalizer.clone());
+            assert!(equalizer.select_mode(model, Broadcast));
+            expected.push(equalizer.clone());
+            assert!(equalizer.select_mode(model, Custom));
+            assert_eq!(equalizer.gains(model), custom);
+            expected.push(equalizer.clone());
+            assert!(equalizer.reset(model));
+            expected.push(equalizer.clone());
+            assert!(!equalizer.set_gains(model, [13; 10]));
+        }
+        assert_eq!(records.len(), expected.len());
+        let mut workspace = Workspace::default();
+        let profile = workspace
+            .import_profile(stock, ImportConflict::Reject)
+            .unwrap();
+        let mut current = before.clone();
+        for (record, expected_eq) in records.iter().zip(expected) {
+            let measured = Synapse4File::from_bytes(&serde_json::to_vec(record).unwrap())
+                .unwrap()
+                .draft_headset_profile(0)
+                .unwrap();
+            let result = measured
+                .profile
+                .imported_headsets
+                .first_key_value()
+                .unwrap()
+                .1;
+            let mut next = current.clone();
+            next.microphone_equalizer = Some(expected_eq);
+            assert_eq!(&next, result);
+            workspace
+                .edit(WorkspaceEdit::EditSavedHeadsetAudio {
+                    profile,
+                    device,
+                    expected: current,
+                    edited: next.clone(),
+                })
+                .unwrap();
+            current = next;
+        }
+        let mut tampered = current.clone();
+        tampered.microphone_equalizer.as_mut().unwrap().current_db = Some([3; 10]);
+        assert!(
+            workspace
+                .edit(WorkspaceEdit::EditSavedHeadsetAudio {
+                    profile,
+                    device,
+                    expected: current.clone(),
+                    edited: tampered
+                })
+                .is_err()
+        );
+        if model == SavedHeadsetModel::KrakenV4 {
+            let mut tampered = current.clone();
+            tampered.microphone_equalizer.as_mut().unwrap().custom_db = Some([3; 10]);
+            assert!(
+                workspace
+                    .edit(WorkspaceEdit::EditSavedHeadsetAudio {
+                        profile,
+                        device,
+                        expected: current.clone(),
+                        edited: tampered
+                    })
+                    .is_err()
+            );
+        }
+        let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+        assert_eq!(reopened.profiles[0].imported_headsets[&device], current);
+    }
+}

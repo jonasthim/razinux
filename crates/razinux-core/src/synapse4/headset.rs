@@ -1,8 +1,9 @@
 use super::{Record, Synapse4File, naga::invalid};
 use crate::workspace::{
-    ImportedHeadsetProfile, ProfileBundle, SavedAudioLevel, SavedHeadsetEnhancements,
-    SavedHeadsetEqBank, SavedHeadsetEqMode, SavedHeadsetEqPreset, SavedHeadsetEqualizer,
-    SavedHeadsetModel, SavedMicrophoneSettings,
+    HEADSET_EQ_FREQUENCIES_HZ, ImportedHeadsetProfile, ProfileBundle, SavedAudioLevel,
+    SavedHeadsetEnhancements, SavedHeadsetEqBank, SavedHeadsetEqMode, SavedHeadsetEqPreset,
+    SavedHeadsetEqualizer, SavedHeadsetModel, SavedMicrophoneEqMode, SavedMicrophoneEqualizer,
+    SavedMicrophoneSettings,
 };
 use serde::Deserialize;
 use std::io;
@@ -64,6 +65,10 @@ impl Synapse4File {
             }
             _ => None,
         };
+        let microphone_equalizer = payload
+            .get("micEqualizer")
+            .and_then(|value| MicrophoneEqualizer::deserialize(value).ok())
+            .and_then(|eq| eq.into_saved(model));
         let bundle = ProfileBundle::unbound_headset(
             name.clone(),
             ImportedHeadsetProfile {
@@ -71,6 +76,7 @@ impl Synapse4File {
                 playback_equalizer,
                 playback_enhancements,
                 microphone,
+                microphone_equalizer,
             },
         );
         bundle.validate().map_err(invalid)?;
@@ -147,5 +153,51 @@ impl Enhancement {
             enabled: self.is_enabled,
             level: self.value,
         }
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct MicrophoneEqualizer {
+    mode: SavedMicrophoneEqMode,
+    custom_bands: Vec<MicrophoneBand>,
+    #[serde(default)]
+    current_bands: Vec<MicrophoneBand>,
+}
+
+#[derive(Deserialize)]
+struct MicrophoneBand {
+    frequency: u16,
+    decibel: i8,
+}
+
+impl MicrophoneEqualizer {
+    fn into_saved(self, model: SavedHeadsetModel) -> Option<SavedMicrophoneEqualizer> {
+        fn bands(rows: Vec<MicrophoneBand>) -> Option<Option<[i8; 10]>> {
+            if rows.is_empty() {
+                return Some(None);
+            }
+            if rows.len() != 10 {
+                return None;
+            }
+            let mut gains = [0; 10];
+            for (index, row) in rows.into_iter().enumerate() {
+                if row.frequency != HEADSET_EQ_FREQUENCIES_HZ[index]
+                    || !crate::workspace::HEADSET_EQ_GAIN_DB.contains(&row.decibel)
+                {
+                    return None;
+                }
+                gains[index] = row.decibel;
+            }
+            Some(Some(gains))
+        }
+        if !SavedMicrophoneEqMode::choices(model).contains(&self.mode) {
+            return None;
+        }
+        Some(SavedMicrophoneEqualizer {
+            selected_mode: self.mode,
+            custom_db: bands(self.custom_bands)?,
+            current_db: bands(self.current_bands)?,
+        })
     }
 }

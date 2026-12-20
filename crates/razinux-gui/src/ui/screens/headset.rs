@@ -247,9 +247,7 @@ pub(crate) fn show_saved_audio(
     page: &mut SavedAudioPage,
     interactive: bool,
 ) {
-    use razinux_core::workspace::{
-        HEADSET_EQ_FREQUENCIES_HZ, HEADSET_EQ_GAIN_DB, SavedHeadsetEqMode,
-    };
+    use razinux_core::workspace::SavedHeadsetEqMode;
     let rect = body_rect(content);
     let id = Id::unique(("saved-headset-audio", profile, device));
     header(
@@ -263,7 +261,7 @@ pub(crate) fn show_saved_audio(
         },
         false,
     );
-    if headset.microphone.is_some() {
+    if headset.microphone.is_some() || headset.microphone_equalizer.is_some() {
         let choices = [
             (SavedAudioPage::Playback, "Playback"),
             (SavedAudioPage::Microphone, "Microphone"),
@@ -277,14 +275,30 @@ pub(crate) fn show_saved_audio(
             w::segmented(ui, id.with("audio-page-selector"), page, &choices);
         });
     }
-    if *page == SavedAudioPage::Microphone
-        && let Some(settings) = headset.microphone.as_mut()
-    {
-        let card = Rect::from_min_size(
-            rect.min + Vec2::new(s::ZERO, p::HEADER_HEIGHT),
-            Vec2::new(rect.width(), h::EQ_CARD_HEIGHT),
-        );
-        show_saved_microphone(ui, card, id.with("microphone"), settings, interactive);
+    if *page == SavedAudioPage::Microphone {
+        let mut top = rect.top() + p::HEADER_HEIGHT;
+        if let Some(settings) = headset.microphone.as_mut() {
+            let card = Rect::from_min_size(
+                Pos2::new(rect.left(), top),
+                Vec2::new(rect.width(), h::MICROPHONE_CARD_HEIGHT),
+            );
+            show_saved_microphone(ui, card, id.with("microphone"), settings, interactive);
+            top = card.bottom() + m::CARD_GAP;
+        }
+        if let Some(equalizer) = headset.microphone_equalizer.as_mut() {
+            let card = Rect::from_min_size(
+                Pos2::new(rect.left(), top),
+                Vec2::new(rect.width(), h::MICROPHONE_EQ_CARD_HEIGHT),
+            );
+            show_saved_microphone_equalizer(
+                ui,
+                card,
+                id.with("microphone-eq"),
+                headset.model,
+                equalizer,
+                interactive,
+            );
+        }
         return;
     }
     let equalizer = &mut headset.playback_equalizer;
@@ -344,48 +358,7 @@ pub(crate) fn show_saved_audio(
             let mut gains = preset.current_db;
             let defaults = preset.default_db;
             ui.add_space(m::CARD_GAP);
-            ui.columns(2, |columns| {
-                for (column, band_group) in columns.iter_mut().zip([0..5, 5..10]) {
-                    for band in band_group {
-                        let frequency = format!("{} Hz", HEADSET_EQ_FREQUENCIES_HZ[band]);
-                        column.horizontal(|ui| {
-                            let name_rect = ui
-                                .allocate_exact_size(
-                                    Vec2::new(p::VALUE_WIDTH, theme::CONTROL_HEIGHT),
-                                    egui::Sense::hover(),
-                                )
-                                .0;
-                            w::label_at(
-                                ui,
-                                id.with((band, "label")),
-                                name_rect.left_top(),
-                                &frequency,
-                                FontRole::Body,
-                                theme::TEXT,
-                            );
-                            let width = (ui.available_width() - p::VALUE_WIDTH - m::CARD_GAP)
-                                .max(m::SLIDER_THUMB);
-                            w::signed_slider(
-                                ui,
-                                id.with((band, "slider")),
-                                &frequency,
-                                &mut gains[band],
-                                HEADSET_EQ_GAIN_DB,
-                                width,
-                            );
-                            w::signed_number_field(
-                                ui,
-                                id.with((band, "value")),
-                                &frequency,
-                                &mut gains[band],
-                                HEADSET_EQ_GAIN_DB,
-                                "dB",
-                                p::VALUE_WIDTH,
-                            );
-                        });
-                    }
-                }
-            });
+            saved_equalizer_bands(ui, id, &mut gains);
             if gains != preset.current_db {
                 equalizer.set_current_gains(gains);
             }
@@ -558,5 +531,118 @@ fn show_saved_microphone(
                 .font(FontRole::Hint.id())
                 .color(theme::MUTED),
         );
+    });
+}
+
+fn saved_equalizer_bands(ui: &mut Ui, id: Id, gains: &mut [i8; 10]) {
+    use razinux_core::workspace::{HEADSET_EQ_FREQUENCIES_HZ, HEADSET_EQ_GAIN_DB};
+    ui.columns(2, |columns| {
+        for (column, band_group) in columns.iter_mut().zip([0..5, 5..10]) {
+            for band in band_group {
+                let frequency = format!("{} Hz", HEADSET_EQ_FREQUENCIES_HZ[band]);
+                column.horizontal(|ui| {
+                    let name_rect = ui
+                        .allocate_exact_size(
+                            Vec2::new(p::VALUE_WIDTH, theme::CONTROL_HEIGHT),
+                            egui::Sense::hover(),
+                        )
+                        .0;
+                    w::label_at(
+                        ui,
+                        id.with((band, "label")),
+                        name_rect.left_top(),
+                        &frequency,
+                        FontRole::Body,
+                        theme::TEXT,
+                    );
+                    let width =
+                        (ui.available_width() - p::VALUE_WIDTH - m::CARD_GAP).max(m::SLIDER_THUMB);
+                    w::signed_slider(
+                        ui,
+                        id.with((band, "slider")),
+                        &frequency,
+                        &mut gains[band],
+                        HEADSET_EQ_GAIN_DB,
+                        width,
+                    );
+                    w::signed_number_field(
+                        ui,
+                        id.with((band, "value")),
+                        &frequency,
+                        &mut gains[band],
+                        HEADSET_EQ_GAIN_DB,
+                        "dB",
+                        p::VALUE_WIDTH,
+                    );
+                });
+            }
+        }
+    });
+}
+
+fn show_saved_microphone_equalizer(
+    ui: &mut Ui,
+    card: Rect,
+    id: Id,
+    model: razinux_core::workspace::SavedHeadsetModel,
+    equalizer: &mut razinux_core::workspace::SavedMicrophoneEqualizer,
+    interactive: bool,
+) {
+    use razinux_core::workspace::{SavedHeadsetModel, SavedMicrophoneEqMode};
+    panel(ui, card);
+    scope(ui, card.shrink(m::CARD_PADDING), id, |ui| {
+        ui.label(egui::RichText::new("Microphone equaliser").font(FontRole::SectionHeading.id()));
+        ui.add_enabled_ui(interactive, |ui| {
+            let choices: Vec<_> = SavedMicrophoneEqMode::choices(model)
+                .iter()
+                .map(|mode| (*mode, mode.label()))
+                .collect();
+            let mut selected = equalizer.selected_mode;
+            ui.horizontal(|ui| {
+                ui.label("Preset");
+                ui.add_space(m::CARD_GAP);
+                if w::dropdown(
+                    ui,
+                    id.with("preset"),
+                    "Preset",
+                    &mut selected,
+                    &choices,
+                    p::OVERVIEW_RIGHT,
+                )
+                .changed()
+                {
+                    equalizer.select_mode(model, selected);
+                }
+            });
+            ui.add_space(m::CARD_GAP);
+            let mut gains = equalizer.gains(model);
+            let writable = model != SavedHeadsetModel::KrakenV4;
+            ui.add_enabled_ui(writable, |ui| saved_equalizer_bands(ui, id, &mut gains));
+            if gains != equalizer.gains(model) {
+                equalizer.set_gains(model, gains);
+            }
+            if writable {
+                ui.add_space(m::CARD_GAP);
+                let label = "Reset";
+                let button = ui
+                    .allocate_exact_size(
+                        Vec2::new(w::button_width(ui, label), theme::CONTROL_HEIGHT),
+                        egui::Sense::hover(),
+                    )
+                    .0;
+                if w::button(
+                    ui,
+                    id.with("reset"),
+                    button,
+                    label,
+                    w::ButtonKind::Normal,
+                    interactive,
+                )
+                .clicked()
+                {
+                    equalizer.reset(model);
+                }
+            }
+        });
     });
 }

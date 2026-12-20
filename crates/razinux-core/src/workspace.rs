@@ -1169,7 +1169,8 @@ pub use headset_profiles::{
     HEADSET_ENHANCEMENT_LEVEL, HEADSET_EQ_FREQUENCIES_HZ, HEADSET_EQ_GAIN_DB,
     ImportedHeadsetProfile, SavedAudioLevel, SavedHeadsetEnhancements, SavedHeadsetEqBank,
     SavedHeadsetEqMode, SavedHeadsetEqPreset, SavedHeadsetEqualizer, SavedHeadsetModel,
-    SavedMicrophoneControl, SavedMicrophoneSettings, SavedPlaybackEnhancement,
+    SavedMicrophoneControl, SavedMicrophoneEqMode, SavedMicrophoneEqualizer,
+    SavedMicrophoneSettings, SavedPlaybackEnhancement,
 };
 mod keyboard_profiles;
 pub use keyboard_profiles::{

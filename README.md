@@ -46,6 +46,7 @@ wired plates and the twelve-button plate through the linked receiver.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.29](docs/releases/v0.1.29.md) | Saved microphone equaliser presets and custom bands on three headset families. | Physical microphone DSP and endpoint application remain pending. |
 | [0.1.28](docs/releases/v0.1.28.md) | Saved sidetone and microphone enhancements for the three headset families. | Physical audio endpoint application and DSP equivalence remain pending. |
 | [0.1.27](docs/releases/v0.1.27.md) | Saved brightness and effects for BlackWidow V4 and Huntsman V3 Pro, including Radiate on Huntsman. | Physical device application and per-key effects remain pending. |
 | [0.1.26](docs/releases/v0.1.26.md) | Twelve standard saved keyboard lighting effects and parameters for six digital keyboard models. | Physical device application and per-key effects remain pending. |
