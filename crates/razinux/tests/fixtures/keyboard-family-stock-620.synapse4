@@ -1,0 +1,13 @@
+{
+  "productId": 620,
+  "deviceName": "Razer Huntsman V2",
+  "category": "KEYBOARD",
+  "profiles": [
+    {
+      "name": "Stock 620",
+      "payload": "eyJndWlkIjoiZml4dHVyZS02MjAiLCJuYW1lIjoiU3RvY2sgNjIwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjozfSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJwb2xsaW5nUmF0ZSI6MTAwMCwia2V5U3dpdGNoTW9kZSI6MH0=",
+      "hash": "5e974e50cc2471caf79854eba8cad36a"
+    }
+  ],
+  "macros": []
+}

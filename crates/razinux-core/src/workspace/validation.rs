@@ -161,7 +161,7 @@ impl Workspace {
                     || !mouse.sensitivity.valid_stored()
                     || mouse.polling_hz == 0
                     || mouse.brightness.is_some_and(|brightness| {
-                        !super::SAVED_MOUSE_BRIGHTNESS_RANGE.contains(u16::from(brightness.percent))
+                        !super::SAVED_BRIGHTNESS_RANGE.contains(u16::from(brightness.percent))
                     })
                     || mouse.smart_dimming.is_some_and(|setting| {
                         !mouse
@@ -181,10 +181,10 @@ impl Workspace {
                             .eq_ignore_ascii_case(super::SavedMouseModel::NagaV2Pro.name())
                             || !wheel.is_valid()
                     })
-                    || ((mouse.target.is_some()
-                        || mouse.quick_effect.is_some()
-                        || mouse.sensor.is_some())
-                        && !mouse.is_naga())
+                    || mouse
+                        .quick_effect
+                        .is_some_and(|effect| !mouse.saved_effect_limits().permits(effect))
+                    || ((mouse.target.is_some() || mouse.sensor.is_some()) && !mouse.is_naga())
                 {
                     return Err(bad("Invalid imported mouse settings or identity"));
                 }

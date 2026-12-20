@@ -1,12 +1,14 @@
 use super::{
     Record, Synapse4File,
     keyboard_output::{Usage, decode_key_output, decode_macro_output, key_names},
+    mouse_performance::profile_brightness,
     naga::invalid,
+    naga_effect::profile_effect_for,
     saved_game_mode,
 };
 use crate::workspace::{
     DigitalKeyboardModel, ImportedKeyboardProfile, MAX_KEYBOARD_ROWS, ProfileBundle,
-    SavedKeyboardAction, SavedKeyboardAssignment, SavedKeyboardLayer,
+    SavedEffectLimits, SavedKeyboardAction, SavedKeyboardAssignment, SavedKeyboardLayer,
 };
 use serde::Deserialize;
 use serde_json::Value;
@@ -76,10 +78,21 @@ impl Synapse4File {
                 family,
                 assignments,
                 game_mode,
+                brightness: family
+                    .supports_saved_lighting()
+                    .then(|| profile_brightness(payload, "brightness"))
+                    .transpose()?
+                    .flatten(),
+                quick_effect: family
+                    .supports_saved_lighting()
+                    .then(|| profile_effect_for(payload, family.saved_effect_limits()))
+                    .flatten(),
             },
             None => ImportedKeyboardProfile::BlackWidowV4 {
                 assignments,
                 game_mode,
+                brightness: profile_brightness(payload, "brightness")?,
+                quick_effect: profile_effect_for(payload, SavedEffectLimits::DIGITAL_KEYBOARD),
             },
         };
         let macros = self.link_keyboard_macros(&mut keyboard)?;

@@ -1,8 +1,9 @@
 use crate::{
     settings::Rgb,
     workspace::{
-        SavedAudioGain, SavedEffectColor, SavedMouseEffect, SavedReactiveDuration,
-        SavedTidalDirection,
+        SavedAmbientScreen, SavedAudioGain, SavedEffectColor, SavedEffectLimits,
+        SavedLightingEffect, SavedLightingEffectKind, SavedReactiveDuration, SavedTidalDirection,
+        SavedWaveDirection, SavedWheelDirection,
     },
 };
 use serde::Deserialize;
@@ -18,7 +19,17 @@ struct Selection {
 }
 
 /// Unknown selections leave the independent performance and assignment import intact.
-pub(super) fn profile_effect(payload: &Value) -> Option<SavedMouseEffect> {
+pub(super) fn profile_effect(payload: &Value) -> Option<SavedLightingEffect> {
+    profile_effect_for(
+        payload,
+        SavedEffectLimits::new(&SavedLightingEffectKind::NAGA_PRO, &[]),
+    )
+}
+
+pub(super) fn profile_effect_for(
+    payload: &Value,
+    limits: SavedEffectLimits,
+) -> Option<SavedLightingEffect> {
     let Selection {
         selected_effect_id: id,
         selected_effect_setting: settings,
@@ -36,23 +47,56 @@ pub(super) fn profile_effect(payload: &Value) -> Option<SavedMouseEffect> {
     }
 
     let effect = match id {
-        1 => SavedMouseEffect::Static {
+        1 => SavedLightingEffect::Static {
             color: take_rgb(&mut settings, "color1")?,
         },
-        2 => SavedMouseEffect::Breathing {
+        2 => SavedLightingEffect::Breathing {
             first: take_color(&mut settings, "color1")?,
             second: take_color(&mut settings, "color2")?,
             random: settings.remove("isRandom")?.as_bool()?,
         },
-        3 => SavedMouseEffect::Spectrum,
-        5 => SavedMouseEffect::Reactive {
-            color: take_rgb(&mut settings, "color1")?,
-            duration: match settings.remove("duration")?.as_u64()? {
-                1 => SavedReactiveDuration::Short,
-                2 => SavedReactiveDuration::Medium,
-                3 => SavedReactiveDuration::Long,
+        3 => SavedLightingEffect::Spectrum,
+        4 => SavedLightingEffect::Wave {
+            direction: match settings.remove("direction")?.as_u64()? {
+                1 => SavedWaveDirection::Left,
+                2 => SavedWaveDirection::Right,
+                3 => SavedWaveDirection::Up,
+                4 => SavedWaveDirection::Down,
+                11 => SavedWaveDirection::Clockwise,
+                12 => SavedWaveDirection::Anticlockwise,
                 _ => return None,
             },
+        },
+        6 => SavedLightingEffect::Ripple {
+            color: take_rgb(&mut settings, "color1")?,
+        },
+        11 => SavedLightingEffect::Ambient {
+            screen: match settings.remove("screen")?.as_str()? {
+                "full" => SavedAmbientScreen::Full,
+                "left" => SavedAmbientScreen::Left,
+                "top" => SavedAmbientScreen::Top,
+                "right" => SavedAmbientScreen::Right,
+                "bottom" => SavedAmbientScreen::Bottom,
+                _ => return None,
+            },
+        },
+        13 => SavedLightingEffect::Wheel {
+            direction: match settings.remove("direction")?.as_u64()? {
+                1 => SavedWheelDirection::Clockwise,
+                2 => SavedWheelDirection::Anticlockwise,
+                _ => return None,
+            },
+        },
+        7 => SavedLightingEffect::Starlight {
+            first: take_color(&mut settings, "color1")?,
+            second: take_color(&mut settings, "color2")?,
+            random: settings.remove("isRandom")?.as_bool()?,
+            duration: take_duration(&mut settings)?,
+        },
+        8 => SavedLightingEffect::Fire,
+        5 => SavedLightingEffect::Reactive {
+            color: take_rgb(&mut settings, "color1")?,
+            duration: take_duration(&mut settings)?,
         },
         12 => {
             let gain = match settings.remove("colorBoost")?.as_f64()? * 4.0 {
@@ -65,9 +109,17 @@ pub(super) fn profile_effect(payload: &Value) -> Option<SavedMouseEffect> {
                 Some(value) => Some(rgb(value.as_str()?)?),
                 None => None,
             };
-            SavedMouseEffect::Audio { color, gain }
+            SavedLightingEffect::Audio { color, gain }
         }
-        19 => SavedMouseEffect::Tidal {
+        17 => SavedLightingEffect::Radiate {
+            color: take_rgb(&mut settings, "color")?,
+            gradient: match settings.remove("type")?.as_str()? {
+                "static" => false,
+                "gradient pattern" => true,
+                _ => return None,
+            },
+        },
+        19 => SavedLightingEffect::Tidal {
             first: take_color(&mut settings, "color1")?,
             second: take_color(&mut settings, "color2")?,
             random: settings.remove("isRandom")?.as_bool()?,
@@ -79,7 +131,16 @@ pub(super) fn profile_effect(payload: &Value) -> Option<SavedMouseEffect> {
         },
         _ => return None,
     };
-    settings.is_empty().then_some(effect)
+    (settings.is_empty() && limits.permits(effect)).then_some(effect)
+}
+
+fn take_duration(settings: &mut Map<String, Value>) -> Option<SavedReactiveDuration> {
+    match settings.remove("duration")?.as_u64()? {
+        1 => Some(SavedReactiveDuration::Short),
+        2 => Some(SavedReactiveDuration::Medium),
+        3 => Some(SavedReactiveDuration::Long),
+        _ => None,
+    }
 }
 
 fn take_rgb(settings: &mut Map<String, Value>, key: &str) -> Option<Rgb> {

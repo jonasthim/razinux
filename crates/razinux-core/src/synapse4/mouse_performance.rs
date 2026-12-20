@@ -3,7 +3,7 @@ use crate::{
     device::Range,
     settings::Sensitivity,
     workspace::{
-        DUAL_RATE_MOUSE_MAX_STAGES, MOUSE_STANDARD_POLLING_HZ, ProfileBundle, SavedMouseBrightness,
+        DUAL_RATE_MOUSE_MAX_STAGES, MOUSE_STANDARD_POLLING_HZ, ProfileBundle, SavedBrightness,
         SavedMouseModel, SavedMousePerformance,
     },
 };
@@ -57,13 +57,13 @@ struct ProfileBrightness {
 pub(super) fn profile_brightness(
     payload: &Value,
     field: &str,
-) -> io::Result<Option<SavedMouseBrightness>> {
+) -> io::Result<Option<SavedBrightness>> {
     Ok(payload
         .get(field)
         .filter(|value| !value.is_null())
         .map(ProfileBrightness::deserialize)
         .transpose()?
-        .map(|source| SavedMouseBrightness {
+        .map(|source| SavedBrightness {
             enabled: source.is_enabled,
             percent: source.value,
         }))
@@ -89,7 +89,7 @@ pub(super) fn dual_rate_profile(
     payload: &Value,
     name: String,
     model: SavedMouseModel,
-    brightness: Option<SavedMouseBrightness>,
+    brightness: Option<SavedBrightness>,
 ) -> io::Result<(ProfileBundle, crate::device::DeviceId)> {
     let standard = Performance::deserialize(payload)?;
     let source = DualRatePerformance::deserialize(payload)?;

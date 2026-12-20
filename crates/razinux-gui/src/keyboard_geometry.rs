@@ -550,6 +550,20 @@ fn saved_digital_geometry_matches_each_measured_layout() {
         DigitalKeyboardModel::BlackWidowV4X,
         DigitalKeyboardModel::DeathStalkerV2,
         DigitalKeyboardModel::BlackWidowV475,
+        DigitalKeyboardModel::HuntsmanV2Tenkeyless,
+        DigitalKeyboardModel::HuntsmanV2,
+        DigitalKeyboardModel::OrnataV3,
+        DigitalKeyboardModel::DeathStalkerV2Pro,
+        DigitalKeyboardModel::DeathStalkerV2ProTenkeyless,
+        DigitalKeyboardModel::OrnataV3Tenkeyless,
+        DigitalKeyboardModel::BlackWidowChroma,
+        DigitalKeyboardModel::BlackWidowTeChroma,
+        DigitalKeyboardModel::HuntsmanElite,
+        DigitalKeyboardModel::Huntsman,
+        DigitalKeyboardModel::BlackWidowElite,
+        DigitalKeyboardModel::HuntsmanTournamentEdition,
+        DigitalKeyboardModel::OrnataV2,
+        DigitalKeyboardModel::CynosaV2,
     ] {
         let keys = saved_digital_geometry(model);
         let editable: BTreeSet<_> = keys

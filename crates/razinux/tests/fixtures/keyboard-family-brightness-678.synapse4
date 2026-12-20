@@ -1,0 +1,13 @@
+{
+  "productId": 678,
+  "deviceName": "Razer Huntsman V3 Pro",
+  "category": "KEYBOARD",
+  "profiles": [
+    {
+      "name": "Stock 678",
+      "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjpmYWxzZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjozfSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+      "hash": "a111d52de898373c997b486d7b2dd3c6"
+    }
+  ],
+  "macros": []
+}

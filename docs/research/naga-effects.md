@@ -141,11 +141,10 @@ A fresh ordinary-user read from the cabled Naga reproduced the nine
 effect observations above with no generation change. The receiver's
 control interface was absent during this check. The prepared capture
 tool matches the measured receiver descriptor, firmware 2.1, mode 0/0,
-slot 1 and twelve-button plate. It checks the radio link, USB generation
+slot 1 and a stable sideplate observation. It checks the radio link, USB generation
 and linked mouse identity before and after the batch. Its offline checks
 matched the ten replayed getter requests and refused write or invalid
-selector frames. Physical effect readback over an active receiver remains
-the acceptance step for exposing the receiver effect query in Gear.
+selector frames. The subsequent [physical receiver getter batch](#physical-receiver-effect-getters-on-firmware-21) completed the acceptance step for exposing the read in Gear.
 The [receiver frame replay](naga-lighting-frames.md#naga-pro-usb-receiver)
 checks the separate software-lighting report path.
 
@@ -416,3 +415,15 @@ accuracy and reconnect persistence remain unmeasured.
 | Four-setting-write feature trace | `787bc8ea4b91282a5b4fa792dcddab4e3b28c1a03311117c7a883eda970bcfa0` |
 | Same-generation cyan observation | `7d240c10c427d123a64d5545199b9ef806561194cd6db16b393839dc86e7580b` |
 | Restored baseline | `b8a66b6ec10d1cb6af3d9abb5a688bc5f1d31d683b51e92591dbd6291fb3721b` |
+
+## Physical receiver effect getters on firmware 2.1
+
+On 20 December 2026, the ordinary-user capture ran on the linked USB receiver `1532:0090`, control interface 00. The exact measured descriptor SHA-256 was `7617239978ffd0d1a82b5d22ee7038ccc51881e019af72cb4d78185db54ad9b4`. The receiver reported firmware 2.1, mode 0/0, active onboard slot 1 and six-button sideplate status 4. The link was active and the getter-reported serial had the same raw value before and after the batch. The USB generation remained stable. Serial bytes are omitted from the published fixture.
+
+The repeated region list was `01190302020419030b0b0519030b0b`. Each region (1, 4 and 5) returned effect IDs `[0, 1, 2, 3, 5, 8]`. Both selectors returned profile byte zero for each region. Regions 1 and 4 returned effect 0 (Off), and region 5 returned effect 3 (Spectrum). All six reports contained zero flags, rate, colour count and trailing bytes. All getter exchanges succeeded. No settings were changed.
+
+The physical capture SHA-256 is `8955e52c2b397fcda0cc9a18183335ace07a82d62d69415c18e0db3808b7c033`. The read-only collector SHA-256 is `c42f8a20e9bc276e462b84aafe1a402b103efb450149a5d35506e0cf19afad28`. This completes the direct runtime evidence for the pinned receiver projection and replay documented above. The Rust receiver reader verifies the active link and valid, stable reported serial around the slot-one read, uses the existing generation admission, preserves both requested selectors, and restricts the sideplate to the observed status 4. The same candidate continues to restrict physical lighting write admission to wired hardware.
+
+The receiver's current effect is a readback observation. Wireless effect application and stable cross-transport physical identity require separate evidence.
+
+The independent Rust command and desktop tests passed. The former decoded the retained physical getter payloads and rejected synthetic link, reported-serial and sideplate changes. The desktop session test read the receiver and wired effect pages independently and verified navigation invalidation. The built Rust CLI also rejected the real receiver while the mouse was connected by cable, with exit code 1. Inactive-receiver receipt SHA-256 `ef6d606c909224036fef1919515e1eacf197d0fa597c15542f744615598ff023`. Positive active-link Rust hardware readback is still pending.

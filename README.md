@@ -44,8 +44,25 @@ wired plates and the twelve-button plate through the linked receiver.
 
 ## What you can use today
 
+The 0.1.33 release consolidates the individually tested development milestones 0.1.19–0.1.32. The linked milestone notes retain their specific validation scope, and the 0.1.33 release notes describe the combined build.
+
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.33](docs/releases/v0.1.33.md) | Consolidated saved mouse, keyboard and headset controls, including lighting for seven additional legacy keyboards. | Physical device application, DSP equivalence, per-key effects and active-link receiver acceptance remain pending. |
+| [0.1.32](docs/releases/v0.1.32.md) | Saved key assignments, linked macros and Game mode for eight legacy BlackWidow, Huntsman, Ornata and Cynosa keyboards. | Physical device application remains pending. |
+| [0.1.31](docs/releases/v0.1.31.md) | Saved brightness and model-specific quick effects for six further keyboards. | Physical device application and per-key effects remain pending. |
+| [0.1.30](docs/releases/v0.1.30.md) | Saved key assignments, linked macros and Game mode for six additional full-size and tenkeyless keyboards. | Physical device application remains pending. |
+| [0.1.29](docs/releases/v0.1.29.md) | Saved microphone equaliser presets and custom bands on three headset families. | Physical microphone DSP and endpoint application remain pending. |
+| [0.1.28](docs/releases/v0.1.28.md) | Saved sidetone and microphone enhancements for the three headset families. | Physical audio endpoint application and DSP equivalence remain pending. |
+| [0.1.27](docs/releases/v0.1.27.md) | Saved brightness and effects for BlackWidow V4 and Huntsman V3 Pro, including Radiate on Huntsman. | Physical device application and per-key effects remain pending. |
+| [0.1.26](docs/releases/v0.1.26.md) | Twelve standard saved keyboard lighting effects and parameters for six digital keyboard models. | Physical device application and per-key effects remain pending. |
+| [0.1.25](docs/releases/v0.1.25.md) | Saved keyboard brightness for six digital keyboard models, with measured layouts and shared saved settings. | Physical device application and per-key effects remain pending. |
+| [0.1.24](docs/releases/v0.1.24.md) | Saved Lighting for Basilisk V3 Pro, including Fire, Starlight and rotational Wave. | Physical device application remains pending. |
+| [0.1.23](docs/releases/v0.1.23.md) | Saved Lighting effects and brightness for Naga Trinity, Viper Ultimate, DeathAdder V2 Pro, Viper 8Khz, Cobra and Basilisk V3 X HyperSpeed. | Physical device application remains pending. |
+| [0.1.22](docs/releases/v0.1.22.md) | Saved Lighting effects and parameters for seven older Chroma mouse variants, including Wave on the Mamba Elite variants. | Physical device application remains pending. |
+| [0.1.21](docs/releases/v0.1.21.md) | Saved Lighting brightness editing for ten wired catalogue products, including switch and slider behaviour. | Physical device application remains pending. |
+| [0.1.20](docs/releases/v0.1.20.md) | Saved Buttons editing for ten legacy wired catalogue products, including the fixed Naga X side controls. | Physical device application remains pending. |
+| [0.1.19](docs/releases/v0.1.19.md) | Naga Pro receiver effect readback in Lighting and the CLI, including both profile selectors. | Physical getters measured on firmware 2.1, slot 1 and six-button plate. Live Rust receiver acceptance remains pending. |
 | [0.1.18](docs/releases/v0.1.18.md) | Add and remove saved DPI stages for ten verified older wired mouse variants, restoring stored stage values. | Physical device application remains pending. |
 | [0.1.17](docs/releases/v0.1.17.md) | Saved performance for ten older wired mouse variants, including model-specific DPI and polling options. | Physical device application and button editing remain pending. |
 | [0.1.16](docs/releases/v0.1.16.md) | Saved playback enhancements (bass boost, sound normalisation and voice clarity) for BlackShark V2 HyperSpeed, Kraken V3 Pro and Kraken V4. | Physical DSP application remains pending. |

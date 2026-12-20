@@ -711,6 +711,8 @@ pub mod headset {
     pub const HELP_CARD_HEIGHT: f32 = 132.;
     pub const EQ_CARD_HEIGHT: f32 = 360.;
     pub const ENHANCEMENT_CARD_HEIGHT: f32 = 150.;
+    pub const MICROPHONE_CARD_HEIGHT: f32 = 242.;
+    pub const MICROPHONE_EQ_CARD_HEIGHT: f32 = 306.;
     pub const HELP_BODY_Y: f32 = 38.;
 }
 

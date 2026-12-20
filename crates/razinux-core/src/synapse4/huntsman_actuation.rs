@@ -1,12 +1,15 @@
 use super::{
     Record, Rejection, Synapse4File,
     keyboard_output::{decode_key_output, decode_macro_output},
+    mouse_performance::profile_brightness,
     naga::invalid,
+    naga_effect::profile_effect_for,
     saved_game_mode,
 };
 use crate::workspace::{
-    ActuationPair, ImportedKeyboardProfile, ProfileBundle, SavedKeyActuation, SavedKeyboardAction,
-    SavedKeyboardActuation, SavedKeyboardLayer, SavedRapidTrigger, SavedSnapTap, SavedSnapTapMode,
+    ActuationPair, ImportedKeyboardProfile, ProfileBundle, SavedEffectLimits, SavedKeyActuation,
+    SavedKeyboardAction, SavedKeyboardActuation, SavedKeyboardLayer, SavedRapidTrigger,
+    SavedSnapTap, SavedSnapTapMode,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -140,6 +143,8 @@ impl Synapse4File {
                 keys,
             },
             snap_tap,
+            brightness: profile_brightness(payload, "brightness")?,
+            quick_effect: profile_effect_for(payload, SavedEffectLimits::HUNTSMAN_V3_PRO),
             game_mode: payload.get("gamingMode").and_then(saved_game_mode),
         };
         let macro_assignments = keyboard.macro_ids().count();

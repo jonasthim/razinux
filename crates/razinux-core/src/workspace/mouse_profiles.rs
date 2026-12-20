@@ -2,7 +2,7 @@ use super::{
     BASILISK_V3_MODEL, MouseBindingInput, MouseButtonAction, MouseButtonBinding, MouseButtonLayer,
     MouseButtonTurbo, MouseKeyBinding, MouseProfileNavigation, MouseScrollDirection,
     MouseScrollMode, MouseSensitivityAction, MouseSensitivityBinding, MouseSideplate,
-    NAGA_PRO_MODEL, ProfileBundle, SavedMouseAssignment, SavedMouseBrightness, SavedMouseEffect,
+    NAGA_PRO_MODEL, ProfileBundle, SavedBrightness, SavedLightingEffect, SavedMouseAssignment,
     SavedMouseModel, SavedMousePerformance, SavedMouseScrollWheel, VIPER_MINI_MODEL,
 };
 use crate::{device::DeviceId, settings::Sensitivity};
@@ -44,7 +44,7 @@ impl ProfileBundle {
     pub fn basilisk_v3_default_profile(name: String) -> Self {
         let (mut bundle, entry) = mouse_profile_defaults(BASILISK_V3_MODEL, name);
         let mouse = bundle.profile.imported_mice.get_mut(&entry).unwrap();
-        mouse.brightness = Some(SavedMouseBrightness {
+        mouse.brightness = Some(SavedBrightness {
             enabled: true,
             percent: 70,
         });
@@ -211,11 +211,11 @@ fn dual_rate_mouse_default_profile(model: SavedMouseModel, name: String) -> Prof
         dynamic_sensitivity: None,
     });
     if matches!(model, SavedMouseModel::CobraPro) {
-        mouse.brightness = Some(SavedMouseBrightness {
+        mouse.brightness = Some(SavedBrightness {
             enabled: true,
             percent: 33,
         });
-        mouse.smart_dimming = Some(SavedMouseBrightness {
+        mouse.smart_dimming = Some(SavedBrightness {
             enabled: true,
             percent: 25,
         });
@@ -254,7 +254,7 @@ fn mouse_profile_defaults(model: &str, name: String) -> (ProfileBundle, DeviceId
         name,
         sensitivity,
         1000,
-        brightness.map(|percent| SavedMouseBrightness {
+        brightness.map(|percent| SavedBrightness {
             enabled: true,
             percent,
         }),
@@ -265,7 +265,7 @@ fn mouse_profile_defaults(model: &str, name: String) -> (ProfileBundle, DeviceId
             .imported_mice
             .get_mut(&entry)
             .expect("unbound mouse has just been inserted")
-            .quick_effect = Some(SavedMouseEffect::Spectrum);
+            .quick_effect = Some(SavedLightingEffect::Spectrum);
     }
     (bundle, entry)
 }

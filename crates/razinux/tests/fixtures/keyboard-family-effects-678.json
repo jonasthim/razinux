@@ -1,0 +1,574 @@
+[
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjExLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsic2NyZWVuIjoiZnVsbCJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "c39b56f29b29571c209a7cfd2782a6a4"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEyLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwZmYwMCIsImNvbG9yQm9vc3QiOjF9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "b99afe067442b9df705d3a7e6d84139b"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjIsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMDBmZjAwIiwiY29sb3IyIjoibm8tY29sb3IiLCJpc1JhbmRvbSI6ZmFsc2V9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "f935e28b811c17554a997a326802c325"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjgsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6e319LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "1e85ef99b00d43e674693c25811f3af3"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE3LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsidHlwZSI6InN0YXRpYyIsImNvbG9yIjoiIzAwZmYwMCJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "71cffab8e4f571318cf708620b124545"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjUsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMDBmZjAwIiwiZHVyYXRpb24iOjJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "2d01c8de8b476920872404d535e01d23"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjYsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMDBmZjAwIn19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "ac3c5cc4053287c4ee95eace0a8b7573"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjMsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6e319LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "1b69aff51623e01832bccd74f87458b8"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjcsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMDBmZjAwIiwiY29sb3IyIjoibm8tY29sb3IiLCJpc1JhbmRvbSI6ZmFsc2UsImR1cmF0aW9uIjoyfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJjb250aW51b3VzUmFwaWRUcmlnZ2VyIjpmYWxzZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W119",
+        "hash": "6e9d0b51b5d1f8b82af5085f47d97c7f"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMDBmZjAwIn19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "fcc6c30a73ca77bd961e8ce08a48b840"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwZmYwMCIsImNvbG9yMiI6IiMwMDAwRkYiLCJpc1JhbmRvbSI6ZmFsc2UsImRpcmVjdGlvbiI6MX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "e773598a594e40ccb8dea8f93b9a0696"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjQsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJkaXJlY3Rpb24iOjJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "d208f66d42a25f935814491634c65dc8"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEzLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiZGlyZWN0aW9uIjoxfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJjb250aW51b3VzUmFwaWRUcmlnZ2VyIjpmYWxzZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W119",
+        "hash": "dc55f3e5248c85e8072a40a400b3e8a8"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjQsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJkaXJlY3Rpb24iOjF9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "bb8482d3a1475bb4f0ef418e615422a7"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjQsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJkaXJlY3Rpb24iOjJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "d208f66d42a25f935814491634c65dc8"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE3LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsidHlwZSI6InN0YXRpYyIsImNvbG9yIjoiIzI0NjhhYyJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "b55021d86afe2b983224cc6c742b3b31"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE3LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsidHlwZSI6ImdyYWRpZW50IHBhdHRlcm4iLCJjb2xvciI6IiMyNDY4YWMifX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJjb250aW51b3VzUmFwaWRUcmlnZ2VyIjpmYWxzZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W119",
+        "hash": "5200b878cb329ff9482352dd0ebe25aa"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE3LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsidHlwZSI6InN0YXRpYyIsImNvbG9yIjoiIzI0NjhhYyJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "b55021d86afe2b983224cc6c742b3b31"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIn19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "2755bea342676d2f3bc4b517464df336"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjIsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoibm8tY29sb3IiLCJpc1JhbmRvbSI6ZmFsc2V9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "287360ea588541f33f8a50b0f2f6768e"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjIsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjpmYWxzZX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "c18d0e5191bd8053aa825bf0ae7a78c5"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjIsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjp0cnVlfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJjb250aW51b3VzUmFwaWRUcmlnZ2VyIjpmYWxzZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W119",
+        "hash": "38ee956e18856396f7989ddba7312bad"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjIsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjpmYWxzZX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "c18d0e5191bd8053aa825bf0ae7a78c5"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjUsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiZHVyYXRpb24iOjJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "f2942757e7c98b8ce10e7fd8844a4106"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjUsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiZHVyYXRpb24iOjN9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "665e6af3409893b1224ebd54b26661e2"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjYsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIn19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "dedb201ce17f7734b366d3ca2ee25ef2"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEzLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiZGlyZWN0aW9uIjoyfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJjb250aW51b3VzUmFwaWRUcmlnZ2VyIjpmYWxzZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W119",
+        "hash": "56c34f23ee84cd0d1e26dbb3014c737b"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEzLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiZGlyZWN0aW9uIjoxfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJjb250aW51b3VzUmFwaWRUcmlnZ2VyIjpmYWxzZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W119",
+        "hash": "dc55f3e5248c85e8072a40a400b3e8a8"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjExLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsic2NyZWVuIjoiZnVsbCJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "c39b56f29b29571c209a7cfd2782a6a4"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjExLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsic2NyZWVuIjoibGVmdCJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "9025897adcfb84dad834e9161318a886"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjExLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsic2NyZWVuIjoidG9wIn19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "6b84df1e0e2395e5c6a6ae9045c7b0b5"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjExLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsic2NyZWVuIjoicmlnaHQifX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJjb250aW51b3VzUmFwaWRUcmlnZ2VyIjpmYWxzZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W119",
+        "hash": "416d75a6d0c530d734e96e2f19f1ee2d"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjExLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsic2NyZWVuIjoiYm90dG9tIn19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "6034a094f405301cfb76f9359e5afff5"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjcsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoibm8tY29sb3IiLCJpc1JhbmRvbSI6ZmFsc2UsImR1cmF0aW9uIjoyfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJjb250aW51b3VzUmFwaWRUcmlnZ2VyIjpmYWxzZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W119",
+        "hash": "194bdc61cb2802545c9d18de7f8c611a"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjcsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjpmYWxzZSwiZHVyYXRpb24iOjJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "50b4e483d6b5a40266609c20f7110e7e"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjcsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjp0cnVlLCJkdXJhdGlvbiI6Mn19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "856c63dd86f13c6cb95b76d531866d85"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjcsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjpmYWxzZSwiZHVyYXRpb24iOjJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "50b4e483d6b5a40266609c20f7110e7e"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjcsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjpmYWxzZSwiZHVyYXRpb24iOjN9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "8b4628e35309339828577aa897a48559"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEyLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3JCb29zdCI6MS43NX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "c157cfdf58b21959f8bc95bd8aec61d0"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiMwMDAwRkYiLCJpc1JhbmRvbSI6ZmFsc2UsImRpcmVjdGlvbiI6MX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "d684a94d3f7827da3733485f9d9d9bf4"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6ZmFsc2UsImRpcmVjdGlvbiI6MX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "3404aaf44ca1b828fc3e3d6986b52421"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6dHJ1ZSwiZGlyZWN0aW9uIjoxfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJjb250aW51b3VzUmFwaWRUcmlnZ2VyIjpmYWxzZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W119",
+        "hash": "b81885a321500a4b57225d6f7538fd52"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6ZmFsc2UsImRpcmVjdGlvbiI6MX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "3404aaf44ca1b828fc3e3d6986b52421"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 678,
+    "deviceName": "Razer Huntsman V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 678",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzgiLCJuYW1lIjoiU3RvY2sgNjc4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6ZmFsc2UsImRpcmVjdGlvbiI6MH19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "1ba572de514a45b56d0b7e2b6ba6f59d"
+      }
+    ],
+    "macros": []
+  }
+]

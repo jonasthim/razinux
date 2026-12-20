@@ -1,0 +1,13 @@
+{
+  "productId": 602,
+  "deviceName": "BlackWidow V3 Pro",
+  "category": "KEYBOARD",
+  "profiles": [
+    {
+      "name": "Stock 602",
+      "payload": "eyJndWlkIjoiZml4dHVyZS02MDIiLCJuYW1lIjoiU3RvY2sgNjAyIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6ZmFsc2UsInZhbHVlIjoxMDB9LCJxdWlja0VmZmVjdHMiOnsic2VsZWN0ZWRFZmZlY3RJZCI6M30sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJsZWRQb3dlclNldHRpbmdzIjp7ImlkbGVTdGF0ZSI6MSwiaWRsZVZhbHVlIjo2MH0sIm1hY3JvIjp7fSwic2xlZXBNb2RlSW5TZWNvbmRzIjoxNSwibG93UG93ZXJNb2RlIjozMCwibWFwcGluZ3MiOltdfQ==",
+      "hash": "96512d05ec01b07234731315089292b9"
+    }
+  ],
+  "macros": []
+}

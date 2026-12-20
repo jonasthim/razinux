@@ -1,8 +1,9 @@
 use super::{Record, Synapse4File, naga::invalid};
 use crate::workspace::{
-    ImportedHeadsetProfile, ProfileBundle, SavedHeadsetEnhancements, SavedHeadsetEqBank,
-    SavedHeadsetEqMode, SavedHeadsetEqPreset, SavedHeadsetEqualizer, SavedHeadsetModel,
-    SavedPlaybackEnhancementValue,
+    HEADSET_EQ_FREQUENCIES_HZ, ImportedHeadsetProfile, ProfileBundle, SavedAudioLevel,
+    SavedHeadsetEnhancements, SavedHeadsetEqBank, SavedHeadsetEqMode, SavedHeadsetEqPreset,
+    SavedHeadsetEqualizer, SavedHeadsetModel, SavedMicrophoneEqMode, SavedMicrophoneEqualizer,
+    SavedMicrophoneSettings,
 };
 use serde::Deserialize;
 use std::io;
@@ -38,12 +39,44 @@ impl Synapse4File {
             (None, None, None) => None,
             _ => return Err(invalid("Incomplete saved playback enhancements")),
         };
+        let microphone = match (
+            payload.get("micSideTone"),
+            payload.get("micVolumeNormalization"),
+            payload.get("micVoiceClarity"),
+            payload
+                .get("ambientNoiseReduction")
+                .or_else(|| payload.get("micAmbientNoiseReduction")),
+        ) {
+            (Some(sidetone), Some(normalisation), Some(voice), Some(noise)) => {
+                Some(SavedMicrophoneSettings {
+                    sidetone: Enhancement::deserialize(sidetone)
+                        .map_err(invalid)?
+                        .into_saved(),
+                    volume_normalisation: Enhancement::deserialize(normalisation)
+                        .map_err(invalid)?
+                        .into_saved(),
+                    voice_clarity: Enhancement::deserialize(voice)
+                        .map_err(invalid)?
+                        .into_saved(),
+                    noise_reduction: Enhancement::deserialize(noise)
+                        .map_err(invalid)?
+                        .into_saved(),
+                })
+            }
+            _ => None,
+        };
+        let microphone_equalizer = payload
+            .get("micEqualizer")
+            .and_then(|value| MicrophoneEqualizer::deserialize(value).ok())
+            .and_then(|eq| eq.into_saved(model));
         let bundle = ProfileBundle::unbound_headset(
             name.clone(),
             ImportedHeadsetProfile {
                 model,
                 playback_equalizer,
                 playback_enhancements,
+                microphone,
+                microphone_equalizer,
             },
         );
         bundle.validate().map_err(invalid)?;
@@ -115,10 +148,56 @@ struct Enhancement {
 }
 
 impl Enhancement {
-    fn into_saved(self) -> SavedPlaybackEnhancementValue {
-        SavedPlaybackEnhancementValue {
+    fn into_saved(self) -> SavedAudioLevel {
+        SavedAudioLevel {
             enabled: self.is_enabled,
             level: self.value,
         }
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct MicrophoneEqualizer {
+    mode: SavedMicrophoneEqMode,
+    custom_bands: Vec<MicrophoneBand>,
+    #[serde(default)]
+    current_bands: Vec<MicrophoneBand>,
+}
+
+#[derive(Deserialize)]
+struct MicrophoneBand {
+    frequency: u16,
+    decibel: i8,
+}
+
+impl MicrophoneEqualizer {
+    fn into_saved(self, model: SavedHeadsetModel) -> Option<SavedMicrophoneEqualizer> {
+        fn bands(rows: Vec<MicrophoneBand>) -> Option<Option<[i8; 10]>> {
+            if rows.is_empty() {
+                return Some(None);
+            }
+            if rows.len() != 10 {
+                return None;
+            }
+            let mut gains = [0; 10];
+            for (index, row) in rows.into_iter().enumerate() {
+                if row.frequency != HEADSET_EQ_FREQUENCIES_HZ[index]
+                    || !crate::workspace::HEADSET_EQ_GAIN_DB.contains(&row.decibel)
+                {
+                    return None;
+                }
+                gains[index] = row.decibel;
+            }
+            Some(Some(gains))
+        }
+        if !SavedMicrophoneEqMode::choices(model).contains(&self.mode) {
+            return None;
+        }
+        Some(SavedMicrophoneEqualizer {
+            selected_mode: self.mode,
+            custom_db: bands(self.custom_bands)?,
+            current_db: bands(self.current_bands)?,
+        })
     }
 }

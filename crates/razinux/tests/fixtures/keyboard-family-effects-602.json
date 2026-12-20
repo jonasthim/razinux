@@ -1,0 +1,522 @@
+[
+  {
+    "productId": 602,
+    "deviceName": "BlackWidow V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 602",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDIiLCJuYW1lIjoiU3RvY2sgNjAyIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjExLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsic2NyZWVuIjoiZnVsbCJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sImxlZFBvd2VyU2V0dGluZ3MiOnsiaWRsZVN0YXRlIjoxLCJpZGxlVmFsdWUiOjYwfSwibWFjcm8iOnt9LCJzbGVlcE1vZGVJblNlY29uZHMiOjE1LCJsb3dQb3dlck1vZGUiOjMwLCJtYXBwaW5ncyI6W119",
+        "hash": "29942ed3b80171a65f8d422afb72d6ed"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 602,
+    "deviceName": "BlackWidow V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 602",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDIiLCJuYW1lIjoiU3RvY2sgNjAyIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEyLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwZmYwMCIsImNvbG9yQm9vc3QiOjF9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sImxlZFBvd2VyU2V0dGluZ3MiOnsiaWRsZVN0YXRlIjoxLCJpZGxlVmFsdWUiOjYwfSwibWFjcm8iOnt9LCJzbGVlcE1vZGVJblNlY29uZHMiOjE1LCJsb3dQb3dlck1vZGUiOjMwLCJtYXBwaW5ncyI6W119",
+        "hash": "cc4ff84166cb57db301c2401c5fb7ef5"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 602,
+    "deviceName": "BlackWidow V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 602",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDIiLCJuYW1lIjoiU3RvY2sgNjAyIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjIsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMDBmZjAwIiwiY29sb3IyIjoibm8tY29sb3IiLCJpc1JhbmRvbSI6ZmFsc2V9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sImxlZFBvd2VyU2V0dGluZ3MiOnsiaWRsZVN0YXRlIjoxLCJpZGxlVmFsdWUiOjYwfSwibWFjcm8iOnt9LCJzbGVlcE1vZGVJblNlY29uZHMiOjE1LCJsb3dQb3dlck1vZGUiOjMwLCJtYXBwaW5ncyI6W119",
+        "hash": "5727a1aa6d51622114f100f64d06a3bc"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 602,
+    "deviceName": "BlackWidow V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 602",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDIiLCJuYW1lIjoiU3RvY2sgNjAyIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjgsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6e319LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibGVkUG93ZXJTZXR0aW5ncyI6eyJpZGxlU3RhdGUiOjEsImlkbGVWYWx1ZSI6NjB9LCJtYWNybyI6e30sInNsZWVwTW9kZUluU2Vjb25kcyI6MTUsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "0c1a885f56fea252b5c758b3d4fb8c21"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 602,
+    "deviceName": "BlackWidow V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 602",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDIiLCJuYW1lIjoiU3RvY2sgNjAyIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjUsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMDBmZjAwIiwiZHVyYXRpb24iOjJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sImxlZFBvd2VyU2V0dGluZ3MiOnsiaWRsZVN0YXRlIjoxLCJpZGxlVmFsdWUiOjYwfSwibWFjcm8iOnt9LCJzbGVlcE1vZGVJblNlY29uZHMiOjE1LCJsb3dQb3dlck1vZGUiOjMwLCJtYXBwaW5ncyI6W119",
+        "hash": "d2bc8c515047b67f85704aded4ca0be2"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 602,
+    "deviceName": "BlackWidow V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 602",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDIiLCJuYW1lIjoiU3RvY2sgNjAyIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjYsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMDBmZjAwIn19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibGVkUG93ZXJTZXR0aW5ncyI6eyJpZGxlU3RhdGUiOjEsImlkbGVWYWx1ZSI6NjB9LCJtYWNybyI6e30sInNsZWVwTW9kZUluU2Vjb25kcyI6MTUsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "b5665adee69882286c09f0dab524c18f"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 602,
+    "deviceName": "BlackWidow V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 602",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDIiLCJuYW1lIjoiU3RvY2sgNjAyIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjMsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6e319LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibGVkUG93ZXJTZXR0aW5ncyI6eyJpZGxlU3RhdGUiOjEsImlkbGVWYWx1ZSI6NjB9LCJtYWNybyI6e30sInNsZWVwTW9kZUluU2Vjb25kcyI6MTUsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "da1cec6eb4d470597ded6fac4c1d4adc"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 602,
+    "deviceName": "BlackWidow V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 602",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDIiLCJuYW1lIjoiU3RvY2sgNjAyIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjcsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMDBmZjAwIiwiY29sb3IyIjoibm8tY29sb3IiLCJpc1JhbmRvbSI6ZmFsc2UsImR1cmF0aW9uIjoyfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJsZWRQb3dlclNldHRpbmdzIjp7ImlkbGVTdGF0ZSI6MSwiaWRsZVZhbHVlIjo2MH0sIm1hY3JvIjp7fSwic2xlZXBNb2RlSW5TZWNvbmRzIjoxNSwibG93UG93ZXJNb2RlIjozMCwibWFwcGluZ3MiOltdfQ==",
+        "hash": "2cf5ac02ca940d458c58c8ed1f7dcf3f"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 602,
+    "deviceName": "BlackWidow V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 602",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDIiLCJuYW1lIjoiU3RvY2sgNjAyIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMDBmZjAwIn19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibGVkUG93ZXJTZXR0aW5ncyI6eyJpZGxlU3RhdGUiOjEsImlkbGVWYWx1ZSI6NjB9LCJtYWNybyI6e30sInNsZWVwTW9kZUluU2Vjb25kcyI6MTUsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "26c5ba5b184638bb3d88118fc7e384e8"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 602,
+    "deviceName": "BlackWidow V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 602",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDIiLCJuYW1lIjoiU3RvY2sgNjAyIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwZmYwMCIsImNvbG9yMiI6IiMwMDAwRkYiLCJpc1JhbmRvbSI6ZmFsc2UsImRpcmVjdGlvbiI6MX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibGVkUG93ZXJTZXR0aW5ncyI6eyJpZGxlU3RhdGUiOjEsImlkbGVWYWx1ZSI6NjB9LCJtYWNybyI6e30sInNsZWVwTW9kZUluU2Vjb25kcyI6MTUsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "bb98b99f5f753603ce26c5f865374e6f"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 602,
+    "deviceName": "BlackWidow V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 602",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDIiLCJuYW1lIjoiU3RvY2sgNjAyIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjQsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJkaXJlY3Rpb24iOjJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sImxlZFBvd2VyU2V0dGluZ3MiOnsiaWRsZVN0YXRlIjoxLCJpZGxlVmFsdWUiOjYwfSwibWFjcm8iOnt9LCJzbGVlcE1vZGVJblNlY29uZHMiOjE1LCJsb3dQb3dlck1vZGUiOjMwLCJtYXBwaW5ncyI6W119",
+        "hash": "dd9e86c4242a73f744564cf2195b6c71"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 602,
+    "deviceName": "BlackWidow V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 602",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDIiLCJuYW1lIjoiU3RvY2sgNjAyIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEzLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiZGlyZWN0aW9uIjoxfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJsZWRQb3dlclNldHRpbmdzIjp7ImlkbGVTdGF0ZSI6MSwiaWRsZVZhbHVlIjo2MH0sIm1hY3JvIjp7fSwic2xlZXBNb2RlSW5TZWNvbmRzIjoxNSwibG93UG93ZXJNb2RlIjozMCwibWFwcGluZ3MiOltdfQ==",
+        "hash": "fe351d9a25b36c4062f4a31c23975e71"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 602,
+    "deviceName": "BlackWidow V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 602",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDIiLCJuYW1lIjoiU3RvY2sgNjAyIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjQsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJkaXJlY3Rpb24iOjF9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sImxlZFBvd2VyU2V0dGluZ3MiOnsiaWRsZVN0YXRlIjoxLCJpZGxlVmFsdWUiOjYwfSwibWFjcm8iOnt9LCJzbGVlcE1vZGVJblNlY29uZHMiOjE1LCJsb3dQb3dlck1vZGUiOjMwLCJtYXBwaW5ncyI6W119",
+        "hash": "ad9a597b69d17a0bf8026d1ae96c231a"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 602,
+    "deviceName": "BlackWidow V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 602",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDIiLCJuYW1lIjoiU3RvY2sgNjAyIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjQsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJkaXJlY3Rpb24iOjJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sImxlZFBvd2VyU2V0dGluZ3MiOnsiaWRsZVN0YXRlIjoxLCJpZGxlVmFsdWUiOjYwfSwibWFjcm8iOnt9LCJzbGVlcE1vZGVJblNlY29uZHMiOjE1LCJsb3dQb3dlck1vZGUiOjMwLCJtYXBwaW5ncyI6W119",
+        "hash": "dd9e86c4242a73f744564cf2195b6c71"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 602,
+    "deviceName": "BlackWidow V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 602",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDIiLCJuYW1lIjoiU3RvY2sgNjAyIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIn19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibGVkUG93ZXJTZXR0aW5ncyI6eyJpZGxlU3RhdGUiOjEsImlkbGVWYWx1ZSI6NjB9LCJtYWNybyI6e30sInNsZWVwTW9kZUluU2Vjb25kcyI6MTUsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "0a9d2fa96db68ff204004d2f3f18dd66"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 602,
+    "deviceName": "BlackWidow V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 602",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDIiLCJuYW1lIjoiU3RvY2sgNjAyIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjIsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoibm8tY29sb3IiLCJpc1JhbmRvbSI6ZmFsc2V9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sImxlZFBvd2VyU2V0dGluZ3MiOnsiaWRsZVN0YXRlIjoxLCJpZGxlVmFsdWUiOjYwfSwibWFjcm8iOnt9LCJzbGVlcE1vZGVJblNlY29uZHMiOjE1LCJsb3dQb3dlck1vZGUiOjMwLCJtYXBwaW5ncyI6W119",
+        "hash": "9477f5a0d88eea760c7fda51cc03a35f"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 602,
+    "deviceName": "BlackWidow V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 602",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDIiLCJuYW1lIjoiU3RvY2sgNjAyIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjIsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjpmYWxzZX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibGVkUG93ZXJTZXR0aW5ncyI6eyJpZGxlU3RhdGUiOjEsImlkbGVWYWx1ZSI6NjB9LCJtYWNybyI6e30sInNsZWVwTW9kZUluU2Vjb25kcyI6MTUsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "cbf5fe968d3efdb2e0a62b46dad74bd0"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 602,
+    "deviceName": "BlackWidow V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 602",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDIiLCJuYW1lIjoiU3RvY2sgNjAyIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjIsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjp0cnVlfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJsZWRQb3dlclNldHRpbmdzIjp7ImlkbGVTdGF0ZSI6MSwiaWRsZVZhbHVlIjo2MH0sIm1hY3JvIjp7fSwic2xlZXBNb2RlSW5TZWNvbmRzIjoxNSwibG93UG93ZXJNb2RlIjozMCwibWFwcGluZ3MiOltdfQ==",
+        "hash": "42a242f8159b6b80b05df270ee857488"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 602,
+    "deviceName": "BlackWidow V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 602",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDIiLCJuYW1lIjoiU3RvY2sgNjAyIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjIsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjpmYWxzZX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibGVkUG93ZXJTZXR0aW5ncyI6eyJpZGxlU3RhdGUiOjEsImlkbGVWYWx1ZSI6NjB9LCJtYWNybyI6e30sInNsZWVwTW9kZUluU2Vjb25kcyI6MTUsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "cbf5fe968d3efdb2e0a62b46dad74bd0"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 602,
+    "deviceName": "BlackWidow V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 602",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDIiLCJuYW1lIjoiU3RvY2sgNjAyIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjUsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiZHVyYXRpb24iOjJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sImxlZFBvd2VyU2V0dGluZ3MiOnsiaWRsZVN0YXRlIjoxLCJpZGxlVmFsdWUiOjYwfSwibWFjcm8iOnt9LCJzbGVlcE1vZGVJblNlY29uZHMiOjE1LCJsb3dQb3dlck1vZGUiOjMwLCJtYXBwaW5ncyI6W119",
+        "hash": "81d598f71e9bbb225d0c9f6fc02be9c9"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 602,
+    "deviceName": "BlackWidow V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 602",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDIiLCJuYW1lIjoiU3RvY2sgNjAyIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjUsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiZHVyYXRpb24iOjN9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sImxlZFBvd2VyU2V0dGluZ3MiOnsiaWRsZVN0YXRlIjoxLCJpZGxlVmFsdWUiOjYwfSwibWFjcm8iOnt9LCJzbGVlcE1vZGVJblNlY29uZHMiOjE1LCJsb3dQb3dlck1vZGUiOjMwLCJtYXBwaW5ncyI6W119",
+        "hash": "62aab10f762c1162e1ac09e84e486947"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 602,
+    "deviceName": "BlackWidow V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 602",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDIiLCJuYW1lIjoiU3RvY2sgNjAyIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjYsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIn19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibGVkUG93ZXJTZXR0aW5ncyI6eyJpZGxlU3RhdGUiOjEsImlkbGVWYWx1ZSI6NjB9LCJtYWNybyI6e30sInNsZWVwTW9kZUluU2Vjb25kcyI6MTUsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "a452c71fca3f3fba75b1b21d7dedfe09"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 602,
+    "deviceName": "BlackWidow V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 602",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDIiLCJuYW1lIjoiU3RvY2sgNjAyIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEzLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiZGlyZWN0aW9uIjoyfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJsZWRQb3dlclNldHRpbmdzIjp7ImlkbGVTdGF0ZSI6MSwiaWRsZVZhbHVlIjo2MH0sIm1hY3JvIjp7fSwic2xlZXBNb2RlSW5TZWNvbmRzIjoxNSwibG93UG93ZXJNb2RlIjozMCwibWFwcGluZ3MiOltdfQ==",
+        "hash": "3fe9600196859bbda0e50ea5c0c71ce9"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 602,
+    "deviceName": "BlackWidow V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 602",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDIiLCJuYW1lIjoiU3RvY2sgNjAyIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEzLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiZGlyZWN0aW9uIjoxfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJsZWRQb3dlclNldHRpbmdzIjp7ImlkbGVTdGF0ZSI6MSwiaWRsZVZhbHVlIjo2MH0sIm1hY3JvIjp7fSwic2xlZXBNb2RlSW5TZWNvbmRzIjoxNSwibG93UG93ZXJNb2RlIjozMCwibWFwcGluZ3MiOltdfQ==",
+        "hash": "fe351d9a25b36c4062f4a31c23975e71"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 602,
+    "deviceName": "BlackWidow V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 602",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDIiLCJuYW1lIjoiU3RvY2sgNjAyIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjExLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsic2NyZWVuIjoiZnVsbCJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sImxlZFBvd2VyU2V0dGluZ3MiOnsiaWRsZVN0YXRlIjoxLCJpZGxlVmFsdWUiOjYwfSwibWFjcm8iOnt9LCJzbGVlcE1vZGVJblNlY29uZHMiOjE1LCJsb3dQb3dlck1vZGUiOjMwLCJtYXBwaW5ncyI6W119",
+        "hash": "29942ed3b80171a65f8d422afb72d6ed"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 602,
+    "deviceName": "BlackWidow V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 602",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDIiLCJuYW1lIjoiU3RvY2sgNjAyIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjExLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsic2NyZWVuIjoibGVmdCJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sImxlZFBvd2VyU2V0dGluZ3MiOnsiaWRsZVN0YXRlIjoxLCJpZGxlVmFsdWUiOjYwfSwibWFjcm8iOnt9LCJzbGVlcE1vZGVJblNlY29uZHMiOjE1LCJsb3dQb3dlck1vZGUiOjMwLCJtYXBwaW5ncyI6W119",
+        "hash": "6754d6b66728f13d6a002b47e3372caf"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 602,
+    "deviceName": "BlackWidow V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 602",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDIiLCJuYW1lIjoiU3RvY2sgNjAyIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjExLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsic2NyZWVuIjoidG9wIn19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibGVkUG93ZXJTZXR0aW5ncyI6eyJpZGxlU3RhdGUiOjEsImlkbGVWYWx1ZSI6NjB9LCJtYWNybyI6e30sInNsZWVwTW9kZUluU2Vjb25kcyI6MTUsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "8b651491f57a288ed43af1f5dc7a06f1"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 602,
+    "deviceName": "BlackWidow V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 602",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDIiLCJuYW1lIjoiU3RvY2sgNjAyIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjExLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsic2NyZWVuIjoicmlnaHQifX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJsZWRQb3dlclNldHRpbmdzIjp7ImlkbGVTdGF0ZSI6MSwiaWRsZVZhbHVlIjo2MH0sIm1hY3JvIjp7fSwic2xlZXBNb2RlSW5TZWNvbmRzIjoxNSwibG93UG93ZXJNb2RlIjozMCwibWFwcGluZ3MiOltdfQ==",
+        "hash": "2e1ab00f582e5324fe06af7fe7d7c9f9"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 602,
+    "deviceName": "BlackWidow V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 602",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDIiLCJuYW1lIjoiU3RvY2sgNjAyIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjExLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsic2NyZWVuIjoiYm90dG9tIn19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibGVkUG93ZXJTZXR0aW5ncyI6eyJpZGxlU3RhdGUiOjEsImlkbGVWYWx1ZSI6NjB9LCJtYWNybyI6e30sInNsZWVwTW9kZUluU2Vjb25kcyI6MTUsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "6a0e3421d7faa224e4da600fae43e229"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 602,
+    "deviceName": "BlackWidow V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 602",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDIiLCJuYW1lIjoiU3RvY2sgNjAyIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjcsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoibm8tY29sb3IiLCJpc1JhbmRvbSI6ZmFsc2UsImR1cmF0aW9uIjoyfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJsZWRQb3dlclNldHRpbmdzIjp7ImlkbGVTdGF0ZSI6MSwiaWRsZVZhbHVlIjo2MH0sIm1hY3JvIjp7fSwic2xlZXBNb2RlSW5TZWNvbmRzIjoxNSwibG93UG93ZXJNb2RlIjozMCwibWFwcGluZ3MiOltdfQ==",
+        "hash": "9ef661f935eb39a3bc7fe3d04913a4ac"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 602,
+    "deviceName": "BlackWidow V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 602",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDIiLCJuYW1lIjoiU3RvY2sgNjAyIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjcsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjpmYWxzZSwiZHVyYXRpb24iOjJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sImxlZFBvd2VyU2V0dGluZ3MiOnsiaWRsZVN0YXRlIjoxLCJpZGxlVmFsdWUiOjYwfSwibWFjcm8iOnt9LCJzbGVlcE1vZGVJblNlY29uZHMiOjE1LCJsb3dQb3dlck1vZGUiOjMwLCJtYXBwaW5ncyI6W119",
+        "hash": "71fd8d503dbebe3e6bee41a125d386bc"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 602,
+    "deviceName": "BlackWidow V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 602",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDIiLCJuYW1lIjoiU3RvY2sgNjAyIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjcsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjp0cnVlLCJkdXJhdGlvbiI6Mn19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibGVkUG93ZXJTZXR0aW5ncyI6eyJpZGxlU3RhdGUiOjEsImlkbGVWYWx1ZSI6NjB9LCJtYWNybyI6e30sInNsZWVwTW9kZUluU2Vjb25kcyI6MTUsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "7aea761cd87e058576d5b5167b7043a0"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 602,
+    "deviceName": "BlackWidow V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 602",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDIiLCJuYW1lIjoiU3RvY2sgNjAyIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjcsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjpmYWxzZSwiZHVyYXRpb24iOjJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sImxlZFBvd2VyU2V0dGluZ3MiOnsiaWRsZVN0YXRlIjoxLCJpZGxlVmFsdWUiOjYwfSwibWFjcm8iOnt9LCJzbGVlcE1vZGVJblNlY29uZHMiOjE1LCJsb3dQb3dlck1vZGUiOjMwLCJtYXBwaW5ncyI6W119",
+        "hash": "71fd8d503dbebe3e6bee41a125d386bc"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 602,
+    "deviceName": "BlackWidow V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 602",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDIiLCJuYW1lIjoiU3RvY2sgNjAyIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjcsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjpmYWxzZSwiZHVyYXRpb24iOjN9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sImxlZFBvd2VyU2V0dGluZ3MiOnsiaWRsZVN0YXRlIjoxLCJpZGxlVmFsdWUiOjYwfSwibWFjcm8iOnt9LCJzbGVlcE1vZGVJblNlY29uZHMiOjE1LCJsb3dQb3dlck1vZGUiOjMwLCJtYXBwaW5ncyI6W119",
+        "hash": "3c308d955c0140f1b8c9ccaadbd207f4"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 602,
+    "deviceName": "BlackWidow V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 602",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDIiLCJuYW1lIjoiU3RvY2sgNjAyIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEyLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3JCb29zdCI6MS43NX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibGVkUG93ZXJTZXR0aW5ncyI6eyJpZGxlU3RhdGUiOjEsImlkbGVWYWx1ZSI6NjB9LCJtYWNybyI6e30sInNsZWVwTW9kZUluU2Vjb25kcyI6MTUsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "ed48f1bb6049e63e082bdff48b4236d2"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 602,
+    "deviceName": "BlackWidow V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 602",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDIiLCJuYW1lIjoiU3RvY2sgNjAyIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiMwMDAwRkYiLCJpc1JhbmRvbSI6ZmFsc2UsImRpcmVjdGlvbiI6MX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibGVkUG93ZXJTZXR0aW5ncyI6eyJpZGxlU3RhdGUiOjEsImlkbGVWYWx1ZSI6NjB9LCJtYWNybyI6e30sInNsZWVwTW9kZUluU2Vjb25kcyI6MTUsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "3290d414157dcc287fffadbfa51ae5e2"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 602,
+    "deviceName": "BlackWidow V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 602",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDIiLCJuYW1lIjoiU3RvY2sgNjAyIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6ZmFsc2UsImRpcmVjdGlvbiI6MX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibGVkUG93ZXJTZXR0aW5ncyI6eyJpZGxlU3RhdGUiOjEsImlkbGVWYWx1ZSI6NjB9LCJtYWNybyI6e30sInNsZWVwTW9kZUluU2Vjb25kcyI6MTUsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "72aefc0a3b11ff1fcf5523adfb6152bc"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 602,
+    "deviceName": "BlackWidow V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 602",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDIiLCJuYW1lIjoiU3RvY2sgNjAyIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6dHJ1ZSwiZGlyZWN0aW9uIjoxfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJsZWRQb3dlclNldHRpbmdzIjp7ImlkbGVTdGF0ZSI6MSwiaWRsZVZhbHVlIjo2MH0sIm1hY3JvIjp7fSwic2xlZXBNb2RlSW5TZWNvbmRzIjoxNSwibG93UG93ZXJNb2RlIjozMCwibWFwcGluZ3MiOltdfQ==",
+        "hash": "9efaa35079d96b9d9bf95473407ffc43"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 602,
+    "deviceName": "BlackWidow V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 602",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDIiLCJuYW1lIjoiU3RvY2sgNjAyIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6ZmFsc2UsImRpcmVjdGlvbiI6MX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibGVkUG93ZXJTZXR0aW5ncyI6eyJpZGxlU3RhdGUiOjEsImlkbGVWYWx1ZSI6NjB9LCJtYWNybyI6e30sInNsZWVwTW9kZUluU2Vjb25kcyI6MTUsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "72aefc0a3b11ff1fcf5523adfb6152bc"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 602,
+    "deviceName": "BlackWidow V3 Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 602",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDIiLCJuYW1lIjoiU3RvY2sgNjAyIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6ZmFsc2UsImRpcmVjdGlvbiI6MH19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibGVkUG93ZXJTZXR0aW5ncyI6eyJpZGxlU3RhdGUiOjEsImlkbGVWYWx1ZSI6NjB9LCJtYWNybyI6e30sInNsZWVwTW9kZUluU2Vjb25kcyI6MTUsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "fad771b2e3b18c48fb2b5ab1d00625f7"
+      }
+    ],
+    "macros": []
+  }
+]

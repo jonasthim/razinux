@@ -1,4 +1,7 @@
-use super::{MacroBindingPlayback, ProfileBundle, WorkspaceError, validation::text};
+use super::{
+    MacroBindingPlayback, ProfileBundle, SAVED_BRIGHTNESS_RANGE, SavedBrightness,
+    SavedEffectLimits, SavedLightingEffect, WorkspaceError, validation::text,
+};
 use crate::device::DeviceId;
 use serde::{Deserialize, Serialize};
 use serde_json::Number;
@@ -23,6 +26,11 @@ impl ProfileBundle {
                     mode: None,
                     ..SavedSnapTap::default()
                 }),
+                brightness: Some(SavedBrightness {
+                    percent: 100,
+                    enabled: true,
+                }),
+                quick_effect: Some(SavedLightingEffect::Spectrum),
                 game_mode: Some(SavedGameMode {
                     state: SavedGameModeState::Off,
                     focus_only: None,
@@ -45,6 +53,20 @@ pub enum DigitalKeyboardModel {
     BlackWidowV4X,
     DeathStalkerV2,
     BlackWidowV475,
+    HuntsmanV2Tenkeyless,
+    HuntsmanV2,
+    OrnataV3,
+    DeathStalkerV2Pro,
+    DeathStalkerV2ProTenkeyless,
+    OrnataV3Tenkeyless,
+    BlackWidowChroma,
+    BlackWidowTeChroma,
+    HuntsmanElite,
+    Huntsman,
+    BlackWidowElite,
+    HuntsmanTournamentEdition,
+    OrnataV2,
+    CynosaV2,
 }
 
 impl DigitalKeyboardModel {
@@ -56,6 +78,20 @@ impl DigitalKeyboardModel {
             659 => Some(Self::BlackWidowV4X),
             661 => Some(Self::DeathStalkerV2),
             677 => Some(Self::BlackWidowV475),
+            619 => Some(Self::HuntsmanV2Tenkeyless),
+            620 => Some(Self::HuntsmanV2),
+            655 => Some(Self::OrnataV3),
+            658 => Some(Self::DeathStalkerV2Pro),
+            664 => Some(Self::DeathStalkerV2ProTenkeyless),
+            675 => Some(Self::OrnataV3Tenkeyless),
+            515 => Some(Self::BlackWidowChroma),
+            521 => Some(Self::BlackWidowTeChroma),
+            550 => Some(Self::HuntsmanElite),
+            551 => Some(Self::Huntsman),
+            552 => Some(Self::BlackWidowElite),
+            579 => Some(Self::HuntsmanTournamentEdition),
+            605 => Some(Self::OrnataV2),
+            606 => Some(Self::CynosaV2),
             _ => None,
         }
     }
@@ -68,6 +104,31 @@ impl DigitalKeyboardModel {
             Self::BlackWidowV4X => "Razer BlackWidow V4 X",
             Self::DeathStalkerV2 => "Razer DeathStalker V2",
             Self::BlackWidowV475 => "Razer BlackWidow V4 75%",
+            Self::HuntsmanV2Tenkeyless => "Razer Huntsman V2 Tenkeyless",
+            Self::HuntsmanV2 => "Razer Huntsman V2",
+            Self::OrnataV3 => "Razer Ornata V3",
+            Self::DeathStalkerV2Pro => "Razer DeathStalker V2 Pro",
+            Self::DeathStalkerV2ProTenkeyless => "Razer DeathStalker V2 Pro Tenkeyless",
+            Self::OrnataV3Tenkeyless => "Razer Ornata V3 Tenkeyless",
+            Self::BlackWidowChroma => "Razer BlackWidow Chroma",
+            Self::BlackWidowTeChroma => "Razer BlackWidow TE Chroma",
+            Self::HuntsmanElite => "Razer Huntsman Elite",
+            Self::Huntsman => "Razer Huntsman",
+            Self::BlackWidowElite => "Razer BlackWidow Elite",
+            Self::HuntsmanTournamentEdition => "Razer Huntsman Tournament Edition",
+            Self::OrnataV2 => "Razer Ornata V2",
+            Self::CynosaV2 => "Razer Cynosa V2",
+        }
+    }
+
+    pub fn supports_saved_lighting(self) -> bool {
+        !matches!(self, Self::HuntsmanElite)
+    }
+
+    pub fn saved_effect_limits(self) -> SavedEffectLimits {
+        match self {
+            Self::OrnataV3Tenkeyless => SavedEffectLimits::ORNATA_V3_TENKEYLESS,
+            _ => SavedEffectLimits::DIGITAL_KEYBOARD,
         }
     }
 
@@ -76,7 +137,22 @@ impl DigitalKeyboardModel {
             Self::BlackWidowV3
             | Self::BlackWidowV3Pro
             | Self::BlackWidowV4X
-            | Self::DeathStalkerV2 => FULL_SIZE_DIGITAL_INPUTS,
+            | Self::DeathStalkerV2
+            | Self::HuntsmanV2
+            | Self::OrnataV3
+            | Self::DeathStalkerV2Pro
+            | Self::BlackWidowChroma
+            | Self::HuntsmanElite
+            | Self::Huntsman
+            | Self::BlackWidowElite
+            | Self::OrnataV2
+            | Self::CynosaV2 => FULL_SIZE_DIGITAL_INPUTS,
+            Self::HuntsmanV2Tenkeyless
+            | Self::BlackWidowTeChroma
+            | Self::HuntsmanTournamentEdition => TENKEYLESS_DIGITAL_INPUTS,
+            Self::DeathStalkerV2ProTenkeyless | Self::OrnataV3Tenkeyless => {
+                TENKEYLESS_WITHOUT_SYSTEM_KEYS_INPUTS
+            }
             Self::BlackWidowV3MiniHyperSpeed => MINI_DIGITAL_INPUTS,
             Self::BlackWidowV475 => COMPACT_DIGITAL_INPUTS,
         }
@@ -89,6 +165,18 @@ const FULL_SIZE_DIGITAL_INPUTS: &[u8] = &[
     54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77,
     78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 101,
     224, 225, 226, 228, 229, 230,
+];
+const TENKEYLESS_DIGITAL_INPUTS: &[u8] = &[
+    4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+    29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 51, 52, 53,
+    54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77,
+    78, 79, 80, 81, 82, 101, 224, 225, 226, 228, 229, 230,
+];
+const TENKEYLESS_WITHOUT_SYSTEM_KEYS_INPUTS: &[u8] = &[
+    4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+    29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 51, 52, 53,
+    54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 73, 74, 75, 76, 77, 78, 79, 80,
+    81, 82, 101, 224, 225, 226, 228, 229, 230,
 ];
 const MINI_DIGITAL_INPUTS: &[u8] = &[
     4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
@@ -110,16 +198,28 @@ pub enum ImportedKeyboardProfile {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         snap_tap: Option<SavedSnapTap>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
+        brightness: Option<SavedBrightness>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        quick_effect: Option<SavedLightingEffect>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
         game_mode: Option<SavedGameMode>,
     },
     BlackWidowV4 {
         assignments: Vec<SavedKeyboardAssignment>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        brightness: Option<SavedBrightness>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        quick_effect: Option<SavedLightingEffect>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         game_mode: Option<SavedGameMode>,
     },
     Digital {
         family: DigitalKeyboardModel,
         assignments: Vec<SavedKeyboardAssignment>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        brightness: Option<SavedBrightness>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        quick_effect: Option<SavedLightingEffect>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         game_mode: Option<SavedGameMode>,
     },
@@ -165,6 +265,71 @@ impl ImportedKeyboardProfile {
                 Some(assignments)
             }
             Self::HuntsmanV3Pro { .. } => None,
+        }
+    }
+
+    pub fn brightness(&self) -> Option<SavedBrightness> {
+        match self {
+            Self::HuntsmanV3Pro { brightness, .. }
+            | Self::BlackWidowV4 { brightness, .. }
+            | Self::Digital { brightness, .. } => *brightness,
+        }
+    }
+
+    pub fn brightness_mut(&mut self) -> Option<&mut SavedBrightness> {
+        match self {
+            Self::HuntsmanV3Pro { brightness, .. }
+            | Self::BlackWidowV4 { brightness, .. }
+            | Self::Digital { brightness, .. } => brightness.as_mut(),
+        }
+    }
+
+    pub fn quick_effect(&self) -> Option<SavedLightingEffect> {
+        match self {
+            Self::HuntsmanV3Pro { quick_effect, .. }
+            | Self::BlackWidowV4 { quick_effect, .. }
+            | Self::Digital { quick_effect, .. } => *quick_effect,
+        }
+    }
+
+    pub fn quick_effect_mut(&mut self) -> Option<&mut SavedLightingEffect> {
+        match self {
+            Self::HuntsmanV3Pro { quick_effect, .. }
+            | Self::BlackWidowV4 { quick_effect, .. }
+            | Self::Digital { quick_effect, .. } => quick_effect.as_mut(),
+        }
+    }
+
+    pub fn lighting_mut(
+        &mut self,
+    ) -> (
+        Option<&mut SavedBrightness>,
+        Option<&mut SavedLightingEffect>,
+    ) {
+        match self {
+            Self::HuntsmanV3Pro {
+                brightness,
+                quick_effect,
+                ..
+            }
+            | Self::BlackWidowV4 {
+                brightness,
+                quick_effect,
+                ..
+            }
+            | Self::Digital {
+                brightness,
+                quick_effect,
+                ..
+            } => (brightness.as_mut(), quick_effect.as_mut()),
+        }
+    }
+
+    pub fn saved_effect_limits(&self) -> SavedEffectLimits {
+        match self {
+            Self::HuntsmanV3Pro { .. } => SavedEffectLimits::HUNTSMAN_V3_PRO,
+            Self::BlackWidowV4 { .. } => SavedEffectLimits::DIGITAL_KEYBOARD,
+            Self::Digital { family, .. } => family.saved_effect_limits(),
         }
     }
 
@@ -234,11 +399,36 @@ impl ImportedKeyboardProfile {
     }
 
     pub(super) fn validate(&self) -> Result<(), WorkspaceError> {
+        if self
+            .digital_family()
+            .is_some_and(|family| !family.supports_saved_lighting())
+            && (self.brightness().is_some() || self.quick_effect().is_some())
+        {
+            return Err(WorkspaceError::Invalid(
+                "Saved keyboard lighting is unavailable for this model".into(),
+            ));
+        }
+        if self.brightness().is_some_and(|brightness| {
+            !SAVED_BRIGHTNESS_RANGE.contains(u16::from(brightness.percent))
+        }) {
+            return Err(WorkspaceError::Invalid(
+                "Invalid saved keyboard brightness".into(),
+            ));
+        }
+        if self
+            .quick_effect()
+            .is_some_and(|effect| !self.saved_effect_limits().permits(effect))
+        {
+            return Err(WorkspaceError::Invalid(
+                "Invalid saved keyboard effect".into(),
+            ));
+        }
         let assignments = match self {
             Self::HuntsmanV3Pro {
                 actuation,
                 snap_tap,
                 game_mode,
+                ..
             } => {
                 if snap_tap
                     .as_ref()
@@ -248,7 +438,12 @@ impl ImportedKeyboardProfile {
                         "Invalid saved Snap Tap pair".into(),
                     ));
                 }
-                return actuation.validate(snap_tap.is_some() || game_mode.is_some());
+                return actuation.validate(
+                    snap_tap.is_some()
+                        || game_mode.is_some()
+                        || self.brightness().is_some()
+                        || self.quick_effect().is_some(),
+                );
             }
             Self::BlackWidowV4 { assignments, .. } | Self::Digital { assignments, .. } => {
                 assignments

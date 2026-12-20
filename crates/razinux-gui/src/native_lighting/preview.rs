@@ -6,7 +6,7 @@ use razinux_core::{
         LightingPreviewTidal, PreviewStep,
     },
     settings::Rgb,
-    workspace::{SavedEffectColor, SavedMouseEffect, SavedMouseLighting},
+    workspace::{SavedEffectColor, SavedLightingEffect, SavedMouseLighting},
 };
 use std::{
     sync::{
@@ -232,9 +232,9 @@ fn saved_effect_preview(lighting: SavedMouseLighting) -> Option<LightingPreviewE
     }
     use SavedEffectColor::{Blank, Rgb};
     Some(match lighting.quick_effect? {
-        SavedMouseEffect::Static { color } => LightingPreviewEffect::Static { colour: color },
-        SavedMouseEffect::Spectrum => LightingPreviewEffect::Spectrum {},
-        SavedMouseEffect::Breathing {
+        SavedLightingEffect::Static { color } => LightingPreviewEffect::Static { colour: color },
+        SavedLightingEffect::Spectrum => LightingPreviewEffect::Spectrum {},
+        SavedLightingEffect::Breathing {
             first,
             second,
             random,
@@ -251,7 +251,7 @@ fn saved_effect_preview(lighting: SavedMouseLighting) -> Option<LightingPreviewE
             };
             LightingPreviewEffect::Breathing { colours }
         }
-        SavedMouseEffect::Tidal {
+        SavedLightingEffect::Tidal {
             first,
             second,
             random,
@@ -264,6 +264,14 @@ fn saved_effect_preview(lighting: SavedMouseLighting) -> Option<LightingPreviewE
             };
             LightingPreviewEffect::Tidal { colours, direction }
         }
-        SavedMouseEffect::Reactive { .. } | SavedMouseEffect::Audio { .. } => return None,
+        SavedLightingEffect::Reactive { .. }
+        | SavedLightingEffect::Audio { .. }
+        | SavedLightingEffect::Wave { .. }
+        | SavedLightingEffect::Fire
+        | SavedLightingEffect::Starlight { .. }
+        | SavedLightingEffect::Radiate { .. }
+        | SavedLightingEffect::Ripple { .. }
+        | SavedLightingEffect::Ambient { .. }
+        | SavedLightingEffect::Wheel { .. } => return None,
     })
 }

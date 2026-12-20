@@ -15,6 +15,7 @@ use razinux_core::{
 pub(super) struct Draft {
     base: ImportedHeadsetProfile,
     edited: ImportedHeadsetProfile,
+    page: headset::SavedAudioPage,
 }
 
 impl Draft {
@@ -22,7 +23,12 @@ impl Draft {
         Self {
             base: headset.clone(),
             edited: headset.clone(),
+            page: Default::default(),
         }
+    }
+
+    pub(super) fn mark_saved(&mut self) {
+        self.base.clone_from(&self.edited);
     }
 
     fn dirty(&self) -> bool {
@@ -82,9 +88,18 @@ impl DesktopApp {
             .entry((profile, device))
             .or_insert_with(|| Draft::new(headset));
         if !draft.dirty() && &draft.base != headset {
-            *draft = Draft::new(headset);
+            draft.base.clone_from(headset);
+            draft.edited.clone_from(headset);
         }
-        headset::show_saved_audio(ui, content, profile, device, &mut draft.edited, interactive);
+        headset::show_saved_audio(
+            ui,
+            content,
+            profile,
+            device,
+            &mut draft.edited,
+            &mut draft.page,
+            interactive,
+        );
     }
 
     pub(super) fn saved_headset_dock(

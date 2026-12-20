@@ -634,11 +634,13 @@ impl DesktopApp {
                 }
             }
             AfterCommit::SavedHeadsetAudio(profile, device) => {
-                self.saved_headset_audio.remove(&(profile, device));
+                if let Some(draft) = self.saved_headset_audio.get_mut(&(profile, device)) {
+                    draft.mark_saved();
+                }
                 self.notices.push(
                     NoticeKind::Success,
-                    "Equaliser saved to profile".into(),
-                    "The saved playback equaliser was updated.".into(),
+                    "Audio saved to profile".into(),
+                    "The saved audio settings were updated.".into(),
                     self.started.elapsed().as_millis() as u64,
                 );
             }

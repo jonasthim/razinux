@@ -1,0 +1,13 @@
+{
+  "productId": 170,
+  "deviceName": "Razer Basilisk V3 Pro",
+  "category": "MOUSE",
+  "profiles": [
+    {
+      "name": "Stock 170",
+      "payload": "eyJndWlkIjoiZml4dHVyZS0xNzAiLCJuYW1lIjoiU3RvY2sgMTcwIiwiZHBpIjp7IngiOjE4MDAsInkiOjE4MDB9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6ZmFsc2UsInZhbHVlIjoxMDB9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sInNjcm9sbFdoZWVsIjp7ImFjY2VsZXJhdGlvbkVuYWJsZWQiOmZhbHNlLCJzbWFydFJlZWxFbmFibGVkIjpmYWxzZSwic2Nyb2xsTW9kZSI6IlRhY3RpbGUifSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjN9LCJsZWRQb3dlclNldHRpbmdzIjp7ImlkbGVTdGF0ZSI6MSwiaWxlU3RhdGVWYWx1ZSI6NjB9LCJsb3dCYXR0ZXJ5RWZmZWN0cyI6NSwibWFwcGluZ3MiOltdLCJkcGlTdGFnZXMiOnsic3RhZ2VzIjpbeyJ4Ijo0MDAsInkiOjQwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjgwMCwieSI6ODAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6MTYwMCwieSI6MTYwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjMyMDAsInkiOjMyMDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX0seyJ4Ijo2NDAwLCJ5Ijo2NDAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9XSwiYWN0aXZlIjozLCJlbmFibGUiOnRydWUsImNvdW50Ijo1fSwicG9sbGluZ1JhdGVXaXJlbGVzcyI6MTAwMCwicG9sbGluZ1JhdGUiOjEwMDB9",
+      "hash": "e1d27a591df42e2e804401921776efe0"
+    }
+  ],
+  "macros": []
+}

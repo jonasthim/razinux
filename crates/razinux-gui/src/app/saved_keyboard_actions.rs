@@ -4,7 +4,7 @@ use crate::{
     ui::{
         chrome,
         overlays::{self, DockAction},
-        screens::{common, keyboard, keyboard_edit::KeyboardEdit},
+        screens::{common, keyboard, keyboard_edit::KeyboardEdit, lighting},
         state::{DeviceSection, DockState, Route},
     },
 };
@@ -15,10 +15,10 @@ use razinux_core::{
     settings::{Assignment, DeviceSettings, KeyRemap, KeyboardSettings},
     synapse4::{blackwidow_v4_key_name, saved_keyboard_usage},
     workspace::{
-        ImportedKeyboardProfile, Macro, SavedContinuousRapidTriggerEdit, SavedGameModeEdit,
-        SavedGameModeSetting, SavedHuntsmanKeyEdit, SavedKeyboardAction, SavedKeyboardAssignment,
-        SavedKeyboardLayer, SavedSnapTapEdit, SavedSnapTapSetting, SavedStageEdit, Workspace,
-        WorkspaceEdit,
+        ImportedKeyboardProfile, Macro, SavedBrightnessEdit, SavedContinuousRapidTriggerEdit,
+        SavedEffectEdit, SavedGameModeEdit, SavedGameModeSetting, SavedHuntsmanKeyEdit,
+        SavedKeyboardAction, SavedKeyboardAssignment, SavedKeyboardLayer, SavedSnapTapEdit,
+        SavedSnapTapSetting, SavedStageEdit, Workspace, WorkspaceEdit,
     },
 };
 use std::collections::{BTreeMap, BTreeSet};
@@ -41,6 +41,7 @@ pub(super) struct Draft {
     key_edits: Vec<SavedHuntsmanKeyEdit>,
     game_mode_edits: Vec<SavedGameModeSetting>,
     page: keyboard::PageState,
+    lighting: lighting::SavedEffectControls,
 }
 
 impl Draft {
@@ -51,6 +52,7 @@ impl Draft {
             key_edits: Vec::new(),
             game_mode_edits: Vec::new(),
             page: keyboard::PageState::default(),
+            lighting: lighting::SavedEffectControls::default(),
         }
     }
 
@@ -74,11 +76,13 @@ impl Draft {
                     actuation: base,
                     snap_tap: base_snap_tap,
                     game_mode: base_game_mode,
+                    ..
                 },
                 ImportedKeyboardProfile::HuntsmanV3Pro {
                     actuation: edited,
                     snap_tap: edited_snap_tap,
                     game_mode: edited_game_mode,
+                    ..
                 },
             ) = (&self.base, &self.edited)
             {
@@ -95,6 +99,8 @@ impl Draft {
                 return count_changes(&saved, &edits)
                     + usize::from(base_snap_tap != edited_snap_tap)
                     + usize::from(base_game_mode != edited_game_mode)
+                    + usize::from(self.base.brightness() != self.edited.brightness())
+                    + usize::from(self.base.quick_effect() != self.edited.quick_effect())
                     + usize::from(
                         base.continuous_rapid_trigger != edited.continuous_rapid_trigger,
                     );
@@ -111,6 +117,8 @@ impl Draft {
             .collect();
         count_changes(&saved, &edits)
             + usize::from(self.base.game_mode() != self.edited.game_mode())
+            + usize::from(self.base.brightness() != self.edited.brightness())
+            + usize::from(self.base.quick_effect() != self.edited.quick_effect())
     }
 
     fn edit(&mut self, edit: KeyboardEdit) {
@@ -540,6 +548,9 @@ impl DesktopApp {
             Route::SavedKeyboardOverview(profile, device) => {
                 (profile, device, DeviceSection::Overview)
             }
+            Route::SavedKeyboardLighting(profile, device) => {
+                (profile, device, DeviceSection::Lighting)
+            }
             _ => return false,
         };
         let Some(profile) = self
@@ -553,7 +564,14 @@ impl DesktopApp {
         let Some(keyboard) = profile.imported_keyboards.get(&device) else {
             return false;
         };
-        let overview_available = keyboard.game_mode().is_some();
+        let mut sections = Vec::new();
+        if keyboard.game_mode().is_some() {
+            sections.push(DeviceSection::Overview);
+        }
+        if keyboard.brightness().is_some() || keyboard.quick_effect().is_some() {
+            sections.push(DeviceSection::Lighting);
+        }
+        sections.push(DeviceSection::Keys);
         if let Some(route) = chrome::saved_keyboard_side(
             ui,
             window,
@@ -561,7 +579,7 @@ impl DesktopApp {
             device,
             keyboard.name(),
             section,
-            overview_available,
+            &sections,
         ) {
             self.navigate(route);
         }
@@ -592,6 +610,7 @@ impl DesktopApp {
         if !draft.dirty() && &draft.base != assignments {
             draft.base.clone_from(assignments);
             draft.edited.clone_from(assignments);
+            draft.lighting = Default::default();
         }
         let (display, settings, options) = preview(device, &draft.edited, &self.workspace.macros);
         let data = common::PageData {
@@ -606,6 +625,18 @@ impl DesktopApp {
             interactive,
             macros: &self.workspace.macros,
         };
+        if matches!(self.route, Route::SavedKeyboardLighting(..)) {
+            ui.add_enabled_ui(interactive, |ui| {
+                keyboard::show_saved_lighting(
+                    ui,
+                    content,
+                    &data,
+                    &mut draft.edited,
+                    &mut draft.lighting,
+                );
+            });
+            return;
+        }
         let actions = if matches!(self.route, Route::SavedKeyboardOverview(..))
             && let Some(game_mode) = draft.edited.game_mode()
         {
@@ -677,6 +708,7 @@ impl DesktopApp {
                 draft.edited.clone_from(&draft.base);
                 draft.key_edits.clear();
                 draft.game_mode_edits.clear();
+                draft.lighting = Default::default();
             }
             Some(DockAction::Save) => {
                 let edit = match (&draft.base, &draft.edited) {
@@ -701,6 +733,21 @@ impl DesktopApp {
                         expected: base.clone(),
                         assignments: edited.clone(),
                         game_mode: draft.pending_game_mode(),
+                        brightness: draft
+                            .base
+                            .brightness()
+                            .zip(draft.edited.brightness())
+                            .and_then(|(expected, edited)| {
+                                (expected != edited)
+                                    .then_some(SavedBrightnessEdit { expected, edited })
+                            }),
+                        quick_effect: draft
+                            .base
+                            .quick_effect()
+                            .zip(draft.edited.quick_effect())
+                            .and_then(|(expected, edited)| {
+                                (expected != edited).then_some(SavedEffectEdit { expected, edited })
+                            }),
                     },
                     (
                         ImportedKeyboardProfile::HuntsmanV3Pro {
@@ -718,6 +765,21 @@ impl DesktopApp {
                         device,
                         changes: draft.key_edits.clone(),
                         game_mode: draft.pending_game_mode(),
+                        brightness: draft
+                            .base
+                            .brightness()
+                            .zip(draft.edited.brightness())
+                            .and_then(|(expected, edited)| {
+                                (expected != edited)
+                                    .then_some(SavedBrightnessEdit { expected, edited })
+                            }),
+                        quick_effect: draft
+                            .base
+                            .quick_effect()
+                            .zip(draft.edited.quick_effect())
+                            .and_then(|(expected, edited)| {
+                                (expected != edited).then_some(SavedEffectEdit { expected, edited })
+                            }),
                         snap_tap: edited_snap_tap.as_ref().and_then(|setting| {
                             (edited_snap_tap != base_snap_tap).then(|| SavedSnapTapEdit {
                                 expected: base_snap_tap.clone(),

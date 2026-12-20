@@ -1440,7 +1440,7 @@ fn viper_v3_pro_import_reports_absent_and_unsupported_macro_links() {
 
 #[test]
 fn viper_mini_import_preserves_saved_brightness_and_enable_state() {
-    use razinux_core::workspace::SavedMouseBrightness;
+    use razinux_core::workspace::SavedBrightness;
 
     let mut file =
         Synapse4File::from_bytes(include_bytes!("fixtures/viper-mini-brightness.synapse4"))
@@ -1450,7 +1450,7 @@ fn viper_mini_import_preserves_saved_brightness_and_enable_state() {
         .into_iter()
         .enumerate()
     {
-        let expected = Some(SavedMouseBrightness { enabled, percent });
+        let expected = Some(SavedBrightness { enabled, percent });
         let draft = file.draft_viper_mini_profile(index).unwrap();
         let mouse = draft.profile.imported_mice.values().next().unwrap();
         assert_eq!(mouse.brightness, expected);
@@ -1511,7 +1511,7 @@ fn viper_mini_import_preserves_saved_brightness_and_enable_state() {
 
 #[test]
 fn naga_import_preserves_saved_brightness_without_assigning_the_mouse() {
-    use razinux_core::workspace::SavedMouseBrightness;
+    use razinux_core::workspace::SavedBrightness;
 
     let file =
         Synapse4File::from_bytes(include_bytes!("fixtures/naga-brightness.synapse4")).unwrap();
@@ -1527,10 +1527,7 @@ fn naga_import_preserves_saved_brightness_without_assigning_the_mouse() {
         let reloaded = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
         let profile = reloaded.export_profile(profile_id).unwrap().profile;
         let mouse = profile.imported_mice.values().next().unwrap();
-        assert_eq!(
-            mouse.brightness,
-            Some(SavedMouseBrightness { enabled, percent })
-        );
+        assert_eq!(mouse.brightness, Some(SavedBrightness { enabled, percent }));
         assert_eq!(mouse.target, None);
         assert!(profile.devices.is_empty());
     }
@@ -1539,7 +1536,7 @@ fn naga_import_preserves_saved_brightness_without_assigning_the_mouse() {
 #[test]
 fn naga_quick_effects_survive_profile_and_workspace_round_trips() {
     use razinux_core::workspace::{
-        SavedAudioGain, SavedEffectColor, SavedMouseEffect as Effect, SavedReactiveDuration,
+        SavedAudioGain, SavedEffectColor, SavedLightingEffect as Effect, SavedReactiveDuration,
         SavedTidalDirection,
     };
 
@@ -1623,7 +1620,7 @@ fn naga_quick_effects_survive_profile_and_workspace_round_trips() {
 
 #[test]
 fn edit_saved_naga_effect_checks_profile_scope_and_stale_baseline() {
-    use razinux_core::workspace::{SavedMouseEffect, SavedMouseEffectKind};
+    use razinux_core::workspace::{SavedLightingEffect, SavedLightingEffectKind};
 
     let mut file =
         Synapse4File::from_bytes(include_bytes!("fixtures/naga-quick-effects.synapse4")).unwrap();
@@ -1635,10 +1632,13 @@ fn edit_saved_naga_effect_checks_profile_scope_and_stale_baseline() {
     let (&device, mouse) = draft.profile.imported_mice.first_key_value().unwrap();
     let (_, mut baseline) = mouse.editable_lighting().unwrap();
     assert_eq!(baseline.brightness, None);
-    assert_eq!(baseline.effect_choices(), &SavedMouseEffectKind::NAGA_PRO);
+    assert_eq!(
+        baseline.effect_choices(),
+        &SavedLightingEffectKind::NAGA_PRO
+    );
     assert!(matches!(
         baseline.quick_effect,
-        Some(SavedMouseEffect::Static { .. })
+        Some(SavedLightingEffect::Static { .. })
     ));
 
     let mut workspace = Workspace::default();
@@ -1662,7 +1662,7 @@ fn edit_saved_naga_effect_checks_profile_scope_and_stale_baseline() {
     assert_eq!(workspace, before);
 
     let mut wanted = baseline;
-    let effect = SavedMouseEffectKind::Tidal.naga_default();
+    let effect = SavedLightingEffectKind::Tidal.naga_default();
     wanted.quick_effect = Some(effect);
     let change = || WorkspaceEdit::EditSavedMouseLighting {
         profile,
@@ -2955,6 +2955,8 @@ fn blackwidow_game_mode_import_and_edits_match_the_reference_profiles() {
         expected: Vec::new(),
         assignments: Vec::new(),
         game_mode: Some(SavedGameModeEdit { expected, changes }),
+        brightness: None,
+        quick_effect: None,
     };
     for (before, after, edits) in [
         (0, 1, vec![Enabled(true), AltTab(true), AltF4(true)]),
@@ -2999,6 +3001,8 @@ fn blackwidow_saved_edit_keeps_other_layers_and_rejects_stale_profile_state() {
     };
     let original = assignments.clone();
     let game_mode = keyboard.game_mode();
+    let brightness = keyboard.brightness();
+    let quick_effect = keyboard.quick_effect();
     let mut edited = original.clone();
     let SavedKeyboardAction::Key { usage, .. } = &mut edited[0].action else {
         unreachable!();
@@ -3014,6 +3018,8 @@ fn blackwidow_saved_edit_keeps_other_layers_and_rejects_stale_profile_state() {
         expected: original.clone(),
         assignments: edited.clone(),
         game_mode: None,
+        brightness: None,
+        quick_effect: None,
     };
     workspace.edit(edit()).unwrap();
     let restored = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
@@ -3022,6 +3028,8 @@ fn blackwidow_saved_edit_keeps_other_layers_and_rejects_stale_profile_state() {
         ImportedKeyboardProfile::BlackWidowV4 {
             assignments: edited.clone(),
             game_mode,
+            brightness,
+            quick_effect,
         }
     );
     let mut newer = restored.clone();
@@ -3414,6 +3422,8 @@ fn saved_huntsman_stage_edits_match_synapse_and_preserve_other_settings() {
     })
     .collect::<Vec<_>>();
     let edit = |changes: Vec<_>| WorkspaceEdit::EditHuntsmanSettings {
+        brightness: None,
+        quick_effect: None,
         game_mode: None,
         snap_tap: None,
         profile,
@@ -3541,6 +3551,8 @@ fn removing_saved_huntsman_deeper_stages_matches_synapse() {
         })
         .collect::<Vec<_>>();
     let edit = |changes: Vec<_>| WorkspaceEdit::EditHuntsmanSettings {
+        brightness: None,
+        quick_effect: None,
         game_mode: None,
         snap_tap: None,
         profile,
@@ -3650,6 +3662,8 @@ fn saved_huntsman_primary_defaults_match_synapse() {
             changes.push(reset);
         }
         let edit = |changes: Vec<_>| WorkspaceEdit::EditHuntsmanSettings {
+            brightness: None,
+            quick_effect: None,
             game_mode: None,
             snap_tap: None,
             profile,
@@ -3725,6 +3739,8 @@ fn first_saved_huntsman_assignments_match_synapse() {
         })
         .collect::<Vec<_>>();
     let edit = |changes: Vec<_>| WorkspaceEdit::EditHuntsmanSettings {
+        brightness: None,
+        quick_effect: None,
         game_mode: None,
         snap_tap: None,
         profile,
@@ -3827,6 +3843,8 @@ fn new_saved_huntsman_deeper_stages_match_synapse() {
     assert!(SavedStageEdit::assign_deeper(&draft, "KEY_Z", Base, key(27)).is_none());
     assert!(SavedStageEdit::assign_deeper(&draft, "KEY_J", Base, key(14)).is_none());
     let edit = |changes: Vec<_>| WorkspaceEdit::EditHuntsmanSettings {
+        brightness: None,
+        quick_effect: None,
         game_mode: None,
         snap_tap: None,
         profile,
@@ -3914,6 +3932,8 @@ fn saved_huntsman_actuation_edits_match_synapse() {
     })
     .collect::<Vec<_>>();
     let edit = |changes: Vec<_>| WorkspaceEdit::EditHuntsmanSettings {
+        brightness: None,
+        quick_effect: None,
         game_mode: None,
         snap_tap: None,
         profile,
@@ -3967,6 +3987,8 @@ fn saved_huntsman_continuous_rapid_trigger_preserves_other_settings() {
         SavedStageEdit::set_actuation(&actuation.keys, "KEY_A", SavedKeyboardLayer::Base, 0, 19)
             .unwrap();
     let edit = |expected, enabled, changes: Vec<_>| WorkspaceEdit::EditHuntsmanSettings {
+        brightness: None,
+        quick_effect: None,
         game_mode: None,
         snap_tap: None,
         profile,
@@ -4120,6 +4142,8 @@ fn saved_huntsman_game_mode_edits_match_synapse_after_reenabling() {
         unreachable!()
     };
     let edit = |expected, changes| WorkspaceEdit::EditHuntsmanSettings {
+        brightness: None,
+        quick_effect: None,
         profile,
         device,
         changes: Vec::new(),
@@ -4281,6 +4305,8 @@ fn saved_huntsman_snap_tap_edits_match_synapse_and_preserve_profile() {
             .unwrap();
         let before_edit = workspace.export_profile(profile).unwrap();
         let edit = |expected: Option<SavedSnapTap>, setting| WorkspaceEdit::EditHuntsmanSettings {
+            brightness: None,
+            quick_effect: None,
             game_mode: None,
             profile,
             device,
@@ -4355,6 +4381,8 @@ fn saved_huntsman_per_key_rapid_trigger_preserves_unrelated_assignments() {
     };
     let mut keys = actuation.keys.clone();
     let edit = |changes| WorkspaceEdit::EditHuntsmanSettings {
+        brightness: None,
+        quick_effect: None,
         game_mode: None,
         snap_tap: None,
         profile,
@@ -4525,6 +4553,8 @@ fn saved_huntsman_rapid_trigger_sync_matches_selected_and_full_us_exports() {
             .import_profile(before.clone(), ImportConflict::KeepBoth)
             .unwrap();
         let edit = |change| WorkspaceEdit::EditHuntsmanSettings {
+            brightness: None,
+            quick_effect: None,
             game_mode: None,
             snap_tap: None,
             profile,
@@ -7046,7 +7076,7 @@ fn saved_basilisk_wheel_edits_match_each_reference_record_and_only_change_the_wh
 
 #[test]
 fn basilisk_v3_import_keeps_each_wheel_setting_and_independent_axes() {
-    use razinux_core::workspace::{MouseScrollMode, SavedMouseBrightness, SavedMouseScrollWheel};
+    use razinux_core::workspace::{MouseScrollMode, SavedBrightness, SavedMouseScrollWheel};
 
     let file = Synapse4File::from_bytes(include_bytes!("fixtures/basilisk-v3.synapse4")).unwrap();
     let stock = file.draft_basilisk_v3_profile(0).unwrap();
@@ -7087,7 +7117,7 @@ fn basilisk_v3_import_keeps_each_wheel_setting_and_independent_axes() {
         );
         assert_eq!(
             mouse.brightness,
-            Some(SavedMouseBrightness {
+            Some(SavedBrightness {
                 enabled: true,
                 percent: 70
             })
@@ -8097,7 +8127,7 @@ fn saved_cobra_lighting_matches_the_reference_and_preserves_the_rest_of_the_prof
 
 #[test]
 fn cobra_pro_import_preserves_measured_performance_and_light_levels() {
-    use razinux_core::workspace::SavedMouseBrightness;
+    use razinux_core::workspace::SavedBrightness;
     use razinux_service::workspace_repository::{decode_workspace, encode_workspace};
 
     let file = Synapse4File::from_bytes(include_bytes!("fixtures/cobra-pro.synapse4")).unwrap();
@@ -8109,7 +8139,7 @@ fn cobra_pro_import_preserves_measured_performance_and_light_levels() {
         ((1000, 8000), (true, 33), (true, 0)),
         ((1000, 1000), (true, 33), (true, 25)),
     ];
-    let setting = |(enabled, percent)| Some(SavedMouseBrightness { enabled, percent });
+    let setting = |(enabled, percent)| Some(SavedBrightness { enabled, percent });
     for (index, (rates, brightness, dimming)) in cases.into_iter().enumerate() {
         let draft = file.draft_cobra_pro_profile(index).unwrap();
         let mouse = draft.profile.imported_mice.values().next().unwrap();

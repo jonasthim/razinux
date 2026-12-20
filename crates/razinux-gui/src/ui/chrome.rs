@@ -255,6 +255,7 @@ pub fn rail(ui: &Ui, window: Rect, route: Route) -> Option<Route> {
         | Route::SavedMouseLighting(..)
         | Route::SavedKeyboardKeys(..)
         | Route::SavedKeyboardOverview(..)
+        | Route::SavedKeyboardLighting(..)
         | Route::SavedHeadsetAudio(..) => RailPage::Profiles,
         Route::Device(..)
         | Route::NativePerformance(_)
@@ -483,13 +484,8 @@ pub(crate) fn saved_keyboard_side(
     id: DeviceId,
     model: &str,
     active: DeviceSection,
-    overview_available: bool,
+    sections: &[DeviceSection],
 ) -> Option<Route> {
-    let sections = if overview_available {
-        &[DeviceSection::Overview, DeviceSection::Keys][..]
-    } else {
-        &[DeviceSection::Keys][..]
-    };
     device_side(
         ui,
         window,
@@ -499,6 +495,7 @@ pub(crate) fn saved_keyboard_side(
         sections,
         |section| match section {
             DeviceSection::Overview => Route::SavedKeyboardOverview(profile.id, id),
+            DeviceSection::Lighting => Route::SavedKeyboardLighting(profile.id, id),
             _ => Route::SavedKeyboardKeys(profile.id, id),
         },
     )

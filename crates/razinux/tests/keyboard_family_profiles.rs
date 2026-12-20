@@ -53,17 +53,119 @@ fn original_keyboard_exports_reopen_with_the_correct_family_and_assignments() {
             include_bytes!("fixtures/keyboard-family-stock-677.synapse4").as_slice(),
             include_bytes!("fixtures/keyboard-family-edited-677.synapse4").as_slice(),
         ),
+        (
+            619,
+            DigitalKeyboardModel::HuntsmanV2Tenkeyless,
+            85,
+            include_bytes!("fixtures/keyboard-family-stock-619.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-619.synapse4").as_slice(),
+        ),
+        (
+            620,
+            DigitalKeyboardModel::HuntsmanV2,
+            102,
+            include_bytes!("fixtures/keyboard-family-stock-620.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-620.synapse4").as_slice(),
+        ),
+        (
+            655,
+            DigitalKeyboardModel::OrnataV3,
+            102,
+            include_bytes!("fixtures/keyboard-family-stock-655.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-655.synapse4").as_slice(),
+        ),
+        (
+            658,
+            DigitalKeyboardModel::DeathStalkerV2Pro,
+            102,
+            include_bytes!("fixtures/keyboard-family-stock-658.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-658.synapse4").as_slice(),
+        ),
+        (
+            664,
+            DigitalKeyboardModel::DeathStalkerV2ProTenkeyless,
+            82,
+            include_bytes!("fixtures/keyboard-family-stock-664.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-664.synapse4").as_slice(),
+        ),
+        (
+            675,
+            DigitalKeyboardModel::OrnataV3Tenkeyless,
+            82,
+            include_bytes!("fixtures/keyboard-family-stock-675.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-675.synapse4").as_slice(),
+        ),
+        (
+            515,
+            DigitalKeyboardModel::BlackWidowChroma,
+            102,
+            include_bytes!("fixtures/keyboard-family-stock-515.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-515.synapse4").as_slice(),
+        ),
+        (
+            521,
+            DigitalKeyboardModel::BlackWidowTeChroma,
+            85,
+            include_bytes!("fixtures/keyboard-family-stock-521.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-521.synapse4").as_slice(),
+        ),
+        (
+            550,
+            DigitalKeyboardModel::HuntsmanElite,
+            102,
+            include_bytes!("fixtures/keyboard-family-stock-550.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-550.synapse4").as_slice(),
+        ),
+        (
+            551,
+            DigitalKeyboardModel::Huntsman,
+            102,
+            include_bytes!("fixtures/keyboard-family-stock-551.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-551.synapse4").as_slice(),
+        ),
+        (
+            552,
+            DigitalKeyboardModel::BlackWidowElite,
+            102,
+            include_bytes!("fixtures/keyboard-family-stock-552.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-552.synapse4").as_slice(),
+        ),
+        (
+            579,
+            DigitalKeyboardModel::HuntsmanTournamentEdition,
+            85,
+            include_bytes!("fixtures/keyboard-family-stock-579.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-579.synapse4").as_slice(),
+        ),
+        (
+            605,
+            DigitalKeyboardModel::OrnataV2,
+            102,
+            include_bytes!("fixtures/keyboard-family-stock-605.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-605.synapse4").as_slice(),
+        ),
+        (
+            606,
+            DigitalKeyboardModel::CynosaV2,
+            102,
+            include_bytes!("fixtures/keyboard-family-stock-606.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-606.synapse4").as_slice(),
+        ),
     ] {
         for (is_edited, bytes) in [(false, stock), (true, edited)] {
             let file = Synapse4File::from_bytes(bytes).unwrap();
             assert_eq!(file.product_id, product);
             let import = file.draft_digital_keyboard_family_profile(0).unwrap();
-            assert_eq!(import.skipped_assignments, 0);
+            assert_eq!(import.skipped_assignments, 0, "product {product}");
             let bundle = import.bundle;
             let (&device, keyboard) = bundle.profile.imported_keyboards.first_key_value().unwrap();
             assert_eq!(keyboard.digital_family(), Some(model));
             assert_eq!(model.input_usages().len(), input_count);
             assert!(bundle.profile.devices.is_empty());
+            if !model.supports_saved_lighting() {
+                assert!(keyboard.brightness().is_none());
+                assert!(keyboard.quick_effect().is_none());
+            }
             let mode = keyboard.game_mode().unwrap();
             assert_eq!(
                 mode.state,
@@ -82,14 +184,22 @@ fn original_keyboard_exports_reopen_with_the_correct_family_and_assignments() {
             assert_eq!(keyboard.assignments().len(), 4);
             let macro_id = bundle.macros[0].id;
             let original = keyboard.assignments().to_vec();
-            assert!(original.iter().any(|row| row.input_id == "KEY_A"
-                && row.layer == SavedKeyboardLayer::Second
-                && row.action
-                    == SavedKeyboardAction::Key {
-                        usage: 6,
-                        modifiers: vec![224],
-                        repeat_per_second: Some(7)
-                    }));
+            assert!(original.iter().any(|row| {
+                row.input_id == "KEY_A"
+                    && row.layer == SavedKeyboardLayer::Second
+                    && row.action
+                        == SavedKeyboardAction::Key {
+                            usage: 6,
+                            modifiers: if [590, 600, 602, 659, 661, 677].contains(&product) {
+                                vec![224]
+                            } else {
+                                vec![]
+                            },
+                            repeat_per_second: [590, 600, 602, 659, 661, 677]
+                                .contains(&product)
+                                .then_some(7),
+                        }
+            }));
             assert!(original.iter().any(|row| row.input_id == "KEY_D"
                 && row.action
                     == SavedKeyboardAction::Macro {
@@ -116,6 +226,8 @@ fn original_keyboard_exports_reopen_with_the_correct_family_and_assignments() {
                         expected: mode,
                         changes: vec![SavedGameModeSetting::Enabled(false)],
                     }),
+                    brightness: None,
+                    quick_effect: None,
                 })
                 .unwrap();
             let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
@@ -154,4 +266,342 @@ fn mini_import_reports_unavailable_physical_inputs() {
             .len(),
         4
     );
+}
+
+#[test]
+fn saved_keyboard_brightness_preserves_other_saved_settings_and_rejects_stale_edits() {
+    use razinux_core::workspace::{
+        SavedBrightness, SavedBrightnessEdit, SavedBrightnessSlider, WorkspaceError,
+    };
+    for product in [
+        515, 521, 551, 552, 579, 590, 600, 602, 605, 606, 619, 620, 647, 655, 658, 659, 661, 664,
+        675, 677, 678,
+    ] {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!(
+            "tests/fixtures/keyboard-family-brightness-{product}.synapse4"
+        ));
+        let file = Synapse4File::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+        let bundle = lighting_profile(&file, product);
+        let (&device, keyboard) = bundle.profile.imported_keyboards.first_key_value().unwrap();
+        let baseline = SavedBrightness {
+            enabled: false,
+            percent: 100,
+        };
+        assert_eq!(keyboard.brightness(), Some(baseline));
+        let original = keyboard.clone();
+        let assignments = keyboard.assignments().to_vec();
+        let mut next = baseline;
+        SavedBrightnessSlider::SetSwitchFromLevel.set_level(&mut next, 25);
+        assert_eq!(
+            next,
+            SavedBrightness {
+                enabled: true,
+                percent: 25
+            }
+        );
+        let mut workspace = Workspace::default();
+        let profile = workspace
+            .import_profile(bundle, ImportConflict::Reject)
+            .unwrap();
+        let edit = |expected, edited| {
+            let brightness = Some(SavedBrightnessEdit { expected, edited });
+            keyboard_lighting_edit(product, profile, device, &assignments, brightness, None)
+        };
+        workspace.edit(edit(baseline, next)).unwrap();
+        let before = workspace.clone();
+        assert!(matches!(
+            workspace.edit(edit(baseline, next)),
+            Err(WorkspaceError::Conflict)
+        ));
+        assert!(
+            workspace
+                .edit(edit(
+                    next,
+                    SavedBrightness {
+                        enabled: true,
+                        percent: 101
+                    }
+                ))
+                .is_err()
+        );
+        assert_eq!(workspace, before);
+        let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+        let mut expected = original;
+        *expected.brightness_mut().unwrap() = next;
+        assert_eq!(reopened.profiles[0].imported_keyboards[&device], expected);
+    }
+}
+
+#[test]
+fn saved_keyboard_effects_match_all_measured_original_exports() {
+    use razinux_core::workspace::{
+        SavedAmbientScreen as Screen, SavedAudioGain, SavedEffectColor as Color, SavedEffectEdit,
+        SavedEffectLimits, SavedLightingEffect as Effect, SavedLightingEffectKind as Kind,
+        SavedReactiveDuration as Duration, SavedTidalDirection as Tidal,
+        SavedWaveDirection as Wave, SavedWheelDirection as Wheel,
+    };
+    let limits = SavedEffectLimits::DIGITAL_KEYBOARD;
+    let custom = [0x24, 0x68, 0xac];
+    let first = Color::Rgb(custom);
+    let second = Color::Rgb([0xac, 0x68, 0x24]);
+    let breathe = |second, random| Effect::Breathing {
+        first,
+        second,
+        random,
+    };
+    let star = |second, random, duration| Effect::Starlight {
+        first,
+        second,
+        random,
+        duration,
+    };
+    let tidal = |second, random, direction| Effect::Tidal {
+        first,
+        second,
+        random,
+        direction,
+    };
+    let default_kinds = [
+        Kind::Ambient,
+        Kind::Audio,
+        Kind::Breathing,
+        Kind::Fire,
+        Kind::Reactive,
+        Kind::Ripple,
+        Kind::Spectrum,
+        Kind::Starlight,
+        Kind::Static,
+        Kind::Tidal,
+        Kind::Wave,
+        Kind::Wheel,
+    ];
+    let mut expected: Vec<_> = default_kinds
+        .into_iter()
+        .map(|kind| limits.default_effect(kind))
+        .collect();
+    expected.extend([
+        Effect::Wave {
+            direction: Wave::Left,
+        },
+        Effect::Wave {
+            direction: Wave::Right,
+        },
+        Effect::Static { color: custom },
+        breathe(Color::Blank, false),
+        breathe(second, false),
+        breathe(second, true),
+        breathe(second, false),
+        Effect::Reactive {
+            color: custom,
+            duration: Duration::Medium,
+        },
+        Effect::Reactive {
+            color: custom,
+            duration: Duration::Long,
+        },
+        Effect::Ripple { color: custom },
+        Effect::Wheel {
+            direction: Wheel::Anticlockwise,
+        },
+        Effect::Wheel {
+            direction: Wheel::Clockwise,
+        },
+        Effect::Ambient {
+            screen: Screen::Full,
+        },
+        Effect::Ambient {
+            screen: Screen::Left,
+        },
+        Effect::Ambient {
+            screen: Screen::Top,
+        },
+        Effect::Ambient {
+            screen: Screen::Right,
+        },
+        Effect::Ambient {
+            screen: Screen::Bottom,
+        },
+        star(Color::Blank, false, Duration::Medium),
+        star(second, false, Duration::Medium),
+        star(second, true, Duration::Medium),
+        star(second, false, Duration::Medium),
+        star(second, false, Duration::Long),
+        Effect::Audio {
+            color: None,
+            gain: SavedAudioGain::try_from(7).unwrap(),
+        },
+        tidal(Color::Rgb([0, 0, 255]), false, Tidal::Out),
+        tidal(second, false, Tidal::Out),
+        tidal(second, true, Tidal::Out),
+        tidal(second, false, Tidal::Out),
+        tidal(second, false, Tidal::In),
+    ]);
+    for product in [
+        515, 521, 551, 552, 579, 590, 600, 602, 605, 606, 619, 620, 647, 655, 658, 659, 661, 664,
+        675, 677, 678,
+    ] {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!(
+            "tests/fixtures/keyboard-family-effects-{product}.json"
+        ));
+        let records: Vec<serde_json::Value> =
+            serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+        let mut expected = expected.clone();
+        if product == 678 {
+            expected.insert(4, limits.default_effect(Kind::Radiate));
+            expected.splice(
+                15..15,
+                [
+                    Effect::Radiate {
+                        color: custom,
+                        gradient: false,
+                    },
+                    Effect::Radiate {
+                        color: custom,
+                        gradient: true,
+                    },
+                    Effect::Radiate {
+                        color: custom,
+                        gradient: false,
+                    },
+                ],
+            );
+        }
+        if product == 675 {
+            expected.retain(|effect| effect.kind() != Kind::Wheel);
+        }
+        assert_eq!(records.len(), expected.len());
+        let decode = |record: &serde_json::Value| {
+            lighting_profile(
+                &Synapse4File::from_bytes(&serde_json::to_vec(record).unwrap()).unwrap(),
+                product,
+            )
+        };
+        let initial = decode(&records[if product == 678 { 7 } else { 6 }]);
+        let (&device, original) = initial
+            .profile
+            .imported_keyboards
+            .first_key_value()
+            .unwrap();
+        assert_eq!(original.quick_effect(), Some(Effect::Spectrum));
+        let original = original.clone();
+        let assignments = original.assignments().to_vec();
+        let mut workspace = Workspace::default();
+        let profile = workspace
+            .import_profile(initial, ImportConflict::Reject)
+            .unwrap();
+        let mut current = Effect::Spectrum;
+        for (record, &effect) in records.iter().zip(&expected) {
+            let measured = decode(record);
+            assert_eq!(
+                measured
+                    .profile
+                    .imported_keyboards
+                    .values()
+                    .next()
+                    .unwrap()
+                    .quick_effect(),
+                Some(effect)
+            );
+            workspace
+                .edit(keyboard_lighting_edit(
+                    product,
+                    profile,
+                    device,
+                    &assignments,
+                    None,
+                    Some(SavedEffectEdit {
+                        expected: current,
+                        edited: effect,
+                    }),
+                ))
+                .unwrap();
+            current = effect;
+        }
+        let before = workspace.clone();
+        let mut invalid_effects = vec![
+            Effect::Wave {
+                direction: Wave::Up,
+            },
+            Effect::Wave {
+                direction: Wave::Clockwise,
+            },
+        ];
+        if product != 678 {
+            invalid_effects.push(Effect::Radiate {
+                color: custom,
+                gradient: true,
+            });
+        }
+        if product == 675 {
+            invalid_effects.push(Effect::Wheel {
+                direction: Wheel::Clockwise,
+            });
+        }
+        for invalid in invalid_effects {
+            assert!(
+                workspace
+                    .edit(keyboard_lighting_edit(
+                        product,
+                        profile,
+                        device,
+                        &assignments,
+                        None,
+                        Some(SavedEffectEdit {
+                            expected: current,
+                            edited: invalid
+                        })
+                    ))
+                    .is_err()
+            );
+        }
+        assert_eq!(workspace, before);
+        let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+        let mut wanted = original;
+        *wanted.quick_effect_mut().unwrap() = current;
+        assert_eq!(reopened.profiles[0].imported_keyboards[&device], wanted);
+    }
+}
+
+fn lighting_profile(file: &Synapse4File, product: u32) -> razinux_core::workspace::ProfileBundle {
+    match product {
+        647 => file.draft_blackwidow_v4_profile(0).unwrap().bundle,
+        678 => file.draft_huntsman_actuation_profile(0).unwrap(),
+        _ => {
+            file.draft_digital_keyboard_family_profile(0)
+                .unwrap()
+                .bundle
+        }
+    }
+}
+
+fn keyboard_lighting_edit(
+    product: u32,
+    profile: razinux_core::ProfileId,
+    device: razinux_core::device::DeviceId,
+    assignments: &[razinux_core::workspace::SavedKeyboardAssignment],
+    brightness: Option<razinux_core::workspace::SavedBrightnessEdit>,
+    quick_effect: Option<razinux_core::workspace::SavedEffectEdit>,
+) -> WorkspaceEdit {
+    if product == 678 {
+        WorkspaceEdit::EditHuntsmanSettings {
+            profile,
+            device,
+            changes: Vec::new(),
+            continuous_rapid_trigger: None,
+            snap_tap: None,
+            game_mode: None,
+            brightness,
+            quick_effect,
+        }
+    } else {
+        WorkspaceEdit::EditBlackWidowSettings {
+            profile,
+            device,
+            expected: assignments.to_vec(),
+            assignments: assignments.to_vec(),
+            game_mode: None,
+            brightness,
+            quick_effect,
+        }
+    }
 }

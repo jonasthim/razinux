@@ -1,0 +1,22 @@
+{
+  "link-before": "01",
+  "firmware": "0201",
+  "mode-before": "0000",
+  "active-profile-before": "01",
+  "sideplate-before": "04",
+  "region-list": "01190302020419030b0b0519030b0b",
+  "effect-list-region-1": "01000102030508",
+  "selector-0-effect-region-1": "000100000000000000000000",
+  "selector-1-effect-region-1": "000100000000000000000000",
+  "effect-list-region-4": "04000102030508",
+  "selector-0-effect-region-4": "000400000000000000000000",
+  "selector-1-effect-region-4": "000400000000000000000000",
+  "effect-list-region-5": "05000102030508",
+  "selector-0-effect-region-5": "000503000000000000000000",
+  "selector-1-effect-region-5": "000503000000000000000000",
+  "region-list-repeated": "01190302020419030b0b0519030b0b",
+  "sideplate-after": "04",
+  "active-profile-after": "01",
+  "mode-after": "0000",
+  "link-after": "01"
+}
