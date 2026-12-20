@@ -24,6 +24,37 @@ new attempt number. Tagged releases reuse artifacts from a
 successful main CI run for the exact commit.
 [GitHub job reruns](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs)
 
+## Verified 0.1.6 release
+
+The regular release enables the measured wired Naga Pro wheel colour
+and brightness controls. Physical trials confirmed Static RGB readback,
+visible dimming from 75% to 50% and brightening on restoration, and the
+original Off effect. The exact packaged binary subsequently read the
+same device state and reported the scoped hardware editing capability.
+No setting writes occurred during that packaged verification.
+
+An isolated AppImage upgrade replaced the idle 0.1.5 resident with the
+0.1.6 service. Gear briefly displayed the previous protocol error during
+startup, then showed both USB connections and all nine interfaces without
+Rescan. The receiver's lighting write capability remained unavailable.
+The binary AUR recipe rebuilt against the accepted Arch package and
+matched the three executables, device-access rule and install helper.
+
+All ten public downloads matched the accepted build of
+`76e6968734118b1c135148c481d2d8773bcbab75` and its nonpublishing preview.
+
+- Accepted checksum manifest SHA-256 `865785022e1b3574b99384c6774d3a13e016906294659d527bc62793e81ee104`
+- Packaged lighting receipt manifest SHA-256 `438ddf86db6798e6387334187d92d7cef546e0521b7699531e871169ee9fe809`
+- AppImage upgrade receipt manifest SHA-256 `ee393595ed925d007a0b9431df6059bd008006771d99bdf882a9522a87f03ba0`
+- Binary AUR rebuild receipt manifest SHA-256 `4f5cc9700109199e077ad6f6ccc8f9418385fc5343915c148b05656dbd1a847c`
+- Public download verification receipt SHA-256 `9e54910539dabae40341e59587b93b71c78e8cdef9591e004e1ede4fec7fedca`
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.6) ·
+[Release notes](releases/v0.1.6.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/50617712744) ·
+[Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/50619439415) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/50619727973)
+
 ## Verified 0.1.5 release
 
 The packaged desktop shows the wired Naga Pro as **Partly mapped** in Gear
