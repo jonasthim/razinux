@@ -403,6 +403,18 @@ impl Layout {
                     _ => None,
                 }
             }
+            (
+                Self::PairedMouse(PairedLayerHoldLayout::ViperUltimate),
+                None,
+                "DKM_M_03",
+                "DKMInput",
+            ) => Some(RightSideBack),
+            (
+                Self::PairedMouse(PairedLayerHoldLayout::ViperUltimate),
+                None,
+                "DKM_M_04",
+                "DKMInput",
+            ) => Some(RightSideFront),
             (Self::PairedMouse(_), None, "Button5", "MouseInput") => Some(SideFront),
             (Self::PairedMouse(_), None, "Button4", "MouseInput") => Some(SideBack),
             (
@@ -410,21 +422,38 @@ impl Layout {
                     PairedLayerHoldLayout::StandardMouse
                     | PairedLayerHoldLayout::DeathAdderV3HyperSpeed
                     | PairedLayerHoldLayout::OrochiV2
+                    | PairedLayerHoldLayout::ViperUltimate
+                    | PairedLayerHoldLayout::ViperV2Pro
                     | PairedLayerHoldLayout::ViperV3Pro,
                 ),
                 None,
                 "DKM_SB_03",
                 "DKMInput",
             ) => Some(SensitivityCycle),
-            (Self::PairedMouse(PairedLayerHoldLayout::CobraPro), None, "DKM_M_01", "DKMInput") => {
-                Some(SensitivityUp)
-            }
-            (Self::PairedMouse(PairedLayerHoldLayout::CobraPro), None, "DKM_M_02", "DKMInput") => {
-                Some(SensitivityDown)
-            }
-            (Self::PairedMouse(PairedLayerHoldLayout::CobraPro), None, "DKM_SB_01", "DKMInput") => {
-                Some(ProfileCycle)
-            }
+            (
+                Self::PairedMouse(
+                    PairedLayerHoldLayout::CobraPro | PairedLayerHoldLayout::DeathAdderV2Pro,
+                ),
+                None,
+                "DKM_M_01",
+                "DKMInput",
+            ) => Some(SensitivityUp),
+            (
+                Self::PairedMouse(
+                    PairedLayerHoldLayout::CobraPro | PairedLayerHoldLayout::DeathAdderV2Pro,
+                ),
+                None,
+                "DKM_M_02",
+                "DKMInput",
+            ) => Some(SensitivityDown),
+            (
+                Self::PairedMouse(
+                    PairedLayerHoldLayout::CobraPro | PairedLayerHoldLayout::DeathAdderV2Pro,
+                ),
+                None,
+                "DKM_SB_01",
+                "DKMInput",
+            ) => Some(ProfileCycle),
             (
                 Self::PairedMouse(_),
                 None,
@@ -835,8 +864,13 @@ fn collect_rows(
         }
         if row["outputType"] != "keyboardGroup" {
             if let Some(hold_layout) = layout.paired_layout()
-                && !(hold_layout == PairedLayerHoldLayout::CobraPro
-                    && row["outputType"] == "profileNavigationGroup")
+                && !(matches!(
+                    hold_layout,
+                    PairedLayerHoldLayout::CobraPro
+                        | PairedLayerHoldLayout::ViperUltimate
+                        | PairedLayerHoldLayout::DeathAdderV2Pro
+                        | PairedLayerHoldLayout::ViperV2Pro
+                ) && row["outputType"] == "profileNavigationGroup")
                 && !matches!(
                     row["outputType"].as_str(),
                     Some("mouseGroup" | "disableGroup" | "sensitivityGroup" | "multimediaGroup")

@@ -340,6 +340,7 @@ impl DesktopApp {
                 Ok(import) => {
                     *bundle = Some(import.bundle);
                     source.skipped_button_assignments = import.skipped_button_assignments;
+                    source.skipped_macro_assignments = import.skipped_macro_assignments;
                     self.profile_pages.error = None;
                 }
                 Err(error) => self.profile_pages.error = Some(error.to_string()),

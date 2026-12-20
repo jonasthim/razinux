@@ -79,3 +79,13 @@ This is measured equivalence of the selected 31-band playback algorithm in the i
 - `rea-native/summary.json` · `3abdc58c6ee577053a74e74828102fadac73d94383737575d6956ce4fc18d696`
 
 [Razer BlackShark V2 HyperSpeed manifest](https://apps.razer.com/synapse/products/1390/mw/manifest.json) · [Razer Kraken V4 manifest](https://apps.razer.com/synapse/products/1387/mw/manifest.json) · [Razer Kraken V3 Pro manifest](https://apps.razer.com/synapse/products/1325/mw/manifest.json)
+
+## Packaged Linux desktop acceptance
+
+The private 0.1.9 build from the headset implementation (`3218e8826412994360f3aed54cf9440857f26063`, CI run `50633617480`) was extracted from the validated Arch package and opened in an isolated X11 desktop with device operations disabled. Each original edited headset export showed the Custom playback preset in the import preview and profile card. The workspace retained every measured equaliser bank and reopened the same profile after restarting the resident and desktop. The three acceptance receipts have these SHA-256 values.
+
+| Product | Acceptance receipt |
+| --- | --- |
+| Kraken V4 (1387) | `17eda86fa02b7be35448fd87cc22fe665d34e9500c47e984ca1111bcaffc5d66` |
+| BlackShark V2 HyperSpeed (1390) | `0e8e36cfcdd7ebb43c05566d2e6d29b9001bdbfbe67dcab9489947c6f76d68d7` |
+| Kraken V3 Pro (1325) | `88ee70a7a2ec7da5185f8b2fdd44f61ffd8a47b97a847a2211594ce5905d95ea` |
