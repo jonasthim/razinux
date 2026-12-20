@@ -91,7 +91,7 @@ fn deathadder_v3_hyperspeed_imports_and_reopens_reference_performance() {
                 Some([false, false, false, false, true].as_slice())
             );
             assert_eq!(
-                (mouse.polling_hz, performance.wireless_polling_hz),
+                (mouse.polling_hz, performance.wireless_polling_hz.unwrap()),
                 (500, 8000)
             );
             assert_eq!(
@@ -401,7 +401,7 @@ fn viper_v3_pro_import_keeps_fine_dpi_and_separate_game_polling() {
         assert_eq!(mouse.model, "Razer Viper V3 Pro");
         assert!(mouse.target.is_none() && draft.profile.devices.is_empty());
         assert_eq!(
-            (mouse.polling_hz, performance.wireless_polling_hz),
+            (mouse.polling_hz, performance.wireless_polling_hz.unwrap()),
             (wired, wireless)
         );
         assert_eq!(performance.dpi_stages_enabled, index != 4);
@@ -437,7 +437,7 @@ fn viper_v3_pro_import_keeps_fine_dpi_and_separate_game_polling() {
         .import_profile(draft, ImportConflict::KeepBoth)
         .unwrap();
     let mut edited = expected.clone();
-    edited.dual_rate.as_mut().unwrap().wireless_polling_hz = 2000;
+    edited.dual_rate.as_mut().unwrap().wireless_polling_hz = Some(2000);
     let edit = |edited| WorkspaceEdit::EditSavedMousePerformance {
         profile,
         device,
@@ -455,7 +455,7 @@ fn viper_v3_pro_import_keeps_fine_dpi_and_separate_game_polling() {
     let saved = restored.export_profile(profile).unwrap();
     let mouse = &saved.profile.imported_mice[&device];
     let performance = mouse.performance.as_ref().unwrap();
-    assert_eq!(performance.wireless_polling_hz, 2000);
+    assert_eq!(performance.wireless_polling_hz.unwrap(), 2000);
     assert_eq!(performance.in_game_polling, Some(game));
     assert_eq!(mouse.sensitivity.stages[4], [35_000, 34_999]);
 }
@@ -7622,7 +7622,7 @@ fn deathadder_v3_pro_import_keeps_transport_rates_and_full_dpi_stages() {
         );
         assert_eq!(mouse.polling_hz, if index == 1 { 500 } else { 1000 });
         assert_eq!(
-            performance.wireless_polling_hz,
+            performance.wireless_polling_hz.unwrap(),
             if index == 2 { 125 } else { 1000 }
         );
         assert_eq!(performance.dpi, [800, 800]);
@@ -7829,7 +7829,7 @@ fn deathadder_hyperpolling_import_preserves_transport_rates_and_buttons() {
         assert!(mouse.target.is_none() && draft.profile.devices.is_empty());
         let performance = mouse.performance.as_ref().unwrap();
         assert_eq!(
-            (mouse.polling_hz, performance.wireless_polling_hz),
+            (mouse.polling_hz, performance.wireless_polling_hz.unwrap()),
             (wired, wireless)
         );
         assert_eq!(performance.dpi_stages_enabled, index != 4);
@@ -7964,7 +7964,7 @@ fn saved_dual_rate_polling_edits_use_each_models_exported_rates() {
             edited,
         };
         let mut unsupported = edited.clone();
-        unsupported.dual_rate.as_mut().unwrap().wireless_polling_hz = 8000;
+        unsupported.dual_rate.as_mut().unwrap().wireless_polling_hz = Some(8000);
         if !limits.wireless_polling_hz.contains(&8000) {
             assert!(matches!(
                 workspace.edit(create_edit(unsupported)),
@@ -8029,7 +8029,7 @@ fn saved_dual_rate_edits_preserve_hidden_rows_and_disabled_banks() {
             ));
         }
         let mut edited = expected.clone();
-        edited.dual_rate.as_mut().unwrap().wireless_polling_hz = 4000;
+        edited.dual_rate.as_mut().unwrap().wireless_polling_hz = Some(4000);
         if index == 3 {
             edited.sensitivity.stages[4][1] = 29900;
         }
@@ -8118,7 +8118,10 @@ fn cobra_pro_import_preserves_measured_performance_and_light_levels() {
         assert_eq!(mouse.brightness, setting(brightness));
         assert_eq!(mouse.smart_dimming, setting(dimming));
         let performance = mouse.performance.as_ref().unwrap();
-        assert_eq!((mouse.polling_hz, performance.wireless_polling_hz), rates);
+        assert_eq!(
+            (mouse.polling_hz, performance.wireless_polling_hz.unwrap()),
+            rates
+        );
         assert_eq!(performance.dpi, [800, 800]);
         assert_eq!(performance.dpi_stages_enabled, index != 4);
         assert_eq!(

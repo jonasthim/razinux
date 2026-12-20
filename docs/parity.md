@@ -434,3 +434,10 @@ Physical setting writes are verified for the specific devices, firmware,
 connections and controls named in the linked acceptance records. Protocol
 classification, enumeration and lab replay alone leave physical support
 unverified.
+
+Saved performance import now covers Naga Trinity, Viper Ultimate, DeathAdder V2 Pro,
+Viper V2 Pro, Basilisk V3 Pro and Basilisk V3 X HyperSpeed using the
+[measured middleware exports](research/legacy-pro-mouse-configurations.md).
+These profiles retain the supported DPI stages, axis preferences, polling fields
+and available brightness data. The six models remain unassigned to local hardware.
+Live controls and saved button assignments require further reference validation.

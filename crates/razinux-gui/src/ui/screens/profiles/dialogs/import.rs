@@ -164,16 +164,16 @@ pub(super) fn show(
                 };
                 w::key_value(ui, "Sensitivity", &dpi);
             }
-            w::key_value(
-                ui,
-                "Wired polling rate",
-                &format!("{} Hz", mouse.polling_hz),
-            );
-            w::key_value(
-                ui,
-                "Wireless polling rate",
-                &format!("{} Hz", performance.wireless_polling_hz),
-            );
+            if let Some(rate) = performance.wireless_polling_hz {
+                w::key_value(
+                    ui,
+                    "Wired polling rate",
+                    &format!("{} Hz", mouse.polling_hz),
+                );
+                w::key_value(ui, "Wireless polling rate", &format!("{rate} Hz"));
+            } else {
+                w::key_value(ui, "Polling rate", &format!("{} Hz", mouse.polling_hz));
+            }
             if let Some(game) = performance.in_game_polling {
                 let state = if game.enabled { "On" } else { "Off" };
                 w::key_value(

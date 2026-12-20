@@ -15,6 +15,7 @@ mod deathadder_v3_pro;
 mod huntsman_actuation;
 mod hyperspeed_mouse;
 mod keyboard_output;
+mod legacy_pro_mouse;
 mod macro_links;
 mod mouse_macro_links;
 mod mouse_performance;
@@ -44,6 +45,7 @@ pub use hyperspeed_mouse::{
     HyperSpeedMouseProfileImport, NAGA_V2_HYPERSPEED_PROFILE_PRODUCT, OROCHI_V2_PROFILE_PRODUCTS,
 };
 pub use keyboard_output::{saved_keyboard_name, saved_keyboard_usage};
+pub use legacy_pro_mouse::{LEGACY_PRO_MOUSE_PROFILE_PRODUCTS, LegacyProMouseProfileImport};
 pub use mouse_macro_links::MouseProfileImport;
 pub use naga_v2_pro::{NAGA_V2_PRO_PROFILE_PRODUCT, NagaV2ProProfileImport};
 pub use viper_mini::VIPER_MINI_PROFILE_PRODUCT;

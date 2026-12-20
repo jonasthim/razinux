@@ -28,7 +28,7 @@ struct Dpi {
 #[serde(rename_all = "camelCase")]
 struct DualRatePerformance {
     dpi: Dpi,
-    polling_rate_wireless: u16,
+    polling_rate_wireless: Option<u16>,
 }
 
 #[derive(Deserialize)]
