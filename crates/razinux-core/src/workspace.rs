@@ -212,9 +212,13 @@ impl SavedMouseModel {
                     | 161
                     | 203
                     | 204
+                    | 211
                     | 214
+                    | 218
                     | 221
                     | 222
+                    | 226
+                    | 235
                     | 239
                     | 2594
                     | 45061
@@ -1248,12 +1252,13 @@ impl SavedProfile {
 
 mod mouse_macro;
 pub use mouse_macro::{
-    MacroBindingPlayback, MouseBindingEdit, MouseBindingInput, MouseButtonAction,
-    MouseButtonBinding, MouseButtonLayer, MouseButtonTurbo, MouseInterDeviceAction,
-    MouseInterDeviceBinding, MouseKeyBinding, MouseKeyModifier, MouseKeymapNavigation,
-    MouseMacroBinding, MouseMacroPlayback, MouseProfileNavigation, MouseScrollDirection,
-    MouseSensitivityAction, MouseSensitivityBinding, MouseSideplate, MouseWindowsShortcut,
-    PairedLayerHoldEdit, PairedLayerHoldLayout, SavedMouseAssignment, StandardMouseMacroLayout,
+    MacroBindingPlayback, MouseAiPromptKind, MouseBindingEdit, MouseBindingInput,
+    MouseButtonAction, MouseButtonBinding, MouseButtonLayer, MouseButtonTurbo,
+    MouseInterDeviceAction, MouseInterDeviceBinding, MouseKeyBinding, MouseKeyModifier,
+    MouseKeymapNavigation, MouseMacroBinding, MouseMacroPlayback, MouseProfileNavigation,
+    MouseScrollDirection, MouseSensitivityAction, MouseSensitivityBinding, MouseSideplate,
+    MouseWindowsShortcut, PairedLayerHoldEdit, PairedLayerHoldLayout, SavedMouseAssignment,
+    StandardMouseMacroLayout,
 };
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

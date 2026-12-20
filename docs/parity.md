@@ -539,3 +539,5 @@ The [remaining modern mouse performance investigation](research/remaining-modern
 The [remaining older mouse Buttons investigation](research/remaining-older-mouse-buttons.md) adds saved Buttons and macro editing for sixteen exact catalogue products with model-specific editable inputs and restrictions. Physical application and other assignment types remain pending.
 
 The [remaining standard modern mouse Buttons investigation](research/remaining-standard-modern-mouse-buttons.md) adds saved Buttons and macro editing for nine further catalogue products, including measured wheel-mode editing on four Basilisk variants. Physical application and firmware defaults remain pending.
+
+The [additional modern mouse Buttons investigation](research/remaining-complex-modern-mouse-buttons.md) adds saved Buttons and macro editing for four exact catalogue products, including stored AI prompt settings and dedicated second-layer defaults. Fixed wheel-mode controls are represented as read-only. Physical application, AI launching and additional assignment types remain pending.

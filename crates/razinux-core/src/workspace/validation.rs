@@ -257,6 +257,7 @@ impl Workspace {
                             .paired_layer_hold_layout(*device)
                             .is_some_and(|layout| {
                                 !layout.supports_stored_slot(binding.input, binding.layer)
+                                    || !layout.supports_key_assignment(binding.input)
                             })
                     {
                         return Err(bad("Invalid mouse key binding"));
@@ -276,13 +277,25 @@ impl Workspace {
                             .paired_layer_hold_layout(*device)
                             .is_some_and(|layout| !layout.supports_stored_button(binding))
                         || (binding.action == super::MouseButtonAction::DefaultLayerHold
-                            && profile.paired_layer_hold_layout(*device)
-                                != Some(super::PairedLayerHoldLayout::BasiliskV3XHyperSpeed))
+                            && !profile
+                                .paired_layer_hold_layout(*device)
+                                .is_some_and(|layout| {
+                                    layout.supports_default_layer_hold(binding.input)
+                                }))
                         || (binding.action == super::MouseButtonAction::ToggleWheelMode
                             && !profile.is_saved_basilisk_v3(*device)
                             && !profile
                                 .paired_layer_hold_layout(*device)
-                                .is_some_and(|layout| layout.supports_wheel_mode(binding.input)))
+                                .is_some_and(|layout| {
+                                    layout.supports_wheel_mode(binding.input)
+                                        || layout.fixed_wheel_mode(binding.input)
+                                }))
+                        || (matches!(
+                            binding.action,
+                            super::MouseButtonAction::AiPromptComposer { .. }
+                        ) && !profile
+                            .paired_layer_hold_layout(*device)
+                            .is_some_and(|layout| layout.supports_ai_prompt(binding.input)))
                     {
                         return Err(bad("Invalid mouse button binding"));
                     }
