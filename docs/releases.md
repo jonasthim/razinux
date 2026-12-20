@@ -2182,3 +2182,34 @@ The [product page](https://razinux.thim.dev/) matched deployed GitHub Pages comm
 [Exact main CI](https://github.com/jonasthim/razinux/actions/runs/50661422887) ·
 [Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/50663405170) ·
 [Publication](https://github.com/jonasthim/razinux/actions/runs/50663797390)
+
+## Verified 0.1.17 release
+
+Ten exact packaged desktop trials edited the measured saved DPI stages and wired polling for the additional legacy wired mouse variants. The complete saved profiles were verified after restarting, including independent axes where exposed and variant-specific limits. Physical application remains pending.
+
+The isolated AppImage upgrade replaced an idle protocol 81 resident with protocol 82. The binary AUR recipe rebuilt against the accepted Arch package and matched its packaged payload.
+
+All ten public downloads matched the accepted build of `7a85bb2064f1f48a7fa5ec390a414bd6ca60ee51` and its nonpublishing preview.
+
+- Accepted checksum manifest SHA-256 `0b353496fe204ed4a2266105df636f21cce3bc3f5725d8fdb9afcbbbae4286e1`
+- Product 70 desktop receipt SHA-256 `96c37635f7b5cdf71c36ce683db11d8df1aec6937122366c4ab8a4124b39c537`
+- Product 92 desktop receipt SHA-256 `45f890d4b14274e2d6a03c334d6247457cdfd9e91804bd5c37642e8906641fc4`
+- Product 108 desktop receipt SHA-256 `86d91d922655847d29561aec2d495a4cdfad506080bb0af545f8b240ddec9e63`
+- Product 110 desktop receipt SHA-256 `361cb2daa343e4b0c6a187ca553d159144530756738879e74e53c8009b742691`
+- Product 113 desktop receipt SHA-256 `e5cbc99e80e828e2311baf545fc8cb0a5a526b9c9df9e50bf81d19e85b9594b2`
+- Product 120 desktop receipt SHA-256 `36a50e1127a02109a24f5d67be8ef380d3c11e0e1afd99cbd98ed0631dbc2d8c`
+- Product 132 desktop receipt SHA-256 `882c0d4f8fbdfb3f35b9a1b1d6c679a1b47491832fc713d8a862eda2dd83c0a7`
+- Product 133 desktop receipt SHA-256 `43f24ad0ce6db952ca0a3ad04a4b034ad7ed849062cf5331e54b8a03f83adfcc`
+- Product 150 desktop receipt SHA-256 `4dd6cbc2e0cce8d579e79da8b43524bc67782ea71509bd062564da9ad8bb35e7`
+- Product 152 desktop receipt SHA-256 `359e464bba4716b13d0971ba4bd33abfda7eef64929f32d0b219c7935f0b2342`
+- AppImage upgrade receipt manifest SHA-256 `900119d0d6252c4cfa646ae04bee8f642b245870ce18071c80cc2eb4f099def9`
+- Binary AUR rebuild receipt manifest SHA-256 `cee6fd9bda45526bd490448766f99bc3ed5560e46fe3bbbd7d4b8033f3428623`
+- Public download verification receipt SHA-256 `7624996cf4996fcfd6359ad178d093419a9e8e018517a4160f19a2dc7a898e03`
+
+The [product page](https://razinux.thim.dev/) matched deployed GitHub Pages commit `414bbab00e13d60e82c52f509c2e04a9655b214a` with live HTML SHA-256 `51eceea9b8e9dc7db8a8af97fd56988b9795bfdea5a99847ea5243a37ba72533`.
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.17) ·
+[Release notes](releases/v0.1.17.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/50665649755) ·
+[Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/50667539729) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/50668022806)
